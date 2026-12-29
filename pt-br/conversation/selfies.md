@@ -25,7 +25,7 @@ Todas elas ficam em **Illustrator Settings** e valem só para o chat atual.
 
 - **Selfie model**: a conta de imagens que desenha a imagem. O padrão é **Default Images model**: o seu modelo de imagem padrão, em **Connections → Jobs**. O campo mostra o modelo que será usado. Sem modelo de imagem padrão, ele mostra **None (no default Images model)**.
 - **Prompt Model**: o modelo de texto que escreve a descrição da imagem. O padrão é **Agent default** (padrão do agente): o modelo próprio do Illustrator; senão, o seu modelo de Agents; senão, o modelo do chat. O campo mostra o modelo que será usado.
-- **Image Style**: um conjunto salvo de palavras de estilo artístico, como "anime". O padrão é o estilo padrão de Style Profiles nas configurações avançadas. Veja [Perfis de estilo de imagem](../media/style-profiles.md).
+- **Image Style**: um conjunto salvo de palavras de estilo artístico, como "anime". O padrão é o estilo padrão de **Settings → Images & Video → Style Profiles** (Configurações → Imagens e vídeo → Perfis de estilo). Veja [Perfis de estilo de imagem](../media/style-profiles.md).
 - **Images Per Generation**: quantas variantes fazer para cada ilustração ou selfie.
 - **Resolution**: o tamanho da imagem. Aparece quando as selfies têm um modelo de imagem. O padrão é 896x1152.
 - **Send Avatar References**: envia o avatar ou o sprite do personagem como imagem de referência. Desativada por padrão. Funciona só se o serviço de imagens aceita imagens de referência. Uma [Character Sheet](../characters/sprites.md#character-sheet) com **Use as reference for illustrations** (usar como referência para ilustrações) ativado vai no lugar do avatar, inclusive quando esta configuração está desativada.

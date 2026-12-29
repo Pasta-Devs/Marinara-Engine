@@ -8,7 +8,7 @@ Function Calling bedeutet, dass die KI die App bittet, eine Aktion auszuführen,
 
 ## Ein Tool erstellen
 
-Bevor du anfängst, öffne über die obere Leiste das Panel **Presets**. Tools liegen dort im Tab **Tools** (Werkzeuge). Öffnest du Marinara von einem anderen Gerät aus, speichere zuerst das Admin-Secret unter **Settings → Advanced → Admin Access** (Einstellungen → Erweitert → Admin-Zugriff). Es muss mit `ADMIN_SECRET` auf dem Server übereinstimmen; siehe [Referenz zur Server-Konfiguration](../CONFIGURATION.md).
+Bevor du anfängst, öffne über die obere Leiste das Panel **Presets**. Tools liegen dort im Tab **Tools** (Werkzeuge). Öffnest du Marinara von einem anderen Gerät aus, speichere zuerst das Admin-Secret unter **Settings → Advanced → Server & Updates → Admin Access** (Einstellungen → Erweitert → Server und Updates → Admin-Zugriff). Es muss mit `ADMIN_SECRET` auf dem Server übereinstimmen; siehe [Referenz zur Server-Konfiguration](../CONFIGURATION.md).
 
 Für einen ersten Versuch wähle **Static Result**: Dieser Typ braucht sonst nichts.
 

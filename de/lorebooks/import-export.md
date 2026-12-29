@@ -15,7 +15,7 @@ Marinara erkennt den Dateityp selbst, und du brauchst weder ein Konto noch einen
 ## Ein Lorebook importieren
 
 1. Öffne das Panel **Lorebooks**.
-2. Klick in der oberen Leiste auf das Symbol mit dem Download-Pfeil, das mittlere von drei Symbolen. Sein Tooltip lautet **Import** (Importieren). Das Plus-Symbol ist **New** (Neu), das Häkchen-Symbol **Select** (Auswählen).
+2. Klick auf **Import / Export** und dann auf **Import** (Importieren).
 3. Tippe oder klick im Fenster **Lorebook importieren** auf das Feld mit dem Text **Lege eine oder mehrere Lorebook-Dateien hier ab oder klick zum Durchsuchen** und wähle deine Dateien aus. Am Computer kannst du Dateien auch auf das Feld ziehen. Du kannst mehrere auf einmal wählen und die Dateitypen mischen.
 4. Warte, bis sich das Fenster von selbst schließt. Eine Meldung nennt das Lorebook oder sagt, wie viele importiert wurden. Die neuen Lorebooks findest du im Panel **Lorebooks**.
 5. Bleibt das Fenster offen, lies den Hinweis neben jeder Datei und klick dann auf **Close** (Schließen). Das passiert, wenn eine Datei fehlgeschlagen ist (eine rote Markierung mit einem Fehler) oder wenn Marinara Einträge an eine andere Stelle im Prompt verschoben hat, etwa solche, die SillyTavern neben die Autorennotiz setzt.
@@ -57,9 +57,9 @@ Ein importiertes Lorebook funktioniert sofort mit Schlüsselwörtern. Nutzt du d
 
 ## Viele Lorebooks auf einmal exportieren
 
-1. Klick im Panel **Lorebooks** auf das Häkchen-Symbol (**Select**).
+1. Klick im Panel **Lorebooks** auf **Import / Export** und dann auf **Exportieren**.
 2. Hak jedes Lorebook an, das du exportieren willst.
-3. Klick in der Leiste unten auf **Exportieren**. Das Fenster **Lorebook exportieren** öffnet sich.
+3. Klick auf **Exportieren**; die Schaltfläche zeigt, wie viele du ausgewählt hast. Das Fenster **Lorebook exportieren** öffnet sich.
 4. Wähle ein Format. Dein Browser lädt ein ZIP mit einer Datei pro Lorebook in diesem Format herunter, etwa `marinara-lorebooks.zip`.
 
 Ist nur ein Lorebook ausgewählt, erhältst du dessen Datei ohne ZIP. Um ein ZIP wieder einzulesen, importiere es im Fenster **Lorebook importieren**. Nimm **Marinara Native**, damit alle Felder und Ordner zurückkommen.

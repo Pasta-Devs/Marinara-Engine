@@ -103,7 +103,7 @@ Strony referencyjne:
 <a id="try-your-ruleset"></a>
 ## Wypróbowanie zestawu zasad
 
-Zanim zaczniesz, włącz **Allow custom Agent imports** (zezwolenie na import własnych agentów) w **Settings → Advanced → Danger Zone** (ustawienia, zaawansowane, strefa zagrożenia). Importowane zestawy zasad używają tego samego przełącznika bezpieczeństwa co importowani agenci, więc jest on wyłączony, dopóki go nie włączysz. Import wymaga też dostępu przez localhost albo sekretu administratora: **Settings → Advanced → Admin Access** (ustawienia, zaawansowane, dostęp administracyjny).
+Zanim zaczniesz, włącz **Allow custom Agent imports** (zezwolenie na import własnych agentów) w **Settings → Advanced → Danger Zone** (ustawienia, zaawansowane, strefa zagrożenia). Importowane zestawy zasad używają tego samego przełącznika bezpieczeństwa co importowani agenci, więc jest on wyłączony, dopóki go nie włączysz. Import wymaga też dostępu przez localhost albo sekretu administratora: **Settings → Advanced → Server & Updates → Admin Access** (ustawienia, zaawansowane, serwer i aktualizacje, dostęp administracyjny).
 
 1. Otwórz panel **Agents** (agenci) i wybierz przycisk **Import agents** (import agentów, ikona pobierania w rzędzie przycisków u góry panelu).
 2. Wybierz **Game Mode ruleset** (zestaw zasad trybu Game Mode) i swój plik JSON albo plik pakietu zestawu zasad z końcówką `.ruleset.json` (zobacz [Udostępnianie zestawu zasad](#sharing-your-ruleset)).

@@ -7,7 +7,7 @@
 ## 新建一个自定义智能体
 
 1. 打开 **Agents** 面板。
-2. 点击顶部附近的 **New**(新建)（加号图标）。整页的智能体编辑器会打开。
+2. 点击顶部附近的 **Add**(添加)（加号图标）。整页的智能体编辑器会打开。
 3. 在标题输入框里填写名称，例如 `Weather Reporter`。
 4. 填好 **Description**(描述) 和 **Author**(作者)。
 5. 选择一个 **Pipeline Phase**(流程阶段)（见 [Pipeline Phase](#pipeline-phase)）。
@@ -75,7 +75,7 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 
 其他类型各自需要一项对应的能力：
 
-- **Lorebook Update**(世界书更新)：创建或更新世界书条目（Edit lorebooks）。
+- **Lorebook Update**(世界书更新)：创建或更新世界书条目（Edit lorebooks 或 Create lorebooks）。
 - **Image Prompt**(图像提示词)：让图像生成器画出一个场景（Image generation）。
 - **Prompt Patch**：添加、前置或替换提示词段落（Main prompt edits）。
 - **Frontend Style**(前端样式)：应用临时的样式效果（Frontend styling）。
@@ -206,7 +206,7 @@ Post-Processing 智能体还会多出一个 **Turn Data Access**(回合数据访
 
 ## 其他设置
 
-- **Model override**(模型覆盖)：给这个智能体换一个模型，比如更便宜的模型。留空就沿用聊天的模型。智能体会发送该连接上保存的生成参数。见[智能体参数](../prompts/generation-parameters.md#parameters-for-agents)。
+- **Model override**(模型覆盖)：给这个智能体换一个模型，比如更便宜的模型。留空就使用 **Agents** 工作所用的模型，没有时使用聊天的模型。智能体会发送该连接上保存的生成参数。见[智能体参数](../prompts/generation-parameters.md#parameters-for-agents)。
 - **Agent Budget**(智能体预算)：**Context Size**(上下文大小) 是智能体读取的最近消息条数（默认 5）。**Max Output Tokens**(最大输出 Token 数) 是为智能体的回答预留的 Token 数（默认 4096，范围 128 到 32768）。
 - **Add as Prompt Section**(作为提示词段落加入)：让智能体的最新输出可以作为一个段落放进提示词预设。
 - **Context Sources**(上下文来源)：智能体除了指令之外还会读取什么。**Characters**(角色) 和 **Persona**(用户角色) 各有三个选项：**Off**(关闭)、**Full card**(完整角色卡) 或 **Public Face**(公开形象)。**Public Face** 只发送名字和卡片的 **Public Face** 字段。字段为空时，只发送名字。填写方法见[性格与故事](../characters/creating-and-editing-characters.md#personality--story)。多个智能体共用一个请求时，每项来源都会采用其中范围最广的选项：依次为 **Full card**、**Public Face**、**Off**。
@@ -245,12 +245,12 @@ Marinara 用 `editedText` 替换回复。`changes` 里的说明会显示为一�
 
 ## 导入和导出智能体
 
-要导出一个智能体，点击编辑器顶栏的 **Export agent**(导出智能体)（上传图标）。文件里包含智能体的提示词和设置，但永远不包含自定义工具的定义。要导出多个，在 **Agents** 面板里用 **Select agents**(选择智能体)，选好后导出。
+要导出一个智能体，点击编辑器顶栏的 **Export agent**(导出智能体)（上传图标）。文件里包含智能体的提示词和设置，但永远不包含自定义工具的定义。要导出多个，在 **Agents** 面板的 **⋯** 菜单里用 **Select agents**(选择智能体)，选好后导出。
 
 外部导入默认是锁住的。
 
 1. 打开 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域)，开启 **Allow custom Agent imports**(允许导入自定义智能体)。不需要改 `.env`。
-2. 在 **Agents** 面板里点击 **Import agents**(导入智能体)，选择智能体文件或文件夹。要改为从仓库同步智能体，见[添加自定义智能体仓库](agent-repositories.md#add-a-custom-agent-repository)。
+2. 在 **Agents** 面板里点击 **Import / Export**(导入 / 导出)，再点击 **Import**(导入)，选择智能体文件或文件夹。要改为从仓库同步智能体，见[添加自定义智能体仓库](agent-repositories.md#add-a-custom-agent-repository)。
 3. 检查 Marinara 列出的权限清单。只批准这个智能体确实需要的权限。没勾选的能力保持禁用。
 
 这个锁只影响来自文件、文件夹或自定义仓库的智能体。你自己创建的智能体，以及从 **Agent Organizer**(智能体管理器) 安装的官方智能体，照常可用。每个导入的文件都会得到一个新的自定义身份，所以它无法顶替官方智能体。

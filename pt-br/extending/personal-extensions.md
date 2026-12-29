@@ -104,7 +104,7 @@ Registros antigos, importados de um perfil, guardados manualmente ou de origem d
 
 Desligar qualquer um dos passos desativa todas as extensões importadas. Ligá-lo de novo não as faz rodar outra vez. Recarregue a página se uma extensão de página inteira tiver deixado alterações para trás.
 
-Se não funcionou: se os controles de importação não aparecem, confira se os dois passos estão feitos e se você está no computador do servidor ou salvou o segredo de administrador em **Settings → Advanced → Admin Access** (Configurações → Avançado → acesso de administrador).
+Se não funcionou: se os controles de importação não aparecem, confira se os dois passos estão feitos e se você está no computador do servidor ou salvou o segredo de administrador em **Settings → Advanced → Server & Updates → Admin Access** (Configurações → Avançado → Servidor e atualizações → acesso de administrador).
 
 <a id="export-revisions-and-recovery"></a>
 

@@ -50,14 +50,14 @@ Plus de détails :
 - **Chats & Messages** supprime aussi les swipes (plusieurs réponses gardées sur un message), les souvenirs, les résultats d'agents, l'état du jeu et les images de chat.
 - **Characters** et **Personas** suppriment aussi les modèles d'avatar 2D et 3D.
 - **Presets** supprime aussi leurs groupes, sections et variables. Le **Marinara's Universal Preset** reste, et devient le preset par défaut si un autre l'était. Tes modifications de ce preset sont remplacées par sa version intégrée.
-- **Connections** efface aussi la synthèse vocale et la reconnaissance vocale, les modèles que tu as choisis pour des fonctions, et une clé API Tripo enregistrée sur la page **3D Avatars**.
+- **Connections** efface aussi les réglages de la synthèse vocale et de la reconnaissance vocale, ainsi que les modèles que tu as choisis pour des fonctions.
 - **Automation & Addons** supprime aussi les résultats d'agents, la mémoire d'agent, les dossiers d'agents et les widgets Home.
 - **Media & Assets** supprime aussi la liste des ressources et les images de chat.
 - Les fichiers de sources de connaissances sont des fichiers que tu as téléversés pour les agents de connaissances. Les thèmes synchronisés sont tes thèmes personnalisés enregistrés dans Marinara.
 
 Certaines catégories suppriment des fichiers que leur nom ne laisse pas deviner. **Chats & Messages** supprime tout le dossier `gallery`, y compris les images de personnages et de galerie de personas, même si tu n'as pas coché **Personnages** ou **Personas**.
 
-L'effacement ne touche pas tes autres réglages, le dossier `backups/` ni le fichier `.encryption-key`. Il laisse aussi les Personal Extensions, les ressources du Game Mode, les emojis et stickers personnalisés, ton son de notification, les images de lorebooks, de presets, d'agents et de comptes, et les fichiers de mémoire à long terme. Voir [Où Marinara enregistre tes données](where-data-is-stored.md).
+L'effacement ne touche pas tes autres réglages, le dossier `backups/` ni le fichier `.encryption-key`. Il laisse aussi les Personal Extensions, les ressources du Game Mode, les emojis et stickers personnalisés, ton son de notification, les images de lorebooks, de presets, d'agents et de comptes, et les fichiers des agents installés, comme la mémoire à long terme et les clips d'appel. Voir [Où Marinara enregistre tes données](where-data-is-stored.md).
 
 ## Professor Mari reste
 

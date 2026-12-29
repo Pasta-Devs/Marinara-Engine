@@ -5,7 +5,7 @@ Ein eigenes CSS-Theme verändert das Aussehen der gesamten Marinara-App. In der 
 Bevor du anfängst: Öffnest du Marinara von einem anderen Gerät aus, etwa vom Handy, braucht der Server ein Admin-Secret, bevor du Themes anlegen, bearbeiten, importieren oder entfernen kannst. Zum Wechseln auf ein bereits installiertes Theme brauchst du kein Secret. Auf dem Rechner, auf dem der Server läuft, ist kein Secret nötig.
 
 1. Setze auf dem Server `ADMIN_SECRET` in der Datei `.env`.
-2. Öffne in der App **Settings → Advanced → Admin Access** (Einstellungen → Erweitert → Admin-Zugriff) und trag denselben Wert ein.
+2. Öffne in der App **Settings → Advanced → Server & Updates → Admin Access** (Einstellungen → Erweitert → Server und Updates → Admin-Zugriff) und trag denselben Wert ein.
 
 Siehe die [Referenz zur Server-Konfiguration](../CONFIGURATION.md) und die [Anleitung zum Fernzugriff](../REMOTE_ACCESS.md). Willst du zu einem Theme wechseln, das dir jemand gegeben hat, geh zu [Ein Theme aktivieren](#activating-a-theme).
 
@@ -18,7 +18,7 @@ Themes liegen in der **Theme Library** auf deinem Marinara-Server und erscheinen
 ## Wo die Theme Library steckt
 
 1. Öffne **Settings**.
-2. Öffne den Tab **Addons**.
+2. Öffne den Tab **Appearance**.
 3. Such den Bereich **Theme Library**.
 
 ## Ein Theme anlegen
@@ -180,7 +180,7 @@ Mit den folgenden Klassen, Datenattributen und Variablen gestaltet ein Theme die
 - `data-drawer` benennt einen Abschnitt, etwa `chat-name`. Einige Namen beginnen mit dem Chat-Modus, zum Beispiel `roleplay-agents` oder `conversation-agents`. Tracker nutzen `tracker-world`, `tracker-persona`, `tracker-characters`, `tracker-quests`, `tracker-inventory`, `tracker-custom` und `agent-activity`.
 - `data-presentation` ist bei einem Computerfenster `"window"` und bei einem Telefon-Panel `"sheet"`.
 - `data-pinned` und `data-locked` sind `"true"`, solange das Fenster angeheftet oder gesperrt ist.
-- `data-window-control` benennt jede Schaltfläche der Titelleiste: `"pin"`, `"lock"`, `"close"` oder `"put-back"`. Eine aktivierte Anheft- oder Sperrschaltfläche hat außerdem `aria-pressed="true"`.
+- `data-window-control` benennt jede Schaltfläche der Titelleiste: `"pop-out"`, `"pin"`, `"lock"`, `"close"` oder `"put-back"`. Eine aktivierte Anheft- oder Sperrschaltfläche hat außerdem `aria-pressed="true"`.
 - `data-chat-settings-control` kennzeichnet die zusätzlichen Schaltflächen in der Titelleiste von Chat Settings: `"reset-view"`, `"favorite-layout"` und `"tracker-panel"`. Der Favoritenstern hat `aria-pressed="true"` und ein ausgefülltes Symbol, wenn die aktuelle Anordnung zum gespeicherten Favoriten passt.
 - `data-edge` ist an den jeweiligen Größenänderungsgriffen `"n"`, `"s"`, `"e"`, `"w"`, `"ne"`, `"nw"`, `"se"` oder `"sw"`.
 - Die Schaltfläche eines offenen Abschnitts innerhalb von `.mari-drawer__header` hat `aria-expanded="true"`.
@@ -192,7 +192,7 @@ Mit den folgenden Klassen, Datenattributen und Variablen gestaltet ein Theme die
 - Eine Fensterschaltfläche trägt das `data-window` ihres Fensters und `data-minimized="true"`, etwa `.mari-window-bubble[data-window="control:volume"]`. Steuerungsfenster heißen `control:game`, `control:session`, `control:volume`, `control:assets`, `control:connected-chat`, `control:package:<package>` und `control:beholder:<package>`. Während du die Schaltfläche ziehst, ist ihr `data-dragging` gleich `"true"`. Eine Fensterschaltfläche, die statt ihres Symbols eine aktuelle Übersicht zeigt, etwa ein minimierter World-State-Tracker, hat `data-banner="true"` und wird so breit wie die Übersicht.
 - Eine gesperrte Fensterschaltfläche hat `data-locked="true"`, auch die Chat-Settings-Schaltfläche. Sie öffnet weiterhin das Fenster, lässt sich aber erst nach dem Entsperren bewegen. Mit `.mari-window-bubble[data-locked="true"]` kannst du diese Schaltflächen anders gestalten.
 - Am Telefon haben Fenster und ihre etwas größeren Schaltflächen `data-presentation="sheet"`. Die Schaltfläche des Tracker Panel ist `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`.
-- Auch die Chat-Settings-Schaltfläche ist eine bubble: `.mari-window-bubble[data-chat-settings-button]`. Solange Chat Settings offen ist, hat sie `data-open="true"`.
+- Auch die Chat-Settings-Schaltfläche ist eine bubble: `.mari-window-bubble[data-chat-settings-button]`. Solange Chat Settings offen ist, hat sie `data-open="true"`. Ist **Chat Settings in the top bar** (Chat-Einstellungen in der oberen Leiste) an, steht sie auf dem Handy stattdessen als Schaltfläche in der oberen Leiste. Dort hat sie dieselben zwei Attribute, aber nicht die Klasse.
 - Ein herausgelöster Abschnitt verkleinert sich zu einer Schaltfläche mit `data-drawer-host` (dem Ursprungsfenster). Die **Put back**-Schaltfläche seines Fensters ist `[data-window-control="put-back"]`.
 
 ### Variablen

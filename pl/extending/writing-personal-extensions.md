@@ -8,7 +8,7 @@ Kod, który samodzielnie napiszesz i zaimportujesz, jest traktowany jako **Exter
 
 External Extensions są ukryte, dopóki nie wykonasz obu kroków zabezpieczających z sekcji [Zezwalanie na import od osób trzecich](personal-extensions.md#allow-third-party-imports): `ENABLE_EXTERNAL_EXTENSIONS=true` w pliku `.env` oraz przełącznik **Allow third-party extension imports** (zezwolenie na import rozszerzeń od osób trzecich) w **Settings → Advanced → Danger Zone** (ustawienia, zaawansowane, strefa zagrożenia).
 
-Importowanie rozszerzeń i zarządzanie nimi wymaga także dostępu przez localhost albo sekretu administratora. Jeśli korzystasz z telefonu, adresu LAN lub zdalnej przeglądarki, ustaw `ADMIN_SECRET` na serwerze i wpisz tę samą wartość w **Settings → Advanced → Admin Access** (ustawienia, zaawansowane, dostęp administracyjny).
+Importowanie rozszerzeń i zarządzanie nimi wymaga także dostępu przez localhost albo sekretu administratora. Jeśli korzystasz z telefonu, adresu LAN lub zdalnej przeglądarki, ustaw `ADMIN_SECRET` na serwerze i wpisz tę samą wartość w **Settings → Advanced → Server & Updates → Admin Access** (ustawienia, zaawansowane, serwer i aktualizacje, dostęp administracyjny).
 
 Wybierz środowisko o najmniejszych uprawnieniach, które wystarczy do wykonania zadania:
 

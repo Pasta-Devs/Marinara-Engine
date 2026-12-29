@@ -5,7 +5,7 @@ Um tema de CSS personalizado muda o visual de todo o aplicativo do Marinara. Use
 Antes de começar: se você abre Marinara em outro dispositivo, como um celular, o servidor precisa de um segredo de administrador antes que você possa criar, editar, importar ou remover temas. Trocar para um tema já instalado não exige segredo. No computador que roda o servidor, nenhum segredo é necessário.
 
 1. No servidor, defina `ADMIN_SECRET` no arquivo `.env`.
-2. No aplicativo, abra **Settings → Advanced → Admin Access** (Configurações → Avançado → acesso de administrador) e informe o mesmo valor.
+2. No aplicativo, abra **Settings → Advanced → Server & Updates → Admin Access** (Configurações → Avançado → Servidor e atualizações → acesso de administrador) e informe o mesmo valor.
 
 Veja a [Referência de configuração do servidor](../CONFIGURATION.md) e o guia [Acesso remoto](../REMOTE_ACCESS.md). Para trocar para um tema que alguém passou para você, vá para [Ativar um tema](#activating-a-theme).
 
@@ -18,7 +18,7 @@ Os temas ficam na **Theme Library**, no seu servidor do Marinara, então eles si
 ## Onde encontrar a Theme Library
 
 1. Abra **Settings**.
-2. Abra a aba **Addons**.
+2. Abra a aba **Appearance**.
 3. Procure a seção **Theme Library**.
 
 ## Criar um tema
@@ -180,7 +180,7 @@ As classes, os atributos de dados e as variáveis abaixo permitem que um tema es
 - `data-drawer` identifica uma gaveta, por exemplo `chat-name`. Alguns nomes começam com o modo do chat, como `roleplay-agents` ou `conversation-agents`. Os trackers usam `tracker-world`, `tracker-persona`, `tracker-characters`, `tracker-quests`, `tracker-inventory`, `tracker-custom` e `agent-activity`.
 - `data-presentation` vale `"window"` em uma janela de computador ou `"sheet"` em um painel de celular.
 - `data-pinned` e `data-locked` valem `"true"` enquanto a janela está fixada ou travada.
-- `data-window-control` identifica cada botão da barra de título: `"pin"`, `"lock"`, `"close"` ou `"put-back"`. Um botão de fixar ou travar ativado também tem `aria-pressed="true"`.
+- `data-window-control` identifica cada botão da barra de título: `"pop-out"`, `"pin"`, `"lock"`, `"close"` ou `"put-back"`. Um botão de fixar ou travar ativado também tem `aria-pressed="true"`.
 - `data-chat-settings-control` identifica os botões extras da barra de título de Chat Settings: `"reset-view"`, `"favorite-layout"` e `"tracker-panel"`. A estrela favorita tem `aria-pressed="true"` e um ícone preenchido quando o layout atual corresponde ao favorito salvo.
 - `data-edge` vale `"n"`, `"s"`, `"e"`, `"w"`, `"ne"`, `"nw"`, `"se"` ou `"sw"` em cada alça de redimensionamento.
 - O botão de abrir e fechar de uma gaveta aberta, dentro de `.mari-drawer__header`, tem `aria-expanded="true"`.
@@ -192,7 +192,7 @@ As classes, os atributos de dados e as variáveis abaixo permitem que um tema es
 - Uma bolha tem o `data-window` da sua janela e `data-minimized="true"`, por exemplo `.mari-window-bubble[data-window="control:volume"]`. As janelas de controles se chamam `control:game`, `control:session`, `control:volume`, `control:assets`, `control:connected-chat`, `control:package:<package>` e `control:beholder:<package>`. `data-dragging` vale `"true"` em uma bolha durante o arraste. Uma bolha que mostra um resumo ao vivo no lugar do ícone, como um tracker World State minimizado, tem `data-banner="true"` e fica tão larga quanto o resumo.
 - Uma bolha travada tem `data-locked="true"`, inclusive o botão Chat Settings. Ela continua abrindo sua janela, mas não pode ser movida até a janela ser destravada. Use `.mari-window-bubble[data-locked="true"]` para dar uma aparência diferente a esses botões.
 - No celular, as janelas têm `data-presentation="sheet"`, assim como suas bolhas, que são um pouco maiores. A bolha de Tracker Panel é `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`.
-- O botão Chat Settings também é uma bolha: `.mari-window-bubble[data-chat-settings-button]`, com `data-open="true"` enquanto Chat Settings está aberto.
+- O botão Chat Settings também é uma bolha: `.mari-window-bubble[data-chat-settings-button]`, com `data-open="true"` enquanto Chat Settings está aberto. Com **Chat Settings in the top bar** (configurações do chat na barra superior) ativado, o celular o mostra como um botão da barra superior, que tem os mesmos dois atributos, mas não a classe.
 - Uma seção destacada se reduz a uma bolha com `data-drawer-host` (a janela de origem), e o botão **Put back** da sua janela é `[data-window-control="put-back"]`.
 
 ### Variáveis

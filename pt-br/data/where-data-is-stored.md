@@ -38,11 +38,11 @@ As suas imagens, áudios e outros arquivos ficam em pastas próprias, ao lado de
 | `knowledge-sources` | Arquivos que você enviou para os agentes de conhecimento |
 | `game-assets` | Recursos do Game Mode |
 | `game-scene-videos` | Vídeos de cena do Game Mode |
-| `conversation-call-character-videos` | Vídeos de personagens para as chamadas de Conversation |
+| `package-data` | Arquivos dos agentes instalados, uma pasta por agente, como os clipes e sons de chamadas e a memória de longo prazo |
 | `custom-emojis` | Imagens de emojis personalizados |
 | `custom-stickers` | Imagens de stickers personalizados |
 | `notification-sounds` | O seu som de notificação personalizado |
-| `long-term-memory` | Dados do agente de memória de longo prazo |
+| `conversation-call-character-videos`, `long-term-memory` | Clipes de chamadas e memória de longo prazo de versões antigas desses agentes |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Imagens anexadas a lorebooks, presets, agentes e contas |
 
 A pasta de dados também guarda `backups/` (os seus [backups automáticos](backup-and-restore.md#automatic-backups)), o arquivo da chave de criptografia e `capability-packages/` com os agentes que você instalou pelo **Agent Organizer** (veja [Repositórios de agentes e extensões externas](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). O login e os navegadores com login feito ficam em `.remote-login.json` e `.remote-sessions.json`, e a impressão digital do segredo de administrador fica em `.admin-secret.json`. **Download Backup** inclui todas as pastas da tabela, a pasta `storage` e o arquivo da chave. Desenvolvedores podem ler [File-Native Storage](../development/file-storage.md).

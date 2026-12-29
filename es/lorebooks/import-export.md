@@ -15,7 +15,7 @@ Marinara detecta el tipo de archivo por ti, y no necesitas una cuenta ni una API
 ## Importar un lorebook
 
 1. Abre el panel **Lorebooks**.
-2. Haz clic en el icono de la flecha de descarga de la fila superior, el del medio de los tres iconos. Su tooltip (texto de ayuda) es **Import** (Importar). El icono del signo más es **New** (Nuevo) y el de la marca de verificación es **Select** (Seleccionar).
+2. Haz clic en **Import / Export** (Importar / Exportar) y luego en **Import** (Importar).
 3. En la ventana **Import lorebook** (Importar lorebook), toca o haz clic en la caja que dice **Drop one or more lorebook files here or click to browse** (Suelta uno o más archivos de lorebook aquí o haz clic para explorar) y elige tus archivos. En una computadora también puedes soltar archivos sobre la caja. Puedes elegir varios a la vez y mezclar los tipos de archivo.
 4. Espera hasta que la ventana se cierre sola. Un mensaje indica el nombre del lorebook o cuántos se importaron. Los nuevos lorebooks están en el panel **Lorebooks**.
 5. Si la ventana sigue abierta, lee la nota junto a cada archivo y haz clic en **Close** (Cerrar). Esto ocurre cuando un archivo falló (una marca roja con un error) o cuando Marinara movió entradas a otro lugar del prompt, como las que SillyTavern pone junto a la nota del autor.
@@ -57,9 +57,9 @@ Un lorebook importado funciona con palabras clave de inmediato. Si usas la búsq
 
 ## Exportar muchos lorebooks a la vez
 
-1. En el panel **Lorebooks**, haz clic en el icono de la marca de verificación (**Select**).
+1. En el panel **Lorebooks**, haz clic en **Import / Export** y luego en **Export** (Exportar).
 2. Marca cada lorebook que quieras.
-3. Haz clic en **Export** (Exportar) en la barra de la parte inferior. Se abre la ventana **Export Lorebook** (Exportar lorebook).
+3. Haz clic en **Export**, que muestra cuántos elegiste. Se abre la ventana **Export Lorebook** (Exportar lorebook).
 4. Elige un formato. Tu navegador descarga un zip con un archivo por lorebook en ese formato, como `marinara-lorebooks.zip`.
 
 Con un solo lorebook seleccionado, obtienes su archivo sin un zip. Para volver a traer un zip, impórtalo en la ventana **Import lorebook**. Usa **Marinara Native** para que vuelvan todos los campos y carpetas.

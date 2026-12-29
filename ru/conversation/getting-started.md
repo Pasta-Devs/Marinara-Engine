@@ -27,7 +27,7 @@ Conversation – это режим чата в стиле мессенджера
 
 Включите **Generate Schedules**, затем выберите свой часовой пояс в появившемся поле. В **Chat Settings** тот же переключатель называется **Schedules**. О расписаниях и лимитах проверок см. [Расписания персонажей и автономные сообщения](schedules.md).
 
-Изменить это позже можно в **Chat Settings → Autonomous Messaging**. Если персонажи пишут слишком часто, отключите там **Autonomous Messages** или задайте себе статус **Do Not Disturb**.
+Позже **Autonomous Messages** и **Schedules** можно изменить в **Chat Settings → Autonomous Messaging**, а **Commands** – в **Chat Settings → Agents**. Если персонажи пишут слишком часто, отключите **Autonomous Messages** или задайте себе статус **Do Not Disturb**.
 
 <a id="choose-which-commands-a-character-can-use"></a>
 

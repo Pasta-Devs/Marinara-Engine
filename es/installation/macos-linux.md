@@ -92,8 +92,8 @@ Si no funcionó:
 
 Cada vez que ejecutas `./start.sh` desde una descarga de Git, el lanzador:
 
-1. Busca una versión más nueva y se actualiza si encuentra alguna.
-2. Comprueba Node.js y la versión correcta de pnpm.
+1. Comprueba Node.js y la versión correcta de pnpm.
+2. Busca una versión más nueva y se actualiza si encuentra alguna.
 3. Instala las partes que falten y vuelve a compilar la app si el código cambió.
 4. Inicia el servidor y abre tu navegador.
 

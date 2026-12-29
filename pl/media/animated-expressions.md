@@ -27,7 +27,7 @@ Używasz tego samego okna co przy nieruchomych sprite'ach.
 
 1. Otwórz **Character Editor** (edytor postaci) dla postaci albo **Persona Editor** (edytor persony) dla persony.
 2. Otwórz **Images → Sprites** (obrazy, sprite'y), a potem kategorię **Facial Expressions**.
-3. Kliknij **Generate Sprite** (generowanie sprite'a). Otwiera się okno **Generate Sprites**.
+3. Kliknij **Add sprites** (dodaj sprite'y), a potem **Generate Sprite** (generowanie sprite'a). Otwiera się okno **Generate Sprites**.
 4. Zaznacz **Generate animated portraits** (generowanie animowanych portretów). Okno przełącza się w tryb animowany. Selektor obrazów zmienia się w selektor wideo, znikają ustawienia siatki dla arkuszy sprite'ów, a Marinara tworzy po jednym wyrazie twarzy naraz.
 5. Wybierz konto wideo.
 6. Wypełnij pole **Appearance Description** (opis wyglądu), żeby usługa wiedziała, jak wygląda postać.
@@ -53,7 +53,7 @@ Nieruchomym sprite'om można usunąć tło, dzięki czemu postać unosi się nad
 ## Rozwiązywanie problemów
 
 - **Generowanie kończy się komunikatem o programie ffmpeg**: zainstaluj ffmpeg albo ustaw `FFMPEG_PATH`. Zobacz [Zanim zaczniesz](#before-you-start).
-- **Selektor informuje, że nie znaleziono kont wideo**: najpierw dodaj konto. Zobacz [Generowanie wideo sceny](scene-video.md).
+- **Okno pokazuje Needs a video model** (wymaga modelu wideo): najpierw dodaj konto wideo. Zobacz [Generowanie wideo sceny](scene-video.md).
 - **Przycisk Generate Sprite jest nieaktywny**: na części urządzeń, na przykład w niektórych instalacjach na system Android i w środowisku Termux, Marinara nie może wczytać swojej biblioteki graficznej. Wyłącza to całe generowanie sprite'ów, w tym animowane wyrazy twarzy.
 - **Zapisany GIF nadal pokazuje tło**: tak ma być. Zobacz [Tło nie jest usuwane](#backgrounds-are-not-removed).
 

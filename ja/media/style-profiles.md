@@ -103,7 +103,7 @@ Style Profilesエディターの**Preview prompt**(プロンプトのプレビ�
 
 - ほぼ重複しているタグ(同じ品質タグの繰り返しなど)を取り除きます。
 - 「avoid text」「no watermark」のような単純な否定表現を、ネガティブプロンプト側へ移します。
-- 背景、イラスト、自撮り写真の画像では書いた言葉づかいをそのまま残しますが、ポートレート、アバター、スプライトの画像では、認識できる短い視覚タグまで内容を絞り込みます。
+- 書いた言葉づかいはそのまま残します。例外はアバター画像です。文法が**Natural language**(自然言語)でないかぎり、Marinaraが認識できる短い視覚タグだけを残します。
 - 生成する画像の種類に合わせて、プロファイルの画像種類別タグを追加します。
 
 ## 整理の前後の例
@@ -117,16 +117,16 @@ masterpiece, masterpiece, red-haired knight, no watermark
 このタブの**Final positive prompt**には次のように表示されます。
 
 ```
-detailed eyes, solo, upper body, portrait, looking at viewer, anime screencap, masterpiece, best quality, absurdres
+masterpiece, best quality, absurdres, anime screencap, detailed eyes, solo, portrait, upper body, looking at viewer, red-haired knight
 ```
 
 ここでは3つのことが起きています。
 
 - 「no watermark」がポジティブプロンプトから外れ、**Final negative prompt**へ移りました。整理の注記はこの変更を数えています。
-- プロファイル自身のスタイルタグ、ポートレート用の画像種類別タグ、品質タグが追加されました。結果に出ている「masterpiece」は、入力した語ではなくプロファイル側のタグに由来します。
-- 入力した語は絞り込まれました。ポートレート画像では、明確な視覚的手がかりとして認識できる断片だけが残ります。「red-haired knight」はそれに当たらないため、削除されました。
+- プロファイル自身の品質タグとスタイルタグ、続いてポートレート用のタグが追加されました。結果に出ている「masterpiece」は、プロファイル側のタグに由来します。入力した2つは、重複として取り除かれました。
+- 入力した言葉「red-haired knight」は、書いたとおりに残りました。
 
-ポートレート、アバター、スプライトで被写体を表す語が消えてしまう場合は、画像の種類を**illustration**(イラスト)に変えてみてください。この種類では書いた言葉づかいがそのまま残ります。
+アバターで被写体を表す語が消えてしまう場合は、文法が**Natural language**のプロファイルを試してください。この文法では、書いた言葉づかいがそのまま残ります。
 
 ## 優先順位: チャット、接続、グローバルの順
 
@@ -136,7 +136,7 @@ Marinaraは3つの場所からスタイルプロファイルを選べます。�
 2. 画像モデルに設定されたスタイルプロファイル(そのエディターの**Local image defaults**(ローカル画像のデフォルト設定)の中)。
 3. **Settings**(設定)のグローバルの**Default style**。
 
-**Local image defaults**セクションは、AUTOMATIC1111 / SD Web UI、ComfyUI、NovelAIでのみ表示されます。それ以外のサービスの画像モデルは、チャットのプロファイルがあればそれを使い、なければグローバルの**デフォルトのスタイル**を使います。モデルごとにプロファイルを設定するには、画像モデルを開き、**Local image defaults**を展開して、スタイルプロファイルの一覧でプロファイルを選びます。グローバルの選択に従わせたいときは**Use global default**のままにします。モデルの名前から適切なプロファイルを推測できる場合は、それをワンクリックで適用する「Use ...」ボタンが表示されます。
+**Local image defaults**セクションは、SD Web UI(AUTOMATIC1111 / Forge)、Draw Things、Arli AI、ComfyUI、SwarmUI、RunPod、NovelAIでのみ表示されます。それ以外のサービスの画像モデルは、チャットのプロファイルがあればそれを使い、なければグローバルの**デフォルトのスタイル**を使います。モデルごとにプロファイルを設定するには、画像モデルを開き、**Local image defaults**を展開して、スタイルプロファイルの一覧でプロファイルを選びます。グローバルの選択に従わせたいときは**Use global default**のままにします。モデルの名前から適切なプロファイルを推測できる場合は、それをワンクリックで適用する「Use ...」ボタンが表示されます。
 
 ## Professor Mariが作る画像
 

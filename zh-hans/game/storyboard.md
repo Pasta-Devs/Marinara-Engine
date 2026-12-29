@@ -61,8 +61,8 @@ Storyboard 卡片上有两个开关：
 | **Keyframes per Turn** | 3(范围 1 到 200) | 目标帧数。回合太短时可能少于这个数。 |
 | **Animation Clip Duration** | 5 秒（范围 1 到 15） | 每个片段请求的时长。服务可能会把它压到自己允许的范围内。 |
 | **Viewer Display** | **Floating viewer**(浮动查看器) | **Floating viewer**（可拖动）或 **Game background**(游戏背景)。 |
-| **Illustration Planner** | Still Keyframes | 规划成品静态插图。 |
-| **Animation Planner** | Comic Page Animation | 规划可直接用于动画的首帧和运动指示。 |
+| **Still planner**(静态图规划器) | Still Keyframes | 规划成品静态插图。 |
+| **Animation planner**(动画规划器) | Comic Page Animation | 规划可直接用于动画的首帧和运动指示。 |
 | **Use Storyboard Template** | On | 套用选中的最终插图格式化器。 |
 | **Storyboard Illustration Prompt** | Game Scene Illustration | 把规划好的帧整理成图像服务能用的形式。 |
 | **Storyboard Video Prompt** | Cinematic Scene Video | 把首帧和运动方案整理成视频服务能用的形式。 |
@@ -91,7 +91,7 @@ completed GM narration
 - **Floating viewer**(浮动查看器) 是浮在游戏上方的一个面板，可以拖动，也可以调大小。它跟着读者在叙述里的阅读位置，显示对应的那一帧。视频就绪时播放视频，否则显示这一帧的图像。关掉它只会在当前回合隐藏。要重新打开，用 **Gallery → View storyboard**。
 - **Game background**(Game 背景) 把当前帧铺在画面其余部分的后面。开着时它会替换平时生成的场景背景，所以 **Generate background**(生成背景) 不可用。背景片段只播一次，然后停在最后一帧。
 
-要重播、播放/暂停和静音，打开 **Game controls**(游戏控制)（游戏手柄按钮，在聊天右上角附近）。电脑上它以窗口打开，手机上是面板。如果你已经把它移进 Chat Settings，就打开那里的 **Game controls** 区域。
+浮动查看器有自己的重播、播放/暂停和静音按钮。对于背景片段，打开 **Game controls**(游戏控制)（游戏手柄按钮，在聊天右上角附近）。电脑上它以窗口打开，手机上是面板。如果你已经把它移进 Chat Settings，就打开那里的 **Game controls** 区域。
 
 ### Storyboard Optimized 呈现方式不等于智能体开关
 
@@ -103,7 +103,7 @@ completed GM narration
 
 #### Google 美漫分镜
 
-链路：**Illustration Planner** 选 Still Keyframes，**Animation Planner** 选 Comic Page Animation，**Storyboard Illustration Prompt** 选 Game Scene Illustration，**Storyboard Video Prompt** 选 Comic Page Video，**Use Storyboard Template** 设为 On。
+链路：**Still planner** 选 Still Keyframes，**Animation planner** 选 Comic Page Animation，**Storyboard Illustration Prompt** 选 Game Scene Illustration，**Storyboard Video Prompt** 选 Comic Page Video，**Use Storyboard Template** 设为 On。
 
 Game 侧的检查清单：
 
@@ -118,7 +118,7 @@ Game 侧的检查清单：
 
 #### NovelAI 直出标签
 
-链路：**Illustration Planner** 选 NovelAI Keyframes。**Storyboard Illustration Prompt** 则新建一个自定义选项，提示词正文只写下面这段文字。把 **Use Storyboard Template** 设为 On。Animation Planner 和 Video Prompt 保持不动。
+链路：**Still planner** 选 NovelAI Keyframes。**Storyboard Illustration Prompt** 则新建一个自定义选项，提示词正文只写下面这段文字。把 **Use Storyboard Template** 设为 On。动画规划器和视频提示词保持不动。
 
 ```text
 ${scenePrompt}
@@ -130,7 +130,7 @@ Game 侧的检查清单：
 - **Use Campaign Art Style**: Off
 - **Attach Card Appearance**: Off
 - **Send Avatar References**: Off
-- **Use NovelAI Character Prompts**: Off
+- **Use NovelAI character prompts**: Off
 - **Queue image and video requests**(媒体生成请求排队)：开启
 - 正面标签、负面标签和插图标签按需要微调
 
@@ -138,7 +138,7 @@ Game 侧的检查清单：
 
 #### 本地 Krea 2 + LTX 2.3
 
-链路：**Illustration Planner** 选 Still Keyframes，作为只出静态图时的回退选项；**Animation Planner** 选 LTX Simple Image-to-Video；**Storyboard Illustration Prompt** 选 Storyboard First Frame；**Storyboard Video Prompt** 选 Narration Passthrough；**Use Storyboard Template** 设为 On。
+链路：**Still planner** 选 Still Keyframes，作为只出静态图时的回退选项；**Animation planner** 选 LTX Simple Image-to-Video；**Storyboard Illustration Prompt** 选 Storyboard First Frame；**Storyboard Video Prompt** 选 Narration Passthrough；**Use Storyboard Template** 设为 On。
 
 显存 8 GB 的显卡先从 480p、单个关键帧起步。跑通之后，再往 3 个关键帧和更高分辨率上加。ComfyUI 账号、占位符和完整的测试见 [Game Mode 中的 LTX 2.3 分镜](../media/ltx-2-3-storyboards.md)。
 
@@ -201,7 +201,7 @@ Storyboard 和 Illustrator 是分开的，手动触发的 Illustrator 操作照�
 | **Attach Card Appearance** | 开启 | 将匹配角色的外貌加入图像提示词。正在使用 **Image tags**(图片标签) 的角色卡或用户角色会提供这些标签，而不是 **Appearance** 的文字描述。 |
 | **Send Avatar References** | On | 图像服务接受参考图时，发送匹配到的角色头像和用户角色头像。 |
 | **Use the final image template** | On | 规划好的帧发给图像服务之前先格式化一次。在 Game 聊天里，这一项是 **Use Storyboard Template**。 |
-| **Use NovelAI character prompts** | On | 只在受支持的 NovelAI V4 和 V4.5 官方账号上按角色使用原生提示词。其他服务走共用的提示词路径。 |
+| **Use NovelAI character prompts** | On | 只在受支持的 NovelAI 官方 V4、V4.5 和 V5 模型上按角色使用原生提示词。其他服务走共用的提示词路径。 |
 
 对 Game Mode 来说，库里有两个规划器设置，Marinara 会根据这局游戏生成静态图还是视频片段来选择：**Still planner**(静态图规划器)（默认 Still Keyframes）和 **Animation planner**(动画规划器)（默认 Comic Page Animation）。规划器的正文可以在全局的智能体设置里改，每个 Game 聊天在自己的设置里从这些选项中选择。
 

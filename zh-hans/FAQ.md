@@ -55,13 +55,13 @@ Marinara 以服务器的形式跑在一台电脑上，在另一台设备上用�
 
 没有。日程属于角色，所以和这个角色的每个 Conversation 聊天都用同一份日程。在 **Character Editor → Convo → Weekly schedule**(角色编辑器 → Convo → 每周日程) 里编辑。
 
-想在某个聊天里立刻得到回复，就在那个聊天的 Chat Settings 里关掉 **Conversation schedules**(Conversation 日程)。**dnd**(请勿打扰) 这样的手动状态覆盖仍然生效，而且它属于角色，在每个聊天里都适用。用 **clear**(清除) 移除它。
+想在某个聊天里立刻得到回复，就在那个聊天的 Chat Settings 里关掉 **Schedules**(日程)。**dnd**(请勿打扰) 这样的手动状态覆盖仍然生效，而且它属于角色，在每个聊天里都适用。用 **clear**(清除) 移除它。
 
 ## 用 Marinara 一定要有 API 密钥吗？
 
-用在线 AI 服务就需要。**API key**(API 密钥) 是 AI 服务发的一串秘密字符，Marinara 凭它使用你在那里的账号。开始聊天前至少要有一个账号。打开 **Connections**(连接)，点击 **Add**(添加)，选一个服务，粘贴密钥，再点击 **Connect**(连接)。见[连接 AI 服务商](connections/connecting-to-a-provider.md)。
+大多数在线 AI 服务都需要。**API key**(API 密钥) 是 AI 服务发的一串秘密字符，Marinara 凭它使用你在那里的账号。开始聊天前至少要有一个账号。打开 **Connections**(连接)，点击 **Add**(添加)，选一个服务，粘贴密钥，再点击 **Connect**(连接)。见[连接 AI 服务商](connections/connecting-to-a-provider.md)。
 
-有些选项不需要密钥。订阅类选项（Claude、ChatGPT 和 Grok）通过命令行工具登录。**Built-in model**(内置模型) 在你的电脑上运行。见[内置模型设置](connections/local-model.md)。
+有些选项不需要你自己的密钥。**AI Horde** 免费，没有账号也能用。订阅类选项（Claude、ChatGPT 和 Grok）通过命令行工具登录。**Built-in model**(内置模型) 在你的电脑上运行。见[内置模型设置](connections/local-model.md)。
 
 ## 支持哪些 AI 服务商？
 
@@ -131,7 +131,7 @@ Professor Mari 是主页上的内置助手。她能讲解这个应用，也能�
 
 ## 角色能在通话里出声说话吗？
 
-能，在 Conversation 模式里。你需要先在 **Connections** 的 **Voice**(声音) 工作中选择一个模型。具体步骤见[通话](conversation/calls.md)，包括麦克风的语音识别。
+能，在 Conversation 模式里。从 **Agents → Agent Organizer** 安装 **Calls**。你还需要在 **Connections** 的 **Voice**(声音) 工作中选择一个模型。具体步骤见[通话](conversation/calls.md)，包括麦克风的语音识别。
 
 ## Marinara 能生成图像吗？
 

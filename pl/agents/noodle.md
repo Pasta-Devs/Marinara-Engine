@@ -17,13 +17,13 @@ Posty piszesz ręcznie jako persona. Możesz też kliknąć przycisk **Refresh t
 
 Aktywność w zakładce Noodle jest domyślnie wyłączona. Nic się nie generuje, dopóki nie zaprosisz postaci (albo nie włączysz kont random user) i nie klikniesz przycisku **Refresh timeline**.
 
-> **Uwaga:** Wbudowane instrukcje, które Noodle wysyła do AI, traktują każde konto na publicznej osi czasu jako osobę dorosłą (18+) i dopuszczają posty oraz obrazy dla dorosłych, także dosadne. Nie da się tego wyłączyć. Jeśli nie chcesz treści dla dorosłych, sprawdzaj, co powstaje po każdym odświeżeniu. Noodle ma też osobną oś czasu dla dorosłych, NoodleR, ukrytą za weryfikacją wieku i ustawieniem **Enable NoodleR** (włączenie NoodleR), które jest domyślnie wyłączone. Ten przewodnik opisuje publiczną oś czasu.
+> **Uwaga:** Wbudowane instrukcje, które Noodle wysyła do AI, traktują każde konto na osi czasu jako osobę dorosłą (18+) i dopuszczają posty oraz obrazy dla dorosłych, także dosadne. W przypadku postów możesz to zmienić w polu **Noodle Prompt** (prompt Noodle) na stronie **Advanced** (zaawansowane) w [ustawieniach Noodle](noodle-settings.md). Instrukcje do pisania profili zawsze to zachowują. Jeśli nie chcesz treści dla dorosłych, sprawdzaj, co powstaje po każdym odświeżeniu.
 
 ## Otwieranie zakładki Noodle
 
 Noodle to pakiet agenta do pobrania. Wystarczy zainstalować go raz.
 
-1. Otwórz panel **Agents** (agenci) ikoną Sparkles w zakładkach po prawej stronie i kliknij **Agent Organizer** (organizowanie agentów).
+1. Otwórz panel **Agents** (agenci) ikoną Sparkles na górnym pasku i kliknij **Agent Organizer** (organizowanie agentów).
 2. Znajdź **Noodle** i kliknij **Get** (pobranie).
 3. Gdy pojawi się prośba, uruchom aplikację Marinara Engine ponownie, żeby wczytał się kod serwerowy pakietu. Aby to zrobić, zamknij aplikację i uruchom ją tak jak zwykle. Zobacz [Instalacja aplikacji Marinara Engine](../INSTALLATION.md).
 4. Otwórz ekran **Home** (ekran główny) i kliknij zakładkę **Noodle** obok zakładki **Professor**.
@@ -37,7 +37,7 @@ Oś czasu to główny kanał. Na górze są dwie zakładki.
 - **Main**: wszystkie posty ze wszystkich kont, które zna Noodle.
 - **Following**: tylko posty postaci obserwowanych przez aktywną personę.
 
-Pod zakładkami są pole do pisania posta, przycisk **Refresh timeline** i kanał. Każdy post pokazuje awatar autora, nazwę wyświetlaną, `@handle` i znacznik czasu. Kanał wczytuje 160 najnowszych postów. Starsze posty zostają w historii Noodle. Przy późniejszym odświeżeniu Noodle może wykorzystać do trzech losowych postów starszych niż 48 godzin jako pamięć wcześniejszych interakcji.
+Pod zakładkami są pole do pisania posta, przycisk **Refresh timeline** i kanał. Każdy post pokazuje awatar autora, nazwę wyświetlaną, `@handle` i znacznik czasu. Kanał wczytuje po 20 postów naraz. W zakładce **Main** kliknij na końcu **Load more** (wczytaj więcej), żeby zobaczyć starsze. Przy późniejszym odświeżeniu Noodle może wykorzystać do trzech losowych postów starszych niż 48 godzin jako pamięć wcześniejszych interakcji.
 
 Pusty kanał pokazuje napis "The plate is empty." ze wskazówką, żeby otworzyć **Settings** (Ustawienia), zaprosić postacie, wybrać model i odświeżyć oś czasu. Pusta zakładka **Following** pokazuje "Nothing from followed characters yet."
 
@@ -109,7 +109,7 @@ Zanim zaczniesz, potrzebujesz trzech rzeczy. Postacie zapraszasz w **Settings** 
 
 1. Aktywna persona.
 2. Co najmniej jedna zaproszona postać albo włączone konta random user.
-3. Model wybrany w polu **Generation model** (model do generowania) w **Settings** zakładki Noodle. Zobacz [Ustawienia Noodle i przeniesienie do czatów](noodle-settings.md).
+3. Model wybrany w polu **Generation connection** (połączenie do generowania) w **Settings** zakładki Noodle. Zobacz [Ustawienia Noodle i przeniesienie do czatów](noodle-settings.md).
 
 Jeśli czegoś brakuje, Noodle blokuje odświeżanie i mówi, co poprawić, na przykład "Choose a generation connection for Noodle first." Po udanym odświeżeniu widać "Noodle timeline refreshed."
 
@@ -122,8 +122,8 @@ Ręcznie możesz odświeżać w każdej chwili. Noodle potrafi też odświeżać
 Na wąskim ekranie Noodle przełącza się na układ mobilny.
 
 - Logo Noodle jest na środku nagłówka osi czasu.
-- Dotknij awatara persony w lewym górnym rogu, żeby otworzyć pełnoekranowy panel boczny z pozycjami **Home**, **Profile**, **Settings** i **Post**, a na dole z przełączaniem person.
-- Kompaktowy dolny pasek zostaje przypięty w widokach osi czasu, profilu, ustawień, wyszukiwania i powiadomień. Pozycja **Home** wraca do osi czasu i przewija ją na górę. Pozycja **Search** otwiera wyszukiwanie kont i panel **Who to follow**. Pozycja **Notifications** otwiera powiadomienia.
+- Dotknij przycisku menu w lewym górnym rogu albo awatara persony na dolnym pasku, żeby otworzyć pełnoekranowy panel boczny z pozycjami **Home**, **Profile**, **Settings** i **Post**, a na dole z przełączaniem person.
+- Kompaktowy dolny pasek zostaje przypięty w widokach osi czasu, profilu, ustawień, wyszukiwania i powiadomień. Pozycja **Home** wraca do osi czasu i przewija ją na górę. Pozycja **Search** znajduje posty i konta oraz pokazuje panel **Who to follow**. Pozycje **Notifications** i **Profile** otwierają te strony.
 - Widoki Profile, Settings, Search i Notifications mają strzałkę wstecz do osi czasu.
 
 ## Powiązane przewodniki

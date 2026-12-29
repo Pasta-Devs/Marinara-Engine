@@ -15,7 +15,7 @@ La correspondance par mots-clés fonctionne avec n'importe quel modèle, sans au
 ## Créer un lorebook et ajouter une entrée
 
 1. Ouvre le panneau **Lorebooks** depuis la barre supérieure.
-2. Clique sur **New** (nouveau, l'icône plus). La fenêtre **Créer un lorebook** s'ouvre.
+2. Clique sur **Add** (ajouter, l'icône plus). La fenêtre **Créer un lorebook** s'ouvre.
 3. Saisis un nom dans le champ **Name** (nom). Ce champ est obligatoire.
 4. Ajoute une **Description** si tu veux.
 5. Choisis une catégorie dans le menu **Category** (catégorie). La valeur par défaut est **Other**. Si tu comptes lier ce lorebook à un personnage, choisis **Character**, car le sélecteur du personnage n'affiche que cette catégorie.
@@ -40,7 +40,7 @@ L'IA ne reçoit les entrées d'un lorebook que si celui-ci est actif dans le cha
 | --- | --- | --- |
 | Global | L'interrupteur **Global** de l'onglet **Overview** (vue d'ensemble) du lorebook | Tous les chats |
 | Lié | L'onglet **Overview** du lorebook, ou l'éditeur de personnage ou de persona (le personnage que tu incarnes) | Les chats avec ce personnage ou ce persona |
-| Ajouté à un seul chat | **Chat Settings → Lorebooks** (réglages du chat → Lorebooks) | Ce chat uniquement |
+| Ajouté à un seul chat | **Chat Settings → Lorebooks** (réglages du chat → Lorebooks), ou le bouton de chat d'une ligne du panneau **Lorebooks** | Ce chat uniquement |
 
 Un lorebook ne peut pas être à la fois global et lié. Activer **Global** efface ses liens vers des personnages et des personas au moment de l'enregistrement.
 
@@ -93,11 +93,11 @@ Clique sur un lorebook pour l'agrandir. **Edit Lorebook** (modifier le lorebook)
 
 En haut du panneau, **Download** (télécharger) ouvre le Card Browser sur les lorebooks à télécharger (voir [Importer et exporter des lorebooks](import-export.md#download-a-lorebook-from-chub)), et **Open Library** ouvre la [bibliothèque de lorebooks](#the-lorebook-library).
 
-En dessous, trois boutons à icône affichent leur nom quand tu passes le pointeur dessus.
+En dessous se trouvent deux boutons.
 
-- **New** ouvre la fenêtre **Créer un lorebook**.
-- **Import** (importer) ouvre la fenêtre **Importer un lorebook**. Voir [Importer et exporter des lorebooks](import-export.md).
-- **Select** active la sélection multiple pour **Activer**, **Désactiver**, exporter ou supprimer plusieurs lorebooks à la fois.
+- **Add** ouvre la fenêtre **Créer un lorebook**.
+- **Import / Export** (importer / exporter) importe des fichiers de lorebook ou exporte des lorebooks. Voir [Importer et exporter des lorebooks](import-export.md).
+- **More actions** (plus d'actions, les trois points) contient **Select lorebooks** (sélectionner des lorebooks), qui active la sélection multiple pour **Activer**, **Désactiver**, déplacer (**Move**), exporter (**Export**) ou supprimer (**Delete**) plusieurs lorebooks à la fois.
 
 Sous les boutons :
 
@@ -105,7 +105,7 @@ Sous les boutons :
 - **Sort order** (ordre de tri) propose **Manual order** (ordre manuel), **A-Z**, **Z-A**, **Newest**, **Oldest** , **Most tokens** (le plus de tokens) et **Fewest tokens** (le moins de tokens). Le tri par taille utilise la taille estimée de toutes les entrées d'un lorebook, y compris celles qui sont désactivées. Chaque ligne affiche cette estimation. Avec **Manual order**, fais glisser les lorebooks à leur place, ou utilise <kbd>Alt</kbd>+<kbd>Up</kbd> et <kbd>Alt</kbd>+<kbd>Down</kbd>.
 - **New Folder** (nouveau dossier) crée un dossier de bibliothèque. Fais glisser un lorebook dessus. Sur téléphone, maintiens le lorebook appuyé, puis fais-le glisser. Ces dossiers n'ont rien à voir avec les dossiers d'entrées à l'intérieur d'un lorebook. Un dossier peut contenir d'autres dossiers : voir [Sous-dossiers](../characters/library-organization.md#folders-inside-folders).
 
-Chaque ligne comporte les boutons **Copy** (copier, duplique le lorebook) et **Delete** (supprimer). Ils apparaissent quand tu passes le pointeur sur la ligne, et restent toujours visibles sur mobile. Un lorebook désactivé affiche un badge **OFF**. Clique sur l'image pour la téléverser ou la remplacer.
+Chaque ligne comporte un bouton qui ajoute le lorebook au chat ouvert, **Copy** (copier, duplique le lorebook) et **Delete** (supprimer). Ils apparaissent quand tu passes le pointeur sur la ligne, et restent toujours visibles sur mobile. Un lorebook désactivé affiche un badge **OFF**. Clique sur l'image pour la téléverser ou la remplacer.
 
 ### Faire flotter le panneau Lorebooks (ordinateur)
 

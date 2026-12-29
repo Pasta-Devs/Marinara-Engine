@@ -6,38 +6,40 @@
 
 Game Modeと**Animate illustration**は必ず画像から始まるため、先に画像を生成するかアップロードしてください。Roleplayの`/video`とGalleryの**Video**ボタンは、Illustratorの**First frame**(開始フレーム)設定に従います。First frameを選んでいなければ、画像は必要ありません。
 
-シーン動画は、通常の画像生成ではなく、**Video Generation**(動画生成)という別の種類のアカウントを使います。完成したクリップはチャットとともに保存され、Galleryに表示されます。Galleryでは、ピン留め、ダウンロード、再生ができます。
+シーン動画には、画像モデルではなく動画モデルが必要です。完成したクリップはチャットとともに保存され、Galleryに表示されます。Galleryでは、ピン留め、ダウンロード、再生ができます。
 
 ## 動画サービスを設定する
 
 1. 上部バーの**Connections**(接続)をクリックし、続いて**Add**(追加)をクリックします。**Add account**(アカウントの追加)ウィンドウが開きます。
-2. **Images & video**(画像と動画)のセクションから、サービスを選びます。サービスの一覧は下にあります。
+2. 種類のボタンで**Video**(動画)をクリックし、サービスを選びます。サービスの一覧は下にあります。
 3. クラウドサービスの場合は、APIキーを貼り付けます。ローカルのComfyUIには不要です。SwarmUIでは、サーバーでアカウントが必要な場合にだけSwarm Auth Tokenが要ります。
-4. **Connect**(接続)をクリックし、モデルを選ぶか、デフォルトのままにします。NanoGPTにはデフォルトがないため、一覧から1つ選んでください。ComfyUIでは、ワークフローが`%model%`を使っていないかぎり、モデルは未設定のままにします。SwarmUIでは、モデルは任意です。
+4. **Connect**(接続)をクリックします。**Found in … — use it for:**(見つかったモデルの用途)で**Video**にチェックを入れます。その行に空の欄がある場合は、モデルIDを入力します。**Done**(完了)をクリックします。NanoGPTにはデフォルトがないため、一覧から1つ選んでください。ComfyUIとSwarmUIでは、この欄は空のままでかまいません。ワークフローが`%model%`を使う場合だけ、モデルを入力します。
 5. 動画モデルを開き、**Test video**(動画をテスト)をクリックして確認します。
 
 各サービスは、デフォルトのアドレスと、該当する場合はデフォルトのモデルを自動で入力します。NanoGPTにはデフォルトのモデルがないため、1つ選んでください。
 
 | 動画サービス | デフォルトのモデル | 備考 |
 | --- | --- | --- |
-| **Google AI Studio** | `gemini-omni-flash-preview` | Gemini API経由でGemini OmniとVeoのモデルを実行します。 |
-| **xAI Imagine** | `grok-imagine-video-1.5` | xAI Videos API経由のGrok Imagine動画です。 |
-| **OpenRouter Video** | `google/veo-3.1` | OpenRouterの動画モデルIDを自由に入力できます。 |
+| **Google Gemini** | `gemini-omni-flash-preview` | Gemini API経由でGemini OmniとVeoのモデルを実行します。 |
+| **xAI / Grok** | `grok-imagine-video-1.5` | xAI Videos API経由のGrok Imagine動画です。 |
+| **OpenRouter** | `google/veo-3.1` | OpenRouterの動画モデルIDを自由に入力できます。 |
 | **NanoGPT** | なし、自分で選ぶ | NanoGPT経由の動画モデルです。 |
 | **Atlas Cloud** | `google/veo3.1/text-to-video` | ホストされた、テキストから動画、画像から動画のモデルです。 |
 | **Seedance 2.0** | `seedance-2-0` | テキスト、最初のフレーム、最初と最後のフレームの各モードに対応します。 |
 | **ComfyUI** | ワークフローで指定 | ローカルのWANなど、API形式の動画ワークフローです。 |
 | **SwarmUI** | ワークフローで指定 | SwarmUIサーバー経由で実行するComfyUIの動画ワークフローです。 |
 
-**Google AI Studio**は2つのファミリーを扱います。**Gemini Omni**は`gemini-omni-flash-preview`を、**Google Veo**は`veo-3.1-generate-preview`を使います。どちらが動くかは、選んだモデルで決まります。
+**Google Gemini**は2つのファミリーを扱います。**Gemini Omni**は`gemini-omni-flash-preview`を、**Google Veo**は`veo-3.1-generate-preview`を使います。どちらが動くかは、選んだモデルで決まります。
 
 **ComfyUI**では`http://127.0.0.1:8188`を使い、API形式の動画ワークフローを**ComfyUI workflow (required)**(ComfyUIワークフロー、必須)に貼り付けます。プレースホルダーと出力ノードについては、[ComfyUIワークフローの設定](comfyui.md#comfyui-video-workflows)を参照してください。
 
 **SwarmUI**では、Marinaraが`http://127.0.0.1:7801`を入力します。API形式の動画ワークフローを**ComfyUI workflow (required)**に貼り付けます。SwarmUIでは`%reference_image_name%`のプレースホルダーを使えないため、`%reference_image%`を使ってください。サーバーでアカウントが必要な場合は、**API key**(APIキー)にSwarm Auth Tokenを貼り付けます。
 
+<a id="make-it-the-default-video-model"></a>
+
 ### デフォルトの動画モデルにする
 
-チャットに独自の動画モデルがないときに使う動画モデルを決めるには、**Connections**(接続)パネルの**Jobs**(役割)タブで**Video**(動画)の役割を設定します。Chat Settingsでは、これが**Default video provider**と表示されます。チャットのモデルもデフォルトもない場合、動画の操作時にモデルを選ぶよう警告が表示されます。
+チャットに独自の動画モデルがないときに使う動画モデルを決めるには、**Connections**(接続)パネルの**Jobs**(役割)タブで**Video**(動画)の役割を設定します。Chat SettingsとGameの設定ウィザードでは、これが**Default video provider**と表示されます。チャットのモデルもデフォルトもない場合、動画の操作時にモデルを選ぶよう警告が表示されます。
 
 ### Video prompting instructions
 
@@ -51,8 +53,8 @@ Game Modeと**Animate illustration**は必ず画像から始まるため、先�
 
 - Gemini Omni: 10秒、1秒から60秒、16:9、プロバイダーのデフォルトの解像度
 - Google Veo: 8秒、4秒か6秒か8秒、16:9、720p
-- xAI Imagine: 10秒、1秒から15秒、16:9、720p
-- OpenRouter Video: 10秒、1秒から60秒、16:9、720p
+- xAI / Grok: 10秒、1秒から15秒、16:9、720p
+- OpenRouter: 10秒、1秒から60秒、16:9、720p。MiniMax Hailuo 3 Maxは5秒から15秒、Seedance 2.5は4秒から30秒
 - Atlas Cloud: 8秒、1秒から60秒、16:9、720p
 - Seedance 2.0: 5秒、4秒から15秒、16:9、720p
 - ComfyUIとSwarmUI: 5秒、1秒から60秒、16:9、720p
@@ -91,13 +93,15 @@ Gallery上部の操作列にある**Video**は、`/video`と同じく、最新�
 
 始める前に: **Chat Settings → Agents → Illustrator**(チャット設定 → エージェント → Illustrator)で**Enable Scene Videos**をオンにしてください。新しいゲームではオフになっていて、オフの間はGalleryに動画のボタンが表示されません。
 
-1. **Images**に画像が1枚以上あることを確かめます。**Illustrate**を使うか、画像をアップロードします。
+1. ゲームにシーンのイラストがあることを確かめます。**Illustrate**で作れます。クリップは最新のイラストから始まります。
 2. Gallery上部の操作列で**Video**をクリックします。
 3. **Settings → Images & Video → Overall Generations**(設定 → 画像と動画 → 生成全般)で**Review image and video prompts**(送信前にメディアのプロンプトを表示)がオンになっている場合は、プロンプトを確認または編集し、**Generate**をクリックします。キャンセルした場合、リクエストは送られません。
 4. ボタンが**Generating...**になり、動画生成が進行中であることを知らせるバナーが出ます。
 5. 完成すると、クリップが**Videos**に表示されます。
 
-画像がない場合、Marinaraは「Add or generate a gallery image before generating a scene video.」と表示します。画像を作るかアップロードしてから、もう一度試してください。
+イラストがない場合、Marinaraは「Generate a scene illustration before generating a scene video.」と表示します。イラストを作ってから、もう一度試してください。アップロードした画像を動かす方法は、[1枚の画像を動かす](#animate-one-picture)を参照してください。
+
+<a id="animate-one-picture"></a>
 
 ### 1枚の画像を動かす
 
@@ -113,17 +117,17 @@ Gallery上部の操作列にある**Video**は、`/video`と同じく、最新�
 
 8つのサービスはいずれも、画像から短いクリップを作ります。
 
-- **Google AI Studio (Gemini Omni)**: 最長60秒。長さはプロンプトに書き込まれます。
-- **Google AI Studio (Veo)**: 品質が高く、長さは4秒、6秒、8秒のいずれかに固定されます。画像を動かすときは8秒を使います。
-- **xAI Imagine**: 1秒から15秒。プロンプトの上限がほかより短めです。
-- **OpenRouter Video**: 1秒から60秒。自分のアカウントで使える動画モデルを自由に使えます。
+- **Google Gemini (Gemini Omni)**: 最長60秒。長さはプロンプトに書き込まれます。
+- **Google Gemini (Veo)**: 品質が高く、長さは4秒、6秒、8秒のいずれかに固定されます。画像を動かすときは8秒を使います。
+- **xAI / Grok**: 1秒から15秒。プロンプトの上限がほかより短めです。
+- **OpenRouter**: 1秒から60秒。自分のアカウントで使える動画モデルを自由に使えます。
 - **NanoGPT**: 1秒から60秒。デフォルトのモデルはありません。
 - **Atlas Cloud**: Atlas Cloudの最新の動画カタログを読み込み、画像から動画のモデルを先に表示します。各モデルには、出力1秒あたりの開始価格が表示されます。読み込めない場合、MarinaraはVeo 3.1とSeedance 2.0の初期モデルを表示します。正確なモデルIDを入力することもできます。モデルの制限は引き続き適用されます。
 - **Seedance 2.0**: 4秒から15秒。最初のフレームのモードと、最初と最後のフレームのモードがあります。参照画像への公開リンクが必要です。
 - **ComfyUI**: API形式のワークフローによるローカル生成です。ワークフローが`%reference_image_name%`を使っている場合、Marinaraは参照画像を直接アップロードします。
 - **SwarmUI**: ワークフローとSwarmUIサーバーによるローカル生成です。参照画像は`%reference_image%`で渡します。
 
-動画の処理には時間がかかります。サービスが処理を開始し、Marinaraはクリップが完成するまで待って状態を確認します。1本に数分かかることもあります。大きなローカルのWANモデルでは、デフォルトの30分では足りない場合があります。`VIDEO_GEN_TIMEOUT_MS`の値を上げ、Marinaraを再起動してください。
+動画の処理には時間がかかります。サービスが処理を開始し、Marinaraはクリップが完成するまで待って状態を確認します。1本に数分かかることもあります。大きなローカルのWANモデルでは、デフォルトの30分では足りない場合があります。**Settings → Advanced → Request timeouts**(設定 → 詳細設定 → リクエストのタイムアウト)の**Video generation**(動画生成)の値を上げ、Marinaraを再起動してください。
 
 ### Atlas Cloudのモデルごとの違い
 
@@ -160,20 +164,20 @@ Game Modeには、シーン動画を作る2つ目の場所として**Game Assets
 
 ## チャットで使う動画モデルを選ぶ
 
-動画モデルは、チャットごとに**Chat Settings → Agents → Scene Videos**(チャット設定 → エージェント → シーン動画)で選びます。
+動画モデルは、チャットごとに**Illustrator**カードの**Chat Settings → Agents → Illustrator → Scene Videos**(チャット設定 → エージェント → Illustrator → シーン動画)で選びます。
 
-- **Roleplay**では、**Scene Videos**カード(「Generate manual MP4 scene videos from gallery images」)が表示されます。操作は、動画モデルの一覧の1つだけです。
-- **Game Mode**では、操作の多い**Scene Videos**カード(「Generate MP4 scene videos from game illustrations」)が表示されます。動画モデルの一覧でモデルを選びます。**Game Video Prompt**は、画像をどう動かすかを決めるテンプレートです。組み込みのデフォルトは**Cinematic Scene Video**です。**Edit Video Prompt Presets**では、このチャット用に自分のコピーを追加したり編集したりします。
+- **Roleplay**: **Scene Videos**(「Generate manual MP4 scene videos from gallery images」)の操作は、動画モデルの一覧の1つだけです。
+- **Game Mode**: まず**Enable Scene Videos**(シーン動画を有効にする)をオンにします。新しいゲームではオフです。オンにすると、その下に操作の多い**Scene Videos**(「Generate MP4 scene videos from game illustrations」)が表示されます。動画モデルの一覧でモデルを選びます。**Game Video Prompt**は、画像をどう動かすかを決めるテンプレートです。組み込みのデフォルトは**Cinematic Scene Video**です。その文章を変えるには、**Settings → Images & Video → Prompt Overrides → Video prompt templates**で**Game Video**を編集します。
 
 **Game Video Prompt**は、Game ModeでGalleryとGame Assetsから手動で作る動画に適用されます。RoleplayのGalleryのアニメーションでは、代わりに**Roleplay Gallery Animation Director**を使います。Storyboardエージェントは、独自のデフォルトの**Storyboard Video Prompt**を持ちます。チャットごとに、**Chat Settings → Agents → Storyboards**(チャット設定 → エージェント → 絵コンテ)で上書きできます。リセットすると、Storyboardエージェントのデフォルトに戻ります。
 
-Game Modeのチャットを作成するとき、ビジュアル生成をオンにすると、設定ウィザードの**Features**ステップに動画モデルの選択欄が表示されます。
+Game Modeのチャットを作成するとき、**Illustrator**をオンにすると、設定ウィザードの**Features**ステップに動画モデルの選択欄が表示されます。
 
 ## 動画生成の設定
 
-動画のデフォルトの一部は、アプリ全体の設定です。**Settings → Images & Video**(設定 → 画像と動画)を開き、**Video Generation**(「Set default clip lengths and edit reusable video prompts for Game, Gallery, and Calls」)を探します。
+動画のデフォルトの一部は、アプリ全体の設定です。**Settings → Images & Video**(設定 → 画像と動画)を開き、**Video Generation**(「Set default clip lengths for Game, Gallery, and Calls」)を探します。
 
-- **Scene video fallback length**: 選んだ動画モデルに独自の長さがない場合にだけ使われます。デフォルトは10秒です。範囲は1から60です。
+- **Default scene video length**(シーン動画のデフォルトの長さ): 選んだ動画モデルに独自の長さがない場合にだけ使われます。デフォルトは10秒です。範囲は1から60です。
 - 同じタブの**Prompt Overrides**(プロンプトの上書き)セクションにある**Video prompt templates**(動画プロンプトのテンプレート): 繰り返し使う動画プロンプトを編集します。**Roleplay Gallery Animation Director**は、RoleplayのGalleryのクリップを作る前にPrompt Modelへ送る指示を決めます。その`${durationSeconds}`変数は、クリップの長さに置き換わります。
 - **Max videos per reply**(返信ごとの動画数): Conversationのキャラクターが1返信で送れる動画メッセージの数と、IllustratorがRoleplayの1返信に追加するクリップの数です。デフォルトは3です。範囲は1から10です。Conversationの各キャラクターが送るのは最大1本です。この上限は、グループチャットや複数の動画をまとめて頼むときに関係します。値を増やすと、より多くのキャラクターがクリップを送れます。値を下げると、リクエストを節約できます。上限を超えるクリップはスキップされます。`/video`とGalleryの**Video**ボタンは、数に含まれません。
 - **Animated expression length**は、アニメーションする立ち絵スプライトの設定です。[アニメーション表情](animated-expressions.md)を参照してください。
@@ -186,11 +190,11 @@ Game Modeのチャットを作成するとき、ビジュアル生成をオン�
 
 ### 「Choose a Video Generation connection」と表示される
 
-チャットに動画モデルがなく、デフォルトもありません。**Chat Settings → Agents → Scene Videos**(チャット設定 → エージェント → シーン動画)を開いて選ぶか、[デフォルトを設定](#make-it-the-default-video-model)してください。一覧が空の場合は、**Connections**(接続)で追加します。
+チャットに動画モデルがなく、デフォルトもありません。**Chat Settings → Agents → Illustrator → Scene Videos**(チャット設定 → エージェント → Illustrator → シーン動画)を開いて選ぶか、[デフォルトを設定](#make-it-the-default-video-model)してください。Game Modeでは、先にそこで**Enable Scene Videos**をオンにします。一覧が空の場合は、**Connections**(接続)で追加します。
 
-### 「Add or generate a gallery image before generating a scene video」と表示される
+### 「Generate a scene illustration before generating a scene video」と表示される
 
-Game Modeと**Animate illustration**には、既存の画像が必要です。Roleplayでは、開始フレームを選んでいなければ、物語だけからクリップを作れます。**Illustrate**を使うか、画像をアップロードするか、手持ちの画像で**Animate illustration**をクリックしてください。
+Game Modeの**Video**ボタンには、シーンのイラストが必要です。**Illustrate**で作るか、手持ちの画像で**Animate illustration**をクリックしてください。Roleplayでは、開始フレームを選んでいなければ、物語だけからクリップを作れます。
 
 ### 動画の生成に時間がかかる
 

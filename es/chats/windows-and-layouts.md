@@ -154,7 +154,7 @@ La estrella junto a **Reset View** (**Favorite layout**, Diseño favorito) convi
 
 El favorito guarda posiciones, tamaños, fijaciones, bloqueos, herramientas separadas o acopladas, la elección de los consejos de diseño y el modo de [Scoped Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) del chat. Un chat en **Use preset default** (Usar el valor predeterminado del preset) no guarda ningún modo, así que los chats nuevos siguen su preset de prompts. El favorito no incluye los personajes, el modelo, los ajustes de IA ni los mensajes.
 
-Para reemplazar el favorito, cambia la distribución y haz clic de nuevo en la estrella. Para dejar de usarlo, haz clic en la estrella rellena. Esto solo afecta a los chats que crees después. Una instalación nueva tiene las herramientas dentro de Chat Settings y ningún favorito.
+Para reemplazar el favorito, cambia la distribución y haz clic de nuevo en la estrella. Para dejar de usarlo, haz clic en la estrella rellena. Esto solo afecta a los chats que crees después. Una instalación nueva no tiene favorito: las secciones están dentro de Chat Settings y las ventanas de controles empiezan como botones cerca de la parte superior derecha del chat.
 
 Un [perfil de ajustes](settings-profiles.md) con su propio diseño guardado tiene prioridad sobre el favorito al aplicarse. Un perfil sin diseño conserva la distribución. Los perfiles siguen aplicando su propio ajuste de consejos de diseño y su modo de Scoped Regex Scripts.
 

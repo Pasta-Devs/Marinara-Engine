@@ -70,7 +70,7 @@ O resultado entra no bloco como rascunho não salvo. Revise e depois use **Save*
 
 ## Veja as inserções de prompt em cache
 
-Antes de uma resposta ser gerada, alguns agentes de escrita acrescentam texto ao prompt. Isso é comum em **Prose Guardian**, **Narrative Director** e nos agentes de inserção personalizados. O painel **Cached prompt injections** (inserções de prompt em cache) mostra esse texto para a resposta mais recente. É uma tela de diagnóstico.
+Antes de uma resposta ser gerada, alguns agentes acrescentam texto ao prompt. Isso é comum em **Knowledge Retrieval**, **Knowledge Router** e nos agentes de inserção personalizados. O painel **Cached prompt injections** (inserções de prompt em cache) mostra esse texto para a resposta mais recente. É uma tela de diagnóstico.
 
 Antes de começar: ative o **Debug mode** (modo de depuração). Veja [Agentes: ajudantes de IA para os seus chats](agents-overview.md#tell-whether-an-agent-ran). Em um chat de Roleplay, abra a aba **Injections** de **Agent activity**. Veja [Agent activity](../roleplay/getting-started.md#agent-activity).
 

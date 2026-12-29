@@ -154,7 +154,7 @@ Gwiazdka obok **Resetuj widok** (**Favorite layout**, ulubiony układ) ustawia b
 
 Ulubiony układ zapisuje położenia, rozmiary, przypięcia, blokady, wydzielone lub zadokowane narzędzia, ustawienie wskazówek dotyczących układu oraz tryb [Scoped Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) czatu. Czat z opcją **Użyj ustawienia domyślnego presetu** nie zapisuje trybu, więc nowe czaty podążają za swoim presetem promptu. Ulubiony układ nie obejmuje postaci, modelu, ustawień AI ani wiadomości.
 
-Żeby zastąpić ulubiony układ, zmień rozmieszczenie i kliknij gwiazdkę ponownie. Żeby przestać go używać, kliknij wypełnioną gwiazdkę. Wpływa to tylko na czaty tworzone później. Świeża instalacja ma narzędzia w Ustawieniach czatu i nie ma ulubionego układu.
+Żeby zastąpić ulubiony układ, zmień rozmieszczenie i kliknij gwiazdkę ponownie. Żeby przestać go używać, kliknij wypełnioną gwiazdkę. Wpływa to tylko na czaty tworzone później. Świeża instalacja nie ma ulubionego układu: sekcje są w Ustawieniach czatu, a okna kontrolek na początku mają postać przycisków w pobliżu prawego górnego rogu czatu.
 
 [Profil ustawień](settings-profiles.md) z własnym zapisanym układem ma po zastosowaniu pierwszeństwo przed ulubionym układem. Profil bez układu pozostawia bieżące rozmieszczenie. Profile nadal stosują własne ustawienie wskazówek dotyczących układu i tryb Scoped Regex Scripts.
 

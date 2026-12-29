@@ -82,7 +82,7 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 | `/impersonate_post` | **Result goes to**に関係なく、ペルソナの返信をすぐに書いて投稿します。別名は`/impp`、`/imp_post`です。書式は`/impersonate_post [direction (optional)]`です。 |
 | `/impersonate_prompt` | このチャットで`/impersonate`が使う指示を設定します。別名は`/imp_prompt`です。書式は`/impersonate_prompt [prompt or reset]`です。 |
 
-ほとんどのコマンドは、Roleplayで使うのに向いています。`/impersonate`と`/impersonate_prompt`は、Conversationでは使えません。
+ほとんどのコマンドは、Roleplayで使うのに向いています。`/impersonate`系のコマンドは、Conversationでは使えません。
 
 ### 返信を誘導する
 
@@ -139,7 +139,7 @@ Roleplayでは、範囲のあとにキャラクター名を付けると、その
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout`はエージェントが不要で、**HTML Artifacts**(HTMLアーティファクト)がオンでもオフでも動作します。**Roleplay Commands**(Roleplayコマンド)で**HTML Artifacts**がオンの場合は、ナレーターも`[html: prompt="..."]`で同じものを依頼できます。[オンデマンドのアーティファクト](../roleplay/commands.md#artifacts-on-demand)を参照してください。
+`/html a terminal readout`はエージェントが不要で、**HTML Artifacts**(HTMLアーティファクト)がオンでもオフでも動作します。**Chat Settings → Agents → Commands**(チャット設定 → エージェント → コマンド)で**HTML Artifacts**がオンの場合は、ナレーターも`[html: prompt="..."]`で同じものを依頼できます。[オンデマンドのアーティファクト](../roleplay/commands.md#artifacts-on-demand)を参照してください。
 
 ### 自分の返信を書く
 

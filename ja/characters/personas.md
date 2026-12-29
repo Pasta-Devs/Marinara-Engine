@@ -5,7 +5,7 @@
 ## ペルソナの作成
 
 1. 上部のナビゲーションバーで**Personas**(ペルソナ)をクリックします。見当たらない場合は、先に**More**(その他)を開きます。
-2. **New**(新規作成)をクリックします。**Create Persona**(ペルソナの作成)ウィンドウが開きます。
+2. **Add**(追加)をクリックします。**Create persona**(ペルソナを作成)ウィンドウが開きます。
 3. **Name**(名前)に名前を入力します。必須の欄はこれだけです。
 4. **Create**(作成)をクリックします。
 
@@ -30,13 +30,13 @@ Marinaraは毎回のプロンプトで、ペルソナをAIに送ります。ペ�
 | --- | --- |
 | **Download**(ダウンロード) | [Card Browser](bot-browser.md)を開きます。PlotLightのペルソナもここで探せます。 |
 | **Open Library**(ライブラリーを開く) | 全画面のPersona Libraryを開きます。Character Libraryと同じグリッドとプレビューで表示されます。 |
-| **New**(新規作成) | ペルソナを作成します。 |
-| **Import**(インポート) | **Import Persona**(ペルソナのインポート)ウィンドウを開きます。 |
-| **Select**(選択) | 一括削除と一括エクスポートのための選択モードをオンにします。 |
+| **Add** | ペルソナを作成します。 |
+| **Import / Export**(インポート / エクスポート) | **Import / Export Personas**ウィンドウを開きます。 |
+| **More actions**(その他の操作、**⋯**) | **Select personas**(ペルソナを選択)で選択モードをオンにして、複数のペルソナをまとめて移動、エクスポート、削除できます。 |
 | 検索ボックス | プレースホルダーは**Search personas/tags**(ペルソナ/タグを検索)です。名前、説明、コメント、タグに一致するものを探します。タグでの検索については[検索](library-organization.md#search)を参照してください。 |
 | 並べ替えのドロップダウン | **Manual order**(手動の順番)、**A-Z**、**Z-A**、**Newest**、**Oldest**、**Most tokens**(トークン数が多い順)、**Fewest tokens**(トークン数が少ない順、各行にも推定サイズを表示)のいずれかです。 |
 | **New Folder**(新しいフォルダー) | フォルダーを作成します。フォルダーの中にはフォルダーを入れられます。[フォルダーの中のフォルダー](library-organization.md#folders-inside-folders)を参照してください。 |
-| **Tags**(タグ) | 絞り込み用のタグ一覧を展開します。 |
+| **Tags**(タグ) | 絞り込み用のタグ一覧を開きます。[タグ](library-organization.md#tags)を参照してください。 |
 
 **Manual order**では、行をドラッグするか、行にフォーカスを合わせて<kbd>Alt</kbd>+<kbd>Up</kbd>または<kbd>Alt</kbd>+<kbd>Down</kbd>を押します。タッチスクリーンでは、行を長押しして持ち上げます。行にカーソルを合わせると、**Duplicate**(複製)と**Delete**(削除)が表示されます。1ページに収まらないほどペルソナが多いときは、**Load more**(さらに読み込む)ボタンが表示されます。ペルソナが1つもないときは、パネルに**No personas yet**と表示されます。
 
@@ -52,11 +52,11 @@ Marinaraは毎回のプロンプトで、ペルソナをAIに送ります。ペ�
 - アバターのタイル。クリックすると画像をアップロードできます。画像生成の接続を設定してある場合は、杖のボタンで画像を生成することもできます。
 - 名前の欄と、コメントの欄。コメントの欄は、`Modern AU version`のような短いラベル用です。
 - **Save**(保存)。何かを変更するまではオフのままです。
-- **…**(**More actions**(その他の操作))メニュー。**Ask Professor Mari**(Prof. Mariに聞く)、**Export persona**(ペルソナのエクスポート)、**Move to Characters**(キャラクターに移動)、**Add persona as character**(ペルソナをキャラクターとして追加)、**Duplicate persona**(ペルソナの複製)、**Delete persona**(ペルソナの削除)。
+- **…**(**More actions**)メニュー。**Ask Professor Mari**(Prof. Mariに聞く)、**Export persona**(ペルソナのエクスポート)、**Move to Characters**(キャラクターに移動)、**Add persona as character**(ペルソナをキャラクターとして追加)、**Duplicate persona**(ペルソナの複製)、**Delete persona**(ペルソナの削除)。
 
 エディターを離れると、先に変更が保存されます。保存に失敗した場合は、下書きを残したままエディターが開いた状態になります。
 
-ペルソナエディターは[キャラクターエディター](creating-and-editing-characters.md#the-character-editor-at-a-glance)と同じように動作します。サイドパネルにセクションがグループごとに並び、エディターには1つずつ表示されます。以下では、異なる点を説明します。
+ペルソナエディターは[キャラクターエディター](creating-and-editing-characters.md#the-character-editor-at-a-glance)と同じように動作します。サイドパネルにセクションがグループごとに並び、すべてのセクションがスクロールできる1つのページにまとまっています。以下では、異なる点を説明します。
 
 | セクション | ペルソナ固有の注意点 |
 | --- | --- |
@@ -105,13 +105,13 @@ Marinaraは毎回のプロンプトで、ペルソナをAIに送ります。ペ�
 
 ## ペルソナのインポートとエクスポート
 
-ペルソナのインポートウィンドウとエクスポート形式はキャラクターと同じです。インポートするには、**Personas**パネルの**Import**(インポート)をクリックします。**Import Persona**(ペルソナをインポート)ウィンドウでは**Import character**(キャラクターをインポート)と同じファイルを扱え、複数を一度に読み込めます。エクスポートするには、エディターで**…**をクリックしてから**Export persona**(ペルソナをエクスポート)を選ぶか、選択モードで**Export**(エクスポート)を使います。**Export Persona**(ペルソナをエクスポート)ウィンドウでは、**Marinara Native**(Marinara形式)、**Compatible JSON**(互換JSON)、**Compatible PNG Card**(互換PNGカード)を選べます。[ペルソナのインポートとエクスポート](import-export.md#import-and-export-personas)を参照してください。
+ペルソナのインポートウィンドウとエクスポート形式はキャラクターと同じです。インポートするには、**Personas**パネルの**Import / Export**、**Import**(インポート)の順にクリックします。**Import Persona**(ペルソナをインポート)ウィンドウでは**Import character**(キャラクターをインポート)と同じファイルを扱え、複数を一度に読み込めます。エクスポートするには、エディターで**…**をクリックしてから**Export persona**(ペルソナをエクスポート)を選びます。複数をエクスポートするには、**Import / Export**、**Export**(エクスポート)の順にクリックし、ペルソナにチェックを入れて**Export (N)**をクリックします。**Export Persona**(ペルソナをエクスポート)ウィンドウでは、**Marinara Native**(Marinara形式)、**Compatible JSON**(互換JSON)、**Compatible PNG Card**(互換PNGカード)を選べます。[ペルソナのインポートとエクスポート](import-export.md#import-and-export-personas)を参照してください。
 
 ## ペルソナの複製と削除
 
 複製するには、行の**Duplicate**(複製)か、エディターの**…**メニューにある**Duplicate persona**(ペルソナの複製)をクリックします。コピーの名前は「{original name} (Copy)」になり、カードの全項目、色、ステータス、Convoの項目が引き継がれます。どのチャットのペルソナも変わりません。
 
-削除するには、行の**Delete**(削除)か、エディターの**…**メニューにある**Delete persona**(ペルソナの削除)をクリックし、確認します。元に戻すことはできません。まとめて削除するには、**Select**(選択)をクリックしてペルソナにチェックを入れ、選択バーの**Delete**を使います。削除に失敗したペルソナは選択されたまま残るので、やり直せます。
+削除するには、行の**Delete**(削除)か、エディターの**…**メニューにある**Delete persona**(ペルソナの削除)をクリックし、確認します。元に戻すことはできません。まとめて削除するには、**More actions**(**⋯**)、**Select personas**の順にクリックしてペルソナにチェックを入れ、選択バーの**Delete**を使います。削除に失敗したペルソナは選択されたまま残るので、やり直せます。
 
 <a id="move-a-card-between-characters-and-personas"></a>
 
@@ -130,7 +130,7 @@ Persona Editorの**…**メニューの**Move to Characters**(キャラクター
 
 ## ペルソナをキャラクターとして追加
 
-エディターのヘッダーの**…**メニューにある**Add persona as character**(ペルソナをキャラクターとして追加)を使うと、キャラクターに新しいカードが作成されます。名前、説明、性格、シナリオ、経歴、外見、タグ、作成者、バージョン、アバターがコピーされます。ペルソナは元のまま残ります。新しいカードの編集については[キャラクターの作成と編集](creating-and-editing-characters.md)を参照してください。
+エディターのヘッダーの**…**メニューにある**Add persona as character**(ペルソナをキャラクターとして追加)を使うと、キャラクターに新しいカードが作成されます。カードの項目とアバターがコピーされますが、ギャラリーとキャラクターシートはコピーされません。新しいカードでは、アバターの切り抜き、ギャラリーから選んだ**Game Mode Icon**、代替項目を使うチャットの3つを設定し直してください。ペルソナは元のまま残ります。新しいカードの編集については[キャラクターの作成と編集](creating-and-editing-characters.md)を参照してください。
 
 ## 関連ガイド
 

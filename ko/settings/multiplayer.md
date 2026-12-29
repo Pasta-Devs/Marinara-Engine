@@ -58,7 +58,7 @@
 3. 방 비밀번호를 입력하고 공유할 표시 이름과 페르소나 텍스트를 검토하세요.
 4. **Request to join**(참가 요청)을 선택하세요. 호스트가 승인하면 방이 열립니다.
 
-초대가 작동하지 않으면 [방 주소와 인증서](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems)를 확인하세요. 네이티브 Android 앱은 게스트로 참가할 수 없습니다.
+초대가 작동하지 않으면 [방 주소와 인증서](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems)를 확인하세요. Termux APK는 게스트로 참가할 수 없으며, 휴대폰에서 직접 실행되는 Marinara에는 멀티플레이어가 없습니다.
 
 <a id="play-game-mode-as-a-party"></a>
 

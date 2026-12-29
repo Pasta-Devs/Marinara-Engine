@@ -18,7 +18,7 @@ Trouve ton symptôme, puis applique la solution. La plupart des problèmes dispa
 
 Vérifie ces points dans l'ordre.
 
-1. Cherche une notification (un court message en bas de l'écran). Elle nomme en général le problème. Voir [Erreurs de connexion et de génération](#connection-and-generation-errors).
+1. Cherche une notification (un court message en haut de l'écran). Elle nomme en général le problème. Voir [Erreurs de connexion et de génération](#connection-and-generation-errors).
 2. Vérifie que le chat a un compte et un modèle : ouvre **Chat Settings** (réglages du chat) et regarde la connexion. S'il n'y en a aucune, ajoute un compte dans **Connections** (Connexions). Voir [Se connecter à un fournisseur d'IA](connections/connecting-to-a-provider.md).
 3. Vérifie que la clé API est correcte et que le compte a du crédit. Une clé erronée ou un solde vide est une cause fréquente.
 4. Vérifie le nom du modèle et, pour un serveur local comme Ollama ou LM Studio, que le serveur tourne.
@@ -65,7 +65,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 
 ## Erreurs de connexion et de génération
 
-Les erreurs de génération s'affichent sous forme de notification en bas de l'écran. La notification donne la raison et reste affichée assez longtemps pour être copiée.
+Les erreurs de génération s'affichent sous forme de notification en haut de l'écran. La notification donne la raison et reste affichée assez longtemps pour être copiée.
 
 | Message ou symptôme | Solution |
 | --- | --- |
@@ -76,7 +76,7 @@ Les erreurs de génération s'affichent sous forme de notification en bas de l'�
 | **The AI returned an empty response. Try sending your message again.** | Renvoie ton message. Si ça se répète, essaie un autre modèle ou un autre compte. |
 | **The model declined this request** | Le modèle a refusé d'écrire cette réponse. En Game Mode, voir [Le modèle refuse un tour](game/getting-started.md#the-model-declines-a-turn). Ailleurs, réessaie, puis essaie un autre modèle, preset ou fiche de personnage. |
 | **A generation is already in progress for this chat** | Une réponse est encore en cours de streaming, c'est-à-dire d'affichage au fil de l'écriture. Attends, ou clique sur **Stop** (arrêter), puis réessaie. |
-| **No connections are marked for the random pool** | Le routage aléatoire est activé, mais aucun compte n'est dans le pool. Ajoutes-en un, ou désactive le routage aléatoire. |
+| **No connections are marked for the random pool** | Le chat utilise **Shuffle** (aléatoire), mais aucun modèle n'est dans le pool. Choisis **Add to Shuffle** (ajouter à Shuffle) dans le menu **⋯** d'un modèle, ou choisis un modèle pour le chat. Voir [Shuffle](connections/organizing-connections.md#shuffle). |
 | Chaque message échoue avec une erreur réseau, et ton ordinateur n'accède à Internet que par un proxy | Indique ce proxy à Marinara. Voir [Proxy HTTP sortant](CONFIGURATION.md#outbound-http-proxy). |
 
 ## Après une mise à jour
@@ -94,7 +94,7 @@ Les problèmes juste après une mise à jour, d'abord en termes simples :
 Le serveur tourne, mais le navigateur affiche une page blanche, ou l'application paraît ancienne après une mise à jour. Le navigateur conserve une copie en cache de l'application web.
 
 1. Force le rafraîchissement.
-2. Si ça ne suffit pas, ouvre **Settings → Advanced → Updates** (Paramètres → Avancé → Mises à jour) et clique sur **Refresh App** (rafraîchir l'application).
+2. Si ça ne suffit pas, ouvre **Settings → Advanced → Server & Updates** (Paramètres → Avancé → Serveur et mises à jour) et clique sur **Refresh App** (rafraîchir l'application).
 
 **Actualiser l'application** recharge la version actuelle de la page et conserve tes données. Voir [Actualiser l'application dans ton navigateur](UPGRADING.md#refresh-the-app-in-your-browser).
 
@@ -153,7 +153,7 @@ La compilation s'arrête et indique `The client type-check needs about 2.5 GiB o
 
 ### Le serveur ne revient pas après Restart Server
 
-Démarre Marinara avec `start.bat`, `start-local.bat`, `start.sh`, `start-termux.sh` ou `pnpm start`. Ces commandes gardent le serveur rattaché à son lanceur et démarrent un remplaçant une fois l'ancien processus terminé. Le redémarrage depuis l'application ferme les connexions persistantes après quatre secondes et force la sortie après huit. Une sortie forcée peut interrompre des écritures en attente. Les lancements directs avec `node` et les processus de surveillance de développement ne sont pas remplacés : arrête-les et relance-les toi-même. Docker utilise la politique de redémarrage de son conteneur. Sous Windows, appuie sur <kbd>Ctrl</kbd>+<kbd>C</kbd> dans la console du lanceur et attends **Shutdown complete** avant de la fermer.
+Démarre Marinara avec `start.bat`, `start-local.bat`, `start.sh`, `start-termux.sh` ou `pnpm start`. Ces commandes gardent le serveur rattaché à son lanceur et démarrent un remplaçant une fois l'ancien processus terminé. Le redémarrage depuis l'application ferme les connexions persistantes après quatre secondes et force la sortie après huit. Une sortie forcée peut interrompre des écritures en attente. Les lancements directs avec `node` et les processus de surveillance de développement ne sont pas remplacés : arrête-les et relance-les toi-même. Dans Docker, l'image officielle démarre le nouveau serveur dans le même conteneur. Sous Windows, appuie sur <kbd>Ctrl</kbd>+<kbd>C</kbd> dans la console du lanceur et attends **Shutdown complete** avant de la fermer.
 
 Ne lance pas un second serveur sur le même dossier de données tant que le premier tourne encore. Arrête d'abord un processus resté actif.
 
@@ -187,23 +187,11 @@ rm -rf node_modules .pnpm .pnpm-store
 
 Relance ensuite `./start.sh`. Pour une installation manuelle, lance `pnpm install`.
 
-### L'installation affiche "Ignored build scripts: @google/genai"
-
-Cet avis est sans danger. Ne lance pas `pnpm approve-builds`, car cette commande modifie un fichier suivi par Marinara. Si l'avis continue de s'afficher après une mise à jour, supprime `node_modules/.modules.yaml` dans le dossier Marinara et relance le lanceur.
-
-### ERR_PNPM_TRUST_DOWNGRADE pendant l'installation
-
-C'est presque toujours le signe d'une installation inachevée. Relance le lanceur. Pour une installation manuelle, lance cette commande depuis le dossier Marinara :
-
-```bash
-pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --frozen-lockfile
-```
-
 ## Problèmes du modèle intégré
 
 Le **Built-in model** (modèle intégré) tourne sur ton ordinateur, sans clé API. Certains messages d'erreur l'appellent le sidecar. Pour la configuration, voir [Configuration du modèle intégré](connections/local-model.md).
 
-- **Sidecar runtime install is disabled.** Sur ton propre ordinateur, définis `SIDECAR_RUNTIME_INSTALL_ENABLED=true` dans `.env`. Depuis un autre appareil, enregistre d'abord ton secret d'administration dans **Settings → Advanced → Admin Access**.
+- **Sidecar runtime install is disabled.** Sur ton propre ordinateur, définis `SIDECAR_RUNTIME_INSTALL_ENABLED=true` dans `.env`. Depuis un autre appareil, enregistre d'abord ton secret d'administration dans **Settings → Advanced → Server & Updates → Admin Access**.
 - **Le téléchargement ou la configuration du modèle échoue depuis un autre appareil** (une adresse réseau ou Docker). Le secret d'administration peut lui aussi être nécessaire. Sur ton propre ordinateur, il ne l'est pas.
 - **Écart de taille ou d'empreinte SHA-256** pour un fichier llama.cpp, MLX ou uv fourni. Marinara a rejeté le fichier avant de l'utiliser. Mets à jour ou réinstalle Marinara, puis réessaie. Ne décompresse pas, ne modifie pas et ne contourne pas le fichier.
 
@@ -279,15 +267,15 @@ Les storyboards transforment une narration terminée en images-clés, avec des c
 - Installe **Storyboard** depuis **Agents → Agent Organizer**, puis active **Enable Agents** (activer les agents) et **Enable Storyboards** (activer les storyboards) pour le chat.
 - Les images-clés ont besoin d'un compte d'images. Les clips ont aussi besoin d'un compte vidéo.
 - Game, en automatique : ouvre **Chat Settings → Agents → Storyboards** et vérifie que **Automatic Storyboard Illustrations** (illustrations automatiques de storyboard) est activé. Active **Automatic Storyboard Animations** (animations automatiques de storyboard) pour les clips.
-- Vidéo de scène manuelle : ouvre **Chat Settings → Gallery** (réglages du chat → galerie), génère ou téléverse une image, puis utilise **Video** (vidéo) ou **Animate** (animer). Regarde l'onglet **Videos**.
+- Vidéo de scène manuelle : ouvre **Chat Settings → Gallery** (réglages du chat → galerie), génère ou téléverse une image, puis utilise **Video** (vidéo) ou **Animate illustration** (animer l'illustration). Regarde l'onglet **Videos**.
 - Roleplay : ajoute l'agent **Storyboard** au chat. Choisis **Still images** (images fixes) ou **Animations**, règle **Messages per episode** (messages par épisode) et choisis le compte d'images. Avec **Manual only** (manuel uniquement), la génération part de **Create storyboard** (créer un storyboard) dans la section **Gallery** de **Chat Settings**.
-- Si un prompt personnalisé fonctionne mieux avec tous les personnages réunis, désactive **Use NovelAI Character Prompts** (utiliser les prompts de personnage NovelAI).
+- Si un prompt personnalisé fonctionne mieux avec tous les personnages réunis, désactive **Use NovelAI character prompts** (utiliser les prompts de personnage NovelAI).
 - Les services lents peuvent dépasser le délai d'attente. Augmente `IMAGE_GEN_TIMEOUT_MS` ou `VIDEO_GEN_TIMEOUT_MS` dans `.env`, puis redémarre Marinara.
 - Si tu vois `Outbound response exceeded 31457280 bytes`, la réponse du service d'images a dépassé la limite par défaut de 30 Mio pour les réponses que Marinara lit en mémoire. ComfyUI peut atteindre cette limite quand il intègre le workflow ou les images de référence dans le fichier. Désactive les métadonnées dans ComfyUI, ou augmente `IMAGE_GEN_MAX_RESPONSE_BYTES` dans `.env` et redémarre Marinara. Voir [Délais d'expiration et limites des réponses d'image](CONFIGURATION.md#timeouts) pour les limites distinctes des images 4K reçues en streaming depuis l'API Gemini native.
 
 ### La génération du monde en Game Mode affiche une erreur JSON
 
-Si le modèle renvoie du JSON invalide (du texte structuré), Marinara ouvre la fenêtre **Repair JSON** (réparer le JSON) au lieu de jeter le tour.
+Si le modèle renvoie du JSON invalide (du texte structuré), Marinara ouvre une fenêtre comme **Repair Game Setup JSON** (réparer le JSON de la configuration de la partie) au lieu de jeter le tour.
 
 1. Corrige les accolades, les virgules ou les champs dans l'éditeur. La bannière affiche **JSON is valid.** dès que le texte est analysable.
 2. Clique sur **Format** (mettre en forme) pour remettre la présentation au propre.
@@ -295,8 +283,8 @@ Si le modèle renvoie du JSON invalide (du texte structuré), Marinara ouvre la 
 
 ## Voix, appels et TTS
 
-- **Les personnages ne parlent pas pendant un appel.** Aucun modèle n'est défini pour la tâche **Voice** (voix). Ouvre **Connections**, clique sur **All jobs** (toutes les tâches), puis sur **Voice**, et choisis un modèle vocal. Clique ensuite sur son engrenage et choisis une voix. Un personnage sans voix apparaît uniquement en texte.
-- **La voix s'arrête avec "No audio after N s".** Ton serveur vocal est plus lent que le délai d'attente de Marinara, ce qui est courant pour un serveur local sur un portable. `N` est ton délai d'attente actuel. Augmente **Request timeout (seconds)** (délai d'attente des requêtes, en secondes) sous **More** (plus) dans **Voice settings** (réglages de la voix ; l'engrenage à côté de **Voice** sur l'onglet **Tâches**), ou dans la fenêtre **Edit model** (modifier le modèle) du modèle audio que nomme le message. Voir [Délai d'attente des requêtes](media/tts-setup.md#request-timeout).
+- **Les personnages ne parlent pas pendant un appel.** Aucun modèle n'est défini pour la tâche **Voice** (voix). Ouvre l'onglet **Jobs** (tâches) dans **Connections**, clique sur **Voice** et choisis un modèle vocal. Clique ensuite sur l'icône de curseurs à côté et choisis une voix. Un personnage sans voix apparaît uniquement en texte.
+- **La voix s'arrête avec "No audio after N s".** Ton serveur vocal est plus lent que le délai d'attente de Marinara, ce qui est courant pour un serveur local sur un portable. `N` est ton délai d'attente actuel. Augmente **Request timeout (seconds)** (délai d'attente des requêtes, en secondes) sous **More** (plus) dans **Voice settings** (réglages de la voix ; l'icône de curseurs à côté de **Voice** sur l'onglet **Tâches**), ou dans la fenêtre **Edit model** (modifier le modèle) du modèle audio que nomme le message. Voir [Délai d'attente des requêtes](media/tts-setup.md#request-timeout).
 - **Le microphone ne fonctionne pas.** Installe **Calls** depuis **Agents → Agent Organizer**. Ouvre ensuite **Connections**, repère **Local speech model** (modèle vocal local) dans la carte **On this device** (sur cet appareil), choisis un modèle Whisper et clique sur **Download Whisper** (télécharger Whisper). Firefox en a besoin, car il ne propose pas de reconnaissance vocale intégrée au navigateur. Désinstaller Calls supprime ses modèles Whisper. Tu peux aussi utiliser ton propre serveur : voir [Utiliser ton propre serveur de reconnaissance vocale](conversation/calls.md#use-your-own-speech-to-text-server).
 - **"This device can't run the local model for this."** (Cet appareil ne peut pas faire tourner le modèle local pour ça.) Android et les Mac avec un processeur Intel ne peuvent pas faire tourner les petits modèles de Marinara : sa propre recherche, les voix intégrées, le modèle vocal local et le lecteur d'humeur des avatars. Le message dit quoi utiliser à la place, par exemple [ton propre serveur de reconnaissance vocale](conversation/calls.md#use-your-own-speech-to-text-server). Une build Lite ne contient pas ces modèles : le message y dit donc qu'il leur faut une installation complète.
 
@@ -346,7 +334,7 @@ Marinara conserve tes données uniquement dans son dossier de données, et l'imp
 
 ### Backup ou Export renvoie une erreur 403
 
-Les sessions sur le même ordinateur peuvent faire des sauvegardes sans secret d'administration. Les requêtes venant d'un autre appareil, d'une adresse réseau, de Docker, ou d'un proxy ou d'un tunnel sur le même ordinateur en exigent un. Crée-le dans **Settings → Advanced → Admin Access** sur l'ordinateur du serveur lui-même, ou définis `ADMIN_SECRET` sur le serveur, puis enregistre la même valeur dans **Admin Access** sur l'autre appareil. Pour que la boucle locale l'exige aussi, définis `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`. Si `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`, les visiteurs transmis profitent du contournement local. Garde cette protection activée pour un proxy ou un tunnel public.
+Les sessions sur le même ordinateur peuvent faire des sauvegardes sans secret d'administration. Les requêtes venant d'un autre appareil, d'une adresse réseau, de Docker, ou d'un proxy ou d'un tunnel sur le même ordinateur en exigent un. Crée-le dans **Settings → Advanced → Server & Updates → Admin Access** sur l'ordinateur du serveur lui-même, ou définis `ADMIN_SECRET` sur le serveur, puis enregistre la même valeur dans **Admin Access** sur l'autre appareil. Pour que la boucle locale l'exige aussi, définis `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`. Si `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`, les visiteurs transmis profitent du contournement local. Garde cette protection activée pour un proxy ou un tunnel public.
 
 ### L'import indique que le fichier n'est pas une archive ZIP lisible
 
@@ -603,7 +591,7 @@ Windows, Android et les autres hôtes non pris en charge refusent d'exécuter un
 
 | Symptôme | Solution |
 | --- | --- |
-| Commandes indisponibles | Définis `MULTIPLAYER_ENABLED=true` dans le fichier `.env` de chaque joueur, redémarre Marinara et choisis **Enable multiplayer** (activer le multijoueur). L'application Android native ne permet pas de rejoindre un salon en tant qu'invité. |
+| Commandes indisponibles | Définis `MULTIPLAYER_ENABLED=true` dans le fichier `.env` de chaque joueur, redémarre Marinara et choisis **Enable multiplayer** (activer le multijoueur). L'APK Termux ne permet pas de rejoindre un salon en tant qu'invité, et Marinara sur le téléphone lui-même n'a pas de multijoueur. |
 | Impossible d'héberger un salon | Vérifie les chemins du certificat et de la clé dans le fichier `.env` de l'hôte. Utilise un port libre pour le salon, par exemple `7861`. Voir [Préparer l'adresse HTTPS de l'hôte](settings/multiplayer.md#prepare-the-hosts-https-address). |
 | Échec de l'invitation | Vérifie que l'Engine de l'invité peut joindre le port du salon et reconnaît le certificat pour ce nom d'hôte exact. Sur Tailscale, connecte les deux Engines au même réseau et utilise le nom complet en `.ts.net`. Garde la vérification des certificats activée et le port habituel de Marinara privé. |
 | Certificat modifié | Demande un nouveau code. Avant de saisir un mot de passe, compare **Host fingerprint** (empreinte de l'hôte) avec l'empreinte que l'hôte te communique. |
@@ -622,7 +610,7 @@ Pour signaler une erreur de connexion, indique le mode, la plateforme, l'erreur 
 
 ## Obtenir de l'aide
 
-1. Ouvre **Settings → Advanced → Message Tools** (Paramètres → Avancé → Outils de message) et active le **Debug mode**. Il écrit le prompt et la réponse dans la console du serveur.
+1. Ouvre **Settings → Advanced → Debug & Support** (Paramètres → Avancé → Débogage et support) et active le **Debug mode**. Il écrit le prompt et la réponse dans la console du serveur.
 2. Note ton système d'exploitation, ta version de Node.js et le texte complet de l'erreur affichée dans la console.
 3. Retire les clés API, les jetons d'accès, les secrets d'administration et le contenu privé des chats avant de partager quoi que ce soit.
 

@@ -82,7 +82,7 @@
 | `/impersonate_post` | Сразу пишет и публикует ответ персоны независимо от **Result goes to**. Также `/impp`, `/imp_post`. Формат: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Задает инструкцию, которую `/impersonate` использует в этом чате. Также `/imp_prompt`. Формат: `/impersonate_prompt [prompt or reset]`. |
 
-Большинство этих команд лучше всего работают в Roleplay. Команды `/impersonate` и `/impersonate_prompt` недоступны в Conversation.
+Большинство этих команд лучше всего работают в Roleplay. Команды `/impersonate` недоступны в Conversation.
 
 ### Направить ответ
 
@@ -139,7 +139,7 @@
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-Команде `/html a terminal readout` агент не нужен, и она работает независимо от того, включено ли **HTML Artifacts** (HTML-артефакты). Рассказчик может запросить то же самое через `[html: prompt="..."]`, если **HTML Artifacts** включено в **Roleplay Commands** (команды Roleplay). См. [Артефакты по запросу](../roleplay/commands.md#artifacts-on-demand).
+Команде `/html a terminal readout` агент не нужен, и она работает независимо от того, включено ли **HTML Artifacts** (HTML-артефакты). Рассказчик может запросить то же самое через `[html: prompt="..."]`, если **HTML Artifacts** включено в **Chat Settings → Agents → Commands** (настройки чата → агенты → команды). См. [Артефакты по запросу](../roleplay/commands.md#artifacts-on-demand).
 
 ### Ответ за вас
 

@@ -2,7 +2,7 @@
 
 Biblioteka teł zawiera obrazy, które wgrywasz i ręcznie wybierasz, żeby pojawiły się za czatem. Agenta **Background**, który sam dobiera tło w każdej turze, opisuje przewodnik [Tła w trybie Roleplay](../roleplay/backgrounds.md). Tła generowane przez AI w galerii opisuje [Tła scen i galeria](../media/scene-backgrounds.md).
 
-Tło czatu widać we wszystkich trybach czatu. W czatach w trybie Conversation gradient z sekcji **Conversation Theme** (motyw trybu Conversation) zostaje nad obrazem, a **Conversation background image opacity** (nieprzezroczystość obrazu tła w trybie Conversation) ustawia, jak mocno widać obraz. Zobacz [Ustawienia wyglądu](appearance-settings.md).
+Tło czatu widać we wszystkich trybach czatu. W przypadku czatów w trybie Conversation przejdź do **Settings → Appearance → Conversation Presentation**. **Conversation gradient** (gradient w trybie Conversation) zabarwia obraz, a **Conversation background image opacity** (nieprzezroczystość obrazu tła w trybie Conversation) ustawia, jak mocno go widać. Zobacz [Ustawienia wyglądu](appearance-settings.md).
 
 <a id="where-to-find-backgrounds"></a>
 <a id="pick-a-background-for-the-current-chat"></a>
@@ -28,13 +28,13 @@ Biblioteka łączy obrazy wgrane przez ciebie z grafikami dołączonymi do aplik
 | **My upload** (mój plik) | Obraz wgrany przez ciebie. Można zmienić jego nazwę, otagować go i usunąć. |
 | **Game asset** (zasób gry) | Grafika wbudowana. Jest tylko do odczytu: nie da się zmienić jej nazwy, otagować jej ani usunąć. |
 
-Przyciski **Filter by source** (filtrowanie według źródła), czyli **All sources** (wszystkie źródła), **My uploads** (moje pliki) i **Game assets** (zasoby gry), pokazują, ile obrazów zawiera każda grupa.
+Przyciski **Filter by source** (filtrowanie według źródła), czyli **All sources** (wszystkie źródła), **My uploads** (moje pliki), **Game assets** (zasoby gry) i **Characters** (postacie: tła z galerii postaci i person), pokazują, ile obrazów zawiera każda grupa.
 
 <a id="import-a-background"></a>
 
 ### Import tła
 
-1. W oknie **Background Library** znajdź **Import Backgrounds** (import teł) obok pola wyszukiwania.
+1. W oknie **Background library** znajdź **Import Backgrounds** (import teł) obok pola wyszukiwania.
 2. Dotknij go albo kliknij i wskaż pliki graficzne. Możesz wybrać kilka naraz. Na komputerze możesz też upuścić na nie pliki.
 3. Zaczekaj. W trakcie pracy widać napis **Importing…**.
 
@@ -47,7 +47,7 @@ Każdy plik musi być w formacie JPG, PNG, GIF, WebP lub AVIF i mieć do 20 MB. 
 - Pole **Search backgrounds** (wyszukiwanie teł) filtruje po nazwie, tagu lub źródle. Linia z licznikiem pokazuje, ile obrazów pasuje, na przykład "3 of 20 backgrounds". Kliknij X w polu, żeby je wyczyścić.
 - **Sort backgrounds** (sortowanie teł) oferuje **Manual order** (kolejność ręczna), **A-Z**, **Z-A**, **Newest** i **Oldest**. Przy opcji **Manual order** przeciągnij obrazy, żeby zmienić kolejność, albo naciśnij <kbd>Alt</kbd>+<kbd>Up</kbd> lub <kbd>Alt</kbd>+<kbd>Down</kbd> na zaznaczonym obrazie.
 - Kafelki folderów **All folders** (wszystkie foldery), **Favorites** (ulubione) i **Unfiled** (poza folderami) oraz po jednym kafelku na każdy folder filtrują według folderów.
-- W tagach **All** czyści filtry tagów. Rozwiń **Tags** i wybierz jeden tag lub kilka. Obraz pasuje, jeśli ma dowolny z wybranych tagów.
+- W tagach **All** czyści filtry tagów. Rozwiń **Tags** i wybierz jeden tag lub kilka. Przy domyślnym **All (AND)** (wszystkie) obraz musi mieć każdy z wybranych tagów. Przy **Any (OR)** (dowolny) wystarczy jeden.
 
 Kliknij gwiazdkę na obrazie, żeby dodać go do ulubionych. Nie zmienia to tła domyślnego.
 
@@ -99,7 +99,7 @@ Jeśli był to obraz bieżącego tła czatu albo domyślne tło trybu Roleplay, 
 
 Domyślne tło trybu Roleplay to obraz, od którego zaczyna każdy nowy czat w trybie Roleplay.
 
-1. Znajdź obraz w oknie **Background Library**.
+1. Znajdź obraz w oknie **Background library**.
 2. Kliknij jego ikonę pinezki (**Set as default for new Roleplay chats**, ustawienie jako domyślne dla nowych czatów w trybie Roleplay).
 
 Na miniaturze pojawia się etykieta **Default** (domyślne). Żeby to cofnąć, kliknij pinezkę na tym obrazie ponownie albo kliknij **Reset Roleplay default** (przywrócenie domyślnego tła trybu Roleplay) nad siatką. Ten przycisk pojawia się tylko wtedy, gdy tło domyślne różni się od wbudowanego.

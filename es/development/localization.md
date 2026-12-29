@@ -53,6 +53,7 @@ Usa claves semánticas organizadas por área de la interfaz. No uses una frase e
 - Traduce solo los valores. No cambies el nombre de las claves semánticas.
 - Conserva los tokens de interpolación como `{{name}}` y las etiquetas de texto enriquecido como `<strong>`.
 - Mantén las claves de traducción ordenadas alfabéticamente.
+- Algunos idiomas tienen más formas de plural que las claves `_one` y `_other` del inglés. Añade las que falten como claves adicionales, como `chats.count_few` y `chats.count_many` en polaco. Si omites una forma, se muestra el texto de `_other`.
 - Deja sin cambios los nombres de producto como Marinara Engine, a menos que el proyecto adopte un nombre localizado oficial.
 - Iguala el significado y el tono de `en.json`; evita agregar comportamientos o promesas que el origen en inglés no hace.
 - Comprueba que las etiquetas traducidas quepan en computadora y en el teléfono.

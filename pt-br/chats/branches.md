@@ -9,7 +9,7 @@ Todas as ramificações de um chat ficam agrupadas. Na lista de chats, o chat ma
 1. Toque na mensagem (no computador, aponte o mouse para ela) para mostrar a barra de ações da mensagem.
 2. Clique em **Branch from here** (ramificar a partir daqui), o pequeno ícone de ramificação.
 
-Marinara copia o chat até aquela mensagem, incluindo ela, para uma nova ramificação chamada **New Branch**. Você pode renomeá-la depois.
+Marinara copia o chat até aquela mensagem, incluindo ela, para uma nova ramificação. Em Conversation e Roleplay, a janela **Create a new branch?** (criar uma nova ramificação?) primeiro sugere um nome baseado na mensagem. Mantenha o nome ou digite outro e clique em **Create branch** (criar ramificação). Em Game, a nova ramificação se chama **New Branch**. Você pode renomeá-la depois.
 
 A ramificação:
 
@@ -74,7 +74,7 @@ Um nome vazio ou não alterado é ignorado.
 
 Isso remove apenas essa ramificação e as mensagens dela. As outras ramificações continuam lá.
 
-Com duas ou mais ramificações, **Delete All Branches** (excluir todas as ramificações) aparece na parte de baixo da seção. Ele pergunta "Delete all N branches? This cannot be undone." Confirme com **Delete All** (excluir tudo). Você também pode começar pela lista de chats, em que excluir um chat com ramificações oferece **Delete This Branch Only** (excluir só esta ramificação) e **Delete All N branches** (excluir todas as N ramificações). Veja [Como gerenciar a lista de chats](managing-chats.md#delete-a-chat).
+Com duas ou mais ramificações, **Delete All Branches** (excluir todas as ramificações) aparece na parte de baixo da seção. Ele pergunta "Delete all N branches? This cannot be undone." Confirme com **Delete All** (excluir tudo). Você também pode começar pela lista de chats, em que excluir um chat com ramificações oferece **Delete This Branch Only** (excluir só esta ramificação) e **Delete All N Branches** (excluir todas as N ramificações). Veja [Como gerenciar a lista de chats](managing-chats.md#delete-a-chat).
 
 ### Importar um arquivo como nova ramificação
 

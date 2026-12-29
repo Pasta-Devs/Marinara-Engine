@@ -217,7 +217,7 @@ Marinara는 GitHub에 새 버전이 있는지 확인할 수 있습니다. 일부
 
 1. **Settings**를 여세요.
 2. **Advanced** 탭으로 이동하세요.
-3. **Updates**(업데이트) 섹션을 찾으세요.
+3. **Server & Updates**(서버 및 업데이트) 섹션을 찾으세요.
 
 ### 릴리스 채널 고르기
 
@@ -263,7 +263,7 @@ Marinara는 GitHub에 새 버전이 있는지 확인할 수 있습니다. 일부
 
 - 서버 `.env`의 `UPDATES_ALLOW_REMOTE_APPLY=true`.
 - 서버 `.env`에 설정한 `ADMIN_SECRET`. 위험한 작업에 쓰는 두 번째 비밀번호입니다.
-- 사용 중인 기기의 **Settings → Advanced → Admin Access**(설정 → 고급 → 관리자 접근)에 저장한 같은 시크릿.
+- 사용 중인 기기의 **Settings → Advanced → Server & Updates → Admin Access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에 저장한 같은 시크릿.
 
 **Apply Update**를 클릭하세요. 서버가 코드를 받아 와 다시 설치하고, 다시 빌드한 뒤 종료하는 동안 버튼에 **Updating…**(업데이트 중…)이 표시됩니다. 그다음 "Update applied successfully. Please relaunch the app to use the new version."라는 메시지가 나옵니다. Marinara를 다시 시작하면 끝납니다.
 
@@ -278,7 +278,7 @@ Marinara는 GitHub에 새 버전이 있는지 확인할 수 있습니다. 일부
 
 ## 브라우저에서 앱 새로 고치기
 
-**Refresh App**(앱 새로고침)은 같은 **Updates** 섹션에 있습니다. 이 버튼은 서버를 업데이트하지 않습니다. 서비스 워커(알림을 표시하려고 브라우저가 쓰는 작은 스크립트)와 이전 버전의 Marinara가 앱용으로 저장해 둔 것을 지운 다음 페이지의 현재 버전을 불러옵니다. 채팅과 설정은 그대로 남습니다.
+**Refresh App**(앱 새로고침)은 같은 **Server & Updates** 섹션에 있습니다. 이 버튼은 서버를 업데이트하지 않습니다. 서비스 워커(알림을 표시하려고 브라우저가 쓰는 작은 스크립트)와 이전 버전의 Marinara가 앱용으로 저장해 둔 것을 지운 다음 페이지의 현재 버전을 불러옵니다. 채팅과 설정은 그대로 남습니다.
 
 서버는 이미 업데이트됐는데 앱이 예전 모습으로 보이거나 화면이 비어 있을 때 쓰세요. 작업하는 동안 버튼에 **Refreshing…**(새로고침 중…)이 표시됩니다.
 

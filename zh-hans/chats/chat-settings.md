@@ -76,7 +76,7 @@ Chat Settings 顶部的搜索框可以查找区域和区域里的设置，收起
 - **Function Calling**(函数调用)：让模型在这个聊天里使用工具（函数）。
 - **Translation**(翻译)：消息自动翻译。见[消息翻译](../integrations/message-translation.md)。
 
-Conversation 聊天还有 Autonomous Messaging(自主消息，角色会先给你发消息)、Commands(命令，角色自己采取的行动)、**Automatic Summarization**(自动摘要) 和笔记几个区域，见 [Conversation 模式：入门](../conversation/getting-started.md)。
+Conversation 聊天还有 Autonomous Messaging(自主消息，角色会先给你发消息)、Commands(命令，角色自己采取的行动) 和 **Automatic Summarization**(自动摘要) 几个区域，见 [Conversation 模式：入门](../conversation/getting-started.md)。
 
 ## 为聊天选择模型
 

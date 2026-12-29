@@ -110,9 +110,9 @@ O cache economiza mais quando o início do prompt permanece igual entre as mensa
 
 | Indicador | Significado |
 | --- | --- |
-| `1x` em verde | Incluído na sua assinatura, com consumo normal. |
-| Um valor maior, como `2x` | Incluído, mas cada token de entrada consome essa quantidade de tokens da sua cota. |
-| **Paid** (pago) | Não incluído. O uso é cobrado do seu saldo pago. |
+| **Plan** (plano) | Incluído na sua assinatura, com consumo normal. |
+| Uma taxa maior, como **Plan ×2** | Incluído, mas cada token consome esse número de vezes a cota. |
+| **Paid** (pago), ou um preço | Não incluído. O uso é cobrado do seu saldo pago. |
 | Sem indicador | O NanoGPT não tinha dados de assinatura para ele. |
 
 #### Uso da assinatura
@@ -142,7 +142,7 @@ O mesmo medidor aparece abaixo da barra de contexto no seletor de conexão de um
 
 ### Z.AI
 
-**Z.AI** oferece os modelos GLM (GLM 5.4, GLM 5.3, GLM 5.3 Flash e anteriores) pela própria API. Os modelos GLM 5.2, 5.3 e 5.4 aceitam o nível de raciocínio **Maximum** (máximo). O endereço padrão é o endpoint com cobrança por uso. O Coding Plan da Z.AI usa outro endpoint, então uma chave do Coding Plan pode não funcionar aqui.
+**Z.AI** oferece os modelos GLM (GLM 5.4, GLM 5.3, GLM 5.3 Flash e anteriores) pela própria API. Os modelos GLM 5.2, 5.3 e 5.4 aceitam o nível de raciocínio **Max** (máximo). O endereço padrão é o endpoint com cobrança por uso. O Coding Plan da Z.AI usa outro endpoint, então uma chave do Coding Plan pode não funcionar aqui.
 
 O GLM 5.4 só está disponível no GLM Coding Plan. Para usá-lo, defina o **Address** da conta como `https://api.z.ai/api/coding/paas/v4`.
 
@@ -152,7 +152,7 @@ GLM 5.3 e GLM 5.4 sempre raciocinam, então Marinara envia o **Reasoning Effort*
 
 **DeepSeek** oferece `deepseek-flash` e `deepseek-v4-pro`. A DeepSeek raciocina por padrão. O **Reasoning Effort** dela usa os níveis próprios da DeepSeek, e **Off** (desativado) desliga o raciocínio naquela requisição. A DeepSeek trata uma requisição no nível **Médio** como **Alto**. O raciocínio aparece na resposta, na exibição habitual do raciocínio.
 
-Alguns parâmetros não se aplicam, por isso o painel os deixa de fora: **Verbosity**, **Top K** e as penalidades foram descontinuados e são ignorados. A DeepSeek usa apenas um dos parâmetros **Temperature** (temperatura) e **Top P** de cada vez. Você vê **Temperature** quando o raciocínio está desativado e **Top P** quando está ativado.
+Alguns parâmetros não se aplicam, por isso o painel os deixa de fora: **Verbosity**, **Top K** e as penalidades foram descontinuados e são ignorados. Você vê **Temperature** (temperatura) só quando o raciocínio está desativado. Você vê **Top P** para `deepseek-v4-pro` quando o raciocínio está desativado, e para `deepseek-flash` quando está ativado.
 
 Conecte a DeepSeek pelo botão próprio dela, e não apontando **OpenAI** para o endereço da DeepSeek. O serviço OpenAI espera os modelos da OpenAI; por isso, com um modelo da DeepSeek, ele esconde os controles de geração e não envia quase nenhum dos seus ajustes.
 
@@ -190,7 +190,7 @@ O filtro de tipo **Decision** (decisão) em **Add account** lista **TypeSafe** (
 
 ## Áudio
 
-Um serviço de áudio fala as vozes dos personagens e a narração. Clique em **Voice** em **Add account** para listar esses serviços. Escolha uma **Audio source** (fonte de áudio):
+Um serviço de áudio fala as vozes dos personagens e a narração. Clique em **Voice** em **Add account** para listar esses serviços. **Audio source** (fonte de áudio), em **Edit model** (editar modelo), mostra o que você adicionou:
 
 | Fonte | O que é |
 | --- | --- |
@@ -209,7 +209,7 @@ Para escolher a conta de fala que Marinara usa por padrão, clique em **Voice** 
 
 ## Música e efeitos sonoros
 
-Este tipo de conta gera música instrumental e efeitos sonoros, separadamente da fala. Para adicionar uma, clique em **Music** (música) em **Add account** e depois em **ElevenLabs**, **SunoAPI** ou **Own music server** (servidor de música próprio). Veja [Como adicionar uma conta Music & Sound Effects](connecting-to-a-provider.md#adding-a-music--sound-effects-account). Uma atualização (veja abaixo) ou uma importação também pode criar uma conta desse tipo. Você edita uma delas com **Edit model** (editar modelo). Ali, escolha o serviço dela e ative **Music generation** (geração de música), **Sound-effect generation** (geração de efeitos sonoros) ou as duas opções. A configuração de Game pede uma em **Music & Sound Effects account** (conta de música e efeitos sonoros), e a opção padrão é **Use the default Music & Sound Effects account** (usar a conta padrão de música e efeitos sonoros).
+Este tipo de conta gera música instrumental e efeitos sonoros, separadamente da fala. Para adicionar uma, clique em **Music** (música) em **Add account** e depois em **ElevenLabs**, **SunoAPI** ou **Own music server** (servidor de música próprio). Veja [Como adicionar uma conta Music & Sound Effects](connecting-to-a-provider.md#adding-a-music--sound-effects-account). Uma atualização (veja abaixo) ou uma importação também pode criar uma conta desse tipo. Você edita uma delas com **Edit model**. Ali, escolha o serviço dela e ative **Music generation** (geração de música), **Sound-effect generation** (geração de efeitos sonoros) ou as duas opções. A configuração de Game pede uma em **Music & Sound Effects account** (conta de música e efeitos sonoros), e a opção padrão é **Use the default Music & Sound Effects account** (usar a conta padrão de música e efeitos sonoros).
 
 Os serviços:
 
@@ -225,7 +225,7 @@ Observações:
 
 Uma atualização de uma versão sem esse tipo de conta pode criar contas Music & Sound Effects a partir das suas contas Audio. Veja [Seus dados e downloads opcionais](../UPGRADING.md#your-data-and-optional-downloads).
 
-Ative o áudio gerado em cada Game, ou ative **Sound effects** (efeitos sonoros) nas configurações de comandos de Roleplay para usar `[sound: description]`. O Gacha Forge tem uma configuração própria de áudio generativo. O áudio padrão de Game continua disponível quando a geração está desligada.
+Ative o áudio gerado em cada Game, ou ative **Sound Cues** (deixas sonoras) nas configurações de comandos de Roleplay para usar `[sound: description="..."]`. O Gacha Forge tem uma configuração própria de áudio generativo. O áudio padrão de Game continua disponível quando a geração está desligada.
 
 ## Embeddings
 
@@ -245,7 +245,7 @@ Marinara também pode executar um modelo de embedding no seu computador, sem con
 
 ## Tempos limite
 
-Modelos lentos podem atingir os tempos limite do servidor para respostas do chat e chamadas de agentes. As configurações do servidor para eles estão em [Referência de configuração do servidor](../CONFIGURATION.md).
+Modelos lentos podem atingir os tempos limite do servidor para respostas do chat e chamadas de agentes. Para aumentá-los, abra **Settings → Advanced → Request timeouts** (configurações → avançado → tempos limite das requisições). Veja [Referência de configuração do servidor](../CONFIGURATION.md#timeouts).
 
 ## Guias relacionados
 

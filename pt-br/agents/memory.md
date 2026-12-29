@@ -58,7 +58,7 @@ A mesma configuração alimenta a busca semântica dos lorebooks, então você a
 ### Ver e gerenciar as memórias guardadas
 
 1. Abra **Chat Settings → Memory Recall**.
-2. Clique em **Access memories for this chat** (acessar memórias deste chat). A janela **Memories for This Chat** (memórias deste chat) se abre. Com o Advanced Memory ativado, o visualizador fica dentro do painel lateral de Roleplay.
+2. Clique em **Access memories for this chat** (acessar memórias deste chat). A janela **Memories for This Chat** (memórias deste chat) se abre. Com o Advanced Memory ativado, o visualizador fica dentro do painel lateral **Chat Settings**.
 
 A janela mostra a quantidade de blocos guardados e uma contagem aproximada de tokens. Cada cartão de bloco mostra o período, a quantidade de mensagens, a hora de criação e um status.
 
@@ -68,11 +68,11 @@ A janela mostra a quantidade de blocos guardados e uma contagem aproximada de to
 | **Waiting for vector** | A impressão digital ainda está sendo criada. |
 | **Embedding unavailable** | Nenhuma fonte de embeddings conseguiu criá-la. |
 
-A barra de ferramentas tem ícones para exportar, importar, reconstruir e limpar as memórias.
+A barra de ferramentas tem botões para exportar, importar, vetorizar de novo e limpar as memórias.
 
 - O ícone de lixeira de um bloco abre **Forget Memory** (esquecer memória). Confirme em **Forget**.
 - O ícone de limpar tudo abre **Clear Memories** (limpar memórias). Confirme em **Clear**. Isso remove as memórias da recuperação, não as mensagens do chat.
-- O ícone de atualizar reconstrói todos os blocos a partir das mensagens atuais. Use-o depois de trocar o modelo de embeddings.
+- **Re-vectorize All** (vetorizar tudo de novo) reconstrói todos os blocos a partir das mensagens atuais. Use-o depois de trocar o modelo de embeddings.
 - A exportação salva um arquivo `.marinara.json`. A importação aceita arquivos `.json` ou `.marinara` e os mescla com as memórias que já existem.
 
 <a id="what-memory-recall-adds"></a>
@@ -130,7 +130,7 @@ Cada resumo automático cobre apenas mensagens que nenhum resumo cobre ainda. A 
 
 ### Prompt, provedor e tamanho da saída do resumo
 
-- **Summary Prompt** (prompt de resumo): clique em **Edit** para mudar as instruções que a IA usa. Clique em **Templates** (modelos) para gerenciar os prompts salvos com **New template** (novo modelo), **Duplicate**, **Edit** e **Delete**. Os modelos de prompt são globais: escolher um em um chat de Roleplay muda o prompt de todos os chats de Roleplay.
+- **Summary Prompt** (prompt de resumo): escolha um prompt salvo na lista. **Edit** abre os prompts para você mudar as instruções que a IA usa, adicionar um com **New template** (novo modelo) ou duplicar, editar e excluir os salvos. Os modelos de prompt são globais: escolher um em um chat de Roleplay muda o prompt de todos os chats de Roleplay.
 - **Summary Provider** (provedor de resumos): a conta que escreve os resumos. Ele usa primeiro a sua conta padrão dos agentes e, depois, a do próprio chat.
 - **Maximum output size** (tamanho máximo da saída): o comprimento máximo de um resumo. O padrão é 4096 tokens. A faixa vai de 1 a 32768.
 
@@ -288,7 +288,7 @@ O Advanced Memory Recall é um modo opcional que gerencia em conjunto a janela d
 | Os blocos mostram **Waiting for vector** | Dê tempo a eles. As impressões digitais são criadas depois das respostas enquanto **Enable Memory Recall** está ativado. |
 | Nada parece relacionado | A recuperação só acrescenta memórias bem relacionadas. Não acrescentar nada é normal. |
 | Memory Recall não acrescenta nada enquanto o chat é curto | É esperado. A recuperação acrescenta apenas mensagens que não cabem mais na janela de contexto. Veja [O que o Memory Recall acrescenta](#what-memory-recall-adds). |
-| A recuperação piorou depois de trocar de modelo de embeddings | Use o ícone de reconstruir em **Memories for This Chat**. |
+| A recuperação piorou depois de trocar de modelo de embeddings | Clique em **Re-vectorize All** em **Memories for This Chat**. |
 | Os resumos não são gerados | O chat precisa de uma conta de texto que funcione. O Chat Summary usa o **Summary Provider**. Se nenhuma funcionar, a geração é pulada. |
 | Os resumos da IA nunca aparecem | **Review Agent Outputs** pode estar esperando a sua aprovação. |
 | Um resumo está travado | Resumos com falha são tentados de novo depois de um intervalo. Use **Backfill Summary** (Roleplay) ou **Backfill** (Conversation). |

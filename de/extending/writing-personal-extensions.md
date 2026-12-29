@@ -8,7 +8,7 @@ Code, den du selbst schreibst und importierst, wird als **External Extension** (
 
 External Extensions bleiben verborgen, bis du beide Sicherheitsschritte aus [Importe von Fremdanbietern erlauben](personal-extensions.md#allow-third-party-imports) erledigt hast: `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env` und **Allow third-party extension imports** (Importe von Fremdanbietern erlauben) unter **Settings → Advanced → Danger Zone** (Einstellungen → Erweitert → Gefahrenbereich).
 
-Zum Importieren und Verwalten von Erweiterungen brauchst du außerdem Zugriff über localhost oder das Admin-Secret. Von einem Smartphone, einer LAN-Adresse oder einem entfernten Browser aus setzt du `ADMIN_SECRET` auf dem Server und trägst denselben Wert unter **Settings → Advanced → Admin Access** (Einstellungen → Erweitert → Admin-Zugriff) ein.
+Zum Importieren und Verwalten von Erweiterungen brauchst du außerdem Zugriff über localhost oder das Admin-Secret. Von einem Smartphone, einer LAN-Adresse oder einem entfernten Browser aus setzt du `ADMIN_SECRET` auf dem Server und trägst denselben Wert unter **Settings → Advanced → Server & Updates → Admin Access** (Einstellungen → Erweitert → Server und Updates → Admin-Zugriff) ein.
 
 Wähle die Laufzeitumgebung mit den geringsten Rechten, die für die Aufgabe ausreicht:
 

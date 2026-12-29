@@ -37,18 +37,17 @@ Tu n'utilises que l'un des deux à la fois. Voir [Le panneau Tracker Panel](#the
 | **World State** | World State | Le lieu, la date, l'heure, la météo, la température et tes champs de monde personnalisés |
 | **Persona Stats** | Persona Stats | Les barres d'état de ton persona et une ligne de statut. Si tu les actives, les réserves de RPG, une tenue et des champs personnalisés |
 | **Present Characters** | Character Tracker | Qui est dans la scène, avec l'humeur, l'apparence et les champs personnalisés |
-| **Inventory** | Persona Stats | Les objets que tu transportes, avec leurs quantités |
-| **Inventory Tracker** | Inventory Tracker | Des listes séparées pour les monnaies, l'équipement porté et les objets transportés |
+| **Inventory** | Inventory Tracker | Des listes séparées pour les monnaies, l'équipement porté et les objets transportés |
 | **Active Quests** | Quest Tracker | Ton objectif actuel |
-| **Custom Tracker** | Custom Tracker | Tes propres champs nommés, comme des compteurs ou une monnaie |
+| **Custom** | Custom Tracker | Tes propres champs nommés, comme des compteurs ou une monnaie |
 
-Le widget **Inventory** vient de l'agent **Persona Stats** : active cet agent pour obtenir les deux. **Inventory Tracker**, lui, est séparé. Il range les entrées en trois groupes, **Currencies** (monnaies), **Equipped** (équipé) et **Inventory** (inventaire), et ne liste jamais deux fois l'équipement porté.
+Le widget **Inventory** range les entrées en trois groupes, **Currencies** (monnaies), **Equipped** (équipé) et **Inventory** (inventaire), et ne liste jamais deux fois l'équipement porté.
 
-Chaque entrée est une petite pastille. Une quantité ne s'affiche sous la forme `×4` que si elle dépasse un. Pour changer une quantité qui vaut un, active le mode ajout ou le mode verrouillage : les deux font apparaître le contrôle de quantité sur chaque entrée. Le mode ajout correspond au bouton **+** dans l'en-tête du Tracker Panel. Le [mode verrouillage](#lock-mode) est expliqué plus bas.
+Chaque entrée est une petite pastille. Une quantité ne s'affiche sous la forme `×4` que si elle dépasse un. Pour changer une quantité qui vaut un, active le mode ajout ou le mode verrouillage : les deux font apparaître le contrôle de quantité sur chaque entrée. Le mode ajout correspond au bouton **+** derrière l'icône de curseurs dans l'en-tête du Tracker Panel. Le [mode verrouillage](#lock-mode) est expliqué plus bas.
 
 Un [agent personnalisé](../agents/custom-agents.md#what-a-tracker-agent-may-return) peut afficher un widget sans l'agent du tableau. Son **Result Type** (type de résultat) décide duquel. **Game State** affiche **World State**. **Persona Stats**, **Character Tracker**, **Inventory Tracker** et **Custom Tracker** affichent le widget de l'agent du même nom.
 
-**Present Characters** affiche jusqu'à trois emoji de personnage, plus un compteur "+N". **Inventory** et **Custom Tracker** affichent leurs entrées une par une.
+Une section que tu replies dans la fenêtre Trackers affiche un petit aperçu : **Inventory** affiche le nombre d'entrées, et **Custom** affiche ses champs un par un.
 
 ## Modifier une valeur de tracker
 
@@ -62,11 +61,10 @@ Tous les champs sont modifiables : tu peux donc corriger une valeur sur laquelle
 
 - **World State** : **Location**, **Date**, **Time**, **Weather**, **Temperature** et les champs de monde personnalisés.
 - **Persona Stats** : une ligne **Status**, et des barres nommées avec une valeur actuelle et une valeur maximale. Ajoute ou supprime des barres. Une barre avec des [plages sur la fiche du persona](../characters/colors-and-stats.md#say-what-a-status-bar-means) affiche aussi le nom de sa plage actuelle. Une barre avec son propre minimum affiche ses deux extrémités, et sa valeur reste entre les deux. Si les **Persona fields** (champs du persona) correspondants sont activés dans l'agent, une ligne **Outfit**, tes champs personnalisés et tes réserves de RPG, comme les HP et les MP, s'affichent aussi sous les barres. Modifie-les et verrouille-les comme les barres. Les réserves viennent du persona et les noms des champs personnalisés, des réglages de l'agent.
-- **Present Characters** : ajoute ou supprime des personnages. Modifie pour chacun l'emoji, le nom, **Mood** (humeur), **Look** (apparence), **Outfit** (tenue), **Thinks** (les pensées privées) et les champs personnalisés. Tu peux téléverser un avatar pour chacun. Le bouton **Auto** active ou désactive "Auto-generate avatars".
-- **Inventory** : ajoute ou supprime des objets. Modifie les noms et les quantités.
-- **Inventory Tracker** : ajoute ou supprime des entrées sous **Currencies**, **Equipped** et **Inventory**. Pour déplacer un objet vers un autre groupe, retire-le et ajoute-le dans cet autre groupe.
+- **Present Characters** : ajoute ou supprime des personnages. Modifie pour chacun l'emoji, le nom, **Mood** (humeur), **Look** (apparence), **Outfit** (tenue), **Thinks** (les pensées privées) et les champs personnalisés. Tu peux téléverser un avatar pour chacun. Dans le Tracker Panel et la fenêtre Trackers, le bouton avec l'icône Sparkles active ou désactive les avatars automatiques.
+- **Inventory** : ajoute ou supprime des entrées sous **Currencies**, **Equipped** et **Inventory**. Modifie les noms et les quantités. Pour déplacer un objet vers un autre groupe, retire-le et ajoute-le dans cet autre groupe.
 - **Active Quests** : ajoute ou supprime des quêtes. Chaque quête a des objectifs avec des cases à cocher.
-- **Custom Tracker** : ajoute, supprime ou modifie les champs de nom et de valeur.
+- **Custom** : ajoute, supprime ou modifie les champs de nom et de valeur.
 
 Pour corriger beaucoup de valeurs d'un coup, utilise le [State Editor](#the-state-editor).
 
@@ -77,7 +75,7 @@ Pour corriger beaucoup de valeurs d'un coup, utilise le [State Editor](#the-stat
 Les agents trackers écrasent les valeurs du HUD après chaque tour. Le mode verrouillage te permet de protéger une valeur. Quand un champ est verrouillé, l'exécution automatique suivante n'y touche pas. Utilise-le quand l'IA remplace sans cesse une valeur par une valeur fausse.
 
 1. Ouvre le tracker.
-2. Clique sur l'interrupteur de verrouillage près du haut du tracker (infobulle **Enter lock mode**). Un petit bouton de verrouillage apparaît à côté de chaque valeur modifiable.
+2. Clique sur l'interrupteur de verrouillage près du haut du tracker (infobulle **Enter lock mode**). Dans le Tracker Panel, il se trouve derrière l'icône de curseurs de l'en-tête. Un petit bouton de verrouillage apparaît à côté de chaque valeur modifiable.
 3. Clique sur le bouton de verrouillage à côté de la valeur (infobulle **Lock field**). Les champs verrouillés sont signalés.
 
 Pour déverrouiller, clique de nouveau sur le même bouton (**Unlock field**). Pour quitter le mode verrouillage, clique de nouveau sur l'interrupteur du haut (**Exit lock mode**). Le mode verrouillage est partagé par tout le HUD : l'activer dans un tracker fait apparaître les boutons de verrouillage partout.
@@ -92,7 +90,7 @@ Pour mettre à jour un tracker tout de suite au lieu d'attendre le message suiva
 
 Pour qu'un tracker ne s'exécute que quand tu le demandes, ouvre **Chat Settings → Agents → Trackers Control** (réglages du chat → Agents → contrôle des trackers) et active le tracker sous **Individual tracker schedule** (planification individuelle des trackers). Un tracker manuel ne s'exécute pas après chaque réponse.
 
-Tant qu'au moins un tracker est manuel, un bouton d'actualisation apparaît : dans la rangée du HUD sur téléphone, et à côté du titre de la fenêtre Trackers sur ordinateur. Clique dessus pour lancer les trackers manuels sur le tour actuel.
+Tant qu'au moins un tracker est manuel, un bouton d'actualisation apparaît : en haut du chat sur téléphone, et à côté du titre de la fenêtre Trackers sur ordinateur. Clique dessus pour lancer les trackers manuels sur le tour actuel.
 
 **Agent activity** est l'endroit où relancer tous les trackers, réessayer les agents en échec et utiliser **Clear Trackers** (effacer les trackers). Voir [Agent activity](getting-started.md#agent-activity).
 
@@ -153,7 +151,7 @@ Sur ordinateur, le panneau tient à côté de tes messages, jusqu'à la largeur 
 
 ### Personnaliser les champs des trackers
 
-Les boutons de l'en-tête du panneau changent la structure du tracker :
+Clique sur l'icône de curseurs (**Open tracker settings**) dans l'en-tête du panneau. Ses boutons changent la structure du tracker :
 
 - **+** passe en mode ajout. La section World gagne **Add world field** (ajouter un champ de monde), et la carte de chaque personnage présent gagne **Add custom field** (ajouter un champ personnalisé). Les noms des champs restent visibles en mode normal.
 - L'icône de corbeille passe en mode suppression, où tu retires des champs de monde ou de personnage personnalisés. Retirer un champ retire aussi ses verrouillages.
@@ -168,7 +166,7 @@ Les agents mettent à jour les valeurs de tes champs personnalisés. Un agent pe
 
 Un chat garde ses propres barres et champs personnalisés. Si tu en ajoutes sur une carte, ou si tu changes le maximum ou la couleur d'une barre, un chat déjà commencé reste comme il était. **Sync from card** (synchroniser depuis la carte) le met à jour, sans rien envoyer à un modèle.
 
-1. Clique sur l'engrenage (**Open tracker settings**) dans l'en-tête du Tracker Panel.
+1. Clique sur l'icône de curseurs (**Open tracker settings**) dans l'en-tête du Tracker Panel.
 2. Clique sur le bouton en forme de carte (**Sync from card**). Un message indique ce qui a été ajouté ou mis à jour.
 
 Le [State Editor](#the-state-editor) a le même bouton. Il n'apparaît que si l'agent **Persona Stats** ou **Character Tracker** est activé dans le chat.
@@ -202,7 +200,7 @@ Tant qu'un personnage est affiché avec un sprite d'expression, la grande carte 
 
 ### Réglages du Tracker Panel
 
-Ouvre **Settings → Appearance** (Paramètres → Apparence), ouvre le groupe **Roleplay** et trouve la section **Tracker Panel**.
+Ouvre **Settings → Appearance → Tracker Panel** (Paramètres → Apparence → Panneau des trackers).
 
 | Réglage | Ce qu'il fait |
 | --- | --- |
@@ -224,7 +222,7 @@ Le **State Editor** affiche toutes les valeurs des trackers du tour en cours dan
 
 Ouvre-le depuis l'un de ces endroits :
 
-- L'engrenage (**Tracker panel settings**) dans l'en-tête du Tracker Panel, puis le bouton **{ }** (**Open in State Editor**).
+- L'icône de curseurs (**Open tracker settings**) dans l'en-tête du Tracker Panel, puis le bouton **{ }** (**Open in State Editor**).
 - Le bouton **{ }** dans la barre de titre de la fenêtre **Trackers**, ou d'un tracker que tu as détaché.
 - Sur téléphone, le bouton **{ }** dans les panneaux **World State** et **Player & Tracker**.
 - Le lien **Open in State Editor** sous **Tracker Data** dans **Agent Suite**.

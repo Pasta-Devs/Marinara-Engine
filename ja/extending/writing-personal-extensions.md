@@ -8,7 +8,7 @@
 
 External Extensionsは、[サードパーティー製拡張機能のインポートを許可する](personal-extensions.md#allow-third-party-imports)にある2つの安全上の手順を両方とも済ませるまで表示されません。2つの手順とは、`.env`の`ENABLE_EXTERNAL_EXTENSIONS=true`と、**Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)にある**Allow third-party extension imports**(サードパーティーの拡張機能のインポートを許可)です。
 
-拡張機能のインポートと管理には、localhostからのアクセスまたは管理者用シークレットも必要です。スマートフォン、LANアドレス、リモートブラウザーから使う場合は、サーバーで`ADMIN_SECRET`を設定し、**Settings → Advanced → Admin Access**(設定 → 詳細設定 → 管理者アクセス)に同じ値を入力してください。
+拡張機能のインポートと管理には、localhostからのアクセスまたは管理者用シークレットも必要です。スマートフォン、LANアドレス、リモートブラウザーから使う場合は、サーバーで`ADMIN_SECRET`を設定し、**Settings → Advanced → Server & Updates → Admin Access**(設定 → 詳細設定 → サーバーとアップデート → 管理者アクセス)に同じ値を入力してください。
 
 目的を果たせる範囲で、最も権限の小さいランタイムを選んでください。
 

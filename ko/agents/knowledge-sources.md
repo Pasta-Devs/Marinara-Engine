@@ -28,9 +28,8 @@
 
 1. Roleplay 채팅에서 **Chat Settings**(채팅 설정)를 여세요.
 2. **Agents**(에이전트) 섹션을 찾아 **Enable Agents**(에이전트 활성화)를 켜세요.
-3. **Add agent**(에이전트 추가)를 클릭하세요.
-4. **Writer Agents**(작성 에이전트) 그룹을 열고 **Knowledge Retrieval** 또는 **Knowledge Router**를 고르세요.
-5. 설정 창에서 소스를 고르세요(아래 참고).
+3. **Writer Agents**(작성 에이전트) 그룹을 열고 **Knowledge Retrieval** 또는 **Knowledge Router**를 클릭하세요.
+4. 설정 창에서 소스를 고른 다음(아래 참고) **Add agent**(에이전트 추가)를 클릭하세요.
 
 그러면 **Agents**에 에이전트의 설정 카드가 나타나고, 새 턴마다 에이전트가 실행됩니다. Knowledge Retrieval이 작업하는 동안 진행 표시에 **Retrieving knowledge...**가 나타날 수 있습니다.
 

@@ -9,7 +9,7 @@ Karta postaci to jeden plik z jedną postacią: jej nazwą, opisem, osobowości�
 Zanim zaczniesz: przygotuj plik karty postaci na swoim urządzeniu. Jeśli wolisz poszukać kart w internecie, zobacz [Card Browser](bot-browser.md).
 
 1. Kliknij **Characters** (postacie) na górnym pasku nawigacji. Jeśli tej pozycji nie widzisz, najpierw otwórz **More** (więcej).
-2. Kliknij **Import** (import) na pasku narzędzi (ikona ze strzałką pobierania). Otwiera się okno **Importuj postać**.
+2. Kliknij **Import / Export** (import i eksport) na pasku narzędzi, a potem **Import** (import). Otwiera się okno **Import character** (import postaci).
 3. Ustaw opisane niżej opcje importu. Obowiązują dla każdego pliku w tej partii.
 4. Upuść pliki na to okno albo je dotknij lub kliknij, żeby otworzyć okno wyboru plików na swoim urządzeniu. Możesz wybrać kilka plików, także różnych typów.
 5. Poczekaj, aż okno samo się zamknie. Komunikat brzmi `Imported "Name"` albo podaje liczbę zaimportowanych postaci.
@@ -88,7 +88,7 @@ Dla postaci pobranej z [przeglądarki kart](bot-browser.md) to samo menu zawiera
 
 ### Notatki twórcy
 
-Notatki twórcy to krótki tekst pod każdą kartą w sekcji **Postacie**. Niektórzy przechowują tam własny CSS. Wybierz jedną opcję:
+Notatki twórcy to uwagi autora o karcie. Niektórzy przechowują tam własny CSS. Wybierz jedną opcję:
 
 | Opcja | Co się dzieje |
 | --- | --- |
@@ -125,8 +125,8 @@ Funkcja [Player Setup](interactive-onboarding.md) zapisana w karcie zostaje zach
 ## Eksportowanie wielu postaci naraz
 
 1. Kliknij **Characters** na górnym pasku nawigacji (albo najpierw **More**, jeśli tej pozycji nie widać).
-2. Kliknij **Select** (wybór) na pasku narzędzi (ikona znaku zaznaczenia) i zaznacz wybrane postacie.
-3. Kliknij **Export** (eksport) na pasku na dole. Otwiera się okno **Eksportuj postać**.
+2. Kliknij **Import / Export** na pasku narzędzi, a potem **Export** (eksport), i zaznacz wybrane postacie.
+3. Kliknij **Export (N)**. Otwiera się okno **Export Character** (eksport postaci).
 4. Wybierz format. Marinara pobiera jedno archiwum zip z jednym plikiem na postać w tym formacie: `marinara-characters.zip`, `compatible-characters.zip` lub `compatible-png-characters.zip`.
 
 Gdy zaznaczysz jedną postać, otrzymasz jej plik bez archiwum zip. Więcej sposobów zaznaczania postaci opisuje przewodnik [Porządkowanie biblioteki postaci](library-organization.md#export-or-delete-many-characters).
@@ -137,9 +137,9 @@ Gdy zaznaczysz jedną postać, otrzymasz jej plik bez archiwum zip. Więcej spos
 
 Persony korzystają z tego samego importera i formatów eksportu co postacie.
 
-- **Import**: kliknij **Importuj** w panelu **Persony**. Okno **Importuj personę** przyjmuje te same typy plików i opcje co **Importuj postać** i dodaje każdą kartę do twoich person.
-- **Eksport jednej persony**: otwórz ją, kliknij **…** (**Więcej działań**), a potem **Eksportuj personę**. Okno **Eksportuj personę** oferuje formaty **Marinara Native**, **Compatible JSON** i **Compatible PNG Card**. **Marinara Native** zachowuje wszystkie szczegóły persony z aplikacji Marinara, sprite'y i dołączone lorebooki.
-- **Eksport wielu person**: w panelu **Persony** kliknij **Zaznacz**, zaznacz persony i kliknij **Eksportuj**. Otrzymasz jedno archiwum zip z jednym plikiem na personę w wybranym formacie.
+- **Import**: kliknij **Import / Export** w panelu **Personas** (persony), a potem **Import**. Okno **Import Persona** (import persony) przyjmuje te same typy plików i opcje co **Import character** i dodaje każdą kartę do twoich person.
+- **Eksport jednej persony**: otwórz ją, kliknij **…** (**Więcej działań**), a potem **Eksportuj personę**. Okno **Eksportuj personę** oferuje formaty **Marinara Native**, **Compatible JSON** i **Compatible PNG Card**. **Marinara Native** zachowuje wszystkie szczegóły persony z aplikacji Marinara, sprite'y, obrazy z galerii i dołączone lorebooki.
+- **Eksport wielu person**: w panelu **Personas** kliknij **Import / Export**, a potem **Export**. Zaznacz persony i kliknij **Export (N)**. Otrzymasz jedno archiwum zip z jednym plikiem na personę w wybranym formacie.
 
 Aby użyć karty postaci jako persony lub odwrotnie, zobacz [Przenoszenie karty między postaciami a personami](personas.md#move-a-card-between-characters-and-personas).
 

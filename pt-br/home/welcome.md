@@ -9,9 +9,9 @@ Antes de começar: você precisa de uma chave de API (um código secreto, pareci
 1. Instale Marinara Engine e abra o aplicativo no navegador. Escolha a sua plataforma em [Instalação do Marinara Engine](../INSTALLATION.md).
 2. Adicione uma conta. Uma conta é uma chave de API de um serviço de IA. Veja [Conectando a um provedor de IA](../connections/connecting-to-a-provider.md).
 3. Escolha os modelos que a conta deve usar. O mesmo guia mostra como.
-4. Crie ou importe um personagem. Abra o painel **Characters** (personagens) e clique em **New** para abrir a janela **Create Character**, ou clique em **Import** para trazer um card de um arquivo. Veja [Criando e editando personagens](../characters/creating-and-editing-characters.md).
-5. Clique em **Chats** na barra superior para abrir a lista de chats. As abas são **CONVO**, **RP** e **GM**. Escolha uma e clique no botão **+**. Ele se chama **Nova conversa**, **Novo roleplay** ou **Novo jogo**, conforme a aba.
-6. Siga a janela de configuração que se abre e clique em **Create Chat** (criar chat).
+4. Crie ou importe um personagem. Abra o painel **Characters** (personagens) e clique em **Add** para abrir a janela **Create character**, ou clique em **Import / Export** para trazer um card de um arquivo. Veja [Criando e editando personagens](../characters/creating-and-editing-characters.md).
+5. Clique em **Chats** na barra superior para abrir a lista de chats. As abas são **CONVO**, **RP** e **GM**. Escolha uma e clique em **Add** (adicionar). A dica do botão mostra **Nova conversa**, **Novo roleplay** ou **Novo jogo**, conforme a aba.
+6. Siga a janela de configuração que se abre. O último botão é **Start Chatting** (começar a conversar), **Start** (iniciar) ou **Create world** (criar mundo), conforme o modo.
 
 O que você vê: o chat novo se abre, e você pode escrever a sua primeira mensagem.
 
@@ -50,9 +50,9 @@ Se o download falhar, clique em **Try again** (tentar de novo) ou em **Continue 
 
 A tela inicial aparece quando nenhum chat está aberto. Ela lembra um navegador da web: abas e favoritos no topo e widgets abaixo.
 
-- **Abas.** **Professor** abre a Professor Mari. Alguns agentes instalados acrescentam uma aba própria. Para voltar à página principal de qualquer aba, clique em **Home**, no canto superior esquerdo da barra superior. Com **Sidebar side** (lado da barra lateral) definido como **Left** (esquerda) em **Settings → Appearance → App**, **Home** fica no canto superior direito.
+- **Abas.** **Professor** abre a Professor Mari. Alguns agentes instalados acrescentam uma aba própria. Para voltar à página principal de qualquer aba, clique em **Home**, no canto superior esquerdo da barra superior. Com **Sidebar side** (lado da barra lateral) definido como **Left** (esquerda) em **Settings → Appearance → App Style**, **Home** fica no canto superior direito.
 - **Barra de busca.** No computador, clique na barra abaixo das abas, ou pressione <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> no Mac), para encontrar chats, personagens, configurações e mais. Celulares, tablets e janelas estreitas não mostram essa barra.
-- **Favoritos.** Atalhos para **Discord**, **Support**, **Credits**, **Documentation**, **Tutorial**, **Introduction to AI roleplay** (introdução ao roleplay com IA), **FAQ**, **Achievements** e **Widgets**. **Achievements** só aparece quando a configuração Achievements está ativada. Os favoritos só aparecem na página principal. No celular, no tablet ou em uma janela estreita, toque no botão de favoritos (**Open bookmarks**: abrir os favoritos) à esquerda das abas para vê-los como uma lista.
+- **Favoritos.** Atalhos para **Discord**, **Support**, **Credits**, **Documentation**, **Tutorial**, **Introduction to AI roleplay** (introdução ao roleplay com IA), **FAQ**, **Achievements** e **Widgets**. **Achievements** só aparece quando a configuração Achievements está ativada. Os apps de celular também têm **Report a problem** (relatar um problema). Quando o app executa o Marinara no próprio celular, não há o atalho **Support**. Os favoritos só aparecem na página principal. No celular, no tablet ou em uma janela estreita, toque no botão de favoritos (**Open bookmarks**: abrir os favoritos) à esquerda das abas para vê-los como uma lista.
 
 No meio ficam o logotipo, **Marinara Engine** e o número da versão. Abaixo deles, os botões **Conversation**, **Roleplay** e **Game** começam cada um um chat novo nesse modo.
 

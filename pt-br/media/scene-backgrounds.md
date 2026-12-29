@@ -4,11 +4,7 @@ Os planos de fundo de cena gerados por IA são imagens de fundo que Marinara Eng
 
 ## Onde os planos de fundo de cena funcionam
 
-Os planos de fundo de cena funcionam nos modos Roleplay e Game. Eles não estão disponíveis no modo Conversation. Se você tentar gerar um no modo Conversation, o aplicativo mostra esta mensagem:
-
-```
-Scene background generation is available in Roleplay and Game modes.
-```
+Os planos de fundo de cena funcionam nos modos Roleplay e Game. Eles não estão disponíveis no modo Conversation, por isso a galeria dele não tem o botão **Background**.
 
 Antes de começar: você precisa de um modelo de imagem. Configure um antes, caso ainda não tenha. Veja [Provedores de geração de imagens e configuração](image-providers.md).
 
@@ -30,13 +26,13 @@ Para gerar um plano de fundo:
 
 O plano de fundo é montado a partir da cena atual. Em um jogo, isso inclui o gênero, a ambientação, o local, o clima e a hora do dia. Os planos de fundo gerados usam o tamanho de tela **Backgrounds**, que é de 1280 por 720 pixels por padrão. Você pode mudar esse tamanho em **Settings** (Configurações), depois **Images & Video** (Imagens e vídeo), depois **Canvases** (Telas).
 
-Se não funcionou: se Marinara não encontra nenhum modelo de imagem para usar, a etapa falha com esta mensagem:
+Se não funcionou: se Marinara não encontra nenhum modelo de imagem para usar, a etapa falha no Roleplay com esta mensagem:
 
 ```
-Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
+No image model is set for Illustrator or as the Images default in the Connections sidebar.
 ```
 
-Marinara usa primeiro o modelo de imagem próprio do agente **Illustrator** e depois a tarefa **Images**. Para resolver, defina a tarefa **Images** na aba **Jobs** (tarefas) do painel **Connections** (conexões), ou dê ao agente **Illustrator** um modelo de imagem próprio.
+Marinara usa primeiro o **Image model** (modelo de imagem) do próprio chat, depois o do agente **Illustrator** e por fim a tarefa **Images**. Para resolver, defina a tarefa **Images** na aba **Jobs** (tarefas) do painel **Connections** (conexões), ou dê ao agente **Illustrator** um modelo de imagem próprio. Um jogo não usa a tarefa **Images** aqui: ative **Game Illustrator** e escolha o **Image model** dele no **Chat Settings** do jogo.
 
 <a id="the-gallery-section"></a>
 
@@ -53,10 +49,9 @@ No topo da seção, os botões de ação aparecem apenas quando o recurso corres
 - **Background**: gera e aplica um plano de fundo de cena, como descrito acima.
 - **Video**: cria um vídeo de cena a partir da última ilustração. No modo Conversation, ele envia uma mensagem de vídeo de um personagem; veja [Mensagens de vídeo](../conversation/selfies.md#video-messages).
 - **Create storyboard**: gera os quadros-chave do último turno do Game Mode ou de um episódio de Roleplay concluído, quando o Storyboard está ativo.
-- **Browse Images**: abre um navegador das imagens salvas para inserir.
 - **View storyboard**: abre o storyboard mais recente do Game Mode.
 
-Abaixo dos botões fica a área **Upload Images** (enviar imagens). Arraste imagens até ela para acrescentar as suas próprias imagens à galeria deste chat.
+Abaixo dos botões há uma caixa de busca para imagens de chat, de personagem, de persona e de sprite. Clique em um resultado para adicioná-lo à sua mensagem. A aba **Images** tem a área **Upload Images** (enviar imagens). Arraste imagens até ela para acrescentar as suas próprias imagens à galeria deste chat.
 
 ### Ações de cada imagem
 
@@ -105,7 +100,7 @@ Essas opções excluem permanentemente as versões salvas. **Cancelar** mantém 
 Você pode conferir e editar o prompt antes que Marinara envie o pedido de plano de fundo ao seu serviço de imagens.
 
 1. Abra **Settings**, depois **Images & Video**, depois **Overall Generations** (gerações em geral).
-2. Ative a opção **Expose media prompts before sending** (mostrar os prompts de mídia antes de enviar).
+2. Ative a opção **Review image and video prompts** (revisar os prompts de imagem e vídeo).
 
 Com essa configuração ativada, a janela **Review Image Prompt** abre antes de cada pedido ser enviado. O texto de ajuda dela diz: "Edit the prompt below before Marinara sends the image request to your provider."
 

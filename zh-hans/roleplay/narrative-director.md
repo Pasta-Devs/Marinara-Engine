@@ -40,12 +40,12 @@ Narrative Director 是一个智能体（跟着回复一起运行的帮手），�
 
 **Secret plot** 面板在 **Run Interval** 下方。
 
-1. 点击 **Reveal spoilers**(揭晓剧透)。AI 还没写出剧情线时，它显示 **Reveal empty arc**(揭晓空剧情线)。隐藏状态下，面板显示“Spoilers hidden”。点击 **Hide spoilers**(隐藏剧透) 可以重新藏起来。
+1. 点击 **Secret plot**(秘密剧情) 打开面板，再点击 **Reveal spoilers**(揭晓剧透)。AI 还没写出剧情线时，它显示 **Reveal empty arc**(揭晓空剧情线)。隐藏状态下，面板显示“Spoilers hidden”。点击 **Hide spoilers**(隐藏剧透) 可以重新藏起来。
 2. 编辑你想改的字段：
    - **Arc description**(剧情线描述)：整条隐藏故事线。
    - **Protagonist arc**(主角剧情线)：你的角色会走向何方。
    - **Character arc**(角色剧情线)：选定的某个角色会走向何方。
-   - **Completed**(已完成)：剧情线走完后勾上。
+   - **Completed**(已完成)：剧情线走完后打开它。
 3. 用保存按钮保存修改。
 
 想丢掉当前剧情线、让 AI 重写一条，点击 **Regenerate**(重新生成)。一个标题为“Regenerate Secret Plot”的对话框会请你确认。选 **Regenerate** 替换剧情线，选 **Keep Current Arc**(保留当前剧情线) 取消。

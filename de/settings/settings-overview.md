@@ -93,7 +93,7 @@ Bevor du anfängst: Installiere die ntfy-App auf deinem Handy. Außerdem musst d
 Zwei Schalter legen fest, worüber du benachrichtigt wirst:
 
 - **Messages characters send on their own** (Nachrichten, die Charaktere von sich aus senden): Conversation-Nachrichten, die Charaktere ohne dein Zutun schreiben. Der Server schreibt sie auch dann, wenn Marinara auf keinem Gerät geöffnet ist.
-- **Replies you started, when you closed Marinara before they finished** (Von dir gestartete Antworten, wenn du Marinara geschlossen hast, bevor sie fertig waren): Eine Antwort löst nur dann eine Benachrichtigung aus, wenn du Marinara geschlossen oder die Seite verlassen hast, bevor sie gespeichert war. Solange Marinara geöffnet ist, übernehmen das seine eigenen Benachrichtigungen.
+- **Replies that finish after I close Marinara** (Antworten, die erst nach dem Schließen von Marinara fertig werden): Eine Antwort löst nur dann eine Benachrichtigung aus, wenn du Marinara geschlossen oder die Seite verlassen hast, bevor sie gespeichert war. Solange Marinara geöffnet ist, übernehmen das seine eigenen Benachrichtigungen.
 
 In einer Benachrichtigung steht, wer geschrieben hat, dazu der Satz „Open Marinara to read it.“ (Öffne Marinara, um sie zu lesen). Schalte **Show a message preview** (Nachrichtenvorschau anzeigen) ein, um stattdessen die ersten bis zu 200 Zeichen der Antwort zu senden. Tippst du auf eine Benachrichtigung, öffnet sich der Chat unter der Adresse im Feld **Marinara address** (Marinara-Adresse). Dort steht die Adresse, die du beim Einschalten der Benachrichtigungen benutzt hast. Ändere sie, wenn dein Handy Marinara unter einer anderen Adresse erreicht.
 
@@ -117,8 +117,8 @@ Diese Einstellungen findest du unter **Settings → General → Input & Editing*
 | **Speech-to-text** | Zeigt in Chat-Eingaben eine Mikrofon-Schaltfläche. |
 | **Intuitive swipe navigation** | Wechselt mit Pfeiltasten oder per Wischgeste zwischen Swipes (mehreren Antworten, die in einer Nachricht gespeichert sind). |
 | **Reroll past the newest swipe** | Erzeugt eine neue Antwort, wenn du über den neuesten Swipe hinauswischst. |
-| **Up arrow edits last message** | Pfeil nach oben bei leerer Eingabe bearbeitet deine letzte Nachricht. |
-| **Doppelklick bearbeitet Nachrichten** | Ein Doppelklick auf eine Roleplay-Nachricht öffnet sie zum Bearbeiten. |
+| **Up arrow edits last message** | Pfeil nach oben bei leerer Eingabe bearbeitet die neueste Nachricht, deine oder die des Charakters. |
+| **Doppelklick bearbeitet Nachrichten in Roleplay** | Ein Doppelklick auf eine Roleplay-Nachricht öffnet sie zum Bearbeiten. |
 
 Der Abschnitt **Responses** hat **Stream responses**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before /continue text** (standardmäßig an) und **Messages per page**. Siehe [Nachrichten senden und streamen](../chats/sending-and-streaming.md). Zu den Nachrichtenaktionen siehe [Nachrichtenaktionen](../chats/messages.md).
 
@@ -142,10 +142,10 @@ Die Abschnitte erscheinen in dieser Reihenfolge. Manche siehst du nur in einer A
 | Abschnitt | Inhalt | Mehr dazu |
 | --- | --- | --- |
 | **Engine in This App** | Welche Engine die Handy-App öffnet: die auf dem Handy oder eine auf einem anderen Gerät. Nur in den Handy-Apps. | [Android-App](../installation/android-app.md#switch-between-your-phone-and-another-device), [App für iPhone und iPad](../installation/iphone-app.md#switch-between-your-iphone-and-another-device) |
-| **Zugriff** | Die Anmeldung, mit der andere Geräte Marinara öffnen können. Nicht in der Handy-App. | [Fernzugriff](../REMOTE_ACCESS.md) |
-| **Mehrspieler** | Gemeinsame Sitzungen hosten und ihnen beitreten. Nicht in der Handy-App. | [Mehrspielermodus](multiplayer.md) |
+| **Zugriff** | Die Anmeldung, mit der andere Geräte Marinara öffnen können. Nicht sichtbar, solange Marinara auf dem Handy selbst läuft. | [Fernzugriff](../REMOTE_ACCESS.md) |
+| **Mehrspieler** | Gemeinsame Sitzungen hosten und ihnen beitreten. Nicht sichtbar, solange Marinara auf dem Handy selbst läuft. | [Mehrspielermodus](multiplayer.md) |
 | **Funktionen** | Optionales Serververhalten, standardmäßig alles aus. | [Funktionsschalter](features.md) |
-| **Server & Updates** | Admin-Zugriff, Serverneustart, Updates und **App aktualisieren**. In der Handy-App heißt dieser Abschnitt **App Version**. | [Marinara Engine aktualisieren](../UPGRADING.md) und [Admin-Zugriff](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
+| **Server & Updates** | Admin-Zugriff, Serverneustart, Updates und **App aktualisieren**. Solange Marinara auf dem Handy selbst läuft, heißt dieser Abschnitt **App Version**. | [Marinara Engine aktualisieren](../UPGRADING.md) und [Admin-Zugriff](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) |
 | **Source mode** (Quellcode-Modus) | Führt die Desktop-App mit einer Kopie ihres Quellcodes aus. Nur im Fenster der Desktop-App. | [Desktop-App](../installation/desktop-app.md#turn-on-source-mode) |
 | **Debug & Support** | Support Diagnostics, Debug-Protokollierung und die Serverkonsole. | [Debug und Support](#debug-and-support) |
 | **Background Requests** | Schaltet Hinweise und die Aktualisierung der Modelllisten im Hintergrund aus, wenn Marinara auf dem Handy selbst läuft. | [Marinara-Hinweise](../CONFIGURATION.md#marinara-notices) |
@@ -157,7 +157,7 @@ Die Abschnitte erscheinen in dieser Reihenfolge. Manche siehst du nur in einer A
 
 ### Message Tools
 
-Diese Schalter findest du unter **Settings → Advanced → Message Tools**. Alle sind standardmäßig aus, außer **Show context usage** und **Hinweis „ältere Nachrichten nicht gesendet“ anzeigen**.
+Diese Schalter findest du unter **Settings → Advanced → Message Tools**. Alle sind standardmäßig aus, außer **Show context usage** und **Zeigen, wenn ältere Nachrichten weggelassen wurden**.
 
 | Schalter | Was er bewirkt |
 | --- | --- |
@@ -167,7 +167,7 @@ Diese Schalter findest du unter **Settings → Advanced → Message Tools**. All
 | **Show token usage on messages** | Zeigt pro Nachricht die Tokens für Prompt und Antwort. |
 | **Show context usage** | Zeigt in den Verbindungswechslern und in den Chat-Einstellungen von Game, wie voll das Kontextfenster bei der zuletzt gemessenen Anfrage war. |
 | **Show message numbers** | Zeigt an jeder Nachricht eine Nummer. |
-| **Hinweis „ältere Nachrichten nicht gesendet“ anzeigen** | Zeigt unter der neuesten Antwort einen Hinweis, wenn ältere Nachrichten nicht mehr in den Prompt gepasst haben. Eine abgeschnittene oder leere Antwort zeigt weiterhin ihren eigenen Hinweis. |
+| **Zeigen, wenn ältere Nachrichten weggelassen wurden** | Zeigt unter der neuesten Antwort einen Hinweis, wenn ältere Nachrichten nicht mehr in den Prompt gepasst haben. Eine abgeschnittene oder leere Antwort zeigt weiterhin ihren eigenen Hinweis. |
 | **Include reasoning in exports** | Nimmt die verborgenen Denkschritte des Modells in Chat-Exporte auf. |
 | **Include private notes in exports** | Nimmt deine privaten Notizen zu Nachrichten in JSONL- und Text-Exporte auf. Lass den Schalter aus, wenn du ein Transkript teilst. |
 
@@ -193,10 +193,13 @@ Marinara speichert die meisten Einstellungen auf dem Server, sodass dieselben Ei
 
 Die neueste Änderung gewinnt. Öffnest du Marinara kurz nach einer Änderung auf einem zweiten Gerät, kann dessen ältere Fassung deine Änderung ersetzen. Warte einen Moment, bevor du das Gerät wechselst.
 
-Einige Appearance-Einstellungen werden nie synchronisiert, weil sie von der Bildschirmgröße abhängen. Stelle sie auf jedem Gerät erneut ein:
+Einige Einstellungen werden nie synchronisiert. Stelle sie auf jedem Gerät erneut ein:
 
 - **Display Size** und **Chat Font Size**, unter **Settings → Appearance → Text & Scale**
-- **Roleplay Avatars** und **Message avatar scale**, unter **Settings → Appearance → Roleplay Presentation**
+- **Pulse accent colors**, **RGB Mode**, **Tint menus with the accent color** und **Marinara mouse pointer**, unter **Settings → Appearance → App Style**
+- **Roleplay Avatars**, **Message avatar scale** und **Simplify Roleplay effects**, unter **Settings → Appearance → Roleplay Presentation**
+- **Send on Enter**, unter **Settings → General → Input & Editing**
+- **Debug mode**, unter **Settings → Advanced → Debug & Support**
 
 Siehe [Darstellungseinstellungen](../appearance/appearance-settings.md). Ist der Server nicht erreichbar, arbeitet die App mit deinen lokalen Einstellungen weiter und versucht es bei deiner nächsten Änderung erneut.
 

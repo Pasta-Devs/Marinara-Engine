@@ -12,7 +12,7 @@ Z panelu **Presets** (presety):
 
 1. Otwórz czat.
 2. W panelu **Presets** znajdź wiersz presetu. Na komputerze najedź kursorem na wiersz, żeby pokazać jego przyciski.
-3. Kliknij przycisk **Assign to chat** (przypisanie do czatu) z ptaszkiem. Ptaszek pokazuje, że preset jest w użyciu. Kliknij przycisk ponownie, żeby cofnąć przypisanie.
+3. Kliknij przycisk czatu ze znakiem plus (**Add … to the active chat**, dodanie do aktywnego czatu). Ptaszek pokazuje, że preset jest w użyciu. Kliknij ptaszek, żeby cofnąć przypisanie.
 
 Z **Chat Settings** (ustawienia czatu):
 
@@ -25,19 +25,19 @@ Jeśli preset ma zmienne, otwiera się okno **Configure Preset Variables** (konf
 ## Tworzenie presetu
 
 1. Otwórz panel **Presets** z górnego paska.
-2. Kliknij **Create preset** (Utwórz preset, ikona plusa). Otworzy się okno **Create preset**.
+2. Kliknij **Add** (Dodaj, ikona plusa). Otworzy się okno **Create preset** (Utwórz preset).
 3. Wpisz nazwę w polu **Name** (nazwa). To pole jest wymagane. Jeśli chcesz, dodaj opis w polu **Description** (opis).
 4. Kliknij **Create** (utwórz). Preset otwiera się w **Preset Editor**.
 5. Zbuduj prompt w zakładce **Sections** (sekcje).
-6. Kliknij **Save** (zapisanie) w prawym górnym rogu.
+6. Jeśli zmieniasz coś w innych zakładkach, kliknij **Save** (zapisanie) w prawym górnym rogu.
 
-Edytor nie zapisuje sam z siebie. Klikaj **Save** po każdej zmianie. Jeśli wychodzisz z niezapisanymi zmianami, ostrzeżenie oferuje **Keep editing** (dalsza edycja), **Discard** (odrzucenie) i **Save & close** (zapisanie i zamknięcie).
+Zakładka **Sections** (Sekcje) zapisuje się sama: sekcje, grupy i zmienne są zapisywane w trakcie edycji. W pozostałych zakładkach kliknij **Save** po każdej zmianie. **Revert** (Przywróć) wraca do ostatniego zapisu. Jeśli wychodzisz z edytora z niezapisanymi zmianami, Marinara je zapisuje.
 
-Aby wyeksportować preset, kliknij ikonę strzałki w górę na górnym pasku (podpowiedź **Export preset**). Jeśli masz niezapisane zmiany, Marinara najpierw prosi o zapisanie. Aby usunąć preset, kliknij ikonę kosza.
+Aby wyeksportować preset, kliknij **More** (Więcej, trzy kropki) na górnym pasku, a potem **Export preset** (Eksportuj preset). Jeśli masz niezapisane zmiany, Marinara najpierw prosi o zapisanie. Aby usunąć preset, kliknij **More**, a potem **Delete preset** (Usuń preset).
 
 ## Panel Presets
 
-Panel ma cztery zakładki: **Prompts** (prompty), **Regexes** (skrypty regex), **Tools** (narzędzia) i **Profiles** (profile). Każda ma u góry ten sam rząd przycisków i pole wyszukiwania. W zakładce **Prompts** kliknij **Create preset** (utwórz preset), żeby utworzyć preset, **Import preset** (importuj preset), żeby wczytać plik `.json`, albo **Select presets** (wybierz presety), żeby wyeksportować lub usunąć kilka naraz. **Select all presets** (wybierz wszystkie presety) zaznacza wszystkie presety widoczne w wynikach wyszukiwania. Zakładka **Regexes** zawiera skrypty regex. Zobacz [Skrypty regex](../extending/regex-scripts.md#manage-your-scripts). Zakładka **Tools** zawiera własne narzędzia. Zobacz [Własne narzędzia](../extending/custom-tools.md). Zakładka **Profiles** zawiera profile ustawień czatu. Zobacz [Profile ustawień](../chats/settings-profiles.md#the-profiles-tab).
+Panel ma cztery zakładki: **Prompts** (prompty), **Regexes** (skrypty regex), **Tools** (narzędzia) i **Profiles** (profile). Każda ma u góry ten sam rząd przycisków i pole wyszukiwania. W zakładce **Prompts** kliknij **Add**, żeby utworzyć preset, albo **Import / Export** (importuj / eksportuj), żeby wczytać plik `.json` lub `.zip` albo zapisać presety jako pliki. Żeby przenieść, wyeksportować lub usunąć kilka naraz, kliknij **More actions** (Więcej działań, trzy kropki obok pola wyszukiwania), a potem **Select presets** (Zaznacz presety). **Select all** (Zaznacz wszystko) zaznacza wszystkie presety widoczne w wynikach wyszukiwania. Zakładka **Regexes** zawiera skrypty regex. Zobacz [Skrypty regex](../extending/regex-scripts.md#manage-your-scripts). Zakładka **Tools** zawiera własne narzędzia. Zobacz [Własne narzędzia](../extending/custom-tools.md). Zakładka **Profiles** zawiera profile ustawień czatu. Zobacz [Profile ustawień](../chats/settings-profiles.md#the-profiles-tab).
 
 - Pole **Search presets** (wyszukiwanie presetów) filtruje listę.
 - Menu sortowania oferuje opcje **Manual order** (kolejność ręczna), **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** (najwięcej tokenów) i **Fewest tokens** (najmniej tokenów). Rozmiar obejmuje tylko tekst włączonych sekcji, czyli instrukcje, które preset wysyła zawsze. Sekcje znaczników, takie jak postać, lorebook i historia czatu, są wypełniane osobno dla każdego czatu i nie wliczają się do rozmiaru. Szacunek widać w każdym wierszu. Przy **Manual order** przeciągnij wiersz albo naciśnij <kbd>Alt</kbd>+<kbd>Up</kbd> lub <kbd>Alt</kbd>+<kbd>Down</kbd> na zaznaczonym wierszu. Na ekranie dotykowym naciśnij i przytrzymaj wiersz, żeby go podnieść.
@@ -53,7 +53,7 @@ Kliknij **Float Presets** (pływające okno Presets) w nagłówku panelu (przyci
 
 | Zakładka | Co zawiera |
 | --- | --- |
-| **Overview** | Nazwa, opis, format opakowania i autor. |
+| **Overview** | Nazwa, autor, opis, obrazek i format opakowania. |
 | **Parameters** | Początkowe ustawienia generowania. Zobacz [Parametry generowania](generation-parameters.md). |
 | **Sections** | Struktura promptu, zbudowana z bloków i znaczników. |
 | **Prompts** | Prompty trybów dla czatów Conversation i Game. |
@@ -92,14 +92,14 @@ Gdy wybierzesz preset dla gry, w kreatorze konfiguracji albo w **Chat Settings �
 
 Żeby cofnąć swoje zmiany, przywróć wersję wbudowaną:
 
-1. Otwórz preset. Gdy tylko różni się od wersji wbudowanej, na górnym pasku pojawia się ikona okrągłej strzałki (podpowiedź **Restore defaults**).
-2. Kliknij ją, a potem kliknij **Restore defaults** (przywrócenie wartości domyślnych), żeby potwierdzić. Twoje zapisane i niezapisane zmiany presetu zostają zastąpione.
+1. Otwórz preset i kliknij **More** (trzy kropki) na górnym pasku. Gdy preset różni się od wersji wbudowanej, w menu jest **Restore defaults** (Przywróć domyślne).
+2. Kliknij **Restore defaults**, a potem jeszcze raz **Restore defaults**, żeby potwierdzić. Twoje zapisane i niezapisane zmiany presetu zostają zastąpione.
 
 Usunięcie presetu w panelu **Presets** również przywraca jego wartości domyślne, a sam preset nie znika, więc czaty, które z niego korzystają, go zachowują.
 
 Gdy aktualizacja przynosi nową wersję presetu, Marinara wprowadza ją tylko wtedy, gdy preset nie ma twoich zmian. Jeśli je ma, twoje zmiany zostają, a **Przywróć domyślne** zastępuje twój preset nową wersją.
 
-Ten preset dostarcza tekst promptu, ale żadnych parametrów generowania, więc jego zakładka **Parameters** nie ma żadnych ustawień. Jego starsze zapisane ustawienia próbkowania, rozumowania, formatowania i tokenów są ignorowane, a zamiast nich obowiązują ustawienia twojego konta, nadpisania czatu i wartości domyślne aplikacji.
+Ten preset dostarcza tekst promptu, ale żadnych parametrów generowania, więc jego zakładka **Parameters** nie ma żadnych ustawień. Jego starsze zapisane ustawienia próbkowania, rozumowania, formatowania i tokenów są ignorowane, a zamiast nich obowiązują ustawienia twojego modelu, nadpisania czatu i wartości domyślne aplikacji.
 
 <a id="sections-and-markers"></a>
 ## Sekcje i znaczniki
@@ -144,8 +144,9 @@ Jeśli masz własnych agentów z włączoną opcją "inject as section", menu do
 
 1. Kliknij nazwę sekcji albo jej strzałkę, żeby ją rozwinąć.
 2. Zmień jej **Name** albo rolę (**System**, **User** lub **Assistant**).
-3. W sekcji **Prompt Block** edytuj **Content** (treść). To pole obsługuje [makra](macros.md).
-4. Kliknij **Save** w prawym górnym rogu.
+3. W sekcji **Prompt Block** edytuj tekst. To pole obsługuje [makra](macros.md).
+
+Każda zmiana zapisuje się sama.
 
 Kontrolki wiersza:
 
@@ -189,7 +190,7 @@ Aby wysłać jeden **Prompt Block** bez jego tagu lub nagłówka, rozwiń go i w
 <a id="conversation-and-game-chats"></a>
 ## Czaty Conversation i Game
 
-Te czaty nie budują promptu z sekcji. Korzystają z jednego promptu trybu. W **Chat Settings** sekcja **Prompt Preset** ma listę rozwijaną **Prompt source** (źródło promptu) z twoimi presetami. Na początku stoi na **Default conversation prompt** albo **Default game prompt**, a gdy nie masz żadnych presetów, pokazuje **No presets available**. W panelu **Presets** przycisk przypisania pokazuje "Prompt presets are not available in conversation mode."
+Te czaty nie budują promptu z sekcji. Korzystają z jednego promptu trybu. W **Chat Settings** sekcja **Prompt Preset** ma listę rozwijaną **Prompt source** (źródło promptu) z twoimi presetami. Na początku stoi na **Default conversation prompt** albo **Default game prompt**, a gdy nie masz żadnych presetów, pokazuje **No presets available**. Gdy otwarty jest czat w trybie Conversation, panel **Presets** nie ma przycisku dodawania presetu do czatu.
 
 Pod listą rozwijaną plakietka pokazuje, skąd pochodzi prompt.
 
@@ -240,7 +241,6 @@ Stwierdzenia w wyłączonych sekcjach i grupach nigdy nie są zadawane i nie lic
 1. W zakładce **Sections** kliknij **Add Section**, a potem **Recent History**. Znacznik trafia tuż za **Chat History**.
 2. Rozwiń go i ustaw **Recent messages** (ostatnie wiadomości). Domyślna wartość to 4.
 3. Przeciągnij sekcje, które się zmieniają, takie jak **Lorebook Marker** (znacznik lorebooka) lub sekcja agenta, między **Chat History** a **Recent History**.
-4. Kliknij **Save**.
 
 Pomaga to na dwa sposoby. Model czyta zmieniające się szczegóły blisko najnowszych wiadomości, więc o nich pamięta. Starsze wiadomości pozostają takie same przy każdej kolejnej wiadomości, więc usługa z pamięcią podręczną promptów może je ponownie wykorzystać. W przypadku modelu Claude z włączoną pamięcią podręczną punkt zapisu historii w pamięci podręcznej trafia na koniec starszych wiadomości.
 

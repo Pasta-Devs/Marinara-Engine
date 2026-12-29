@@ -55,13 +55,13 @@ Abre una Conversation y elige **Schedule timezone** (Zona horaria del horario) e
 
 No. Un horario pertenece al personaje, así que todos los chats de Conversation con ese personaje lo usan. Edítalo en **Character Editor → Convo → Weekly schedule** (Editor de personajes → Convo → Horario semanal).
 
-Para recibir respuestas instantáneas en un chat, desactiva **Conversation schedules** (Horarios de Conversation) en el Chat Settings de ese chat. Una anulación manual de estado, como **dnd** (no molestar), se sigue aplicando, y pertenece al personaje en todos los chats. Usa **clear** (borrar) para quitarla.
+Para recibir respuestas instantáneas en un chat, desactiva **Schedules** (Horarios) en el Chat Settings de ese chat. Una anulación manual de estado, como **dnd** (no molestar), se sigue aplicando, y pertenece al personaje en todos los chats. Usa **clear** (borrar) para quitarla.
 
 ## ¿Necesito una API key para usar Marinara?
 
-Sí, para los servicios de IA en línea. Una **API key** (clave de API) es un código secreto de un servicio de IA que permite a Marinara usar tu cuenta en ese servicio. Necesitas al menos una cuenta antes de poder empezar un chat. Abre **Connections** (Conexiones), haz clic en **Add** (Añadir), elige un servicio, pega tu clave y haz clic en **Connect** (Conectar). Consulta [Conectarse a un proveedor de IA](connections/connecting-to-a-provider.md).
+Sí, para la mayoría de los servicios de IA en línea. Una **API key** (clave de API) es un código secreto de un servicio de IA que permite a Marinara usar tu cuenta en ese servicio. Necesitas al menos una cuenta antes de poder empezar un chat. Abre **Connections** (Conexiones), haz clic en **Add** (Añadir), elige un servicio, pega tu clave y haz clic en **Connect** (Conectar). Consulta [Conectarse a un proveedor de IA](connections/connecting-to-a-provider.md).
 
-Algunas opciones no necesitan clave. Las opciones de suscripción (Claude, ChatGPT y Grok) inician sesión mediante una herramienta de línea de comandos. El **Built-in model** (Modelo integrado) se ejecuta en tu computadora. Consulta [Configuración del modelo integrado](connections/local-model.md).
+Algunas opciones no necesitan una clave propia. **AI Horde** es gratuito y funciona sin tener una cuenta allí. Las opciones de suscripción (Claude, ChatGPT y Grok) inician sesión mediante una herramienta de línea de comandos. El **Built-in model** (Modelo integrado) se ejecuta en tu computadora. Consulta [Configuración del modelo integrado](connections/local-model.md).
 
 ## ¿Qué proveedores de IA son compatibles?
 
@@ -131,7 +131,7 @@ Convierte texto de historia ya terminado en imágenes. Instala **Storyboard** de
 
 ## ¿Los personajes pueden hablar en voz alta en una llamada?
 
-Sí, en el modo Conversation. Necesitas un modelo en la tarea **Voice** (Voz) de **Connections**. Consulta [Llamadas](conversation/calls.md) para ver los pasos, incluido el reconocimiento de voz para tu micrófono.
+Sí, en el modo Conversation. Instala **Calls** desde **Agents → Agent Organizer**. También necesitas un modelo en la tarea **Voice** (Voz) de **Connections**. Consulta [Llamadas](conversation/calls.md) para ver los pasos, incluido el reconocimiento de voz para tu micrófono.
 
 ## ¿Puede Marinara generar imágenes?
 

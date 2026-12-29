@@ -27,7 +27,7 @@ Animated expression GIF conversion requires ffmpeg. Install ffmpeg and make it a
 
 1. 캐릭터는 **Character Editor**(캐릭터 편집기)를, 페르소나는 **Persona Editor**(페르소나 편집기)를 여세요.
 2. **Images → Sprites**(이미지 → 스프라이트)를 열고 **Facial Expressions**(표정) 카테고리를 여세요.
-3. **Generate Sprite**(스프라이트 생성)를 클릭하세요. **Generate Sprites**(스프라이트 생성) 창이 열립니다.
+3. **Add sprites**(스프라이트 추가)를 클릭한 다음 **Generate Sprite**(스프라이트 생성)를 클릭하세요. **Generate Sprites**(스프라이트 생성) 창이 열립니다.
 4. **Generate animated portraits**(애니메이션 초상화 생성)를 체크하세요. 창이 애니메이션 모드로 바뀝니다. 이미지 선택기가 동영상 선택기로 바뀌고, 스프라이트 시트용 격자 컨트롤이 사라지며, Marinara가 표정을 하나씩 만듭니다.
 5. 동영상 계정을 고르세요.
 6. 서비스가 캐릭터의 생김새를 알 수 있도록 **Appearance Description**(외형 설명)을 채우세요.
@@ -53,7 +53,7 @@ Animated expression GIF conversion requires ffmpeg. Install ffmpeg and make it a
 ## 문제 해결
 
 - **ffmpeg 관련 메시지와 함께 생성이 실패하는 경우**: ffmpeg을 설치하거나 `FFMPEG_PATH`를 지정하세요. [시작하기 전에](#before-you-start)를 참고하세요.
-- **선택기에 동영상 계정이 없다고 표시되는 경우**: 먼저 계정을 추가하세요. [장면 동영상 생성](scene-video.md)을 참고하세요.
+- **창에 Needs a video model(동영상 모델 필요)이 표시되는 경우**: 먼저 동영상 계정을 추가하세요. [장면 동영상 생성](scene-video.md)을 참고하세요.
 - **Generate Sprite 버튼이 비활성화된 경우**: 일부 Android나 Termux 설치처럼 일부 기기에서는 Marinara가 이미지 라이브러리를 불러오지 못합니다. 그러면 애니메이션 표정을 포함한 모든 스프라이트 생성이 꺼집니다.
 - **저장된 GIF에 배경이 그대로 보이는 경우**: 정상입니다. [배경은 제거되지 않음](#backgrounds-are-not-removed)을 참고하세요.
 

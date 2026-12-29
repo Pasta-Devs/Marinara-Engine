@@ -87,6 +87,7 @@ Les agents peuvent aussi lire les murmures :
 - Dans un salon multijoueur hébergé, les agents et l'ordre de réponse **Intelligent** ne reçoivent aucun murmure.
 - Relationship Tracker et Memory Nag lisent eux-mêmes le chat et ne voient pas les murmures.
 
+<a id="hide-a-truth-behind-a-phrase"></a>
 ## Cacher une vérité derrière une formule
 
 Active **Masks** pour qu'un personnage ou le narrateur puisse te cacher quelque chose, par exemple l'identité d'un inconnu ou le contenu d'une boîte, tout en fixant la vérité à l'avance. La commande est `[mask: show="a man in a green sweater" truth="Joe Smith"]`. Tu lis seulement la formule, au fil de la phrase. Les réponses suivantes reçoivent la formule et la vérité, donc l'histoire reste cohérente. Les masques fonctionnent dans les chats solo et dans les deux types de chat de groupe.
@@ -144,7 +145,7 @@ Tu peux aussi garder une note sur un message :
 
 Avant de commencer : ajoute l'agent Illustrator au chat et choisis une connexion vidéo sous **Vidéos de scène** dans Illustrator.
 
-Active **Clips vidéo** pour permettre aux personnages de demander un court clip d'un moment clé avec `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]`. Le modèle reçoit pour consigne de le préférer à `[illustrate]` quand le mouvement est au cœur du moment. Le clip part de l'image choisie dans le réglage **Première image** d'Illustrator (une nouvelle image d'Illustrator, l'avatar ou le sprite du personnage, ou aucune). Le clip se lit dans la réponse une fois prêt. Les personnages ne peuvent demander un clip que lorsque **Intervalle de génération vidéo** le permet, et chaque clip compte dans **Vidéos par réponse** (**Paramètres → Images et vidéo → Génération vidéo**).
+Active **Clips vidéo** pour permettre aux personnages de demander un court clip d'un moment clé avec `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]`. Le modèle reçoit pour consigne de le préférer à `[illustrate]` quand le mouvement est au cœur du moment. Le clip part de l'image choisie dans le réglage **Première image** d'Illustrator (une nouvelle image d'Illustrator, l'avatar ou le sprite du personnage, ou aucune). Le clip se lit dans la réponse une fois prêt. Les personnages ne peuvent demander un clip que lorsque **Intervalle de génération vidéo** le permet, et chaque clip compte dans **Vidéos max par réponse** (**Paramètres → Images et vidéo → Génération vidéo**).
 
 <a id="character-interruptions"></a>
 

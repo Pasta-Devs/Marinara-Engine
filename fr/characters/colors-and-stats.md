@@ -40,7 +40,7 @@ Pour changer la transparence, utilise **Settings → Appearance → Roleplay Pre
 
 Ce curseur met à l'échelle la transparence enregistrée dans la couleur de la bulle de message de ton personnage et de ton persona : si une couleur a sa propre valeur alpha (transparence), comme `rgba(255, 255, 255, 0.25)` ou `#FFFFFF40`, la bulle utilise cette valeur multipliée par celle du curseur. Tes valeurs de couleur enregistrées restent telles quelles. Les couleurs du nom et des dialogues ne sont pas affectées.
 
-Avec **Appliquer les couleurs du preset** activé, la couleur d'arrière-plan que tu choisis pour le widget du chat sert de couleur à la bulle, et seul le curseur règle sa transparence.
+Avec **Utiliser les couleurs du widget dans le chat** activé, la couleur d'arrière-plan que tu choisis pour le widget du chat sert de couleur à la bulle, et seul le curseur règle sa transparence.
 
 Les réglages d'arrière-plan des thèmes personnalisés et le CSS de fiche peuvent toujours prendre le pas sur le style des bulles de l'application.
 
@@ -143,7 +143,7 @@ Un chat qui a déjà des champs de persona garde sa propre liste quand tu modifi
 
 ### Choix MRPG sur une fiche
 
-Les deux sections **Statistiques de jeu** ont une section **Game Mode** avec un bloc **MRPG**, pour les parties utilisant les classes MRPG (toutes les nouvelles parties). Chaque partie tire à nouveau les caractéristiques MRPG de chaque personnage : la fiche ne contient donc aucun nombre, seulement trois choix. Un assistant les demande un par un :
+Les deux sections **Game stats** ont un bloc **MRPG**, pour les parties utilisant les classes MRPG (toutes les nouvelles parties sans ensemble de règles). Chaque partie tire à nouveau les caractéristiques MRPG de chaque personnage : la fiche ne contient donc aucun nombre, seulement trois choix. Un assistant les demande un par un :
 
 1. **Tree** (arbre) : l'arbre dans lequel le personnage commence. **Auto** le déduit de la description et de la personnalité de la fiche, et affiche l'arbre obtenu.
 2. **Fort en** : jusqu'à deux caractéristiques qui progressent plus vite pour ce personnage. L'assistant indique l'effet de chacune.
@@ -154,7 +154,7 @@ Chaque choix est conservé dès que tu le fais, et **Retour**, **Suivant** et le
 
 Les choix **Fort en** et **Faible en** rendent la progression de certaines caractéristiques plus ou moins probable dans chaque partie. L'arbre frère du personnage dépend de son tempérament dans la partie, pas de la fiche. Voir [Game Mode : classes MRPG](../game/mrpg-classes.md#choose-a-characters-trees).
 
-Les **Roleplay Stats** (Caractéristiques de Roleplay) sous le bloc sont les réserves et les attributs décrits plus haut. Les chats Roleplay et les parties Legacy les utilisent. Une partie MRPG utilise plutôt le bloc MRPG et ne crée jamais de fiche à partir d'eux.
+Les **Roleplay Stats** (Caractéristiques de Roleplay) sont les réserves et les attributs décrits plus haut. Les chats Roleplay et les parties Legacy les utilisent. Une partie MRPG utilise plutôt le bloc MRPG et ne crée jamais de fiche à partir d'eux.
 
 <a id="game-mode-icon"></a>
 

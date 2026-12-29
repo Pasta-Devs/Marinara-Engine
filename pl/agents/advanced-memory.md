@@ -36,9 +36,9 @@ Wszystkie wywołania podsumowań pamięci używają **Chat Summary → Maximum o
 
 1. Kliknij **Prepare existing history**. Przed rozpoczęciem widać ustalone modele.
 2. Poczekaj. Przygotowanie przetwarza starszą historię partiami i pokazuje bieżący etap.
-3. Użyj **Cancel** (Anuluj), żeby zatrzymać. Ukończona praca zostaje zachowana. Użyj **Resume** (Wznów przetwarzanie), żeby kontynuować, nawet po zamknięciu panelu, restarcie serwera lub aktualizacji aplikacji.
+3. Użyj **Pause processing** (Wstrzymaj przetwarzanie), żeby zatrzymać. Ukończona praca zostaje zachowana. Użyj **Resume processing** (Wznów przetwarzanie), żeby kontynuować, nawet po zamknięciu panelu, restarcie serwera lub aktualizacji aplikacji.
 
-Nieudane wywołanie modelu zachowuje wcześniejszą poprawną pamięć i pokazuje błąd do ponowienia. Nie resetuj pamięci po błędzie: **Resume** wykorzystuje ukończone podsumowania. Ostatnia trwająca scena pozostaje otwarta i dostaje podsumowanie, gdy się zamknie.
+Nieudane wywołanie modelu zachowuje wcześniejszą poprawną pamięć i pokazuje błąd do ponowienia. Nie resetuj pamięci po błędzie: **Resume processing** wykorzystuje ukończone podsumowania. Ostatnia trwająca scena pozostaje otwarta i dostaje podsumowanie, gdy się zamknie.
 
 Jeśli odzyskana historia zmieni scenę objętą ręczną poprawką, wyłącz tę pamięć, żeby zachować jej tekst do wglądu, albo ją usuń, a potem ponownie przygotuj historię. **Fix** (Napraw) pomija taką scenę i pokazuje ją na liście, zamiast się zatrzymać.
 
@@ -82,10 +82,10 @@ Advanced Memory ponownie wyszukuje zmiany scen w tych wiadomościach i podsumowu
 
 ## Opcjonalny model decyzyjny
 
-Model decyzyjny to mały model, który odpowiada na pytania typu tak lub nie. Jest domyślnie wyłączony i zapisywany osobno dla każdego czatu Roleplay.
+Model decyzyjny to mały model, który odpowiada na pytania typu tak lub nie. Jest domyślnie wyłączony i zapisywany osobno dla każdego czatu.
 
 1. Włącz **Use Decision model** w Advanced Memory.
-2. Wybierz model w **Memory Decision connection** (Połączenie decyzyjne dla pamięci). W grupie **Built-in model** (Wbudowany model) lista zawiera te same modele co globalny **Decision model** (Model decyzyjny). Model, który nie może jeszcze odpowiadać, jest wyszarzony wraz z przyczyną, a zatrzymany model uruchamia się, gdy jest potrzebny. W grupie **Connections** (Połączenia) lista zawiera twoje zapisane konta decyzyjne. Zobacz [Modele decyzyjne](../connections/decision-models.md).
+2. Wybierz model w **Memory Decision connection** (Połączenie decyzyjne dla pamięci). Lista zawiera wbudowane modele decyzyjne, które mogą odpowiadać, i twoje zapisane konta decyzyjne. Zatrzymany wbudowany model uruchamia się, gdy jest potrzebny. Zobacz [Modele decyzyjne](../connections/decision-models.md).
 
 Ten wybór jest niezależny od globalnego domyślnego modelu decyzyjnego.
 
@@ -132,7 +132,7 @@ Jak pozostają poprawne:
 
 - Osobiste wspomnienie liczy się tylko wtedy, gdy jego postać może przeczytać dokładnie to, co mogła w chwili, gdy je napisano. Jeśli jakaś wiadomość ze sceny zostanie później przed nią ukryta albo jej pokazana, wygenerowane wspomnienie zostaje napisane od nowa. Wspomnienie edytowane przez ciebie nie trafia do promptów, dopóki go nie sprawdzisz i ponownie nie zapiszesz.
 - Osobiste wspomnienia nowej sceny powstają w tym samym żądaniu co jej podsumowanie. Jeśli karta postaci jest na to za duża, osobiste wspomnienia powstają później w osobnych żądaniach. Postać, której karta zajmuje ponad połowę miejsca, jakie model pomocniczy ma na scenę, nie dostaje żadnego.
-- Włączenie ustawienia w czacie z podsumowanymi scenami dodaje osobiste wspomnienia po jednej scenie naraz; postęp widać jako zadanie **Writing character recollections** (Pisanie wspomnień postaci). Podsumowania scen nigdy się nie zmieniają. **Resume** ponawia próbę dla nieudanych scen.
+- Włączenie ustawienia w czacie z podsumowanymi scenami dodaje osobiste wspomnienia po jednej scenie naraz; postęp widać jako zadanie **Writing character recollections** (Pisanie wspomnień postaci). Podsumowania scen nigdy się nie zmieniają. **Resume processing** ponawia próbę dla nieudanych scen.
 - Jeśli model nie napisze niczego użytecznego, scena zachowuje puste osobiste wspomnienie, dopóki nie zmieni się jej podsumowanie lub tekst, który postać może przeczytać. Możesz napisać je samodzielnie w **Access memories for this chat**.
 
 Gdzie się pojawiają i ile kosztują:
@@ -140,7 +140,7 @@ Gdzie się pojawiają i ile kosztują:
 - Osobiste wspomnienia pojawiają się tylko przy przywołanych scenach, pod podsumowaniem sceny i przed jej fragmentem, po jednym wierszu na postać. W czacie grupowym, w którym postacie odpowiadają po kolei, postać widzi tylko własne. W scalonej odpowiedzi pojawia się, podpisane imieniem, wspomnienie każdej obecnej postaci, która pamięta scenę.
 - Wliczają się do **Summary and recall budget** (Budżet podsumowań i przywoływania). Najpierw uwzględniane są podsumowania, potem osobiste wspomnienia, a na końcu fragmenty. Gdy zabraknie miejsca, najpierw skracane są fragmenty, a potem pomijane są całe osobiste wspomnienia. Osobiste wspomnienie nigdy nie jest ucinane.
 - Osobiste wspomnienia nigdy nie trafiają do **Chat Summaries** (Podsumowania czatu) i nigdy nie decydują o tym, które sceny są przywoływane.
-- Gdy podsumowanie sceny się zmieni, jej wygenerowane osobiste wspomnienia są pisane od nowa: po każdej odpowiedzi dla najwyżej trzech scen, począwszy od najnowszych. **Prepare existing history**, **Re-scan scenes** i **Resume** robią to dla wszystkich.
+- Gdy podsumowanie sceny się zmieni, jej wygenerowane osobiste wspomnienia są pisane od nowa: po każdej odpowiedzi dla najwyżej trzech scen, począwszy od najnowszych. **Prepare existing history**, **Re-scan scenes** i **Resume processing** robią to dla wszystkich.
 
 Edycja i wyłączanie:
 

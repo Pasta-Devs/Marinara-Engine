@@ -10,10 +10,10 @@ Manches Serververhalten ist optional. Du schaltest es unter **Einstellungen → 
 
 | Schalter | Einstellungsschlüssel | Standard | Umgebungsvariable |
 | --- | --- | --- | --- |
-| **Stabile Lorebook-Auswahl** | `stableLorebookGroupPicks` | Aus | `LOREBOOK_STABLE_GROUP_WINNERS` |
-| **Fehlgeschlagene Anbieteraufrufe wiederholen** | `providerRetry` | Aus | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
+| **Auswahl in Lorebook-Gruppen beibehalten** | `stableLorebookGroupPicks` | Aus | `LOREBOOK_STABLE_GROUP_WINNERS` |
+| **Bei Anbieter-Verbindungsfehlern erneut versuchen** | `providerRetry` | Aus | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
 | **Lorebook activation stats** (Lorebook-Aktivierungsstatistik) | `usageAndActivationStats` | Aus | keine |
-| **Gelöschte Chat-Nachrichten wiederherstellen** | `messageTrash` | Aus | keine |
+| **Gelöschte Conversation-Nachrichten behalten** | `messageTrash` | Aus | keine |
 | **Vektoren für neue Lorebooks einschalten** | `newLorebookVectors` | Aus | `LOREBOOK_NEW_BOOK_VECTORS` |
 | **Weighted Shuffle** (gewichtete Zufallsauswahl) | `weightedShuffle` | Aus | keine |
 

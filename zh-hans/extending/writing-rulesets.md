@@ -101,7 +101,7 @@ Game Mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗
 <a id="try-your-ruleset"></a>
 ## 试用你的规则集
 
-开始之前，先在 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域) 下开启 **Allow custom Agent imports**(允许导入自定义智能体)。导入的规则集与导入的智能体使用同一个安全开关，所以在你开启之前它一直是关闭的。导入还需要 localhost 访问或管理员密钥（**Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问)）。
+开始之前，先在 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域) 下开启 **Allow custom Agent imports**(允许导入自定义智能体)。导入的规则集与导入的智能体使用同一个安全开关，所以在你开启之前它一直是关闭的。导入还需要 localhost 访问或管理员密钥（**Settings → Advanced → Server & Updates → Admin Access**(设置 → 高级 → 服务器与更新 → 管理员访问)）。
 
 1. 打开 **Agents**(智能体) 面板，选择 **Import agents**(导入智能体) 按钮（面板顶部按钮行中的下载图标）。
 2. 选择 **Game Mode ruleset**(Game Mode 规则集)，再选择你的 JSON 文件，或以 `.ruleset.json` 结尾的规则集包文件（见[分享你的规则集](#sharing-your-ruleset)）。

@@ -7,7 +7,7 @@ Antes de começar: leia [Agentes: ajudantes de IA para os seus chats](agents-ove
 ## Como criar um agente personalizado
 
 1. Abra o painel **Agents**.
-2. Clique em **New** (o ícone de mais), perto do topo. O editor de agentes abre em tela cheia.
+2. Clique em **Add** (o ícone de mais), perto do topo. O editor de agentes abre em tela cheia.
 3. Digite um nome no campo de título, por exemplo `Weather Reporter`.
 4. Preencha **Description** (descrição) e **Author** (autor).
 5. Escolha uma **Pipeline Phase** (veja [Pipeline Phase](#pipeline-phase)).
@@ -75,7 +75,7 @@ Tipos que exigem **Edit trackers** (para o formato exato, veja [O que um agente 
 
 Outros tipos, cada um com a própria habilidade:
 
-- **Lorebook Update** (Edit lorebooks): cria ou atualiza entradas de lorebook.
+- **Lorebook Update** (Edit lorebooks ou Create lorebooks): cria ou atualiza entradas de lorebook.
 - **Image Prompt** (Image generation): pede ao gerador de imagens que desenhe uma cena.
 - **Prompt Patch** (Main prompt edits): acrescenta, insere no início ou substitui seções do prompt.
 - **Frontend Style** (Frontend styling): aplica um efeito visual temporário.
@@ -206,7 +206,7 @@ Quando alguém adiciona o agente a um chat, um menu suspenso **Prompt Mode** lis
 
 ## Outras configurações
 
-- **Model override**: usa um modelo diferente para este agente, por exemplo um mais barato. Deixe vazio para usar o modelo do chat. O agente envia os parâmetros de geração salvos nessa conexão. Veja [Parâmetros para agentes](../prompts/generation-parameters.md#parameters-for-agents).
+- **Model override**: usa um modelo diferente para este agente, por exemplo um mais barato. Deixe vazio para usar o modelo da tarefa **Agents** ou, se não houver, o modelo do chat. O agente envia os parâmetros de geração salvos nessa conexão. Veja [Parâmetros para agentes](../prompts/generation-parameters.md#parameters-for-agents).
 - **Agent Budget**: **Context Size** é quantas mensagens recentes o agente lê (padrão 5). **Max Output Tokens** é o número de tokens reservados para a resposta do agente (padrão 4096, de 128 a 32768).
 - **Add as Prompt Section**: disponibiliza a última saída do agente como uma seção que você pode posicionar em um preset de prompt.
 - **Context Sources** (fontes de contexto): o que o agente lê além das instruções. **Characters** (personagens) e **Persona** têm três opções cada: **Off** (desativado), **Full card** (card completo) ou **Public Face** (face pública). **Public Face** envia apenas o nome e o campo **Public Face** do card. Se esse campo estiver vazio, só o nome é enviado. Para escrever um, veja [Personalidade e história](../characters/creating-and-editing-characters.md#personality--story). Quando vários agentes compartilham uma solicitação, cada fonte usa a opção mais abrangente entre eles: **Full card**, depois **Public Face**, depois **Off**.
@@ -245,12 +245,12 @@ Marinara substitui a resposta pelo `editedText`. As anotações de `changes` apa
 
 ## Como importar e exportar agentes
 
-Para exportar um agente, clique em **Export agent** (o ícone de upload) na barra superior do editor. O arquivo guarda o prompt e as configurações do agente, nunca definições de ferramentas personalizadas. Para exportar vários, use **Select agents** no painel **Agents**, escolha os agentes e exporte.
+Para exportar um agente, clique em **Export agent** (o ícone de upload) na barra superior do editor. O arquivo guarda o prompt e as configurações do agente, nunca definições de ferramentas personalizadas. Para exportar vários, use **Select agents** no menu **⋯** do painel **Agents**, escolha os agentes e exporte.
 
 As importações externas vêm bloqueadas por padrão.
 
 1. Abra **Settings → Advanced → Danger Zone** (Configurações → Avançado → Zona de perigo) e ative **Allow custom Agent imports**. Nenhuma alteração no `.env` é necessária.
-2. No painel **Agents**, clique em **Import agents** e escolha arquivos de agente ou uma pasta. Para sincronizar agentes de um repositório, veja [Adicionar um repositório de agentes personalizado](agent-repositories.md#add-a-custom-agent-repository).
+2. No painel **Agents**, clique em **Import / Export**, depois em **Import**, e escolha arquivos de agente ou uma pasta. Para sincronizar agentes de um repositório, veja [Adicionar um repositório de agentes personalizado](agent-repositories.md#add-a-custom-agent-repository).
 3. Revise a lista de permissões que Marinara mostra. Aprove só o que o agente precisa. As capacidades não marcadas continuam bloqueadas.
 
 Esse bloqueio afeta apenas agentes vindos de arquivos, pastas ou repositórios personalizados. Os agentes que você cria e os agentes oficiais do **Agent Organizer** (organizador de agentes) funcionam normalmente. Cada arquivo importado recebe uma nova identidade personalizada, então não consegue substituir um agente oficial.

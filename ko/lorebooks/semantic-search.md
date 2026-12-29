@@ -18,11 +18,11 @@
 | --- | --- | --- |
 | **Built-in model (embeddings)**(내장 모델, 임베딩) | 한 번 다운로드하면 됩니다. API 키 없이 내 컴퓨터에서 실행됩니다. | [내장 임베딩 모델 사용하기](../connections/local-model.md#use-the-built-in-embedding-model) |
 | **Built-in model**(내장 모델) | 이미 다운로드한 내장 채팅 모델입니다. Lite 빌드에서는 숨겨집니다. | [내장 모델 설정](../connections/local-model.md) |
-| 임베딩 모델이 있는 계정 | 임베딩을 제공하는 서비스가 필요합니다. 모든 서비스가 제공하지는 않으며, 제공하지 않는 서비스라면 편집기가 임베딩 전용 계정을 고르라고 안내합니다. | 아래 방법 1 |
+| 임베딩 모델이 설정된 모델 | 임베딩을 제공하는 서비스가 필요합니다. 모든 서비스가 제공하지는 않으며, 제공하지 않는 서비스라면 편집기가 임베딩에는 별도의 서비스를 쓰라고 안내합니다. | 아래 방법 1 |
 
 대부분의 사용자에게는 **Built-in model (embeddings)**이 가장 간단한 선택입니다.
 
-방법 1: 임베딩 모델이 있는 계정.
+방법 1: 내 모델 중 하나에 설정한 임베딩 모델.
 
 1. **Connections**(연결)를 열고 모델을 클릭해 **Edit model**(모델 편집)을 여세요.
 2. **More**(더보기)를 클릭하고 **Semantic search (embeddings)**(시맨틱 검색)를 찾으세요.
@@ -30,11 +30,11 @@
 4. 모델을 저장하세요.
 5. 확인하려면 **Test embedding**(임베딩 테스트)을 클릭하세요. Marinara는 먼저 저장한 다음 짧은 샘플을 임베딩하고, "1536 dimensions" 같은 벡터 크기나 서비스가 반환한 오류를 보여 줍니다.
 
-임베딩 요청을 다른 계정의 키와 주소로 보내려면 **Embedding provider**(임베딩 연결)에서 그 계정을 고르세요. 기본값은 **Same as this provider**(이 연결과 동일)입니다. 고른 계정에 자체 임베딩 모델이 있으면 Marinara가 그 모델을 씁니다. 없으면 여기에 입력한 모델 이름을 씁니다.
+임베딩 요청을 다른 계정의 키와 주소로 보내려면 **Embedding provider**(임베딩 연결)에서 그 계정의 모델 하나를 고르세요. 기본값은 **Same as this provider**(이 연결과 동일)입니다. 고른 모델에 자체 임베딩 모델이 있으면 Marinara가 그 모델을 씁니다. 없으면 여기에 입력한 모델 이름을 씁니다.
 
 방법 2: 내장 모델. **Connections → Built-in**(연결 → 내장)에서 **Built-in model (embeddings)**을 다운로드한 뒤 **Use for Embeddings**(임베딩에 사용)를 클릭하세요. [내장 임베딩 모델 사용하기](../connections/local-model.md#use-the-built-in-embedding-model)를 참고하세요. 내장 채팅 모델도 임베딩을 만들 수 있으며, 다운로드하면 선택기에 **Built-in model**로 나타납니다.
 
-자체 설정이 없는 모든 계정에 소스 하나를 기본값으로 쓰려면 **Connections**를 열고 **Embeddings**(임베딩) 작업에서 고르세요. 계정에 직접 설정한 값이 계속 우선합니다. 기본 항목인 **Marinara's own search**(없음, 내장 로컬 모델)는 내장 모델을 대체 모델로 유지합니다.
+자체 설정이 없는 모든 모델에 소스 하나를 기본값으로 쓰려면 **Connections**를 열고 **Jobs**(작업) 탭의 **Embeddings**(임베딩)에서 고르세요. 모델에 직접 설정한 값이 계속 우선합니다. 기본 항목인 **Marinara's own search**(없음, 내장 로컬 모델)는 내장 모델을 대체 모델로 유지합니다.
 
 ### 2단계: Vectors 켜기
 
@@ -47,11 +47,11 @@
 
 ### 3단계: 항목 벡터화하기
 
-1. **Semantic search (embeddings)** 패널의 드롭다운에서 소스를 고르세요. 첫 번째 선택지는 **No semantic search**(시맨틱 검색 없음)입니다. 그다음에는 다운로드한 내장 모델(**Built-in model (embeddings)**, **Built-in model** 순)이 나오고, 그 뒤로 조건을 만족하는 계정이 이어집니다.
+1. **Semantic search (embeddings)** 패널의 드롭다운에서 소스를 고르세요. 첫 번째 선택지는 **No semantic search**(시맨틱 검색 없음)입니다. 그다음에는 다운로드한 내장 모델(**Built-in model (embeddings)**, **Built-in model** 순)이 나오고, 그 뒤로 조건을 만족하는 모델이 이어집니다.
 2. **Vectorize N missing**(누락된 N개 벡터화)을 클릭하세요. 예를 들면 "Vectorize 5 missing"입니다.
 3. 기다리세요. 칩에 "8/12 entries vectorized"처럼 진행 상황이 표시되고, 모두 끝나면 초록색으로 바뀝니다.
 
-작동하지 않는 경우: 임베딩 모델이 설정된 계정이 하나도 없으면 패널에 "No connections with an embedding model configured. Set an Embedding Model on a connection first."라고 표시됩니다. 1단계를 마친 다음 다시 시도하세요.
+작동하지 않는 경우: 임베딩 모델이 설정된 모델이 하나도 없으면 패널에 "No connections with an embedding model configured. Set an Embedding Model on a connection first."라고 표시됩니다. 1단계를 마친 다음 다시 시도하세요.
 
 ## Semantic search (embeddings) 패널
 
@@ -80,7 +80,7 @@
 
 저장된 벡터는 그 벡터를 만든 모델에 묶여 있습니다. 모델을 바꾼 뒤에는 **Re-vectorize N entries**나 **Re-vectorize all**을 사용해 모든 항목이 같은 모델을 쓰게 하세요. "누락된 항목만" 실행한 결과의 벡터 크기가 다르면 "Embedding dimensions changed. Use Re-vectorize all entries instead of only missing entries before switching embedding models."라는 메시지와 함께 거부됩니다.
 
-채팅할 때 Marinara는 활성 계정의 임베딩 모델이나 그 계정의 **Embedding provider** 모델로 메시지를 임베딩합니다. 계정에 둘 다 설정되어 있지 않으면 **Embeddings** 작업의 소스나 내장 모델을 씁니다. 다른 모델로 벡터화한 항목은 의미 일치 검색에서 건너뜁니다. **Embeddings** 기본 모델과 다른 모델로 벡터화한 항목이 있으면 패널이 개수와 함께 경고하고 해당 모델로 **Re-vectorize with**를 실행할 수 있게 합니다. 채팅에 쓰는 소스와 같은 소스로 벡터화하고, 모델을 바꿀 때마다 다시 벡터화하세요.
+채팅할 때 Marinara는 채팅 모델에 설정된 임베딩 모델이나 그 모델의 **Embedding provider** 모델로 메시지를 임베딩합니다. 채팅 모델에 둘 다 설정되어 있지 않으면 **Embeddings** 작업의 소스나 내장 모델을 씁니다. 다른 모델로 벡터화한 항목은 의미 일치 검색에서 건너뜁니다. **Embeddings** 기본 모델과 다른 모델로 벡터화한 항목이 있으면 패널이 개수와 함께 경고하고 해당 모델로 **Re-vectorize with**를 실행할 수 있게 합니다. 채팅에 쓰는 소스와 같은 소스로 벡터화하고, 모델을 바꿀 때마다 다시 벡터화하세요.
 
 ## 시맨틱 검색과 Knowledge Router
 

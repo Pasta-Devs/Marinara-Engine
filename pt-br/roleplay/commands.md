@@ -89,6 +89,7 @@ Os agentes também podem ler sussurros:
 - Em uma sala multiplayer hospedada, os agentes e a ordem de resposta **Smart** não recebem sussurros.
 - Relationship Tracker e Memory Nag leem o chat por conta própria e não veem sussurros.
 
+<a id="hide-a-truth-behind-a-phrase"></a>
 ## Esconder uma verdade atrás de uma expressão
 
 Ative **Masks** para que um personagem ou o narrador possa esconder algo de você, como quem é um estranho ou o que há em uma caixa, e já deixar a verdade definida. O comando é `[mask: show="a man in a green sweater" truth="Joe Smith"]`. Você lê só a expressão, como parte da frase. As respostas seguintes recebem a expressão e a verdade, então a história continua coerente. As máscaras funcionam em chats individuais e nos dois tipos de chat em grupo.

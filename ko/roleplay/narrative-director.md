@@ -40,12 +40,12 @@ Narrative Director는 Roleplay(롤플레이) 채팅의 줄거리를 이끄는 �
 
 **Secret plot**(시크릿 플롯) 패널은 **Run Interval** 아래에 있습니다.
 
-1. **Reveal spoilers**(스포일러 보기)를 클릭하세요. AI가 아직 전개를 쓰지 않았다면 **Reveal empty arc**(빈 아크 공개)로 표시됩니다. 감춰져 있는 동안 패널에는 "Spoilers hidden"이 표시됩니다. 다시 감추려면 **Hide spoilers**(스포일러 숨기기)를 클릭하세요.
+1. **Secret plot**(시크릿 플롯)을 클릭해 패널을 연 다음 **Reveal spoilers**(스포일러 보기)를 클릭하세요. AI가 아직 전개를 쓰지 않았다면 **Reveal empty arc**(빈 아크 공개)로 표시됩니다. 감춰져 있는 동안 패널에는 "Spoilers hidden"이 표시됩니다. 다시 감추려면 **Hide spoilers**(스포일러 숨기기)를 클릭하세요.
 2. 원하는 입력란을 고치세요.
    - **Arc description**(서사 설명): 숨겨 둔 전체 줄거리입니다.
    - **Protagonist arc**(주인공 아크): 내 캐릭터가 향하는 방향입니다.
    - **Character arc**(캐릭터 서사): 선택한 캐릭터 한 명이 향하는 방향입니다.
-   - **Completed**(완료됨): 전개가 끝나면 체크하세요.
+   - **Completed**(완료됨): 전개가 끝나면 켜세요.
 3. 저장 버튼을 눌러 변경 내용을 저장하세요.
 
 지금의 전개를 버리고 AI에게 새로 쓰게 하려면 **Regenerate**(재생성)를 클릭하세요. "Regenerate Secret Plot"이라는 제목의 창이 확인을 요청합니다. 전개를 교체하려면 **Regenerate**를, 취소하려면 **Keep Current Arc**를 고르세요.

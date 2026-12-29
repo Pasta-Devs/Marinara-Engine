@@ -104,7 +104,7 @@ Les enregistrements anciens, importés depuis un profil, stockés manuellement o
 
 Désactiver l'une ou l'autre étape désactive toutes les extensions importées. La réactiver ne les relance pas. Recharge la page si une extension pleine page a laissé des modifications derrière elle.
 
-Si ça n'a pas marché : si les contrôles d'import n'apparaissent pas, vérifie que les deux étapes sont faites et que tu es sur l'ordinateur serveur, ou que tu as enregistré le secret d'administration dans **Settings → Advanced → Admin Access** (Paramètres → Avancé → Accès administrateur).
+Si ça n'a pas marché : si les contrôles d'import n'apparaissent pas, vérifie que les deux étapes sont faites et que tu es sur l'ordinateur serveur, ou que tu as enregistré le secret d'administration dans **Settings → Advanced → Server & Updates → Admin Access** (Paramètres → Avancé → Serveur et mises à jour → Accès administrateur).
 
 <a id="export-revisions-and-recovery"></a>
 

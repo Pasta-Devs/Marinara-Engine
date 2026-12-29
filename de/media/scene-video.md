@@ -6,38 +6,40 @@ Szenenvideos funktionieren in Roleplay- und Game-Chats. Conversation-Chats versc
 
 Game Mode und **Animate illustration** (Illustration animieren) beginnen immer mit einem Bild. Generiere oder lade also zuerst eines hoch. In Roleplay folgen `/video` und die Schaltfläche **Video** der Galerie Illustrators Einstellung **First frame** (Startbild). Ist kein Startbild gewählt, brauchen sie kein Bild.
 
-Szenenvideos laufen über eine eigene Kontoart, **Video Generation** (Videogenerierung), nicht über die normale Bildgenerierung. Fertige Clips werden mit dem Chat gespeichert und in der Galerie angezeigt. Dort kannst du sie anheften, herunterladen oder ansehen.
+Szenenvideos brauchen ein Videomodell, kein Bildmodell. Fertige Clips werden mit dem Chat gespeichert und in der Galerie angezeigt. Dort kannst du sie anheften, herunterladen oder ansehen.
 
 ## Einen Videodienst einrichten
 
 1. Klick in der oberen Leiste auf **Connections** (Verbindungen) und dann auf **Add** (Hinzufügen). Das Fenster **Add account** (Konto hinzufügen) öffnet sich.
-2. Wähle einen Dienst im Abschnitt **Images & video** (Bilder und Video). Die Dienste stehen unten.
+2. Klick bei den Typ-Chips auf **Video** und wähle einen Dienst. Die Dienste stehen unten.
 3. Füge bei einem Cloud-Dienst den API-Key ein. Ein lokales ComfyUI braucht keinen. SwarmUI braucht ein Swarm Auth Token nur, wenn dein Server ein Konto verlangt.
-4. Klick auf **Connect** (Verbinden) und wähle dann ein Modell oder behalte den Standard. NanoGPT hat keinen Standard, wähl also eines aus seiner Liste. Bei ComfyUI lässt du das Modell leer, außer der Workflow verwendet `%model%`. Bei SwarmUI ist das Modell optional.
+4. Klick auf **Connect** (Verbinden). Setz unter **Found in … — use it for:** (gefunden, verwenden für) den Haken bei **Video**. Hat die Zeile ein leeres Feld, tipp die Modell-ID ein. Klick auf **Done** (Fertig). NanoGPT hat kein Standardmodell, wähl also eines aus seiner Liste. Bei ComfyUI und SwarmUI kann das Feld leer bleiben. Tipp dort nur dann ein Modell ein, wenn dein Workflow `%model%` verwendet.
 5. Öffne das Videomodell und klick auf **Test video** (Video testen), um es zu prüfen.
 
 Jeder Dienst trägt eine Standardadresse und, wo sinnvoll, ein Standardmodell ein. NanoGPT hat kein Standardmodell, wähl also eines aus.
 
 | Videodienst | Standardmodell | Hinweise |
 | --- | --- | --- |
-| **Google AI Studio** | `gemini-omni-flash-preview` | Nutzt Gemini-Omni- und Veo-Modelle über die Gemini-API. |
-| **xAI Imagine** | `grok-imagine-video-1.5` | Grok-Imagine-Video über die xAI-Videos-API. |
-| **OpenRouter Video** | `google/veo-3.1` | Du kannst jede Videomodell-ID von OpenRouter eintippen. |
+| **Google Gemini** | `gemini-omni-flash-preview` | Nutzt Gemini-Omni- und Veo-Modelle über die Gemini-API. |
+| **xAI / Grok** | `grok-imagine-video-1.5` | Grok-Imagine-Video über die xAI-Videos-API. |
+| **OpenRouter** | `google/veo-3.1` | Du kannst jede Videomodell-ID von OpenRouter eintippen. |
 | **NanoGPT** | keines, wähl eines | Videomodelle über NanoGPT. |
 | **Atlas Cloud** | `google/veo3.1/text-to-video` | Gehostete Text-zu-Video- und Bild-zu-Video-Modelle. |
 | **Seedance 2.0** | `seedance-2-0` | Modi für Text, Startbild sowie Start- und Endbild. |
 | **ComfyUI** | vom Workflow vorgegeben | Lokale WAN- und andere Video-Workflows im API-Format. |
 | **SwarmUI** | vom Workflow vorgegeben | ComfyUI-Video-Workflows über deinen SwarmUI-Server. |
 
-**Google AI Studio** deckt zwei Modellfamilien ab. **Gemini Omni** nutzt `gemini-omni-flash-preview`. **Google Veo** nutzt `veo-3.1-generate-preview`. Welche davon läuft, entscheidet das Modell, das du wählst.
+**Google Gemini** deckt zwei Modellfamilien ab. **Gemini Omni** nutzt `gemini-omni-flash-preview`. **Google Veo** nutzt `veo-3.1-generate-preview`. Welche davon läuft, entscheidet das Modell, das du wählst.
 
 Für **ComfyUI** nimmst du `http://127.0.0.1:8188` und fügst einen Video-Workflow im API-Format in **ComfyUI workflow (required)** ein. Platzhalter und Ausgabe-Nodes stehen unter [ComfyUI-Workflow einrichten](comfyui.md#comfyui-video-workflows).
 
 Für **SwarmUI** trägt Marinara `http://127.0.0.1:7801` ein. Füge einen Video-Workflow im API-Format in **ComfyUI workflow (required)** ein. SwarmUI kann die Platzhalter `%reference_image_name%` nicht verwenden, nimm also `%reference_image%`. Verlangt dein Server ein Konto, füge ein Swarm Auth Token in **API key** ein.
 
+<a id="make-it-the-default-video-model"></a>
+
 ### Als Standard-Videomodell festlegen
 
-Soll ein Videomodell gelten, wenn ein Chat kein eigenes hat, setze die Aufgabe **Video** im Tab **Jobs** (Aufgaben) des Panels **Connections**. In den Chat-Einstellungen erscheint sie als **Default video provider**. Fehlen ein Chat-Modell und ein Standard, warnen die Video-Aktionen und bitten dich, eines zu wählen.
+Soll ein Videomodell gelten, wenn ein Chat kein eigenes hat, setze die Aufgabe **Video** im Tab **Jobs** (Aufgaben) des Panels **Connections**. In den Chat-Einstellungen und im Einrichtungsassistenten eines Spiels erscheint sie als **Default video provider**. Fehlen ein Chat-Modell und ein Standard, warnen die Video-Aktionen und bitten dich, eines zu wählen.
 
 ### Anweisungen für Video-Prompts
 
@@ -51,8 +53,8 @@ Standardlänge, Bereich, Seitenverhältnis und Auflösung je Dienst:
 
 - Gemini Omni: 10 s, 1 bis 60 s, 16:9, Standardauflösung des Anbieters.
 - Google Veo: 8 s, 4, 6 oder 8 s, 16:9, 720p.
-- xAI Imagine: 10 s, 1 bis 15 s, 16:9, 720p.
-- OpenRouter Video: 10 s, 1 bis 60 s, 16:9, 720p.
+- xAI / Grok: 10 s, 1 bis 15 s, 16:9, 720p.
+- OpenRouter: 10 s, 1 bis 60 s, 16:9, 720p. MiniMax Hailuo 3 Max schafft 5 bis 15 s, Seedance 2.5 schafft 4 bis 30 s.
 - Atlas Cloud: 8 s, 1 bis 60 s, 16:9, 720p.
 - Seedance 2.0: 5 s, 4 bis 15 s, 16:9, 720p.
 - ComfyUI und SwarmUI: 5 s, 1 bis 60 s, 16:9, 720p.
@@ -81,7 +83,7 @@ Roleplay- und Game-Chats können Szenenvideos aus der Galerie erstellen. Öffne 
 
 - **First frame**: folgt Illustrators Einstellung **First frame**. Das ist ein neues Illustrator-Bild der neuesten Antwort (erst gezeichnet, dann animiert), der Avatar oder das Sprite des Charakters oder gar kein Bild. Ist keines gewählt, entsteht der Clip allein aus der Geschichte.
 - **Avatar**: Der Clip beginnt mit der Person, die deine Beschreibung zuerst nennt, einschließlich deiner Persona. Ein Namensteil, den niemand sonst teilt, genügt, wenn er großgeschrieben ist („Lena“ für „Dr. Lena Kowalski“). Nennt deine Beschreibung niemanden, beginnt der Clip mit dem Charakter des Chats.
-- **Prüfen**: Ist **Medien-Prompts vor dem Senden aussetzen** eingeschaltet, kannst du den Prompt des Clips vorher prüfen und bearbeiten.
+- **Prüfen**: Ist **Bild- und Video-Prompts prüfen** eingeschaltet, kannst du den Prompt des Clips vorher prüfen und bearbeiten.
 - **Kontext**: Die KI liest so viele aktuelle Nachrichten wie Illustrator für ein Bild (Illustrators **Context Size** unter **Agent Budget** auf seinem Setup-Bildschirm).
 - **Ohne Bild**: Beginnt der Clip ohne Bild oder mit einem Avatar, beschreibt die KI die Szene selbst. Ihre Anweisungen stehen unter **Roleplay Clip Director** (Clip-Regie für Roleplay) in **Einstellungen → Bilder und Videos → Prompt-Überschreibungen → Video prompt templates**.
 
@@ -91,13 +93,15 @@ Der fertige Clip läuft direkt im Chat unter der neuesten Antwort, auch wenn das
 
 Bevor du anfängst: Schalte **Enable Scene Videos** unter **Chat Settings → Agents → Illustrator** ein. In einem neuen Spiel ist es aus, und solange es aus ist, zeigt die Galerie keine Video-Schaltflächen.
 
-1. Achte darauf, dass unter **Images** mindestens ein Bild liegt. Nutze **Illustrate** (Illustrieren) oder lade eines hoch.
+1. Achte darauf, dass das Spiel eine Szenenillustration hat. Mit **Illustrate** (Illustrieren) erstellst du eine. Der Clip beginnt mit der neuesten.
 2. Klick auf **Video** in der Aktionsleiste oben in der Galerie.
-3. Ist **Medien-Prompts vor dem Senden aussetzen** eingeschaltet (**Einstellungen → Bilder und Videos → Allgemeine Generierungen**), prüf oder bearbeite den Prompt und klick auf **Generate** (Generieren). Brichst du ab, wird keine Anfrage gestartet.
+3. Ist **Bild- und Video-Prompts prüfen** eingeschaltet (**Einstellungen → Bilder und Videos → Allgemeine Generierungen**), prüf oder bearbeite den Prompt und klick auf **Generate** (Generieren). Brichst du ab, wird keine Anfrage gestartet.
 4. Die Schaltfläche zeigt **Generating...**, und ein Banner meldet die laufende Videogenerierung.
 5. Ist sie fertig, erscheint der Clip unter **Videos**.
 
-Gibt es kein Bild, meldet Marinara „Add or generate a gallery image before generating a scene video.“ Erstell oder lade eines hoch und versuch es erneut.
+Gibt es keine Illustration, meldet Marinara „Generate a scene illustration before generating a scene video.“ Erstell eine und versuch es erneut. Willst du ein hochgeladenes Bild animieren, siehe [Ein einzelnes Bild animieren](#animate-one-picture).
+
+<a id="animate-one-picture"></a>
 
 ### Ein einzelnes Bild animieren
 
@@ -113,17 +117,17 @@ Jeder Clip unter **Videos** läuft eingebettet und zeigt Länge und Modellnamen.
 
 Alle acht Dienste erstellen kurze Clips aus deinem Bild.
 
-- **Google AI Studio (Gemini Omni)**: Länge bis 60 Sekunden, in den Prompt geschrieben.
-- **Google AI Studio (Veo)**: starke Qualität, fest auf 4, 6 oder 8 Sekunden. Beim Animieren eines Bildes nutzt es 8.
-- **xAI Imagine**: 1 bis 15 Sekunden, mit einem kürzeren Prompt-Limit als die anderen.
-- **OpenRouter Video**: 1 bis 60 Sekunden, mit jedem Videomodell, das dein Konto unterstützt.
+- **Google Gemini (Gemini Omni)**: Länge bis 60 Sekunden, in den Prompt geschrieben.
+- **Google Gemini (Veo)**: starke Qualität, fest auf 4, 6 oder 8 Sekunden. Beim Animieren eines Bildes nutzt es 8.
+- **xAI / Grok**: 1 bis 15 Sekunden, mit einem kürzeren Prompt-Limit als die anderen.
+- **OpenRouter**: 1 bis 60 Sekunden, mit jedem Videomodell, das dein Konto unterstützt.
 - **NanoGPT**: 1 bis 60 Sekunden, kein Standardmodell.
 - **Atlas Cloud**: lädt den aktuellen Videokatalog von Atlas Cloud, Bild-zu-Video-Modelle zuerst, jeweils mit dem Einstiegspreis pro Sekunde Ausgabe. Klappt das nicht, zeigt Marinara die Startmodelle Veo 3.1 und Seedance 2.0. Du kannst eine genaue Modell-ID eintippen. Die Grenzen des Modells gelten weiterhin.
 - **Seedance 2.0**: 4 bis 15 Sekunden, mit Modi für Startbild sowie Start- und Endbild. Braucht einen öffentlichen Link zu deinem Referenzbild.
 - **ComfyUI**: lokal, über deinen Workflow im API-Format. Marinara lädt das Referenzbild direkt hoch, wenn der Workflow `%reference_image_name%` verwendet.
 - **SwarmUI**: lokal, über deinen Workflow und deinen SwarmUI-Server. Das Referenzbild gelangt über `%reference_image%` hinein.
 
-Videoaufträge dauern. Der Dienst startet den Auftrag, und Marinara wartet und fragt nach, bis der Clip fertig ist. Ein Clip kann mehrere Minuten brauchen. Große lokale WAN-Modelle brauchen eventuell mehr als die standardmäßigen 30 Minuten. Erhöhe dann `VIDEO_GEN_TIMEOUT_MS` und starte Marinara neu.
+Videoaufträge dauern. Der Dienst startet den Auftrag, und Marinara wartet und fragt nach, bis der Clip fertig ist. Ein Clip kann mehrere Minuten brauchen. Große lokale WAN-Modelle brauchen eventuell mehr als die standardmäßigen 30 Minuten. Erhöhe dann **Video generation** (Videogenerierung) unter **Settings → Advanced → Request timeouts** (Einstellungen → Erweitert → Zeitlimits für Anfragen) und starte Marinara neu.
 
 ### Unterschiede zwischen Atlas-Cloud-Modellen
 
@@ -160,22 +164,22 @@ Im Game Mode gibt es eine zweite Stelle für Szenenvideos: **Game Assets**. Klic
 
 ## Ein Videomodell für einen Chat wählen
 
-Jeder Chat wählt sein eigenes Videomodell unter **Chat Settings → Agents → Scene Videos**.
+Jeder Chat wählt sein eigenes Videomodell auf der Karte **Illustrator**, unter **Chat Settings → Agents → Illustrator → Scene Videos**.
 
-- **Roleplay** zeigt eine Karte **Scene Videos** („Generate manual MP4 scene videos from gallery images“). Sie hat ein einziges Bedienelement, die Liste der Videomodelle.
-- **Game Mode** zeigt eine Karte **Scene Videos** („Generate MP4 scene videos from game illustrations“) mit mehr Bedienelementen. Die Liste der Videomodelle wählt das Modell. **Game Video Prompt** ist die Vorlage, die bestimmt, wie sich das Bild bewegt. Der eingebaute Standard ist **Cinematic Scene Video**. Mit **Prompt-Presets für Videos bearbeiten** kannst du eigene Kopien für diesen Chat hinzufügen und bearbeiten.
+- **Roleplay**: **Scene Videos** („Generate manual MP4 scene videos from gallery images“) hat ein einziges Bedienelement, die Liste der Videomodelle.
+- **Game Mode**: Schalte zuerst **Enable Scene Videos** (Szenenvideos aktivieren) ein. In einem neuen Spiel ist es aus. Darunter erscheint dann **Scene Videos** („Generate MP4 scene videos from game illustrations“) mit mehr Bedienelementen. Die Liste der Videomodelle wählt das Modell. **Game Video Prompt** ist die Vorlage, die bestimmt, wie sich das Bild bewegt. Der eingebaute Standard ist **Cinematic Scene Video**. Um den Text zu ändern, bearbeitest du **Game Video** unter **Settings → Images & Video → Prompt Overrides → Video prompt templates**.
 
 **Game Video Prompt** steuert die manuellen Videos aus Galerie und Game Assets im Game Mode. Galerie-Animationen in Roleplay nutzen stattdessen **Roleplay Gallery Animation Director**. Der Storyboard-Agent hat einen eigenen Standard für den **Storyboard Video Prompt**. Jeder Chat kann ihn unter **Chat Settings → Agents → Storyboards** überschreiben. Beim Zurücksetzen gilt wieder der Standard des Storyboard-Agenten.
 
-Beim Anlegen eines Game-Chats bietet der Einrichtungsassistent im Schritt **Features** eine Auswahl für das Videomodell, sobald du die visuelle Generierung einschaltest.
+Beim Anlegen eines Game-Chats bietet der Einrichtungsassistent im Schritt **Features** eine Auswahl für das Videomodell, sobald du **Illustrator** einschaltest.
 
 ## Einstellungen zur Videogenerierung
 
-Einige Video-Standardwerte gelten app-weit. Öffne **Einstellungen → Bilder und Videos** und such den Bereich **Video Generation** („Set default clip lengths and edit reusable video prompts for Game, Gallery, and Calls“).
+Einige Video-Standardwerte gelten app-weit. Öffne **Einstellungen → Bilder und Videos** und such den Bereich **Video Generation** („Set default clip lengths for Game, Gallery, and Calls“).
 
-- **Scene video fallback length** (Ausweichlänge für Szenenvideos): greift nur, wenn das gewählte Videomodell keine eigene Länge hat. Standard sind 10 Sekunden. Möglich sind 1 bis 60.
+- **Default scene video length** (Standardlänge für Szenenvideos): greift nur, wenn das gewählte Videomodell keine eigene Länge hat. Standard sind 10 Sekunden. Möglich sind 1 bis 60.
 - **Video prompt templates** im Bereich **Prompt-Überschreibungen** desselben Tabs: Hier bearbeitest du die wiederverwendbaren Video-Prompts. **Roleplay Gallery Animation Director** legt die Anweisungen fest, die vor einem Galerie-Clip in Roleplay an das Prompt Model gehen. Seine Variable `${durationSeconds}` wird zur Cliplänge.
-- **Videos pro Antwort**: wie viele Videonachrichten Conversation-Charaktere in einer Antwort senden können und wie viele Clips Illustrator einer Roleplay-Antwort hinzufügt. Standard ist 3. Möglich sind 1 bis 10. Jeder Conversation-Charakter sendet höchstens eine. Dieses Limit ist in Gruppenchats relevant und wenn du mehrere Videos auf einmal anforderst. Erhöhe den Wert, damit mehr Charaktere einen Clip senden können. Senke ihn, um Anfragen zu sparen. Clips über dem Limit werden übersprungen. `/video` und die Schaltfläche **Video** der Galerie zählen nicht dazu.
+- **Max. Videos pro Antwort**: wie viele Videonachrichten Conversation-Charaktere in einer Antwort senden können und wie viele Clips Illustrator einer Roleplay-Antwort hinzufügt. Standard ist 3. Möglich sind 1 bis 10. Jeder Conversation-Charakter sendet höchstens eine. Dieses Limit ist in Gruppenchats relevant und wenn du mehrere Videos auf einmal anforderst. Erhöhe den Wert, damit mehr Charaktere einen Clip senden können. Senke ihn, um Anfragen zu sparen. Clips über dem Limit werden übersprungen. `/video` und die Schaltfläche **Video** der Galerie zählen nicht dazu.
 - **Animated expression length** gehört zu den animierten Porträt-Sprites. Siehe [Animierte Gesichtsausdrücke](animated-expressions.md).
 
 ## Storyboards
@@ -186,11 +190,11 @@ Der herunterladbare Storyboard-Agent verwandelt eine Szene in eine geordnete Fol
 
 ### „Choose a Video Generation connection“
 
-Dein Chat hat kein Videomodell, und es gibt keinen Standard. Öffne **Chat Settings → Agents → Scene Videos** und wähle eines, oder [leg einen Standard fest](#make-it-the-default-video-model). Ist die Liste leer, füge unter **Connections** eines hinzu.
+Dein Chat hat kein Videomodell, und es gibt keinen Standard. Öffne **Chat Settings → Agents → Illustrator → Scene Videos** und wähle eines, oder [leg einen Standard fest](#make-it-the-default-video-model). Im Game Mode schaltest du dort zuerst **Enable Scene Videos** ein. Ist die Liste leer, füge unter **Connections** eines hinzu.
 
-### „Add or generate a gallery image before generating a scene video“
+### „Generate a scene illustration before generating a scene video“
 
-Game Mode und **Animate illustration** brauchen ein vorhandenes Bild. Roleplay kann einen Clip allein aus der Geschichte erstellen, wenn kein Startbild gewählt ist. Nutze **Illustrate**, lade ein Bild hoch oder klick bei einem vorhandenen Bild auf **Animate illustration**.
+Im Game Mode braucht die Schaltfläche **Video** eine Szenenillustration. Erstell eine mit **Illustrate** oder klick bei einem vorhandenen Bild auf **Animate illustration**. Roleplay kann einen Clip allein aus der Geschichte erstellen, wenn kein Startbild gewählt ist.
 
 ### Das Video dauert lange
 

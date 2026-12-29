@@ -41,8 +41,6 @@ Um personagem também pode ter o seu próprio **Daily safety limit** (definido n
 
 ## Ative as agendas
 
-Antes de começar: ative **Autonomous Messages**.
-
 1. Em **Chat Settings → Autonomous Messaging**, ative **Schedules**. (No assistente de novo chat, a mesma opção se chama **Generate Schedules**.) As agendas que já existem aparecem na hora.
 2. Escolha o seu fuso horário no campo abaixo dela.
 3. Clique em **Generate** para criar agendas para os personagens que não têm nenhuma. O botão passa a mostrar **Regenerate** quando já existem agendas.

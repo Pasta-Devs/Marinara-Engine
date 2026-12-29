@@ -8,7 +8,7 @@ La llamada a funciones significa que la IA le pide a la app que ejecute una acci
 
 ## Crear una herramienta
 
-Antes de empezar, abre el panel **Presets** desde la barra superior. Las herramientas están en su pestaña **Tools** (Herramientas). Si abres Marinara desde otro dispositivo, guarda primero el secreto de administrador en **Settings → Advanced → Admin Access** (Configuración → Avanzado → Acceso de administrador). Debe coincidir con el `ADMIN_SECRET` del servidor; consulta la [Referencia de configuración del servidor](../CONFIGURATION.md).
+Antes de empezar, abre el panel **Presets** desde la barra superior. Las herramientas están en su pestaña **Tools** (Herramientas). Si abres Marinara desde otro dispositivo, guarda primero el secreto de administrador en **Settings → Advanced → Server & Updates → Admin Access** (Configuración → Avanzado → Servidor y actualizaciones → Acceso de administrador). Debe coincidir con el `ADMIN_SECRET` del servidor; consulta la [Referencia de configuración del servidor](../CONFIGURATION.md).
 
 Para una primera prueba, elige **Static Result**: no necesita nada más.
 

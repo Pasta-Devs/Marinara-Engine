@@ -41,8 +41,6 @@ Un personaje también puede tener su propio **Daily safety limit** (se define en
 
 ## Activar los horarios
 
-Antes de empezar: activa **Autonomous Messages**.
-
 1. En **Chat Settings → Autonomous Messaging**, activa **Schedules**. (En el asistente de chat nuevo, la misma opción se llama **Generate Schedules**.) Los horarios que ya existen aparecen de inmediato.
 2. Elige tu zona horaria en el campo de debajo.
 3. Haz clic en **Generate** para crear horarios para los personajes que no tienen ninguno. El botón dice **Regenerate** cuando ya existen horarios.

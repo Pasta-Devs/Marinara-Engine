@@ -31,7 +31,7 @@ An manchen Orten bittet dich stattdessen iOS, deine Altersgruppe mit der App zu 
 
 Öffnest du die App das nächste Mal, startet sie Marinara von selbst.
 
-Deine Chats und Charaktere bleiben auf dem iPhone. Nur die App kann dieses Marinara öffnen. Safari, eine andere App oder ein anderes Gerät kann es nicht.
+Deine Chats und Charaktere werden auf dem iPhone gespeichert. Nur die App kann dieses Marinara öffnen. Safari, eine andere App oder ein anderes Gerät kann es nicht.
 
 Wenn es nicht funktioniert hat:
 
@@ -92,7 +92,7 @@ Zeigt die App ein Marinara auf einem anderen Gerät, erledigt dieses Gerät die 
 
 Wenn Marinara auf dem iPhone selbst läuft, kannst du unter **Settings → Advanced → Background Requests** (Einstellungen → Erweitert → Anfragen im Hintergrund) zwei Downloads im Hintergrund abschalten. **Marinara notices** (Marinara-Hinweise) ist der stündliche Download von [Warnungen der Maintainer](../CONFIGURATION.md#marinara-notices), etwa zu einem Sicherheitsproblem. **Background model list refresh** (Modelllisten im Hintergrund aktualisieren) ist der tägliche Download der [Modelllisten deiner Onlinedienste](../CONFIGURATION.md#background-model-list-refresh). Wenn du den zweiten ein- oder ausgeschaltet hast, schließ die App und öffne sie wieder.
 
-Wenn Marinara auf dem iPhone selbst läuft, fragt es für jeden KI-Dienst einmal nach, bevor deine Chats dorthin gehen. Die Frage lautet **Send your chats to …?** (Deine Chats an … senden?) mit dem Namen des Dienstes. Tipp auf **Allow** (Zulassen), wenn du einverstanden bist. Wenn du auf **Not now** (Jetzt nicht) tippst, wird nichts dorthin gesendet. Um deine Antwort zu ändern, öffne **Connections** (Verbindungen), tipp beim Konto auf **⋯**, wähl **Edit account** (Konto bearbeiten) und sieh unter **What this phone sends** (Was dieses Handy sendet) nach. Für ein Modell in deinem Heimnetz kommt keine Frage. Vor deiner ersten Übersetzung mit Google Translate oder DeepL kommt dieselbe Frage. Diese Antwort änderst du in **Chat Settings** (Chat-Einstellungen) unter **Translation** (Übersetzung).
+Wenn Marinara auf dem iPhone selbst läuft, fragt es für jeden KI-Dienst einmal nach, bevor deine Chats dorthin gehen. Die Frage lautet zum Beispiel **Send your chats to …?** (Deine Chats an … senden?) mit dem Namen des Dienstes. Tipp auf **Allow** (Zulassen), wenn du einverstanden bist. Wenn du auf **Not now** (Jetzt nicht) tippst, wird nichts dorthin gesendet. Um deine Antwort zu ändern, öffne **Connections** (Verbindungen), tipp beim Konto auf **⋯**, wähl **Edit account** (Konto bearbeiten) und sieh unter **What this phone sends** (Was dieses Handy sendet) nach. Für ein Modell in deinem Heimnetz kommt keine Frage. Vor deiner ersten Übersetzung mit Google Translate oder DeepL kommt dieselbe Frage. Diese Antwort änderst du in **Chat Settings** (Chat-Einstellungen) unter **Translation** (Übersetzung). Für andere Dienste, die du selbst einrichtest, etwa die [Discord-Spiegelung](../integrations/discord-mirror.md) oder den Webhook eines eigenen Tools, kommt keine Frage.
 
 ### Musik von YouTube abspielen
 

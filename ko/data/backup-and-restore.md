@@ -172,7 +172,7 @@ Marinara는 이 기능을 켠 직후에 첫 백업을 만듭니다. 실행이 �
 
 `.encryption-key` 파일은 `storage` 폴더와 함께 두세요. 그렇지 않으면 저장된 API 키를 읽을 수 없습니다. iPhone 또는 iPad 앱에서 만든 백업에는 이 파일이 없으므로 API 키를 다시 입력하세요.
 
-**Backup & Restore**의 **Existing backups**(기존 백업) 목록은 평소에 비어 있습니다. 이 목록은 필요하지 않습니다.
+**Backup & Restore**의 **Existing backups**(기존 백업) 목록에는 [데이터를 지울 때](clearing-data.md) **Save a backup first**(먼저 백업 저장)가 만든 백업 폴더가 표시됩니다. 이 목록에서 삭제할 때까지 Marinara가 폴더를 보관합니다.
 
 ## 관련 가이드
 

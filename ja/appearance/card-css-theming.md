@@ -140,7 +140,7 @@ RoleplayとConversationは同じ構造を共有しています。下に挙げる
 | `[data-card-css] p`, `[data-card-css] span` | 本文の中の段落と、インラインのspan。 |
 | `[data-grouped]` | 同じキャラクターからの続きのメッセージ。Conversationのみ。グループの最初のメッセージには`[data-card-css]:not([data-grouped])`を使います。 |
 
-レイアウトを変えるには、**Settings → Appearance → Conversation**(設定 → 外観 → Conversation)を開き、**Conversation Display**、**Chat Layout**(チャットのレイアウト)の順に開きます。**Linear**にはバブルがないため、`.mari-message-content`(本文)と`[data-card-css]`(行)にスタイルを当てます。
+レイアウトを変えるには、**Settings → Appearance → Conversation Presentation → Chat Layout**(設定 → 外観 → Conversationの表示 → チャットのレイアウト)を開きます。**Linear**にはバブルがないため、`.mari-message-content`(本文)と`[data-card-css]`(行)にスタイルを当てます。
 
 バブルにスタイルを当てた例です。
 

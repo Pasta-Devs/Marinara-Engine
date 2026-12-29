@@ -19,11 +19,11 @@ Marinara Engine 不直接和设备通信，而是把命令发给一个免费的�
 3. 添加 **Haptic Feedback** 智能体。**Agents** 列表里会出现一张 **Haptic Feedback** 卡片。
 4. 开启卡片顶部的 **Haptic Feedback** 开关。
 
-这个开关默认是关的。关闭时，说明文字显示“Allow this agent to send touch cues during the chat.”开启时则变成“Touch cues are enabled for this chat.”开关开启后，AI 会在写回复的同时发出隐藏的触碰指令。这些指令不会以文字形式出现在聊天里，Marinara 会将它们发给每一台已连接的设备。
+这个开关默认是关的。关闭时，说明文字显示“Allow this agent to send touch cues during the chat.”开启时则变成“Touch cues are enabled for this chat.”开关开启后，AI 会发出隐藏的触碰指令。这些指令不会以文字形式出现在聊天里。每条指令发给哪台设备由智能体选择。角色写在 Conversation 消息里的指令会发给每一台已连接的设备。
 
 ## 连接并扫描
 
-打开卡片时，Marinara 会用保存好的地址尝试连接 Intiface Central。状态行在已连接时显示绿点，未连接时显示红点。旁边的按钮在未连接时显示 **Connect**(连接)，已连接时显示 **Disconnect**(断开连接)。
+打开卡片时，Marinara 会用保存好的地址尝试连接 Intiface Central。状态行显示 **Connected**(已连接) 和服务器地址，或者 **Not connected**(未连接)。旁边的按钮在未连接时显示 **Connect**(连接)，已连接时显示 **Disconnect**(断开连接)。
 
 1. 点击 **Connect**。连接成功后，这一行会显示“Connected”和服务器地址。
 2. 点击 **Scan for devices**(扫描设备) 重新搜索。扫描过程中，按钮上显示的是“Scanning...”
@@ -76,7 +76,7 @@ ws://192.168.1.50:12345
 
 默认情况下，Marinara 只接受来自运行 Marinara 服务器那台电脑的触感命令，这样设备控制更私密。因此，从手机或其他设备打开 Marinara、去访问运行在别处的服务器时，触感反馈用不了，连接、扫描和发送命令都会被拒绝。
 
-要允许这样用，需要开启服务器设置 `HAPTICS_ALLOW_REMOTE`，并配好访问保护：登录或管理员密钥。见[服务器配置参考](../CONFIGURATION.md)和[远程访问指南](../REMOTE_ACCESS.md)。管理员访问信息在 **Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问) 里填写。
+要允许这样用，需要开启服务器设置 `HAPTICS_ALLOW_REMOTE`，并配好访问保护：登录或管理员密钥。见[服务器配置参考](../CONFIGURATION.md)和[远程访问指南](../REMOTE_ACCESS.md)。管理员访问信息在 **Settings → Advanced → Server & Updates → Admin Access**(设置 → 高级 → 服务器与更新 → 管理员访问) 里填写。
 
 ## 遇到问题时
 
@@ -84,7 +84,7 @@ ws://192.168.1.50:12345
 
 1. Intiface Central 已打开，服务器已启动。
 2. 点击 **Scan for devices** 之后，设备已配对并出现在列表里。
-3. 状态圆点是绿色的，并且 **Haptic Feedback** 开关处于开启状态。
+3. 状态行显示 **Connected**，并且 **Haptic Feedback** 开关处于开启状态。
 4. 如果用的是手机或远程设备，见[在另一台设备上使用](#use-it-from-another-device)。
 
 Intiface Central 未连接、或者没有设备接入时，Marinara 会跳过这条指令，聊天里不会出现任何报错。

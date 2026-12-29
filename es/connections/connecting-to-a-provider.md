@@ -20,12 +20,14 @@ La mayoría de los servicios te piden que te registres, y algunos que añadas cr
 4. Haz clic en **API key** y pega tu clave. Haz clic en el botón del ojo para comprobar que la pegaste completa.
 5. Haz clic en **Connect** (Conectar). Marinara prueba la clave. Cuando funciona, ves **Connected** con el número de modelos que encontró.
 6. En **Found in … — use it for:**, cada fila es una tarea, como **Main** o **Images**. Marca las tareas que debe hacer el modelo encontrado. Si el servicio no tiene lista de modelos, escribe el ID del modelo en la fila. Haz clic en **Done** (Listo). Si quieres guardar la cuenta sin asignarle una tarea, haz clic en **Skip** (Omitir).
-7. Lo que pasa después depende de si ya tienes un modelo Main. Main (Principal) es la tarea de escribir las respuestas de tus chats.
-   - **Todavía no tienes un modelo Main, o abriste Add desde un chat nuevo:** la ventana muestra los modelos del servicio. Los modelos **Recommended** (Recomendados) están arriba. Haz clic en un modelo para añadirlo, o escribe un nombre en **Search or enter model ID…** (Buscar o escribir un ID de modelo…). Si no sabes cuál elegir, toma uno **Recommended**. Puedes cambiarlo más tarde. Deja marcada la opción **Make … my Main model** (Convertir … en mi modelo principal). Esa casilla solo aparece cuando no tienes un modelo Main. Si abriste Add desde un chat nuevo y ya tienes un modelo Main, en su lugar aparece un botón **Set … as Main** (Establecer … como principal). Luego haz clic en **Done** (Listo), o en **Start chatting** (Empezar a chatear) desde un chat nuevo.
-   - **Abriste Add desde el selector de una tarea:** se cierra la ventana y Marinara vuelve a la tarea, con el modelo nuevo en la lista.
-   - **Ya tienes un modelo Main:** la ventana se cierra y un mensaje dice que se añadió la cuenta, con su número de modelos. Para añadir más modelos, haz clic en **⋯** en la cuenta y elige **Add model** (Añadir modelo).
+7. La ventana se cierra. Un mensaje nombra las tareas que hace ahora la cuenta o, después de **Skip**, cuántos modelos tiene. Para añadir más modelos, haz clic en **⋯** en la cuenta y elige **Add model** (Añadir modelo).
 
-El panel muestra tu cuenta. **Connected** en el paso 5 ya significa que la clave funciona. Si el modelo nuevo es tu modelo Main, empieza un chat y envía un mensaje: una respuesta significa que todo funciona. Si ya tenías un modelo Main, los chats nuevos lo siguen usando. Para usar la cuenta nueva, añádele un modelo (**⋯** → **Add model**) y luego elige ese modelo para un chat o una tarea (consulta [Elegir el modelo para cada tarea](#choosing-the-model-for-each-job)).
+El paso 6 es distinto cuando abres Add desde uno de estos lugares:
+
+- **Un chat nuevo:** la ventana muestra los modelos del servicio. Los modelos **Recommended** (Recomendados) están arriba. Haz clic en un modelo para añadirlo, o escribe un nombre en **Search or enter model ID…** (Buscar o escribir un ID de modelo…). Si no sabes cuál elegir, toma uno **Recommended**. Puedes cambiarlo más tarde. Deja marcada la opción **Make … my Main model** (Convertir … en mi modelo principal): Main (Principal) es la tarea de escribir las respuestas de tus chats. Si ya tienes un modelo Main, en su lugar aparece un botón **Set … as Main** (Establecer … como principal). Luego haz clic en **Start chatting** (Empezar a chatear).
+- **El selector de una tarea:** la ventana muestra la misma lista. Añade un modelo y haz clic en **Done**. La tarea lo usa desde ese momento. Para **Decision** y **Voice**, haz clic primero en **Test decision** (Probar decisión) o **Test voice** (Probar voz). **Done** solo aparece cuando se supera la prueba.
+
+El panel muestra tu cuenta. **Connected** en el paso 5 ya significa que la clave funciona. Si el modelo nuevo es tu modelo Main, empieza un chat y envía un mensaje: una respuesta significa que todo funciona. Si ya tenías un modelo Main y no marcaste **Main** en el paso 6, los chats nuevos lo siguen usando. Para usar la cuenta nueva, añádele un modelo (**⋯** → **Add model**) y luego elige ese modelo para un chat o una tarea (consulta [Elegir el modelo para cada tarea](#choosing-the-model-for-each-job)).
 
 Si no funcionó:
 
@@ -35,7 +37,7 @@ Si no funcionó:
 
 ### Campos opcionales de la cuenta
 
-El paso de la clave también muestra estos campos. Déjalos vacíos a menos que los necesites.
+El paso de la clave también tiene estos campos, la mayoría en **More options** (Más opciones). Déjalos vacíos a menos que los necesites.
 
 - **Name (optional)** (Nombre: opcional): el nombre que se muestra en el panel. Si lo dejas vacío, Marinara usa el nombre del servicio. Una segunda cuenta del mismo servicio recibe los últimos 4 caracteres de su clave, por ejemplo `OpenAI · …a1b2`.
 - **Address** (Dirección): adónde envía Marinara las solicitudes. Marinara usa la dirección propia del servicio cuando el campo está vacío. Rellénalo solo para un proxy, una pasarela o un servidor que tú ejecutes. Los servicios que inician sesión en tu computadora no lo muestran. Para un servicio que usa el formato de chat de OpenAI, también funciona una dirección completa que termine en `/chat/completions`. Marinara usa la parte anterior para todas las solicitudes.
@@ -98,7 +100,7 @@ Para ver todas las tareas, haz clic en la pestaña **Jobs** del panel **Connecti
 
 Además de Main, Agents y las tareas de medios, la página tiene **Image reading** (Lectura de imágenes) y **Schedules** (Horarios). **Schedules** es el modelo que escribe los horarios de los personajes (consulta [Horarios](../conversation/schedules.md)); mientras no tenga un modelo, usa el del chat y, después, Main. Cada tarea aparece una sola vez en la página. Haz clic en la pestaña **Accounts** para volver a la lista.
 
-Para cambiar el modelo de una tarea, haz clic en su fila o en su botón. Se abre **Model for** (Modelo para) esa tarea, excepto en tres filas. **Decision** y **Embeddings** abren sus propios controles (consulta [Modelos de decisión](decision-models.md) y [Proveedores de IA compatibles](providers-reference.md#embeddings)). **Dictation** (Dictado) abre la configuración de voz a texto. **Voice**, **Dictation** e **Image reading** (Lectura de imágenes) también tienen un engranaje para abrir su ventana de ajustes. La ventana de ajustes de **Image reading** contiene las instrucciones que Marinara envía al modelo (consulta [Descripción de imágenes](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Elegir un modelo de **Voice** activa la síntesis de voz.
+Para cambiar el modelo de una tarea, haz clic en su fila o en su botón. Se abre **Model for** (Modelo para) esa tarea, excepto en tres filas. **Decision** y **Embeddings** abren sus propios controles (consulta [Modelos de decisión](decision-models.md) y [Proveedores de IA compatibles](providers-reference.md#embeddings)). **Dictation** (Dictado) abre la configuración de voz a texto. **Main**, **Agents**, **Decision**, **Voice**, **Dictation** e **Image reading** (Lectura de imágenes) también tienen un icono de controles deslizantes para abrir su ventana de ajustes. La ventana de ajustes de **Image reading** contiene las instrucciones que Marinara envía al modelo (consulta [Descripción de imágenes](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Elegir un modelo de **Voice** activa la síntesis de voz.
 
 En **Model for**:
 

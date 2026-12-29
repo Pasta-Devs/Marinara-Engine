@@ -38,11 +38,11 @@ Marinara Engine(以下Marinara)は手元のコンピューターで動き、キ�
 | `knowledge-sources` | 知識エージェント用にアップロードしたファイル |
 | `game-assets` | Game Modeのアセット |
 | `game-scene-videos` | Game Modeのシーン動画 |
-| `conversation-call-character-videos` | Conversationの通話で使うキャラクターの動画 |
+| `package-data` | インストールしたエージェントのファイル(エージェントごとに1フォルダー)。通話のクリップとサウンド、長期記憶など |
 | `custom-emojis` | カスタム絵文字の画像 |
 | `custom-stickers` | カスタムスタンプの画像 |
 | `notification-sounds` | 自分で設定した通知音 |
-| `long-term-memory` | 長期記憶エージェント用のデータ |
+| `conversation-call-character-videos`, `long-term-memory` | これらのエージェントの古いバージョンの通話クリップと長期記憶 |
 | `lorebooks/images`、`prompts/images`、`agents/images`、`connections/images` | ロアブック、プリセット、エージェント、アカウントに付けた画像 |
 
 データフォルダーには、`backups/`([自動バックアップ](backup-and-restore.md#automatic-backups))、暗号化キーのファイル、**Agent Organizer**(エージェント整理)からインストールしたエージェントが入る`capability-packages/`もあります([エージェントリポジトリーと外部拡張機能](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)を参照)。ログイン情報とサインイン済みのブラウザーは`.remote-login.json`と`.remote-sessions.json`に、管理者用シークレットのフィンガープリントは`.admin-secret.json`に保存されます。**Download Backup**には、表のすべてのフォルダー、`storage`フォルダー、キーのファイルが含まれます。開発者は[ファイルネイティブストレージ](../development/file-storage.md)を読んでください。

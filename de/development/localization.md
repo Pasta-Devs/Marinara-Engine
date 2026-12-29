@@ -58,6 +58,7 @@ Schon eine gewöhnliche Textkorrektur würde sonst sämtliche Übersetzungen ent
 - Übersetze ausschließlich die Werte. Benenne die sprechenden Schlüssel nicht um.
 - Erhalte Platzhalter wie `{{name}}` und Auszeichnungs-Tags wie `<strong>`.
 - Halte die Übersetzungsschlüssel alphabetisch sortiert.
+- Manche Sprachen haben mehr Pluralformen als die Schlüssel `_one` und `_other` im Englischen. Ergänze die fehlenden als zusätzliche Schlüssel, zum Beispiel `chats.count_few` und `chats.count_many` im Polnischen. Für eine Form, die du weglässt, erscheint der Text von `_other`.
 - Produktnamen wie Marinara Engine bleiben unverändert, solange das Projekt keinen offiziellen übersetzten Namen einführt.
 - Triff Bedeutung und Ton von `en.json`; ergänze kein Verhalten und keine Zusagen, die das englische Original nicht macht.
 - Prüfe, ob die übersetzten Beschriftungen am Desktop und auf dem Handy passen.

@@ -53,7 +53,7 @@ World Maps 为你提供：
 
 1. 打开 **Agents**(智能体)，点击 **Agent Organizer**，安装 **World Maps**。出现提示时重启 Marinara，因为这个包包含服务器端代码。
 2. 打开一个 Roleplay 或 Game 聊天。
-3. 打开 **Agents → World Maps**，或者在你的 Engine 提供 World Maps 地球仪按钮时点它，然后为这个聊天启用它。也可以在 **Chat Settings → Agents**(聊天设置 → 智能体) 里启用。
+3. 打开 **Agents → World Maps**，然后为这个聊天启用它。也可以在 **Chat Settings → Agents**(聊天设置 → 智能体) 里启用。
 4. 用 **Use template**、**Create with AI** 或 **Build manually** 创建地图。已有的聊天也可以导入地图文件。
 5. 检查工作中的层级结构，选好起始地点，开启 **Enabled**，然后点击 **Save**(保存)。
 6. 聊天过程中打开 **Story map**。选一个地点，选择 **Step by step** 或 **Travel now**，然后发出下一条消息。也可以直接在消息里写明队伍的移动，让 Maps 校验并落实这次抵达。
@@ -72,7 +72,7 @@ World Maps 页面会显示已安装的版本和就绪状态、账号级的世界
 1. 打开 Roleplay 聊天，点击 **Chat Settings**。
 2. 开启 **Enable Agents**。
 3. 在 **Tracker Agents** 下面启用 **World Maps**。
-4. 打开 **Edit world map** 或 **World map library**。在支持的 Engine 上，桌面端顶栏的地球仪按钮打开的是同一个资源库。手机端则用 Chats 抽屉里的地球仪按钮。
+4. 打开 **Edit world map** 或 **World map library**。
 
 不管从哪里打开，资源库的行为都一样。要一份独立的模板副本就用 **Add to chat**，要一个长期共享的世界就用 **Link to chat**。
 

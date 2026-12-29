@@ -55,7 +55,7 @@ Für **Impersonate**-Züge werden keine Proben gewürfelt. Ein Raum im Mehrspiel
 
 Klick im Abschnitt **Regelsatz** neben einem Mitglied auf **Bogen öffnen**. Die Schaltfläche mit der Schriftrolle oben im Tracker-Panel öffnet den Bogen deiner Persona. Es ist derselbe Bogen wie in Game Mode, mit denselben Schaltflächen **−** und **+** und **Regelsatzbogen bearbeiten**. Siehe [Der Regelsatzbogen](../game/rulesets.md#the-ruleset-sheet) und [Den Regelsatzbogen bearbeiten](../game/rulesets.md#edit-the-ruleset-sheet). Eine Änderung wird mit der aktuellen Nachricht gespeichert, sodass jeder Swipe und jede Verzweigung eigene Werte behält.
 
-Der Erzähler liest die Bögen in jedem Zug und ändert sie mit Befehlen für den Bogen in seiner Antwort, die Marinara anwendet und aus der Nachricht ausblendet. Zum Rasten sag es in deinem Zug, etwa „wir machen eine lange Rast“. Der Erzähler hält die Rast fest, und die Bögen bekommen zurück, was die Rast des Regelsatzes wiederherstellt. Du kannst auf einem Bogen auch auf **Rest** (Rast) klicken.
+Der Erzähler liest die Bögen in jedem Zug und ändert sie mit Befehlen für den Bogen in seiner Antwort, die Marinara anwendet und aus der Nachricht ausblendet. Zum Rasten sag es in deinem Zug, etwa „wir machen eine lange Rast“. Der Erzähler hält die Rast fest, und die Bögen bekommen zurück, was die Rast des Regelsatzes wiederherstellt. Du kannst auf einem Bogen auch auf eine der Rast-Schaltflächen klicken.
 
 ## Einen eigenen Regelsatz erstellen
 

@@ -106,7 +106,7 @@ Game Mode는 Marinara 자체 전투나 규칙 집합의 규칙 중 하나로 싸
 
 ## 규칙 집합 시험하기
 
-시작하기 전에 **Settings → Advanced → Danger Zone**(설정 → 고급 → 위험 구역)에서 **Allow custom Agent imports**(사용자 지정 에이전트 가져오기 허용)를 켜세요. 가져온 규칙 집합은 가져온 에이전트와 같은 안전 스위치를 쓰므로, 직접 켜기 전까지는 꺼져 있습니다. 가져오기에는 localhost 접근 또는 관리자 시크릿(**Settings → Advanced → Admin Access**(설정 → 고급 → 관리자 접근))도 필요합니다.
+시작하기 전에 **Settings → Advanced → Danger Zone**(설정 → 고급 → 위험 구역)에서 **Allow custom Agent imports**(사용자 지정 에이전트 가져오기 허용)를 켜세요. 가져온 규칙 집합은 가져온 에이전트와 같은 안전 스위치를 쓰므로, 직접 켜기 전까지는 꺼져 있습니다. 가져오기에는 localhost 접근 또는 관리자 시크릿(**Settings → Advanced → Server & Updates → Admin Access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근))도 필요합니다.
 
 1. **Agents**(에이전트) 패널을 열고 **Import agents**(에이전트 가져오기) 버튼(패널 위쪽 버튼 줄의 다운로드 아이콘)을 고르세요.
 2. **Game Mode ruleset**(Game Mode 규칙 집합)을 선택하고 JSON 파일, 또는 `.ruleset.json`으로 끝나는 규칙 집합 패키지 파일을 고르세요([규칙 집합 공유하기](#sharing-your-ruleset) 참고).

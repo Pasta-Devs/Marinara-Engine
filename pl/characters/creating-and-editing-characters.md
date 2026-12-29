@@ -5,7 +5,7 @@ Karta postaci to plik, który definiuje postać AI: kim jest, jak mówi, jak wyg
 ## Tworzenie postaci
 
 1. Kliknij **Characters** (postacie) na górnym pasku nawigacji. Jeśli tej pozycji nie widzisz, najpierw otwórz **More** (więcej).
-2. Kliknij **New** (nowa, ikona plusa). Otwiera się okno **Create character** (Utwórz postać).
+2. Kliknij **Add** (dodaj). Otwiera się okno **Create character** (Utwórz postać).
 3. Wpisz nazwę w polu **Name \***. Nazwa jest wymagana.
 4. Kliknij okrągłe pole awatara, żeby dodać obrazek. Ten krok jest opcjonalny.
 5. Kliknij **Create character**.
@@ -15,7 +15,7 @@ Karta zapisuje się z pustymi polami i otwiera się edytor **Character Editor**.
 6. Otwórz sekcję **Personality & story** (osobowość i historia) i napisz **Description** (Opis): kim jest postać. Potem otwórz **Greetings & dialogue** (powitania i dialog) i dodaj **First Message** (Pierwsza wiadomość), od której zaczyna się czat w trybie Roleplay.
 7. Kliknij **Save** (zapis) w nagłówku.
 
-Jeśli masz już plik karty, kliknij zamiast tego **Import**. Zobacz [Importowanie i eksportowanie kart postaci](import-export.md).
+Jeśli masz już plik karty, kliknij zamiast tego **Import / Export** (import i eksport). Zobacz [Importowanie i eksportowanie kart postaci](import-export.md).
 
 ### Rozpoczynanie czatu z postacią
 
@@ -25,7 +25,7 @@ Wybierz postać przy rozpoczynaniu czatu. Zobacz [Tryb Roleplay: pierwsze kroki]
 
 ## Edytor postaci w skrócie
 
-Edytor postaci zastępuje obszar czatu pełnoekranowym obszarem pracy. Panel boczny wymienia jego sekcje w pięciu grupach, a edytor pokazuje jedną sekcję naraz. Przy każdej sekcji na liście widać krótki status, na przykład **Needs a name** lub **3 of 5**. Wpisz tekst w polu **Find a setting** (wyszukiwanie ustawienia) u góry listy, żeby znaleźć sekcję zawierającą dane pole. Na wąskim ekranie lista zwija się do wysuwanego panelu, który otworzysz nazwą sekcji nad formularzem.
+Edytor postaci zastępuje obszar czatu pełnoekranowym obszarem pracy. Panel boczny wymienia jego sekcje w pięciu grupach. Wszystkie sekcje są na jednej przewijanej stronie, a kliknięcie sekcji na liście przenosi do niej. Przy każdej sekcji na liście widać krótki status, na przykład **Needs a name** lub **3 of 5**. Wpisz tekst w polu **Find a setting** (wyszukiwanie ustawienia) u góry listy, żeby znaleźć sekcję zawierającą dane pole. Na wąskim ekranie lista zwija się do wysuwanego panelu, który otworzysz nazwą sekcji nad formularzem.
 
 | Grupa | Sekcje |
 | --- | --- |
@@ -76,8 +76,8 @@ Sekcja **Basics** zawiera awatar i dane służące do nazywania i sortowania kar
 - **Name**. Wyświetlana nazwa. W promptach to `{{char}}`, symbol zastępczy, który Marinara zamienia na nazwę postaci.
 - **Creator**. Osoba, która stworzyła kartę, podawana jako autor przy udostępnianiu.
 - **Title / comment** (tytuł / komentarz). Krótka etykieta, na przykład `Modern AU version`, widoczna pod nazwą.
-- **Other names** (inne nazwy). Przezwiska, pełne imiona i nazwiska lub tytuły, których używa postać, np. `Clark Kent, Kal-El, Mr. Kent`. Wpisz je po przecinku i naciśnij <kbd>Enter</kbd> albo kliknij **Add** (dodaj). W czatach Roleplay mogą przybierać kolor imienia. Character Tracker powiąże też z kartą postać śledzoną pod jedną z tych nazw. Zobacz [Kolory postaci](colors-and-stats.md#the-three-colors).
-- **Tags**. Wpisz tagi w polu dodawania tagu i naciśnij <kbd>Enter</kbd> albo kliknij **Add** (dodaj). Kilka tagów rozdziel przecinkami. Pole proponuje tagi używane już w bibliotece, od najczęściej używanych. Pojedynczy tag usuwa jego X, a wszystkie naraz przycisk **Remove All** (usunięcie wszystkich).
+- **Other names** (inne nazwy). Przezwiska, pełne imiona i nazwiska lub tytuły, których używa postać, np. `Clark Kent, Kal-El, Mr. Kent`. Wpisz je po przecinku i naciśnij <kbd>Enter</kbd> albo kliknij **Add**. W czatach Roleplay mogą przybierać kolor imienia. Character Tracker powiąże też z kartą postać śledzoną pod jedną z tych nazw. Zobacz [Kolory postaci](colors-and-stats.md#the-three-colors).
+- **Tags**. Wpisz tagi w polu dodawania tagu i naciśnij <kbd>Enter</kbd> albo kliknij **Add**. Kilka tagów rozdziel przecinkami. Pole proponuje tagi używane już w bibliotece, od najczęściej używanych. Pojedynczy tag usuwa jego X, a wszystkie naraz przycisk **Remove All** (usunięcie wszystkich).
 - **Talkativeness**. Suwak od 0 do 100 procent. Decyduje o tym, jak często ta postać odzywa się na czatach grupowych. Domyślnie 50 procent.
 
 <a id="card-tab"></a>
@@ -86,7 +86,7 @@ Sekcja **Basics** zawiera awatar i dane służące do nazywania i sortowania kar
 
 ## Osobowość i historia
 
-Sekcja **Personality & story** zawiera pola określające, jak model postrzega i odgrywa postać. Każde pole ma licznik znaków działający na żywo.
+Sekcja **Personality & story** zawiera pola określające, jak model postrzega i odgrywa postać. Każde pole pokazuje swój szacowany rozmiar w tokenach (małych kawałkach tekstu, które czyta model).
 
 | Pole | Co wpisać | Trafia do AI |
 | --- | --- | --- |
@@ -159,7 +159,7 @@ Zanim zaczniesz: skonfiguruj działające połączenie tekstowe. Zobacz [Łącze
 3. Kliknij różdżkę danego pola. Marinara prosi o 100–300 słów dla tego pola, traktując twój tekst jako punkt wyjścia. Dla pola Example Dialogue prosi o przykładowe wymiany zdań. **First Message** i każde **Alternate Greeting** proszą o jedną wiadomość otwierającą, która zostawia ci miejsce na odpowiedź. W polu **Public Face** nie ma limitu słów. Różdżka przepisuje resztę karty, pomijając prywatne informacje, więc długość zależy od karty. Na zakładce **Tagi obrazów** pola **Wygląd** różdżka zamienia zamiast tego wygląd z karty na jeden wiersz tagów obrazów. Zobacz [Tagi obrazów z różdżki](#image-tags-from-the-wand).
 4. Popraw wynik, a potem kliknij **Save**.
 
-Różdżka używa domyślnego połączenia tekstowego agentów, a jeśli go nie ma, domyślnego połączenia tekstowego. Skonfigurowane zapasowe połączenie agentów nadal obowiązuje.
+Różdżka używa modelu, który ma zadanie **Agents** (agenci) w panelu **Connections** (połączenia), a jeśli takiego nie ma, modelu **Main** (główny). Gdy ten model zawiedzie, zastępuje go model ustawiony w **If it fails** (jeśli zawiedzie).
 
 Różdżka zastępuje tylko wybrane pole w niezapisanej wersji roboczej. Jeśli generowanie się nie powiedzie, twój tekst zostaje. Jeśli podczas oczekiwania edytujesz to pole albo przełączysz się na inną kartę, spóźniony wynik nie nadpisze twojej pracy. Do używania różdżki nie potrzebujesz asystentki Professor Mari.
 

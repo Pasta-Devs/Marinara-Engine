@@ -106,7 +106,7 @@ Game Modeは、Marinara独自の戦闘か、ルールセットの規則のどち
 
 ## ルールセットを試す
 
-始める前に、**Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)で**Allow custom Agent imports**(カスタムエージェントのインポートを許可)をオンにしてください。インポートしたルールセットは、インポートしたエージェントと同じ安全用のスイッチを使うため、自分でオンにするまではオフのままです。インポートには、localhostからのアクセスか、**Settings → Advanced → Admin Access**(設定 → 詳細設定 → 管理者アクセス)で設定する管理者用のシークレットも必要です。
+始める前に、**Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)で**Allow custom Agent imports**(カスタムエージェントのインポートを許可)をオンにしてください。インポートしたルールセットは、インポートしたエージェントと同じ安全用のスイッチを使うため、自分でオンにするまではオフのままです。インポートには、localhostからのアクセスか、**Settings → Advanced → Server & Updates → Admin Access**(設定 → 詳細設定 → サーバーとアップデート → 管理者アクセス)で設定する管理者用のシークレットも必要です。
 
 1. **Agents**(エージェント)パネルを開き、**Import agents**(エージェントをインポート)ボタン(パネル上部のボタン列のダウンロードアイコン)を選びます。
 2. **Game Mode ruleset**(Game Modeのルールセット)を選び、JSONファイルか、`.ruleset.json`で終わるルールセットのパッケージファイルを指定します([ルールセットの共有](#sharing-your-ruleset)を参照)。

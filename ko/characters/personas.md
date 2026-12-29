@@ -5,7 +5,7 @@
 ## 페르소나 만들기
 
 1. 상단 탐색 막대에서 **Personas**(페르소나)를 클릭하세요. 보이지 않으면 먼저 **More**(더보기)를 여세요.
-2. **New**(새로 만들기)를 클릭하세요. **Create Persona**(페르소나 만들기) 창이 열립니다.
+2. **Add**(추가)를 클릭하세요. **Create persona**(페르소나 만들기) 창이 열립니다.
 3. **Name**(이름)에 이름을 입력하세요. 필수 항목은 이것 하나뿐입니다.
 4. **Create**(만들기)를 클릭하세요.
 
@@ -30,13 +30,13 @@ Marinara는 모든 프롬프트에 페르소나를 담아 AI에 보냅니다. �
 | --- | --- |
 | **Download**(다운로드) | [Card Browser](bot-browser.md)를 엽니다. 여기서 PlotLight의 페르소나도 찾을 수 있습니다. |
 | **Open Library**(라이브러리 열기) | 전체 화면 Persona Library(페르소나 라이브러리)를 엽니다. Character Library와 같은 그리드와 미리보기를 씁니다. |
-| **New** | 페르소나를 만듭니다. |
-| **Import**(가져오기) | **Import Persona**(페르소나 가져오기) 창을 엽니다. |
-| **Select**(선택) | 일괄 삭제와 내보내기를 위한 선택 모드를 켭니다. |
+| **Add** | 페르소나를 만듭니다. |
+| **Import / Export**(가져오기 / 내보내기) | **Import / Export Personas**(페르소나 가져오기 / 내보내기) 창을 엽니다. |
+| **More actions**(추가 작업, **⋯**) | **Select personas**(페르소나 선택)로 선택 모드를 켜서 여러 페르소나를 한꺼번에 이동하거나 내보내거나 삭제합니다. |
 | 검색 상자 | 플레이스홀더는 **Search personas/tags**(페르소나/태그 검색)입니다. 이름, 설명, 코멘트, 태그에서 찾습니다. 태그 검색은 [검색](library-organization.md#search)을 참고하세요. |
 | 정렬 드롭다운 | **Manual order**, **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens**(토큰이 많은 순), **Fewest tokens**(토큰이 적은 순, 각 행에도 추정 크기 표시). |
 | **New Folder**(새 폴더) | 폴더를 만듭니다. 폴더 안에 폴더를 넣을 수 있습니다. [폴더 안의 폴더](library-organization.md#folders-inside-folders)를 참고하세요. |
-| **Tags**(태그) | 필터링할 태그 목록을 펼칩니다. |
+| **Tags**(태그) | 필터링할 태그 목록을 엽니다. [태그](library-organization.md#tags)를 참고하세요. |
 
 **Manual order**에서는 행을 끌거나, 포커스가 있는 행에서 <kbd>Alt</kbd>+<kbd>Up</kbd> 또는 <kbd>Alt</kbd>+<kbd>Down</kbd>을 누르세요. 터치스크린에서는 행을 길게 눌러 집어 드세요. 행에 마우스를 올리면 **Duplicate**(복제)와 **Delete**(삭제)가 나타납니다. 한 페이지에 다 담기지 않을 만큼 페르소나가 많으면 **Load more**(더 불러오기) 버튼이 나타납니다. 페르소나가 하나도 없으면 패널에 **No personas yet**(아직 페르소나가 없습니다)이라고 표시됩니다.
 
@@ -52,11 +52,11 @@ Marinara는 모든 프롬프트에 페르소나를 담아 AI에 보냅니다. �
 - 아바타 타일. 클릭하면 그림을 업로드합니다. 이미지 생성 연결을 설정해 두었다면 마법봉 버튼으로 그림을 생성할 수도 있습니다.
 - 이름 입력란과 코멘트 입력란. 코멘트 입력란은 `Modern AU version` 같은 짧은 라벨용입니다.
 - **Save**. 무언가를 바꾸기 전까지는 꺼져 있습니다.
-- **…**(**More actions**(추가 작업)) 메뉴. **Ask Professor Mari**(Mari 교수님에게 묻기), **Export persona**(페르소나 내보내기), **Move to Characters**(캐릭터로 이동), **Add persona as character**(페르소나를 캐릭터로 추가), **Duplicate persona**(페르소나 복제), **Delete persona**(페르소나 삭제).
+- **…**(**More actions**) 메뉴. **Ask Professor Mari**(Mari 교수님에게 묻기), **Export persona**(페르소나 내보내기), **Move to Characters**(캐릭터로 이동), **Add persona as character**(페르소나를 캐릭터로 추가), **Duplicate persona**(페르소나 복제), **Delete persona**(페르소나 삭제).
 
 편집기를 나가면 먼저 변경 내용이 저장됩니다. 저장에 실패하면 초안을 유지한 채 편집기가 열린 상태로 남습니다.
 
-Persona Editor는 [Character Editor](creating-and-editing-characters.md#the-character-editor-at-a-glance)와 같은 방식으로 동작합니다. 측면 패널에는 섹션이 그룹별로 나열되며, 편집기는 한 번에 한 섹션을 보여 줍니다. 아래 내용은 다른 점을 다룹니다.
+Persona Editor는 [Character Editor](creating-and-editing-characters.md#the-character-editor-at-a-glance)와 같은 방식으로 동작합니다. 측면 패널에는 섹션이 그룹별로 나열되며, 모든 섹션은 스크롤하는 한 페이지에 있습니다. 아래 내용은 다른 점을 다룹니다.
 
 | 섹션 | 페르소나에서 다른 점 |
 | --- | --- |
@@ -107,13 +107,13 @@ Persona Editor는 [Character Editor](creating-and-editing-characters.md#the-char
 
 ## 페르소나 가져오기와 내보내기
 
-페르소나는 캐릭터와 같은 가져오기 창과 내보내기 형식을 사용합니다. 가져오려면 **Personas** 패널에서 **Import**를 클릭하세요. **Import Persona** 창은 **Import character**(캐릭터 가져오기)와 같은 파일을 받으며, 여러 파일을 한꺼번에 가져올 수도 있습니다. 내보내려면 편집기에서 **…**, **Export persona** 순으로 클릭하거나, 선택 모드에서 **Export**(내보내기)를 사용하세요. **Export Persona** 창에서는 **Marinara Native**(Marinara 기본 형식), **Compatible JSON**(호환 JSON), **Compatible PNG Card**(호환 PNG 카드)를 고를 수 있습니다. [페르소나 가져오기와 내보내기](import-export.md#import-and-export-personas)를 참고하세요.
+페르소나는 캐릭터와 같은 가져오기 창과 내보내기 형식을 사용합니다. 가져오려면 **Personas** 패널에서 **Import / Export**를 클릭한 다음 **Import**(가져오기)를 클릭하세요. **Import Persona**(페르소나 가져오기) 창은 **Import character**(캐릭터 가져오기)와 같은 파일을 받으며, 여러 파일을 한꺼번에 가져올 수도 있습니다. 내보내려면 편집기에서 **…**, **Export persona** 순으로 클릭하세요. 여러 개를 내보내려면 **Import / Export**, **Export**(내보내기) 순으로 클릭하고 페르소나에 체크한 다음 **Export (N)**을 클릭하세요. **Export Persona** 창에서는 **Marinara Native**(Marinara 기본 형식), **Compatible JSON**(호환 JSON), **Compatible PNG Card**(호환 PNG 카드)를 고를 수 있습니다. [페르소나 가져오기와 내보내기](import-export.md#import-and-export-personas)를 참고하세요.
 
 ## 페르소나 복제하기와 삭제하기
 
 복제하려면 행에서 **Duplicate**를 클릭하거나 편집기의 **…** 메뉴에서 **Duplicate persona**를 클릭하세요. 복사본의 이름은 "{original name} (Copy)"이며, 카드 필드, 색상, 스탯, Convo 필드가 모두 유지됩니다. 어느 채팅의 페르소나도 바뀌지 않습니다.
 
-삭제하려면 행에서 **Delete**를 클릭하거나 편집기의 **…** 메뉴에서 **Delete persona**를 클릭한 다음 확인하세요. 삭제는 되돌릴 수 없습니다. 여러 개를 삭제하려면 **Select**를 클릭하고 페르소나를 체크한 다음 선택 막대에서 **Delete**를 사용하세요. 삭제에 실패하면 해당 페르소나가 선택된 채로 남으므로 다시 시도할 수 있습니다.
+삭제하려면 행에서 **Delete**를 클릭하거나 편집기의 **…** 메뉴에서 **Delete persona**를 클릭한 다음 확인하세요. 삭제는 되돌릴 수 없습니다. 여러 개를 삭제하려면 **More actions**(**⋯**), **Select personas** 순으로 클릭하고 페르소나를 체크한 다음 선택 막대에서 **Delete**를 사용하세요. 삭제에 실패하면 해당 페르소나가 선택된 채로 남으므로 다시 시도할 수 있습니다.
 
 <a id="move-a-card-between-characters-and-personas"></a>
 
@@ -132,7 +132,7 @@ Persona Editor의 **…** 메뉴에 있는 **Move to Characters**와 Character E
 
 ## 페르소나를 캐릭터로 추가하기
 
-편집기 헤더의 **…** 메뉴에서 **Add persona as character**는 내 캐릭터에 새 카드를 만듭니다. 이름, 설명, 성격, 시나리오, 배경 이야기, 외모, 태그, 제작자, 버전, 아바타를 복사합니다. 페르소나는 그대로 남습니다. 새 카드를 편집하려면 [캐릭터 만들기와 편집](creating-and-editing-characters.md)을 참고하세요.
+편집기 헤더의 **…** 메뉴에서 **Add persona as character**는 내 캐릭터에 새 카드를 만듭니다. 카드의 필드와 아바타를 복사하지만, 갤러리와 캐릭터 시트는 복사하지 않습니다. 새 카드에서는 아바타 자르기, 갤러리에서 고른 **Game Mode Icon**, 대체 필드를 쓰는 채팅, 이 세 가지를 다시 설정하세요. 페르소나는 그대로 남습니다. 새 카드를 편집하려면 [캐릭터 만들기와 편집](creating-and-editing-characters.md)을 참고하세요.
 
 ## 관련 가이드
 

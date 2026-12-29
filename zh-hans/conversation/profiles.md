@@ -1,6 +1,6 @@
 # Conversation Mode 个人资料（显示名称、自我介绍、行为指令）
 
-每个角色和用户角色都有一份用于 Conversation(对话模式) 的小型聊天应用资料：显示名称、“关于我”简介和行为指令。这些字段在 Roleplay(角色扮演) 和 Game Mode(游戏模式) 中从不使用。
+每个角色和用户角色都有一份用于 Conversation(对话模式) 的小型聊天应用资料：显示名称和“关于我”简介。角色还有行为指令。这些字段在 Roleplay(角色扮演) 和 Game Mode(游戏模式) 中从不使用。
 
 这里的个人资料不是设置方案（即一组保存下来的聊天选项，参见[设置方案](../chats/settings-profiles.md)）。第一次使用这个模式？请先阅读[Conversation 模式：入门](getting-started.md)。用户角色是代表你自己的角色卡。
 
@@ -11,7 +11,7 @@
 1. 在 **Character Editor**(角色编辑器) 中打开角色，或在 **Persona Editor**(用户角色编辑器) 中打开用户角色。进入的方法是：从顶栏打开 **Characters** 或 **Personas** 面板，然后点击对应卡片（参见[创建和编辑角色](../characters/creating-and-editing-characters.md)和[用户角色](../characters/personas.md)）。
 2. 点击编辑器侧面板中的 **Conversation**。
 
-该区域包含 **Convo Display Name**(对话显示名称)、**About Me**(自我介绍) 和 **Convo Behavior**(对话行为)。角色还有 **Weekly schedule**(每周日程)，其中可以用 **Edit schedule**(编辑日程) 或 **Create schedule**(创建日程)，参见[日程](schedules.md)。角色的自拍指令位于 **Images**(图片) 区域的 **Selfie instructions**(自拍指令) 下。见[自拍](selfies.md)。
+该区域包含 **Convo Display Name**(对话显示名称) 和 **About Me**(自我介绍)。角色还有 **Convo Behavior**(对话行为) 和 **Weekly schedule**(每周日程)，后者可以用 **Edit schedule**(编辑日程) 或 **Create schedule**(创建日程)，参见[日程](schedules.md)。角色的自拍指令位于 **Images**(图片) 区域的 **Selfie instructions**(自拍指令) 下。见[自拍](selfies.md)。
 
 ## 设置显示名称
 
@@ -35,7 +35,7 @@
 
 ## 设置对话行为
 
-**Convo Behavior**(对话行为) 是一条指令，规定角色或用户角色在 Conversation 模式中如何表现，例如：回复要简短、全部小写，并且像真人一样发消息。post-history 指令是放在最近聊天记录之后的提示词文本。如果你不编写自定义提示词，请保持默认值。使用 **Insertion**(插入位置) 选择该指令在提示词中的位置：
+**Convo Behavior**(对话行为) 是一条指令，规定角色在 Conversation 模式中如何表现，例如：回复要简短、全部小写，并且像真人一样发消息。post-history 指令是放在最近聊天记录之后的提示词文本。如果你不编写自定义提示词，请保持默认值。使用 **Insertion**(插入位置) 选择该指令在提示词中的位置：
 
 | 选项 | 指令放在哪里 |
 | --- | --- |

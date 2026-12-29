@@ -8,7 +8,7 @@ Jeder Charakter und jede Persona hat eine eigene Galerie. Öffne den Charakter i
 
 Die Galerie hat zwei Unter-Tabs:
 
-- **Bilder** enthält Bilder, die du hochlädst.
+- **Bilder** enthält Bilder, die du hochlädst oder mit KI erstellst.
 - **Videos** enthält Videos, die du hochlädst, dazu Szenenvideos und Clips von Videoanrufen, die zu diesem Charakter gehören.
 
 Die eigene **Galerie** eines Chats unter **Chat-Einstellungen** ist eine andere Funktion. Sie enthält Szenenillustrationen und generierte Anhänge für genau diesen einen Chat. Kurzlebige Szenenbilder gehören dorthin, dauerhafte Bilder hierher. Siehe [Der Bereich Gallery](../media/scene-backgrounds.md#the-gallery-section).
@@ -104,7 +104,7 @@ Es funktioniert:
 
 Es funktioniert nicht:
 
-- **In deinen eigenen Nachrichten**. Sie haben keinen sprechenden Charakter, deshalb erscheint ein Verweis mit `self` als defektes Bild. Willst du selbst ein Bild eines Charakters posten, nutze die Einfügefunktion des Asset-Browsers im Chat. Sie schreibt die vollständige Form `card://characters/<id>/...`.
+- **In deinen eigenen Nachrichten**. Sie haben keinen sprechenden Charakter, deshalb erscheint ein Verweis mit `self` als defektes Bild. Willst du selbst ein Bild eines Charakters posten, tipp etwas in das Suchfeld der **Gallery** (Galerie) des Chats und klick auf das Bild. So entsteht die vollständige Form `card://characters/<id>/...`.
 - **In Systemnachrichten**. Sie zeigen keine Markdown-Bilder, deshalb erscheint der Verweis als Text.
 - **In Persona-Galerien**. Deine Nachrichten haben keinen Sprecher, verwende deshalb die Persona-Form `card://personas/<id>/gallery/<file>`.
 

@@ -17,7 +17,7 @@ Los sprites aparecen en pantalla en Roleplay Mode y Game Mode, no en los chats d
 2. Abre la sección **Images** (Imágenes) y luego haz clic en **Sprites** en la parte superior.
 3. En la parte superior, elige una categoría: **Facial Expressions**, **Full-body** o **Clips**.
 
-Las secciones de abajo cubren **Facial Expressions** y **Full-body**. **Clips** forma parte de la función de llamadas. Consulta [Llamadas de audio y video de Conversation](../conversation/calls.md).
+Las secciones de abajo cubren **Facial Expressions** y **Full-body**. **Clips** forma parte de la función de llamadas y aparece cuando está instalada. Consulta [Llamadas de audio y video de Conversation](../conversation/calls.md).
 
 <a id="upload-your-own-sprites"></a>
 
@@ -201,6 +201,6 @@ Esta sección es para quienes escriben herramientas o extensiones. No la necesit
 
 `GET /api/sprites/:ownerId` devuelve todos los sprites, archivados o sueltos. `GET /api/sprites/:ownerId/catalog` añade las carpetas y la pertenencia, para las herramientas que importan una carpeta cada vez. Cada sprite tiene un identificador estable `expression`, una `label` editable, un `folderId` y una URL. Usa los ID de carpeta para la pertenencia. El arreglo `folders` es el orden guardado, que el editor muestra al revés para que las carpetas nuevas aparezcan primero. El orden de las carpetas no fija la prioridad ni la disponibilidad para los agentes.
 
-El explorador de recursos del chat muestra las etiquetas editadas, pero inserta enlaces concretos `card://sprites/<ownerId>/<filename>`, que siguen funcionando después de un cambio de nombre. Los enlaces del ámbito del chat como `card://sprites/facial/joy.png` también pueden resolver la etiqueta editada. Un nombre de archivo coincidente existente tiene prioridad.
+El cuadro de búsqueda de la **Gallery** (Galería) del chat muestra las etiquetas editadas, pero inserta enlaces concretos `card://sprites/<ownerId>/<filename>`, que siguen funcionando después de un cambio de nombre. Los enlaces del ámbito del chat como `card://sprites/facial/joy.png` también pueden resolver la etiqueta editada. Un nombre de archivo coincidente existente tiene prioridad.
 
 Los metadatos opcionales que faltan o no se pueden leer no ocultan las imágenes utilizables. Las ediciones rechazan los metadatos dañados en lugar de reemplazarlos. Los listados de solo lectura omiten las bibliotecas inaccesibles, y las rutas de exportación y escritura rechazan los directorios de propietario enlazados.

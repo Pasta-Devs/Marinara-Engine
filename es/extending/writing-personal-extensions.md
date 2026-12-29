@@ -8,7 +8,7 @@ El código que escribas e importes se trata como una **External Extension** (ext
 
 Las External Extensions permanecen ocultas hasta que completes los dos pasos de seguridad de [Permitir importaciones de terceros](personal-extensions.md#allow-third-party-imports): `ENABLE_EXTERNAL_EXTENSIONS=true` en `.env` y **Allow third-party extension imports** (Permitir importaciones de extensiones de terceros) en **Settings → Advanced → Danger Zone** (Configuración → Avanzado → Zona de peligro).
 
-Importar y administrar extensiones también requiere acceso por localhost o el secreto de administrador. Desde un teléfono, una dirección LAN o un navegador remoto, establece `ADMIN_SECRET` en el servidor e introduce el mismo valor en **Settings → Advanced → Admin Access** (Configuración → Avanzado → Acceso de administrador).
+Importar y administrar extensiones también requiere acceso por localhost o el secreto de administrador. Desde un teléfono, una dirección LAN o un navegador remoto, establece `ADMIN_SECRET` en el servidor e introduce el mismo valor en **Settings → Advanced → Server & Updates → Admin Access** (Configuración → Avanzado → Servidor y actualizaciones → Acceso de administrador).
 
 Elige el entorno con menos privilegios que pueda realizar la tarea:
 

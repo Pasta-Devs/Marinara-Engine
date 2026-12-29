@@ -8,9 +8,9 @@ Z górnej części panelu możesz:
 
 - Kliknąć **Download** (pobranie), żeby otworzyć [Card Browser](bot-browser.md) i znaleźć postacie w publicznych serwisach.
 - Kliknąć **Open Library** (otwarcie biblioteki), żeby otworzyć większą, pełnoekranową siatkę tych samych postaci.
-- Kliknąć **New** (nowa, ikona plusa), żeby otworzyć okno **Utwórz postać**.
-- Kliknąć **Import** (import, ikona pobierania), żeby zaimportować plik postaci. Zobacz [Importowanie i eksportowanie kart postaci](import-export.md).
-- Kliknąć **Select** (zaznaczanie, ikona ptaszka), żeby włączyć tryb zaznaczania do działań zbiorczych.
+- Kliknąć **Add** (dodaj), żeby otworzyć okno **Create character** (tworzenie postaci).
+- Kliknąć **Import / Export** (import i eksport), żeby zaimportować pliki postaci albo wyeksportować kilka postaci. Zobacz [Importowanie i eksportowanie kart postaci](import-export.md).
+- Kliknąć **More actions** (więcej działań, przycisk **⋯** obok menu sortowania) i wybrać **Select characters** (zaznaczanie postaci), żeby włączyć tryb zaznaczania do działań zbiorczych.
 
 Pełna biblioteka zapamiętuje zaznaczoną kartę, kolejność sortowania i pozycję przewijania, gdy otwierasz postać do edycji i wracasz.
 
@@ -59,8 +59,8 @@ Sortowanie według rozmiaru pomaga znaleźć karty do skrócenia lub rozbudowani
 
 Foldery grupują pokrewne postacie, na przykład według historii albo serii, dzięki czemu długą listę łatwiej przejrzeć. Są opcjonalne.
 
-1. Kliknij **New Folder** (nowy folder). Pojawia się folder o nazwie **unnamed**.
-2. Zmień jego nazwę: kliknij go dwukrotnie, dotknij go dwukrotnie albo zaznacz go i naciśnij <kbd>F2</kbd>. Wpisz nową nazwę i naciśnij <kbd>Enter</kbd>.
+1. Kliknij **New Folder** (nowy folder), wpisz nazwę i kliknij **Create** (utwórz).
+2. Żeby później zmienić jego nazwę, kliknij go dwukrotnie, dotknij go dwukrotnie albo zaznacz go i naciśnij <kbd>F2</kbd>. Wpisz nową nazwę i naciśnij <kbd>Enter</kbd>.
 3. Przeciągnij wiersz postaci na folder, żeby umieścić ją w środku. Gdy masz już folder, wyświetla się wskazówka **Drag and drop characters to folders, double-click or double-tap to rename**.
 
 Żeby wyjąć postać z folderu, najedź na jej wiersz wewnątrz folderu i kliknij przycisk usuwania z folderu albo przeciągnij ją na zewnątrz. Kliknięcie folderu rozwija go lub zwija. Liczba obok jego nazwy mówi, ile postaci jest w środku.
@@ -103,28 +103,33 @@ Otwórz postać i kliknij jej gwiazdkę **Favorite** (ulubione), żeby włączy�
 
 Możesz też wybrać **Favorites** na liście rozwijanej sortowania, żeby przenieść ulubione na górę.
 
+<a id="tags"></a>
+
 ### Tagi
 
 Tagi to etykiety takie jak `fantasy` albo `slow burn`. Dodaje się je w edytorze postaci. Zobacz [Podstawy](creating-and-editing-characters.md#basics). W panelu kliknij kafelek tagu w dowolnym wierszu, żeby zawęzić listę do postaci z tym samym tagiem.
 
-Gdy postacie mają tagi, pojawia się przycisk **Tags** (tagi) z liczbą, na przykład **Tags (12)**. Kliknij go, żeby rozwinąć pełną listę:
+Gdy postacie mają tagi, pojawia się przycisk **Tags** (tagi) z liczbą, na przykład **Tags (12)**. Kliknij go, żeby otworzyć pełną listę:
 
-- Kliknij tag, żeby dodać go do filtrów. Przy kilku zaznaczonych tagach pasuje postać, która ma którykolwiek z nich.
-- Kliknij X przy tagu, żeby usunąć ten tag ze wszystkich postaci, które go mają. Pojawia się prośba o potwierdzenie: **Remove tag "name" from all characters?**
+- Kliknij tag, żeby dodać go do filtrów. Drugie kliknięcie go wyklucza, a trzecie czyści.
+- Przy kilku dodanych tagach **All (AND)** (domyślnie) pokazuje postacie, które mają je wszystkie. **Any (OR)** pokazuje postacie, które mają co najmniej jeden.
+- Kliknij przycisk kosza przy tagu, żeby usunąć ten tag ze wszystkich postaci, które go mają. Pojawia się prośba o potwierdzenie: **Remove tag "name" from all characters?**
 - **Clear** (wyczyszczenie) pojawia się, gdy filtr tagów jest aktywny. Kliknij go, żeby wyczyścić filtry tagów.
 
-Żeby zamiast tego wykluczyć tag, użyj `-tag:` w polu wyszukiwania, jak pokazano w sekcji [Wyszukiwanie](#search).
+Tag da się też wykluczyć za pomocą `-tag:` w polu wyszukiwania, jak pokazano w sekcji [Wyszukiwanie](#search).
 
 <a id="export-or-delete-many-characters"></a>
 
 ## Eksport i usuwanie wielu postaci
 
-1. Kliknij **Select** na górze panelu. W każdym wierszu pojawia się pole wyboru.
+1. Kliknij **More actions** (przycisk **⋯** obok menu sortowania), a potem **Select characters**. W każdym wierszu pojawia się pole wyboru.
 2. Kliknij postacie, które chcesz zaznaczyć. Nagłówek panelu pokazuje, ile jest zaznaczonych.
 3. Skorzystaj z paska akcji na dole.
 
-Pasek akcji ma dwa przyciski:
+Pasek akcji ma te przyciski:
 
+- **Move** (przeniesienie) umieszcza zaznaczone postacie w folderze.
+- **Tags** dodaje, usuwa lub przemianowuje tagi u nich wszystkich.
 - **Export** (eksport) otwiera okno **Eksportuj postać**, w którym wybierasz format. Marinara pobiera jeden plik zip z osobnym plikiem dla każdej postaci albo tylko plik danej postaci, gdy zaznaczona jest jedna. Zobacz [Eksport wielu postaci naraz](import-export.md#export-many-characters-at-once).
 - **Delete** usuwa zaznaczone postacie. Najpierw pojawia się pytanie: **Delete N characters?**
 

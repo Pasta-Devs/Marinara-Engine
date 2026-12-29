@@ -217,7 +217,7 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 
 1. 打开 **Settings**。
 2. 切换到 **Advanced** 选项卡。
-3. 找到 **Updates**(更新) 一节。
+3. 找到 **Server & Updates**(服务器与更新) 一节。
 
 ### 选择发布通道
 
@@ -263,7 +263,7 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 
 - 服务器的 `.env` 里设置了 `UPDATES_ALLOW_REMOTE_APPLY=true`。
 - 服务器的 `.env` 里设置了 `ADMIN_SECRET`。这是用于高风险操作的第二个密码。
-- 在你的设备上，把同一个密钥保存到 **Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问)。
+- 在你的设备上，把同一个密钥保存到 **Settings → Advanced → Server & Updates → Admin Access**(设置 → 高级 → 服务器与更新 → 管理员访问)。
 
 点击 **Apply Update**。服务器拉取代码、重新安装、重新构建并关闭期间，按钮显示 **Updating…**。接着会看到“Update applied successfully. Please relaunch the app to use the new version.”再次启动 Marinara 就完成了。
 
@@ -278,7 +278,7 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 
 ## 在浏览器里刷新应用
 
-**Refresh App**(刷新应用) 也在同一个 **Updates** 一节。它不会更新服务器。它会移除 service worker(浏览器用来显示通知的一个小脚本) 以及旧版本 Marinara 为应用保存的内容，然后加载当前版本的页面。聊天和设置都不受影响。
+**Refresh App**(刷新应用) 也在同一个 **Server & Updates** 一节。它不会更新服务器。它会移除 service worker(浏览器用来显示通知的一个小脚本) 以及旧版本 Marinara 为应用保存的内容，然后加载当前版本的页面。聊天和设置都不受影响。
 
 服务器已经更新，应用却看起来还是旧的或一片空白时，就用它。运行期间按钮显示 **Refreshing…**。
 

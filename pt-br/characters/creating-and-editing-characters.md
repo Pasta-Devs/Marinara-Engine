@@ -5,7 +5,7 @@ O card de personagem é o arquivo que define um personagem de IA: quem ele é, c
 ## Crie um personagem
 
 1. Clique em **Characters** (personagens) na barra de navegação superior. Se não encontrar esse item, abra **More** (mais) primeiro.
-2. Clique em **New** (o ícone de mais). A janela **Create character** (criar personagem) abre.
+2. Clique em **Add** (adicionar). A janela **Create character** (criar personagem) abre.
 3. Digite um nome em **Name \***. O nome é obrigatório.
 4. Clique no círculo redondo do avatar para adicionar uma imagem. Essa etapa é opcional.
 5. Clique em **Create character**.
@@ -15,7 +15,7 @@ O card é salvo com os campos vazios, e o Character Editor abre.
 6. Abra a seção **Personality & story** (personalidade e história) e escreva a **Description**: quem é o personagem. Depois abra **Greetings & dialogue** (saudações e diálogo) e adicione uma **First Message**, que é como um chat de Roleplay começa.
 7. Clique em **Save** no cabeçalho.
 
-Se você já tem um arquivo de card, clique em **Import** em vez disso. Veja [Importar e exportar cards de personagem](import-export.md).
+Se você já tem um arquivo de card, clique em **Import / Export** (importar / exportar) em vez disso. Veja [Importar e exportar cards de personagem](import-export.md).
 
 ### Comece um chat com o seu personagem
 
@@ -25,7 +25,7 @@ Escolha o personagem quando começar um chat. Veja [Roleplay Mode: primeiros pas
 
 ## O Character Editor de relance
 
-O editor de personagens substitui a área do chat por um espaço de trabalho de página inteira. Um painel lateral lista as seções em cinco grupos, e o editor mostra uma seção por vez. Cada seção da lista mostra um status curto, como **Needs a name** ou **3 of 5**. Digite em **Find a setting** (encontrar uma configuração) no topo da lista para encontrar a seção que contém um campo. Em uma tela estreita, a lista fica em um painel recolhido que você abre pelo nome da seção acima do formulário.
+O editor de personagens substitui a área do chat por um espaço de trabalho de página inteira. Um painel lateral lista as seções em cinco grupos. Todas as seções ficam em uma única página que você rola, e um clique em uma seção da lista leva você até ela. Cada seção da lista mostra um status curto, como **Needs a name** ou **3 of 5**. Digite em **Find a setting** (encontrar uma configuração) no topo da lista para encontrar a seção que contém um campo. Em uma tela estreita, a lista fica em um painel recolhido que você abre pelo nome da seção acima do formulário.
 
 | Grupo | Seções |
 | --- | --- |
@@ -76,7 +76,7 @@ A seção **Basics** reúne o avatar e os detalhes que dão nome e organizam um 
 - **Name**. O nome exibido. Nos prompts, ele é `{{char}}`, um marcador que Marinara substitui pelo nome do personagem.
 - **Creator**. Quem fez o card, para dar os créditos quando você compartilhar.
 - **Title / comment** (título / comentário). Um rótulo curto como `Modern AU version`, mostrado abaixo do nome.
-- **Other names** (outros nomes). Apelidos, nomes completos ou títulos pelos quais o personagem também é conhecido, como `Clark Kent, Kal-El, Mr. Kent`. Separe os nomes por vírgulas e pressione <kbd>Enter</kbd> ou clique em **Add** (adicionar). Nos chats de Roleplay, eles podem aparecer na cor do nome. O Character Tracker também vincula ao card um personagem que acompanha por um desses nomes. Veja [Cores do personagem](colors-and-stats.md#the-three-colors).
+- **Other names** (outros nomes). Apelidos, nomes completos ou títulos pelos quais o personagem também é conhecido, como `Clark Kent, Kal-El, Mr. Kent`. Separe os nomes por vírgulas e pressione <kbd>Enter</kbd> ou clique em **Add**. Nos chats de Roleplay, eles podem aparecer na cor do nome. O Character Tracker também vincula ao card um personagem que acompanha por um desses nomes. Veja [Cores do personagem](colors-and-stats.md#the-three-colors).
 - **Tags**. Digite as tags no campo de adicionar tag e pressione <kbd>Enter</kbd> ou clique em **Add**. Separe várias tags com vírgulas. O campo sugere as tags que a sua biblioteca já usa, das mais usadas para as menos usadas. Remova uma tag pelo X dela, ou todas com **Remove All**.
 - **Talkativeness**. Um controle deslizante de 0 a 100 por cento. Ele define com que frequência este personagem fala nos chats em grupo. O padrão é 50 por cento.
 
@@ -86,7 +86,7 @@ A seção **Basics** reúne o avatar e os detalhes que dão nome e organizam um 
 
 ## Personalidade e história
 
-A seção **Personality & story** reúne os campos que definem como o modelo vê e interpreta o personagem. Cada campo tem um contador de caracteres em tempo real.
+A seção **Personality & story** reúne os campos que definem como o modelo vê e interpreta o personagem. Cada campo mostra o seu tamanho estimado em tokens (pequenos pedaços de texto que o modelo lê).
 
 | Campo | O que escrever | Enviado para a IA |
 | --- | --- | --- |
@@ -159,7 +159,7 @@ Antes de começar: configure uma conexão de texto que funcione. Veja [Conectand
 3. Clique na varinha do campo. Marinara pede de 100 a 300 palavras para esse campo, usando o seu texto como ponto de partida. Example Dialogue pede trocas de exemplo. **First Message** e cada **Alternate Greeting** pedem uma mensagem de abertura que deixa a sua resposta em aberto. O **Public Face** não tem faixa de palavras: a varinha reescreve o restante do card sem as partes privadas, então o tamanho depende do card. Na aba **Tags de imagem** de **Aparência**, a varinha transforma a aparência do card em uma linha de tags de imagem. Veja [Tags de imagem pela varinha](#image-tags-from-the-wand).
 4. Edite o resultado e clique em **Save**.
 
-A varinha usa a sua conexão de texto padrão para agentes ou, se não houver uma, a sua conexão de texto padrão. Uma conexão de reserva de agentes configurada continua valendo.
+A varinha usa o modelo que tem a tarefa **Agents** (agentes) em **Connections** (conexões) ou, se não houver um, o modelo **Main** (principal). Se esse modelo falhar, entra o que você definiu em **If it fails** (se falhar).
 
 A varinha substitui apenas o campo escolhido no seu rascunho não salvo. Se a geração falhar, o seu texto continua lá. Se você editar esse campo enquanto espera, ou mudar para outro card, um resultado atrasado não sobrescreve o seu trabalho. Você não precisa da Professor Mari para usar a varinha.
 

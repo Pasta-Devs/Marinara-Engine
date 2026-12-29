@@ -2,7 +2,7 @@
 
 이 가이드에서는 배경 라이브러리를 설명합니다. 배경 라이브러리에는 직접 올린 다음 손수 골라 채팅 뒤에 까는 이미지가 들어 있습니다. 매 턴 배경을 알아서 골라 주는 **Background** 에이전트는 [Roleplay 배경](../roleplay/backgrounds.md)을 참고하세요. Gallery에서 AI로 만드는 배경은 [장면 배경과 Gallery](../media/scene-backgrounds.md)를 참고하세요.
 
-채팅 배경은 모든 채팅 모드에서 보입니다. Conversation 채팅에서는 **Conversation Theme**(대화 테마)의 그라데이션이 이미지 위에 그대로 남고, **Conversation background image opacity**(대화 배경 이미지 불투명도)가 이미지가 얼마나 진하게 보일지 정합니다. [모양 설정](appearance-settings.md)을 참고하세요.
+채팅 배경은 모든 채팅 모드에서 보입니다. Conversation 채팅에서는 **Settings → Appearance → Conversation Presentation**으로 이동해 **Conversation gradient**(대화 그라데이션)로 이미지에 색을 입히고, **Conversation background image opacity**(대화 배경 이미지 불투명도)로 이미지가 얼마나 진하게 보일지 정하세요. [모양 설정](appearance-settings.md)을 참고하세요.
 
 <a id="where-to-find-backgrounds"></a>
 <a id="pick-a-background-for-the-current-chat"></a>
@@ -28,13 +28,13 @@
 | **My upload**(내 업로드) | 직접 올린 이미지입니다. 이름 변경, 태그, 삭제가 가능합니다. |
 | **Game asset**(게임 에셋) | 기본 포함 그림입니다. 읽기 전용이라 이름 변경, 태그, 삭제를 할 수 없습니다. |
 
-**Filter by source**(소스별 필터) 버튼인 **All sources**(모든 소스), **My uploads**(내 업로드), **Game assets**(게임 에셋)에는 각각 이미지가 몇 개 있는지 표시됩니다.
+**Filter by source**(소스별 필터) 버튼인 **All sources**(모든 소스), **My uploads**(내 업로드), **Game assets**(게임 에셋), **Characters**(캐릭터, 캐릭터와 페르소나 갤러리의 배경)에는 각각 이미지가 몇 개 있는지 표시됩니다.
 
 <a id="import-a-background"></a>
 
 ### 배경 가져오기
 
-1. **Background Library** 창에서 검색창 옆의 **Import Backgrounds**(배경 등록)를 찾으세요.
+1. **Background library** 창에서 검색창 옆의 **Import Backgrounds**(배경 등록)를 찾으세요.
 2. 탭하거나 클릭해서 이미지 파일을 고르세요. 여러 개를 한 번에 고를 수 있습니다. 컴퓨터에서는 파일을 그 위로 끌어다 놓아도 됩니다.
 3. 기다리세요. 진행되는 동안 **Importing…**(가져오는 중…)이 표시됩니다.
 
@@ -47,7 +47,7 @@
 - **Search backgrounds**(배경 검색)는 이름, 태그, 소스로 걸러 냅니다. 개수 표시줄에 일치하는 이미지가 몇 개인지 "3 of 20 backgrounds"처럼 나옵니다. 입력란의 X를 클릭하면 검색어가 지워집니다.
 - **Sort backgrounds**(배경 정렬)에는 **Manual order**(수동 정렬), **A-Z**(이름↗), **Z-A**(이름↘), **Newest**(최신순), **Oldest**(오래된순)가 있습니다. **Manual order**에서는 끌어서 순서를 바꾸거나, 포커스된 이미지에서 <kbd>Alt</kbd>+<kbd>Up</kbd> 또는 <kbd>Alt</kbd>+<kbd>Down</kbd>을 누르세요.
 - 폴더 칩인 **All folders**(모든 폴더), **Favorites**(즐겨찾기), **Unfiled**(미분류)와 폴더마다 하나씩 있는 칩으로 폴더별로 걸러 냅니다.
-- 태그 영역에서 **All**(전체)을 고르면 태그 필터가 해제됩니다. **Tags**(태그)를 펼쳐 태그를 하나 이상 고르세요. 고른 태그 중 하나라도 달린 이미지가 표시됩니다.
+- 태그 영역에서 **All**(전체)을 고르면 태그 필터가 해제됩니다. **Tags**(태그)를 펼쳐 태그를 하나 이상 고르세요. 기본값인 **All (AND)**(모두)에서는 고른 태그가 모두 달린 이미지가 표시됩니다. **Any (OR)**(하나라도)에서는 하나만 달려 있어도 표시됩니다.
 
 이미지의 별을 클릭하면 즐겨찾기에 추가됩니다. 기본 배경은 바뀌지 않습니다.
 
@@ -99,7 +99,7 @@
 
 Roleplay 기본 배경은 모든 새 Roleplay 채팅이 처음 쓰는 이미지입니다.
 
-1. **Background Library** 창에서 이미지를 찾으세요.
+1. **Background library** 창에서 이미지를 찾으세요.
 2. 그 이미지의 핀 아이콘(**Set as default for new Roleplay chats**, 새 롤플레이 채팅의 기본값으로 설정)을 클릭하세요.
 
 썸네일에 **Default**(기본값) 라벨이 나타납니다. 되돌리려면 그 이미지의 핀을 다시 클릭하거나, 격자 위쪽의 **Reset Roleplay default**(롤플레이 기본값 초기화)를 클릭하세요. 이 버튼은 기본 배경이 기본 포함 이미지와 다를 때만 나타납니다.

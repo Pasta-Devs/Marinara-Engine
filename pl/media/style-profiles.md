@@ -103,7 +103,7 @@ Zanim jakiekolwiek żądanie obrazu opuści aplikację, Marinara składa prompt 
 
 - usuwa tagi bliskie duplikatom, na przykład powtórzony tag jakości;
 - przenosi proste zwroty przeczące, takie jak "avoid text" czy "no watermark", do promptu negatywnego;
-- zachowuje twoje własne sformułowania w obrazach typu tło, ilustracja i selfie, ale w portretach, awatarach i sprite'ach skraca twoje słowa do krótkich tagów wizualnych, które rozpoznaje;
+- zachowuje twoje własne sformułowania, z wyjątkiem awatarów: tam zostawia tylko krótkie tagi wizualne, które rozpoznaje, chyba że gramatyka to **Natural language** (język naturalny);
 - oraz dokłada tagi profilu przypisane do rodzaju tworzonego obrazu.
 
 ## Przykład przed i po
@@ -117,16 +117,16 @@ masterpiece, masterpiece, red-haired knight, no watermark
 Na zakładce pojawi się wtedy poniższy tekst w polu **Final positive prompt**.
 
 ```
-detailed eyes, solo, upper body, portrait, looking at viewer, anime screencap, masterpiece, best quality, absurdres
+masterpiece, best quality, absurdres, anime screencap, detailed eyes, solo, portrait, upper body, looking at viewer, red-haired knight
 ```
 
 Stały się trzy rzeczy:
 
 - Fragment "no watermark" wyszedł z promptu pozytywnego i trafił do pola **Final negative prompt**. Notatka o czyszczeniu wlicza tę zmianę.
-- Profil dołożył własne tagi stylu, tagi portretowe przypisane do rodzaju obrazu oraz tagi jakości. Słowo "masterpiece" w wyniku pochodzi z tagów samego profilu, a nie z wpisanego tekstu.
-- Wpisane słowa zostały skrócone. W portretach kompilator zostawia tylko fragmenty, które rozpoznaje jako czytelne wskazówki wizualne. "red-haired knight" do nich nie należy, więc wypadł.
+- Profil dołożył własne tagi jakości i stylu, a potem tagi portretowe przypisane do rodzaju obrazu. Słowo "masterpiece" w wyniku pochodzi z tagów samego profilu. Dwie wpisane przez ciebie kopie zostały usunięte jako duplikaty.
+- Twoje własne słowa, "red-haired knight", zostały w takiej postaci, w jakiej je wpisano.
 
-Jeśli w portretach, awatarach albo sprite'ach znikają słowa opisujące temat obrazu, spróbuj rodzaju obrazu **illustration**. Ten rodzaj zachowuje twoje własne sformułowania.
+Jeśli w awatarach znikają słowa opisujące temat obrazu, spróbuj profilu z gramatyką **Natural language**. Ta gramatyka zachowuje twoje własne sformułowania.
 
 ## Kolejność ważności: czat, połączenie, potem ustawienie globalne
 
@@ -136,7 +136,7 @@ Marinara może wziąć profil stylu z trzech miejsc. Wygrywa wybór najbardziej 
 2. Profil stylu ustawiony w modelu obrazów, w sekcji **Local image defaults** (domyślne ustawienia obrazów lokalnych) jego edytora.
 3. Globalne ustawienie **Default style** w **Settings**.
 
-Sekcja **Local image defaults** pojawia się wyłącznie przy usługach AUTOMATIC1111 / SD Web UI, ComfyUI i NovelAI. Modele obrazów w każdej innej usłudze używają profilu czatu, jeśli go ustawiono, a w przeciwnym razie globalnego ustawienia **Default style**. Żeby ustawić profil dla konkretnego modelu, otwórz model obrazów, rozwiń sekcję **Local image defaults** i wybierz profil na liście profili stylu. Zostaw na niej **Use global default** (użyj ustawienia globalnego), żeby trzymać się wyboru globalnego. Kiedy Marinara potrafi zgadnąć dobry profil na podstawie nazwy modelu, pokazuje przycisk "Use ...", który stosuje go jednym kliknięciem.
+Sekcja **Local image defaults** pojawia się wyłącznie przy usługach SD Web UI (AUTOMATIC1111 / Forge), Draw Things, Arli AI, ComfyUI, SwarmUI, RunPod i NovelAI. Modele obrazów w każdej innej usłudze używają profilu czatu, jeśli go ustawiono, a w przeciwnym razie globalnego ustawienia **Default style**. Żeby ustawić profil dla konkretnego modelu, otwórz model obrazów, rozwiń sekcję **Local image defaults** i wybierz profil na liście profili stylu. Zostaw na niej **Use global default** (użyj ustawienia globalnego), żeby trzymać się wyboru globalnego. Kiedy Marinara potrafi zgadnąć dobry profil na podstawie nazwy modelu, pokazuje przycisk "Use ...", który stosuje go jednym kliknięciem.
 
 ## Obrazy generowane przez postać Professor Mari
 

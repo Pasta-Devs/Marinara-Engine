@@ -41,8 +41,6 @@ Ein Charakter kann auch ein eigenes **Daily safety limit** haben (in seinem Zeit
 
 ## Zeitpläne aktivieren
 
-Bevor du anfängst: Schalte **Autonomous Messages** an.
-
 1. Schalte unter **Chat-Einstellungen → Autonome Nachrichten** **Zeitpläne** an. (Im Einrichtungsassistenten für neue Chats heißt dieselbe Option **Zeitpläne generieren**.) Bereits vorhandene Zeitpläne erscheinen sofort.
 2. Wähle im Feld darunter deine Zeitzone.
 3. Klicke auf **Generate**, um Zeitpläne für Charaktere ohne Zeitplan zu erstellen. Die Schaltfläche heißt **Regenerate**, sobald Zeitpläne vorliegen.

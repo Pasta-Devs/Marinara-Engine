@@ -76,7 +76,7 @@ Chat Settings के सबसे ऊपर वाला सर्च बॉक�
 - **Function Calling** (फ़ंक्शन कॉलिंग): इस चैट में मॉडल को टूल (फ़ंक्शन) इस्तेमाल करने देता है।
 - **Translation** (अनुवाद): संदेशों का अपने आप अनुवाद। देखें [संदेश अनुवाद](../integrations/message-translation.md)।
 
-Conversation चैट में Autonomous Messaging (कैरेक्टर आपको पहले संदेश भेजते हैं), Commands (कैरेक्टर के अपने आप किए जाने वाले काम), **Automatic Summarization** (अपने आप सारांश बनना) और नोट्स वाले सेक्शन भी होते हैं। इनकी जानकारी [Conversation मोड: शुरुआत](../conversation/getting-started.md) में है।
+Conversation चैट में Autonomous Messaging (कैरेक्टर आपको पहले संदेश भेजते हैं), Commands (कैरेक्टर के अपने आप किए जाने वाले काम) और **Automatic Summarization** (अपने आप सारांश बनना) सेक्शन भी होते हैं। इनकी जानकारी [Conversation मोड: शुरुआत](../conversation/getting-started.md) में है।
 
 ## किसी चैट के लिए मॉडल चुनना
 

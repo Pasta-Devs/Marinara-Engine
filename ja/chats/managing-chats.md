@@ -25,7 +25,7 @@
 1. 使いたいモードのタブをクリックします。
 2. パネル上部の**Add**(追加、**+**ボタン)をタップします。
 
-Marinaraがチャットを作成して開きます。その横に、**Chat Settings**(チャット設定)と設定ウィザードが開きます。チャットの名前は最初、**New Conversation**、**New Roleplay**、**New Game**のいずれかになります。ConversationまたはRoleplay用に、星を付けたデフォルトの設定プロファイルを保存してある場合は、Marinaraがそれを新しいチャットに適用します。[設定プロファイル](settings-profiles.md)を参照してください。
+Marinaraがチャットを作成して開き、設定ウィザードも表示します。ConversationとRoleplayでは、ウィザードを終えると**Chat Settings**(チャット設定)が開きます。チャットの名前は最初、**New Conversation**、**New Roleplay**、**New Game**のいずれかになります。ConversationまたはRoleplay用に、星を付けたデフォルトの設定プロファイルを保存してある場合は、Marinaraがそれを新しいチャットに適用します。[設定プロファイル](settings-profiles.md)を参照してください。
 
 うまくいかなかった場合: アカウントが保存されていないと、チャットの代わりに**Add account**(アカウントの追加)ウィンドウが開きます。サービスを選び、**Connect**(接続)をクリックしてから、モデルを選びます。手順の詳細は[AIプロバイダーへの接続](../connections/connecting-to-a-provider.md)を参照してください。
 
@@ -52,14 +52,14 @@ Marinaraがチャットを作成して開きます。その横に、**Chat Setti
 
 削除は取り消せません。そのチャットで書かれている途中の返信も停止します。
 
-チャットに複数の分岐がある場合、ダイアログに分岐の数と、**Delete This Branch Only**(この分岐のみ削除)または**Delete All N branches**(N個の分岐をすべて削除)が表示されます。チャットを削除せずに分岐を管理するには、[分岐の削除](branches.md#delete-a-branch)を参照してください。
+チャットに複数の分岐がある場合、ダイアログに分岐の数と、**Delete This Branch Only**(この分岐のみ削除)または**Delete All N Branches**(N個の分岐をすべて削除)が表示されます。チャットを削除せずに分岐を管理するには、[分岐の削除](branches.md#delete-a-branch)を参照してください。
 
 ## チャットのフォルダー
 
 フォルダーを使うと、1つのモードタブの中でチャットをまとめられます。
 
 1. チャットが1つ以上あるタブを開きます。**New Folder**(新しいフォルダー)は、そのときだけタブの下に表示されます。
-2. **New Folder**をクリックします。フォルダーの名前は**unnamed**になります(続けて作ると**unnamed 2**、**unnamed 3**になります)。
+2. **New Folder**をクリックし、**New folder**(新しいフォルダー)ダイアログに名前を入力して、**Create**(作成)をクリックします。
 
 | 目的 | 操作 |
 | --- | --- |

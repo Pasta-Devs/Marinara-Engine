@@ -17,7 +17,7 @@ Marinara crée un fichier `.env` vide au premier démarrage. Chaque ligne a la f
 | Image Docker ou Podman officielle | `/app/data/.env`, dans le même volume que tes données |
 | Application Android et application pour iPhone et iPad | Nulle part. Un téléphone n'a pas de fichier de ce genre à modifier. |
 
-1. Ouvre `.env.example` dans le dossier racine du projet. Il liste chaque réglage avec sa valeur par défaut. Avec l'application de bureau ou un conteneur, lis [`.env.example` sur GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
+1. Ouvre `.env.example` dans le dossier racine du projet. Il liste la plupart des réglages avec leur valeur par défaut. Avec l'application de bureau ou un conteneur, lis [`.env.example` sur GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
 2. Copie la ligne voulue dans `.env`.
 3. Change la valeur après `=` et enregistre le fichier.
 
@@ -37,7 +37,7 @@ L'application de bureau définit elle-même son dossier de données et son fichi
 
 ## Redémarrage ou rechargement à chaud
 
-Marinara surveille `.env` pendant son exécution. La plupart des réglages s'appliquent presque aussitôt, sans redémarrage. Le log affiche une ligne `[env-watcher]` à chaque changement. Si la surveillance ne peut pas démarrer, le serveur vérifie le fichier toutes les 30 secondes et l'indique dans le log.
+Marinara surveille `.env` pendant son exécution. La plupart des réglages s'appliquent presque aussitôt, sans redémarrage. Avec `LOG_LEVEL=info` ou `debug`, le log affiche une ligne `[env-watcher]` à chaque changement. Si la surveillance ne peut pas démarrer, le serveur vérifie le fichier toutes les 30 secondes et l'indique dans le log.
 
 Si tes modifications ne sont pas prises en compte, par exemple quand tu modifies le fichier depuis une autre machine ou dans un montage lié (bind mount) de conteneur, définis `MARINARA_ENV_WATCH=poll`. Pour désactiver la surveillance, définis `MARINARA_ENV_WATCH=0`. Ce sont deux options avancées.
 
@@ -171,13 +171,13 @@ Quand tu enregistres dans la galerie une image 4K provenant de l'API native Gemi
 
 ## API privilégiées (ADMIN_SECRET)
 
-Les actions destructrices ou risquées, comme les sauvegardes, l'effacement des données, l'application des mises à jour et l'installation de thèmes, demandent un secret supplémentaire en plus des contrôles d'accès habituels. Tu peux en créer un dans **Settings → Advanced → Admin Access** (Paramètres → Avancé → Accès administrateur) sur l'ordinateur du serveur lui-même (voir [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)), ou définir une valeur longue et aléatoire sur le serveur :
+Les actions destructrices ou risquées, comme les sauvegardes, l'effacement des données, l'application des mises à jour et l'installation de thèmes, demandent un secret supplémentaire en plus des contrôles d'accès habituels. Tu peux en créer un dans **Settings → Advanced → Server & Updates → Admin Access** (Paramètres → Avancé → Serveur et mises à jour → Accès administrateur) sur l'ordinateur du serveur lui-même (voir [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)), ou définir une valeur longue et aléatoire sur le serveur :
 
 ```text
 ADMIN_SECRET=replace-this-with-a-long-random-secret
 ```
 
-Sur l'ordinateur du serveur lui-même, ces actions fonctionnent en général sans le secret. Une requête transmise par un proxy ou un tunnel sur cet ordinateur compte comme distante, sauf avec `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`. Les requêtes directes depuis un autre appareil demandent le secret. Enregistre cette valeur dans **Paramètres → Avancé → Mises à jour → Accès administrateur** pour mémoriser l'accès administrateur dans ton navigateur. `ADMIN_SECRET` dans `.env` l'emporte sur un secret créé dans l'application. Sans secret d'administration, les actions privilégiées échouent depuis tout appareil autre que l'ordinateur du serveur, et le message d'erreur t'indique d'en définir un. Les agents installés fonctionnent depuis tout appareil connecté avec la connexion ; les installer, les mettre à jour et les supprimer demande le secret.
+Sur l'ordinateur du serveur lui-même, ces actions fonctionnent en général sans le secret. Une requête transmise par un proxy ou un tunnel sur cet ordinateur compte comme distante, sauf avec `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`. Les requêtes directes depuis un autre appareil demandent le secret. Enregistre cette valeur dans **Paramètres → Avancé → Serveur et mises à jour → Accès administrateur** pour mémoriser l'accès administrateur dans ton navigateur. `ADMIN_SECRET` dans `.env` l'emporte sur un secret créé dans l'application. Sans secret d'administration, les actions privilégiées échouent depuis tout appareil autre que l'ordinateur du serveur, et le message d'erreur t'indique d'en définir un. Les agents installés fonctionnent depuis tout appareil connecté avec la connexion ; les installer, les mettre à jour et les supprimer demande le secret.
 
 | Variable | Par défaut | Ce que ça fait |
 | --- | --- | --- |
@@ -201,7 +201,7 @@ Par défaut, les requêtes sortantes vers les services d'IA, les services d'imag
 | Variable | Par défaut | Ce que ça fait |
 | --- | --- | --- |
 | `PROVIDER_LOCAL_URLS_ENABLED` | `false` | Les URL de services d'IA peuvent atteindre des adresses privées ou du réseau local. Activé par défaut sur Android. |
-| `IMAGE_LOCAL_URLS_ENABLED` | `false` | Les URL de services d'images peuvent atteindre des adresses privées ou du réseau local. Les URL de résultat privées doivent quand même correspondre exactement à l'origine du service. |
+| `IMAGE_LOCAL_URLS_ENABLED` | `false` | Les URL de services d'images peuvent atteindre des adresses privées ou du réseau local. ComfyUI, SwarmUI, SD Web UI et Draw Things fonctionnent sans. Les URL de résultat privées doivent quand même correspondre exactement à l'origine du service. |
 | `TTS_LOCAL_URLS_ENABLED` | `false` | Les URL de synthèse vocale peuvent atteindre des adresses privées ou du réseau local. Les adresses vocales PocketTTS et compatibles OpenAI fonctionnent sans. |
 | `STT_LOCAL_URLS_ENABLED` | `false` | L'URL du serveur Speech to text (reconnaissance vocale) peut atteindre des adresses privées ou du réseau local. Un serveur sur la même machine fonctionne sans. |
 | `DEEPLX_LOCAL_URLS_ENABLED` | `false` | Les URL de traduction DeepLX peuvent atteindre des adresses privées ou du réseau local. |
@@ -213,7 +213,7 @@ Pour connecter un modèle local ou auto-hébergé, consulte [Connecter un modèl
 
 ## Interrupteurs de fonctions
 
-Les comportements facultatifs du serveur, comme **Réessayer les appels fournisseur échoués** ou **Sélections stables du lorebook**, se trouvent dans **Settings → Advanced → Features** (Paramètres → Avancé → Fonctions). Tous sont désactivés par défaut. Quelques-uns ont une variable qui l'emporte sur l'interrupteur lorsqu'elle est définie. Voir [Interrupteurs de fonctions](settings/features.md).
+Les comportements facultatifs du serveur, comme **Réessayer en cas d'erreur de connexion au fournisseur** ou **Réutiliser les sélections de groupe du lorebook**, se trouvent dans **Settings → Advanced → Features** (Paramètres → Avancé → Fonctions). Tous sont désactivés par défaut. Quelques-uns ont une variable qui l'emporte sur l'interrupteur lorsqu'elle est définie. Voir [Interrupteurs de fonctions](settings/features.md).
 
 <a id="marinara-notices"></a>
 
@@ -295,7 +295,7 @@ Les tableaux ci-dessus couvrent le contrôle d'accès, le stockage, le log, les 
 | `MARINARA_NOTICES_URL` | `notices.json` de la branche `notices` | Remplace le fichier d'avis, pour les forks et les miroirs. Il est validé de la même façon, et les liens hors de `https://github.com/Pasta-Devs/` sont supprimés. L'hôte de cette URL doit figurer dans le fichier hosts ou dans le DNS. Voir [Avis de Marinara](#marinara-notices). |
 | `MODEL_CATALOG_REFRESH` | `true` | Indique si le serveur actualise en arrière-plan les listes de modèles enregistrées. Voir [Actualisation des listes de modèles en arrière-plan](#background-model-list-refresh). |
 | `MARINARA_ENV_FILE` | `.env` à la racine du projet | Chemin de remplacement pour le fichier `.env`. À définir avant le démarrage. |
-| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Nombre maximal de requêtes d'image ou de vidéo simultanées, pour tout le serveur. Baisse-le à 1-2 si un ComfyUI ou un SwarmUI local manque de VRAM. `0` supprime la limite. Les valeurs invalides sont ignorées avec un avertissement. Le travail par lots n'occupe jamais le dernier emplacement. S'ajoute à **Mettre les requêtes de génération de médias en file d'attente**, un réglage de **Réglages → Images et vidéo → Générations en général** activé par défaut, qui met en file d'attente les tâches d'image et de vidéo par compte. |
+| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Nombre maximal de requêtes d'image ou de vidéo simultanées, pour tout le serveur. Baisse-le à 1-2 si un ComfyUI ou un SwarmUI local manque de VRAM. `0` supprime la limite. Les valeurs invalides sont ignorées avec un avertissement. Le travail par lots n'occupe jamais le dernier emplacement. S'ajoute à **Mettre en file les requêtes d'image et de vidéo**, un réglage de **Réglages → Images et vidéo → Générations en général** activé par défaut, qui met en file d'attente les tâches d'image et de vidéo par compte. |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000` (10 min) | Durée pendant laquelle une requête attend un emplacement libre avant d'échouer. `0` attend indéfiniment. |
 | `MARINARA_SHARED_GPU_HOSTS` | vide | Liste de `host:port` séparés par des virgules pour un GPU partagé entre un modèle local et un backend local d'images ou de vidéos, comme llama-swap. Les requêtes de texte et de médias vers un hôte de la liste passent à tour de rôle : une image ne peut donc pas attendre indéfiniment derrière les réponses du chat. Une image ou un clip attend au maximum `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`. Les embeddings ne sont pas mis en attente. S'applique aux nouvelles requêtes sans redémarrage. |
 | `MARINARA_ENV_WATCH` | `1` | Façon dont `.env` est surveillé. Par défaut : des événements de modification (appliqués après un délai d'environ 250 ms), avec une vérification toutes les 30 secondes en repli. `poll` : toujours la vérification toutes les 30 secondes. `0` : désactivé. Voir [Redémarrage ou rechargement à chaud](#restart-or-hot-reload). |

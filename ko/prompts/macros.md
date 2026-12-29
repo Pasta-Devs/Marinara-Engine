@@ -9,7 +9,7 @@ Marinara는 AI에 보낼 텍스트를 만들 때 각 `{{tag}}`를 현재 값으�
 다음 위치에서 매크로를 입력할 수 있습니다.
 
 - **Character Editor**(캐릭터 편집기)의 캐릭터 필드: Description, Personality, Backstory, Appearance, Scenario, Public Face, Example Dialogue, System Prompt, Post-History Instructions, 그리고 **Depth Prompt**(깊이 주입 프롬프트).
-- **Persona Editor**(페르소나 편집기)의 페르소나 필드(카드 필드가 같습니다).
+- **Persona Editor**(페르소나 편집기)의 페르소나 필드(카드 필드와 같지만, 페르소나에 없는 System Prompt, Post-History Instructions, **Depth Prompt**는 제외됩니다).
 - 로어북 항목의 Description 및 Content 필드.
 - **Preset Editor**(프리셋 편집기)의 프롬프트 프리셋 섹션.
 - 정규식 스크립트의 Find, Replace, Trim 필드.
@@ -110,7 +110,7 @@ Conversation Mode는 여러 블록을 프롬프트에 자동으로 넣어 줍니
 | `{{gameStoryboardKeyframeCount}}` | Game Mode의 현재 **Keyframes per Turn**(턴당 키프레임 수) 목표값. 1에서 200까지이며 기본값은 `3`입니다. |
 | `{{agent::TYPE}}` | 지정한 종류의 에이전트가 저장한 출력. |
 
-`{{reasoning}}`은 프리셋, 계정, 채팅 설정을 겹쳐 적용한 뒤 모델이 받는 수준을 나타냅니다. **Maximum**(최대)은 모델이 받아들이는 가장 높은 수준으로 표시되므로 `max`, `xhigh`, `high` 중 하나로 읽힐 수 있습니다. `off`는 거짓으로 읽히므로 `{{#if reasoning}}`은 모델이 생각하는 동안에만 블록을 남깁니다. 프리셋이나 채팅에 이미 `reasoning`이라는 이름의 자체 변수가 있다면, 그 변수가 이름을 유지합니다.
+`{{reasoning}}`은 프리셋, 모델, 채팅 설정을 겹쳐 적용한 뒤 모델이 받는 수준을 나타냅니다. **Maximum**(최대)은 모델이 받아들이는 가장 높은 수준으로 표시되므로 `max`, `xhigh`, `high` 중 하나로 읽힐 수 있습니다. `off`는 거짓으로 읽히므로 `{{#if reasoning}}`은 모델이 생각하는 동안에만 블록을 남깁니다. 프리셋이나 채팅에 이미 `reasoning`이라는 이름의 자체 변수가 있다면, 그 변수가 이름을 유지합니다.
 
 `{{lastGenerationType}}`의 값은 단순한 라벨입니다. 앱에서 볼 수 있는 값의 예로는 `normal`, `continue`, `regenerate`, `impersonate`, `guided`, `autonomous`, `turn_game`, `preview`, `game_setup`, `lorebook_scan`, `retry_agents`가 있습니다. 이 목록은 늘어날 수 있으므로 고정된 집합이 아니라 예시로 봐 주세요.
 
@@ -134,7 +134,7 @@ Outlet 매크로는 프리셋의 프롬프트 섹션과 Conversation 채팅의 �
 
 > **참고:** `{{lorebooksize::ID}}`는 더 이상 권장되지 않습니다. 항목 순서를 자동으로 정하려면 대신 **Lorebook Writer**(로어북 작성)에서 **Growing**(증가)을 고르세요.
 
-`{{lorebooksize::ID}}`는 지정한 ID의 로어북에 있는 전체 항목 수로 치환됩니다. `ID`를 로어북의 ID로 바꾸세요. ID는 **Lorebooks**(로어북) 패널에서 복사할 수 있습니다. 예를 들어 ID가 `V1StGXR8_Z5jdHi6B-myT`이고 항목이 151개인 로어북이라면 `{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}`는 `151`로 치환됩니다.
+`{{lorebooksize::ID}}`는 지정한 ID의 로어북에 있는 전체 항목 수로 치환됩니다. `ID`를 로어북의 ID로 바꾸세요. ID를 복사하려면 로어북을 열고 **Copy lorebook ID**(로어북 ID 복사)를 클릭하세요. 예를 들어 ID가 `V1StGXR8_Z5jdHi6B-myT`이고 항목이 151개인 로어북이라면 `{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}`는 `151`로 치환됩니다.
 
 알 수 없는 로어북 ID는 `0`으로 치환됩니다. 켜져 있든, 꺼져 있든, 폴더 안에 있든 관계없이 모든 항목을 셉니다.
 

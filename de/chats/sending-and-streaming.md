@@ -49,7 +49,7 @@ Mit **Generate a picture** (Ein Bild generieren) im Abschnitt **Anhängen** des 
 2. Optional: Markiere unter **Wer ist auf dem Bild** die Charaktere im Bild und **Me** (Ich) für deine Persona. Ihr Aussehen kommt zur Beschreibung hinzu.
 3. Optional: Schalte **Write the prompt for me** (Prompt für mich schreiben) ein. Das Prompt-Modell des Chats erstellt dann aus deiner Beschreibung und dem Aussehen der ausgewählten Personen den Bild-Prompt. Es liest nur diese Angaben und keinen Chatverlauf. Die App merkt sich die Einstellung für alle Chats. Fehlt im Chat ein Prompt-Modell oder schlägt es fehl, nennt das Formular den Grund und es wird kein Bild erstellt.
 4. Wähl unter **Shape** (Format) **Square** (Quadratisch), **Wide** (Breit) oder **Tall** (Hoch). Die Formate nutzen die Größen **Porträts**, **Hintergründe** und **Illustrationen** unter **Einstellungen → Bilder und Videos → Leinwände**, jeweils angepasst an das gewählte Format.
-5. Klick auf **Generate** (Generieren). Ein Bild kann eine Minute dauern. Wenn **Medien-Prompts vor dem Senden aussetzen** unter **Einstellungen → Bilder und Videos → Allgemeine Generierungen** an ist, siehst du zuerst den Prompt und kannst ihn bearbeiten.
+5. Klick auf **Generate** (Generieren). Ein Bild kann eine Minute dauern. Wenn **Bild- und Video-Prompts prüfen** unter **Einstellungen → Bilder und Videos → Allgemeine Generierungen** an ist, siehst du zuerst den Prompt und kannst ihn bearbeiten.
 6. Wähle unter **How it's sent** (Wie es gesendet wird), wie das Modell das Bild einordnet. Bei **Sent in the chat** (Im Chat gesendet) liest es, dass du das Bild geschickt hast. Bei **Reference for the narrator** (Vorlage für den Erzähler) liest es, dass du das Bild als Vorlage außerhalb der Geschichte bereitstellst. In Conversation startet das Formular immer mit **Sent in the chat**, in Roleplay mit **Reference for the narrator**. Was das Bild zeigt, erfährt das Modell aus deiner Beschreibung.
 7. Klick auf **Anhängen**. Das Bild erscheint wie eine angehängte Datei als Chip über dem Eingabefeld und wird mit deiner nächsten Nachricht gesendet.
 
@@ -120,7 +120,7 @@ Anhänge sind dafür da, dass das Modell sie sieht. Ein Galerie-Link zeigt dir e
 ![a caption](card://characters/<character-id>/gallery/<filename>.png)
 ```
 
-In Roleplay kann der Asset-Browser des Chats einen solchen Link für dich einfügen. Du kannst ihn auch selbst in Nachrichten, Begrüßungen und Beispieldialoge einfügen.
+In Conversation und Roleplay kann die **Gallery** (Galerie) des Chats einen solchen Link für dich einfügen: Tipp etwas in ihr Suchfeld und klick in den Ergebnissen auf ein Bild. Du kannst ihn auch selbst in Nachrichten, Begrüßungen und Beispieldialoge einfügen.
 
 Für die eigene Galerie eines Charakters nimm die portable Form `card://self/gallery/<filename>`. Sie funktioniert auch nach Export und Import des Charakters weiter. Die Schaltfläche **Copy image reference** (Bildverweis kopieren) der Galerie erzeugt sie. Siehe [Charaktergalerien](../characters/galleries.md#reuse-a-gallery-image-in-messages-and-greetings).
 
@@ -170,7 +170,7 @@ In Roleplay startet ein leeres **Send** auch dann eine komplett neue Antwort, we
 
 ## Wenn ein Fehler bei der Generierung erscheint
 
-Bei einer fehlgeschlagenen Antwort erscheint unten am Bildschirm für etwa 15 Sekunden ein Toast (eine kurze Einblendung). Du kannst seinen Text kopieren. Manche Fehler formuliert Marinara in einen nächsten Schritt um:
+Bei einer fehlgeschlagenen Antwort erscheint oben am Bildschirm für etwa 15 Sekunden ein Toast (eine kurze Einblendung). Du kannst seinen Text kopieren. Manche Fehler formuliert Marinara in einen nächsten Schritt um:
 
 | Ursache | Was der Toast dir sagt |
 | --- | --- |

@@ -41,8 +41,6 @@ Un personnage peut aussi avoir sa propre **Daily safety limit** (définie dans s
 
 ## Activer les emplois du temps
 
-**Avant de commencer :** active **Autonomous Messages**.
-
 1. Dans **Réglages du chat → Messages autonomes**, active **Emplois du temps**. (Dans l'assistant de nouveau chat, la même option s'appelle **Générer les emplois du temps**.) Les emplois du temps qui existent déjà apparaissent tout de suite.
 2. Choisis ton fuseau horaire dans le champ en dessous.
 3. Clique sur **Generate** pour créer des emplois du temps pour les personnages qui n'en ont pas. Le bouton affiche **Regenerate** une fois que des emplois du temps existent.

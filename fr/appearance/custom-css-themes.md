@@ -5,7 +5,7 @@ Un thème CSS personnalisé change l'apparence de toute l'application Marinara. 
 Avant de commencer : si tu ouvres Marinara depuis un autre appareil, comme un téléphone, le serveur a besoin d'un secret d'administration avant que tu puisses créer, modifier, importer ou supprimer des thèmes. Passer à un thème déjà installé ne demande aucun secret. Sur l'ordinateur qui fait tourner le serveur, aucun secret n'est nécessaire.
 
 1. Sur le serveur, définis `ADMIN_SECRET` dans le fichier `.env`.
-2. Dans l'application, ouvre **Settings → Advanced → Admin Access** (Paramètres → Avancé → Accès administrateur) et saisis la même valeur.
+2. Dans l'application, ouvre **Settings → Advanced → Server & Updates → Admin Access** (Paramètres → Avancé → Serveur et mises à jour → Accès administrateur) et saisis la même valeur.
 
 Voir la [Référence de configuration du serveur](../CONFIGURATION.md) et le [guide d'accès à distance](../REMOTE_ACCESS.md). Pour passer à un thème que quelqu'un t'a donné, va à [Activer un thème](#activating-a-theme).
 
@@ -18,7 +18,7 @@ Les thèmes vivent dans la **Theme Library**, sur ton serveur Marinara : ils se 
 ## Où trouver la Theme Library
 
 1. Ouvre **Settings**.
-2. Ouvre l'onglet **Addons**.
+2. Ouvre l'onglet **Appearance**.
 3. Repère la section **Theme Library**.
 
 ## Créer un thème
@@ -180,7 +180,7 @@ Les classes, attributs de données et variables ci-dessous permettent à un thè
 - `data-drawer` identifie un tiroir, par exemple `chat-name`. Certains noms commencent par le mode du chat, comme `roleplay-agents` ou `conversation-agents`. Les trackers utilisent `tracker-world`, `tracker-persona`, `tracker-characters`, `tracker-quests`, `tracker-inventory`, `tracker-custom` et `agent-activity`.
 - `data-presentation` vaut `"window"` sur une fenêtre d'ordinateur ou `"sheet"` sur un panneau de téléphone.
 - `data-pinned` et `data-locked` valent `"true"` quand la fenêtre est épinglée ou verrouillée.
-- `data-window-control` identifie chaque bouton de la barre de titre : `"pin"`, `"lock"`, `"close"` ou `"put-back"`. Un bouton d'épinglage ou de verrouillage enfoncé possède aussi `aria-pressed="true"`.
+- `data-window-control` identifie chaque bouton de la barre de titre : `"pop-out"`, `"pin"`, `"lock"`, `"close"` ou `"put-back"`. Un bouton d'épinglage ou de verrouillage enfoncé possède aussi `aria-pressed="true"`.
 - `data-chat-settings-control` identifie les boutons supplémentaires de la barre de titre de Chat Settings : `"reset-view"`, `"favorite-layout"` et `"tracker-panel"`. L'étoile favorite possède `aria-pressed="true"` et une icône remplie quand la disposition actuelle correspond à la favorite enregistrée.
 - `data-edge` vaut `"n"`, `"s"`, `"e"`, `"w"`, `"ne"`, `"nw"`, `"se"` ou `"sw"` sur chaque poignée de redimensionnement.
 - Le bouton de bascule d'un tiroir ouvert, dans `.mari-drawer__header`, possède `aria-expanded="true"`.
@@ -192,7 +192,7 @@ Les classes, attributs de données et variables ci-dessous permettent à un thè
 - Une bulle possède le `data-window` de sa fenêtre et `data-minimized="true"`, par exemple `.mari-window-bubble[data-window="control:volume"]`. Les fenêtres de contrôles sont nommées `control:game`, `control:session`, `control:volume`, `control:assets`, `control:connected-chat`, `control:package:<package>` et `control:beholder:<package>`. `data-dragging` vaut `"true"` sur une bulle pendant son déplacement. Une bulle qui affiche un résumé en direct à la place de son icône, comme un tracker World State réduit, possède `data-banner="true"` et s'élargit à la taille du résumé.
 - Une bulle verrouillée possède `data-locked="true"`, y compris le bouton Chat Settings. Elle ouvre toujours sa fenêtre, mais ne peut pas être déplacée tant que la fenêtre n'est pas déverrouillée. Utilise `.mari-window-bubble[data-locked="true"]` pour donner un aspect distinct à ces boutons.
 - Sur téléphone, les fenêtres possèdent `data-presentation="sheet"`, comme leurs bulles, qui sont un peu plus grandes. La bulle de Tracker Panel est `.mari-window-bubble[data-tracker-panel-toggle="bubble"]`.
-- Le bouton Chat Settings est aussi une bulle : `.mari-window-bubble[data-chat-settings-button]`, avec `data-open="true"` quand Chat Settings est ouvert.
+- Le bouton Chat Settings est aussi une bulle : `.mari-window-bubble[data-chat-settings-button]`, avec `data-open="true"` quand Chat Settings est ouvert. Si **Chat Settings in the top bar** (réglages du chat dans la barre du haut) est activé, un téléphone l'affiche comme un bouton de la barre du haut, qui porte les deux mêmes attributs mais pas la classe.
 - Une section détachée se réduit à une bulle avec `data-drawer-host` (sa fenêtre d'origine), et le bouton **Put back** (remettre en place) de sa fenêtre est `[data-window-control="put-back"]`.
 
 ### Variables
@@ -264,7 +264,7 @@ Par exemple, ceci rend tous les menus plus transparents que les fenêtres, avec 
 Quand **Tint menus with the accent color** (teinter les menus avec la couleur d'accentuation) est activé dans **Paramètres → Apparence**, une couche translucide de la couleur d'accentuation recouvre l'arrière-plan de tes menus. Pour utiliser une autre couleur, définis `--mari-menu-tint` dans `:root`, par exemple `--mari-menu-tint: #7cc8ff;`. Elle accepte une seule couleur, pas un dégradé, et ne fait rien tant que l'interrupteur est désactivé. Ta couleur est utilisée telle que tu l'écris : vérifie donc que le texte gris dessus reste lisible.
 
 - **Model for this chat** (modèle pour ce chat) reste opaque, pour qu'un arrière-plan de chat chargé ne transparaisse jamais derrière les noms de modèles. Quand **Use widget colors in chat** est activé, il suit `--mari-menu-bg` et `--mari-window-bg` comme les autres menus.
-- Quand **Appliquer les couleurs du preset** est activé, les menus du chat prennent les couleurs du style des widgets du chat si le thème ne définit aucune des deux variables. Les variables `--mari-chat-*` colorent les messages et les champs de saisie, pas les menus.
+- Quand **Utiliser les couleurs du widget dans le chat** est activé, les menus du chat prennent les couleurs du style des widgets du chat si le thème ne définit aucune des deux variables. Les variables `--mari-chat-*` colorent les messages et les champs de saisie, pas les menus.
 - Là où les effets sont réduits, il n'y a pas de flou : un arrière-plan de menu translucide repose alors sur la couleur de page opaque.
 - La ligne sous le pointeur prend une légère teinte de la couleur de texte du menu, ce qui convient à tout arrière-plan de menu. `--accent` ne la modifie pas.
 - Un arrière-plan défini pour **Menus and pop-ups** (menus et fenêtres contextuelles) dans **UI Editor** (éditeur d'interface) remplace tout l'arrière-plan du menu, y compris celui des menus opaques évoqués plus haut et le voile d'accentuation. Une couleur translucide à cet endroit rend aussi **Model for this chat** translucide.

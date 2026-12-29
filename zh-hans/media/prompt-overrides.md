@@ -2,7 +2,7 @@
 
 Marinara 制作图片或视频片段时，会按模板为图像模型或视频模型编写提示词。Prompt Overrides(提示词覆盖) 让你编辑这些模板，改变向模型描述肖像、自拍、立绘、场景美术、分镜或视频片段的方式。
 
-这些模板只影响图像和视频。要改变发给聊天模型的内容，编辑预设：见[预设编辑器与提示词管理器](../prompts/presets.md)。
+这些模板只影响图像和视频，两个 **Noodle Timeline** 模板除外：它们改变 Noodle 帖子的写法。要改变发给聊天模型的内容，编辑预设：见[预设编辑器与提示词管理器](../prompts/presets.md)。
 
 立绘是一张角色美术图，比如一个表情或一个姿势。分镜是一组插画帧，来自 Game Mode(游戏模式) 的一个回合，或一集已完成的 Roleplay(角色扮演)。
 
@@ -20,11 +20,11 @@ Marinara 制作图片或视频片段时，会按模板为图像模型或视频�
 ## 编辑模板
 
 1. 打开一个编辑器。
-2. 从 **Registered prompt**(已注册提示词) 里选一个模板。列表内容取决于编辑器。
+2. 从 **Prompt to customize**(要自定义的提示词) 里选一个模板。列表内容取决于编辑器。
 3. 看一下旁边的状态标记，再读一读下拉菜单下方的简短说明。
 4. 在 **Available variables**(可用变量) 下面，点击变量按钮即可插入。变量写成 `${charName}` 这样的形式。
 5. 在 **Template**(模板) 框里编辑文本。
-6. 查看 **Rendered preview**(渲染预览)。它会用示例值填充你的模板。
+6. 查看 **Preview with example values**(使用示例值预览)，了解 Marinara 如何填充模板。
 7. 修正所有 **Unknown variables**(未知变量) 警告。**Available variables** 列表里没有的名字不会被填充。
 8. 点击 **Save**(保存)。
 
@@ -38,7 +38,7 @@ Marinara 制作图片或视频片段时，会按模板为图像模型或视频�
 
 ## 保留模板但不使用
 
-关闭预览下方的 **Apply this override**(应用此覆盖)。它的帮助文字写着“Turn this off to keep the template saved without using it.”之后 Marinara 会继续使用内置模板，状态标记显示 **Custom paused**。
+关闭预览下方的 **Use custom template**(使用自定义模板)，再点击 **Save**。Marinara 会使用内置模板，保留你的修改，并显示 **Custom paused**。
 
 ## 恢复内置模板
 

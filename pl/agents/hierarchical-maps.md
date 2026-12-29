@@ -68,7 +68,7 @@ wiążącego wspólnego świata.
 
 1. Otwórz sekcję **Agents** (agenci), kliknij **Agent Organizer** i zainstaluj pakiet **World Maps**. Uruchom aplikację Marinara Engine ponownie, gdy pojawi się prośba, bo pakiet zawiera kod serwera.
 2. Otwórz czat Roleplay lub Game.
-3. Otwórz **Agents → World Maps** (albo globus World Maps, jeśli twoja wersja Engine go ma) i włącz pakiet dla czatu. Da się go też włączyć w sekcji **Chat Settings → Agents** (ustawienia czatu, agenci).
+3. Otwórz **Agents → World Maps** i włącz pakiet dla czatu. Da się go też włączyć w sekcji **Chat Settings → Agents** (ustawienia czatu, agenci).
 4. Utwórz mapę przyciskiem **Use template**, **Create with AI** albo **Build manually**. Do istniejącego czatu można też zaimportować plik mapy.
 5. Sprawdź roboczą hierarchię, wybierz lokalizację startową, włącz przełącznik **Enabled** (włączone) i kliknij przycisk **Save** (zapisanie).
 6. W trakcie czatu otwórz panel **Story map**. Wybierz miejsce, kliknij **Step by step** albo **Travel now** i wyślij kolejną wiadomość. Możesz też opisać ruch drużyny we własnej wiadomości, żeby pakiet mógł zweryfikować i zapisać dotarcie na miejsce.
@@ -87,7 +87,7 @@ Strona World Maps pokazuje zainstalowaną wersję i gotowość pakietu, bibliote
 1. Otwórz czat Roleplay i kliknij **Chat Settings**.
 2. Włącz przełącznik **Enable Agents** (włączenie agentów).
 3. W sekcji **Tracker Agents** włącz pakiet **World Maps**.
-4. Otwórz edytor **Edit world map** albo bibliotekę **World map library**. W obsługiwanych wersjach Engine tę samą bibliotekę otwiera ikona globusa na górnym pasku na komputerze. Na telefonie użyj globusa w panelu bocznym Chats.
+4. Otwórz edytor **Edit world map** albo bibliotekę **World map library**.
 
 Biblioteka działa tak samo, niezależnie od tego, gdzie ją otworzysz. Przycisk **Add to chat** tworzy niezależną kopię szablonu, a przycisk **Link to chat** podpina trwały wspólny świat.
 

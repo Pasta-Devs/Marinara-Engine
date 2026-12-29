@@ -25,7 +25,7 @@ Zanim zaczniesz: dodaj co najmniej jedno konto w **Connections** (Połączenia).
 1. Kliknij zakładkę wybranego trybu.
 2. Dotknij **Add** (Dodaj, przycisk **+**) u góry panelu.
 
-Marinara tworzy czat i go otwiera. Obok otwierają się panel **Chat Settings** (ustawienia czatu) i kreator konfiguracji. Czat startuje z nazwą **New Conversation**, **New Roleplay** albo **New Game**. Jeśli dla trybu Conversation lub Roleplay zapisano domyślny profil ustawień oznaczony gwiazdką, Marinara stosuje go do nowego czatu. Zobacz [Profile ustawień](settings-profiles.md).
+Marinara tworzy czat i otwiera go razem z kreatorem konfiguracji. W trybach Conversation i Roleplay po ukończeniu kreatora otwiera się panel **Chat Settings** (ustawienia czatu). Czat startuje z nazwą **New Conversation**, **New Roleplay** albo **New Game**. Jeśli dla trybu Conversation lub Roleplay zapisano domyślny profil ustawień oznaczony gwiazdką, Marinara stosuje go do nowego czatu. Zobacz [Profile ustawień](settings-profiles.md).
 
 Jeśli to nie zadziałało: gdy nie ma zapisanego konta, zamiast czatu otwiera się okno **Add account** (dodanie konta). Wybierz usługę, kliknij **Connect** (połącz), a potem wybierz model. Pełny opis krok po kroku znajdziesz w przewodniku [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md).
 
@@ -51,14 +51,14 @@ Jak otworzyć ten panel, opisuje [Panel **Chat Settings** – przegląd](chat-se
 
 Usunięcie jest nieodwracalne. Zatrzymuje też odpowiedź, która wciąż się pisze w tym czacie.
 
-Jeśli czat ma kilka gałęzi, okno podaje ich liczbę i oferuje **Delete This Branch Only** (usunięcie tylko tej gałęzi) albo **Delete All N branches** (usunięcie wszystkich N gałęzi). Zarządzanie gałęziami bez usuwania czatu opisuje sekcja [Usuwanie gałęzi](branches.md#delete-a-branch).
+Jeśli czat ma kilka gałęzi, okno podaje ich liczbę i oferuje **Delete This Branch Only** (usunięcie tylko tej gałęzi) albo **Delete All N Branches** (usunięcie wszystkich N gałęzi). Zarządzanie gałęziami bez usuwania czatu opisuje sekcja [Usuwanie gałęzi](branches.md#delete-a-branch).
 
 ## Foldery czatów
 
 Foldery grupują czaty w obrębie jednej zakładki trybu.
 
 1. Otwórz zakładkę, która ma co najmniej jeden czat. Dopiero wtedy pod zakładkami pojawia się **New Folder** (nowy folder).
-2. Kliknij **New Folder**. Folder dostaje nazwę **unnamed** (a kolejne **unnamed 2**, **unnamed 3**).
+2. Kliknij **New Folder**, wpisz nazwę w oknie **New folder** (nowy folder) i kliknij **Create** (utwórz).
 
 | Cel | Co zrobić |
 | --- | --- |

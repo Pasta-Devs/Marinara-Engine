@@ -23,7 +23,7 @@ Wszystkie ustawienia Noodle są globalne. Obejmują każdą personę i każdy cz
 
 Odświeżenie to moment, w którym AI pisze porcję wpisów, odpowiedzi, podań dalej i polubień dla zaproszonych kont. Ta sekcja ustala model, którym Noodle pisze, oraz to, jak często Noodle odświeża się samodzielnie.
 
-- **Generation model** (model do generowania): model, którego Noodle używa do pisania wpisów, odpowiedzi, podań dalej, polubień i tekstów profili. Na start jest nieustawiony, z tekstem zastępczym **Choose connection**. Musisz go wybrać, zanim ruszy jakiekolwiek odświeżenie. Model, który widzi obrazy, dostaje też do ośmiu ostatnich powiązanych obrazów z wpisów i komentarzy. Jeśli model wyłącznie tekstowy odrzuci obrazy, Noodle ponawia próbę bez nich.
+- **Generation connection** (połączenie do generowania): model, którego Noodle używa do pisania wpisów, odpowiedzi, podań dalej, polubień i tekstów profili. Na start jest nieustawiony, z tekstem zastępczym **Choose connection**. Musisz go wybrać, zanim ruszy jakiekolwiek odświeżenie. Model, który widzi obrazy, dostaje też do ośmiu ostatnich powiązanych obrazów z wpisów i komentarzy. Jeśli model wyłącznie tekstowy odrzuci obrazy, Noodle ponawia próbę bez nich.
 - **Refreshes/day**: od 0 do 24, domyślnie **2**. Tyle automatycznych odświeżeń odbywa się dziennie. Wartość 0 je wyłącza. Nie ogranicza to ręcznego odświeżania.
 
 ### Automatyczny harmonogram
@@ -66,7 +66,7 @@ Sekcja **Active Accounts** (aktywne konta) ustala, ile uprawnionych kont bierze 
 - **Active selection** (wybór aktywnych kont), domyślnie **Random range**: **Random range**, **Exact count** albo **All invited**.
 - Przy **Random range** pojawiają się pola **Min active** (1 do 100, domyślnie 2) i **Max active** (1 do 100, domyślnie 5). Każde odświeżenie losuje liczbę z tego przedziału.
 - Przy **Exact count** pojawia się pole **Active count** (1 do 100).
-- **All invited**: bierze udział każde uprawnione konto, bez limitu.
+- **All invited** pokazuje **Accounts per refresh** (1 do 100, domyślnie 5). Kolejne odświeżenia obejmują po tyle kont naraz, po kolei wszystkie uprawnione.
 
 Noodle wybiera aktywne konta, zanim przygotuje profile tworzone po raz pierwszy. Zapytanie o profil dostają tylko aktywne postacie bez wygenerowanego profilu. Zapytanie o napisanie osi czasu dostaje karty postaci wyłącznie dla kont wybranych do tego odświeżenia.
 
@@ -85,9 +85,9 @@ Każde pole ogranicza to, ile może utworzyć jedno odświeżenie. Ustaw pole na
 
 Ta sekcja pozwala Noodle dołączać do części wpisów obrazy stworzone przez AI. Potrzebny jest do tego model obrazów. Zobacz [Obsługiwani dostawcy AI](../connections/providers-reference.md) oraz [Dostawcy generowania obrazów i konfiguracja](../media/image-providers.md).
 
-- **Image generation** (generowanie obrazów): domyślnie **off**. Włącz, żeby AI mogło tworzyć obrazy do wpisów. Pojawiają się wtedy kolejne kontrolki.
+- **Noodle image generation** (generowanie obrazów w Noodle): domyślnie **off**. Włącz, żeby AI mogło tworzyć obrazy do wpisów. Pojawiają się wtedy kolejne kontrolki.
 - **Image width** (szerokość obrazu) i **Image height** (wysokość obrazu): od 64 do 4096 pikseli, domyślnie **1024** na **1536**.
-- **Image generation connection** (połączenie do generowania obrazów): domyślnie **Default image generation connection**, czyli model oznaczony w **Connections** (Połączenia) jako domyślny dla obrazów. Postać może używać własnego modelu (zobacz [Profile i obserwowanie](noodle.md#profiles-and-following)).
+- **Noodle image generation connection** (połączenie do generowania obrazów w Noodle): domyślnie **Default image generation connection**, czyli model oznaczony w **Connections** (Połączenia) jako domyślny dla obrazów. Postać może używać własnego modelu (zobacz [Profile i obserwowanie](noodle.md#profiles-and-following)).
 - **Image instructions (sent to your LLM)** (instrukcje obrazów wysyłane do modelu językowego): wbudowany tekst, do 4000 znaków. Model osi czasu stosuje się do niego, gdy pisze opis obrazu do każdego wpisu, więc pisz wskazówki, a nie tagi obrazu. Tagi stylu wysyłane bezpośrednio do modelu obrazów umieść w profilu stylu.
 - **Use avatar references**: domyślnie **on**. Wysyła awatar postaci albo jej obrazy referencyjne do modelu obrazów.
 - **Interpret image prompts** (interpretowanie promptów obrazów): domyślnie **on**. Model tekstowy przepisuje każdy prompt obrazu zgodnie z polem **Image prompting instructions** (instrukcje promptowania obrazów) twojego modelu obrazów i tekstem Style text twojego profilu stylu. Po wyłączeniu instrukcje nie są używane, a Style text zostaje dodany dosłownie.
@@ -105,8 +105,8 @@ Szablon tych promptów obrazów nazywa się **Noodle Post Image**. Edytujesz go 
 Ta sekcja decyduje, jak autor osi czasu widzi obrazy, które już są na osi czasu.
 
 - **Show images to the writer** (pokazywanie obrazów autorowi): domyślnie **on**. Autor dostaje do ośmiu ostatnich obrazów z osi czasu, jeśli jego model przyjmuje obrazy. Po wyłączeniu nie dostaje żadnych.
-- **Image captioning** (opisywanie obrazów): model obsługujący obrazy opisuje obrazy z osi czasu, więc może za nimi nadążyć także autor, który obsługuje tylko tekst. Dopóki tego nie zmienisz, ustawienie podąża za ustawieniem opisywania obrazów w modelu **Generation model**. **Use connection default** (domyślne ustawienie połączenia) przywraca to zachowanie.
-- **Captioning model** (model do opisywania obrazów): pojawia się, gdy opisywanie obrazów jest włączone. **Use Noodle generation connection** (połączenie do generowania Noodle) używa modelu **Generation model**. Wybierz inny, gdy tamten model nie widzi obrazów.
+- **Image captioning** (opisywanie obrazów): model obsługujący obrazy opisuje obrazy z osi czasu, więc może za nimi nadążyć także autor, który obsługuje tylko tekst. Dopóki tego nie zmienisz, ustawienie podąża za ustawieniem opisywania obrazów w **Generation connection**. **Use connection default** (domyślne ustawienie połączenia) przywraca to zachowanie.
+- **Captioning connection** (połączenie do opisywania obrazów): pojawia się, gdy opisywanie obrazów jest włączone. **Use Noodle generation connection** (połączenie do generowania Noodle) używa **Generation connection**. Wybierz inny, gdy tamten model nie widzi obrazów.
 
 Opisywanie obrazów nadal wysyła obrazy z osi czasu do modelu opisującego, nawet gdy **Show images to the writer** jest wyłączone.
 
@@ -121,11 +121,11 @@ Ta sekcja dostraja ton i pamięć autora odświeżeń.
 
 Wbudowane instrukcje autora dotyczące tonu i swobody twórczej możesz przepisać w **Settings → Images & Video → Prompt Overrides → Image prompt templates → Noodle Timeline Voice & Tone**. Lista ma w tytule słowo "Image", ale zawiera każdy edytowalny prompt tekstowy Noodle i trybu Conversation. Widoczny tam tekst domyślny podąża za przełącznikiem **Enhanced tone & continuity**, dopóki nie zapiszesz własnego tekstu. Potem aplikacja używa twojego tekstu niezależnie od przełącznika.
 
-To nadpisanie obejmuje wyłącznie głos i ton. Reguły pilnujące poprawności odświeżenia, na przykład to, jakie działania strukturalne są dozwolone, obowiązują zawsze.
+To nadpisanie obejmuje wyłącznie głos i ton. Reguły pilnujące poprawności odświeżenia, na przykład to, jakie działania strukturalne są dozwolone, są w polu **Noodle Prompt** na stronie **Advanced**.
 
 ## World / Lore
 
-Przełącznik **Lorebook context**, domyślnie **off**, pozwala odświeżeniu korzystać z wpisów lorebooków. Po włączeniu każde odświeżenie przeszukuje tekst ostatnich wpisów i odpowiedzi w Noodle oraz profile aktywnych postaci pod kątem słów kluczowych z lorebooków. Pasujące wpisy lorebooków trafiają jako kontekst świata do kont biorących udział w tym odświeżeniu. Aktywować mogą się tylko lorebooki powiązane z aktywną postacią albo oznaczone jako globalne. Aktywowana treść ma sztywny limit 8192 tokenów na odświeżenie.
+Przełącznik **Lorebook context**, domyślnie **off**, pozwala odświeżeniu korzystać z wpisów lorebooków. Po włączeniu każde odświeżenie przeszukuje tekst ostatnich wpisów i odpowiedzi w Noodle oraz profile aktywnych postaci pod kątem słów kluczowych z lorebooków. Pasujące wpisy lorebooków trafiają jako kontekst świata do kont biorących udział w tym odświeżeniu. Aktywować mogą się tylko lorebooki powiązane z aktywną postacią albo oznaczone jako globalne. Aktywowana treść dostaje 400 tokenów na każde aktywne konto, co najmniej 1500 i najwyżej 8192 na odświeżenie.
 
 ## Carryover
 
@@ -158,11 +158,11 @@ Możesz używać każdej z tych funkcji osobno albo obu naraz.
 
 ## Rozwiązywanie problemów
 
-- **Odświeżenie nic nie generuje**: wybierz **Generation model**, zaproś co najmniej jedną postać (albo włącz losowych użytkowników) i przeczytaj błąd w sekcji **Refresh**.
+- **Odświeżenie nic nie generuje**: wybierz **Generation connection**, zaproś co najmniej jedną postać (albo włącz losowych użytkowników) i przeczytaj błąd w sekcji **Refresh**.
 - **Automatyczne odświeżenia się nie odbywają**: ustaw **Refreshes/day** powyżej 0, zostaw aplikację Marinara Engine uruchomioną i sprawdź zaplanowane godziny oraz strefę czasową w sekcji **Automatic schedule**. Jeśli harmonogram pokazuje błąd, popraw konto albo problem z limitem zapytań i pozwól ponowić próbę.
 - **Wpisy nie wspominają o niedawnym czacie**: włącz **Allow Noodle references** w tym czacie i sprawdź, czy postać jest zaproszona. Kontekst czatu jest dla AI wskazówką, a nie gwarancją.
 - **Aktywność z Noodle nie pojawia się w czatach**: włącz odpowiedni tryb w **Carryover to chats** i zwiększ **Carry hours**, jeśli aktywność jest zbyt stara.
-- **Wpisy nie mają obrazów**: włącz **Image generation**, wybierz działający model obrazów i sprawdź **Images/refresh**.
+- **Wpisy nie mają obrazów**: włącz **Noodle image generation**, wybierz działający model obrazów i sprawdź **Images/refresh**.
 
 <a id="settings-and-defaults"></a>
 
@@ -170,7 +170,7 @@ Możesz używać każdej z tych funkcji osobno albo obu naraz.
 
 | Ustawienie | Domyślnie | Zakres lub opcje |
 | --- | --- | --- |
-| **Generation model** | brak | dowolny model tekstowy (wymagany do odświeżenia) |
+| **Generation connection** | brak | dowolny model tekstowy (wymagany do odświeżenia) |
 | **Professor Mari participates** | on | on lub off |
 | **Refreshes/day** | 2 | 0 do 24 (0 wyłącza automatyczne odświeżenia) |
 | **Translate posts automatically** | off | on lub off |
@@ -178,14 +178,15 @@ Możesz używać każdej z tych funkcji osobno albo obu naraz.
 | **Min active** | 2 | 1 do 100 (tylko przy Random range) |
 | **Max active** | 5 | 1 do 100 (tylko przy Random range) |
 | **Active count** | tyle co Max active | 1 do 100 (tylko przy Exact count) |
+| **Accounts per refresh** | tyle co Max active | 1 do 100 (tylko przy All invited) |
 | **Posts** | 8 | 0 do 100 |
 | **Replies** | 12 | 0 do 200 |
 | **Reposts** | 4 | 0 do 100 |
 | **Likes** | 18 | 0 do 500 |
-| **Image generation** | off | on lub off |
+| **Noodle image generation** | off | on lub off |
 | **Image width** | 1024 | 64 do 4096 |
 | **Image height** | 1536 | 64 do 4096 |
-| **Image generation connection** | Default | dowolny model obrazów |
+| **Noodle image generation connection** | Default | dowolny model obrazów |
 | **Image instructions (sent to your LLM)** | tekst wbudowany | do 4000 znaków |
 | **Use avatar references** | on | on lub off |
 | **Interpret image prompts** | on | on lub off |
@@ -193,9 +194,9 @@ Możesz używać każdej z tych funkcji osobno albo obu naraz.
 | **Images/refresh** | 3 | 0 do 50 |
 | **Attach gallery images** | off | on lub off |
 | **Show images to the writer** | on | on lub off |
-| **Image captioning** | zgodnie z modelem Generation model | on lub off |
-| **Captioning model** | Use Noodle generation connection | dowolny model, który widzi obrazy |
-| **Use connection default** | on | on lub off; przywraca ustawienie opisywania obrazów z modelu Generation model |
+| **Image captioning** | zgodnie z Generation connection | on lub off |
+| **Captioning connection** | Use Noodle generation connection | dowolny model, który widzi obrazy |
+| **Use connection default** | on | on lub off; przywraca ustawienie opisywania obrazów z Generation connection |
 | **Lorebook context** | off | on lub off |
 | **Enhanced tone & continuity** | off | on lub off |
 | **Use generated character schedules** | off | on lub off |

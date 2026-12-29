@@ -15,7 +15,7 @@ Eldoria is a rainy port city ruled by a council of nine merchants.
 ## 创建世界书并添加条目
 
 1. 从顶栏打开 **Lorebooks**(世界书) 面板。
-2. 点击 **New**(新建，加号图标)。**Create lorebook**(创建世界书) 窗口随即打开。
+2. 点击 **Add**(添加，加号图标)。**Create lorebook**(创建世界书) 窗口随即打开。
 3. 填写 **Name**(名称)。这一项必填。
 4. 想写的话，加上 **Description**(描述)。
 5. 选一个 **Category**(分类)，默认是 **Other**(其他)。如果要把这本世界书关联到角色，就选 **Character**(角色)，因为角色的选择器只列出这个分类。
@@ -40,7 +40,7 @@ Eldoria is a rainy port city ruled by a council of nine merchants.
 | --- | --- | --- |
 | 全局 | 世界书 **Overview**(总览) 选项卡上的 **Global**(全局) 开关 | 所有聊天 |
 | 关联 | 世界书的 **Overview** 选项卡，或者角色编辑器、用户角色编辑器 | 包含该角色或使用该用户角色的聊天 |
-| 添加到单个聊天 | **Chat Settings → Lorebooks**(聊天设置 → 世界书) | 仅这个聊天 |
+| 添加到单个聊天 | **Chat Settings → Lorebooks**(聊天设置 → 世界书)，或 **Lorebooks** 面板中某一行的聊天按钮 | 仅这个聊天 |
 
 一本世界书不能既是全局的又是关联的。打开 **Global** 后保存，它的角色和用户角色关联就会被清除。
 
@@ -92,11 +92,11 @@ Token 是模型用来计数的文本小片段，在英文中大约相当于四�
 
 面板顶部的 **Download**(下载) 会打开 Card Browser 并显示可下载的世界书，见[导入和导出世界书](import-export.md#download-a-lorebook-from-chub)。**Open Library** 会打开[世界书库](#the-lorebook-library)。
 
-下方有三个图标按钮，将鼠标悬停在上面即可看到名称。
+下方有两个按钮。
 
-- **New** 打开 **Create lorebook** 窗口。
-- **Import**(导入) 打开 **Import lorebook**(导入世界书) 窗口。见[导入与导出世界书](import-export.md)。
-- **Select**(选择) 开启多选，可以一次对多本世界书执行 **Enable**(启用)、**Disable**(禁用)、导出或删除。
+- **Add** 打开 **Create lorebook** 窗口。
+- **Import / Export**(导入 / 导出) 用来导入世界书文件或导出世界书。见[导入与导出世界书](import-export.md)。
+- **More actions**(更多操作，三个点) 里有 **Select lorebooks**(选择世界书)，它会开启多选，可以一次对多本世界书执行 **Enable**(启用)、**Disable**(禁用)、**Move**(移动)、**Export**(导出) 或 **Delete**(删除)。
 
 按钮下方：
 
@@ -104,7 +104,7 @@ Token 是模型用来计数的文本小片段，在英文中大约相当于四�
 - **Sort order**(排序方式) 提供 **Manual order**(手动排序)、**A-Z**、**Z-A**、**Newest**、**Oldest**、**Most tokens**(Token 数从多到少) 和 **Fewest tokens**(Token 数从少到多)。按大小排序时使用世界书全部条目的估算大小，包括已停用的条目。每行也会显示这一估算值。选 **Manual order** 时，把世界书拖到想要的位置，或者用 <kbd>Alt</kbd>+<kbd>Up</kbd> 和 <kbd>Alt</kbd>+<kbd>Down</kbd>。
 - **New Folder**(新建文件夹) 会建立一个库文件夹。把世界书拖到上面即可。在手机上，按住世界书，再拖动。这些文件夹和世界书内部的条目文件夹是两回事。文件夹里还可以再放文件夹，见[嵌套文件夹](../characters/library-organization.md#folders-inside-folders)。
 
-每一行都有 **Copy**(复制，复制出这本世界书的副本) 和 **Delete**(删除) 按钮。鼠标悬停在该行时它们才出现，在手机上则一直可见。已关闭的世界书会显示 **OFF** 标记。点击图片可以上传或替换图片。
+每一行都有把世界书添加到当前打开的聊天的按钮，以及 **Copy**(复制，复制出这本世界书的副本) 和 **Delete**(删除) 按钮。鼠标悬停在该行时它们才出现，在手机上则一直可见。已关闭的世界书会显示 **OFF** 标记。点击图片可以上传或替换图片。
 
 ### 让 Lorebooks 面板浮动（电脑）
 

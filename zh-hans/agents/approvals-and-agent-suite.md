@@ -70,7 +70,7 @@
 
 ## 查看缓存的提示词注入
 
-生成回复之前，有些写入型智能体会往提示词里追加文字，**Prose Guardian**、**Narrative Director** 和自定义注入智能体尤其常见。**Cached prompt injections**(缓存的提示词注入) 面板会显示最近一次回复所追加的这些文字。它是一个排查问题用的视图。
+生成回复之前，有些智能体会往提示词里追加文字，**Knowledge Retrieval**、**Knowledge Router** 和自定义注入智能体尤其常见。**Cached prompt injections**(缓存的提示词注入) 面板会显示最近一次回复所追加的这些文字。它是一个排查问题用的视图。
 
 开始之前：开启 **Debug mode**(调试模式)（见[智能体概览](agents-overview.md#tell-whether-an-agent-ran)）。在 Roleplay 聊天里，打开 **Agent activity**(智能体活动) 里的 **Injections** 选项卡。见[智能体活动](../roleplay/getting-started.md#agent-activity)。
 

@@ -25,7 +25,7 @@
 1. 원하는 모드의 탭을 클릭하세요.
 2. 패널 위쪽의 **Add**(추가, **+** 버튼)를 탭하세요.
 
-Marinara가 채팅을 만들고 엽니다. 그 옆에 **Chat Settings**(채팅 설정)와 설정 마법사가 함께 열립니다. 채팅의 처음 이름은 **New Conversation**, **New Roleplay**, **New Game** 중 하나입니다. Conversation이나 Roleplay용 기본 설정 프로필을 별표로 저장해 두었다면 Marinara가 새 채팅에 그 프로필을 적용합니다. [설정 프로필](settings-profiles.md)을 참고하세요.
+Marinara가 채팅을 만들고 열면 설정 마법사도 함께 열립니다. Conversation과 Roleplay에서는 마법사를 마치면 **Chat Settings**(채팅 설정)가 열립니다. 채팅의 처음 이름은 **New Conversation**, **New Roleplay**, **New Game** 중 하나입니다. Conversation이나 Roleplay용 기본 설정 프로필을 별표로 저장해 두었다면 Marinara가 새 채팅에 그 프로필을 적용합니다. [설정 프로필](settings-profiles.md)을 참고하세요.
 
 작동하지 않는 경우: 저장된 계정이 없으면 채팅 대신 **Add account**(계정 추가) 창이 열립니다. 서비스를 고르고 **Connect**(연결)를 클릭한 다음 모델을 고르세요. 전체 단계는 [AI 제공자에 연결하기](../connections/connecting-to-a-provider.md)에 있습니다.
 
@@ -52,14 +52,14 @@ Marinara가 채팅을 만들고 엽니다. 그 옆에 **Chat Settings**(채팅 �
 
 삭제는 되돌릴 수 없습니다. 그 채팅에서 아직 작성 중이던 답변도 함께 멈춥니다.
 
-채팅에 분기가 여러 개 있으면 창에 개수가 표시되고 **Delete This Branch Only**(이 분기만 삭제)와 **Delete All N branches** 중에서 고를 수 있습니다. 채팅을 삭제하지 않고 분기를 관리하려면 [분기 삭제하기](branches.md#delete-a-branch)를 참고하세요.
+채팅에 분기가 여러 개 있으면 창에 개수가 표시되고 **Delete This Branch Only**(이 분기만 삭제)와 **Delete All N Branches** 중에서 고를 수 있습니다. 채팅을 삭제하지 않고 분기를 관리하려면 [분기 삭제하기](branches.md#delete-a-branch)를 참고하세요.
 
 ## 채팅 폴더
 
 폴더는 한 모드 탭 안에서 채팅을 묶습니다.
 
 1. 채팅이 하나 이상 있는 탭을 여세요. 그래야만 탭 아래에 **New Folder**(새 폴더)가 나타납니다.
-2. **New Folder**를 클릭하세요. 폴더 이름은 **unnamed**가 됩니다(그다음은 **unnamed 2**, **unnamed 3**).
+2. **New Folder**를 클릭하고 **New folder**(새 폴더) 창에 이름을 입력한 다음 **Create**(만들기)를 클릭하세요.
 
 | 하려는 일 | 방법 |
 | --- | --- |

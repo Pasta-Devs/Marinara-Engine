@@ -1,6 +1,6 @@
 # 可下载智能体参考
 
-本指南按 **Chat Settings → Agents**(聊天设置 → 智能体) 中的分组，列出 **Agents → Agent Organizer**(智能体 → 智能体管理器) 里的官方第一方智能体。**Agent Organizer** 则把这些智能体放在自己的分区里，例如 **Chat games**(聊天游戏) 和 **Adventure tools**(冒险工具)。全新安装并不自带智能体。它们的源码和目录公开在 [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents)。每个条目都会说明这个智能体做什么、什么时候运行、在哪里可用，以及主要设置。安装和启用智能体的步骤，请先看[智能体](agents-overview.md)。标记为 **staging only**(仅 staging) 的条目供 Engine staging 用户使用；包发布到稳定版之后，稳定版用户也会看到这些条目。
+本指南按 **Chat Settings → Agents**(聊天设置 → 智能体) 中的分组，列出 **Agents → Agent Organizer**(智能体 → 智能体管理器) 里的官方第一方智能体。**Agent Organizer** 则把这些智能体放在自己的分区里，例如 **Chat games**(聊天游戏) 和 **Adventure tools**(冒险工具)。全新安装并不自带智能体。它们的源码和目录公开在 [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents)。每个条目都会说明这个智能体做什么、什么时候运行、在哪里可用，以及主要设置。安装和启用智能体的步骤，请先看[智能体](agents-overview.md)。
 
 ## 如何阅读本参考
 
@@ -99,7 +99,7 @@
 
 ### Continuity Checker
 
-修正最新回复里的具体逻辑错误，比如一个角色同时出现在两个地方，或者时间线对不上。发现问题时，它会列出一份清单，由你挑选要应用哪些修改。
+修正最新回复里的具体逻辑错误，比如一个角色同时出现在两个地方，或者时间线对不上。发现问题时，它会修正回复，并在 **Agent activity**(智能体动态) 里列出这些修改。
 
 - **阶段**：Post-Processing。
 - **适用范围**：Roleplay。
@@ -139,11 +139,11 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 
 ## 追踪类智能体
 
-追踪类智能体会持续记录场景、角色和你的各项数值。**Add as Prompt Section**(作为提示词段落加入) 会把智能体的最新输出加进提示词，让模型保持前后一致。除了 Expression Engine 和 Background，所有追踪器都默认开启它。
+追踪类智能体会持续记录场景、角色和你的各项数值。**Add as Prompt Section**(作为提示词段落加入) 会把智能体的最新输出加进提示词，让模型保持前后一致。除了 Expression Engine、Background、Quartermaster、Relationship Tracker 和 Memory Nag，所有追踪器都默认开启它。最后三个会自行加入上下文。
 
 ### World State
 
-追踪日期、时间、天气、地点以及在场角色。这样场景有了依托，模型不会忘记故事发生在何时何地。
+追踪日期、时间、天气、地点、温度，以及你自己的世界字段。这样场景有了依托，模型不会忘记故事发生在何时何地。
 
 - **阶段**：Post-Processing。
 - **适用范围**：Roleplay。
@@ -227,7 +227,7 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 
 - **阶段**：Post-Processing，并为后续回复提供物品栏上下文。
 - **适用范围**：Roleplay。它追踪当前用户角色，不追踪队友或 NPC。
-- **可用性**：需要 Engine **2.4.6+**。
+- **可用性**：需要 Engine **2.5.3+**。
 - **设置步骤**：安装后在提示时重启。在每个 Roleplay 聊天里，先在 **Chat Settings → Agents**(聊天设置 → 智能体) 中开启智能体，再在 **Tracker Agents** 下添加 Quartermaster，并选择它的模型连接。用 Tracker Panel 上方的启动按钮打开浮动面板。
 - **主要操作**：装备和存放物品、保存服装搭配、恢复物品栏或撤销最近的追踪器改动，以及导出或导入一个聊天的配置。图像生成使用它自己的图像连接。开启外观宏或头像替换之前，先看 [Quartermaster 包指南](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/quartermaster/README.md)。
 
@@ -249,7 +249,7 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 
 - **阶段**：Post-Processing。
 - **适用范围**：仅 Roleplay。
-- **主要设置**：**Vault scan connection**(默认使用 Agent 连接)、**Messages per batch**(20)、**Maximum memories created per character**(10)、**Maximum memories considered per character**(5) 和 **Maximum memories injected**(3)。用 **Scan chat** 完成首次回填，用 **Open vault** 搜索、添加、编辑、解决、恢复或删除记忆。
+- **主要设置**：**Vault scan connection**(默认使用 Agent 连接)、**Messages per batch**(20)、**Maximum memories created per character**(10)、**Maximum memories considered per character**(5) 和 **Maximum memories injected**(3)。用 **Create Memories**(创建记忆) 完成首次回填，用 **Open vault** 搜索、添加、编辑、解决、恢复或删除记忆。
 - **提示词位置**：没有预设标记时，选中的提醒会放在 `<context><memory_nags>…</memory_nags></context>` 里加入下一次回复的提示词。添加一个 Memory Nag Agent 段落，就能自己决定它们的位置。
 - **数据**：记忆库只属于一个聊天；停用或卸载这个包后，它仍会保留。删除记忆是永久性的，并且总会先询问。
 
@@ -276,13 +276,13 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 
 ### Long-Term Memory
 
-从聊天摘要、角色记录和世界书里提取长期记忆，存进这个包自己的记忆库，然后在主回复之前召回相关上下文。它支持浏览记忆库、导入来源、审阅待处理的草稿，以及用预设标记指定插入位置。
+从聊天消息、聊天摘要、角色记录和世界书里提取长期记忆，存进这个包自己的记忆库，然后在主回复之前召回相关上下文。它支持浏览记忆库、导入来源、审阅待处理的草稿，以及用预设标记指定插入位置。
 
 - **集成方式**：功能包，提供生成前上下文和记忆管理界面。
 - **适用范围**：Conversation、Roleplay 和 Game。
-- **主要设置**：召回 Token 预算（128-16,384）、最大召回片段数（1-100）、分数阈值、近期消息上下文（1-20）、召回风格、搜索权重、是否纳入已解决的记忆、召回前言、提取设置、来源上限、提示词模板、AI 关键词提取，以及 Game Mode 提取。
-- **数据**：用 Memory Settings 里的备份功能导出或替换记忆库、草稿和设置。**Delete all data**(删除全部数据) 会永久清除记忆、草稿、活动记录和索引，但保留设置。卸载时记忆库会保留下来，供以后重装。安装、更新或移除之后需要重启。
-- **兼容性**：Engine `2.3.5` 起，`4.0.0` 之前。权限：`agent-runtime`、`chat-read`、`chat-write`、`routes`、`storage`、`ui`。
+- **主要设置**：召回 Token 预算（128-16,384）、分数阈值、近期消息上下文（1-20）、召回风格、搜索权重、是否纳入已解决的记忆、召回前言、提取设置、来源上限、提示词模板、AI 关键词提取，以及 Game Mode 提取。
+- **数据**：用 Memory Vault 的 **⋯** 菜单里的 **Back up**(备份) 和 **Restore a backup**(恢复备份) 导出或替换记忆库、草稿和设置。**Delete all data**(删除全部数据) 会永久清除记忆、草稿、活动记录和索引，但保留设置。卸载时记忆库会保留下来，供以后重装。安装、更新或移除之后需要重启。
+- **兼容性**：Engine `2.5.3` 起，`4.0.0` 之前。权限：`agent-runtime`、`chat-read`、`chat-write`、`routes`、`storage`、`ui`。
 
 ### Illustrator
 
@@ -321,7 +321,7 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 读取场景的氛围，播放匹配的音乐。可以用 Spotify、YouTube 或者本地音频文件。
 
 - **阶段**：Post-Processing。
-- **适用范围**：Roleplay 和 Game。
+- **适用范围**：Roleplay 和 Game。在 Conversation 中，角色通过 **Music**(音乐) 命令播放歌曲。
 - **主要设置**：**Music Player**(音乐播放器) 设置用来选择服务商，每个服务商都要单独配置。Spotify、YouTube 和本地音乐的完整步骤见 [Music DJ](../media/music.md)。
 
 ### Haptic Feedback
@@ -338,7 +338,7 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 
 - **阶段**：Post-Processing。
 - **适用范围**：Roleplay。
-- **主要设置**：**Edit**(编辑) 用来改写选项，**Re-roll**(重掷) 用来生成一批新的。**Guided**(引导) 会打开一个窗口，让你输入新选项要做什么，然后按你写的内容生成一批新的选项。在 **Settings → General → Input & Editing**(设置 → 常规 → 输入与编辑) 中开启 **Add CYOA choices to the message box instead of sending them**(把 CYOA 选项放进消息框，而不是直接发送)，点击的选项就会进入你的消息框。
+- **主要设置**：**Edit**(编辑) 用来改写选项，**Re-roll**(重掷) 用来生成一批新的。**Guided**(引导) 会打开一个窗口，让你输入新选项要做什么，然后按你写的内容生成一批新的选项。在 **Settings → General → Input & Editing**(设置 → 常规 → 输入与编辑) 中开启 **Add CYOA choices to draft**(把 CYOA 选项放进消息框，而不是直接发送)，点击的选项就会进入你的消息框。
 
 ### Storyboard
 
@@ -347,7 +347,7 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 - **集成方式**：智能体包；Game 和 Roleplay 通过 Engine 的 Storyboard 集成使用它的提示词模板和设置。
 - **适用范围**：Roleplay 和 Game。
 - **主要设置**：静态或动画规划器、图像和视频连接、关键帧数量、时长、显示模式、角色参考图的处理方式、Roleplay 的分集模板和风格模板，以及 Game 的插图模板和视频模板。
-- **兼容性**：Engine `2.3.5` 起，`3.0.0` 之前。权限：`agent-runtime`、`chat-read`、`prompt-context`、`storage`、`ui`。不需要重启。
+- **兼容性**：Engine `2.4.2` 起，`4.0.0` 之前。权限：`agent-runtime`、`chat-read`、`prompt-context`、`storage`、`ui`。不需要重启。
 - **完整指南**：[Storyboard 智能体指南](../game/storyboard.md)。
 
 ### 2D Avatars
@@ -358,7 +358,7 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 - **适用范围**：Roleplay 和 Game，适用于角色和用户角色。
 - **可用性**：所有安装都能在 **Agent Organizer** 里找到。需要 Marinara Engine 2.5.1 或更新版本。
 - **主要设置**：在 **Agents**(智能体) 里这个智能体的页面上设置每个虚拟形象。这个智能体还带有提示词，用来根据一张立绘生成眨眼和说话图片以及网格虚拟形象。
-- **兼容性**：Engine `2.5.0` 起，`4.0.0` 之前，Capability API 1.73。权限：`agent-runtime`、`chat-read`、`storage`、`ui`。不需要重启。
+- **兼容性**：Engine `2.5.1` 起，`4.0.0` 之前，Capability API 1.73。权限：`agent-runtime`、`chat-read`、`storage`、`ui`。不需要重启。
 - **完整指南**：[2D 和 3D 虚拟形象](avatars.md)。
 
 ### 3D Avatars
@@ -386,7 +386,7 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 
 - **集成方式**：Conversation 游戏包。
 - **适用范围**：Conversation。
-- **主要设置**：从游戏选择器启动，或者用 `/lastcard`，然后选择玩家和房规。安装或移除之后需要重启。
+- **主要设置**：从游戏选择器启动，或者用 `/lastcard`，然后选择玩家和房规。安装之后需要重启，移除则不需要。
 
 ### Chess
 
@@ -394,7 +394,7 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 
 - **集成方式**：Conversation 游戏包。
 - **适用范围**：Conversation。
-- **主要设置**：从游戏选择器启动，或者用 `/chess`，然后选择对手和你执哪一方。安装或移除之后需要重启。
+- **主要设置**：从游戏选择器启动，或者用 `/chess`，然后选择对手和你执哪一方。安装之后需要重启，移除则不需要。
 
 ### Poker
 
@@ -402,7 +402,7 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 
 - **集成方式**：Conversation 游戏包。
 - **适用范围**：Conversation。
-- **主要设置**：从游戏选择器启动，或者用 `/poker`，然后选择玩家、初始筹码和盲注。安装或移除之后需要重启。
+- **主要设置**：从游戏选择器启动，或者用 `/poker`，然后选择玩家、初始筹码和盲注。安装之后需要重启，移除则不需要。
 
 ### 8-Ball Pool
 
@@ -410,7 +410,7 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 
 - **集成方式**：Conversation 游戏包。
 - **适用范围**：Conversation。
-- **主要设置**：从游戏选择器启动，或者用 `/8ball`，然后选择对手。安装或移除之后需要重启。
+- **主要设置**：从游戏选择器启动，或者用 `/8ball`，然后选择对手。安装之后需要重启，移除则不需要。
 
 ### Tic-Tac-Toe
 
@@ -418,7 +418,7 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 
 - **集成方式**：Conversation 游戏包。
 - **适用范围**：Conversation。
-- **主要设置**：从游戏选择器启动，或者用 `/tictactoe`(别名 `/ttt`)，然后选择对手和标记。安装或移除之后需要重启。
+- **主要设置**：从游戏选择器启动，或者用 `/tictactoe`(别名 `/ttt`)，然后选择对手和标记。安装之后需要重启，移除则不需要。
 
 ### Rock-Paper-Scissors
 
@@ -426,7 +426,7 @@ Knowledge Retrieval 的省钱替代方案。它读取世界书条目的简短描
 
 - **集成方式**：Conversation 游戏包。
 - **适用范围**：Conversation。
-- **主要设置**：从游戏选择器启动，或者用 `/rps`，然后选择对手，以及三局两胜、五局三胜还是七局四胜。安装或移除之后需要重启。
+- **主要设置**：从游戏选择器启动，或者用 `/rps`，然后选择对手，以及三局两胜、五局三胜还是七局四胜。安装之后需要重启，移除则不需要。
 
 ### Blackjack
 

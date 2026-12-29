@@ -11,7 +11,7 @@ Fais une copie de tes données Marinara Engine, puis remets-la en place plus tar
 
 Un `.zip` est un seul fichier qui en contient beaucoup d'autres. Tu peux télécharger, exporter et restaurer dans **Settings → Data → Backup & Restore** (Paramètres → Données → Sauvegarde et restauration).
 
-**Avant de commencer :** sur l'ordinateur qui exécute Marinara, ces outils fonctionnent sans configuration supplémentaire. Depuis un téléphone, une tablette ou tout autre appareil, définis le secret d'administration sur le serveur et saisis la même valeur dans **Paramètres → Avancé → Mises à jour → Accès administrateur**. Le secret d'administration est un mot de passe dans le fichier `.env` du serveur, sous le nom `ADMIN_SECRET`. Voir la section "Privileged APIs (ADMIN_SECRET)" de la [référence de configuration du serveur](../CONFIGURATION.md) et l'[accès à distance](../REMOTE_ACCESS.md).
+**Avant de commencer :** sur l'ordinateur qui exécute Marinara, ces outils fonctionnent sans configuration supplémentaire. Depuis un téléphone, une tablette ou tout autre appareil, définis le secret d'administration sur le serveur et saisis la même valeur dans **Paramètres → Avancé → Serveur et mises à jour → Accès administrateur**. Le secret d'administration est un mot de passe dans le fichier `.env` du serveur, sous le nom `ADMIN_SECRET`. Voir la section "Privileged APIs (ADMIN_SECRET)" de la [référence de configuration du serveur](../CONFIGURATION.md) et l'[accès à distance](../REMOTE_ACCESS.md).
 
 ## Download Backup
 
@@ -94,7 +94,7 @@ Si tu importes deux fois le même profil, Marinara met à jour tes éléments et
 
 ### Ajouter seulement ce qui manque
 
-Pour récupérer quelque chose que tu as supprimé sans perdre les modifications faites depuis, active **Garder mes versions actuelles, ajouter seulement ce qui manque** au-dessus de **Importer un profil (JSON/ZIP)**, puis importe comme ci-dessus. Chaque élément et chaque fichier déjà présent dans Marinara reste tel quel, et seul ce que Marinara n'a pas est ajouté. Cela inclut tout ce que tu as supprimé depuis l'enregistrement du fichier, comme des messages isolés ou des entrées de lorebook, pas seulement l'élément que tu voulais récupérer. La mémoire à long terme compte comme un seul élément. Si Marinara possède déjà une mémoire à long terme, celle du fichier n'est pas ajoutée.
+Pour récupérer quelque chose que tu as supprimé sans perdre les modifications faites depuis, active **Garder mes versions actuelles** au-dessus de **Importer un profil (JSON/ZIP)**, puis importe comme ci-dessus. Chaque élément et chaque fichier déjà présent dans Marinara reste tel quel, et seul ce que Marinara n'a pas est ajouté. Cela inclut tout ce que tu as supprimé depuis l'enregistrement du fichier, comme des messages isolés ou des entrées de lorebook, pas seulement l'élément que tu voulais récupérer. La mémoire à long terme compte comme un seul élément. Si Marinara possède déjà une mémoire à long terme, celle du fichier n'est pas ajoutée.
 
 Rien n'est remplacé : Marinara n'enregistre donc aucune copie de sécurité, et **Undo Last Import** (annuler le dernier import) continue d'annuler l'import qui précède celui-ci.
 
@@ -172,7 +172,7 @@ Utilise ceci seulement si **Import Profile** ne peut pas être utilisé. Le `.zi
 
 Garde le fichier `.encryption-key` avec le dossier `storage`, sinon les clés API enregistrées ne peuvent pas être lues. Une sauvegarde de l'application pour iPhone ou iPad ne contient pas ce fichier. Saisis alors à nouveau tes clés API.
 
-La liste **Existing backups** (sauvegardes existantes) dans **Backup & Restore** est normalement vide. Tu n'en as pas besoin.
+La liste **Existing backups** (sauvegardes existantes) dans **Backup & Restore** affiche les dossiers de sauvegarde que **Save a backup first** (faire d'abord une sauvegarde) a créés quand tu as [effacé des données](clearing-data.md). Marinara les garde jusqu'à ce que tu les supprimes à cet endroit.
 
 ## Guides associés
 

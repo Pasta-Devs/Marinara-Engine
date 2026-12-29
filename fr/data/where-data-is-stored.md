@@ -38,11 +38,11 @@ Tes images, ton audio et tes autres fichiers sont dans leurs propres dossiers, �
 | `knowledge-sources` | Fichiers que tu as téléversés pour les agents de connaissances |
 | `game-assets` | Ressources du Game Mode |
 | `game-scene-videos` | Vidéos de scène du Game Mode |
-| `conversation-call-character-videos` | Vidéos de personnages pour les appels Conversation |
+| `package-data` | Fichiers des agents installés, un dossier par agent, comme les clips et sons d'appel et la mémoire à long terme |
 | `custom-emojis` | Images d'emojis personnalisés |
 | `custom-stickers` | Images de stickers personnalisés |
 | `notification-sounds` | Ton son de notification personnalisé |
-| `long-term-memory` | Données de l'agent de mémoire à long terme |
+| `conversation-call-character-videos`, `long-term-memory` | Clips d'appel et mémoire à long terme des anciennes versions de ces agents |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Images attachées aux lorebooks, presets, agents et comptes |
 
 Le dossier de données contient aussi `backups/` (tes [sauvegardes automatiques](backup-and-restore.md#automatic-backups)), le fichier de clé de chiffrement et `capability-packages/`, qui contient les agents que tu as installés depuis **Agent Organizer** (voir [Dépôts d'agents et extensions externes](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). L'identification et les navigateurs connectés se trouvent dans `.remote-login.json` et `.remote-sessions.json`, et l'empreinte du secret d'administration dans `.admin-secret.json`. **Télécharger la sauvegarde** inclut chaque dossier du tableau, le dossier `storage` et le fichier de clé. Les développeurs peuvent lire le [stockage par fichiers](../development/file-storage.md).

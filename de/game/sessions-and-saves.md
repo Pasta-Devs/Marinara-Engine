@@ -152,7 +152,7 @@ Das Fenster funktioniert wie der State Editor in Roleplay. Siehe [Der State Edit
 
 Game Mode speichert automatisch. Welt, Party, Karte, Inventar, Spielzeit und Sitzungszusammenfassungen bleiben beim Spielen erhalten, ganz ohne Speichern-Schaltfläche.
 
-Marinara legt außerdem automatische Checkpoints an: beim Start und beim Ende einer Sitzung, zu Beginn und am Ende eines Kampfes, wenn du einen neuen Ort erreichst, und in festen Abständen. Von jeder Art behält es die fünf neuesten und räumt ältere auf. Auch der Spieldaten-Editor versucht, vor jedem Speichern einen anzulegen.
+Marinara legt außerdem automatische Checkpoints an: beim Start und beim Ende einer Sitzung sowie zu Beginn und am Ende eines Kampfes. Von jeder Art behält es die fünf neuesten und räumt ältere auf. Auch der Spieldaten-Editor versucht, vor jedem Speichern einen anzulegen.
 
 So kehrst du zurück:
 

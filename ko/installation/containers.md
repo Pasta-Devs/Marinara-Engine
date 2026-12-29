@@ -128,7 +128,7 @@ Docker Desktop, OrbStack, rootless Docker에서는 이 컴퓨터에서 `http://l
 docker compose pull && docker compose up -d
 ```
 
-Podman에서는 대신 `podman compose`를 쓰세요. 앱에서는 **Settings → Advanced → Updates → Check for Updates**(설정 → 고급 → 업데이트 → 업데이트 확인)에 이미지 태그와 이 명령이 표시됩니다. 컨테이너에서는 앱이 직접 업데이트를 적용할 수 없습니다.
+Podman에서는 대신 `podman compose`를 쓰세요. 앱에서는 **Settings → Advanced → Server & Updates → Check for Updates**(설정 → 고급 → 서버 및 업데이트 → 업데이트 확인)에 이미지 태그와 이 명령이 표시됩니다. 컨테이너에서는 앱이 직접 업데이트를 적용할 수 없습니다.
 
 예전 릴리스로 돌아가려면 `docker-compose.yml`의 `image:` 줄에 그 태그를 지정한 뒤 `docker compose up -d`를 실행하세요. 그 전에 [이전 버전으로 다운그레이드하기](../UPGRADING.md#downgrading-to-an-older-version)를 먼저 읽어 보세요. 이전 빌드는 새 빌드가 저장한 데이터를 열 수 없습니다.
 
@@ -160,7 +160,8 @@ lite 이미지는 컨테이너용 최소 Linux 기반인 Wolfi 위에서 빌드�
 | 내장 모델 | 내 하드웨어에서 AI 모델을 실행할 수 없습니다. |
 | 로컬 임베딩 모델 | 기기 안에서 텍스트 임베딩을 만들 수 없습니다. |
 | Memory Recall(시맨틱 검색) | 로컬 임베딩 모델에 의존하는 기능입니다. |
-| 로컬 Whisper 음성 입력 | Conversation 통화에서 음성-텍스트 변환을 쓸 수 없습니다. |
+| 로컬 Whisper 음성 입력 | 로컬 음성-텍스트 변환이 없습니다. 자체 음성 인식 서버를 쓸 수 있습니다. |
+| 내장 음성 | 소리 내어 읽기에는 음성 서비스나 자체 음성 서버가 필요합니다. |
 | 아바타 감정 판독기 | 2D Avatars와 3D Avatars가 작은 로컬 감정 모델 대신 단어 목록으로 표정을 고릅니다. |
 
 나머지 기능은 모두 동작합니다. 채팅, 롤플레이, Game Mode, 에이전트, 로어북, 캐릭터, 원격 AI 서비스를 쓸 수 있습니다. AI 기능을 쓰려면 외부 서비스의 계정을 추가해야 합니다. [AI 제공자에 연결하기](../connections/connecting-to-a-provider.md)를 참고하세요.
@@ -172,7 +173,7 @@ docker run -d --name marinara-lite \
   ghcr.io/pasta-devs/marinara-engine:lite
 ```
 
-일부 예전 lite 이미지는 Raspberry Pi 4를 비롯한 비슷한 ARM 컴퓨터에서 AI 요청을 보내는 중에 `SIGILL` 오류(잘못된 명령어 오류)를 내며 비정상 종료됩니다. 이런 기기에서는 일반 `latest` 이미지를 쓰세요. 최신 정보는 [Marinara Engine 문제 해결](../TROUBLESHOOTING.md)에서 확인하세요.
+lite 이미지는 Raspberry Pi 4를 비롯한 비슷한 ARM 컴퓨터에서 AI 요청을 보내는 중에 `SIGILL` 오류(잘못된 명령어 오류)를 내며 비정상 종료됩니다. 이런 기기에서는 일반 `latest` 이미지를 쓰세요. 최신 정보는 [Marinara Engine 문제 해결](../TROUBLESHOOTING.md)에서 확인하세요.
 
 ## Podman
 

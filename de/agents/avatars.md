@@ -20,7 +20,7 @@ Ein Avatar erscheint in einem Roleplay-, Visual-Novel- oder Game-Chat, wenn die 
 
 Öffne **Agents**, dann **2D Avatars** oder **3D Avatars**, und nutze den Abschnitt **Avatars** (Avatare) weit oben.
 
-1. Wähle unter **Character or persona** (Charakter oder Persona), wer den Avatar bekommt. Namen mit dem Zusatz „(has an avatar)“ haben bereits einen.
+1. Wähle unter **Character or persona** (Charakter oder Persona), wer den Avatar bekommt. Namen mit dem Zusatz **Has an avatar** (Hat einen Avatar) haben bereits einen.
 2. Wähle unter **Avatar type** (Avatar-Typ) die Art. 2D Avatars bietet **PNGTuber sprites** und **Mesh avatar**. 3D Avatars bietet **VRM model** (VRM-Modell), **MMD PMX model** (MMD-PMX-Modell) und **GLB or FBX model** (GLB- oder FBX-Modell).
 3. Richte ihn im Abschnitt dieses Typs weiter unten ein: Nutze deine Sprites oder importiere eine Datei, wähle das Gesicht für jedes Gefühl oder entferne ihn.
 4. Prüf ihn unter **Preview** (Vorschau). **Try a face** (Gesicht ausprobieren) wechselt zwischen den Gefühlen, und **Talk** (Sprechen) bewegt den Mund. Gibt es noch nichts zu zeigen, zeigt die Vorschau einen Beispiel-Avatar.
@@ -162,7 +162,7 @@ Wähle auf der Seite **3D Avatars** den Charakter oder die Persona. Unter **Get 
 
 Der Prompt beschreibt den Charakter für Tools, die aus Text ein Bild oder 3D-Modell erstellen: ein Ganzkörpercharakter im Anime-Stil in T-Pose, von vorn vor einem schlichten Hintergrund. Das Aussehen stammt aus dem Feld **Aussehen**, aus dessen **Bild-Tags**, wenn **Für Bild-Prompts verwenden** angehakt ist, oder aus der Beschreibung, wenn kein Aussehen vorhanden ist. Er enthält nur den Namen und das Aussehen, nichts anderes aus der Karte und nichts aus deinen Chats. Er ist auf Englisch. Ändere ihn nach Belieben.
 
-Ein VRM aus einem anderen Werkzeug hat vielleicht weniger oder gar keine Ausdrücke. **Faces and mouth shapes** zeigt, welche es hat. Manche Websites geben an, aus einem Bild ein VRM mit Gesichtsausdrücken zu erstellen, doch keine davon ließ sich im Oktober 2026 bestätigen. Diese Anleitung empfiehlt deshalb keine. Ein Modell, das früher mit dem inzwischen entfernten Tripo-Generator erstellt wurde, lädt weiterhin und bewegt seinen Körper, aber sein Gesicht bewegt sich nicht.
+Ein VRM aus einem anderen Werkzeug hat vielleicht weniger oder gar keine Ausdrücke. **Faces and mouth shapes** zeigt, welche es hat. Manche Websites geben an, aus einem Bild ein VRM mit Gesichtsausdrücken zu erstellen, doch keine davon ließ sich im Oktober 2026 bestätigen. Diese Anleitung empfiehlt deshalb keine.
 
 ## Wie Gesichter und Münder der Antwort folgen
 
@@ -181,7 +181,7 @@ Ein PNGTuber-Avatar mit Gesichtern für [weitere Gefühle](#pngtuber-sprites) ka
 **So wird die Stimmung gelesen.** Dein Chat-Modell wird nicht gefragt, und dein Chat-Text wird nie an einen externen Dienst geschickt.
 
 - Eine eingebaute Wortliste antwortet sofort, überall, und kennt gängige Stimmungswörter in mehreren Sprachen.
-- Auf Rechnern, die es ausführen können, liest stattdessen ein kleines Emotionsmodell die Sätze, die Stimmungserkennung. Sie versteht 36 Sprachen. Sie wird einmalig heruntergeladen, etwa 300 MB, wenn du zum ersten Mal einen Roleplay-Chat öffnest, in dem 2D Avatars oder 3D Avatars eingeschaltet ist. Die Seite jedes Avatar-Agenten unter **Agents** zeigt den Fortschritt. Ein gescheiterter Download startet etwa 10 Minuten später neu. Bis die Stimmungserkennung bereit ist, antwortet die Wortliste. Danach funktioniert die Stimmungserkennung offline. Im Einsatz belegt sie etwa 1 GB Arbeitsspeicher, und nach 10 Minuten ohne Nutzung wird sie entladen. Lite-Installationen, Android und Rechner mit weniger als 3 GB Arbeitsspeicher behalten die Wortliste.
+- Auf Rechnern, die es ausführen können, liest stattdessen ein kleines Emotionsmodell die Sätze, die Stimmungserkennung. Sie versteht 36 Sprachen. Sie wird einmalig heruntergeladen, etwa 300 MB, wenn du zum ersten Mal einen Roleplay-Chat öffnest, in dem 2D Avatars oder 3D Avatars eingeschaltet ist. Die Seite jedes Avatar-Agenten unter **Agents** zeigt den Fortschritt. Ein gescheiterter Download startet etwa 10 Minuten später neu. Bis die Stimmungserkennung bereit ist, antwortet die Wortliste. Danach funktioniert die Stimmungserkennung offline. Im Einsatz belegt sie etwa 1 GB Arbeitsspeicher, und nach 10 Minuten ohne Nutzung wird sie entladen. Lite-Installationen, Marinara auf dem Handy selbst und Rechner mit weniger als 3 GB Arbeitsspeicher behalten die Wortliste.
 
 **Gesichter im Game Mode.** Jede Zeile, die der Game Master zeigt, bringt einen Ausdruck mit, und der Avatar des sprechenden Charakters verwendet ihn, auch wenn eine Stimme die Zeile vorliest. Innere Gedanken ändern das Gesicht, aber nicht den Mund.
 
@@ -221,7 +221,7 @@ Die Lippensynchronisation ändert nichts daran, wie die Stimme abgespielt wird. 
 
 ## Einen Avatar aus einem Sprite erstellen
 
-Wähle auf der Seite **2D Avatars** einen Charakter oder eine Persona und nutze dann **Make an avatar from a sprite** (Avatar aus einem Sprite erstellen). Das funktioniert mit den Sprites, die der Charakter oder die Persona bereits hat. Dein Avatar bleibt unverändert, bis du ein Ergebnis speicherst. Du kannst es also so oft versuchen, wie du willst.
+Wähle auf der Seite **2D Avatars** einen Charakter oder eine Persona und nutze dann **Make an avatar from a sprite** (Avatar aus einem Sprite erstellen). Das funktioniert mit den Sprites, die der Charakter oder die Persona bereits hat. Dein Avatar bleibt unverändert, bis du ein Ergebnis speicherst. Du kannst es also so oft versuchen, wie du willst. Wenn die Handy-App Marinara auf dem Handy selbst ausführt, fehlt dieser Abschnitt.
 
 <a id="faces-from-the-avatar"></a>
 
@@ -231,8 +231,8 @@ Wähle auf der Seite **2D Avatars** einen Charakter oder eine Persona und nutze 
 
 1. Wähle **All faces** (alle Gesichter) für alle 29 Gefühle, **Main faces** (Hauptgesichter) für die sechs, **Missing faces** (fehlende Gesichter) für die noch nicht gespeicherten oder such dir selbst Gesichter aus. Jedes zusätzliche Gefühl steht in der Zeile seines Hauptgesichts, bis es ein eigenes Gesicht hat.
 2. Die Gesichter werden in Gruppen gezeichnet, Hauptgesichter zuerst. Ältere GPT-Image-Modelle zeichnen ein Gesicht pro Bild. Ein fehlgeschlagenes Bild wird einmal erneut versucht. Schlägt es wieder fehl, hält der Durchgang mit **Retry picture** (Bild wiederholen) an. **Review prompt** (Prompt prüfen) zeigt den Prompt dieses Bilds und den Grund, warum es fehlgeschlagen ist. Bearbeite ihn und klick auf **Retry picture**, um es mit deiner Änderung erneut zu versuchen. Die Änderung gilt nur für dieses Bild. **Cancel** (Abbrechen) behält die bereits erstellten Gesichter.
-3. Ist **Medien-Prompts vor dem Senden aussetzen** (Medien-Prompts vor dem Senden anzeigen) eingeschaltet, prüfst du alle Prompts auf einmal, bevor der erste gesendet wird. Jedes Gesicht wird mit offenen Augen und geschlossenem Mund gezeichnet, damit die Bilder zum Blinzeln und Sprechen etwas zum Schließen und Öffnen haben.
-4. Marinara zeichnet die Gesichter auf einer einfarbigen Fläche, entfernt diese Farbe wieder und speichert die Gesichter als Sprites des Charakters oder der Persona. Ein neues Sprite ersetzt das gleichnamige, benenne es also im letzten Schritt um, wenn du das alte behalten willst.
+3. Ist **Bild- und Video-Prompts prüfen** (Medien-Prompts vor dem Senden anzeigen) eingeschaltet, prüfst du alle Prompts auf einmal, bevor der erste gesendet wird. Jedes Gesicht wird mit offenen Augen und geschlossenem Mund gezeichnet, damit die Bilder zum Blinzeln und Sprechen etwas zum Schließen und Öffnen haben.
+4. Kann dein Bildmodell keine durchsichtigen Bilder zeichnen, fordert Marinara eine einfarbige Fläche an und entfernt sie. Die Gesichter werden als Sprites des Charakters oder der Persona gespeichert. Ein neues Sprite ersetzt das gleichnamige, benenne es also im letzten Schritt um, wenn du das alte behalten willst.
 
 Unter **Make faces from the avatar** zählt eine Zeile wie `Faces saved: 24 of 29. Missing: Love, Relief, Confusion, Fear, Realization.` die Gesichter anhand deiner gespeicherten Sprites, sie stimmt also auch, wenn du später zurückkommst. Ein Gesicht zählt, wenn ein Sprite seinen Namen trägt, egal in welchem Ordner, etwa `happy`, `Happy` oder `happy_2`. Ein Gesicht unter einem anderen Namen zählt nicht. Gibt es zum Beispiel nur `joy`, fehlt happy weiterhin. Hat ein Durchgang vorzeitig angehalten, wähle **Make missing faces** (fehlende Gesichter erstellen). Dann öffnet sich die Sprite-Generierung, in der nur die fehlenden Gesichter ausgewählt sind. **Missing faces** wählt nie ein Gesicht aus, das du schon gespeichert hast.
 
@@ -247,7 +247,7 @@ Jedes Gesicht, das der Avatar für ein Gefühl zeigt, ist eine Zeile, mit seinen
 Die Zeile unter dem Titel zählt alle Bilder, etwa `Pictures saved: 40 of 58. Still to make: 8. Waiting for a missing face: 10.` Ein Gesicht, das noch nicht erstellt ist, hat keine Zeile, denn seine Bilder werden aus ihm gezeichnet. Ein Gesicht, dessen Sprite gelöscht wurde, kann ebenfalls keine Bilder bekommen, weil es nichts gibt, woraus sie gezeichnet werden könnten. Ein Gefühl, das sein eigenes Gesicht unter einem anderen Namen zeigt, etwa `scared` für fear, nutzt die Bilder dieses Gesichts und zählt nicht als wartend. Die letzte Karte nennt die Gesichter, die noch zu erstellen sind, mit **Make missing faces**. Speicherst du sie, kommen ihre Zeilen hinzu, und die bereits gespeicherten Bilder bleiben erhalten.
 
 1. Prüf **Image model** (Bildmodell). Dein Standard-Bildkonto ist schon für dich ausgewählt.
-2. Klick auf **Make** (Erstellen), um ein fehlendes Bild zu zeichnen, oder auf die Schaltfläche **Make N pictures** (N Bilder erstellen) für alle. Jedes Bild ist eine Bildanfrage. Ist **Medien-Prompts vor dem Senden aussetzen** (in den Einstellungen) eingeschaltet, siehst du jeden Prompt vorher und kannst ihn bearbeiten.
+2. Klick auf **Make** (Erstellen), um ein fehlendes Bild zu zeichnen, oder auf die Schaltfläche **Make N pictures** (N Bilder erstellen) für alle. Jedes Bild ist eine Bildanfrage. Ist **Bild- und Video-Prompts prüfen** (in den Einstellungen) eingeschaltet, siehst du jeden Prompt vorher und kannst ihn bearbeiten.
 3. Die neuen Bilder erscheinen nacheinander. Wähle **Keep** (Behalten) bei denen, die passen, und **Try again** (erneut versuchen) bei den anderen. **Try again** zeichnet auch ein Bild neu, das du schon hast. Das Bild, das neu gezeichnet wird, bleibt abgedunkelt und zeigt eine Ladeanzeige. **Cancel** stoppt es, auch auf dem Server. Wenn **Try again** scheitert, bleibt das alte Bild. Um ein behaltenes Bild neu zu erstellen, wähle zuerst **Kept**, um es nicht länger zu behalten.
 4. Wähle **Save kept pictures** (behaltene Bilder speichern). Sie werden zu den Bildern zum Blinzeln und Sprechen des Avatars, neben einer Kopie des Sprites, aus dem sie gezeichnet wurden, damit sie immer deckungsgleich sind. Ersetzt du ein Sprite vor dem Speichern, erstelle seine Bilder neu.
 
@@ -264,7 +264,7 @@ Manche Konten können keine Bilder bearbeiten, etwa Pollinations, Together AI, H
 
 Ein erstellter Mesh-Avatar bewegt Kopf, Augen, Brauen und Mund und blinzelt und spricht mit seinen eigenen Lidern und seinem eigenen Mund. Die Haare bewegen sich mit dem Kopf. Hände, einzelne Haarsträhnen und herabhängende Accessoires werden nicht geriggt. Bei einem kleinen Sprite baut Marinara den Avatar aus einer vergrößerten Kopie, damit der Mund zum Gesicht passt. Füllt das Gesicht den größten Teil eines großen Sprites aus, wird eine kleinere Kopie verwendet, damit es schnell bleibt.
 
-Dein Sprite geht für Bilder zum Blinzeln und Sprechen an das Bildkonto (und an dessen Fallback-Bildkonto, falls eines eingestellt ist und es eine Referenz annimmt), für einen Mesh-Avatar an das Chat-Modell. Ein Konto, das keine Bilder bearbeiten kann, bekommt nur den Prompt, der das Aussehen enthält. Die Prompts bringt der Agent 2D Avatars mit. Ist **Medien-Prompts vor dem Senden aussetzen** eingeschaltet, kannst du jeden Prompt lesen und ändern. Im Debug-Modus wird jeder Prompt ins Server-Log geschrieben.
+Dein Sprite geht für Bilder zum Blinzeln und Sprechen an das Bildkonto (und an dessen Fallback-Bildkonto, falls eines eingestellt ist und es eine Referenz annimmt), für einen Mesh-Avatar an das Chat-Modell. Ein Konto, das keine Bilder bearbeiten kann, bekommt nur den Prompt, der das Aussehen enthält. Die Prompts bringt der Agent 2D Avatars mit. Ist **Bild- und Video-Prompts prüfen** eingeschaltet, kannst du jeden Prompt lesen und ändern. Im Debug-Modus wird jeder Prompt ins Server-Log geschrieben.
 
 ## Ein eigenes Modell erstellen
 
@@ -337,7 +337,7 @@ Der Zeichencode jedes Avatar-Typs wird erst heruntergeladen, wenn zum ersten Mal
 
 Solange ein Modell auf demselben Gerät eine Antwort schreibt, zum Beispiel das **Built-in model** (eingebautes Modell), werden Avatare im Leerlauf nur mit einem Drittel dieser Bilder pro Sekunde gezeichnet. So bleibt dem Modell mehr von der Grafikkarte.
 
-Ein Chat zeigt jeden eingerichteten, eingeschalteten Avatar in der Reihenfolge seiner Charaktere, danach deine Persona. Passe Größe und Anordnung der Besetzung an deinen Bildschirm an. Avatare hören auf zu zeichnen, solange der Tab verborgen ist, das Fenster im Hintergrund liegt, die Appearance-Einstellungen offen sind oder der Chat nicht zu sehen oder von einem Panel oder Editor verdeckt ist. Ist **Reduce Ambient Animations & Effects** (Umgebungsanimationen und Effekte reduzieren) oder die Einstellung für reduzierte Bewegung deines Geräts eingeschaltet, wechseln Avatare weiterhin das Gesicht und bewegen den Mund, lassen aber Atmen, Schwanken und die Wartehaltungen weg.
+Ein Chat zeigt jeden eingerichteten, eingeschalteten Avatar in der Reihenfolge seiner Charaktere, danach deine Persona. Passe Größe und Anordnung der Besetzung an deinen Bildschirm an. Avatare hören auf zu zeichnen, solange der Tab verborgen ist, das Fenster im Hintergrund liegt, die Appearance-Einstellungen offen sind oder der Chat nicht zu sehen oder von einem Panel oder Editor verdeckt ist. Ist **Reduce motion and effects** (Umgebungsanimationen und Effekte reduzieren) oder die Einstellung für reduzierte Bewegung deines Geräts eingeschaltet, wechseln Avatare weiterhin das Gesicht und bewegen den Mund, lassen aber Atmen, Schwanken und die Wartehaltungen weg.
 
 ## Verwandte Anleitungen
 

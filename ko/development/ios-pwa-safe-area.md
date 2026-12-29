@@ -20,19 +20,17 @@ Marinara는 상태 표시줄 스타일을 `black-translucent` 대신 `black`으�
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 ```
 
-viewport 태그는 `viewport-fit=cover`와 기본 키보드 동작을 그대로 유지합니다.
+viewport 태그는 `viewport-fit=cover`를 그대로 유지합니다. 함께 있는 `interactive-widget=resizes-content`는 Android 브라우저용입니다. 키보드가 열리면 페이지가 줄어들어 메시지 입력창이 키보드 위에 남습니다.
 
 ```html
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
 ```
 
-`black` 모드에서는 iOS가 하단 구역을 잠그지 않습니다. 앱 셸은 뷰포트 높이를 재정의하지 않고 `fixed inset-0`을 쓰기 때문에 안전 영역까지 끝까지 그려집니다. `packages/client/src/components/layout/AppShell.tsx`에 있는 셸의 className은 다음과 같습니다.
+`black` 모드에서는 iOS가 하단 구역을 잠그지 않습니다. 앱 셸은 `fixed inset-0`을 쓰기 때문에 안전 영역까지 끝까지 그려집니다. iPhone과 iPad에서는 `globals.css`가 `AppShell.tsx`에서 잰 보이는 화면의 높이(`--mari-visual-viewport-height`)를 셸에 지정하므로, 셸은 열린 키보드 위에서 끝납니다. `packages/client/src/components/layout/AppShell.tsx`에 있는 셸의 className은 다음과 같습니다.
 
 ```
 mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden
 ```
-
-viewport 태그에 `interactive-widget=resizes-content`를 추가하지 마세요. 모바일 PWA에서는 키보드가 올라오는 동안 채팅 셸 전체의 크기가 바뀌면서 메시지 스크롤이 잘릴 수 있습니다.
 
 ## 감수해야 하는 대가
 
@@ -42,7 +40,7 @@ viewport 태그에 `interactive-widget=resizes-content`를 추가하지 마세�
 
 ## 가로 방향: 카메라 쪽 여백
 
-iPhone을 가로로 돌리면 카메라(노치 또는 Dynamic Island)가 왼쪽이나 오른쪽 가장자리에 놓입니다. `viewport-fit=cover`에서는 페이지가 그 아래까지 확장되며, iOS는 해당 공간을 `env(safe-area-inset-left)`와 `env(safe-area-inset-right)`로 알립니다. Dynamic Island 모델에서는 회전 방향에 관계없이 양쪽이 약 59px입니다. Marinara의 Android 앱(대상 SDK 34, 에지 투 에지 아님)은 카메라 컷아웃을 피해 배치되므로 두 여백이 모두 0입니다. 다른 Android 브라우저에서는 전체 화면이나 에지 투 에지 등에서 0이 아닌 값을 알릴 수 있으며, 같은 변수가 이를 처리합니다.
+iPhone을 가로로 돌리면 카메라(노치 또는 Dynamic Island)가 왼쪽이나 오른쪽 가장자리에 놓입니다. `viewport-fit=cover`에서는 페이지가 그 아래까지 확장되며, iOS는 해당 공간을 `env(safe-area-inset-left)`와 `env(safe-area-inset-right)`로 알립니다. Dynamic Island 모델에서는 회전 방향에 관계없이 양쪽이 약 59px입니다. Termux의 Marinara를 여는 Android 앱(`android/`, 대상 SDK 34, 에지 투 에지 아님)은 카메라 컷아웃을 피해 배치되므로 두 여백이 모두 0입니다. `mobile/`의 Android 앱은 에지 투 에지로 그려지며 실제 여백을 알립니다. 다른 Android 브라우저도 전체 화면이나 에지 투 에지에서는 그럴 수 있으며, 같은 변수가 이를 처리합니다.
 
 Marinara는 세로 방향의 상태 표시줄 띠와 같은 방식으로 이 공간을 피합니다.
 
@@ -80,16 +78,16 @@ html, body { background-color: #ff0000 !important; }
 확인 3. 위의 색 진단을 실행해서 어느 레이어가 chin을 칠하는지 확인하세요. 앱을 강제 종료한 다음 다시 여세요. `dist/index.html`은 브라우저가 매번 요청하므로 캐시를 비울 필요는 없습니다.
 
 - 다른 곳은 파란데 chin만 빨갛다면 셸 상자가 아래 끝까지 닿지 않은 것입니다. 상태 표시줄 스타일이 `black`인지 확인하세요.
-- 셸이 파란데도 chin이 계속 빨갛다면 셸이 그 영역을 덮지 못하는 것입니다. `fixed inset-0`이 그대로인지 확인하세요.
+- 셸이 파란데도 chin이 계속 빨갛다면 셸이 그 영역을 덮지 못하는 것입니다. `fixed inset-0`이 그대로인지, `<html>`의 `--mari-visual-viewport-height`가 전체 화면 높이인지 확인하세요.
 - chin이 파랗다면 셸은 덮고 있지만 입력 상자가 아래까지 채우지 못하는 것입니다. 아래에 설명한 입력 래퍼의 패딩을 확인하세요.
 
 ### 증상: 입력 상자가 화면 가장자리에 딱 붙음
 
-세 입력 컴포넌트는 자연스럽게 떠 있는 간격을 위해 바깥 래퍼에 `pb-0`이 아니라 `pb-3`이 있어야 합니다.
+채팅 입력란은 자연스럽게 떠 있는 간격을 위해 바깥 래퍼에 `pb-0`이 아니라 아래쪽 안쪽 여백이 있어야 합니다. 휴대폰에서는 `globals.css`의 `.chat-input-container` 규칙이 처음 두 값을 `max(0.5em, var(--mari-bottom-clearance))`로 바꿉니다.
 
 - `packages/client/src/components/chat/ChatInput.tsx`: 래퍼가 `mari-chat-input chat-input-container px-3 pb-3`입니다.
 - `packages/client/src/components/chat/ConversationInput.tsx`: 래퍼가 `mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3`입니다.
-- `packages/client/src/components/game/GameInput.tsx`: 래퍼가 `px-3 pt-2 pb-3`입니다.
+- `packages/client/src/components/game/GameNarration.tsx`(Game Mode 입력란이 들어 있음): 래퍼가 `pb-[max(0.75rem,var(--mari-bottom-clearance))]`입니다.
 
 ## 다시 빌드하기
 
@@ -109,7 +107,7 @@ pnpm build:client
 - `black` 또는 `default`는 상태 표시줄을 단색으로 만들고, fixed 요소가 하단 안전 영역까지 닿게 해 줍니다.
 - `env(safe-area-inset-bottom)`은 Face ID iPhone에서 약 34px입니다. 홈 인디케이터 위로 조작 가능한 콘텐츠를 띄워야 할 때 이 값을 여백으로 쓰세요.
 - `black-translucent` 모드에서 `dvh`와 `lvh` 뷰포트 단위는 물리적 화면 높이가 아니라 안전한 콘텐츠 높이와 같습니다. 셸을 그 경계 너머로 늘리는 데 쓰지 마세요.
-- `interactive-widget=resizes-content`는 키보드가 올라올 때 fixed 채팅 셸의 크기를 바꿀 수 있습니다. 기본 뷰포트 동작을 그대로 쓰세요.
+- `interactive-widget=resizes-content`는 Android 브라우저에서 메시지 입력창을 키보드 위에 유지합니다. viewport 태그에 그대로 두세요. `e2e/core-flows.e2e.ts`가 태그에 있는지 확인합니다.
 
 ## 관련 가이드
 

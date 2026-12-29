@@ -29,7 +29,7 @@ https://discord.com/api/webhooks/123456789012345678/AbCdEf-example-token
 3. **Connected Chats** 섹션을 찾으세요.
 4. 그 섹션 아래쪽에 있는 입력란에 웹훅 URL을 붙여넣으세요.
 
-이제 그 채팅에서 미러가 켜졌습니다. 끄려면 입력란을 비우세요.
+이제 그 채팅에서 미러가 켜졌습니다. 저장된 URL은 입력란에 다시 표시되지 않습니다. 미러를 끄려면 입력란 아래의 **Remove saved webhook**(저장된 웹훅 제거)을 클릭하세요.
 
 작동하지 않는 경우: 올바른 Discord 웹훅이 아닌 URL을 넣으면 입력란 아래에 "Invalid webhook URL format"이라는 빨간 글씨가 표시됩니다. URL을 고치면 미러 설정이 저장됩니다. 저장할 때 Marinara가 서버에서 URL을 한 번 더 검사합니다.
 

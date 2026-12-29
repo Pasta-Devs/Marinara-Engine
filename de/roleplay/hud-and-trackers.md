@@ -37,18 +37,17 @@ Du nutzt immer nur eines von beiden. Siehe [Das Tracker Panel](#the-tracker-pane
 | **World State** | World State | Ort, Datum, Uhrzeit, Wetter, Temperatur und deine eigenen Weltfelder |
 | **Persona Stats** | Persona Stats | Die Statusbalken deiner Persona und eine Statuszeile. Wenn aktiviert, auch RPG-Ressourcen, ein Outfit und benutzerdefinierte Felder |
 | **Present Characters** | Character Tracker | Wer in der Szene ist, mit Stimmung, Aussehen und eigenen Feldern |
-| **Inventory** | Persona Stats | Gegenstände, die du mitführst, mit Stückzahl |
-| **Inventory Tracker** | Inventory Tracker | Getrennte Listen für Währungen, angelegte Ausrüstung und mitgeführte Gegenstände |
+| **Inventory** | Inventory Tracker | Getrennte Listen für Währungen, angelegte Ausrüstung und mitgeführte Gegenstände |
 | **Active Quests** | Quest Tracker | Dein aktuelles Ziel |
-| **Custom Tracker** | Custom Tracker | Deine eigenen benannten Felder, etwa Zähler oder eine Währung |
+| **Custom** | Custom Tracker | Deine eigenen benannten Felder, etwa Zähler oder eine Währung |
 
-Das Widget **Inventory** stammt vom Agenten **Persona Stats**; schalte ihn also ein, um beide zu bekommen. Der **Inventory Tracker** ist davon getrennt. Er sortiert Einträge in drei Gruppen, **Currencies**, **Equipped** und **Inventory**, und listet angelegte Ausrüstung nie doppelt auf.
+Das Widget **Inventory** sortiert Einträge in drei Gruppen, **Currencies**, **Equipped** und **Inventory**, und listet angelegte Ausrüstung nie doppelt auf.
 
-Jeder Eintrag erscheint als kleines abgerundetes Etikett. Eine Stückzahl wie `×4` erscheint nur, wenn sie größer als eins ist. Um die Stückzahl eines Eintrags zu ändern, der nur einmal vorhanden ist, schalte den Hinzufügen-Modus oder den Sperrmodus ein: Beide blenden bei jedem Eintrag das Feld für die Stückzahl ein. Der Hinzufügen-Modus ist die Schaltfläche **+** in der Kopfzeile des Tracker Panels. Der [Sperrmodus](#lock-mode) ist weiter unten erklärt.
+Jeder Eintrag erscheint als kleines abgerundetes Etikett. Eine Stückzahl wie `×4` erscheint nur, wenn sie größer als eins ist. Um die Stückzahl eines Eintrags zu ändern, der nur einmal vorhanden ist, schalte den Hinzufügen-Modus oder den Sperrmodus ein: Beide blenden bei jedem Eintrag das Feld für die Stückzahl ein. Der Hinzufügen-Modus ist die Schaltfläche **+** hinter dem Reglersymbol in der Kopfzeile des Tracker Panels. Der [Sperrmodus](#lock-mode) ist weiter unten erklärt.
 
 Ein [eigener Agent](../agents/custom-agents.md#what-a-tracker-agent-may-return) kann ein Widget auch ohne den Agenten aus der Tabelle einblenden. Welches es ist, bestimmt sein **Result Type** (Ergebnistyp). **Game State** blendet **World State** ein. **Persona Stats**, **Character Tracker**, **Inventory Tracker** und **Custom Tracker** blenden das Widget des gleichnamigen Agenten ein.
 
-**Present Characters** zeigt bis zu drei Charakter-Emoji und dazu eine Zahl „+N“. **Inventory** und **Custom Tracker** zeigen ihre Einträge nacheinander.
+Ein Bereich, den du im Trackers-Fenster einklappst, zeigt eine kleine Vorschau: **Inventory** die Anzahl der Einträge, **Custom** seine Felder nacheinander.
 
 ## Einen Tracker-Wert bearbeiten
 
@@ -62,11 +61,10 @@ Jedes Feld lässt sich bearbeiten, sodass du einen Wert korrigieren kannst, den 
 
 - **World State**: **Location**, **Date**, **Time**, **Weather**, **Temperature** und eigene Weltfelder.
 - **Persona Stats**: eine Zeile **Status** und benannte Balken mit aktuellem Wert und Maximalwert. Balken lassen sich hinzufügen und entfernen. Ein Balken mit [Bereichen auf der Karte der Persona](../characters/colors-and-stats.md#say-what-a-status-bar-means) zeigt auch den Namen seines aktuellen Bereichs. Ein Balken mit eigenem Minimum zeigt beide Enden, und sein Wert bleibt dazwischen. Sind die passenden **Persona fields** (Persona-Felder) im Agenten eingeschaltet, zeigt er unter den Balken außerdem eine Zeile **Outfit**, deine benutzerdefinierten Felder und deine RPG-Ressourcen wie HP und MP. Bearbeite und sperr sie wie die Balken. Die Ressourcen kommen von der Persona, die Namen der benutzerdefinierten Felder aus den Einstellungen des Agenten.
-- **Present Characters**: Charaktere hinzufügen oder entfernen. Emoji, Name, **Mood**, **Look**, **Outfit**, **Thinks** (private Gedanken) und eigene Felder jedes Charakters bearbeiten. Für jeden lässt sich ein Avatar hochladen. Die Schaltfläche **Auto** schaltet „Auto-generate avatars“ ein oder aus.
-- **Inventory**: Gegenstände hinzufügen oder entfernen. Namen und Stückzahlen bearbeiten.
-- **Inventory Tracker**: Einträge unter **Currencies**, **Equipped** und **Inventory** hinzufügen oder entfernen. Um einen Gegenstand in eine andere Gruppe zu verschieben, entferne ihn und füge ihn dort hinzu.
+- **Present Characters**: Charaktere hinzufügen oder entfernen. Emoji, Name, **Mood**, **Look**, **Outfit**, **Thinks** (private Gedanken) und eigene Felder jedes Charakters bearbeiten. Für jeden lässt sich ein Avatar hochladen. Im Tracker Panel und im Trackers-Fenster schaltet die Schaltfläche mit den Funkeln automatische Avatare ein oder aus.
+- **Inventory**: Einträge unter **Currencies**, **Equipped** und **Inventory** hinzufügen oder entfernen. Namen und Stückzahlen bearbeiten. Um einen Gegenstand in eine andere Gruppe zu verschieben, entferne ihn und füge ihn dort hinzu.
 - **Active Quests**: Quests hinzufügen oder entfernen. Jede Quest hat Ziele mit Kontrollkästchen.
-- **Custom Tracker**: Felder mit Name und Wert hinzufügen, entfernen oder bearbeiten.
+- **Custom**: Felder mit Name und Wert hinzufügen, entfernen oder bearbeiten.
 
 Um viele Werte auf einmal zu korrigieren, nutze den [State Editor](#the-state-editor).
 
@@ -77,7 +75,7 @@ Um viele Werte auf einmal zu korrigieren, nutze den [State Editor](#the-state-ed
 Tracker-Agenten überschreiben die HUD-Werte nach jedem Zug. Mit dem Sperrmodus schützt du einen Wert. Der nächste automatische Durchlauf ändert ein gesperrtes Feld nicht. Nutze den Sperrmodus, wenn die KI einen Wert immer wieder auf etwas Falsches ändert.
 
 1. Öffne den Tracker.
-2. Klick auf den Schalter mit dem Schloss oben im Tracker (Tooltip **Enter lock mode**). Neben jedem bearbeitbaren Wert erscheint eine kleine Schloss-Schaltfläche.
+2. Klick auf den Schalter mit dem Schloss oben im Tracker (Tooltip **Enter lock mode**). Im Tracker Panel liegt er hinter dem Reglersymbol in der Kopfzeile. Neben jedem bearbeitbaren Wert erscheint eine kleine Schloss-Schaltfläche.
 3. Klick auf die Schloss-Schaltfläche neben dem Wert (Tooltip **Lock field**). Gesperrte Felder sind markiert.
 
 Zum Entsperren klickst du dieselbe Schaltfläche erneut (**Unlock field**). Um den Sperrmodus zu verlassen, klick erneut auf den Schalter oben (**Exit lock mode**). Der Sperrmodus gilt für das gesamte HUD: Schaltest du ihn in einem Tracker ein, erscheinen die Schloss-Schaltflächen überall.
@@ -92,7 +90,7 @@ Um einen Tracker sofort zu aktualisieren, statt auf die nächste Nachricht zu wa
 
 Damit ein Tracker nur auf deine Anforderung läuft, öffne **Chat Settings → Agents → Trackers Control** (Chat-Einstellungen → Agenten → Tracker-Steuerung) und schalte den Tracker unter **Individual tracker schedule** (Zeitplan pro Tracker) ein. Ein manueller Tracker läuft nicht nach jeder Antwort.
 
-Solange mindestens ein Tracker manuell läuft, erscheint eine Schaltfläche zum Aktualisieren: am Telefon in der HUD-Zeile, am Computer neben dem Titel des Trackers-Fensters. Klick darauf, um die manuellen Tracker für den aktuellen Zug laufen zu lassen.
+Solange mindestens ein Tracker manuell läuft, erscheint eine Schaltfläche zum Aktualisieren: am Telefon oben im Chat, am Computer neben dem Titel des Trackers-Fensters. Klick darauf, um die manuellen Tracker für den aktuellen Zug laufen zu lassen.
 
 In **Agent activity** lässt du alle Tracker erneut laufen, wiederholst fehlgeschlagene Agenten und nutzt **Clear Trackers** (Tracker leeren). Siehe [Agent activity](getting-started.md#agent-activity).
 
@@ -153,7 +151,7 @@ Am Computer fügt sich das Panel neben deinen Nachrichten ein, höchstens bis zu
 
 ### Tracker-Felder anpassen
 
-Die Schaltflächen in der Kopfzeile des Panels ändern den Aufbau des Trackers:
+Klick in der Kopfzeile des Panels auf das Reglersymbol (**Open tracker settings**). Seine Schaltflächen ändern den Aufbau des Trackers:
 
 - **+** wechselt in den Hinzufügen-Modus. Der Bereich World bekommt **Add world field** (Weltfeld hinzufügen), jede Karte eines anwesenden Charakters **Add custom field** (eigenes Feld hinzufügen). Die Feldnamen bleiben auch im normalen Modus sichtbar.
 - Das Papierkorb-Symbol wechselt in den Lösch-Modus, in dem du eigene Welt- oder Charakterfelder entfernst. Mit einem Feld verschwinden auch seine Sperren.
@@ -168,7 +166,7 @@ Agenten aktualisieren die Werte deiner eigenen Felder. Ein Agent kann ein Weltfe
 
 Ein Chat hat seine eigenen Balken und eigenen Felder. Wenn du auf einer Karte eins hinzufügst oder bei einem Balken das Maximum oder die Farbe änderst, bleibt ein schon begonnener Chat, wie er war. **Sync from card** (Von der Karte übernehmen) bringt ihn auf den neuen Stand und schickt nichts an ein Modell.
 
-1. Klick in der Kopfzeile des Tracker Panels auf das Zahnrad (**Open tracker settings**).
+1. Klick in der Kopfzeile des Tracker Panels auf das Reglersymbol (**Open tracker settings**).
 2. Klick auf die Schaltfläche mit der Karte (**Sync from card**). Eine Meldung nennt, was hinzugefügt oder geändert wurde.
 
 Der [State Editor](#the-state-editor) hat dieselbe Schaltfläche. Sie erscheint nur, wenn im Chat der Agent **Persona Stats** oder **Character Tracker** eingeschaltet ist.
@@ -202,7 +200,7 @@ Solange ein Charakter mit einem Ausdrucks-Sprite angezeigt wird, hat die große 
 
 ### Einstellungen des Tracker Panels
 
-Öffne **Settings → Appearance**, klapp die Gruppe **Roleplay** auf und such den Abschnitt **Tracker Panel**.
+Öffne **Settings → Appearance → Tracker Panel**.
 
 | Einstellung | Was sie bewirkt |
 | --- | --- |
@@ -224,7 +222,7 @@ Der **State Editor** zeigt alle Tracker-Werte des aktuellen Zugs in einem einzig
 
 Du öffnest ihn auf jedem dieser Wege:
 
-- Über das Zahnrad (**Tracker panel settings**) in der Kopfzeile des Tracker Panels und dann die Schaltfläche **{ }** (**Open in State Editor**).
+- Über das Reglersymbol (**Open tracker settings**) in der Kopfzeile des Tracker Panels und dann die Schaltfläche **{ }** (**Open in State Editor**).
 - Über die Schaltfläche **{ }** in der Titelleiste des Fensters **Trackers** oder eines Trackers, den du herausgelöst hast.
 - Am Telefon über die Schaltfläche **{ }** in den Panels **World State** und **Player & Tracker**.
 - Über den Link **Open in State Editor** unter **Tracker Data** in der **Agent Suite**.

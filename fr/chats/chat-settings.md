@@ -76,7 +76,7 @@ Les sections visibles dépendent du mode du chat. La section **Impersonate** est
 - **Function Calling** (appel de fonctions) : permet au modèle d'utiliser des outils (des fonctions) dans ce chat.
 - **Translation** (traduction) : la traduction automatique des messages. Voir [Traduction des messages](../integrations/message-translation.md).
 
-Les chats Conversation ont aussi les sections Autonomous Messaging (les personnages t'écrivent en premier), Commands (des actions que les personnages font d'eux-mêmes), **Résumé automatique** et des sections de notes. Elles sont décrites dans [Mode Conversation : premiers pas](../conversation/getting-started.md).
+Les chats Conversation ont aussi les sections Autonomous Messaging (les personnages t'écrivent en premier), Commands (des actions que les personnages font d'eux-mêmes) et **Résumé automatique**. Elles sont décrites dans [Mode Conversation : premiers pas](../conversation/getting-started.md).
 
 ## Choisir le modèle d'un chat
 

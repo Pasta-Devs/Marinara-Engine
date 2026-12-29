@@ -32,17 +32,17 @@ Todo o resto é opcional e vem desativado por padrão. Você pode adicionar depo
 - **Efeitos de cena pelo Built-in model.** Marinara consegue rodar um modelo pequeno no seu próprio computador para escolher planos de fundo e músicas sem custo. Ele passa a ser o **Scene effects model** (modelo de efeitos de cena) padrão assim que você o baixa. Até lá, o padrão é **Skip - use inline tags from GM** (pular – usar as tags embutidas do GM). Veja [Como configurar o Built-in model](../connections/local-model.md).
 - **Storyboards.** Baixe o agente Storyboard e depois ative-o para o jogo. Veja [Guia do agente Storyboard](storyboard.md).
 - **Vídeo.** Uma conta de vídeo só é necessária para vídeos de cena ou Storyboards animados.
-- **Música.** O agente **Music DJ** toca música do Spotify ou de uma pasta de música local.
+- **Música.** O agente **Music DJ** toca música do Spotify, do YouTube ou de uma pasta de música local.
 
 ## Comece um jogo
 
-1. Clique em **Chats** na barra superior, abra a aba **GM** e clique no botão **+** (**New Game**). Ou clique em **Game** na tela inicial. O assistente de configuração abre. Veja [Como gerenciar a lista de chats](../chats/managing-chats.md).
+1. Clique em **Chats** na barra superior, abra a aba **GM** e clique em **Add** (adicionar, o botão **+**). Ou clique em **Game** na tela inicial. O assistente de configuração abre. Veja [Como gerenciar a lista de chats](../chats/managing-chats.md).
 2. Na primeira etapa, escolha o **Model** (modelo) que roda o GM. Escolha uma conta que você já adicionou. Se a lista estiver vazia, adicione uma primeiro. Para a geração do mundo, escolha um modelo pago e forte (veja [Escolher um modelo](#choosing-a-model)).
 3. Clique em **Next** (avançar) em cada etapa. Todos os outros campos têm um valor padrão, então você pode só ir avançando.
 4. Na última etapa, clique em **Create world** (criar mundo). O botão mostra **Generating World…** enquanto Marinara monta o seu mundo. É uma única solicitação grande ao seu modelo, então espere até ela terminar.
 5. Quando o mundo estiver pronto, a tela do jogo mostra **Start Game** (iniciar o jogo). Clique nesse botão. Em seguida, o GM escreve a primeira mensagem.
 
-Se os widgets personalizados do HUD estiverem ativados (o padrão), um botão **Review Starting Widgets** (revisar os widgets iniciais) fica abaixo de **Start Game**. Você pode ignorá-lo ou usá-lo para mudar os widgets iniciais antes. Veja [Game Mode: widgets do HUD](hud-widgets.md).
+Se os widgets personalizados do HUD estiverem ativados (o padrão), um botão **Review starting widgets** (revisar os widgets iniciais) fica abaixo de **Start Game**. Você pode ignorá-lo ou usá-lo para mudar os widgets iniciais antes. Veja [Game Mode: widgets do HUD](hud-widgets.md).
 
 > **Dica:** Se é a sua primeira vez no Game Mode, deixe **Game Master Mode** em **Standalone GM**. Marinara monta um narrador sarcástico para você.
 
@@ -74,6 +74,8 @@ A etapa **World** também tem opções de combate. Veja [Combate](combat.md).
 
 Com o agente [World Maps](../agents/hierarchical-maps.md) baixado e **Enable Agents** ativado, a etapa **Features** também pode esboçar um **Hierarchical world map** (mapa hierárquico do mundo), usar um modelo de mapa salvo ou ligar um mundo compartilhado.
 
+<a id="defaults-worth-knowing"></a>
+
 ### Padrões que vale conhecer
 
 | Configuração | Padrão | Observações |
@@ -90,7 +92,7 @@ Com o agente [World Maps](../agents/hierarchical-maps.md) baixado e **Enable Age
 | Scene effects model | Built-in model | Só depois que você o baixa. Até lá, o padrão é **Skip - use inline tags from GM**. |
 | Enable Agents | Off | Ative para ver os cartões dos agentes. |
 | Illustrator | Off | Precisa do agente Illustrator e de uma conta de imagens. |
-| Music DJ | Off | Precisa do Spotify ou de uma pasta de música local. |
+| Music DJ | Off | Precisa do Spotify, de uma chave de API do YouTube ou de uma pasta de música local. |
 | Custom HUD Widgets | On | O modelo cria widgets de status para o mundo novo. |
 | Quick Time Events | On | Desative para jogar com leitor de tela ou sem limite de tempo. |
 | Start Muted | Off | Começa o jogo com todo o áudio no mudo. |
@@ -130,7 +132,7 @@ Na etapa **GM**, **Game Presentation** (apresentação do jogo) pode ser **Stand
 
 O editor **GM Prompt** mostra uma prévia do prompt da apresentação selecionada. Se você deixar o texto como está, o preset interno continua selecionado. Se editar, o seu texto passa por cima do preset.
 
-A combinação alternativa de plano único em estilo anime continua disponível depois da configuração: escolha **Anime Episode Director** no Animation Planner e **Anime Game Video** no Storyboard Video Prompt.
+A combinação alternativa de plano único em estilo anime continua disponível depois da configuração: escolha **Anime Episode Director** no **Animation planner** (planejador de animações) e **Anime Game Video** no Storyboard Video Prompt.
 
 ## Jogue o primeiro turno
 
@@ -154,9 +156,9 @@ Enquanto o GM escreve, você pode interrompê-lo com o botão **Interrupt** (int
 
 1. Clique em **Interrupt**. Abre uma janela chamada **Attempt to Interrupt?** (Tentar interromper?).
 2. Escolha uma opção:
-   - **No** (não) cancela e deixa o GM continuar escrevendo.
+   - **Cancelar** deixa o GM continuar escrevendo.
    - **Force interrupt** (forçar a interrupção) para a narração imediatamente. O GM não é avisado de que você interrompeu. A caixa de entrada ganha um contorno verde.
-   - **Yes** (sim) tenta uma interrupção dentro da história, à qual o GM pode resistir. A caixa de entrada fica vermelha e o aplicativo mostra a dica "using dice recommended" enquanto o botão de dados pulsa. Rolar dados pode ajudar.
+   - **Tentar interromper** tenta uma interrupção dentro da história, à qual o GM pode resistir. A caixa de entrada fica vermelha e o aplicativo mostra a dica "using dice recommended" enquanto o botão de dados pulsa. Rolar dados pode ajudar.
 3. Digite a mensagem e envie.
 
 Se mudar de ideia, pressione **Resume** (retomar). A interrupção pendente é cancelada e a narração continua.
@@ -237,7 +239,7 @@ O mais provável é que o modelo não tenha conseguido produzir o JSON inteiro. 
 2. Tente de novo. Algumas falhas acontecem uma vez só.
 3. Encurte um campo de cenário ou de preferências muito longo. Entradas longas deixam menos espaço para o JSON.
 
-Se a chamada quase deu certo, Marinara oferece a janela **Repair JSON**, com a saída bruta do modelo em um editor com números de linha. Uma linha de status diz se o JSON é válido ou mostra o erro de leitura. Clique em **Format** para organizar um JSON válido e depois em **Apply Repaired JSON** para usar a sua correção sem pagar por uma nova tentativa. **Repair JSON** também aparece nos resumos de sessão e em outras chamadas estruturadas. Para mais soluções, veja [Solução de problemas do Marinara Engine](../TROUBLESHOOTING.md).
+Se a chamada quase deu certo, Marinara oferece a janela **Repair Game Setup JSON** (reparar o JSON da configuração do jogo), com a saída bruta do modelo em um editor com números de linha. Uma linha de status diz se o JSON é válido ou mostra o erro de leitura. Clique em **Format** para organizar um JSON válido e depois em **Apply Repaired JSON** para usar a sua correção sem pagar por uma nova tentativa. Uma janela parecida, como **Repair Session 2 Summary JSON**, aparece nos resumos de sessão e em outras chamadas estruturadas. Para mais soluções, veja [Solução de problemas do Marinara Engine](../TROUBLESHOOTING.md).
 
 ### O GM narra de forma alegre mesmo com o tom sombrio que você escolheu
 

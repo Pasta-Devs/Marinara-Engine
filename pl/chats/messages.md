@@ -40,6 +40,7 @@ Tryby Roleplay i Conversation zachowują osobne ustawienia. Obowiązują one we 
 | **Change speaker** (zmiana mówiącego) | Tylko w czatach grupowych. Przypisuje wiadomość AI innej postaci, a w trybie Roleplay także narratorowi. Zobacz [Zmiana autora wiadomości](#change-who-said-a-message). |
 | **Hide from AI** (ukrycie przed AI) / **Unhide from AI** (odkrycie przed AI) | Wstrzymuje lub wznawia wysyłanie tej wiadomości do modelu. W czacie grupowym w trybie Roleplay otwiera wybór postaci. |
 | **Bookmark, pin or note** (dodaj zakładkę, przypnij lub dodaj notatkę) | Dodaje wiadomość do zakładek, przypina ją, żeby zostawała w prompcie także poza limitem historii (do 10 na czat), albo dodaje **Private note** (prywatną notatkę). Model nigdy nie widzi notatki, chyba że włączysz **Show the note to the narrator character** (pokaż notatkę postaci narratora). Działa to w czatach z jedną postacią i w czatach grupowych, w których postacie odpowiadają osobno. |
+| **Masks** (maski) | Tylko w trybie Roleplay, gdy polecenie **Masks** jest włączone. Pokazuje prawdę ukrytą za zamaskowanymi określeniami w wiadomości, żeby można było ją przeczytać, zmienić lub usunąć. Zobacz [Ukrywanie prawdy za określeniem](../roleplay/commands.md#hide-a-truth-behind-a-phrase). |
 | **Branch from here** (utworzenie gałęzi stąd) | Kopiuje czat aż do tej wiadomości do nowej gałęzi. Niedostępne w czatach sceny. |
 | **Clone from here** (klonowanie od tego miejsca) | Kopiuje czat sceny aż do tej wiadomości do nowego czatu w trybie Roleplay. Tylko w czatach sceny. |
 | **Peek prompt** (podejrzenie promptu) | Pokazuje dokładny prompt tej odpowiedzi. Tylko na najnowszej wiadomości AI. |
@@ -63,7 +64,7 @@ Więcej: [Peek Prompt](peek-prompt.md), [Gałęzie czatu](branches.md), [Sceny](
 Dwa ustawienia w **Settings → General → Input & Editing** (ustawienia, ogólne, wprowadzanie i edycja) pozwalają szybciej zacząć edycję. Oba są domyślnie włączone.
 
 - **Strzałka w górę edytuje ostatnią wiadomość**: naciśnij <kbd>Up</kbd>, gdy pole wpisywania jest puste.
-- **Podwójne kliknięcie edytuje wiadomości**: kliknij dwukrotnie albo dotknij dwukrotnie wiadomości w trybie Roleplay.
+- **Podwójne kliknięcie edytuje wiadomości w trybie Roleplay**: kliknij dwukrotnie albo dotknij dwukrotnie wiadomości w trybie Roleplay.
 
 ## Usuwanie wiadomości
 
@@ -80,11 +81,9 @@ Dwa ustawienia w **Settings → General → Input & Editing** (ustawienia, ogól
 
 Na pasku zaznaczania klikaj wiadomości, żeby dodać je do zaznaczenia. **Select all messages above** (zaznaczenie wszystkich wiadomości powyżej) i **Select all messages below** (zaznaczenie wszystkich wiadomości poniżej) rozszerzają zaznaczenie, **Unselect all** (odznaczenie wszystkich) je czyści, a **Delete selected** (usunięcie zaznaczonych) usuwa zaznaczone wiadomości. Pasek pokazuje, ile wiadomości jest zaznaczonych.
 
-Wiadomości systemowe, na przykład wiersz "joined the chat", usuwa się jednym kliknięciem, bez żadnego okna.
-
 ## Swipe'y: alternatywne odpowiedzi
 
-Swipe to jedna wersja odpowiedzi AI. Jedna wiadomość może mieścić kilka swipe'ów, więc da się porównać odpowiedzi i zostawić tę, która ci się podoba. Sterowanie swipe'ami pojawia się, gdy wiadomość ma co najmniej dwa swipe'y. Pokazuje aktywny swipe i łączną liczbę, na przykład "2/4".
+Swipe to jedna wersja odpowiedzi AI. Jedna wiadomość może mieścić kilka swipe'ów, więc da się porównać odpowiedzi i zostawić tę, która ci się podoba. W trybach Conversation i Roleplay odpowiedzi AI mają sterowanie swipe'ami, które pokazuje aktywny swipe i łączną liczbę, na przykład "2/4". Aby pojawiało się dopiero wtedy, gdy wiadomość ma co najmniej dwa swipe'y, wyłącz **Always show swipe controls** (stałe wyświetlanie menu swipe'ów) w **Settings → Appearance** (ustawienia, wygląd).
 
 - **Previous swipe** (poprzedni swipe) i **Next swipe** (następny swipe) przechodzą po kolejnych swipe'ach.
 - Pole liczbowe przenosi do wybranego swipe'a. Wpisz numer i naciśnij <kbd>Enter</kbd>. Etykieta pola to **Jump to swipe 1-N**.
@@ -98,7 +97,7 @@ Te trzy działania wyglądają podobnie, ale robią co innego.
 
 | Działanie | Wynik |
 | --- | --- |
-| **Regenerate** | Nowy swipe. Oryginał zostaje zachowany. Na ekranie dotykowym aplikacja najpierw pyta "Regenerate this message as a new swipe?". Gdy opcja **Kieruj wariantami i regeneracją tekstem z pola czatu** jest włączona, a pole wiadomości zawiera tekst, przycisk nosi nazwę **Wygeneruj ponownie (z kierowaniem)**. |
+| **Regenerate** | Nowy swipe. Oryginał zostaje zachowany. Na ekranie dotykowym aplikacja najpierw pyta "Regenerate this message as a new swipe?". Gdy opcja **Używaj szkiców do kierowania odpowiedziami** jest włączona, a pole wiadomości zawiera tekst, przycisk nosi nazwę **Wygeneruj ponownie (z kierowaniem)**. |
 | `/continue` | Dalszy tekst w tej samej wiadomości, bez nowego swipe'a. |
 | **Send** (wysłanie) przy pustym polu | Świeża odpowiedź. |
 

@@ -4,11 +4,7 @@ KI-generierte Szenen-Hintergründe sind Hintergrundbilder, die Marinara Engine a
 
 ## Wo Szenen-Hintergründe funktionieren
 
-Szenen-Hintergründe gibt es in den Modi Roleplay und Game. Im Modus Conversation stehen sie nicht zur Verfügung. Versuchst du es dort trotzdem, zeigt die App diese Meldung:
-
-```
-Scene background generation is available in Roleplay and Game modes.
-```
+Szenen-Hintergründe gibt es in den Modi Roleplay und Game. Im Modus Conversation stehen sie nicht zur Verfügung, deshalb hat die Gallery dort keine Schaltfläche **Background**.
 
 Bevor du loslegst: Du brauchst ein Bildmodell. Richte zuerst eines ein, falls noch nicht geschehen. Siehe [Anbieter für Bildgenerierung und Einrichtung](image-providers.md).
 
@@ -30,13 +26,13 @@ So generierst du einen Hintergrund:
 
 Als Vorlage dient die aktuelle Szene. In einem Spiel fließen Genre, Setting, Ort, Wetter und Tageszeit mit ein. Generierte Hintergründe nutzen die Leinwandgröße **Backgrounds**, standardmäßig 1280 mal 720 Pixel. Ändern lässt sich diese Größe unter **Settings** (Einstellungen), dann **Images & Video**, dann **Canvases**.
 
-Falls es nicht geklappt hat: Findet Marinara kein Bildmodell, das es nutzen kann, bricht der Schritt mit dieser Meldung ab:
+Falls es nicht geklappt hat: Findet Marinara kein Bildmodell, das es nutzen kann, bricht der Schritt in Roleplay mit dieser Meldung ab:
 
 ```
-Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
+No image model is set for Illustrator or as the Images default in the Connections sidebar.
 ```
 
-Marinara nutzt zuerst das eigene Bildmodell des Agenten **Illustrator**, dann die Aufgabe **Bilder**. Zur Abhilfe setzt du im Tab **Aufgaben** des Panels **Verbindungen** die Aufgabe **Bilder**, oder du gibst dem Agenten **Illustrator** ein eigenes Bildmodell.
+Marinara nutzt zuerst das eigene **Image model** (Bildmodell) des Chats, dann das des Agenten **Illustrator**, dann die Aufgabe **Bilder**. Zur Abhilfe setzt du im Tab **Aufgaben** des Panels **Verbindungen** die Aufgabe **Bilder**, oder du gibst dem Agenten **Illustrator** ein eigenes Bildmodell. Ein Spiel nutzt die Aufgabe **Bilder** hier nicht: Schalte in den **Chat Settings** des Spiels **Game Illustrator** ein und wähle dort sein **Image model**.
 
 <a id="the-gallery-section"></a>
 
@@ -53,10 +49,9 @@ Oben im Abschnitt erscheinen Schaltflächen jeweils nur dann, wenn die passende 
 - **Background**: generiert einen Szenen-Hintergrund und wendet ihn an, wie oben beschrieben.
 - **Video**: macht aus der neuesten Illustration ein Szenenvideo. Im Modus Conversation schickt es stattdessen eine Videonachricht von einem Charakter; siehe [Videonachrichten](../conversation/selfies.md#video-messages).
 - **Create storyboard**: erzeugt Keyframes für den letzten Game-Mode-Zug oder eine abgeschlossene Roleplay-Episode, sofern Storyboard aktiv ist.
-- **Browse Images**: öffnet eine Übersicht gespeicherter Bilder zum Einfügen.
 - **View storyboard**: öffnet das neueste Game-Mode-Storyboard.
 
-Unter den Schaltflächen liegt die Ablagefläche **Upload Images** (Bilder hochladen). Zieh Bilder darauf, um eigene Motive in die Gallery dieses Chats zu legen.
+Unter den Schaltflächen liegt ein Suchfeld für Chat-, Charakter-, Persona- und Sprite-Bilder. Klick auf einen Treffer, um ihn in deine Nachricht einzufügen. Auf dem Tab **Images** (Bilder) liegt die Ablagefläche **Upload Images** (Bilder hochladen). Zieh Bilder darauf, um eigene Motive in die Gallery dieses Chats zu legen.
 
 ### Aktionen pro Bild
 
@@ -104,8 +99,8 @@ Diese Optionen löschen die gespeicherten Versionen endgültig. Mit **Abbrechen*
 
 Du kannst den Prompt kontrollieren und bearbeiten, bevor Marinara die Hintergrund-Anfrage an deinen Bilddienst schickt.
 
-1. Öffne **Settings**, dann **Generations**, dann **Overall Generations**.
-2. Schalte **Expose media prompts before sending** (Medien-Prompts vor dem Senden anzeigen) ein.
+1. Öffne **Settings**, dann **Images & Video**, dann **Overall Generations**.
+2. Schalte **Review image and video prompts** (Bild- und Video-Prompts prüfen) ein.
 
 Ist die Einstellung aktiv, öffnet sich vor jeder Anfrage das Fenster **Review Image Prompt**. Sein Hilfetext lautet: „Edit the prompt below before Marinara sends the image request to your provider.“
 

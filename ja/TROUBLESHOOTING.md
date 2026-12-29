@@ -18,7 +18,7 @@
 
 次の項目を順に確認してください。
 
-1. トースト(画面下部に出る短いメッセージ)が出ていないか確認します。たいていは、そこに問題が示されています。[接続と生成のエラー](#connection-and-generation-errors)を参照してください。
+1. トースト(画面上部に出る短いメッセージ)が出ていないか確認します。たいていは、そこに問題が示されています。[接続と生成のエラー](#connection-and-generation-errors)を参照してください。
 2. チャットにアカウントとモデルが設定されているか確認します。**Chat Settings**(チャット設定)を開いて、接続を見てください。設定されていない場合は、**Connections**(接続)でアカウントを追加します。[AIプロバイダーへの接続](connections/connecting-to-a-provider.md)を参照してください。
 3. APIキーが正しいか、アカウントにクレジットが残っているかを確認します。キーの誤りや残高切れは、よくある原因です。
 4. モデル名を確認します。OllamaやLM Studioなどのローカルサーバーを使っている場合は、そのサーバーが動いているかも確認します。
@@ -65,7 +65,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 
 ## 接続と生成のエラー
 
-生成のエラーは、画面下部のトーストに表示されます。トーストには理由が示され、コピーできるだけの時間表示されます。
+生成のエラーは、画面上部のトーストに表示されます。トーストには理由が示され、コピーできるだけの時間表示されます。
 
 | メッセージまたは症状 | 対処法 |
 | --- | --- |
@@ -76,7 +76,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 | **The AI returned an empty response. Try sending your message again.** | もう一度送ってください。繰り返し起きる場合は、別のモデルかアカウントを試します。 |
 | **The model declined this request** | モデルがこの返信の生成を拒否しました。Game Modeでは、[モデルがターンの生成を拒否する](game/getting-started.md#the-model-declines-a-turn)を参照してください。それ以外では、再試行してから、別のモデル、プリセット、キャラクターカードを試してください。 |
 | **A generation is already in progress for this chat** | 返信がまだストリーミング中です。待つか、**Stop**(停止)をクリックしてから、もう一度試します。 |
-| **No connections are marked for the random pool** | ランダム振り分けがオンなのに、プールにアカウントが1つもありません。アカウントを追加するか、ランダム振り分けをオフにしてください。 |
+| **No connections are marked for the random pool** | チャットが**Shuffle**を使っていますが、プールにモデルが1つもありません。モデルの**⋯**メニューで**Add to Shuffle**(Shuffleに追加)を選ぶか、チャットのモデルを選んでください。[Shuffle](connections/organizing-connections.md#shuffle)を参照してください。 |
 | どのメッセージもネットワークエラーで失敗し、コンピューターがプロキシ経由でしかインターネットに出られない | Marinaraにプロキシを設定してください。[外向きのHTTPプロキシ](CONFIGURATION.md#outbound-http-proxy)を参照してください。 |
 
 ## アップデートの後
@@ -94,7 +94,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 サーバーは動いているのに、ブラウザーに真っ白なページが表示される、またはアップデート後もアプリが古いままに見えることがあります。ブラウザーがWebアプリのキャッシュを保持しているためです。
 
 1. ハードリフレッシュします。
-2. それでも直らない場合は、**Settings → Advanced → Updates**(設定 → 詳細設定 → アップデート)を開き、**Refresh App**(アプリの再読み込み)をクリックします。
+2. それでも直らない場合は、**Settings → Advanced → Server & Updates**(設定 → 詳細設定 → サーバーとアップデート)を開き、**Refresh App**(アプリの再読み込み)をクリックします。
 
 **Refresh App**は現在のバージョンのページを再読み込みし、データはそのまま残します。[ブラウザーでアプリを再読み込みする](UPGRADING.md#refresh-the-app-in-your-browser)を参照してください。
 
@@ -153,7 +153,7 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 ### Restart Server後にサーバーが戻らない
 
-Marinaraは`start.bat`、`start-local.bat`、`start.sh`、`start-termux.sh`、または`pnpm start`で起動してください。これらはサーバーをランチャーにつないだ状態に保ち、古いプロセスが終了したあとに代わりのプロセスを起動します。アプリ内からの再起動では、4秒後に残っている接続を閉じ、8秒後に強制終了します。強制終了すると、保留中の書き込みが中断されることがあります。`node`で直接起動した場合や開発用の監視プロセスは置き換えられないため、自分で停止して起動し直してください。Dockerでは、コンテナーの再起動ポリシーが使われます。Windowsでは、ランチャーのコンソールで<kbd>Ctrl</kbd>+<kbd>C</kbd>を押し、**Shutdown complete**と表示されるのを待ってから閉じてください。
+Marinaraは`start.bat`、`start-local.bat`、`start.sh`、`start-termux.sh`、または`pnpm start`で起動してください。これらはサーバーをランチャーにつないだ状態に保ち、古いプロセスが終了したあとに代わりのプロセスを起動します。アプリ内からの再起動では、4秒後に残っている接続を閉じ、8秒後に強制終了します。強制終了すると、保留中の書き込みが中断されることがあります。`node`で直接起動した場合や開発用の監視プロセスは置き換えられないため、自分で停止して起動し直してください。Dockerでは、公式イメージが同じコンテナーの中で新しいサーバーを起動します。Windowsでは、ランチャーのコンソールで<kbd>Ctrl</kbd>+<kbd>C</kbd>を押し、**Shutdown complete**と表示されるのを待ってから閉じてください。
 
 1つ目のサーバーが動いている間は、同じデータフォルダーで2つ目のサーバーを起動しないでください。残っているプロセスを先に停止してください。
 
@@ -187,23 +187,11 @@ rm -rf node_modules .pnpm .pnpm-store
 
 そのあと、もう一度`./start.sh`を実行します。手動でインストールした場合は、`pnpm install`を実行します。
 
-### インストール中に「Ignored build scripts: @google/genai」と表示される
-
-この通知は無害です。`pnpm approve-builds`は実行しないでください。Marinaraが管理しているファイルが変更されてしまいます。アップデート後も通知が出続ける場合は、Marinaraのフォルダーにある`node_modules/.modules.yaml`を削除してから、もう一度ランチャーを実行してください。
-
-### インストール中にERR_PNPM_TRUST_DOWNGRADEが出る
-
-ほとんどの場合、インストールが途中で終わっているのが原因です。もう一度ランチャーを実行してください。手動でインストールした場合は、Marinaraのフォルダーで次を実行します。
-
-```bash
-pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --frozen-lockfile
-```
-
 ## 内蔵モデルの問題
 
 **Built-in model**(内蔵モデル)は、APIキーなしで自分のコンピューター上で動きます。エラーメッセージによっては、sidecarと呼ばれます。セットアップについては、[内蔵モデルのセットアップ](connections/local-model.md)を参照してください。
 
-- **Sidecar runtime install is disabled**と表示される。自分のコンピューターでは、`.env`に`SIDECAR_RUNTIME_INSTALL_ENABLED=true`を設定します。別のデバイスからは、先に管理者用のシークレットを**Settings → Advanced → Admin Access**(設定 → 詳細設定 → 管理者アクセス)に保存してください。
+- **Sidecar runtime install is disabled**と表示される。自分のコンピューターでは、`.env`に`SIDECAR_RUNTIME_INSTALL_ENABLED=true`を設定します。別のデバイスからは、先に管理者用のシークレットを**Settings → Advanced → Server & Updates → Admin Access**(設定 → 詳細設定 → サーバーとアップデート → 管理者アクセス)に保存してください。
 - **別のデバイスからモデルのダウンロードやセットアップに失敗する**(ネットワークアドレスやDocker)。この場合も、管理者用のシークレットが必要なことがあります。自分のコンピューターでは不要です。
 - 同梱のllama.cpp、MLX、uvのファイルで**サイズまたはSHA-256の不一致**が出る。Marinaraは、そのファイルを使う前に拒否しました。Marinaraをアップデートまたは再インストールしてから、もう一度試してください。そのファイルを展開したり、編集したり、チェックを迂回して使ったりしないでください。
 
@@ -279,15 +267,15 @@ pnpm backgroundremover:install
 - **Agents → Agent Organizer**から**Storyboard**をインストールし、そのチャットで**Enable Agents**(エージェントを有効にする)と**Enable Storyboards**(絵コンテを有効にする)をオンにします。
 - キーフレームには、画像用のアカウントが必要です。動画には、さらに動画用のアカウントも必要です。
 - Game(自動): **Chat Settings → Agents → Storyboards**(チャット設定 → エージェント → 絵コンテ)を開き、**Automatic Storyboard Illustrations**がオンになっているか確かめます。短い動画も作るには、**Automatic Storyboard Animations**をオンにします。
-- 手動のシーン動画: **Chat Settings → Gallery**(チャット設定 → ギャラリー)を開き、画像を生成またはアップロードしてから、**Video**か**Animate**を使います。**Videos**タブを確認してください。
+- 手動のシーン動画: **Chat Settings → Gallery**(チャット設定 → ギャラリー)を開き、画像を生成またはアップロードしてから、**Video**か**Animate illustration**を使います。**Videos**タブを確認してください。
 - Roleplay: **Storyboard**エージェントをチャットに追加します。**Still images**か**Animations**を選び、**Messages per episode**を設定して、画像用のアカウントを選びます。**Manual only**の場合は、**Chat Settings**の**Gallery**セクションにある**Create storyboard**から実行します。
-- すべてのキャラクターをまとめたカスタムのプロンプトのほうがうまくいく場合は、**Use NovelAI Character Prompts**をオフにします。
+- すべてのキャラクターをまとめたカスタムのプロンプトのほうがうまくいく場合は、**Use NovelAI character prompts**をオフにします。
 - 応答の遅いサービスでは、タイムアウトすることがあります。`.env`の`IMAGE_GEN_TIMEOUT_MS`または`VIDEO_GEN_TIMEOUT_MS`を大きくしてから、Marinaraを再起動してください。
 - `Outbound response exceeded 31457280 bytes`と表示された場合は、画像サービスの応答が、Marinaraがメモリに読み込む応答のデフォルトの上限である30 MiBを超えています。ComfyUIがワークフローや参照画像をファイルに埋め込むと、この上限に達することがあります。ComfyUIでメタデータをオフにするか、`.env`の`IMAGE_GEN_MAX_RESPONSE_BYTES`を大きくしてMarinaraを再起動してください。ネイティブのGemini APIからストリーミングされる4K画像に適用される別の上限については、[タイムアウトと画像の応答の上限](CONFIGURATION.md#timeouts)を参照してください。
 
 ### Game Modeの世界生成でJSONのエラーが出る
 
-モデルが壊れたJSON(構造化されたテキスト)を返した場合、Marinaraはターンを捨てずに**Repair JSON**(JSONの修復)ウィンドウを開きます。
+モデルが壊れたJSON(構造化されたテキスト)を返した場合、Marinaraはターンを捨てずに**Repair Game Setup JSON**(ゲーム設定のJSONの修復)のようなウィンドウを開きます。
 
 1. エディターで括弧、カンマ、項目を直します。テキストを正しく解析できるようになると、バナーに**JSON is valid.**と表示されます。
 2. **Format**(整形)をクリックすると、レイアウトが整います。
@@ -295,8 +283,8 @@ pnpm backgroundremover:install
 
 ## 音声、通話、TTS
 
-- **通話でキャラクターが話さない。** **Voice**(音声)の役割にモデルが設定されていません。**Connections**(接続)を開き、**All jobs**(すべての役割)をクリックし、**Voice**をクリックして音声モデルを選びます。次に歯車をクリックして声を選びます。声がないキャラクターはテキストだけで表示されます。
-- **音声が「No audio after N s」で止まる。** 音声サーバーの応答が、Marinaraの待ち時間より遅くなっています。ノートパソコン上のローカルサーバーでは、よくあることです。`N`は、現在のタイムアウトの値です。**Voice settings**(音声の設定)の**More**(その他)にある**Request timeout (seconds)**(リクエストのタイムアウト、秒単位)を大きくしてください。このウィンドウは**Jobs**(役割)タブの**Voice**の横にある歯車で開きます。または、メッセージに記載された音声モデルの**Edit model**(モデルの編集)でタイムアウトを変更します。[リクエストのタイムアウト](media/tts-setup.md#request-timeout)を参照してください。
+- **通話でキャラクターが話さない。** **Voice**(音声)の役割にモデルが設定されていません。**Connections**(接続)で**Jobs**(役割)タブを開き、**Voice**をクリックして音声モデルを選びます。次に、その横にあるスライダーのアイコンをクリックして声を選びます。声がないキャラクターはテキストだけで表示されます。
+- **音声が「No audio after N s」で止まる。** 音声サーバーの応答が、Marinaraの待ち時間より遅くなっています。ノートパソコン上のローカルサーバーでは、よくあることです。`N`は、現在のタイムアウトの値です。**Voice settings**(音声の設定)の**More**(その他)にある**Request timeout (seconds)**(リクエストのタイムアウト、秒単位)を大きくしてください。このウィンドウは**Jobs**(役割)タブの**Voice**の横にあるスライダーのアイコンで開きます。または、メッセージに記載された音声モデルの**Edit model**(モデルの編集)でタイムアウトを変更します。[リクエストのタイムアウト](media/tts-setup.md#request-timeout)を参照してください。
 - **マイクが動かない。** **Agents → Agent Organizer**から**Calls**をインストールします。次に**Connections**(接続)を開き、**On this device**(このデバイス上)のカードで**Local speech model**(ローカル音声モデル)を探して、Whisperのモデルを選び、**Download Whisper**(Whisperをダウンロード)をクリックします。Firefoxにはブラウザーの音声認識がないため、この手順が必要です。Callsをアンインストールすると、そのWhisperのモデルも削除されます。自分のサーバーを使うこともできます。[自分の音声認識サーバーを使う](conversation/calls.md#use-your-own-speech-to-text-server)を参照してください。
 - **「This device can't run the local model for this.」**(このデバイスでは、これに使うローカルモデルを動かせません)と表示される。Androidと、Intelプロセッサーを搭載したMacでは、Marinaraの小さなモデル(独自の検索、内蔵の音声、ローカル音声モデル、アバターの気分リーダー)を動かせません。代わりに使えるもの([自分の音声認識サーバー](conversation/calls.md#use-your-own-speech-to-text-server)など)は、メッセージに書かれています。Liteビルドにはこれらのモデルが含まれていないため、通常のインストールが必要だというメッセージが表示されます。
 
@@ -346,7 +334,7 @@ Marinaraはデータをデータフォルダーの中にだけ保存し、SillyT
 
 ### バックアップやエクスポートが403を返す
 
-同じコンピューターからのセッションなら、管理者用のシークレットなしでバックアップできます。別のデバイス、ネットワークアドレス、Docker、または同じコンピューター上のプロキシやトンネルからのリクエストには、シークレットが必要です。サーバーのコンピューター上の**Settings → Advanced → Admin Access**(設定 → 詳細設定 → 管理者アクセス)で作成するか、サーバーに`ADMIN_SECRET`を設定します。そのうえで、同じ値をもう一方のデバイスの**Admin Access**に保存してください。ループバックでも必須にするには、`MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`を設定します。`REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`の場合は、転送された訪問者にもローカルの免除が適用されます。公開しているプロキシやトンネルでは、この設定をオンのままにしてください。
+同じコンピューターからのセッションなら、管理者用のシークレットなしでバックアップできます。別のデバイス、ネットワークアドレス、Docker、または同じコンピューター上のプロキシやトンネルからのリクエストには、シークレットが必要です。サーバーのコンピューター上の**Settings → Advanced → Server & Updates → Admin Access**(設定 → 詳細設定 → サーバーとアップデート → 管理者アクセス)で作成するか、サーバーに`ADMIN_SECRET`を設定します。そのうえで、同じ値をもう一方のデバイスの**Admin Access**に保存してください。ループバックでも必須にするには、`MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`を設定します。`REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`の場合は、転送された訪問者にもローカルの免除が適用されます。公開しているプロキシやトンネルでは、この設定をオンのままにしてください。
 
 ### インポートでファイルが読み取れるZIPアーカイブではないと表示される
 
@@ -603,7 +591,7 @@ Windows、Android、そのほかの非対応のホストでは、Server Extensio
 
 | 症状 | 対処法 |
 | --- | --- |
-| 操作できない | 各プレイヤーの`.env`に`MULTIPLAYER_ENABLED=true`を設定し、Marinaraを再起動して**Enable multiplayer**(マルチプレイヤーを有効にする)を選びます。Androidのネイティブアプリからはゲストとして参加できません。 |
+| 操作できない | 各プレイヤーの`.env`に`MULTIPLAYER_ENABLED=true`を設定し、Marinaraを再起動して**Enable multiplayer**(マルチプレイヤーを有効にする)を選びます。Termux APKからはゲストとして参加できません。スマートフォン自体で動かすMarinaraには、マルチプレイヤーがありません。 |
 | ホストを開始できない | ホストの`.env`で証明書と秘密鍵のパスを両方確認します。`7861`など、空いているポートをルームに使います。[ホストのHTTPSアドレスの準備](settings/multiplayer.md#prepare-the-hosts-https-address)を参照してください。 |
 | 招待が使えない | ゲストのEngineがルームのポートに接続でき、そのホスト名と正確に一致する証明書を信頼しているか確認します。Tailscaleでは両方のEngineを同じネットワークに接続し、`.ts.net`で終わる完全な名前を使います。証明書の検証は有効のままにし、通常のMarinaraのポートは公開しないでください。 |
 | 証明書が変わった | 新しいコードを依頼します。パスワードを入力する前に**Host fingerprint**(ホストのフィンガープリント)をホストと照合してください。 |
@@ -622,7 +610,7 @@ Windows、Android、そのほかの非対応のホストでは、Server Extensio
 
 ## さらに助けを求める
 
-1. **Settings → Advanced → Message Tools**(設定 → 詳細設定 → メッセージツール)を開き、**Debug mode**(デバッグモード)をオンにします。プロンプトと応答がサーバーコンソールに記録されます。
+1. **Settings → Advanced → Debug & Support**(設定 → 詳細設定 → デバッグとサポート)を開き、**Debug mode**(デバッグモード)をオンにします。プロンプトと応答がサーバーコンソールに記録されます。
 2. 使っているオペレーティングシステム、Node.jsのバージョン、コンソールに出たエラーの全文を控えます。
 3. 何かを共有する前に、APIキー、アクセストークン、管理者用のシークレット、私的なチャットの内容を取り除きます。
 

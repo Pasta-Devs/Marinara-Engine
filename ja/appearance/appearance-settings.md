@@ -6,7 +6,7 @@
 
 - 別のフォント: [カスタムフォントとGoogle Fonts](fonts.md)
 - チャットの背景画像: [チャットの背景](chat-backgrounds.md)
-- **Settings → Addons → Theme Library**(設定 → アドオン → テーマライブラリー)のカスタムテーマ: [カスタムCSSテーマ](custom-css-themes.md)
+- **Settings → Appearance → Theme Library**(設定 → 外観 → テーマライブラリー)のカスタムテーマ: [カスタムCSSテーマ](custom-css-themes.md)
 - チャットでのキャラクター独自の見た目: [カードCSSテーマ設定ガイド](card-css-theming.md)
 
 ## 外観の設定を開く
@@ -170,7 +170,7 @@
 
 - **Chat Text Color**(チャットの文字色)は、メッセージの基本の文字色です。デフォルトはDarkでは`#d4d4d4`、Lightでは`#1a1025`です。
 - **Default Dialogue Color**(セリフのデフォルト色)は、キャラクターやペルソナが独自のDialogue Highlight Colorを持たないときに、引用符で囲まれたセリフを着色します。キャラクターやペルソナの色が優先されます。**Use widget colors in chat**(チャットでウィジェットの色を使う)がオンの間は、セリフにチャットのスタイルの文字色を使います。
-- **Chat Chrome Text Color**は、チャットの周りの操作部品の文字色を決めます。対象は、トラッカーのウィジェット、フォルダーのラベル、設定の説明文です。デフォルトは**Chat Text Color**と同じです。
+- **Chat interface text color**は、チャットの周りの操作部品の文字色を決めます。対象は、トラッカーのウィジェット、フォルダーのラベル、設定の説明文です。デフォルトは**Chat Text Color**と同じです。
 - **Text Outline / Stroke**(文字の縁取り)は、文字に縁取りを付け、模様の多い背景の上でも読みやすくします。縁取りの色と、0から5 pxまでの**Width**(太さ)を指定します。デフォルトは0.5 pxで、0にするとオフになります。
 
 色の欄を空にすると、その配色のデフォルトに戻ります。
@@ -181,7 +181,7 @@
 
 ### Backgrounds
 
-**Backgrounds**(背景)セクションには、**Chat Background**(チャットの背景)ピッカーと**Background Blur**(背景のぼかし)があります。ほかに2つの設定もここにあります。**Conversation background image opacity**(Conversationの背景画像の不透明度)は、グラデーションを残したまま、Conversationモードでチャットの背景をどのくらい強く表示するかを決めます。**Chat List Backgrounds**(チャット一覧の背景)は、チャット一覧の各行の後ろに、そのチャットの背景を控えめなバナーとして表示します。**Active & Hovered**、**Every Row**、**Off**から選びます。[チャットの背景](chat-backgrounds.md)を参照してください。
+**Backgrounds**(背景)で画像を選び、**Background Blur**(背景のぼかし)を設定します。**Chat List Backgrounds**(チャット一覧の背景)は、各チャットの行の後ろに、そのチャットの画像を控えめなバナーとして表示します。**Active & Hovered**、**Every Row**、**Off**から選びます。[チャットの背景](chat-backgrounds.md)を参照してください。
 
 ## Conversationボタン
 
@@ -190,8 +190,8 @@
 - **Custom message box width**(入力欄の幅をカスタマイズ、デフォルトでオフ)は、チャット下部のメッセージ入力欄を狭くして中央に置きます。オンにすると、チャット領域の40%から100%まで調整する**Message box width**スライダーが表示されます。最初は75%です。
 - スマートフォンと幅768ピクセル未満のウィンドウでは、どちらもデフォルトの幅になります。
 - **Avatar Shape**(アバターの形)は**Circular**(円形)か**Square**(四角形)です。アバターの大きさは変わりません。
-- **Always display swipe menu**(スワイプメニューを常に表示)は、最初の返信からスワイプの矢印とカウンターを表示します。オフにすると、再生成した後にだけ表示されます。
-- **Conversation Theme**(Conversationのテーマ)は、すべてのConversationチャットの後ろに2色のグラデーションを設定します。**Dark**と**Light**のタブは、それぞれ別のグラデーションを保持します。これはデバイス単位のデフォルトで、チャットごとの設定ではありません。
+- **Always show swipe controls**(スワイプの操作を常に表示)は、最初の返信からスワイプの矢印とカウンターを表示します。オフにすると、再生成した後にだけ表示されます。
+- **Conversation gradient**(Conversationのグラデーション)は、すべてのConversationチャットに2色の背景を設定します。**Dark**と**Light**で別々の色を使えます。**Conversation background image opacity**(Conversationの背景画像の不透明度)は、その色を通して画像をどのくらい強く表示するかを決めます。
 
 ## Roleplayボタン
 
@@ -207,11 +207,11 @@
 | **Visual Novel display** | セリフ用のポートレートとスプライトを添えて、完成した段落を1つずつ表示します。変更は、現在のRoleplayチャットと、スタイルを保存していないチャットのデフォルトに適用されます。 | オフ |
 | **Roleplay Messages Background Opacity** | 0%から100%までのスライダーです。値を下げると、メッセージの吹き出しから背景が透けて見えます。 | 90% |
 | **Roleplay Avatars** | 各メッセージの横に表示するアバターのスタイルです。**None**、**Small Circles**、**Small Rectangles**、**Glued Side Panel**から選びます。このデバイスにだけ保存されます。 | **Small Circles** |
-| **Scrollable Avatars** | 長いメッセージをスクロールしている間もアバターを表示し続けます。 | オフ |
+| **Keep avatars in view** | 長いメッセージをスクロールしている間もアバターを表示し続けます。 | オフ |
 | **Message avatar scale** | 75%から250%までのスライダーです。このデバイスにだけ保存されます。 | 100% |
 | **Default sprite scale** | 50%から175%までのスライダーです。チャットごとのスプライトのサイズのほうが優先されます。 | 100% |
 
-このセクションには、**Custom chat width**(チャットの幅を指定)、**Always display swipe menu**(スワイプメニューを常に表示)、**Simplify Roleplay effects**(描画エフェクトを減らす。描画を遅くする透過と影を取り除いて、画面の移動をなめらかに保ちます)、**Show reasoning in messages**(メッセージ内に思考を表示)、**Keep reasoning expanded**(思考を折りたたまない)、**Cycle Narrator avatars**(ナレーターのアバターを順に切り替え)、**Color Narrator avatar borders**(ナレーターのアバターの枠線。各キャラクターの名前の色、グラデーションなら最初の色を使います)もあります。**Visual Novel display**をオンにすると、**Paragraph delay**(段落の間隔)付きの**Auto-play paragraphs**(段落を自動再生)、**Dialogue portrait scale**、**Full-body sprite scale**も表示されます。
+このセクションには、**Custom chat width**(チャットの幅を指定)、**Always show swipe controls**(スワイプの操作を常に表示)、**Simplify Roleplay effects**(描画エフェクトを減らす。描画を遅くする透過と影を取り除いて、画面の移動をなめらかに保ちます)、**Show reasoning in messages**(メッセージ内に思考を表示)、**Keep reasoning expanded**(思考を折りたたまない)、**Cycle Narrator avatars**(ナレーターのアバターを順に切り替え)、**Color Narrator avatar borders**(ナレーターのアバターの枠線。各キャラクターの名前の色、グラデーションなら最初の色を使います)もあります。**Paragraph delay**(段落の間隔)付きの**Auto-play paragraphs**(段落を自動再生)、**Dialogue portrait scale**、**Full-body sprite scale**は、**Visual Novel display**がオンのときだけ機能します。
 
 ## Gameボタン
 
@@ -226,7 +226,7 @@
 
 ## このデバイスにだけ残る設定
 
-Appearanceの設定はほとんどが他のデバイスにも同期されます。**Display Size**、**Chat Font Size**、**Roleplay Avatars**、**Message avatar scale**は同期されません。これらは使っているブラウザーに保存されます。何が同期されるかは[設定の概要](../settings/settings-overview.md)を参照してください。
+Appearanceの設定はほとんどが他のデバイスにも同期されます。**Display Size**、**Chat Font Size**、**Roleplay Avatars**、**Message avatar scale**、**Pulse accent colors**、**RGB Mode**、**Tint menus with the accent color**、**Marinara mouse pointer**、**Simplify Roleplay effects**は同期されません。これらは使っているブラウザーに保存されます。何が同期されるかは[設定の概要](../settings/settings-overview.md)を参照してください。
 
 ## 関連ガイド
 

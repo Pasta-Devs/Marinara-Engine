@@ -1,6 +1,6 @@
 # Player Setup
 
-Ten przewodnik przyda się tylko wtedy, gdy tworzysz karty, w które grają inne osoby. Player Setup (konfiguracja gracza; wcześniej nazywany interaktywnym onboardingiem) pozwala karcie postaci zadać graczowi pytania na początku czatu Roleplay lub Conversation, a potem tworzy z odpowiedzi personę. Autorzy konfigurują go w edytorze **Character Editor** (edytor postaci). Gracze odpowiadają w kreatorze nowego czatu.
+Ten przewodnik przyda się tylko wtedy, gdy tworzysz karty, w które grają inne osoby. Player Setup (konfiguracja gracza) pozwala karcie postaci zadać graczowi pytania na początku czatu Roleplay lub Conversation, a potem tworzy z odpowiedzi personę. Autorzy konfigurują go w edytorze **Character Editor** (edytor postaci). Gracze odpowiadają w kreatorze nowego czatu.
 
 ## Do czego służy
 
@@ -70,7 +70,7 @@ Ta sama sekcja ma drugą listę, **Character Questions** (pytania o postać). Dz
 {{char}} treats {{relationshipToUser}} with open warmth.
 ```
 
-Powitanie może użyć `{{name}}` pytania o postać i pokazuje wtedy odpowiedź gracza. Powitanie może też użyć `{{name}}` pytania o personę, na przykład `Ah, so you are a {{class}}`, ale wypełnia się ono tylko wtedy, gdy gracz tworzy tę personę w kreatorze nowego czatu, w pierwszej wiadomości i jej alternatywnych powitaniach. Przy istniejącej personie albo w Quick Start tag pokazuje się tak, jak został napisany, a edytor postaci ostrzega o tym. Kliknij w powitanie, a jego lista **Available variables** pokaże oba rodzaje pytań, z etykietami.
+Powitanie może użyć `{{name}}` pytania o postać i pokazuje wtedy odpowiedź gracza. Powitanie może też użyć `{{name}}` pytania o personę, na przykład `Ah, so you are a {{class}}`, ale wypełnia się ono tylko wtedy, gdy gracz tworzy tę personę w kreatorze nowego czatu, w pierwszej wiadomości i jej alternatywnych powitaniach. Przy istniejącej personie albo opcji **Use a Profile** (użycie profilu) tag pokazuje się tak, jak został napisany, a edytor postaci ostrzega o tym. Kliknij w powitanie, a jego lista **Available variables** pokaże oba rodzaje pytań, z etykietami.
 
 Odpowiedzi są przechowywane jako zmienne czatu, dlatego każdy czat może dawać karcie inne wartości i nigdy nie musisz jej edytować. Pytanie o postać jest zadawane zawsze, gdy karta jest w czacie, niezależnie od tego, czy gracz tworzy personę. Okno pokazuje sekcję **About you** (o tobie) tylko wtedy, gdy powstaje persona.
 
@@ -91,7 +91,7 @@ Warto wiedzieć o trzech rzeczach:
 
 Jeśli coś nie zadziałało: gdy persona powstała, ale nie została wybrana, wybierz ją w polu **Your Persona**. Gdy odpowiedzi nie udało się zapisać, czat używa zamiast nich wartości domyślnych każdej karty.
 
-Pytania są zadawane w kreatorach nowego czatu Roleplay i Conversation. Quick Start i rozpoczęcie czatu prosto z karty postaci jeszcze ich nie zadają. Czat rozpoczęty w ten sposób wypełnia pierwszą opcję każdego pytania z wyborem, dzięki czemu `{{relationshipToUser}}` zamienia się na wartość zamiast pokazywać tag; pytanie otwarte zostaje dosłownym tagiem. Odpowiedź w kreatorze zastępuje tę wartość domyślną tylko w tym czacie.
+Pytania są zadawane w kreatorach nowego czatu Roleplay i Conversation. Opcja **Use a Profile** w kreatorze Roleplay ich nie zadaje. Czat rozpoczęty w ten sposób wypełnia pierwszą opcję każdego pytania z wyborem, dzięki czemu `{{relationshipToUser}}` zamienia się na wartość zamiast pokazywać tag; pytanie otwarte zostaje dosłownym tagiem. Odpowiedź w kreatorze zastępuje tę wartość domyślną tylko w tym czacie.
 
 Na pytania można też odpowiedzieć po zakończeniu konfiguracji, z panelu **Chat Settings** (ustawienia czatu):
 

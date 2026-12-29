@@ -90,7 +90,7 @@ Roleplay가 연 비공개 채팅([이야기에서 캐릭터에게 문자 보내�
 
 - **장면**: Roleplay의 World State 트래커에 기록된 장소, 시간, 날짜, 날씨입니다.
 - **캐릭터**: Roleplay의 [Character Tracker](../agents/built-in-agents.md#character-tracker)가 마지막으로 저장한 기분과 옷차림, 현재 장면에 등장하는지와 어디에 있는지입니다. 현재 장면에 없는 캐릭터는 이야기에서 마지막으로 등장한 장소와 시간을 알려 줍니다.
-- **생각과 목표**: 일대일 채팅과 캐릭터가 각자 답하는 그룹(**Individual**)에서는 각 캐릭터에게 자신의 생각과 목표만 전달됩니다. **Merged** 그룹에서는 모두의 답변을 한 번에 작성하므로 각자의 생각과 목표가 이름과 함께 전달됩니다. 내가 쓴 메시지를 다시 생성할 때는 프롬프트에 누구의 생각이나 목표도 포함되지 않습니다.
+- **생각과 목표**: 일대일 채팅과 캐릭터가 각자 답하는 그룹(**Individual**)에서는 각 캐릭터에게 자신의 생각과 목표만 전달됩니다. **Grouped**(그룹) 방식의 그룹에서는 모두의 답변을 한 번에 작성하므로 각자의 생각과 목표가 이름과 함께 전달됩니다. 내가 쓴 메시지를 다시 생성할 때는 프롬프트에 누구의 생각이나 목표도 포함되지 않습니다.
 
 이야기 밖에서 나누는 Conversation에서는 이 정보가 모두 이야기 속 내용이라고 표시됩니다. 캐릭터는 자신이 맡은 인물이 이야기 속에서 무엇을 입고 어떻게 느끼며 무슨 생각을 하는지 압니다.
 
@@ -104,7 +104,7 @@ Conversation에서는 트래커가 실행되지 않으며 추가 요청도 보�
 
 연결이 없어도 Conversation은 캐릭터의 다른 채팅에서 일어난 일을 알 수 있습니다. **Cross-Chat Awareness**는 Conversation의 **Connected Chats** 섹션에 있는 토글입니다. 설명 문구는 "Characters know what happens in their other chats"입니다. 한 캐릭터가 Conversation 채팅 여러 개에 등장하면, 그 캐릭터는 다른 채팅에서 있었던 일을 기억하고 언급할 수 있습니다. Marinara는 이런 채팅을 공통 사용자가 아니라 공통 캐릭터를 기준으로 찾습니다. 기본값은 켜짐입니다.
 
-프롬프트에서 다른 채팅에서 온 각 줄에는 누가 말했는지가 적힙니다. Merged 그룹 채팅의 답변은 캐릭터별로 한 줄씩 나뉘고, Roleplay에서 온 **From** 카드는 이야기의 서술로 제시되며, 답변이 `[influence]`로 전달한 정보에는 전달된 내용이라는 표시가 붙습니다. 캐릭터에게 숨겨진 메시지는 그 캐릭터의 다른 채팅에서도 계속 숨겨집니다.
+프롬프트에서 다른 채팅에서 온 각 줄에는 누가 말했는지가 적힙니다. **Grouped** 그룹 채팅의 답변은 캐릭터별로 한 줄씩 나뉘고, Roleplay에서 온 **From** 카드는 이야기의 서술로 제시되며, 답변이 `[influence]`로 전달한 정보에는 전달된 내용이라는 표시가 붙습니다. 캐릭터에게 숨겨진 메시지는 그 캐릭터의 다른 채팅에서도 계속 숨겨집니다.
 
 <a id="passing-information-across-the-link"></a>
 
@@ -150,7 +150,7 @@ Conversation에서는 트래커가 실행되지 않으며 추가 요청도 보�
 - 문자를 보낸 Roleplay의 **You texted Raven**: 이야기에서 **Text a character**나 `/dm`으로 보낸 문자입니다. 비공개 채팅이면 **privately**라고 표시되고, 아니면 문자가 간 채팅의 이름이 표시됩니다.
 - 내 문자 다음에 Roleplay에 나타나는 **Text from Raven**: 그 문자에 대한 Raven의 첫 답변이며, 제목은 같은 방식으로 붙습니다. 그 답변을 재생성하면 카드가 갱신됩니다.
 - Conversation에서 그 문자 위에 있는 **Texted from**과 Roleplay 이름: 문자를 보낸 곳입니다. **Open chat**으로 돌아갈 수 있습니다.
-- 내레이터의 마지막 답변 바로 뒤 Roleplay에 나타나는 **From your texts with Raven**: Conversation이 전달한 내용입니다. Merged 그룹 채팅은 답변한 캐릭터 대신 채팅 이름으로 표시됩니다. Conversation이 내용을 전달하는 즉시 카드가 나타납니다. 다음 Roleplay 답변이 이를 사용합니다.
+- 내레이터의 마지막 답변 바로 뒤 Roleplay에 나타나는 **From your texts with Raven**: Conversation이 전달한 내용입니다. **Grouped** 그룹 채팅은 답변한 캐릭터 대신 채팅 이름으로 표시됩니다. Conversation이 내용을 전달하는 즉시 카드가 나타납니다. 다음 Roleplay 답변이 이를 사용합니다.
 - 내 메시지 위 Roleplay에 나타나는 **Texts with Raven**: 그 채팅의 새 문자입니다. [이야기에 합류하는 문자](#texts-join-the-story)를 참고하세요.
 
 <a id="text-a-character-from-the-story"></a>

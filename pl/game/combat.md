@@ -24,7 +24,7 @@ Między Turn-Based, Tactical i Narrated wybierasz w polu **Combat Preference** (
 
 Walki nie zaczynasz samodzielnie. Robi to GM, kiedy wymaga tego fabuła – na przykład po sprowokowaniu wroga albo po wejściu w zasadzkę. W grze Turn-Based lub Tactical nad narracją otwiera się wtedy pełny ekran bitwy, zbudowany na podstawie tego, co dzieje się w fabule: twojej drużyny, przeciwników, ich statystyk i ewentualnych zasad specjalnych.
 
-Ekran pokazuje drużynę po jednej stronie, a przeciwników po drugiej. Każdy walczący ma pasek zdrowia (HP, punkty życia), a jeśli korzysta z umiejętności – także pasek many (MP, punkty magii). Na górze widać **Next:** (następny) i imię tego, kto działa jako następny, oraz **Round** (runda) z numerem rundy.
+Ekran pokazuje drużynę po jednej stronie, a przeciwników po drugiej. Każdy walczący ma pasek zdrowia (HP, punkty życia), a jeśli korzysta z umiejętności – także pasek many (MP, punkty magii). Ekran pokazuje też, kto działa jako następny, oraz numer rundy (**Round**).
 
 Sposób rozstrzygania walki zależy od systemu postaci w grze. Każda nowa gra korzysta z klas **MRPG**: każdy walczący używa statystyk, umiejętności i wyposażenia swojej klasy (zobacz [Walki w grze MRPG](#battles-in-an-mrpg-game)). Gra **Legacy**, utworzona przed wprowadzeniem klas MRPG, korzysta ze starszych zasad Attack i Defense opisanych w części [Informacje szczegółowe: gry Legacy](#reference-legacy-games). Opisane niżej ekrany i przyciski są takie same w obu przypadkach.
 
@@ -34,7 +34,7 @@ Sposób rozstrzygania walki zależy od systemu postaci w grze. Każda nowa gra k
 
 ## Rozgrywanie walki Turn-Based
 
-Walka Turn-Based nie ma planszy. Biorą w niej udział wszyscy członkowie drużyny. Akcję wybierasz dla jednej postaci: pierwszego żyjącego członka drużyny. Pozostali towarzysze działają samodzielnie.
+Walka Turn-Based nie ma planszy. Biorą w niej udział wszyscy członkowie drużyny. Akcję wybierasz dla jednej postaci: pierwszego żyjącego członka drużyny. Pozostali towarzysze działają samodzielnie, chyba że przy konfiguracji gry wyłączysz **Companions fight on their own** (towarzysze walczą samodzielnie) albo ustawisz im **Player** (gracz) w sekcji **Party control and combat styles** (kontrola drużyny i style walki).
 
 W swojej turze wybierz jedną akcję:
 
@@ -42,9 +42,9 @@ W swojej turze wybierz jedną akcję:
 | --- | --- |
 | **Attack** | Uderza jednego przeciwnika zwykłym atakiem. |
 | **Skills** | Używa zdolności specjalnej. Umiejętności mogą kosztować MP. Jedne leczą sojusznika, inne ranią wroga, a jeszcze inne nakładają wzmocnienie albo osłabienie. |
-| **Special** | Wpisz dowolną akcję własnymi słowami, a potem naciśnij **Ask GM** (zapytaj GM), na przykład "Kopię piasek w pękniętą soczewkę Strażnika Ruin." O wyniku decyduje GM. |
+| **Special** | Tylko w grach utworzonych przed wersją 2.5.0. Wpisz dowolną akcję własnymi słowami, a potem naciśnij **Ask GM** (zapytaj GM), na przykład "Kopię piasek w pękniętą soczewkę Strażnika Ruin." O wyniku decyduje GM. |
 | **Defend** | Podnosi Defense do końca rundy, więc otrzymujesz mniejsze obrażenia. |
-| **Items** | Używa przedmiotu z torby. **Full inventory** (pełny ekwipunek) otwiera pełną listę przedmiotów. |
+| **Items** | Używa przedmiotu z torby. |
 | **Flee** | Natychmiast opuszcza walkę. Zawsze się udaje i od razu kończy walkę. |
 
 Po wyborze rozgrywa się runda. Wyniki widać jako unoszące się liczby obrażeń, zmieniające się paski zdrowia i wpisy w **Combat Log** (dziennik walki). Po wygranej pojawia się baner **Victory!**, a gdy drużyna padnie – baner **Defeat...**.
@@ -73,19 +73,19 @@ Aby zmienić, ile ataków jest opisywanych, otwórz **Ustawienia czatu**, rozwi�
 | **Kluczowe momenty: trafienia krytyczne, nokauty, reakcje** | Pyta model tylko o trafienia krytyczne, nokauty, reakcje żywiołów i superefektywne trafienia. Pozostałe ataki mają teksty aplikacji Marinara Engine. |
 | **Wyłączona: prosty dziennik walki** | Pokazuje prosty dziennik walki. |
 
-Walki Tactical nie korzystają z narracji walki.
+Walki Tactical na własnych zasadach aplikacji Marinara Engine nie korzystają z narracji walki. Walki na zestawie zasad korzystają z niej, z polem bitwy lub bez niego.
 
 ## Rozgrywanie walki Tactical
 
 Walka Tactical umieszcza drużynę i wrogów na polu bitwy podzielonym na siatkę. Każdy kwadrat to pole, na przykład **Plains** (równiny) albo **Forest** (las).
 
-1. Gdy nadejdzie twoja tura (**Player Phase**, czyli faza gracza, albo przy imieniu jednostki widać "'s turn"), kliknij jedną ze swoich jednostek na siatce. Na planszy pojawi się jej zasięg ruchu.
+1. Gdy nadejdzie twoja tura (**Player Phase**, czyli faza gracza, albo przy imieniu jednostki widać "'s turn"), kliknij swoją jednostkę na siatce. Na planszy pojawi się jej zasięg ruchu. W kolejności tur, w której drużyna działa pierwsza, najpierw wybierz pod planszą, kto działa, na przykład **Begin Mira’s turn** (rozpocznij turę: Mira).
 2. Kliknij pole docelowe, a potem **Confirm Move** (potwierdzenie ruchu). Kliknij **Reset Move** (cofnięcie ruchu), żeby wybrać ponownie.
-3. Po ruchu plansza wyświetla "Already moved — choose an action." Wybierz **Attack**, **Defend** albo **Item**. Jest tu też **Flee**.
-4. Przy **Attack** plansza wyświetla **Select an enemy** (wybierz wroga). Kliknij jednego. Prognoza ataku pokazuje spodziewany wynik. Kliknij **Confirm** (potwierdzenie), żeby zatwierdzić. **← Back** (wstecz) cofa o jeden krok.
+3. Po ruchu plansza wyświetla "Already moved — choose an action." Wybierz **Attack**, **Skills**, **Item**, **Defend** albo **Wait** (czekanie). **Attack** pojawia się tylko wtedy, gdy cel jest w zasięgu. **Flee** znajduje się na górze, obok **End Turn**, i prosi o potwierdzenie.
+4. Przy **Attack** plansza wyświetla **Select a target** (wybierz cel). Kliknij wroga. Prognoza ataku pokazuje spodziewany wynik. Kliknij **Confirm** (potwierdzenie), żeby zatwierdzić. **← Back** (wstecz) cofa o jeden krok.
 5. Gdy skończysz, kliknij **End Turn** (koniec tury). W kolejności tur, w której drużyna działa pierwsza, rozgrywa się potem **Enemy Phase** (faza wroga).
 
-Jeśli plansza pokazuje **Resolving…** (rozstrzyganie), poczekaj chwilę. **Restart** po potwierdzeniu zaczyna bitwę od początku na tym samym polu bitwy.
+Jeśli plansza pokazuje **Resolving…** (rozstrzyganie), poczekaj chwilę. W grach utworzonych przed wersją 2.5.0 przycisk **Restart** po potwierdzeniu zaczyna bitwę od początku na tym samym polu bitwy.
 
 To, kto i kiedy działa, zależy od ustawienia **Turn order** (kolejność tur). Zobacz [Kolejność tur](#turn-order). Plansze i zasady terenu opisuje część [Walka taktyczna i teren](#tactical-battles-and-terrain).
 
@@ -171,7 +171,7 @@ Aby wyłączyć QTE, na przykład do gry z czytnikiem ekranu albo bez limitów c
 
 ## Walka na telefonie
 
-Na telefonie przyciski akcji trzymają się dołu ekranu. Panele, które się nie mieszczą, przenoszą się do wysuwanej od dołu szuflady z czterema zakładkami: **Party** (członkowie drużyny i ich zdrowie), **Boss Mechanics** (zasady specjalne walki), **Dialogue** (kwestie wypowiadane przez walczących w bitwie) i **Combat Log** (zapis runda po rundzie). Dotknij zakładki, żeby otworzyć jej szufladę. Aby ją zamknąć, dotknij miejsca poza szufladą albo jej przycisku zamykania.
+Na telefonie przyciski akcji trzymają się dołu ekranu. Panele, które się nie mieszczą, przenoszą się do wysuwanej od dołu szuflady, która ma najwyżej cztery zakładki: **Party** (członkowie drużyny i ich zdrowie), **Mech** (zasady specjalne walki, jeśli je ma), **Cues** (kwestie wypowiadane przez walczących w bitwie, jeśli jakieś są) i **Log** (zapis runda po rundzie). Dotknij zakładki, żeby otworzyć jej szufladę. Aby ją zamknąć, dotknij miejsca poza szufladą albo jej przycisku zamykania.
 
 <a id="reference-legacy-games"></a>
 

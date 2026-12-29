@@ -8,7 +8,7 @@
 
 External Extensions는 [서드파티 가져오기 허용](personal-extensions.md#allow-third-party-imports)에 나오는 두 안전 단계를 모두 완료할 때까지 숨겨져 있습니다. 두 단계는 `.env`의 `ENABLE_EXTERNAL_EXTENSIONS=true`와 **Settings → Advanced → Danger Zone**(설정 → 고급 → 위험 구역)의 **Allow third-party extension imports**(서드파티 확장 가져오기 허용)입니다.
 
-확장 기능을 가져오고 관리하려면 localhost 접근이나 관리자 시크릿도 필요합니다. 휴대전화, LAN 주소 또는 원격 브라우저에서 사용한다면 서버에 `ADMIN_SECRET`을 설정하고 **Settings → Advanced → Admin Access**(설정 → 고급 → 관리자 접근)에 같은 값을 입력하세요.
+확장 기능을 가져오고 관리하려면 localhost 접근이나 관리자 시크릿도 필요합니다. 휴대전화, LAN 주소 또는 원격 브라우저에서 사용한다면 서버에 `ADMIN_SECRET`을 설정하고 **Settings → Advanced → Server & Updates → Admin Access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에 같은 값을 입력하세요.
 
 작업을 수행할 수 있는 런타임 중 권한이 가장 적은 것을 선택하세요.
 

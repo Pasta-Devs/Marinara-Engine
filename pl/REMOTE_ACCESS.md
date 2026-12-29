@@ -70,7 +70,7 @@ Ze zdalnego urządzenia kopie zapasowe, importy, aktualizacje i inne ryzykowne d
 2. Urządzenia w sieci Tailscale. Tailscale to narzędzie do prywatnych sieci, a jego adresy mieszczą się w zakresie `100.64.0.0/10`.
 3. Klienci Docker na tym samym hoście. Marinara rozpoznaje własne sieci kontenera i jego dokładną bramę domyślną, co obejmuje też Docker Desktop i niestandardowe pule adresów, ale tylko gdy nie ustawiono logowania, `IP_ALLOWLIST` ani `TRUSTED_AUTH_PROXY`. Przy `BYPASS_AUTH_DOCKER=true` ufa też całemu zakresowi sieci mostkowej `172.16.0.0/12`, nawet po ustawieniu logowania; zobacz [Kontrola dostępu](CONFIGURATION.md#access-control).
 
-Wszystko inne, na przykład telefon w tej samej sieci Wi-Fi albo klient z publicznego internetu, jest zablokowane do czasu ustawienia logowania. Zablokowane urządzenie, które otworzy aplikację Marinara w przeglądarce, widzi ciemną stronę konfiguracyjną. Jej tytuł brzmi **This Marinara Engine install needs a login before remote devices can connect.** Strona ma formularz na jednorazowy kod konfiguracji z logu serwera, więc możesz ustawić logowanie z tego urządzenia.
+Wszystko inne, na przykład telefon w tej samej sieci Wi-Fi albo klient z publicznego internetu, jest zablokowane do czasu ustawienia logowania. Zablokowane urządzenie, które otworzy aplikację Marinara w przeglądarce, widzi stronę konfiguracyjną. Jej tytuł brzmi **This Marinara Engine install needs a login before remote devices can connect.** Strona ma formularz na jednorazowy kod konfiguracji z logu serwera, więc możesz ustawić logowanie z tego urządzenia.
 
 Bez żadnej zmiany i bez ustawienia hasła Marinara nadal wpuszcza tylko te trzy zaufane źródła. To bezpieczne ustawienie domyślne.
 
@@ -118,7 +118,7 @@ Logowanie to najbardziej elastyczny wybór. Działa z każdego adresu IP, nie wy
 Logowanie to nazwa użytkownika i hasło, których wymaga każde urządzenie zdalne. Możesz je ustawić na trzy sposoby:
 
 - **W Settings.** W przeglądarce, która jest już zalogowana, albo na komputerze z uruchomioną aplikacją Marinara (otwórz `http://localhost:7860`), przejdź do **Settings → Advanced → Access**. Ustaw nazwę użytkownika i hasło w sekcji **Remote login**. Dopóki logowanie nie istnieje, urządzenie, które Marinara odrzuca, na przykład przeglądarka na hoście Docker, może wpisać kod konfiguracji z logu serwera w tym samym miejscu.
-- **Za pomocą kodu konfiguracji, z dowolnego urządzenia.** Dopóki nie ustawiono logowania, a serwer nasłuchuje poza loopbackiem, wypisuje w swoim logu jednorazowy kod konfiguracji. Linia logu zaczyna się od `[login] One-time setup code:`. Znajdziesz ją w terminalu, w którym działa aplikacja Marinara. W kontenerze Docker uruchom `docker logs <container> 2>&1 | grep "setup code"`. Ostrzeżenie o odmowie w logu powtarza kod, dopóki logowanie nie istnieje. Potem otwórz aplikację Marinara na dowolnym urządzeniu. Strona, która blokuje urządzenie, ma formularz na kod konfiguracji, nazwę użytkownika i hasło. Kod wygląda tak: `XXXX-XXXX-XXXX-XXXX`. Wielkość liter, spacje i myślniki nie mają znaczenia. Każdy kod działa raz; restart albo reset wypisuje nowy. W kontenerze Docker strona pokazuje też, jak ustawić logowanie w pliku `.env` w folderze danych (`/app/data/.env`) albo na liście `environment:` w pliku compose (potem uruchom `docker compose up -d`). Użyj tego sposobu dla instalacji Docker i NAS, na których host nie ma przeglądarki. Marinara pokazuje lokalnym gościom i zalogowanym sesjom baner o brakującym logowaniu, jako kartę na dole ekranu.
+- **Za pomocą kodu konfiguracji, z dowolnego urządzenia.** Dopóki nie ustawiono logowania, a serwer nasłuchuje poza loopbackiem, wypisuje w swoim logu jednorazowy kod konfiguracji. Linia logu zaczyna się od `[login] One-time setup code:`. Znajdziesz ją w terminalu, w którym działa aplikacja Marinara. W kontenerze Docker uruchom `docker logs <container> 2>&1 | grep "setup code"`. Ostrzeżenie o odmowie w logu powtarza kod, dopóki logowanie nie istnieje. Potem otwórz aplikację Marinara na dowolnym urządzeniu. Strona, która blokuje urządzenie, ma formularz na kod konfiguracji, nazwę użytkownika i hasło. Kod wygląda tak: `XXXX-XXXX-XXXX-XXXX`. Wielkość liter, spacje i myślniki nie mają znaczenia. Każdy kod działa raz; restart albo reset wypisuje nowy. W kontenerze Docker strona pokazuje też, jak ustawić logowanie w pliku `.env` w folderze danych (`/app/data/.env`) albo na liście `environment:` w pliku compose (potem uruchom `docker compose up -d`). Użyj tego sposobu dla instalacji Docker i NAS, na których host nie ma przeglądarki. Gdy Marinara odrzuci urządzenie, u góry aplikacji pojawia się baner **A device tried to connect** (urządzenie próbowało się połączyć), na komputerze, na którym działa Marinara, i w zalogowanych przeglądarkach.
 - **W `.env`.** Dodaj dwie linie:
 
 ```env
@@ -140,13 +140,13 @@ Potem wykonaj te kroki na zdalnym urządzeniu.
 2. Zaloguj się na stronie logowania swoją nazwą użytkownika i hasłem.
 3. Aplikacja powinna się załadować. Przeglądarka pozostaje zalogowana do roku, dopóki jej nie wylogujesz. Skrypty i klienci API wysyłają nazwę użytkownika i hasło z każdym żądaniem (Basic Auth).
 
-Aby zalogować inne urządzenie bez wpisywania hasła, użyj kodu parowania. Na zalogowanym urządzeniu otwórz **Settings → Advanced → Access** i wybierz **Add a device**. Potem wpisz kod na stronie logowania nowego urządzenia. Kod działa raz, przez kilka minut. Jeśli kod wygasł, pojawi się informujący o tym komunikat. Utwórz nowy kod. W sekcji **Signed-in devices** widzisz każde urządzenie z jego sposobem logowania i datą pierwszego logowania. Możesz wylogować każde urządzenie, także to, z którego korzystasz. Możesz też zmienić albo usunąć hasło. Do tego Marinara prosi o obecne hasło, chyba że pracujesz na komputerze, na którym działa aplikacja Marinara, albo ustawiono `ADMIN_SECRET`.
+Aby zalogować inne urządzenie bez wpisywania hasła, użyj kodu parowania. Na zalogowanym urządzeniu otwórz **Settings → Advanced → Access** i wybierz **Add a device**. Potem wpisz kod na stronie logowania nowego urządzenia. Kod działa raz, przez kilka minut. Jeśli kod wygasł, pojawi się informujący o tym komunikat. Utwórz nowy kod. W sekcji **Signed-in devices** widzisz każde urządzenie z jego sposobem logowania i datą pierwszego logowania. Możesz wylogować każde urządzenie, także to, z którego korzystasz. Możesz też zmienić albo usunąć hasło. Do tego Marinara prosi o obecne hasło, chyba że pracujesz na komputerze, na którym działa aplikacja Marinara, albo używasz przeglądarki z zapisanym [dostępem administratora](#admin-access-and-privileged-actions).
 
 Jeśli zapomnisz hasła, uruchom `node scripts/reset-login.mjs` w folderze aplikacji Marinara na komputerze, na którym ona działa. W kontenerze Docker uruchom `docker exec <container> node scripts/reset-login.mjs`. To usuwa logowanie ustawione w aplikacji i wylogowuje każdą przeglądarkę. Jeśli serwer nasłuchuje poza loopbackiem, wypisuje wtedy nowy kod konfiguracji. Tylko jeśli to polecenie nie zadziała, usuń zamiast tego `.remote-login.json` i `.remote-sessions.json` z folderu danych. Przy domyślnym `/app/data` uruchom `docker exec <container> rm -f /app/data/.remote-login.json /app/data/.remote-sessions.json`; jeśli zmieniono `DATA_DIR`, użyj tego folderu. Aby zmienić dane logowania ustawione w `.env`, edytuj `.env`.
 
-**Serwer bez interfejsu i bez przeglądarki?** Natywna instalacja na serwerze bez interfejsu nasłuchuje tylko na loopbacku i nie wypisuje kodu konfiguracji. Na własnym komputerze uruchom `ssh -L 7860:127.0.0.1:7860 user@server`. Potem otwórz tam `http://localhost:7860` i użyj **Settings**.
+**Serwer bez interfejsu i bez przeglądarki?** Po uruchomieniu przez `pnpm start` serwer nasłuchuje tylko na loopbacku i nie wypisuje kodu konfiguracji, chyba że ustawisz `HOST`. Na własnym komputerze uruchom `ssh -L 7860:127.0.0.1:7860 user@server`. Potem otwórz tam `http://localhost:7860` i użyj **Settings**.
 
-Po 10 różnych błędnych hasłach lub kodach w ciągu 15 minut Marinara odrzuca logowania z tego adresu z kodem **429 Too Many Requests**, dopóki te 15 minut nie minie. Poprawne hasło wpisane wcześniej zeruje licznik. Goście przekazywani przez odwrotne proxy albo tunel na komputerze z serwerem mają jeden wspólny licznik, a zalogowanie się jednego z nich go nie zeruje. Licznik zeruje też restart serwera. Przeglądarka, która logowała się już wcześniej, nadal wchodzi po podaniu poprawnego hasła, więc cudze błędne hasła nie zablokują ci dostępu z urządzenia, z którego już korzystasz. Strona logowania podaje, ile minut trzeba czekać. Jeśli zapomnisz hasła, strona logowania ma podpowiedź **Forgot the password?**.
+Po 10 różnych błędnych hasłach lub kodach w ciągu 15 minut Marinara odrzuca logowania z tego adresu z kodem **429 Too Many Requests**, dopóki te 15 minut nie minie. Poprawne hasło wpisane wcześniej zeruje licznik. Za odwrotnym proxy albo tunelem na komputerze z serwerem każda przeglądarka ma własny licznik, a po 50 błędnych próbach odrzucani są wszyscy goście razem. Zalogowanie się nie zeruje tego wspólnego licznika. Licznik zeruje też restart serwera. Przeglądarka, która wciąż jest zalogowana, działa dalej, więc cudze błędne hasła nie zablokują ci dostępu z urządzenia, z którego już korzystasz. Strona logowania podaje, ile minut trzeba czekać. Jeśli zapomnisz hasła, strona logowania ma podpowiedź **Forgot the password?**.
 
 Przeglądarki logują się na stronie `/login`. Zmienna `BASIC_AUTH_REALM` zmienia realm w zapytaniu Basic Auth dla skryptów i klientów API; nie zmienia strony logowania.
 
@@ -272,7 +272,7 @@ Zanim to ustawisz:
 - **Wpisz tylko własny adres proxy.** Zakres musi mieścić się w prywatnej przestrzeni adresowej; Marinara ignoruje inne zakresy. Zapisuje ostrzeżenie dla każdego zakresu, bo każde urządzenie w zakresie pomija logowanie.
 - **Dodaj publiczną nazwę jak dla każdego innego proxy.** Wpisz nazwę hosta w `TRUSTED_HOSTS`, a źródło w `CSRF_TRUSTED_ORIGINS` (zobacz [Dlaczego zapis jest blokowany (CSRF)](#why-is-my-save-blocked-csrf)).
 
-Gdy ustawiono `TRUSTED_AUTH_PROXY`, Marinara wyłącza też automatyczne zaufanie do hosta kontenera Docker. Goście bezpośredni, którzy nie są proxy, potrzebują logowania do aplikacji Marinara Engine albo listy dozwolonych adresów IP. Marinara nie pokazuje wtedy też banera "no login yet".
+Gdy ustawiono `TRUSTED_AUTH_PROXY`, Marinara wyłącza też automatyczne zaufanie do hosta kontenera Docker. Goście bezpośredni, którzy nie są proxy, potrzebują logowania do aplikacji Marinara Engine albo listy dozwolonych adresów IP.
 
 Jeśli proxy działa na tym samym komputerze co Marinara, użyj `TRUSTED_AUTH_PROXY=127.0.0.1` i skieruj proxy na `127.0.0.1:7860`, nie na `localhost:7860`. Proxy, które łączy się z `localhost`, może połączyć się z `::1`, co nie pasuje do `127.0.0.1`. Wtedy każde inne proxy albo tunel na tym komputerze też jest zaufane, więc używaj tego tylko wtedy, gdy proxy logowania jest jedyne. To nie daje gościom przez proxy dostępu lokalnej maszyny.
 
@@ -334,11 +334,11 @@ Zainstalowani agenci, na przykład ci na ekranie głównym, nie wymagają sekret
 
 ### Tworzenie sekretu administratora w aplikacji
 
-1. Na komputerze, na którym działa aplikacja Marinara, otwórz sekcję **Settings** (Ustawienia), potem zakładkę **Advanced**, a następnie sekcję **Admin Access**.
-2. Kliknij **Make admin secret** (utworzenie sekretu administratora). Marinara pokazuje nowy sekret jeden raz i zapisuje go w tej przeglądarce.
-3. Na każdym zdalnym urządzeniu otwórz **Settings** → **Advanced** → **Admin Access**, wpisz sekret w pole i kliknij **Save** (Zapisz). Wielkość liter, spacje i myślniki nie mają znaczenia.
+1. Na komputerze, na którym działa aplikacja Marinara, otwórz sekcję **Settings** (Ustawienia), potem zakładkę **Advanced**, temat **Server & Updates** (serwer i aktualizacje), a następnie sekcję **Admin Access**.
+2. Kliknij **Make admin secret** (utworzenie sekretu administratora). Marinara pokazuje nowy sekret jeden raz i zapamiętuje dostęp administratora w tej przeglądarce.
+3. Na każdym zdalnym urządzeniu otwórz **Settings** → **Advanced** → **Server & Updates** → **Admin Access**, wpisz sekret w pole i kliknij **Save** (Zapisz). Wielkość liter, spacje i myślniki nie mają znaczenia.
 
-Sekret może utworzyć także urządzenie, które już go ma. Urządzenie zalogowane tylko danymi logowania nie może tego zrobić. Dzięki temu skradziona sesja logowania nie przejmie kontroli nad ryzykownymi działaniami.
+Sekret może utworzyć także przeglądarka z zapisanym dostępem administratora. Przeglądarka zalogowana tylko danymi logowania nie może tego zrobić. Aby usunąć dostęp administratora w jednej przeglądarce, wyczyść pole sekretu i kliknij **Save**.
 
 Przy instalacji w kontenerze Docker przeglądarka łączy się z aplikacją Marinara przez sieć Docker, więc Marinara nie traktuje jej jako tego samego komputera. Pierwszy sekret ustaw zamiast tego w pliku `.env` (zobacz niżej).
 
@@ -354,16 +354,16 @@ Aby zmienić sekret, kliknij **Replace admin secret** (zastąpienie sekretu admi
 ADMIN_SECRET=some-long-random-string
 ```
 
-2. Na zdalnym urządzeniu otwórz **Settings** → **Advanced** → **Admin Access**.
+2. Na zdalnym urządzeniu otwórz **Settings** → **Advanced** → **Server & Updates** → **Admin Access**.
 3. Wklej tę samą wartość do pola (jego tekst zastępczy to **ADMIN_SECRET**) i kliknij przycisk **Save**.
-4. Powinien pojawić się komunikat **Admin secret saved for this browser**.
+4. Powinien pojawić się komunikat **Admin access saved for this browser**.
 
 `ADMIN_SECRET` w pliku `.env` ma pierwszeństwo przed sekretem utworzonym w aplikacji. Dopóki jest ustawiony, sekcja **Admin Access** to pokazuje, a sekret zmieniasz wyłącznie w pliku `.env`.
 
 ### Warto wiedzieć
 
-- Każda przeglądarka przechowuje własną kopię sekretu. Nie synchronizuje się ona między urządzeniami.
-- Kliknięcie przycisku **Save** przy pustym polu kasuje sekret i pokazuje komunikat **Admin secret cleared**.
+- Każda przeglądarka ma własny dostęp administratora. Nie synchronizuje się on między urządzeniami.
+- Kliknięcie przycisku **Save** przy pustym polu kasuje sekret i pokazuje komunikat **Admin access cleared for this browser**.
 - Gdy osoba prowadząca serwer ustawi `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`, sekret jest potrzebny nawet na komputerze z serwerem. Wtedy do utworzenia, zastąpienia lub usunięcia sekretu w aplikacji potrzebujesz aktualnego sekretu, więc pierwszy sekret ustaw w pliku `.env`.
 - Po 10 różnych błędnych sekretach administratora w ciągu 15 minut Marinara odmawia dostępu administratora z tego adresu z kodem **429 Too Many Requests**, dopóki te 15 minut nie minie, nawet przy poprawnym sekrecie. Blokadę znosi też restart serwera.
 - To mechanizm niezależny od Basic Auth i oba da się stosować naraz. Basic Auth pilnuje wejścia do całej aplikacji, a sekret administratora pilnuje niebezpiecznych działań.
@@ -399,7 +399,7 @@ Loopback, zwykłe adresy w sieci LAN, Tailscale (`100.64.0.0/10`) i mostek Docke
 
 ## Uwaga o blokowanych lokalnych dostawcach
 
-Załóżmy, że łączysz aplikację Marinara z lokalnym dostawcą AI, na przykład takim, który działa na tym samym komputerze. Żądanie może zostać odrzucone z komunikatem o "private, loopback, metadata, or reserved IP range". To inne zabezpieczenie, nazywane ochroną SSRF. SSRF to skrót od server-side request forgery, czyli fałszowania żądań po stronie serwera. Blokuje ono wywołania serwera pod adresy prywatne, dopóki nie zostaną dopuszczone. Komunikat błędu podaje dokładną zmienną z pliku `.env`, na przykład `PROVIDER_LOCAL_URLS_ENABLED`. Pełną listę znajdziesz w dokumencie [Konfiguracja serwera](CONFIGURATION.md).
+Załóżmy, że łączysz aplikację Marinara z lokalnym dostawcą AI, na przykład takim, który działa na innym komputerze w twojej sieci. Żądanie może zostać odrzucone z komunikatem o "private, loopback, metadata, or reserved IP range". To inne zabezpieczenie, nazywane ochroną SSRF. SSRF to skrót od server-side request forgery, czyli fałszowania żądań po stronie serwera. Blokuje ono wywołania serwera pod adresy prywatne, dopóki nie zostaną dopuszczone. Komunikat błędu podaje dokładną zmienną z pliku `.env`, na przykład `PROVIDER_LOCAL_URLS_ENABLED`. Pełną listę znajdziesz w dokumencie [Konfiguracja serwera](CONFIGURATION.md).
 
 <a id="locked-out-after-updating"></a>
 

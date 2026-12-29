@@ -82,7 +82,7 @@ Setz Namen mit Leerzeichen in Anführungszeichen. Die älteren Formen mit dem Na
 | `/impersonate_post` | Schreibt und postet die Antwort deiner Persona sofort, unabhängig von **Result goes to**. Auch `/impp`, `/imp_post`. Format: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Legt die Anweisung fest, die `/impersonate` in diesem Chat verwendet. Auch `/imp_prompt`. Format: `/impersonate_prompt [prompt or reset]`. |
 
-Die meisten davon funktionieren in Roleplay am besten. `/impersonate` und `/impersonate_prompt` stehen in Conversation nicht zur Verfügung.
+Die meisten davon funktionieren in Roleplay am besten. Die `/impersonate`-Befehle stehen in Conversation nicht zur Verfügung.
 
 ### Eine Antwort lenken
 
@@ -139,7 +139,7 @@ Mit `characters=` gibst du die Personen im Bild durch Kommas getrennt an. Verwen
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` braucht keinen Agenten und funktioniert unabhängig davon, ob **HTML Artifacts** (HTML-Artefakte) an ist. Der Erzähler kann dasselbe mit `[html: prompt="..."]` anfordern, wenn **HTML Artifacts** unter **Roleplay Commands** an ist. Siehe [Artefakte auf Abruf](../roleplay/commands.md#artifacts-on-demand).
+`/html a terminal readout` braucht keinen Agenten und funktioniert unabhängig davon, ob **HTML Artifacts** (HTML-Artefakte) an ist. Der Erzähler kann dasselbe mit `[html: prompt="..."]` anfordern, wenn **HTML Artifacts** unter **Chat Settings → Agents → Commands** (Chat-Einstellungen → Agenten → Befehle) an ist. Siehe [Artefakte auf Abruf](../roleplay/commands.md#artifacts-on-demand).
 
 ### Deine Antwort schreiben
 

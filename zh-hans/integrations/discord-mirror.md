@@ -29,7 +29,7 @@ webhook 输入框在每个聊天各自的设置里，位于 **Connected Chats**(
 3. 找到 **Connected Chats** 一节。
 4. 把 webhook URL 粘贴到这一节靠下位置的输入框里。
 
-这个聊天的镜像就开好了。想关闭的话，清空输入框即可。
+这个聊天的镜像就开好了。保存后的 URL 不会再显示在输入框里。想关闭镜像的话，点击输入框下方的 **Remove saved webhook**(移除已保存的 Webhook)。
 
 如果没有成功：填的 URL 不是合法的 Discord webhook 时，输入框下方会出现红字“Invalid webhook URL format”。把 URL 改对，镜像设置就会保存。保存时 Marinara 还会在服务器端再校验一次 URL。
 

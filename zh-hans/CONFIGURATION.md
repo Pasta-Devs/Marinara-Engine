@@ -17,7 +17,7 @@ Marinara 首次启动时会建好一个空的 `.env`。每行写成 `KEY=value`�
 | 官方 Docker 或 Podman 镜像 | `/app/data/.env`，和数据在同一个存储卷里 |
 | Android 应用、iPhone 和 iPad 应用 | 没有。手机上没有这样的文件可以编辑。 |
 
-1. 打开项目根文件夹里的 `.env.example`。它列出了每一项设置及其默认值。使用桌面应用或容器时，请阅读 [GitHub 上的 `.env.example`](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example)。
+1. 打开项目根文件夹里的 `.env.example`。它列出了大部分设置及其默认值。使用桌面应用或容器时，请阅读 [GitHub 上的 `.env.example`](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example)。
 2. 把你要改的那行复制到 `.env`。
 3. 修改 `=` 后面的值，然后保存文件。
 
@@ -37,7 +37,7 @@ BASIC_AUTH_PASS=correct-horse-battery-staple
 
 ## 重启还是热重载
 
-Marinara 运行期间会监视 `.env`。大部分设置几乎立即生效，无需重启。每次变更，日志里都会出现一行 `[env-watcher]`。如果监视无法启动，服务器会改为每 30 秒检查一次文件，并在日志里说明。
+Marinara 运行期间会监视 `.env`。大部分设置几乎立即生效，无需重启。`LOG_LEVEL` 为 `info` 或 `debug` 时，每次变更，日志里都会出现一行 `[env-watcher]`。如果监视无法启动，服务器会改为每 30 秒检查一次文件，并在日志里说明。
 
 如果修改没有被读到，比如从另一台机器编辑，或者编辑的是容器的绑定挂载，就设置 `MARINARA_ENV_WATCH=poll`。要关闭监视，设置 `MARINARA_ENV_WATCH=0`。这两项都是高级选项。
 
@@ -171,7 +171,7 @@ Marinara 把数据保存为普通的 JSON 文件，所以备份可以直接复�
 
 ## 高权限 API(ADMIN_SECRET)
 
-备份、清空数据、应用更新和安装主题这类具有破坏性或风险较高的操作，在常规访问检查之外还需要一个额外的密钥。可以在服务器所在的电脑上，到 **Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问) 里生成一个（见 [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)），也可以在服务器上设一个长且随机的值：
+备份、清空数据、应用更新和安装主题这类具有破坏性或风险较高的操作，在常规访问检查之外还需要一个额外的密钥。可以在服务器所在的电脑上，到 **Settings → Advanced → Server & Updates → Admin Access**(设置 → 高级 → 服务器与更新 → 管理员访问) 里生成一个（见 [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)），也可以在服务器上设一个长且随机的值：
 
 ```text
 ADMIN_SECRET=replace-this-with-a-long-random-secret
@@ -201,7 +201,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | 变量 | 默认值 | 作用 |
 | --- | --- | --- |
 | `PROVIDER_LOCAL_URLS_ENABLED` | `false` | 允许 AI 服务的 URL 访问私有或局域网地址。Android 上默认开启。 |
-| `IMAGE_LOCAL_URLS_ENABLED` | `false` | 允许图像服务的 URL 访问私有或局域网地址。私有的结果 URL 仍然必须与该服务的源完全一致。 |
+| `IMAGE_LOCAL_URLS_ENABLED` | `false` | 允许图像服务的 URL 访问私有或局域网地址。ComfyUI、SwarmUI、SD Web UI 和 Draw Things 不开这个开关也能用。私有的结果 URL 仍然必须与该服务的源完全一致。 |
 | `TTS_LOCAL_URLS_ENABLED` | `false` | 允许语音合成 URL 访问私有或局域网地址。PocketTTS 和 OpenAI 兼容的语音地址不开这个开关也能用。 |
 | `STT_LOCAL_URLS_ENABLED` | `false` | 允许 Speech to text(语音识别) 服务器 URL 访问私有或局域网地址。同一台机器上的服务器不开这个开关也能用。 |
 | `DEEPLX_LOCAL_URLS_ENABLED` | `false` | 允许 DeepLX 翻译 URL 访问私有或局域网地址。 |

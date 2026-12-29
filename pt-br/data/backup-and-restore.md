@@ -11,7 +11,7 @@ Salve uma cópia dos dados do seu Marinara Engine e restaure-a depois. Faça iss
 
 Um `.zip` é um único arquivo que guarda vários arquivos. Você pode baixar, exportar e restaurar em **Settings → Data → Backup & Restore** (Configurações → Dados → Backup e restauração).
 
-**Antes de começar:** no computador que executa o Marinara, essas ferramentas funcionam sem configuração extra. Em um celular, um tablet ou qualquer outro dispositivo, defina o segredo de administrador no servidor e digite o mesmo valor em **Settings → Advanced → Admin Access**. O segredo de administrador é uma senha no arquivo `.env` do servidor, com o nome `ADMIN_SECRET`. Veja a seção "Privileged APIs (ADMIN_SECRET)" da [Referência de configuração do servidor](../CONFIGURATION.md) e o guia de [Acesso remoto](../REMOTE_ACCESS.md).
+**Antes de começar:** no computador que executa o Marinara, essas ferramentas funcionam sem configuração extra. Em um celular, um tablet ou qualquer outro dispositivo, defina o segredo de administrador no servidor e digite o mesmo valor em **Settings → Advanced → Server & Updates → Admin Access**. O segredo de administrador é uma senha no arquivo `.env` do servidor, com o nome `ADMIN_SECRET`. Veja a seção "Privileged APIs (ADMIN_SECRET)" da [Referência de configuração do servidor](../CONFIGURATION.md) e o guia de [Acesso remoto](../REMOTE_ACCESS.md).
 
 ## Download Backup
 
@@ -94,7 +94,7 @@ Se você importar o mesmo perfil duas vezes, o Marinara atualiza os seus itens e
 
 ### Só adicionar o que falta
 
-Para recuperar algo que você excluiu sem perder as mudanças que fez desde então, ative **Keep my current versions, only add what's missing** (manter as minhas versões atuais e só adicionar o que falta) acima de **Import Profile (JSON/ZIP)** e importe como descrito acima. Todo item e arquivo que já está no Marinara fica como está, e só é adicionado o que o Marinara não tem. Isso inclui tudo o que você excluiu desde que o arquivo foi salvo, como mensagens avulsas ou entradas de lorebook, e não só o item que você queria de volta. A memória de longo prazo conta como um único item. Se o Marinara já tem memória de longo prazo, a memória do arquivo não é adicionada.
+Para recuperar algo que você excluiu sem perder as mudanças que fez desde então, ative **Keep my current versions** (manter minhas versões atuais) acima de **Import Profile (JSON/ZIP)** e importe como descrito acima. Todo item e arquivo que já está no Marinara fica como está, e só é adicionado o que o Marinara não tem. Isso inclui tudo o que você excluiu desde que o arquivo foi salvo, como mensagens avulsas ou entradas de lorebook, e não só o item que você queria de volta. A memória de longo prazo conta como um único item. Se o Marinara já tem memória de longo prazo, a memória do arquivo não é adicionada.
 
 Nada é substituído, então o Marinara não salva nenhuma cópia de proteção, e **Undo Last Import** (desfazer a última importação) continua desfazendo a importação anterior a esta.
 
@@ -172,7 +172,7 @@ Use isto só se **Import Profile** não puder ser usado. O `.zip` tem uma pasta 
 
 Mantenha o arquivo `.encryption-key` na pasta `storage`, ou as chaves de API salvas não podem ser lidas. Um backup do aplicativo para iPhone ou iPad não tem esse arquivo, então informe as suas chaves de API de novo.
 
-A lista **Existing backups** em **Backup & Restore** normalmente fica vazia. Você não precisa dela.
+A lista **Existing backups** (backups existentes) em **Backup & Restore** mostra as pastas de backup que **Save a backup first** (salvar um backup primeiro) criou quando você [limpou dados](clearing-data.md). O Marinara guarda essas pastas até você excluí-las ali.
 
 ## Guias relacionados
 

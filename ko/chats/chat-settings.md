@@ -76,7 +76,7 @@ Chat Settings 맨 위의 검색창은 섹션과 그 안의 설정을 찾아 줍�
 - **Function Calling**(기능 호출): 이 채팅에서 모델이 도구(함수)를 쓸 수 있게 합니다.
 - **Translation**(번역): 메시지를 자동으로 번역합니다. [메시지 번역](../integrations/message-translation.md)을 참고하세요.
 
-Conversation 채팅에는 캐릭터가 먼저 메시지를 보내는 Autonomous Messaging, 캐릭터가 스스로 하는 행동인 Commands, **Automatic Summarization**(자동 요약), 노트 섹션도 있습니다. 이 섹션들은 [Conversation Mode: 시작하기](../conversation/getting-started.md)에서 설명합니다.
+Conversation 채팅에는 캐릭터가 먼저 메시지를 보내는 Autonomous Messaging, 캐릭터가 스스로 하는 행동인 Commands, **Automatic Summarization**(자동 요약) 섹션도 있습니다. 이 섹션들은 [Conversation Mode: 시작하기](../conversation/getting-started.md)에서 설명합니다.
 
 ## 채팅의 모델 고르기
 

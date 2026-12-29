@@ -8,7 +8,7 @@ Cada personaje y cada persona tiene su propia galería. Abre el personaje en el 
 
 La galería tiene dos subpestañas:
 
-- **Images** (Imágenes) contiene las imágenes que subes.
+- **Images** (Imágenes) contiene las imágenes que subes o creas con IA.
 - **Videos** contiene los videos que subes, más los videos de escena y los clips de videollamada asociados a este personaje.
 
 La **Gallery** propia de un chat en **Chat Settings** (Ajustes del chat) es una función distinta. Contiene las ilustraciones de escena y los archivos adjuntos generados de ese único chat. Guarda allí el arte de escena temporal, y aquí el que quieras conservar a largo plazo. Consulta [La sección Gallery](../media/scene-backgrounds.md#the-gallery-section).
@@ -104,7 +104,7 @@ Funciona en:
 
 No funciona en:
 
-- **Tus propios mensajes**. No tienen personaje hablante, así que una referencia `self` se muestra como una imagen rota. Para publicar tú una imagen de un personaje, usa la opción de insertar del navegador de recursos del chat, que escribe la forma completa `card://characters/<id>/...`.
+- **Tus propios mensajes**. No tienen personaje hablante, así que una referencia `self` se muestra como una imagen rota. Para publicar tú una imagen de un personaje, escribe en el cuadro de búsqueda de la **Gallery** (Galería) del chat y haz clic en la imagen. Así se escribe la forma completa `card://characters/<id>/...`.
 - **Mensajes del sistema**. No muestran imágenes de Markdown, así que la referencia se muestra como texto.
 - **Galerías de persona**. Tus mensajes no tienen hablante, así que usa la forma de persona `card://personas/<id>/gallery/<file>`.
 

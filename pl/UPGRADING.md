@@ -217,7 +217,7 @@ Marinara potrafi sprawdzić w serwisie GitHub, czy jest nowsza wersja. Część 
 
 1. Otwórz panel **Settings**.
 2. Przejdź do zakładki **Advanced**.
-3. Znajdź sekcję **Updates** (aktualizacje).
+3. Znajdź sekcję **Server & Updates** (serwer i aktualizacje).
 
 ### Wybór kanału wydań
 
@@ -263,7 +263,7 @@ Wgrywanie aktualizacji z innego urządzenia jest domyślnie wyłączone. Wymaga 
 
 - `UPDATES_ALLOW_REMOTE_APPLY=true` w pliku `.env` serwera.
 - `ADMIN_SECRET` ustawiony w pliku `.env` serwera. To drugie hasło do ryzykownych działań.
-- Ten sam sekret zapisany na twoim urządzeniu w **Settings → Advanced → Admin Access** (ustawienia, zaawansowane, dostęp administracyjny).
+- Ten sam sekret zapisany na twoim urządzeniu w **Settings → Advanced → Server & Updates → Admin Access** (ustawienia, zaawansowane, serwer i aktualizacje, dostęp administracyjny).
 
 Kliknij **Apply Update**. Gdy serwer pobiera kod, doinstalowuje zależności, przebudowuje aplikację i się wyłącza, przycisk pokazuje **Updating…**. Potem pojawia się komunikat "Update applied successfully. Please relaunch the app to use the new version." Uruchom aplikację Marinara ponownie, żeby dokończyć.
 
@@ -278,7 +278,7 @@ Jeśli to nie zadziałało: gdy przycisku **Apply Update** brakuje, Marinara pok
 
 ## Odświeżenie aplikacji w przeglądarce
 
-Przycisk **Refresh App** (odświeżenie aplikacji) znajduje się w tej samej sekcji **Updates**. Nie aktualizuje serwera. Usuwa service workera (mały skrypt, dzięki któremu przeglądarka pokazuje powiadomienia) oraz wszystko, co starsza wersja aplikacji Marinara Engine zapisała na jej potrzeby, a potem wczytuje aktualną wersję strony. Czaty i ustawienia zostają.
+Przycisk **Refresh App** (odświeżenie aplikacji) znajduje się w tej samej sekcji **Server & Updates**. Nie aktualizuje serwera. Usuwa service workera (mały skrypt, dzięki któremu przeglądarka pokazuje powiadomienia) oraz wszystko, co starsza wersja aplikacji Marinara Engine zapisała na jej potrzeby, a potem wczytuje aktualną wersję strony. Czaty i ustawienia zostają.
 
 Użyj go, gdy aplikacja wygląda na starą albo pokazuje pustą stronę, choć serwer jest już zaktualizowany. Na czas pracy przycisk pokazuje **Refreshing…**.
 

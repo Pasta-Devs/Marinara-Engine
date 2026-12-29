@@ -105,7 +105,7 @@ Avant qu'une requête d'image ne quitte Marinara, le prompt est compilé avec le
 
 - supprime les tags quasi identiques, par exemple un tag de qualité répété ;
 - déplace les formulations négatives simples comme "avoid text" ou "no watermark" vers le prompt négatif ;
-- conserve ta formulation pour les images d'arrière-plan, d'illustration et de selfie, mais distille tes mots en courts tags visuels qu'il reconnaît pour les portraits, avatars et sprites ; et
+- conserve ta formulation, sauf pour les images d'avatar : là, il ne garde que les courts tags visuels qu'il reconnaît, à moins que la grammaire soit **Natural language** (langage naturel) ; et
 - ajoute les tags par type d'image du profil, selon le type d'image en cours de génération.
 
 ## Exemple avant/après
@@ -119,16 +119,16 @@ masterpiece, masterpiece, red-haired knight, no watermark
 L'onglet affiche alors ce **Final positive prompt** :
 
 ```
-detailed eyes, solo, upper body, portrait, looking at viewer, anime screencap, masterpiece, best quality, absurdres
+masterpiece, best quality, absurdres, anime screencap, detailed eyes, solo, portrait, upper body, looking at viewer, red-haired knight
 ```
 
 Trois choses se sont produites :
 
 - "no watermark" a quitté le prompt positif pour rejoindre le **Final negative prompt**. La note de nettoyage comptabilise ce changement.
-- Le profil a ajouté ses propres tags de style, ses tags de portrait et ses tags de qualité. Le "masterpiece" du résultat vient des tags du profil, pas des mots que tu as tapés.
-- Tes mots ont été distillés. Pour les portraits, le compilateur ne garde que les fragments qu'il reconnaît comme des indices visuels clairs. "red-haired knight" n'en fait pas partie, il a donc été écarté.
+- Le profil a ajouté ses propres tags de qualité et de style, puis ses tags de portrait. Le "masterpiece" du résultat vient des tags du profil. Les deux copies que tu avais tapées ont été retirées comme doublons.
+- Tes propres mots, "red-haired knight", sont restés tels que tu les as tapés.
 
-Si les mots décrivant le sujet disparaissent pour un portrait, un avatar ou un sprite, essaie plutôt le type d'image **illustration**. Ce type conserve ta formulation.
+Si les mots décrivant le sujet disparaissent pour un avatar, essaie plutôt un profil dont la grammaire est **Natural language**. Cette grammaire conserve ta formulation.
 
 ## Ordre de priorité : chat, connexion, puis global
 
@@ -138,7 +138,7 @@ Marinara peut prendre un profil de style à trois endroits. Le choix le plus sp�
 2. Le profil de style défini sur le modèle d'image, dans la section **Local image defaults** (valeurs par défaut des images locales) de son éditeur.
 3. Le **Default style** global dans **Settings**.
 
-La section **Local image defaults** n'apparaît que pour AUTOMATIC1111 / SD Web UI, ComfyUI et NovelAI. Les modèles d'image de tous les autres services utilisent le profil du chat s'il y en a un, sinon le **Default style** global. Pour définir un profil par modèle, ouvre le modèle d'image, déplie **Local image defaults** et choisis un profil dans la liste des profils de style. Laisse-la sur **Use global default** (utiliser la valeur globale par défaut) pour suivre le choix global. Quand Marinara devine un bon profil à partir du nom du modèle, il affiche un bouton "Use ..." qui l'applique en un clic.
+La section **Local image defaults** n'apparaît que pour SD Web UI (AUTOMATIC1111 / Forge), Draw Things, Arli AI, ComfyUI, SwarmUI, RunPod et NovelAI. Les modèles d'image de tous les autres services utilisent le profil du chat s'il y en a un, sinon le **Default style** global. Pour définir un profil par modèle, ouvre le modèle d'image, déplie **Local image defaults** et choisis un profil dans la liste des profils de style. Laisse-la sur **Use global default** (utiliser la valeur globale par défaut) pour suivre le choix global. Quand Marinara devine un bon profil à partir du nom du modèle, il affiche un bouton "Use ..." qui l'applique en un clic.
 
 ## Images créées par Professor Mari
 

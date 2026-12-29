@@ -25,7 +25,7 @@
 
 दोबारा जेनरेट करते समय Marinara आपके संदेश बॉक्स के टेक्स्ट को नए जवाब की दिशा के रूप में इस्तेमाल कर सकता है।
 
-1. **Settings → Advanced → Message Tools** (सेटिंग्स → एडवांस्ड → संदेश टूल) खोलें और **Guide swipes/regens with chat input** चालू करें। यह डिफ़ॉल्ट रूप से बंद रहती है।
+1. **Settings → General → Input & Editing** (सेटिंग्स → जनरल → इनपुट और एडिटिंग) खोलें और **Use drafts to guide replies** (जवाबों को दिशा देने के लिए ड्राफ़्ट इस्तेमाल करें) चालू करें। यह डिफ़ॉल्ट रूप से बंद रहती है।
 2. किसी चैट में संदेश बॉक्स में दिशा लिखें, पर उसे भेजें नहीं।
 3. AI के संदेश पर **Regenerate** (दोबारा जेनरेट करें) पर क्लिक करें। बॉक्स में टेक्स्ट हो, तो बटन का लेबल **Regenerate (guided)** होता है।
 
@@ -120,7 +120,7 @@ Impersonate से मॉडल आपका अगला संदेश आप
 | **Connection** | Impersonate वाले जवाबों का मॉडल, जैसे कोई सस्ता या तेज़ मॉडल। डिफ़ॉल्ट: **Use chat default**। **Random** भी चुन सकते हैं। देखें [किसी AI प्रोवाइडर से कनेक्ट करना](../connections/connecting-to-a-provider.md)। |
 | **एजेंट छोड़ें** | Impersonate के दौरान एजेंट (ट्रैकर, लोरबुक राउटर और ऐसे ही मददगार) छोड़ देता है। इससे Impersonate तेज़ चलता है और दुनिया की स्थिति नहीं बदलता। डिफ़ॉल्ट रूप से बंद है। ड्राफ़्ट हमेशा इन्हें छोड़ता है। [एजेंट](../agents/agents-overview.md) देखें। |
 | **Send Public Faces** | Roleplay चैट में **Public Face** वाले कैरेक्टर का सिर्फ़ नाम और Public Face Impersonate प्रॉम्प्ट में जाता है, ताकि जवाब सिर्फ़ उस जानकारी पर आधारित हो जिसे आपका पर्सोना जान सकता है। Public Face कार्ड से भेजी जाने वाली बाकी सारी जानकारी की जगह लेता है: Description, Personality, Backstory, Appearance, Scenario, System Prompt, डायलॉग के उदाहरण, RPG एट्रिब्यूट, Post-History Instructions और Depth Prompt। Public Face खाली हो तो पूरा कार्ड जाता है। Impersonate प्रीसेट या प्रॉम्प्ट टेम्पलेट में आपके डाले `{{description}}` जैसे मैक्रो अब भी उस सामग्री को जोड़ते हैं। चैट का **Send Public Face** स्विच यहाँ लागू नहीं होता, इसलिए आपका अपना पर्सोना पूरा भेजा जाता है। **Regenerate** संदेश लिखते समय की सेटिंग रखता है। डिफ़ॉल्ट रूप से बंद। देखें [पर्सनैलिटी और कहानी](../characters/creating-and-editing-characters.md#personality--story)। |
-| **Use CYOA as direction** | किसी CYOA (choose your own adventure) विकल्प पर क्लिक करने से वह पोस्ट होने के बजाय Impersonate की दिशा बन जाता है। डिफ़ॉल्ट रूप से बंद। अगर **Settings → General → Input & Editing** में **Add CYOA choices to the message box instead of sending them** (CYOA विकल्प भेजने के बजाय संदेश बॉक्स में जोड़ें) चालू है, तो क्लिक करने पर टेक्स्ट सिर्फ़ आपके संदेश बॉक्स में जुड़ता है और इस सेटिंग का कोई असर नहीं होता। |
+| **Use CYOA as direction** | किसी CYOA (choose your own adventure) विकल्प पर क्लिक करने से वह पोस्ट होने के बजाय Impersonate की दिशा बन जाता है। डिफ़ॉल्ट रूप से बंद। अगर **Settings → General → Input & Editing** में **Add CYOA choices to draft** (CYOA विकल्प ड्राफ़्ट में जोड़ें) चालू है, तो क्लिक करने पर टेक्स्ट सिर्फ़ आपके संदेश बॉक्स में जुड़ता है और इस सेटिंग का कोई असर नहीं होता। |
 
 ### एक चैट के लिए प्रॉम्प्ट सेट करना
 

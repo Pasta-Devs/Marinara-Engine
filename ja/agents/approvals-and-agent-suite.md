@@ -70,7 +70,7 @@
 
 ## キャッシュされたプロンプト挿入を見る
 
-返信が生成される前に、一部の書き込み系エージェントがプロンプトにテキストを追加します。**Prose Guardian**、**Narrative Director**、独自の挿入用エージェントでよく起こります。**Cached prompt injections**(キャッシュされたプロンプト挿入)パネルには、直近の返信で追加されたそのテキストが表示されます。トラブルシューティング用の画面です。
+返信が生成される前に、一部のエージェントがプロンプトにテキストを追加します。**Knowledge Retrieval**、**Knowledge Router**、独自の挿入用エージェントでよく起こります。**Cached prompt injections**(キャッシュされたプロンプト挿入)パネルには、直近の返信で追加されたそのテキストが表示されます。トラブルシューティング用の画面です。
 
 始める前に: **Debug mode**(デバッグモード)をオンにします([エージェント: チャットを支えるAIヘルパー](agents-overview.md#tell-whether-an-agent-ran)を参照)。Roleplayのチャットで、**Agent activity**(エージェントの動作)の**Injections**タブを開きます。[Agent activity](../roleplay/getting-started.md#agent-activity)を参照してください。
 

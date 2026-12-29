@@ -9,9 +9,9 @@ Marinara Engine은 AI 캐릭터와 채팅하고 롤플레이하는 앱입니다.
 1. Marinara Engine을 설치하고 브라우저에서 여세요. [Marinara Engine 설치](../INSTALLATION.md)에서 사용 중인 플랫폼을 고르세요.
 2. 계정을 추가하세요. 계정은 AI 서비스 하나에 쓰는 API 키 하나입니다. [AI 제공자에 연결하기](../connections/connecting-to-a-provider.md)를 참고하세요.
 3. 계정에서 쓸 모델을 고르세요. 방법은 같은 가이드에서 설명합니다.
-4. 캐릭터를 만들거나 가져오세요. **Characters**(캐릭터) 패널을 열고 **New**(새로 만들기)를 클릭해 **Create Character**(캐릭터 만들기) 창을 열거나, **Import**(가져오기)를 클릭해 파일에서 카드를 불러오세요. [캐릭터 만들기와 편집](../characters/creating-and-editing-characters.md)을 참고하세요.
-5. 상단 바에서 **Chats**(채팅)를 클릭해 채팅 목록을 여세요. 탭은 **CONVO**, **RP**, **GM**으로 표시됩니다. 하나를 고른 다음 **+** 버튼을 클릭하세요. 탭에 따라 **New Conversation**, **New Roleplay**, **New Game**이라고 표시됩니다.
-6. 열리는 설정 창의 안내를 따른 다음 **Create Chat**(채팅 생성)을 클릭하세요.
+4. 캐릭터를 만들거나 가져오세요. **Characters**(캐릭터) 패널을 열고 **Add**(추가)를 클릭해 **Create character**(캐릭터 만들기) 창을 열거나, **Import / Export**(가져오기 / 내보내기)를 클릭해 파일에서 카드를 불러오세요. [캐릭터 만들기와 편집](../characters/creating-and-editing-characters.md)을 참고하세요.
+5. 상단 바에서 **Chats**(채팅)를 클릭해 채팅 목록을 여세요. 탭은 **CONVO**, **RP**, **GM**으로 표시됩니다. 하나를 고른 다음 **Add**(추가)를 클릭하세요. 탭에 따라 툴팁에 **New Conversation**, **New Roleplay**, **New Game**이라고 표시됩니다.
+6. 열리는 설정 창의 안내를 따르세요. 마지막 버튼은 모드에 따라 **Start Chatting**(채팅 시작), **Start**(시작), **Create world**(세계 생성) 중 하나입니다.
 
 결과: 새 채팅이 열리고 첫 메시지를 쓸 수 있습니다.
 
@@ -50,9 +50,9 @@ Marinara Engine은 성인만 사용할 수 있습니다. 무엇보다 먼저 만
 
 홈 화면은 열려 있는 채팅이 없을 때 보입니다. 웹 브라우저처럼 생겼으며, 위쪽에 탭과 북마크가 있고 그 아래에 위젯이 있습니다.
 
-- **탭.** **Professor**(교수님)는 Professor Mari를 엽니다. 설치한 에이전트 중 일부는 자체 탭을 추가합니다. 어느 탭에서든 메인 페이지로 돌아가려면 상단 바 왼쪽 위의 **Home**(홈)을 클릭하세요. **Settings → Appearance → App**(설정 → 모양 → 앱)에서 **Sidebar side**(사이드바 위치)를 **Left**(왼쪽)로 설정했다면 **Home**은 오른쪽 위에 있습니다.
+- **탭.** **Professor**(교수님)는 Professor Mari를 엽니다. 설치한 에이전트 중 일부는 자체 탭을 추가합니다. 어느 탭에서든 메인 페이지로 돌아가려면 상단 바 왼쪽 위의 **Home**(홈)을 클릭하세요. **Settings → Appearance → App Style**(설정 → 모양 → 앱 스타일)에서 **Sidebar side**(사이드바 위치)를 **Left**(왼쪽)로 설정했다면 **Home**은 오른쪽 위에 있습니다.
 - **검색 바.** 컴퓨터에서는 탭 아래의 바를 클릭하거나 <kbd>Ctrl</kbd>+<kbd>K</kbd>(Mac에서는 <kbd>⌘</kbd>+<kbd>K</kbd>)를 눌러 채팅, 캐릭터, 설정 등을 찾을 수 있습니다. 휴대폰, 태블릿, 좁은 창에서는 이 바가 표시되지 않습니다.
-- **북마크.** **Discord**, **Support**(지원), **Credits**(크레딧), **Documentation**(문서), **Tutorial**(튜토리얼), **Introduction to AI roleplay**(AI 롤플레이 입문), **FAQ**, **Achievements**(업적), **Widgets**(위젯)로 바로 가는 링크입니다. **Achievements**는 Achievements 설정이 켜져 있을 때만 보입니다. 북마크는 메인 페이지에서만 표시됩니다. 휴대폰, 태블릿, 좁은 창에서는 탭 왼쪽의 북마크 버튼인 **Open bookmarks**(북마크 열기)를 탭하면 북마크를 목록으로 볼 수 있습니다.
+- **북마크.** **Discord**, **Support**(지원), **Credits**(크레딧), **Documentation**(문서), **Tutorial**(튜토리얼), **Introduction to AI roleplay**(AI 롤플레이 입문), **FAQ**, **Achievements**(업적), **Widgets**(위젯)로 바로 가는 링크입니다. **Achievements**는 Achievements 설정이 켜져 있을 때만 보입니다. 휴대폰 앱에는 **Report a problem**(문제 신고)도 있습니다. 휴대폰 앱이 Marinara를 휴대폰에서 직접 실행할 때는 **Support** 링크가 없습니다. 북마크는 메인 페이지에서만 표시됩니다. 휴대폰, 태블릿, 좁은 창에서는 탭 왼쪽의 북마크 버튼인 **Open bookmarks**(북마크 열기)를 탭하면 북마크를 목록으로 볼 수 있습니다.
 
 가운데에는 로고, **Marinara Engine**이라는 글자, 버전 번호가 있습니다. 그 아래의 **Conversation**(대화), **Roleplay**(롤플레이), **Game**(게임) 버튼은 각각 해당 모드로 새 채팅을 시작합니다.
 

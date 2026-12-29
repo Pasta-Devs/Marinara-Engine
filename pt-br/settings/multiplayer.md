@@ -58,7 +58,7 @@ Os convites expiram depois de 30 minutos. **Replace invitation** (substituir o c
 3. Informe a senha da sala e revise o nome de exibição e o texto da persona que você compartilha.
 4. Selecione **Request to join** (pedir para entrar). A sala abre quando o anfitrião aprova você.
 
-Se o convite falhar, confira o [endereço e o certificado da sala](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). O aplicativo Android nativo não pode entrar como convidado.
+Se o convite falhar, confira o [endereço e o certificado da sala](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). O APK para Termux não pode entrar como convidado, e Marinara no próprio celular não tem multiplayer.
 
 <a id="play-game-mode-as-a-party"></a>
 

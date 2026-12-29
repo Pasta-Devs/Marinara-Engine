@@ -1,6 +1,6 @@
 # Player Setup
 
-这项功能只在你给别人做角色卡时才用得上。Player Setup(玩家设置，原名交互式引导) 让角色卡在玩家开始 Roleplay(角色扮演) 或 Conversation(对话模式) 聊天时向玩家提问，再根据回答建立一个用户角色。作者在 Character Editor(角色编辑器) 里设置，玩家在新建聊天的设置向导里作答。
+这项功能只在你给别人做角色卡时才用得上。Player Setup(玩家设置) 让角色卡在玩家开始 Roleplay(角色扮演) 或 Conversation(对话模式) 聊天时向玩家提问，再根据回答建立一个用户角色。作者在 Character Editor(角色编辑器) 里设置，玩家在新建聊天的设置向导里作答。
 
 ## Player Setup 的作用
 
@@ -70,7 +70,7 @@ Role: {{player}} is a {{class}} sworn to {{faction}}.
 {{char}} treats {{relationshipToUser}} with open warmth.
 ```
 
-开场白可以使用角色问题的 `{{name}}`，并显示玩家的回答。开场白也可以使用用户角色问题的 `{{name}}`，例如 `Ah, so you are a {{class}}`，但只有玩家在新建聊天的设置向导里创建那个用户角色时才会填入，并且只出现在第一条消息及其备选开场白里。如果用的是已有的用户角色或 Quick Start，标签会按原样显示，Character Editor 也会向你发出警告。点进某条开场白，它的 **Available variables** 会列出这两类问题，并带有标注。
+开场白可以使用角色问题的 `{{name}}`，并显示玩家的回答。开场白也可以使用用户角色问题的 `{{name}}`，例如 `Ah, so you are a {{class}}`，但只有玩家在新建聊天的设置向导里创建那个用户角色时才会填入，并且只出现在第一条消息及其备选开场白里。如果用的是已有的用户角色或 **Use a Profile**(使用配置)，标签会按原样显示，Character Editor 也会向你发出警告。点进某条开场白，它的 **Available variables** 会列出这两类问题，并带有标注。
 
 回答以聊天变量的形式保存，因此每个聊天可以给角色卡不同的值，你永远不需要修改角色卡。只要角色卡在聊天里，它的角色问题就会被问到，不管玩家是否创建用户角色。只有在创建用户角色时，窗口里才会出现 **About you**(关于你)。
 
@@ -91,7 +91,7 @@ Role: {{player}} is a {{class}} sworn to {{faction}}.
 
 如果没有成功：如果用户角色已经创建但没有被选中，就在 **Your Persona** 下选择它。如果回答没能保存，聊天会改用每张角色卡的默认值。
 
-这些问题在新建 Roleplay 和 Conversation 聊天的设置向导里提问。Quick Start 和直接从角色卡开始聊天，目前都还不会提问。这样开始的聊天会填入每个选择题的第一个选项，所以 `{{relationshipToUser}}` 会被解析成值，而不是显示成标签；自由文本问题则仍保留为原样的标签。在向导里回答会替换这个默认值，只对该聊天生效。
+这些问题在新建 Roleplay 和 Conversation 聊天的设置向导里提问。Roleplay 设置向导里的 **Use a Profile** 不会提问。这样开始的聊天会填入每个选择题的第一个选项，所以 `{{relationshipToUser}}` 会被解析成值，而不是显示成标签；自由文本问题则仍保留为原样的标签。在向导里回答会替换这个默认值，只对该聊天生效。
 
 设置完成后，也可以在 **Chat Settings**(聊天设置) 里回答：
 

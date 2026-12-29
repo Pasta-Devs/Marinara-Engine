@@ -136,7 +136,7 @@ Die **Timing**-Felder steuern das Verhalten über mehrere Nachrichten hinweg. Al
 
 In der Aussage kannst du Makros wie `{{user}}` und `{{char}}` verwenden.
 
-Bevor du anfängst: Wähl im Panel **Connections** (Verbindungen) unter **Decision model** (Entscheidungsmodell) ein Decision-Modell. Ohne Decision-Modell oder ohne Antwort gilt die Aussage als nein. Der Editor warnt dich, wenn keines gewählt ist.
+Bevor du anfängst: Klick im Panel **Connections** (Verbindungen) auf dem Tab **Jobs** (Aufgaben) auf **Decision** (Entscheidung) und wähl ein Modell. Ohne Decision-Modell oder ohne Antwort gilt die Aussage als nein. Der Editor warnt dich, wenn keines gewählt ist.
 
 - Ein Eintrag mit **Voraussetzen** wird dann nicht neu aktiviert. Ein Eintrag, der noch **Haftend** ist, bleibt aber aktiv.
 - Eine Aussage mit **Auslösen** aktiviert den Eintrag dann nicht, seine Schlüsselwörter können das aber weiterhin.
@@ -277,7 +277,7 @@ Ordner gruppieren Einträge innerhalb eines Lorebooks. Mit den Bibliotheks-Ordne
 - **Clone folder** (Ordner klonen) kopiert den Ordner samt allen Einträgen und Unterordnern.
 - **Ordner löschen** entfernt nur den Ordner. Sein Inhalt wird auf die oberste Ebene verschoben.
 
-Als Gruppen erscheinen Ordner nur, wenn du nach **Prompt-Reihenfolge** sortierst und keine Suche aktiv ist. Sonst siehst du eine flache Liste und den Hinweis **Ordneransicht pausiert (Suche leeren und nach Reihenfolge sortieren)**.
+Als Gruppen erscheinen Ordner nur, wenn du nach **Prompt-Reihenfolge** sortierst und keine Suche aktiv ist. Sonst siehst du eine flache Liste und den Hinweis **Ordneransicht pausiert (Suche leeren und nach Prompt-Reihenfolge sortieren)**.
 
 ## Fehlerbehebung
 

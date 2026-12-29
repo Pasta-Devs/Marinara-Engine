@@ -4,7 +4,7 @@
 
 ## 选择应用字体
 
-1. 打开 **Settings**(设置)，点击 **Appearance**(外观) 选项卡，再点击 **App**(应用) 按钮。找到 **Text & Scale**(文字与缩放) 区域。
+1. 前往 **Settings → Appearance → Text & Scale**(设置 → 外观 → 文本与缩放)。
 2. 打开 **Font**(字体) 下拉菜单，选一款字体。
 
 获取新字体最简单的方法是 [Google Fonts](#downloading-from-google-fonts)。默认是 **Default (Inter)**，这是一款为屏幕阅读挑选的清爽字体。自己添加的字体会出现在同一个下拉菜单里，排在它下面。
@@ -23,7 +23,7 @@
 
 1. 点击 **Font** 下拉菜单旁边的 **Open Fonts Folder**(打开字体文件夹)。它会在服务器电脑的文件管理器里打开 `data/fonts/`，而不是在你正在使用的设备上打开。从手机或另一台电脑连接时，自己找到服务器上的 `data/fonts/` 文件夹。
 2. 把字体文件复制进去。
-3. 进入 **Settings → Appearance → App → Text & Scale**(设置 → 外观 → 应用 → 文字与缩放)。
+3. 重新加载 Marinara，然后进入 **Settings → Appearance → Text & Scale**(设置 → 外观 → 文字与缩放)。
 4. 打开 **Font** 下拉菜单，你的字体就在列表里。
 5. 选中它。应用里的文字会立刻换成这款字体。
 
@@ -39,7 +39,7 @@ Marinara 读取 `.ttf`、`.otf`、`.woff` 和 `.woff2` 文件，其他类型一�
 
 这需要服务器能连接互联网。
 
-1. 进入 **Settings → Appearance → App → Text & Scale**。
+1. 进入 **Settings → Appearance → Text & Scale**。
 2. 在 **Google Fonts** 输入框里输入准确的字体名，例如 `Fira Code` 或 `Lora`。
 3. 点击 **Add**(添加)。
 4. 等下载完成，字体随后会出现在 **Font** 下拉菜单里。

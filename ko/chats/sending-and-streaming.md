@@ -120,7 +120,7 @@ Roleplay와 Conversation은 고정 상태를 따로 관리합니다. 설정에 �
 ![a caption](card://characters/<character-id>/gallery/<filename>.png)
 ```
 
-Roleplay에서는 채팅의 에셋 브라우저가 링크를 대신 넣어 줄 수 있습니다. 메시지, 인사말, 예시 대화에 직접 붙여 넣어도 됩니다.
+Conversation과 Roleplay에서는 채팅의 **Gallery**(갤러리)가 링크를 대신 넣어 줄 수 있습니다. 검색창에 입력하고 결과에서 이미지를 클릭하세요. 메시지, 인사말, 예시 대화에 직접 붙여 넣어도 됩니다.
 
 캐릭터 자신의 갤러리에는 휴대 가능한 `card://self/gallery/<filename>` 형식을 쓰세요. 캐릭터를 내보냈다가 가져온 뒤에도 계속 작동합니다. 갤러리의 **Copy image reference**(이미지 참조 복사) 버튼이 이 형식을 만듭니다. [캐릭터 갤러리](../characters/galleries.md#reuse-a-gallery-image-in-messages-and-greetings)를 참고하세요.
 
@@ -170,7 +170,7 @@ Roleplay에서는 AI가 이미 답한 뒤에도 빈 **Send**로 완전히 새로
 
 ## 생성 오류가 떴을 때
 
-답변이 실패하면 화면 아래쪽에 토스트(짧은 팝업 메시지)가 약 15초 동안 표시됩니다. 내용은 복사할 수 있습니다. 일부 오류는 Marinara가 다음에 할 일로 바꿔서 알려 줍니다.
+답변이 실패하면 화면 위쪽에 토스트(짧은 팝업 메시지)가 약 15초 동안 표시됩니다. 내용은 복사할 수 있습니다. 일부 오류는 Marinara가 다음에 할 일로 바꿔서 알려 줍니다.
 
 | 원인 | 토스트가 알려 주는 내용 |
 | --- | --- |

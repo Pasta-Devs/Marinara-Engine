@@ -40,8 +40,6 @@
 <a id="turn-on-schedules"></a>
 ## 开启日程
 
-**开始之前：** 开启 **Autonomous Messages**。
-
 1. 在 **Chat Settings → Autonomous Messaging** 中开启 **Schedules**(日程)。（在新建聊天向导中，同一选项叫 **Generate Schedules**(生成日程)。）已有的日程会立即显示。
 2. 在其下方的字段中选择你的时区。
 3. 点击 **Generate**(生成)，为尚无日程的角色生成日程。日程存在后，按钮会显示 **Regenerate**(重新生成)。
