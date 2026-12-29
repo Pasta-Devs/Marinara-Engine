@@ -156,8 +156,26 @@ const swing = (harm: number) => ({
   own: [],
 });
 swinging.party[0]!.actions = [
-  { ...blow, label: "Sword", side: "foe", most: 1, strikes: 2, attack: true, throws: [8, 5, 7, 3].map(swing) },
-  { ...blow, label: "Surge", side: "self", most: 1, strikes: 1, more: true, throws: [{ at: new Map(), own: [] }] },
+  {
+    ...blow,
+    label: "Sword",
+    side: "foe",
+    most: 1,
+    strikes: 2,
+    strike: undefined,
+    attack: true,
+    throws: [8, 5, 7, 3].map(swing),
+  },
+  {
+    ...blow,
+    label: "Surge",
+    side: "self",
+    most: 1,
+    strikes: 1,
+    strike: undefined,
+    more: true,
+    throws: [{ at: new Map(), own: [] }],
+  },
 ];
 const sword = (at: string) => `[act: who="Ada" does="Sword" at="${at}"]`;
 const after = (reply: string) => writeToldRound(swinging, reply).shown.foes.map(({ left: now }) => now);
@@ -169,6 +187,9 @@ assert.deepEqual(
   [7, 10],
   "one more action is one more command",
 );
+// A shove takes the place of one of them.
+swinging.party[0]!.actions.push({ ...blow, label: "Shove", side: "foe", strikes: 1, main: true, strike: true });
+assert.deepEqual(after(`[act: who="Ada" does="Shove"] ${sword(foeOne!.name)}`), [12, 20], "a shove and one attack");
 const listed = writeToldRound(swinging, sword(foeOne!.name)).shown.lines[0]!;
 assert.deepEqual([listed.who, listed.what, listed.results.map(({ harm: did }) => did)], ["Ada", "Sword", [8, 5]]);
 

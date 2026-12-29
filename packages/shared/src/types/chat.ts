@@ -1459,6 +1459,11 @@ export interface GameFightResult {
   works?: boolean;
   /** Hit, and turned aside without harm. */
   turned?: true;
+  /** Why nothing came of it. */
+  note?: "notPossible" | "alreadyDown" | "noHealing";
+  /** The spell a wound shook and they kept, or lost. */
+  holds?: string;
+  broke?: string;
   harm?: number;
   /** What kind of harm, in the ruleset's words. */
   kind?: string;

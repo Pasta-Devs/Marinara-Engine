@@ -20,6 +20,12 @@ const RESULTS = {
   fails: "game.fightRound.fails",
 } as const;
 
+const NOTES = {
+  notPossible: "game.fightRound.notPossible",
+  alreadyDown: "game.fightRound.alreadyDown",
+  noHealing: "game.fightRound.noHealing",
+} as const;
+
 function outcome(result: GameFightResult, localize: Localize): string {
   const harm = result.harm === undefined ? "" : String(result.harm);
   return [
@@ -60,6 +66,9 @@ function outcome(result: GameFightResult, localize: Localize): string {
       localize("game.fightRound.points", { label, change: `${by > 0 ? "+" : ""}${by}` }),
     ),
     result.now?.length ? localize("game.fightRound.now", { conditions: result.now.join(", ") }) : "",
+    result.note ? localize(NOTES[result.note]) : "",
+    result.holds ? localize("game.fightRound.holds", { what: result.holds }) : "",
+    result.broke ? localize("game.fightRound.broke", { what: result.broke }) : "",
     result.falls ? localize("game.fightRound.falls") : "",
   ]
     .filter(Boolean)
