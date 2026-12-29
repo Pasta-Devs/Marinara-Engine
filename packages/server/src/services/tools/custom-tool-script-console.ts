@@ -40,6 +40,8 @@ const console = ((written) => {
       return "(an object that cannot be shown as JSON)";
     }
   };
+  written.entries = "";
+  written.debug = written.warn = 0;
   let count = 0;
   const isFull = () => count >= ${SCRIPT_CONSOLE_ENTRIES};
   const write = (level) => (...values) => {

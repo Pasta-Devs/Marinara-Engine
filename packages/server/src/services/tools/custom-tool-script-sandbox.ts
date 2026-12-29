@@ -123,8 +123,6 @@ export async function runScriptInSandbox(
     const serialized = Scope.withScope((scope) => {
       const vm = scope.manage(quickJs.newContext());
       const written = scope.manage(vm.newObject(vm.null));
-      vm.setProp(written, "entries", scope.manage(vm.newString("")));
-      for (const level of ["debug", "warn"]) vm.setProp(written, level, scope.manage(vm.newNumber(0)));
       vm.setProp(vm.global, "written", written);
       vm.unwrapResult(vm.evalCode(SCRIPT_CONSOLE, "console.js")).dispose();
       vm.runtime.setInterruptHandler(shouldInterruptAfterDeadline(input.deadline));
