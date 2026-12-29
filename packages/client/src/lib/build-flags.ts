@@ -17,6 +17,23 @@ export const RUNS_ON_PHONE =
   typeof document !== "undefined" &&
   document.querySelector?.('meta[name="marinara-core"]')?.getAttribute("content") === "phone";
 
+const phoneMark = (name: string) =>
+  RUNS_ON_PHONE ? (document.querySelector?.(`meta[name="${name}"]`)?.getAttribute("content") ?? null) : null;
+
+/** Which phone app packs this page, as its build marks it (mobile/phone-client.mjs), or null off a phone. */
+export const PHONE_APP: "android" | "ios" | null = ((app) => (app === "android" || app === "ios" ? app : null))(
+  phoneMark("marinara-phone-app"),
+);
+
+/**
+ * The release channel this page's build follows (release-channels.json), when CI built it for one: a bundle of the
+ * Android app or an iPhone TestFlight build. Null in the stores' builds and off a phone.
+ */
+export const PHONE_CHANNEL: string | null = phoneMark("marinara-phone-channel");
+
+/** The branch of that channel, such as staging. */
+export const PHONE_BRANCH: string | null = phoneMark("marinara-phone-branch");
+
 /** The Engine can run models itself: chat, helper, embedding, voice and speech models. Not in Lite, nor on a phone. */
 export const HAS_LOCAL_MODELS = !IS_LITE_BUILD && !RUNS_ON_PHONE;
 

@@ -144,6 +144,8 @@ const SAVED_MODEL_EXTRA_FIELDS = [
   "capabilities",
   "subscriptionIncluded",
   "inputTokenMultiplier",
+  "workers",
+  "queued",
   "pricing",
   "inputModalities",
   "outputModalities",

@@ -234,6 +234,7 @@ import { PhoneSwitchesSettings } from "./settings/PhoneSwitchesSettings";
 import { RequestTimeoutSettings } from "./settings/RequestTimeoutSettings";
 import { SourceModeSettings } from "./settings/SourceModeSettings";
 import { DesktopChannelSettings } from "./settings/DesktopChannelSettings";
+import { PhoneChannelSettings } from "./settings/PhoneChannelSettings";
 import { FEATURE_SWITCHES_CONTROL_ID, FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
 import { CustomGenerationParametersSettings } from "./settings/CustomGenerationParametersSettings";
 import {
@@ -7636,7 +7637,10 @@ function AdvancedSettings() {
             {hasSetting("release-channel") && serverIsDesktopApp && (
               <DesktopChannelSettings anchorId={getSettingsControlAnchorId("release-channel")} />
             )}
-            {hasSetting("release-channel") && !serverIsDesktopApp && (
+            {hasSetting("release-channel") && RUNS_ON_PHONE && (
+              <PhoneChannelSettings anchorId={getSettingsControlAnchorId("release-channel")} />
+            )}
+            {hasSetting("release-channel") && !serverIsDesktopApp && !RUNS_ON_PHONE && (
               <>
                 <div
                   id={getSettingsControlAnchorId("release-channel")}
@@ -7729,7 +7733,7 @@ function AdvancedSettings() {
             </div>
           )}
 
-          {!serverIsDesktopApp && selectedUpdateChannel?.warning && (
+          {!serverIsDesktopApp && !RUNS_ON_PHONE && selectedUpdateChannel?.warning && (
             <div className="flex items-start gap-1.5 rounded-lg bg-[var(--primary)]/10 px-2.5 py-2 text-[0.6875rem] text-[var(--primary)] ring-1 ring-[var(--primary)]/30">
               <AlertTriangle size="0.8125rem" className="mt-0.5 shrink-0" />
               <span>{localize(selectedUpdateChannel.warning)}</span>

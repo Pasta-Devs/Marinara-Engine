@@ -5,10 +5,28 @@
 // so a browser and an Engine the app reaches on another machine show everything. The test bed marks the client it
 // serves with the same function and leaves out the same pictures (e2e/web-core-bed/bed.ts).
 
-/** @param {string} indexHtml the client build's index.html @returns {string} the same page, marked */
-export function markPhoneClient(indexHtml) {
+/** A release channel's id, as release-channels.json writes one. */
+const CHANNEL_ID = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/u;
+
+/**
+ * @param {string} indexHtml the client build's index.html
+ * @param {{ app?: "android" | "ios", channel?: string, branch?: string }} [build] which app the page goes into, and the
+ *   release channel and branch its build follows (MARINARA_PHONE_CHANNEL and MARINARA_PHONE_BRANCH in build-client.mjs),
+ *   which the client's Release channel section names (PHONE_APP, PHONE_CHANNEL and PHONE_BRANCH in
+ *   packages/client/src/lib/build-flags.ts)
+ * @returns {string} the same page, marked
+ */
+export function markPhoneClient(indexHtml, { app, channel, branch } = {}) {
+  if (channel !== undefined && !CHANNEL_ID.test(channel)) throw new Error(`${channel} is no release channel's id`);
+  if (branch !== undefined && !/^[A-Za-z0-9._/-]{1,100}$/u.test(branch)) throw new Error(`${branch} is no branch name`);
   // A <meta>, since the page's policy allows no inline script.
-  const marked = indexHtml.replace(/<head>/u, '<head>\n    <meta name="marinara-core" content="phone" />');
+  const marks = [
+    '<meta name="marinara-core" content="phone" />',
+    ...(app ? [`<meta name="marinara-phone-app" content="${app}" />`] : []),
+    ...(channel ? [`<meta name="marinara-phone-channel" content="${channel}" />`] : []),
+    ...(channel && branch ? [`<meta name="marinara-phone-branch" content="${branch}" />`] : []),
+  ];
+  const marked = indexHtml.replace(/<head>/u, `<head>\n    ${marks.join("\n    ")}`);
   if (marked === indexHtml) throw new Error("The client's index.html has no <head> to put the phone's mark in");
   return marked;
 }

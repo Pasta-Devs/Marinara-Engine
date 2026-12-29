@@ -441,6 +441,24 @@ final class InterfaceServer {
 
         /** Sends the request to the core and its answer back. Returns whether another request came after it. */
         private boolean answer(Request request) throws IOException {
+            // The Release channel section's requests are the app's own (ChannelApi), whether a core runs or not.
+            if (ChannelApi.handles(request.target)) {
+                if (request.length > 0) throw new Refused(413);
+                ChannelApi.Answer own = ChannelApi.answer(request.method, request.target, request.headers, origin);
+                String head =
+                    "HTTP/1.1 " +
+                    own.status +
+                    (own.status == 200 ? " OK" : " Refused") +
+                    "\r\nContent-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: " +
+                    own.body.length +
+                    (request.keepAlive ? "\r\n\r\n" : "\r\nConnection: close\r\n\r\n");
+                ByteArrayOutputStream whole = new ByteArrayOutputStream();
+                whole.write(head.getBytes(StandardCharsets.US_ASCII));
+                // A HEAD answer names the length and sends no body, or the connection's next answer would start inside it.
+                if (!request.method.equals("HEAD")) whole.write(own.body);
+                out.write(whole.toByteArray());
+                return request.keepAlive && fill(IDLE_MS);
+            }
             CoreRelay core = relay;
             Body body = request.length > 0 ? new Body(request.length) : null;
             if (core == null) {

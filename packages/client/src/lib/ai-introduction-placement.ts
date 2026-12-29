@@ -16,7 +16,7 @@ const right = (box: Box) => box.left + box.width;
 const bottom = (box: Box) => box.top + box.height;
 const middle = (box: Box) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
 
-function overlap(a: Box, b: Box): number {
+export function overlap(a: Box, b: Box): number {
   const width = Math.min(right(a), right(b)) - Math.max(a.left, b.left);
   const height = Math.min(bottom(a), bottom(b)) - Math.max(a.top, b.top);
   return width > 0 && height > 0 ? width * height : 0;

@@ -11,6 +11,11 @@ name: iPhone TestFlight
 # job runs Capacitor's code. Apple signs the app when it is exported, with a distribution certificate it keeps (cloud
 # signing), so no certificate, profile or private key is stored in the repository or in a secret.
 #
+# A run on a branch that release-channels.json lists (staging, ui/kolacheee) is that release channel's build: the client
+# names the channel, and the build goes to the TestFlight group named as the channel's label, which only it gets
+# (mobile/README.md, "Release channels on the phones"). For an external group, the upload is not internal-only and
+# the build goes to Beta App Review. A run on any other branch or a tag is for no channel.
+#
 # On pull requests that change this workflow or the Xcode project, only the archive is built, with signing off. That
 # run is also what lets GitHub start this workflow by hand from a branch before it reaches the default branch.
 on:
@@ -58,6 +63,9 @@ jobs:
     environment: app-store
     outputs:
       app: ${{ steps.app.outputs.app }}
+      channel: ${{ steps.channel.outputs.channel }}
+      group: ${{ steps.channel.outputs.group }}
+      external: ${{ steps.group.outputs.external }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -86,6 +94,36 @@ jobs:
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
           API_PRIVATE_KEYS_DIR: ${{ runner.temp }}/private_keys
         run: node mobile/scripts/app-store-connect.mjs app "$BUNDLE_ID"
+
+      - name: Find the release channel the build follows
+        id: channel
+        run: |
+          found='{}'
+          if [ "$GITHUB_REF_TYPE" = branch ]; then
+            found=$(node mobile/build-channel-bundle.mjs channel-of "$GITHUB_REF_NAME")
+            found=${found:-'{}'}
+          fi
+          channel=$(jq -r '.id // empty' <<<"$found")
+          group=$(jq -r '.label // empty' <<<"$found")
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+          echo "group=$group" >> "$GITHUB_OUTPUT"
+          if [ -n "$channel" ]; then
+            echo "$GITHUB_REF_NAME is the $channel channel: its TestFlight group is \"$group\"." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "$GITHUB_REF_NAME is no release channel's branch: the build goes to no channel's group."
+          fi
+
+      # Before anything is built: the group exists and gets only the builds it is given.
+      - name: Check the channel's TestFlight group
+        id: group
+        if: steps.channel.outputs.group != ''
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          API_PRIVATE_KEYS_DIR: ${{ runner.temp }}/private_keys
+          APP: ${{ steps.app.outputs.app }}
+          GROUP: ${{ steps.channel.outputs.group }}
+        run: node mobile/scripts/app-store-connect.mjs group-kind "$APP" "$GROUP"
 
       - name: Remove the API key
         if: always()
@@ -137,6 +175,9 @@ jobs:
           pnpm --filter @marinara-engine/client build
 
       - name: Copy the connect screen, the core and the interface into the iOS project
+        env:
+          MARINARA_PHONE_CHANNEL: ${{ needs.configuration.outputs.channel }}
+          MARINARA_PHONE_BRANCH: ${{ needs.configuration.outputs.channel != '' && github.ref_name || '' }}
         run: pnpm --dir mobile build:ios
 
       # The repository's build number (pnpm version:sync), then this workflow's run number and attempt: every upload
@@ -209,7 +250,7 @@ jobs:
   # uploads it.
   upload:
     name: sign-and-upload
-    needs: archive
+    needs: [configuration, archive]
     if: github.event_name == 'workflow_dispatch'
     runs-on: xcode-27
     timeout-minutes: 45
@@ -243,10 +284,11 @@ jobs:
           printf '%s\n' "$PRIVATE_KEY" > "$RUNNER_TEMP/private_keys/AuthKey_$KEY_ID.p8"
 
       # Automatic signing with the API key: Xcode makes or reuses the App Store profile and Apple signs with its own
-      # distribution certificate. Only an explicit choice on a manual run lifts the internal testing restriction.
+      # distribution certificate. Only an explicit choice on a manual run, or a channel whose TestFlight group is an
+      # external one, lifts the internal testing restriction.
       - name: Sign for the App Store
         env:
-          INTERNAL_ONLY: ${{ inputs.app_review == true && 'NO' || 'YES' }}
+          INTERNAL_ONLY: ${{ (inputs.app_review == true || needs.configuration.outputs.external == 'true') && 'NO' || 'YES' }}
           ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
@@ -348,6 +390,18 @@ jobs:
           VERSION: ${{ needs.archive.outputs.version }}
           BUILD: ${{ needs.archive.outputs.build }}
         run: node mobile/scripts/app-store-connect.mjs wait "$APP" "$VERSION" "$BUILD"
+
+      - name: Give the build to the channel's TestFlight group
+        if: needs.configuration.outputs.group != ''
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          API_PRIVATE_KEYS_DIR: ${{ runner.temp }}/private_keys
+          APP: ${{ needs.configuration.outputs.app }}
+          VERSION: ${{ needs.archive.outputs.version }}
+          BUILD: ${{ needs.archive.outputs.build }}
+          GROUP: ${{ needs.configuration.outputs.group }}
+        run: node mobile/scripts/app-store-connect.mjs group "$APP" "$VERSION" "$BUILD" "$GROUP"
 
       - name: Remove the API key
         if: always()

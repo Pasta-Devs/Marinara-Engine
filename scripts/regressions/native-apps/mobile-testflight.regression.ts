@@ -10,13 +10,16 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  addToGroup,
   appStoreToken,
   buildOutcome,
+  findGroup,
+  groupProblem,
   readKey,
   RETRIES,
   waitForBuild,
 } from "../../../mobile/scripts/app-store-connect.mjs";
-import { DAILY_LIMIT, decideUpload, uploadAfterMerge } from "../../testflight-after-merges.mjs";
+import { BRANCHES, DAILY_LIMIT, decideUpload, uploadAfterMerge } from "../../testflight-after-merges.mjs";
 import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
@@ -141,17 +144,23 @@ const sendingJob = /^ {2}upload:\n {4}name: (.+)$/mu.exec(workflowText("mobile-t
  * GitHub for the script: staging's head, the uploads, how the job that sends the app ended in each attempt and the calls
  * made. `fail` makes a call end in an error.
  */
+/** The upload workflow's runs on one branch: the listing around a start, which the wait after it asks again. */
+const uploadsOfBranch = (call: string) => call.includes("mobile-testflight.yml/runs?") && call.includes("&branch=");
+
 function github({
   fail = (_call: string, _count: number) => false,
   uploads = [] as object[],
   sent = ["success"],
+  branch = "staging",
+  lists = true,
 } = {}) {
   const calls: string[] = [];
   const pauses: number[] = [];
   const api = async (path: string, body?: { ref: string }) => {
     const call = body ? `POST ${path} ${JSON.stringify(body)}` : path;
     calls.push(call);
-    if (path.endsWith("/dispatches")) uploads.push(upload({ head_sha: COMMIT, status: "queued", conclusion: null }));
+    if (path.endsWith("/dispatches") && lists)
+      uploads.push(upload({ id: 9000 + uploads.length, head_sha: COMMIT, status: "queued", conclusion: null }));
     if (fail(call, calls.filter((made) => made === call).length)) throw new Error("GitHub answered 502");
     if (path.startsWith("/git/ref/heads/")) return { object: { sha: COMMIT } };
     if (path.startsWith("/actions/workflows/mobile-testflight.yml/runs?")) return { workflow_runs: uploads };
@@ -173,10 +182,11 @@ function github({
       api,
       commit: COMMIT,
       runNumber: 7,
+      branch,
       clock: () => NOW,
       pause: async (seconds) => void pauses.push(seconds),
     });
-  return { run, pauses, dispatches: () => calls.filter((call) => call.startsWith("POST ")) };
+  return { run, pauses, calls, dispatches: () => calls.filter((call) => call.startsWith("POST ")) };
 }
 
 await runNamedCases([
@@ -437,6 +447,16 @@ await runNamedCases([
       const good = github();
       assert.equal((await good.run()).start, true);
       assert.deepEqual(good.dispatches(), [start]);
+      // GitHub listed the new upload at once, so the next decision counts it and nothing waited.
+      assert.deepEqual(good.pauses, []);
+      // An upload GitHub does not list holds the decision six minutes, and is said with a warning, never sent twice.
+      const unlisted = github({ lists: false });
+      const said = await unlisted.run();
+      assert.equal(said.start, true);
+      assert.equal(said.warn, true);
+      assert.match(said.reason, /did not list it after 6 minutes/u);
+      assert.equal(unlisted.pauses.length, 72);
+      assert.deepEqual(unlisted.dispatches(), [start]);
       const lost = github({ fail: (call) => call === start });
       await lost.run();
       assert.deepEqual(lost.dispatches(), [start]);
@@ -465,7 +485,10 @@ await runNamedCases([
     name: "a failed call is tried again, and one that goes on failing is an error and never a decision",
     run: async () => {
       for (const part of ["/git/ref/", "/mobile-testflight.yml/runs", "/mobile-testflight-auto.yml/runs"]) {
-        const once = github({ fail: (call, count) => call.includes(part) && count === 1 });
+        // The branch's own listing around the start has a case of its own below.
+        const once = github({
+          fail: (call, count) => call.includes(part) && !uploadsOfBranch(call) && count === 1,
+        });
         assert.equal((await once.run()).start, true, part);
         assert.equal(once.pauses.length, 1, part);
         const down = github({ fail: (call) => call.includes(part) });
@@ -476,15 +499,176 @@ await runNamedCases([
     },
   },
   {
-    name: "the workflow runs on pushes to staging alone, waits in its environment and holds no secret",
+    name: "a failed listing of the started upload is asked again, and the upload is started once",
+    run: async () => {
+      const after = uploadsOfBranch;
+      // The first call is the baseline before the start, the second the first look after it.
+      const flaky = github({ fail: (call, count) => after(call) && count === 2 });
+      const said = await flaky.run();
+      assert.equal(said.start, true);
+      assert.equal(said.warn, undefined);
+      assert.deepEqual(flaky.pauses, [5]);
+      assert.equal(flaky.dispatches().length, 1);
+    },
+  },
+  {
+    name: "the workflow runs on pushes to the two channel branches alone, waits in its environment and holds no secret",
     run: () => {
       const workflow = workflowText("mobile-testflight-auto.yml");
       const on = /^on:\n((?: .*\n)+)/mu.exec(workflow)?.[1] ?? "";
       assert.deepEqual(on.match(/^ {2}\S.*$/gmu), ["  push:"]);
-      assert.deepEqual(on.match(/^ {4}\S.*$/gmu), ["    branches: [staging]", "    paths:"]);
+      assert.deepEqual(on.match(/^ {4}\S.*$/gmu), [`    branches: [${BRANCHES.join(", ")}]`, "    paths:"]);
+      assert.deepEqual(BRANCHES, ["staging", "ui/kolacheee"]);
       assert.deepEqual(workflow.match(/^ +environment:.*$/gmu), ["    environment: testflight-auto"]);
+      // The decision comes after the wait, one at a time for both branches, so two never count the same uploads.
+      const decide = /^ {2}start-upload:\n((?: {4}.*\n|\n)+)/mu.exec(workflow)?.[1] ?? "";
+      assert.match(decide, /^ {4}needs: wait$/mu);
+      assert.match(decide, /^ {6}group: testflight-after-merges-decide$/mu);
+      assert.match(decide, /^ {6}queue: max$/mu);
+      assert.doesNotMatch(decide, /environment:/u);
       assert.doesNotMatch(workflow, /\bsecrets\b/u);
       assert.match(workflow, /^ +run: node scripts\/testflight-after-merges\.mjs$/mu);
+    },
+  },
+  {
+    name: "a merge into ui/kolacheee uploads ui/kolacheee, and only that branch's merges and uploads decide for it",
+    run: async () => {
+      const gh = github({ branch: "ui/kolacheee" });
+      assert.equal((await gh.run()).start, true);
+      assert.deepEqual(gh.dispatches(), [
+        `POST /actions/workflows/mobile-testflight.yml/dispatches ${JSON.stringify({ ref: "ui/kolacheee" })}`,
+      ]);
+      assert.ok(gh.calls.includes("/git/ref/heads/ui/kolacheee"));
+      assert.ok(
+        gh.calls.some(
+          (call) => call.includes("mobile-testflight-auto.yml/runs?") && call.endsWith("&branch=ui%2Fkolacheee"),
+        ),
+      );
+      // Staging's upload of the same commit is the other channel's build.
+      const other = upload({ head_sha: COMMIT, head_branch: "staging" });
+      assert.equal(starts({ branch: "ui/kolacheee", uploads: [other] }), true);
+      assert.equal(starts({ branch: "staging", uploads: [other] }), false);
+      // Apple's limit is for the app, so the other branch's uploads count.
+      const busy = Array.from({ length: DAILY_LIMIT }, () => upload({ head_branch: "staging" }));
+      const full = decide({ branch: "ui/kolacheee", uploads: busy });
+      assert.equal(full.start, false);
+      assert.match(full.reason, /Run workflow, from ui\/kolacheee$/u);
+    },
+  },
+  {
+    name: "a branch with no TestFlight builds starts nothing",
+    run: async () => {
+      const gh = github({ branch: "main" });
+      await assert.rejects(gh.run(), /main has no TestFlight builds/u);
+      assert.deepEqual(gh.calls, []);
+    },
+  },
+  {
+    name: "a channel's group must exist and, when internal, get only the builds it is given",
+    run: () => {
+      const group = (attributes: object) => ({ id: "g", type: "betaGroups", attributes });
+      assert.match(groupProblem(undefined, "Staging/UAT") ?? "", /no TestFlight group named "Staging\/UAT"/u);
+      assert.match(
+        groupProblem(group({ isInternalGroup: true, hasAccessToAllBuilds: true }), "ui/kolacheee") ?? "",
+        /Turn off Automatic Distribution/u,
+      );
+      assert.equal(groupProblem(group({ isInternalGroup: true, hasAccessToAllBuilds: false }), "ui/kolacheee"), null);
+      assert.equal(groupProblem(group({ isInternalGroup: false }), "ui/kolacheee"), null);
+    },
+  },
+  {
+    name: "a build goes to its channel's group, and an external group's build to Beta App Review once",
+    run: async () => {
+      for (const [internal, review] of [
+        [true, 0],
+        [false, 201],
+        [false, 409],
+        [false, 4090],
+      ] as const) {
+        const calls: string[] = [];
+        const apple = await startFakeProvider((request, response, body) => {
+          const url = new URL(request.url ?? "/", "http://x");
+          calls.push(`${request.method} ${url.pathname}${body ? ` ${body}` : ""}`);
+          const json = (status: number, answer: unknown) => {
+            response.writeHead(status, { "content-type": "application/json" });
+            response.end(JSON.stringify(answer));
+          };
+          if (url.pathname === "/v1/betaGroups") {
+            assert.equal(url.searchParams.get("filter[name]"), "ui/kolacheee");
+            // Apple's name filter is not exact: a group whose name only starts the same is listed too.
+            return json(200, {
+              data: [
+                { id: "other", type: "betaGroups", attributes: { name: "ui/kolacheee old" } },
+                { id: "g7", type: "betaGroups", attributes: { name: "ui/kolacheee", isInternalGroup: internal } },
+              ],
+            });
+          }
+          if (url.pathname === "/v1/builds") return json(200, { data: [{ id: "b9", type: "builds" }] });
+          if (url.pathname === "/v1/betaGroups/g7/relationships/builds") {
+            response.writeHead(204);
+            return response.end();
+          }
+          if (url.pathname === "/v1/betaAppReviewSubmissions") {
+            return review === 201
+              ? json(201, { data: { id: "r", type: "betaAppReviewSubmissions" } })
+              : json(409, { errors: [{ code: "STATE_ERROR", detail: "already submitted" }] });
+          }
+          if (url.pathname === "/v1/builds/b9/buildBetaDetail") {
+            const externalBuildState = review === 409 ? "WAITING_FOR_BETA_REVIEW" : "MISSING_EXPORT_COMPLIANCE";
+            return json(200, { data: { id: "d", type: "buildBetaDetails", attributes: { externalBuildState } } });
+          }
+          json(404, { errors: [{ code: "NOT_FOUND", detail: url.pathname }] });
+        });
+        const { log } = console;
+        const summary = process.env.GITHUB_STEP_SUMMARY;
+        const lines: string[] = [];
+        try {
+          delete process.env.GITHUB_STEP_SUMMARY;
+          console.log = (line: string) => void lines.push(line);
+          const key = readKey({ ...settings(), API_PRIVATE_KEYS_DIR: folder });
+          const adding = addToGroup(key, "6700000000", "2.5.4", "53.12.1", "ui/kolacheee", { api: apple.origin });
+          // 4090: a 409 for a submission Apple refused, which the build's state shows.
+          if (review === 4090) await assert.rejects(adding, /answered 409/u);
+          else await adding;
+        } finally {
+          console.log = log;
+          if (summary !== undefined) process.env.GITHUB_STEP_SUMMARY = summary;
+          await apple.close();
+        }
+        const added = `POST /v1/betaGroups/g7/relationships/builds ${JSON.stringify({ data: [{ type: "builds", id: "b9" }] })}`;
+        assert.ok(calls.includes(added), String(internal));
+        const reviews = calls.filter((call) => call.startsWith("POST /v1/betaAppReviewSubmissions"));
+        assert.equal(reviews.length, internal ? 0 : 1, String(internal));
+        if (!internal) assert.match(reviews[0]!, /"id":"b9"/u);
+        if (review === 4090) continue;
+        assert.match(lines.join("\n"), /is in the TestFlight group "ui\/kolacheee"/u);
+        if (review === 409) assert.match(lines.join("\n"), /Beta App Review has it already/u);
+      }
+    },
+  },
+  {
+    name: "a missing group stops the build from going anywhere",
+    run: async () => {
+      const calls: string[] = [];
+      const apple = await startFakeProvider((request, response) => {
+        calls.push(`${request.method} ${request.url}`);
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(JSON.stringify({ data: [] }));
+      });
+      try {
+        const key = readKey({ ...settings(), API_PRIVATE_KEYS_DIR: folder });
+        await assert.rejects(
+          findGroup(key, "6700000000", "Staging/UAT", { api: apple.origin }),
+          /no TestFlight group/u,
+        );
+        await assert.rejects(
+          addToGroup(key, "6700000000", "2.5.4", "53.12.1", "Staging/UAT", { api: apple.origin }),
+          /no TestFlight group/u,
+        );
+      } finally {
+        await apple.close();
+      }
+      assert.ok(calls.every((call) => call.startsWith("GET /v1/betaGroups?")));
     },
   },
 ]);
