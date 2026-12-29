@@ -58,7 +58,7 @@ To samo ustawienie napędza wyszukiwanie semantyczne w lorebookach, więc konfig
 ### Przeglądanie zapisanych wspomnień i zarządzanie nimi
 
 1. Otwórz **Chat Settings → Memory Recall**.
-2. Kliknij **Access memories for this chat** (dostęp do wspomnień tego czatu). Otworzy się okno **Memories for This Chat** (wspomnienia tego czatu). Przy włączonym Advanced Memory przeglądarka pozostaje w panelu bocznym Roleplay.
+2. Kliknij **Access memories for this chat** (dostęp do wspomnień tego czatu). Otworzy się okno **Memories for This Chat** (wspomnienia tego czatu). Przy włączonym Advanced Memory przeglądarka pozostaje w panelu bocznym **Chat Settings**.
 
 Okno pokazuje liczbę zapisanych fragmentów i przybliżoną liczbę tokenów. Każda karta fragmentu pokazuje zakres dat, liczbę wiadomości, czas utworzenia i status.
 
@@ -68,11 +68,11 @@ Okno pokazuje liczbę zapisanych fragmentów i przybliżoną liczbę tokenów. K
 | **Waiting for vector** | Odcisk palca dopiero powstaje. |
 | **Embedding unavailable** | Żadne źródło embeddingów nie mogło go zbudować. |
 
-Na pasku narzędzi są ikony eksportu, importu, przebudowy i wyczyszczenia wspomnień.
+Na pasku narzędzi są przyciski eksportu, importu, ponownej wektoryzacji i wyczyszczenia wspomnień.
 
 - Ikona kosza przy fragmencie otwiera okno **Forget Memory**. Potwierdź przyciskiem **Forget**.
 - Ikona wyczyszczenia wszystkiego otwiera okno **Clear Memories**. Potwierdź przyciskiem **Clear**. Usuwa to wspomnienia do przywoływania, a nie wiadomości czatu.
-- Ikona odświeżania przebudowuje każdy fragment z bieżących wiadomości. Użyj jej po zmianie modelu embeddingów.
+- **Re-vectorize All** (zwektoryzuj wszystko ponownie) przebudowuje każdy fragment z bieżących wiadomości. Użyj tego przycisku po zmianie modelu embeddingów.
 - Eksport zapisuje plik `.marinara.json`. Import przyjmuje pliki `.json` lub `.marinara` i dołącza ich zawartość.
 
 <a id="what-memory-recall-adds"></a>
@@ -132,7 +132,7 @@ Każde automatyczne podsumowanie obejmuje tylko wiadomości, których nie obejmu
 
 ### Prompt podsumowania, dostawca i rozmiar wyniku
 
-- **Summary Prompt** (prompt podsumowania): kliknij **Edit**, żeby zmienić instrukcje, których używa AI. Kliknij **Templates** (szablony), żeby zarządzać zapisanymi promptami przyciskami **New template** (nowy szablon), **Duplicate** (duplikuj), **Edit** i **Delete**. Szablony są globalne: wybranie jednego w czacie Roleplay zmienia prompt we wszystkich czatach Roleplay.
+- **Summary Prompt** (prompt podsumowania): wybierz zapisany prompt z listy. **Edit** otwiera prompty: możesz tam zmienić instrukcje, których używa AI, dodać nowy przyciskiem **New template** (nowy szablon) albo duplikować, edytować i usuwać zapisane. Szablony są globalne: wybranie jednego w czacie Roleplay zmienia prompt we wszystkich czatach Roleplay.
 - **Summary Provider** (dostawca podsumowań): konto, które pisze podsumowania. W pierwszej kolejności używa domyślnego konta agentów, a w drugiej własnego konta czatu.
 - **Maximum output size** (maksymalny rozmiar wyniku): jak długie może być podsumowanie. Domyślnie jest to 4096 tokenów, a zakres wynosi od 1 do 32768.
 
@@ -290,7 +290,7 @@ Advanced Memory Recall to opcjonalny tryb, który wspólnie zarządza oknem bie�
 | Fragmenty mają status **Waiting for vector** | Daj im czas. Odciski palca powstają po odpowiedziach, gdy **Enable Memory Recall** jest włączone. |
 | Nic nie wydaje się powiązane | Przywoływanie dodaje tylko blisko powiązane wspomnienia. To normalne, że nic nie dodaje. |
 | Memory Recall nic nie dodaje, gdy czat jest krótki | To oczekiwane zachowanie. Przywoływanie dodaje tylko wiadomości, które nie mieszczą się już w oknie kontekstu. Zobacz [Co dodaje Memory Recall](#what-memory-recall-adds). |
-| Przywoływanie pogorszyło się po zmianie modelu embeddingów | Użyj ikony przebudowy w oknie **Memories for This Chat**. |
+| Przywoływanie pogorszyło się po zmianie modelu embeddingów | Kliknij **Re-vectorize All** w oknie **Memories for This Chat**. |
 | Podsumowania nie powstają | Czat potrzebuje działającego konta tekstowego. Chat Summary używa **Summary Provider**. Jeśli żadne nie działa, generowanie zostaje pominięte. |
 | Podsumowania AI nigdy się nie pojawiają | **Review Agent Outputs** może czekać na twoje zatwierdzenie. |
 | Podsumowanie utknęło | Nieudane podsumowania są ponawiane po chwili. Uruchom **Backfill Summary** (Roleplay) albo **Backfill** (Conversation). |

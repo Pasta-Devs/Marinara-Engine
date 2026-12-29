@@ -15,7 +15,7 @@ C'est la méthode la plus rapide. Sur ordinateur, le **Quick Persona Switcher** 
 
 Les personas sont regroupés par dossier. Ceux qui n'ont pas de dossier apparaissent sous **Ungrouped** (sans groupe).
 
-Sur téléphone, le changement de persona partage un menu avec le changement de connexion. Touche le chevron **Quick Switcher** (sélecteur rapide) près de la zone de saisie, puis ouvre l'onglet **Personas**. L'onglet **Connections** (connexions) se trouve dans le même menu.
+Sur téléphone, le changement de persona partage un menu avec le changement de connexion. Touche le chevron **Quick Switcher** (sélecteur rapide) près de la zone de saisie, puis ouvre l'onglet **Personas**. L'onglet **Models** (modèles) se trouve dans le même menu.
 
 Changer de persona en cours de chat ne réécrit pas les messages précédents. Chaque message déjà envoyé garde le persona que tu utilisais au moment de l'envoi.
 
@@ -23,14 +23,14 @@ Changer de persona en cours de chat ne réécrit pas les messages précédents. 
 
 1. Ouvre **Chat Settings** avec le bouton en haut à droite du chat, sauf si tu l'as déplacé.
 2. Repère la section **Persona**. Son texte d'aide commence par "Your persona defines who you are in this chat."
-3. Clique sur **Choose Persona** (choisir un persona). Le bouton devient **Change Persona** (changer de persona) une fois un persona défini. Avant cela, la section indique "No persona selected."
+3. Clique sur **Choose Persona** (choisir un persona). Une fois un persona défini, clique sur le persona lui-même pour en changer.
 4. Cherche dans le sélecteur (texte indicatif **Search personas**) puis clique sur un persona.
 
 Pour retirer le persona, clique sur le X à côté, ou choisis **None** dans le sélecteur.
 
 Si ça n'a pas marché : tu ne peux choisir que des personas que tu as déjà créés. Crées-en un d'abord, ou utilise **Create your persona** (créer ton persona) depuis le sélecteur (voir [Player Setup](interactive-onboarding.md)).
 
-En Game Mode, cette section décrit ton équipe en jeu, mais elle garde l'étiquette **Persona**.
+En Game Mode, tu choisis ton persona dans la section **Party** (équipe), avec les personnages de ton équipe.
 
 <a id="color-your-name-in-messages"></a>
 

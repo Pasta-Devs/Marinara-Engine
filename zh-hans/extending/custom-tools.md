@@ -8,14 +8,14 @@
 
 ## 创建工具
 
-开始之前，从顶栏打开 **Presets**(预设) 面板。工具位于它的 **Tools**(工具) 选项卡。如果你从另一台设备打开 Marinara，先在 **Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问) 下保存管理员密钥。它必须与服务器的 `ADMIN_SECRET` 一致；见[服务器配置参考](../CONFIGURATION.md)。
+开始之前，从顶栏打开 **Presets**(预设) 面板。工具位于它的 **Tools**(工具) 选项卡。如果你从另一台设备打开 Marinara，先在 **Settings → Advanced → Server & Updates → Admin Access**(设置 → 高级 → 服务器与更新 → 管理员访问) 下保存管理员密钥。它必须与服务器的 `ADMIN_SECRET` 一致；见[服务器配置参考](../CONFIGURATION.md)。
 
 第一次尝试时，选 **Static Result**(静态结果)：它不需要任何其他东西。
 
 <a id="creating-a-tool"></a>
 
 1. 从顶栏打开 **Presets → Tools**。
-2. 点击 **Create tool**(创建工具)（加号图标）。一个空白的工具编辑器会打开。
+2. 点击 **Add**(添加)。一个空白的工具编辑器会打开。
 3. 用小写 snake_case 填一个名称，例如 `check_weather`。AI 调用时用的就是这个确切的名称。名称以小写字母开头，之后使用小写字母、数字和下划线。
 4. 填写 **Description**(说明)。把它写成给 AI 的指令，因为 AI 要靠它判断何时调用该工具。例如：`Get the current weather for a city the user names.`
 5. 添加工具需要的参数（见[添加参数](#add-parameters)）。
@@ -33,18 +33,16 @@
 
 **Tools** 选项卡顶部有以下按钮：
 
-- **Create tool**，即加号图标
-- **Import tools from ZIP or JSON**(从 ZIP 或 JSON 导入工具)
-- **Export tools to ZIP**(导出工具为 ZIP)（没有任何工具时显示为灰色）
-- **Select tools**(选择工具，勾选图标)
+- **Add**，用来创建工具
+- **Import / Export**(导入 / 导出)，打开 **Import / Export Tools**(导入 / 导出工具) 窗口
 
-下方的 **Search tools**(搜索工具) 可以按工具名称和描述搜索。
+下方的 **Search tools**(搜索工具) 可以按工具名称和描述搜索。旁边的 **More actions**(更多操作，**…**) 里有 **Select tools**(选择工具) 和 **Export tools to ZIP**(导出工具为 ZIP)（没有任何工具时显示为灰色）。
 
 列表中的每个工具显示：
 
 - 名称、类型、参数个数和说明
 - 一个开关
-- **Edit tool**(编辑工具) 和 **Delete Tool**(删除工具)
+- **Edit tool**(编辑工具) 和 **Delete tool**(删除工具)
 
 拖动工具的手柄可以调整列表顺序。顺序只影响显示。搜索时无法拖动工具。没有任何工具时，列表显示 **No tools yet**(暂无工具)。
 
@@ -60,11 +58,11 @@
 
 ### 批量更改工具
 
-1. 点击 **Select tools**(选择工具)。
-2. 勾选要更改的工具，或勾选 **Select all tools**(选择所有工具)。
-3. 点击 **Enable selected**(启用所选)、**Disable selected**(禁用所选) 或 **Move to folder**。你也可以导出或删除所选工具。
+1. 打开 **More actions**（**…**），选择 **Select tools**。
+2. 勾选要更改的工具，或勾选 **Select all**(全选)。
+3. 点击 **Enable**(启用)、**Disable**(禁用) 或 **Move**(移动)。你也可以导出或删除所选工具。
 
-**Enable selected** 会更改各工具的开关。要再次提供已暂停的文件夹中的工具，请先恢复文件夹。
+**Enable** 会更改各工具的开关。要再次提供已暂停的文件夹中的工具，请先恢复文件夹。
 
 <a id="add-parameters"></a>
 
@@ -135,7 +133,7 @@ AI 以 `city` 为 Tokyo 调用它时，你的服务会查好天气并回复，AI
 
 **Script** 工具会在服务器上运行一小段 JavaScript 并返回结果。JavaScript 是一种常见的编程语言。它的卡片上写着 **Runs a JavaScript expression server-side.**
 
-脚本工具默认关闭。如果你的服务器没有开启它们，**Script** 卡片会变灰，并显示一个琥珀色的 **Script disabled** 标记。要开启脚本工具，服务器管理员需要在服务器的 `.env` 文件中加入这一行，然后重启 Marinara：
+脚本工具默认关闭。如果你的服务器没有开启它们，**Script** 卡片会变灰，下方显示 **Script tools are disabled on this server.**(此服务器已禁用脚本工具。)要开启脚本工具，服务器管理员需要在服务器的 `.env` 文件中加入这一行。它片刻后生效，无需重启：
 
 ```text
 CUSTOM_TOOL_SCRIPT_ENABLED=true
@@ -162,7 +160,7 @@ AI 以 `x` 为 2、`y` 为 3 调用它时，工具返回的和为 5。如果脚�
 
 沙箱并不是完整的操作系统级隔离。能创建工具的人仍然可以写出浪费 CPU 或内存的脚本。只在你信任的服务器上开启脚本工具，对别人写的脚本也要多加小心。
 
-如果没有成功：**Script** 卡片显示为灰色时，请管理员设置 `CUSTOM_TOOL_SCRIPT_ENABLED=true` 并重启。如果 Marinara 在手机上运行，请改为开启 **Run custom script tools**。
+如果没有成功：**Script** 卡片显示为灰色时，请管理员设置 `CUSTOM_TOOL_SCRIPT_ENABLED=true`。如果 Marinara 在手机上运行，请改为开启 **Run custom script tools**。
 
 ### 附带隐藏的聊天上下文
 
@@ -191,10 +189,9 @@ AI 以 `x` 为 2、`y` 为 3 调用它时，工具返回的和为 5。如果脚�
 要把聊天限定在一组选定的工具：
 
 1. 点击 **Add Functions**(添加函数)。会打开一个选择器，其中的搜索框只匹配工具名称。
-2. 勾选你想要的工具。列表中内置工具和自定义工具混在一起。
-3. 点击 **Add Selected**(添加选中项)。
+2. 勾选你想要的工具。列表中内置工具和自定义工具混在一起。每次勾选都会立即生效。
 
-一旦添加了任何工具，该聊天中就只有这些工具可用。选择器里的 **New Custom Function**(新建自定义函数) 会跳转到工具编辑器。
+一旦添加了任何工具，该聊天中就只有这些工具可用。**Add Functions** 旁边的 **New Custom Function**(新建自定义函数) 会打开工具编辑器。
 
 Game 聊天可以为工具规划使用单独的连接。其费用和行为见[可选的工具规划与世界设定搜索](../game/getting-started.md#optional-tool-planning-and-lore-searches)。
 
@@ -213,8 +210,8 @@ Game 聊天可以为工具规划使用单独的连接。其费用和行为见[�
 ## 导出与导入工具
 
 - 要导出单个工具，打开它并点击 **Export tool**(导出工具)。这会保存一个 `.json` 文件。
-- 要导出全部工具，点击 **Export tools to ZIP**(导出工具为 ZIP)。
-- 要导入，点击 **Import tools from ZIP or JSON**(从 ZIP 或 JSON 导入工具)，选择一个 `.json` 或 `.zip` 文件。会有一条消息报告导入了多少个工具。
+- 要导出部分工具，点击 **Import / Export**，再点击 **Export**(导出)，然后勾选工具。要导出全部工具，打开 **More actions**（**…**），选择 **Export tools to ZIP**。
+- 要导入，点击 **Import / Export**，再点击 **Import**(导入)，选择一个 `.json` 或 `.zip` 文件。会有一条消息报告导入了多少个工具。
 
 导出时不会包含已保存的 **Webhook URL**。导入 Webhook 工具后，请重新填写它的地址。
 

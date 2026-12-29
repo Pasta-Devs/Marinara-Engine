@@ -25,7 +25,8 @@ Zmienna z kilkoma opcjami to domyślnie pojedynczy wybór. Użytkownik wskazuje 
 5. Wypełnij pole **Question (shown to user)** (pytanie widoczne dla użytkownika). Użytkownik czyta je przy wybieraniu.
 6. Uzupełnij listę **Options** (opcje). Każda opcja ma pole **Label** (etykieta), które widzi użytkownik, oraz **Value** (tekst wstawiany do promptu). Pusta wartość nie wstawia niczego.
 7. W sekcji **Presentation** (sposób wyświetlania) wybierz **Auto**, styl przyciskowy (**Radios** lub **Checkboxes**) albo styl kompaktowy (**Dropdown** lub **Listbox**). Włącz **Alphabetical option display**, żeby posortować opcje według etykiet.
-8. Naciśnij <kbd>Escape</kbd> albo kliknij **Done**. Zmiany zapisują się same, a na dole widnieje napis "Changes auto-save. Press Escape to close."
+
+Zmiany zapisują się same. Przy długiej wartości **Expand value editor** (Rozwiń edytor wartości) otwiera większe okno. Naciśnij <kbd>Escape</kbd> albo kliknij **Done**, żeby je zamknąć.
 
 Teraz wpisz nazwę w klamrach w sekcji promptu. Na przykład umieść `{{tone}}` w sekcji i utwórz zmienną o nazwie `tone` z opcją **Gentle** i opcją **Harsh**. Kiedy użytkownik wybierze **Harsh**, sekcja dostaje jej wartość.
 
@@ -40,9 +41,9 @@ Przy każdej zmiennej widać jej pytanie, jej symbol, na przykład `{{tone}}`, o
 1. Wskaż wartość dla każdej zmiennej.
 2. Kliknij **Confirm Choices** (potwierdzenie wyborów).
 
-Pozostałe przyciski:
+Pozostałe elementy sterujące:
 
-- **Save as default** (zapisanie jako domyślne) zapisuje wybory w presecie, więc następnym razem są już wypełnione.
+- **Save as default** (zapisanie jako domyślne) to przełącznik. Włącz go przed kliknięciem **Confirm Choices** (potwierdzenie wyborów), żeby zapisać wybory w presecie. Następnym razem są już wypełnione.
 - **Skip** (pominięcie) zamyka okno bez zapisywania.
 
 **Confirm Choices** pozostaje nieaktywny, dopóki każda zmienna pojedynczego wyboru nie ma wartości. Zmienne **Przełącznik tak/nie** i **Wielokrotny wybór** nie wymagają wyboru. Przełączenie na inny preset kasuje wybory dla poprzedniego.

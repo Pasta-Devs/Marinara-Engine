@@ -58,7 +58,7 @@ Ce même réglage alimente aussi la recherche sémantique des lorebooks : tu le 
 ### Voir et gérer les souvenirs stockés
 
 1. Ouvre **Chat Settings → Memory Recall**.
-2. Clique sur **Access memories for this chat** (accéder aux souvenirs de ce chat). La fenêtre **Memories for This Chat** s'ouvre. Avec Advanced Memory activé, la consultation reste dans le panneau latéral Roleplay.
+2. Clique sur **Access memories for this chat** (accéder aux souvenirs de ce chat). La fenêtre **Memories for This Chat** s'ouvre. Avec Advanced Memory activé, la consultation reste dans le panneau latéral **Chat Settings**.
 
 La fenêtre affiche le nombre de blocs stockés et une estimation approximative en tokens (un token est un petit morceau de texte). Chaque carte de bloc indique sa période, son nombre de messages, sa date de création et un statut.
 
@@ -68,11 +68,11 @@ La fenêtre affiche le nombre de blocs stockés et une estimation approximative 
 | **Waiting for vector** | L'empreinte est encore en cours de fabrication. |
 | **Embedding unavailable** | Aucune source d'embeddings n'a pu la construire. |
 
-La barre d'outils propose des icônes pour exporter, importer, reconstruire et effacer les souvenirs.
+La barre d'outils propose des boutons pour exporter, importer, revectoriser et effacer les souvenirs.
 
 - L'icône de corbeille d'un bloc ouvre **Forget Memory** (oublier le souvenir). Confirme avec **Forget** (oublier).
 - L'icône pour tout effacer ouvre **Clear Memories** (effacer les souvenirs). Confirme avec **Clear** (effacer). Ça supprime les souvenirs de rappel, pas les messages du chat.
-- L'icône d'actualisation reconstruit tous les blocs à partir des messages actuels. Sers-t'en après avoir changé de modèle d'embeddings.
+- **Re-vectorize All** (tout revectoriser) reconstruit tous les blocs à partir des messages actuels. Sers-t'en après avoir changé de modèle d'embeddings.
 - L'export enregistre un fichier `.marinara.json`. L'import accepte les fichiers `.json` ou `.marinara` et les fusionne avec les souvenirs existants.
 
 <a id="what-memory-recall-adds"></a>
@@ -130,7 +130,7 @@ Chaque résumé automatique couvre uniquement les messages qu'aucun résumé ne 
 
 ### Prompt, fournisseur et taille de sortie des résumés
 
-- **Summary Prompt** (prompt de résumé) : clique sur **Edit** pour changer les instructions que l'IA suit. Clique sur **Templates** (modèles) pour gérer les prompts enregistrés avec **New template** (nouveau modèle), **Duplicate** (dupliquer), **Edit** et **Delete**. Les modèles sont globaux : en choisir un dans un chat Roleplay change le prompt de tous les chats Roleplay.
+- **Summary Prompt** (prompt de résumé) : choisis un prompt enregistré dans la liste. **Edit** ouvre les prompts : tu peux y changer les instructions que l'IA suit, en ajouter un avec **New template** (nouveau modèle), ou dupliquer, modifier et supprimer ceux qui sont enregistrés. Les modèles sont globaux : en choisir un dans un chat Roleplay change le prompt de tous les chats Roleplay.
 - **Summary Provider** (fournisseur de résumés) : le compte qui rédige les résumés. Il utilise d'abord ton compte d'agent par défaut, puis celui du chat.
 - **Maximum output size** (taille de sortie maximale) : la longueur maximale d'un résumé. La valeur par défaut est 4096 tokens. La plage va de 1 à 32768.
 
@@ -284,7 +284,7 @@ Advanced Memory Recall est un mode facultatif qui gère ensemble la fenêtre d'h
 | Des blocs affichent **Waiting for vector** | Laisse-leur le temps. Les empreintes se construisent après les réponses tant que **Enable Memory Recall** est activé. |
 | Rien ne semble lié | Le rappel n'ajoute que les souvenirs étroitement liés. Ne rien ajouter est normal. |
 | Memory Recall n'ajoute rien tant que le chat est court | C'est normal. Le rappel n'ajoute que les messages qui ne tiennent plus dans la fenêtre de contexte. Voir [Ce que Memory Recall ajoute](#what-memory-recall-adds). |
-| Le rappel s'est dégradé après un changement de modèle d'embeddings | Utilise l'icône de reconstruction dans **Memories for This Chat**. |
+| Le rappel s'est dégradé après un changement de modèle d'embeddings | Clique sur **Re-vectorize All** dans **Memories for This Chat**. |
 | Les résumés ne se génèrent pas | Le chat a besoin d'un compte texte qui fonctionne. Chat Summary utilise **Summary Provider**. Si aucun ne fonctionne, la génération est ignorée. |
 | Les résumés de l'IA n'apparaissent jamais | **Review Agent Outputs** attend peut-être ton approbation. |
 | Un résumé est bloqué | Les résumés qui échouent sont réessayés après un délai. Lance **Backfill Summary** (Roleplay) ou **Backfill** (Conversation). |

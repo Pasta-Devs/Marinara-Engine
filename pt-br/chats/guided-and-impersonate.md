@@ -25,7 +25,7 @@ Você pode digitar `/narrator`, `/narrate` ou `/nar` no lugar de `/guided`. Em u
 
 Quando você regenera, Marinara pode usar o texto da sua caixa de mensagem como direção para a nova resposta.
 
-1. Abra **Settings → Advanced → Message Tools** (Configurações → Avançado → Ferramentas de mensagem) e ative **Guide swipes/regens with chat input** (guiar swipes e novas gerações com a caixa de mensagem). A opção vem desativada por padrão.
+1. Abra **Settings → General → Input & Editing** (Configurações → Geral → Entrada e edição) e ative **Use drafts to guide replies** (usar rascunhos para guiar as respostas). A opção vem desativada por padrão.
 2. Em um chat, digite uma direção na caixa de mensagem, mas não envie.
 3. Clique em **Regenerate** (regenerar) na mensagem da IA. Com texto na caixa, o botão se chama **Regenerate (guided)**.
 

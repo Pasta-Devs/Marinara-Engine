@@ -121,7 +121,7 @@ Pendant que l'application tourne, son icône se trouve dans la zone de notificat
 | **Move data folder…** (déplacer le dossier de données…) | Déplace tes données vers un autre dossier ou un autre disque. |
 | **Quit Marinara Engine** | Arrête Marinara. |
 
-Si tu fais tourner un modèle sur cet ordinateur, désactive **Accélération matérielle** pour lui laisser la mémoire de la carte graphique. C'est alors ton processeur qui dessine la fenêtre, donc l'application active aussi [**Réduire les animations et effets d'ambiance**](../appearance/appearance-settings.md#other-app-style-controls) (réduire les animations et effets d'ambiance). Les autres appareils qui ouvrent ce Marinara partagent ce réglage.
+Si tu fais tourner un modèle sur cet ordinateur, désactive **Accélération matérielle** pour lui laisser la mémoire de la carte graphique. C'est alors ton processeur qui dessine la fenêtre, donc l'application active aussi [**Réduire les animations et les effets**](../appearance/appearance-settings.md#other-app-style-controls) (réduire les animations et effets d'ambiance). Les autres appareils qui ouvrent ce Marinara partagent ce réglage.
 
 Pour garder les effets, désactive **Reduce motion and effects** dans **Settings → Appearance → App Style** (Paramètres → Apparence → Style de l'application). L'application ne le réactive que la prochaine fois que tu désactives **Hardware acceleration**. Quand tu réactives **Hardware acceleration**, les effets reviennent aussi, sauf si tu as changé le réglage toi-même.
 

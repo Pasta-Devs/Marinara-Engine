@@ -73,11 +73,12 @@ Marinara 直接在手机上运行时，有些功能不可用。
 | 内置模型、本地语音转文字和内置语音 | 使用在线服务的账号。 |
 | Claude、ChatGPT 和 Grok 订阅 | 使用 API 密钥。这些订阅需要电脑上的程序。 |
 | 没有手机版的智能体，例如 Calls、Noodle 和 Slurp | 在 **Agent Organizer**(智能体管理器) 里查看。它们会标有 **No phone version yet**(暂无手机版)。 |
+| 在 Marinara 里下载角色卡和世界书 | 在浏览器里下载文件，然后[导入它](../characters/import-export.md#importing-a-character)。 |
 | 制作立绘、去除背景和编辑图片 | 在电脑上做。 |
 | 导入整个 SillyTavern 文件夹 | 逐个导入角色、聊天、预设和世界书。 |
 | Professor Mari 对程序文件的操作 | 没有替代办法。她仍然可以创建和编辑角色、用户角色、世界书和预设。 |
 | 别人写的扩展 | 使用电脑上的 Marinara。Professor Mari 在手机上为你写的扩展可以运行。 |
-| 多人模式、独立窗口和保存服务器设置的 `.env` 文件 | 使用电脑上的 Marinara。 |
+| 多人模式、GIF 搜索、独立窗口和保存服务器设置的 `.env` 文件 | 使用电脑上的 Marinara。 |
 
 运行脚本的自定义工具可以在手机上使用，但一开始是关闭的。在 **Settings → Advanced → Custom Script Tools**(设置 → 高级 → 自定义脚本工具) 中开启 **Run custom script tools**(运行自定义脚本工具)。
 
@@ -85,7 +86,7 @@ Marinara 直接在手机上运行时，有些功能不可用。
 
 Marinara 直接在手机上运行时，你可以在 **Settings → Advanced → Background Requests**(设置 → 高级 → 后台请求) 中关闭两项后台下载。**Marinara notices**(Marinara 通知) 每小时下载一次[维护者发出的警告](../CONFIGURATION.md#marinara-notices)，例如有关安全问题的警告。**Background model list refresh**(后台刷新模型列表) 每天下载一次[你的在线服务的模型列表](../CONFIGURATION.md#background-model-list-refresh)。打开或关闭第二项后，请关闭应用并重新打开。
 
-Marinara 直接在手机上运行时，在你的聊天发往某个 AI 服务之前，会就这个服务询问一次。问题是 **Send your chats to …?**(把你的聊天发送给…?)，其中带有服务的名称。同意就点击 **Allow**(允许)。如果点击 **Not now**(暂不)，就不会向那里发送任何内容。要更改你的回答，请打开 **Connections**(连接)，点击账号上的 **⋯**，选择 **Edit account**(编辑账号)，然后查看 **What this phone sends**(这部手机发送的内容)。对于你手机上或家庭网络里的模型，不会询问。第一次用 Google Translate 或 DeepL 翻译消息时，也会出现同样的问题。这个回答可以在 **Chat Settings**(聊天设置) 的 **Translation**(翻译) 中更改。
+Marinara 直接在手机上运行时，在你的聊天发往某个 AI 服务之前，会就这个服务询问一次。例如，问题会是 **Send your chats to …?**(把你的聊天发送给…?)，其中带有服务的名称。同意就点击 **Allow**(允许)。如果点击 **Not now**(暂不)，就不会向那里发送任何内容。要更改你的回答，请打开 **Connections**(连接)，点击账号上的 **⋯**，选择 **Edit account**(编辑账号)，然后查看 **What this phone sends**(这部手机发送的内容)。对于你手机上或家庭网络里的模型，不会询问。第一次用 Google Translate 或 DeepL 翻译消息时，也会出现同样的问题。这个回答可以在 **Chat Settings**(聊天设置) 的 **Translation**(翻译) 中更改。你自己设置的其他服务，例如 [Discord 镜像](../integrations/discord-mirror.md)或自定义工具的 webhook，不会有这个询问。
 
 ### 更换应用图标
 

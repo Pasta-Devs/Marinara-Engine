@@ -55,13 +55,13 @@ Conversation을 열고 Chat Settings(채팅 설정)에서 **Schedule timezone**(
 
 아니요. 스케줄은 캐릭터에 속하므로 그 캐릭터와 나누는 모든 Conversation 채팅이 같은 스케줄을 씁니다. **Character Editor → Convo → Weekly schedule**(캐릭터 편집기 → 대화(콘보) → 주간 일정)에서 편집하세요.
 
-한 채팅에서만 즉시 답장을 받으려면 그 채팅의 Chat Settings에서 **Conversation schedules**(Conversation 스케줄)를 끄세요. **dnd** 같은 수동 상태 지정은 여전히 적용되며, 이 지정도 캐릭터에 속하므로 모든 채팅에 적용됩니다. 지정을 해제하려면 **clear**를 사용하세요.
+한 채팅에서만 즉시 답장을 받으려면 그 채팅의 Chat Settings에서 **Schedules**(스케줄)를 끄세요. **dnd** 같은 수동 상태 지정은 여전히 적용되며, 이 지정도 캐릭터에 속하므로 모든 채팅에 적용됩니다. 지정을 해제하려면 **clear**를 사용하세요.
 
 ## Marinara를 쓰려면 API 키가 필요한가요?
 
-네, 온라인 AI 서비스를 쓰려면 필요합니다. **API 키**는 AI 서비스에서 받는 비밀 코드로, Marinara가 그 서비스의 내 계정을 쓸 수 있게 해 줍니다. 채팅을 시작하려면 계정이 하나 이상 있어야 합니다. **Connections**(연결)를 열고 **Add**(추가)를 클릭한 다음, 서비스를 고르고 키를 붙여넣고 **Connect**(연결)를 클릭하세요. [AI 제공자에 연결하기](connections/connecting-to-a-provider.md)를 참고하세요.
+네, 대부분의 온라인 AI 서비스를 쓰려면 필요합니다. **API 키**는 AI 서비스에서 받는 비밀 코드로, Marinara가 그 서비스의 내 계정을 쓸 수 있게 해 줍니다. 채팅을 시작하려면 계정이 하나 이상 있어야 합니다. **Connections**(연결)를 열고 **Add**(추가)를 클릭한 다음, 서비스를 고르고 키를 붙여넣고 **Connect**(연결)를 클릭하세요. [AI 제공자에 연결하기](connections/connecting-to-a-provider.md)를 참고하세요.
 
-키가 필요 없는 선택지도 있습니다. 구독형 옵션(Claude, ChatGPT, Grok)은 명령줄 도구로 로그인합니다. **Built-in model**(내장 모델)은 내 컴퓨터에서 실행됩니다. [내장 모델 설정](connections/local-model.md)을 참고하세요.
+내 키가 필요 없는 선택지도 있습니다. **AI Horde**는 무료이며 그곳에 계정이 없어도 쓸 수 있습니다. 구독형 옵션(Claude, ChatGPT, Grok)은 명령줄 도구로 로그인합니다. **Built-in model**(내장 모델)은 내 컴퓨터에서 실행됩니다. [내장 모델 설정](connections/local-model.md)을 참고하세요.
 
 ## 어떤 AI 제공자를 지원하나요?
 
@@ -131,7 +131,7 @@ Professor Mari는 홈 화면에 있는 내장 어시스턴트입니다. 앱을 �
 
 ## 통화에서 캐릭터가 소리 내어 말할 수 있나요?
 
-네, Conversation 모드에서 됩니다. **Connections**에서 **Voice**(음성) 작업에 모델을 지정해야 합니다. 마이크 음성 인식을 포함한 단계는 [Conversation 음성 통화와 영상 통화](conversation/calls.md)를 참고하세요.
+네, Conversation 모드에서 됩니다. **Agents → Agent Organizer**에서 **Calls**를 설치하세요. **Connections**에서 **Voice**(음성) 작업에 모델도 지정해야 합니다. 마이크 음성 인식을 포함한 단계는 [Conversation 음성 통화와 영상 통화](conversation/calls.md)를 참고하세요.
 
 ## Marinara로 이미지를 만들 수 있나요?
 

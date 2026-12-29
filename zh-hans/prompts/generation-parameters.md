@@ -1,13 +1,13 @@
 # 生成参数
 
-生成参数是控制模型怎么写每条回复的设置，比如 **Temperature**(温度) 和 **Max Output Tokens**(最大输出 Token 数)。预设和账号提供默认值，**Chat Settings**(聊天设置) 里的 **Advanced Parameters**(高级参数) 一节可以为单个聊天覆盖这些值。默认值在日常聊天和角色扮演里都够用，所以只有想解决某个具体问题时才去改。
+生成参数是控制模型怎么写每条回复的设置，比如 **Temperature**(温度) 和 **Max Output Tokens**(最大输出 Token 数)。预设和模型提供默认值，**Chat Settings**(聊天设置) 里的 **Advanced Parameters**(高级参数) 一节可以为单个聊天覆盖这些值。默认值在日常聊天和角色扮演里都够用，所以只有想解决某个具体问题时才去改。
 
 ## 在哪里找到它们
 
 | 内容 | 位置 |
 | --- | --- |
 | 预设的起始值 | **Presets**(预设)，打开一个预设，**Parameters**(参数) 选项卡 |
-| 账号上保存的值 | **Connections**(连接)，打开该账号，**Default chat parameters**(默认聊天参数) 一节 |
+| 模型上保存的值 | **Connections**(连接)，打开该模型，**Default chat parameters**(默认聊天参数) 一节 |
 | 单个聊天的覆盖值 | **Chat Settings**，**Advanced Parameters** 一节 |
 
 预设不设置上下文或输出 Token 上限。上下文窗口在 **Connections** 里设置，输出上限在 **Connections** 或 **Advanced Parameters** 里设置。旧版预设文件仍可加载，但其中保存的 Token 上限会被忽略。内置的 **Marinara's Universal Preset**(Marinara 通用预设) 不提供任何生成参数。
@@ -38,7 +38,7 @@
 
 **Frequency** 和 **Presence** 就是重复惩罚。
 
-**Reasoning Effort**(推理强度) 告诉具备思考能力的模型（也就是会先在隐藏步骤里把问题想一遍的模型）回答之前要推理到什么程度。可选项有 **Off**(关闭)、**Low**、**Medium**、**High**、**Extra high** 和 **Maximum**。如果模型不支持你选的档位，Marinara 会把它降到该模型允许的最高档。选定模型之后，按钮会以该模型实际得到的级别命名，所以 **Maximum** 可能显示为 **Max**、**Extra high** 或 **High**。
+**Reasoning Effort**(推理强度) 告诉具备思考能力的模型（也就是会先在隐藏步骤里把问题想一遍的模型）回答之前要推理到什么程度。可选项有 **Off**(关闭)、**Low**、**Medium**、**High**、**Extra high** 和 **Maximum**。Gemini Helium 还有 **Minimal**。如果模型不支持你选的档位，Marinara 会把它降到该模型允许的最高档。选定模型之后，按钮会以该模型实际得到的级别命名，所以 **Maximum** 可能显示为 **Max**、**Extra high** 或 **High**。
 
 - Send 开关开启时，如果已知模型支持，**Off** 会要求服务关闭思考。有些模型关不掉思考，仍然可能返回推理内容。确实不能有思考过程时，就换一个不带推理的模型。
 - Send 开关关闭时，不会发送任何推理偏好，服务使用它自己的默认值。
@@ -75,7 +75,7 @@ NanoGPT 上的 MiniMax M3.1 Flash 始终会推理。它支持从 **Low** 到 **M
 
 ## 默认值
 
-下面是编辑器显示的值，不一定就是发送的值。没有预设时，生成从 4096 个输出 Token 开始，再应用账号和聊天的覆盖值。**Effective**(有效值) 一行显示最终解析出的值。
+下面是编辑器显示的值，不一定就是发送的值。没有预设时，生成从 4096 个输出 Token 开始，再应用模型和聊天的覆盖值。**Effective**(有效值) 一行显示最终解析出的值。
 
 | 参数 | 起始值 | 默认发送 |
 | --- | --- | --- |
@@ -108,8 +108,8 @@ Send 开关关闭时，输入框里照样显示这个值。打开开关之前，
 
 **Custom Parameters**(自定义参数) 用来添加 Marinara 没有单独提供字段的原始设置。输入一个 JSON 对象，Marinara 会把它合并进请求。
 
-- 作为账号默认值保存时，凡是使用这个账号的文本生成都会发送它们，包括 Conversation、Roleplay、Game、Noodle、摘要、智能体和已安装的智能体资源包。跑在你自己电脑上的自定义端点也包括在内。
-- 按聊天设置的 Custom Parameters 只加到那个聊天里，并且会覆盖账号上同名的键。
+- 作为模型默认值保存时，凡是使用这个模型的文本生成都会发送它们，包括 Conversation、Roleplay、Game、Noodle、摘要、智能体和已安装的智能体资源包。跑在你自己电脑上的自定义端点也包括在内。
+- 按聊天设置的 Custom Parameters 只加到那个聊天里，并且会覆盖模型上保存的同名键。
 - 键写错可能让服务拒绝请求。要用小写的 `true`、`false` 和 `null`。除非某个服务的指南让你加某个键，否则留空。
 
 ## Service Tier
@@ -118,22 +118,22 @@ Send 开关关闭时，输入框里照样显示这个值。打开开关之前，
 
 ## Save as Connection Default
 
-在 **Advanced Parameters** 底部，**Save as Connection Default** 会把你当前的值写到账号上。之后使用这个账号的新聊天都从这些值开始。它只对已保存的普通账号显示，随机连接池和内置模型下会隐藏。
+在 **Advanced Parameters** 底部，**Save as Connection Default** 会把你当前的值保存到模型上。之后使用这个模型的新聊天都从这些值开始。它只对已保存的普通模型显示，随机连接池和内置模型下会隐藏。
 
-**Reset to Defaults**(恢复默认值) 会清掉这个聊天的所有改动，让聊天回到继承的设置。继承的 Send 开关跟随所选账号。你自己改过的 Send 开关会一直作为聊天覆盖设置保留，直到你重置为止。
+**Reset to Defaults**(恢复默认值) 会清掉这个聊天的所有改动，让聊天回到继承的设置。继承的 Send 开关跟随所选模型。你自己改过的 Send 开关会一直作为聊天覆盖设置保留，直到你重置为止。
 
 ## 默认值如何分层覆盖
 
 Marinara 按下面的顺序确定每个参数。后面的项会覆盖前面的项。
 
-1. 预设的 **Parameters**，不使用预设时则用内置默认值。输出从 4096 Token 开始，因为预设无法设置输出上限。在 Roleplay 中，账号的预设覆盖设置优先于聊天选择的预设。
-2. 账号的 **Default chat parameters**。
+1. 预设的 **Parameters**，不使用预设时则用内置默认值。输出从 4096 Token 开始，因为预设无法设置输出上限。在 Roleplay 中，模型的 **Prompt preset override**(提示词预设覆盖) 优先于聊天选择的预设。
+2. 模型的 **Default chat parameters**。
 3. 当前聊天的 **Advanced Parameters**。
-4. 输出上限。Game 会应用模型已知的输出上限，账号的 **Max output tokens override**(最大输出 Token 数覆盖) 在所有模式下限制请求。可用上下文还可能进一步缩减预算。
+4. 输出上限。Game 会应用模型已知的输出上限，模型上保存的 **Max output tokens override**(最大输出 Token 数覆盖) 在所有模式下限制请求。可用上下文还可能进一步缩减预算。
 
-参数旁边的 **Effective** 一行显示实际使用的值，以及它来自哪一层，例如 **Effective: 16384 · this chat**；账号上限生效时则显示 **Effective: 4096 · output token cap**。关闭的 Send 开关会显示 **not sent**。服务仍然可能强制要求某些参数，或者调整不支持的值。Custom Parameters 和上下文适配也可能改变最终请求。重置聊天参数只会移除这个聊天的覆盖值（第 3 项）。之后如果账号设置了 **Default chat parameters**，值就来自它，否则来自预设。输出上限（第 4 项）之后仍然适用。
+参数旁边的 **Effective** 一行显示实际使用的值，以及它来自哪一层，例如 **Effective: 16384 · this chat**；模型上保存的上限生效时则显示 **Effective: 4096 · output token cap**。关闭的 Send 开关会显示 **not sent**。服务仍然可能强制要求某些参数，或者调整不支持的值。Custom Parameters 和上下文适配也可能改变最终请求。重置聊天参数只会移除这个聊天的覆盖值（第 3 项）。之后如果模型设置了 **Default chat parameters**，值就来自它，否则来自预设。输出上限（第 4 项）之后仍然适用。
 
-没有哪个模式会在此之上再加自己的值。[场景](../roleplay/scenes.md)和任何 Roleplay 聊天一样遵循这些层级。Game 使用账号和聊天保存的参数，不强制设置采样、推理或最小输出长度。
+没有哪个模式会在此之上再加自己的值。[场景](../roleplay/scenes.md)和任何 Roleplay 聊天一样遵循这些层级。Game 使用模型和聊天保存的参数，不强制设置采样、推理或最小输出长度。
 
 ## 有些模型会忽略部分参数
 
@@ -147,19 +147,19 @@ Marinara 按下面的顺序确定每个参数。后面的项会覆盖前面的�
 
 ## 智能体参数
 
-智能体调用使用其运行账号上保存的 **Default chat parameters**：智能体自己有账号就用它的，没有就用聊天的账号。Send 开关和模型限制的规则与聊天回复相同。下面的规则说明智能体何时使用聊天的 **Advanced Parameters**。
+智能体调用使用其运行模型上保存的 **Default chat parameters**：先用智能体自己的模型，其次是承担 **Agents**(智能体) 这项工作的模型，最后是聊天的模型。Send 开关和模型限制的规则与聊天回复相同。下面的规则说明智能体何时使用聊天的 **Advanced Parameters**。
 
 在 Roleplay 中，聊天的 **Reasoning Effort** 和对应的 Send 开关也适用于 Illustrator 的 **Prompt Model**。设置后，自动插图、叙述者命令和手动插图都会使用这个聊天设置。备用模型有自己保存的档位时，会使用自己的档位。
 
 - **发送给智能体的设置**：Temperature、Top P、Top K、Frequency、Presence、Reasoning Effort、Verbosity、Service Tier、Custom Parameters、自定义请求头，以及依次打开 **Settings**(设置)、**Advanced**(高级)、**Parameters** 后添加的额外参数（例如 Top A 或种子）。Send 开关关闭的参数不会发送。
 - **不发送给智能体的设置**：Max Output Tokens、停止序列、预填、Thinking Tags 和其他提示词格式设置。每个智能体保留自己的 **Max Output Tokens**。
-- **Temperature**：智能体使用账号的温度，没有保存值时使用 0.7。Beholder 始终使用 0，Illustrator 的提示词编写器使用自己的值。生成聊天回复期间，使用聊天账号的智能体会沿用聊天最终确定的温度和 Send 开关。重试时使用账号保存的值。
-- **Reasoning Effort**：你选的级别或 **Off**，会应用到该账号上所有模型支持它的智能体。**Use custom defaults for this model**(为此模型使用自定义默认值) 在大多数账号上让 Reasoning Effort 从 **Maximum** 起步（Codex 上是 **Default**），所以智能体会以最高级别思考，速度更慢，费用也更高。想让它们少思考一些，就选一个较低的级别，或者关闭它的 Send 开关。没有保存级别时，以 JSON 作答的智能体会请求关闭思考，其他智能体则保留模型的默认行为。Gemini 4 Argon 和 Carbon 无法关闭思考，所以在 Google AI Studio 和 Vertex 上，它们的智能体会改为发送 **Medium**，Gemini 4 Hydrogen 和 Neon 的智能体则发送 **High**。
-- **额外的思考空间**：账号保存了 Reasoning Effort，或者模型是 Gemini 4 Argon、Carbon、Hydrogen 或 Neon 时，Marinara 会在智能体的 **Max Output Tokens** 之上增加思考余量，但不超出账号的输出上限、模型的限制和剩余的上下文。自定义端点即使不发送这个级别，也会获得这部分余量。
+- **Temperature**：智能体使用模型上保存的温度，没有保存值时使用 0.7。Beholder 始终使用 0，Illustrator 的提示词编写器使用自己的值。生成聊天回复期间，使用聊天模型的智能体会沿用聊天最终确定的温度和 Send 开关。重试时使用模型保存的值。
+- **Reasoning Effort**：你选的级别或 **Off**，会应用到使用该模型的所有智能体，前提是模型支持它。**Use custom defaults for this model**(为此模型使用自定义默认值) 在大多数服务上让 Reasoning Effort 从 **Maximum** 起步（Codex 上是 **Default**），所以智能体会以最高级别思考，速度更慢，费用也更高。想让它们少思考一些，就选一个较低的级别，或者关闭它的 Send 开关。没有保存级别时，以 JSON 作答的智能体会请求关闭思考，其他智能体则保留模型的默认行为。Gemini 4 Argon 和 Carbon 无法关闭思考，所以在 Google AI Studio 和 Vertex 上，它们的智能体会改为发送 **Medium**，Gemini 4 Hydrogen、Gemini 4 Neon 和 Gemini Helium 的智能体则发送 **High**。
+- **额外的思考空间**：模型保存了 Reasoning Effort，或者模型是 Gemini 4 Argon、Carbon、Hydrogen、Neon 或 Gemini Helium 时，Marinara 会在智能体的 **Max Output Tokens** 之上增加思考余量，但不超出模型上保存的输出上限、模型自身的限制和剩余的上下文。自定义端点即使不发送这个级别，也会获得这部分余量。
 
-已安装的智能体资源包遵循同样的账号值。账号保存并发送的值会替代资源包请求的值，没设置的项则保留资源包自己的设置。账号上关闭了开关的 **Reasoning Effort** 或 **Max Output Tokens** 不会发送，即使资源包请求也一样。Temperature 和 Verbosity 初始是关闭的，所以会保留资源包自己的值。
+已安装的智能体资源包遵循同样的已保存值。模型保存并发送的值会替代资源包请求的值，没设置的项则保留资源包自己的设置。模型上关闭了开关的 **Reasoning Effort** 或 **Max Output Tokens** 不会发送，即使资源包请求也一样。Temperature 和 Verbosity 初始是关闭的，所以会保留资源包自己的值。
 
-规划场景，以及 **结束场景** 写出的摘要，也以同样的方式遵循账号值。除非账号保存了更大的值，规划会保留自己 16384 个输出 Token 的上限，所以即使保存的 **Max Output Tokens** 较小，规划也不会被截断。
+规划场景，以及 **结束场景** 写出的摘要，也以同样的方式遵循模型保存的值。除非模型保存了更大的值，规划会保留自己 16384 个输出 Token 的上限，所以即使保存的 **Max Output Tokens** 较小，规划也不会被截断。
 
 ## 聊天历史限制
 
@@ -196,7 +196,7 @@ Marinara 按下面的顺序确定每个参数。后面的项会覆盖前面的�
 
 **Exclude Past Reasoning**(排除历史推理) 默认开启。它会把此前几轮保存下来的推理挡在新提示词之外。除非有明确理由要把旧推理重新喂给模型，否则保持开启。
 
-关闭它后会显示 **Past reasoning blocks**(历史推理块数)。默认值是 1，保留最近一个可用的推理块。设为 0 则包含所有可用的推理块。这不会删除已保存的思考内容，而且只有当前账号支持的推理才能再次发送。
+关闭它后会显示 **Past reasoning blocks**(历史推理块数)。默认值是 1，保留最近一个可用的推理块。设为 0 则包含所有可用的推理块。这不会删除已保存的思考内容，而且只有当前模型支持的推理才能再次发送。
 
 ## Image captioning
 
@@ -212,7 +212,7 @@ Marinara 按下面的顺序确定每个参数。后面的项会覆盖前面的�
 
 ### 向读图模型提出什么要求
 
-在 **Connections** 面板中，点击 **All jobs**(全部工作)，再点击 **Image reading** 旁边的齿轮按钮（或在 **Model for Image reading**(图片识别模型) 的模型列表下方选择 **Image reading settings**(读取图片设置)）。这些设置适用于所有聊天：
+在 **Connections** 面板中，打开 **Jobs**(分工) 选项卡，再点击 **Image reading** 旁边的滑块图标（或在 **Model for Image reading**(图片识别模型) 的模型列表下方选择 **Image reading settings**(读取图片设置)）。这些设置适用于所有聊天：
 
 - **Instructions**(指令)：随每张图片一起发送的系统提示词。聊天自己的 **Captioning Prompt** 会替代它。
 - **Request**(请求)：随每张图片一起发送的消息。`{{filename}}` 会替换为图片文件名。
@@ -221,7 +221,7 @@ Marinara 按下面的顺序确定每个参数。后面的项会覆盖前面的�
 
 **Instructions** 和 **Request** 都有重置按钮，可以恢复内置文本。清空 **Answer length**(回答长度) 或 **Temperature**，即可重新使用内置值。如果直接询问本地模型时它能很好地描述图片，通过 Marinara 却不行，就把直接询问时使用的系统提示词和问题复制到 **Instructions** 和 **Request**。模型的内联思考内容（`<think>…</think>`）会从描述中移除。
 
-如果没有成功：图像描述失败时（比如描述用的账号坏了、被删除了或者什么都没返回），回复会中止，并报 **Image captioning failed** 错误。Marinara 不会改为发送图片本身。修复或更换描述用模型，或者关闭 **Image captioning**。
+如果没有成功：图像描述失败时（比如描述用的模型坏了、被删除了或者什么都没返回），回复会中止，并报 **Image captioning failed** 错误。Marinara 不会改为发送图片本身。修复或更换描述用模型，或者关闭 **Image captioning**。
 
 ## 相关指南
 

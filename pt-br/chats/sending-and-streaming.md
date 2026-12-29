@@ -120,7 +120,7 @@ Os anexos são para o modelo ver. Um link da galeria mostra uma imagem para voc�
 ![a caption](card://characters/<character-id>/gallery/<filename>.png)
 ```
 
-No Roleplay, o navegador de recursos do chat pode inserir um link para você. Você também pode colar um em mensagens, saudações e diálogos de exemplo.
+Em Conversation e Roleplay, a **Gallery** (galeria) do chat pode inserir um link para você: digite na caixa de busca dela e clique em uma imagem nos resultados. Você também pode colar um em mensagens, saudações e diálogos de exemplo.
 
 Para a própria galeria de um personagem, use a forma portátil `card://self/gallery/<filename>`. Ela continua funcionando depois que o personagem é exportado e importado. O botão **Copy image reference** (copiar a referência da imagem) da galeria gera essa forma. Veja [Galerias de personagem](../characters/galleries.md#reuse-a-gallery-image-in-messages-and-greetings).
 
@@ -170,7 +170,7 @@ No Roleplay, um **Send** com a caixa vazia também começa uma resposta totalmen
 
 ## Quando aparece um erro de geração
 
-Uma resposta que falha mostra uma notificação (uma mensagem curta que surge na tela) na parte de baixo da tela, por cerca de 15 segundos. Você pode copiar o texto dela. Marinara reescreve alguns erros para indicar o próximo passo:
+Uma resposta que falha mostra uma notificação (uma mensagem curta que surge na tela) na parte de cima da tela, por cerca de 15 segundos. Você pode copiar o texto dela. Marinara reescreve alguns erros para indicar o próximo passo:
 
 | Causa | O que a notificação diz |
 | --- | --- |

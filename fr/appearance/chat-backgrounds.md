@@ -2,7 +2,7 @@
 
 La bibliothèque d'arrière-plans rassemble les images que tu téléverses et que tu choisis à la main pour les afficher derrière le chat. Pour l'agent **Background** (arrière-plan), qui choisit un décor à ta place à chaque tour, voir [Les arrière-plans en Roleplay](../roleplay/backgrounds.md). Pour les arrière-plans générés par IA depuis la galerie, voir [Les arrière-plans de scène et la galerie](../media/scene-backgrounds.md).
 
-Un arrière-plan de chat s'affiche dans tous les modes de chat. Dans les chats Conversation, le dégradé de **Conversation Theme** (thème de Conversation) reste par-dessus l'image, et **Conversation background image opacity** (opacité de l'image d'arrière-plan en Conversation) règle la visibilité de l'image. Voir [Réglages d'apparence](appearance-settings.md).
+Un arrière-plan de chat s'affiche dans tous les modes de chat. Dans les chats Conversation, va dans **Settings → Appearance → Conversation Presentation** et utilise **Conversation gradient** (dégradé de Conversation) pour teinter l'image et **Conversation background image opacity** (opacité de l'image d'arrière-plan en Conversation) pour régler sa visibilité. Voir [Réglages d'apparence](appearance-settings.md).
 
 <a id="where-to-find-backgrounds"></a>
 <a id="pick-a-background-for-the-current-chat"></a>
@@ -28,13 +28,13 @@ La bibliothèque mélange les images que tu as téléversées et les visuels liv
 | **My upload** | Une image que tu as téléversée. Tu peux la renommer, la taguer et la supprimer. |
 | **Game asset** | Un visuel intégré. Il est en lecture seule : ni renommage, ni tags, ni suppression. |
 
-Les boutons **Filter by source** (filtrer par source), **All sources**, **My uploads** et **Game assets**, indiquent combien d'images chacun contient.
+Les boutons **Filter by source** (filtrer par source), **All sources**, **My uploads**, **Game assets** et **Characters** (arrière-plans des galeries de personnages et de personas), indiquent combien d'images chacun contient.
 
 <a id="import-a-background"></a>
 
 ### Importer un arrière-plan
 
-1. Dans la fenêtre **Background Library**, repère **Import Backgrounds** (importer des arrière-plans) à côté du champ de recherche.
+1. Dans la fenêtre **Background library**, repère **Import Backgrounds** (importer des arrière-plans) à côté du champ de recherche.
 2. Touche-le ou clique dessus, puis choisis des fichiers image. Tu peux en choisir plusieurs d'un coup. Sur ordinateur, tu peux aussi y déposer des fichiers.
 3. Attends. **Importing…** s'affiche pendant l'opération.
 
@@ -47,7 +47,7 @@ Chaque fichier doit être au format JPG, PNG, GIF, WebP ou AVIF et peser au plus
 - **Search backgrounds** (chercher des arrière-plans) filtre par nom, par tag ou par source. Une ligne de comptage indique combien d'images correspondent, par exemple "3 of 20 backgrounds". Clique sur la croix dans le champ pour l'effacer.
 - **Sort backgrounds** (trier les arrière-plans) propose **Manual order** (ordre manuel), **A-Z**, **Z-A**, **Newest** et **Oldest**. Avec **Manual order**, fais glisser les images pour les réordonner, ou appuie sur <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd> sur une image qui a le focus.
 - Les pastilles de dossier **All folders** (tous les dossiers), **Favorites** (favoris) et **Unfiled** (sans dossier), plus une pastille par dossier, filtrent par dossier.
-- Côté tags, **All** efface les filtres de tags. Déplie **Tags** et choisis un ou plusieurs tags. Une image correspond dès qu'elle porte l'un des tags choisis.
+- Côté tags, **All** efface les filtres de tags. Déplie **Tags** et choisis un ou plusieurs tags. Avec **All (AND)** (tous), le réglage par défaut, une image doit porter tous les tags choisis. Avec **Any (OR)** (au moins un), un seul suffit.
 
 Clique sur l'étoile d'une image pour l'ajouter à tes favoris. Cela ne change pas l'arrière-plan par défaut.
 
@@ -97,7 +97,7 @@ Si c'était l'arrière-plan du chat en cours ou l'arrière-plan Roleplay par dé
 
 L'arrière-plan Roleplay par défaut est l'image avec laquelle démarre chaque nouveau chat Roleplay.
 
-1. Dans la fenêtre **Background Library**, repère l'image.
+1. Dans la fenêtre **Background library**, repère l'image.
 2. Clique sur son icône d'épingle (**Set as default for new Roleplay chats**, définir par défaut pour les nouveaux chats Roleplay).
 
 La miniature affiche l'étiquette **Default** (par défaut). Pour annuler, clique de nouveau sur l'épingle de cette image, ou clique sur **Reset Roleplay default** (réinitialiser l'arrière-plan Roleplay par défaut) au-dessus de la grille. Ce bouton n'apparaît que si ton arrière-plan par défaut diffère de celui intégré.

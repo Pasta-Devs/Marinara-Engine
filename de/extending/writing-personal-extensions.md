@@ -8,7 +8,7 @@ Code, den du selbst schreibst und importierst, wird als **External Extension** (
 
 External Extensions bleiben verborgen, bis du beide Sicherheitsschritte aus [Importe von Fremdanbietern erlauben](personal-extensions.md#allow-third-party-imports) erledigt hast: `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env` und **Allow third-party extension imports** (Importe von Fremdanbietern erlauben) unter **Settings → Advanced → Danger Zone** (Einstellungen → Erweitert → Gefahrenbereich).
 
-Zum Importieren und Verwalten von Erweiterungen brauchst du außerdem Zugriff über localhost oder das Admin-Secret. Von einem Smartphone, einer LAN-Adresse oder einem entfernten Browser aus setzt du `ADMIN_SECRET` auf dem Server und trägst denselben Wert unter **Settings → Advanced → Admin Access** (Einstellungen → Erweitert → Admin-Zugriff) ein.
+Zum Importieren und Verwalten von Erweiterungen brauchst du außerdem Zugriff über localhost oder das Admin-Secret. Von einem Smartphone, einer LAN-Adresse oder einem entfernten Browser aus setzt du `ADMIN_SECRET` auf dem Server und trägst denselben Wert unter **Settings → Advanced → Server & Updates → Admin Access** (Einstellungen → Erweitert → Server und Updates → Admin-Zugriff) ein.
 
 Wähle die Laufzeitumgebung mit den geringsten Rechten, die für die Aufgabe ausreicht:
 
@@ -97,7 +97,7 @@ Importiere die Erweiterung anschließend und führe sie aus:
 1. Öffne **Settings → Addons → External Extensions**.
 2. Wähle **Import Extension Folder** (Erweiterungsordner importieren) und den Ordner `Hello Panel` aus, oder packe den Ordner als ZIP-Datei und importiere sie mit **Import Extension File** (Erweiterungsdatei importieren).
 3. Öffne den deaktivierten Entwurf und prüfe sein Manifest und sein JavaScript.
-4. Wähle **Review and Run** (prüfen und ausführen) und gib den exakt angezeigten Hash frei.
+4. Wähle **Enable** (aktivieren), prüf den angezeigten Hash und wähle **Run Exact Code** (exakten Code ausführen).
 5. Öffne das Extensions-Menü und wähle **Hello Panel**.
 
 Dasselbe ausführbare Beispiel liegt im Repository unter `docs/examples/personal-extensions/browser-minimal/`.
@@ -119,6 +119,7 @@ Browser-Erweiterungen in der Sandbox erhalten ein einziges unveränderliches glo
 | `ui.registerContribution(options)` | Sichere Schaltfläche, Eintrag im Extensions-Menü oder von Marinara gerendertes Panel hinzufügen |
 | `ui.showWindow(options)` | Eingeschränktes iframe-Fenster öffnen |
 | `dice.registerFormat(options)` | Eine Notation zu `/roll` hinzufügen; Marinara wirft die darin angeforderten Würfel |
+| `estimateTextTokens(text)` | Schätzen, wie viele Tokens ein Text hat |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | Verwaltete Timer, die beim Stoppen der Erweiterung entfernt werden |
 | `onCleanup(callback)` | Zusätzliche Bereinigungslogik registrieren |
 
@@ -150,7 +151,7 @@ Ohne die jeweilige Berechtigung bleibt `characters` bei `[]` und `persona` bei `
 
 ### Was eine Browser-Erweiterung kann
 
-Eine Browser-Erweiterung läuft in einem eigenen Worker innerhalb eines Sandbox-iframes mit undurchsichtigem Origin. Sie kommt weder an Marinaras Seite noch an DOM, Cookies, Browser-Speicher, Origin-APIs oder das Netzwerk heran. Ihre Fähigkeiten sind privater Erweiterungsspeicher, Logging, verwaltete Timer, die Registrierung von Bereinigungslogik, eingeschränkte Fenster, sichere Beitragsplätze des Hosts und ein schreibgeschützter Snapshot des aktiven Chats und der Charakter-IDs. Ausgewählte Felder der aktiven Charakterkarten oder der ausgewählten Persona bekommt sie nur, wenn die passenden Berechtigungen deklariert und freigegeben sind.
+Eine Browser-Erweiterung läuft in einem eigenen Worker innerhalb eines Sandbox-iframes mit undurchsichtigem Origin. Sie kommt weder an Marinaras Seite noch an DOM, Cookies, Browser-Speicher, Origin-APIs oder das Netzwerk heran. Ihre Fähigkeiten sind privater Erweiterungsspeicher, Logging, verwaltete Timer, die Registrierung von Bereinigungslogik, eingeschränkte Fenster, sichere Beitragsplätze des Hosts, Würfelformate, Token-Schätzungen für Text und ein schreibgeschützter Snapshot des aktiven Chats und der Charakter-IDs. Ausgewählte Felder der aktiven Charakterkarten oder der ausgewählten Persona bekommt sie nur, wenn die passenden Berechtigungen deklariert und freigegeben sind.
 
 Mit `marinara.ui.registerContribution(...)` können Erweiterungen Aktionen in der oberen Leiste oder in Seitenpanels, Einträge im Extensions-Menü und dauerhafte Panels am rechten Rand hinzufügen. Marinara rendert diese Flächen im aktiven Theme und mit einem festen Satz an Bedienelementen: Überschriften, Text, vorformatierte Ausgabe, Schaltflächen, Texteingaben, Auswahlfelder, Schalter, Schieberegler, Farbwähler und Abstandshalter. Eine Erweiterung liefert Inhalt und Zustand, niemals HTML, CSS, URLs, React-Komponenten oder Event-Handler des Hosts.
 
@@ -198,7 +199,7 @@ const panel = marinara.ui.registerContribution({
 marinara.onCleanup(() => panel.remove());
 ```
 
-Verwende `kind: "button"` für eine kompakte Aktion und `kind: "menu-item"` für eine Aktion im Extensions-Menü. Mit `kind: "command"` legst du einen Eintrag im Command Center an, der einen vorhandenen Beitrag aus derselben Revision der Erweiterung aktiviert. Ein Befehl braucht `targetContributionId` und kann weder `onActivate` noch `onEvent` verwenden.
+Verwende `kind: "button"` für eine kompakte Aktion und `kind: "menu-item"` für eine Aktion im Extensions-Menü. Mit `kind: "command"` legst du einen Eintrag in der Suche (<kbd>Strg</kbd>+<kbd>K</kbd>) an, der einen vorhandenen Beitrag aus derselben Revision der Erweiterung aktiviert. Ein Befehl braucht `targetContributionId` und kann weder `onActivate` noch `onEvent` verwenden.
 
 ```js
 marinara.ui.registerContribution({
@@ -264,7 +265,7 @@ marinara.onCleanup(unsubscribe);
 
 Chat- und Charakter-IDs sind immer verfügbar und erlauben einer Erweiterung, ihren eigenen privaten Speicher nach diesen IDs zu gliedern. Die Datensatzfelder `characters` und `persona` brauchen die optionalen Berechtigungen unter [Kontextberechtigungen](#context-capabilities).
 
-Charakter-Snapshots enthalten ausschließlich `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe` und `conversationDisplayName`. Persona-Snapshots enthalten ausschließlich `id`, `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe` und `conversationDisplayName`. Texte werden auf eine Höchstlänge begrenzt, bevor sie die Sandbox-Brücke passieren.
+Charakter-Snapshots enthalten ausschließlich `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe` und `conversationDisplayName`. Persona-Snapshots enthalten ausschließlich `id`, `source` (`persona` oder `character`), `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe` und `conversationDisplayName`. Texte werden auf eine Höchstlänge begrenzt, bevor sie die Sandbox-Brücke passieren.
 
 Marinara übergibt niemals Nachrichten, Creator Notes, System-Prompts, Post-History-Anweisungen, Kommentare, Avatar-Pfade, vollständige Charakter- oder Persona-Bibliotheken, nicht deklarierte Felder, Chat-Metadaten, Datenbank-Handles, Netzwerkzugriff oder schreibende Operationen. Kontext-Aktualisierungen bleiben an den freigegebenen Code-Hash gebunden und kommen an, sobald sich der aktive Chat, seine Charakterliste oder die ausgewählte Persona ändert.
 

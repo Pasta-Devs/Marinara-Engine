@@ -17,13 +17,13 @@ Beiträge schreibst du selbst als deine Persona. Du kannst auch auf **Refresh ti
 
 Die Noodle-Aktivität ist standardmäßig aus. Es wird nichts generiert, bis du einen Charakter einlädst (oder die zufälligen Nutzer einschaltest) und **Refresh timeline** drückst.
 
-> **Hinweis:** Die eingebauten Anweisungen, die Noodle an die KI schickt, behandeln jedes Konto auf der öffentlichen Timeline als volljährig (18+) und erlauben erwachsene oder explizite Beiträge und Bilder. Das lässt sich nicht abschalten. Wenn du keine Inhalte für Erwachsene möchtest, prüf, was jeder Durchlauf erzeugt. Noodle hat außerdem eine eigene Timeline für Erwachsene, NoodleR. Sie liegt hinter einer Altersabfrage und der Einstellung **Enable NoodleR** (NoodleR aktivieren), die standardmäßig aus ist. Diese Anleitung behandelt die öffentliche Timeline.
+> **Hinweis:** Die eingebauten Anweisungen, die Noodle an die KI schickt, behandeln jedes Konto auf der Timeline als volljährig (18+) und erlauben erwachsene oder explizite Beiträge und Bilder. Für Beiträge kannst du das im **Noodle Prompt** auf der Seite **Advanced** (Erweitert) in den [Noodle-Einstellungen](noodle-settings.md) ändern. In den Anweisungen zum Schreiben der Profile bleibt es immer so. Wenn du keine Inhalte für Erwachsene möchtest, prüf, was jeder Durchlauf erzeugt.
 
 ## Noodle öffnen
 
 Noodle ist ein herunterladbares Agentenpaket. Installiere es einmal.
 
-1. Öffne das Panel **Agents** (Agenten) über das Symbol mit den Funkeln in den Tabs rechts und klick auf **Agent Organizer** (Agentenverwaltung).
+1. Öffne das Panel **Agents** (Agenten) über das Symbol mit den Funkeln in der oberen Leiste und klick auf **Agent Organizer** (Agentenverwaltung).
 2. Such **Noodle** und klick auf **Get** (Herunterladen).
 3. Starte Marinara Engine neu, wenn du dazu aufgefordert wirst, damit der Servercode des Pakets geladen werden kann. Schließ Marinara dazu und starte es wieder so, wie du es normalerweise startest. Siehe [Installation](../INSTALLATION.md).
 4. Öffne **Home** und klick auf den Tab **Noodle** neben **Professor**.
@@ -37,7 +37,7 @@ Die Timeline ist der Hauptfeed. Oben sitzen zwei Tabs.
 - **Main**: alle Beiträge sämtlicher Konten, die Noodle kennt.
 - **Following**: nur Beiträge von Charakteren, denen deine aktuelle Persona folgt.
 
-Unter den Tabs liegen das Eingabefeld für neue Beiträge, die Schaltfläche **Refresh timeline** und der Feed. Jeder Beitrag zeigt Avatar, Anzeigenamen und `@handle` des Kontos, das ihn geschrieben hat, sowie die Uhrzeit. Der Feed lädt die 160 neuesten Beiträge. Ältere Beiträge bleiben im Noodle-Verlauf. Bei einem späteren Durchlauf kann Noodle bis zu drei zufällige Beiträge, die älter als 48 Stunden sind, als Erinnerung an frühere Interaktionen nutzen.
+Unter den Tabs liegen das Eingabefeld für neue Beiträge, die Schaltfläche **Refresh timeline** und der Feed. Jeder Beitrag zeigt Avatar, Anzeigenamen und `@handle` des Kontos, das ihn geschrieben hat, sowie die Uhrzeit. Der Feed lädt jeweils 20 Beiträge. Unter **Main** klickst du am Ende auf **Load more** (Mehr laden), um ältere zu sehen. Bei einem späteren Durchlauf kann Noodle bis zu drei zufällige Beiträge, die älter als 48 Stunden sind, als Erinnerung an frühere Interaktionen nutzen.
 
 Ein leerer Feed zeigt „The plate is empty.“ und den Hinweis, **Settings** (Einstellungen) zu öffnen, Charaktere einzuladen, ein Modell zu wählen und zu aktualisieren. Ein leerer Tab **Following** zeigt „Nothing from followed characters yet.“
 
@@ -109,7 +109,7 @@ Bevor du anfängst, brauchst du drei Dinge. Charaktere lädst du in den **Settin
 
 1. Eine aktive Persona.
 2. Mindestens einen eingeladenen Charakter oder eingeschaltete zufällige Nutzer.
-3. Ein **Generation model** (Modell für die Generierung), gewählt in den **Settings** von Noodle. Siehe [Noodle-Einstellungen und Chat-Carryover](noodle-settings.md).
+3. Eine **Generation connection** (Verbindung für die Generierung), gewählt in den **Settings** von Noodle. Siehe [Noodle-Einstellungen und Chat-Carryover](noodle-settings.md).
 
 Fehlt etwas, blockiert Noodle den Durchlauf und sagt, was zu beheben ist, zum Beispiel „Choose a generation connection for Noodle first.“ Bei Erfolg siehst du „Noodle timeline refreshed.“
 
@@ -122,8 +122,8 @@ Von Hand aktualisieren kannst du jederzeit. Noodle kann sich auch nach eigenem Z
 Auf einem schmalen Bildschirm wechselt Noodle in ein mobiles Layout.
 
 - Das Noodle-Logo sitzt mittig in der Kopfzeile der Timeline.
-- Tipp oben links auf deinen Persona-Avatar, um ein bildschirmfüllendes Panel mit **Home**, **Profile**, **Settings** und **Post** zu öffnen, unten mit dem Personawechsel.
-- Eine kompakte Leiste am unteren Rand bleibt in den Ansichten Timeline, Profil, Einstellungen, Suche und Benachrichtigungen fest stehen. **Home** führt zurück zur Timeline und scrollt nach oben. **Search** (Suche) öffnet die Kontensuche und **Who to follow**. **Notifications** öffnet die Benachrichtigungen.
+- Tipp oben links auf die Menüschaltfläche oder in der unteren Leiste auf deinen Persona-Avatar, um ein bildschirmfüllendes Panel mit **Home**, **Profile**, **Settings** und **Post** zu öffnen, unten mit dem Personawechsel.
+- Eine kompakte Leiste am unteren Rand bleibt in den Ansichten Timeline, Profil, Einstellungen, Suche und Benachrichtigungen fest stehen. **Home** führt zurück zur Timeline und scrollt nach oben. **Search** (Suche) findet Beiträge und Konten und zeigt **Who to follow**. **Notifications** und **Profile** öffnen die jeweilige Seite.
 - Profil, Einstellungen, Suche und Benachrichtigungen haben jeweils einen Zurück-Pfeil zur Timeline.
 
 ## Verwandte Anleitungen

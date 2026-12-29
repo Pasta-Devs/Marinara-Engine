@@ -7,7 +7,7 @@ Avant de commencer : lis [Agents : des aides IA pour tes chats](agents-overview.
 ## Créer un agent personnalisé
 
 1. Ouvre le panneau **Agents**.
-2. Clique sur **New** (nouveau), l'icône plus, près du haut. L'éditeur d'agent pleine page s'ouvre.
+2. Clique sur **Add** (ajouter), l'icône plus, près du haut. L'éditeur d'agent pleine page s'ouvre.
 3. Saisis un nom dans le champ de titre, par exemple `Weather Reporter`.
 4. Remplis **Description** et **Author** (auteur).
 5. Choisis une **Pipeline Phase** (phase du pipeline). Voir [Pipeline Phase](#pipeline-phase).
@@ -75,10 +75,10 @@ Types qui demandent **Edit trackers** (pour le format exact, voir [Ce qu'un agen
 
 Autres types, chacun avec sa propre capacité :
 
-- **Lorebook Update** (Edit lorebooks) : crée ou met à jour des entrées de lorebook.
-- **Image Prompt** (Trigger image generation) : demande au générateur d'images de dessiner une scène.
-- **Prompt Patch** (Edit the main prompt) : ajoute, préfixe ou remplace des sections de prompt.
-- **Frontend Style** (Change frontend styling) : applique un effet de style temporaire.
+- **Lorebook Update** (Edit lorebooks ou Create lorebooks) : crée ou met à jour des entrées de lorebook.
+- **Image Prompt** (Image generation) : demande au générateur d'images de dessiner une scène.
+- **Prompt Patch** (Main prompt edits) : ajoute, préfixe ou remplace des sections de prompt.
+- **Frontend Style** (Frontend styling) : applique un effet de style temporaire.
 - **Background Change** (Change chat backgrounds) : choisit et enregistre un arrière-plan disponible.
 - **Sprite Change** (Change character sprites) : change les expressions affichées dans le chat.
 - **Spotify Control**, **YouTube Control**, **Local Music Control** (Control media playback) : pilotent la lecture.
@@ -206,7 +206,7 @@ Quand quelqu'un ajoute l'agent à un chat, un menu déroulant **Prompt Mode** (m
 
 ## Autres réglages
 
-- **Model override** (modèle de remplacement) : utilise un autre modèle pour cet agent, par exemple un modèle moins cher. Laisse-le vide pour utiliser le modèle du chat. L'agent envoie les paramètres de génération enregistrés sur cette connexion. Voir [Paramètres des agents](../prompts/generation-parameters.md#parameters-for-agents).
+- **Model override** (modèle de remplacement) : utilise un autre modèle pour cet agent, par exemple un modèle moins cher. Laisse-le vide pour utiliser le modèle de la tâche **Agents** ou, s'il n'y en a pas, le modèle du chat. L'agent envoie les paramètres de génération enregistrés sur cette connexion. Voir [Paramètres des agents](../prompts/generation-parameters.md#parameters-for-agents).
 - **Agent Budget** (budget de l'agent) : **Context Size** (taille du contexte) est le nombre de messages récents que l'agent lit (5 par défaut). **Max Output Tokens** (nombre maximal de tokens en sortie) est le nombre de tokens réservés pour la réponse de l'agent (4 096 par défaut, de 128 à 32 768).
 - **Add as Prompt Section** (ajouter comme section du prompt) : rend la dernière sortie de l'agent disponible sous forme de section que tu peux placer dans un preset de prompt.
 - **Context Sources** (sources de contexte) : ce que l'agent lit en plus de ses instructions. **Characters** (personnages) et **Persona** ont chacun trois choix : **Off** (désactivé), **Full card** (fiche complète) ou **Public Face** (image publique). **Public Face** envoie uniquement le nom et le champ **Public Face** de la fiche. Si ce champ est vide, seul le nom est envoyé. Pour le remplir, voir [Personnalité et histoire](../characters/creating-and-editing-characters.md#personality--story). Quand plusieurs agents partagent une requête, chaque source utilise le choix le plus large parmi eux : **Full card**, puis **Public Face**, puis **Off**.
@@ -245,12 +245,12 @@ Marinara remplace la réponse par `editedText`. Les notes de `changes` s'affiche
 
 ## Importer et exporter des agents
 
-Pour exporter un agent, clique sur **Export agent** (exporter l'agent), l'icône de téléversement, dans la barre du haut de l'éditeur. Le fichier contient le prompt et les réglages de l'agent, jamais les définitions d'outils personnalisés. Pour en exporter plusieurs, utilise **Select agents** (sélectionner des agents) dans le panneau **Agents**, choisis-les et exporte-les.
+Pour exporter un agent, clique sur **Export agent** (exporter l'agent), l'icône de téléversement, dans la barre du haut de l'éditeur. Le fichier contient le prompt et les réglages de l'agent, jamais les définitions d'outils personnalisés. Pour en exporter plusieurs, utilise **Select agents** (sélectionner des agents) dans le menu **⋯** du panneau **Agents**, choisis-les et exporte-les.
 
 Les imports externes sont verrouillés par défaut.
 
 1. Ouvre **Settings → Advanced → Danger Zone** (Paramètres → Avancé → Zone de danger) et active **Allow custom Agent imports** (autoriser l'import d'agents personnalisés). Aucune modification du fichier `.env` n'est nécessaire.
-2. Dans le panneau **Agents**, clique sur **Import agents** (importer des agents) et choisis des fichiers d'agent ou un dossier. Pour synchroniser plutôt les agents depuis un dépôt, voir [Ajouter un dépôt d'agents personnalisé](agent-repositories.md#add-a-custom-agent-repository).
+2. Dans le panneau **Agents**, clique sur **Import / Export** (importer / exporter), puis sur **Import** (importer), et choisis des fichiers d'agent ou un dossier. Pour synchroniser plutôt les agents depuis un dépôt, voir [Ajouter un dépôt d'agents personnalisé](agent-repositories.md#add-a-custom-agent-repository).
 3. Examine la liste des permissions que Marinara affiche. N'approuve que ce dont l'agent a besoin. Les capacités non cochées restent bloquées.
 
 Ce verrou ne concerne que les agents issus de fichiers, de dossiers ou de dépôts personnalisés. Les agents que tu crées et les agents officiels d'**Agent Organizer** (organisateur d'agents) fonctionnent normalement. Chaque fichier importé reçoit une nouvelle identité personnalisée : il ne peut donc pas remplacer un agent officiel.

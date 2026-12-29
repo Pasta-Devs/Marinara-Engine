@@ -8,14 +8,14 @@
 
 ## 도구 만들기
 
-시작하기 전에 상단 바에서 **Presets**(프리셋) 패널을 여세요. 도구는 이 패널의 **Tools**(도구) 탭에 있습니다. 다른 기기에서 Marinara를 연다면 먼저 **Settings → Advanced → Admin Access**(설정 → 고급 → 관리자 접근)에 관리자 시크릿을 저장하세요. 이 값은 서버의 `ADMIN_SECRET`과 일치해야 합니다. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요.
+시작하기 전에 상단 바에서 **Presets**(프리셋) 패널을 여세요. 도구는 이 패널의 **Tools**(도구) 탭에 있습니다. 다른 기기에서 Marinara를 연다면 먼저 **Settings → Advanced → Server & Updates → Admin Access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에 관리자 시크릿을 저장하세요. 이 값은 서버의 `ADMIN_SECRET`과 일치해야 합니다. [서버 설정 참고 문서](../CONFIGURATION.md)를 참고하세요.
 
 처음이라면 **Static Result**(고정 응답)를 고르세요. 다른 준비가 필요 없습니다.
 
 <a id="creating-a-tool"></a>
 
 1. 상단 바에서 **Presets → Tools**를 여세요.
-2. 더하기 아이콘인 **Create tool**(도구 만들기)을 클릭하세요. 빈 도구 편집기가 열립니다.
+2. **Add**(추가)를 클릭하세요. 빈 도구 편집기가 열립니다.
 3. `check_weather`처럼 소문자 snake_case로 이름을 입력하세요. AI가 호출할 때 쓰는 이름과 정확히 같습니다. 이름은 소문자로 시작하고, 그다음부터는 소문자, 숫자, 밑줄을 사용합니다.
 4. **Description**(설명)을 채우세요. AI가 이 글을 읽고 언제 도구를 호출할지 판단하므로, AI에게 주는 지시처럼 쓰세요. 예: `Get the current weather for a city the user names.`
 5. 도구에 필요한 파라미터를 추가하세요([파라미터 추가하기](#add-parameters) 참고).
@@ -33,18 +33,16 @@
 
 **Tools** 탭 상단에 다음 버튼이 있습니다.
 
-- **Create tool**(더하기 아이콘)
-- **Import tools from ZIP or JSON**(ZIP 또는 JSON에서 도구 가져오기)
-- **Export tools to ZIP**(도구를 ZIP으로 내보내기). 도구가 없으면 회색으로 비활성화됩니다.
-- **Select tools**(도구 선택, 체크 아이콘)
+- **Add**: 도구를 만듭니다
+- **Import / Export**(가져오기 / 내보내기): **Import / Export Tools**(도구 가져오기 / 내보내기) 창을 엽니다
 
-그 아래 **Search tools**(도구 검색)에서는 도구 이름과 설명을 검색할 수 있습니다.
+그 아래 **Search tools**(도구 검색)에서는 도구 이름과 설명을 검색할 수 있습니다. 그 옆의 **More actions**(추가 작업, **…**)에는 **Select tools**(도구 선택)와 **Export tools to ZIP**(도구를 ZIP으로 내보내기, 도구가 없으면 회색으로 비활성화)이 있습니다.
 
 목록의 각 도구에는 다음이 표시됩니다.
 
 - 이름, 유형, 파라미터 개수와 설명
 - 켜기/끄기 스위치
-- **Edit tool**(도구 편집)과 **Delete Tool**(도구 삭제)
+- **Edit tool**(도구 편집)과 **Delete tool**(도구 삭제)
 
 손잡이를 끌어 목록 순서를 바꿀 수 있습니다. 순서는 표시용일 뿐입니다. 검색 중에는 도구를 끌 수 없습니다. 도구가 없으면 목록에 **No tools yet**(아직 도구가 없습니다)이 표시됩니다.
 
@@ -60,11 +58,11 @@
 
 ### 도구 여러 개를 한 번에 변경하기
 
-1. **Select tools**(도구 선택)를 클릭하세요.
-2. 변경할 도구를 체크하거나 **Select all tools**(모든 도구 선택)를 체크하세요.
-3. **Enable selected**(선택 항목 켜기), **Disable selected**(선택 항목 끄기), **Move to folder** 중 하나를 클릭하세요. 선택한 도구를 내보내거나 삭제할 수도 있습니다.
+1. **More actions**(**…**)를 열고 **Select tools**를 고르세요.
+2. 변경할 도구를 체크하거나 **Select all**(모두 선택)을 체크하세요.
+3. **Enable**(활성화), **Disable**(비활성화), **Move**(이동) 중 하나를 클릭하세요. 선택한 도구를 내보내거나 삭제할 수도 있습니다.
 
-**Enable selected**는 각 도구의 스위치를 바꿉니다. 일시 중지된 폴더의 도구를 다시 제공하려면 폴더를 먼저 켜세요.
+**Enable**는 각 도구의 스위치를 바꿉니다. 일시 중지된 폴더의 도구를 다시 제공하려면 폴더를 먼저 켜세요.
 
 <a id="add-parameters"></a>
 
@@ -135,7 +133,7 @@ AI가 `city`를 Tokyo로 지정해 호출하면 서비스가 날씨를 찾아보
 
 **Script** 도구는 서버에서 짧은 JavaScript 코드를 실행하고 결과를 돌려줍니다. JavaScript는 널리 쓰이는 프로그래밍 언어입니다. 카드에는 **Runs a JavaScript expression server-side.**라고 적혀 있습니다.
 
-스크립트 도구는 기본적으로 꺼져 있습니다. 서버에서 켜지 않았다면 **Script** 카드가 회색으로 비활성화되고 주황색 **Script disabled**(스크립트 비활성화됨) 표시가 나타납니다. 켜려면 서버 관리자가 서버의 `.env` 파일에 다음 줄을 넣고 Marinara를 다시 시작해야 합니다.
+스크립트 도구는 기본적으로 꺼져 있습니다. 서버에서 켜지 않았다면 **Script** 카드가 회색으로 비활성화되고 그 아래에 **Script tools are disabled on this server.**(이 서버에서는 스크립트 도구가 비활성화되어 있습니다.)라는 안내가 나타납니다. 켜려면 서버 관리자가 서버의 `.env` 파일에 다음 줄을 넣어야 합니다. 다시 시작하지 않아도 곧바로 적용됩니다.
 
 ```text
 CUSTOM_TOOL_SCRIPT_ENABLED=true
@@ -162,7 +160,7 @@ AI가 `x`를 2로, `y`를 3으로 지정해 호출하면 도구는 합계 5를 �
 
 샌드박스는 운영체제 수준의 완전한 격리가 아닙니다. 도구를 만들 수 있는 사람은 여전히 CPU나 메모리를 낭비하는 스크립트를 작성할 수 있습니다. 스크립트 도구는 믿을 수 있는 서버에서만 켜고, 다른 사람이 작성한 스크립트는 주의해서 다루세요.
 
-작동하지 않는 경우: **Script** 카드가 회색으로 비활성화되어 있다면 관리자에게 `CUSTOM_TOOL_SCRIPT_ENABLED=true`를 설정하고 다시 시작해 달라고 요청하세요. Marinara가 휴대폰에서 실행 중이면 대신 **Run custom script tools**를 켜세요.
+작동하지 않는 경우: **Script** 카드가 회색으로 비활성화되어 있다면 관리자에게 `CUSTOM_TOOL_SCRIPT_ENABLED=true`를 설정해 달라고 요청하세요. Marinara가 휴대폰에서 실행 중이면 대신 **Run custom script tools**를 켜세요.
 
 ### 숨겨진 채팅 컨텍스트 포함하기
 
@@ -191,10 +189,9 @@ AI가 `x`를 2로, `y`를 3으로 지정해 호출하면 도구는 합계 5를 �
 채팅에서 쓸 도구를 골라 제한하려면 다음과 같이 하세요.
 
 1. **Add Functions**(함수 추가)를 클릭하세요. 도구 이름만 검색하는 검색 상자가 있는 선택 창이 열립니다.
-2. 원하는 도구를 체크하세요. 목록에는 기본 제공 도구와 사용자 지정 도구가 섞여 있습니다.
-3. **Add Selected**(선택 항목 추가)를 클릭하세요.
+2. 원하는 도구를 체크하세요. 목록에는 기본 제공 도구와 사용자 지정 도구가 섞여 있습니다. 체크하면 바로 적용됩니다.
 
-도구를 하나라도 추가하면 그 채팅에서는 추가한 도구만 작동합니다. 선택 창의 **New Custom Function**(새 사용자 지정 함수)은 도구 편집기로 바로 이동합니다.
+도구를 하나라도 추가하면 그 채팅에서는 추가한 도구만 작동합니다. **Add Functions** 옆의 **New Custom Function**(새 사용자 지정 함수)은 도구 편집기를 엽니다.
 
 Game 채팅은 도구 계획에 별도의 연결을 쓸 수 있습니다. 비용과 동작은 [선택적 도구 계획과 로어 검색](../game/getting-started.md#optional-tool-planning-and-lore-searches)을 참고하세요.
 
@@ -213,8 +210,8 @@ Game 채팅은 도구 계획에 별도의 연결을 쓸 수 있습니다. 비용
 ## 도구 내보내기와 가져오기
 
 - 도구 하나를 내보내려면 그 도구를 열고 **Export tool**(도구 내보내기)을 클릭하세요. `.json` 파일로 저장됩니다.
-- 도구 전체를 내보내려면 **Export tools to ZIP**(도구를 ZIP으로 내보내기)을 클릭하세요.
-- 가져오려면 **Import tools from ZIP or JSON**(ZIP 또는 JSON에서 도구 가져오기)을 클릭하고 `.json` 또는 `.zip` 파일을 고르세요. 몇 개를 가져왔는지 메시지로 알려 줍니다.
+- 도구 일부를 내보내려면 **Import / Export**를 클릭한 다음 **Export**(내보내기)를 클릭하고 도구를 체크하세요. 도구 전체를 내보내려면 **More actions**(**…**)를 열고 **Export tools to ZIP**을 고르세요.
+- 가져오려면 **Import / Export**를 클릭한 다음 **Import**(가져오기)를 클릭하고 `.json` 또는 `.zip` 파일을 고르세요. 몇 개를 가져왔는지 메시지로 알려 줍니다.
 
 내보낸 파일에는 저장된 **Webhook URL**이 빠집니다. 웹훅 도구를 가져온 뒤에는 그 주소를 다시 입력하세요.
 

@@ -47,7 +47,7 @@ Die Karte Storyboard hat zwei Schalter:
 
 Die Automatik läuft nur, solange der Agent für dieses Spiel aktiv ist, und legt für einen Zug, der schon ein Storyboard hat, kein neues an. Willst du für den letzten Zug ein weiteres, nimm die manuelle Aktion in der Gallery.
 
-Ist **Medien-Prompts vor dem Senden aussetzen** eingeschaltet (**Einstellungen → Bilder und Videos → Allgemeine Generierungen**), kann ein manuelles Game-Storyboard seine zusammengesetzten Bild-Prompts zur Prüfung anzeigen. Automatische Storyboards überspringen die Prüfung, damit das Spiel nicht pausiert.
+Ist **Bild- und Video-Prompts prüfen** eingeschaltet (**Einstellungen → Bilder und Videos → Allgemeine Generierungen**), kann ein manuelles Game-Storyboard seine zusammengesetzten Bild-Prompts zur Prüfung anzeigen. Automatische Storyboards überspringen die Prüfung, damit das Spiel nicht pausiert.
 
 ### Game-Einstellungen
 
@@ -61,13 +61,13 @@ Ist **Medien-Prompts vor dem Senden aussetzen** eingeschaltet (**Einstellungen �
 | **Keyframes per Turn** | 3 (1 bis 200) | Zielzahl der Bilder. Kurze Züge ergeben womöglich weniger. |
 | **Animation Clip Duration** | 5 Sekunden (1 bis 15) | Gewünschte Länge jedes Clips. Ein Dienst kann sie kappen. |
 | **Viewer-Anzeige** | **Schwebender Viewer** | **Schwebender Viewer** (verschiebbar) oder **Game-Hintergrund**. |
-| **Illustration Planner** | Still Keyframes | Plant fertige Standbild-Illustrationen. |
-| **Animation Planner** | Comic Page Animation | Plant animationsfertige Ausgangsbilder und Bewegungsanweisungen. |
+| **Still planner** (Standbildplaner) | Still Keyframes | Plant fertige Standbild-Illustrationen. |
+| **Animation planner** (Animationsplaner) | Comic Page Animation | Plant animationsfertige Ausgangsbilder und Bewegungsanweisungen. |
 | **Use Storyboard Template** | On | Wendet den gewählten finalen Illustrations-Formatierer an. |
 | **Storyboard Illustration Prompt** | Game Scene Illustration | Formatiert das geplante Bild für den Bilddienst. |
 | **Storyboard Video Prompt** | Cinematic Scene Video | Formatiert Ausgangsbild und Bewegungsplan für den Videodienst. |
 
-Das Paket liefert außerdem Planner für NovelAI, Comic, Manga, Anime und LTX. Die Wahl eines Animation Planners schaltet Video nicht von selbst ein. **Automatic Storyboard Animations** und ein Videokonto sind weiterhin nötig.
+Das Paket liefert außerdem Planner für NovelAI, Comic, Manga, Anime und LTX. Die Wahl eines Animation planners schaltet Video nicht von selbst ein. **Automatic Storyboard Animations** und ein Videokonto sind weiterhin nötig.
 
 Jeder Chat kann die Standardwerte des Agenten überschreiben. Geerbte Werte kennzeichnen die Chat Settings mit **Using agent default**, und sobald du einen Wert überschreibst, erscheint eine Schaltfläche zum Zurücksetzen.
 
@@ -84,14 +84,14 @@ completed GM narration
   -> video account
 ```
 
-Der Planner wählt die Handlungsmomente aus und bringt sie in eine Reihenfolge. Der Illustrations-Prompt ist ein Formatierer für den Dienst, kein weiterer Planner. Sind Animationen an, liefert der Animation Planner eine exakte Beschreibung des Ausgangsbildes und eine Bewegungsanweisung, und der Video-Prompt macht aus der Bewegungsanweisung die fertige Anfrage.
+Der Planner wählt die Handlungsmomente aus und bringt sie in eine Reihenfolge. Der Illustrations-Prompt ist ein Formatierer für den Dienst, kein weiterer Planner. Sind Animationen an, liefert der Animation planner eine exakte Beschreibung des Ausgangsbildes und eine Bewegungsanweisung, und der Video-Prompt macht aus der Bewegungsanweisung die fertige Anfrage.
 
 ### Der Viewer im Game Mode
 
 - **Floating viewer** ist ein verschiebbares, in der Größe veränderbares Panel über dem Spiel. Es folgt deiner Leseposition in der Erzählung und zeigt das passende Bild. Ein Video läuft, sobald es fertig ist, sonst erscheint das Bild des Keyframes. Schließt du den Viewer, bleibt er für den aktuellen Zug verborgen. Über **Gallery → View storyboard** öffnest du ihn wieder.
 - **Game background** legt das aktive Bild hinter den restlichen Bildschirm. Solange diese Option an ist, ersetzt sie den erzeugten Szenen-Hintergrund, deshalb ist **Generate background** (Hintergrund erzeugen) nicht verfügbar. Hintergrund-Clips laufen einmal durch und bleiben auf ihrem letzten Bild stehen.
 
-Für Wiederholung, Wiedergabe/Pause und Stummschaltung öffnest du **Game controls** (Spielsteuerung), die Schaltfläche mit dem Gamecontroller nahe der oberen rechten Ecke des Chats. Am Computer öffnet sie sich als Fenster, am Telefon als Panel. Hast du die Steuerung in die Chat Settings verschoben, öffne dort den Abschnitt **Game controls**.
+Der **Floating viewer** hat eigene Schaltflächen für Wiederholung, Wiedergabe/Pause und Stummschaltung. Für Hintergrund-Clips öffnest du **Game controls** (Spielsteuerung), die Schaltfläche mit dem Gamecontroller nahe der oberen rechten Ecke des Chats. Am Computer öffnet sie sich als Fenster, am Telefon als Panel. Hast du die Steuerung in die Chat Settings verschoben, öffne dort den Abschnitt **Game controls**.
 
 ### Storyboard Optimized ist nicht der Agent-Schalter
 
@@ -103,7 +103,7 @@ Jedes Rezept kombiniert eine Storyboard-Kette mit den übrigen Einstellungen fü
 
 #### Google-Comic-Storyboards
 
-Kette: **Illustration Planner** Still Keyframes, **Animation Planner** Comic Page Animation, **Storyboard Illustration Prompt** Game Scene Illustration, **Storyboard Video Prompt** Comic Page Video, **Use Storyboard Template** On.
+Kette: **Still planner** Still Keyframes, **Animation planner** Comic Page Animation, **Storyboard Illustration Prompt** Game Scene Illustration, **Storyboard Video Prompt** Comic Page Video, **Use Storyboard Template** On.
 
 Checkliste fürs Spiel:
 
@@ -118,7 +118,7 @@ So entstehen ganz normale Standbild-Storyboards. Die gespeicherte Comic-Page-Ani
 
 #### NovelAI mit direkten Tags
 
-Kette: **Illustration Planner** NovelAI Keyframes. Leg für **Storyboard Illustration Prompt** eine eigene Option an, deren Prompt nur den folgenden Text enthält. Stell **Use Storyboard Template** auf On. Lass Animation Planner und Video Prompt unverändert.
+Kette: **Still planner** NovelAI Keyframes. Leg für **Storyboard Illustration Prompt** eine eigene Option an, deren Prompt nur den folgenden Text enthält. Stell **Use Storyboard Template** auf On. Lass den Animationsplaner und den Video-Prompt unverändert.
 
 ```text
 ${scenePrompt}
@@ -130,15 +130,15 @@ Checkliste fürs Spiel:
 - **Use Campaign Art Style**: Off
 - **Attach Card Appearance**: Off
 - **Send Avatar References**: Off
-- **Use NovelAI Character Prompts**: Off
-- **Mediengenerierungsanfragen in Warteschlange einreihen**: An
+- **Use NovelAI character prompts**: Off
+- **Bild- und Videoanfragen einreihen**: An
 - Pass die positiven und negativen Tags sowie die Illustrations-Tags nach Bedarf an
 
 Die Durchreich-Vorlage schickt die kompakten NovelAI-Tags des Planners los, ohne sie in den üblichen Fließtext-Formatierer zu verpacken.
 
 #### Lokal: Krea 2 + LTX 2.3
 
-Kette: **Illustration Planner** Still Keyframes als Rückfalloption für reine Standbilder, **Animation Planner** LTX Simple Image-to-Video, **Storyboard Illustration Prompt** Storyboard First Frame, **Storyboard Video Prompt** Narration Passthrough, **Use Storyboard Template** On.
+Kette: **Still planner** Still Keyframes als Rückfalloption für reine Standbilder, **Animation planner** LTX Simple Image-to-Video, **Storyboard Illustration Prompt** Storyboard First Frame, **Storyboard Video Prompt** Narration Passthrough, **Use Storyboard Template** On.
 
 Bei einer GPU mit 8 GB VRAM startest du mit einem einzigen Keyframe in 480p. Läuft das, gehst du in Richtung drei Keyframes und größerer Auflösungen. Das ComfyUI-Konto, die Platzhalter und den vollständigen Test findest du unter [LTX-2.3-Storyboards im Game Mode](../media/ltx-2-3-storyboards.md).
 
@@ -199,7 +199,7 @@ Storyboard ist vom Illustrator getrennt, und die manuellen Aktionen des Illustra
 | **Aussehen aus der Karte anhängen** | An | Fügt das Aussehen passender Charaktere zu Bild-Prompts hinzu. Eine Karte oder Persona, die **Bild-Tags** verwendet, liefert diese statt ihrer Prosa aus **Aussehen**. |
 | **Send Avatar References** | On | Schickt die Avatare der erkannten Charaktere und Personas mit, wenn der Bilddienst Referenzen annimmt. |
 | **Use the final image template** | On | Formatiert ein geplantes Bild, bevor es an den Bilddienst geht. In einem Game-Chat heißt die Einstellung **Use Storyboard Template**. |
-| **Use NovelAI character prompts** | On | Native Prompts pro Charakter, nur bei unterstützten offiziellen NovelAI-Konten mit V4 und V4.5. Andere Dienste nutzen den gemeinsamen Prompt-Pfad. |
+| **Use NovelAI character prompts** | On | Native Prompts pro Charakter, nur bei den unterstützten offiziellen NovelAI-Modellen V4, V4.5 und V5. Andere Dienste nutzen den gemeinsamen Prompt-Pfad. |
 
 Für den Game Mode hat die Bibliothek zwei Planner-Einstellungen. Welcher greift, hängt davon ab, ob das Spiel Standbilder oder Clips erzeugt: **Standbildplaner** (Standard: Still Keyframes) und **Animationsplaner** (Standard: Comic Page Animation). Den Planner-Text bearbeitest du in der globalen Agent-Einrichtung, und jeder Game-Chat wählt in seinen eigenen Einstellungen unter den Optionen aus.
 

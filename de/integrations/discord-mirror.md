@@ -29,7 +29,7 @@ Das Feld für den Webhook steckt in den Einstellungen des jeweiligen Chats, im B
 3. Suche den Bereich **Connected Chats**.
 4. Füge die Webhook-URL in das Eingabefeld weiter unten in diesem Bereich ein.
 
-Damit ist der Mirror für diesen Chat an. Zum Ausschalten leerst du das Feld.
+Damit ist der Mirror für diesen Chat an. Eine gespeicherte URL erscheint nicht wieder im Feld. Zum Ausschalten klickst du unter dem Feld auf **Remove saved webhook** (Gespeicherten Webhook entfernen).
 
 Wenn es nicht funktioniert hat: Ist die URL kein gültiger Discord-Webhook, erscheint unter dem Feld der rote Text „Invalid webhook URL format“. Korrigiere die URL, dann wird der Mirror gespeichert. Marinara prüft die URL beim Speichern noch einmal auf dem Server.
 

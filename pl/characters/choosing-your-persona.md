@@ -15,7 +15,7 @@ To najszybszy sposób. Na komputerze przełącznik **Quick Persona Switcher** (s
 
 Persony są pogrupowane według folderów. Te bez folderu pojawiają się w grupie **Ungrouped** (bez grupy).
 
-Na telefonie przełączanie person dzieli menu z przełączaniem połączeń. Dotknij strzałki **Quick Switcher** (szybki przełącznik) obok pola wiadomości, a potem otwórz zakładkę **Personas**. Zakładka **Connections** (Połączenia) jest w tym samym menu.
+Na telefonie przełączanie person dzieli menu z przełączaniem połączeń. Dotknij strzałki **Quick Switcher** (szybki przełącznik) obok pola wiadomości, a potem otwórz zakładkę **Personas**. Zakładka **Models** (modele) jest w tym samym menu.
 
 Przełączenie persony w trakcie czatu nie zmienia wcześniejszych wiadomości. Każda już wysłana wiadomość zachowuje personę, z którą ją wysłano.
 
@@ -23,14 +23,14 @@ Przełączenie persony w trakcie czatu nie zmienia wcześniejszych wiadomości. 
 
 1. Otwórz **Chat Settings** (ustawienia czatu) przyciskiem w prawym górnym rogu czatu, chyba że przycisk przeniesiono w inne miejsce.
 2. Znajdź sekcję **Persona**. Jej tekst pomocy zaczyna się od "Your persona defines who you are in this chat."
-3. Kliknij **Choose Persona** (wybór persony). Gdy persona jest już ustawiona, przycisk ma napis **Change Persona** (zmiana persony). Wcześniej sekcja pokazuje napis "No persona selected."
+3. Kliknij **Choose Persona** (wybór persony). Gdy persona jest już ustawiona, kliknij samą personę, żeby ją zmienić.
 4. Wyszukaj personę w oknie wyboru (tekst zastępczy **Search personas**) i ją kliknij.
 
 Żeby wyczyścić wybór persony, kliknij X obok niej albo wybierz **None** w oknie wyboru.
 
 Jeśli to nie zadziałało: możesz wybrać tylko te persony, które już utworzono. Najpierw utwórz personę albo użyj opcji **Create your persona** (utworzenie własnej persony) w oknie wyboru (zobacz [Player Setup](interactive-onboarding.md)).
 
-W trybie Game Mode ta sekcja opisuje twoją drużynę w grze, ale nadal ma etykietę **Persona**.
+W trybie Game Mode personę wybiera się w sekcji **Party** (drużyna), razem z postaciami z twojej drużyny.
 
 <a id="color-your-name-in-messages"></a>
 

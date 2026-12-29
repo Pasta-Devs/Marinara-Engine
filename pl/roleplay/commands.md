@@ -89,6 +89,7 @@ Agenci też mogą czytać szepty:
 - W hostowanym pokoju wieloosobowym agenci i kolejność odpowiedzi **Inteligentnie** nie otrzymują szeptów.
 - Relationship Tracker i Memory Nag samodzielnie czytają czat i nie widzą szeptów.
 
+<a id="hide-a-truth-behind-a-phrase"></a>
 ## Ukrywanie prawdy za określeniem
 
 Włącz **Masks**, żeby postać lub narrator mogli coś przed tobą ukryć, na przykład kim jest nieznajomy albo co jest w pudełku, i z góry ustalić prawdę. Służy do tego komenda `[mask: show="a man in a green sweater" truth="Joe Smith"]`. Czytasz tylko określenie, jako część zdania. Późniejsze odpowiedzi dostają określenie i prawdę, więc historia pozostaje spójna. Maski działają w czatach z jedną postacią i w obu rodzajach czatów grupowych.
@@ -146,7 +147,7 @@ Możesz też zachować notatkę przy pojedynczej wiadomości:
 
 Zanim zaczniesz: dodaj agenta Illustrator do czatu i wybierz połączenie wideo w jego sekcji **Wideo scen**.
 
-Włącz **Klipy wideo**, żeby postacie mogły prosić o krótki klip ważnej chwili przez `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]`. Model dostaje instrukcję, żeby preferować tę komendę zamiast `[illustrate]`, gdy w danej chwili ważny jest ruch. Klip zaczyna się od obrazu ustawionego w polu **Pierwsza klatka** agenta Illustrator (nowego obrazu agenta Illustrator, awatara lub sprite'a postaci albo bez obrazu). Gdy jest gotowy, odtwarza się w odpowiedzi. Postacie mogą prosić o klip tylko wtedy, gdy pozwala na to **Interwał generowania filmów**, a każdy klip wlicza się do limitu **Filmy na odpowiedź** (**Ustawienia → Obrazy i wideo → Generowanie wideo**).
+Włącz **Klipy wideo**, żeby postacie mogły prosić o krótki klip ważnej chwili przez `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]`. Model dostaje instrukcję, żeby preferować tę komendę zamiast `[illustrate]`, gdy w danej chwili ważny jest ruch. Klip zaczyna się od obrazu ustawionego w polu **Pierwsza klatka** agenta Illustrator (nowego obrazu agenta Illustrator, awatara lub sprite'a postaci albo bez obrazu). Gdy jest gotowy, odtwarza się w odpowiedzi. Postacie mogą prosić o klip tylko wtedy, gdy pozwala na to **Interwał generowania filmów**, a każdy klip wlicza się do limitu **Maks. liczba filmów na odpowiedź** (**Ustawienia → Obrazy i wideo → Generowanie wideo**).
 
 <a id="character-interruptions"></a>
 

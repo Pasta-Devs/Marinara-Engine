@@ -136,7 +136,7 @@ Le champ **Decision** (décision) laisse ton modèle de décision, un petit mod�
 
 Tu peux utiliser des macros comme `{{user}}` et `{{char}}` dans l'énoncé.
 
-Avant de commencer : choisis un modèle de décision sous **Decision model** (modèle de décision) dans le panneau **Connections** (Connexions). Sans modèle de décision, ou sans réponse, l'énoncé compte comme non. L'éditeur t'avertit quand aucun n'est défini.
+Avant de commencer : clique sur **Decision** (décision) dans l'onglet **Jobs** (tâches) du panneau **Connections** (Connexions), puis choisis un modèle. Sans modèle de décision, ou sans réponse, l'énoncé compte comme non. L'éditeur t'avertit quand aucun n'est défini.
 
 - Une entrée **Exiger** ne s'active alors pas de nouveau, mais une entrée encore **Persistant** reste active.
 - Un énoncé **Déclencher** n'active alors pas l'entrée, mais ses clés peuvent toujours l'activer.
@@ -277,7 +277,7 @@ Les dossiers regroupent des entrées à l'intérieur d'un même lorebook. Ils so
 - **Clone folder** (cloner le dossier) copie le dossier avec toutes ses entrées et ses sous-dossiers.
 - **Supprimer le dossier** ne supprime que le dossier. Son contenu passe au premier niveau.
 
-Les dossiers s'affichent en groupes seulement quand tu tries par **Ordre du prompt** sans recherche. Sinon, tu vois une liste à plat et la note **Vue par dossiers en pause (efface la recherche et trie par Ordre)**.
+Les dossiers s'affichent en groupes seulement quand tu tries par **Ordre du prompt** sans recherche. Sinon, tu vois une liste à plat et la note **Vue par dossiers en pause (efface la recherche et trie par Ordre du prompt)**.
 
 ## Dépannage
 

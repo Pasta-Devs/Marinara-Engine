@@ -9,7 +9,7 @@ Wybierz tryb Roleplay do sceny z opowieści. Do zwykłego pisania wiadomości wy
 Zanim zaczniesz: dodaj konto w panelu **Połączenia**. Zobacz [Łączenie z dostawcą AI](../connections/connecting-to-a-provider.md).
 
 1. Kliknij **Czaty** na górnym pasku, a potem kliknij zakładkę **RP**.
-2. Kliknij przycisk **+** u góry listy czatów. Jego podpowiedź brzmi **Nowy roleplay**.
+2. Kliknij **Add** (Dodaj, przycisk **+**) u góry listy czatów. Jego podpowiedź brzmi **Nowy roleplay**.
 
 Czat otwiera się z panelem **Chat Settings** (ustawienia czatu) i pięciokrokowym kreatorem konfiguracji. Wymagane jest tylko konto. Wszystko da się zmienić później.
 
@@ -40,13 +40,13 @@ Otwórz **Chat Settings** (przycisk z suwakami w czacie), przejdź do **Agents**
 | **Default Side** (domyślna strona) | **Left** (lewa) lub **Right** (prawa): strona, po której pojawiają się nowe sprite'y. |
 | **Expression Avatars** (awatary z wyrazami twarzy) | Gdy jest włączone, awatary przy wiadomościach pokazują aktualny sprite z wyrazem twarzy postaci. |
 
-Cztery suwaki rozmiaru i krycia zapisują się tylko w tej przeglądarce. Nie synchronizują się z innymi urządzeniami.
+Rozmiar, krycie, strona i położenie sprite'ów zapisują się tylko w tej przeglądarce. Nie synchronizują się z innymi urządzeniami.
 
 Aby przesunąć sprite'y ręcznie:
 
-1. Kliknij **Arrange** (rozmieszczanie), przycisk na obszarze sceny. Zmienia się on w **Done** (gotowe).
-2. Przeciągnij sprite'a, a potem kliknij mały ptaszek nad nim, żeby potwierdzić.
-3. Kliknij **Done**, aby zakończyć. **Reset** (przywrócenie) usuwa wszystkie własne ustawienia położenia.
+1. Kliknij **Arrange** (rozmieszczanie) na karcie **Expression Engine**. Przycisk zmienia się w **Done** (gotowe).
+2. Przeciągnij sprite'y tam, gdzie chcesz. Każdy zapisuje się, gdy go upuścisz.
+3. Kliknij **Done** albo mały ptaszek nad sprite'em, aby zakończyć. **Reset** (przywrócenie) usuwa wszystkie własne ustawienia położenia.
 
 Aby ustawić wyraz twarzy wpisaną komendą, wyślij `/emote happy` dla całej sceny albo `/emote "Aria" angry` dla jednej postaci. Wyślij samo `/emote`, żeby wyświetlić listę wyrazów twarzy każdej postaci.
 
@@ -73,7 +73,7 @@ Przy dłuższej notatce przeciągnij na komputerze dolny róg pola. Author's Not
 - Zakładka **Activity** (aktywność): wyniki zapisane przez agentów, zwane dymkami myśli. Możesz odrzucić pojedynczy wynik albo użyć **Clear all** (wyczyszczenie wszystkich). Pojawiają się tu też wyniki własnych agentów.
 - Gdy agenci pracują, ikona sekcji zmienia się w kręcący się kołowrotek. Jeśli agent zawiedzie, na ikonie pojawia się kropka, która zostaje, dopóki nie otworzysz sekcji.
 - Agenci, którzy zawiedli, są wymienieni z przyciskiem ponowienia. Możesz też zatrzymać działających agentów, ponownie uruchomić trackery i użyć **Clear Trackers** (wyczyszczenie trackerów).
-- Zakładka **Injections** (wstawienia do promptu): widoczna tylko wtedy, gdy włączony jest **Debug mode** (tryb diagnostyczny) w **Settings → Advanced** (ustawienia, zaawansowane). Wymienia fragmenty promptu, które agenci piszący zapisali przed ostatnią odpowiedzią. Do tych agentów należą **Prose Guardian**, który przepisuje odpowiedzi zgodnie z twoimi zasadami stylu, oraz **Narrative Director**, który steruje fabułą. Fragment można obejrzeć, edytować i uruchomić ponownie. Edycja zmienia tylko to, co zostaje użyte przy ponownym generowaniu tej samej odpowiedzi, więc ponowne generowanie pozostaje powtarzalne. Nie zmienia odpowiedzi widocznej na ekranie.
+- Zakładka **Injections** (wstawienia do promptu): widoczna tylko wtedy, gdy włączony jest **Debug mode** (tryb diagnostyczny) w **Settings → Advanced** (ustawienia, zaawansowane). Wymienia tekst, który agenci dodali do promptu ostatniej odpowiedzi, na przykład **Knowledge Retrieval**, **Knowledge Router** albo własny agent. Fragment można obejrzeć i edytować, a także uruchomić ponownie, o ile nie pochodzi od jednego z tych dwóch agentów Knowledge. Edycja zmienia tylko to, co zostaje użyte przy ponownym generowaniu tej samej odpowiedzi, więc ponowne generowanie pozostaje powtarzalne. Nie zmienia odpowiedzi widocznej na ekranie.
 
 Wszystkich agentów opisuje przewodnik [Agenci: pomocnicy AI w czatach](../agents/agents-overview.md). Agenta, który steruje fabułą, opisuje przewodnik [Narrative Director i Secret Plot](narrative-director.md).
 
@@ -108,11 +108,11 @@ Komendy to opcjonalne działania, które postać może podejmować samodzielnie.
 
 - Na komputerze przeciągnij pasek tytułu, żeby przesunąć okno, a krawędź, żeby zmienić jego rozmiar. Przypnij je, żeby pozostało otwarte. **X** zwija je do przycisku, który możesz przesuwać.
 - Na telefonie zaczyna jako niewielkie okno nad wiadomościami. Przeciągnij pasek tytułu, aby je przesunąć, albo krawędź lub narożnik, aby zmienić rozmiar. **Przypnij okno** utrzymuje okno otwarte po dotknięciu innego miejsca, a **Zablokuj okno** zapobiega przypadkowemu przesunięciu.
-- Jego wygląd zależy od ustawienia **Chat widget style** (styl widgetów czatu) w **Settings → Appearance → App** (ustawienia, wygląd, aplikacja). Każdy czat zapamiętuje jego układ.
+- Jego wygląd zależy od ustawienia **Chat widget style** (styl widgetów czatu) w **Settings → Appearance → App Style** (ustawienia, wygląd, styl aplikacji). Każdy czat zapamiętuje jego układ.
 
 ## Wybory CYOA
 
-CYOA to skrót od Choose Your Own Adventure, czyli "wybierz własną przygodę". Agent CYOA Choices jest domyślnie wyłączony i działa tylko w trybie Roleplay. Po włączeniu dodaje pod odpowiedzią klikalne przyciski wyboru, a kliknięcie jednego z nich wysyła go jako twoją kolejną wiadomość. Kliknij **Re-roll** (ponowne losowanie), żeby dostać nowy zestaw wyborów, albo **Guided** (sterowane losowanie), żeby wpisać, co ma robić nowy zestaw. Żeby połączyć kilka wyborów albo najpierw poprawić wybór, włącz **Add CYOA choices to the message box instead of sending them** (dodawanie wyborów CYOA do pola wiadomości zamiast ich wysyłania) w **Settings → General → Input & Editing** (ustawienia, ogólne, wprowadzanie i edycja). Kliknięcie wyboru dodaje wtedy jego tekst do pola wiadomości.
+CYOA to skrót od Choose Your Own Adventure, czyli "wybierz własną przygodę". Agent CYOA Choices jest domyślnie wyłączony i działa tylko w trybie Roleplay. Po włączeniu dodaje pod odpowiedzią klikalne przyciski wyboru, a kliknięcie jednego z nich wysyła go jako twoją kolejną wiadomość. Kliknij **Re-roll** (ponowne losowanie), żeby dostać nowy zestaw wyborów, albo **Guided** (sterowane losowanie), żeby wpisać, co ma robić nowy zestaw. Żeby połączyć kilka wyborów albo najpierw poprawić wybór, włącz **Add CYOA choices to draft** (dodawanie wyborów CYOA do szkicu) w **Settings → General → Input & Editing** (ustawienia, ogólne, wprowadzanie i edycja). Kliknięcie wyboru dodaje wtedy jego tekst do pola wiadomości.
 
 ## Rozwiązywanie problemów
 

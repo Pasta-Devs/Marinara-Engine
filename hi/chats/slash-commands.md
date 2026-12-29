@@ -82,7 +82,7 @@ Roleplay में रेंज के बाद कैरेक्टर का
 | `/impersonate_post` | **Result goes to** की परवाह किए बिना पर्सोना का जवाब तुरंत लिखकर पोस्ट करता है। `/impp`, `/imp_post` भी। फ़ॉर्मैट: `/impersonate_post [direction (optional)]`। |
 | `/impersonate_prompt` | तय करता है कि इस चैट में `/impersonate` कौन सा निर्देश इस्तेमाल करे। `/imp_prompt` भी चलता है। फ़ॉर्मैट: `/impersonate_prompt [prompt or reset]`। |
 
-इनमें से ज़्यादातर Roleplay में सबसे अच्छे चलते हैं। `/impersonate` और `/impersonate_prompt` Conversation में उपलब्ध नहीं हैं।
+इनमें से ज़्यादातर Roleplay में सबसे अच्छे चलते हैं। `/impersonate` वाले कमांड Conversation में उपलब्ध नहीं हैं।
 
 ### जवाब को दिशा देना
 
@@ -139,7 +139,7 @@ Roleplay में रेंज के बाद कैरेक्टर का
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` के लिए किसी एजेंट की ज़रूरत नहीं है, और यह **HTML Artifacts** (HTML आर्टिफ़ैक्ट) चालू हो या न हो, दोनों हालत में चलता है। जब **Roleplay Commands** (Roleplay कमांड) के नीचे **HTML Artifacts** चालू हो, तो नैरेटर `[html: prompt="..."]` से यही माँग सकता है। देखें [माँगने पर आर्टिफ़ैक्ट](../roleplay/commands.md#artifacts-on-demand)।
+`/html a terminal readout` के लिए किसी एजेंट की ज़रूरत नहीं है, और यह **HTML Artifacts** (HTML आर्टिफ़ैक्ट) चालू हो या न हो, दोनों हालत में चलता है। जब **Chat Settings → Agents → Commands** (चैट सेटिंग्स → एजेंट → कमांड) में **HTML Artifacts** चालू हो, तो नैरेटर `[html: prompt="..."]` से यही माँग सकता है। देखें [माँगने पर आर्टिफ़ैक्ट](../roleplay/commands.md#artifacts-on-demand)।
 
 ### अपना जवाब लिखवाना
 

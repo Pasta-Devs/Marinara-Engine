@@ -10,12 +10,12 @@
 
 ## 把智能体加进聊天
 
-开始之前：先安装智能体。打开 **Agents**(智能体) 面板（右侧选项卡里的 Sparkles 图标），点击 **Agent Organizer**，打开该智能体的页面，再点击 **Get**(获取)。见[安装和更新智能体](#install-and-update-agents)。
+开始之前：先安装智能体。打开 **Agents**(智能体) 面板（顶栏里的 Sparkles 图标），点击 **Agent Organizer**，打开该智能体的页面，再点击 **Get**(获取)。见[安装和更新智能体](#install-and-update-agents)。
 
 1. 打开聊天。
 2. 打开 **Chat Settings**(聊天设置)，找到 **Agents** 部分。
 3. 开启 **Enable Agents**(启用智能体)。这是总开关，关闭时这个聊天不会运行任何智能体。
-4. 点击 **Add agent**(添加智能体)，打开该智能体所属的分组（比如 **Writer Agents**(写作智能体) 或 **Misc Agents**(其他智能体)），然后选中它。
+4. 打开该智能体所属的分组（比如 **Writer Agents**(写作智能体) 或 **Misc Agents**(其他智能体)），点击该智能体，然后在打开的窗口里点击 **Add agent**(添加智能体)。
 
 添加过的智能体会列为已激活，每个后面带一个小的移除按钮。智能体随时都可以添加或移除。
 
@@ -67,7 +67,7 @@
 - 追踪器智能体会写入 HUD 和追踪器面板。时间、地点、心情或数值有变化，就说明有追踪器运行过。
 - **Chat Settings** 里的 **Agent activity**(智能体动态) 会列出智能体留下的简短记录。智能体工作时，**Agent activity** 图标会旋转，有智能体失败时图标上会出现一个圆点。见[智能体活动](../roleplay/getting-started.md#agent-activity)。
 - **Prose Guardian** 和 **Continuity Checker** 会改动回复文本。回复经过清理或错误得到纠正，就说明它们运行过。
-- 想看完整的追踪记录，在 **Settings → Advanced → Message Tools**(设置 → 高级 → 消息工具) 里开启 **Debug mode**(调试模式)。它会把每个智能体的提示词和响应记到服务器控制台，智能体的调试条目也会出现在浏览器控制台里。缓存的提示词注入显示在 **Agent activity** 的 **Injections**(注入) 选项卡里。
+- 想看完整的追踪记录，在 **Settings → Advanced → Debug & Support**(设置 → 高级 → 调试与支持) 里开启 **Debug mode**(调试模式)。它会把每个智能体的提示词和响应记到服务器控制台，智能体的调试条目也会出现在浏览器控制台里。缓存的提示词注入显示在 **Agent activity** 的 **Injections**(注入) 选项卡里。
 
 ### 查看智能体的思考过程
 
@@ -106,7 +106,7 @@ Marinara 会显示每次调用思考内容的最后 20,000 个字符，不会把
 
 ## 安装和更新智能体
 
-打开 **Agents** 面板（右侧选项卡里的 Sparkles 图标），点击 **Agent Organizer**。桌面端和移动端都能用。
+打开 **Agents** 面板（顶栏里的 Sparkles 图标），点击 **Agent Organizer**。桌面端和移动端都能用。
 
 在电脑上，**Agents** 面板可以浮成独立窗口，在聊天旁边保持打开，同时侧边栏继续显示 Chats。宽窗口会把卡片分列显示。从窗口里打开智能体或 **Browse agents**(浏览智能体)，面板就会移进侧边栏，等你关闭所打开的内容后，再回到自己的窗口。见[让面板浮在你的工作旁边](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer)。
 

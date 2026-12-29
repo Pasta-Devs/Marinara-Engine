@@ -4,11 +4,7 @@ AIが生成するシーン背景とは、Marinara Engineが現在のシーンに
 
 ## シーン背景が使える場所
 
-シーン背景はRoleplayモードとGame Modeで使えます。Conversationモードでは利用できません。Conversationモードで生成しようとすると、次のメッセージが表示されます。
-
-```
-Scene background generation is available in Roleplay and Game modes.
-```
+シーン背景はRoleplayモードとGame Modeで使えます。Conversationモードでは利用できないため、そのGalleryには**Background**ボタンがありません。
 
 始める前に: 画像モデルが必要です。まだ用意していない場合は、先に設定してください。[画像生成プロバイダーと設定](image-providers.md)を参照してください。
 
@@ -30,13 +26,13 @@ Roleplayでは、**Illustrator**エージェントをインストールした時
 
 背景は現在のシーンをもとに作られます。ゲーム中であれば、ジャンル、舞台設定、現在地、天候、時間帯が反映されます。生成される背景のサイズは**Backgrounds**のキャンバスサイズに従い、デフォルトは1280×720ピクセルです。このサイズは**Settings**(設定)、**Images & Video**(画像と動画)、**Canvases**(キャンバス)の順に開いて変更できます。
 
-うまくいかなかった場合: 使える画像モデルが見つからないと、この手順は次のメッセージとともに失敗します。
+うまくいかなかった場合: 使える画像モデルが見つからないと、Roleplayではこの手順が次のメッセージとともに失敗します。
 
 ```
-Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
+No image model is set for Illustrator or as the Images default in the Connections sidebar.
 ```
 
-Marinaraはまず**Illustrator**エージェント専用の画像モデルを使い、次に**Images**の役割を使います。解決するには、**Connections**(接続)パネルの**Jobs**(役割)タブで**Images**(画像)の役割を設定するか、**Illustrator**エージェントに専用の画像モデルを指定してください。
+Marinaraはまずチャット自身の**Image model**(画像モデル)を使い、次に**Illustrator**エージェントのモデル、その次に**Images**の役割を使います。解決するには、**Connections**(接続)パネルの**Jobs**(役割)タブで**Images**(画像)の役割を設定するか、**Illustrator**エージェントに専用の画像モデルを指定してください。ゲームはここで**Images**の役割を使いません。ゲームの**Chat Settings**で**Game Illustrator**をオンにし、その**Image model**を選んでください。
 
 <a id="the-gallery-section"></a>
 
@@ -53,10 +49,9 @@ Marinaraはまず**Illustrator**エージェント専用の画像モデルを使
 - **Background**: 上で説明したとおり、シーン背景を生成して適用します。
 - **Video**(動画): 最新のイラストからシーン動画を作ります。Conversationモードでは、代わりにキャラクターから動画メッセージを送ります。[動画メッセージ](../conversation/selfies.md#video-messages)を参照してください。
 - **Create storyboard**(絵コンテの作成): 絵コンテが有効なときに、Game Modeの最新のターン、または完了したRoleplayのエピソードのキーフレームを生成します。
-- **Browse Images**(画像を参照): 保存済みの画像を挿入するためのブラウザーを開きます。
 - **View storyboard**(絵コンテを表示): 最新のGame Modeの絵コンテを開きます。
 
-ボタンの下には**Upload Images**(画像のアップロード)のドロップ領域があります。ここに画像をドラッグすると、手持ちの画像をこのチャットのGalleryへ追加できます。
+ボタンの下には、チャット、キャラクター、ペルソナ、スプライトの画像を探す検索欄があります。結果をクリックすると、メッセージに追加されます。**Images**(画像)タブには**Upload Images**(画像のアップロード)のドロップ領域があります。ここに画像をドラッグすると、手持ちの画像をこのチャットのGalleryへ追加できます。
 
 ### 画像ごとの操作
 
@@ -105,7 +100,7 @@ Marinaraはまず**Illustrator**エージェント専用の画像モデルを使
 Marinaraが背景の生成リクエストを画像サービスへ送る前に、プロンプトを確認して編集できます。
 
 1. **Settings**、**Images & Video**、**Overall Generations**の順に開きます。
-2. **Expose media prompts before sending**(送信前にメディアのプロンプトを表示)をオンにします。
+2. **Review image and video prompts**(画像と動画のプロンプトを確認)をオンにします。
 
 この設定をオンにすると、リクエストを送る前に毎回**Review Image Prompt**ウィンドウが開きます。説明文は次のとおりです: 「Edit the prompt below before Marinara sends the image request to your provider.」
 

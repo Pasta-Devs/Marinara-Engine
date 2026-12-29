@@ -103,7 +103,7 @@ Marinara 仍会拼接已配置的来源，比如连接前缀、方案标签、�
 
 - 去掉近似重复的标签，比如重复出现的质量标签；
 - 把“avoid text”或“no watermark”这类简单的否定短语挪进负向提示词；
-- 背景、插图和自拍图像保留原本的措辞，肖像、头像和立绘图像则把文字提炼成它能识别的简短视觉标签；
+- 保留你原本的措辞，头像图像除外：头像只留下 Marinara 能识别的简短视觉标签，除非语法是 **Natural language**(自然语言)；
 - 按当前生成的图像类型，补上方案里对应的分图像类型标签。
 
 ## 处理前后的例子
@@ -117,16 +117,16 @@ masterpiece, masterpiece, red-haired knight, no watermark
 这个选项卡里的 **Final positive prompt** 会显示以下内容：
 
 ```
-detailed eyes, solo, upper body, portrait, looking at viewer, anime screencap, masterpiece, best quality, absurdres
+masterpiece, best quality, absurdres, anime screencap, detailed eyes, solo, portrait, upper body, looking at viewer, red-haired knight
 ```
 
 这里发生了三件事：
 
 - “no watermark”从正向提示词挪进了 **Final negative prompt**，清理说明会把这次改动计入。
-- 方案补上了自己的风格标签、肖像的分图像类型标签和质量标签。结果里的“masterpiece”来自方案自带的标签，不是输入的文字。
-- 输入的文字被提炼过。肖像类图像只保留编译器能识别为明确视觉线索的片段，“red-haired knight”不属于其中，因此被丢掉了。
+- 方案先补上了自己的质量标签和风格标签，再补上肖像标签。结果里的“masterpiece”来自方案自带的标签。你输入的两个因为重复被去掉了。
+- 你自己写的“red-haired knight”按原样保留。
 
-如果肖像、头像或立绘把主体描述弄丢了，可以改用 **illustration** 图像类型，这一类会保留原本的措辞。
+如果头像把主体描述弄丢了，可以试试语法为 **Natural language** 的方案，它会保留你原本的措辞。
 
 ## 优先级：聊天、连接、全局
 
@@ -136,7 +136,7 @@ Marinara 会从三个地方挑选风格方案，越具体的选择优先级越�
 2. 图像模型上设置的风格方案，位于它编辑器里的 **Local image defaults**(本地图像默认值) 下面。
 3. **Settings** 里的全局 **Default style**。
 
-**Local image defaults** 部分只对 AUTOMATIC1111 / SD Web UI、ComfyUI 和 NovelAI 出现。其他所有服务的图像模型会优先使用聊天的风格方案；聊天没有设置方案时，则使用全局 **Default style**。要给单个模型指定风格方案，打开该图像模型，展开 **Local image defaults**，在风格方案列表里选一个方案。保持 **Use global default** 就是跟随全局选择。当 Marinara 能从模型名猜出合适的方案时，会显示一个“Use ...”按钮，点一下即可套用。
+**Local image defaults** 部分只对 SD Web UI（AUTOMATIC1111 / Forge）、Draw Things、Arli AI、ComfyUI、SwarmUI、RunPod 和 NovelAI 出现。其他所有服务的图像模型会优先使用聊天的风格方案；聊天没有设置方案时，则使用全局 **Default style**。要给单个模型指定风格方案，打开该图像模型，展开 **Local image defaults**，在风格方案列表里选一个方案。保持 **Use global default** 就是跟随全局选择。当 Marinara 能从模型名猜出合适的方案时，会显示一个“Use ...”按钮，点一下即可套用。
 
 ## Professor Mari 生成的图片
 

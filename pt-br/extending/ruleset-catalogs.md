@@ -28,8 +28,8 @@ O cabeçalho fica em `catalogs`, no nível superior do arquivo, ao lado de `gm`.
 ```
 
 - `id` e `label`: o ID segue as regras de IDs da ficha; o rótulo dá nome ao seletor.
-- `holds`: `"rows"` (padrão), `"creatures"` ou `"items"`. Um catálogo de criaturas é um bestiário usado nas lutas, e um catálogo de itens lista o que um grupo carrega. Nenhum dos dois escreve em fichas, declara `feeds` ou aparece no seletor. Veja [Criaturas](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) e [Itens](ruleset-items.md) abaixo.
-- `feeds`: de uma a oito listas da ficha onde as entradas podem escrever. Obrigatório num catálogo de linhas e recusado num catálogo de criaturas ou de itens. Uma entrada não pode escrever em outra lista nem colocar um valor que suas colunas não aceitam.
+- `holds`: `"rows"` (padrão), `"creatures"` ou `"items"`. Um catálogo de criaturas é um bestiário usado nas lutas, e um catálogo de itens lista o que um grupo carrega. Nenhum dos dois escreve em fichas, declara `feeds` ou aparece no seletor. Veja [Criaturas](ruleset-combat.md#creatures-a-bestiary-a-fight-reads) e [Itens](ruleset-items.md).
+- `feeds`: de uma a oito listas da ficha onde as entradas podem escrever. Obrigatório num catálogo de linhas, a menos que as entradas só tenham `grants` (veja [O que uma escolha concede](ruleset-character-builder.md#what-a-pick-gives)), e recusado num catálogo de criaturas ou de itens. Uma entrada não pode escrever em outra lista nem colocar um valor que suas colunas não aceitam.
 - `filters`: opcional, até oito. Define por quais critérios o seletor pode filtrar a lista. Um filtro é um `number`, um valor `text` ou `tags` (várias palavras). `startFrom` nomeia um campo da ficha cujo valor o seletor usa para filtrar ao abrir: um personagem cujo Calling é Tinker vê primeiro entradas Tinker.
 - `units`: opcional. Define o significado de alcance ou tamanho de área no bloco `mechanics` de uma entrada.
 - `entries`: as próprias entradas, até 2.000 (veja [Uma entrada](#an-entry)).
@@ -59,7 +59,7 @@ O cabeçalho fica em `catalogs`, no nível superior do arquivo, ao lado de `gm`.
 - `label` e `summary`: o que o seletor mostra. O resumo é opcional, numa linha e com até 300 caracteres.
 - `filters`: valores dos filtros declarados no cabeçalho. `number` recebe um número; `text`, uma string; `tags`, uma lista de strings.
 - `rows`: as linhas que a escolha da entrada adiciona à ficha, de uma a seis. `list` é um dos `feeds` do catálogo; as chaves de `values` são os IDs de colunas dessa lista.
-- `creature`: um oponente em vez de linhas, num catálogo cujo `holds` indica criaturas. Cada entrada tem exatamente um entre `rows` e `creature`. Uma criatura não contém `mechanics`: suas próprias ações descrevem o que ela faz.
+- `creature`: um oponente em vez de linhas, num catálogo cujo `holds` indica criaturas, ou `item`: algo para carregar, num catálogo cujo `holds` indica itens. Cada entrada tem exatamente um entre `rows`, `creature` e `item`, ou só `grants`. Uma criatura e um item não contêm `mechanics`: as ações próprias da criatura e o bloco `item` descrevem o que eles fazem.
 
 Cada valor é verificado contra as colunas de destino. Nome incorreto ou número fora da faixa é informado com sua entrada de origem. Entradas incluídas no arquivo de regras são verificadas ao carregá-lo, o que significa durante a importação de um arquivo importado. Um catálogo separado de pacote é verificado junto com o arquivo de regras ao lado dele quando o pacote é instalado ou o arquivo de pacote é importado, e de novo na primeira solicitação do seletor, onde um arquivo com erro mostra os motivos em vez das entradas.
 
@@ -83,7 +83,7 @@ Uma característica com usos limitados ocupa duas linhas na ficha: a caracterís
 
 ## Valores mantidos atualizados pelo conjunto
 
-Depois de escolher uma linha, o jogador controla os números dela. Há uma exceção útil: máximos que acompanham o personagem, como usos iguais a um atributo ou um recurso de classe que cresce com o nível. Uma linha pode nomear até quatro colunas numéricas próprias num mapa `scaled`; o editor mantém essas células atualizadas.
+Depois de escolher uma linha, o jogador controla os números dela. Há uma exceção útil: máximos que acompanham o personagem, como usos iguais a um atributo ou um recurso de classe que cresce com o nível. Uma linha pode nomear até quatro colunas próprias num mapa `scaled`; o editor mantém essas células atualizadas.
 
 ```json
 {
@@ -93,10 +93,10 @@ Depois de escolher uma linha, o jogador controla os números dela. Há uma exce�
 }
 ```
 
-- A chave é uma das colunas `number` da lista.
-- `from` é uma referência de valor comum, com o mesmo vocabulário fechado usado no restante. Para algo mais complexo, declare um valor `derived` e aponte `from` para ele (`"from": { "derived": "lay_on_hands_max" }`). Nenhuma aritmética nova é adicionada aqui.
+- A chave é uma das colunas `number` da lista, ou uma coluna `text` ou `enum` com `texts` no lugar de `table` (Capability API 1.411, veja [Mecânicas de entradas de conjuntos de regras](ruleset-mechanics.md)).
+- `from` é uma referência de valor comum, com o mesmo vocabulário fechado usado no restante. Para algo mais complexo, declare um valor `derived` e aponte `from` para ele (`"from": { "derived": "lay_on_hands_max" }`). Nenhuma aritmética nova é adicionada aqui, e não é possível ler um valor que soma uma lista.
 - `table` é opcional. Consulta a referência numa tabela por patamares, como quando um nível define um número: `"scaled": { "max": { "from": { "field": "level" }, "table": [[1, 2], [3, 3], [6, 4]] } }`.
-- `values` ainda precisa conter um número comum para a coluna; uma linha que o omite é recusada. A linha usa esse número antes de qualquer ficha ser conhecida e o mantém em uma ficha que não tenha essa referência.
+- `values` ainda precisa conter um valor comum para a coluna; uma linha que o omite é recusada. A linha usa esse valor antes de qualquer ficha ser conhecida e o mantém em uma ficha que não tenha essa referência.
 - Uma linha com `scaled` deve ser a única da entrada para aquela lista; assim, uma linha marcada sempre corresponde a uma única especificação. Ou então (Capability API 1.92) toda linha que a entrada escreve nessa lista precisa ter o próprio nome na coluna de nome da lista (o `nameColumn` das suas reservas ou, sem ele, sua primeira coluna de texto). A linha da ficha passa a corresponder à sua especificação por esse nome, então uma característica pode dar dois usos que crescem cada um por conta própria; uma linha que o jogador renomeia fica intacta.
 
 O valor é calculado quando a ficha é editada, nunca quando é lida, então o número salvo em uma linha é sempre o número exibido. Ele é ajustado à coluna: limitado entre `min` e `max` e arredondado para baixo quando a coluna usa inteiros. No exemplo, Heart 3 dá três usos; Heart 0 ou menos não dá nenhum. A linha permanece com 0 usos; como um contador com máximo 0 não é uma reserva, não há nada para gastar em jogo.
@@ -137,7 +137,7 @@ Um conjunto pode permitir mudanças na construção permanente do personagem com
 }
 ```
 
-Inclua só IDs de campo que sua ficha declara como número ou texto (`text` ou `longtext`), no máximo 24. Os booleanos permitem, respectivamente, todos os atributos, perícias ou salvaguardas; omitidos ou falsos significam nenhuma permissão. Um conjunto vazio de permissões, um campo desconhecido, um tipo de campo sem suporte ou uma chave desconhecida são recusados na importação. `text` é uma orientação opcional de no máximo 400 caracteres seguros para prompt. Sem `advancement`, os comandos existentes funcionam como antes e todo pedido `advance` é recusado.
+Inclua só IDs de campo que sua ficha declara como número ou texto (`text` ou `longtext`), no máximo 24, ou 64 com a Capability API 1.219. Os booleanos permitem, respectivamente, todos os atributos, perícias ou salvaguardas; omitidos ou falsos significam nenhuma permissão. Um conjunto vazio de permissões, um campo desconhecido, um tipo de campo sem suporte ou uma chave desconhecida são recusados na importação. `text` é uma orientação opcional de no máximo 400 caracteres seguros para prompt. Sem `advancement`, todo pedido `advance` é recusado.
 
 ```
 [sheet: op="advance" field="xp" by="250" who="party"]
@@ -158,7 +158,7 @@ O Engine salva a construção no card da partida pelo mesmo armazenamento de met
 
 ## O comando `use`: deixar o Game Master pagar um preço que você escreveu
 
-Enquanto narra, o GM atualiza fichas com comandos `[sheet: ...]`: `spend`, `restore` (`heal` tem o mesmo sentido), `damage`, `temp`, `track`, `condition`, `note` e `rest`. Um conjunto com catálogos recebe mais um:
+Enquanto narra, o GM atualiza fichas com comandos `[sheet: ...]`, como `spend`, `restore` (`heal` tem o mesmo sentido), `damage`, `temp`, `track`, `condition`, `note` e `rest`. Um conjunto com um catálogo de linhas também recebe `use`:
 
 ```
 [sheet: who="Mira" op="use" name="Fireball"]

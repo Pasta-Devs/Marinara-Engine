@@ -76,7 +76,7 @@ Welche Abschnitte du siehst, hängt vom Chat-Modus ab. Den Abschnitt **Impersona
 - **Function Calling** (Funktionsaufrufe): Lässt das Modell in diesem Chat Tools (Funktionen) nutzen.
 - **Translation** (Übersetzung): Automatische Übersetzung von Nachrichten. Siehe [Nachrichtenübersetzung](../integrations/message-translation.md).
 
-Conversation-Chats haben außerdem die Abschnitte Autonomous Messaging (Charaktere schreiben dir von sich aus zuerst), Commands (Aktionen, die Charaktere selbst ausführen), **Automatische Zusammenfassung** und Notizen. Sie werden in [Conversation Mode: Erste Schritte](../conversation/getting-started.md) beschrieben.
+Conversation-Chats haben außerdem die Abschnitte Autonomous Messaging (Charaktere schreiben dir von sich aus zuerst), Commands (Aktionen, die Charaktere selbst ausführen) und **Automatische Zusammenfassung**. Sie werden in [Conversation Mode: Erste Schritte](../conversation/getting-started.md) beschrieben.
 
 ## Das Modell für einen Chat wählen
 

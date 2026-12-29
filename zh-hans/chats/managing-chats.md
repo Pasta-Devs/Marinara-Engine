@@ -25,7 +25,7 @@
 1. 点击你想要的模式选项卡。
 2. 点一下面板顶部的 **Add**(添加)（**+** 按钮）。
 
-Marinara 会创建并打开这个聊天，旁边同时打开 **Chat Settings**(聊天设置) 和一个设置向导。聊天的初始名称是 **New Conversation**、**New Roleplay** 或 **New Game**。如果你为 Conversation 或 Roleplay 保存过一个加了星标的默认设置方案，Marinara 会把它套用到新聊天上。见[设置方案](settings-profiles.md)。
+Marinara 会创建并打开这个聊天，同时打开一个设置向导。在 Conversation 和 Roleplay 中，完成向导后会打开 **Chat Settings**(聊天设置)。聊天的初始名称是 **New Conversation**、**New Roleplay** 或 **New Game**。如果你为 Conversation 或 Roleplay 保存过一个加了星标的默认设置方案，Marinara 会把它套用到新聊天上。见[设置方案](settings-profiles.md)。
 
 如果没有成功：还没有保存任何账号时，打开的不是聊天，而是 **Add account**(添加账号) 窗口。选一个服务，点击 **Connect**(连接)，然后选择一个模型。完整步骤见[连接 AI 服务商](../connections/connecting-to-a-provider.md)。
 
@@ -52,14 +52,14 @@ Marinara 会创建并打开这个聊天，旁边同时打开 **Chat Settings**(�
 
 删除是永久的。它也会中止这个聊天里仍在生成的回复。
 
-如果这个聊天有好几个分支，对话框会说明有几个，并提供 **Delete This Branch Only**(只删除这个分支) 或 **Delete All N branches**(删除全部 N 个分支)。想在不删除聊天的前提下管理分支，见[删除分支](branches.md#delete-a-branch)。
+如果这个聊天有好几个分支，对话框会说明有几个，并提供 **Delete This Branch Only**(只删除这个分支) 或 **Delete All N Branches**(删除全部 N 个分支)。想在不删除聊天的前提下管理分支，见[删除分支](branches.md#delete-a-branch)。
 
 ## 聊天文件夹
 
 文件夹用来在一个模式选项卡内给聊天分组。
 
 1. 打开一个至少有一个聊天的选项卡。只有这时，选项卡下方才会出现 **New Folder**(新建文件夹)。
-2. 点击 **New Folder**。文件夹会命名为 **unnamed**(之后依次是 **unnamed 2**、**unnamed 3**)。
+2. 点击 **New Folder**，在 **New folder**(新建文件夹) 对话框中输入名称，然后点击 **Create**(创建)。
 
 | 想做什么 | 怎么做 |
 | --- | --- |

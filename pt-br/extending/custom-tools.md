@@ -8,14 +8,14 @@ A chamada de funções significa que a IA pede ao aplicativo que execute uma aç
 
 ## Criar uma ferramenta
 
-Antes de começar, abra o painel **Presets** pela barra superior. As ferramentas ficam na aba **Tools** (ferramentas) dele. Se você abrir Marinara de outro dispositivo, primeiro salve o segredo de administrador em **Settings → Advanced → Admin Access** (Configurações → Avançado → acesso de administrador). Ele precisa coincidir com o `ADMIN_SECRET` do servidor; veja a [Referência de configuração do servidor](../CONFIGURATION.md).
+Antes de começar, abra o painel **Presets** pela barra superior. As ferramentas ficam na aba **Tools** (ferramentas) dele. Se você abrir Marinara de outro dispositivo, primeiro salve o segredo de administrador em **Settings → Advanced → Server & Updates → Admin Access** (Configurações → Avançado → Servidor e atualizações → acesso de administrador). Ele precisa coincidir com o `ADMIN_SECRET` do servidor; veja a [Referência de configuração do servidor](../CONFIGURATION.md).
 
 Para uma primeira tentativa, escolha **Static Result** (resultado estático): ele não precisa de mais nada.
 
 <a id="creating-a-tool"></a>
 
 1. Abra **Presets → Tools** pela barra superior.
-2. Clique em **Create tool** (criar ferramenta, ícone de mais). Um editor de ferramenta em branco se abre.
+2. Clique em **Add** (adicionar). Um editor de ferramenta em branco se abre.
 3. Digite um nome em snake_case minúsculo, como `check_weather`. Esse é exatamente o nome que a IA chama. Ele começa com uma letra minúscula e depois usa letras minúsculas, números e sublinhados.
 4. Preencha **Description** (descrição). Escreva o texto como uma instrução para a IA, porque a IA o lê para decidir quando chamar a ferramenta. Exemplo: `Get the current weather for a city the user names.`
 5. Adicione os parâmetros de que a ferramenta precisa (veja [Adicionar parâmetros](#add-parameters)).
@@ -33,18 +33,16 @@ Regras para nomes e descrições:
 
 No topo da aba **Tools** ficam estes botões:
 
-- **Create tool** (ícone de mais)
-- **Import tools from ZIP or JSON** (importar ferramentas de ZIP ou JSON)
-- **Export tools to ZIP** (exportar ferramentas para ZIP), esmaecido quando você não tem ferramentas
-- **Select tools** (selecionar ferramentas, ícone de marca de seleção)
+- **Add**, que cria uma ferramenta
+- **Import / Export** (importar / exportar), que abre a janela **Import / Export Tools** (importar / exportar ferramentas)
 
-Abaixo dos botões, **Search tools** (buscar ferramentas) pesquisa nos nomes e nas descrições das ferramentas.
+Abaixo dos botões, **Search tools** (buscar ferramentas) pesquisa nos nomes e nas descrições das ferramentas. Ao lado, **More actions** (mais ações, **…**) tem **Select tools** (selecionar ferramentas) e **Export tools to ZIP** (exportar ferramentas para ZIP), esmaecido quando você não tem ferramentas.
 
 Cada ferramenta da lista mostra:
 
 - o nome, o tipo, a quantidade de parâmetros e a descrição
 - um botão liga/desliga
-- **Edit tool** (editar ferramenta) e **Delete Tool** (excluir ferramenta)
+- **Edit tool** (editar ferramenta) e **Delete tool** (excluir ferramenta)
 
 Arraste uma ferramenta pela alça para reordenar a lista. A ordem serve só para exibição. Durante uma busca, você não pode arrastar as ferramentas. Sem ferramentas, a lista mostra **No tools yet**.
 
@@ -60,11 +58,11 @@ Quando há pastas, a lista agrupa as ferramentas por pasta. Clique em **Manual o
 
 ### Alterar várias ferramentas de uma vez
 
-1. Clique em **Select tools**.
-2. Marque as ferramentas que você quer alterar ou marque **Select all tools** (selecionar todas as ferramentas).
-3. Clique em **Enable selected** (ativar selecionadas), **Disable selected** (desativar selecionadas) ou **Move to folder**. Você também pode exportar ou excluir a seleção.
+1. Abra **More actions** (**…**) e escolha **Select tools**.
+2. Marque as ferramentas que você quer alterar ou marque **Select all** (selecionar tudo).
+3. Clique em **Enable** (ativar), **Disable** (desativar) ou **Move** (mover). Você também pode exportar ou excluir a seleção.
 
-**Enable selected** altera os botões de cada ferramenta. Retome uma pasta pausada para disponibilizar suas ferramentas novamente.
+**Enable** altera os botões de cada ferramenta. Retome uma pasta pausada para disponibilizar suas ferramentas novamente.
 
 <a id="add-parameters"></a>
 
@@ -135,7 +133,7 @@ Se não funcionou: confira se o endereço começa com `https://` e se está aces
 
 Uma ferramenta **Script** roda um trecho curto de JavaScript no servidor e devolve o resultado. JavaScript é uma linguagem de programação comum. O cartão dela diz **Runs a JavaScript expression server-side.**
 
-As ferramentas de script vêm desativadas por padrão. Se o seu servidor não as ativou, o cartão **Script** fica esmaecido e aparece uma etiqueta âmbar **Script disabled**. Para ativá-las, o administrador do servidor adiciona esta linha ao arquivo `.env` do servidor e reinicia Marinara:
+As ferramentas de script vêm desativadas por padrão. Se o seu servidor não as ativou, o cartão **Script** fica esmaecido e uma nota abaixo dele diz **Script tools are disabled on this server.** (as ferramentas de script estão desativadas neste servidor). Para ativá-las, o administrador do servidor adiciona esta linha ao arquivo `.env` do servidor. Ela vale em instantes, sem reiniciar:
 
 ```text
 CUSTOM_TOOL_SCRIPT_ENABLED=true
@@ -162,7 +160,7 @@ Um script roda código de verdade no seu servidor, dentro de uma sandbox (uma á
 
 A sandbox não é um isolamento completo do sistema operacional. Quem consegue criar ferramentas ainda pode escrever um script que desperdiça CPU ou memória. Ative as ferramentas de script apenas em servidores de confiança e tenha cuidado com scripts escritos por outras pessoas.
 
-Se não funcionou: quando o cartão **Script** estiver esmaecido, peça ao administrador para definir `CUSTOM_TOOL_SCRIPT_ENABLED=true` e reiniciar. Quando Marinara roda no celular, em vez disso ative **Run custom script tools**.
+Se não funcionou: quando o cartão **Script** estiver esmaecido, peça ao administrador para definir `CUSTOM_TOOL_SCRIPT_ENABLED=true`. Quando Marinara roda no celular, em vez disso ative **Run custom script tools**.
 
 ### Incluir o contexto oculto do chat
 
@@ -191,10 +189,9 @@ Com **Enable Tool Use** ativado e nada adicionado abaixo dele, o chat pode usar 
 Para limitar um chat a um conjunto escolhido:
 
 1. Clique em **Add Functions** (adicionar funções). Abre-se um seletor com um campo de busca que procura só pelo nome das ferramentas.
-2. Marque as ferramentas que quiser. A lista mistura ferramentas integradas e personalizadas.
-3. Clique em **Add Selected** (adicionar selecionadas).
+2. Marque as ferramentas que quiser. A lista mistura ferramentas integradas e personalizadas. Cada marcação vale na hora.
 
-Depois que você adiciona qualquer ferramenta, só essas ferramentas funcionam naquele chat. **New Custom Function** (nova função personalizada), no seletor, leva direto ao editor de ferramentas.
+Depois que você adiciona qualquer ferramenta, só essas ferramentas funcionam naquele chat. **New Custom Function** (nova função personalizada), ao lado de **Add Functions**, abre o editor de ferramentas.
 
 Os chats de Game podem usar uma conexão separada para o planejamento de ferramentas. Veja [Planejamento opcional de ferramentas e buscas de lore](../game/getting-started.md#optional-tool-planning-and-lore-searches) para saber o custo e o funcionamento.
 
@@ -213,8 +210,8 @@ Você ainda precisa ativar **Enable Tool Use** na seção **Function Calling** d
 ## Exportar e importar ferramentas
 
 - Para exportar uma ferramenta, abra-a e clique em **Export tool** (exportar ferramenta). Isso salva um arquivo `.json`.
-- Para exportar todas as ferramentas, clique em **Export tools to ZIP**.
-- Para importar, clique em **Import tools from ZIP or JSON** e escolha um arquivo `.json` ou `.zip`. Uma mensagem informa quantas ferramentas foram importadas.
+- Para exportar algumas ferramentas, clique em **Import / Export**, depois em **Export** (exportar), e marque as ferramentas. Para exportar todas, abra **More actions** (**…**) e escolha **Export tools to ZIP**.
+- Para importar, clique em **Import / Export**, depois em **Import** (importar), e escolha um arquivo `.json` ou `.zip`. Uma mensagem informa quantas ferramentas foram importadas.
 
 Uma exportação deixa de fora cada **Webhook URL** salva. Depois de importar uma ferramenta de webhook, informe o endereço dela de novo.
 

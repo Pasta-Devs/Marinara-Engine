@@ -33,7 +33,7 @@
 
 다음부터는 앱을 열면 Marinara가 저절로 시작됩니다.
 
-채팅과 캐릭터는 휴대폰에 남습니다. 이 Marinara는 앱에서만 열 수 있으며, 브라우저나 다른 기기에서는 열 수 없습니다.
+채팅과 캐릭터는 휴대폰에 저장됩니다. 이 Marinara는 앱에서만 열 수 있으며, 브라우저나 다른 기기에서는 열 수 없습니다.
 
 작동하지 않는 경우:
 
@@ -73,11 +73,12 @@ Marinara를 휴대폰 자체에서 실행하면 일부 기능은 작동하지 �
 | **Built-in model**(내장 모델), 로컬 음성 인식, 내장 음성 | 서비스 계정을 쓰세요. |
 | Claude, ChatGPT, Grok 구독 | API 키를 쓰세요. 구독을 쓰려면 컴퓨터에서 실행되는 프로그램이 필요합니다. |
 | Calls, Noodle, Slurp처럼 휴대폰 버전이 없는 에이전트 | **Agent Organizer**에서 확인하세요. 이런 에이전트에는 **No phone version yet**이 표시됩니다. |
+| Marinara 안에서 캐릭터 카드와 로어북 다운로드 | 브라우저에서 파일을 다운로드한 다음 [가져오세요](../characters/import-export.md#importing-a-character). |
 | 스프라이트 만들기, 배경 제거, 그림 편집 | 컴퓨터에서 하세요. |
 | SillyTavern 폴더 전체 가져오기 | 캐릭터, 채팅, 프리셋, 로어북을 하나씩 가져오세요. |
 | Professor Mari의 프로그램 파일 작업 | 대신할 방법이 없습니다. 캐릭터, 페르소나, 로어북, 프리셋은 똑같이 만들고 편집할 수 있습니다. |
 | 다른 사람이 만든 확장 | 컴퓨터에서 실행하는 Marinara를 쓰세요. 휴대폰에서 Professor Mari가 작성해 준 확장은 실행됩니다. |
-| 멀티플레이어, 별도 창, 서버 설정이 담긴 `.env` 파일 | 컴퓨터에서 실행하는 Marinara를 쓰세요. |
+| 멀티플레이어, GIF 검색, 별도 창, 서버 설정이 담긴 `.env` 파일 | 컴퓨터에서 실행하는 Marinara를 쓰세요. |
 
 스크립트를 실행하는 사용자 지정 도구는 휴대폰에서도 작동하지만 처음에는 꺼져 있습니다. **Settings → Advanced → Custom Script Tools**(설정 → 고급 → 사용자 지정 스크립트 도구)에서 **Run custom script tools**(사용자 지정 스크립트 도구 실행)을 켜세요.
 
@@ -85,7 +86,7 @@ Marinara를 휴대폰 자체에서 실행하면 일부 기능은 작동하지 �
 
 Marinara를 휴대폰 자체에서 실행할 때는 **Settings → Advanced → Background Requests**(설정 → 고급 → 백그라운드 요청)에서 백그라운드 다운로드 두 가지를 끌 수 있습니다. **Marinara notices**(Marinara 공지)는 보안 문제 등을 알리는 [메인테이너의 경고](../CONFIGURATION.md#marinara-notices)를 매시간 다운로드합니다. **Background model list refresh**(백그라운드 모델 목록 새로고침)는 [온라인 서비스의 모델 목록](../CONFIGURATION.md#background-model-list-refresh)을 하루에 한 번 다운로드합니다. 두 번째 항목을 켜거나 끈 다음에는 앱을 닫았다가 다시 여세요.
 
-Marinara를 휴대폰 자체에서 실행할 때는 채팅을 AI 서비스로 보내기 전에 서비스마다 한 번씩 묻습니다. 질문은 서비스 이름이 들어간 **Send your chats to …?**(채팅을 …(으)로 보낼까요?)입니다. 동의하면 **Allow**(허용)를 누르세요. **Not now**(나중에)를 누르면 그 서비스로 아무것도 보내지 않습니다. 답을 바꾸려면 **Connections**(연결)를 열고 계정의 **⋯**을 누른 다음 **Edit account**(계정 편집)를 고르고 **What this phone sends**(이 휴대폰이 보내는 것) 아래를 보세요. 휴대폰이나 집 네트워크에 있는 모델에 대해서는 묻지 않습니다. Google Translate나 DeepL로 메시지를 처음 번역할 때도 같은 질문이 나옵니다. 그 답은 **Chat Settings**(채팅 설정)의 **Translation**(번역)에서 바꿀 수 있습니다.
+Marinara를 휴대폰 자체에서 실행할 때는 채팅을 AI 서비스로 보내기 전에 서비스마다 한 번씩 묻습니다. 질문은 예를 들어 서비스 이름이 들어간 **Send your chats to …?**(채팅을 …(으)로 보낼까요?)입니다. 동의하면 **Allow**(허용)를 누르세요. **Not now**(나중에)를 누르면 그 서비스로 아무것도 보내지 않습니다. 답을 바꾸려면 **Connections**(연결)를 열고 계정의 **⋯**을 누른 다음 **Edit account**(계정 편집)를 고르고 **What this phone sends**(이 휴대폰이 보내는 것) 아래를 보세요. 휴대폰이나 집 네트워크에 있는 모델에 대해서는 묻지 않습니다. Google Translate나 DeepL로 메시지를 처음 번역할 때도 같은 질문이 나옵니다. 그 답은 **Chat Settings**(채팅 설정)의 **Translation**(번역)에서 바꿀 수 있습니다. [Discord 미러](../integrations/discord-mirror.md)나 사용자 지정 도구의 웹훅처럼 직접 설정한 다른 서비스에는 질문이 나오지 않습니다.
 
 ### 앱 아이콘 바꾸기
 

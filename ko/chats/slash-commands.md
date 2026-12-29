@@ -82,7 +82,7 @@ Roleplay에서는 범위 뒤에 캐릭터 이름을 붙이면 그 캐릭터에�
 | `/impersonate_post` | **Result goes to**와 관계없이 페르소나의 답변을 즉시 작성하고 게시합니다. `/impp`, `/imp_post`도 가능합니다. 형식: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | 이 채팅에서 `/impersonate`가 쓰는 지시문을 설정합니다. 별칭은 `/imp_prompt`입니다. 형식은 `/impersonate_prompt [prompt or reset]`입니다. |
 
-대부분 Roleplay에서 가장 잘 동작합니다. `/impersonate`와 `/impersonate_prompt`는 Conversation에서 쓸 수 없습니다.
+대부분 Roleplay에서 가장 잘 동작합니다. `/impersonate` 계열 명령은 Conversation에서 쓸 수 없습니다.
 
 ### 답변 이끌기
 
@@ -139,7 +139,7 @@ Roleplay에서는 범위 뒤에 캐릭터 이름을 붙이면 그 캐릭터에�
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout`은 에이전트가 필요 없으며, **HTML Artifacts**(HTML 아티팩트)가 켜져 있든 꺼져 있든 동작합니다. **Roleplay Commands**(Roleplay 명령) 아래에서 **HTML Artifacts**를 켜 두면 내레이터도 `[html: prompt="..."]`로 같은 것을 요청할 수 있습니다. [요청형 아티팩트](../roleplay/commands.md#artifacts-on-demand)를 참고하세요.
+`/html a terminal readout`은 에이전트가 필요 없으며, **HTML Artifacts**(HTML 아티팩트)가 켜져 있든 꺼져 있든 동작합니다. **Chat Settings → Agents → Commands**(채팅 설정 → 에이전트 → 명령어)에서 **HTML Artifacts**를 켜 두면 내레이터도 `[html: prompt="..."]`로 같은 것을 요청할 수 있습니다. [요청형 아티팩트](../roleplay/commands.md#artifacts-on-demand)를 참고하세요.
 
 ### 내 답변 쓰기
 

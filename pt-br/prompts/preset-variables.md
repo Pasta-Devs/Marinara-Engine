@@ -25,7 +25,8 @@ Uma variável com várias opções é, por padrão, uma escolha única. O usuár
 5. Preencha **Question (shown to user)** (a pergunta mostrada ao usuário). O usuário lê esse texto na hora de escolher.
 6. Edite a lista **Options** (opções). Cada opção tem um **Label**, que o usuário vê, e um **Value**, o texto inserido no prompt. Um valor em branco não insere nada.
 7. Em **Presentation**, escolha **Auto**, um estilo de botões (**Radios** ou **Checkboxes**) ou um estilo compacto (**Dropdown** ou **Listbox**). Ative **Alphabetical option display** (exibição das opções em ordem alfabética) para ordenar as opções pelo rótulo.
-8. Pressione <kbd>Escape</kbd> ou clique em **Done** (concluir). As alterações são salvas sozinhas, e o rodapé diz "Changes auto-save. Press Escape to close."
+
+As alterações são salvas sozinhas. Para um valor longo, **Expand value editor** (expandir o editor de valores) abre uma janela maior. Pressione <kbd>Escape</kbd> ou clique em **Done** (concluir) para fechá-la.
 
 Agora digite o nome entre chaves em uma seção de prompt. Por exemplo, coloque `{{tone}}` em uma seção e crie uma variável chamada `tone` com uma opção **Gentle** e outra **Harsh**. Quando o usuário escolhe **Harsh**, a seção recebe o valor dela.
 
@@ -40,9 +41,9 @@ Cada variável mostra a pergunta, o token dela, como `{{tone}}`, e um selo (**Bo
 1. Escolha um valor para cada variável.
 2. Clique em **Confirm Choices** (confirmar as escolhas).
 
-Os outros botões:
+Os outros controles:
 
-- **Save as default** (salvar como padrão) guarda as suas escolhas no preset, para elas já virem preenchidas na próxima vez.
+- **Save as default** (salvar como padrão) é um botão de ligar e desligar. Ligue-o antes de clicar em **Confirm Choices** (confirmar escolhas) para guardar as suas escolhas no preset, para elas já virem preenchidas na próxima vez.
 - **Skip** (pular) fecha a janela sem salvar.
 
 **Confirm Choices** fica desativado até toda variável de escolha única ter um valor. As variáveis **Boolean toggle** e **Multi-select** não exigem uma escolha. Ao trocar para outro preset, as suas escolhas para o anterior são descartadas.

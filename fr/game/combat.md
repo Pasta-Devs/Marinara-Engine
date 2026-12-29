@@ -24,7 +24,7 @@ Tu choisis entre Turn-Based, Tactical et Narrated avec **Préférence de combat*
 
 Tu ne déclenches pas le combat toi-même. Le GM lance un combat quand l'histoire l'exige, par exemple quand tu provoques un ennemi ou que tu tombes dans une embuscade. Dans une partie Turn-Based ou Tactical, un écran de combat complet s'ouvre alors par-dessus la narration, construit à partir de ce qui se passe dans l'histoire : ton équipe, les ennemis, leurs caractéristiques et les règles spéciales éventuelles.
 
-L'écran affiche ton équipe d'un côté et les ennemis de l'autre. Chaque combattant a une barre de vie (HP, points de vie) et, s'il utilise des compétences, une barre de magie (MP, points de magie). En haut s'affichent **Next:** suivi du nom de celui qui agit ensuite, et **Round** avec le numéro du round.
+L'écran affiche ton équipe d'un côté et les ennemis de l'autre. Chaque combattant a une barre de vie (HP, points de vie) et, s'il utilise des compétences, une barre de magie (MP, points de magie). L'écran indique aussi qui agit ensuite et le numéro du round (**Round**).
 
 La façon dont un combat se résout dépend du système de personnages de la partie. Toute nouvelle partie utilise les classes **MRPG** : chaque combattant se bat avec les caractéristiques, les compétences et l'équipement de sa classe (voir [Batailles dans une partie MRPG](#battles-in-an-mrpg-game)). Une partie **Legacy**, créée avant les classes MRPG, utilise les anciennes règles d'Attack et de Defense décrites dans [Référence : parties Legacy](#reference-legacy-games). Les écrans et les boutons ci-dessous sont les mêmes pour les deux.
 
@@ -34,7 +34,7 @@ Pour intervenir pendant que le GM écrit, voir [Interrompre le GM](getting-start
 
 ## Jouer une bataille Turn-Based
 
-Une bataille Turn-Based n'a pas de plateau. Tous les membres de l'équipe y participent. Tu choisis l'action d'un seul personnage, le premier membre vivant de l'équipe. Les autres compagnons agissent d'eux-mêmes.
+Une bataille Turn-Based n'a pas de plateau. Tous les membres de l'équipe y participent. Tu choisis l'action d'un seul personnage, le premier membre vivant de l'équipe. Les autres compagnons agissent d'eux-mêmes, sauf si tu as désactivé **Companions fight on their own** (les compagnons combattent seuls) en configurant la partie, ou si tu les as réglés sur **Player** (joueur) dans **Party control and combat styles** (contrôle de l'équipe et styles de combat).
 
 À ton tour, choisis une action :
 
@@ -42,9 +42,9 @@ Une bataille Turn-Based n'a pas de plateau. Tous les membres de l'équipe y part
 | --- | --- |
 | **Attack** (attaquer) | Frappe un ennemi avec une attaque de base. |
 | **Skills** (compétences) | Utilise une capacité spéciale. Les compétences peuvent coûter des MP. Certaines soignent un allié, d'autres frappent un ennemi, d'autres encore appliquent un buff ou un debuff (un bonus ou un malus temporaire). |
-| **Special** (action libre) | Écris une action libre avec tes propres mots, puis appuie sur **Ask GM** (demander au GM), par exemple "Je projette du sable dans la lentille fissurée du Ruin Guard." Le GM décide de ce qui se passe. |
+| **Special** (action libre) | Uniquement dans les parties créées avant la version 2.5.0. Écris une action libre avec tes propres mots, puis appuie sur **Ask GM** (demander au GM), par exemple "Je projette du sable dans la lentille fissurée du Ruin Guard." Le GM décide de ce qui se passe. |
 | **Defend** (défendre) | Augmente ta Défense jusqu'à la fin du round, pour que tu encaisses moins de dégâts. |
-| **Items** (objets) | Utilise un objet de ton sac. **Full inventory** (inventaire complet) ouvre la liste complète de tes objets. |
+| **Items** (objets) | Utilise un objet de ton sac. |
 | **Flee** (fuir) | Quitte le combat sur-le-champ. La fuite réussit toujours et met fin au combat immédiatement. |
 
 Une fois ton choix fait, le round se déroule. Les résultats apparaissent sous forme de nombres de dégâts flottants, de barres de vie qui changent et de lignes dans **Combat Log** (journal de combat). Une bannière **Victory!** s'affiche quand tu gagnes, et une bannière **Defeat...** si ton équipe tombe.
@@ -71,19 +71,19 @@ Pour changer le nombre d'attaques racontées, ouvre **Réglages du chat**, dépl
 | **Moments clés : critiques, K.-O., réactions** | Sollicite le modèle seulement pour les coups critiques, les K.-O., les réactions élémentaires et les coups super efficaces. Les autres attaques utilisent les lignes de Marinara. |
 | **Désactivée : journal de combat simple** | Affiche le journal de combat simple. |
 
-Les combats Tactical n’utilisent pas la narration des combats.
+Les combats Tactical suivant les règles propres à Marinara n’utilisent pas la narration des combats. Les combats avec un ensemble de règles l’utilisent, avec ou sans champ de bataille.
 
 ## Jouer une bataille Tactical
 
 Le combat Tactical place ton équipe et les ennemis sur un champ de bataille en grille. Chaque case est une tuile, comme **Plains** (plaine) ou **Forest** (forêt).
 
-1. Quand c'est ton tour (**Player Phase** (phase du joueur), ou le nom d'une unité suivi de "'s turn"), clique sur l'une de tes unités sur la grille. Sa portée de déplacement s'affiche sur le plateau.
+1. Quand c'est ton tour (**Player Phase** (phase du joueur), ou le nom d'une unité suivi de "'s turn"), clique sur ton unité sur la grille. Sa portée de déplacement s'affiche sur le plateau. Dans l'ordre des tours où l'équipe joue en premier, choisis d'abord qui agit sous le plateau, par exemple **Begin Mira’s turn** (commencer le tour de Mira).
 2. Clique sur une case de destination, puis sur **Confirm Move** (confirmer le déplacement). Clique sur **Reset Move** (réinitialiser le déplacement) pour choisir de nouveau.
-3. Après le déplacement, le plateau indique "Already moved — choose an action." Choisis **Attack**, **Defend** ou **Item** (objet). **Flee** se trouve aussi ici.
-4. Pour **Attack**, le plateau indique **Select an enemy**. Clique sur un ennemi. La prévision d'attaque montre le résultat attendu. Dans cette prévision, clique sur **Attack** (attaque) pour valider. **← Back** (retour) revient d'une étape en arrière.
+3. Après le déplacement, le plateau indique "Already moved — choose an action." Choisis **Attack**, **Skills**, **Item** (objet), **Defend** ou **Wait** (attendre). **Attack** n'apparaît que si une cible est à portée. **Flee** se trouve en haut, à côté de **End Turn**, et te demande de confirmer.
+4. Pour **Attack**, le plateau indique **Select a target** (choisis une cible). Clique sur un ennemi. La prévision d'attaque montre le résultat attendu. Clique sur **Confirm** (confirmer) pour valider. **← Back** (retour) revient d'une étape en arrière.
 5. Clique sur **End Turn** (finir le tour) quand tu as terminé. Dans l'ordre des tours où l'équipe joue en premier, la **Enemy Phase** (phase ennemie) se joue ensuite.
 
-Si le plateau affiche **Resolving…**, patiente un instant. **Restart** (recommencer) relance la bataille depuis le début sur le même champ de bataille, après confirmation.
+Si le plateau affiche **Resolving…**, patiente un instant. Dans les parties créées avant la version 2.5.0, **Restart** (recommencer) relance la bataille depuis le début sur le même champ de bataille, après confirmation.
 
 L'ordre dans lequel chacun agit dépend de **Ordre des tours**. Voir [Ordre des tours](#turn-order). Les plateaux et les règles de terrain sont décrits dans [Batailles tactiques et terrain](#tactical-battles-and-terrain).
 
@@ -163,7 +163,7 @@ Pour désactiver les QTE (jeu avec un lecteur d'écran ou sans limite de temps),
 
 ## Le combat sur téléphone
 
-Sur un téléphone, les boutons d'action restent collés en bas de l'écran. Les panneaux qui ne tiennent pas passent dans un tiroir qui glisse depuis le bas, doté de quatre onglets : **Party** (les membres de l'équipe et leur vie), **Boss Mechanics** (les règles spéciales du combat), **Dialogue** (les répliques prononcées par les combattants pendant le combat) et **Combat Log** (le compte rendu round par round). Touche un onglet pour ouvrir son tiroir. Pour le fermer, touche en dehors du tiroir ou touche son bouton de fermeture.
+Sur un téléphone, les boutons d'action restent collés en bas de l'écran. Les panneaux qui ne tiennent pas passent dans un tiroir qui glisse depuis le bas, doté de quatre onglets au maximum : **Party** (les membres de l'équipe et leur vie), **Mech** (les règles spéciales du combat, s'il en a), **Cues** (les répliques prononcées par les combattants pendant le combat, s'il y en a) et **Log** (le compte rendu round par round). Touche un onglet pour ouvrir son tiroir. Pour le fermer, touche en dehors du tiroir ou touche son bouton de fermeture.
 
 <a id="reference-legacy-games"></a>
 

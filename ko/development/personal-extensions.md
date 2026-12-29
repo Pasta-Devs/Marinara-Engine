@@ -2,6 +2,8 @@
 
 Personal Extension(개인 확장 기능)은 기본적으로 비활성화된 상태이며, 해시로 승인된 코드를 서로 격리된 두 가지 런타임에서 실행합니다. 기본 상태에서 쓸 수 있는 확장 종류는 Professor Mari가 만든 초안뿐입니다. 그 밖의 출처는 모두 External Extension(외부 확장 기능)이며, 서로 독립적인 관문 두 개를 열어야 동작합니다.
 
+이 페이지에는 메인테이너를 위한 불변 조건, 라우트, 검증이 있습니다. 사용자용 절차는 [개인 확장](../extending/personal-extensions.md)에, 제작자용 API와 매니페스트, 한도는 [Personal Extensions 작성](../extending/writing-personal-extensions.md)에 있습니다.
+
 ## 보안 불변 조건
 
 다음 성질은 항상 유지되어야 합니다:
@@ -27,11 +29,11 @@ Personal Extension(개인 확장 기능)은 기본적으로 비활성화된 상�
 
 ## 저장 방식과 정책
 
-`installed_extensions` 파일 테이블에는 메타데이터, 실행 코드, `contentHash`, `approvedHash`, 출처, 그리고 이전 실행 코드 리비전이 최대 10개까지 저장됩니다. 확장 전용 비공개 설정은 `extension-storage:` 접두사가 붙은 `app_settings` 키를 씁니다. **Danger Zone** 동의 값은 `external-extensions-enabled`에 저장합니다.
+`installed_extensions` 파일 테이블에는 메타데이터, 실행 코드, `contentHash`, `approvedHash`, 출처, 그리고 설정된 리비전 한도(0~10, 기본값 10, `PERSONAL_EXTENSION_MAX_REVISIONS`)까지의 이전 실행 코드 리비전이 저장됩니다. 확장 전용 비공개 설정은 `extension-storage:` 접두사가 붙은 `app_settings` 키를 씁니다. **Danger Zone** 동의 값은 `external-extensions-enabled`에 저장합니다.
 
 앱을 시작하면 `preparePersonalExtensionTrust`가 실행됩니다. 해시가 없는 예전 행은 지우지 않고 남기되 비활성 및 미승인 상태로 만듭니다. 저장된 해시가 실행 코드 필드와 더 이상 맞지 않는 행도 비활성화하고 해시를 다시 계산합니다.
 
-`personal-extension-policy.service.ts`는 실행 중인 `.env` 관문과 저장된 사용자 동의를 함께 확인합니다. `personal-extension-storage.service.ts`는 Professor Mari가 만들지 않은 레코드를 전부 비활성화할 수 있습니다. `.env` 감시기는 약 2초 안에 정책을 다시 적용하고, 관문이 닫히면 서버 런타임에 코드 중지를 요청합니다.
+`personal-extension-policy.service.ts`는 실행 중인 `.env` 관문과 저장된 사용자 동의를 함께 확인합니다. `personal-extension-storage.service.ts`는 Professor Mari가 만들지 않은 레코드를 전부 비활성화할 수 있습니다. `.env` 감시기는 파일이 바뀌는 즉시(주기적으로 확인해야 할 때는 30초 안에) 정책을 다시 적용하고, 관문이 닫히면 서버 런타임에 코드 중지를 요청합니다.
 
 ## API
 
@@ -39,11 +41,14 @@ Personal Extension(개인 확장 기능)은 기본적으로 비활성화된 상�
 
 - `GET /policy`는 두 관문의 상태와 서버 샌드박스 사용 가능 여부를 반환합니다.
 - `PATCH /policy/external`은 **Danger Zone** 동의 값을 바꾸며, `.env` 관문이 열려 있지 않으면 `true`로 바꾸는 요청을 거부합니다.
+- `GET /revision-history`와 `PATCH /revision-history`는 리비전 한도를 읽고 바꿉니다. 한도를 낮추면 오래된 리비전이 삭제되며, 요청에서 삭제를 확인할 때까지 `409 confirmation_required`를 반환합니다.
 - `GET /`은 Professor Mari 초안을 나열하고, 두 관문이 모두 열려 있을 때만 외부 초안도 함께 나열합니다.
 - `POST /`는 External Extension을 가져오며, 두 관문이 모두 열려 있지 않으면 거부됩니다.
 - `PATCH /:id`는 초안을 수정하거나 비활성화합니다.
 - `POST /:id/approve`는 현재 해시를 그대로 승인하고 외부 관문 정책을 적용하며, 지원되는 OS 샌드박스가 없으면 Server 확장 승인을 거부합니다.
 - `POST /:id/rollback`은 이전 리비전을 비활성 상태로 복원합니다.
+- `GET`, `PATCH`, `DELETE /:id/storage`는 확장의 비공개 저장소 접근을 중개합니다.
+- `POST /:id/context`는 지정한 활성 채팅에 대해 권한 범위로 제한된 캐릭터와 페르소나 필드를 반환합니다.
 - `DELETE /:id`는 확장과 비공개 설정을 함께 삭제합니다.
 
 승인된 Browser 런타임 메타데이터는 `GET /runtime/client`에서 읽습니다. 샌드박스 코드는 `GET /:id/sandbox.html?hash=...`이 제공합니다. 전체 페이지 코드와 CSS는 `GET /:id/page-runtime.js?hash=...`과 `GET /:id/page-style.css?hash=...`이 제공합니다. 모든 엔드포인트는 해당 해시가 여전히 활성 상태이고 승인되어 있으며 정책상 허용되는지 정확히 확인합니다. 페이지 엔드포인트는 여기에 더해 출처가 외부여야 하고 `full_page_access` 권한도 있어야 합니다.
@@ -63,9 +68,11 @@ Personal Extension(개인 확장 기능)은 기본적으로 비활성화된 상�
 - `marinara.context`를 통해 얻는 읽기 전용 현재 채팅 ID와 캐릭터 ID;
 - 별도로 승인된 기능 권한을 통해서만 얻는, 활성 캐릭터 카드와 선택된 페르소나의 제한된 필드;
 - `marinara.ui.showWindow(...)`로 여는 제한된 iframe 창;
-- `marinara.ui.registerContribution(...)`으로 등록하는 신뢰된 호스트 기여물 슬롯.
+- `marinara.ui.registerContribution(...)`으로 등록하는 신뢰된 호스트 기여물 슬롯;
+- `marinara.dice.registerFormat(...)`으로 등록하는 `/roll`용 주사위 형식;
+- `marinara.estimateTextTokens(...)`으로 구하는 텍스트 토큰 수 추정.
 
-Browser Extension API 버전 5에는 `marinara.context.get()`과 `marinara.context.subscribe(listener)`가 추가되었습니다. 변경 불가능한 스냅샷의 형태는 다음과 같습니다:
+Browser Extension API에는 `marinara.context.get()`과 `marinara.context.subscribe(listener)`가 있습니다. 변경 불가능한 스냅샷의 형태는 다음과 같습니다:
 
 ```ts
 {
@@ -82,7 +89,7 @@ Browser Extension API 버전 5에는 `marinara.context.get()`과 `marinara.conte
 
 `characterId`는 1대1 채팅에서 쓰기 편하도록 둔 값이라 그룹 채팅에서는 `null`입니다. 참여 중인 캐릭터 전체는 `characterIds`에 들어 있습니다. `personaId`는 `read_active_persona` 권한이 있을 때만 제공합니다. 활성 채팅이 없으면 `chatId`, `characterId`, `personaId`, `persona`가 `null`이고, `characterIds`와 `characters`는 비어 있습니다. 확장은 이 식별자들을 자기 비공개 저장소의 키로 안전하게 쓸 수 있습니다.
 
-`read_active_characters`를 승인하면 `characters`에는 활성 캐릭터 카드의 `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe`, `conversationDisplayName`만 담깁니다. `read_active_persona`를 승인하면 `persona`에는 `id`, `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe`, `conversationDisplayName`만 담깁니다. 서버는 두 묶음을 모두 활성 채팅에서 직접 만들고, 필드별 한도와 전체 한도를 적용하며, 클라이언트가 보낸 레코드 ID를 범위의 근거로 삼지 않습니다.
+`read_active_characters`와 `read_active_persona`는 제작자 가이드의 [활성 채팅 컨텍스트 사용하기](../extending/writing-personal-extensions.md#use-active-chat-context) 섹션에 나열된 허용 필드를 추가합니다. 그 목록과 `personal-extension-context.ts`의 허용 목록을 항상 일치시키세요. 서버는 두 묶음을 모두 활성 채팅에서 직접 만들고, 필드별 한도와 전체 한도를 적용하며, 클라이언트가 보낸 레코드 ID를 범위의 근거로 삼지 않습니다.
 
 기능 권한은 확장 페이로드에 선언하고, 리비전마다 함께 저장하며, **Settings**(설정)와 승인 창에 표시하고, 실행 코드 해시에도 포함합니다. 호스트는 먼저 ID만 담긴 스냅샷을 보내고, 승인된 확장별 브로커를 통해 내용을 채웁니다. Worker는 여기에 더해 스스로 한 번 더, 선언하지 않은 레코드를 버리고, `characterIds`에 없는 ID의 캐릭터 레코드를 거부하고, 페이로드 크기를 다시 제한한 뒤 결과를 동결합니다.
 
@@ -93,18 +100,9 @@ Browser Extension API 버전 5에는 `marinara.context.get()`과 `marinara.conte
 - `button`: 기본적으로 상단 막대의 작은 동작 버튼이며, 또는 `chats`, `bots`, `characters`, `personas`, `lorebooks`, `presets`, `connections`, `agents`, `settings` 화면에 호스트가 렌더링하는 동작입니다.
 - `menu-item`: **Extensions** 메뉴의 동작 항목;
 - `panel`: Marinara의 신뢰된 **Extensions** 사이드 패널을 여는 항목.
-- `command`: 같은 확장 리비전에 있는 기존 `button`, `menu-item`, `panel`을 실행하는 Command Center 항목.
+- `command`: 같은 확장 리비전에 있는 기존 `button`, `menu-item`, `panel`을 실행하는 검색창(<kbd>Ctrl</kbd>+<kbd>K</kbd>) 항목.
 
-명령에는 `targetContributionId`가 들어 있고 `onActivate`나 `onEvent` 콜백은 없습니다. 호스트는 확장 ID, 콘텐츠 해시, 기여물 ID로 대상을 찾습니다. 대상이 없거나 다른 리비전의 대상이면 안전하게 실패합니다. 예를 들면 다음과 같습니다.
-
-```js
-marinara.ui.registerContribution({
-  id: "open-weather",
-  kind: "command",
-  label: "Open weather controls",
-  targetContributionId: "weather-panel",
-});
-```
+명령에는 `targetContributionId`가 들어 있고 `onActivate`나 `onEvent` 콜백은 없습니다. 호스트는 확장 ID, 콘텐츠 해시, 기여물 ID로 대상을 찾습니다. 대상이 없거나 다른 리비전의 대상이면 안전하게 실패합니다. 제작자용 예시는 [Personal Extensions 작성](../extending/writing-personal-extensions.md#add-a-marinara-rendered-panel)에 있습니다.
 
 사이드 패널 버튼은 `position: "header"`, `"before-content"`, `"after-content"`를 받습니다. 상단 막대 버튼은 `position`을 생략합니다. 아이콘은 Marinara의 Lucide 아이콘 카탈로그에 있는 제한된 kebab-case 이름을 사용하며, 지원하지 않는 이름은 퍼즐 아이콘으로 대체됩니다.
 
@@ -120,7 +118,7 @@ DOM 조작 수단, Marinara API 호출, 부모 이벤트 접근, 임의의 네�
 
 호스트 선택자로 버튼을 끼워 넣거나, React 내부를 훑거나, 임의의 오버레이를 그리거나, 동일 출처 `/api` 경로를 호출하는 기존 예전 패키지는 안전 런타임에서 그대로 동작하지 않습니다. 되도록 기여물 디스크립터와 좁은 브로커 기능 권한을 쓰도록 옮기세요.
 
-호환을 위해 호스트 페이지가 정말 필요하다면 External Extension이 `full_page_access`를 요청할 수 있습니다. `PersonalExtensionInjector.tsx`는 승인된 바로 그 리비전을 동일 출처 스크립트 요소로 불러오고, 필요하면 스타일시트도 함께 불러옵니다. 코드는 async 함수 안에서 실행되며, 식별 정보, 로깅, 비공개 저장소, 관리되는 타이머, 정리 작업 등록만 담은 작은 호환용 `marinara` 객체를 받습니다. 페이지의 주변 전역 객체는 그대로 쓸 수 있는데, 바로 그 권한을 요청한 결과이기 때문입니다.
+호환을 위해 호스트 페이지가 정말 필요하다면 External Extension이 `full_page_access`를 요청할 수 있습니다. `PersonalExtensionInjector.tsx`는 승인된 바로 그 리비전을 동일 출처 스크립트 요소로 불러오고, 필요하면 스타일시트도 함께 불러옵니다. 코드는 async 함수 안에서 실행되며, 식별 정보, 로깅, 비공개 저장소, 토큰 수 추정, 출처가 표시되는 네트워크 요청, 관리되는 타이머, 정리 작업 등록만 담은 작은 호환용 `marinara` 객체를 받습니다. 페이지의 주변 전역 객체는 그대로 쓸 수 있는데, 바로 그 권한을 요청한 결과이기 때문입니다.
 
 페이지 로더는 코드를 실행하기 전에 `id`, 이름, 콘텐츠 해시를 런타임 메타데이터와 대조합니다. 서버는 스크립트나 스타일시트 요청이 올 때마다 정확한 해시, 활성화 상태, 외부 출처, 권한, 두 관문 정책을 따로 다시 확인합니다. 관문이 닫히면 레코드가 비활성화되고, 이어지는 런타임 폴링이 주입된 노드를 제거하면서 가능한 범위에서 정리를 수행합니다. 전체 신뢰 권한으로 실행된 페이지 코드가 이미 만들어 놓은 부수 효과까지 되돌릴 수는 없으므로, 화면에는 새로고침이 필요할 수 있다는 경고가 표시됩니다.
 
@@ -133,7 +131,7 @@ Server 코드는 별도의 Node 프로세스에서 실행되며, 서버 프로�
 - macOS Seatbelt; 또는
 - PID, 네트워크, IPC, 마운트 네임스페이스를 각각 분리한 Linux Bubblewrap.
 
-샌드박스에는 최소한의 환경 변수, 작은 V8 힙, 그리고 전용 임시 폴더 안에 있는 크기가 제한된 줄 단위 프로토콜 파일만 주어집니다. 앱 파일과 서버 비밀 값은 주어지지 않습니다. 쓸 수 있는 기능은 로깅, 확장 전용 비공개 저장소, 관리되는 타이머, 정리 작업 등록뿐입니다. 메시지 할당량과 별도의 하트비트 파일이 프로토콜 폭주와 무한 루프를 막습니다.
+샌드박스에는 최소한의 환경 변수, 작은 V8 힙, 그리고 전용 임시 폴더 안에 있는 크기가 제한된 줄 단위 프로토콜 파일만 주어집니다. 앱 파일과 서버 비밀 값은 주어지지 않습니다. 쓸 수 있는 기능은 로깅, 확장 전용 비공개 저장소, 텍스트 토큰 수 추정, 관리되는 타이머, 정리 작업 등록뿐입니다. 메시지 할당량과 별도의 하트비트 파일이 프로토콜 폭주와 무한 루프를 막습니다.
 
 Node 권한과 `node:vm`은 심층 방어 계층일 뿐 보안 경계가 아닙니다. 별도의 OS 샌드박스는 반드시 있어야 합니다. Windows, Android, `bwrap`이 없는 Linux를 비롯해 지원되지 않는 플랫폼에서는 Server Extension(서버 확장)을 활성화할 수 없습니다.
 

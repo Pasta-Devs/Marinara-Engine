@@ -28,9 +28,8 @@
 
 1. किसी Roleplay चैट में **Chat Settings** (चैट सेटिंग्स) खोलें।
 2. **Agents** (एजेंट) सेक्शन ढूँढें और **Enable Agents** चालू करें।
-3. **Add agent** पर क्लिक करें।
-4. **Writer Agents** ग्रुप खोलें और **Knowledge Retrieval** या **Knowledge Router** चुनें।
-5. सेटअप विंडो में अपने सोर्स चुनें (नीचे देखें)।
+3. **Writer Agents** ग्रुप खोलें और **Knowledge Retrieval** या **Knowledge Router** पर क्लिक करें।
+4. सेटअप विंडो में अपने सोर्स चुनें (नीचे देखें), फिर **Add agent** पर क्लिक करें।
 
 इसके बाद एजेंट का सेटिंग्स कार्ड **Agents** में दिखता है, और वह हर नए टर्न पर चलता है। Knowledge Retrieval के काम करते समय प्रोग्रेस इंडिकेटर में **Retrieving knowledge…** दिख सकता है।
 

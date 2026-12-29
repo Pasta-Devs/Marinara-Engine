@@ -87,6 +87,7 @@ Auch Agenten können Geflüster lesen:
 - In einem gehosteten Mehrspielerraum erhalten Agenten und die Antwortreihenfolge **Intelligent** kein Geflüster.
 - Relationship Tracker und Memory Nag lesen den Chat selbst und sehen kein Geflüster.
 
+<a id="hide-a-truth-behind-a-phrase"></a>
 ## Eine Wahrheit hinter einer Formulierung verbergen
 
 Schalte **Masks** ein, damit ein Charakter oder der Erzähler etwas vor dir verbergen kann, etwa wer ein Fremder ist oder was in einer Kiste liegt, und die Wahrheit trotzdem vorab feststeht. Der Befehl lautet `[mask: show="a man in a green sweater" truth="Joe Smith"]`. Du liest nur die Formulierung als Teil des Satzes. Spätere Antworten bekommen die Formulierung und die Wahrheit, damit die Geschichte stimmig bleibt. Masken funktionieren in Einzelchats und in beiden Arten von Gruppenchats.
@@ -144,7 +145,7 @@ Du kannst auch eine Notiz zu einer einzelnen Nachricht führen:
 
 Bevor du anfängst: Füge dem Chat den Agenten Illustrator hinzu und wähle in seinen **Szenenvideos** eine Videoverbindung.
 
-Schalte **Videoclips** ein, damit Charaktere mit `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]` einen kurzen Clip eines Schlüsselmoments anfordern können. Das Modell wird angewiesen, diesen Befehl gegenüber `[illustrate]` zu bevorzugen, wenn es im Moment um Bewegung geht. Der Clip beginnt mit dem Bild, das in Illustrators Einstellung **Erster Frame** ausgewählt ist (ein neues Illustrator-Bild, der Avatar oder ein Sprite des Charakters oder keines). Sobald er fertig ist, wird er in der Antwort abgespielt. Charaktere können einen Clip nur anfordern, wenn das **Video-Ausführungsintervall** es zulässt. Jeder Clip zählt für **Videos pro Antwort** (**Einstellungen → Bilder und Videos → Video-Generierung**).
+Schalte **Videoclips** ein, damit Charaktere mit `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]` einen kurzen Clip eines Schlüsselmoments anfordern können. Das Modell wird angewiesen, diesen Befehl gegenüber `[illustrate]` zu bevorzugen, wenn es im Moment um Bewegung geht. Der Clip beginnt mit dem Bild, das in Illustrators Einstellung **Erster Frame** ausgewählt ist (ein neues Illustrator-Bild, der Avatar oder ein Sprite des Charakters oder keines). Sobald er fertig ist, wird er in der Antwort abgespielt. Charaktere können einen Clip nur anfordern, wenn das **Video-Ausführungsintervall** es zulässt. Jeder Clip zählt für **Max. Videos pro Antwort** (**Einstellungen → Bilder und Videos → Video-Generierung**).
 
 <a id="character-interruptions"></a>
 

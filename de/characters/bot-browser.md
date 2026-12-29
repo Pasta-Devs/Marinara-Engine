@@ -1,6 +1,6 @@
 # Card Browser: Charaktere finden und importieren
 
-Der **Card Browser** findet Charakterkarten auf öffentlichen Seiten und importiert sie direkt aus Marinara in deine Bibliothek, sodass du keine Dateien von Hand herunter- und wieder hochladen musst. In älteren Versionen hieß er **Bot Browser** oder **Browser**.
+Der **Card Browser** findet Charakterkarten auf öffentlichen Seiten und importiert sie direkt aus Marinara in deine Bibliothek, sodass du keine Dateien von Hand herunter- und wieder hochladen musst.
 
 Eine Charakterkarte ist eine Datei mit Name, Persönlichkeit, Begrüßung und weiteren Angaben zu einem Charakter. Zum Stöbern und Importieren brauchst du mit den Standardeinstellungen weder ein Konto noch einen API-Key.
 

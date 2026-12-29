@@ -33,7 +33,7 @@ La app pregunta tu edad una sola vez. Si los términos cambian más adelante, es
 
 La próxima vez que abras la app, iniciará Marinara por sí sola.
 
-Tus chats y personajes se quedan en el teléfono. Solo la app puede abrir este Marinara. Un navegador u otro dispositivo no puede.
+Tus chats y personajes se guardan en el teléfono. Solo la app puede abrir este Marinara. Un navegador u otro dispositivo no puede.
 
 Si no funcionó:
 
@@ -73,11 +73,12 @@ Algunas cosas no funcionan cuando Marinara se ejecuta en el propio teléfono.
 | El Built-in model (modelo integrado), la conversión local de voz a texto y las voces integradas | Usa la cuenta de un servicio. |
 | Las suscripciones de Claude, ChatGPT y Grok | Usa una API key (clave de API). Las suscripciones necesitan un programa en una computadora. |
 | Los agentes sin versión para teléfonos, como Calls, Noodle y Slurp | Mira en **Agent Organizer** (Organizador de agentes). Ahí llevan la etiqueta **No phone version yet** (Todavía sin versión para teléfonos). |
+| Descargar tarjetas de personaje y lorebooks dentro de Marinara | Descarga el archivo en tu navegador y luego [impórtalo](../characters/import-export.md#importing-a-character). |
 | Crear sprites (imágenes del personaje), quitar fondos y editar imágenes | Hazlo en una computadora. |
 | Importar una carpeta entera de SillyTavern | Importa los personajes, chats, presets (ajustes guardados) y lorebooks (libros de trasfondo) uno por uno. |
 | El trabajo de Professor Mari con archivos del programa | No hay alternativa. Ella sigue creando y editando personajes, personas, lorebooks y presets. |
 | Las extensiones de otras personas | Usa un Marinara en una computadora. Las que Professor Mari escribe para ti en el teléfono sí se ejecutan. |
-| El multijugador, las ventanas separadas y el archivo `.env` con los ajustes del servidor | Usa un Marinara en una computadora. |
+| El multijugador, la búsqueda de GIF, las ventanas separadas y el archivo `.env` con los ajustes del servidor | Usa un Marinara en una computadora. |
 
 Las herramientas personalizadas que ejecutan un script funcionan en el teléfono, pero al principio están desactivadas. Activa **Run custom script tools** (Ejecutar herramientas de script personalizadas) en **Settings → Advanced → Custom Script Tools** (Configuración → Avanzado → Herramientas de script personalizadas).
 
@@ -85,7 +86,7 @@ Cuando la app muestra un Marinara de otro dispositivo, ese dispositivo hace el t
 
 Cuando Marinara se ejecuta en el propio teléfono, puedes desactivar dos descargas en segundo plano en **Settings → Advanced → Background Requests** (Configuración → Avanzado → Solicitudes en segundo plano). **Marinara notices** (Avisos de Marinara) es la descarga, cada hora, de [advertencias de los mantenedores](../CONFIGURATION.md#marinara-notices), por ejemplo sobre un problema de seguridad. **Background model list refresh** (Actualización de las listas de modelos en segundo plano) es la descarga diaria de [las listas de modelos de tus servicios en línea](../CONFIGURATION.md#background-model-list-refresh). Después de activar o desactivar la segunda, cierra la app y vuelve a abrirla.
 
-Cuando Marinara se ejecuta en el propio teléfono, pregunta una vez por cada servicio de IA antes de que tus chats vayan allí. La pregunta es **Send your chats to …?** (¿Enviar tus chats a …?) con el nombre del servicio. Toca **Allow** (Permitir) para aceptar. Si tocas **Not now** (Ahora no), no se envía nada allí. Para cambiar tu respuesta, abre **Connections** (Conexiones), toca **⋯** en la cuenta, elige **Edit account** (Editar cuenta) y mira en **What this phone sends** (Lo que envía este teléfono). No hay pregunta para un modelo en tu teléfono o en la red de tu casa. Google Translate y DeepL reciben la misma pregunta cuando traduces un mensaje con ellos por primera vez. Esa respuesta se cambia en **Chat Settings** (Ajustes del chat), en **Translation** (Traducción).
+Cuando Marinara se ejecuta en el propio teléfono, pregunta una vez por cada servicio de IA antes de que tus chats vayan allí. La pregunta es, por ejemplo, **Send your chats to …?** (¿Enviar tus chats a …?) con el nombre del servicio. Toca **Allow** (Permitir) para aceptar. Si tocas **Not now** (Ahora no), no se envía nada allí. Para cambiar tu respuesta, abre **Connections** (Conexiones), toca **⋯** en la cuenta, elige **Edit account** (Editar cuenta) y mira en **What this phone sends** (Lo que envía este teléfono). No hay pregunta para un modelo en tu teléfono o en la red de tu casa. Google Translate y DeepL reciben la misma pregunta cuando traduces un mensaje con ellos por primera vez. Esa respuesta se cambia en **Chat Settings** (Ajustes del chat), en **Translation** (Traducción). Con otros servicios que configuras tú, como el [espejo de Discord](../integrations/discord-mirror.md) o el webhook de una herramienta personalizada, no aparece ninguna pregunta.
 
 ### Cambiar el icono de la app
 

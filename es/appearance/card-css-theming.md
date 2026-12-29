@@ -140,7 +140,7 @@ Roleplay y Conversation comparten la misma estructura. Quédate con las clases `
 | `[data-card-css] p`, `[data-card-css] span` | Párrafos y spans en línea dentro del texto. |
 | `[data-grouped]` | Mensajes de continuación del mismo personaje. Solo en Conversation. Usa `[data-card-css]:not([data-grouped])` para el primer mensaje de un grupo. |
 
-Para cambiar la disposición, abre **Settings → Appearance → Conversation** (Configuración → Apariencia → Conversation), luego **Conversation Display** y luego **Chat Layout**. En **Linear**, da estilo a `.mari-message-content` (el texto) y a `[data-card-css]` (la fila), ya que no hay burbuja.
+Para cambiar la disposición, abre **Settings → Appearance → Conversation Presentation → Chat Layout** (Configuración → Apariencia → Presentación de Conversation → Distribución del chat). En **Linear**, da estilo a `.mari-message-content` (el texto) y a `[data-card-css]` (la fila), ya que no hay burbuja.
 
 Una burbuja con estilo:
 

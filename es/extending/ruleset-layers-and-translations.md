@@ -29,11 +29,11 @@ Una capa es una variante con nombre de tu conjunto de reglas que el jugador acti
 ]
 ```
 
-**Qué puede hacer una capa.** La lista es cerrada, y cada efecto restringe algo o añade texto:
+**Qué puede hacer una capa.** La lista es cerrada, y cada efecto restringe o sustituye algo, o añade texto:
 
 - `gm.guidance` se añade al final de tu `gm.checkGuidance`, después de tu propio texto y del de cualquier capa anterior. `gm.worldGuidance` se añade al final de `gm.worldGuidance` del mismo modo.
 - `fields` retira valores de un campo **enumerado**. `removeValues` identifica valores que el campo ya contiene, debe quedar al menos uno y, si el `default` del campo es uno de los retirados, la capa debe indicar un nuevo `default` entre los restantes.
-- `difficultyLadder` sustituye tu escala por otra con la estructura de tu propio tipo de resolución: `{label, dc}` para `dice-sum` y `{label, successes, target?}` para `dice-pool`. Se somete exactamente a las mismas validaciones que tu propia escala. Cuando varias capas activas declaran una, gana la última.
+- `difficultyLadder` sustituye tu escala por otra con la estructura de tu propio tipo de resolución: `{label, dc}` para `dice-sum`, `dice-highest` y `symbol-pool`, `{label, dc, divide?}` para `roll-against` y `{label, successes, target?}` para `dice-pool`. Se somete exactamente a las mismas validaciones que tu propia escala. Cuando varias capas activas declaran una, gana la última.
 - `catalogs` oculta entradas del selector del editor de fichas. Cada regla identifica uno de los `filters` declarados por ese catálogo y exactamente una comparación: `above` o `below` para un filtro `number`, `equals` o `notIn` para uno `text` o `tags`. Nunca se oculta una entrada que no establezca ese filtro.
 - `currencies` retira monedas: `removeUnits` nombra monedas sueltas y `removeFamilies`, familias enteras. La moneda más pequeña de una familia solo se puede retirar junto con toda su familia, para que cada familia que queda pueda seguir pagando y dando cambio. Mientras la capa está activa, nadie gana, paga con, elige ni suelta una moneda retirada, y la línea del monedero la omite. Un precio expresado en una moneda retirada se indica en la moneda más grande que queda y que lo paga exactamente, con el mismo valor: la larga noche de Gravewatch retira la crown, así que una pistola de guardia de 3 crowns cuesta 15 shillings. Un objeto cuyo precio está expresado en una familia retirada no tiene precio.
 - `items` cambia dónde se venden las cosas y qué se suelta, nunca lo que existe. `market.removeSellers` retira vendedores de tu mercado. Siempre queda al menos uno, porque un mercado sin vendedores permite que cualquiera venda todo, así que no se aplica una retirada que dejaría el mercado vacío, ni siquiera por dos capas juntas. `market.unsold` impide que cualquier vendedor ofrezca las mercancías que coincidan, con filtros como los del propio mercado (se añade al `unsold` del mercado). `lootTables` sustituye tablas de botín que ya tienes, por ID, por tablas con la misma estructura, así que cada criatura, nivel de amenaza y `stock` de vendedor que nombra una tira la sustituta; cuando varias capas activas sustituyen una tabla, gana la última. Un objeto que no se vende sigue siendo un objeto: se puede llevar, usar y encontrar en el botín, el Game Master puede repartirlo, y la tabla de `stock` de un vendedor aún puede sacarlo.
@@ -53,7 +53,7 @@ Una capa es una variante con nombre de tu conjunto de reglas que el jugador acti
 
 **Límites.** 12 capas por conjunto de reglas y 4000 caracteres de instrucciones por capa, contando ambas cadenas juntas. Un conjunto de reglas empaquetado que declare `layers` o un `gm.worldGuidance` base necesita Capability API 1.25, uno cuyas capas retiran monedas necesita 1.64, y uno cuyas capas cambian su `items` necesita 1.813. Uno que importes lo valida Engine al leerlo, así que no necesita nada.
 
-**Las capas escritas por otra persona** (una capa de magia escasa para un conjunto de reglas que no escribiste, distribuida en su propio archivo) llegarán más adelante. Actualmente, una capa se distribuye dentro del conjunto de reglas al que pertenece.
+**Las capas escritas por otra persona** (una capa de magia escasa para un conjunto de reglas que no escribiste, distribuida en su propio archivo) no se admiten. Una capa se distribuye dentro del conjunto de reglas al que pertenece.
 
 <a id="translations"></a>
 

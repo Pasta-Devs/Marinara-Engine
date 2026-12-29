@@ -50,14 +50,14 @@ Mais detalhes:
 - **Chats & Messages** também exclui swipes (várias respostas guardadas em uma mensagem), memórias, resultados de agentes, estado de jogo e imagens de chat.
 - **Characters** e **Personas** também excluem os modelos de avatar 2D e 3D.
 - **Presets** também exclui os seus grupos, seções e variáveis. O **Marinara's Universal Preset** permanece e se torna o padrão se outro preset era o padrão. As suas edições nele são substituídas pela versão embutida.
-- **Connections** também limpa as configurações de texto para fala e de fala para texto, os modelos que você escolheu para recursos e uma chave de API do Tripo salva na página **3D Avatars**.
+- **Connections** também limpa as configurações de texto para fala e de fala para texto e os modelos que você escolheu para recursos.
 - **Automation & Addons** também exclui resultados de agentes, memória de agentes, pastas de agentes e widgets de agentes na tela inicial.
 - **Media & Assets** também exclui a lista de recursos e as imagens de chat.
 - Arquivos de fontes de conhecimento são arquivos que você enviou para agentes de conhecimento. Temas sincronizados são os seus temas personalizados salvos no Marinara.
 
 Algumas categorias excluem arquivos que seus nomes não sugerem. **Chats & Messages** exclui a pasta `gallery` inteira, incluindo as imagens de galeria de personagens e personas, mesmo que você não tenha marcado **Characters** nem **Personas**.
 
-Limpar não toca nas suas outras configurações, na pasta `backups/` nem no arquivo `.encryption-key`. Também deixa intactos as Personal Extensions, os recursos do Game Mode, os emojis e stickers personalizados, o seu som de notificação, as imagens de lorebooks, presets, agentes e contas e os arquivos de memória de longo prazo. Veja [Onde o Marinara guarda os seus dados](where-data-is-stored.md).
+Limpar não toca nas suas outras configurações, na pasta `backups/` nem no arquivo `.encryption-key`. Também deixa intactos as Personal Extensions, os recursos do Game Mode, os emojis e stickers personalizados, o seu som de notificação, as imagens de lorebooks, presets, agentes e contas e os arquivos dos agentes instalados, como a memória de longo prazo e os clipes de chamadas. Veja [Onde o Marinara guarda os seus dados](where-data-is-stored.md).
 
 ## A Professor Mari permanece
 

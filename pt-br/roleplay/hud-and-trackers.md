@@ -37,18 +37,17 @@ Você usa só um dos dois de cada vez. Veja [O Tracker Panel](#the-tracker-panel
 | **World State** | World State | Local, data, hora, clima, temperatura e os seus campos de mundo personalizados |
 | **Persona Stats** | Persona Stats | As barras de status da persona e uma linha de status, além de recursos de RPG, roupa e campos personalizados quando ativados |
 | **Present Characters** | Character Tracker | Quem está na cena, com humor, aparência e campos personalizados |
-| **Inventory** | Persona Stats | Os itens que você carrega, com as quantidades |
-| **Inventory Tracker** | Inventory Tracker | Listas separadas para moedas, equipamento em uso e itens carregados |
+| **Inventory** | Inventory Tracker | Listas separadas para moedas, equipamento em uso e itens carregados |
 | **Active Quests** | Quest Tracker | O seu objetivo atual |
-| **Custom Tracker** | Custom Tracker | Os seus próprios campos com nome, como contadores ou moeda |
+| **Custom** | Custom Tracker | Os seus próprios campos com nome, como contadores ou moeda |
 
-O widget **Inventory** vem do agente **Persona Stats**, então ative esse agente para ter os dois. O **Inventory Tracker** é separado. Ele organiza as entradas em três grupos, **Currencies**, **Equipped** e **Inventory**, e nunca lista o equipamento em uso duas vezes.
+O widget **Inventory** organiza as entradas em três grupos, **Currencies**, **Equipped** e **Inventory**, e nunca lista o equipamento em uso duas vezes.
 
-Cada entrada aparece como uma pequena etiqueta arredondada. Uma quantidade, como `×4`, só aparece quando é maior que um. Para mudar a quantidade de uma entrada que tem só um, ative o modo de adição ou o modo de bloqueio: os dois mostram o controle de quantidade em todas as entradas. O modo de adição é o botão **+** no cabeçalho do Tracker Panel. O [modo de bloqueio](#lock-mode) é explicado abaixo.
+Cada entrada aparece como uma pequena etiqueta arredondada. Uma quantidade, como `×4`, só aparece quando é maior que um. Para mudar a quantidade de uma entrada que tem só um, ative o modo de adição ou o modo de bloqueio: os dois mostram o controle de quantidade em todas as entradas. O modo de adição é o botão **+** atrás do ícone de controles deslizantes no cabeçalho do Tracker Panel. O [modo de bloqueio](#lock-mode) é explicado abaixo.
 
 Um [agente personalizado](../agents/custom-agents.md#what-a-tracker-agent-may-return) pode mostrar um widget sem o agente da tabela. O **Result Type** (tipo de resultado) dele decide qual. **Game State** mostra **World State**. **Persona Stats**, **Character Tracker**, **Inventory Tracker** e **Custom Tracker** mostram o widget do agente com o mesmo nome.
 
-**Present Characters** mostra até três emojis de personagem, mais uma contagem "+N". **Inventory** e **Custom Tracker** mostram as entradas uma de cada vez.
+Uma seção recolhida na janela Trackers mostra uma pequena prévia: **Inventory** mostra o número de entradas, e **Custom** mostra os campos um de cada vez.
 
 ## Editar o valor de um tracker
 
@@ -62,11 +61,10 @@ Todos os campos são editáveis, então você pode corrigir um valor que a IA er
 
 - **World State**: **Location**, **Date**, **Time**, **Weather**, **Temperature** e os campos de mundo personalizados.
 - **Persona Stats**: uma linha **Status** e barras com nome, com valor atual e valor máximo. Adicione ou remova barras. Uma barra com [faixas no card da persona](../characters/colors-and-stats.md#say-what-a-status-bar-means) também mostra o nome da faixa atual. Uma barra com mínimo próprio mostra as duas pontas, e o valor dela fica entre as duas. Com as opções correspondentes de **Persona fields** (campos da persona) ligadas no agente, aparecem abaixo das barras uma linha **Outfit** (roupa), os campos personalizados e os recursos de RPG, como HP e MP. Edite e trave esses valores como os das barras. Os recursos vêm da persona, e os nomes dos campos, das configurações do agente.
-- **Present Characters**: adicione ou remova personagens. Edite o emoji, o nome, **Mood**, **Look**, **Outfit**, **Thinks** (pensamentos particulares) e os campos personalizados de cada um. Você pode enviar um avatar para cada um. O botão **Auto** liga ou desliga "Auto-generate avatars".
-- **Inventory**: adicione ou remova itens. Edite os nomes e as quantidades.
-- **Inventory Tracker**: adicione ou remova entradas em **Currencies**, **Equipped** e **Inventory**. Para mover um item para outro grupo, remova-o e adicione-o lá.
+- **Present Characters**: adicione ou remova personagens. Edite o emoji, o nome, **Mood**, **Look**, **Outfit**, **Thinks** (pensamentos particulares) e os campos personalizados de cada um. Você pode enviar um avatar para cada um. No Tracker Panel e na janela Trackers, o botão de estrelinhas liga ou desliga os avatares automáticos.
+- **Inventory**: adicione ou remova entradas em **Currencies**, **Equipped** e **Inventory**. Edite os nomes e as quantidades. Para mover um item para outro grupo, remova-o e adicione-o lá.
 - **Active Quests**: adicione ou remova missões. Cada missão tem objetivos com caixas de seleção.
-- **Custom Tracker**: adicione, remova ou edite os campos de nome e valor.
+- **Custom**: adicione, remova ou edite os campos de nome e valor.
 
 Para corrigir muitos valores de uma vez, use o [State Editor](#the-state-editor).
 
@@ -77,7 +75,7 @@ Para corrigir muitos valores de uma vez, use o [State Editor](#the-state-editor)
 Os agentes de tracker sobrescrevem os valores do HUD depois de cada turno. O modo de bloqueio permite proteger um valor. A próxima execução automática não altera um campo bloqueado. Use o modo de bloqueio quando a IA insiste em mudar um valor para algo errado.
 
 1. Abra o tracker.
-2. Clique no botão liga/desliga de bloqueio perto do topo do tracker (dica **Enter lock mode**). Um pequeno botão de cadeado aparece ao lado de cada valor editável.
+2. Clique no botão liga/desliga de bloqueio perto do topo do tracker (dica **Enter lock mode**). No Tracker Panel, ele fica atrás do ícone de controles deslizantes no cabeçalho. Um pequeno botão de cadeado aparece ao lado de cada valor editável.
 3. Clique no cadeado ao lado do valor (dica **Lock field**). Os campos bloqueados ficam marcados.
 
 Para desbloquear, clique no mesmo botão de novo (**Unlock field**). Para sair do modo de bloqueio, clique de novo no botão liga/desliga do topo (**Exit lock mode**). O modo de bloqueio vale para o HUD inteiro, então ativá-lo em um tracker mostra os cadeados em todos.
@@ -92,7 +90,7 @@ Para atualizar um tracker agora em vez de esperar a próxima mensagem, clique no
 
 Para que um tracker rode só quando você pedir, abra **Chat Settings → Agents → Trackers Control** e ative o tracker em **Individual tracker schedule** (programação individual dos trackers). Um tracker manual não roda depois de cada resposta.
 
-Enquanto pelo menos um tracker for manual, aparece um botão de atualizar: na fileira do HUD no celular e ao lado do título da janela Trackers no computador. Clique nele para executar os trackers manuais no turno atual.
+Enquanto pelo menos um tracker for manual, aparece um botão de atualizar: no topo do chat no celular e ao lado do título da janela Trackers no computador. Clique nele para executar os trackers manuais no turno atual.
 
 **Agent activity** (atividade dos agentes) é onde você executa todos os trackers de novo, tenta novamente os agentes que falharam e usa **Clear Trackers**. Veja [Agent activity](getting-started.md#agent-activity).
 
@@ -153,7 +151,7 @@ No computador, o painel cabe ao lado das suas mensagens, até a largura definida
 
 ### Personalizar os campos dos trackers
 
-Os botões no cabeçalho do painel mudam a estrutura do tracker:
+Clique no ícone de controles deslizantes (**Open tracker settings**) no cabeçalho do painel. Os botões dele mudam a estrutura do tracker:
 
 - **+** entra no modo de adição. A seção World ganha **Add world field** (adicionar campo de mundo), e cada cartão de personagem presente ganha **Add custom field** (adicionar campo personalizado). Os nomes dos campos continuam visíveis no modo normal.
 - O ícone de lixeira entra no modo de exclusão, em que você remove campos personalizados de mundo ou de personagem. Remover um campo também remove os bloqueios dele.
@@ -168,7 +166,7 @@ Os agentes atualizam os valores dos seus campos personalizados. Um agente també
 
 Um chat guarda as próprias barras e os próprios campos personalizados. Quando você adiciona um a um card, ou muda o máximo ou a cor de uma barra, um chat já iniciado fica como estava. **Sync from card** (sincronizar com o card) atualiza o chat e não envia nada a nenhum modelo.
 
-1. Clique na engrenagem (**Open tracker settings**) no cabeçalho do Tracker Panel.
+1. Clique no ícone de controles deslizantes (**Open tracker settings**) no cabeçalho do Tracker Panel.
 2. Clique no botão do card (**Sync from card**). Uma mensagem informa o que foi adicionado ou atualizado.
 
 O [State Editor](#the-state-editor) tem o mesmo botão. Ele só aparece quando o chat tem o agente **Persona Stats** ou **Character Tracker** ativado.
@@ -202,7 +200,7 @@ Enquanto um personagem é exibido com um sprite de expressão, o cartão grande 
 
 ### Configurações do Tracker Panel
 
-Abra **Settings → Appearance**, abra o grupo **Roleplay** e encontre a seção **Tracker Panel**.
+Abra **Settings → Appearance → Tracker Panel**.
 
 | Configuração | O que faz |
 | --- | --- |
@@ -224,7 +222,7 @@ O **State Editor** mostra todos os valores dos trackers do turno atual em uma s�
 
 Abra o editor por qualquer um destes caminhos:
 
-- A engrenagem (**Tracker panel settings**) no cabeçalho do Tracker Panel e depois o botão **{ }** (**Open in State Editor**).
+- O ícone de controles deslizantes (**Open tracker settings**) no cabeçalho do Tracker Panel e depois o botão **{ }** (**Open in State Editor**).
 - O botão **{ }** na barra de título da janela **Trackers**, ou de um tracker que você destacou.
 - No celular, o botão **{ }** nos painéis **World State** e **Player & Tracker**.
 - O link **Open in State Editor** em **Tracker Data**, no **Agent Suite**.

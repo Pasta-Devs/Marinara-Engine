@@ -17,13 +17,13 @@ Noodle은 앱 안에서만 도는 가짜 피드입니다. 실제 소셜 네트�
 
 Noodle 활동은 기본값이 꺼짐입니다. 캐릭터를 초대하거나 랜덤 유저를 켠 다음 **Refresh timeline**을 누르기 전까지는 아무것도 생성되지 않습니다.
 
-> **참고:** Noodle이 AI에 보내는 기본 지시문은 공개 타임라인의 모든 계정을 성인(18+)으로 취급하며, 수위 높은 게시물이나 노골적인 게시물과 이미지를 허용합니다. 이 동작은 끌 수 없습니다. 수위 높은 콘텐츠를 원하지 않는다면 새로고침할 때마다 결과를 확인하세요. Noodle에는 연령 확인과 **Enable NoodleR**(NoodleR 활성화) 설정(기본값 꺼짐) 뒤에 있는 별도의 성인용 타임라인 NoodleR도 있습니다. 이 가이드에서는 공개 타임라인을 다룹니다.
+> **참고:** Noodle이 AI에 보내는 기본 지시문은 타임라인의 모든 계정을 성인(18+)으로 취급하며, 수위 높은 게시물이나 노골적인 게시물과 이미지를 허용합니다. 게시물에 대해서는 [Noodle 설정](noodle-settings.md)의 **Advanced**(고급) 페이지에 있는 **Noodle Prompt**(Noodle 프롬프트)에서 바꿀 수 있습니다. 프로필을 쓰는 지시문에는 항상 그대로 남습니다. 수위 높은 콘텐츠를 원하지 않는다면 새로고침할 때마다 결과를 확인하세요.
 
 ## Noodle 열기
 
 Noodle은 내려받아 설치하는 에이전트 패키지입니다. 한 번만 설치하면 됩니다.
 
-1. **Agents**(에이전트) 패널(오른쪽 탭의 Sparkles 아이콘)을 열고 **Agent Organizer**를 클릭하세요.
+1. **Agents**(에이전트) 패널(상단 바의 Sparkles 아이콘)을 열고 **Agent Organizer**를 클릭하세요.
 2. **Noodle**을 찾아 **Get**(받기)을 클릭하세요.
 3. 안내가 나오면 Marinara Engine을 다시 시작하세요. 그래야 Noodle의 서버 코드가 불러와집니다. 다시 시작하려면 Marinara Engine을 닫은 다음 평소에 시작하던 방식으로 다시 시작하세요. [설치](../INSTALLATION.md) 문서를 참고하세요.
 4. **Home**(홈)을 열고 **Professor**(교수님) 옆에 있는 **Noodle** 탭을 클릭하세요.
@@ -37,7 +37,7 @@ Noodle 타임라인은 Marinara의 Home 브라우저 안에서 열립니다. 나
 - **Main**(메인): Noodle이 아는 모든 계정의 모든 게시물입니다.
 - **Following**(팔로잉): 현재 페르소나가 팔로우하는 캐릭터의 게시물만 보여 줍니다.
 
-탭 아래에는 게시물 작성란, **Refresh timeline** 버튼, 피드가 있습니다. 게시물마다 작성자의 아바타, 표시 이름, `@handle`, 시간이 표시됩니다. 피드는 가장 최근 게시물 160개를 불러옵니다. 그보다 오래된 게시물은 Noodle 기록에 남습니다. 이후 새로고침할 때 Noodle은 48시간이 지난 게시물 중 무작위로 최대 3개를 과거 상호작용 기억으로 활용하기도 합니다.
+탭 아래에는 게시물 작성란, **Refresh timeline** 버튼, 피드가 있습니다. 게시물마다 작성자의 아바타, 표시 이름, `@handle`, 시간이 표시됩니다. 피드는 게시물을 한 번에 20개씩 불러옵니다. **Main**에서 더 오래된 게시물을 보려면 끝에 있는 **Load more**(더 불러오기)를 클릭하세요. 이후 새로고침할 때 Noodle은 48시간이 지난 게시물 중 무작위로 최대 3개를 과거 상호작용 기억으로 활용하기도 합니다.
 
 피드가 비어 있으면 "The plate is empty."라는 문구와 함께 **Settings**(설정)를 열어 캐릭터를 초대하고 모델을 고른 뒤 새로 고치라는 안내가 표시됩니다. **Following** 탭이 비어 있으면 "Nothing from followed characters yet."라고 표시됩니다.
 
@@ -109,7 +109,7 @@ Noodle 타임라인은 Marinara의 Home 브라우저 안에서 열립니다. 나
 
 1. 활성 페르소나가 있어야 합니다.
 2. 초대된 캐릭터가 하나 이상 있거나, 랜덤 유저가 켜져 있어야 합니다.
-3. Noodle의 **Settings**에서 **Generation model**(생성 연결)을 골라야 합니다. [Noodle 설정과 채팅 반영](noodle-settings.md) 문서를 참고하세요.
+3. Noodle의 **Settings**에서 **Generation connection**(생성 연결)을 골라야 합니다. [Noodle 설정과 채팅 반영](noodle-settings.md) 문서를 참고하세요.
 
 빠진 것이 있으면 Noodle이 새로고침을 막고 무엇을 고쳐야 하는지 알려 줍니다. 예를 들면 "Choose a generation connection for Noodle first."입니다. 성공하면 "Noodle timeline refreshed."가 표시됩니다.
 
@@ -122,8 +122,8 @@ Noodle 타임라인은 Marinara의 Home 브라우저 안에서 열립니다. 나
 화면이 좁으면 Noodle이 모바일 레이아웃으로 바뀝니다.
 
 - Noodle 로고가 타임라인 헤더 가운데에 놓입니다.
-- 왼쪽 위의 페르소나 아바타를 탭하면 전체 화면 서랍이 열립니다. 여기에는 **Home**, **Profile**, **Settings**, **Post**가 들어 있고, 아래쪽에서 페르소나를 전환할 수 있습니다.
-- 타임라인, 프로필, 설정, 검색, 알림 화면에서는 작은 하단 바가 계속 고정됩니다. **Home**은 타임라인으로 돌아가 맨 위로 스크롤합니다. **Search**(검색)는 계정 검색과 **Who to follow**를 엽니다. **Notifications**는 알림을 엽니다.
+- 왼쪽 위의 메뉴 버튼이나 하단 바의 페르소나 아바타를 탭하면 전체 화면 서랍이 열립니다. 여기에는 **Home**, **Profile**, **Settings**, **Post**가 들어 있고, 아래쪽에서 페르소나를 전환할 수 있습니다.
+- 타임라인, 프로필, 설정, 검색, 알림 화면에서는 작은 하단 바가 계속 고정됩니다. **Home**은 타임라인으로 돌아가 맨 위로 스크롤합니다. **Search**(검색)는 게시물과 계정을 찾고 **Who to follow**를 표시합니다. **Notifications**와 **Profile**은 해당 페이지를 엽니다.
 - Profile, Settings, Search, Notifications에는 각각 타임라인으로 돌아가는 뒤로 화살표가 있습니다.
 
 ## 관련 가이드

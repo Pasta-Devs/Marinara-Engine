@@ -66,11 +66,11 @@ Depois do download, clique em **Built-in model** na aba **Built-in**. A página 
 
 | Controle | O que faz |
 | --- | --- |
-| **Use for tracker agents (roleplay)** | Mantém o modelo rodando para os agentes tracker. Vem desativado por padrão. |
-| **Use for game scene analysis** | Mantém o modelo rodando para os efeitos de cena do Game Mode, como planos de fundo, música e clima. Vem ativado por padrão. |
+| **Use for tracker agents (roleplay)** | Executa o modelo para os agentes tracker. Vem desativado por padrão. |
+| **Use for game scene analysis** | Executa o modelo para os efeitos de cena do Game Mode, como planos de fundo, música e clima. Vem ativado por padrão. |
 | **Use the built-in model for all tracker agents** | Aponta todos os agentes tracker nativos para este modelo. Não ativa os agentes. |
 
-Se os dois botões liga/desliga estiverem desativados, o modelo não inicia sozinho. O modelo inicia quando você ativa qualquer um dos botões, ou quando um chat ou uma tarefa o usa. Veja [Memory Recall e resumos do chat](../agents/memory.md) para saber como ativar os agentes.
+Se os dois botões liga/desliga estiverem desativados, o modelo não inicia sozinho. O modelo inicia quando você ativa qualquer um dos botões, ou quando um chat ou uma tarefa o usa. Quando nada o usa por 15 minutos, Marinara o descarrega até que ele seja necessário de novo. **When unused** (quando não estiver em uso), na página, muda esse tempo. Veja [Memory Recall e resumos do chat](../agents/memory.md) para saber como ativar os agentes.
 
 Na configuração do Game Mode, o **Scene effects model** (modelo de efeitos de cena) pode usar o Built-in model. Veja [Game Mode: primeiros passos](../game/getting-started.md).
 
@@ -78,7 +78,7 @@ Na configuração do Game Mode, o **Scene effects model** (modelo de efeitos de 
 
 Os embeddings são números que permitem a um lorebook ou ao Memory Recall buscar pelo significado. Para isso, use o **Built-in model (embeddings)** separado. Veja [Usar o modelo de embeddings embutido](#use-the-built-in-embedding-model).
 
-O próprio Built-in model também pode criar embeddings. No painel **Semantic search (embeddings)** (busca semântica: embeddings) do lorebook, escolha **Built-in model** como origem. Defina **Pooling type** (tipo de pooling) como **Mean** (média) nas configurações do runtime e ative antes **Use for tracker agents (roleplay)** ou **Use for game scene analysis**, ou a requisição falha. Esse caminho precisa do runtime GGUF, então não funciona no MLX do Apple Silicon. Veja [Busca semântica para lorebooks](../lorebooks/semantic-search.md).
+O próprio Built-in model também pode criar embeddings. No painel **Semantic search (embeddings)** (busca semântica: embeddings) do lorebook, escolha **Built-in model** como origem. Defina **Embedding endpoint** (endpoint de embedding) como **Mean** (média) nas configurações do runtime e ative antes **Use for tracker agents (roleplay)** ou **Use for game scene analysis**, ou a requisição falha. Esse caminho precisa do runtime GGUF, então não funciona no MLX do Apple Silicon. Veja [Busca semântica para lorebooks](../lorebooks/semantic-search.md).
 
 ### Modelo de decisão
 
@@ -88,9 +88,9 @@ Você também pode escolher o Built-in model como modelo de decisão. Veja [Usar
 
 Para conversar com o Built-in model:
 
-1. Abra um chat e clique no botão de modelo na caixa de mensagem (o ícone de link).
-2. Em **Model for this chat** (modelo para este chat), escolha **Built-in model (on this device)**. Ele fica no fim da lista e aparece depois que o modelo é baixado.
-3. Envie uma mensagem. Um aviso diz que o modelo é pequeno, então as respostas podem sair lentas, curtas ou de baixa qualidade.
+1. Abra um chat de Conversation ou Roleplay e clique no botão de modelo na caixa de mensagem (o ícone de link).
+2. Em **Model for this chat** (modelo para este chat), escolha **Built-in model**. Ele fica no fim da lista. Se o modelo ainda não foi baixado, escolhê-lo abre a configuração dele.
+3. Envie uma mensagem. O modelo é pequeno, então as respostas podem sair lentas, curtas ou de baixa qualidade.
 
 <a id="use-the-built-in-embedding-model"></a>
 
@@ -178,13 +178,13 @@ Para abri-las, clique em **Runtime settings** na página do modelo, ou clique em
 | --- | --- | --- |
 | **Native tool calls** | On | Permite que o modelo use ferramentas. A Professor Mari e os agentes personalizados precisam dessa opção ativada. |
 | **At once** (ao mesmo tempo) | Auto | Quantas requisições o modelo processa ao mesmo tempo. Cada requisição mantém sua própria cópia do contexto na memória. **Auto** (automático) escolhe 2 quando há espaço para ambas; caso contrário, 1, e mostra a escolha, como **Auto (2 now)**. Você também pode escolher 1, 2, 3, 4, 6 ou 8. |
-| **Pooling type** | None | Como o modelo transforma o texto em números para a busca no lorebook. Escolha **Mean** para os embeddings de lorebook. |
+| **Embedding endpoint** | None | Como o modelo transforma o texto em números para a busca no lorebook. Escolha **Mean** para os embeddings de lorebook. |
 | **Physical batch size** | 512 | O texto por lote de embedding de lorebook. De 128 a 32768. Aumente quando entradas longas falharem. O Gemma costuma funcionar com 1024. |
 
 Algumas configurações mudam conforme o sistema:
 
 - **Runtime target** no Windows e no Linux (x64) oferece Auto detect, NVIDIA GPU, AMD GPU, Intel GPU, Vulkan GPU, CPU only e System llama-server. Os outros sistemas oferecem menos opções.
-- No Apple Silicon, o MLX escolhe o acelerador por você. **Runtime target**, **GPU offload**, **KV cache type**, **Native tool calls**, **Pooling type** e **Physical batch size** não aparecem.
+- No Apple Silicon, o MLX escolhe o acelerador por você. **Runtime target** e **GPU offload** mostram só uma nota, e **KV cache type**, **Native tool calls**, **Embedding endpoint** e **Physical batch size** não aparecem.
 - **Max response tokens** não limita a análise de cena do Game Mode, que tem o próprio limite.
 - **Diagnostics** (diagnóstico), em **Expert**, mostra a build do runtime, a placa de vídeo detectada e o último comando de inicialização.
 
@@ -194,7 +194,7 @@ Algumas configurações mudam conforme o sistema:
 
 Instalar ou reinstalar o runtime é uma ação protegida. As instalações de um clique do Windows já liberam isso para você. No macOS, no Linux e no Docker, faça uma destas coisas e tente de novo:
 
-- Digite o segredo de administrador em **Settings → Advanced → Admin Access** (Configurações → Avançado → acesso de administrador). O segredo de administrador é uma segunda senha para as ações arriscadas. Você o cria em **Admin Access** no próprio computador do servidor ou o define como `ADMIN_SECRET` no arquivo `.env` do servidor. Veja [Admin Access](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
+- Digite o segredo de administrador em **Settings → Advanced → Server & Updates → Admin Access** (Configurações → Avançado → Servidor e atualizações → acesso de administrador). O segredo de administrador é uma segunda senha para as ações arriscadas. Você o cria em **Admin Access** no próprio computador do servidor ou o define como `ADMIN_SECRET` no arquivo `.env` do servidor. Veja [Admin Access](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
 - Adicione `SIDECAR_RUNTIME_INSTALL_ENABLED=true` ao arquivo `.env` do servidor e reinicie o Marinara. O arquivo `.env` é um arquivo de texto na pasta do Marinara. Veja [Editar o arquivo .env](../CONFIGURATION.md#edit-the-env-file).
 
 Marinara baixa apenas as versões de llama.cpp, MLX e uv aprovadas para a sua versão e confere o tamanho e a soma de verificação SHA-256 de cada arquivo antes de executar qualquer coisa.
@@ -216,7 +216,7 @@ O **Local speech model** (modelo de fala local) (**Built-in model (dictation)** 
 
 O Tiny é a melhor primeira escolha para celulares e computadores mais antigos. O Base é mais preciso com fala confusa, mas demora mais para iniciar. Clique em **Remove files** na página dele para remover o modelo baixado. As mesmas escolhas ficam em **Local speech model** nas configurações da tarefa **Dictation** (ditado: conversão de fala em texto) na aba **Jobs**. Desinstalar o Calls também o remove.
 
-O seu áudio fica no seu computador. Só o texto vai para o seu modelo de chat. Para usar isso em uma chamada, defina a entrada de áudio da chamada como Local Whisper. Veja [Chamadas de áudio e vídeo no Conversation](../conversation/calls.md). Se, em vez disso, você ativar o servidor **Speech to text**, as chamadas enviam a sua fala para ele. Veja [Use o seu próprio servidor de speech-to-text](../conversation/calls.md#use-your-own-speech-to-text-server).
+O seu áudio fica no seu computador. Só o texto vai para o seu modelo de chat. Para usar isso em uma chamada, defina a entrada de áudio da chamada como Local Whisper. Veja [Chamadas de áudio e vídeo no Conversation](../conversation/calls.md). Se, em vez disso, você informar o seu próprio servidor de speech-to-text nas configurações da tarefa **Dictation**, as chamadas enviam a sua fala para ele. Veja [Use o seu próprio servidor de speech-to-text](../conversation/calls.md#use-your-own-speech-to-text-server).
 
 <a id="troubleshooting"></a>
 

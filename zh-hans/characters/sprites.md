@@ -17,7 +17,7 @@
 2. 打开 **Images**(图像) 区域，再点击顶部的 **Sprites**。
 3. 在顶部选一个分类：**Facial Expressions**、**Full-body** 或 **Clips**(片段)。
 
-下面几节讲 **Facial Expressions** 和 **Full-body**。**Clips** 属于通话功能，参见 [Conversation 音频和视频通话](../conversation/calls.md)。
+下面几节讲 **Facial Expressions** 和 **Full-body**。**Clips** 属于通话功能，安装通话功能后才会显示，参见 [Conversation 音频和视频通话](../conversation/calls.md)。
 
 <a id="upload-your-own-sprites"></a>
 
@@ -201,6 +201,6 @@ Marinara 会保留一份安全副本。界面上会出现一行“Last cleanup h
 
 `GET /api/sprites/:ownerId` 返回所有立绘，不管是否归入文件夹。`GET /api/sprites/:ownerId/catalog` 会额外返回文件夹和归属信息，供逐个文件夹导入的工具使用。每张立绘都有一个稳定的 `expression` 句柄、可编辑的 `label`、`folderId` 和 URL。判断归属请用文件夹 ID。`folders` 数组是保存时的顺序，编辑器会倒序显示，让新文件夹排在最前。文件夹顺序不决定智能体的优先级或可用性。
 
-聊天里的资源浏览器显示改过的标签，但插入的是具体的 `card://sprites/<ownerId>/<filename>` 链接，改名之后依然有效。像 `card://sprites/facial/joy.png` 这样的聊天范围链接也能解析改过的标签。已有的同名文件优先。
+聊天的 **Gallery**(图库) 的搜索框显示改过的标签，但插入的是具体的 `card://sprites/<ownerId>/<filename>` 链接，改名之后依然有效。像 `card://sprites/facial/joy.png` 这样的聊天范围链接也能解析改过的标签。已有的同名文件优先。
 
 可选的元数据缺失或无法读取时，能用的图片不会被隐藏。编辑操作遇到损坏的元数据会拒绝，而不是替换它。只读列表会跳过无法访问的立绘库，导出和写入路径会拒绝链接过来的所有者目录。

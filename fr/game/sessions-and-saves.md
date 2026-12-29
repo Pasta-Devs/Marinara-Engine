@@ -152,7 +152,7 @@ La fenêtre fonctionne comme le State Editor de Roleplay. Voir [Le State Editor]
 
 Game Mode enregistre automatiquement. Ton monde, ton équipe, la carte, l'inventaire, le temps de jeu et les résumés de session sont conservés au fil de la partie, sans bouton de sauvegarde.
 
-Marinara enregistre aussi des points de contrôle automatiques au début et à la fin d'une session, au début et à la fin d'un combat, quand tu atteins un nouveau lieu et à intervalles fixes. Il garde les cinq plus récents de chaque type et nettoie les plus anciens. L'éditeur Game Data essaie aussi d'en prendre un avant chaque enregistrement.
+Marinara enregistre aussi des points de contrôle automatiques au début et à la fin d'une session, ainsi qu'au début et à la fin d'un combat. Il garde les cinq plus récents de chaque type et nettoie les plus anciens. L'éditeur Game Data essaie aussi d'en prendre un avant chaque enregistrement.
 
 Pour revenir en arrière :
 

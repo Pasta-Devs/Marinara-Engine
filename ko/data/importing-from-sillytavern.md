@@ -18,7 +18,7 @@ SillyTavern 데이터를 Marinara Engine으로 가져옵니다. 파일을 하나
 
 1. **Settings → Data**(설정 → 데이터)를 여세요.
 2. **SillyTavern Import** 항목에서 가져올 파일 형식에 맞는 버튼을 클릭하세요.
-3. 파일을 선택하세요. **Import Character**(캐릭터 가져오기), **Import Preset**(프리셋 가져오기), **Import Lorebook**(로어북 가져오기)은 각 패널의 **Import**(가져오기) 버튼과 같은 창을 엽니다. 선택할 수 있는 옵션과 가져온 항목 및 가져오지 못한 항목을 알리는 보고도 같습니다.
+3. 파일을 선택하세요. **Import Character**(캐릭터 가져오기), **Import Preset**(프리셋 가져오기), **Import Lorebook**(로어북 가져오기)은 각 패널의 **Import / Export → Import**(가져오기 / 내보내기 → 가져오기)와 같은 창을 엽니다. 선택할 수 있는 옵션과 가져온 항목 및 가져오지 못한 항목을 알리는 보고도 같습니다.
 
 | 버튼 | 파일 |
 | --- | --- |
@@ -37,7 +37,7 @@ SillyTavern 데이터를 Marinara Engine으로 가져옵니다. 파일을 하나
 
 ## SillyTavern 폴더 가져오기
 
-시작하기 전에 알아 둘 점이 있습니다. 마법사는 서버 컴퓨터에 있는 파일을 읽습니다. SillyTavern이 다른 컴퓨터에 있다면 먼저 SillyTavern을 설치한 폴더를 Marinara 컴퓨터로 복사하세요. Marinara 컴퓨터에서는 추가 설정 없이 마법사를 사용할 수 있습니다. 다른 기기에서 쓰려면 관리자 시크릿을 설정하고 **Settings → Advanced → Server & Updates → Admin Access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에 입력하세요. [Marinara 백업과 복원](backup-and-restore.md) 문서와 [서버 설정 참고 문서](../CONFIGURATION.md)의 "Privileged APIs (ADMIN_SECRET)" 섹션을 참고하세요.
+시작하기 전에 알아 둘 점이 있습니다. 휴대폰 앱이 휴대폰 자체에서 Marinara를 실행할 때는 폴더 가져오기가 없으므로 파일을 하나씩 가져오세요. 마법사는 서버 컴퓨터에 있는 파일을 읽습니다. SillyTavern이 다른 컴퓨터에 있다면 먼저 SillyTavern을 설치한 폴더를 Marinara 컴퓨터로 복사하세요. Marinara 컴퓨터에서는 추가 설정 없이 마법사를 사용할 수 있습니다. 다른 기기에서 쓰려면 관리자 시크릿을 설정하고 **Settings → Advanced → Server & Updates → Admin Access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근)에 입력하세요. [Marinara 백업과 복원](backup-and-restore.md) 문서와 [서버 설정 참고 문서](../CONFIGURATION.md)의 "Privileged APIs (ADMIN_SECRET)" 섹션을 참고하세요.
 
 1. **Settings → Data → SillyTavern Import**를 여세요.
 2. **Import from SillyTavern Folder**를 클릭하세요.

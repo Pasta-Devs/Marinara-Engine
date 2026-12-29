@@ -23,7 +23,7 @@ Następnie rozpocznij nową grę i wybierz go (zobacz niżej). Zestawy zasad poc
 
 Każdy z tych zestawów działa też w czacie Roleplay. Zobacz [Roleplay: gra z zestawem zasad](../roleplay/rulesets.md).
 
-Import korzysta z tego samego przełącznika **Allow custom Agent imports** co importowani agenci (**Settings → Advanced → Danger Zone**, ustawienia, zaawansowane, strefa zagrożenia). Gdy jest wyłączony, importowane zestawy zasad nie są dostępne w nowych grach, a gry, które już ich używają, nadal działają. Gra na importowanym zestawie zasad zawsze korzysta z dokładnie tej wersji, na której powstała.
+Import korzysta z tego samego przełącznika **Allow custom Agent imports** co importowani agenci (**Settings → Advanced → Danger Zone**, ustawienia, zaawansowane, strefa zagrożenia). Gdy jest wyłączony, importowane zestawy zasad nie są dostępne w nowych grach, a gry, które już ich używają, nadal działają. Gra na importowanym zestawie zasad zostaje przy wersji, na której powstała. Gdy zaimportowana zostanie nowsza wersja, **Journal** (dziennik) pokazuje przycisk **Update this game** (zaktualizuj tę grę), który przenosi grę na tę wersję. Powrót do starszej wersji nie jest możliwy.
 
 ### Import pliku zestawu zasad
 
@@ -155,7 +155,7 @@ W grze z zestawem zasad każdy arkusz postaci zaczyna się od bloku **Ruleset sh
 | **Resources** (zasoby) | Punkty życia, komórki zaklęć albo zasób klasy pokazują, ile zostało z maksimum. Użyj przycisków minus i plus albo wpisz liczbę. Zasób z tymczasowym buforem pokazuje też pole **Temp**. |
 | **Tracks** (liczniki) | Na przykład wyczerpanie. Możesz zwiększać i zmniejszać wartość każdego licznika w jego zakresie. |
 | **Notes** (notatki) | Krótkie pola tekstowe, na przykład na to, na czym postać się koncentruje. |
-| **Conditions** (stany) | Przyciski, które włącza się i wyłącza. |
+| **Conditions** (stany) | Stany, które postać ma w tej chwili. Aby dodać kolejny, znajdź go w polu wyszukiwania, a żeby któryś usunąć, wybierz X przy nim. |
 | **States** (stany z listy) | Forma albo postawa: naraz jedna wartość z listy. Stan z listy może zmieniać liczby, które od niego zależą, na przykład kości dodawane do rzutów, a odpoczynek może przywrócić jego wartość początkową. |
 | **Przyciski odpoczynku** | Stosują jeden z odpoczynków zestawu. To, co przywraca odpoczynek, określa zestaw. Odpoczynek może też przywrócić ładunki przedmiotów, na przykład różdżki, a wiersz pod przyciskami podaje, co zostało przywrócone. W 5e (SRD 5.1) długi odpoczynek przywraca punkty życia i komórki zaklęć oraz połowę kości wytrzymałości, co najmniej jedną. |
 | Podsumowanie konfiguracji | Modyfikatory cech, wyszkolone umiejętności i rzuty obronne oraz wartości wybrane przez zestaw, na przykład klasa pancerza. |
@@ -237,7 +237,7 @@ Jeśli zainstalowany zestaw zasad już rzuca w wybrany przez ciebie sposób, sek
 2. W **Chat Settings → Ruleset** kliknij **Edit ruleset** (edycja zestawu zasad).
 3. Wprowadź zmiany i kliknij **Save new version** (zapisz nową wersję).
 
-Czat przechodzi na nową wersję i zachowuje wszystkie arkusze. Zmiana nazwy statystyki, umiejętności, puli albo kolumny listy zachowuje to, co każda postać w nich ma. Inny czat na tym samym zestawie zasad przechodzi na nową wersję, gdy klikniesz w nim **Add missing sheets**. Gra w trybie Game Mode zachowuje dokładnie tę wersję, na której powstała.
+Czat przechodzi na nową wersję i zachowuje wszystkie arkusze. Zmiana nazwy statystyki, umiejętności, puli albo kolumny listy zachowuje to, co każda postać w nich ma. Inny czat na tym samym zestawie zasad przechodzi na nową wersję, gdy klikniesz w nim **Add missing sheets**. Gra w trybie Game Mode zachowuje swoją wersję, dopóki nie klikniesz **Update this game** (zaktualizuj tę grę) w jej **Journal** (dzienniku).
 
 Przycisk **Edit ruleset** pojawia się przy zestawie zasad utworzonym przez ciebie albo zaimportowanym z pliku, gdy formularz mieści go w całości: przy zestawie z kreatora albo przy ręcznie napisanym pliku, który korzysta tylko z tego, co pokazuje formularz. Nie pojawia się przy zestawie zasad z pakietu ani z repozytorium. Kreator nigdy nie otwiera zestawu zasad zawierającego coś, czego formularz nie może pokazać, na przykład zasady walki albo komentarze, więc zapis nie może usunąć tych części. Przycisk pojawia się też tylko w czacie korzystającym z najnowszej wersji; w czacie na starszej wersji najpierw kliknij **Add missing sheets**.
 

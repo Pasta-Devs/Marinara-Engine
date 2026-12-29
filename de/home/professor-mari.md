@@ -13,7 +13,7 @@ Ihr Fenster öffnet sich. Du erreichst sie auch von jedem anderen Bildschirm aus
 
 Tipp deine Nachricht in ganz normaler Sprache und drück <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> fügt eine neue Zeile ein. Schaltest du in ihren Einstellungen **Enter sends to Professor Mari** (Enter sendet an Professor Mari) aus, fügt <kbd>Enter</kbd> eine neue Zeile ein, und <kbd>Ctrl</kbd>+<kbd>Enter</kbd> oder die Schaltfläche zum Senden schickt die Nachricht ab. Der Schalter wird pro Gerät gespeichert. Du kannst ihn also auf deinem Handy ausschalten und am Computer eingeschaltet lassen. Deine erste Nachricht schaltet die Errungenschaft **Hello World** frei.
 
-Alle ihre Einstellungen findest du unter **Settings → General → Search and Professor Mari settings → Open** (Einstellungen → Allgemein → Einstellungen für Suche und Professor Mari → Öffnen) oder über das Zahnrad in der Suche. Auf dem Handy füllt ihr Fenster den Bildschirm.
+Alle ihre Einstellungen findest du unter **Settings → General → Search and Professor Mari → Open Search and Professor Mari settings** (Einstellungen → Allgemein → Suche und Professor Mari → Einstellungen für Suche und Professor Mari öffnen) oder über das Reglersymbol in der Suche. Auf dem Handy füllt ihr Fenster den Bildschirm.
 
 <a id="float-her-beside-your-work-computer"></a>
 
@@ -42,7 +42,7 @@ Bevor du anfängst: Leg ein Konto für Textgenerierung an. Siehe [Verbindung zu 
 6. Ist sie fertig, klick im Ergebnis auf **Open** (öffnen), um den neuen Charakter zu sehen.
 7. Gefällt dir eine Änderung nicht, klick auf ihrer Änderungskarte auf **Undo** (rückgängig).
 
-Wenn es nicht funktioniert hat: Hast du noch kein Konto angelegt, öffnet sich beim Absenden die Liste **Connections** (Verbindungen). Wähl dort ein Konto aus oder leg eines an.
+Wenn es nicht funktioniert hat: Hast du noch kein Konto angelegt, öffnet sich beim Absenden die Liste **Model for Prof. Mari** (Modell für Prof. Mari). Leg dort ein Konto an.
 
 ## Was sie kann
 
@@ -53,13 +53,13 @@ Bevor sie ein Objekt bearbeitet, liest sie es, und bei vagen Anfragen fragt sie 
 - Das [Player Setup](../characters/interactive-onboarding.md) eines Charakters schreiben und einen [Regelsatzbogen](../characters/colors-and-stats.md#ruleset-sheets) für einen installierten Game-Mode-Regelsatz ausfüllen. Passt ein Wert nicht zum Regelsatz, lehnt Marinara ihn ab und nennt den Grund.
 - Ein Theme, einen Agenten, ein Prompt-Preset oder einen Entwurf für eine Personal Extension (persönliche Erweiterung) anlegen oder bearbeiten. Ein Entwurf bleibt ausgeschaltet, bis du seinen Code gelesen und ihn unter **Settings → Addons** freigegeben hast.
 - Einen einzelnen Abschnitt eines Presets an Ort und Stelle bearbeiten, statt das ganze Preset zu ersetzen.
-- Die herunterladbaren Agenten vergleichen und dir sagen, welche zu deinem Ziel passen. Im Modus Workspace kann sie die Übersicht eines Agenten lesen und seine Anleitungen zu einzelnen Themen anfordern, sofern es welche gibt. Frag nach einer bestimmten Aufgabe, etwa danach, einen Avatar einzurichten. Zum Installieren von Agenten schickt sie dich zu **Agents → Agent Organizer**. Siehe [Referenz der herunterladbaren Agenten](../agents/built-in-agents.md).
+- Die herunterladbaren Agenten vergleichen und dir sagen, welche zu deinem Ziel passen. Sie kann die Übersicht eines Agenten lesen und seine Anleitungen zu einzelnen Themen anfordern, sofern es welche gibt. Frag nach einer bestimmten Aufgabe, etwa danach, einen Avatar einzurichten. Zum Installieren von Agenten schickt sie dich zu **Agents → Agent Organizer**. Siehe [Referenz der herunterladbaren Agenten](../agents/built-in-agents.md).
 - Bilder wie Avatare, Sprites und Hintergründe erzeugen oder zuweisen. Dafür brauchst du vorher ein Konto für Bildgenerierung. Das legt sie nicht für dich an. Klick auf ein Bild, das sie erzeugt hat, um es in voller Größe zu öffnen. Dort kannst du den zugehörigen Prompt lesen, das Bild herunterladen oder den Prompt bearbeiten und das Bild neu erzeugen. Das neue Bild ersetzt das alte in ihrer Antwort.
 - Öffentliche Fandom-Wiki-Seiten nachschlagen, wenn du zu einem Charakter oder einer Welt recherchierst.
 
 ### Mit einem Chip anfangen
 
-In einem leeren Professor-Mari-Chat helfen dir Start-Chips beim Einstieg: **Create a character**, **Create a lorebook** (ein Lorebook erstellen) und **Create a persona** (eine Persona erstellen). Ein Klick auf einen Chip füllt das Nachrichtenfeld. Bearbeite den Text dann vor dem Absenden. Während einer geführten Aufgabe passen sich die Chips dem nächsten Schritt an. Chips erscheinen nur in Professor-Mari-Chats.
+In einem leeren Professor-Mari-Chat helfen dir Start-Chips beim Einstieg: **Create a character**, **Create a lorebook** (ein Lorebook erstellen), **Create a persona** (eine Persona erstellen), **What can you do?** (Was kannst du?) und **Surprise me** (Überrasch mich). Ein Klick auf einen Chip füllt das Nachrichtenfeld. Bearbeite den Text dann vor dem Absenden. Während einer geführten Aufgabe passen sich die Chips dem nächsten Schritt an. Chips erscheinen nur in Professor-Mari-Chats.
 
 Lässt deine Anfrage echte Entscheidungen offen, kann sie auf einer Fragekarte unter ihrer Antwort nachfragen: bis zu vier Fragen, eine nach der anderen, mit Optionen, wobei ihre Empfehlung markiert ist. Wähl eine Option oder tipp eine eigene Antwort und klick dann auf **Submit**. Deine Antworten gehen als deine nächste Nachricht raus. Du kannst die Karte auch ignorieren und stattdessen eine Nachricht tippen. Nichts, was sie zusammen mit der Frage vorgeschlagen hat, wird ausgeführt, bevor du antwortest.
 
@@ -80,11 +80,11 @@ Ein vollständiges Objekt bekommt sie nicht schon deshalb, weil du seinen Editor
 
 Bevor du anfängst: Leg ein Konto für Textgenerierung an. Siehe [Verbindung zu einem KI-Anbieter herstellen](../connections/connecting-to-a-provider.md).
 
-1. Klick auf die Verbindungsschaltfläche neben der Plus-Schaltfläche. Sie zeigt den Namen ihres Kontos oder **Select connection** (Verbindung auswählen), wenn keines gewählt ist.
-2. Wähl in der Liste **Connections** ein Konto für Textgenerierung. Hast du das **Built-in model** (eingebautes Modell) heruntergeladen, erscheint es hier ebenfalls.
-3. Klick auf ein Modell in der Liste, um es zu nutzen. Das Modell wird im Konto gespeichert, deshalb wechseln deine anderen Chats mit diesem Konto ebenfalls darauf. Das **Built-in model** hat keine Modellliste.
+1. Klick auf die Verbindungsschaltfläche (ein Kettensymbol) neben der Plus-Schaltfläche. Ihr Tooltip nennt ihr Modell oder zeigt **Select provider** (Verbindung auswählen), wenn keines gewählt ist.
+2. Wähl in der Liste **Model for Prof. Mari** ein Konto für Textgenerierung, um seine Modelle zu sehen. Hast du das **Built-in model** (eingebautes Modell) heruntergeladen, erscheint es hier ebenfalls.
+3. Klick auf ein Modell, um es zu nutzen. Die Wahl gilt nur für sie: Deine anderen Chats behalten ihre Modelle. Das **Built-in model** hat keine Modellliste.
 
-Auf dem Handy tippst du auf ein Konto, um es zu nutzen, oder auf den Pfeil am Ende seiner Zeile, um zuerst seine Modelle zu sehen. Gibt es noch keine Konten, zeigt die Liste **Add a connection** (Verbindung hinzufügen).
+Auf dem Handy tippst du auf ein Konto, um seine Modelle zu sehen, und dann auf ein Modell. Gibt es noch keine Konten, zeigt die Liste **Add account** (Konto hinzufügen).
 
 <a id="reviewing-her-changes"></a>
 
@@ -105,9 +105,9 @@ Eine Karte gehört zu dem Chat, in dem sie die Änderung vorgenommen hat. Lösch
 
 ### Änderungen, die auf dich warten
 
-Eine zurückgehaltene Änderung wird erst gespeichert, wenn du sie freigibst. Sie zeigt **Anwenden** und **Don't apply**. Eine Löschung zeigt **Löschen** und **Put back**. Zurückgehalten werden Änderungen im Modus Manual sowie bei heiklen Dateien und Abhängigkeiten (siehe [Zurückgehaltene Änderungen an Dateien und Bibliotheken](#held-changes-for-files-and-libraries)). Die Suche listet ihre Änderungen nicht auf: Öffne Professor Mari, um sie anzuwenden oder rückgängig zu machen.
+Eine zurückgehaltene Änderung wird erst gespeichert, wenn du sie freigibst. Sie zeigt **Anwenden** und **Don't apply**. Eine Löschung zeigt **Löschen** und **Zurücklegen**. Zurückgehalten werden Änderungen im Modus Manual sowie bei heiklen Dateien und Abhängigkeiten (siehe [Zurückgehaltene Änderungen an Dateien und Bibliotheken](#held-changes-for-files-and-libraries)). Die Suche listet ihre Änderungen nicht auf: Öffne Professor Mari, um sie anzuwenden oder rückgängig zu machen.
 
-Erstellt oder aktualisiert sie einen Charakter, eine Persona, ein Lorebook oder ein Preset, kann das Ergebnis **Open** zeigen. Damit öffnest du genau dieses Objekt. Ein aktualisiertes Ergebnis kann außerdem **Review** (prüfen) zeigen, solange eine Prüfung aussteht.
+Erstellt oder aktualisiert sie einen Charakter, eine Persona, ein Lorebook oder ein Preset, kann das Ergebnis **Open** zeigen. Damit öffnest du genau dieses Objekt.
 
 ## Das Plus-Menü
 
@@ -224,7 +224,7 @@ Klick auf das Lesezeichen **FAQ** oder im Widget **Die Engine kennenlernen** auf
 | Symptom | Lösung |
 | --- | --- |
 | Keine Antwort | Prüf das Konto, das unter **Context** angezeigt wird, oder wähl mit der Verbindungsschaltfläche eines aus. Gibt es keines, leg unter **Connections** eines an. |
-| Beim Absenden öffnet sich die Liste **Connections** | Es ist kein Konto gewählt. Wähl eines aus oder klick auf **Add a connection**. |
+| Beim Absenden öffnet sich **Model for Prof. Mari** | Es ist kein Modell gewählt. Wähl eines aus oder klick auf **Add account**. |
 | Eine Übergabe enthält das falsche Objekt | Entferne das Kontextelement, wechsle in den richtigen Professor-Mari-Chat und öffne die Übergabe erneut an der Stelle, an der du angefangen hast. |
 | Ein Ergebnis erscheint nicht in einem Editor | Klick auf der Ergebniskarte auf **Open**. Möglicherweise war die Objektliste veraltet. |
 | Eine Anfrage schlägt fehl | Lies den Fehler, behebe das genannte Problem und klick dann auf **Retry**. |
@@ -280,7 +280,7 @@ Eine Erinnerung ist eine dauerhafte Vorliebe, die sie sich merkt, etwa über wel
 
 ## Vertrauens- und Wiederherstellungsstatus
 
-Öffne in ihrer Kopfzeile **Context**, um zu sehen, was mit deiner nächsten Nachricht gesendet wird, was in diesem Chat bleibt und wie sie eingerichtet ist: das Modell, das Kontextbudget und ob ihre Shell in einer Sandbox läuft. Die Kopfzeile zeigt außerdem ausstehende Freigaben, Skills und Memories. **Context** gewährt keinen zusätzlichen Zugriff.
+Öffne in ihrer Kopfzeile **Context**, um zu sehen, was mit deiner nächsten Nachricht gesendet wird, was in diesem Chat bleibt und wie sie eingerichtet ist: das Modell, das Kontextbudget und ob ihre Shell in einer Sandbox läuft. In der Kopfzeile findest du außerdem **Changes** (Änderungen), **Skills** und **Memories** (Erinnerungen). **Context** gewährt keinen zusätzlichen Zugriff.
 
 Schlägt eine Anfrage fehl, behält der Chat den Grund und zeigt **Retry** (wiederholen), wenn sich die Anfrage erneut senden lässt. Behebe zuerst das genannte Problem mit Konto, Sandbox oder Zugriff. Wurde deine Frage nicht gespeichert, kommt sie samt ihren Dateien zurück ins Nachrichtenfeld. **Retry** und **Retry with another model** (mit einem anderen Modell wiederholen) senden dann, was im Feld steht.
 
@@ -294,7 +294,7 @@ Unter **Runtime** (Laufzeit) wählst du **Pi (experimental)**, die Standardeinst
 
 **Vor der ersten Änderung das Handbuch lesen**, ebenfalls unter **Laufzeit**, ist standardmäßig an. Ihre erste Änderung in einem Bereich mit integriertem Skill wird zurückgewiesen, bis sie diesen Skill gelesen hat. Das hilft kleineren Modellen. Ausschalten kannst nur du die Einstellung.
 
-**Position des Zugkontexts** unter **Laufzeit** legt fest, wo sie folgende Angaben einfügt: die aktuelle Uhrzeit, angehängte Chats, @-Links und ihre Notizen aus früheren Zügen. Die Standardeinstellung **Oberhalb der letzten 2 Nachrichten** platziert ihn über ihrer letzten Antwort und deiner Nachricht. So folgt deine Anfrage danach, und sie setzt seltener eine Geschichte aus einem angehängten Chat fort. Mit **Am Ende, nach deiner Nachricht** liest sie ihn zuletzt. Je weiter oben im Prompt der Kontext steht, desto weniger vom Chat kann dein Anbieter aus seinem Prompt-Cache wiederverwenden. Ihre Anweisungen stehen immer am Anfang und werden nicht verschoben.
+**Position des Kontexts in Maris Prompt** unter **Laufzeit** legt fest, wo sie folgende Angaben einfügt: die aktuelle Uhrzeit, angehängte Chats, @-Links und ihre Notizen aus früheren Zügen. Die Standardeinstellung **Oberhalb der letzten 2 Nachrichten** platziert ihn über ihrer letzten Antwort und deiner Nachricht. So folgt deine Anfrage danach, und sie setzt seltener eine Geschichte aus einem angehängten Chat fort. Mit **Am Ende, nach deiner Nachricht** liest sie ihn zuletzt. Je weiter oben im Prompt der Kontext steht, desto weniger vom Chat kann dein Anbieter aus seinem Prompt-Cache wiederverwenden. Ihre Anweisungen stehen immer am Anfang und werden nicht verschoben.
 
 ### Worauf sie auf deinem Computer zugreifen kann
 
@@ -313,7 +313,7 @@ In der installierten Desktop-App kann sie das nur im Quellcode-Modus, in dem die
 
 ### Zurückgehaltene Änderungen an Dateien und Bibliotheken
 
-- **Sensitive files** (heikle Dateien) – Abhängigkeitsdateien, Launcher, Installer, CI-Workflows – zeigen den Pfad und den neuen Inhalt mit **Apply change** (Änderung anwenden) und **Discard** (verwerfen).
+- **Sensitive files** (heikle Dateien) – Abhängigkeitsdateien, Launcher, Installer, CI-Workflows – zeigen den Pfad und den neuen Inhalt mit **Apply change** (Änderung anwenden) und **Not now** (nicht jetzt).
 - **Dependencies** (Abhängigkeiten) zeigen das npm-Paket, die exakte Version und die Registry-Integrität mit **Install** (installieren) und **Not now** (jetzt nicht). Installationsbefehle sind in ihrer Shell gesperrt. Wer eine Bibliothek freigibt, vertraut ihrem Code, wenn Marinara ihn ausführt.
 
 ### Wie sie mit Decisions umgeht

@@ -92,8 +92,8 @@ Si ça n'a pas marché :
 
 Chaque fois que tu lances `./start.sh` depuis un téléchargement Git, le lanceur :
 
-1. Cherche une version plus récente et se met à jour s'il en trouve une.
-2. Vérifie Node.js et la bonne version de pnpm.
+1. Vérifie Node.js et la bonne version de pnpm.
+2. Cherche une version plus récente et se met à jour s'il en trouve une.
 3. Installe les parties manquantes et recompile l'application si le code a changé.
 4. Démarre le serveur et ouvre ton navigateur.
 

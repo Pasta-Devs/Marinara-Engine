@@ -41,8 +41,6 @@ Postać może też mieć własny **Daily safety limit** (ustawiany w jej harmono
 
 ## Włącz harmonogramy
 
-Zanim zaczniesz: włącz **Autonomous Messages**.
-
 1. W **Chat Settings → Autonomous Messaging** włącz **Schedules** (harmonogramy). (W kreatorze nowego czatu ta sama opcja nazywa się **Generate Schedules**.) Istniejące harmonogramy pojawiają się od razu.
 2. Wybierz swoją strefę czasową w polu pod spodem.
 3. Kliknij **Generate** (generuj), aby utworzyć harmonogramy dla postaci, które ich nie mają. Gdy harmonogramy już istnieją, przycisk nazywa się **Regenerate**.

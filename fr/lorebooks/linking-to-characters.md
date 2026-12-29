@@ -32,7 +32,7 @@ Avant de commencer : le sélecteur n'affiche que les lorebooks dont le champ **C
 2. Tape une partie du nom dans le champ de recherche.
 3. Clique sur le lorebook. Une coche apparaît.
 4. Laisse **Scope** (portée) sur **All chats with** suivi du nom, ou change-le (voir plus bas).
-5. Clique sur **Assign** (assigner).
+5. Clique sur **Assign lorebook** (assigner).
 
 Le lorebook apparaît maintenant dans la liste des lorebooks assignés. Utilise le bouton **Scope** de sa ligne pour changer la portée, et l'icône de corbeille pour supprimer le lien. Clique sur le nom pour ouvrir le lorebook.
 
@@ -48,7 +48,7 @@ Un lorebook global ne peut pas être lié en plus. Voir [Vue d'ensemble des lore
 | **Disabled for all chats** | Le lien reste, mais le lorebook ne s'active jamais. Sers-t'en pour le mettre en pause. |
 | **Specific chats** | Seulement les chats que tu coches dans la liste. Coche-en au moins un pour pouvoir enregistrer. |
 
-Pour changer la portée plus tard, clique sur **Scope** dans la ligne, ajuste-la et clique de nouveau sur **Assign**.
+Pour changer la portée plus tard, clique sur **Scope** dans la ligne, ajuste-la et clique de nouveau sur **Assign lorebook**.
 
 ## Intégrer un lorebook dans une fiche de personnage
 

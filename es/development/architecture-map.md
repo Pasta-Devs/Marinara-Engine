@@ -71,7 +71,7 @@ Cruces actuales importantes:
 
 - `components/game` importa `components/chat` para reutilizar elementos visuales como los efectos del clima, la capa de la imagen fijada, la barra de herramientas del chat y sus ventanas de control. La galería está en Chat Settings (`features/chat-settings/ChatGalleryPanel.tsx`). Game Mode le pasa sus imágenes mediante `hooks/use-chat-gallery-actions.ts`.
 - `components/chat` importa el estado del juego y el estado de los encuentros para funciones de Roleplay.
-- `hooks/use-generate.ts` toca el estado del chat, el estado de los agentes, el estado del juego, el estado de Game Mode, el estado de la traducción y la configuración de la UI.
+- `hooks/use-generate.ts` toca el estado del chat, el estado de los agentes, el estado del juego, el estado de Game Mode, el estado del sidecar, el estado del relleno de trackers y la configuración de la UI.
 - Los ayudantes `lib/game-*` son solo de juego, pero viven junto a ayudantes globales.
 
 ### packages/server
@@ -80,8 +80,8 @@ API de Fastify, almacenamiento nativo de archivos e integraciones de proveedores
 
 Forma actual de nivel superior:
 
-- `app.ts`, `index.ts`: fábrica de la app, arranque, servicio de estáticos, hidratación del almacenamiento de archivos y seeders.
-- `routes`: muchos archivos de rutas. La mayoría son APIs CRUD ligeras. `game.routes.ts` contiene las rutas de orquestación de Game Mode, con los recursos, paquetes de tableros, paquetes de criaturas, inventario, conjuntos de reglas, paquetes de mosaicos y mundos separados en archivos vecinos `game-*.routes.ts`. `generate.routes.ts` registra las rutas de generación, y `services/generation/run-generation.ts` ejecuta cada generación. Una carpeta `routes/generate/` contiene las piezas extraídas hasta ahora de la ruta de generación, incluidas la cadena de salida de tokens (`generation-stream-output.ts`), las rondas de llamadas a herramientas (`tool-rounds.ts`), el análisis de comandos de la respuesta y la limpieza de su texto, y el guardado de la respuesta (`save-generated-reply.ts`).
+- `app.ts`, `index.ts`, `core-startup.ts`: fábrica de la app, arranque, servicio de estáticos, hidratación del almacenamiento de archivos y seeders.
+- `routes`: muchos archivos de rutas. La mayoría son APIs CRUD ligeras. `game.routes.ts` contiene las rutas de orquestación de Game Mode, cuyos manejadores están en `services/game`, con los recursos, paquetes de tableros, paquetes de criaturas, inventario, conjuntos de reglas, paquetes de mosaicos y mundos separados en archivos vecinos `game-*.routes.ts`. `generate.routes.ts` registra las rutas de generación, y `services/generation/run-generation.ts` ejecuta cada generación. Una carpeta `routes/generate/` contiene las piezas extraídas hasta ahora de la ruta de generación, incluidas la cadena de salida de tokens (`generation-stream-output.ts`), las rondas de llamadas a herramientas (`tool-rounds.ts`), el análisis de comandos de la respuesta y la limpieza de su texto, y el guardado de la respuesta (`save-generated-reply.ts`).
 - `services/storage`: capa de fachada de almacenamiento para chats, personajes, prompts, lorebooks, configuración, assets, temas y estado del juego.
 - `services/llm`: registro de proveedores, contrato base de proveedor, proveedores compatibles con OpenAI, puente del sidecar local.
 - `services/prompt`: ensamblaje de prompt compartido para la generación fuera del juego.
@@ -101,7 +101,7 @@ Cruces actuales importantes:
 
 - Las rutas importan directamente los servicios de almacenamiento, LLM, prompt, lorebook, juego, sidecar y de funciones.
 - `services/generation/run-generation.ts` ejecuta la ruta principal de generación de Conversation y Roleplay, además de la canalización de agentes, para `generate.routes.ts`.
-- `game.routes.ts` es dueño de la orquestación del juego y también alcanza el comportamiento de LLM, sidecar, lorebook, imagen, almacenamiento y del webhook de Discord.
+- `services/game` es dueño de la orquestación del juego y también alcanza el comportamiento de LLM, sidecar, lorebook, imagen, almacenamiento y del webhook de Discord.
 - El análisis de escena vive en los servicios del sidecar, pero Game Mode puede ejecutarlo a través del sidecar o de una conexión LLM seleccionada.
 
 ## Propiedad de los modos
@@ -122,7 +122,7 @@ Estas son las bases globales:
 
 Código principal:
 
-- Cliente: `components/chat/ChatConversationSurface.tsx`, `ConversationView.tsx`, `ConversationMessage.tsx`, `ConversationInput.tsx` y el cableado de inicio rápido de Conversation en `ChatArea.tsx`.
+- Cliente: `components/chat/ChatConversationSurface.tsx`, `ConversationView.tsx`, `ConversationMessage.tsx` y `ConversationInput.tsx`.
 - Hooks del cliente: `use-autonomous-messaging.ts`, `use-background-autonomous.ts`.
 - Servidor: `/api/conversation`, `services/conversation/*`.
 - Metadatos compartidos: `conversationSchedulesEnabled`, `characterSchedules`, `scheduleWeekStart` y los resúmenes de día y de semana.
@@ -294,11 +294,9 @@ Estas son buenas primeras pasadas de limpieza, porque reducen el acoplamiento si
 3. Divide `GameSurface.tsx` en hooks de tiempo de ejecución y contenedores más pequeños.
    - Hooks candidatos: tiempo de ejecución de narración, de assets, de análisis de escena, de combate, de registro e historial, y de audio.
 4. Divide `GameNarration.tsx` en análisis y formato de comandos más componentes de visualización.
-5. Divide `game.routes.ts` por grupo de manejadores.
-   - Grupos candidatos: configuración y sesión, generación de turnos, dados y habilidad y eventos de tiempo rápido, diario e inventario, mapa y viajes y clima, combate, assets y análisis de escena.
-6. Divide `services/generation/run-generation.ts` en manejo de la canalización de agentes y ayudantes de comandos y posprocesamiento. La issue #7573 ya empezó con esto: la cadena de salida de tokens, las rondas de herramientas, los comandos de la respuesta, la limpieza del texto de la respuesta, la información de generación del mensaje guardado, el ancla de comandos ocultos y el guardado de la respuesta viven ahora en `routes/generate/`, cada uno con su propia regresión.
-7. Divide `ChatMetadata` en contratos de metadatos específicos del modo.
-8. Mueve los visuales compartidos de Roleplay y de juego fuera de `components/chat` antes de que game importe más internos del chat.
+5. Divide `services/generation/run-generation.ts` en manejo de la canalización de agentes y ayudantes de comandos y posprocesamiento. La issue #7573 ya empezó con esto: la cadena de salida de tokens, las rondas de herramientas, los comandos de la respuesta, la limpieza del texto de la respuesta, la información de generación del mensaje guardado, el ancla de comandos ocultos y el guardado de la respuesta viven ahora en `routes/generate/`, cada uno con su propia regresión.
+6. Divide `ChatMetadata` en contratos de metadatos específicos del modo.
+7. Mueve los visuales compartidos de Roleplay y de juego fuera de `components/chat` antes de que game importe más internos del chat.
 
 ## Inicio práctico
 

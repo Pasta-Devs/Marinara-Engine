@@ -27,7 +27,7 @@ Jeśli to nie zadziałało: przycisk **Start Chatting** wymaga konta i co najmni
 
 Włącz **Generate Schedules**, a potem wybierz swoją strefę czasową w polu, które się pojawi. W **Chat Settings** ten sam przełącznik nazywa się **Schedules**. Harmonogramy i limity odezwań opisuje [Harmonogramy postaci i wiadomości autonomiczne](schedules.md).
 
-Zmienisz je później w **Chat Settings → Autonomous Messaging**. Jeśli postacie piszą zbyt często, wyłącz tam **Autonomous Messages** albo ustaw swoją obecność na **Do Not Disturb**.
+**Autonomous Messages** i **Schedules** zmienisz później w **Chat Settings → Autonomous Messaging**, a **Commands** w **Chat Settings → Agents**. Jeśli postacie piszą zbyt często, wyłącz **Autonomous Messages** albo ustaw swoją obecność na **Do Not Disturb**.
 
 <a id="choose-which-commands-a-character-can-use"></a>
 

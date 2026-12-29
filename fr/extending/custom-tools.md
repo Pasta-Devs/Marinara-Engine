@@ -8,14 +8,14 @@ L'appel de fonctions, c'est quand l'IA demande à l'application d'exécuter une 
 
 ## Créer un outil
 
-Avant de commencer, ouvre le panneau **Presets** depuis la barre du haut. Les outils se trouvent dans son onglet **Tools** (outils). Si tu ouvres Marinara depuis un autre appareil, enregistre d'abord le secret d'administration dans **Settings → Advanced → Admin Access** (Paramètres → Avancé → Accès administrateur). Il doit correspondre au `ADMIN_SECRET` du serveur ; consulte la [Référence de configuration du serveur](../CONFIGURATION.md).
+Avant de commencer, ouvre le panneau **Presets** depuis la barre du haut. Les outils se trouvent dans son onglet **Tools** (outils). Si tu ouvres Marinara depuis un autre appareil, enregistre d'abord le secret d'administration dans **Settings → Advanced → Server & Updates → Admin Access** (Paramètres → Avancé → Serveur et mises à jour → Accès administrateur). Il doit correspondre au `ADMIN_SECRET` du serveur ; consulte la [Référence de configuration du serveur](../CONFIGURATION.md).
 
 Pour un premier essai, choisis **Static Result** (résultat fixe) : il n'a besoin de rien d'autre.
 
 <a id="creating-a-tool"></a>
 
 1. Ouvre **Presets → Tools** depuis la barre du haut.
-2. Clique sur **Create tool** (créer un outil, icône plus). Un éditeur d'outil vierge s'ouvre.
+2. Clique sur **Add** (ajouter). Un éditeur d'outil vierge s'ouvre.
 3. Saisis un nom en minuscules et en snake_case, comme `check_weather`. C'est exactement ce nom que l'IA appelle. Il commence par une lettre minuscule, puis n'emploie que des lettres minuscules, des chiffres et des tirets bas.
 4. Remplis **Description** (description). Rédige-la comme une consigne adressée à l'IA, car c'est ce texte qu'elle lit pour décider quand appeler l'outil. Exemple : `Get the current weather for a city the user names.`
 5. Ajoute les paramètres dont l'outil a besoin (voir [Ajouter des paramètres](#add-parameters)).
@@ -33,18 +33,16 @@ Règles pour les noms et les descriptions :
 
 Les boutons en haut de l'onglet **Tools** sont :
 
-- **Create tool** (icône plus)
-- **Import tools from ZIP or JSON** (importer des outils depuis un ZIP ou un JSON)
-- **Export tools to ZIP** (exporter les outils vers un ZIP), grisé tant que tu n'as aucun outil
-- **Select tools** (sélectionner des outils, icône de coche)
+- **Add**, qui crée un outil
+- **Import / Export** (importer / exporter), qui ouvre la fenêtre **Import / Export Tools** (importer / exporter des outils)
 
-En dessous, **Search tools** (chercher des outils) recherche dans le nom et la description des outils.
+En dessous, **Search tools** (chercher des outils) recherche dans le nom et la description des outils. **More actions** (plus d'actions, **…**), juste à côté, contient **Select tools** (sélectionner des outils) et **Export tools to ZIP** (exporter les outils vers un ZIP), grisé tant que tu n'as aucun outil.
 
 Chaque outil de la liste affiche :
 
 - son nom, son type, son nombre de paramètres et sa description
 - un interrupteur marche/arrêt
-- **Edit tool** (modifier l'outil) et **Delete Tool** (supprimer l'outil)
+- **Edit tool** (modifier l'outil) et **Delete tool** (supprimer l'outil)
 
 Fais glisser un outil par sa poignée pour réorganiser la liste. Cet ordre ne sert qu'à l'affichage. Tu ne peux pas réorganiser les outils par glisser-déposer pendant une recherche. Tant que tu n'as aucun outil, la liste indique **No tools yet** (aucun outil pour le moment).
 
@@ -60,11 +58,11 @@ Les outils sont rangés par dossier. Clique sur **Manual order** (ordre manuel) 
 
 ### Modifier plusieurs outils d'un coup
 
-1. Clique sur **Select tools**.
-2. Coche les outils à modifier ou coche **Select all tools** (sélectionner tous les outils).
-3. Clique sur **Enable selected** (activer la sélection), **Disable selected** (désactiver la sélection) ou **Move to folder**. Tu peux aussi exporter ou supprimer la sélection.
+1. Ouvre **More actions** (**…**) et choisis **Select tools**.
+2. Coche les outils à modifier ou coche **Select all** (tout sélectionner).
+3. Clique sur **Enable** (activer), **Disable** (désactiver) ou **Move** (déplacer). Tu peux aussi exporter ou supprimer la sélection.
 
-**Enable selected** agit sur les interrupteurs individuels. Réactive un dossier en pause pour que ses outils soient à nouveau proposés.
+**Enable** agit sur les interrupteurs individuels. Réactive un dossier en pause pour que ses outils soient à nouveau proposés.
 
 <a id="add-parameters"></a>
 
@@ -135,7 +133,7 @@ Si ça n'a pas marché : vérifie que l'adresse commence par `https://` et qu'el
 
 Un outil **Script** exécute un court morceau de JavaScript sur le serveur et en renvoie le résultat. JavaScript est un langage de programmation courant. Sa carte indique **Runs a JavaScript expression server-side.**
 
-Les outils de type script sont désactivés par défaut. Si ton serveur ne les a pas activés, la carte **Script** est grisée et une pastille ambre **Script disabled** s'affiche. Pour les activer, l'administrateur du serveur ajoute cette ligne dans le fichier `.env` du serveur et redémarre Marinara :
+Les outils de type script sont désactivés par défaut. Si ton serveur ne les a pas activés, la carte **Script** est grisée et une note en dessous indique **Script tools are disabled on this server.** (Les outils Script sont désactivés sur ce serveur.) Pour les activer, l'administrateur du serveur ajoute cette ligne dans le fichier `.env` du serveur. Elle s'applique en un instant, sans redémarrage :
 
 ```text
 CUSTOM_TOOL_SCRIPT_ENABLED=true
@@ -162,7 +160,7 @@ Un script exécute du vrai code sur ton serveur, dans un bac à sable (un espace
 
 Le bac à sable n'est pas une isolation complète au niveau du système d'exploitation. Quelqu'un qui peut créer des outils reste capable d'écrire un script qui gaspille le processeur ou la mémoire. N'active les outils de type script que sur des serveurs de confiance, et sois prudent avec les scripts écrits par d'autres personnes.
 
-Si ça n'a pas marché : quand la carte **Script** est grisée, demande à l'administrateur de définir `CUSTOM_TOOL_SCRIPT_ENABLED=true` et de redémarrer. Quand Marinara tourne sur ton téléphone, active plutôt **Run custom script tools**.
+Si ça n'a pas marché : quand la carte **Script** est grisée, demande à l'administrateur de définir `CUSTOM_TOOL_SCRIPT_ENABLED=true`. Quand Marinara tourne sur ton téléphone, active plutôt **Run custom script tools**.
 
 ### Inclure le contexte caché du chat
 
@@ -191,10 +189,9 @@ Quand **Enable Tool Use** est activé et qu'aucun outil n'est ajouté en dessous
 Pour limiter un chat à une sélection :
 
 1. Clique sur **Add Functions** (ajouter des fonctions). Un sélecteur s'ouvre, avec un champ de recherche qui ne compare que les noms d'outils.
-2. Coche les outils voulus. La liste mélange outils intégrés et outils personnalisés.
-3. Clique sur **Add Selected** (ajouter la sélection).
+2. Coche les outils voulus. La liste mélange outils intégrés et outils personnalisés. Chaque coche s'applique aussitôt.
 
-Dès que tu ajoutes des outils, seuls ces outils fonctionnent dans ce chat. **New Custom Function** (nouvelle fonction personnalisée), dans le sélecteur, mène directement à l'éditeur d'outil.
+Dès que tu ajoutes des outils, seuls ces outils fonctionnent dans ce chat. **New Custom Function** (nouvelle fonction personnalisée), à côté de **Add Functions**, ouvre l'éditeur d'outil.
 
 Les chats Game peuvent utiliser une connexion séparée pour planifier les outils. Consulte [Planification facultative des outils et recherches dans le lore](../game/getting-started.md#optional-tool-planning-and-lore-searches) pour connaître son coût et son fonctionnement.
 
@@ -213,8 +210,8 @@ Tu dois quand même activer **Enable Tool Use** dans la section **Function Calli
 ## Exporter et importer des outils
 
 - Pour exporter un seul outil, ouvre-le et clique sur **Export tool** (exporter l'outil). Un fichier `.json` est enregistré.
-- Pour exporter tous les outils, clique sur **Export tools to ZIP** (exporter les outils vers un ZIP).
-- Pour importer, clique sur **Import tools from ZIP or JSON** (importer des outils depuis un ZIP ou un JSON) et choisis un fichier `.json` ou `.zip`. Un message indique combien d'outils ont été importés.
+- Pour exporter quelques outils, clique sur **Import / Export**, puis sur **Export** (exporter), et coche les outils. Pour exporter tous les outils, ouvre **More actions** (**…**) et choisis **Export tools to ZIP**.
+- Pour importer, clique sur **Import / Export**, puis sur **Import** (importer), et choisis un fichier `.json` ou `.zip`. Un message indique combien d'outils ont été importés.
 
 Un export laisse de côté chaque **Webhook URL** enregistrée. Après avoir importé un outil webhook, saisis à nouveau son adresse.
 

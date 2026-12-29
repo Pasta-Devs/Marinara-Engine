@@ -10,7 +10,7 @@ Music DJ는 이미 있는 곡을 재생합니다. Marinara가 새 음악과 효�
 
 시작하기 전에 **Agents**(에이전트)를 열고 **Agent Organizer**를 선택해 **Music DJ**를 설치하세요. 설치 직후에는 꺼져 있습니다. 다른 에이전트처럼 채팅마다 켜세요. Roleplay(롤플레이) 채팅에서 동작하고, Game Mode에서는 별도 토글로([Game Mode의 Music DJ](#music-dj-in-game-mode)), Conversation에서는 **Music**(음악) 명령어로([Conversation의 Music 명령어](#the-conversation-music-command)) 동작합니다.
 
-세 가지 소스에서 재생합니다.
+세 가지 소스에서 재생합니다. 선택 에이전트 **Procedural Music**을 추가하면 음악을 스스로 작곡하는 네 번째 소스 **Procedural**이 더해집니다.
 
 | 소스 | 필요한 계정 | 비용 | 어울리는 경우 |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Music DJ 설정은 한곳에서 공유합니다. 오른쪽 **Agents** 패널을 
 
 ### 음악 소스 고르기
 
-**Music DJ** 편집기의 **Music Player** 항목에는 **Spotify**, **YouTube**, **Custom** 버튼 3개가 있습니다. 그 아래 줄에는 현재 동작 중인 플레이어가 표시됩니다. 예를 들면 "Visible player: Spotify. Saved provider: Spotify."입니다. 이 선택은 채팅별로 저장되지 않고 앱 전체에서 공유됩니다. **Custom**이 재생하는 폴더는 채팅이나 캐릭터마다 다르게 정할 수 있습니다. [채팅이나 캐릭터마다 다른 폴더 쓰기](#use-a-different-folder-for-a-chat-or-character)를 참고하세요.
+**Music DJ** 편집기의 **Music Player** 항목에는 **Spotify**, **YouTube**, **Custom** 등 소스마다 버튼이 하나씩 있습니다. 그 아래 줄에는 현재 동작 중인 플레이어가 표시됩니다. 예를 들면 "Visible player: Spotify. Saved provider: Spotify."입니다. 이 선택은 채팅별로 저장되지 않고 앱 전체에서 공유됩니다. **Custom**이 재생하는 폴더는 채팅이나 캐릭터마다 다르게 정할 수 있습니다. [채팅이나 캐릭터마다 다른 폴더 쓰기](#use-a-different-folder-for-a-chat-or-character)를 참고하세요.
 
 ## Spotify 설정
 
@@ -128,15 +128,15 @@ Music DJ는 처음 찾은 폴더를 씁니다. 이 채팅의 폴더, 캐릭터�
 
 ## 음악 플레이어 사용하기
 
-**Music Player**는 데스크톱에서는 상단 바의 배지로, 모바일에서는 끌어서 옮길 수 있는 위젯으로 표시됩니다. 표시하거나 숨기려면 **Settings → General → App Behavior**(설정 → 일반 → 앱 동작)를 열고 **Music Player**를 켜거나 끄세요. 기본값은 켜짐입니다. 켜져 있는데 Music DJ가 설치되지 않았다면 플레이어에 **Download Music DJ Agent to configure**(설정하려면 Music DJ 에이전트를 다운로드하세요)가 표시되고 **Agent Organizer** 버튼이 나타납니다.
+**Music Player**는 데스크톱에서는 상단 바의 배지로, 모바일에서는 끌어서 옮길 수 있는 위젯으로 표시됩니다. 표시하거나 숨기려면 **Settings → General → App Behavior**(설정 → 일반 → 앱 동작)를 열고 **Music Player**를 켜거나 끄세요. 기본값은 켜짐입니다. Music DJ를 설치하기 전에는 이 스위치가 꺼진 채로 있고 플레이어도 표시되지 않습니다.
 
 새 프로필에서는 소스가 **YouTube**로 시작합니다. 플레이어의 원형 소스 전환 버튼(툴팁 "Switch to ... player"), 편집기의 **Music Player** 버튼, 채팅의 **Music DJ** 설정에서 바꿀 수 있습니다.
 
 플레이어에는 트랙의 커버나 썸네일, 제목, 아티스트나 채널이 표시됩니다. 조작 버튼은 소스에 따라 다릅니다.
 
-- **Spotify**: 셔플, **Previous**(이전), 재생 또는 일시 정지, **Next**(다음), 반복, 음소거가 있는 볼륨, **DJ**, 노트북 모양의 **Marinara player** 버튼, **Music DJ setup** 톱니바퀴. Spotify가 연결되지 않았으면 플레이어에 "Spotify not connected"가 표시되고, 플레이어를 누르면 **Music DJ setup**이 열립니다.
+- **Spotify**: 셔플, **Previous**(이전), 재생 또는 일시 정지, **Next**(다음), 반복, 음소거가 있는 볼륨, **DJ**, 노트북 모양의 **Marinara player** 버튼, **Music DJ setup** 톱니바퀴. Spotify가 연결되지 않았으면 플레이어에 "Spotify not connected"가 표시됩니다. 톱니바퀴를 클릭해 연결하세요.
 - **YouTube**: 재생 또는 일시 정지, 작은 16:9 영상 패널을 여는 화살표, **Stop**(중지), 음소거가 있는 볼륨.
-- **Custom**: 재생 또는 일시 정지와 볼륨.
+- **Custom**: 재생 또는 일시 정지, **Stop**(중지), 음소거가 있는 볼륨.
 
 Android 앱이나 iPhone 앱이 기기 자체에서 Marinara를 실행할 때는 플레이어가 보이는 동안에만 YouTube가 재생됩니다. 플레이어는 첫 곡과 함께 상단 바 아래에 열립니다. 무언가에 가려지거나, 앱을 벗어나거나, **Pause and hide video**(일시 정지하고 영상 숨기기)를 클릭하면 일시 정지되고, 다시 보이면 이어서 재생됩니다. iPhone 앱의 플레이어에는 볼륨 조절이 없습니다. iOS에서는 앱이 YouTube의 볼륨을 바꿀 수 없기 때문입니다. iPhone이나 iPad의 볼륨 버튼을 사용하세요.
 
@@ -155,7 +155,7 @@ DJ Mari를 쓰려면 두 가지가 필요합니다.
 
 ## Game Mode의 Music DJ
 
-Game Mode에는 Game Assets에서 가져오는 자체 배경 음악이 있습니다. 대신 Music DJ를 쓰려면 Game 설정에서 **Music DJ** 토글을 켜세요("Use the Music DJ for this game instead of local music assets"). 기본값은 꺼짐입니다. 켜면 Roleplay와 같은 **Spotify**, **YouTube**, **Custom** 선택지와 항목을 쓸 수 있습니다.
+Game Mode에는 Game Assets에서 가져오는 자체 배경 음악이 있습니다. 대신 Music DJ를 쓰려면 Game 설정에서 **Music DJ** 토글을 켜세요("Use the Music DJ for this game instead of local music assets"). 기본값은 꺼짐입니다. 게임 설정에서는 Spotify용 **Music source**(음악 소스)만 묻습니다. Roleplay와 같은 **Spotify**, **YouTube**, **Custom** 선택지와 항목은 게임의 **Chat Settings**에 있는 **Music DJ** 카드에 있습니다.
 
 Spotify를 쓰면 장면이 끝날 때마다 서버가 고른 소스에서 실제 후보 곡의 짧은 목록을 만들고, AI가 그중 한 곡을 고릅니다. 이렇게 하면 AI가 곡을 지어내는 것을 막습니다. Game Mode는 한 번에 한 곡을 반복 재생합니다. 현재 장면의 곡을 새로 고르려면 **Game controls**(게임 컨트롤)를 열고 **Retry Music DJ**(Music DJ 재시도)를 선택하세요. [게임 컨트롤](../game/getting-started.md#the-games-controls)을 참고하세요.
 
@@ -168,7 +168,7 @@ Conversation에서는 Music DJ를 에이전트로 추가할 수 없습니다. �
 1. 채팅의 **Commands**(명령어) 섹션을 열고 상위 **Commands** 토글을 켜세요.
 2. **Music**을 켜세요("Let characters play songs through the active Music Player").
 
-그러면 캐릭터가 Spotify용으로 곡 이름을 대거나 YouTube용으로 트랙을 설명할 때 Marinara가 현재 소스로 재생합니다. Music DJ를 어디에서도 켜지 않았어도 동작합니다. 이 명령어에는 Spotify 연결이나 저장된 YouTube 키만 있으면 됩니다. Spotify가 연결되지 않았거나 재생 권한이 없으면 Spotify 곡 명령어는 아무 동작도 하지 않고 오류도 표시하지 않습니다.
+그러면 캐릭터가 Spotify용으로 곡 이름을 대거나 YouTube용으로 트랙을 설명할 때 Marinara가 현재 소스로 재생합니다. Music DJ는 설치되어 있어야 하지만 채팅에서 켤 필요는 없습니다. 이 명령어에는 Spotify 연결이나 저장된 YouTube 키만 있으면 됩니다. Spotify가 연결되지 않았거나 재생 권한이 없으면 Spotify 곡 명령어는 아무 동작도 하지 않고 오류도 표시하지 않습니다.
 
 <a id="generate-music-and-sound-effects"></a>
 

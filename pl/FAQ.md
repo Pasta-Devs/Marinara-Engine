@@ -55,13 +55,13 @@ Otwórz czat w trybie Conversation i wybierz opcję **Schedule timezone** (stref
 
 Nie. Harmonogram należy do postaci, więc używa go każdy czat w trybie Conversation z tą postacią. Edytuj go w **Character Editor → Convo → Weekly schedule** (edytor postaci, Convo, harmonogram tygodniowy).
 
-Żeby w jednym czacie dostawać odpowiedzi od razu, wyłącz **Conversation schedules** (harmonogramy w trybie Conversation) w panelu Chat Settings tego czatu. Ręczne nadpisanie statusu, takie jak **dnd**, nadal obowiązuje i należy do postaci we wszystkich czatach. Użyj **clear**, żeby je usunąć.
+Żeby w jednym czacie dostawać odpowiedzi od razu, wyłącz **Schedules** (harmonogramy) w panelu Chat Settings tego czatu. Ręczne nadpisanie statusu, takie jak **dnd**, nadal obowiązuje i należy do postaci we wszystkich czatach. Użyj **clear**, żeby je usunąć.
 
 ## Czy do korzystania z aplikacji Marinara Engine potrzebny jest klucz API?
 
-Tak, w przypadku usług AI online. **Klucz API** to tajny kod od usługi AI, dzięki któremu Marinara może korzystać z twojego konta w tej usłudze. Przed rozpoczęciem czatu potrzebujesz co najmniej jednego konta. Otwórz **Connections** (Połączenia), kliknij **Add** (dodaj), wybierz usługę, wklej klucz i kliknij **Connect** (połącz). Zobacz [Łączenie z dostawcą AI](connections/connecting-to-a-provider.md).
+Tak, w przypadku większości usług AI online. **Klucz API** to tajny kod od usługi AI, dzięki któremu Marinara może korzystać z twojego konta w tej usłudze. Przed rozpoczęciem czatu potrzebujesz co najmniej jednego konta. Otwórz **Connections** (Połączenia), kliknij **Add** (dodaj), wybierz usługę, wklej klucz i kliknij **Connect** (połącz). Zobacz [Łączenie z dostawcą AI](connections/connecting-to-a-provider.md).
 
-Niektóre opcje nie wymagają klucza. Opcje subskrypcyjne (Claude, ChatGPT i Grok) logują się przez narzędzie wiersza poleceń. **Built-in model** (model wbudowany) działa na twoim komputerze. Zobacz [Konfiguracja modelu wbudowanego](connections/local-model.md).
+Niektóre opcje nie wymagają własnego klucza. **AI Horde** jest darmowe i działa bez konta w tej usłudze. Opcje subskrypcyjne (Claude, ChatGPT i Grok) logują się przez narzędzie wiersza poleceń. **Built-in model** (model wbudowany) działa na twoim komputerze. Zobacz [Konfiguracja modelu wbudowanego](connections/local-model.md).
 
 ## Których dostawców AI obsługuje Marinara?
 
@@ -131,7 +131,7 @@ Zamienia gotowy tekst opowieści w obrazy. Zainstaluj agenta **Storyboard** z **
 
 ## Czy postacie mogą mówić na głos w rozmowie?
 
-Tak, w trybie Conversation. Potrzebny jest model dla zadania **Voice** (głos) w **Connections**. Kroki, w tym rozpoznawanie mowy z mikrofonu, opisuje przewodnik [Rozmowy](conversation/calls.md).
+Tak, w trybie Conversation. Zainstaluj **Calls** z **Agents → Agent Organizer**. Potrzebny jest też model dla zadania **Voice** (głos) w **Connections**. Kroki, w tym rozpoznawanie mowy z mikrofonu, opisuje przewodnik [Rozmowy](conversation/calls.md).
 
 ## Czy Marinara potrafi generować obrazy?
 

@@ -1,6 +1,6 @@
 # Card Browser : trouver et importer des personnages
 
-Le **Card Browser** (navigateur de fiches) trouve des fiches de personnage sur des sites publics et les importe dans ta bibliothèque depuis Marinara : tu n'as pas à télécharger puis téléverser les fichiers à la main. Les anciennes versions l'appelaient **Bot Browser** ou **Browser**.
+Le **Card Browser** (navigateur de fiches) trouve des fiches de personnage sur des sites publics et les importe dans ta bibliothèque depuis Marinara : tu n'as pas à télécharger puis téléverser les fichiers à la main.
 
 Une fiche de personnage est un fichier qui contient le nom, la personnalité, le message d'accueil et les autres détails d'un personnage. Avec les réglages par défaut, tu n'as besoin ni de compte ni de clé API pour parcourir et importer des fiches.
 

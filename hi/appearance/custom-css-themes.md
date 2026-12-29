@@ -5,7 +5,7 @@
 शुरू करने से पहले: अगर आप Marinara किसी दूसरे डिवाइस से खोलते हैं, जैसे फ़ोन से, तो थीम बनाने, एडिट करने, इंपोर्ट करने या हटाने से पहले सर्वर को एक एडमिन सीक्रेट चाहिए। पहले से इंस्टॉल थीम पर जाने के लिए सीक्रेट की ज़रूरत नहीं है। जिस कंप्यूटर पर सर्वर चलता है, उस पर किसी सीक्रेट की ज़रूरत नहीं है।
 
 1. सर्वर पर `.env` फ़ाइल में `ADMIN_SECRET` सेट करें।
-2. ऐप में **Settings → Advanced → Admin Access** (सेटिंग्स → एडवांस्ड → एडमिन एक्सेस) खोलें और वही वैल्यू डालें।
+2. ऐप में **Settings → Advanced → Server & Updates → Admin Access** (सेटिंग्स → एडवांस्ड → सर्वर और अपडेट → एडमिन एक्सेस) खोलें और वही वैल्यू डालें।
 
 देखें [सर्वर कॉन्फ़िगरेशन रेफ़रेंस](../CONFIGURATION.md) और [रिमोट एक्सेस गाइड](../REMOTE_ACCESS.md)। किसी की दी हुई थीम पर स्विच करने के लिए [थीम चालू करना](#activating-a-theme) पर जाएँ।
 
@@ -18,7 +18,7 @@ CSS यानी Cascading Style Sheets, वह कोड जो रंग, ब�
 ## Theme Library कहाँ मिलती है
 
 1. **Settings** खोलें।
-2. **Addons** टैब खोलें।
+2. **Appearance** टैब खोलें।
 3. **Theme Library** सेक्शन ढूँढें।
 
 ## थीम बनाना
@@ -180,7 +180,7 @@ Marinara में कस्टम CSS जोड़ने के दो तर�
 - `data-drawer` ड्रॉअर का नाम बताता है, जैसे `chat-name`। कुछ नाम चैट मोड से शुरू होते हैं, जैसे `roleplay-agents` या `conversation-agents`। ट्रैकर के नाम `tracker-world`, `tracker-persona`, `tracker-characters`, `tracker-quests`, `tracker-inventory`, `tracker-custom` और `agent-activity` हैं।
 - `data-presentation` कंप्यूटर की विंडो पर `"window"` और फ़ोन के पैनल पर `"sheet"` होता है।
 - विंडो पिन या लॉक होने पर `data-pinned` और `data-locked` की वैल्यू `"true"` होती है।
-- `data-window-control` हर टाइटल बार बटन का नाम बताता है: `"pin"`, `"lock"`, `"close"` या `"put-back"`। दबे हुए पिन या लॉक बटन पर `aria-pressed="true"` भी होता है।
+- `data-window-control` हर टाइटल बार बटन का नाम बताता है: `"pop-out"`, `"pin"`, `"lock"`, `"close"` या `"put-back"`। दबे हुए पिन या लॉक बटन पर `aria-pressed="true"` भी होता है।
 - `data-chat-settings-control` Chat Settings के अतिरिक्त टाइटल बार बटन पहचानता है: `"reset-view"`, `"favorite-layout"` और `"tracker-panel"`। मौजूदा लेआउट सेव किए गए पसंदीदा लेआउट से मेल खाने पर स्टार का आइकन भरा होता है और `aria-pressed="true"` होता है।
 - आकार बदलने वाले हर हैंडल पर `data-edge` की वैल्यू `"n"`, `"s"`, `"e"`, `"w"`, `"ne"`, `"nw"`, `"se"` या `"sw"` होती है।
 - खुले ड्रॉअर के `.mari-drawer__header` के अंदर वाले टॉगल बटन पर `aria-expanded="true"` होता है।
@@ -192,7 +192,7 @@ Marinara में कस्टम CSS जोड़ने के दो तर�
 - बबल पर उसकी विंडो का `data-window` और `data-minimized="true"` होता है, जैसे `.mari-window-bubble[data-window="control:volume"]`। कंट्रोल विंडो के नाम `control:game`, `control:session`, `control:volume`, `control:assets`, `control:connected-chat`, `control:package:<package>` और `control:beholder:<package>` हैं। बबल खींचते समय उस पर `data-dragging` की वैल्यू `"true"` होती है। जो बबल अपने आइकन की जगह लाइव सारांश दिखाता है, जैसे छोटा किया गया World State ट्रैकर, उस पर `data-banner="true"` होता है और वह सारांश जितना चौड़ा हो जाता है।
 - लॉक किए गए बबल पर `data-locked="true"` होता है, Chat Settings बटन पर भी। वह अपनी विंडो अब भी खोलता है, लेकिन विंडो अनलॉक होने तक खिसक नहीं सकता। ऐसे बटन को अलग रूप देने के लिए `.mari-window-bubble[data-locked="true"]` इस्तेमाल करें।
 - फ़ोन पर विंडो और उनके थोड़े बड़े बबल, दोनों पर `data-presentation="sheet"` होता है। Tracker Panel का बबल `.mari-window-bubble[data-tracker-panel-toggle="bubble"]` है।
-- Chat Settings बटन भी बबल है: `.mari-window-bubble[data-chat-settings-button]`; Chat Settings खुला हो, तो उस पर `data-open="true"` होता है।
+- Chat Settings बटन भी बबल है: `.mari-window-bubble[data-chat-settings-button]`; Chat Settings खुला हो, तो उस पर `data-open="true"` होता है। **Chat Settings in the top bar** (टॉप बार में चैट सेटिंग्स) चालू हो, तो फ़ोन पर यह टॉप बार का बटन होता है: उस पर यही दो एट्रिब्यूट होते हैं, पर यह क्लास नहीं।
 - बाहर निकला सेक्शन जिस बबल में सिमटता है, उस पर `data-drawer-host` होता है (वह विंडो जिससे यह निकला था)। उसकी विंडो का **Put back** बटन `[data-window-control="put-back"]` है।
 
 ### वेरिएबल

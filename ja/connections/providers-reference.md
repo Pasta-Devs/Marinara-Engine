@@ -109,9 +109,9 @@ OpenAI自身がGPT-5.6以降を実行する場合、チャット履歴はキャ�
 
 | バッジ | 意味 |
 | --- | --- |
-| 緑色の`1x` | サブスクリプションに含まれ、通常の消費率です。 |
-| `2x`などのより大きい値 | 含まれますが、入力トークン1個につき、割り当てからその倍数のトークンを消費します。 |
-| **Paid** | 含まれません。使用料は有料残高から差し引かれます。 |
+| **Plan**(プラン) | サブスクリプションに含まれ、通常の消費率です。 |
+| **Plan ×2**などのより高い率 | 含まれますが、トークン1個につき、割り当てをその倍数だけ消費します。 |
+| **Paid**(有料)、または価格 | 含まれません。使用料は有料残高から差し引かれます。 |
 | バッジなし | NanoGPTにそのモデルのサブスクリプション情報がありませんでした。 |
 
 #### サブスクリプション使用量
@@ -141,7 +141,7 @@ NanoGPTのサブスクリプションがある場合、アカウントに現在�
 
 ### Z.AI
 
-**Z.AI**は、GLMモデル(GLM 5.4、GLM 5.3、GLM 5.3 Flash、およびそれ以前のモデル)を独自のAPIで提供しています。GLM 5.2、5.3、5.4のモデルは、**Maximum**(最大)の推論レベルを受け付けます。デフォルトのアドレスは従量課金用のエンドポイントです。Z.AIのCoding Planは別のエンドポイントを使うため、Coding Planのキーはここでは動作しない場合があります。
+**Z.AI**は、GLMモデル(GLM 5.4、GLM 5.3、GLM 5.3 Flash、およびそれ以前のモデル)を独自のAPIで提供しています。GLM 5.2、5.3、5.4のモデルは、**Max**(最大)の推論レベルを受け付けます。デフォルトのアドレスは従量課金用のエンドポイントです。Z.AIのCoding Planは別のエンドポイントを使うため、Coding Planのキーはここでは動作しない場合があります。
 
 GLM 5.4はGLM Coding Planでのみ利用できます。使うには、アカウントの**Address**(アドレス)を`https://api.z.ai/api/coding/paas/v4`に設定します。
 
@@ -151,7 +151,7 @@ GLM 5.3とGLM 5.4は常に思考するため、Marinaraは**Reasoning Effort**(�
 
 **DeepSeek**は`deepseek-flash`と`deepseek-v4-pro`を提供しています。DeepSeekはデフォルトで思考します。**Reasoning Effort**(推論の度合い)にはDeepSeek独自の段階を使い、**Off**(オフ)にするとそのリクエストでは思考しません。DeepSeekは**Medium**(中)のリクエストを**High**(高)として処理します。思考の内容は、いつもの思考表示で返信に表示されます。
 
-適用されないパラメーターもあるため、パネルではそれらを表示しません。**Verbosity**、**Top K**、各種ペナルティーは廃止されており、無視されます。DeepSeekは、**Temperature**(温度)と**Top P**のどちらか一方だけを一度に使います。思考がオフのときは**Temperature**が、オンのときは**Top P**が表示されます。
+適用されないパラメーターもあるため、パネルではそれらを表示しません。**Verbosity**、**Top K**、各種ペナルティーは廃止されており、無視されます。**Temperature**(温度)は、思考がオフのときだけ表示されます。**Top P**は、`deepseek-v4-pro`では思考がオフのとき、`deepseek-flash`では思考がオンのときに表示されます。
 
 DeepSeekには、**OpenAI**にDeepSeekのアドレスを指定するのではなく、DeepSeek専用のタイルで接続してください。OpenAIのサービスはOpenAIのモデルを前提としているため、DeepSeekのモデルでは生成の設定項目が非表示になり、設定のほとんどが送信されません。
 
@@ -187,7 +187,7 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI、Googleの画像と動画�
 
 ## Audio
 
-オーディオサービスは、キャラクターの声やナレーションを読み上げます。**Add account**で**Voice**をクリックすると、これらのサービスが表示されます。**Audio source**(音声ソース)を選んでください。
+オーディオサービスは、キャラクターの声やナレーションを読み上げます。**Add account**で**Voice**をクリックすると、これらのサービスが表示されます。**Edit model**(モデルの編集)の**Audio source**(音声のソース)には、追加したサービスの名前が表示されます。
 
 | ソース | 内容 |
 | --- | --- |
@@ -206,7 +206,7 @@ Marinaraがデフォルトで使う音声アカウントを選ぶには、**Jobs
 
 ## Music & Sound Effects
 
-この種類のアカウントは、読み上げとは別に、インストゥルメンタルの音楽と効果音を作ります。追加するには、**Add account**(アカウントの追加)で**Music**(音楽)をクリックし、**ElevenLabs**、**SunoAPI**、**Own music server**(自分の音楽サーバー)のいずれかをクリックします。[Music & Sound Effectsのアカウントを追加する](connecting-to-a-provider.md#adding-a-music--sound-effects-account)を参照してください。アップグレード(下記を参照)やインポートで作られることもあります。編集は**Edit model**(モデルの編集)で行い、そこでサービスを選んで、**Music generation**(音楽生成)、**Sound-effect generation**(効果音生成)、またはその両方をオンにします。Gameのセットアップでは**Music & Sound Effects account**(音楽と効果音のアカウント)でアカウントを指定します。デフォルトの選択肢は**Use the default Music & Sound Effects account**(デフォルトの音楽と効果音のアカウントを使用)です。
+この種類のアカウントは、読み上げとは別に、インストゥルメンタルの音楽と効果音を作ります。追加するには、**Add account**(アカウントの追加)で**Music**(音楽)をクリックし、**ElevenLabs**、**SunoAPI**、**Own music server**(自分の音楽サーバー)のいずれかをクリックします。[Music & Sound Effectsのアカウントを追加する](connecting-to-a-provider.md#adding-a-music--sound-effects-account)を参照してください。アップグレード(下記を参照)やインポートで作られることもあります。編集は**Edit model**で行い、そこでサービスを選んで、**Music generation**(音楽生成)、**Sound-effect generation**(効果音生成)、またはその両方をオンにします。Gameのセットアップでは**Music & Sound Effects account**(音楽と効果音のアカウント)でアカウントを指定します。デフォルトの選択肢は**Use the default Music & Sound Effects account**(デフォルトの音楽と効果音のアカウントを使用)です。
 
 サービスは次のとおりです。
 
@@ -222,13 +222,13 @@ Marinaraがデフォルトで使う音声アカウントを選ぶには、**Jobs
 
 このアカウントの種類がなかったバージョンからアップグレードすると、AudioアカウントからMusic & Sound Effectsアカウントが作成されることがあります。[データと任意のダウンロード](../UPGRADING.md#your-data-and-optional-downloads)を参照してください。
 
-生成オーディオはGameごとにオンにします。または、Roleplayのコマンド設定で**Sound effects**(効果音)をオンにすると、`[sound: description]`を使えます。Gacha Forgeには独自のオーディオ生成設定があります。生成がオフでも、同梱のGameの音声は使えます。
+生成オーディオはGameごとにオンにします。または、Roleplayのコマンド設定で**Sound Cues**(サウンドキュー)をオンにすると、`[sound: description="..."]`を使えます。Gacha Forgeには独自のオーディオ生成設定があります。生成がオフでも、同梱のGameの音声は使えます。
 
 <a id="embeddings"></a>
 
 ## 埋め込み
 
-埋め込みは、テキストを数値の並びに変換し、Marinaraが関連するテキストを見つけられるようにする仕組みです。ロアブックのセマンティック検索とMemory Recallを支えています。ほとんどのチャットサービスでは、モデルの**Edit model**(モデルの編集)で**More**(その他) → **Semantic search (embeddings)**(埋め込みによるセマンティック検索)を開き、埋め込みモデルと、必要なら**Embedding endpoint URL**(埋め込みのエンドポイントURL)を設定できます。
+埋め込みは、テキストを数値の並びに変換し、Marinaraが関連するテキストを見つけられるようにする仕組みです。ロアブックのセマンティック検索とMemory Recallを支えています。ほとんどのチャットサービスでは、モデルの**Edit model**で**More**(その他) → **Semantic search (embeddings)**(埋め込みによるセマンティック検索)を開き、埋め込みモデルと、必要なら**Embedding endpoint URL**(埋め込みのエンドポイントURL)を設定できます。
 
 **Anthropic**、**Claude (Subscription)**、**OpenAI (ChatGPT)**、**Grok CLI (Subscription)**は埋め込みを作れません。これらを使う場合は、**Embedding provider**(埋め込み用のプロバイダー)ドロップダウンで、OpenAI互換のアカウント、**Google Gemini**、**Built-in model**(内蔵モデル)など、ほかのアカウントを借ります。
 
@@ -244,7 +244,7 @@ Marinaraは、アカウントを使わずに、自分のコンピューターで
 
 ## タイムアウト
 
-遅いモデルでは、チャットの返信やエージェントの呼び出しがサーバーの制限時間に達することがあります。これらの制限時間を決めるサーバー側の設定は、[サーバー設定](../CONFIGURATION.md)にあります。
+遅いモデルでは、チャットの返信やエージェントの呼び出しがサーバーの制限時間に達することがあります。制限時間を延ばすには、**Settings → Advanced → Request timeouts**(設定 → 詳細設定 → リクエストのタイムアウト)を開きます。[サーバー設定](../CONFIGURATION.md#timeouts)を参照してください。
 
 ## 関連ガイド
 

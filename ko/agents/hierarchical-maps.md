@@ -53,7 +53,7 @@ World Maps가 제공하는 기능입니다.
 
 1. **Agents**(에이전트)를 열고 **Agent Organizer**를 클릭한 뒤 **World Maps**를 설치하세요. 패키지에 서버 코드가 들어 있으므로 안내가 나오면 Marinara를 다시 시작하세요.
 2. Roleplay 또는 Game 채팅을 여세요.
-3. **Agents → World Maps**를 열거나, Engine에 World Maps 지구본 아이콘이 있다면 그 아이콘을 열어 이 채팅에서 활성화하세요. **Chat Settings → Agents**(채팅 설정 → 에이전트)에서 켤 수도 있습니다.
+3. **Agents → World Maps**를 열어 이 채팅에서 활성화하세요. **Chat Settings → Agents**(채팅 설정 → 에이전트)에서 켤 수도 있습니다.
 4. **Use template**, **Create with AI**, **Build manually** 중 하나로 지도를 만드세요. 이미 있는 채팅이라면 지도 파일을 가져올 수도 있습니다.
 5. 작업 중인 계층을 검토하고 시작 위치를 고른 다음, **Enabled**(활성화)를 켜고 **Save**(저장)를 클릭하세요.
 6. 채팅하는 중에 **Story map**을 여세요. 장소를 선택하고 **Step by step** 또는 **Travel now**를 고른 다음, 다음 메시지를 보내세요. 메시지에서 파티의 이동을 밝혀서 Maps가 도착을 검증하고 적용하도록 할 수도 있습니다.
@@ -72,7 +72,7 @@ World Maps 페이지에는 설치된 버전과 준비 상태, 계정 전체 세�
 1. Roleplay 채팅을 열고 **Chat Settings**를 클릭하세요.
 2. **Enable Agents**(에이전트 활성화)를 켜세요.
 3. **Tracker Agents**(추적 에이전트) 아래에서 **World Maps**를 활성화하세요.
-4. **Edit world map** 또는 **World map library**를 여세요. 지원되는 Engine에서는 데스크톱 상단 막대의 지구본 아이콘이 같은 라이브러리를 엽니다. 모바일에서는 Chats 패널의 지구본 아이콘을 쓰세요.
+4. **Edit world map** 또는 **World map library**를 여세요.
 
 라이브러리는 어디에서 열든 똑같이 동작합니다. 독립된 템플릿 사본을 만들려면 **Add to chat**을, 계속 유지되는 공유 세계에 붙이려면 **Link to chat**을 쓰세요.
 

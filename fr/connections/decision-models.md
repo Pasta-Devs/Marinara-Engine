@@ -12,19 +12,19 @@ Avant de commencer, consulte [Lequel choisir](#which-one-to-pick).
 
 1. Clique sur **Connexions** dans la barre du haut, puis sur l'onglet **Tâches**.
 2. Clique sur **Decision** (décision). Une liste s'ouvre.
-3. Choisis un modèle. La liste comprend trois groupes :
-   - L'option **None (decisions off)** est le choix par défaut. Rien n'est demandé, et les champs des questions d'activation restent désactivés dans l'éditeur d'agents.
-   - Le groupe **Built-in model** (modèle intégré) liste les modèles que Marinara exécute sur ton ordinateur : **Built-in model**, **Built-in model (utility)** et **Built-in model (decisions)**. Rien ne quitte ton ordinateur.
-   - Le groupe **Connections** liste tes comptes capables de répondre aux décisions : hébergés, ou un modèle de chat sur un serveur que tu fais déjà tourner.
+3. Choisis un modèle :
+   - **None (decisions off)**, le bouton tout en bas, est le choix par défaut. Rien n'est demandé, et les champs des questions d'activation restent désactivés dans l'éditeur d'agents.
+   - Les modèles que Marinara exécute sur ton ordinateur sont en haut de la liste : **Built-in model** (modèle intégré), **Built-in model (utility)** et **Built-in model (decisions)**. Rien ne quitte ton ordinateur.
+   - Tes comptes sont en dessous : hébergés, ou un modèle de chat sur un serveur que tu fais déjà tourner. Marinara teste le modèle d'un compte quand tu le choisis dans la liste de ce compte et ne l'utilise que s'il réussit le test.
 
-   Clique sur un compte à gauche pour parcourir ses modèles. Un compte NanoGPT, OpenRouter ou Google Gemini liste d'abord ses propres modèles de décision sous **Decision models** (modèles de décision), puis ses modèles de chat sous **Chat models** (modèles de chat). Un compte Google Gemini ne liste que ses modèles de décision, car ses modèles de chat ne peuvent pas répondre aux décisions. Un modèle de décision choisi précédemment apparaît au-dessus de **Starred** (favoris), avec le nom de son compte en dessous.
-4. Pour le tester, clique sur l'engrenage **Decision settings** (réglages de décision) de la ligne, puis sur **Test** (tester). Ce bouton s'affiche pour les entrées du modèle intégré. Pour un modèle de décision TypeSafe, OpenRouter, NanoGPT ou Google Gemini, ouvre **Edit model** (modifier le modèle) et clique sur **Test provider** (tester le fournisseur). Pour un compte **Own decision server** (ton propre serveur de décision), utilise **Test** dans le menu **⋯** du compte.
+   Clique sur un compte à gauche pour parcourir ses modèles. Un compte NanoGPT, OpenRouter ou Google Gemini liste d'abord ses propres modèles de décision sous **Decision models** (modèles de décision), puis ses modèles de chat sous **Chat models** (modèles de chat). Un compte Google Gemini ne liste que ses modèles de décision, car ses modèles de chat ne peuvent pas répondre aux décisions. Un modèle de décision choisi précédemment apparaît au-dessus de **Starred** (favoris), avec le nom de son compte en dessous. Si tu le choisis à cet endroit, Marinara ne le teste pas de nouveau.
+4. Pour le tester, clique sur l'icône de curseurs **Decision settings** (réglages de décision) de la ligne, puis sur **Test** (tester). Ce bouton s'affiche pour les entrées du modèle intégré. Pour un modèle de décision venant d'un compte, ouvre **Edit model** (modifier le modèle) et clique sur **Test provider** (tester le fournisseur).
 
 Un test réussi affiche la probabilité du oui et la durée de la réponse. Pour un modèle sur ton ordinateur, il indique aussi si les log-probabilités étaient disponibles et si le modèle répond directement. Les log-probabilités sont les nombres de confiance du modèle pour chaque mot qu'il pourrait écrire. Le test envoie un exemple fixe, pas ton chat.
 
 Si le test échoue, le message explique pourquoi. Causes fréquentes : la clé a été refusée, le service limite les requêtes, le modèle intégré ne tourne pas, ou la réponse a dépassé le délai. Consulte [Résolution des problèmes](#troubleshooting).
 
-Les entrées qui ne peuvent pas répondre pour l'instant restent dans la liste, grisées, avec la raison. Choisir **None** désactive les décisions sans supprimer aucune question d'activation ni aucun énoncé de décision.
+Les modèles qui ne peuvent pas répondre pour l'instant ne sont pas dans la liste. Choisir **None** désactive les décisions sans supprimer aucune question d'activation ni aucun énoncé de décision.
 
 <a id="which-one-to-pick"></a>
 
@@ -51,7 +51,7 @@ Si tu as téléchargé le modèle intégré, tu peux l'utiliser pour les décisi
 
 1. Clique sur **Décision** dans l'onglet **Tâches**.
 2. Choisis **Built-in model** (ou **Built-in model (utility)** si tu en as un).
-3. Clique sur l'engrenage **Decision settings**, puis sur **Test**.
+3. Clique sur l'icône de curseurs **Decision settings**, puis sur **Test**.
 
 Marinara pose au modèle une seule question oui/non, le laisse écrire un token et lit la réponse dans les probabilités de ce token. Aucune réponse de chat n'est écrite : la requête est donc courte. Un choix entre plusieurs réponses devient une question oui/non par réponse.
 
@@ -73,9 +73,8 @@ Tu peux utiliser un seuil avec les probabilités oui/non d'un modèle de chat g�
 
 Si ton modèle de chat tourne dans Ollama, LM Studio, llama.cpp ou un autre serveur compatible OpenAI, il peut répondre aux décisions sans que Marinara en charge une seconde copie.
 
-1. Clique sur **Décision** dans l'onglet **Tâches**. Le sélecteur liste les modèles de chaque compte, y compris ton modèle de chat. Tu peux aussi cliquer sur **⋯** sur le modèle et choisir **Utiliser pour…** → **Décision**.
-2. Clique sur l'engrenage de la ligne **Decision**, puis sur **Test**. Un test réussi indique si le serveur a renvoyé des log-probabilités et si le modèle a dû raisonner d'abord. Clique sur **Done** (terminé).
-Tu peux aussi le créer toi-même. Utilise un compte Decision avec la source **OpenAI-compatible chat model (Ollama, LM Studio, llama.cpp)**, la même adresse que ton compte de chat (par exemple `http://localhost:11434/v1` pour Ollama) et le nom de modèle qu'utilise le serveur.
+1. Clique sur **Decision** dans l'onglet **Jobs** (tâches). Le sélecteur liste les modèles de chaque compte, y compris ton modèle de chat. Clique dessus. Tu peux aussi cliquer sur **⋯** sur le modèle, choisir **Use for…** (utiliser pour…) → **Decision**, puis cliquer sur **Test decision** (tester la décision) et sur **Done** (terminé).
+2. Marinara teste le modèle et ne l'utilise que si le serveur renvoie des log-probabilités. Sinon, la ligne indique **No log-probabilities** ou l'erreur, et rien ne change.
 
 Marinara interroge ce modèle comme le modèle intégré : un mot oui/non par énoncé. Les énoncés partent un par un, car Marinara ne peut pas savoir combien de requêtes ton serveur traite à la fois. **Thinking** est toujours sur **Auto** pour un compte. Un serveur sur un autre ordinateur nécessite `PROVIDER_LOCAL_URLS_ENABLED`. Consulte [Connecter un modèle local ou auto-hébergé](local-self-hosted.md).
 
@@ -114,16 +113,16 @@ Sur 20 tours de Roleplay en 8 langues, JevK5 4B, Liquid d1 et Valen-Decision 1.5
 Un compte Decision hébergé envoie au service les messages récents sélectionnés et les énoncés, et peut coûter de l'argent. L'ordre de réponse Smart envoie aussi une [liste des personnages](#what-the-model-sees).
 
 1. Clique sur **Connections** dans la barre du haut, puis sur **Add** (ajouter).
-2. Clique sur **Decision** (décision) dans les filtres par type, puis sur **TypeSafe** ou **Own decision server**. Pour NanoGPT, voir [Via NanoGPT](#through-nanogpt). Pour OpenRouter ou Google Gemini, voir [Via OpenRouter ou Google Gemini](#through-openrouter-or-google-gemini).
+2. Clique sur **Decision** dans les filtres par type, puis sur **TypeSafe** ou **Own decision server** (ton propre serveur de décision). Pour NanoGPT, voir [Via NanoGPT](#through-nanogpt). Pour OpenRouter ou Google Gemini, voir [Via OpenRouter ou Google Gemini](#through-openrouter-or-google-gemini).
 3. Saisis le champ **API key** (clé API) ou, pour **Own decision server**, le champ **Server address** (adresse du serveur). Clique sur **Connect** (connecter).
 4. Sous **Trouvé dans TypeSafe – à utiliser pour :**, coche **Décision**, puis clique sur **Terminé**. **Décision** dans l'onglet **Tâches** affiche maintenant le modèle.
-5. Pour le tester, clique sur le modèle dans le panneau pour ouvrir **Edit model**, puis clique sur **Test provider** dans la carte **Provider tests** (tests du fournisseur). Un modèle **Own decision server** n'y a pas de bouton **Test provider**. Ouvre plutôt le menu **⋯** du compte dans le panneau et clique sur **Test**.
+5. Pour le tester, clique sur le modèle dans le panneau pour ouvrir **Edit model**, puis clique sur **Test provider** dans la carte **Provider tests** (tests du fournisseur).
 
 Un **Test provider** réussi affiche la probabilité, la durée de la réponse et le délai du compte. Le **Test** du compte, dans le menu **⋯**, indique seulement s'il a fonctionné et combien de temps il a pris. Le test attend au moins 10 secondes, ou 5 secondes au-delà d'un délai plus long. Si la réponse a pris plus de temps que le délai, le résultat le signale : pendant un chat, cette réponse compterait comme une absence de réponse.
 
 En cas d'échec, consulte [Résolution des problèmes](#troubleshooting).
 
-Un modèle de décision possède les champs suivants. Clique sur le modèle dans le panneau pour ouvrir **Modifier le modèle**, ou sur l'engrenage à côté de **Décision** dans l'onglet **Tâches** pour ouvrir les **Réglages de décision** du modèle de décision actuel :
+Un modèle de décision possède les champs suivants. Clique sur le modèle dans le panneau pour ouvrir **Modifier le modèle**, ou sur l'icône de curseurs à côté de **Décision** dans l'onglet **Tâches** pour ouvrir les **Réglages de décision** du modèle de décision actuel :
 
 | Champ | Effet |
 | --- | --- |
@@ -133,7 +132,7 @@ Un modèle de décision possède les champs suivants. Clique sur le modèle dans
 | **Time limit (seconds)** (délai en secondes) | Durée d'attente de chaque énoncé pendant les chats. De 0,5 à 30. 1,5 par défaut, ou 4 pour NanoGPT et pour un modèle de chat compatible OpenAI. Consulte [Délais](#time-limits). |
 | **Custom Request Headers** (en-têtes de requête personnalisés) | En-têtes supplémentaires envoyés avec chaque requête de décision, sous forme d'objet JSON, par exemple `{"x-billing-mode": "paygo"}`. Les en-têtes d'authentification pour les clés sont refusés. |
 
-TypeSafe envoie ses requêtes à `https://api.typesafe.ai`. Tu peux remplacer son champ **Base URL** (URL de base) par un autre serveur qui exécute l'API de TypeSafe, sans `/v1/systemone`. Le compte a toujours besoin de ta clé TypeSafe, qui est envoyée à ce serveur. La source **Custom System One endpoint** accepte un serveur System One que tu fais tourner, comme Open-Jev ou [Strands decider](#run-strands-decider-yourself). Saisis son adresse sans `/v1/systemone`. Un serveur de modèles de chat comme Ollama ne parle pas System One. Pour celui-ci, utilise **OpenAI-compatible chat model** (modèle de chat compatible OpenAI).
+TypeSafe envoie ses requêtes à `https://api.typesafe.ai`. Tu peux remplacer son champ **Base URL** (URL de base) par un autre serveur qui exécute l'API de TypeSafe, sans `/v1/systemone`. Le compte a toujours besoin de ta clé TypeSafe, qui est envoyée à ce serveur. La source **Custom System One endpoint** accepte un serveur System One que tu fais tourner, comme Open-Jev ou [Strands decider](#run-strands-decider-yourself). Saisis son adresse sans `/v1/systemone`. Un serveur de modèles de chat comme Ollama ne parle pas System One. Pour celui-ci, voir [Sur un serveur déjà en cours d'exécution](#on-a-server-you-already-run).
 
 <a id="through-nanogpt"></a>
 
@@ -143,7 +142,7 @@ NanoGPT liste ses propres modèles de décision, comme Jev Latest, et répond au
 
 1. Connecte NanoGPT comme d'habitude. Dans **Add** (ajouter), le filtre **Decision** le propose aussi.
 2. Dans **Found in NanoGPT — use it for:** (trouvé dans NanoGPT – utiliser pour), coche **Decision**. Marinara choisit un modèle de décision inclus dans ton abonnement, avec Jev Latest en priorité.
-3. Pour choisir un autre modèle, clique sur **⋯** sur le compte NanoGPT, puis sur **Add model** (ajouter un modèle) et sur l'onglet **Decision**. Il liste uniquement les modèles de décision. La pastille **Plan** (abonnement) signale ceux qui sont inclus dans le tien. Sélectionne un modèle et clique sur **Test decision** (tester la décision).
+3. Pour choisir un autre modèle, clique sur **⋯** sur le compte NanoGPT, puis sur **Add model** (ajouter un modèle) et sur l'onglet **Decision**. Il liste uniquement les modèles de décision. La pastille **Plan** (abonnement) signale ceux qui sont inclus dans le tien. Sélectionne un modèle et clique sur **Test decision**.
 
 Les modèles de décision sont absents des listes de modèles de chat, car ils ne peuvent pas dialoguer.
 
@@ -275,7 +274,7 @@ Tout modèle peut se tromper, et des "oui" corrects peuvent se situer tout près
 
 - **Le test échoue.** Le message explique pourquoi : la clé a été refusée, le service limite les requêtes, le modèle intégré ne tourne pas, le modèle de décision n'est pas installé, le modèle n'a pas répondu par oui ou non, ou le délai a été dépassé.
 - **Un compte n'affiche aucun modèle de décision dans le sélecteur.** Sa liste de modèles enregistrée est antérieure à ses modèles de décision. Clique sur le bouton d'actualisation à côté du nom du compte dans le sélecteur.
-- **Le serveur n'a pas ce point d'accès.** La source Decision ne correspond pas au serveur. Ollama, LM Studio et les autres serveurs de modèles de chat nécessitent **OpenAI-compatible chat model**. La source **Custom System One endpoint** est réservée aux serveurs System One comme Open-Jev.
+- **Le serveur n'a pas ce point d'accès.** La source Decision ne correspond pas au serveur. La source **Custom System One endpoint** est réservée aux serveurs System One comme Open-Jev. Connecte Ollama, LM Studio et les autres serveurs de modèles de chat comme d'habitude, puis consulte [Sur un serveur déjà en cours d'exécution](#on-a-server-you-already-run).
 - **La réponse a dépassé le délai, ou les décisions ne fonctionnent que parfois.** Le service est parfois plus lent que le **Time limit**. Teste plusieurs fois et augmente le délai au-dessus de la réponse la plus lente.
 - **Un agent avec une question d'activation s'exécute à chaque tour.** Aucun modèle de décision n'est défini, ou il ne répond pas : l'agent s'exécute donc comme s'il n'avait aucune question. Lance un test.
 - **Une branche de décision n'apparaît jamais dans un prompt.** Consulte [Quand une branche de décision n'apparaît jamais](../prompts/conditional-prompts.md#when-a-decision-branch-never-appears).
@@ -338,7 +337,7 @@ Les requêtes de décision s'arrêtent quand tu annules une génération.
 
 ## Autres réglages
 
-Ces réglages se trouvent dans l'engrenage **Decision settings** :
+Ces réglages se trouvent dans **Decision settings**, derrière l'icône de curseurs :
 
 - Le réglage **Also use it to pick who speaks in Smart response order** (l'utiliser aussi pour choisir qui parle dans l'ordre Smart) est désactivé par défaut. Consulte [Chats de groupe](../chats/group-chats.md#response-order-individual-only).
 - Le réglage **Decision statements per turn** (énoncés de décision par tour) limite la planification des énoncés des prompts et des lorebooks. 32 par défaut, jusqu'à 255. Ce budget s'applique à plusieurs étapes et n'est pas un plafond unique pour toutes les requêtes ou dépenses d'un tour. Les questions d'activation des agents et l'ordre de réponse Smart sont à part. Consulte [Limites et coût](../prompts/conditional-prompts.md#limits-and-cost).
@@ -360,7 +359,7 @@ Ces réglages se trouvent dans l'engrenage **Decision settings** :
    Il utilise un GPU NVIDIA ou Apple silicon s'il en trouve un, sinon le processeur, plus lentement. Le premier démarrage télécharge le modèle et environ 4,6 Go de poids de base, et ses paquets Python occupent environ 5,5 Go. Le serveur n'a pas de mot de passe : garde-le donc sur `127.0.0.1`.
 
 2. Ajoute un compte **Own decision server** avec `http://127.0.0.1:8000` comme **Server address**. N'importe quel nom de modèle convient.
-3. Choisis-le sur la ligne **Decision**, puis teste-le avec **Test** dans le menu **⋯** du compte. Sa première réponse après le démarrage prend environ 2 secondes, plus que le délai par défaut : teste-le donc une fois avant de discuter.
+3. Choisis-le sur la ligne **Decision**, puis teste-le avec **Test provider** dans **Edit model**. Sa première réponse après le démarrage prend environ 2 secondes, plus que le délai par défaut : teste-le donc une fois avant de discuter.
 
 Ses probabilités sont calibrées : le seuil par défaut de 0,5 lui convient, contrairement à un Open-Jev auto-hébergé (voir [Seuils](#thresholds)). Ses réponses dépendent de la formulation : suis donc [Rédiger les énoncés](../prompts/conditional-prompts.md#writing-statements).
 

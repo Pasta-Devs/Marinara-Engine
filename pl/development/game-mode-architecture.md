@@ -30,7 +30,7 @@ To mapa dla każdego, kto zamierza zmieniać kod zasad trybu Game Mode: gdzie od
 | Część | Zawartość | Gdzie | Cofanie wraz ze swipe'ami |
 | --- | --- | --- | --- |
 | Początkowa konfiguracja postaci | Arkusz postaci wypełniany przez gracza na karcie lub personie | Karta `data.extensions.rulesetSheets[rulesetId]`, persona `personaStats.rulesetSheets[rulesetId]` | Nie dotyczy |
-| Konfiguracja postaci w grze | Kopia pobierana przy konfiguracji gry, zmieniana przez **Edit sheet** (edycja arkusza postaci) i awanse na kolejne poziomy | `chat.metadata.gameCharacterCards[].rulesetSheet` | Nie |
+| Konfiguracja postaci w grze | Kopia pobierana przy konfiguracji gry, zmieniana przez **Edit ruleset sheet** (edycja arkusza zestawu zasad) i awanse na kolejne poziomy | `chat.metadata.gameCharacterCards[].rulesetSheet` | Nie |
 | Stan bieżący | Pule, tory, stany, statusy, notatki | `game_state_snapshots.ruleset_live` | Tak |
 | Walka | Starcie, jego ziarno i kursor kości, informacja o tym, czyja jest tura | Wiersz przechowywany przez reżysera walki, jeden na czat | Przywracana wraz z turą, która ją rozpoczęła |
 
@@ -45,11 +45,11 @@ Stan bieżący należy do migawki, dzięki czemu ponownie wygenerowana tura nigd
 
 ## Polecenia arkusza postaci
 
-Mistrz gry zmienia arkusz postaci za pomocą `[sheet: who="Name" op="…"]`. Operacje, które może wskazać tag, to `spend`, `restore` (alias `heal`), `damage`, `temp`, `track`, `condition`, `state`, `note`, `rest`, `use` (alias `cast`), `pass`, `advance`, `dismiss`, `prepare` i `unprepare` (`RULESET_SHEET_OP_NAMES` i `RulesetSheetOp` w `live-state.ts`). `ruleset-sheet-turn.service.ts` weryfikuje każdą operację względem bieżącego arkusza postaci; operacja niemożliwa do wykonania, na przykład rzucenie zaklęcia, gdy nie zostało już żadne miejsce na zaklęcie, zostaje odrzucona, zapisana w dzienniku i zgłoszona raz na turę, a nic nie jest stosowane częściowo. `sheet` to zastrzeżony tag GM.
+Mistrz gry zmienia arkusz postaci za pomocą `[sheet: who="Name" op="…"]`. Operacje, które może wskazać tag, to `spend`, `restore` (alias `heal`), `damage`, `temp`, `track`, `practice`, `condition`, `state`, `note`, `rest`, `use` (alias `cast`), `pass`, `advance`, `dismiss`, `prepare` i `unprepare` (`RULESET_SHEET_OP_NAMES` i `RulesetSheetOp` w `live-state.ts`). `ruleset-sheet-turn.service.ts` weryfikuje każdą operację względem bieżącego arkusza postaci; operacja niemożliwa do wykonania, na przykład rzucenie zaklęcia, gdy nie zostało już żadne miejsce na zaklęcie, zostaje odrzucona, zapisana w dzienniku i zgłoszona raz na turę, a nic nie jest stosowane częściowo. `sheet` to zastrzeżony tag GM.
 
 ## Walka od początku do końca
 
-Walka w grze toczy się w jednym z trzech stylów, wybranym przez zestaw zasad i ustawienie **Combat Preference** (preferowany styl walki) gry:
+Gdy **Combat Preference** (preferowany styl walki) ma wartość **Narrated** (walka opowiadana), Mistrz gry opowiada walkę w historii i żaden z opisanych niżej fragmentów kodu nie działa. Każda inna walka toczy się w jednym z trzech stylów, wybranym przez zestaw zasad i ustawienie **Combat Preference** gry:
 
 | Zestaw zasad | Styl | Serwer |
 | --- | --- | --- |
@@ -66,13 +66,12 @@ Wszystkie trzy współdzielą rejestr reżysera: jeden wiersz przechowywanych da
 3. Najpierw zaimplementuj go we wspólnym kodzie funkcji czystych, następnie podłącz serwer, a potem klienta.
 4. Uruchom `pnpm ruleset:schema`, aby ponownie wygenerować `docs/extending/ruleset.schema.json`.
 5. Opisz go na odpowiedniej stronie przewodnika dla autorów (`docs/extending/ruleset-*.md`), a także w dokumentacji dla graczy, jeśli będzie dla nich widoczny.
-6. Dodaj `scripts/regressions/*.regression.ts`, który sprawdza go przez kod funkcji czystych, uwzględniając odrzucane dane wejściowe.
+6. Dodaj w `scripts/regressions/game-ruleset/` test regresji, który sprawdza go przez kod funkcji czystych, uwzględniając odrzucane dane wejściowe.
 7. Od razu otwórz pull request do `docs-i18n`, który tłumaczy zmienione strony angielskie. Jeśli nie możesz tłumaczyć, wymień je zamiast tego w zgłoszeniu `[docs-i18n]` i podaj powód.
 
 `docs/development/ruleset-5e-2014.example.json` to okrojony szkic 5e, który setki testów regresyjnych i testów od początku do końca odczytują jako dane testowe. Nie jest to dostarczany pakiet SRD, który znajduje się w repozytorium Marinara-Agents w `packages/ruleset-5e-2014/`.
 
 ## Prace do wykonania
 
-- Przelatywanie nad przeszkodami na planszy zestawu zasad: latająca jednostka porusza się tak samo jak pozostałe.
 - Przywoływanie we własnych systemach walki Classic i Tactical aplikacji Marinara (walki zestawu zasad już obsługują przywoływanie). Projekt opisuje [AI walki w trybie Game Mode](game-combat-ai.md#summoning-design-extension).
 - Agent Battlefield Scout, który przygotowuje opis terenu walki, opisany w [AI walki w trybie Game Mode](game-combat-ai.md#encounter-environment-agent-handoff).

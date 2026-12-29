@@ -8,7 +8,7 @@ Todo personagem e toda persona tem a própria galeria. Abra o personagem no Char
 
 A galeria tem duas sub-abas:
 
-- **Images** guarda as imagens que você envia.
+- **Images** guarda as imagens que você envia ou cria com IA.
 - **Videos** guarda os vídeos que você envia, mais os vídeos de cena e os trechos de chamada de vídeo ligados a este personagem.
 
 A **Gallery** do próprio chat, em **Chat Settings** (configurações do chat), é outro recurso. Ela guarda as ilustrações de cena e os anexos gerados daquele chat. Deixe lá a arte temporária de cena e aqui a arte que você quer manter por mais tempo. Veja [A seção Gallery](../media/scene-backgrounds.md#the-gallery-section).
@@ -104,7 +104,7 @@ Funciona em:
 
 Não funciona em:
 
-- **As suas próprias mensagens**. Elas não têm personagem falante, então uma referência `self` aparece como imagem quebrada. Para publicar você mesmo a imagem de um personagem, use a inserção do navegador de recursos do chat, que escreve a forma completa `card://characters/<id>/...`.
+- **As suas próprias mensagens**. Elas não têm personagem falante, então uma referência `self` aparece como imagem quebrada. Para publicar você mesmo a imagem de um personagem, digite na caixa de busca da **Gallery** (galeria) do chat e clique na imagem. Isso escreve a forma completa `card://characters/<id>/...`.
 - **Mensagens do sistema**. Elas não mostram imagens de Markdown, então a referência aparece como texto.
 - **Galerias de persona**. As suas mensagens não têm falante, então use a forma de persona `card://personas/<id>/gallery/<file>`.
 

@@ -25,7 +25,7 @@ Antes de começar: adicione pelo menos uma conta em **Connections** (Conexões).
 1. Clique na aba do modo que você quer.
 2. Toque em **Add** (adicionar, o botão **+**) no topo do painel.
 
-Marinara cria e abre o chat. **Chat Settings** (configurações do chat) e um assistente de configuração abrem ao lado dele. O chat começa com o nome **New Conversation**, **New Roleplay** ou **New Game**. Se você salvou um perfil de configurações padrão marcado com estrela para Conversation ou Roleplay, Marinara o aplica ao chat novo. Veja [Perfis de configurações](settings-profiles.md).
+Marinara cria e abre o chat junto com um assistente de configuração. Em Conversation e Roleplay, **Chat Settings** (configurações do chat) abre quando você termina o assistente. O chat começa com o nome **New Conversation**, **New Roleplay** ou **New Game**. Se você salvou um perfil de configurações padrão marcado com estrela para Conversation ou Roleplay, Marinara o aplica ao chat novo. Veja [Perfis de configurações](settings-profiles.md).
 
 Se não funcionou: sem nenhuma conta salva, a janela **Add account** (adicionar conta) abre no lugar de um chat. Escolha um serviço, clique em **Connect** (conectar) e depois escolha um modelo. O passo a passo completo está em [Conectando a um provedor de IA](../connections/connecting-to-a-provider.md).
 
@@ -52,14 +52,14 @@ Veja [Chat Settings](chat-settings.md) para saber como abrir o painel.
 
 A exclusão é definitiva. Ela também interrompe qualquer resposta que ainda esteja sendo escrita para aquele chat.
 
-Se o chat tiver várias ramificações, a janela informa quantas e oferece **Delete This Branch Only** (excluir só esta ramificação) ou **Delete All N branches** (excluir todas as N ramificações). Para gerenciar ramificações sem excluir o chat, veja [Excluir uma ramificação](branches.md#delete-a-branch).
+Se o chat tiver várias ramificações, a janela informa quantas e oferece **Delete This Branch Only** (excluir só esta ramificação) ou **Delete All N Branches** (excluir todas as N ramificações). Para gerenciar ramificações sem excluir o chat, veja [Excluir uma ramificação](branches.md#delete-a-branch).
 
 ## Pastas de chats
 
 As pastas agrupam chats dentro de uma aba de modo.
 
 1. Abra uma aba que tenha pelo menos um chat. Só então **New Folder** (nova pasta) aparece abaixo das abas.
-2. Clique em **New Folder**. A pasta recebe o nome **unnamed** (depois **unnamed 2**, **unnamed 3**).
+2. Clique em **New Folder**, digite um nome na janela **New folder** (nova pasta) e clique em **Create** (criar).
 
 | Para fazer isto | Faça isto |
 | --- | --- |

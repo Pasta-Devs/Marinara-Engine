@@ -1,6 +1,6 @@
 # Perfiles de Conversation Mode (nombre visible, About Me, comportamiento)
 
-Cada personaje y cada persona tiene un pequeño perfil estilo app de chat para Conversation Mode (modo Conversación): un nombre visible, una biografía "sobre mí" y una instrucción de comportamiento. Estos campos nunca se usan en Roleplay ni en Game Mode.
+Cada personaje y cada persona tiene un pequeño perfil estilo app de chat para Conversation Mode (modo Conversación): un nombre visible y una biografía "sobre mí". Los personajes tienen además una instrucción de comportamiento. Estos campos nunca se usan en Roleplay ni en Game Mode.
 
 Este no es un perfil de ajustes (un conjunto guardado de opciones del chat, consulta [Perfiles de ajustes](../chats/settings-profiles.md)). Si el modo es nuevo para ti, lee primero [Conversation Mode: primeros pasos](getting-started.md). Una persona es la tarjeta de personaje que te representa.
 
@@ -11,7 +11,7 @@ Los campos están en la sección **Conversation** del editor.
 1. Abre el personaje en el **Character Editor** (Editor de personajes), o la persona en el **Persona Editor** (Editor de personas). Para llegar, abre el panel **Personajes** o **Personas** desde la barra superior y luego haz clic en la tarjeta (consulta [Crear y editar personajes](../characters/creating-and-editing-characters.md) y [Personas de usuario](../characters/personas.md)).
 2. Haz clic en **Conversation** en el panel lateral del editor.
 
-La sección contiene **Convo Display Name**, **About Me** y **Convo Behavior**. En un personaje también tiene **Weekly schedule** (con **Edit schedule** o **Create schedule**, consulta [horarios](schedules.md)). Las indicaciones para las selfies del personaje están en la sección **Images** (Imágenes), en **Selfie instructions** (Instrucciones para selfies) (consulta [Selfies](selfies.md)).
+La sección contiene **Convo Display Name** y **About Me**. En un personaje también tiene **Convo Behavior** y **Weekly schedule** (con **Edit schedule** o **Create schedule**, consulta [horarios](schedules.md)). Las indicaciones para las selfies del personaje están en la sección **Images** (Imágenes), en **Selfie instructions** (Instrucciones para selfies) (consulta [Selfies](selfies.md)).
 
 ## Definir un nombre visible
 
@@ -35,7 +35,7 @@ Si no funcionó: el botón de la varita no aparece en una tarjeta que aún no es
 
 ## Definir Convo Behavior
 
-**Convo Behavior** (comportamiento en Convo) es una instrucción sobre cómo actúa el personaje o la persona en Conversation Mode, por ejemplo: mantener las respuestas cortas y en minúsculas, y escribir como una persona real. Las instrucciones post-history son texto del prompt que se coloca después del historial reciente del chat. Conserva el valor predeterminado si no escribes prompts personalizados. Usa **Insertion** (Inserción) para elegir dónde va la instrucción en el prompt:
+**Convo Behavior** (comportamiento en Convo) es una instrucción sobre cómo actúa el personaje en Conversation Mode, por ejemplo: mantener las respuestas cortas y en minúsculas, y escribir como una persona real. Las instrucciones post-history son texto del prompt que se coloca después del historial reciente del chat. Conserva el valor predeterminado si no escribes prompts personalizados. Usa **Insertion** (Inserción) para elegir dónde va la instrucción en el prompt:
 
 | Opción | Dónde va la instrucción |
 | --- | --- |

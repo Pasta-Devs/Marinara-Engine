@@ -1,6 +1,6 @@
 # Player Setup
 
-Tu n'as besoin de ce guide que si tu crées des fiches pour que d'autres personnes les jouent. Player Setup (configuration du joueur ; il s'appelait Accueil interactif avant) permet à une fiche de personnage de poser des questions au joueur quand il commence un chat Roleplay ou Conversation, puis de construire un persona à partir de ses réponses. Les auteurs le configurent dans le Character Editor (éditeur de personnage). Les joueurs répondent dans l'assistant de nouveau chat.
+Tu n'as besoin de ce guide que si tu crées des fiches pour que d'autres personnes les jouent. Player Setup (configuration du joueur) permet à une fiche de personnage de poser des questions au joueur quand il commence un chat Roleplay ou Conversation, puis de construire un persona à partir de ses réponses. Les auteurs le configurent dans le Character Editor (éditeur de personnage). Les joueurs répondent dans l'assistant de nouveau chat.
 
 ## À quoi sert Player Setup
 
@@ -72,7 +72,7 @@ La même section contient une seconde liste, **Character Questions** (questions 
 {{char}} treats {{relationshipToUser}} with open warmth.
 ```
 
-Un message d'accueil peut utiliser le `{{name}}` d'une question sur le personnage, et il affiche la réponse du joueur. Un message d'accueil peut aussi utiliser le `{{name}}` d'une question de persona, comme `Ah, so you are a {{class}}`, mais il n'est rempli que lorsque le joueur crée ce persona dans l'assistant de nouveau chat, dans le premier message et ses messages d'accueil alternatifs. Avec un persona existant ou avec Quick Start, la balise s'affiche telle qu'elle est écrite, et le Character Editor t'en avertit. Clique dans un message d'accueil et ses **Available variables** présentent les deux types de questions, avec leur étiquette.
+Un message d'accueil peut utiliser le `{{name}}` d'une question sur le personnage, et il affiche la réponse du joueur. Un message d'accueil peut aussi utiliser le `{{name}}` d'une question de persona, comme `Ah, so you are a {{class}}`, mais il n'est rempli que lorsque le joueur crée ce persona dans l'assistant de nouveau chat, dans le premier message et ses messages d'accueil alternatifs. Avec un persona existant ou avec **Use a Profile** (utiliser un profil), la balise s'affiche telle qu'elle est écrite, et le Character Editor t'en avertit. Clique dans un message d'accueil et ses **Available variables** présentent les deux types de questions, avec leur étiquette.
 
 Les réponses sont stockées comme variables du chat, si bien que chaque chat peut donner à la fiche des valeurs différentes, sans que tu aies jamais à la modifier. Une question sur le personnage est posée dès que la fiche est dans le chat, que le joueur crée un persona ou non. La fenêtre n'affiche **About you** (à propos de toi) que lorsqu'un persona est en cours de création.
 
@@ -93,7 +93,7 @@ Trois points à connaître :
 
 Si ça n'a pas marché : si le persona a été créé mais pas sélectionné, choisis-le sous **Your Persona**. Si les réponses n'ont pas pu être enregistrées, le chat utilise à la place les valeurs par défaut de chaque fiche.
 
-Les questions sont posées dans les assistants de nouveau chat Roleplay et Conversation. Quick Start et le lancement d'un chat directement depuis une fiche de personnage ne les posent pas encore. Un chat lancé ainsi préremplit la première option de chaque question à choix, si bien que `{{relationshipToUser}}` est résolu au lieu d'afficher la balise ; une question à texte libre reste une balise littérale. Répondre dans l'assistant remplace cette valeur par défaut pour ce chat uniquement.
+Les questions sont posées dans les assistants de nouveau chat Roleplay et Conversation. **Use a Profile** dans l'assistant Roleplay ne les pose pas. Un chat lancé ainsi préremplit la première option de chaque question à choix, si bien que `{{relationshipToUser}}` est résolu au lieu d'afficher la balise ; une question à texte libre reste une balise littérale. Répondre dans l'assistant remplace cette valeur par défaut pour ce chat uniquement.
 
 Tu peux aussi répondre après la configuration, depuis **Chat Settings** (réglages du chat) :
 

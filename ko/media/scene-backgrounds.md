@@ -4,11 +4,7 @@ AI가 생성하는 장면 배경은 Marinara Engine이 **Gallery**(갤러리)에
 
 ## 장면 배경을 쓸 수 있는 곳
 
-장면 배경은 Roleplay(롤플레이)와 Game Mode(게임 모드)에서 쓸 수 있습니다. Conversation(대화)에서는 쓸 수 없습니다. Conversation에서 생성을 시도하면 다음 메시지가 표시됩니다.
-
-```
-Scene background generation is available in Roleplay and Game modes.
-```
+장면 배경은 Roleplay(롤플레이)와 Game Mode(게임 모드)에서 쓸 수 있습니다. Conversation(대화)에서는 쓸 수 없으므로 그 Gallery에는 **Background** 버튼이 없습니다.
 
 시작하기 전에: 이미지 모델이 필요합니다. 아직 없다면 먼저 설정하세요. [이미지 생성 제공자와 설정](image-providers.md)을 참고하세요.
 
@@ -30,13 +26,13 @@ Roleplay에서는 **Illustrator** 에이전트를 설치하기만 하면 **Backg
 
 배경은 현재 장면을 바탕으로 만듭니다. 게임에서는 장르, 설정, 장소, 날씨, 시간대까지 반영합니다. 생성한 배경에는 **Backgrounds** 캔버스 크기가 적용되며, 기본값은 1280 x 720 픽셀입니다. 이 크기는 **Settings**(설정) → **Images & Video**(이미지 및 동영상) → **Canvases**(캔버스)에서 바꿀 수 있습니다.
 
-작동하지 않는 경우: Marinara가 사용할 이미지 모델을 찾지 못하면 이 단계가 실패하고 다음 메시지가 표시됩니다.
+작동하지 않는 경우: Marinara가 사용할 이미지 모델을 찾지 못하면 Roleplay에서는 이 단계가 실패하고 다음 메시지가 표시됩니다.
 
 ```
-Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
+No image model is set for Illustrator or as the Images default in the Connections sidebar.
 ```
 
-Marinara는 **Illustrator** 에이전트의 이미지 모델을 먼저 쓰고, 그다음 **Images**(이미지) 작업을 씁니다. 해결하려면 **Connections**(연결) 패널의 **Jobs**(작업) 탭에서 **Images** 작업을 지정하거나, **Illustrator** 에이전트에 이미지 모델을 따로 지정하세요.
+Marinara는 채팅 자체의 **Image model**(이미지 모델)을 먼저 쓰고, 그다음 **Illustrator** 에이전트의 모델, 그다음 **Images**(이미지) 작업을 씁니다. 해결하려면 **Connections**(연결) 패널의 **Jobs**(작업) 탭에서 **Images** 작업을 지정하거나, **Illustrator** 에이전트에 이미지 모델을 따로 지정하세요. 게임은 여기서 **Images** 작업을 쓰지 않습니다. 게임의 **Chat Settings**에서 **Game Illustrator**를 켜고 그 **Image model**을 고르세요.
 
 <a id="the-gallery-section"></a>
 
@@ -53,10 +49,9 @@ Marinara는 **Illustrator** 에이전트의 이미지 모델을 먼저 쓰고, �
 - **Background**: 위에서 설명한 대로 장면 배경을 생성하고 적용합니다.
 - **Video**(비디오): 가장 최근 삽화로 장면 동영상을 만듭니다. Conversation에서는 대신 캐릭터의 동영상 메시지를 보냅니다. [동영상 메시지](../conversation/selfies.md#video-messages)를 참고하세요.
 - **Create storyboard**(스토리보드 만들기): Storyboard가 켜져 있을 때 가장 최근 Game Mode 턴이나 완료된 Roleplay 에피소드의 키프레임을 생성합니다.
-- **Browse Images**(이미지 찾아보기): 저장해 둔 이미지를 골라 넣을 수 있는 브라우저를 엽니다.
 - **View storyboard**(스토리보드 보기): 가장 최근 Game Mode 스토리보드를 엽니다.
 
-버튼 아래에는 **Upload Images**(이미지 업로드) 드롭존이 있습니다. 여기에 이미지를 끌어다 놓으면 직접 준비한 그림을 이 채팅의 Gallery에 추가할 수 있습니다.
+버튼 아래에는 채팅, 캐릭터, 페르소나, 스프라이트의 이미지를 찾는 검색란이 있습니다. 결과를 클릭하면 메시지에 추가됩니다. **Images**(이미지) 탭에는 **Upload Images**(이미지 업로드) 드롭존이 있습니다. 여기에 이미지를 끌어다 놓으면 직접 준비한 그림을 이 채팅의 Gallery에 추가할 수 있습니다.
 
 ### 이미지별 동작
 
@@ -105,7 +100,7 @@ Marinara는 **Illustrator** 에이전트의 이미지 모델을 먼저 쓰고, �
 Marinara가 이미지 서비스에 배경 요청을 보내기 전에 프롬프트를 확인하고 고칠 수 있습니다.
 
 1. **Settings** → **Images & Video** → **Overall Generations**(전체 생성)를 여세요.
-2. **Expose media prompts before sending**(전송 전에 미디어 프롬프트 표시)을 켜세요.
+2. **Review image and video prompts**(이미지 및 동영상 프롬프트 검토)를 켜세요.
 
 이 설정을 켜면 요청을 보내기 전에 **Review Image Prompt** 창이 열립니다. 창의 안내 문구는 "Edit the prompt below before Marinara sends the image request to your provider."입니다.
 

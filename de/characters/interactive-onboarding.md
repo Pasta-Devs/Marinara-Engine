@@ -1,6 +1,6 @@
 # Player Setup
 
-Das brauchst du nur, wenn du Karten erstellst, die andere spielen sollen. Mit Player Setup (früher Interaktives Onboarding genannt) stellt eine Charakterkarte dem Spieler Fragen, wenn er einen Roleplay- oder Conversation-Chat startet, und baut aus den Antworten eine Persona. Autoren richten es im Charakter-Editor ein. Spieler antworten im Einrichtungsassistenten für neue Chats.
+Das brauchst du nur, wenn du Karten erstellst, die andere spielen sollen. Mit Player Setup stellt eine Charakterkarte dem Spieler Fragen, wenn er einen Roleplay- oder Conversation-Chat startet, und baut aus den Antworten eine Persona. Autoren richten es im Charakter-Editor ein. Spieler antworten im Einrichtungsassistenten für neue Chats.
 
 ## Was es bewirkt
 
@@ -70,7 +70,7 @@ Derselbe Abschnitt hat eine zweite Liste, **Character Questions** (Charakterfrag
 {{char}} treats {{relationshipToUser}} with open warmth.
 ```
 
-Eine Begrüßung kann das `{{name}}` einer Charakterfrage verwenden und zeigt dann die Antwort des Spielers. Eine Begrüßung kann auch das `{{name}}` einer Persona-Frage verwenden, etwa `Ah, so you are a {{class}}`. Es wird aber nur ausgefüllt, wenn der Spieler diese Persona im Einrichtungsassistenten für neue Chats erstellt, und zwar in der ersten Nachricht und ihren alternativen Begrüßungen. Bei einer vorhandenen Persona oder Quick Start erscheint das Tag unverändert, und der Charakter-Editor warnt dich. Klick in eine Begrüßung, und ihre **Available variables** zeigen beide Arten, jeweils beschriftet.
+Eine Begrüßung kann das `{{name}}` einer Charakterfrage verwenden und zeigt dann die Antwort des Spielers. Eine Begrüßung kann auch das `{{name}}` einer Persona-Frage verwenden, etwa `Ah, so you are a {{class}}`. Es wird aber nur ausgefüllt, wenn der Spieler diese Persona im Einrichtungsassistenten für neue Chats erstellt, und zwar in der ersten Nachricht und ihren alternativen Begrüßungen. Bei einer vorhandenen Persona oder mit **Use a Profile** (Profil verwenden) erscheint das Tag unverändert, und der Charakter-Editor warnt dich. Klick in eine Begrüßung, und ihre **Available variables** zeigen beide Arten, jeweils beschriftet.
 
 Die Antworten werden als Chat-Variablen gespeichert. So kann jeder Chat der Karte andere Werte geben, und du musst die Karte nie bearbeiten. Eine Charakterfrage wird immer gestellt, wenn die Karte im Chat ist, egal ob der Spieler eine Persona erstellt. Das Fenster zeigt **About you** (Über dich) nur, wenn gerade eine Persona entsteht.
 
@@ -91,7 +91,7 @@ Drei Dinge solltest du wissen:
 
 Wenn es nicht funktioniert hat: Wurde die Persona erstellt, aber nicht ausgewählt, wähl sie unter **Your Persona** aus. Konnten die Antworten nicht gespeichert werden, verwendet der Chat stattdessen die Standardwerte der jeweiligen Karte.
 
-Die Fragen werden in den Einrichtungsassistenten für neue Roleplay- und Conversation-Chats gestellt. Quick Start und der Start eines Chats direkt von einer Charakterkarte aus stellen sie noch nicht. Ein so gestarteter Chat belegt die erste Option jeder Auswahlfrage vor, sodass `{{relationshipToUser}}` einen Wert bekommt und nicht als Tag erscheint; eine Freitextfrage bleibt ein unverändertes Tag. Antwortest du im Einrichtungsassistenten, ersetzt das diesen Standardwert nur für diesen Chat.
+Die Fragen werden in den Einrichtungsassistenten für neue Roleplay- und Conversation-Chats gestellt. **Use a Profile** im Roleplay-Assistenten stellt sie nicht. Ein so gestarteter Chat belegt die erste Option jeder Auswahlfrage vor, sodass `{{relationshipToUser}}` einen Wert bekommt und nicht als Tag erscheint; eine Freitextfrage bleibt ein unverändertes Tag. Antwortest du im Einrichtungsassistenten, ersetzt das diesen Standardwert nur für diesen Chat.
 
 Du kannst auch nach der Einrichtung antworten, über **Chat Settings** (Chat-Einstellungen):
 

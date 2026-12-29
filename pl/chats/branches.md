@@ -9,7 +9,7 @@ Wszystkie gałęzie jednego czatu są zgrupowane. Na liście czatów czat zachow
 1. Dotknij wiadomości (na komputerze najedź na nią kursorem), żeby pokazać pasek akcji wiadomości.
 2. Kliknij **Branch from here** (utworzenie gałęzi stąd), małą ikonę rozgałęzienia.
 
-Marinara kopiuje czat do tej wiadomości włącznie i zapisuje go jako nową gałąź o nazwie **New Branch**. Nazwę możesz później zmienić.
+Marinara kopiuje czat do tej wiadomości włącznie i zapisuje go jako nową gałąź. W trybach Conversation i Roleplay okno **Create a new branch?** (utworzenie nowej gałęzi) najpierw proponuje nazwę na podstawie wiadomości. Zostaw ją albo wpisz własną, a potem kliknij **Create branch** (utwórz gałąź). W trybie Game nowa gałąź nazywa się **New Branch**. Nazwę możesz później zmienić.
 
 Nowa gałąź:
 
@@ -74,7 +74,7 @@ Pusta albo niezmieniona nazwa jest ignorowana.
 
 Usuwa to tylko tę gałąź i jej wiadomości. Pozostałe gałęzie zostają.
 
-Przy co najmniej dwóch gałęziach na dole sekcji pojawia się przycisk **Delete All Branches** (usunięcie wszystkich gałęzi). Pyta on "Delete all N branches? This cannot be undone." Potwierdź przyciskiem **Delete All** (usuń wszystkie). Możesz też zacząć od listy czatów: przy usuwaniu czatu z gałęziami są tam do wyboru **Delete This Branch Only** (usunięcie tylko tej gałęzi) i **Delete All N branches** (usunięcie wszystkich N gałęzi). Zobacz [Zarządzanie listą czatów](managing-chats.md#delete-a-chat).
+Przy co najmniej dwóch gałęziach na dole sekcji pojawia się przycisk **Delete All Branches** (usunięcie wszystkich gałęzi). Pyta on "Delete all N branches? This cannot be undone." Potwierdź przyciskiem **Delete All** (usuń wszystkie). Możesz też zacząć od listy czatów: przy usuwaniu czatu z gałęziami są tam do wyboru **Delete This Branch Only** (usunięcie tylko tej gałęzi) i **Delete All N Branches** (usunięcie wszystkich N gałęzi). Zobacz [Zarządzanie listą czatów](managing-chats.md#delete-a-chat).
 
 ### Importowanie pliku jako nowej gałęzi
 

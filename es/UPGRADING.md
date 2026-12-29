@@ -217,7 +217,7 @@ Marinara puede comprobar en GitHub si hay una versión más reciente. Algunas in
 
 1. Abre **Settings**.
 2. Ve a la pestaña **Advanced**.
-3. Busca la sección **Updates** (Actualizaciones).
+3. Busca la sección **Server & Updates** (Servidor y actualizaciones).
 
 ### Elige un canal de lanzamiento
 
@@ -263,7 +263,7 @@ Aplicar desde otro dispositivo está desactivado de forma predeterminada. Necesi
 
 - `UPDATES_ALLOW_REMOTE_APPLY=true` en el `.env` del servidor.
 - `ADMIN_SECRET` definido en el `.env` del servidor. Es una segunda contraseña para acciones arriesgadas.
-- El mismo secreto guardado en tu dispositivo en **Settings → Advanced → Admin Access** (Configuración → Avanzado → Acceso de administrador).
+- El mismo secreto guardado en tu dispositivo en **Settings → Advanced → Server & Updates → Admin Access** (Configuración → Avanzado → Servidor y actualizaciones → Acceso de administrador).
 
 Haz clic en **Apply Update**. El botón muestra **Updating…** mientras el servidor obtiene el código, reinstala, recompila y se apaga. Luego ves "Update applied successfully. Please relaunch the app to use the new version." Vuelve a iniciar Marinara para terminar.
 
@@ -278,7 +278,7 @@ Si no funcionó: cuando falta **Apply Update**, Marinara muestra por qué.
 
 ## Refrescar la app en tu navegador
 
-**Refresh App** (Refrescar app) está en la misma sección **Updates**. No actualiza el servidor. Quita el service worker (un pequeño script que tu navegador usa para mostrar notificaciones) y todo lo que una versión anterior de Marinara guardó para la app, y luego carga la versión actual de la página. Tus chats y tu configuración se quedan.
+**Refresh App** (Refrescar app) está en la misma sección **Server & Updates**. No actualiza el servidor. Quita el service worker (un pequeño script que tu navegador usa para mostrar notificaciones) y todo lo que una versión anterior de Marinara guardó para la app, y luego carga la versión actual de la página. Tus chats y tu configuración se quedan.
 
 Úsalo cuando la app se ve antigua o en blanco después de que el servidor ya se actualizó. El botón muestra **Refreshing…** mientras trabaja.
 

@@ -1,13 +1,13 @@
 # Parametry generowania
 
-Parametry generowania to ustawienia, które decydują o tym, jak model pisze każdą odpowiedź, na przykład **Temperature** (losowość) i **Max Output Tokens** (maksymalna długość odpowiedzi). Presety i konta dostarczają wartości domyślne, a sekcja **Advanced Parameters** (parametry zaawansowane) w **Chat Settings** (ustawienia czatu) nadpisuje je dla jednego czatu. Wartości domyślne dobrze sprawdzają się w zwykłym czacie i w trybie Roleplay, więc zmieniaj te ustawienia tylko po to, żeby rozwiązać konkretny problem.
+Parametry generowania to ustawienia, które decydują o tym, jak model pisze każdą odpowiedź, na przykład **Temperature** (losowość) i **Max Output Tokens** (maksymalna długość odpowiedzi). Presety i modele dostarczają wartości domyślne, a sekcja **Advanced Parameters** (parametry zaawansowane) w **Chat Settings** (ustawienia czatu) nadpisuje je dla jednego czatu. Wartości domyślne dobrze sprawdzają się w zwykłym czacie i w trybie Roleplay, więc zmieniaj te ustawienia tylko po to, żeby rozwiązać konkretny problem.
 
 ## Gdzie ich szukać
 
 | Co | Gdzie |
 | --- | --- |
 | Wartości początkowe presetu | **Presets** (presety), otwórz preset, zakładka **Parameters** (parametry) |
-| Wartości zapisane w koncie | **Connections** (Połączenia), otwórz konto, sekcja **Default chat parameters** (Domyślne parametry czatu) |
+| Wartości zapisane przy modelu | **Connections** (Połączenia), otwórz model, sekcja **Default chat parameters** (Domyślne parametry czatu) |
 | Nadpisania dla jednego czatu | **Chat Settings**, sekcja **Advanced Parameters** |
 
 Presety nie ustawiają limitów tokenów kontekstu ani odpowiedzi. Okno kontekstu ustaw w **Connections**, a limity odpowiedzi w **Connections** albo w **Advanced Parameters**. Starsze pliki presetów nadal się wczytują, ale ich zapisane limity tokenów są ignorowane. Wbudowany **Marinara's Universal Preset** nie wnosi żadnych parametrów generowania.
@@ -38,7 +38,7 @@ Każdy parametr liczbowy ma pole do wpisania wartości i, z wyjątkiem **Min P**
 
 **Frequency** i **Presence** to kary za powtórzenia.
 
-**Reasoning Effort** mówi modelowi zdolnemu do myślenia, czyli takiemu, który najpierw rozpisuje problem w ukrytych krokach, ile ma rozumować przed odpowiedzią. Do wyboru są **Off**, **Low**, **Medium**, **High**, **Extra high** i **Maximum**. Jeśli model nie obsługuje wybranego poziomu, Marinara obniża go do najwyższego poziomu, na jaki ten model pozwala. Po wybraniu modelu przyciski noszą nazwy poziomów, które dostaje ten model, więc **Maximum** może się wyświetlać jako **Max**, **Extra high** albo **High**.
+**Reasoning Effort** mówi modelowi zdolnemu do myślenia, czyli takiemu, który najpierw rozpisuje problem w ukrytych krokach, ile ma rozumować przed odpowiedzią. Do wyboru są **Off**, **Low**, **Medium**, **High**, **Extra high** i **Maximum**. Gemini Helium ma też **Minimal**. Jeśli model nie obsługuje wybranego poziomu, Marinara obniża go do najwyższego poziomu, na jaki ten model pozwala. Po wybraniu modelu przyciski noszą nazwy poziomów, które dostaje ten model, więc **Maximum** może się wyświetlać jako **Max**, **Extra high** albo **High**.
 
 - Przy włączonym przełączniku Send wartość **Off** prosi usługę o wyłączenie myślenia, o ile wiadomo, że model to obsługuje. Część modeli nie potrafi wyłączyć myślenia i nadal może zwracać rozumowanie. Gdy myślenia ma nie być, wybierz model, który nie rozumuje.
 - Przy wyłączonym przełączniku Send nie jest wysyłana żadna preferencja co do rozumowania, a usługa używa własnego ustawienia domyślnego.
@@ -75,7 +75,7 @@ W sekcji **Advanced Parameters** czatu domyślnie wysyłane są tylko **Max Outp
 
 ## Wartości domyślne
 
-To wartości, które pokazuje edytor, a nie zawsze te, które są wysyłane. Bez presetu generowanie zaczyna się od 4096 tokenów odpowiedzi, przed nadpisaniami konta i czatu. Wiersz **Effective** (obowiązująca wartość) pokazuje wynikową wartość.
+To wartości, które pokazuje edytor, a nie zawsze te, które są wysyłane. Bez presetu generowanie zaczyna się od 4096 tokenów odpowiedzi, przed nadpisaniami modelu i czatu. Wiersz **Effective** (obowiązująca wartość) pokazuje wynikową wartość.
 
 | Parametr | Wartość początkowa | Wysyłane domyślnie |
 | --- | --- | --- |
@@ -108,8 +108,8 @@ Pole **Thinking Tags** (znaczniki myślenia) mówi aplikacji Marinara Engine, ja
 
 Pole **Custom Parameters** (parametry własne) pozwala dodać surowe ustawienia, dla których Marinara nie ma osobnego pola. Wpisz obiekt JSON, a Marinara scali go z żądaniem.
 
-- Zapisane jako wartości domyślne konta są wysyłane przy każdym generowaniu tekstu, które korzysta z tego konta: w trybach Conversation, Roleplay i Game, w zakładce Noodle, przy podsumowaniach, agentach i zainstalowanych pakietach agentów. Dotyczy to również własnych endpointów na twoim komputerze.
-- Custom Parameters ustawione dla czatu są dodawane w tym czacie i mają pierwszeństwo przed pasującymi kluczami konta.
+- Zapisane jako wartości domyślne modelu są wysyłane przy każdym generowaniu tekstu, które korzysta z tego modelu: w trybach Conversation, Roleplay i Game, w zakładce Noodle, przy podsumowaniach, agentach i zainstalowanych pakietach agentów. Dotyczy to również własnych endpointów na twoim komputerze.
+- Custom Parameters ustawione dla czatu są dodawane w tym czacie i mają pierwszeństwo przed pasującymi kluczami zapisanymi przy modelu.
 - Zły klucz może sprawić, że usługa odrzuci żądanie. Pisz `true`, `false` i `null` małymi literami. Zostaw to pole puste, chyba że przewodnik usługi każe dodać klucz.
 
 ## Service Tier
@@ -118,22 +118,22 @@ Ustawienie **Service Tier** (poziom usługi) pojawia się tylko wtedy, gdy konto
 
 ## Save as Connection Default
 
-Na dole sekcji **Advanced Parameters** przycisk **Save as Connection Default** (zapisanie jako domyślne dla połączenia) zapisuje bieżące wartości w koncie. Nowe czaty korzystające z tego konta zaczynają wtedy od tych wartości. Przycisk pojawia się tylko przy zapisanym, zwykłym koncie. Jest ukryty przy losowej puli i przy wbudowanym modelu.
+Na dole sekcji **Advanced Parameters** przycisk **Save as Connection Default** (zapisanie jako domyślne dla połączenia) zapisuje bieżące wartości przy modelu. Nowe czaty korzystające z tego modelu zaczynają wtedy od tych wartości. Przycisk pojawia się tylko przy zapisanym, zwykłym modelu. Jest ukryty przy losowej puli i przy wbudowanym modelu.
 
-**Reset to Defaults** (przywrócenie wartości domyślnych) kasuje wszystkie zmiany wprowadzone w tym czacie i przywraca czatowi odziedziczone ustawienia. Odziedziczone przełączniki Send podążają za wybranym kontem. Przełącznik Send zmieniony samodzielnie pozostaje nadpisaniem czatu, dopóki go nie zresetujesz.
+**Reset to Defaults** (przywrócenie wartości domyślnych) kasuje wszystkie zmiany wprowadzone w tym czacie i przywraca czatowi odziedziczone ustawienia. Odziedziczone przełączniki Send podążają za wybranym modelem. Przełącznik Send zmieniony samodzielnie pozostaje nadpisaniem czatu, dopóki go nie zresetujesz.
 
 ## Jak nakładają się i nadpisują wartości domyślne
 
 Marinara ustala każdy parametr według tej listy. Późniejsze pozycje nadpisują wcześniejsze.
 
-1. Sekcja **Parameters** presetu albo wbudowane wartości domyślne, gdy nie używasz presetu. Limit odpowiedzi zaczyna się od 4096 tokenów, bo presety nie mogą ustawiać limitów odpowiedzi. W trybie Roleplay nadpisanie presetu ustawione w koncie ma pierwszeństwo przed presetem wybranym w czacie.
-2. Sekcja **Default chat parameters** konta.
+1. Sekcja **Parameters** presetu albo wbudowane wartości domyślne, gdy nie używasz presetu. Limit odpowiedzi zaczyna się od 4096 tokenów, bo presety nie mogą ustawiać limitów odpowiedzi. W trybie Roleplay **Prompt preset override** (zastąpienie presetu promptu) modelu ma pierwszeństwo przed presetem wybranym w czacie.
+2. Sekcja **Default chat parameters** modelu.
 3. Sekcja **Advanced Parameters** tego czatu.
-4. Limity odpowiedzi. Tryb Game stosuje znany limit odpowiedzi modelu, a ustawienie **Max output tokens override** (nadpisanie maksymalnej liczby tokenów odpowiedzi) konta ogranicza żądania w każdym trybie. Dostępny kontekst może dodatkowo zmniejszyć budżet.
+4. Limity odpowiedzi. Tryb Game stosuje znany limit odpowiedzi modelu, a ustawienie **Max output tokens override** (nadpisanie maksymalnej liczby tokenów odpowiedzi) zapisane przy modelu ogranicza żądania w każdym trybie. Dostępny kontekst może dodatkowo zmniejszyć budżet.
 
-Wiersz **Effective** obok parametru pokazuje używaną wartość i warstwę, z której pochodzi, na przykład **Effective: 16384 · this chat** albo **Effective: 4096 · output token cap**, gdy obowiązuje limit konta. Wyłączony przełącznik Send pokazuje **not sent**. Usługi nadal mogą wymagać parametrów lub dostosowywać nieobsługiwane wartości. Custom Parameters i dopasowanie do kontekstu mogą zmienić ostateczne żądanie. Zresetowanie parametrów czatu usuwa tylko nadpisanie tego czatu (pozycja 3). Wartość pochodzi wtedy z **Default chat parameters** konta, jeśli są ustawione, a w przeciwnym razie z presetu. Limity odpowiedzi (pozycja 4) nadal obowiązują potem.
+Wiersz **Effective** obok parametru pokazuje używaną wartość i warstwę, z której pochodzi, na przykład **Effective: 16384 · this chat** albo **Effective: 4096 · output token cap**, gdy obowiązuje limit zapisany przy modelu. Wyłączony przełącznik Send pokazuje **not sent**. Usługi nadal mogą wymagać parametrów lub dostosowywać nieobsługiwane wartości. Custom Parameters i dopasowanie do kontekstu mogą zmienić ostateczne żądanie. Zresetowanie parametrów czatu usuwa tylko nadpisanie tego czatu (pozycja 3). Wartość pochodzi wtedy z **Default chat parameters** modelu, jeśli są ustawione, a w przeciwnym razie z presetu. Limity odpowiedzi (pozycja 4) nadal obowiązują potem.
 
-Żaden tryb nie nakłada na to własnych wartości. [Scena](../roleplay/scenes.md) korzysta z tych warstw tak jak każdy czat w trybie Roleplay. Tryb Game używa zapisanych parametrów konta i czatu bez wymuszania próbkowania, rozumowania ani minimalnej długości odpowiedzi.
+Żaden tryb nie nakłada na to własnych wartości. [Scena](../roleplay/scenes.md) korzysta z tych warstw tak jak każdy czat w trybie Roleplay. Tryb Game używa zapisanych parametrów modelu i czatu bez wymuszania próbkowania, rozumowania ani minimalnej długości odpowiedzi.
 
 ## Część modeli ignoruje część parametrów
 
@@ -147,19 +147,19 @@ Przy modelu z automatycznym routingiem, który za każdym razem zmienia model ud
 
 ## Parametry agentów
 
-Wywołania agentów korzystają z **Default chat parameters** zapisanych w koncie, na którym działają: własnym koncie agenta albo koncie czatu, gdy agent nie ma własnego. Przełączniki Send i limity modeli działają tak samo jak przy odpowiedzi na czacie. Zasady poniżej wyjaśniają, kiedy agenci korzystają z **Advanced Parameters** czatu.
+Wywołania agentów korzystają z **Default chat parameters** zapisanych przy modelu, na którym działają: to własny model agenta, potem model z zadaniem **Agents** (agenci), a potem model czatu. Przełączniki Send i limity modeli działają tak samo jak przy odpowiedzi na czacie. Zasady poniżej wyjaśniają, kiedy agenci korzystają z **Advanced Parameters** czatu.
 
 W trybie Roleplay opcja **Reasoning Effort** czatu i jej przełącznik Send dotyczą również **Prompt Model** agenta Illustrator. Jeśli ustawisz tę opcję, korzystają z niej automatyczne ilustracje, polecenia narratora i ilustracje tworzone ręcznie. Model zapasowy korzysta z własnego zapisanego poziomu, jeśli go ma.
 
 - **Wysyłane do agentów:** Temperature, Top P, Top K, Frequency, Presence, Reasoning Effort, Verbosity, Service Tier, Custom Parameters, własne nagłówki oraz dodatkowe parametry, takie jak Top A albo ziarno losowości, dodane w **Settings** (Ustawienia), potem **Advanced** (zaawansowane), a następnie **Parameters**. Parametr z wyłączonym przełącznikiem Send nie jest wysyłany.
 - **Niewysyłane do agentów:** Max Output Tokens, sekwencje zatrzymania, prefille, Thinking Tags i inne ustawienia formatu promptu. Każdy agent zachowuje własne **Max Output Tokens**.
-- **Temperature:** agent korzysta z temperatury konta albo z 0,7, gdy nie zapisano żadnej. Beholder zawsze używa 0, a moduł piszący prompty dla agenta Illustrator używa własnej wartości. Podczas odpowiedzi na czacie agenci na koncie czatu przyjmują temperaturę i przełączniki Send ustalone przez czat. Ponowienia korzystają z wartości zapisanych w koncie.
-- **Reasoning Effort:** wybrany poziom albo **Off** dotyczy każdego agenta na tym koncie, którego model przyjmuje to ustawienie. **Use custom defaults for this model** (własne wartości domyślne dla tego modelu) ustawia początkowo Reasoning Effort na **Maximum** w większości kont (**Default** na koncie Codex), więc agenci myślą na najwyższym poziomie, co trwa dłużej i kosztuje więcej. Wybierz niższy poziom albo wyłącz przełącznik Send tego parametru, żeby agenci myśleli mniej. Bez zapisanego poziomu agenci odpowiadający w JSON proszą o wyłączenie myślenia, a pozostali zostawiają ustawienie domyślne modelu. Gemini 4 Argon i Carbon nie potrafią wyłączyć myślenia, więc w Google AI Studio i Vertex ich agenci wysyłają zamiast tego **Medium**, a agenci modeli Gemini 4 Hydrogen i Neon wysyłają **High**.
-- **Dodatkowe miejsce na myślenie:** gdy konto ma zapisany Reasoning Effort albo model to Gemini 4 Argon, Carbon, Hydrogen lub Neon, Marinara dodaje miejsce na myślenie ponad **Max Output Tokens** agenta, w granicach limitu odpowiedzi konta, limitu modelu i wolnego kontekstu. Własny endpoint dostaje je nawet wtedy, gdy nie wysyła poziomu.
+- **Temperature:** agent korzysta z temperatury zapisanej przy modelu albo z 0,7, gdy nie zapisano żadnej. Beholder zawsze używa 0, a moduł piszący prompty dla agenta Illustrator używa własnej wartości. Podczas odpowiedzi na czacie agenci na modelu czatu przyjmują temperaturę i przełączniki Send ustalone przez czat. Ponowienia korzystają z wartości zapisanych przy modelu.
+- **Reasoning Effort:** wybrany poziom albo **Off** dotyczy każdego agenta na tym modelu, jeśli model przyjmuje to ustawienie. **Use custom defaults for this model** (własne wartości domyślne dla tego modelu) ustawia początkowo Reasoning Effort na **Maximum** w większości usług (**Default** w Codex), więc agenci myślą na najwyższym poziomie, co trwa dłużej i kosztuje więcej. Wybierz niższy poziom albo wyłącz przełącznik Send tego parametru, żeby agenci myśleli mniej. Bez zapisanego poziomu agenci odpowiadający w JSON proszą o wyłączenie myślenia, a pozostali zostawiają ustawienie domyślne modelu. Gemini 4 Argon i Carbon nie potrafią wyłączyć myślenia, więc w Google AI Studio i Vertex ich agenci wysyłają zamiast tego **Medium**, a agenci modeli Gemini 4 Hydrogen, Gemini 4 Neon i Gemini Helium wysyłają **High**.
+- **Dodatkowe miejsce na myślenie:** gdy model ma zapisany Reasoning Effort albo jest to Gemini 4 Argon, Carbon, Hydrogen lub Neon albo Gemini Helium, Marinara dodaje miejsce na myślenie ponad **Max Output Tokens** agenta, w granicach limitu odpowiedzi zapisanego przy modelu, jego własnego limitu i wolnego kontekstu. Własny endpoint dostaje je nawet wtedy, gdy nie wysyła poziomu.
 
-Zainstalowane pakiety agentów korzystają z tych samych wartości konta. Wartość, którą konto zapisuje i wysyła, zastępuje tę, o którą prosi pakiet, a wszystko, co nie jest ustawione, zachowuje ustawienie pakietu. **Reasoning Effort** albo **Max Output Tokens** wyłączone w koncie nie są wysyłane, nawet jeśli pakiet o nie prosi. Temperature i Verbosity są początkowo wyłączone, więc zostaje własna wartość pakietu.
+Zainstalowane pakiety agentów korzystają z tych samych zapisanych wartości. Wartość, którą model zapisuje i wysyła, zastępuje tę, o którą prosi pakiet, a wszystko, co nie jest ustawione, zachowuje ustawienie pakietu. **Reasoning Effort** albo **Max Output Tokens** wyłączone przy modelu nie są wysyłane, nawet jeśli pakiet o nie prosi. Temperature i Verbosity są początkowo wyłączone, więc zostaje własna wartość pakietu.
 
-Planowanie sceny i podsumowanie, które zapisuje **Zakończ scenę**, tak samo korzystają z wartości konta. Planowanie zachowuje własny limit 16384 tokenów odpowiedzi, chyba że konto zapisuje większy, więc mała zapisana wartość **Max Output Tokens** nie ucina planu.
+Planowanie sceny i podsumowanie, które zapisuje **Zakończ scenę**, tak samo korzystają z wartości zapisanych przy modelu. Planowanie zachowuje własny limit 16384 tokenów odpowiedzi, chyba że model zapisuje większy, więc mała zapisana wartość **Max Output Tokens** nie ucina planu.
 
 ## Limity historii czatu
 
@@ -196,7 +196,7 @@ Przy włączonej funkcji **Przywoływanie pamięci** wiadomości są zapisywane 
 
 Ustawienie **Exclude Past Reasoning** (pomijanie wcześniejszego rozumowania) jest domyślnie włączone. Trzyma zapisane rozumowanie z wcześniejszych tur z dala od nowych promptów. Zostaw je włączone, chyba że masz wyraźny powód, żeby podawać modelowi stare rozumowanie z powrotem.
 
-Po jego wyłączeniu pojawia się **Past reasoning blocks** (bloki wcześniejszego rozumowania). Domyślna wartość to 1, która zachowuje najnowszy dostępny blok rozumowania. Wartość 0 dołącza wszystkie dostępne bloki. Nie usuwa to zapisanych myśli, a ponownie wysłać można tylko rozumowanie obsługiwane przez bieżące konto.
+Po jego wyłączeniu pojawia się **Past reasoning blocks** (bloki wcześniejszego rozumowania). Domyślna wartość to 1, która zachowuje najnowszy dostępny blok rozumowania. Wartość 0 dołącza wszystkie dostępne bloki. Nie usuwa to zapisanych myśli, a ponownie wysłać można tylko rozumowanie obsługiwane przez bieżący model.
 
 ## Image captioning
 
@@ -212,7 +212,7 @@ Sekcja pojawia się też, gdy przełącznik jest wyłączony, ale na karcie **Jo
 
 ### O co pytany jest model odczytujący obrazy
 
-W panelu **Connections** kliknij **All jobs** (wszystkie zadania), a potem zębatkę obok **Image reading**. Możesz też wybrać **Image reading settings** (ustawienia odczytywania obrazów) pod listą modeli w oknie **Model for Image reading** (model dla odczytywania obrazów). Te ustawienia dotyczą wszystkich czatów:
+W panelu **Connections** otwórz zakładkę **Jobs** (Zadania), a potem kliknij ikonę suwaków obok **Image reading**. Możesz też wybrać **Image reading settings** (ustawienia odczytywania obrazów) pod listą modeli w oknie **Model for Image reading** (model dla odczytywania obrazów). Te ustawienia dotyczą wszystkich czatów:
 
 - **Instrukcje**: prompt systemowy wysyłany z każdym obrazem. Własny **Prompt opisywania obrazów** czatu go zastępuje.
 - **Żądanie**: wiadomość wysyłana z każdym obrazem. `{{filename}}` zostaje zastąpione nazwą pliku obrazu.
@@ -221,7 +221,7 @@ W panelu **Connections** kliknij **All jobs** (wszystkie zadania), a potem zęba
 
 Pola **Instrukcje** i **Żądanie** mają przycisk resetowania, który przywraca wbudowany tekst. Wyczyść **Długość odpowiedzi** lub **Temperatura**, żeby ponownie używać wbudowanej wartości. Jeśli lokalny model dobrze opisuje obraz przy bezpośrednim pytaniu, ale nie przez aplikację Marinara, skopiuj używany bezpośrednio prompt systemowy i pytanie do pól **Instrukcje** i **Żądanie**. Myśli modelu wplecione w tekst (`<think>…</think>`) są usuwane z opisu.
 
-Jeśli to nie zadziałało: gdy opisywanie się nie uda, bo konto używane do opisów jest uszkodzone, zostało usunięte albo nic nie zwraca, odpowiedź zatrzymuje się z błędem **Image captioning failed**. Marinara nie wysyła wtedy zamiast tego samego obrazu. Napraw lub zmień model do opisywania obrazów albo wyłącz **Image captioning**.
+Jeśli to nie zadziałało: gdy opisywanie się nie uda, bo model używany do opisów jest uszkodzony, został usunięty albo nic nie zwraca, odpowiedź zatrzymuje się z błędem **Image captioning failed**. Marinara nie wysyła wtedy zamiast tego samego obrazu. Napraw lub zmień model do opisywania obrazów albo wyłącz **Image captioning**.
 
 ## Powiązane przewodniki
 

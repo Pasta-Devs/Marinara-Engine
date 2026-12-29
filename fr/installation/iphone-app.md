@@ -31,7 +31,7 @@ Dans certains pays ou régions, c'est iOS qui te demande de partager ta tranche 
 
 La prochaine fois que tu ouvriras l'application, elle démarrera Marinara toute seule.
 
-Tes chats et tes personnages restent sur l'iPhone. Seule l'application peut ouvrir ce Marinara. Safari, une autre application ou un autre appareil ne le peuvent pas.
+Tes chats et tes personnages sont enregistrés sur l'iPhone. Seule l'application peut ouvrir ce Marinara. Safari, une autre application ou un autre appareil ne le peuvent pas.
 
 Si ça n'a pas marché :
 
@@ -92,7 +92,7 @@ Quand l'application affiche un Marinara qui tourne sur un autre appareil, c'est 
 
 Quand Marinara tourne sur l'iPhone lui-même, tu peux désactiver deux téléchargements en arrière-plan dans **Settings → Advanced → Background Requests** (Paramètres → Avancé → Requêtes en arrière-plan). **Marinara notices** (avis de Marinara) est le téléchargement, toutes les heures, des [avertissements des mainteneurs](../CONFIGURATION.md#marinara-notices), par exemple sur un problème de sécurité. **Background model list refresh** (actualisation des listes de modèles en arrière-plan) est le téléchargement quotidien des [listes de modèles de tes services en ligne](../CONFIGURATION.md#background-model-list-refresh). Après avoir activé ou désactivé le second, ferme l'application et rouvre-la.
 
-Quand Marinara tourne sur l'iPhone lui-même, il pose une question une seule fois par service d'IA avant que tes chats y partent. La question est **Send your chats to …?** (envoyer tes chats à … ?) avec le nom du service. Touche **Allow** (autoriser) pour accepter. Si tu touches **Not now** (pas maintenant), rien n'y est envoyé. Pour changer ta réponse, ouvre **Connections** (Connexions), touche **⋯** sur le compte, choisis **Edit account** (modifier le compte) et regarde sous **What this phone sends** (ce que ce téléphone envoie). Il n'y a pas de question pour un modèle sur ton réseau domestique. La même question apparaît quand tu traduis un message pour la première fois avec Google Translate ou DeepL. Cette réponse se change dans **Chat Settings** (réglages du chat), sous **Translation** (traduction).
+Quand Marinara tourne sur l'iPhone lui-même, il pose une question une seule fois par service d'IA avant que tes chats y partent. La question est par exemple **Send your chats to …?** (envoyer tes chats à … ?) avec le nom du service. Touche **Allow** (autoriser) pour accepter. Si tu touches **Not now** (pas maintenant), rien n'y est envoyé. Pour changer ta réponse, ouvre **Connections** (Connexions), touche **⋯** sur le compte, choisis **Edit account** (modifier le compte) et regarde sous **What this phone sends** (ce que ce téléphone envoie). Il n'y a pas de question pour un modèle sur ton réseau domestique. La même question apparaît quand tu traduis un message pour la première fois avec Google Translate ou DeepL. Cette réponse se change dans **Chat Settings** (réglages du chat), sous **Translation** (traduction). Pour les autres services que tu configures toi-même, comme le [miroir Discord](../integrations/discord-mirror.md) ou le webhook d'un outil personnalisé, il n'y a pas de question.
 
 ### Écouter de la musique avec YouTube
 

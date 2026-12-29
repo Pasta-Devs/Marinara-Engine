@@ -59,7 +59,7 @@ Der Tab **Classes** des Charakterbogens beschreibt jede Klasse und führt ihre F
 
 ## Die Bäume eines Charakters wählen
 
-**Hauptbaum.** Wähle ihn vor dem Spiel im Abschnitt **Game Mode** des Abschnitts **Game stats** einer Karte für einen Bibliothekscharakter oder eine Persona aus (siehe [MRPG-Auswahl auf einer Karte](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Lässt du ihn auf **Auto**, wählt Marinara den Baum anhand der Beschreibung des Charakters, im Spiel zusätzlich anhand seiner Klasse und seiner Fähigkeiten. Nennt die Karte keinen Baum, beginnt der Charakter als Blade. Solange ein Charakter noch keine Erfahrung erhalten hat, kannst du ihn auch im Spiel ändern: im Tab **Klassen** seines Bogens unter **Hauptbaum**.
+**Hauptbaum.** Wähle ihn vor dem Spiel im Block **MRPG** des Abschnitts **Game stats** einer Karte für einen Bibliothekscharakter oder eine Persona aus (siehe [MRPG-Auswahl auf einer Karte](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Lässt du ihn auf **Auto**, wählt Marinara den Baum anhand der Beschreibung des Charakters, im Spiel zusätzlich anhand seiner Klasse und seiner Fähigkeiten. Nennt die Karte keinen Baum, beginnt der Charakter als Blade. Solange ein Charakter noch keine Erfahrung erhalten hat, kannst du ihn auch im Spiel ändern: im Tab **Klassen** seines Bogens unter **Hauptbaum**.
 
 **Starke und schwache Werte.** Im selben Kartenabschnitt kannst du unter **Stark in** bis zu zwei Werte und unter **Schwach in** einen Wert für den Charakter auswählen. Jedes Spiel würfelt die verborgenen Wachstumsraten jedes Charakters neu aus. Deine Auswahl sorgt dafür, dass der Wurf diese Werte begünstigt oder benachteiligt. Sie legt keine konkreten Werte fest.
 
@@ -95,7 +95,7 @@ Dieselben Werte werden für Fertigkeitsproben außerhalb eines Kampfes verwendet
 
 **Erfahrung.** Gewinnt die Party einen Kampf, erhält sie Erfahrung für jeden besiegten Gegner, auch für Gegner, die sich ergeben haben oder geflohen sind. Die Hälfte wird gleichmäßig unter allen verteilt, die gekämpft haben, die andere Hälfte nach ihrem Beitrag: Schaden, Heilung und Unterstützung. Gegner unter der Stufe eines Charakters bringen weniger, Gegner darüber mehr. Ein Charakter unter der durchschnittlichen Stufe der Party erhält 50 % mehr Erfahrung. Du erhältst keine Erfahrung für einen Kampf, den du verlierst oder aus dem du fliehst, und auch nicht für einen [Narrated-Kampf](combat.md#narrated-battles).
 
-**Charakterstufe.** Ein Charakter steigt pro 100 Erfahrung um eine Stufe auf, bis höchstens Stufe 30. Das Abschlusspanel des Kampfbildschirms, **What the party gained** (Was die Party erhalten hat), zeigt die Erfahrung, jede gewonnene Stufe und die gestiegenen Werte.
+**Charakterstufe.** Ein Charakter steigt pro 100 Erfahrung um eine Stufe auf, bis höchstens Stufe 30. Das Abschlusspanel des Kampfbildschirms zeigt die Erfahrung, jede gewonnene Stufe und die gestiegenen Werte.
 
 **Klassenstufe.** Die aktive Klasse erhält dieselbe Erfahrung für ihre eigene Klassenstufe. Eine Klasse, die unter der Hälfte der Charakterstufe trainiert wird, erhält die doppelte Erfahrung, damit eine spät begonnene Klasse aufholen kann. Die Werte eines Charakters stammen aus seiner aktiven Klasse auf deren Klassenstufe: Auf jeder Klassenstufe wird für jeden Wert anhand des Wachstums der Klasse und der verborgenen Begabungen des Charakters eine Steigerung ausgewürfelt, wobei jedes Mal mindestens zwei Werte steigen.
 

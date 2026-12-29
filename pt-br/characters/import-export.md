@@ -9,7 +9,7 @@ Um card de personagem é um arquivo que contém um personagem: nome, descrição
 Antes de começar: tenha um arquivo de card de personagem no seu dispositivo. Se preferir encontrar cards na internet, veja [Card Browser](bot-browser.md).
 
 1. Clique em **Characters** (personagens) na barra de navegação superior. Se não encontrar esse item, abra **More** (mais) primeiro.
-2. Clique em **Import** (importar, o ícone com uma seta de download) na barra de ferramentas. A janela **Import character** (importar personagem) abre.
+2. Clique em **Import / Export** (importar / exportar) na barra de ferramentas e depois em **Import** (importar). A janela **Import character** (importar personagem) abre.
 3. Defina as opções de importação abaixo. Elas valem para todos os arquivos deste lote.
 4. Solte os arquivos na janela, ou toque ou clique nela para abrir o seletor de arquivos do dispositivo. Você pode escolher vários arquivos, inclusive de tipos diferentes.
 5. Espere a janela fechar sozinha. Uma mensagem diz `Imported "Name"` ou quantos personagens foram importados.
@@ -88,7 +88,7 @@ Para um personagem baixado do [Card Browser](bot-browser.md), o mesmo menu tem *
 
 ### Notas do criador
 
-As Notas do criador são o texto curto abaixo de cada card em **Characters**, e algumas pessoas guardam CSS personalizado ali. Escolha uma opção:
+As Notas do criador são as notas do autor sobre o card, e algumas pessoas guardam CSS personalizado ali. Escolha uma opção:
 
 | Opção | O que acontece |
 | --- | --- |
@@ -125,8 +125,8 @@ O [Player Setup](interactive-onboarding.md) de um card é mantido por **Marinara
 ## Exportar vários personagens de uma vez
 
 1. Clique em **Characters** na barra de navegação superior (ou em **More** primeiro, se esse item não aparecer).
-2. Clique em **Select** (selecionar, o ícone de visto) na barra de ferramentas e marque os personagens que você quer.
-3. Clique em **Export** na barra de baixo. A janela **Export Character** abre.
+2. Clique em **Import / Export** na barra de ferramentas, depois em **Export** (exportar), e marque os personagens que você quer.
+3. Clique em **Export (N)**. A janela **Export Character** abre.
 4. Escolha um formato. Marinara baixa um zip com um arquivo por personagem nesse formato: `marinara-characters.zip`, `compatible-characters.zip` ou `compatible-png-characters.zip`.
 
 Com um personagem selecionado, você recebe o arquivo dele sem um zip. Para conhecer outras formas de selecionar personagens, veja [Organizando a biblioteca de personagens](library-organization.md#export-or-delete-many-characters).
@@ -137,9 +137,9 @@ Com um personagem selecionado, você recebe o arquivo dele sem um zip. Para conh
 
 As personas usam o mesmo importador e os mesmos formatos de exportação dos personagens.
 
-- **Importar**: clique em **Import** (importar) no painel **Personas**. A janela **Import Persona** (importar persona) aceita os mesmos tipos de arquivo e opções de **Import character** e adiciona cada card às suas personas.
-- **Exportar uma persona**: abra a persona, clique em **…** (**More actions**), depois em **Export persona** (exportar persona). A janela **Export Persona** oferece **Marinara Native**, **Compatible JSON** e **Compatible PNG Card**. **Marinara Native** mantém todos os detalhes de persona do Marinara, sprites e lorebooks anexados.
-- **Exportar várias**: no painel **Personas**, clique em **Select**, marque as personas e clique em **Export**. Você recebe um zip com um arquivo por persona no formato escolhido.
+- **Importar**: clique em **Import / Export** no painel **Personas** e depois em **Import**. A janela **Import Persona** (importar persona) aceita os mesmos tipos de arquivo e opções de **Import character** e adiciona cada card às suas personas.
+- **Exportar uma persona**: abra a persona, clique em **…** (**More actions**), depois em **Export persona** (exportar persona). A janela **Export Persona** oferece **Marinara Native**, **Compatible JSON** e **Compatible PNG Card**. **Marinara Native** mantém todos os detalhes de persona do Marinara, sprites, imagens da galeria e lorebooks anexados.
+- **Exportar várias**: no painel **Personas**, clique em **Import / Export** e depois em **Export**. Marque as personas e clique em **Export (N)**. Você recebe um zip com um arquivo por persona no formato escolhido.
 
 Para usar um card de personagem como persona, ou o contrário, veja [Mover um card entre Characters e Personas](personas.md#move-a-card-between-characters-and-personas).
 

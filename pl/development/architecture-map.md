@@ -71,7 +71,7 @@ Ważne obecne powiązania między obszarami:
 
 - `components/game` importuje `components/chat` na potrzeby wspólnych elementów wizualnych, takich jak efekty pogody, nakładka z przypiętym obrazem, pasek narzędzi czatu i okna sterowania. Galeria jest w ustawieniach czatu (`features/chat-settings/ChatGalleryPanel.tsx`). Tryb Game Mode przekazuje do niej obrazy przez `hooks/use-chat-gallery-actions.ts`.
 - `components/chat` importuje stan gry i stan starcia na potrzeby funkcji trybu Roleplay.
-- `hooks/use-generate.ts` sięga do stanu czatu, agentów, gry, trybu Game Mode, tłumaczenia oraz ustawień interfejsu.
+- `hooks/use-generate.ts` sięga do stanu czatu, agentów, gry, trybu Game Mode, procesu sidecar, uzupełniania trackerów oraz ustawień interfejsu.
 - Pomocniki `lib/game-*` służą tylko trybowi Game Mode, ale leżą obok pomocników globalnych.
 
 ### packages/server
@@ -80,8 +80,8 @@ API Fastify, magazyn danych oparty na plikach i integracje z dostawcami. Obecnie
 
 Obecny kształt najwyższego poziomu:
 
-- `app.ts`, `index.ts`: fabryka aplikacji, rozruch, serwowanie plików statycznych, wczytywanie magazynu plikowego i seedery.
-- `routes`: wiele plików tras. Większość to cienkie API typu CRUD. `game.routes.ts` zawiera trasy orkiestracji trybu Game Mode, a zasoby, pakiety plansz, pakiety stworzeń, ekwipunek, zestawy reguł, pakiety kafelków i światy są wydzielone do sąsiednich plików `game-*.routes.ts`. `generate.routes.ts` rejestruje trasy generowania, a `services/generation/run-generation.ts` wykonuje każde generowanie. Folder `routes/generate/` zawiera fragmenty wydzielone dotąd ze ścieżki generowania, w tym łańcuch wyjścia tokenów (`generation-stream-output.ts`), rundy wywołań narzędzi (`tool-rounds.ts`), parsowanie komend w odpowiedzi i czyszczenie tekstu oraz zapis odpowiedzi (`save-generated-reply.ts`).
+- `app.ts`, `index.ts`, `core-startup.ts`: fabryka aplikacji, rozruch, serwowanie plików statycznych, wczytywanie magazynu plikowego i seedery.
+- `routes`: wiele plików tras. Większość to cienkie API typu CRUD. `game.routes.ts` zawiera trasy orkiestracji trybu Game Mode, których obsługa znajduje się w `services/game`, a zasoby, pakiety plansz, pakiety stworzeń, ekwipunek, zestawy reguł, pakiety kafelków i światy są wydzielone do sąsiednich plików `game-*.routes.ts`. `generate.routes.ts` rejestruje trasy generowania, a `services/generation/run-generation.ts` wykonuje każde generowanie. Folder `routes/generate/` zawiera fragmenty wydzielone dotąd ze ścieżki generowania, w tym łańcuch wyjścia tokenów (`generation-stream-output.ts`), rundy wywołań narzędzi (`tool-rounds.ts`), parsowanie komend w odpowiedzi i czyszczenie tekstu oraz zapis odpowiedzi (`save-generated-reply.ts`).
 - `services/storage`: warstwa fasady magazynu dla czatów, postaci, promptów, lorebooków, ustawień, zasobów, motywów i stanu gry.
 - `services/llm`: rejestr dostawców, bazowy kontrakt dostawcy, dostawcy zgodni z OpenAI, most do lokalnego procesu sidecar.
 - `services/prompt`: wspólne składanie promptu dla generowania poza trybem Game Mode.
@@ -101,7 +101,7 @@ Ważne obecne powiązania między obszarami:
 
 - Trasy importują bezpośrednio usługi magazynu, LLM, promptów, lorebooków, gry, procesu sidecar i pozostałych funkcji.
 - `services/generation/run-generation.ts` wykonuje dla `generate.routes.ts` główną ścieżkę generowania w trybach Conversation i Roleplay oraz potok agentów.
-- `game.routes.ts` odpowiada za orkiestrację gry, a przy okazji sięga do LLM, procesu sidecar, lorebooków, obrazów, magazynu i zachowania webhooka Discord.
+- `services/game` odpowiada za orkiestrację gry, a przy okazji sięga do LLM, procesu sidecar, lorebooków, obrazów, magazynu i zachowania webhooka Discord.
 - Analiza sceny mieszka w usługach sidecar, ale tryb Game Mode może ją uruchomić albo przez proces sidecar, albo przez wybrane połączenie LLM.
 
 ## Przypisanie kodu do trybów
@@ -122,7 +122,7 @@ To są fundamenty globalne:
 
 Główny kod:
 
-- Klient: `components/chat/ChatConversationSurface.tsx`, `ConversationView.tsx`, `ConversationMessage.tsx`, `ConversationInput.tsx` oraz obsługa szybkiego startu trybu Conversation w `ChatArea.tsx`.
+- Klient: `components/chat/ChatConversationSurface.tsx`, `ConversationView.tsx`, `ConversationMessage.tsx` oraz `ConversationInput.tsx`.
 - Hooki klienta: `use-autonomous-messaging.ts`, `use-background-autonomous.ts`.
 - Serwer: `/api/conversation`, `services/conversation/*`.
 - Wspólne metadane: `conversationSchedulesEnabled`, `characterSchedules`, `scheduleWeekStart` oraz podsumowania dzienne i tygodniowe.
@@ -294,11 +294,9 @@ To dobre pierwsze porządki, bo zmniejszają powiązania bez zmiany zachowania.
 3. Podziel `GameSurface.tsx` na hooki czasu pracy aplikacji i mniejsze kontenery.
    - Kandydaci na hooki: narracja, zasoby, analiza sceny, walka, logi i historia, dźwięk.
 4. Podziel `GameNarration.tsx` na parsowanie i formatowanie komend oraz komponenty wyświetlające.
-5. Podziel `game.routes.ts` według grup obsługi.
-   - Kandydaci na grupy: konfiguracja i sesja, generowanie tury, kości oraz testy umiejętności i zdarzenia czasowe, dziennik i ekwipunek, mapa oraz podróż i pogoda, walka, zasoby i analiza sceny.
-6. Podziel `services/generation/run-generation.ts` na obsługę potoku agentów oraz pomocniki komend i obróbki końcowej. Zgłoszenie #7573 to rozpoczęło: łańcuch wyjścia tokenów, rundy narzędzi, komendy w odpowiedzi, czyszczenie tekstu odpowiedzi, informacje o generowaniu zapisywane w wiadomości, ukryta kotwica komend i zapis odpowiedzi znajdują się teraz w `routes/generate/`, każde z własną regresją.
-7. Podziel `ChatMetadata` na kontrakty metadanych osobne dla każdego trybu.
-8. Wyprowadź wspólne wizualia trybów Roleplay i Game Mode z `components/chat`, zanim tryb Game Mode zaimportuje jeszcze więcej wnętrzności czatu.
+5. Podziel `services/generation/run-generation.ts` na obsługę potoku agentów oraz pomocniki komend i obróbki końcowej. Zgłoszenie #7573 to rozpoczęło: łańcuch wyjścia tokenów, rundy narzędzi, komendy w odpowiedzi, czyszczenie tekstu odpowiedzi, informacje o generowaniu zapisywane w wiadomości, ukryta kotwica komend i zapis odpowiedzi znajdują się teraz w `routes/generate/`, każde z własną regresją.
+6. Podziel `ChatMetadata` na kontrakty metadanych osobne dla każdego trybu.
+7. Wyprowadź wspólne wizualia trybów Roleplay i Game Mode z `components/chat`, zanim tryb Game Mode zaimportuje jeszcze więcej wnętrzności czatu.
 
 ## Praktyczny start
 

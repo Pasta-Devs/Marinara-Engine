@@ -25,7 +25,7 @@ Statt `/guided` kannst du auch `/narrator`, `/narrate` oder `/nar` tippen. In ei
 
 Beim Neugenerieren kann Marinara den Text in deinem Nachrichtenfeld als Vorgabe für die neue Antwort verwenden.
 
-1. Öffne **Settings → Advanced → Message Tools** und schalte **Guide swipes/regens with chat input** (Swipes und Neugenerierungen mit der Chat-Eingabe lenken) ein. Standardmäßig ist die Einstellung aus.
+1. Öffne **Settings → General → Input & Editing** und schalte **Use drafts to guide replies** (Antworten mit Entwürfen leiten) ein. Standardmäßig ist die Einstellung aus.
 2. Tipp in einem Chat eine Vorgabe ins Nachrichtenfeld, aber schick sie nicht ab.
 3. Klick an der KI-Nachricht auf **Regenerate** (neu generieren). Steht Text im Feld, heißt die Schaltfläche **Regenerate (guided)**.
 
@@ -120,7 +120,7 @@ Diese Einstellungen gelten für jedes `/impersonate` in all deinen Chats, in jed
 | **Connection** (Verbindung) | Das Modell für Impersonate-Antworten, etwa ein günstigeres oder schnelleres. Standard: **Use chat default**. Du kannst auch **Random** (Zufall) wählen. Siehe [Verbindung zu einem KI-Anbieter herstellen](../connections/connecting-to-a-provider.md). |
 | **Agenten überspringen** | Überspringt während Impersonate die Agenten (Tracker, Lorebook-Router und ähnliche Helfer). Das macht Impersonate schneller und verhindert Änderungen am Weltzustand. Standardmäßig aus. Ein Entwurf überspringt sie immer. Siehe [Agenten](../agents/agents-overview.md). |
 | **Public Faces senden** | Ist in einem Roleplay-Chat ein **Public Face** ausgefüllt, enthält der Impersonate-Prompt für den Charakter nur den Namen und dieses Feld. So beruht die Antwort nur auf dem, was deine Persona wissen könnte. Das ersetzt alle anderen Angaben der Karte: Description, Personality, Backstory, Appearance, Scenario, System Prompt, Beispieldialoge, RPG-Attribute, Post-History Instructions und Depth Prompt. Ist Public Face leer, bleibt die vollständige Karte erhalten. Makros, die du in ein Impersonate-Preset oder eine Prompt-Vorlage einfügst, etwa `{{description}}`, senden weiter die jeweiligen Angaben. Der Schalter **Send Public Face** (Öffentliches Profil senden) des Chats gilt hier nicht, deine eigene Persona wird also vollständig gesendet. **Neu generieren** behält die Einstellung bei, mit der die Nachricht geschrieben wurde. Standardmäßig aus. Siehe [Persönlichkeit und Geschichte](../characters/creating-and-editing-characters.md#personality--story). |
-| **Use CYOA as direction** (CYOA als Vorgabe verwenden) | Ein Klick auf eine CYOA-Option (choose your own adventure, „wähle dein eigenes Abenteuer“) dient als Impersonate-Vorgabe, statt sie zu posten. Standardmäßig aus. Ist **CYOA-Auswahlmöglichkeiten ins Nachrichtenfeld einfügen statt sie zu senden** unter **Settings → General → Input & Editing** an, fügt ein Klick nur den Text in dein Nachrichtenfeld ein, und diese Einstellung hat keine Wirkung. |
+| **Use CYOA as direction** (CYOA als Vorgabe verwenden) | Ein Klick auf eine CYOA-Option (choose your own adventure, „wähle dein eigenes Abenteuer“) dient als Impersonate-Vorgabe, statt sie zu posten. Standardmäßig aus. Ist **CYOA-Auswahl in den Entwurf einfügen** unter **Settings → General → Input & Editing** an, fügt ein Klick nur den Text in dein Nachrichtenfeld ein, und diese Einstellung hat keine Wirkung. |
 
 ### Einen Prompt für einen Chat festlegen
 

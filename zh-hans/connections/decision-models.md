@@ -12,19 +12,19 @@ Marinara 根据判定模型的答案决定要做什么，从不会把这些答�
 
 1. 点击顶栏里的 **Connections**(连接)，再点击 **Jobs**(分工) 选项卡。
 2. 点击 **Decision**(判定)，会打开一个列表。
-3. 选一个模型。列表分三组：
-   - **None (decisions off)**(无，关闭判定) 是默认选项。不会发出任何询问，智能体编辑器里的激活问题字段保持禁用。
-   - **Built-in model**(内置模型) 列出 Marinara 在你电脑上运行的模型：**Built-in model**、**Built-in model (utility)**(内置模型，辅助) 和 **Built-in model (decisions)**(内置模型，判定)。所有内容都不会离开你的电脑。
-   - **Connections** 列出能回答判定的账号：托管服务，或者你已在运行的服务器上的聊天模型。
+3. 选一个模型：
+   - 最下面的按钮 **None (decisions off)**(无，关闭判定) 是默认选项。不会发出任何询问，智能体编辑器里的激活问题字段保持禁用。
+   - Marinara 在你电脑上运行的模型排在列表最上面：**Built-in model**(内置模型)、**Built-in model (utility)**(内置模型，辅助) 和 **Built-in model (decisions)**(内置模型，判定)。所有内容都不会离开你的电脑。
+   - 下面是你的账号：托管服务，或者你已在运行的服务器上的聊天模型。你从某个账号的列表里选中模型时，Marinara 会先测试它，通过了才会使用。
 
-   点击左侧的账号即可浏览它的模型。NanoGPT、OpenRouter 或 Google Gemini 账号会先在 **Decision models**(判定模型) 下列出自己的判定模型，再在下方的 **Chat models**(聊天模型) 中列出聊天模型。Google Gemini 的聊天模型无法回答判定，因此它的账号只列出判定模型。你之前选过的判定模型会在 **Starred**(已加星标) 上方显示，模型名下方会显示账号名。
-4. 要测试它，点击这一行上的 **Decision settings**(判定设置) 齿轮，再点击 **Test**(测试)。这个按钮出现在内置模型的条目上。测试 TypeSafe、OpenRouter、NanoGPT 或 Google Gemini 判定模型时，打开模型的 **Edit model**(编辑模型)，再点击 **Test provider**(测试服务商)。**Own decision server**(自有判定服务器) 账号则使用账号的 **⋯** 菜单中的 **Test**。
+   点击左侧的账号即可浏览它的模型。NanoGPT、OpenRouter 或 Google Gemini 账号会先在 **Decision models**(判定模型) 下列出自己的判定模型，再在下方的 **Chat models**(聊天模型) 中列出聊天模型。Google Gemini 的聊天模型无法回答判定，因此它的账号只列出判定模型。你之前选过的判定模型会在 **Starred**(已加星标) 上方显示，模型名下方会显示账号名。从那里选择时，Marinara 不会再次测试它。
+4. 要测试它，点击这一行上的 **Decision settings**(判定设置) 滑块图标，再点击 **Test**(测试)。这个按钮出现在内置模型的条目上。测试账号里的判定模型时，打开模型的 **Edit model**(编辑模型)，再点击 **Test provider**(测试服务商)。
 
 测试通过时，会显示“是”的概率和回答耗时。如果是你电脑上的模型，还会说明能否拿到对数概率，以及模型是否直接作答。对数概率是模型对它可能写出的每个词给出的置信度数值。测试发送的是固定样本，不是你的聊天。
 
 没有成功时，消息会说明原因。常见原因有：密钥被拒绝、服务正在限制请求、内置模型没有运行，或者回答超过了时限。见[故障排查](#troubleshooting)。
 
-当前无法回答的条目仍留在列表里，显示为灰色，并注明原因。选择 **None** 会关闭判定，但不会删除任何激活问题或判定陈述。
+当前无法回答的模型不会出现在列表里。选择 **None** 会关闭判定，但不会删除任何激活问题或判定陈述。
 
 <a id="which-one-to-pick"></a>
 
@@ -51,7 +51,7 @@ Jev 和 Open-Jev 是不同的模型。Jev 是 TypeSafe 的托管模型，可以�
 
 1. 在 **Jobs** 选项卡上点击 **Decision**。
 2. 选择 **Built-in model**；如果有 **Built-in model (utility)**，也可以选它。
-3. 点击 **Decision settings** 齿轮，再点击 **Test**。
+3. 点击 **Decision settings** 滑块图标，再点击 **Test**。
 
 Marinara 向模型提一个是或否的问题，让它只写一个 Token，再从这个 Token 的概率里读出答案。不会写出回复，所以请求很短。多个答案之间的选择，会拆成每个答案一个是或否的问题。
 
@@ -73,9 +73,8 @@ Marinara 向模型提一个是或否的问题，让它只写一个 Token，再�
 
 如果聊天模型运行在 Ollama、LM Studio、llama.cpp 或其他 OpenAI 兼容服务器上，它就能回答判定，Marinara 不必再加载第二份。
 
-1. 在 **Jobs** 选项卡上点击 **Decision**。选择器列出所有账号的模型，包括你的聊天模型。也可以点击模型上的 **⋯**，选择 **Use for…** → **Decision**。
-2. 点击 **Decision** 行的齿轮，再点击 **Test**。测试通过时会说明服务器是否返回了对数概率，以及模型是否需要先推理。点击 **Done**。
-也可以自己创建一个。使用来源为 **OpenAI-compatible chat model (Ollama, LM Studio, llama.cpp)**(OpenAI 兼容聊天模型) 的 Decision 账号，填写与聊天账号相同的地址（例如 Ollama 的 `http://localhost:11434/v1`），以及服务器使用的模型名称。
+1. 在 **Jobs** 选项卡上点击 **Decision**。选择器列出所有账号的模型，包括你的聊天模型。点击要用的模型。也可以点击模型上的 **⋯**，选择 **Use for…** → **Decision**，再依次点击 **Test decision**(测试判定) 和 **Done**。
+2. Marinara 会测试这个模型，只有服务器返回对数概率时才会使用它。如果没有返回，这一行会显示 **No log-probabilities** 或错误信息，设置不会改变。
 
 Marinara 询问这个模型的方式与内置模型相同：每条陈述要一个表示是或否的词。陈述逐条发送，因为 Marinara 无法知道你的服务器一次能处理多少请求。对账号来说，**Thinking** 始终是 **Auto**(自动)。另一台电脑上的服务器需要 `PROVIDER_LOCAL_URLS_ENABLED`。见[连接本地或自托管模型](local-self-hosted.md)。
 
@@ -114,26 +113,26 @@ Marinara 询问这个模型的方式与内置模型相同：每条陈述要一�
 托管的 Decision 账号会把选定的最近消息和陈述发给该服务，可能产生费用。Smart 回复顺序还会发送[角色名单](#what-the-model-sees)。
 
 1. 点击顶栏里的 **Connections**，再点击 **Add**(添加)。
-2. 点击类型按钮中的 **Decision**(判定)，再点击 **TypeSafe** 或 **Own decision server**。如果用 NanoGPT，见[通过 NanoGPT](#through-nanogpt)；如果用 OpenRouter 或 Google Gemini，见[通过 OpenRouter 或 Google Gemini](#through-openrouter-or-google-gemini)。
+2. 点击类型按钮中的 **Decision**(判定)，再点击 **TypeSafe** 或 **Own decision server**(自有判定服务器)。如果用 NanoGPT，见[通过 NanoGPT](#through-nanogpt)；如果用 OpenRouter 或 Google Gemini，见[通过 OpenRouter 或 Google Gemini](#through-openrouter-or-google-gemini)。
 3. 填写 **API key**(API 密钥)；如果是 **Own decision server**，则填写 **Server address**(服务器地址)。点击 **Connect**(连接)。
 4. 在 **Found in TypeSafe — use it for:** 下勾选 **Decision**，再点击 **Done**。现在 **Jobs** 选项卡上的 **Decision** 会显示这个模型。
-5. 要测试它，在面板里点击该模型打开 **Edit model**，然后点击 **Provider tests**(服务商测试) 卡片里的 **Test provider**。**Own decision server** 模型在那里没有 **Test provider** 按钮。请改为在面板里打开账号的 **⋯** 菜单，点击 **Test**。
+5. 要测试它，在面板里点击该模型打开 **Edit model**，然后点击 **Provider tests**(服务商测试) 卡片里的 **Test provider**。
 
 **Test provider** 通过时，会显示概率、回答耗时和账号的时限。**⋯** 菜单里账号的 **Test** 只说明是否成功以及耗时多久。测试至少等待 10 秒；时限更长时，等待时限再加 5 秒。如果回答耗时超过时限，结果会注明：在聊天中，这样的回答会算作没有答案。
 
 没有成功时，见[故障排查](#troubleshooting)。
 
-判定模型有以下字段。点击面板中的模型可打开 **Edit model**，或点击 **Jobs** 选项卡上 **Decision** 旁边的齿轮，打开当前判定模型的 **Decision settings**。
+判定模型有以下字段。点击面板中的模型可打开 **Edit model**，或点击 **Jobs** 选项卡上 **Decision** 旁边的滑块图标，打开当前判定模型的 **Decision settings**。
 
 | 字段 | 作用 |
 | --- | --- |
-| **Decision source**(判定来源) | **TypeSafe**、**OpenRouter**、**NanoGPT**、**Google Gemini**、**Custom System One endpoint**(自定义 System One 端点) 或 **OpenAI-compatible chat model (Ollama, LM Studio, llama.cpp)**。创建模型时即固定。 |
+| **Decision source**(判定来源) | **TypeSafe**、**OpenRouter**、**NanoGPT**、**Google Gemini**、**Custom System One endpoint**(自定义 System One 端点) 或 **OpenAI-compatible chat model (Ollama, LM Studio, llama.cpp)**(OpenAI 兼容聊天模型)。创建模型时即固定。 |
 | **API key source**(API 密钥来源) | **Enter a separate key (optional for local servers)**(输入单独的密钥，本地服务器可不填)，或者用 **Use key from …**(使用……的密钥) 借用另一个账号的密钥。关联的密钥会跟随之后的密钥更改。自定义 System One 或 OpenAI 兼容模型只有在两个地址的协议、主机和端口都相同时，才能借用自定义聊天账号的密钥。 |
 | **Recent-message token budget**(最近消息 Token 预算) | 发送多少估算 Token 的聊天内容。范围 1 到 30,000。TypeSafe、OpenRouter、NanoGPT 和 Google Gemini 默认 30,000，自定义服务器默认 3,500。如果 NanoGPT、OpenRouter 或 Google Gemini 账号中的判定模型输入上限更小，则使用该上限的四分之三。Marinara 先丢弃较旧的消息，再裁掉最新消息里最旧的部分。请求被拒绝或超出预算时，不会得到答案。 |
 | **Time limit (seconds)**(时限，秒) | 聊天中每条陈述等待多久。范围 0.5 到 30。默认 1.5，NanoGPT 和 OpenAI 兼容聊天模型默认 4。见[时限](#time-limits)。 |
 | **Custom Request Headers**(自定义请求头) | 随每次判定请求发送的额外请求头，以 JSON 对象填写，例如 `{"x-billing-mode": "paygo"}`。此处不能填写密钥，身份验证请求头会被拒绝。 |
 
-TypeSafe 发送到 `https://api.typesafe.ai`。可以把它的 **Base URL**(基础 URL) 换成另一台运行 TypeSafe API 的服务器，不带 `/v1/systemone`。这样仍然需要你的 TypeSafe 密钥，而密钥会发到那台服务器。**Custom System One endpoint** 接受你自己运行的 System One 服务器，例如 Open-Jev 或 [Strands decider](#run-strands-decider-yourself)。填写它的地址时不带 `/v1/systemone`。Ollama 这类聊天模型服务器不使用 System One。它要用 **OpenAI-compatible chat model**。
+TypeSafe 发送到 `https://api.typesafe.ai`。可以把它的 **Base URL**(基础 URL) 换成另一台运行 TypeSafe API 的服务器，不带 `/v1/systemone`。这样仍然需要你的 TypeSafe 密钥，而密钥会发到那台服务器。**Custom System One endpoint** 接受你自己运行的 System One 服务器，例如 Open-Jev 或 [Strands decider](#run-strands-decider-yourself)。填写它的地址时不带 `/v1/systemone`。Ollama 这类聊天模型服务器不使用 System One。这类服务器见[使用已运行的服务器](#on-a-server-you-already-run)。
 
 <a id="through-nanogpt"></a>
 
@@ -143,7 +142,7 @@ NanoGPT 提供 Jev Latest 等自己的判定模型。Marinara 会用你的 NanoG
 
 1. 照常连接 NanoGPT。**Add** 的 **Decision** 类型按钮也会列出它。
 2. 在 **Found in NanoGPT — use it for:**(在 NanoGPT 中找到，可用于) 下勾选 **Decision**。Marinara 会从你的订阅中选择判定模型，优先选择 Jev Latest。
-3. 要换一个，点击 NanoGPT 账号的 **⋯**，再点击 **Add model**(添加模型)，然后打开 **Decision** 选项卡。这里只列出判定模型，订阅包含的模型会带有 **Plan**(套餐) 标记。选择一个模型，点击 **Test decision**(测试判定)。
+3. 要换一个，点击 NanoGPT 账号的 **⋯**，再点击 **Add model**(添加模型)，然后打开 **Decision** 选项卡。这里只列出判定模型，订阅包含的模型会带有 **Plan**(套餐) 标记。选择一个模型，点击 **Test decision**。
 
 判定模型无法聊天，因此不会出现在任何聊天模型列表中。
 
@@ -275,7 +274,7 @@ Kaelen speaks normally.
 
 - **测试失败。** 消息会说明原因：密钥被拒绝、服务正在限制请求、内置模型没有运行、判定模型没有安装、模型没有回答是或否，或者超时。
 - **选择器中某个账号没有显示 Decision models。** 它保存的模型列表早于判定模型。点击选择器里账号名旁的刷新按钮。
-- **服务器没有该端点。** Decision 来源与服务器不匹配。Ollama、LM Studio 等聊天模型服务器需要 **OpenAI-compatible chat model**。**Custom System One endpoint** 只用于 Open-Jev 等 System One 服务器。
+- **服务器没有该端点。** Decision 来源与服务器不匹配。**Custom System One endpoint** 只用于 Open-Jev 等 System One 服务器。Ollama、LM Studio 等聊天模型服务器照常连接，然后见[使用已运行的服务器](#on-a-server-you-already-run)。
 - **回答超过了时限，或者判定只是偶尔有效。** 该服务有时比 **Time limit** 慢。多测试几次，把时限提高到最慢那次回答以上。
 - **带激活问题的智能体每回合都运行。** 没有设置 Decision 模型，或者它没有回答，所以智能体就像没有问题一样运行。运行一次测试。
 - **提示词里的判定分支始终不出现。** 见[判定分支始终不出现时](../prompts/conditional-prompts.md#when-a-decision-branch-never-appears)。
@@ -338,7 +337,7 @@ Kaelen speaks normally.
 
 ## 其他设置
 
-这些设置在 **Decision settings** 齿轮里：
+这些设置在 **Decision settings** 里，点击滑块图标即可打开：
 
 - **Also use it to pick who speaks in Smart response order**(也用于 Smart 回复顺序的发言者选择) 默认关闭。见[群聊](../chats/group-chats.md#response-order-individual-only)。
 - **Decision statements per turn**(每回合判定陈述数) 限制提示词和世界书陈述的规划。默认 32，最多 255。这个额度在多个阶段分别生效，不是一个回合内所有请求或花费的统一上限。智能体激活问题和 Smart 回复顺序另行计算。见[限制与成本](../prompts/conditional-prompts.md#limits-and-cost)。
@@ -360,7 +359,7 @@ Kaelen speaks normally.
    检测到 NVIDIA GPU 或 Apple silicon 时会使用它们，否则在处理器上运行，速度较慢。首次启动会下载模型和约 4.6 GB 的基础权重，它的 Python 包约占 5.5 GB。服务器没有密码，因此要让它保持在 `127.0.0.1` 上。
 
 2. 添加一个 **Own decision server** 账号，**Server address** 设为 `http://127.0.0.1:8000`。模型名称可以随意填写。
-3. 在 **Decision** 行上选中它，然后用账号 **⋯** 菜单里的 **Test** 测试。它启动后的第一次回答约需 2 秒，比默认时限更长，所以开始聊天前先测试一次。
+3. 在 **Decision** 行上选中它，然后用 **Edit model** 里的 **Test provider** 测试。它启动后的第一次回答约需 2 秒，比默认时限更长，所以开始聊天前先测试一次。
 
 它的概率经过校准，所以默认的 0.5 阈值适合它，这一点和自托管的 Open-Jev 不同（见[阈值](#thresholds)）。它的回答受措辞影响，所以请按照[编写陈述](../prompts/conditional-prompts.md#writing-statements)来写。
 

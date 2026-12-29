@@ -8,7 +8,7 @@
 
 只有完成[允许第三方导入](personal-extensions.md#allow-third-party-imports)中的两个安全步骤后，External Extensions 才会显示：在 `.env` 中设置 `ENABLE_EXTERNAL_EXTENSIONS=true`，并在 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域) 下启用 **Allow third-party extension imports**(允许导入第三方扩展)。
 
-导入和管理扩展还需要通过 localhost 访问，或者提供管理员密钥。从手机、LAN 地址或远程浏览器访问时，在服务器上设置 `ADMIN_SECRET`，并在 **Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问) 中填入相同的值。
+导入和管理扩展还需要通过 localhost 访问，或者提供管理员密钥。从手机、LAN 地址或远程浏览器访问时，在服务器上设置 `ADMIN_SECRET`，并在 **Settings → Advanced → Server & Updates → Admin Access**(设置 → 高级 → 服务器与更新 → 管理员访问) 中填入相同的值。
 
 选择能完成任务且权限最少的运行时：
 
@@ -97,7 +97,7 @@ marinara.onCleanup(() => panel.remove());
 1. 打开 **Settings → Addons → External Extensions**(设置 → 插件 → 外部扩展)。
 2. 选择 **Import Extension Folder**(导入扩展文件夹) 并指定 `Hello Panel`，或者把文件夹压缩成 ZIP，再用 **Import Extension File**(导入扩展文件) 导入这个 ZIP。
 3. 打开已禁用的草稿，检查其清单和 JavaScript。
-4. 选择 **Review and Run**(审查并运行)，批准界面显示的精确哈希。
+4. 选择 **Enable**(启用)，核对显示的哈希，再选择 **Run Exact Code**(运行此准确代码)。
 5. 打开 Extensions 菜单，选择 **Hello Panel**。
 
 仓库的 `docs/examples/personal-extensions/browser-minimal/` 中提供了同一个可运行示例。
@@ -119,6 +119,7 @@ marinara.onCleanup(() => panel.remove());
 | `ui.registerContribution(options)` | 添加安全按钮、Extensions 菜单项或由 Marinara 渲染的面板 |
 | `ui.showWindow(options)` | 打开受限的 iframe 窗口 |
 | `dice.registerFormat(options)` | 为 `/roll` 添加一种写法；Marinara 负责掷出它指定的骰子 |
+| `estimateTextTokens(text)` | 估算一段文本有多少 Token |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | 扩展停止时会移除的托管计时器 |
 | `onCleanup(callback)` | 注册额外的清理逻辑 |
 
@@ -148,7 +149,7 @@ marinara.onCleanup(() => panel.remove());
 <a id="what-a-browser-extension-can-do"></a>
 ### Browser Extension 能做什么
 
-Browser Extension 运行在一个不透明源沙箱 iframe 里的专用 Worker 中。它访问不到 Marinara 的页面、DOM、Cookie、浏览器存储、同源 API 和网络。它能用的只有扩展私有存储、日志、托管计时器、清理回调注册、受限窗口、安全的主机贡献位，以及当前聊天和角色 ID 的只读快照。只有在相应权限已声明并获批之后，它才能拿到当前聊天中角色卡或所选用户角色的部分字段。
+Browser Extension 运行在一个不透明源沙箱 iframe 里的专用 Worker 中。它访问不到 Marinara 的页面、DOM、Cookie、浏览器存储、同源 API 和网络。它能用的只有扩展私有存储、日志、托管计时器、清理回调注册、受限窗口、安全的主机贡献位、骰子格式、文本 Token 估算，以及当前聊天和角色 ID 的只读快照。只有在相应权限已声明并获批之后，它才能拿到当前聊天中角色卡或所选用户角色的部分字段。
 
 扩展可以用 `marinara.ui.registerContribution(...)` 添加顶栏或侧边面板操作、Extensions 菜单项和常驻的右侧面板。这些界面由 Marinara 用当前主题和一组固定控件渲染：标题、文本、预格式化输出、按钮、文本输入框、下拉菜单、开关、滑块、颜色控件和间隔块。扩展只提供内容和状态，永远不提供 HTML、CSS、URL、React 组件或主机事件处理函数。
 
@@ -195,7 +196,7 @@ const panel = marinara.ui.registerContribution({
 marinara.onCleanup(() => panel.remove());
 ```
 
-紧凑操作使用 `kind: "button"`，Extensions 菜单操作使用 `kind: "menu-item"`。`kind: "command"` 用于 Command Center(命令中心) 里的条目，它会激活同一扩展修订版本中已有的某个贡献项。命令必须带 `targetContributionId`，不能使用 `onActivate` 或 `onEvent`。
+紧凑操作使用 `kind: "button"`，Extensions 菜单操作使用 `kind: "menu-item"`。`kind: "command"` 用于搜索栏（<kbd>Ctrl</kbd>+<kbd>K</kbd>）里的条目，它会激活同一扩展修订版本中已有的某个贡献项。命令必须带 `targetContributionId`，不能使用 `onActivate` 或 `onEvent`。
 
 ```js
 marinara.ui.registerContribution({
@@ -260,7 +261,7 @@ marinara.onCleanup(unsubscribe);
 
 聊天和角色 ID 始终可用，扩展可以用它们为自己的私有存储划分命名空间。`characters` 和 `persona` 记录字段需要[上下文能力](#context-capabilities)中的可选权限。
 
-角色快照只包含 `id`、`name`、`description`、`personality`、`scenario`、`firstMessage`、`exampleDialogue`、`creator`、`characterVersion`、`tags`、`backstory`、`appearance`、`aboutMe` 和 `conversationDisplayName`。用户角色快照只包含 `id`、`name`、`description`、`personality`、`scenario`、`backstory`、`appearance`、`tags`、`aboutMe` 和 `conversationDisplayName`。文本在跨过沙箱桥之前长度就已经受限。
+角色快照只包含 `id`、`name`、`description`、`personality`、`scenario`、`firstMessage`、`exampleDialogue`、`creator`、`characterVersion`、`tags`、`backstory`、`appearance`、`aboutMe` 和 `conversationDisplayName`。用户角色快照只包含 `id`、`source`（`persona` 或 `character`）、`name`、`description`、`personality`、`scenario`、`backstory`、`appearance`、`tags`、`aboutMe` 和 `conversationDisplayName`。文本在跨过沙箱桥之前长度就已经受限。
 
 Marinara 绝不会发送消息、创作者备注、系统提示词、历史后指令、注释、头像路径、完整的角色库或用户角色库、未声明的字段、聊天元数据、数据库句柄、网络访问权限，也不会开放任何写操作。上下文更新同样绑定在已批准的代码哈希上，只在当前聊天、它的角色列表或所选用户角色发生变化时下发。
 

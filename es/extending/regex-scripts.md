@@ -25,7 +25,7 @@ Tus scripts globales están en la pestaña **Regexes** del panel **Presets** (Aj
 <a id="creating-a-regex-script"></a>
 
 1. Abre **Presets → Regexes** desde la barra superior.
-2. Haz clic en **Create regex** (Crear regex). Se abre el editor completo.
+2. Haz clic en **Add** (Agregar). Se abre el editor completo.
 3. Escribe un nombre en la parte superior. Un script nuevo se llama "New Regex Script".
 4. En **Find Pattern (Regex)** (Patrón de búsqueda: regex), escribe `\*([^*]+)\*` (consulta [Campos del editor](#editor-fields)).
 5. En **Replace With** (Reemplazar por), escribe `$1`.
@@ -58,11 +58,11 @@ Las carpetas agrupan los scripts sin cambiar cuándo se ejecutan. Haz clic en **
 
 ### Cambiar varios scripts a la vez
 
-1. Haz clic en **Select regex scripts** (Seleccionar scripts de regex).
+1. Abre **More actions** (Más acciones, **…**) junto al cuadro de búsqueda y elige **Select regex scripts** (Seleccionar scripts de regex).
 2. Marca los scripts que quieres cambiar.
-3. Haz clic en **Enable selected** (Activar selección), **Disable selected** (Desactivar selección) o **Move to folder**. También puedes exportar o borrar la selección.
+3. Haz clic en **Enable** (Activar), **Disable** (Desactivar) o **Move** (Mover). También puedes exportar o borrar la selección.
 
-**Enable selected** cambia los interruptores individuales. Reanuda una carpeta en pausa para que sus scripts activados puedan ejecutarse de nuevo.
+**Enable** cambia los interruptores individuales. Reanuda una carpeta en pausa para que sus scripts activados puedan ejecutarse de nuevo.
 
 <a id="editor-fields"></a>
 
@@ -202,14 +202,14 @@ Marinara lee los scripts de regex incluidos en una tarjeta de personaje de Silly
 - **Character only** (Solo personaje, el predeterminado): los scripts quedan limitados a ese personaje.
 - **Global**: Los scripts se añaden a **Presets → Regexes** y pueden ejecutarse en distintos chats.
 
-La opción aparece en la ventana de importación de un solo personaje y en la importación masiva **Import from SillyTavern Folder** (Importar desde carpeta de SillyTavern). Se omiten los scripts con un patrón vacío o con uno que falla la comprobación de seguridad. Para importar un archivo JSON simple de scripts, usa **Import regexes from JSON** en **Regexes**. Consulta [Importar desde SillyTavern](../data/importing-from-sillytavern.md).
+La opción aparece en la ventana de importación de un solo personaje y en la importación masiva **Import from SillyTavern Folder** (Importar desde carpeta de SillyTavern). Se omiten los scripts con un patrón vacío o con uno que falla la comprobación de seguridad. Para importar un archivo JSON simple de scripts, haz clic en **Import / Export** (Importar / Exportar) en **Regexes** y luego en **Import** (Importar). Consulta [Importar desde SillyTavern](../data/importing-from-sillytavern.md).
 
-**Export regexes to JSON** guarda todos los scripts globales en un archivo. Usa **Export** mientras seleccionas scripts para guardar solo los elegidos. Una exportación de regex a JSON conserva los ajustes de cada script. Usa **Export Profile** con **Marinara Native** para conservar también las carpetas de los scripts y sus ajustes de pausa. Consulta [Exportar un perfil](../data/backup-and-restore.md#export-a-profile). Los scripts importados desde un JSON de regex aparecen en el nivel superior. Muévelos a una carpeta después de importarlos.
+**Export regexes to JSON**, en **More actions** (**…**), guarda todos los scripts globales en un archivo. Para guardar solo algunos, haz clic en **Import / Export** y luego en **Export** (Exportar), o usa **Export** mientras seleccionas scripts. Una exportación de regex a JSON conserva los ajustes de cada script. Usa **Export Profile** con **Marinara Native** para conservar también las carpetas de los scripts y sus ajustes de pausa. Consulta [Exportar un perfil](../data/backup-and-restore.md#export-a-profile). Los scripts importados desde un JSON de regex aparecen en el nivel superior. Muévelos a una carpeta después de importarlos.
 
 ### Reemplazar un paquete de regex
 
-1. En **Presets → Regexes** (Presets → Regex), elige **Select regex scripts** (Seleccionar scripts regex).
-2. Marca las entradas del paquete anterior. **Select all regex scripts** (Seleccionar todos los scripts regex) selecciona toda la biblioteca, incluidos los scripts de carpetas contraídas.
+1. En **Presets → Regexes** (Presets → Regex), abre **More actions** (**…**) y elige **Select regex scripts** (Seleccionar scripts regex).
+2. Marca las entradas del paquete anterior. **Select all** (Seleccionar todo) selecciona toda la biblioteca, incluidos los scripts de carpetas contraídas.
 3. Haz clic en **Delete** (Borrar) en la barra de acciones. Marinara te pide confirmación. Si quieres guardar una copia, haz clic en **Export** (Exportar) antes de borrar.
 4. Importa el paquete actualizado.
 5. Si usas una carpeta para el paquete, mueve allí los scripts nuevos.
@@ -235,7 +235,7 @@ Si ves este mensaje, haz el patrón más corto y más simple. Evita estas formas
 
 Una sola repetición como `a+` o `(a+)`, o un solo comodín amplio como un único `.*`, está bien.
 
-Incluso un patrón seguro tiene un tiempo límite por reemplazo en un mensaje largo. Si un script tarda demasiado en un mensaje, la app omite ese script solo para ese mensaje. El script sigue activado y lo intenta de nuevo en el siguiente mensaje. Prueba primero un patrón nuevo en **Live Test** con un texto de ejemplo corto.
+Cuando un script cambia el texto que recibe el modelo, incluso un patrón seguro tiene un tiempo límite en un mensaje largo. Si un script tarda demasiado en un mensaje, la app omite ese script solo para ese mensaje. El script sigue activado y lo intenta de nuevo en el siguiente mensaje. Prueba primero un patrón nuevo en **Live Test** con un texto de ejemplo corto.
 
 <a id="older-scripts-and-messages"></a>
 

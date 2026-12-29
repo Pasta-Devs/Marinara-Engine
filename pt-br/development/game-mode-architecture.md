@@ -30,7 +30,7 @@ Este é o mapa para quem vai alterar o código de regras de Game Mode: onde um c
 | Parte | Conteúdo | Onde | Retrocede com swipes |
 | --- | --- | --- | --- |
 | Configuração inicial | A ficha que um jogador preenche em um card ou persona | No card, `data.extensions.rulesetSheets[rulesetId]`; na persona, `personaStats.rulesetSheets[rulesetId]` | Não se aplica |
-| Configuração do jogo | Uma cópia feita na configuração, editada por **Edit sheet** (editar a ficha) e subidas de nível | `chat.metadata.gameCharacterCards[].rulesetSheet` | Não |
+| Configuração do jogo | Uma cópia feita na configuração, editada por **Edit ruleset sheet** (editar a ficha do conjunto de regras) e subidas de nível | `chat.metadata.gameCharacterCards[].rulesetSheet` | Não |
 | Estado vivo | Reservas, trilhas, condições, estados, notas | `game_state_snapshots.ruleset_live` | Sim |
 | Uma luta | O encontro, sua semente e cursor de dados, de quem é o turno | A linha de armazenamento do diretor de combate, uma por chat | Restaurada com o turno que a iniciou |
 
@@ -45,11 +45,11 @@ O estado vivo pertence ao instantâneo para que um turno regenerado nunca gaste 
 
 ## Comandos da ficha
 
-O Game Master altera uma ficha com `[sheet: who="Name" op="…"]`. As operações que uma marcação pode indicar são `spend`, `restore` (alias `heal`), `damage`, `temp`, `track`, `condition`, `state`, `note`, `rest`, `use` (alias `cast`), `pass`, `advance`, `dismiss`, `prepare` e `unprepare` (`RULESET_SHEET_OP_NAMES` e `RulesetSheetOp` em `live-state.ts`). `ruleset-sheet-turn.service.ts` valida cada uma em relação à ficha viva; uma que não possa acontecer, como uma conjuração sem espaço restante, é recusada, registrada e exibida uma vez por turno, e nada é aplicado pela metade. `sheet` é uma marcação reservada do GM.
+O Game Master altera uma ficha com `[sheet: who="Name" op="…"]`. As operações que uma marcação pode indicar são `spend`, `restore` (alias `heal`), `damage`, `temp`, `track`, `practice`, `condition`, `state`, `note`, `rest`, `use` (alias `cast`), `pass`, `advance`, `dismiss`, `prepare` e `unprepare` (`RULESET_SHEET_OP_NAMES` e `RulesetSheetOp` em `live-state.ts`). `ruleset-sheet-turn.service.ts` valida cada uma em relação à ficha viva; uma que não possa acontecer, como uma conjuração sem espaço restante, é recusada, registrada e exibida uma vez por turno, e nada é aplicado pela metade. `sheet` é uma marcação reservada do GM.
 
 ## Uma luta, do início ao fim
 
-Uma luta do jogo é disputada em um de três estilos, escolhidos pelo conjunto de regras e pela **Combat Preference** (Preferência de combate) do jogo:
+Com **Combat Preference** (Preferência de combate) em **Narrated** (narradas), o Game Master narra a luta na história e nada do código abaixo é executado. Qualquer outra luta é disputada em um de três estilos, escolhidos pelo conjunto de regras e pela **Combat Preference** do jogo:
 
 | Conjunto de regras | Estilo | Servidor |
 | --- | --- | --- |
@@ -66,13 +66,12 @@ Os três compartilham o registro do diretor: uma linha de armazenamento por chat
 3. Implemente-a primeiro no código puro compartilhado, depois conecte o servidor e, em seguida, o cliente.
 4. Execute `pnpm ruleset:schema` para gerar novamente `docs/extending/ruleset.schema.json`.
 5. Documente-a na página correspondente do guia para autores (`docs/extending/ruleset-*.md`) e na documentação para jogadores se eles forem vê-la.
-6. Acrescente um `scripts/regressions/*.regression.ts` que a exercite pelo código puro, incluindo uma entrada recusada.
+6. Acrescente em `scripts/regressions/game-ruleset/` um teste de regressão que a exercite pelo código puro, incluindo uma entrada recusada.
 7. Abra imediatamente um pull request para `docs-i18n` que traduza as páginas em inglês alteradas. Se não puder traduzir, liste-as em uma issue `[docs-i18n]` e explique o motivo.
 
 `docs/development/ruleset-5e-2014.example.json` é um rascunho reduzido de 5e que centenas de regressões e testes de ponta a ponta leem como massa de teste. Ele não é o pacote SRD distribuído, que fica no Marinara-Agents em `packages/ruleset-5e-2014/`.
 
 ## Trabalho em aberto
 
-- Voar sobre obstáculos em um tabuleiro de conjunto de regras: criaturas voadoras se movem da mesma forma que as outras criaturas.
 - Invocação no combate Classic e Tactical do próprio Marinara (lutas de conjunto de regras já invocam). O design está em [IA de combate de Game Mode](game-combat-ai.md#summoning-design-extension).
 - Um agente Battlefield Scout que prepara o resumo do terreno de uma luta, descrito em [IA de combate de Game Mode](game-combat-ai.md#encounter-environment-agent-handoff).

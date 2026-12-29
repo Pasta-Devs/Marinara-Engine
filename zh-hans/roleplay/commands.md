@@ -89,6 +89,7 @@
 - 在托管的多人房间中，智能体和 **Smart** 回复顺序都不会收到悄悄话。
 - Relationship Tracker 和 Memory Nag 自行读取聊天，看不到悄悄话。
 
+<a id="hide-a-truth-behind-a-phrase"></a>
 ## 用一个说法隐藏真相
 
 开启 **Masks**(面具)，角色或旁白就能向你隐瞒某件事，例如陌生人是谁、盒子里有什么，同时提前定好真相。命令是 `[mask: show="a man in a green sweater" truth="Joe Smith"]`。你只会在句子里读到表面的说法。之后的回复会同时收到说法和真相，所以故事能保持前后一致。面具适用于单人聊天和两种群聊。

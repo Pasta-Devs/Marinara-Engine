@@ -19,9 +19,9 @@ Antes de começar, faça os dois passos de [Permitir importações de terceiros]
 1. Abra **Settings → Addons**. Em **External Extensions** (extensões externas), escolha **Import Extension File** (importar arquivo de extensão) para um arquivo `.zip`, `.json`, `.css` ou `.js`. Para uma pasta, escolha **Import Extension Folder** (importar pasta de extensão).
 2. Abra o rascunho novo. Ele fica desativado e mostra o código e um hash, uma impressão digital curta daquele código exato (Marinara usa SHA-256).
 3. Leia o código e a lista **Requested access** (acesso solicitado).
-4. Escolha **Review and Run** (revisar e executar) só se você aceitar aquela versão exata. A extensão então aparece como ativada.
+4. Escolha **Enable** (ativar) e depois **Run Exact Code** (executar o código exato) só se você aceitar aquela versão exata. A extensão então aparece como ativada.
 
-Se não funcionou: se os botões de importação não aparecem, um dos dois passos não foi feito. Lembre-se de reiniciar o Marinara depois de mudar o `.env`.
+Se não funcionou: se os botões de importação não aparecem, um dos dois passos não foi feito.
 
 ## Revisar uma extensão da Professor Mari
 
@@ -29,7 +29,7 @@ Antes de começar, peça à [Professor Mari](../home/professor-mari.md) para cri
 
 1. Abra **Settings → Addons → Personal Extensions**. Sem rascunhos, a seção mostra "Ask Professor Mari to create an extension."
 2. Abra o rascunho e leia o código. Confira o hash e a lista **Requested access**.
-3. Escolha **Review and Run** só se você aceitar aquela versão exata.
+3. Escolha **Enable** e depois **Run Exact Code** só se você aceitar aquela versão exata.
 
 Todo rascunho começa desativado. Qualquer edição no código, mudança de permissão ou revisão restaurada desativa a extensão e exige uma nova aprovação.
 
@@ -77,7 +77,7 @@ No Windows e no Android não existe sandbox de processo compatível, então as S
 
 As importações de terceiros ficam bloqueadas e ocultas por padrão, porque executam código escrito por outras pessoas. Dois passos as liberam. O primeiro é a permissão do operador do servidor, o segundo é a sua aceitação:
 
-1. No computador que executa o Marinara, defina `ENABLE_EXTERNAL_EXTENSIONS=true` no arquivo `.env` e depois reinicie o Marinara. Veja a [Referência de configuração do servidor](../CONFIGURATION.md).
+1. No computador que executa o Marinara, defina `ENABLE_EXTERNAL_EXTENSIONS=true` no arquivo `.env` e espere um momento. Não é preciso reiniciar o Marinara. Veja a [Referência de configuração do servidor](../CONFIGURATION.md).
 2. Abra **Settings → Advanced → Danger Zone** (Configurações → Avançado → Zona de perigo), role para baixo até passar dos controles de exclusão de dados, leia o aviso e ative **Allow third-party extension imports** (permitir a importação de extensões de terceiros).
 
 > **Observação:** estes passos não funcionam quando Marinara roda no celular ou tablet pelo [aplicativo Android](../installation/android-app.md) ou pelo [aplicativo para iPhone e iPad](../installation/iphone-app.md). Ali o botão continua desativado. Para usar extensões de outras pessoas, conecte o aplicativo a um Marinara em um computador: vá em **Settings → Advanced → Engine in This App** (Configurações → Avançado → Engine neste aplicativo) e toque em **Connect to another device** (conectar a outro dispositivo). As Browser Extensions que a Professor Mari escreve para você no celular rodam.
@@ -104,7 +104,7 @@ Registros antigos, importados de um perfil, guardados manualmente ou de origem d
 
 Desligar qualquer um dos passos desativa todas as extensões importadas. Ligá-lo de novo não as faz rodar outra vez. Recarregue a página se uma extensão de página inteira tiver deixado alterações para trás.
 
-Se não funcionou: se os controles de importação não aparecem, confira se os dois passos estão feitos e se você está no computador do servidor ou salvou o segredo de administrador em **Settings → Advanced → Admin Access** (Configurações → Avançado → acesso de administrador).
+Se não funcionou: se os controles de importação não aparecem, confira se os dois passos estão feitos e se você está no computador do servidor ou salvou o segredo de administrador em **Settings → Advanced → Server & Updates → Admin Access** (Configurações → Avançado → Servidor e atualizações → acesso de administrador).
 
 <a id="export-revisions-and-recovery"></a>
 

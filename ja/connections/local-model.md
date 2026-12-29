@@ -66,11 +66,11 @@ Apple Siliconでは、**Find files**が**Validate repo**(リポジトリーを�
 
 | 操作 | 内容 |
 | --- | --- |
-| **Use for tracker agents (roleplay)**(ロールプレイのトラッカーエージェントに使う) | トラッカーエージェントのためにモデルを動かし続けます。デフォルトはオフです。 |
-| **Use for game scene analysis**(ゲームのシーン解析に使う) | 背景、音楽、天候などのGame Modeのシーン効果のためにモデルを動かし続けます。デフォルトはオンです。 |
+| **Use for tracker agents (roleplay)**(ロールプレイのトラッカーエージェントに使う) | トラッカーエージェントのためにモデルを動かします。デフォルトはオフです。 |
+| **Use for game scene analysis**(ゲームのシーン解析に使う) | 背景、音楽、天候などのGame Modeのシーン効果のためにモデルを動かします。デフォルトはオンです。 |
 | **Use the built-in model for all tracker agents**(すべてのトラッカーエージェントに内蔵モデルを使う) | 標準搭載のトラッカーエージェントすべてを、このモデルに向けます。エージェント自体はオンになりません。 |
 
-両方のスイッチがオフの場合、モデルは自動では起動しません。どちらかをオンにしたとき、またはチャットや役割がモデルを使うときに起動します。エージェントを有効にする方法は、[Memory Recallとチャットの要約](../agents/memory.md)を参照してください。
+両方のスイッチがオフの場合、モデルは自動では起動しません。どちらかをオンにしたとき、またはチャットや役割がモデルを使うときに起動します。15分間使われないと、次に必要になるまでMarinaraがモデルをアンロードします。この時間は、ページの**When unused**(使われていないとき)で変更できます。エージェントを有効にする方法は、[Memory Recallとチャットの要約](../agents/memory.md)を参照してください。
 
 Game Modeのセットアップでは、**Scene effects model**(シーン効果のモデル)に内蔵モデルを使えます。[Game Mode: はじめに](../game/getting-started.md)を参照してください。
 
@@ -78,7 +78,7 @@ Game Modeのセットアップでは、**Scene effects model**(シーン効果�
 
 埋め込みとは、ロアブックやMemory Recallで意味による検索ができるようにするための数値です。埋め込みには、別のモデルである**Built-in model (embeddings)**(内蔵モデル(埋め込み))を使ってください。[内蔵の埋め込みモデルを使う](#use-the-built-in-embedding-model)を参照してください。
 
-内蔵モデル自体も埋め込みを作れます。ロアブックの**Semantic search (embeddings)**(セマンティック検索(埋め込み))パネルで、ソースとして**Built-in model**(内蔵モデル)を選んでください。ランタイムの設定で**Pooling type**(プーリングの種類)を**Mean**にし、先に**Use for tracker agents (roleplay)**(トラッカーエージェントに使う(ロールプレイ))か**Use for game scene analysis**(ゲームのシーン分析に使う)をオンにしてください。オフのままだとリクエストは失敗します。この方法にはGGUFランタイムが必要なため、Apple SiliconのMLXでは動きません。[ロアブックのセマンティック検索](../lorebooks/semantic-search.md)を参照してください。
+内蔵モデル自体も埋め込みを作れます。ロアブックの**Semantic search (embeddings)**(セマンティック検索(埋め込み))パネルで、ソースとして**Built-in model**(内蔵モデル)を選んでください。ランタイムの設定で**Embedding endpoint**(埋め込みのエンドポイント)を**Mean**にし、先に**Use for tracker agents (roleplay)**(トラッカーエージェントに使う(ロールプレイ))か**Use for game scene analysis**(ゲームのシーン分析に使う)をオンにしてください。オフのままだとリクエストは失敗します。この方法にはGGUFランタイムが必要なため、Apple SiliconのMLXでは動きません。[ロアブックのセマンティック検索](../lorebooks/semantic-search.md)を参照してください。
 
 ### Decisionモデル
 
@@ -88,9 +88,9 @@ Game Modeのセットアップでは、**Scene effects model**(シーン効果�
 
 内蔵モデルとチャットするには、次のようにします。
 
-1. チャットを開き、チャット入力欄のモデルボタン(リンクのアイコン)をクリックします。
-2. **Model for this chat**(このチャットのモデル)で、**Built-in model (on this device)**(このデバイス上の内蔵モデル)を選びます。一覧のいちばん下にあり、モデルをダウンロードすると表示されます。
-3. メッセージを送ります。モデルが小さいため、返信が遅い、短い、品質が低いといったことがある、という警告が表示されます。
+1. ConversationまたはRoleplayのチャットを開き、チャット入力欄のモデルボタン(リンクのアイコン)をクリックします。
+2. **Model for this chat**(このチャットのモデル)で、**Built-in model**を選びます。一覧のいちばん下にあります。まだモデルをダウンロードしていない場合は、選ぶとセットアップが開きます。
+3. メッセージを送ります。モデルが小さいため、返信が遅い、短い、品質が低いといったことがあります。
 
 <a id="use-the-built-in-embedding-model"></a>
 
@@ -178,13 +178,13 @@ Nemotron-3.5-Embed-1Bは画像も読み取れます。**Embeddings**モデルに
 | --- | --- | --- |
 | **Native tool calls**(ネイティブのツール呼び出し) | On | モデルにツールを使わせます。Professor Mariとカスタムエージェントには、これをオンにする必要があります。 |
 | **At once**(同時処理数) | Auto | モデルが同時に処理するリクエストの数です。リクエストごとに、コンテキストのコピーをメモリーに保持します。**Auto**(自動)は2つ分の空きがあれば2、なければ1を選び、**Auto (2 now)**のように選んだ数を表示します。1、2、3、4、6、8から選ぶこともできます。 |
-| **Pooling type**(プーリングの種類) | None | ロアブック検索のために、モデルがテキストを数値に変える方法。ロアブックの埋め込みには**Mean**を選びます。 |
+| **Embedding endpoint** | None | ロアブック検索のために、モデルがテキストを数値に変える方法。ロアブックの埋め込みには**Mean**を選びます。 |
 | **Physical batch size** | 512 | ロアブックの埋め込みの1バッチあたりのテキスト量。128から32768。長いエントリーが失敗するときは値を上げてください。Gemmaでは、多くの場合1024で動きます。 |
 
 システムによって異なる設定もあります。
 
 - WindowsとLinux (x64)の**Runtime target**では、Auto detect、NVIDIA GPU、AMD GPU、Intel GPU、Vulkan GPU、CPU only、System llama-serverを選べます。ほかのシステムでは選択肢が少なくなります。
-- Apple Siliconでは、MLXがアクセラレーターを自動で選びます。**Runtime target**、**GPU offload**、**KV cache type**、**Native tool calls**、**Pooling type**、**Physical batch size**は表示されません。
+- Apple Siliconでは、MLXがアクセラレーターを自動で選びます。**Runtime target**と**GPU offload**には説明だけが表示され、**KV cache type**、**Native tool calls**、**Embedding endpoint**、**Physical batch size**は表示されません。
 - **Max response tokens**は、Game Modeのシーン解析には上限を設けません。シーン解析には独自の上限があります。
 - **Expert**の**Diagnostics**(診断)には、ランタイムのビルド、検出されたグラフィックスカード、最後の起動コマンドが表示されます。
 
@@ -194,7 +194,7 @@ Nemotron-3.5-Embed-1Bは画像も読み取れます。**Embeddings**モデルに
 
 ランタイムのインストールと再インストールは、保護された操作です。Windowsのワンクリックインストール版では、自動的に許可されます。macOS、Linux、Dockerでは、次のどちらかを行ってから、もう一度試してください。
 
-- **Settings → Advanced → Admin Access**(設定 → 詳細設定 → 管理者アクセス)で管理者用シークレットを入力します。管理者用シークレットとは、リスクのある操作に使う2つ目のパスワードです。サーバーのコンピューター上の**Admin Access**で作成するか、サーバーの`.env`ファイルに`ADMIN_SECRET`として設定します。[Admin Access](../REMOTE_ACCESS.md#admin-access-and-privileged-actions)を参照してください。
+- **Settings → Advanced → Server & Updates → Admin Access**(設定 → 詳細設定 → サーバーとアップデート → 管理者アクセス)で管理者用シークレットを入力します。管理者用シークレットとは、リスクのある操作に使う2つ目のパスワードです。サーバーのコンピューター上の**Admin Access**で作成するか、サーバーの`.env`ファイルに`ADMIN_SECRET`として設定します。[Admin Access](../REMOTE_ACCESS.md#admin-access-and-privileged-actions)を参照してください。
 - サーバーの`.env`ファイルに`SIDECAR_RUNTIME_INSTALL_ENABLED=true`を追加し、Marinaraを再起動します。`.env`ファイルは、Marinaraのフォルダーにあるテキストファイルです。[.envファイルの編集](../CONFIGURATION.md#edit-the-env-file)を参照してください。
 
 Marinaraがダウンロードするのは、使っているリリースで承認されたllama.cpp、MLX、uvのバージョンだけです。何かを実行する前に、各ファイルのサイズとSHA-256チェックサムを確認します。
@@ -214,9 +214,9 @@ Marinaraがダウンロードするのは、使っているリリースで承認
 | Whisper Tiny (Multilingual) | 約180 MB | 約350 MB |
 | Whisper Base (Multilingual) | 約320 MB | 約650 MB |
 
-スマートフォンや古いコンピューターでは、まずTinyがおすすめです。Baseは聞き取りにくい音声でも精度が上がりますが、起動は遅くなります。ダウンロードしたモデルを削除するには、モデルのページの**Remove files**(ファイルを削除)をクリックします。同じ選択肢は、**Jobs**(役割)タブの**Dictation**(文字起こし)の役割の設定にある**Local speech model**の下にもあります。Callsをアンインストールしても削除されます。
+スマートフォンや古いコンピューターでは、まずTinyがおすすめです。Baseは聞き取りにくい音声でも精度が上がりますが、起動は遅くなります。ダウンロードしたモデルを削除するには、モデルのページの**Remove files**(ファイルを削除)をクリックします。同じ選択肢は、**Jobs**(役割)タブの**Dictation**(音声入力)の役割の設定にある**Local speech model**の下にもあります。Callsをアンインストールしても削除されます。
 
-音声はコンピューターの外に出ません。チャットモデルに送られるのはテキストだけです。通話で使うには、通話の音声入力をLocal Whisperに設定します。[Conversationの音声通話とビデオ通話](../conversation/calls.md)を参照してください。代わりに**Speech to text**サーバーをオンにすると、通話では音声がそのサーバーに送られます。[自分の音声認識サーバーを使う](../conversation/calls.md#use-your-own-speech-to-text-server)を参照してください。
+音声はコンピューターの外に出ません。チャットモデルに送られるのはテキストだけです。通話で使うには、通話の音声入力をLocal Whisperに設定します。[Conversationの音声通話とビデオ通話](../conversation/calls.md)を参照してください。代わりに**Dictation**の役割の設定に自分の音声認識サーバーを入力すると、通話では音声がそのサーバーに送られます。[自分の音声認識サーバーを使う](../conversation/calls.md#use-your-own-speech-to-text-server)を参照してください。
 
 <a id="troubleshooting"></a>
 

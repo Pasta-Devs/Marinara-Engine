@@ -4,14 +4,13 @@ Lade eigene Emojis und Sticker hoch, suche GIFs und steuere, welche eigenen Emoj
 
 ## Wo du diese Werkzeuge findest
 
-Klicke in einem Conversation-Chat auf die runde Smiley-Schaltfläche **Emoji, GIFs & stickers** neben dem Nachrichtenfeld. (Auf dem Handy liegt über der Tastatur ein Panel.) Darüber öffnet sich ein Panel. Seine Tabs sind:
+Klick in einem Conversation-Chat auf die runde Smiley-Schaltfläche **Emoji, GIFs, stickers & tools** neben dem Nachrichtenfeld. (Auf dem Handy liegt über der Tastatur ein Panel.) Darüber öffnet sich ein Panel. Seine Tabs sind:
 
 - **Emoji**: das übliche Emoji-Raster, dazu ein Stern-Tab **Custom emojis** für deine hochgeladenen Bilder.
-- **GIFs**: Live-Suche nach GIFs.
+- **GIFs**: Live-Suche nach GIFs. Fehlt, wenn die Handy-App Marinara auf dem Handy selbst ausführt.
 - **Kaomoji**: Textgesichter wie `(^_^)`.
 - **Stickers**: deine hochgeladenen Sticker.
-
-Ein Tab **Tools** erscheint auch, wenn weitere Eingabewerkzeuge an sind.
+- **Tools**: **Translate draft** (Entwurf übersetzen) und deine Schnellantworten, wenn sie an sind.
 
 ## Ein eigenes Emoji hochladen
 
@@ -63,7 +62,7 @@ Um einen Sticker zu senden, klicke auf seine Kachel. Das Dialogfenster **Send st
 
 Der Tab **GIFs** durchsucht Giphy, eine Online-GIF-Bibliothek. Tippe einen Suchbegriff in das Suchfeld oder stöbere in der Trendliste und klicke dann auf ein GIF, um es zu senden.
 
-Bevor du anfängst: Die GIF-Suche braucht einen kostenlosen Giphy-API-Key. Ein Key ist ein geheimer Code, mit dem Marinara Giphy für dich nutzen darf. Ohne einen zeigt der Tab eine Einrichtungskarte. Ihn einzurichten heißt, die Datei `.env` zu bearbeiten, Marinaras einfache Textdatei für Einstellungen. Sie liegt im Marinara-Projektordner oder unter `/app/data/.env` in Docker (siehe [Die Datei .env bearbeiten](../CONFIGURATION.md#edit-the-env-file)).
+Bevor du anfängst: Die GIF-Suche braucht einen kostenlosen Giphy-API-Key. Ein Key ist ein geheimer Code, mit dem Marinara Giphy für dich nutzen darf. Ohne einen zeigt der Tab eine Einrichtungskarte. Ihn einzurichten heißt, die Datei `.env` zu bearbeiten, Marinaras einfache Textdatei für Einstellungen. Wo sie liegt, hängt davon ab, wie du Marinara installiert hast (siehe [Die Datei .env bearbeiten](../CONFIGURATION.md#edit-the-env-file)).
 
 1. Öffne das Giphy-Developer-Dashboard unter `https://developers.giphy.com/dashboard/`.
 2. Erstelle einen API-Key für eine Web-App und kopiere ihn.
@@ -74,7 +73,7 @@ Bevor du anfängst: Die GIF-Suche braucht einen kostenlosen Giphy-API-Key. Ein K
    GIPHY_API_KEY=your_key_here
    ```
 
-5. Starte Marinara neu. Das heißt: Stoppe es und starte es so wieder, wie du es normalerweise startest (siehe [Installation](../INSTALLATION.md)).
+5. Öffne den Tab **GIFs** noch einmal. Marinara liest den Key ohne Neustart. Siehst du die Einrichtungskarte noch, warte 30 Sekunden und öffne den Tab noch einmal. Ist sie dann immer noch da, starte Marinara neu.
 
 GIF-Ergebnisse nutzen Giphys Freigabestufe für nicht jugendfreie Inhalte. Du kannst sie in der App nicht ändern, also können Ergebnisse GIFs für Erwachsene enthalten. Es gibt keine rein jugendfreie GIF-Quelle.
 

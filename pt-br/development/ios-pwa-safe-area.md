@@ -20,19 +20,17 @@ Marinara define o estilo da barra de status como `black`, em vez de `black-trans
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 ```
 
-A meta tag de viewport mantém `viewport-fit=cover` e o comportamento padrão do teclado.
+A meta tag de viewport mantém `viewport-fit=cover`. O `interactive-widget=resizes-content` dela é para navegadores Android: a página encolhe quando o teclado abre, então a caixa de mensagem fica acima dele.
 
 ```html
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
 ```
 
-No modo `black`, o iOS não trava a faixa de baixo. O app shell (o contêiner que envolve todo o aplicativo) usa `fixed inset-0`, sem sobrescrever a altura da viewport, então ele pinta até o fim, dentro da área segura. O className do app shell, no arquivo `packages/client/src/components/layout/AppShell.tsx`, é:
+No modo `black`, o iOS não trava a faixa de baixo. O app shell (o contêiner que envolve todo o aplicativo) usa `fixed inset-0`, então ele pinta até o fim, dentro da área segura. No iPhone e no iPad, `globals.css` dá a ele a altura da tela visível que `AppShell.tsx` mede (`--mari-visual-viewport-height`), então ele termina acima de um teclado aberto. O className do app shell, no arquivo `packages/client/src/components/layout/AppShell.tsx`, é:
 
 ```
 mari-app mari-app-background-paint fixed inset-0 flex overflow-hidden
 ```
-
-Não acrescente `interactive-widget=resizes-content` à meta tag de viewport. Em PWAs no celular, isso pode redimensionar todo o app shell do chat enquanto o teclado anima e deixar a rolagem das mensagens cortada.
 
 ## O preço da escolha
 
@@ -42,7 +40,7 @@ Não é possível ter ao mesmo tempo uma barra de status translúcida e a base p
 
 ## Paisagem: margens laterais da câmera
 
-Quando um iPhone é virado de lado, sua câmera (o recorte ou Dynamic Island) fica na borda esquerda ou direita. Com `viewport-fit=cover`, a página se estende por baixo dela, e o iOS informa esse espaço como `env(safe-area-inset-left)` e `env(safe-area-inset-right)`. Nos modelos com Dynamic Island, são cerca de 59px de cada lado, independentemente do sentido da rotação. O aplicativo Android do Marinara (SDK de destino 34, sem layout de ponta a ponta) fica fora do recorte, portanto as duas margens são 0. Outros navegadores Android podem informar margens diferentes de zero, por exemplo em tela cheia ou de ponta a ponta, e as mesmas variáveis cobrem esses casos.
+Quando um iPhone é virado de lado, sua câmera (o recorte ou Dynamic Island) fica na borda esquerda ou direita. Com `viewport-fit=cover`, a página se estende por baixo dela, e o iOS informa esse espaço como `env(safe-area-inset-left)` e `env(safe-area-inset-right)`. Nos modelos com Dynamic Island, são cerca de 59px de cada lado, independentemente do sentido da rotação. O aplicativo Android que abre Marinara no Termux (`android/`, SDK de destino 34, sem layout de ponta a ponta) fica fora do recorte, portanto as duas margens são 0. O aplicativo Android em `mobile/` desenha de ponta a ponta e informa as margens reais, como outros navegadores Android podem fazer em tela cheia ou de ponta a ponta, e as mesmas variáveis cobrem esses casos.
 
 O Marinara mantém o aplicativo fora desse espaço, assim como a faixa da barra de status faz na orientação retrato:
 
@@ -80,16 +78,16 @@ Verificação 2. Confirme que o className do AppShell, no arquivo `packages/clie
 Verificação 3. Rode o diagnóstico de cores acima para ver qual camada pinta o chin. Force o fechamento do aplicativo e abra de novo. Não é preciso limpar o cache, porque o navegador pede o arquivo `dist/index.html` toda vez.
 
 - Se o chin aparecer vermelho e o resto estiver azul, a caixa do app shell não chega até a base. Confirme se o estilo da barra de status é `black`.
-- Se o chin continuar vermelho com o app shell azul, o app shell não está cobrindo a área. Confirme se `fixed inset-0` está intacto.
+- Se o chin continuar vermelho com o app shell azul, o app shell não está cobrindo a área. Confirme se `fixed inset-0` está intacto e se `--mari-visual-viewport-height` em `<html>` é a altura total da tela.
 - Se o chin aparecer azul, o app shell cobre a área, mas a caixa de entrada não preenche até embaixo. Verifique o padding do wrapper da entrada, descrito abaixo.
 
 ### Sintoma: a caixa de entrada fica colada na borda da tela
 
-Os três componentes de entrada precisam de `pb-3` no wrapper externo, para o espaçamento flutuante natural, e não de `pb-0`.
+As entradas de chat precisam de preenchimento inferior no wrapper externo, para o espaçamento flutuante natural, e não de `pb-0`. No celular, a regra `.chat-input-container` em `globals.css` substitui os dois primeiros valores por `max(0.5em, var(--mari-bottom-clearance))`.
 
 - `packages/client/src/components/chat/ChatInput.tsx`: o wrapper é `mari-chat-input chat-input-container px-3 pb-3`.
 - `packages/client/src/components/chat/ConversationInput.tsx`: o wrapper é `mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3`.
-- `packages/client/src/components/game/GameInput.tsx`: o wrapper é `px-3 pt-2 pb-3`.
+- `packages/client/src/components/game/GameNarration.tsx`, que contém a entrada do Game Mode: o wrapper é `pb-[max(0.75rem,var(--mari-bottom-clearance))]`.
 
 ## Recompilação
 
@@ -109,7 +107,7 @@ O navegador pede o arquivo `dist/index.html` toda vez. Use esse arquivo para ins
 - O `black` e o `default` deixam a barra de status sólida e permitem que elementos fixos alcancem a área segura de baixo.
 - `env(safe-area-inset-bottom)` fica em torno de 34px nos iPhones com Face ID. Use esse valor para afastar o conteúdo interativo do indicador de início quando for preciso.
 - No modo `black-translucent`, as unidades de viewport `dvh` e `lvh` valem a altura do conteúdo seguro, não a altura física da tela. Não use essas unidades para estender o app shell além desse limite.
-- `interactive-widget=resizes-content` pode fazer o app shell fixo do chat redimensionar enquanto o teclado abre. Prefira o comportamento padrão da viewport.
+- `interactive-widget=resizes-content` mantém a caixa de mensagem acima do teclado nos navegadores Android. Deixe-o na meta tag de viewport; `e2e/core-flows.e2e.ts` verifica se ele está lá.
 
 ## Guias relacionados
 

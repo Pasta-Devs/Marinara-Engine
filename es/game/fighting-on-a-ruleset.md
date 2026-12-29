@@ -11,7 +11,7 @@ Estas peleas no las inicias tú. El Game Master (GM) inicia una cuando la histor
 La pantalla es la propia del conjunto de reglas:
 
 - **El menú** muestra los ataques y las habilidades de tu personaje. Cada uno indica lo que gasta de la economía de acciones del conjunto de reglas (lo que puedes hacer en cada turno) y de sus reservas (recursos acumulados, como los espacios de conjuro).
-- **El panel de debajo** muestra el orden de turnos, la ronda, los estados de todos con los nombres del conjunto de reglas y lo que queda de cada presupuesto.
+- **El panel de debajo** (junto al tablero en un campo de batalla, o las pestañas **Acciones** y **Orden de turnos** en un teléfono) muestra el orden de turnos, la ronda, los estados de todos con los nombres del conjunto de reglas y lo que queda de cada presupuesto.
 - **El registro** muestra el cálculo real, por ejemplo "Juno attacks Rust jackal with Road axe: 8 (5 + 3) + 3 = 11 against Guard 6, a hit."
 
 Marinara guarda cada acción en la ficha de personaje en cuanto se produce. No pierdes nada si cierras la pestaña a mitad del combate y, al terminar la pelea, se le indica al GM que las cifras son definitivas.
@@ -24,7 +24,7 @@ Para consultar una acción sin ejecutarla, pasa el cursor sobre ella o usa <kbd>
 2. Elige un ataque o una habilidad del menú.
 3. Si necesita un objetivo, elige uno de la lista. En un campo de batalla también puedes hacer clic en uno del tablero.
 4. Lee la línea del registro para ver qué pasó.
-5. Cuando no te quede nada por hacer, o quieras saltarte el turno, elige **Pass** (Pasar).
+5. Cuando no te quede nada por hacer, o quieras saltarte el turno, elige **Terminar el turno**.
 
 Si no puedes actuar, puede que una acción falte del menú a propósito. Comprueba esto:
 
@@ -102,7 +102,7 @@ Un conjunto de reglas puede permitir que cualquiera en una pelea inicie un enfre
 
 ## Responder a la jugada de otra persona
 
-Algunas habilidades son reacciones: las usas para responder a la jugada de otro combatiente en vez de usarlas en tu propio turno. La pelea se detiene y el menú ofrece tu reacción junto a **Pass** cuando:
+Algunas habilidades son reacciones: las usas para responder a la jugada de otro combatiente en vez de usarlas en tu propio turno. La pelea se detiene y el menú ofrece tu reacción junto a **No reaccionar** cuando:
 
 - un oponente está a punto de usar algo,
 - algo te apunta,
@@ -140,7 +140,7 @@ Puedes gastar movimiento antes y después de una acción. El menú vuelve con lo
 
 Algunos conjuntos de reglas cobran una acción por caminar. Tu turno empieza entonces sin movimiento, y cada casilla indica lo que cuesta, como "1 action". Un solo **Move** puede comprar tu velocidad completa varias veces, y el registro dice cuántas acciones gastó. La distancia que compraste y no usaste se pierde cuando haces otra cosa que cuesta una de esas acciones, así que usa la distancia comprada antes de golpear, o camina al final.
 
-Un conjunto de reglas puede aprovechar más el campo de batalla: cobertura por grados hasta la de tres cuartos, terreno elevado que cambia los ataques y las caídas, criaturas que vuelan, nadan, trepan o excavan, **Hide** (Ocultarse) y **Search** (Buscar) en el menú, y una pausa que le pregunta a un oponente si quiere golpear cuando alguien se aparta de él. Cuáles de estas cosas usa una pelea depende del conjunto. Un conjunto de reglas también puede permitir que una criatura pase por un espacio más pequeño, monte una montura o arrastre a alguien a quien sujeta. Volar sobre obstáculos todavía no está implementado: una criatura que vuela se mueve como cualquier otra.
+Un conjunto de reglas puede aprovechar más el campo de batalla: cobertura por grados hasta la de tres cuartos, terreno elevado que cambia los ataques y las caídas, criaturas que vuelan, nadan, trepan o excavan, **Hide** (Ocultarse) y **Search** (Buscar) en el menú, y una pausa que le pregunta a un oponente si quiere golpear cuando alguien se aparta de él. Cuáles de estas cosas usa una pelea depende del conjunto. Un conjunto de reglas también puede permitir que una criatura pase por un espacio más pequeño, monte una montura o arrastre a alguien a quien sujeta. Una criatura que vuela cruza el agua y los desniveles de cualquier altura, pero no una pared.
 
 ## Guías relacionadas
 

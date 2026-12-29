@@ -4,11 +4,7 @@ Les arrière-plans de scène générés par l'IA sont des images de décor que M
 
 ## Où fonctionnent les arrière-plans de scène
 
-Les arrière-plans de scène fonctionnent dans les modes Roleplay et Game. Ils ne sont pas disponibles en mode Conversation. Si tu essaies d'en générer un en mode Conversation, l'application affiche ce message :
-
-```
-Scene background generation is available in Roleplay and Game modes.
-```
+Les arrière-plans de scène fonctionnent dans les modes Roleplay et Game. Ils ne sont pas disponibles en mode Conversation, dont la galerie n'a donc pas de bouton **Background**.
 
 Avant de commencer : il te faut un modèle d'image. Si ce n'est pas encore fait, commence par en configurer un. Voir [Fournisseurs de génération d'images et configuration](image-providers.md).
 
@@ -30,13 +26,13 @@ Pour générer un arrière-plan :
 
 L'arrière-plan est construit à partir de la scène en cours. Dans une partie, cela comprend le genre, le cadre, le lieu, la météo et le moment de la journée. Les arrière-plans générés utilisent la taille de canevas **Backgrounds**, soit 1280 sur 720 pixels par défaut. Tu peux changer cette taille dans **Settings** (Paramètres), puis **Images & Video**, puis **Canvases**.
 
-Si ça n'a pas marché : si Marinara ne trouve aucun modèle d'image à utiliser, l'étape échoue avec ce message :
+Si ça n'a pas marché : si Marinara ne trouve aucun modèle d'image à utiliser, l'étape échoue en Roleplay avec ce message :
 
 ```
-Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.
+No image model is set for Illustrator or as the Images default in the Connections sidebar.
 ```
 
-Marinara utilise d'abord le modèle d'image propre à l'agent **Illustrator**, puis la tâche **Images**. Pour corriger cela, définis la tâche **Images** sur l'onglet **Jobs** (tâches) du panneau **Connections** (Connexions), ou donne à l'agent **Illustrator** son propre modèle d'image.
+Marinara utilise d'abord l'**Image model** (modèle d'image) propre au chat, puis celui de l'agent **Illustrator**, puis la tâche **Images**. Pour corriger cela, définis la tâche **Images** sur l'onglet **Jobs** (tâches) du panneau **Connections** (Connexions), ou donne à l'agent **Illustrator** son propre modèle d'image. Une partie n'utilise pas la tâche **Images** ici : active **Game Illustrator** et choisis son **Image model** dans les **Chat Settings** de la partie.
 
 <a id="the-gallery-section"></a>
 
@@ -53,10 +49,9 @@ En haut de la section, les boutons d'action ne s'affichent que si la fonctionnal
 - **Background** : génère et applique un arrière-plan de scène, comme décrit plus haut.
 - **Video** : crée une vidéo de scène à partir de la dernière illustration. En mode Conversation, il envoie plutôt un message vidéo d'un personnage ; voir [Messages vidéo](../conversation/selfies.md#video-messages).
 - **Create storyboard** : génère les images-clés du dernier tour de Game Mode ou d'un épisode de Roleplay terminé, quand Storyboard est actif.
-- **Browse Images** : ouvre un explorateur des images enregistrées, à insérer.
 - **View storyboard** : ouvre le dernier storyboard de Game Mode.
 
-Sous les boutons se trouve la zone de dépôt **Upload Images** (téléverser des images). Fais-y glisser des images pour ajouter tes propres illustrations à la galerie de ce chat.
+Sous les boutons se trouve un champ de recherche pour les images de chat, de personnage, de persona et de sprite. Clique sur un résultat pour l'ajouter à ton message. L'onglet **Images** contient la zone de dépôt **Upload Images** (téléverser des images). Fais-y glisser des images pour ajouter tes propres illustrations à la galerie de ce chat.
 
 ### Actions image par image
 
@@ -104,8 +99,8 @@ Ces choix suppriment définitivement les versions enregistrées. **Annuler** les
 
 Tu peux vérifier et modifier le prompt avant que Marinara n'envoie une demande d'arrière-plan à ton service d'images.
 
-1. Ouvre **Settings**, puis **Generations**, puis **Overall Generations**.
-2. Active l'option **Expose media prompts before sending**.
+1. Ouvre **Settings**, puis **Images & Video**, puis **Overall Generations**.
+2. Active l'option **Review image and video prompts**.
 
 Avec ce réglage activé, une fenêtre **Review Image Prompt** s'ouvre avant chaque envoi. Son texte d'aide indique : "Edit the prompt below before Marinara sends the image request to your provider."
 

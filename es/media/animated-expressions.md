@@ -27,7 +27,7 @@ Usas la misma ventana que para los sprites fijos.
 
 1. Abre el **Character Editor** (Editor de personaje) de un personaje, o el **Persona Editor** (Editor de persona) de una persona.
 2. Abre **Images → Sprites** (Imágenes → Sprites) y luego la categoría **Facial Expressions**.
-3. Haz clic en **Generate Sprite**. Se abre la ventana **Generate Sprites**.
+3. Haz clic en **Add sprites** (Añadir sprites) y luego en **Generate Sprite**. Se abre la ventana **Generate Sprites**.
 4. Marca **Generate animated portraits**. La ventana cambia al modo animado. El selector de imagen se convierte en un selector de video, los controles de cuadrícula para las hojas de sprites desaparecen y Marinara crea una expresión a la vez.
 5. Elige tu cuenta de video.
 6. Rellena **Appearance Description** para que el servicio sepa cómo se ve el personaje.
@@ -53,7 +53,7 @@ A los sprites fijos se les puede quitar el fondo para que el personaje flote sob
 ## Solución de problemas
 
 - **La generación falla con un mensaje sobre ffmpeg**: instala ffmpeg o define `FFMPEG_PATH`. Consulta [Antes de empezar](#before-you-start).
-- **El selector dice que no se encontraron cuentas de video**: añade una primero. Consulta [Generación de video de escena](scene-video.md).
+- **La ventana dice Needs a video model** (Necesita un modelo de video): añade primero una cuenta de video. Consulta [Generación de video de escena](scene-video.md).
 - **El botón Generate Sprite está desactivado**: en algunos dispositivos, como algunas instalaciones de Android y Termux, Marinara no puede cargar su biblioteca de imágenes. Eso desactiva toda la generación de sprites, incluidas las expresiones animadas.
 - **El GIF guardado todavía muestra un fondo**: es lo esperado. Consulta [Los fondos no se quitan](#backgrounds-are-not-removed).
 

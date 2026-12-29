@@ -10,12 +10,12 @@ Une installation neuve ne contient aucun agent optionnel. Installe-les depuis **
 
 ## Ajouter un agent à un chat
 
-Avant de commencer : installe d'abord l'agent. Ouvre le panneau **Agents** (l'icône Sparkles dans les onglets de droite), clique sur **Agent Organizer**, ouvre la page de l'agent et clique sur **Get** (obtenir). Voir [Installer et mettre à jour des agents](#install-and-update-agents).
+Avant de commencer : installe d'abord l'agent. Ouvre le panneau **Agents** (l'icône Sparkles dans la barre du haut), clique sur **Agent Organizer**, ouvre la page de l'agent et clique sur **Get** (obtenir). Voir [Installer et mettre à jour des agents](#install-and-update-agents).
 
 1. Ouvre le chat.
 2. Ouvre **Chat Settings** (réglages du chat) et repère la section **Agents**.
 3. Active **Enable Agents** (activer les agents). C'est l'interrupteur principal : quand il est désactivé, aucun agent ne s'exécute dans ce chat.
-4. Clique sur **Ajouter un agent**, ouvre le groupe auquel appartient l'agent (comme **Writer Agents** ou **Misc Agents**) et choisis-le.
+4. Ouvre le groupe auquel appartient l'agent (comme **Writer Agents** ou **Misc Agents**), clique sur l'agent, puis sur **Ajouter un agent** dans la fenêtre qui s'ouvre.
 
 Les agents ajoutés apparaissent comme actifs, chacun avec un petit bouton de suppression. Tu peux ajouter ou retirer des agents à tout moment.
 
@@ -67,13 +67,13 @@ Si tu relances un agent sur une réponse antérieure, le moteur part des [variab
 - Les trackers écrivent dans le HUD et dans les panneaux de tracker. Si l'heure, le lieu, l'humeur ou les caractéristiques ont changé, un tracker s'est exécuté.
 - **Agent activity** (activité des agents), dans **Chat Settings**, liste de courtes notes des agents. L'icône **Activité des agents** tourne pendant que les agents travaillent et affiche un point quand un agent échoue. Voir [Agent activity](../roleplay/getting-started.md#agent-activity).
 - **Prose Guardian** et **Continuity Checker** modifient le texte de la réponse. Une réponse nettoyée ou corrigée montre qu'ils se sont exécutés.
-- Pour une trace complète, active **Debug mode** (mode débogage) dans **Settings → Advanced → Message Tools** (Paramètres → Avancé → Outils de message). Le prompt et la réponse de chaque agent sont alors écrits dans la console du serveur, et les entrées de débogage des agents apparaissent aussi dans la console du navigateur. Les injections de prompt mises en cache s'affichent dans l'onglet **Injections** de la section **Agent activity**.
+- Pour une trace complète, active **Debug mode** (mode débogage) dans **Settings → Advanced → Debug & Support** (Paramètres → Avancé → Débogage et support). Le prompt et la réponse de chaque agent sont alors écrits dans la console du serveur, et les entrées de débogage des agents apparaissent aussi dans la console du navigateur. Les injections de prompt mises en cache s'affichent dans l'onglet **Injections** de la section **Agent activity**.
 
 ### Lire ce qu'un agent a pensé
 
 Certains modèles réfléchissent avant de répondre. Leurs pensées montrent pourquoi un agent a pris sa décision, ce qui aide quand tu ajustes son prompt ou que tu lui choisis un modèle.
 
-1. Active **Debug mode** dans **Settings → Advanced → Debug & Support** (Paramètres → Avancé → Débogage et assistance).
+1. Active **Debug mode** dans **Settings → Advanced → Debug & Support** (Paramètres → Avancé → Débogage et support).
 2. Envoie un message ou relance l'agent.
 3. Ouvre l'onglet **Injections** de la section **Agent activity**.
 4. Sous **Agent thoughts** (pensées des agents), clique sur un agent. S'il a fait plusieurs appels, chaque appel a son propre libellé.
@@ -106,7 +106,7 @@ Si l'avertissement s'affiche, retire les agents dont tu n'as pas besoin ou bascu
 
 ## Installer et mettre à jour des agents
 
-Ouvre le panneau **Agents** (l'icône Sparkles dans les onglets de droite) et clique sur **Agent Organizer**. Il fonctionne sur ordinateur comme sur mobile.
+Ouvre le panneau **Agents** (l'icône Sparkles dans la barre du haut) et clique sur **Agent Organizer**. Il fonctionne sur ordinateur comme sur mobile.
 
 Sur un ordinateur, le panneau **Agents** peut flotter dans sa propre fenêtre pour rester ouvert à côté du chat, tandis que la barre latérale continue d'afficher Chats. Une fenêtre large affiche ses fiches en colonnes. Ouvre un agent ou **Browse agents** (parcourir les agents) depuis la fenêtre : le panneau rejoint la barre latérale jusqu'à ce que tu fermes ce que tu as ouvert, puis revient dans sa propre fenêtre. Voir [Faire flotter un panneau à côté de ton travail](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 

@@ -209,7 +209,7 @@
 | **Message avatar scale**(消息头像缩放) | 75% 到 250% 的滑块。仅保存在本设备上。 | 100% |
 | **Default sprite scale**(默认立绘缩放) | 50% 到 175% 的滑块。聊天自己设置的立绘尺寸依然优先。 | 100% |
 
-这个板块还有 **Custom chat width**(自定义聊天宽度)、**Always show swipe controls**、**Simplify Roleplay effects**(降低绘制特效：移除会拖慢绘制的透明和阴影效果，让导航保持流畅)、**Show reasoning in messages**(在消息中显示推理)、**Keep reasoning expanded**(保持推理展开)、**Cycle Narrator avatars**(旁白头像轮换) 和 **Color Narrator avatar borders**(旁白头像边框)（使用各角色的名字颜色，渐变则使用第一种颜色）。开启 **Visual Novel display** 后，还会出现 **Auto-play paragraphs**(自动播放段落) 及其 **Paragraph delay**(段落间隔)、**Dialogue portrait scale**(对白半身像缩放) 和 **Full-body sprite scale**(全身立绘缩放)。
+这个板块还有 **Custom chat width**(自定义聊天宽度)、**Always show swipe controls**、**Simplify Roleplay effects**(降低绘制特效：移除会拖慢绘制的透明和阴影效果，让导航保持流畅)、**Show reasoning in messages**(在消息中显示推理)、**Keep reasoning expanded**(保持推理展开)、**Cycle Narrator avatars**(旁白头像轮换) 和 **Color Narrator avatar borders**(旁白头像边框)（使用各角色的名字颜色，渐变则使用第一种颜色）。**Auto-play paragraphs**(自动播放段落) 及其 **Paragraph delay**(段落间隔)、**Dialogue portrait scale**(对白半身像缩放) 和 **Full-body sprite scale**(全身立绘缩放) 只在开启 **Visual Novel display** 时起作用。
 
 ## Game 外观
 
@@ -224,7 +224,7 @@
 
 ## 只保存在本设备的设置
 
-大多数外观设置会同步到你的其他设备，**Display Size**、**Chat Font Size**、**Roleplay Avatars** 和 **Message avatar scale** 不会。它们保存在你使用的浏览器里。哪些设置会同步，见[设置总览](../settings/settings-overview.md)。
+大多数外观设置会同步到你的其他设备，**Display Size**、**Chat Font Size**、**Roleplay Avatars**、**Message avatar scale**、**Pulse accent colors**、**RGB Mode**、**Tint menus with the accent color**、**Marinara mouse pointer** 和 **Simplify Roleplay effects** 不会。它们保存在你使用的浏览器里。哪些设置会同步，见[设置总览](../settings/settings-overview.md)。
 
 ## 相关指南
 

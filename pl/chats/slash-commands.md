@@ -82,7 +82,7 @@ Komenda `/remind` przyjmuje czas z jednostką `h` (godziny), `m` (minuty) lub `s
 | `/impersonate_post` | Od razu pisze i publikuje odpowiedź persony, niezależnie od ustawienia **Result goes to**. Także `/impp`, `/imp_post`. Format: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Ustawia instrukcję, z której `/impersonate` korzysta w tym czacie. Także `/imp_prompt`. Format: `/impersonate_prompt [prompt or reset]`. |
 
-Większość z nich sprawdza się najlepiej w trybie Roleplay. `/impersonate` i `/impersonate_prompt` nie są dostępne w trybie Conversation.
+Większość z nich sprawdza się najlepiej w trybie Roleplay. Komendy `/impersonate` nie są dostępne w trybie Conversation.
 
 ### Kierowanie odpowiedzią
 
@@ -139,7 +139,7 @@ W `characters=` podaj osoby na obrazie, rozdzielając je przecinkami. Użyj nazw
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` nie wymaga agenta i działa niezależnie od tego, czy opcja **HTML Artifacts** (artefakty HTML) jest włączona. Narrator może poprosić o to samo znacznikiem `[html: prompt="..."]`, gdy opcja **HTML Artifacts** jest włączona w sekcji **Roleplay Commands** (komendy Roleplay). Zobacz [Artefakty na żądanie](../roleplay/commands.md#artifacts-on-demand).
+`/html a terminal readout` nie wymaga agenta i działa niezależnie od tego, czy opcja **HTML Artifacts** (artefakty HTML) jest włączona. Narrator może poprosić o to samo znacznikiem `[html: prompt="..."]`, gdy opcja **HTML Artifacts** jest włączona w **Chat Settings → Agents → Commands** (ustawienia czatu, agenci, komendy). Zobacz [Artefakty na żądanie](../roleplay/commands.md#artifacts-on-demand).
 
 ### Pisanie własnej odpowiedzi
 

@@ -76,7 +76,7 @@ Chat Settingsの上部にある検索欄では、セクションとその中の�
 - **Function Calling**(関数呼び出し): このチャットで、モデルがツール(関数)を使えるようにします。
 - **Translation**(翻訳): メッセージの自動翻訳です。[メッセージの翻訳](../integrations/message-translation.md)を参照してください。
 
-Conversationのチャットには、Autonomous Messaging(キャラクターから先にメッセージを送る機能)、Commands(キャラクターが自分から行う操作)、**Automatic Summarization**(自動要約)、メモのセクションもあります。これらは[Conversationモード: はじめに](../conversation/getting-started.md)で説明しています。
+Conversationのチャットには、Autonomous Messaging(キャラクターから先にメッセージを送る機能)、Commands(キャラクターが自分から行う操作)、**Automatic Summarization**(自動要約)のセクションもあります。これらは[Conversationモード: はじめに](../conversation/getting-started.md)で説明しています。
 
 ## チャットのモデルを選ぶ
 

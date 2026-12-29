@@ -7,7 +7,7 @@
 ## カスタムエージェントの作り方
 
 1. **Agents**パネルを開きます。
-2. 上部にある**New**(新規)ボタン(プラスアイコン)をクリックします。全画面のエージェントエディターが開きます。
+2. 上部にある**Add**(追加)ボタン(プラスアイコン)をクリックします。全画面のエージェントエディターが開きます。
 3. タイトル欄に名前を入力します。たとえば`Weather Reporter`のようにします。
 4. **Description**(説明)と**Author**(作者)を記入します。
 5. **Pipeline Phase**(実行フェーズ)を選びます([Pipeline Phase](#pipeline-phase)を参照)。
@@ -75,10 +75,10 @@ Post-Processingのエージェントには、**Turn Data Access**(ターンデ�
 
 それぞれ専用の権限が必要なその他の種類:
 
-- **Lorebook Update**(Edit lorebooks): ロアブックのエントリーを作成または更新します。
-- **Image Prompt**(Trigger image generation): 画像生成にシーンを描かせます。
-- **Prompt Patch**(Edit the main prompt): プロンプトのセクションを追加、先頭に挿入、または置き換えます。
-- **Frontend Style**(Change frontend styling): 一時的なスタイル効果を適用します。
+- **Lorebook Update**(Edit lorebooksまたはCreate lorebooks): ロアブックのエントリーを作成または更新します。
+- **Image Prompt**(Image generation): 画像生成にシーンを描かせます。
+- **Prompt Patch**(Main prompt edits): プロンプトのセクションを追加、先頭に挿入、または置き換えます。
+- **Frontend Style**(Frontend styling): 一時的なスタイル効果を適用します。
 - **Background Change**(Change chat backgrounds): 使える背景を選んで保存します。
 - **Sprite Change**(Change character sprites): チャットに表示される表情を変更します。
 - **Spotify Control**、**YouTube Control**、**Local Music Control**(Control media playback): 再生を操作します。
@@ -206,7 +206,7 @@ Post-Processingのエージェントには、**Turn Data Access**(ターンデ�
 
 ## その他の設定
 
-- **Model override**(モデルの上書き): このエージェントだけ別のモデルを使います。たとえば、より安価なモデルです。空のままにすると、チャットのモデルを使います。エージェントは、その接続に保存された生成パラメーターを送信します。[エージェントのパラメーター](../prompts/generation-parameters.md#parameters-for-agents)を参照してください。
+- **Model override**(モデルの上書き): このエージェントだけ別のモデルを使います。たとえば、より安価なモデルです。空のままにすると、**Agents**の役割に設定したモデルを使い、それがなければチャットのモデルを使います。エージェントは、その接続に保存された生成パラメーターを送信します。[エージェントのパラメーター](../prompts/generation-parameters.md#parameters-for-agents)を参照してください。
 - **Agent Budget**(エージェントの予算): **Context Size**(コンテキストサイズ)は、エージェントが読む直近のメッセージ数です(デフォルトは5)。**Max Output Tokens**(最大出力トークン)は、エージェントの回答用に確保するトークン数です(デフォルトは4096、範囲は128から32768まで)。
 - **Add as Prompt Section**(プロンプトセクションとして追加): エージェントの最新の出力を、プロンプトプリセットに配置できるセクションとして使えるようにします。
 - **Context Sources**(コンテキストのソース): 指示以外にエージェントが読み取る情報です。**Characters**(キャラクター)と**Persona**(ペルソナ)には、それぞれ**Off**(オフ)、**Full card**(カード全体)、**Public Face**(周囲に知られている情報)の3つの選択肢があります。**Public Face**では、名前とカードの**Public Face**欄だけを送ります。その欄が空の場合は名前だけを送ります。書き方は[性格と物語](../characters/creating-and-editing-characters.md#personality--story)を参照してください。複数のエージェントが1つのリクエストを共有する場合、各ソースでは、その中で最も広い選択肢を使います。優先順は**Full card**、**Public Face**、**Off**です。
@@ -245,12 +245,12 @@ Marinaraは`editedText`を返信と差し替えます。`changes`のメモは、
 
 ## エージェントのインポートとエクスポート
 
-1つのエージェントをエクスポートするには、エディターの上部バーにある**Export agent**(エージェントのエクスポート)ボタン(アップロードアイコン)をクリックします。ファイルにはエージェントのプロンプトと設定が入り、カスタムツールの定義は含まれません。複数をエクスポートするには、**Agents**パネルの**Select agents**(エージェントの選択)を使い、対象を選んでエクスポートします。
+1つのエージェントをエクスポートするには、エディターの上部バーにある**Export agent**(エージェントのエクスポート)ボタン(アップロードアイコン)をクリックします。ファイルにはエージェントのプロンプトと設定が入り、カスタムツールの定義は含まれません。複数をエクスポートするには、**Agents**パネルの**⋯**メニューにある**Select agents**(エージェントを選択)を使い、対象を選んでエクスポートします。
 
 外部からのインポートは、デフォルトでロックされています。
 
 1. **Settings → Advanced → Danger Zone**(設定 → 詳細設定 → 危険な操作)を開き、**Allow custom Agent imports**(カスタムエージェントのインポートを許可)をオンにします。`.env`の変更は必要ありません。
-2. **Agents**パネルで**Import agents**(エージェントのインポート)をクリックし、エージェントのファイルかフォルダーを選びます。代わりにリポジトリーからエージェントを同期するには、[独自のエージェントリポジトリーを追加する](agent-repositories.md#add-a-custom-agent-repository)を参照してください。
+2. **Agents**パネルで**Import / Export**(インポート / エクスポート)、**Import**(インポート)の順にクリックし、エージェントのファイルかフォルダーを選びます。代わりにリポジトリーからエージェントを同期するには、[独自のエージェントリポジトリーを追加する](agent-repositories.md#add-a-custom-agent-repository)を参照してください。
 3. Marinaraが表示する権限の一覧を確認します。承認するのは、そのエージェントに必要なものだけにしてください。チェックしていない機能は、ブロックされたままです。
 
 このロックが影響するのは、ファイル、フォルダー、カスタムリポジトリーから取り込むエージェントだけです。自分で作ったエージェントと、**Agent Organizer**の公式エージェントは通常どおり動きます。インポートしたファイルには毎回新しいカスタムの識別子が割り当てられるため、公式エージェントを置き換えることはできません。

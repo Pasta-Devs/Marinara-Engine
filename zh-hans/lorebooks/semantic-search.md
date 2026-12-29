@@ -18,11 +18,11 @@
 | --- | --- | --- |
 | **Built-in model (embeddings)**(内置模型，嵌入) | 一次性下载。在自己的电脑上运行，不需要 API 密钥。 | [使用内置嵌入模型](../connections/local-model.md#use-the-built-in-embedding-model) |
 | **Built-in model**(内置模型) | 已下载的内置聊天模型。在 Lite 版本中隐藏。 | [内置模型设置](../connections/local-model.md) |
-| 带嵌入模型的账号 | 提供嵌入的服务。并不是所有服务都提供；如果你的服务不提供，编辑器会提示选择专门的嵌入账号。 | 下方的方案一 |
+| 设置了嵌入模型的模型 | 提供嵌入的服务。并不是所有服务都提供；如果你的服务不提供，编辑器会提示为嵌入另用一个服务。 | 下方的方案一 |
 
 对大多数人来说，**Built-in model (embeddings)** 是最简单的选择。
 
-方案一：使用带嵌入模型的账号。
+方案一：在你的某个模型上设置嵌入模型。
 
 1. 打开 **Connections**(连接)，点击模型，打开 **Edit model**(编辑模型)。
 2. 点击 **More**(更多)，找到 **Semantic search (embeddings)**(语义搜索与嵌入)。
@@ -30,11 +30,11 @@
 4. 保存模型。
 5. 点击 **Test embedding**(测试嵌入) 检查。Marinara 会先保存，再把一小段示例文本转成嵌入，然后显示向量维度，比如“1536 dimensions”，或者显示服务返回的错误。
 
-想通过另一个账号的密钥和地址发送嵌入请求，就在 **Embedding provider**(嵌入服务商) 下选择那个账号。默认是 **Same as this provider**(与此服务商相同)。如果所选账号有自己的嵌入模型，Marinara 就用它；否则使用这里填写的模型名称。
+想通过另一个账号的密钥和地址发送嵌入请求，就在 **Embedding provider**(嵌入服务商) 下选择那个账号的一个模型。默认是 **Same as this provider**(与此服务商相同)。如果所选模型有自己的嵌入模型，Marinara 就用它；否则使用这里填写的模型名称。
 
 方案二：使用内置模型。在 **Connections → Built-in**(连接 → 内置) 中下载 **Built-in model (embeddings)**，再点击 **Use for Embeddings**(用于嵌入)。见[使用内置嵌入模型](../connections/local-model.md#use-the-built-in-embedding-model)。内置聊天模型也能生成嵌入，下载后会在选择器中显示为 **Built-in model**。
 
-想把某个来源设为所有没有自己设置的账号的默认来源，就打开 **Connections**，在 **Embeddings**(嵌入) 这项工作里选它。账号自己的设置仍然优先。默认选项 **Marinara's own search**(Marinara 自带的搜索) 会保留内置模型作为后备。
+想把某个来源设为所有没有自己设置的模型的默认来源，就打开 **Connections**，在 **Jobs**(分工) 选项卡里为 **Embeddings**(嵌入) 选它。模型自己的设置仍然优先。默认选项 **Marinara's own search**(Marinara 自带的搜索) 会保留内置模型作为后备。
 
 ### 第 2 步：打开 Vectors
 
@@ -47,11 +47,11 @@
 
 ### 第 3 步：给条目做向量化
 
-1. 在 **Semantic search (embeddings)** 面板的下拉菜单里选一个来源。第一个选项是 **No semantic search**(不使用语义搜索)。接下来是已下载的内置模型（先是 **Built-in model (embeddings)**，再是 **Built-in model**），然后是符合条件的账号。
+1. 在 **Semantic search (embeddings)** 面板的下拉菜单里选一个来源。第一个选项是 **No semantic search**(不使用语义搜索)。接下来是已下载的内置模型（先是 **Built-in model (embeddings)**，再是 **Built-in model**），然后是符合条件的模型。
 2. 点击 **Vectorize N missing**(向量化缺失的 N 个条目)，比如“Vectorize 5 missing”。
 3. 等待完成。一个小标签会显示进度，比如“8/12 entries vectorized”，全部完成后它会变绿。
 
-如果没有成功：没有任何账号配置嵌入模型时，面板会显示“No connections with an embedding model configured. Set an Embedding Model on a connection first.”完成第 1 步后再试一次。
+如果没有成功：没有任何模型设置了嵌入模型时，面板会显示“No connections with an embedding model configured. Set an Embedding Model on a connection first.”完成第 1 步后再试一次。
 
 ## Semantic search (embeddings) 面板
 
@@ -80,7 +80,7 @@
 
 已存的向量属于生成它们的那个模型。换模型之后，用 **Re-vectorize N entries** 或 **Re-vectorize all**，让每个条目都用同一个模型。如果“只补缺失”的那一轮算出的向量维度不同，就会被拒绝，并提示“Embedding dimensions changed. Use Re-vectorize all entries instead of only missing entries before switching embedding models.”
 
-聊天时，Marinara 会用当前账号的嵌入模型，或其 **Embedding provider** 中的模型，为消息生成嵌入。如果账号两者都没设置，就使用 **Embeddings** 工作的来源，或内置模型。用其他模型向量化的条目会在语义匹配时被跳过。条目使用的模型与 **Embeddings** 默认模型不同时，面板会显示数量并发出提醒，还会提供 **Re-vectorize with**(用指定模型重新向量化)，让你用默认模型重新向量化。向量化时要使用与聊天相同的来源，每次更换模型后都要重新向量化。
+聊天时，Marinara 会用聊天模型上设置的嵌入模型，或其 **Embedding provider** 中的模型，为消息生成嵌入。如果聊天模型两者都没设置，就使用 **Embeddings** 工作的来源，或内置模型。用其他模型向量化的条目会在语义匹配时被跳过。条目使用的模型与 **Embeddings** 默认模型不同时，面板会显示数量并发出提醒，还会提供 **Re-vectorize with**(用指定模型重新向量化)，让你用默认模型重新向量化。向量化时要使用与聊天相同的来源，每次更换模型后都要重新向量化。
 
 ## 语义搜索与 Knowledge Router
 

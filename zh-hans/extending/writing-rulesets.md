@@ -15,7 +15,7 @@
    - 官方 [5e (SRD 5.1) 包](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014)，一个完整规模的例子。Agent Organizer(智能体管理器) 安装的就是其中的 `ruleset.json` 和 `catalogs/`。
 2. 把 `id` 改成你自己的。ID 由小写字母、数字和单个连字符组成，例如 `ember-roads`。
 3. 用记事本或 VS Code 等文本编辑器打开你的副本，并以 `.json` 结尾保存。先改 `name`，再改 `sheet` 里的属性名称，然后改 `rests` 和 `gm` 文本。[文件组成](#parts-of-the-file)列出了每个键，[参考页面](#reference-pages)链接到讲解这些键的页面。
-4. 导入它（见[试用你的规则集](#try-your-ruleset)）。导入会在保存任何内容之前检查整个文件，并逐行报告问题。
+4. 导入它（见[试用你的规则集](#try-your-ruleset)）。导入会在保存任何内容之前检查整个文件，并指出前三个问题及其在文件中的位置。
 5. 创建新游戏（见 [Game Mode：入门](../game/getting-started.md)），在 **Rules**(规则) 下选中你的规则集，然后进行几次检定。
 
 如果没有成功，见[故障排查](#troubleshooting)。
@@ -45,7 +45,7 @@ Schema 能发现拼错的键名和错误的类型，但无法检查名称是否�
 
 如果规则集要正常运作，还需要 Engine 目前缺少的其他功能，无论涉及检定、人物卡、物品还是战斗，也一样：在 Engine 仓库[提交议题](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md)，说明规则需要什么，不必为了适配而改变规则。
 
-Game Mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗。可选的 `battle` 块把你人物卡上的数值提供给 Marinara 的战斗，见[战斗桥接](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)。可选的 `combat` 块则定义规则集如何自行结算战斗，见[独立规则战斗](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)。游戏的 **Combat Preference**(战斗偏好) 选择 **Turn-Based**(回合制) 呈现，或者在规则集定义了距离时选择 **Tactical**(战术) 战场。规则集可以用 `combat.styles` 限定其游戏可用哪些样式，其中 `classic` 是 **Turn-Based** 的 ID（见[位置：在棋盘上战斗](ruleset-combat.md#positions-a-fight-on-a-board)）。规则集的战斗要做到多深入，见创作者指南中的[战斗](ruleset-design-guide.md#combat)。
+Game Mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗。可选的 `battle` 块把你人物卡上的数值提供给 Marinara 的战斗，见[战斗桥接](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)。可选的 `combat` 块则定义规则集如何自行结算战斗，见[独立规则战斗](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)。游戏的 **Combat Preference**(战斗偏好) 选择 **Turn-Based**(回合制) 呈现、规则集定义了距离时的 **Tactical**(战术) 战场，或 **Narrated**(叙述式战斗)：由 Game Master 在故事中讲述战斗，不用任何规则结算。规则集可以用 `combat.styles` 限定其游戏可用哪些样式，其中 `classic` 是 **Turn-Based** 的 ID（见[位置：在棋盘上战斗](ruleset-combat.md#positions-a-fight-on-a-board)）。规则集的战斗要做到多深入，见规则集设计指南中的[战斗](ruleset-design-guide.md#combat)。
 
 <a id="parts-of-the-file"></a>
 ## 文件组成
@@ -101,7 +101,7 @@ Game Mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗
 <a id="try-your-ruleset"></a>
 ## 试用你的规则集
 
-开始之前，先在 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域) 下开启 **Allow custom Agent imports**(允许导入自定义智能体)。导入的规则集与导入的智能体使用同一个安全开关，所以在你开启之前它一直是关闭的。导入还需要 localhost 访问或管理员密钥（**Settings → Advanced → Admin Access**(设置 → 高级 → 管理员访问)）。
+开始之前，先在 **Settings → Advanced → Danger Zone**(设置 → 高级 → 危险区域) 下开启 **Allow custom Agent imports**(允许导入自定义智能体)。导入的规则集与导入的智能体使用同一个安全开关，所以在你开启之前它一直是关闭的。导入还需要 localhost 访问或管理员密钥（**Settings → Advanced → Server & Updates → Admin Access**(设置 → 高级 → 服务器与更新 → 管理员访问)）。
 
 1. 打开 **Agents**(智能体) 面板，选择 **Import agents**(导入智能体) 按钮（面板顶部按钮行中的下载图标）。
 2. 选择 **Game Mode ruleset**(Game Mode 规则集)，再选择你的 JSON 文件，或以 `.ruleset.json` 结尾的规则集包文件（见[分享你的规则集](#sharing-your-ruleset)）。
@@ -112,9 +112,9 @@ Game Mode 用 Marinara 自身的战斗或你的规则集的规则来结算战斗
 <a id="change-a-ruleset-you-already-imported"></a>
 ### 修改已导入的规则集
 
-已导入的版本永远不会被重写。如果你以相同的 `version` 导入修改过的文件，导入会被拒绝，并要求你提高版本号。游戏绑定在它创建时的确切版本上，所以进行中的战役绝不会改变计算方式。
+已导入的版本永远不会被重写。如果你以相同的 `version` 导入修改过的文件，导入会被拒绝，并要求你提高版本号。游戏会一直使用创建时的版本，直到玩家在它的 Journal 中选择 **Update this game**(更新此游戏)，所以导入绝不会改变进行中战役的计算方式。
 
-起草期间的循环是：编辑、提高 `version`、导入、开始新游戏。旧版本会与新版本并列安装，直到你从 **Rules** 区域移除该规则集。移除仍被某个游戏使用的规则集后，该游戏会提示规则集缺失，直到你再次导入。
+起草期间的循环是：编辑、提高 `version`、导入，然后开始新游戏或更新你用来测试的游戏。旧版本会与新版本并列安装，直到你从 **Rules** 区域移除该规则集。移除仍被某个游戏使用的规则集后，该游戏会提示规则集缺失，直到你再次导入。
 
 如果你改变了人物卡的结构（添加、删除或重命名内容），也要提高 `sheet.version`。现有人物卡会被宽容地读取：新人物卡不认识的值会保留，缺少的值使用默认值。
 
@@ -197,5 +197,5 @@ your-repository/
 - **导入提示某个名称不存在。** 文件中某处引用了未声明的 ID，例如技能引用了你已删除的属性。消息会给出该行的路径。
 - **导入提示某个版本已安装，但内容不同。** 提高 `version` 后重新导入。
 - **设置向导中没有我的规则集。** 检查 **Allow custom Agent imports** 是否已开启。它关闭时，导入的规则集不会出现在新游戏中，已经使用它的游戏则继续正常工作。
-- **游戏提示规则集缺失。** 游戏创建时所用的确切版本没有安装。请重新导入该版本的文件。
+- **游戏提示规则集缺失。** 游戏使用的确切版本没有安装。请重新导入该版本的文件。
 - **我的规则需要 Engine 目前做不到的功能。** 如果参考页面上的键和值都无法满足系统所需的某条规则，就在 Engine 仓库[提交议题](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md)。说明这条规则的作用，并给出一个演算完整的游玩示例。

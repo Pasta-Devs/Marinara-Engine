@@ -15,7 +15,7 @@ Marinara reconhece o tipo de arquivo sozinho, e você não precisa de conta nem 
 ## Importar um lorebook
 
 1. Abra o painel **Lorebooks**.
-2. Clique no ícone de seta para baixo na linha do topo, o do meio entre três ícones. A dica dele é **Import** (importar). O ícone de mais é **New** e o ícone de visto é **Select**.
+2. Clique em **Import / Export** (importar / exportar) e depois em **Import** (importar).
 3. Na janela **Import lorebook**, toque ou clique na caixa com o texto **Drop one or more lorebook files here or click to browse** e escolha os seus arquivos. No computador, também dá para soltar os arquivos sobre a caixa. Você pode escolher vários de uma vez e misturar os tipos de arquivo.
 4. Espere a janela fechar sozinha. Uma mensagem traz o nome do lorebook ou diz quantos foram importados. Os novos lorebooks ficam no painel **Lorebooks**.
 5. Se a janela continuar aberta, leia a observação ao lado de cada arquivo e clique em **Close** (fechar). Isso acontece quando um arquivo falhou (uma marca vermelha com um erro) ou quando Marinara moveu entradas para outro lugar do prompt, como as que o SillyTavern coloca ao lado da Nota do autor.
@@ -57,9 +57,9 @@ Um lorebook importado funciona com palavras-chave de imediato. Se você usa a bu
 
 ## Exportar vários lorebooks de uma vez
 
-1. No painel **Lorebooks**, clique no ícone de visto (**Select**).
+1. No painel **Lorebooks**, clique em **Import / Export** e depois em **Export** (exportar).
 2. Marque cada lorebook que você quer.
-3. Clique em **Export** (exportar) na barra da parte de baixo. A janela **Export Lorebook** abre.
+3. Clique em **Export**, que mostra quantos você escolheu. A janela **Export Lorebook** abre.
 4. Escolha um formato. O navegador baixa um zip com um arquivo por lorebook nesse formato, como `marinara-lorebooks.zip`.
 
 Com um lorebook selecionado, você recebe o arquivo dele sem um zip. Para trazer um zip de volta, importe-o na janela **Import lorebook**. Use **Marinara Native** para que todos os campos e pastas voltem.

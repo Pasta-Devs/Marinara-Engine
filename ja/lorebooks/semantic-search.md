@@ -18,11 +18,11 @@
 | --- | --- | --- |
 | **Built-in model (embeddings)**(内蔵モデル(埋め込み)) | 一度だけダウンロードが必要です。APIキーなしで、自分のコンピューターで動きます。 | [内蔵の埋め込みモデルを使う](../connections/local-model.md#use-the-built-in-embedding-model) |
 | **Built-in model**(内蔵モデル) | ダウンロード済みの内蔵チャットモデルです。Liteビルドでは表示されません。 | [内蔵モデルの設定](../connections/local-model.md) |
-| 埋め込みモデルを持つアカウント | 埋め込みを提供するサービスです。すべてのサービスが対応しているわけではありません。対応していない場合は、専用の埋め込みアカウントを選ぶようエディターに表示されます。 | 下の方法1 |
+| 埋め込みモデルを設定したモデル | 埋め込みを提供するサービスです。すべてのサービスが対応しているわけではありません。対応していない場合は、埋め込みには別のサービスを使うようエディターに表示されます。 | 下の方法1 |
 
 多くの場合、**Built-in model (embeddings)**が最も簡単な選択肢です。
 
-方法1: 埋め込みモデルを設定したアカウント。
+方法1: いずれかのモデルに設定した埋め込みモデル。
 
 1. **Connections**(接続)を開き、モデルをクリックして**Edit model**(モデルの編集)を開きます。
 2. **More**(その他)をクリックして**Semantic search (embeddings)**(埋め込みによるセマンティック検索)を探します。
@@ -30,11 +30,11 @@
 4. モデルを保存します。
 5. **Test embedding**(埋め込みをテスト)をクリックして確かめます。Marinaraはまず保存してから短いサンプルを埋め込みに変換し、「1536 dimensions」のようなベクトルのサイズか、サービスが返したエラーを表示します。
 
-埋め込みのリクエストを別のアカウントのキーとアドレスで送るには、**Embedding provider**(埋め込み用のプロバイダー)でそのアカウントを選びます。デフォルトは**Same as this provider**(このプロバイダーと同じ)です。選んだアカウントに独自の埋め込みモデルがあれば、Marinaraはそれを使います。なければ、ここに入力したモデル名を使います。
+埋め込みのリクエストを別のアカウントのキーとアドレスで送るには、**Embedding provider**(埋め込み用のプロバイダー)でそのアカウントのモデルを1つ選びます。デフォルトは**Same as this provider**(このプロバイダーと同じ)です。選んだモデルに独自の埋め込みモデルがあれば、Marinaraはそれを使います。なければ、ここに入力したモデル名を使います。
 
 方法2: 内蔵モデルを使う。**Connections → Built-in**(接続 → 内蔵)で**Built-in model (embeddings)**をダウンロードし、**Use for Embeddings**(埋め込みに使用)をクリックします。[内蔵の埋め込みモデルを使う](../connections/local-model.md#use-the-built-in-embedding-model)を参照してください。内蔵チャットモデルも埋め込みを作成でき、ダウンロードすると選択欄に**Built-in model**として表示されます。
 
-埋め込みの設定がないすべてのアカウントで1つのソースをデフォルトにするには、**Connections**を開き、**Embeddings**(埋め込み)の役割でそれを選びます。アカウント自身の設定は引き続き優先されます。デフォルトの項目である**Marinara's own search**(Marinara独自の検索)では、内蔵モデルが代替として使われ続けます。
+埋め込みの設定がないすべてのモデルで1つのソースをデフォルトにするには、**Connections**を開き、**Jobs**(役割)タブの**Embeddings**(埋め込み)でそれを選びます。モデル自身の設定は引き続き優先されます。デフォルトの項目である**Marinara's own search**(Marinara独自の検索)では、内蔵モデルが代替として使われ続けます。
 
 ### ステップ2: Vectorsをオンにする
 
@@ -47,11 +47,11 @@
 
 ### ステップ3: エントリーをベクトル化する
 
-1. **Semantic search (embeddings)**(セマンティック検索(埋め込み))パネルで、ドロップダウンから生成元を選びます。最初の選択肢は**No semantic search**(セマンティック検索なし)です。ダウンロード済みの内蔵モデルがその後に並び(**Built-in model (embeddings)**、**Built-in model**の順)、続いて利用できるアカウントが並びます。
+1. **Semantic search (embeddings)**(セマンティック検索(埋め込み))パネルで、ドロップダウンから生成元を選びます。最初の選択肢は**No semantic search**(セマンティック検索なし)です。ダウンロード済みの内蔵モデルがその後に並び(**Built-in model (embeddings)**、**Built-in model**の順)、続いて利用できるモデルが並びます。
 2. **Vectorize N missing**(たとえば「Vectorize 5 missing」)をクリックします。
 3. 待ちます。チップに「8/12 entries vectorized」のように進み具合が表示され、すべて終わると緑色に変わります。
 
-うまくいかなかった場合: 埋め込みモデルを設定したアカウントが1つもないと、パネルに「No connections with an embedding model configured. Set an Embedding Model on a connection first.」と表示されます。ステップ1を済ませてから、もう一度試してください。
+うまくいかなかった場合: 埋め込みモデルを設定したモデルが1つもないと、パネルに「No connections with an embedding model configured. Set an Embedding Model on a connection first.」と表示されます。ステップ1を済ませてから、もう一度試してください。
 
 ## Semantic search (embeddings)パネル
 
@@ -80,7 +80,7 @@
 
 保存したベクトルは、それを作ったモデルのものです。モデルを切り替えたら、**Re-vectorize N entries**か**Re-vectorize all**を使い、すべてのエントリーを同じモデルにそろえてください。「不足分のみ」の実行で違うサイズのベクトルが返ると、「Embedding dimensions changed. Use Re-vectorize all entries instead of only missing entries before switching embedding models.」と表示されて拒否されます。
 
-チャット時には、使用中のアカウントの埋め込みモデルか、その**Embedding provider**(埋め込みプロバイダー)のモデルでメッセージを埋め込みに変換します。アカウントでどちらも設定していない場合は、**Embeddings**(埋め込み)の役割の生成元か、内蔵モデルを使います。別のモデルでベクトル化したエントリーは、意味による一致ではスキップされます。**Embeddings**のデフォルトとは別のモデルでベクトル化したエントリーがあると、パネルに件数付きの警告と、そのモデルでの**Re-vectorize with**(指定したモデルで再ベクトル化)が表示されます。チャットで使うのと同じ生成元でベクトル化し、モデルを変更したらベクトル化し直してください。
+チャット時には、チャットのモデルに設定した埋め込みモデルか、その**Embedding provider**(埋め込みプロバイダー)のモデルでメッセージを埋め込みに変換します。チャットのモデルでどちらも設定していない場合は、**Embeddings**(埋め込み)の役割の生成元か、内蔵モデルを使います。別のモデルでベクトル化したエントリーは、意味による一致ではスキップされます。**Embeddings**のデフォルトとは別のモデルでベクトル化したエントリーがあると、パネルに件数付きの警告と、そのモデルでの**Re-vectorize with**(指定したモデルで再ベクトル化)が表示されます。チャットで使うのと同じ生成元でベクトル化し、モデルを変更したらベクトル化し直してください。
 
 ## セマンティック検索とKnowledge Router
 

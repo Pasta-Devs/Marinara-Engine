@@ -40,7 +40,7 @@ Text to Speech legt fest, welche Charaktere mit welcher Stimme sprechen können.
 
 1. Öffne **Connections** und klick im Tab **Jobs** (Aufgaben) auf **Voice** (Stimme).
 2. Wähl ein Stimmmodell oder einen Sprachdienst. Die Auswahl schaltet Text to Speech ein. Das Konto des Modells liefert den Key und die Adresse.
-3. Klick auf das Zahnrad in der Zeile **Voice**, um **Voice settings** (Stimmeinstellungen) zu öffnen.
+3. Klick auf das Reglersymbol in der Zeile **Voice**, um **Voice settings** (Stimmeinstellungen) zu öffnen.
 4. Wähl unter **Who speaks** (Wer spricht) eine **Shared voice** (Gemeinsame Stimme) oder gib Charakteren und Personas unter **Character and persona voices** eigene Stimmen. So lassen sich Gruppenanrufe leichter verfolgen.
 5. Klick auf **Preview** (Vorschau), um die Wiedergabe zu prüfen.
 
@@ -153,19 +153,18 @@ Wenn es nicht funktioniert hat: „This device can't run the local model for thi
 
 Kommt Local Whisper mit deiner Sprache oder deinem Akzent schlecht zurecht, sende deine Stimme stattdessen an einen anderen Speech-to-Text-Server. Jeder Server, der das OpenAI-Speech-to-Text-Format akzeptiert (die Adresse `/audio/transcriptions`), funktioniert, ob du ihn selbst betreibst oder einen Dienst wie OpenAI oder Groq nutzt.
 
-1. Öffne **Connections** und klick im Tab **Jobs** auf das Zahnrad neben **Dictation** (Diktat). Dort stehen die Servereinstellungen für **Speech to text**. Solange Calls nicht installiert ist, bleiben sie verborgen.
+1. Öffne **Connections** und klick im Tab **Jobs** auf das Reglersymbol neben **Dictation** (Diktat). Dort stehen die Servereinstellungen für **Speech to text**. Solange Calls nicht installiert ist, bleiben sie verborgen.
 2. Gib die **Server URL** ein, zum Beispiel `http://localhost:8000/v1`.
 3. Gib einen **API key** ein, wenn der Server einen braucht. Er wird verschlüsselt gespeichert und maskiert angezeigt.
 4. Gib den **Model**-Namen ein, den dein Server nutzt. Lass es leer, um `whisper-1` zu senden.
 5. Optional: Gib einen **Language**-Code wie `pl` oder `de` ein. Lass es leer, damit der Server die Sprache selbst erkennt.
 6. Klicke auf **Test**. Marinara sendet einen einsekündigen stillen Clip. Du siehst „The server answered.“ oder „The test failed.“
-7. Schalte **Use your own speech-to-text server** an.
 
-Solange er an ist, sendet **Mic recording + Local Whisper** deine Sprache an diesen Server, und du musst Local Whisper nicht herunterladen. Dein Audio geht an diesen Server, also nutze einen, dem du vertraust.
+Solange eine **Server URL** eingetragen ist, sendet **Mic recording + Local Whisper** deine Sprache an diesen Server, und du musst Local Whisper nicht herunterladen. Dein Audio geht an diesen Server, also nutze einen, dem du vertraust.
 
 Ein Server auf demselben Rechner funktioniert ohne Weiteres. Ein Server auf einem anderen Rechner in deinem Netzwerk wird abgelehnt, es sei denn, du setzt `STT_LOCAL_URLS_ENABLED=true` in `.env` (siehe [Referenz zur Server-Konfiguration](../CONFIGURATION.md)).
 
-Wenn es nicht funktioniert hat: Lies die Meldung unter **Test**. „Could not reach the speech-to-text server“ heißt, dass die Adresse falsch ist oder der Server aus ist. Eine Meldung, die `STT_LOCAL_URLS_ENABLED` nennt, heißt, dass der Server auf einem anderen Rechner liegt. Eine Zahl kommt von deinem Server: 401 heißt meist ein falscher API-Key, 404 eine falsche Adresse oder ein falscher Modellname. Verwenden Anrufe noch Local Whisper, aktualisiere Calls über **Agents → Agent Organizer**.
+Wenn es nicht funktioniert hat: Lies die Meldung unter **Test**. „Could not reach the speech-to-text server“ heißt, dass die Adresse falsch ist oder der Server aus ist. Eine Meldung, die `STT_LOCAL_URLS_ENABLED` nennt, heißt, dass der Server auf einem anderen Rechner liegt. Eine Zahl kommt von deinem Server: 401 heißt meist ein falscher API-Key, 404 eine falsche Adresse oder ein falscher Modellname. Verwenden Anrufe noch Local Whisper, lösch die **Server URL** und gib sie neu ein: Eine Adresse aus einer älteren Version kann noch ausgeschaltet sein. Hilft das nicht, aktualisiere Calls über **Agents → Agent Organizer**.
 
 ## Einstellungen und Standardwerte
 

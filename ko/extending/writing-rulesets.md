@@ -16,7 +16,7 @@
    - 공식 [5e (SRD 5.1) 패키지](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014)는 전체 규모의 예제입니다. Agent Organizer가 설치하는 것은 이 패키지의 `ruleset.json`과 `catalogs/`입니다.
 2. `id`를 고유한 값으로 바꾸세요. ID는 `ember-roads`처럼 소문자, 숫자, 단일 하이픈으로 씁니다.
 3. 복사본을 Notepad나 VS Code 같은 텍스트 편집기로 열고 `.json` 확장자로 저장하세요. 먼저 `name`을 바꾸고, 다음으로 `sheet`의 능력치 이름을, 그다음 `rests`와 `gm` 텍스트를 바꾸세요. [파일 구성](#parts-of-the-file)에 각 키가 나와 있고, [참고 페이지](#reference-pages)에서 각 키를 설명하는 페이지로 이동할 수 있습니다.
-4. 가져오세요([규칙 집합 시험하기](#try-your-ruleset) 참고). 가져오기는 무엇이든 저장하기 전에 파일 전체를 검사하고 잘못된 부분을 줄별로 알려 줍니다.
+4. 가져오세요([규칙 집합 시험하기](#try-your-ruleset) 참고). 가져오기는 무엇이든 저장하기 전에 파일 전체를 검사하고 처음 세 가지 문제를 파일 안의 위치와 함께 알려 줍니다.
 5. 새 게임을 만들고([Game Mode: 시작하기](../game/getting-started.md) 참고) **Rules**(규칙)에서 내 규칙 집합을 고른 다음 판정을 몇 번 해 보세요.
 
 잘 되지 않으면 [문제 해결](#troubleshooting)을 참고하세요.
@@ -47,7 +47,7 @@
 
 판정, 시트, 아이템, 전투 등 규칙 집합이 작동하는 데 필요한 다른 기능이 Engine에 없는 경우도 마찬가지입니다. Engine에 맞춰 규칙을 바꾸기보다는 Engine 저장소에 [이슈를 열어](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) 규칙에 무엇이 필요한지 설명하세요.
 
-Game Mode는 Marinara 자체 전투나 규칙 집합의 규칙 중 하나로 싸움을 해결합니다. 선택적 `battle` 블록을 쓰면 Marinara 전투에서 캐릭터 시트의 숫자를 사용할 수 있습니다. [전투 연결](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)을 참고하세요. 선택적 `combat` 블록은 규칙 집합이 싸움 자체를 해결하는 방식을 정합니다. [자체 규칙 전투](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)를 참고하세요. 게임의 **Combat Preference**(전투 방식 설정)는 **Turn-Based** 표시를 고르거나, 규칙 집합이 거리를 정의하면 **Tactical**(전술) 전장을 고릅니다. 규칙 집합은 `combat.styles`로 게임에서 사용할 수 있는 방식을 제한할 수 있으며, 여기서 `classic`은 **Turn-Based**의 id입니다([위치: 보드 위 전투](ruleset-combat.md#positions-a-fight-on-a-board) 참고). 규칙 집합에서 전투를 얼마나 깊게 다룰지는 제작자 가이드의 [전투](ruleset-design-guide.md#combat)를 참고하세요.
+Game Mode는 Marinara 자체 전투나 규칙 집합의 규칙 중 하나로 싸움을 해결합니다. 선택적 `battle` 블록을 쓰면 Marinara 전투에서 캐릭터 시트의 숫자를 사용할 수 있습니다. [전투 연결](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)을 참고하세요. 선택적 `combat` 블록은 규칙 집합이 싸움 자체를 해결하는 방식을 정합니다. [자체 규칙 전투](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)를 참고하세요. 게임의 **Combat Preference**(전투 방식 설정)는 **Turn-Based** 표시, 규칙 집합이 거리를 정의할 때의 **Tactical**(전술) 전장, 또는 **Narrated**(서술) 중에서 고릅니다. Narrated에서는 Game Master가 이야기 속에서 싸움을 들려주며 어떤 규칙도 싸움을 해결하지 않습니다. 규칙 집합은 `combat.styles`로 게임에서 사용할 수 있는 방식을 제한할 수 있으며, 여기서 `classic`은 **Turn-Based**의 id입니다([위치: 보드 위 전투](ruleset-combat.md#positions-a-fight-on-a-board) 참고). 규칙 집합에서 전투를 얼마나 깊게 다룰지는 규칙 집합 설계 가이드의 [전투](ruleset-design-guide.md#combat)를 참고하세요.
 
 <a id="parts-of-the-file"></a>
 
@@ -106,7 +106,7 @@ Game Mode는 Marinara 자체 전투나 규칙 집합의 규칙 중 하나로 싸
 
 ## 규칙 집합 시험하기
 
-시작하기 전에 **Settings → Advanced → Danger Zone**(설정 → 고급 → 위험 구역)에서 **Allow custom Agent imports**(사용자 지정 에이전트 가져오기 허용)를 켜세요. 가져온 규칙 집합은 가져온 에이전트와 같은 안전 스위치를 쓰므로, 직접 켜기 전까지는 꺼져 있습니다. 가져오기에는 localhost 접근 또는 관리자 시크릿(**Settings → Advanced → Admin Access**(설정 → 고급 → 관리자 접근))도 필요합니다.
+시작하기 전에 **Settings → Advanced → Danger Zone**(설정 → 고급 → 위험 구역)에서 **Allow custom Agent imports**(사용자 지정 에이전트 가져오기 허용)를 켜세요. 가져온 규칙 집합은 가져온 에이전트와 같은 안전 스위치를 쓰므로, 직접 켜기 전까지는 꺼져 있습니다. 가져오기에는 localhost 접근 또는 관리자 시크릿(**Settings → Advanced → Server & Updates → Admin Access**(설정 → 고급 → 서버 및 업데이트 → 관리자 접근))도 필요합니다.
 
 1. **Agents**(에이전트) 패널을 열고 **Import agents**(에이전트 가져오기) 버튼(패널 위쪽 버튼 줄의 다운로드 아이콘)을 고르세요.
 2. **Game Mode ruleset**(Game Mode 규칙 집합)을 선택하고 JSON 파일, 또는 `.ruleset.json`으로 끝나는 규칙 집합 패키지 파일을 고르세요([규칙 집합 공유하기](#sharing-your-ruleset) 참고).
@@ -118,9 +118,9 @@ Game Mode는 Marinara 자체 전투나 규칙 집합의 규칙 중 하나로 싸
 
 ### 이미 가져온 규칙 집합 변경하기
 
-가져온 버전은 다시 쓰이지 않습니다. 바뀐 파일을 같은 `version`으로 가져오면 가져오기가 거부되고 번호를 올리라는 안내가 나옵니다. 게임은 만들어질 때의 정확한 버전에 묶이므로, 진행 중인 캠페인의 계산 방식은 바뀌지 않습니다.
+가져온 버전은 다시 쓰이지 않습니다. 바뀐 파일을 같은 `version`으로 가져오면 가져오기가 거부되고 번호를 올리라는 안내가 나옵니다. 게임은 플레이어가 그 게임의 Journal에서 **Update this game**(이 게임 업데이트)을 고를 때까지 만들어질 때의 버전에 머무르므로, 가져오기로 진행 중인 캠페인의 계산 방식이 바뀌지는 않습니다.
 
-초안을 작성하는 동안에는 편집, `version` 올리기, 가져오기, 새 게임 시작을 반복합니다. **Rules** 구역에서 규칙 집합을 제거하기 전까지 이전 버전은 새 버전 옆에 계속 설치되어 있습니다. 게임이 아직 사용하는 규칙 집합을 제거하면, 다시 가져올 때까지 그 게임에 규칙 집합이 없다고 표시됩니다.
+초안을 작성하는 동안에는 편집, `version` 올리기, 가져오기, 그다음 새 게임 시작이나 시험하는 게임 업데이트를 반복합니다. **Rules** 구역에서 규칙 집합을 제거하기 전까지 이전 버전은 새 버전 옆에 계속 설치되어 있습니다. 게임이 아직 사용하는 규칙 집합을 제거하면, 다시 가져올 때까지 그 게임에 규칙 집합이 없다고 표시됩니다.
 
 시트의 모양을 바꿨다면(항목 추가, 제거, 이름 변경) `sheet.version`도 올리세요. 기존 시트는 관대하게 읽습니다. 새 시트가 모르는 값은 보존하고, 없는 값은 기본값을 사용합니다.
 
@@ -207,5 +207,5 @@ your-repository/
 - **가져올 때 이름이 없다고 나옵니다.** 파일 안의 무언가가 선언되지 않은 ID를 가리킵니다. 삭제한 능력치를 기술이 지정하는 경우 등입니다. 메시지에 해당 줄의 경로가 나옵니다.
 - **가져올 때 다른 내용의 버전이 이미 설치되어 있다고 나옵니다.** `version`을 올리고 다시 가져오세요.
 - **설정 마법사에 내 규칙 집합이 없습니다.** **Allow custom Agent imports**가 켜져 있는지 확인하세요. 꺼져 있는 동안 가져온 규칙 집합은 새 게임에서 제외되며, 이미 사용하는 게임은 계속 작동합니다.
-- **게임에 규칙 집합이 없다고 나옵니다.** 게임을 만들 때의 정확한 버전이 설치되어 있지 않습니다. 그 버전의 파일을 다시 가져오세요.
+- **게임에 규칙 집합이 없다고 나옵니다.** 게임이 사용하는 정확한 버전이 설치되어 있지 않습니다. 그 버전의 파일을 다시 가져오세요.
 - **내 규칙에 Engine이 지원하지 않는 기능이 필요합니다.** 참고 페이지의 어떤 키나 값으로도 시스템에 필요한 규칙을 표현할 수 없다면 Engine 저장소에 [이슈를 여세요](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md). 그 규칙이 하는 일을 설명하고 실제 플레이에서 어떻게 적용되는지 예를 들어 설명하세요.

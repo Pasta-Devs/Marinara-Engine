@@ -17,7 +17,7 @@
 2. **Images**(이미지) 섹션을 열고 상단의 **Sprites**를 클릭하세요.
 3. 위쪽에서 **Facial Expressions**, **Full-body**, **Clips**(클립) 중 하나를 고르세요.
 
-아래 절에서는 **Facial Expressions**와 **Full-body**를 설명합니다. **Clips**는 통화 기능의 일부입니다. [Conversation 음성 통화와 영상 통화](../conversation/calls.md)를 참고하세요.
+아래 절에서는 **Facial Expressions**와 **Full-body**를 설명합니다. **Clips**는 통화 기능의 일부이며, 통화 기능을 설치하면 나타납니다. [Conversation 음성 통화와 영상 통화](../conversation/calls.md)를 참고하세요.
 
 <a id="upload-your-own-sprites"></a>
 
@@ -201,6 +201,6 @@ Marinara가 안전용 사본을 남겨 둡니다. "Last cleanup has a restore po
 
 `GET /api/sprites/:ownerId`는 폴더에 있든 없든 모든 스프라이트를 돌려줍니다. `GET /api/sprites/:ownerId/catalog`는 폴더를 하나씩 가져오는 도구를 위해 폴더와 배정 정보를 더해 줍니다. 각 스프라이트에는 변하지 않는 `expression` 핸들, 수정할 수 있는 `label`, `folderId`, URL이 있습니다. 배정에는 폴더 ID를 쓰세요. `folders` 배열은 저장된 순서이며, 편집기는 새 폴더가 맨 위에 오도록 이를 거꾸로 표시합니다. 폴더 순서는 에이전트의 우선순위나 사용 가능 여부를 정하지 않습니다.
 
-채팅의 에셋 브라우저는 수정한 라벨을 보여 주지만, 실제로는 구체적인 `card://sprites/<ownerId>/<filename>` 링크를 넣으므로 이름을 바꾼 뒤에도 링크가 계속 작동합니다. `card://sprites/facial/joy.png` 같은 채팅 범위 링크도 수정한 라벨을 찾을 수 있습니다. 일치하는 파일 이름이 이미 있으면 그쪽이 우선합니다.
+채팅 **Gallery**(갤러리)의 검색창은 수정한 라벨을 보여 주지만, 실제로는 구체적인 `card://sprites/<ownerId>/<filename>` 링크를 넣으므로 이름을 바꾼 뒤에도 링크가 계속 작동합니다. `card://sprites/facial/joy.png` 같은 채팅 범위 링크도 수정한 라벨을 찾을 수 있습니다. 일치하는 파일 이름이 이미 있으면 그쪽이 우선합니다.
 
 선택 사항인 메타데이터가 없거나 읽을 수 없어도, 쓸 수 있는 이미지는 숨겨지지 않습니다. 수정 작업은 손상된 메타데이터를 덮어쓰지 않고 거부합니다. 읽기 전용 목록은 접근할 수 없는 라이브러리를 건너뛰며, 내보내기와 쓰기 작업은 연결된 소유자 디렉터리를 거부합니다.

@@ -2,7 +2,7 @@
 
 Wenn Marinara ein Bild oder einen Videoclip erstellt, schreibt es aus einer Vorlage einen Prompt für das Bild- oder Videomodell. Mit Prompt Overrides bearbeitest du diese Vorlagen und änderst, wie Porträts, Selfies, Sprites, Szenenbilder, Storyboards oder Videoclips dem Modell beschrieben werden.
 
-Diese Vorlagen wirken nur auf Bilder und Videos. Um zu ändern, was dein Chat-Modell erhält, bearbeite stattdessen ein Preset: siehe [Preset-Editor und Prompt-Manager](../prompts/presets.md).
+Diese Vorlagen wirken nur auf Bilder und Videos, mit Ausnahme der beiden Vorlagen für **Noodle Timeline**: Sie ändern, wie Noodle-Beiträge geschrieben werden. Um zu ändern, was dein Chat-Modell erhält, bearbeite stattdessen ein Preset: siehe [Preset-Editor und Prompt-Manager](../prompts/presets.md).
 
 Ein Sprite ist ein Stück Charakterkunst, etwa ein Gesichtsausdruck oder eine Pose. Ein Storyboard ist eine Folge illustrierter Einzelbilder aus einem Zug im Game Mode oder aus einer abgeschlossenen Roleplay-Episode.
 
@@ -20,11 +20,11 @@ Bevor du anfängst: Prompt Overrides spielen nur für Funktionen eine Rolle, die
 ## Eine Vorlage bearbeiten
 
 1. Öffne einen Editor.
-2. Wähle unter **Registered prompt** (registrierter Prompt) eine Vorlage aus. Die Liste hängt vom Editor ab.
+2. Wähle unter **Prompt to customize** (anzupassender Prompt) eine Vorlage aus. Die Liste hängt vom Editor ab.
 3. Sieh dir die Status-Plakette daneben an und lies die kurze Beschreibung unter dem Dropdown-Menü.
 4. Klick unter **Available variables** (verfügbare Variablen) auf eine Variablen-Plakette, um die Variable einzufügen. Variablen sehen so aus: `${charName}`.
 5. Bearbeite den Text im Feld **Template** (Vorlage).
-6. Prüf **Rendered preview** (gerenderte Vorschau). Die Vorschau füllt deine Vorlage mit Beispielwerten.
+6. Prüf unter **Preview with example values** (Vorschau mit Beispielwerten), wie Marinara die Vorlage ausfüllt.
 7. Behebe jede Warnung **Unknown variables** (unbekannte Variablen). Ein Name, der nicht in der Liste **Available variables** steht, wird nicht gefüllt.
 8. Klick auf **Save** (Speichern).
 
@@ -38,7 +38,7 @@ Es erscheint „Prompt override saved“, und die Plakette wechselt zu **Custom 
 
 ## Eine Vorlage aufheben, ohne sie zu nutzen
 
-Schalte **Apply this override** (diese Überschreibung anwenden) unter der Vorschau aus. Sein Hilfetext lautet „Turn this off to keep the template saved without using it.“ Marinara verwendet weiter die eingebaute Vorlage, und die Plakette zeigt **Custom paused**.
+Schalte **Use custom template** (eigene Vorlage verwenden) unter der Vorschau aus und klick dann auf **Save**. Marinara verwendet die eingebaute Vorlage, behält deine Änderungen und zeigt **Custom paused**.
 
 ## Zurück zur eingebauten Vorlage
 

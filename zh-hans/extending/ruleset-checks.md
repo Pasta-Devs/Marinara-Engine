@@ -6,13 +6,13 @@
 
 ## 结算类型
 
-`resolution.kind` 选择检定如何掷骰。每种类型都读取相同人物卡，共享三个键，因此切换时 `resolution` 以下的文件部分不用改变：
+`resolution.kind` 选择检定如何掷骰。每种类型都读取相同人物卡，共享读取其数字的三个键，因此切换时 `resolution` 以下的文件部分不用改变：
 
 - `abilityModifier`：人物卡分值如何变成一个数字。`identity` 表示直接使用分值；`floorHalfMinusTen` 是 5e 规则；`stepTable` 允许用 `[[score, number], ...]` 列出自己的阈值。
 - `proficiencyTiers`：技能或豁免的训练等级。未列出的技能使用第一档。每档增加 `flat`、熟练加值的 `multiplier` 倍或两者都有。如果系统有熟练加值，用 `"proficiency": { "bonus": { "derived": "proficiency_bonus" } }` 指定来源。
 - `proficiency`：可选，仅乘算档位需要。
 
-结果数字的含义由类型决定：`dice-sum` 把它加到掷骰上，`dice-pool` 和 `dice-highest` 掷出相应数量的骰子。`symbol-pool` 把属性和训练分开，用来组建并升级叙事骰。
+结果数字的含义由类型决定：`dice-sum` 把它加到掷骰上，`dice-pool` 和 `dice-highest` 掷出相应数量的骰子，`roll-against` 以它为目标掷骰。`symbol-pool` 把属性和训练分开，用来组建并升级叙事骰。
 
 ### `dice-sum`：将骰子求和
 
@@ -182,11 +182,11 @@
 [skill_check: skill="Ward" dc="2" reroll="careful"]
 ```
 
-- `dc` 是所需**成功次数**，不是目标点数。范围为 1 到一次掷骰理论上最多可计的成功数：骰池最大值，允许爆骰时翻倍，点数可计两次时再翻倍。
+- `dc` 是所需**成功次数**，不是目标点数。范围为 1 到一次掷骰理论上最多可计的成功数：骰池最大值，允许爆骰时翻倍，点数可计两次时再翻倍（使用 `pairs` 时，为这些骰子的一半乘以其 `successes`）。
 - `threshold=` 调整单骰目标，仅在 `target.min` 小于 `target.max` 时提供。
 - `bonus=` 增减骰子，仅在声明 `situationalDice` 时提供。
-- `with=` 用其他属性替代技能或豁免原有属性。两种类型都支持，因此 5e 的 "Strength (Intimidation)" 也使用同一属性表达。在 `pool.abilityPlusAbility` 开启时，它在属性检定上改为追加第二个属性。
-- `difficulty=` 在两种类型上都可以代替 `dc=` 点名难度梯度的某一档：取该档的成功次数（求和检定则取其难度），骰池检定还会取该档的目标。同时写下的 `dc=` 仍决定数字，`threshold=` 仍决定目标。没有任何一档对应的名称，或两档共用的名称，会被忽略。
+- `with=` 用其他属性替代技能或豁免原有属性。所有类型都支持，因此 5e 的 "Strength (Intimidation)" 也使用同一属性表达。在 `pool.abilityPlusAbility` 开启时，它在属性检定上改为追加第二个属性。
+- `difficulty=` 在所有类型上都可以代替 `dc=` 点名难度梯度的某一档：骰池检定取该档的成功次数和目标，其他类型取其难度。同时写下的 `dc=` 仍决定数字，`threshold=` 仍决定目标。没有任何一档对应的名称，或两档共用的名称，会被忽略。
 - `explode=` 和 `double=` 为本次检定调整这两条规则的点数，仅在规则带 `min` 时提供。
 - `reroll=` 为本次检定点名某个 `reroll` 项，仅在你声明过重掷时提供。没有任何一项对应的名称会被忽略。
 
@@ -399,6 +399,8 @@ Genesys 先用一项特征值和一项技能等级组建骰池，再加入对立
 
 **消耗写在检定本身。** Game Master 写 `[skill_check: skill="Nerve" dc="2" spend="resolve:1"]`，而非独立 `[sheet:]` 命令，因为骰子在应用人物卡命令之前就已掷出，另写命令将无从改变。一次结算同时掷骰并支付改变骰子的费用。
 
+<a id="a-charm-that-changes-a-roll"></a>
+
 ## 改变掷骰的护符
 
 `resolution.spend` 是系统规则。角色选取的条目也能通过目录项的 `mechanics.check` 改变检定：
@@ -416,7 +418,7 @@ Genesys 先用一项特征值和一项技能等级组建骰池，再加入对立
 - `dice` 在掷池之前增加骰子，`successes` 在计数之后增加成功，`threshold` 则在 `target` 允许范围内设定本次单骰目标。
 - `explode` 和 `double` 为这一次掷骰调整这两条规则的点数，仅在你的规则带 `min` 时有效，且不能越过它：`"check": { "explode": 8 }` 是让八点再掷一次的条目。和 `threshold` 一样，它们优先于 Game Master 在标签上写的值。Capability API 1.37。
 - 这些键至少声明一个，否则条目没有效果而被拒绝。
-- 只有 `dice-pool` 能实现这些内容，因此含 `mechanics.check` 的 `dice-sum` 会在导入时被拒绝。
+- 只有 `dice-pool` 能实现这些内容，因此其他任何类型的规则集若含 `mechanics.check`，会在导入时被拒绝。
 
 **成本是条目自身的 `cost`**，通过与使用其他内容完全相同的机制支付：资源池，以及该条目写入的每个计数器的一次使用量。`perCostStep` 表示条目会缩放；声明它时按实际支付了几份价格购买几份，未声明时无论提出多少都只买一次。
 

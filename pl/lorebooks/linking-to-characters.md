@@ -32,7 +32,7 @@ Zanim zaczniesz: lista wyboru pokazuje tylko lorebooki, których pole **Category
 2. Wpisz fragment nazwy w polu wyszukiwania.
 3. Kliknij lorebook. Pojawia się znacznik wyboru.
 4. Zostaw **Scope** (zasięg) na opcji **All chats with** z nazwą albo zmień to ustawienie (zobacz niżej).
-5. Kliknij **Assign**.
+5. Kliknij **Assign lorebook** (Przypisz).
 
 Lorebook pojawia się teraz na liście podpiętych. Przyciskiem **Scope** w jego wierszu zmienisz zasięg, a ikoną kosza usuniesz podpięcie. Kliknij nazwę, żeby otworzyć lorebook.
 
@@ -48,7 +48,7 @@ Lorebooka globalnego nie da się dodatkowo podpiąć. Zobacz [Lorebooki – prze
 | **Disabled for all chats** | Podpięcie zostaje, ale lorebook nigdy się nie włącza. Tak wstrzymuje się lorebook. |
 | **Specific chats** | Tylko czaty zaznaczone na liście. Przed zapisem trzeba zaznaczyć co najmniej jeden. |
 
-Żeby zmienić zasięg później, kliknij **Scope** w wierszu, popraw ustawienie i kliknij **Assign** jeszcze raz.
+Żeby zmienić zasięg później, kliknij **Scope** w wierszu, popraw ustawienie i kliknij **Assign lorebook** jeszcze raz.
 
 ## Osadzanie lorebooka w karcie postaci
 

@@ -27,7 +27,7 @@ Conversation मोड मैसेंजर जैसा चैट मोड �
 
 **Generate Schedules** चालू करें, फिर जो फ़ील्ड दिखे उसमें अपना टाइम ज़ोन चुनें। **Chat Settings** में यही स्विच **Schedules** कहलाता है। शेड्यूल और चेक-इन की सीमाएँ [कैरेक्टर शेड्यूल और ऑटोनॉमस मैसेजिंग](schedules.md) में हैं।
 
-इन्हें बाद में **Chat Settings → Autonomous Messaging** (चैट सेटिंग्स → ऑटोनॉमस मैसेजिंग) में बदलें। कैरेक्टर बहुत ज़्यादा लिखें तो वहाँ **Autonomous Messages** बंद करें, या अपना प्रेज़ेंस **Do Not Disturb** (डिस्टर्ब न करें) पर रखें।
+बाद में **Autonomous Messages** और **Schedules** को **Chat Settings → Autonomous Messaging** (चैट सेटिंग्स → ऑटोनॉमस मैसेजिंग) में, और **Commands** को **Chat Settings → Agents** (चैट सेटिंग्स → एजेंट) में बदलें। कैरेक्टर बहुत ज़्यादा लिखें तो **Autonomous Messages** बंद करें, या अपना प्रेज़ेंस **Do Not Disturb** (डिस्टर्ब न करें) पर रखें।
 
 <a id="choose-which-commands-a-character-can-use"></a>
 

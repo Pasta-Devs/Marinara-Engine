@@ -72,12 +72,12 @@ Um conjunto de regras participa das lutas em um de três níveis de profundidade
 | Emprestar a ficha | Um bloco `battle`: reserva de saúde, reserva de energia opcional, espaços de magia, até 8 listas de perícias | Os cálculos e dados são os do Marinara, mas cada barra de saúde começa tão cheia quanto a saúde na ficha, e o resultado é escrito de volta | Sistemas leves que querem consequências duradouras |
 | Suas próprias regras | Um bloco `combat` | Seus dados resolvem cada ataque, salvaguarda e disputa. Os oponentes vêm do bestiário ou da escala de ameaça, e cada custo é escrito na ficha assim que ocorre | Sistemas táticos com regras detalhadas (5e, Pathfinder, Storyteller, Genesys) |
 
-**O bloco `combat`** configura um dos três tipos integrados ao Engine: `attack-vs-defense` (dados contra um número de defesa), `dice-pool` (suas reservas, contando sucessos) ou `symbol-pool` (dados narrativos com gastos, 1.382). O essencial é `health` (uma reserva que diminui, uma trilha de ferimentos marcada ou uma trilha comum que se enche, 1.383), `defense`, `initiative`, `attackRoll` (só para `attack-vs-defense`; `dice-pool` o recusa), uma `economy` de ações e as listas que se tornam `attacks` e `abilities`. Um bloco pequeno pode ter cerca de 25 linhas; o bloco reduzido de Ember Roads em [Combate de conjuntos de regras](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) é um bom modelo.
+**O bloco `combat`** configura um dos três tipos integrados ao Engine: `attack-vs-defense` (dados contra um número de defesa), `dice-pool` (suas reservas, contando sucessos) ou `symbol-pool` (dados narrativos com gastos, 1.382). O essencial é `health` (uma reserva que diminui, uma trilha de ferimentos marcada ou uma trilha comum que se enche, 1.383), `defense`, `initiative`, `attackRoll` (só para `attack-vs-defense`; os outros dois o recusam), uma `economy` de ações e as listas que se tornam `attacks` e `abilities`. Um bloco pequeno pode ter cerca de 25 linhas; o bloco reduzido de Ember Roads em [Combate de conjuntos de regras](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) é um bom modelo.
 
 Além do essencial, adicione o que o seu sistema precisa:
 
-- **Condições**, com efeitos de uma lista fechada (defesa, rolagens de ataque, salvaguardas, disputas, velocidade, saúde máxima, dano causado e recebido).
-- **Salvaguardas**, concentração, regras para personagens morrendo e reações que são acionadas em **janelas** (uma entrada pode esperar por `used`, `aimed`, `hit`, `harmed`, `falls` ou `turn-start`).
+- **Condições**, com efeitos de uma lista fechada, como mudanças em defesa, rolagens de ataque, salvaguardas, disputas, velocidade, saúde máxima e dano causado e recebido.
+- **Salvaguardas**, concentração, regras para personagens morrendo e reações que são acionadas em **janelas** (uma entrada pode esperar por `used`, `aimed`, `attacked`, `hit`, `harmed`, `caught`, `falls` ou `turn-start`).
 - **Disputas** para agarrar, empurrar e se soltar.
 - **Criaturas**: um catálogo de bestiário que a luta lê, com blocos de estatísticas, ações, sentidos e conjuração. Uma **escala de ameaça** permite ao Game Master inventar um oponente para uma luta, e `combat.threat.budget` (1.803) monta encontros com um orçamento de experiência por dificuldade.
 - **Mecânicas de entradas** nas entradas de catálogo: formatos de área, zonas duradouras, paredes, invocações, curas e sentidos. Veja [Mecânicas de entradas de conjuntos de regras](ruleset-mechanics.md).
@@ -107,7 +107,7 @@ O Engine joga com cada oponente e companheiro de IA que ninguém mais controla, 
 
 **Para lutas no tabuleiro, a IA precisa de** `combat.distance`, movimento (`combat.economy.movement` ou um `speed` de criatura), um `range` em ataques à distância e linhas de armas e uma `area` em tudo que atinge uma zona. Sem alcance, uma pistola só funciona à distância de um braço. Sem áreas, a IA nunca se espalha.
 
-**Sistemas narrativos.** Por padrão, o Engine joga com inimigos comuns e o Game Master joga com chefes. Para um sistema cuja oposição é ficção em vez de dano (Fate, Blades, Trophy, Lasers & Feelings), `gm.opposition: "game-master"` permite ao modelo jogar com cada oponente sem sair do personagem. Isso só tem efeito quando o jogador ativou "GM directs bosses" na configuração, porque essa é a autorização dele para chamadas ao modelo durante as lutas.
+**Sistemas narrativos.** Por padrão, o Engine joga com inimigos comuns e o Game Master joga com chefes. Para um sistema cuja oposição é ficção em vez de dano (Fate, Blades, Trophy, Lasers & Feelings), `gm.opposition: "game-master"` permite ao modelo jogar com cada oponente sem sair do personagem. Isso só tem efeito numa partida configurada com **GM directs bosses** (o GM dirige os chefes) ativado, que é o padrão, porque essa é a autorização do jogador para chamadas ao modelo durante as lutas.
 
 **Sem um bloco de combate**, suas partidas ainda têm moral nas lutas Turn-Based e Tactical: cada inimigo que não é chefe e que raciocina recebe uma pontuação de 2 a 12 a partir da mente e do temperamento, e inimigos inteligentes podem se render. Quem escreve o encontro pode marcar o `leader` de um lado.
 
@@ -119,14 +119,14 @@ O Engine joga com cada oponente e companheiro de IA que ninguém mais controla, 
 
 Três mecanismos alteram um conjunto de regras sem criar uma cópia independente dele. Use uma camada para uma variante que o jogador escolhe, uma sobreposição para conteúdo que pertence a uma aventura e uma migração quando você muda a estrutura da ficha.
 
-**Camadas** (`layers`, até 12) são botões liga/desliga no assistente de configuração de New Game (nova partida), fixos por toda a duração da partida. Uma camada só pode restringir ou adicionar texto, nunca adicionar regras:
+**Camadas** (`layers`, até 12) são botões liga/desliga no assistente de configuração de New Game (nova partida), fixos por toda a duração da partida. Uma camada só pode restringir ou substituir o que o seu conjunto de regras tem, ou adicionar texto, nunca adicionar regras:
 
 - acrescentar orientações do Game Master (`gm.guidance`, `gm.worldGuidance`; 4,000 caracteres por camada);
 - remover valores de um campo enumerado, substituir a escala de dificuldade ou ocultar entradas de catálogo por um filtro declarado;
 - remover moedas (1.64), remover vendedores do mercado, marcar itens como não vendidos ou trocar tabelas de saque (1.813);
 - declarar `conflicts` com outras camadas.
 
-Uma camada não pode adicionar campo, valor, perícia, reserva, descanso, vendedor ou tabela de saque, mudar o tipo de resolução nem alterar números de combate. Os personagens mantêm tudo que uma camada remove. A camada **Low magic** do SRD é um bom modelo: magias limitadas ao nível 5, itens acima de incomum mais raros e normalmente indisponíveis para venda, criaturas de alta magia fora de encontros aleatórios e orientações de mundo que pedem ao Game Master para explicar por que a magia é rara. Outros autores podem copiá-la. Ainda não há suporte a camadas escritas para o conjunto de regras de outra pessoa.
+Uma camada não pode adicionar campo, valor, perícia, reserva, descanso, vendedor ou tabela de saque, mudar o tipo de resolução nem alterar números de combate. Os personagens mantêm tudo que uma camada remove. A camada **Low magic** do SRD é um bom modelo: magias limitadas ao nível 5, itens mágicos raramente encontrados e nunca vendidos em lojas, criaturas de alta magia fora de encontros aleatórios e orientações de mundo que pedem ao Game Master para explicar por que a magia é rara. Outros autores podem copiá-la. Ainda não há suporte a camadas escritas para o conjunto de regras de outra pessoa.
 
 **Sobreposições** (1.355) permitem ao pacote de mapas de uma Experience adicionar criaturas, condições, condições de ficha, itens e trilhas (1.367) ao seu conjunto de regras enquanto essa Experience está ativa. Mantenha monstros e saques específicos da aventura numa sobreposição, em vez de colocá-los no conjunto de regras base. Uma sobreposição que reutiliza um dos seus IDs, ou que não se encaixa, é descartada por inteiro, mais um motivo para manter os IDs estáveis. Referência: [sobreposições de conjuntos de regras](https://github.com/Pasta-Devs/Marinara-Engine/blob/staging/docs/development/optional-agent-packages.md#capability-api-1355-ruleset-overlays).
 
@@ -196,14 +196,14 @@ Convertemos 16 sistemas de uma coleção da comunidade para este formato, de jog
 
 ## Versionamento, testes e publicação
 
-**Dois números de versão importam.** A `version` do conjunto de regras é um número inteiro que você aumenta a cada mudança publicada. Uma versão instalada nunca é reescrita, e toda partida fica vinculada à versão exata em que foi criada, então uma campanha em andamento nunca muda os cálculos. A versão da **Capability API** diz de quais recursos do Engine o arquivo precisa. O manifesto de um pacote declara `schemaVersion: 2` e `capabilityApi: { "major": 1, "minor": N }`, onde N é a maior versão secundária de qualquer chave que você usa, para que um Engine mais antigo nunca receba a oferta do seu conjunto de regras. Conjuntos de regras do catálogo oficial precisam de pelo menos 1.374. Um arquivo simples que você importa não precisa de nada, porque o Engine que o lê o valida.
+**Dois números de versão importam.** A `version` do conjunto de regras é um número inteiro que você aumenta a cada mudança publicada. Uma versão instalada nunca é reescrita. Uma partida com um conjunto de regras importado continua na versão dela até o jogador escolher **Update this game** (atualizar este jogo) no Journal, então uma importação nunca muda os cálculos de uma campanha em andamento. Uma partida com um conjunto de regras do catálogo oficial sempre usa a versão instalada mais recente. A versão da **Capability API** diz de quais recursos do Engine o arquivo precisa. O manifesto de um pacote declara `schemaVersion: 2` e `capabilityApi: { "major": 1, "minor": N }`, onde N é a maior versão secundária de qualquer chave que você usa, para que um Engine mais antigo nunca receba a oferta do seu conjunto de regras. Conjuntos de regras do catálogo oficial precisam de pelo menos 1.374. Um arquivo simples que você importa não precisa de nada, porque o Engine que o lê o valida.
 
 **O ciclo de rascunho** (editar, aumentar `version`, importar, iniciar uma partida nova) está em [Alterar um conjunto de regras já importado](writing-rulesets.md#change-a-ruleset-you-already-imported). Aumente `sheet.version` quando a estrutura da ficha mudar e escreva uma migração quando os valores mudarem de lugar.
 
 **Testes.**
 
 - Use a linha `$schema` para que o editor detecte erros de digitação e tipos errados enquanto você escreve.
-- Importe (veja [Experimente seu conjunto de regras](writing-rulesets.md#try-your-ruleset)). A revisão lista cada problema com seu caminho antes de salvar qualquer coisa, incluindo nomes que não correspondem a nada.
+- Importe (veja [Experimente seu conjunto de regras](writing-rulesets.md#try-your-ruleset)). Antes de salvar qualquer coisa, a importação informa os três primeiros problemas com seus caminhos, incluindo nomes que não correspondem a nada.
 - Jogue alguns testes de cada tipo que declarou, incluindo substituições, gastos e cada faixa de resultado. O registro mostra os cálculos reais.
 - Se você tem um bloco `combat`, lute em cada estilo permitido (veja `combat.styles`), com companheiros de IA, contra criaturas de cada mente. Fique atento a impasses (ninguém consegue alcançar ninguém), fogo amigo de áreas e inimigos que nunca usam suas melhores ações.
 - Ative e desative cada camada e mude o idioma do Engine se você distribui traduções.

@@ -70,7 +70,7 @@ Le résultat arrive dans le bloc sous forme de brouillon non enregistré. Relis-
 
 ## Voir les insertions de prompt en cache
 
-Avant la génération d'une réponse, certains agents rédacteurs ajoutent du texte au prompt (le texte que Marinara envoie à l'IA). C'est courant pour **Prose Guardian**, **Narrative Director** et les agents d'insertion personnalisés. Le panneau **Cached prompt injections** (insertions de prompt en cache) affiche ce texte pour la réponse la plus récente. C'est une vue de dépannage.
+Avant la génération d'une réponse, certains agents ajoutent du texte au prompt (le texte que Marinara envoie à l'IA). C'est courant pour **Knowledge Retrieval**, **Knowledge Router** et les agents d'insertion personnalisés. Le panneau **Cached prompt injections** (insertions de prompt en cache) affiche ce texte pour la réponse la plus récente. C'est une vue de dépannage.
 
 Avant de commencer : active **Debug mode** (mode débogage). Voir la [vue d'ensemble des agents](agents-overview.md#tell-whether-an-agent-ran). Dans un chat Roleplay, ouvre l'onglet **Injections** du panneau **Agent activity** (activité des agents). Voir [Agent activity](../roleplay/getting-started.md#agent-activity).
 

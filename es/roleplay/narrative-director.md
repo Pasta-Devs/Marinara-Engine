@@ -40,12 +40,12 @@ Si no funcionó: **Push Story** no responde mientras se genera una respuesta. Es
 
 El panel **Secret plot** está debajo de **Run Interval**.
 
-1. Haz clic en **Reveal spoilers**. Dice **Reveal empty arc** si la IA todavía no ha escrito un arco. Mientras está oculto, el panel muestra "Spoilers hidden". Haz clic en **Hide spoilers** para ocultarlo de nuevo.
+1. Haz clic en **Secret plot** (Trama secreta) para abrir el panel y luego en **Reveal spoilers**. Dice **Reveal empty arc** si la IA todavía no ha escrito un arco. Mientras está oculto, el panel muestra "Spoilers hidden". Haz clic en **Hide spoilers** para ocultarlo de nuevo.
 2. Edita los campos que quieras:
    - **Arc description**: la trama oculta general.
    - **Protagonist arc**: hacia dónde se dirige tu personaje.
    - **Character arc**: hacia dónde se dirige un personaje elegido.
-   - **Completed**: márcalo cuando el arco esté terminado.
+   - **Completed**: actívalo cuando el arco esté terminado.
 3. Usa el botón de guardar para conservar tus cambios.
 
 Para descartar el arco y hacer que la IA escriba uno nuevo, haz clic en **Regenerate**. Un cuadro de diálogo titulado "Regenerate Secret Plot" te pide que confirmes. Elige **Regenerate** para reemplazar el arco, o **Keep Current Arc** para cancelar.

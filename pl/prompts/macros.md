@@ -9,7 +9,7 @@ Kiedy Marinara buduje tekst wysyłany do AI, podmienia każdy zapis `{{tag}}` na
 Makra można wpisywać w tych miejscach:
 
 - Pola postaci w panelu **Character Editor** (edytor postaci): Description, Personality, Backstory, Appearance, Scenario, Public Face, Example Dialogue, System Prompt, Post-History Instructions oraz pole **Depth Prompt**.
-- Pola persony w panelu **Persona Editor** (edytor persony) – te same pola karty.
+- Pola persony w panelu **Persona Editor** (edytor persony) – te same pola karty, z wyjątkiem System Prompt, Post-History Instructions i **Depth Prompt**, których persony nie mają.
 - Pola Description i Content we wpisie lorebooka.
 - Sekcje presetu promptu w panelu **Preset Editor** (edytor presetów).
 - Pola Find, Replace i Trim w skrypcie regex.
@@ -110,7 +110,7 @@ Te makra opisują bieżący czat i bieżące zapytanie.
 | `{{gameStoryboardKeyframeCount}}` | Bieżąca wartość docelowa **Keyframes per Turn** w trybie Game Mode, od 1 do 200. Domyślnie `3`. |
 | `{{agent::TYPE}}` | Zapisany wynik agenta danego typu. |
 
-`{{reasoning}}` podaje poziom, który dostaje model, po nałożeniu na siebie ustawień presetu, konta i czatu. **Maximum** pokazuje się jako najwyższy poziom, jaki model przyjmuje, więc może to być `max`, `xhigh` albo `high`. Ponieważ `off` czyta się jako fałsz, `{{#if reasoning}}` zachowuje blok tylko wtedy, gdy model myśli. Jeśli twój preset lub czat ma już własną zmienną o nazwie `reasoning`, to ta zmienna zachowuje nazwę.
+`{{reasoning}}` podaje poziom, który dostaje model, po nałożeniu na siebie ustawień presetu, modelu i czatu. **Maximum** pokazuje się jako najwyższy poziom, jaki model przyjmuje, więc może to być `max`, `xhigh` albo `high`. Ponieważ `off` czyta się jako fałsz, `{{#if reasoning}}` zachowuje blok tylko wtedy, gdy model myśli. Jeśli twój preset lub czat ma już własną zmienną o nazwie `reasoning`, to ta zmienna zachowuje nazwę.
 
 Wartość `{{lastGenerationType}}` to prosta etykieta. W aplikacji pojawiają się między innymi `normal`, `continue`, `regenerate`, `impersonate`, `guided`, `autonomous`, `turn_game`, `preview`, `game_setup`, `lorebook_scan` i `retry_agents`. Ta lista może się rozrastać, więc traktuj ją jako przykłady, a nie zamknięty zbiór.
 
@@ -134,7 +134,7 @@ Makr outletów używa się w sekcjach promptu presetów oraz w prompcie czatu Co
 
 > **Uwaga:** `{{lorebooksize::ID}}` jest przestarzałe. Aby automatycznie porządkować wpisy, wybierz zamiast niego **Growing** (Rosnąco) w **Lorebook Writer**.
 
-`{{lorebooksize::ID}}` daje łączną liczbę wpisów lorebooka o podanym identyfikatorze. Zastąp `ID` identyfikatorem lorebooka, który można skopiować z panelu **Lorebooks** (lorebooki). Na przykład lorebook z ID `V1StGXR8_Z5jdHi6B-myT` i 151 wpisami daje `151` dla `{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}`.
+`{{lorebooksize::ID}}` daje łączną liczbę wpisów lorebooka o podanym identyfikatorze. Zastąp `ID` identyfikatorem lorebooka. Żeby go skopiować, otwórz lorebook i kliknij **Copy lorebook ID** (Kopiuj ID lorebooka). Na przykład lorebook z ID `V1StGXR8_Z5jdHi6B-myT` i 151 wpisami daje `151` dla `{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}`.
 
 Nieznane ID lorebooków dają `0`. Liczba obejmuje wszystkie wpisy: włączone, wyłączone i w folderach.
 

@@ -1,6 +1,6 @@
 # Écrire des packs de créatures
 
-Un **pack de créatures** rassemble les illustrations des créatures qu'on affronte en Game Mode. Quand tu choisis un pack, chaque ennemi pour lequel ce pack contient une illustration apparaît avec cette illustration sur le plateau de combat, au lieu d'un pion rond. L'illustration est tournée dans la direction du dernier déplacement de l'ennemi et dessinée à la taille propre de la créature. Un ennemi pour lequel le pack n'a pas d'illustration garde son pion. Consulte [Combats tactiques et terrain](../game/combat.md#tactical-battles-and-terrain) pour voir le rendu en jeu.
+Un **pack de créatures** rassemble les illustrations des créatures qu'on affronte en Game Mode. Quand tu choisis un pack, chaque ennemi qui n'a pas d'image à lui et pour lequel ce pack contient une illustration apparaît avec cette illustration sur le plateau de combat, au lieu d'un pion. L'illustration est tournée dans la direction du dernier déplacement de l'ennemi et dessinée à la taille propre de la créature. Un ennemi pour lequel le pack n'a pas d'illustration garde son pion. Consulte [Combats tactiques et terrain](../game/combat.md#tactical-battles-and-terrain) pour voir le rendu en jeu.
 
 Un pack est un seul fichier JSON (`.creatures.json`). Le plus simple pour en créer un est l'onglet **Creatures** (créatures) de Pixelforge, un outil externe qui construit le fichier à partir d'une image par créature. Ce guide décrit le fichier lui-même, pour qui construit ses packs autrement.
 
@@ -63,7 +63,7 @@ Le `png` d'une planche doit être une **data URL** PNG : `data:image/png;base64,
 | --- | --- |
 | `id` | L'identifiant de la créature dans le pack, unique. |
 | `match` | Les créatures auxquelles l'illustration s'applique, de 1 à 16 entrées. Une entrée est une créature d'ensemble de règles ou un nom, et les deux types peuvent se côtoyer. |
-| `size` | `tiny`, `small`, `medium`, `large`, `huge` ou `gargantuan`. Cela ne concerne que l'affichage ; chaque unité occupe toujours une seule case. |
+| `size` | `tiny`, `small`, `medium`, `large`, `huge` ou `gargantuan`. Une indication pour les personnes qui lisent le fichier. Elle ne change ni l'image (sa taille est fixée par `w` et `h`) ni le nombre de cases que la créature occupe : une seule, sauf si son ensemble de règles en prévoit plus. |
 | `w`, `h` | La taille d'une image d'animation en cases, de 1 à 6 chacune. |
 | `frames` | `1` pour une créature immobile, `3` pour une créature qui marche (pas, repos, pas). |
 | `variants` | De 1 à 8 apparences alternatives, chacune indiquant où commence son bloc sur une planche : `sheet` et la case en haut à gauche, `x`, `y`. |

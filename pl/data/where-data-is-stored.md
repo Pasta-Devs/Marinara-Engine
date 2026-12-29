@@ -38,11 +38,11 @@ Twoje obrazy, dźwięki i inne pliki leżą we własnych folderach obok folderu 
 | `knowledge-sources` | Pliki wgrane dla agentów wiedzy |
 | `game-assets` | Zasoby trybu Game Mode |
 | `game-scene-videos` | Filmy scen w trybie Game Mode |
-| `conversation-call-character-videos` | Filmy postaci do połączeń w trybie Conversation |
+| `package-data` | Pliki zainstalowanych agentów, po jednym folderze na agenta, na przykład klipy i dźwięki z połączeń oraz pamięć długoterminowa |
 | `custom-emojis` | Własne obrazki emoji |
 | `custom-stickers` | Własne obrazki naklejek |
 | `notification-sounds` | Twój własny dźwięk powiadomień |
-| `long-term-memory` | Dane agenta pamięci długoterminowej |
+| `conversation-call-character-videos`, `long-term-memory` | Klipy z połączeń i pamięć długoterminowa ze starszych wersji tych agentów |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Obrazy dołączone do lorebooków, presetów, agentów i kont |
 
 W folderze danych leżą też folder `backups/` (twoje [automatyczne kopie zapasowe](backup-and-restore.md#automatic-backups)), plik z kluczem szyfrowania oraz folder `capability-packages/` z agentami zainstalowanymi z **Agent Organizer** (zobacz [Repozytoria agentów i rozszerzenia zewnętrzne](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). Dane logowania i zalogowanych przeglądarek są w plikach `.remote-login.json` i `.remote-sessions.json`, a odcisk sekretu administratora w pliku `.admin-secret.json`. Przycisk **Download Backup** (pobranie kopii zapasowej) obejmuje każdy folder z tabeli, folder `storage` i plik z kluczem. Programiści mogą przeczytać [Przechowywanie danych w plikach](../development/file-storage.md).

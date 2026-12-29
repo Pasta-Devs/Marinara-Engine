@@ -13,7 +13,7 @@ A janela dela se abre. Você também chega até ela de qualquer tela: digite na 
 
 Digite a sua mensagem em linguagem comum e pressione <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> quebra a linha. Se você desligar **Enter sends to Professor Mari** (Enter envia para a Professor Mari) nas configurações dela, <kbd>Enter</kbd> quebra a linha e <kbd>Ctrl</kbd>+<kbd>Enter</kbd> envia. Você também pode enviar pelo botão de envio. O botão liga/desliga é salvo por dispositivo, então você pode desligá-lo no celular e mantê-lo ligado no computador. A sua primeira mensagem desbloqueia a conquista **Hello World**.
 
-Todas as configurações dela ficam em **Settings → General → Search and Professor Mari settings → Open** (Configurações → Geral → configurações da busca e da Professor Mari → abrir), ou na engrenagem da busca. No celular, a janela dela ocupa a tela inteira.
+Todas as configurações dela ficam em **Settings → General → Search and Professor Mari → Open Search and Professor Mari settings** (Configurações → Geral → busca e Professor Mari → abrir as configurações da busca e da Professor Mari), ou no ícone de controles deslizantes da busca. No celular, a janela dela ocupa a tela inteira.
 
 <a id="float-her-beside-your-work-computer"></a>
 
@@ -42,7 +42,7 @@ Antes de começar: adicione uma conta de geração de texto. Veja [Conectando a 
 6. Quando ela terminar, clique em **Open** (abrir) no resultado para ver o personagem novo.
 7. Se você não gostar de uma mudança, clique em **Undo** (desfazer) no card de mudança dela.
 
-Se não funcionou: sem nenhuma conta adicionada, a lista **Connections** (Conexões) abre quando você pressiona enviar. Escolha ou adicione uma conta ali.
+Se não funcionou: sem nenhuma conta adicionada, a lista **Model for Prof. Mari** (Modelo para Prof. Mari) abre quando você pressiona enviar. Adicione uma conta ali.
 
 ## O que ela pode fazer
 
@@ -53,13 +53,13 @@ Ela lê um item antes de editá-lo e pergunta quando o seu pedido está vago.
 - Escrever o [Player Setup](../characters/interactive-onboarding.md) de um personagem e preencher uma [ficha de conjunto de regras](../characters/colors-and-stats.md#ruleset-sheets) para um conjunto de regras de Game Mode instalado. Se um valor não for válido para o conjunto de regras, Marinara o recusa e informa o motivo.
 - Criar ou editar um tema, um agente, um preset de prompt ou um rascunho de Personal Extension. O rascunho fica desativado até você ler o código dele e aprová-lo em **Settings → Addons** (Configurações → Complementos).
 - Editar uma seção de um preset no próprio lugar, em vez de substituir o preset inteiro.
-- Comparar os agentes disponíveis para download e dizer quais combinam com o seu objetivo. No modo Workspace, ela consegue ler a visão geral de um agente e pedir os guias por tópico dele, quando existirem. Pergunte sobre uma tarefa específica, como configurar um avatar. Ela encaminha você para **Agents → Agent Organizer** (agentes → Organizador de agentes) para instalar os agentes. Veja [Referência dos agentes para download](../agents/built-in-agents.md).
+- Comparar os agentes disponíveis para download e dizer quais combinam com o seu objetivo. Ela consegue ler a visão geral de um agente e pedir os guias por tópico dele, quando existirem. Pergunte sobre uma tarefa específica, como configurar um avatar. Ela encaminha você para **Agents → Agent Organizer** (agentes → Organizador de agentes) para instalar os agentes. Veja [Referência dos agentes para download](../agents/built-in-agents.md).
 - Gerar ou atribuir imagens, como avatares, sprites e planos de fundo. Antes, você precisa de uma conta de geração de imagens. Ela não cria essa conta. Clique em uma imagem que ela criou para abri-la em tamanho real, ler o prompt que a gerou, baixá-la ou editar o prompt e gerar a imagem de novo. A imagem nova substitui a anterior na resposta dela.
 - Consultar páginas públicas de wikis do Fandom quando você pesquisa um personagem ou um mundo.
 
 ### Comece com uma sugestão
 
-Em um chat vazio da Professor Mari, sugestões iniciais ajudam a começar: **Create a character**, **Create a lorebook** (criar um lorebook) e **Create a persona** (criar uma persona). Clique em uma sugestão para preencher a caixa de mensagem e edite o texto antes de enviar. Durante uma tarefa guiada, as sugestões mudam de acordo com a próxima etapa. As sugestões só aparecem nos chats da Professor Mari.
+Em um chat vazio da Professor Mari, sugestões iniciais ajudam a começar: **Create a character**, **Create a lorebook** (criar um lorebook), **Create a persona** (criar uma persona), **What can you do?** (o que você sabe fazer?) e **Surprise me** (surpreenda-me). Clique em uma sugestão para preencher a caixa de mensagem e edite o texto antes de enviar. Durante uma tarefa guiada, as sugestões mudam de acordo com a próxima etapa. As sugestões só aparecem nos chats da Professor Mari.
 
 Quando o seu pedido deixa decisões reais em aberto, ela pode perguntar em um card de perguntas abaixo da resposta dela: até quatro perguntas, uma de cada vez, com opções e a recomendação dela marcada. Escolha uma opção ou digite a sua e clique em **Submit**. As suas respostas vão como a sua próxima mensagem. Você também pode ignorar o card e digitar uma mensagem. Nada do que ela propôs junto com a pergunta é executado até você responder.
 
@@ -80,11 +80,11 @@ Ela não recebe um item inteiro só porque você abriu o editor dele.
 
 Antes de começar: adicione uma conta de geração de texto. Veja [Conectando a um provedor de IA](../connections/connecting-to-a-provider.md).
 
-1. Clique no botão de conexão ao lado do botão de mais. Ele mostra o nome da conta dela, ou **Select connection** (selecionar conexão) quando nenhuma foi escolhida.
-2. Escolha uma conta de geração de texto na lista **Connections**. Se você baixou o **Built-in model** (modelo embutido), ele também aparece aqui.
-3. Clique em um modelo da lista para usá-lo. O modelo fica salvo na conta, então os seus outros chats nessa conta também passam a usá-lo. O **Built-in model** não tem lista de modelos.
+1. Clique no botão de conexão (um ícone de corrente) ao lado do botão de mais. A dica do botão mostra o modelo dela, ou **Select provider** (selecionar conexão) quando nenhum foi escolhido.
+2. Escolha uma conta de geração de texto na lista **Model for Prof. Mari** para ver os modelos dela. Se você baixou o **Built-in model** (modelo embutido), ele também aparece aqui.
+3. Clique em um modelo para usá-lo. A escolha vale só para ela: os seus outros chats mantêm os modelos deles. O **Built-in model** não tem lista de modelos.
 
-No celular, toque em uma conta para usá-la, ou toque na seta no fim da linha dela para ver primeiro os modelos. Se ainda não houver nenhuma conta, a lista mostra **Add a connection** (adicionar uma conexão).
+No celular, toque em uma conta para ver os modelos dela e depois toque em um modelo. Se ainda não houver nenhuma conta, a lista mostra **Add account** (adicionar conta).
 
 <a id="reviewing-her-changes"></a>
 
@@ -105,9 +105,9 @@ Um card pertence ao chat em que ela fez a mudança. Excluir um chat mantém as m
 
 ### Mudanças que esperam por você
 
-Uma mudança retida não é salva até que você a aprove. Essa mudança mostra **Apply** (aplicar) e **Don't apply** (não aplicar). Uma exclusão mostra **Delete** (excluir) e **Put back** (pôr de volta). As mudanças ficam retidas no modo Manual e nos casos de arquivos sensíveis e de dependências (veja [Mudanças retidas em arquivos e bibliotecas](#held-changes-for-files-and-libraries)). A busca não lista as mudanças dela: abra a Professor Mari para aplicá-las ou desfazê-las.
+Uma mudança retida não é salva até que você a aprove. Essa mudança mostra **Apply** (aplicar) e **Don't apply** (não aplicar). Uma exclusão mostra **Delete** (excluir) e **Put it back** (pôr de volta). As mudanças ficam retidas no modo Manual e nos casos de arquivos sensíveis e de dependências (veja [Mudanças retidas em arquivos e bibliotecas](#held-changes-for-files-and-libraries)). A busca não lista as mudanças dela: abra a Professor Mari para aplicá-las ou desfazê-las.
 
-Quando ela cria ou atualiza um personagem, uma persona, um lorebook ou um preset, o resultado pode mostrar **Open**, que abre esse item. Um resultado atualizado também pode mostrar **Review** (revisar) enquanto há uma revisão pendente.
+Quando ela cria ou atualiza um personagem, uma persona, um lorebook ou um preset, o resultado pode mostrar **Open**, que abre esse item.
 
 ## O menu do botão de mais
 
@@ -224,7 +224,7 @@ Clique no favorito **FAQ**, ou em **Read FAQ** (ler o FAQ) no widget **Learn the
 | Sintoma | Solução |
 | --- | --- |
 | Nenhuma resposta | Confira a conta mostrada em **Context** ou escolha uma com o botão de conexão. Se não houver nenhuma, adicione uma em **Connections**. |
-| A lista **Connections** abre quando você pressiona enviar | Nenhuma conta foi escolhida. Escolha uma ou clique em **Add a connection**. |
+| **Model for Prof. Mari** abre quando você pressiona enviar | Nenhum modelo foi escolhido. Escolha um ou clique em **Add account**. |
 | Um encaminhamento trouxe o item errado | Remova o item de contexto, troque para o chat certo da Professor Mari e abra o encaminhamento de novo a partir do lugar de origem. |
 | Um resultado não aparece em um editor | Clique em **Open** no card do resultado. A lista de itens podia estar desatualizada. |
 | Um pedido falha | Leia a falha, corrija o problema indicado e clique em **Retry**. |
@@ -280,7 +280,7 @@ Uma lembrança é uma preferência fixa que ela guarda, como o jeito que você p
 
 ## Status de confiança e de recuperação
 
-Abra **Context** no cabeçalho dela para ver o que vai junto com a sua próxima mensagem, o que fica neste chat e como ela está configurada: o modelo, o orçamento de contexto e se o terminal dela roda em ambiente isolado (sandbox). O cabeçalho também mostra as aprovações pendentes, as Skills e as Memories. **Context** não concede acesso extra.
+Abra **Context** no cabeçalho dela para ver o que vai junto com a sua próxima mensagem, o que fica neste chat e como ela está configurada: o modelo, o orçamento de contexto e se o terminal dela roda em ambiente isolado (sandbox). O cabeçalho também tem **Changes** (alterações), **Skills** (habilidades) e **Memories** (memórias). **Context** não concede acesso extra.
 
 Quando um pedido falha, o chat guarda o motivo e mostra **Retry** (tentar novamente) quando você pode enviá-lo de novo. Antes, corrija o problema indicado de conta, de ambiente isolado ou de acesso. Se a sua pergunta não foi salva, ela volta para a caixa de mensagem com os arquivos dela. **Retry** e **Retry with another model** (tentar novamente com outro modelo) então enviam o que está na caixa.
 
@@ -294,7 +294,7 @@ Em **Runtime** (ambiente de execução), você pode escolher **Pi (experimental)
 
 **Read the handbook before the first write** (ler o guia antes da primeira alteração), também em **Runtime**, vem ativado por padrão. A primeira mudança dela em uma área com uma skill integrada é recusada até que ela leia essa skill. Isso ajuda modelos menores. Só você pode desligar essa opção.
 
-**Posição do contexto do turno**, abaixo de **Ambiente de execução**, define onde ela insere o contexto de cada turno: a hora atual, os chats anexados, os links com @ e as notas de turnos anteriores. O padrão, **Acima das últimas 2 mensagens**, coloca esse contexto acima da última resposta dela e da sua mensagem, para que seu pedido venha depois e ela tenha menos chance de continuar uma história de um chat anexado. **No fim, depois da sua mensagem** faz com que ela leia o contexto por último. Quanto mais acima no prompt o contexto fica, menos conteúdo do chat o provedor pode reutilizar do cache de prompts. As instruções dela vêm sempre primeiro e não mudam de lugar.
+**Posição do contexto no prompt da Mari**, abaixo de **Ambiente de execução**, define onde ela insere o contexto de cada turno: a hora atual, os chats anexados, os links com @ e as notas de turnos anteriores. O padrão, **Acima das últimas 2 mensagens**, coloca esse contexto acima da última resposta dela e da sua mensagem, para que seu pedido venha depois e ela tenha menos chance de continuar uma história de um chat anexado. **No fim, depois da sua mensagem** faz com que ela leia o contexto por último. Quanto mais acima no prompt o contexto fica, menos conteúdo do chat o provedor pode reutilizar do cache de prompts. As instruções dela vêm sempre primeiro e não mudam de lugar.
 
 ### O que ela alcança no seu computador
 
@@ -313,7 +313,7 @@ No aplicativo para computador instalado, ela só pode fazer isso no modo de cód
 
 ### Mudanças retidas em arquivos e bibliotecas
 
-- **Sensitive files** (arquivos sensíveis: arquivos de dependência, inicializadores, instaladores, fluxos de CI) mostram o caminho e o conteúdo novo, com **Apply change** (aplicar a mudança) e **Discard** (descartar).
+- **Sensitive files** (arquivos sensíveis: arquivos de dependência, inicializadores, instaladores, fluxos de CI) mostram o caminho e o conteúdo novo, com **Apply change** (aplicar a mudança) e **Not now** (agora não).
 - **Dependencies** (dependências) mostram o pacote do npm, a versão exata e a integridade do registro, com **Install** (instalar) e **Not now** (agora não). Os comandos de instalação ficam bloqueados no terminal dela. Aprovar uma biblioteca significa confiar no código dela quando Marinara executar esse código.
 
 ### Como ela lida com Decisions

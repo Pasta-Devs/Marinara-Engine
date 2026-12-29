@@ -82,7 +82,7 @@ Coloque entre aspas os nomes que têm espaços. As formas antigas com o nome pri
 | `/impersonate_post` | Escreve e publica a resposta da persona imediatamente, seja qual for o valor de **Result goes to**. Também `/impp`, `/imp_post`. Formato: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Define a instrução que `/impersonate` usa neste chat. Também `/imp_prompt`. Formato: `/impersonate_prompt [prompt or reset]`. |
 
-A maioria funciona melhor em Roleplay. `/impersonate` e `/impersonate_prompt` não estão disponíveis em Conversation.
+A maioria funciona melhor em Roleplay. Os comandos `/impersonate` não estão disponíveis em Conversation.
 
 ### Conduza uma resposta
 
@@ -139,7 +139,7 @@ Em `characters=`, indique quem aparece na imagem, separando os nomes por vírgul
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` não precisa de agente e funciona com **HTML Artifacts** (artefatos HTML) ativado ou não. O narrador pode pedir o mesmo com `[html: prompt="..."]` quando **HTML Artifacts** está ativado em **Roleplay Commands** (comandos de Roleplay). Veja [Artefatos sob demanda](../roleplay/commands.md#artifacts-on-demand).
+`/html a terminal readout` não precisa de agente e funciona com **HTML Artifacts** (artefatos HTML) ativado ou não. O narrador pode pedir o mesmo com `[html: prompt="..."]` quando **HTML Artifacts** está ativado em **Chat Settings → Agents → Commands** (Configurações do chat → Agentes → Comandos). Veja [Artefatos sob demanda](../roleplay/commands.md#artifacts-on-demand).
 
 ### Escreva a sua resposta
 

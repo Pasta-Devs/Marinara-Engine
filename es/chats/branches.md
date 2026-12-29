@@ -9,7 +9,7 @@ Todas las ramas de un chat se agrupan. En la lista de chats, el chat tiene una s
 1. Toca el mensaje (en una computadora, pasa el cursor sobre él) para mostrar la barra de acciones del mensaje.
 2. Haz clic en **Branch from here** (Ramificar desde aquí), el pequeño icono de ramificación.
 
-Marinara copia el chat hasta ese mensaje inclusive en una rama nueva llamada **New Branch** (Rama nueva). Puedes renombrarla más tarde.
+Marinara copia el chat hasta ese mensaje inclusive en una rama nueva. En Conversation y Roleplay, el cuadro de diálogo **Create a new branch?** (¿Crear una rama nueva?) propone antes un nombre basado en el mensaje. Déjalo o escribe otro y haz clic en **Create branch** (Crear rama). En Game, la rama nueva se llama **New Branch** (Rama nueva). Puedes renombrarla más tarde.
 
 La rama:
 
@@ -74,7 +74,7 @@ Un nombre vacío o sin cambios se ignora.
 
 Esto quita solo esa rama y sus mensajes. Las demás ramas se quedan.
 
-Con dos ramas o más, aparece **Delete All Branches** (Eliminar todas las ramas) en la parte inferior de la sección. Pregunta "Delete all N branches? This cannot be undone." Confirma con **Delete All** (Eliminar todas). También puedes empezar desde la lista de chats: al eliminar un chat con ramas, se ofrecen **Delete This Branch Only** (Eliminar solo esta rama) y **Delete All N branches** (Eliminar las N ramas). Consulta [Gestionar tu lista de chats](managing-chats.md#delete-a-chat).
+Con dos ramas o más, aparece **Delete All Branches** (Eliminar todas las ramas) en la parte inferior de la sección. Pregunta "Delete all N branches? This cannot be undone." Confirma con **Delete All** (Eliminar todas). También puedes empezar desde la lista de chats: al eliminar un chat con ramas, se ofrecen **Delete This Branch Only** (Eliminar solo esta rama) y **Delete All N Branches** (Eliminar las N ramas). Consulta [Gestionar tu lista de chats](managing-chats.md#delete-a-chat).
 
 ### Importar un archivo como rama nueva
 

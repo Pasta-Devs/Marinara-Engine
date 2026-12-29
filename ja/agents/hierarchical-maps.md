@@ -53,7 +53,7 @@ World Mapsでできることは次のとおりです。
 
 1. **Agents**(エージェント)を開き、**Agent Organizer**(エージェント管理)をクリックして**World Maps**をインストールします。このパッケージにはサーバー側のコードが含まれるため、再起動を求められたらMarinaraを再起動します。
 2. RoleplayまたはGameのチャットを開きます。
-3. **Agents → World Maps**(EngineにWorld Mapsの地球儀アイコンがある場合はそれ)を開き、そのチャットで有効にします。**Chat Settings → Agents**(チャット設定 → エージェント)から有効にすることもできます。
+3. **Agents → World Maps**を開き、そのチャットで有効にします。**Chat Settings → Agents**(チャット設定 → エージェント)から有効にすることもできます。
 4. **Use template**、**Create with AI**、**Build manually**のいずれかでマップを作成します。既存のチャットではマップファイルのインポートもできます。
 5. 作業中の階層を確認して開始地点を選び、**Enabled**(有効)をオンにして**Save**(保存)をクリックします。
 6. チャット中に**Story map**を開きます。場所を選んで**Step by step**か**Travel now**を選び、次のメッセージを送ります。メッセージの中でパーティーの移動を書いて、Mapsに到着を検証させて反映させることもできます。
@@ -72,7 +72,7 @@ World Mapsのページには、インストール済みのバージョンと利�
 1. Roleplayのチャットを開き、**Chat Settings**(チャット設定)をクリックします。
 2. **Enable Agents**をオンにします。
 3. **Tracker Agents**の下で**World Maps**を有効にします。
-4. **Edit world map**または**World map library**を開きます。対応しているEngineでは、デスクトップの上部バーにある地球儀のアイコンから同じライブラリーを開けます。モバイルでは、Chatsのドロワーにある地球儀のアイコンを使います。
+4. **Edit world map**または**World map library**を開きます。
 
 ライブラリーは、どこから開いても同じように動作します。独立したテンプレートのコピーがほしいときは**Add to chat**、継続して使う共有ワールドにつなぐときは**Link to chat**を使います。
 

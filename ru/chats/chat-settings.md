@@ -76,7 +76,7 @@
 - **Function Calling** (вызов функций): позволяет модели использовать в этом чате инструменты (функции).
 - **Translation** (перевод): автоматический перевод сообщений. См. [Перевод сообщений](../integrations/message-translation.md).
 
-В чатах Conversation есть также разделы Autonomous Messaging (персонажи пишут вам первыми), Commands (действия, которые персонажи совершают сами), **Automatic Summarization** (автоматическое составление сводок) и разделы заметок. Они описаны в руководстве [Режим Conversation: начало работы](../conversation/getting-started.md).
+В чатах Conversation есть также разделы Autonomous Messaging (персонажи пишут вам первыми), Commands (действия, которые персонажи совершают сами) и **Automatic Summarization** (автоматическое составление сводок). Они описаны в руководстве [Режим Conversation: начало работы](../conversation/getting-started.md).
 
 ## Выбор модели для чата
 

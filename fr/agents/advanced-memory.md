@@ -36,7 +36,7 @@ Tous les appels de résumé de la mémoire utilisent **Chat Summary → Taille d
 
 1. Clique sur **Préparer l'historique existant**. Les modèles retenus s'affichent avant le début.
 2. Patiente. Le traitement parcourt l'ancien historique par lots et affiche son étape actuelle.
-3. Utilise **Annuler** pour l'arrêter. Le travail terminé est conservé. Utilise **Reprendre le traitement** pour continuer, même après avoir fermé le panneau latéral, redémarré le serveur ou mis à jour l'application.
+3. Utilise **Suspendre le traitement** pour l'arrêter. Le travail terminé est conservé. Utilise **Reprendre le traitement** pour continuer, même après avoir fermé le panneau latéral, redémarré le serveur ou mis à jour l'application.
 
 Un appel au modèle qui échoue conserve la mémoire valide précédente et affiche une erreur pour réessayer. Ne réinitialise pas la mémoire après un échec : **Reprendre le traitement** réutilise les résumés terminés. La dernière scène en cours reste ouverte et sera résumée à sa fermeture.
 
@@ -82,10 +82,10 @@ Advanced Memory retrouve les changements de scène dans ces messages et résume 
 
 ## Modèle de décision facultatif
 
-Un modèle de décision est un petit modèle qui répond à des questions par oui ou par non. Cette option est désactivée par défaut et enregistrée pour chaque chat Roleplay.
+Un modèle de décision est un petit modèle qui répond à des questions par oui ou par non. Cette option est désactivée par défaut et enregistrée pour chaque chat.
 
 1. Active **Utiliser un modèle de décision** dans Advanced Memory.
-2. Choisis un modèle dans **Connexion de décision pour la mémoire**. Sous **Modèle intégré**, la liste propose les mêmes modèles que le **Modèle de décision** global. Un modèle qui ne peut pas encore répondre est grisé et indique pourquoi, et un modèle arrêté démarre quand il est sollicité. Sous **Connexions**, elle affiche tes comptes de décision enregistrés. Voir [Modèles de décision](../connections/decision-models.md).
+2. Choisis un modèle dans **Connexion de décision pour la mémoire**. La liste propose les modèles de décision intégrés qui peuvent répondre et tes comptes de décision enregistrés. Un modèle intégré arrêté démarre quand il est sollicité. Voir [Modèles de décision](../connections/decision-models.md).
 
 Ce choix est distinct du réglage global de décision par défaut.
 

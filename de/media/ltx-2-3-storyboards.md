@@ -7,9 +7,9 @@ Das Setup entstand mit Erstbildern von **Krea 2** und dem Image Style (Bildstil)
 Der fertige Ablauf hat diese Schritte:
 
 1. Der GM schreibt einen Zug mit Erzähltext.
-2. Der Animation Planner liefert einen `imagePrompt` und einen `narrationBeat`.
+2. Der Animation planner liefert einen `imagePrompt` und einen `narrationBeat`.
 3. Der `imagePrompt` geht an das Bildkonto und wird zur Erstbild-Illustration.
-4. Der `narrationBeat` läuft durch **Narration Passthrough** und wird zu `%prompt%`.
+4. Ist **Image-aware shot planning** (bildbewusste Shot-Planung) an (Standard), passt der Agent den `narrationBeat` zuerst an das fertige Bild an. Danach läuft er durch **Narration Passthrough** und wird zu `%prompt%`.
 5. Erstes Bild und Prompt gehen an den LTX-2.3-Workflow in ComfyUI, der daraus einen MP4-Clip macht.
 
 Die Illustration ist das erste Bild des Clips. LTX bekommt also ein Startbild und dazu einen Prompt darüber, was sich als Nächstes bewegt. Klappt alles, erscheint ein Clip im Tab **Videos** der Galerie.
@@ -24,7 +24,7 @@ Du brauchst:
 4. Ein Bildkonto in Marinara für die Erstbild-Illustrationen.
 5. Den Agenten **Storyboard**, heruntergeladen über **Agents → Agent Organizer** und für das Spiel unter **Chat Settings → Agents** eingeschaltet. Siehe [Anleitung zum Storyboard-Agenten](../game/storyboard.md).
 
-Der bearbeitbare Workflow und sein API-Export sind zwei verschiedene Dateien. Öffne `ltx-director-simple` in ComfyUI, installiere jede Custom Node, die der ComfyUI Manager als fehlend meldet, und teste den Graphen dort. Importiere `ltx-director-simple-api` in Marinara. Nach jeder Änderung an Nodes oder Modellen exportierst du den Graphen erneut im API-Format und ersetzt das JSON im Konto in Marinara. Füge nicht den normalen Workflow aus dem visuellen Editor in Marinara ein.
+Der bearbeitbare Workflow und sein API-Export sind zwei verschiedene Dateien. Öffne `ltx-director-simple` in ComfyUI, installiere jede Custom Node, die der ComfyUI Manager als fehlend meldet, und teste den Graphen dort. Importiere `ltx-director-simple-api` in Marinara. Nach jeder Änderung an Nodes oder Modellen exportierst du den Graphen erneut im API-Format und ersetzt das JSON im Videomodell in Marinara. Füge nicht den normalen Workflow aus dem visuellen Editor in Marinara ein.
 
 ## Den ComfyUI-API-Workflow vorbereiten
 
@@ -50,7 +50,7 @@ Ersetze im API-Export die passenden Werte durch diese Marinara-Platzhalter in An
 
 | Platzhalter | Wert, den Marinara liefert |
 | --- | --- |
-| `%prompt%` | Der vollständige Prompt aus Animation Planner und Video-Vorlage |
+| `%prompt%` | Der vollständige Prompt aus Animation planner und Video-Vorlage |
 | `%reference_image_name%` | Das erste Bild, hochgeladen nach ComfyUI |
 | `%duration_seconds%` | Die Clip-Dauer in Sekunden |
 | `%length%` | Die Dauer als Anzahl Frames bei Marinaras Standard von 16 FPS |
@@ -79,25 +79,25 @@ Das Referenzbild gehört in das Array `segments` in `timeline_data` des LTX Dire
 1. Stell den bearbeitbaren Workflow in ComfyUI in die Warteschlange und prüf, dass er eine abspielbare MP4-Datei erzeugt.
 2. Wähle je nach ComfyUI-Version **Save (API Format)**, **Export (API)** oder **Export to API**.
 3. Ergänze oder kontrollier die Platzhalter im neuen API-JSON.
-4. Ersetze den Workflow, der im Konto in Marinara gespeichert ist.
+4. Ersetze den Workflow, der im Videomodell in Marinara gespeichert ist.
 
 Löschst du eine Node und nutzt weiter einen älteren Export, bleiben Verweise auf eine Node zurück, die es nicht mehr gibt. ComfyUI weist die Anfrage dann ab.
 
 ## Das Videokonto anlegen
 
-1. Öffne **Settings → Connections** (Einstellungen → Verbindungen).
-2. Klick auf **Add account** (Konto hinzufügen) und wähl ein Konto vom Typ **Video Generation** (Videogenerierung).
-3. Wähle **ComfyUI**.
-4. Trag die **Base URL** ein, normalerweise `http://127.0.0.1:8188`, wenn ComfyUI auf demselben Rechner läuft.
-5. Füge den vollständigen Workflow im API-Format in **ComfyUI workflow** ein.
-6. Wähle für den ersten Test mit wenig VRAM sechs Sekunden Standarddauer, **16:9** und 480p.
-7. Speichere das Konto.
+1. Klick in der oberen Leiste auf **Connections** (Verbindungen) und dann auf **Add** (Hinzufügen).
+2. Klick bei den Typ-Chips auf **Video** und wähl **ComfyUI**.
+3. Trag die **Address** (Adresse) ein, normalerweise `http://127.0.0.1:8188`, wenn ComfyUI auf demselben Rechner läuft, und klick auf **Connect** (Verbinden).
+4. Setz den Haken bei **Video** und klick auf **Done** (Fertig). Das Modellfeld kann leer bleiben. Tipp dort nur dann einen Namen ein, wenn der Workflow `%model%` verwendet.
+5. Öffne das Videomodell des Kontos und füge den vollständigen Workflow im API-Format in **ComfyUI workflow (required)** ein.
+6. Wähle für den ersten Test mit wenig VRAM sechs Sekunden Standarddauer, **16:9** und 480p unter **Video defaults** (Video-Standardwerte).
+7. Klick auf **Save** (Speichern).
 
 Ein reiner Text-Verbindungstest kann `%reference_image_name%` nicht prüfen. Teste Bild-zu-Video nach dem Speichern mit einem Bild aus der Galerie oder mit einem Storyboard.
 
 ## Den Game-Chat einrichten
 
-Öffne den Game-Chat und dann **Chat Settings → Agents**. Schalte zuerst **Enable Agents** (Agenten aktivieren) und **Enable Storyboards** (Storyboards aktivieren) ein. Die Präsentation Storyboard Optimized aus dem Einrichtungsassistenten schaltet den Agenten nicht ein.
+Öffne den Game-Chat und dann **Chat Settings → Agents**. Schalte zuerst **Enable Agents** (Agenten aktivieren), **Enable Storyboards** (Storyboards aktivieren) und auf der Karte **Illustrator** den Schalter **Enable Scene Videos** (Szenenvideos aktivieren) ein. Die Präsentation Storyboard Optimized aus dem Einrichtungsassistenten schaltet den Agenten nicht ein.
 
 ### Illustrator
 
@@ -110,7 +110,7 @@ Ein reiner Text-Verbindungstest kann `%reference_image_name%` nicht prüfen. Tes
 | **Attach Card Appearance** | Off |
 | **Send Avatar References** | Off für diesen getesteten Workflow |
 
-Der Animation Planner bekommt das Aussehen der Charaktere aus dem Zug ohnehin mitgeliefert. Deshalb bleibt **Attach Card Appearance** aus, damit es nicht doppelt im Prompt landet. Auch **Storyboard First Frame** verzichtet darauf, den Kunststil der Kampagne rund um die fertige Erstbild-Szene des Planners zu wiederholen.
+Der Animation planner bekommt das Aussehen der Charaktere aus dem Zug ohnehin mitgeliefert. Deshalb bleibt **Attach Card Appearance** aus, damit es nicht doppelt im Prompt landet. Auch **Storyboard First Frame** verzichtet darauf, den Kunststil der Kampagne rund um die fertige Erstbild-Szene des Planners zu wiederholen.
 
 **Send Avatar References** steuert die Referenzbilder, die an den Bilddienst für das erste Bild gehen. Das Eingangsbild von LTX steuert es nicht: LTX bekommt die fertige Illustration über `%reference_image_name%`. Schalte Avatar-Referenzen erst ein, wenn du geprüft hast, dass dein Bildkonto sie unterstützt und dass sie helfen.
 
@@ -131,12 +131,12 @@ Das erste Bild beeinflusst die Animationsqualität stark. Es sollte genau den Mo
 | --- | --- |
 | **Automatic Storyboard Illustrations** | On |
 | **Automatic Storyboard Animations** | On |
-| **Use NovelAI Character Prompts** | Off |
+| **Use NovelAI character prompts** | Off |
 | **Keyframes per Turn** | Normalerweise 3. Beim ersten Test mit 8 GB VRAM mit 1 beginnen. |
 | **Animation Clip Duration** | 5 Sekunden |
-| **Viewer Display** | Floating, solange du testest |
-| **Illustration Planner** | **Still Keyframes** (die Rückfalloption für Züge ohne Video) |
-| **Animation Planner** | **LTX Simple Image-to-Video** |
+| **Viewer Display** | **Floating viewer**, solange du testest |
+| **Still planner** | **Still Keyframes** (die Rückfalloption für Züge ohne Video) |
+| **Animation planner** | **LTX Simple Image-to-Video** |
 | **Use Storyboard Template** | On |
 | **Storyboard Illustration Prompt** | **Storyboard First Frame** |
 | **Storyboard Video Prompt** | **Narration Passthrough** |
@@ -161,13 +161,13 @@ Nimm einen abgeschlossenen GM-Zug mit einer eindeutigen sichtbaren Aktion, etwa 
 6. Warte auf das Rendering des ersten Bildes und dann auf den Clip aus ComfyUI.
 7. Sobald der manuelle Pfad funktioniert, setz **Keyframes per Turn** wieder auf 3 und lass beide automatischen Einstellungen an.
 
-Nutze beim Einrichten den Viewer **Floating**, damit du jedes Bild und jeden Clip prüfen kannst. Wechsel später zu **Background**, wenn du die Storyboard-Medien in der Game-Szene haben willst.
+Nutze beim Einrichten **Floating viewer** (schwebender Viewer), damit du jedes Bild und jeden Clip prüfen kannst. Wechsel später zu **Game background** (Game-Hintergrund), wenn du die Storyboard-Medien in der Game-Szene haben willst.
 
 Wenn es nicht funktioniert hat, siehe [Fehlerbehebung](#troubleshooting).
 
 ## So funktioniert die Prompt-Übergabe
 
-Für jedes Keyframe liefert der Animation Planner `imagePrompt` (nur das sichtbare erste Bild zum Zeitpunkt T=0) und `narrationBeat` (den vollständigen LTX-Prompt für das, was als Nächstes passiert). **Storyboard First Frame** formatiert `imagePrompt` und schickt ihn an Krea 2. Sobald das Bild vorliegt, löst **Narration Passthrough** zu `narrationBeat` auf. Marinara setzt den Text in das Feld `prompt` der Videoanfrage, ersetzt `%prompt%` im ComfyUI-Workflow, lädt das erste Bild hoch und ersetzt `%reference_image_name%` durch dessen Dateinamen in ComfyUI. Zwei lokale Prompt-Segmente brauchst du nicht. Ein einziger globaler Prompt ist der Normalfall.
+Für jedes Keyframe liefert der Animation planner `imagePrompt` (nur das sichtbare erste Bild zum Zeitpunkt T=0) und `narrationBeat` (den vollständigen LTX-Prompt für das, was als Nächstes passiert). **Storyboard First Frame** formatiert `imagePrompt` und schickt ihn an Krea 2. Sobald das Bild vorliegt, löst **Narration Passthrough** zu `narrationBeat` auf. Marinara setzt den Text in das Feld `prompt` der Videoanfrage, ersetzt `%prompt%` im ComfyUI-Workflow, lädt das erste Bild hoch und ersetzt `%reference_image_name%` durch dessen Dateinamen in ComfyUI. Zwei lokale Prompt-Segmente brauchst du nicht. Ein einziger globaler Prompt ist der Normalfall.
 
 ## Einen guten LTX-Prompt schreiben
 

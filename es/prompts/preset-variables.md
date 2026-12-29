@@ -25,7 +25,8 @@ De forma predeterminada, una variable con varias opciones es una elección únic
 5. Rellena **Question (shown to user)**. El usuario lo lee al elegir.
 6. Edita la lista de **Options**. Cada opción tiene una **Label**, que es lo que ve el usuario, y un **Value**, el texto que se inserta en el prompt. Un valor en blanco no inserta nada.
 7. En **Presentation** (Presentación), elige **Auto**, un estilo de botón (**Radios** o **Checkboxes**) o un estilo compacto (**Dropdown** o **Listbox**). Activa **Alphabetical option display** (Orden alfabético de las opciones) para ordenar las opciones por etiqueta.
-8. Pulsa <kbd>Escape</kbd> o haz clic en **Done** (Listo). Los cambios se guardan automáticamente, y el pie dice "Changes auto-save. Press Escape to close."
+
+Los cambios se guardan automáticamente. Para un valor largo, **Expand value editor** (Ampliar el editor de valores) abre una ventana más grande. Pulsa <kbd>Escape</kbd> o haz clic en **Done** (Listo) para cerrarla.
 
 Ahora escribe el nombre entre llaves en una sección del prompt. Por ejemplo, pon `{{tone}}` en una sección y crea una variable llamada `tone` con una opción **Gentle** y una opción **Harsh**. Cuando el usuario elige **Harsh**, la sección recibe su valor.
 
@@ -40,9 +41,9 @@ Cada variable muestra su pregunta, su token, como `{{tone}}`, y una insignia (**
 1. Elige un valor para cada variable.
 2. Haz clic en **Confirm Choices** (Confirmar las opciones).
 
-Los otros botones:
+Los otros controles:
 
-- **Save as default** (Guardar como predeterminado) guarda tus elecciones en el preset, para que aparezcan ya rellenadas la próxima vez.
+- **Save as default** (Guardar como predeterminado) es un interruptor. Actívalo antes de hacer clic en **Confirm Choices** (Confirmar elecciones) para guardar tus elecciones en el preset, para que aparezcan ya rellenadas la próxima vez.
 - **Skip** (Saltar) cierra la ventana sin guardar.
 
 **Confirm Choices** permanece desactivado hasta que cada variable de elección única tenga un valor. Las variables **Boolean toggle** y **Multi-select** no requieren ninguna elección. Cambiar a un preset distinto borra tus elecciones del anterior.

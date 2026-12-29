@@ -4,9 +4,8 @@ Cambia la fuente que Marinara usa en toda la app. Elige la fuente incorporada, a
 
 ## Elegir una fuente para la app
 
-1. Abre **Settings** (Configuración) y haz clic en la pestaña **Appearance** (Apariencia) y luego en el botón **App**.
-2. Busca la sección **Text & Scale** (Texto y escala).
-3. Abre el menú desplegable **Font** (Fuente) y elige una fuente.
+1. Ve a **Settings → Appearance → Text & Scale** (Configuración → Apariencia → Texto y escala).
+2. Abre el menú desplegable **Font** (Fuente) y elige una fuente.
 
 La forma más fácil de conseguir una fuente nueva es [Google Fonts](#downloading-from-google-fonts). La opción predeterminada es **Default (Inter)**, una fuente limpia elegida para leer en pantalla. Las fuentes que añades aparecen en el mismo menú desplegable, debajo de ella.
 
@@ -24,7 +23,7 @@ Antes de empezar: las fuentes van en una carpeta del servidor. El servidor es la
 
 1. Haz clic en **Open Fonts Folder** (Abrir carpeta de fuentes), junto al menú desplegable **Font**. Abre `data/fonts/` en el explorador de archivos de la computadora del servidor, no del dispositivo que estás usando. Desde un teléfono o una segunda computadora, busca tú mismo la carpeta `data/fonts/` del servidor.
 2. Copia tu archivo de fuente en ella.
-3. Ve a **Settings → Appearance → App → Text & Scale** (Configuración → Apariencia → App → Texto y escala).
+3. Recarga Marinara y ve a **Settings → Appearance → Text & Scale** (Configuración → Apariencia → Texto y escala).
 4. Abre el menú desplegable **Font**. Tu fuente está en la lista.
 5. Selecciónala. El texto de la app cambia al instante.
 
@@ -40,7 +39,7 @@ Si no funcionó: revisa el tipo de archivo y que el archivo esté en `data/fonts
 
 El servidor necesita acceso a internet para esto.
 
-1. Ve a **Settings → Appearance → App → Text & Scale**.
+1. Ve a **Settings → Appearance → Text & Scale**.
 2. En el campo **Google Fonts**, escribe el nombre exacto de la fuente, por ejemplo `Fira Code` o `Lora`.
 3. Haz clic en **Add** (Añadir).
 4. Espera a que termine la descarga. La fuente aparece entonces en el menú desplegable **Font**.

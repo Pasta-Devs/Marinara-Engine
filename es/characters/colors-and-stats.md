@@ -143,7 +143,7 @@ Un chat que ya tiene campos de la persona conserva su propia lista cuando cambia
 
 ### Elecciones MRPG en una tarjeta
 
-Ambas secciones **Game stats** tienen una sección **Game Mode** con un bloque **MRPG**, para partidas con clases MRPG (todas las partidas nuevas). Cada partida genera de nuevo las estadísticas MRPG de cada personaje, por lo que la tarjeta no contiene números, solo tres elecciones. Un asistente guiado las pide paso a paso:
+Ambas secciones **Game stats** tienen un bloque **MRPG**, para partidas con clases MRPG (todas las partidas nuevas sin un conjunto de reglas). Cada partida genera de nuevo las estadísticas MRPG de cada personaje, por lo que la tarjeta no contiene números, solo tres elecciones. Un asistente guiado las pide paso a paso:
 
 1. **Tree** (Árbol): el árbol en el que empieza el personaje. **Auto** lo deduce de la descripción y la personalidad de la tarjeta, y muestra qué árbol da como resultado.
 2. **Strong in** (Fuerte en): hasta dos estadísticas que crecen más rápido para este personaje. El asistente muestra qué hace cada estadística.
@@ -154,7 +154,7 @@ Cada elección se conserva en cuanto la haces. Usa **Back** (Atrás), **Next** (
 
 Las opciones **Fuerte en** y **Débil en** hacen que algunas estadísticas tengan más o menos probabilidades de crecer en cada partida. El árbol hermano del personaje depende de su temperamento en la partida, no de la tarjeta. Consulta [Game Mode: clases MRPG](../game/mrpg-classes.md#choose-a-characters-trees).
 
-Las **Roleplay Stats** (Estadísticas de Roleplay) debajo del bloque son las reservas y los atributos descritos arriba. Los chats de Roleplay y las partidas Legacy los usan. Una partida MRPG usa en su lugar el bloque MRPG y nunca crea una ficha a partir de ellos.
+Las **Roleplay Stats** (Estadísticas de Roleplay) son las reservas y los atributos descritos arriba. Los chats de Roleplay y las partidas Legacy los usan. Una partida MRPG usa en su lugar el bloque MRPG y nunca crea una ficha a partir de ellos.
 
 <a id="game-mode-icon"></a>
 

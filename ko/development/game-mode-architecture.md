@@ -30,7 +30,7 @@ Game Mode의 규칙 코드를 변경하려는 개발자를 위해 규칙 집합�
 | 부분 | 내용 | 위치 | 스와이프 시 되감기 |
 | --- | --- | --- | --- |
 | 시작 빌드 | 플레이어가 카드나 페르소나에 작성하는 시트 | 카드의 `data.extensions.rulesetSheets[rulesetId]`, 페르소나의 `personaStats.rulesetSheets[rulesetId]` | 해당 없음 |
-| 게임 빌드 | 설정 시 복사하여 **Edit sheet**(시트 편집)와 레벨 업으로 수정하는 사본 | `chat.metadata.gameCharacterCards[].rulesetSheet` | 아니요 |
+| 게임 빌드 | 설정 시 복사하여 **Edit ruleset sheet**(규칙 집합 시트 편집)와 레벨 업으로 수정하는 사본 | `chat.metadata.gameCharacterCards[].rulesetSheet` | 아니요 |
 | 실시간 상태 | 풀, 트랙, 상태, 상태 값, 메모 | `game_state_snapshots.ruleset_live` | 예 |
 | 전투 | 조우, 조우의 시드와 주사위 커서, 현재 턴의 주인 | 전투 디렉터의 저장 행, 채팅당 하나 | 전투를 시작한 턴과 함께 복원 |
 
@@ -45,11 +45,11 @@ Game Mode의 규칙 코드를 변경하려는 개발자를 위해 규칙 집합�
 
 ## 시트 명령
 
-Game Master는 `[sheet: who="Name" op="…"]`로 시트를 변경합니다. 태그에 지정할 수 있는 연산은 `spend`, `restore`(별칭 `heal`), `damage`, `temp`, `track`, `condition`, `state`, `note`, `rest`, `use`(별칭 `cast`), `pass`, `advance`, `dismiss`, `prepare`, `unprepare`입니다(`live-state.ts`의 `RULESET_SHEET_OP_NAMES`와 `RulesetSheetOp`). `ruleset-sheet-turn.service.ts`는 각 연산을 실시간 시트에 맞춰 검증합니다. 남은 슬롯이 없는데 시전하는 것처럼 실행할 수 없는 연산은 거부하고 로그에 남겨 턴마다 한 번 알리며, 어떤 연산도 일부만 적용하지 않습니다. `sheet`는 예약된 GM 태그입니다.
+Game Master는 `[sheet: who="Name" op="…"]`로 시트를 변경합니다. 태그에 지정할 수 있는 연산은 `spend`, `restore`(별칭 `heal`), `damage`, `temp`, `track`, `practice`, `condition`, `state`, `note`, `rest`, `use`(별칭 `cast`), `pass`, `advance`, `dismiss`, `prepare`, `unprepare`입니다(`live-state.ts`의 `RULESET_SHEET_OP_NAMES`와 `RulesetSheetOp`). `ruleset-sheet-turn.service.ts`는 각 연산을 실시간 시트에 맞춰 검증합니다. 남은 슬롯이 없는데 시전하는 것처럼 실행할 수 없는 연산은 거부하고 로그에 남겨 턴마다 한 번 알리며, 어떤 연산도 일부만 적용하지 않습니다. `sheet`는 예약된 GM 태그입니다.
 
 ## 전투의 전체 처리 과정
 
-게임의 전투는 규칙 집합과 게임의 **Combat Preference**(전투 방식 설정)에 따라 세 가지 방식 중 하나로 진행됩니다.
+**Combat Preference**(전투 방식 설정)가 **Narrated**(서술)이면 Game Master가 전투를 이야기로 서술하며 아래 코드는 실행되지 않습니다. 그 밖의 전투는 규칙 집합과 게임의 **Combat Preference**에 따라 세 가지 방식 중 하나로 진행됩니다.
 
 | 규칙 집합 | 방식 | 서버 |
 | --- | --- | --- |
@@ -66,13 +66,12 @@ Game Master는 `[sheet: who="Name" op="…"]`로 시트를 변경합니다. 태�
 3. 먼저 순수 함수로 구성된 공유 코드에 구현하고, 서버를 연결한 다음 클라이언트를 연결하세요.
 4. `pnpm ruleset:schema`를 실행하여 `docs/extending/ruleset.schema.json`을 재생성하세요.
 5. 작성자 가이드의 해당 페이지(`docs/extending/ruleset-*.md`)에 문서화하고, 플레이어에게 보이는 기능이라면 플레이어 문서에도 기록하세요.
-6. 거부되는 입력을 포함하여 순수 함수 코드로 해당 기능을 실행하는 `scripts/regressions/*.regression.ts`를 추가하세요.
+6. 거부되는 입력을 포함하여 순수 함수 코드로 해당 기능을 실행하는 회귀 테스트를 `scripts/regressions/game-ruleset/`에 추가하세요.
 7. 변경한 영어 페이지를 번역하는 풀 리퀘스트를 바로 `docs-i18n`에 여세요. 번역할 수 없다면 대신 `[docs-i18n]` 이슈에 나열하고 이유를 적으세요.
 
 `docs/development/ruleset-5e-2014.example.json`은 수백 개의 회귀 테스트와 종단 간 테스트가 픽스처로 읽는 축약된 5e 초안입니다. 배포되는 SRD 패키지는 Marinara-Agents의 `packages/ruleset-5e-2014/`에 있으며, 이 파일과는 다릅니다.
 
 ## 남은 작업
 
-- 규칙 집합 보드에서 장애물 위로 비행하기: 비행 생물도 다른 생물과 같은 방식으로 이동합니다.
 - Marinara 자체의 Classic과 Tactical 전투에서 소환하기(규칙 집합 전투는 이미 소환 가능). 설계는 [Game Mode 전투 AI](game-combat-ai.md#summoning-design-extension)에 있습니다.
 - 전투 지형 개요를 준비하는 Battlefield Scout 에이전트입니다. [Game Mode 전투 AI](game-combat-ai.md#encounter-environment-agent-handoff)에서 설명합니다.

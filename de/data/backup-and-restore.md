@@ -94,7 +94,7 @@ Importierst du dasselbe Profil zweimal, aktualisiert Marinara die vorhandenen El
 
 ### Nur Fehlendes hinzufügen
 
-Um etwas zurückzuholen, das du gelöscht hast, ohne die Änderungen zu verlieren, die du seitdem gemacht hast, aktiviere oberhalb von **Profil importieren (JSON/ZIP)** die Option **Meine aktuellen Versionen behalten, nur Fehlendes hinzufügen** und importiere dann wie oben beschrieben. Alle Elemente und Dateien, die es in Marinara schon gibt, bleiben unverändert; hinzugefügt wird nur, was Marinara noch nicht hat. Dazu gehört alles, was du seit dem Speichern der Datei gelöscht hast, etwa einzelne Nachrichten oder Lorebook-Einträge – nicht nur das Element, das du zurückhaben wolltest. Das Langzeitgedächtnis zählt als ein Element: Hat Marinara schon Daten im Langzeitgedächtnis, wird das Langzeitgedächtnis aus der Datei nicht hinzugefügt.
+Um etwas zurückzuholen, das du gelöscht hast, ohne die Änderungen zu verlieren, die du seitdem gemacht hast, aktiviere oberhalb von **Profil importieren (JSON/ZIP)** die Option **Meine aktuellen Versionen behalten** und importiere dann wie oben beschrieben. Alle Elemente und Dateien, die es in Marinara schon gibt, bleiben unverändert; hinzugefügt wird nur, was Marinara noch nicht hat. Dazu gehört alles, was du seit dem Speichern der Datei gelöscht hast, etwa einzelne Nachrichten oder Lorebook-Einträge – nicht nur das Element, das du zurückhaben wolltest. Das Langzeitgedächtnis zählt als ein Element: Hat Marinara schon Daten im Langzeitgedächtnis, wird das Langzeitgedächtnis aus der Datei nicht hinzugefügt.
 
 Da nichts ersetzt wird, speichert Marinara keine Sicherheitskopie, und **Undo Last Import** (letzten Import rückgängig machen) macht weiterhin den Import davor rückgängig.
 
@@ -172,7 +172,7 @@ Nutze diesen Weg nur, wenn **Import Profile** nicht verfügbar ist. Die `.zip` e
 
 Bewahre die Datei `.encryption-key` zusammen mit dem Ordner `storage` auf. Sonst können die gespeicherten API-Keys nicht gelesen werden. Ein Backup aus der App für iPhone oder iPad enthält diese Datei nicht. Gib deine API-Keys dann neu ein.
 
-Die Liste **Existing backups** unter **Backup & Restore** ist normalerweise leer. Du brauchst sie nicht.
+Die Liste **Existing backups** (Vorhandene Backups) unter **Backup & Restore** zeigt die Backup-Ordner, die **Save a backup first** (Zuerst ein Backup speichern) beim [Löschen von Daten](clearing-data.md) angelegt hat. Marinara behält sie, bis du sie dort löschst.
 
 ## Verwandte Anleitungen
 

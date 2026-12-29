@@ -59,7 +59,7 @@ A aba **Classes** da ficha do personagem descreve cada classe e lista as habilid
 
 ## Escolher as árvores de um personagem
 
-**Árvore principal.** Escolha-a antes da partida, na seção **Game Mode** da seção **Game stats** (status de jogo) do card de um personagem ou de uma persona da biblioteca (veja [Escolhas de MRPG em um card](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Se você deixar a opção em **Auto**, Marinara escolhe a árvore a partir da descrição do personagem e, dentro da partida, também da classe e das habilidades dele. Um personagem cujo card não menciona nenhuma árvore começa como Blade. Até o personagem ganhar a primeira experiência, você também pode mudar a árvore dentro da partida, na aba **Classes** da ficha, em **Main tree** (árvore principal).
+**Árvore principal.** Escolha-a antes da partida, no bloco **MRPG** da seção **Game stats** (status de jogo) do card de um personagem ou de uma persona da biblioteca (veja [Escolhas de MRPG em um card](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Se você deixar a opção em **Auto**, Marinara escolhe a árvore a partir da descrição do personagem e, dentro da partida, também da classe e das habilidades dele. Um personagem cujo card não menciona nenhuma árvore começa como Blade. Até o personagem ganhar a primeira experiência, você também pode mudar a árvore dentro da partida, na aba **Classes** da ficha, em **Main tree** (árvore principal).
 
 **Status fortes e fracos.** A mesma seção do card permite escolher até dois status nos quais o personagem é **Strong in** (forte em) e um no qual ele é **Weak in** (fraco em). Cada partida rola de novo as taxas de crescimento ocultas de cada personagem, e essas escolhas fazem a rolagem favorecer ou desfavorecer esses status. Elas não definem os valores dos status.
 
@@ -95,7 +95,7 @@ Os mesmos status são usados nos testes de perícia fora da batalha. Veja [Teste
 
 **Experiência.** Quando a equipe vence uma luta, ela ganha experiência por cada inimigo que derrotou, inclusive os que se renderam ou fugiram. Metade é dividida igualmente entre todos que lutaram, e metade conforme a contribuição de cada um: dano, cura e suporte. Inimigos abaixo do nível de um personagem concedem menos experiência, e os que estão acima concedem mais. Um personagem abaixo do nível médio da equipe ganha 50% a mais. Você não ganha experiência numa luta que perder ou da qual fugir, nem numa [batalha Narrated](combat.md#narrated-battles).
 
-**Nível do personagem.** Um personagem ganha um nível a cada 100 pontos de experiência, até o 30. O painel final da tela de batalha, **What the party gained** (o que a equipe ganhou), mostra a experiência, cada nível ganho e os status que aumentaram.
+**Nível do personagem.** Um personagem ganha um nível a cada 100 pontos de experiência, até o 30. O painel final da tela de batalha mostra a experiência, cada nível ganho e os status que aumentaram.
 
 **Nível de classe.** A classe ativa recebe a mesma experiência para o próprio nível de classe. Uma classe treinada abaixo da metade do nível do personagem recebe o dobro, para que uma classe adotada mais tarde alcance as outras. Os status de um personagem vêm da classe ativa no nível de classe dela: cada nível de classe rola um aumento para cada status, de acordo com o crescimento da classe e as aptidões ocultas do personagem, e pelo menos dois status aumentam a cada vez.
 

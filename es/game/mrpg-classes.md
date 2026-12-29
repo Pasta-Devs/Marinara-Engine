@@ -59,7 +59,7 @@ La pestaña **Classes** (Clases) de la ficha de personaje describe cada clase y 
 
 ## Elegir los árboles de un personaje
 
-**Árbol principal.** Elígelo antes de la partida, en la sección **Game Mode** de la sección **Game stats** (Estadísticas de juego) de un personaje o una persona de la biblioteca (consulta [Elecciones MRPG en una tarjeta](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Si lo dejas en **Auto**, Marinara elige el árbol a partir de la descripción del personaje y, dentro de una partida, también de su clase y sus habilidades. Un personaje cuya tarjeta no nombre ningún árbol empieza como Blade. Hasta que un personaje gane su primera experiencia, también puedes cambiarlo dentro de la partida, en la pestaña **Classes** de su ficha, bajo **Main tree** (Árbol principal).
+**Árbol principal.** Elígelo antes de la partida, en el bloque **MRPG** de la sección **Game stats** (Estadísticas de juego) de un personaje o una persona de la biblioteca (consulta [Elecciones MRPG en una tarjeta](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). Si lo dejas en **Auto**, Marinara elige el árbol a partir de la descripción del personaje y, dentro de una partida, también de su clase y sus habilidades. Un personaje cuya tarjeta no nombre ningún árbol empieza como Blade. Hasta que un personaje gane su primera experiencia, también puedes cambiarlo dentro de la partida, en la pestaña **Classes** de su ficha, bajo **Main tree** (Árbol principal).
 
 **Estadísticas fuertes y débiles.** La misma sección de la tarjeta permite elegir hasta dos estadísticas en las que el personaje es **Strong in** (Fuerte en) y una en la que es **Weak in** (Débil en). Cada partida vuelve a generar al azar las tasas de crecimiento ocultas de cada personaje, y estas elecciones hacen que el resultado favorezca o desfavorezca esas estadísticas. No fijan los valores de ninguna estadística.
 
@@ -95,7 +95,7 @@ Las mismas estadísticas se usan para las pruebas de habilidad fuera de las bata
 
 **Experiencia.** Cuando el grupo gana una pelea, recibe experiencia por cada enemigo que derrotó, incluidos los que se rindieron o huyeron. La mitad se reparte por igual entre todos los que combatieron, y la otra mitad según lo que hizo cada uno: daño, sanación y apoyo. Los enemigos por debajo del nivel de un personaje dan menos experiencia y los que están por encima dan más. Un personaje por debajo del nivel medio del grupo gana un 50% más. No recibes experiencia de una pelea que pierdes o de la que huyes, ni de una [batalla Narrated](combat.md#narrated-battles).
 
-**Nivel de personaje.** Cada 100 puntos de experiencia se gana un nivel, hasta el 30. El panel final de la pantalla de batalla, **What the party gained** (Lo que ganó el grupo), muestra la experiencia, cada nivel ganado y las estadísticas que aumentaron.
+**Nivel de personaje.** Cada 100 puntos de experiencia se gana un nivel, hasta el 30. El panel final de la pantalla de batalla muestra la experiencia, cada nivel ganado y las estadísticas que aumentaron.
 
 **Nivel de clase.** La clase activa gana la misma experiencia para su propio nivel de clase. Una clase entrenada por debajo de la mitad del nivel del personaje gana el doble, por lo que una clase que se empieza tarde se pone al día. Las estadísticas de un personaje proceden de su clase activa en el nivel de esa clase: cada nivel de clase genera una subida para cada estadística según el crecimiento de la clase y las aptitudes ocultas del personaje, y al menos dos estadísticas aumentan cada vez.
 

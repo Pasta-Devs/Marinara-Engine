@@ -10,10 +10,10 @@
 
 | Переключатель | Ключ настройки | По умолчанию | Переменная окружения |
 | --- | --- | --- | --- |
-| **Стабильный выбор в лорбуках** | `stableLorebookGroupPicks` | Выключено | `LOREBOOK_STABLE_GROUP_WINNERS` |
-| **Повторять неудачные запросы к провайдеру** | `providerRetry` | Выключено | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
+| **Повторно использовать выбор группы лорбука** | `stableLorebookGroupPicks` | Выключено | `LOREBOOK_STABLE_GROUP_WINNERS` |
+| **Повторять при ошибках подключения к провайдеру** | `providerRetry` | Выключено | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
 | **Lorebook activation stats** (статистика активаций лорбука) | `usageAndActivationStats` | Выкл. | нет |
-| **Восстанавливать удаленные сообщения чата** | `messageTrash` | Выключено | нет |
+| **Хранить удаленные сообщения Conversation** | `messageTrash` | Выключено | нет |
 | **Включать векторы в новых лорбуках** | `newLorebookVectors` | Выключено | `LOREBOOK_NEW_BOOK_VECTORS` |
 | **Weighted Shuffle** (взвешенное перемешивание) | `weightedShuffle` | Выкл. | нет |
 

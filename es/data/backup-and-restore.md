@@ -172,7 +172,7 @@ Usa esto solo si no puedes usar **Import Profile**. El `.zip` tiene una carpeta 
 
 Mantén el archivo `.encryption-key` en la carpeta `storage`, o no se podrán leer las API keys guardadas. Una copia de seguridad de la app para iPhone o iPad no tiene ese archivo, así que vuelve a escribir tus API keys.
 
-La lista **Existing backups** de **Backup & Restore** normalmente está vacía. No la necesitas.
+La lista **Existing backups** (Copias de seguridad existentes) de **Backup & Restore** muestra las carpetas de copia de seguridad que **Save a backup first** (Guardar primero una copia de seguridad) creó cuando [borraste datos](clearing-data.md). Marinara las conserva hasta que las elimines ahí.
 
 ## Guías relacionadas
 

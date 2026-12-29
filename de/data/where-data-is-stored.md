@@ -38,11 +38,11 @@ Bilder, Audio und andere Dateien liegen in eigenen Ordnern neben `storage`:
 | `knowledge-sources` | Dateien für Wissens-Agenten |
 | `game-assets` | Assets für Game Mode |
 | `game-scene-videos` | Szenenvideos für Game Mode |
-| `conversation-call-character-videos` | Charaktervideos für Anrufe in Conversation |
+| `package-data` | Dateien installierter Agenten, ein Ordner pro Agent, etwa Clips und Sounds für Anrufe und das Langzeitgedächtnis |
 | `custom-emojis` | Eigene Emoji-Bilder |
 | `custom-stickers` | Eigene Sticker-Bilder |
 | `notification-sounds` | Dein eigener Benachrichtigungston |
-| `long-term-memory` | Daten des Agenten für Langzeitgedächtnis |
+| `conversation-call-character-videos`, `long-term-memory` | Anruf-Clips und Langzeitgedächtnis aus älteren Versionen dieser Agenten |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Bilder für Lorebooks, Presets, Agenten und Konten |
 
 Der Datenordner enthält außerdem `backups/` (deine [automatischen Backups](backup-and-restore.md#automatic-backups)), die Schlüsseldatei und `capability-packages/` mit den Agenten, die du über **Agent Organizer** installiert hast (siehe [Agenten-Repositories und externe Erweiterungen](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). Die Anmeldung und die angemeldeten Browser sind in `.remote-login.json` und `.remote-sessions.json` gespeichert, der Fingerabdruck des Admin-Geheimnisses in `.admin-secret.json`. **Backup herunterladen** enthält alle Ordner in der Tabelle, den Ordner `storage` und die Schlüsseldatei. Für Entwickler gibt es die Anleitung [File-Native Storage](../development/file-storage.md).

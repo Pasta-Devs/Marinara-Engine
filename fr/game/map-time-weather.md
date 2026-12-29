@@ -9,7 +9,7 @@ Le Game Mode affiche un panneau de carte sur l'écran de jeu. Il indique le nom 
 Cette page couvre la carte Game classique. Pour une carte de lieux imbriqués, comme une côte, une ville et une auberge, installe l'agent World Maps. Voir [World Maps](../agents/hierarchical-maps.md) et [Carte du monde hiérarchique et carte Game classique](../agents/hierarchical-maps.md#hierarchical-world-map-versus-the-regular-game-map).
 
 - **Sur un ordinateur**, la carte s'affiche directement dans un panneau, lisible d'un coup d'œil. Tu peux le faire glisser et le verrouiller en place. Pour le fonctionnement des panneaux déplaçables, voir [Game Mode : widgets HUD](hud-widgets.md).
-- **Sur un téléphone**, touche **Map** (carte) pour ouvrir le panneau. Son bouton commence près du coin supérieur gauche et peut être déplacé dans le chat. Utilise **Lock window** (verrouiller la fenêtre) pour garder le bouton en place, et **Close** (fermer) pour y revenir. La position est enregistrée avec le chat. La carte sur téléphone suit le style des widgets du chat choisi dans **Settings → Appearance → App** (Paramètres → Apparence → Application), et son bouton reste séparé du menu à trois points **Chat tools** (outils du chat).
+- **Sur un téléphone**, touche **Map** (carte) pour ouvrir le panneau. Son bouton commence près du coin supérieur gauche et peut être déplacé dans le chat. Utilise **Lock window** (verrouiller la fenêtre) pour garder le bouton en place, et **Close** (fermer) pour y revenir. La position est enregistrée avec le chat. La carte sur téléphone suit le style des widgets du chat choisi dans **Settings → Appearance → App Style** (Paramètres → Apparence → Style de l'application), et son bouton reste séparé du menu à trois points **Chat tools** (outils du chat).
 
 ### Vue en grille et vue en nœuds
 
@@ -49,32 +49,25 @@ La commande de jour et d'heure se trouve en haut du panneau de carte. Elle affic
 
 C'est un réglage manuel, distinct de l'horloge automatique. L'horloge peut aussi afficher **Noon** d'elle-même, mais Noon ne fait pas partie des choix manuels.
 
+<a id="how-time-passes"></a>
+
 ## Comment le temps passe
 
-L'horloge de jeu repose sur des calculs fixes, pas sur l'IA. Chaque nouvelle partie commence au jour 1, à 08:00. Chaque action fait avancer l'horloge :
+Chaque nouvelle partie commence au jour 1, à 08:00. Après chaque tour, l'analyse de scène lit la narration et règle l'horloge quand l'histoire atteint un autre moment de la journée, comme la tombée de la nuit ou le matin après une nuit de sommeil. Parler ou explorer ne suffit pas à la faire bouger. Quand elle passe à un moment plus tôt dans la journée, par exemple de la nuit au matin, le numéro du jour augmente de un.
 
-| Action | Temps ajouté |
-| --- | --- |
-| Parler | 15 minutes |
-| Explorer | 30 minutes |
-| Un round de combat | 5 minutes |
-| Un repos court | 1 heure |
-| Un repos long | 8 heures |
-| Un voyage | 2 heures |
-
-Quand l'horloge dépasse minuit, le numéro du jour augmente de un.
+L'analyse de scène a besoin que **Enable Agents** (activer les agents) soit activé pour la partie et d'un **Scene effects model** (modèle des effets de scène), voir [Valeurs par défaut à connaître](getting-started.md#defaults-worth-knowing). Une partie créée à partir d'une Experience n'a pas besoin de **Enable Agents**. Sans l'analyse de scène, règle le jour et l'heure à la main.
 
 ## La météo
 
-Le jeu suit la météo avec des calculs fixes, pas avec l'IA. La météo dépend du biome (le type de milieu où se trouve l'équipe, comme le désert, l'arctique, le littoral ou la montagne) et de la saison. On trouve par exemple le ciel dégagé, les nuages, la pluie, l'orage, la neige, le blizzard, le brouillard et la tempête de sable. La météo change le plus souvent lors d'un voyage ou d'un repos long, parfois quand tu explores, et rarement dans les autres cas. Elle influence la façon dont le GM décrit chaque scène.
+Marinara tire la météo au sort avec des calculs fixes, pas avec l'IA. Elle dépend du biome (le type de milieu où se trouve l'équipe, comme le désert, l'arctique, le littoral ou la montagne). On trouve par exemple le ciel dégagé, les nuages, la pluie, l'orage, la neige, le blizzard, le brouillard et la tempête de sable. La météo change le plus souvent pendant que l'équipe voyage ou se repose, parfois quand tu explores, et rarement dans les autres cas. Quand l'analyse de scène fonctionne (voir [Comment le temps passe](#how-time-passes)), la météo décrite par la narration la remplace. La météo influence la façon dont le GM décrit chaque scène.
 
-Pour voir la météo à l'écran, active **Paramètres → Apparence → Effets météo dynamiques (pluie, neige, brouillard, etc.)**. Il est actif par défaut. Des particules de pluie, de neige et de brouillard apparaissent alors par-dessus le jeu et suivent la météo et le moment de la journée. Voir [Réglages d'apparence](../appearance/appearance-settings.md).
+Pour voir la météo à l'écran, active **Paramètres → Apparence → Effets météo**. Il est actif par défaut. Des particules de pluie, de neige et de brouillard apparaissent alors par-dessus le jeu et suivent la météo et le moment de la journée. Voir [Réglages d'apparence](../appearance/appearance-settings.md).
 
 ## Le moral de l'équipe
 
 Le jeu tient un score de moral d'équipe caché, de 0 à 100. Il comporte cinq niveaux, du plus bas au plus haut : Broken, Low, Steady, High et Inspired.
 
-Le moral monte quand tu gagnes un combat, termines une quête ou trouves un trésor. Il baisse quand tu perds un combat, rates une quête ou perds un allié. Avec le temps, il revient peu à peu vers le milieu. Il n'apparaît pas sous forme de nombre. Le moral influence la façon dont le GM décrit l'humeur de ton équipe. Il ne modifie pas tes jets de dés.
+Il commence à 50, soit Steady. Quand tu termines une session, l'IA qui écrit le résumé le fixe à nouveau d'après ce qui s'est passé. Le nombre figure dans les données de la partie, sous **Time, Weather & Morale** (temps, météo et moral), voir [Modifier les données de la partie à la main](sessions-and-saves.md#editing-game-data-by-hand). Le moral influence la façon dont le GM décrit l'humeur de ton équipe. Il ne modifie pas tes jets de dés.
 
 <a id="dungeons-caves-and-stations"></a>
 

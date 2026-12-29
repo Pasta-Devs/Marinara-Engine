@@ -25,7 +25,8 @@ Par défaut, une variable qui a plusieurs options est un choix unique. L'utilisa
 5. Remplis **Question (shown to user)**. C'est ce que l'utilisateur lit au moment de choisir.
 6. Modifie la liste **Options**. Chaque option a un champ **Label** (libellé), ce que l'utilisateur voit, et un champ **Value** (valeur), le texte inséré dans le prompt. Une valeur vide n'insère rien.
 7. Sous **Presentation** (présentation), choisis **Auto**, un style bouton (**Radios** ou **Checkboxes**) ou un style compact (**Dropdown** ou **Listbox**). Active **Alphabetical option display** (affichage alphabétique des options) pour trier les options par libellé.
-8. Appuie sur <kbd>Escape</kbd> ou clique sur **Done** (terminé). Les modifications s'enregistrent toutes seules, et le pied de l'éditeur indique "Changes auto-save. Press Escape to close."
+
+Les modifications s'enregistrent toutes seules. Pour une valeur longue, **Expand value editor** (déplier l'éditeur de valeur) ouvre une fenêtre plus grande. Appuie sur <kbd>Escape</kbd> ou clique sur **Done** (terminé) pour la fermer.
 
 Saisis ensuite le nom entre accolades dans une section de prompt. Par exemple, place `{{tone}}` dans une section, puis crée une variable nommée `tone` avec une option **Gentle** et une option **Harsh**. Quand l'utilisateur choisit **Harsh**, la section reçoit sa valeur.
 
@@ -40,9 +41,9 @@ Chaque variable affiche sa question, son espace réservé, par exemple `{{tone}}
 1. Choisis une valeur pour chaque variable.
 2. Clique sur **Confirm Choices** (confirmer les choix).
 
-Les autres boutons :
+Les autres commandes :
 
-- **Save as default** (enregistrer par défaut) enregistre tes choix sur le preset, pour qu'ils soient pré-remplis la prochaine fois.
+- **Save as default** (enregistrer par défaut) est un interrupteur. Active-le avant de cliquer sur **Confirm Choices** (confirmer les choix) pour enregistrer tes choix sur le preset, pour qu'ils soient pré-remplis la prochaine fois.
 - **Skip** (passer) ferme la fenêtre sans enregistrer.
 
 Le bouton **Confirmer les choix** reste désactivé tant qu'une variable à choix unique n'a pas de valeur. Les variables **Interrupteur booléen** et **Sélection multiple** ne le bloquent pas, même si rien n'est choisi. Passer à un autre preset efface tes choix pour l'ancien.

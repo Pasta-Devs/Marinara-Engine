@@ -7,7 +7,7 @@
 ## 사용자 지정 에이전트 새로 만들기
 
 1. **Agents** 패널을 여세요.
-2. 위쪽에 있는 **New**(새로 만들기) 버튼(더하기 아이콘)을 클릭하세요. 전체 화면 에이전트 편집기가 열립니다.
+2. 위쪽에 있는 **Add**(추가) 버튼(더하기 아이콘)을 클릭하세요. 전체 화면 에이전트 편집기가 열립니다.
 3. 제목 입력란에 이름을 입력하세요. 예를 들면 `Weather Reporter`입니다.
 4. **Description**(설명)과 **Author**(작성자)를 채우세요.
 5. **Pipeline Phase**(파이프라인 단계)를 고르세요([Pipeline Phase](#pipeline-phase) 참고).
@@ -75,10 +75,10 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 
 그 밖의 유형에는 각각 필요한 능력이 따로 있습니다.
 
-- **Lorebook Update** (Edit lorebooks): 로어북 항목을 만들거나 갱신합니다.
-- **Image Prompt** (Trigger image generation): 이미지 생성기에 장면을 그리도록 요청합니다.
-- **Prompt Patch** (Edit the main prompt): 프롬프트 섹션을 더하거나, 앞에 붙이거나, 교체합니다.
-- **Frontend Style** (Change frontend styling): 일시적인 스타일 효과를 적용합니다.
+- **Lorebook Update** (Edit lorebooks 또는 Create lorebooks): 로어북 항목을 만들거나 갱신합니다.
+- **Image Prompt** (Image generation): 이미지 생성기에 장면을 그리도록 요청합니다.
+- **Prompt Patch** (Main prompt edits): 프롬프트 섹션을 더하거나, 앞에 붙이거나, 교체합니다.
+- **Frontend Style** (Frontend styling): 일시적인 스타일 효과를 적용합니다.
 - **Background Change** (Change chat backgrounds): 사용할 수 있는 배경을 골라 저장합니다.
 - **Sprite Change** (Change character sprites): 채팅에 표시되는 표정을 바꿉니다.
 - **Spotify Control**, **YouTube Control**, **Local Music Control** (Control media playback): 재생을 제어합니다.
@@ -206,7 +206,7 @@ Post-Processing 에이전트에는 **Turn Data Access**(턴 데이터 접근) �
 
 ## 그 밖의 설정
 
-- **Model override**(연결 재정의): 이 에이전트에 다른 모델을 씁니다. 예를 들어 더 저렴한 모델을 쓸 수 있습니다. 비워 두면 채팅의 모델을 씁니다. 에이전트는 해당 연결에 저장된 생성 파라미터를 전송합니다. [에이전트용 파라미터](../prompts/generation-parameters.md#parameters-for-agents)를 참고하세요.
+- **Model override**(연결 재정의): 이 에이전트에 다른 모델을 씁니다. 예를 들어 더 저렴한 모델을 쓸 수 있습니다. 비워 두면 **Agents** 작업에 지정된 모델을 쓰고, 없으면 채팅의 모델을 씁니다. 에이전트는 해당 연결에 저장된 생성 파라미터를 전송합니다. [에이전트용 파라미터](../prompts/generation-parameters.md#parameters-for-agents)를 참고하세요.
 - **Agent Budget**(에이전트 예산): **Context Size**(컨텍스트 크기)는 에이전트가 읽는 최근 메시지 개수입니다(기본값 5). **Max Output Tokens**(최대 출력 토큰)는 에이전트의 답변용으로 확보하는 토큰 수입니다(기본값 4096, 128에서 32768까지).
 - **Add as Prompt Section**(프롬프트 섹션으로 추가): 에이전트의 최신 출력을 프롬프트 프리셋에 배치할 수 있는 섹션으로 제공합니다.
 - **Context Sources**(컨텍스트 소스): 지침 외에 에이전트가 읽을 정보입니다. **Characters**(캐릭터)와 **Persona**(페르소나)에는 각각 **Off**(꺼짐), **Full card**, **Public Face**의 세 가지 선택지가 있습니다. **Public Face**는 이름과 카드의 **Public Face** 필드만 보냅니다. 이 필드가 비어 있으면 이름만 보냅니다. 작성 방법은 [성격과 이야기](../characters/creating-and-editing-characters.md#personality--story)을 참고하세요. 여러 에이전트가 요청 하나를 공유하면 각 소스는 그중 가장 넓은 범위의 선택지를 사용합니다. **Full card**, **Public Face**, **Off** 순입니다.
@@ -245,12 +245,12 @@ Marinara는 `editedText`를 답변에 갈아 끼웁니다. `changes`에 담긴 �
 
 ## 에이전트 가져오기와 내보내기
 
-에이전트 하나를 내보내려면 편집기 위쪽 막대에서 **Export agent**(에이전트 내보내기) 버튼(업로드 아이콘)을 클릭하세요. 파일에는 에이전트의 프롬프트와 설정이 들어 있으며, 사용자 지정 도구 정의는 절대 들어가지 않습니다. 여러 에이전트를 내보내려면 **Agents** 패널에서 **Select agents**(에이전트 선택)를 사용해 에이전트를 고른 다음 내보내세요.
+에이전트 하나를 내보내려면 편집기 위쪽 막대에서 **Export agent**(에이전트 내보내기) 버튼(업로드 아이콘)을 클릭하세요. 파일에는 에이전트의 프롬프트와 설정이 들어 있으며, 사용자 지정 도구 정의는 절대 들어가지 않습니다. 여러 에이전트를 내보내려면 **Agents** 패널의 **⋯** 메뉴에서 **Select agents**(에이전트 선택)를 사용해 에이전트를 고른 다음 내보내세요.
 
 외부 가져오기는 기본적으로 잠겨 있습니다.
 
 1. **Settings → Advanced → Danger Zone**(설정 → 고급 → 위험 구역)을 열고 **Allow custom Agent imports**(사용자 지정 에이전트 가져오기 허용)를 켜세요. `.env` 수정은 필요 없습니다.
-2. **Agents** 패널에서 **Import agents**(에이전트 가져오기)를 클릭하고 에이전트 파일이나 폴더를 고르세요. 대신 저장소에서 에이전트를 동기화하려면 [사용자 지정 에이전트 저장소 추가하기](agent-repositories.md#add-a-custom-agent-repository)를 참고하세요.
+2. **Agents** 패널에서 **Import / Export**(가져오기 / 내보내기)를 클릭한 다음 **Import**(가져오기)를 클릭하고 에이전트 파일이나 폴더를 고르세요. 대신 저장소에서 에이전트를 동기화하려면 [사용자 지정 에이전트 저장소 추가하기](agent-repositories.md#add-a-custom-agent-repository)를 참고하세요.
 3. Marinara가 보여 주는 권한 목록을 검토하세요. 에이전트에 필요한 것만 승인하세요. 체크하지 않은 기능은 계속 차단됩니다.
 
 이 잠금은 파일, 폴더, 사용자 지정 저장소에서 들어온 에이전트에만 적용됩니다. 직접 만든 에이전트와 **Agent Organizer**의 공식 에이전트는 평소대로 동작합니다. 가져온 파일마다 새로운 사용자 지정 식별자가 부여되므로 공식 에이전트를 대체할 수 없습니다.

@@ -152,7 +152,7 @@ A janela funciona como o State Editor do Roleplay. Veja [O State Editor](../role
 
 Game Mode salva automaticamente. Mundo, equipe, mapa, inventário, tempo dentro do jogo e resumos de sessão ficam salvos enquanto você joga, sem botão de salvar.
 
-Marinara também registra checkpoints automáticos no início da sessão, no fim da sessão, quando um combate começa ou termina, quando você chega a um lugar novo e em intervalos definidos. Ele mantém os cinco mais recentes de cada tipo e remove os mais antigos. O editor Game Data também tenta criar um antes de cada salvamento.
+Marinara também registra checkpoints automáticos no início da sessão, no fim da sessão e quando um combate começa ou termina. Ele mantém os cinco mais recentes de cada tipo e remove os mais antigos. O editor Game Data também tenta criar um antes de cada salvamento.
 
 Para voltar:
 

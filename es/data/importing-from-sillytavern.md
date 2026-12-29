@@ -18,7 +18,7 @@ Trae tus datos de SillyTavern a Marinara Engine. Importa un archivo a la vez, o 
 
 1. Abre **Settings → Data** (Configuración → Datos).
 2. En **SillyTavern Import**, haz clic en el botón de tu tipo de archivo.
-3. Elige el archivo. **Importar personaje**, **Importar preset** e **Importar lorebook** abren la misma ventana que el botón **Importar** de su propio panel, con las mismas opciones y el mismo informe de lo que se importó y lo que no.
+3. Elige el archivo. **Importar personaje**, **Importar preset** e **Importar lorebook** abren la misma ventana que **Importar / Exportar → Importar** en su propio panel, con las mismas opciones y el mismo informe de lo que se importó y lo que no.
 
 | Botón | Archivo |
 | ------------------------------- | -------------------------------------------------------------------------------------- |
@@ -37,7 +37,7 @@ También puedes importar un archivo de chat desde la lista de chats: en **Chats*
 
 ## Importar una carpeta de SillyTavern
 
-Antes de empezar: el asistente lee archivos en la computadora del servidor. Si SillyTavern está en otra computadora, copia primero su carpeta (aquella donde instalaste SillyTavern) a la computadora de Marinara. En la computadora de Marinara el asistente funciona sin configuración adicional. Desde otro dispositivo, define el secreto de administrador y escríbelo en **Configuración → Avanzado → Servidor y actualizaciones → Acceso de administrador**. Consulta [Copia de seguridad y restauración de Marinara](backup-and-restore.md) y la sección "Privileged APIs (ADMIN_SECRET)" de la [Referencia de configuración del servidor](../CONFIGURATION.md).
+Antes de empezar: si la app del teléfono ejecuta Marinara en el propio teléfono, no hay importación de carpetas, así que importa los archivos uno por uno. El asistente lee archivos en la computadora del servidor. Si SillyTavern está en otra computadora, copia primero su carpeta (aquella donde instalaste SillyTavern) a la computadora de Marinara. En la computadora de Marinara el asistente funciona sin configuración adicional. Desde otro dispositivo, define el secreto de administrador y escríbelo en **Configuración → Avanzado → Servidor y actualizaciones → Acceso de administrador**. Consulta [Copia de seguridad y restauración de Marinara](backup-and-restore.md) y la sección "Privileged APIs (ADMIN_SECRET)" de la [Referencia de configuración del servidor](../CONFIGURATION.md).
 
 1. Abre **Settings → Data → SillyTavern Import**.
 2. Haz clic en **Import from SillyTavern Folder**.

@@ -120,7 +120,7 @@ Roleplay 和 Conversation 分别保留自己的固定设置。它们会随设置
 ![a caption](card://characters/<character-id>/gallery/<filename>.png)
 ```
 
-在 Roleplay 中，聊天的资源浏览器可以帮你插入链接。你也可以把链接粘贴到消息、开场白和示例对话里。
+在 Conversation 和 Roleplay 中，聊天的 **Gallery**(图库) 可以帮你插入链接：在它的搜索框中输入内容，再点击结果里的图片。你也可以把链接粘贴到消息、开场白和示例对话里。
 
 引用角色自己图库里的图片时，使用可移植的 `card://self/gallery/<filename>` 形式。角色经过导出和导入后，它仍能正常工作。图库的 **Copy image reference**(复制图片引用) 按钮会生成这种链接。见[角色图库](../characters/galleries.md#reuse-a-gallery-image-in-messages-and-greetings)。
 
@@ -170,7 +170,7 @@ Roleplay 和 Conversation 分别保留自己的固定设置。它们会随设置
 
 ## 生成出错时
 
-回复失败时，屏幕底部会弹出一条通知（一条简短的弹出消息），停留大约 15 秒。通知里的文字可以复制。对于某些错误，Marinara 会把它改写成下一步该怎么做：
+回复失败时，屏幕顶部会弹出一条通知（一条简短的弹出消息），停留大约 15 秒。通知里的文字可以复制。对于某些错误，Marinara 会把它改写成下一步该怎么做：
 
 | 原因 | 通知告诉你的内容 |
 | --- | --- |

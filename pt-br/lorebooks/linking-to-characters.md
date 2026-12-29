@@ -32,7 +32,7 @@ Antes de começar: o seletor lista só os lorebooks cujo **Category** (categoria
 2. Digite parte do nome na caixa de busca.
 3. Clique no lorebook. Aparece uma marca de seleção.
 4. Deixe **Scope** (escopo) em **All chats with** e o nome, ou mude (veja abaixo).
-5. Clique em **Assign** (atribuir).
+5. Clique em **Assign lorebook** (atribuir).
 
 O lorebook passa a aparecer na lista de atribuídos. Use o botão **Scope** na linha dele para mudar o escopo, e o ícone de lixeira para remover o vínculo. Clique no nome para abrir o lorebook.
 
@@ -48,7 +48,7 @@ O **Scope** decide quais chats podem usar o lorebook vinculado. O lorebook só p
 | **Disabled for all chats** | O vínculo continua, mas o lorebook nunca se ativa. Use para pausar. |
 | **Specific chats** | Só os chats que você marcar na lista. Marque pelo menos um para poder salvar. |
 
-Para mudar o escopo depois, clique em **Scope** na linha, ajuste e clique em **Assign** de novo.
+Para mudar o escopo depois, clique em **Scope** na linha, ajuste e clique em **Assign lorebook** de novo.
 
 ## Embutir um lorebook em um card de personagem
 

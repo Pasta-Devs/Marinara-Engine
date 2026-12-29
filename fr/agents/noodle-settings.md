@@ -23,7 +23,7 @@ Tous les réglages de Noodle sont globaux. Ils s'appliquent à chaque persona et
 
 Un rafraîchissement, c'est le moment où l'IA écrit une série de posts, de réponses, de reposts et de likes pour les comptes invités. Cette section règle le modèle avec lequel Noodle écrit et la fréquence de ses rafraîchissements automatiques.
 
-- **Generation model** (modèle de génération) : le modèle que Noodle utilise pour écrire les posts, les réponses, les reposts, les likes et le texte des profils. Au départ, rien n'est sélectionné et le texte indicatif affiche **Choose connection**. Tu dois en choisir un avant qu'un rafraîchissement puisse s'exécuter. Un modèle capable de voir les images reçoit aussi jusqu'à huit images récentes et pertinentes issues des posts et des commentaires. Si un modèle texte seul rejette les images, Noodle réessaie sans elles.
+- **Generation connection** (connexion de génération) : le modèle que Noodle utilise pour écrire les posts, les réponses, les reposts, les likes et le texte des profils. Au départ, rien n'est sélectionné et le texte indicatif affiche **Choose connection**. Tu dois en choisir un avant qu'un rafraîchissement puisse s'exécuter. Un modèle capable de voir les images reçoit aussi jusqu'à huit images récentes et pertinentes issues des posts et des commentaires. Si un modèle texte seul rejette les images, Noodle réessaie sans elles.
 - **Refreshes/day** (rafraîchissements par jour) : de 0 à 24, **2** par défaut. C'est le nombre de rafraîchissements automatiques lancés chaque jour. 0 les désactive. Cela ne limite pas les rafraîchissements manuels.
 
 ### Automatic schedule
@@ -66,7 +66,7 @@ La section **Active Accounts** (comptes actifs) fixe le nombre de comptes éligi
 - **Active selection** (sélection des actifs), **Random range** par défaut : **Random range**, **Exact count** ou **All invited**.
 - **Random range** affiche **Min active** (1 à 100, 2 par défaut) et **Max active** (1 à 100, 5 par défaut). Chaque rafraîchissement tire un nombre entre les deux.
 - **Exact count** affiche **Active count** (1 à 100).
-- **All invited** : chaque compte éligible participe, sans plafond.
+- **All invited** affiche **Accounts per refresh** (comptes par rafraîchissement : 1 à 100, 5 par défaut). Les rafraîchissements passent à tour de rôle par tous les comptes éligibles, ce nombre à la fois.
 
 Noodle choisit les comptes actifs avant de préparer les premiers profils. Seuls les personnages actifs qui n'ont pas encore de profil généré font l'objet d'une demande de profil. La requête qui écrit le fil ne reçoit les fiches de personnage que des comptes retenus pour ce rafraîchissement.
 
@@ -85,9 +85,9 @@ Chaque champ plafonne ce qu'un seul rafraîchissement peut créer. Mets un champ
 
 Cette section permet à Noodle de joindre des images créées par l'IA à certains posts. Elle demande un modèle d'image. Voir [Fournisseurs d'IA pris en charge](../connections/providers-reference.md) et [Fournisseurs de génération d'images et configuration](../media/image-providers.md).
 
-- **Image generation** (génération d'images) : désactivé (**off**) par défaut. Active-le pour laisser l'IA créer les images des posts. D'autres réglages apparaissent alors.
+- **Noodle image generation** (génération d'images de Noodle) : désactivé (**off**) par défaut. Active-le pour laisser l'IA créer les images des posts. D'autres réglages apparaissent alors.
 - **Image width** (largeur d'image) et **Image height** (hauteur d'image) : de 64 à 4096 pixels, **1024** sur **1536** par défaut.
-- **Image generation connection** (connexion de génération d'images) : **Default image generation connection** par défaut, qui utilise le modèle marqué par défaut pour les images dans **Connections** (Connexions). Un personnage peut utiliser le sien (voir [Profils et abonnements](noodle.md#profiles-and-following)).
+- **Noodle image generation connection** (connexion de génération d'images de Noodle) : **Default image generation connection** par défaut, qui utilise le modèle marqué par défaut pour les images dans **Connections** (Connexions). Un personnage peut utiliser le sien (voir [Profils et abonnements](noodle.md#profiles-and-following)).
 - **Image instructions (sent to your LLM)** (instructions d'image, envoyées à ton LLM) : un texte intégré, jusqu'à 4000 caractères. Le modèle du fil le suit quand il écrit la description d'image de chaque post : rédige donc des consignes, pas des tags d'image. Pour des tags de style envoyés directement au modèle d'image, utilise un profil de style.
 - **Use avatar references** (utiliser les images de référence de l'avatar) : activé (**on**) par défaut. Envoie l'avatar ou les images de référence du personnage au modèle d'image.
 - **Interpret image prompts** (interpréter les prompts d'image) : activé (**on**) par défaut. Un modèle de texte réécrit chaque prompt d'image en suivant les **Image prompting instructions** (instructions de prompt d'image) de ton modèle d'image et le Style text (texte de style) de ton profil de style. Quand il est désactivé, ces instructions ne sont pas utilisées et le Style text est ajouté tel quel.
@@ -105,8 +105,8 @@ Le gabarit de ces prompts d'image s'appelle **Noodle Post Image**. Modifie-le da
 Cette section décide comment le rédacteur du fil voit les images déjà présentes dans la timeline.
 
 - **Show images to the writer** (montrer les images au rédacteur) : activé (**on**) par défaut. Le rédacteur reçoit jusqu'à huit images récentes de la timeline quand son modèle accepte les images. Quand cette option est désactivée, le rédacteur ne reçoit aucune image.
-- **Image captioning** (description des images) : un modèle capable de voir les images décrit les images de la timeline, pour qu'un rédacteur texte seul puisse les suivre lui aussi. Tant que tu ne le modifies pas, ce réglage suit le réglage de description des images défini pour **Generation model**. **Use connection default** (utiliser le réglage de la connexion) y revient.
-- **Captioning model** (modèle de description) : apparaît quand la description est activée. **Use Noodle generation connection** (utiliser la connexion de génération de Noodle) utilise le modèle choisi dans **Generation model**. Choisis-en un autre quand ce modèle ne sait pas voir les images.
+- **Image captioning** (description des images) : un modèle capable de voir les images décrit les images de la timeline, pour qu'un rédacteur texte seul puisse les suivre lui aussi. Tant que tu ne le modifies pas, ce réglage suit le réglage de description des images défini pour **Generation connection**. **Use connection default** (utiliser le réglage de la connexion) y revient.
+- **Captioning connection** (connexion de description) : apparaît quand la description est activée. **Use Noodle generation connection** (utiliser la connexion de génération de Noodle) utilise le modèle choisi dans **Generation connection**. Choisis-en un autre quand ce modèle ne sait pas voir les images.
 
 La description envoie toujours les images de la timeline au modèle de description, même quand **Show images to the writer** est désactivé.
 
@@ -121,11 +121,11 @@ Cette section ajuste le ton et la mémoire du rédacteur des rafraîchissements.
 
 Tu peux réécrire les instructions intégrées du rédacteur sur le ton et la liberté créative dans **Paramètres → Images et vidéo → Remplacements de prompt → Image prompt templates → Noodle Timeline Voice & Tone**. Le titre de la liste parle d'images ("Image"), mais elle contient tous les prompts texte personnalisables de Noodle et de Conversation. Le texte par défaut affiché à cet endroit suit **Enhanced tone & continuity** tant que tu n'as pas enregistré ton propre texte. Ensuite, c'est le tien qui s'applique, quel que soit l'état de l'interrupteur.
 
-Ce remplacement ne porte que sur la voix et le ton. Les règles qui garantissent la validité d'un rafraîchissement, comme les actions structurées autorisées, restent toujours actives.
+Ce remplacement ne porte que sur la voix et le ton. Les règles qui garantissent la validité d'un rafraîchissement, comme les actions structurées autorisées, se trouvent dans le **Noodle Prompt** de la page **Advanced**.
 
 ## World / Lore
 
-**Lorebook context** (contexte du lorebook), désactivé (**off**) par défaut, permet à un rafraîchissement d'utiliser des entrées de lorebook, un lorebook étant un recueil de faits sur ton univers. Une fois activé, chaque rafraîchissement analyse le texte des posts et des réponses Noodle récents, ainsi que les profils des personnages actifs, à la recherche de mots-clés de lorebook. Les entrées correspondantes sont ajoutées comme contexte d'univers pour les comptes de ce rafraîchissement. Seuls les lorebooks liés à un personnage actif, ou marqués comme globaux, peuvent se déclencher. Le contenu activé dispose d'un budget strict de 8 192 tokens par rafraîchissement – un token est un petit morceau de texte.
+**Lorebook context** (contexte du lorebook), désactivé (**off**) par défaut, permet à un rafraîchissement d'utiliser des entrées de lorebook, un lorebook étant un recueil de faits sur ton univers. Une fois activé, chaque rafraîchissement analyse le texte des posts et des réponses Noodle récents, ainsi que les profils des personnages actifs, à la recherche de mots-clés de lorebook. Les entrées correspondantes sont ajoutées comme contexte d'univers pour les comptes de ce rafraîchissement. Seuls les lorebooks liés à un personnage actif, ou marqués comme globaux, peuvent se déclencher. Le contenu activé reçoit 400 tokens par compte actif, avec un minimum de 1 500 et un maximum de 8 192 par rafraîchissement – un token est un petit morceau de texte.
 
 ## Carryover
 
@@ -158,11 +158,11 @@ Tu peux n'en utiliser qu'un seul, ou les deux ensemble.
 
 ## Dépannage
 
-- **Un rafraîchissement ne produit rien** : choisis un modèle dans **Generation model**, invite au moins un personnage (ou active les utilisateurs aléatoires) et lis l'erreur affichée dans la section **Refresh**.
+- **Un rafraîchissement ne produit rien** : choisis un modèle dans **Generation connection**, invite au moins un personnage (ou active les utilisateurs aléatoires) et lis l'erreur affichée dans la section **Refresh**.
 - **Les rafraîchissements automatiques ne se lancent pas** : mets **Refreshes/day** au-dessus de 0, laisse Marinara tourner, et vérifie les horaires prévus et le fuseau horaire sous **Automatic schedule**. Si une erreur s'affiche, corrige le problème de compte ou de limite de débit et laisse la nouvelle tentative se faire.
 - **Les posts ne parlent pas d'un chat récent** : active **Allow Noodle references** dans ce chat et vérifie que le personnage est invité. Le contexte du chat oriente l'IA, il ne garantit rien.
 - **L'activité Noodle n'apparaît pas dans les chats** : active le mode correspondant sous **Carryover to chats**, et augmente **Carry hours** si l'activité est trop ancienne.
-- **Les posts n'ont pas d'images** : active **Image generation**, choisis un modèle d'image qui fonctionne et vérifie **Images/refresh**.
+- **Les posts n'ont pas d'images** : active **Noodle image generation**, choisis un modèle d'image qui fonctionne et vérifie **Images/refresh**.
 
 <a id="settings-and-defaults"></a>
 
@@ -170,7 +170,7 @@ Tu peux n'en utiliser qu'un seul, ou les deux ensemble.
 
 | Réglage | Par défaut | Plage ou options |
 | --- | --- | --- |
-| **Generation model** | aucun | tout modèle de texte (obligatoire pour un rafraîchissement) |
+| **Generation connection** | aucun | tout modèle de texte (obligatoire pour un rafraîchissement) |
 | **Professor Mari participates** | on | on ou off |
 | **Refreshes/day** | 2 | 0 à 24 (0 désactive les rafraîchissements automatiques) |
 | **Translate posts automatically** | off | on ou off |
@@ -178,14 +178,15 @@ Tu peux n'en utiliser qu'un seul, ou les deux ensemble.
 | **Min active** | 2 | 1 à 100 (Random range uniquement) |
 | **Max active** | 5 | 1 à 100 (Random range uniquement) |
 | **Active count** | identique à Max active | 1 à 100 (Exact count uniquement) |
+| **Accounts per refresh** | identique à Max active | 1 à 100 (All invited uniquement) |
 | **Posts** | 8 | 0 à 100 |
 | **Replies** | 12 | 0 à 200 |
 | **Reposts** | 4 | 0 à 100 |
 | **Likes** | 18 | 0 à 500 |
-| **Image generation** | off | on ou off |
+| **Noodle image generation** | off | on ou off |
 | **Image width** | 1024 | 64 à 4096 |
 | **Image height** | 1536 | 64 à 4096 |
-| **Image generation connection** | Default | tout modèle d'image |
+| **Noodle image generation connection** | Default | tout modèle d'image |
 | **Image instructions (sent to your LLM)** | texte intégré | jusqu'à 4000 caractères |
 | **Use avatar references** | on | on ou off |
 | **Interpret image prompts** | on | on ou off |
@@ -193,9 +194,9 @@ Tu peux n'en utiliser qu'un seul, ou les deux ensemble.
 | **Images/refresh** | 3 | 0 à 50 |
 | **Attach gallery images** | off | on ou off |
 | **Show images to the writer** | on | on ou off |
-| **Image captioning** | suit le Generation model | on ou off |
-| **Captioning model** | Use Noodle generation connection | tout modèle capable de voir les images |
-| **Use connection default** | on | on ou off ; rétablit le réglage de description des images du Generation model |
+| **Image captioning** | suit la Generation connection | on ou off |
+| **Captioning connection** | Use Noodle generation connection | tout modèle capable de voir les images |
+| **Use connection default** | on | on ou off ; rétablit le réglage de description des images de la Generation connection |
 | **Lorebook context** | off | on ou off |
 | **Enhanced tone & continuity** | off | on ou off |
 | **Use generated character schedules** | off | on ou off |

@@ -16,7 +16,7 @@ Cette page explique comment commencer, essayer et partager un ensemble de règle
    - Le [package officiel 5e (SRD 5.1)](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014), un exemple complet. Son `ruleset.json` et son dossier `catalogs/` sont ce qu'Agent Organizer installe.
 2. Remplace `id` par le tien. Un identifiant se compose de minuscules, de chiffres et de tirets simples, comme `ember-roads`.
 3. Ouvre ta copie dans un éditeur de texte comme le Bloc-notes ou VS Code, et enregistre-la avec l'extension `.json`. Change d'abord `name`, puis les noms des attributs dans `sheet`, puis `rests` et le texte `gm`. [Parties du fichier](#parts-of-the-file) liste chaque clé, et [Pages de référence](#reference-pages) donne les liens vers les pages qui les expliquent.
-4. Importe-le (voir [Essayer ton ensemble de règles](#try-your-ruleset)). L'importation vérifie tout le fichier et signale les erreurs, ligne par ligne, avant d'enregistrer quoi que ce soit.
+4. Importe-le (voir [Essayer ton ensemble de règles](#try-your-ruleset)). L'importation vérifie tout le fichier avant d'enregistrer quoi que ce soit et indique les trois premiers problèmes avec leur emplacement dans le fichier.
 5. Crée une nouvelle partie (voir [Game Mode : premiers pas](../game/getting-started.md)), choisis ton ensemble de règles sous **Rules** (règles) et joue quelques tests.
 
 Si ça n'a pas marché, consulte [Dépannage](#troubleshooting).
@@ -47,7 +47,7 @@ Une mécanique qui n'entre pas dans ces formes, comme les réserves opposées ou
 
 Il en va de même pour tout ce qui manque au moteur pour faire fonctionner ton ensemble de règles, que ce soit dans les tests, les fiches, les objets ou les combats : [ouvre une issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) sur le dépôt du moteur et explique ce dont tes règles ont besoin, plutôt que de les modifier pour les faire rentrer dans le cadre.
 
-Game Mode résout un combat soit avec le combat propre à Marinara, soit avec les règles de ton ensemble. Le bloc facultatif `battle` permet au combat de Marinara d'utiliser les nombres de tes fiches de personnage : consulte [Batailles](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Le bloc facultatif `combat` définit comment l'ensemble de règles résout lui-même le combat : consulte [Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). Le réglage **Préférence de combat** de la partie choisit la présentation **Turn-Based** ou, si l'ensemble de règles définit une distance, un champ de bataille **Tactical**. Un ensemble de règles peut limiter ceux que ses parties utilisent avec `combat.styles`, où `classic` est l'identifiant de **Turn-Based** (voir [Positions : un combat sur un plateau](ruleset-combat.md#positions-a-fight-on-a-board)). La section [Combat](ruleset-design-guide.md#combat) du guide de création explique jusqu'où détailler les combats d'un ensemble de règles.
+Game Mode résout un combat soit avec le combat propre à Marinara, soit avec les règles de ton ensemble. Le bloc facultatif `battle` permet au combat de Marinara d'utiliser les nombres de tes fiches de personnage : consulte [Batailles](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). Le bloc facultatif `combat` définit comment l'ensemble de règles résout lui-même le combat : consulte [Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). Le réglage **Préférence de combat** de la partie choisit la présentation **Turn-Based**, un champ de bataille **Tactical** si l'ensemble de règles définit une distance, ou **Narrated** (raconté), où le GM raconte le combat dans l'histoire et où aucune règle ne le résout. Un ensemble de règles peut limiter ceux que ses parties utilisent avec `combat.styles`, où `classic` est l'identifiant de **Turn-Based** (voir [Positions : un combat sur un plateau](ruleset-combat.md#positions-a-fight-on-a-board)). La section [Combat](ruleset-design-guide.md#combat) du Guide de création d'ensembles de règles explique jusqu'où détailler les combats d'un ensemble de règles.
 
 <a id="parts-of-the-file"></a>
 
@@ -106,7 +106,7 @@ Les pages de référence :
 
 ## Essayer ton ensemble de règles
 
-Avant de commencer, active **Allow custom Agent imports** (autoriser l'importation d'agents personnalisés) dans **Settings → Advanced → Danger Zone** (Paramètres → Avancé → Zone de danger). Les ensembles de règles importés utilisent le même interrupteur de sécurité que les agents importés : il reste désactivé tant que tu ne l'actives pas. L'importation exige aussi un accès localhost ou le secret d'administration (**Settings → Advanced → Admin Access** (Paramètres → Avancé → Accès administrateur)).
+Avant de commencer, active **Allow custom Agent imports** (autoriser l'importation d'agents personnalisés) dans **Settings → Advanced → Danger Zone** (Paramètres → Avancé → Zone de danger). Les ensembles de règles importés utilisent le même interrupteur de sécurité que les agents importés : il reste désactivé tant que tu ne l'actives pas. L'importation exige aussi un accès localhost ou le secret d'administration (**Settings → Advanced → Server & Updates → Admin Access** (Paramètres → Avancé → Serveur et mises à jour → Accès administrateur)).
 
 1. Ouvre le panneau **Agents** et choisis le bouton **Import agents** (importer des agents), l'icône de téléchargement dans la rangée de boutons en haut du panneau.
 2. Choisis **Game Mode ruleset** (ensemble de règles Game Mode) et sélectionne ton fichier JSON, ou un fichier de package d'ensemble de règles qui se termine par `.ruleset.json` (voir [Partager ton ensemble de règles](#sharing-your-ruleset)).
@@ -118,9 +118,9 @@ Ton ensemble de règles apparaît dans la section **Rules** du panneau et dans l
 
 ### Modifier un ensemble de règles déjà importé
 
-Une version importée n'est jamais réécrite. Si tu importes un fichier modifié avec la même `version`, l'importation est refusée et te demande d'augmenter le numéro. Une partie est liée à la version exacte utilisée à sa création, pour qu'une campagne en cours ne change jamais de calculs.
+Une version importée n'est jamais réécrite. Si tu importes un fichier modifié avec la même `version`, l'importation est refusée et te demande d'augmenter le numéro. Une partie garde la version utilisée à sa création jusqu'à ce que le joueur choisisse **Mettre à jour cette partie** dans son Journal : une importation ne change donc jamais les calculs d'une campagne en cours.
 
-Pendant la rédaction, le cycle est : modifier, augmenter `version`, importer, commencer une nouvelle partie. Les anciennes versions restent installées à côté de la nouvelle jusqu'à ce que tu retires l'ensemble de règles de la section **Rules**. Si tu retires un ensemble de règles qu'une partie utilise encore, cette partie signale que son ensemble de règles manque, jusqu'à ce que tu le réimportes.
+Pendant la rédaction, le cycle est : modifier, augmenter `version`, importer, puis commencer une nouvelle partie ou mettre à jour celle qui te sert à tester. Les anciennes versions restent installées à côté de la nouvelle jusqu'à ce que tu retires l'ensemble de règles de la section **Rules**. Si tu retires un ensemble de règles qu'une partie utilise encore, cette partie signale que son ensemble de règles manque, jusqu'à ce que tu le réimportes.
 
 Si tu changes la structure de la fiche (ajout, suppression ou renommage d'éléments), augmente aussi `sheet.version`. Les fiches existantes sont lues avec tolérance : les valeurs que la nouvelle fiche ne connaît pas sont conservées, et les valeurs manquantes prennent leur valeur par défaut.
 
@@ -207,5 +207,5 @@ Ne publie que du texte de règles que tu as le droit de partager. Beaucoup de sy
 - **L'importation dit qu'un nom n'existe pas.** Quelque chose dans le fichier pointe vers un identifiant non déclaré, comme une compétence qui nomme un attribut que tu as supprimé. Le message donne le chemin vers la ligne.
 - **L'importation dit qu'une version est déjà installée avec un contenu différent.** Augmente `version` et réimporte.
 - **Mon ensemble de règles n'apparaît pas dans l'assistant de configuration.** Vérifie que **Allow custom Agent imports** est activé. Tant qu'il est désactivé, les ensembles de règles importés sont exclus des nouvelles parties, et les parties qui en utilisent déjà un continuent de fonctionner.
-- **Une partie dit que son ensemble de règles manque.** La version exacte utilisée à la création de la partie n'est pas installée. Réimporte cette version du fichier.
+- **Une partie dit que son ensemble de règles manque.** La version exacte que la partie utilise n'est pas installée. Réimporte cette version du fichier.
 - **Mes règles ont besoin de quelque chose que le moteur ne peut pas faire.** Si aucune clé ni valeur des pages de référence ne couvre une règle dont ton système a besoin, [ouvre une issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) sur le dépôt du moteur. Explique ce que fait cette règle et donne un exemple détaillé en jeu.

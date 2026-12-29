@@ -152,7 +152,7 @@ La ventana funciona como el State Editor de Roleplay. Consulta [El State Editor]
 
 Game Mode guarda automáticamente. Tu mundo, tu grupo, el mapa, el inventario, el tiempo dentro del juego y los resúmenes de sesión se conservan mientras juegas, sin botón de guardar.
 
-Marinara también registra puntos de control automáticos al inicio de la sesión, al final de la sesión, cuando empieza o termina el combate, cuando llegas a un lugar nuevo y a intervalos fijos. Conserva los cinco más recientes de cada tipo y elimina los más antiguos. El editor de datos del juego también intenta crear uno antes de cada guardado.
+Marinara también registra puntos de control automáticos al inicio de la sesión, al final de la sesión y cuando empieza o termina el combate. Conserva los cinco más recientes de cada tipo y elimina los más antiguos. El editor de datos del juego también intenta crear uno antes de cada guardado.
 
 Para volver atrás:
 
