@@ -34,29 +34,34 @@ export function LibraryList({
   );
 }
 
-/** Turns a list row into a tile. Merge it after the row's own classes. */
+/**
+ * Turns a list row into a card. The picture and spacing are sized in `cqw`, a share of the card's width. Text follows
+ * it only between rem limits, so it stays readable and obeys the reader's text size. Merge it after the row's own classes.
+ */
 export const GRID_ROW_CLASS =
-  "h-full min-h-0 min-w-0 flex-col items-stretch justify-start gap-1 overflow-hidden rounded-xl border border-[var(--border)] p-1.5";
-/** A corner badge on the picture, moved inside it so the tile's edge never cuts it or lets it reach a neighbour. */
-export const GRID_BADGE_CLASS = "right-1 top-1";
-/** The row's picture, filling the tile. Merge it after the picture's own classes. */
-export const GRID_ART_CLASS = "aspect-square h-auto w-full";
+  "h-full min-h-0 min-w-0 flex-col items-stretch justify-start gap-0 overflow-hidden rounded-xl border border-[var(--border)] p-0 [container-type:inline-size]";
+/** A corner badge on the picture. */
+export const GRID_BADGE_CLASS =
+  "right-[5cqw] top-[5cqw] h-[15cqw] w-[15cqw] rounded-[4cqw] [&_svg]:h-[9cqw] [&_svg]:w-[9cqw]";
+/** The row's picture, filling the top of the card. Merge it after the picture's own classes. */
+export const GRID_ART_CLASS =
+  "aspect-square h-auto w-full rounded-none text-[36cqw] shadow-none [&_img]:rounded-none [&>*:not([data-character-favorite-indicator])]:rounded-none";
 /** The selection box, which sits on the picture in a tile. */
 export const GRID_CHECKBOX_CLASS = "absolute left-2 top-2 z-10";
 
-/** The text under a tile's picture. It sizes with the tile (`cqw`), and a long name takes a second line. */
+/** The text under a card's picture. A long name takes a second line. */
 export function GridCaption({ name, detail }: { name: string; detail?: string | null }) {
   return (
-    <span className="block w-full min-w-0 [container-type:inline-size]">
+    <span className="block w-full min-w-0 px-[6cqw] py-[5cqw] leading-tight">
       <span
         data-grid-name
-        className="line-clamp-2 break-words text-[clamp(0.6875rem,9cqw,0.875rem)] font-medium leading-tight"
+        className="line-clamp-2 break-words text-[clamp(0.75rem,9cqw,0.875rem)] font-medium"
         title={name}
       >
         {name}
       </span>
       {detail && (
-        <span className="block truncate text-[clamp(0.625rem,7.5cqw,0.75rem)] text-[var(--muted-foreground)]">
+        <span className="block truncate text-[clamp(0.6875rem,7.5cqw,0.75rem)] text-[var(--muted-foreground)]">
           {detail}
         </span>
       )}
