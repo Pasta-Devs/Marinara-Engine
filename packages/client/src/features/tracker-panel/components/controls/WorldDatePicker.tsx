@@ -40,13 +40,14 @@ export function WorldDatePicker({
 
   if (lockMode) return <span className={cn(boxClass, "pointer-events-none")}>{children}</span>;
 
-  const openPicker = () => {
+  const openPicker = (openedByPointer: boolean) => {
     flushSync(() => {
       setDay(getWorldDatePickerDay(date));
       setOpen(true);
     });
-    // A computer's calendar opens at once. On a touch screen it would cover the picker, so there the field opens it.
-    if (!matchesMediaQuery(FINE_POINTER_QUERY)) return;
+    // A click with a mouse opens the browser's calendar at once. It takes the keys while it is open, so a keyboard
+    // starts in the field instead, and on a touch screen the field opens it.
+    if (!openedByPointer || !matchesMediaQuery(FINE_POINTER_QUERY)) return;
     try {
       fieldRef.current?.showPicker();
     } catch {
@@ -54,12 +55,18 @@ export function WorldDatePicker({
     }
   };
 
+  const closePicker = () => {
+    // Firefox closes its calendar when the field loses focus, but leaves it over the page when the field is removed.
+    fieldRef.current?.blur();
+    setOpen(false);
+  };
+
   return (
     <>
       <button
         ref={iconRef}
         type="button"
-        onClick={() => (open ? setOpen(false) : openPicker())}
+        onClick={(event) => (open ? closePicker() : openPicker(event.detail > 0))}
         aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -73,7 +80,7 @@ export function WorldDatePicker({
       </button>
       <Popover
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={closePicker}
         anchorRef={iconRef}
         // Focusing the field would open the calendar on an iPhone.
         initialFocusRef={matchesMediaQuery(FINE_POINTER_QUERY) ? fieldRef : saveRef}
@@ -87,7 +94,7 @@ export function WorldDatePicker({
           onSubmit={(event) => {
             event.preventDefault();
             if (text !== date) onSave(text);
-            setOpen(false);
+            closePicker();
           }}
         >
           <Input
@@ -97,7 +104,7 @@ export function WorldDatePicker({
             value={day}
             onChange={(event) => setDay(event.target.value)}
             aria-label={t("ui.agents.tooleditor.date")}
-            className="w-full min-w-0 px-3 text-sm pointer-coarse:min-h-11"
+            className="w-full min-w-0 px-3 text-sm pointer-coarse:h-11"
           />
           <output lang="en" dir="ltr" className="min-h-4 text-center text-xs">
             {text}
@@ -107,7 +114,7 @@ export function WorldDatePicker({
             type="submit"
             variant="primary"
             disabled={!text}
-            className="w-full text-xs pointer-coarse:min-h-11"
+            className="w-full text-xs pointer-coarse:h-11"
           >
             {t("ui.trackerPanel.worlddatetimetile.setDate")}
           </Button>
