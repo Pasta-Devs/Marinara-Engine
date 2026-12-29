@@ -118,7 +118,10 @@ async function tapPanel(page: Page, name: string) {
     return void (await own.click());
   }
   await more.click();
-  await page.getByRole("menuitem", { name, exact: true }).click();
+  // A tap while the menu still slides in can get lost, and the menu then stays open.
+  const entry = page.getByRole("menuitem", { name, exact: true });
+  await settled(entry);
+  await entry.click();
 }
 
 /** A tab of Settings with every section of it open. */
