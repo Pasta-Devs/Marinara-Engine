@@ -495,8 +495,9 @@ try {
         answers.list = listing;
         const at = "9".repeat(40);
         builtCopy(at, 14);
-        for (const kind of ["later", "moved", "switched", "leased", "restored", "flat", "backups"] as const) {
-          const flat = kind === "flat";
+        for (const kind of ["later", "moved", "switched", "leased", "restored", "flat", "linked", "backups"] as const) {
+          // "linked": as "flat", with the data folder's storage-backups a link to a folder elsewhere.
+          const flat = kind === "flat" || kind === "linked";
           // "restored" and "flat" press Restore, with the store in the data folder's storage folder or the folder itself.
           const dataDir = join(scratch, `restore ${kind}`);
           // "backups": FILE_STORAGE_DIR names the backups folder itself, which then holds the backup and the restore's folders.
@@ -504,6 +505,10 @@ try {
           mkdirSync(join(store, "chats"), { recursive: true });
           writeFileSync(join(store, "manifest.json"), '{ "version": 13 }');
           writeFileSync(join(store, "chats", "old.json"), "old");
+          if (kind === "linked") {
+            mkdirSync(join(scratch, "linked backups"));
+            symlinkSync(join(scratch, "linked backups"), join(dataDir, "storage-backups"), "junction");
+          }
           const failing = channelMode({ ...overhaul, commit: at }, { dataDir, store });
           const questions: string[] = [];
           const press = kind === "later" ? 1 : 0;
@@ -573,14 +578,11 @@ try {
           assert.equal(readFileSync(join(backups, replaced!, "chats", "new.json"), "utf8"), "new");
           assert.equal(existsSync(join(backups, replaced!, "storage-backups")), false);
           assert.ok(existsSync(join(backups, backup, "manifest.json")), "the backup stays as it was");
-          assert.deepEqual(
-            readdirOf(backups)
-              .filter((name) => /^(before|replaced|restoring)-/u.test(name))
-              .map((name) => name.split("-")[0])
-              .sort(),
-            ["before", "replaced"],
-            "the folder the restore came through is gone",
+          // With the store in the backups folder, the store's own files are there too.
+          const names = readdirOf(backups).filter(
+            (name) => kind !== "backups" || /^(before|replaced|restoring)-/u.test(name),
           );
+          assert.equal(names.length, 2, "the folder the restore came through is gone");
           assert.equal(existsSync(join(store, ".restore-in-progress.json")), false);
           assert.match(failing.told.at(-1) ?? "", /Your data was restored/u);
         }

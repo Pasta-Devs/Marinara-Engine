@@ -110,6 +110,8 @@ export async function updatesRoutes(app: FastifyInstance) {
     const currentBranch = gitInstall ? await getCurrentBranch(root).catch(() => null) : getBuildBranch();
     // A check is someone's click, so it reads the list of channels from GitHub too. The desktop app asks nothing here.
     const desktopApp = installType === "desktop-app";
+    // The branch is remembered from the list this install has, before a newer list may leave it out.
+    if (gitInstall) await isDelistedCheckout(root, currentBranch);
     if (!desktopApp) await refreshUpdateChannels(now);
     const currentChannel = await getUpdateChannelForCheckout(root, currentBranch);
     const channel = await resolveUpdateChannel(
@@ -278,6 +280,7 @@ export async function updatesRoutes(app: FastifyInstance) {
       currentBranch = await getCurrentBranch(root);
       // The requested channel first: resolving it refreshes the list, so the current one is read from the same list and
       // an update of the branch the checkout is on never counts as a switch.
+      await isDelistedCheckout(root, currentBranch);
       channel = await resolveUpdateChannel(root, req.body?.channel, currentBranch);
       const currentChannel = await getUpdateChannelForCheckout(root, currentBranch);
       const channelDelisted = await isDelistedCheckout(root, currentBranch);

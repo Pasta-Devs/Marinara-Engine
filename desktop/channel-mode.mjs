@@ -5,7 +5,16 @@
 // Stable is the built-in Engine. A switch is saved at once and done at the next start, before the Engine starts. While a
 // branch runs, the app asks at each start whether to update it when the branch has a newer commit. main.mjs loads this
 // once a channel is chosen or asked about, and lends it what it needs of the shell.
-import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { cp, mkdir, readdir, rename, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { Readable } from "node:stream";
@@ -401,9 +410,9 @@ export function createChannelMode(shell) {
     try {
       // The store itself, where a link to it leads, and the files behind every link in it: a backup that shares no file
       // with the data. With FILE_STORAGE_DIR=. the store is the data folder and holds the backups, which stay out.
-      const skipped = resolve(storeKey(dirname(backups)), basename(backups));
+      const skipped = backupsFolder(backups);
       for (const name of await readdir(from)) {
-        if (name === ".writer-lease" || resolve(from, name) === skipped) continue;
+        if (name === ".writer-lease" || skipped.has(resolve(from, name))) continue;
         await cp(join(from, name), join(backup, name), {
           recursive: true,
           dereference: true,
@@ -438,7 +447,7 @@ export function createChannelMode(shell) {
     // FILE_STORAGE_DIR can change while the question is open: the backup goes only into the store it came from.
     if (storeKey(store) !== from) throw new Error(`the storage folder is now ${store}`);
     const backups = dirname(backup);
-    const skipped = resolve(storeKey(dirname(backups)), basename(backups));
+    const skipped = backupsFolder(backups);
     // No Engine may have the store open meanwhile: one started by hand, say, while the question was open. After a crash
     // in the middle the lease stays, so no Engine opens a store that is half one, half the other; the server's refusal
     // names the lease, and both the backup and `kept` are whole.
@@ -470,7 +479,7 @@ export function createChannelMode(shell) {
     /** @type {string | null} */
     let partial = null;
     // With FILE_STORAGE_DIR naming the backups folder itself, the store holds the backup and the folders made here.
-    const ours = new Set([skipped, backup, kept, incoming].map((path) => resolve(path)));
+    const ours = new Set([...skipped, ...[backup, kept, incoming].map(onDisk)]);
     const marker = join(from, RESTORE_MARKER);
     // Kept when the store could not be put back whole, so that no Engine opens it and the next start says where it is.
     let keepLease = false;
@@ -492,13 +501,16 @@ export function createChannelMode(shell) {
         }
       } catch (error) {
         // The store as it was: a part copied goes, what came from the backup goes, and what the store held returns.
-        const undo = (/** @type {string} */ path) => rm(path, { recursive: true, force: true }).catch(() => {});
-        if (partial) await undo(partial);
-        for (const entry of restored) await undo(join(from, entry));
         // What did not come back whole stays in `kept`, and the message names it.
         let whole = true;
+        // Something of the backup's left in the store, or in its way, means the store is not as it was.
+        const undo = (/** @type {string} */ path) =>
+          rm(path, { recursive: true, force: true }).catch(() => void (whole = whole && dirname(path) !== from));
+        if (partial) await undo(partial);
+        for (const entry of restored) await undo(join(from, entry));
         for (const entry of moved) {
-          await undo(join(from, entry));
+          // What is left here is the store's own, and the copy below fills in the rest.
+          await rm(join(from, entry), { recursive: true, force: true }).catch(() => {});
           // A folder that could be removed only in part keeps the rest: the missing files come back beside it.
           await move(join(kept, entry), join(from, entry), () => {}).catch(() =>
             cp(join(kept, entry), join(from, entry), { recursive: true, errorOnExist: false, force: false }).catch(
@@ -538,6 +550,20 @@ export function createChannelMode(shell) {
       buttons: [t("desktop.button.ok")],
       byItself: false,
     });
+  }
+
+  /**
+   * The backups folder as an entry of the store names it, and where a link there leads: with FILE_STORAGE_DIR=. it is
+   * one of the store's entries, and with FILE_STORAGE_DIR=storage-backups the store itself.
+   * @param {string} backups
+   */
+  function backupsFolder(backups) {
+    return new Set([join(storeKey(dirname(backups)), basename(backups)), onDisk(backups)]);
+  }
+
+  /** A folder's path with the links to it and above it resolved, also before it exists. @param {string} path */
+  function onDisk(path) {
+    return existsSync(path) ? storeKey(path) : join(storeKey(dirname(path)), basename(path));
   }
 
   /** A store's path as it is on disk, so that two ways to name one folder are one. @param {string} store */
