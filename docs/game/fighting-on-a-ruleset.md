@@ -11,7 +11,7 @@ You do not start these fights. The Game Master (GM) starts one when the story ca
 The screen is the ruleset's own:
 
 - **The menu** lists your character's attacks and abilities. Each entry shows what it spends from the ruleset's action economy (what you can do each turn) and pools (stores such as spell slots).
-- **The panel below** shows the turn order, the round, everyone's conditions by the ruleset's names and what is left of each budget.
+- **The panel below** (beside the board on a battlefield, or the **Actions** and **Turn order** tabs on a phone there) shows the turn order, the round, everyone's conditions by the ruleset's names and what is left of each budget.
 - **The log** prints the real arithmetic, for example "Juno attacks Rust jackal with Road axe: 8 (5 + 3) + 3 = 11 against Guard 6, a hit."
 
 Marinara saves every action to the character sheet as soon as it happens. You lose nothing if you close the tab mid-fight, and after the fight the GM is told that the numbers are final.
@@ -24,7 +24,7 @@ To check an action without using it, hover over it or press <kbd>Tab</kbd> to fo
 2. Choose an attack or ability from the menu.
 3. If it needs a target, pick one in the list. On a battlefield you can also click one on the board.
 4. Read the log line to see what happened.
-5. When you have nothing left to do, or you want to skip your turn, choose **Pass**.
+5. When you have nothing left to do, or you want to skip your turn, choose **End turn**.
 
 If you cannot act, an action may be missing from the menu on purpose. Check these:
 
@@ -100,7 +100,7 @@ A ruleset may let anyone in a fight start a contest: a roll against an opponent.
 
 ## Answer someone else's move
 
-Some abilities are reactions: you use them in response to another fighter's move instead of on your own turn. The fight pauses and the menu offers your reaction beside **Pass** when:
+Some abilities are reactions: you use them in response to another fighter's move instead of on your own turn. The fight pauses and the menu offers your reaction beside **Don't react** when:
 
 - an opponent is about to use something,
 - something is aimed at you,
@@ -136,7 +136,7 @@ You can spend movement before and after an action. The menu comes back with what
 
 Some rulesets charge an action for walking. Your turn then starts with no movement, and each square says what it costs, such as "1 action". One **Move** can buy your full speed several times over, and the log says how many actions it spent. Distance you bought and did not use is lost when you do something else that costs one of those actions, so use the distance you bought before you strike, or walk last.
 
-A ruleset can use more of the battlefield: cover in degrees up to three-quarter cover, higher ground that changes attacks and falls, creatures that fly, swim, climb or burrow, **Hide** and **Search** on the menu, and a pause that asks an opponent whether to strike when someone breaks away from them. Which of these a fight uses depends on the ruleset. A ruleset may also let a creature squeeze through a smaller space, ride a mount, or drag someone it holds. Flying over obstacles is not built yet: a flier moves like anyone else.
+A ruleset can use more of the battlefield: cover in degrees up to three-quarter cover, higher ground that changes attacks and falls, creatures that fly, swim, climb or burrow, **Hide** and **Search** on the menu, and a pause that asks an opponent whether to strike when someone breaks away from them. Which of these a fight uses depends on the ruleset. A ruleset may also let a creature squeeze through a smaller space, ride a mount, or drag someone it holds. A flier crosses water and steps of any height, but not a wall.
 
 ## Related guides
 

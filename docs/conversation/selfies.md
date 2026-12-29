@@ -25,7 +25,7 @@ All of these live in **Illustrator Settings** and apply to the current chat only
 
 - **Selfie model**: the image account that draws the picture. The default is **Default Images model**: your default Images model from **Connections → Jobs**. The field names the model it will use. With no default Images model it reads **None (no default Images model)**.
 - **Prompt Model**: the text model that writes the picture description. The default is **Agent default**: the Illustrator's own model, otherwise your Agents model, otherwise the chat's model. The field names the model it will use.
-- **Image Style**: a saved set of art-style words, such as "anime". The default is the default style from Style Profiles in Advanced settings. See [Image Style Profiles](../media/style-profiles.md).
+- **Image Style**: a saved set of art-style words, such as "anime". The default is the default style from **Settings → Images & Video → Style Profiles**. See [Image Style Profiles](../media/style-profiles.md).
 - **Images Per Generation**: how many variants to make for each illustration or selfie.
 - **Resolution**: the image size. It shows once selfies have an image model. The default is 896x1152.
 - **Send Avatar References**: sends the avatar or sprite of whoever is in the selfie as a reference picture, your persona's too. Off by default. It works only if the image service accepts reference pictures. A [Character Sheet](../characters/sprites.md#character-sheet) with **Use as reference for illustrations** on goes in place of the avatar, and also when this setting is off.
