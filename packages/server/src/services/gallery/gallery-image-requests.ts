@@ -41,7 +41,9 @@ import { loadCharacterPromptInfo } from "../generation/character-prompt-context.
 import {
   imageConnectionTakesEntryPictures,
   imageConnectionTakesReferences,
+  imageModelPictureSupport,
   illustratorReferencePictures,
+  picturedPeople,
 } from "../image/writer-reference-pictures.js";
 import { ComposerPictureWriterError, writeComposerPicturePrompt } from "../image/composer-picture-writer.js";
 import {
@@ -295,6 +297,98 @@ export function createGalleryImageRequests(db: DB) {
     const captionLimit = resolveGalleryCaptionLimit(context);
     const metadata = parseChatMetadata(context.chat.metadata);
 
+    // The chat's avatar-reference setting decides (off, only sheets whose card sends them), and only for the people
+    // picked. The pictures are recorded so Regenerate sends them again.
+    const referenceRoom = referencePictureRoom(context.imageDefaults);
+    let references: Awaited<ReturnType<typeof assembleReferencePictures>> | null = null;
+    let picturedNames: string[] = [];
+    let recordedReferences: ReturnType<typeof recordedReferenceIds> = {
+      referenceCharacterIds: [],
+      referencePersonaId: null,
+    };
+    const includeReferences = await pictureReferencesIncluded(context, metadata);
+    if (includeReferences) {
+      const toReference = (character: {
+        id: string;
+        name: string;
+        avatarPath?: string | null;
+        appearance?: string | null;
+        imageAppearanceOverride?: string | null;
+      }) => ({
+        id: character.id,
+        name: character.name,
+        avatarPath: character.avatarPath ?? null,
+        appearance: character.appearance,
+        appearanceOverride: character.imageAppearanceOverride || null,
+      });
+      const chatCharacters = cast.map(toReference);
+      // A character played as the user is one of the cast; only a persona takes the persona's path.
+      if (userIdentity?.source === "character") chatCharacters.push(toReference(userIdentity));
+      const persona =
+        userIdentity?.source === "persona"
+          ? {
+              id: userIdentity.id,
+              name: userIdentity.name,
+              avatarPath: userIdentity.avatarPath,
+              appearance: userIdentity.appearance,
+              appearanceOverride: userIdentity.imageAppearanceOverride || null,
+              characterSheetImageId: userIdentity.characterSheetImageId,
+              useCharacterSheetAsReference: userIdentity.useCharacterSheetAsReference,
+              nameAliases: userIdentity.nameAliases ?? [],
+              wardrobeImages: userIdentity.wardrobeReferenceImages,
+            }
+          : null;
+      const resolution = await resolveIllustratorCharacterReferences({
+        charactersStore: characters,
+        chatScope:
+          context.chat.mode === "roleplay"
+            ? { chatId: context.chat.id, characterIds: chatCharacterIds, getById: characters.getById }
+            : undefined,
+        chatProjection: { chatId: context.chat.id, getById: characters.getById },
+        characterGallery,
+        personaGallery,
+        chatCharacters,
+        persona,
+        requestedNames: people.map((person) => person.name),
+        promptText: "",
+        fallbackToChatCharacters: false,
+        includeReferenceImages: includeReferences,
+        includePersonaWhenMentionedInPrompt: false,
+        includeWardrobeExtras: imageConnectionTakesEntryPictures(context.imageConnection),
+        maxReferences: 6,
+      });
+      const assembled = await assembleReferencePictures({
+        location: null,
+        cast: resolution.referencePictures,
+        readLorebook: null,
+        room: referenceRoom,
+      });
+      if (assembled.images.length > 0) {
+        references = assembled;
+        // Conversation and Game keep their own picture prompts; someone whose looks the writer gets keeps those (#11992).
+        if (context.chat.mode === "roleplay") {
+          const { likenesses } = imageModelPictureSupport(context.imageConnection, context.imageFallback);
+          const withLooks = new Set(
+            people.filter((one) => one.imageTags || one.appearance.trim()).map((one) => one.name),
+          );
+          picturedNames = picturedPeople(assembled, likenesses, { characters: chatCharacters, persona })
+            .map((one) => one.name)
+            .filter((name) => !withLooks.has(name));
+        }
+        // The persona is recorded only when their picture went with the request, so Regenerate never adds one.
+        const personaPictureSent = resolution.referencePictures.some(
+          (picture) =>
+            picture.kind === "persona" || (!!resolution.personaId && picture.replacesId === resolution.personaId),
+        );
+        recordedReferences = recordedReferenceIds(
+          assembled,
+          { characterIds: resolution.characterIds, personaId: personaPictureSent ? resolution.personaId : null },
+          referenceRoom,
+          includeReferences === "sheets",
+        );
+      }
+    }
+
     // A reviewed prompt is sent as the user left it, so the writer only runs without one.
     let written: Awaited<ReturnType<typeof writeComposerPicturePrompt>> | null = null;
     if (input.writePrompt && !input.promptOverride) {
@@ -309,6 +403,7 @@ export function createGalleryImageRequests(db: DB) {
             looks: person.imageTags || person.appearance.trim(),
             hasImageTags: Boolean(person.imageTags),
           })),
+          picturedNames,
           styleGuidance: resolveImageStyleGuidanceText(context.imageSettings.styleProfiles, context.styleProfileId),
           artStyle: context.artStyle,
           genre: context.genre,
@@ -377,87 +472,6 @@ export function createGalleryImageRequests(db: DB) {
       size: shapeSize,
       preserveFullScenePrompt: true,
     });
-
-    // The chat's avatar-reference setting decides (off, only sheets whose card sends them), and only for the people
-    // picked. The pictures are recorded so Regenerate sends them again.
-    const referenceRoom = referencePictureRoom(context.imageDefaults);
-    let references: Awaited<ReturnType<typeof assembleReferencePictures>> | null = null;
-    let recordedReferences: ReturnType<typeof recordedReferenceIds> = {
-      referenceCharacterIds: [],
-      referencePersonaId: null,
-    };
-    const includeReferences = await pictureReferencesIncluded(context, metadata);
-    if (includeReferences) {
-      const toReference = (character: {
-        id: string;
-        name: string;
-        avatarPath?: string | null;
-        appearance?: string | null;
-        imageAppearanceOverride?: string | null;
-      }) => ({
-        id: character.id,
-        name: character.name,
-        avatarPath: character.avatarPath ?? null,
-        appearance: character.appearance,
-        appearanceOverride: character.imageAppearanceOverride || null,
-      });
-      const chatCharacters = cast.map(toReference);
-      // A character played as the user is one of the cast; only a persona takes the persona's path.
-      if (userIdentity?.source === "character") chatCharacters.push(toReference(userIdentity));
-      const persona =
-        userIdentity?.source === "persona"
-          ? {
-              id: userIdentity.id,
-              name: userIdentity.name,
-              avatarPath: userIdentity.avatarPath,
-              appearance: userIdentity.appearance,
-              appearanceOverride: userIdentity.imageAppearanceOverride || null,
-              characterSheetImageId: userIdentity.characterSheetImageId,
-              useCharacterSheetAsReference: userIdentity.useCharacterSheetAsReference,
-              nameAliases: userIdentity.nameAliases ?? [],
-              wardrobeImages: userIdentity.wardrobeReferenceImages,
-            }
-          : null;
-      const resolution = await resolveIllustratorCharacterReferences({
-        charactersStore: characters,
-        chatScope:
-          context.chat.mode === "roleplay"
-            ? { chatId: context.chat.id, characterIds: chatCharacterIds, getById: characters.getById }
-            : undefined,
-        chatProjection: { chatId: context.chat.id, getById: characters.getById },
-        characterGallery,
-        personaGallery,
-        chatCharacters,
-        persona,
-        requestedNames: people.map((person) => person.name),
-        promptText: "",
-        fallbackToChatCharacters: false,
-        includeReferenceImages: includeReferences,
-        includePersonaWhenMentionedInPrompt: false,
-        includeWardrobeExtras: imageConnectionTakesEntryPictures(context.imageConnection),
-        maxReferences: 6,
-      });
-      const assembled = await assembleReferencePictures({
-        location: null,
-        cast: resolution.referencePictures,
-        readLorebook: null,
-        room: referenceRoom,
-      });
-      if (assembled.images.length > 0) {
-        references = assembled;
-        // The persona is recorded only when their picture went with the request, so Regenerate never adds one.
-        const personaPictureSent = resolution.referencePictures.some(
-          (picture) =>
-            picture.kind === "persona" || (!!resolution.personaId && picture.replacesId === resolution.personaId),
-        );
-        recordedReferences = recordedReferenceIds(
-          assembled,
-          { characterIds: resolution.characterIds, personaId: personaPictureSent ? resolution.personaId : null },
-          referenceRoom,
-          includeReferences === "sheets",
-        );
-      }
-    }
 
     let generatedPrompt = [compiled.prompt, endTags.join(", ")].filter(Boolean).join("\n");
     const suppressCastLine = suppressesReferencePromptLine(

@@ -4,6 +4,7 @@ import {
   buildCharacterAppearanceReferenceBlock,
   buildCharacterNegativeTagsReferenceBlock,
   buildIllustratorAppearanceSources,
+  namesWithWrittenCaptionLooks,
 } from "../image/character-prompts.js";
 import {
   measureContextBudget,
@@ -16,9 +17,12 @@ import {
 } from "../llm/base-provider.js";
 import {
   attachWriterReferencePictures,
+  buildReferencePictureLine,
   KNOWLEDGE_PAGE_PICTURES_MEMORY_KEY,
   logWriterReferenceAttach,
+  readImageModelPictures,
   readWriterReferencePayload,
+  STYLE_PICTURE_LINE,
   withWriterReferenceFallback,
   withWriterReferencePictures,
   writerRejectsPictures,
@@ -47,6 +51,7 @@ import {
   DEFAULT_AGENT_MAX_TOKENS,
   DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES,
   comparableFieldName,
+  isBuiltInAutoStyleText,
   isNamedTrackerRow,
   isTrackerRowsUpdate,
   MIN_AGENT_MAX_TOKENS,
@@ -2979,6 +2984,30 @@ export function buildIllustratorImageStyleInstructionBlock(styleInstruction: unk
 }
 
 /**
+ * How an Illustrator prompt writer handles looks and style: whose looks to leave to the reference pictures the image
+ * model gets (#11992), then the style block. A style chosen in words stays; the built-in Auto text only asks to infer
+ * one, so a style picture takes its place.
+ */
+export function buildIllustratorLookBlocks(
+  context: AgentContext,
+  styleInstruction: unknown,
+  gameImageStylePrompt: string,
+): string[] {
+  const pictures = readImageModelPictures(context.memory);
+  const writtenLooks = namesWithWrittenCaptionLooks(context);
+  const styleText = typeof styleInstruction === "string" ? styleInstruction.trim() : "";
+  const styleChosen = !!gameImageStylePrompt || (!!styleText && !isBuiltInAutoStyleText(styleText));
+  return [
+    buildReferencePictureLine((pictures?.names ?? []).filter((name) => !writtenLooks.has(name))),
+    pictures?.stylePicture && !styleChosen ? STYLE_PICTURE_LINE : "",
+    // Game Mode's own image rules replace the style block.
+    gameImageStylePrompt || (pictures?.stylePicture && !styleChosen)
+      ? ""
+      : buildIllustratorImageStyleInstructionBlock(styleText),
+  ].filter(Boolean);
+}
+
+/**
  * The recent chat as multi-turn messages after the system message, for every agent and for the
  * manual Illustrator writer: HTML stripped, group speakers named before same-role turns merge,
  * and the committed tracker state of the last three assistant messages as read-only context.
@@ -3789,14 +3818,10 @@ function buildAgentExtras(
 
   const gameImageStylePrompt = gameImageStylePromptFor(context);
 
-  if (imageCapable && !gameImageStylePrompt) {
-    const illustratorStyleBlock = buildIllustratorImageStyleInstructionBlock(
-      context.memory._illustratorImageStyleInstruction,
-    );
-    if (illustratorStyleBlock) rules.push(illustratorStyleBlock);
-  }
-
   if (imageCapable) {
+    rules.push(
+      ...buildIllustratorLookBlocks(context, context.memory._illustratorImageStyleInstruction, gameImageStylePrompt),
+    );
     // #7053: an enabled, non-empty card override replaces the card appearance
     // for IMAGE prompts only. Confined to this illustrator block on purpose —
     // `context.characters[].appearance` is shared with buildLoreBlock and the
