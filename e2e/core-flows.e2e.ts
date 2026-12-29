@@ -19964,9 +19964,9 @@ test("Lorebook vectorization saves pending eligibility settings first", async ({
 
     await expect.poll(() => excludedAtVectorization).toBe(false);
     expect(vectorizeRequestCount).toBe(1);
-    await expect(vectorPanel.getByText("Vectorized 1 missing entries", { exact: true })).toBeVisible();
+    await expect(vectorPanel.getByText("Vectorized 1 missing entry", { exact: true })).toBeVisible();
 
-    const revectorizeButton = vectorPanel.getByRole("button", { name: "Re-vectorize 1 entries", exact: true });
+    const revectorizeButton = vectorPanel.getByRole("button", { name: "Re-vectorize 1 entry", exact: true });
     await expect(revectorizeButton).toBeVisible();
     await vectorPanel.locator("label").filter({ hasText: "Query Messages" }).locator("input").fill("9");
     const saveCountBeforeCancel = saveRequestCount;

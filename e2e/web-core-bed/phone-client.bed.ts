@@ -1052,7 +1052,7 @@ async function uninstall(page: Page, name: string) {
 const RESTART_TEXTS = {
   computer: {
     installed: "Agent installed. Restart Marinara Engine to finish setup.",
-    severalInstalled: "1 agents installed. Restart Marinara Engine to finish setup.",
+    severalInstalled: "1 agent installed. Restart Marinara Engine to finish setup.",
     row: "1.0.0 → 1.1.0 · Restart required",
     updated: "Agent updated. Restart Marinara Engine to finish setup.",
     severalUpdated: "Agent updates applied. Restart Marinara Engine to finish setup.",
@@ -1062,7 +1062,7 @@ const RESTART_TEXTS = {
   },
   phone: {
     installed: "Agent installed. Close the app and open it again to finish setup.",
-    severalInstalled: "1 agents installed. Close the app and open it again to finish setup.",
+    severalInstalled: "1 agent installed. Close the app and open it again to finish setup.",
     row: "1.0.0 → 1.1.0Then close the app and open it again",
     updated: "Agent updated. Close the app and open it again to finish setup.",
     severalUpdated: "Agent updates applied. Close the app and open it again to finish setup.",
