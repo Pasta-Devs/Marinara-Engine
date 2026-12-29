@@ -209,7 +209,7 @@ export function GameAgentsSection({
                     ? `${sceneConn.name}${sceneConn.model ? ` — ${sceneConn.model}` : ""}`
                     : RUNS_ON_PHONE
                       ? t("connections.select.default")
-                      : "Local sidecar (Gemma)";
+                      : t("ui.chat.chatsettingsdrawer.localSidecarGemma");
                   return <span className="mt-0.5 block text-[var(--primary)]/70">{connectionLabel}</span>;
                 })()}
             </>
@@ -369,7 +369,7 @@ export function GameAgentsSection({
                 />
               </label>
               {renderIllustratorImageStyleSelect({
-                emptyOptionLabel: "Use global or connection default",
+                emptyOptionLabel: t("ui.chat.chatsettingsdrawer.useGlobalOrConnectionStyle"),
               })}
               {renderIllustratorImagesPerGeneration()}
               <AgentSettingsToggle
@@ -512,7 +512,7 @@ export function GameAgentsSection({
                   value={(metadata.gameVideoConnectionId as string) || null}
                   onChange={(connectionId) => updateMeta.mutate({ id: chat.id, gameVideoConnectionId: connectionId })}
                   kind="video"
-                  defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.selectVideoConnection")}
+                  defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.defaultVideoConnection")}
                   inherits="main"
                 />
               </label>

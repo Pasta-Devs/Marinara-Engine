@@ -203,7 +203,6 @@ export const MULTIPLAYER_GUEST_LABEL_KEYS = [
   "fightBegin",
   "fightCarry",
   "fightChannel",
-  "fightConfirm",
   "fightCopies",
   "fightCut",
   "fightDefault",

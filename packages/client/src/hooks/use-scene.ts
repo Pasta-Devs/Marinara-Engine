@@ -20,6 +20,7 @@ import type {
   ScenePlanResponse,
   SceneFullPlan,
 } from "@marinara-engine/shared";
+import { translate } from "../localization/i18n";
 
 /** Provides scene lifecycle mutations and the scene-to-roleplay fork action. */
 export function useScene() {
@@ -40,7 +41,7 @@ export function useScene() {
           connectionId: connectionId ?? null,
         } satisfies ScenePlanRequest);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "Failed to plan scene";
+        const msg = err instanceof Error ? err.message : translate("chat.scene.planFailed");
         toast.error(msg);
         return null;
       }
@@ -71,10 +72,10 @@ export function useScene() {
 
         setActiveChatId(res.chatId);
 
-        toast.success(`Scene started: ${res.chatName}`, { icon: "🎬" });
+        toast.success(translate("chat.scene.started", { name: res.chatName }), { icon: "🎬" });
         return res;
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "Failed to create scene";
+        const msg = err instanceof Error ? err.message : translate("chat.scene.createFailed");
         toast.error(msg);
         return null;
       }
@@ -86,7 +87,7 @@ export function useScene() {
   const concludeScene = useCallback(
     async (sceneChatId: string, connectionId?: string | null): Promise<void> => {
       try {
-        toast("Generating scene summary...", { icon: "✍️" });
+        toast(translate("chat.scene.summarizing"), { icon: "✍️" });
 
         const res = await api.post<SceneConcludeResponse>("/scene/conclude", {
           sceneChatId,
@@ -102,9 +103,9 @@ export function useScene() {
         // Navigate back to the origin conversation or package thread
         returnToSceneOrigin(res);
 
-        toast.success("Scene concluded — summary added as a memory", { icon: "📖" });
+        toast.success(translate("chat.scene.concluded"), { icon: "📖" });
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "Failed to conclude scene";
+        const msg = err instanceof Error ? err.message : translate("chat.scene.concludeFailed");
         toast.error(msg);
       }
     },
@@ -133,9 +134,9 @@ export function useScene() {
 
         returnToSceneOrigin(res);
 
-        toast.success("Scene discarded", { icon: "🗑️" });
+        toast.success(translate("chat.scene.discarded"), { icon: "🗑️" });
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "Failed to discard scene";
+        const msg = err instanceof Error ? err.message : translate("chat.scene.discardFailed");
         toast.error(msg);
       }
     },
@@ -175,12 +176,12 @@ export function useScene() {
         }
 
         setActiveChatId(res.chatId);
-        toast.success(mode === "convert" ? "Scene converted to roleplay" : "Scene cloned as roleplay", {
+        toast.success(mode === "convert" ? translate("chat.scene.converted") : translate("chat.scene.cloned"), {
           icon: "RP",
         });
         return res;
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "Failed to fork scene";
+        const msg = err instanceof Error ? err.message : translate("chat.scene.forkFailed");
         toast.error(msg);
         return null;
       } finally {

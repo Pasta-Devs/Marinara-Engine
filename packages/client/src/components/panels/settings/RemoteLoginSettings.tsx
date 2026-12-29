@@ -123,9 +123,13 @@ function LoginForm({
     }
   };
   const removeLogin = async () => {
-    if (await showConfirmDialog({ message: t("settings.accessStatus.login.removeConfirm") })) {
-      remove.mutate(needsCurrentPassword ? currentPassword : undefined);
-    }
+    const confirmed = await showConfirmDialog({
+      title: t("settings.accessStatus.login.remove"),
+      message: t("settings.accessStatus.login.removeConfirm"),
+      confirmLabel: t("settings.accessStatus.login.remove"),
+      tone: "destructive",
+    });
+    if (confirmed) remove.mutate(needsCurrentPassword ? currentPassword : undefined);
   };
   const error = save.error ?? remove.error;
 
@@ -256,8 +260,13 @@ function SignedInDevices() {
   const endOthers = useEndOtherSessions();
   const hasOthers = sessions?.some((session) => !session.current) ?? false;
   const endAllOthers = async () => {
-    if (await showConfirmDialog({ message: t("settings.accessStatus.devices.signOutOthersConfirm") }))
-      endOthers.mutate();
+    const confirmed = await showConfirmDialog({
+      title: t("settings.accessStatus.devices.signOutOthers"),
+      message: t("settings.accessStatus.devices.signOutOthersConfirm"),
+      confirmLabel: t("settings.accessStatus.devices.signOutOthers"),
+      tone: "destructive",
+    });
+    if (confirmed) endOthers.mutate();
   };
 
   return (

@@ -1909,6 +1909,13 @@ export class FileTableDiskStore extends FileTableStore {
         const discovered = this.lazyDiscoveredShards.get(table) ?? new Set<string>();
         discovered.add(encoded);
         this.lazyDiscoveredShards.set(table, discovered);
+        // Its rows are in memory, so the file counts as read. Otherwise the next whole-table load reads a chat's first
+        // file back and brings back every row deleted since this flush took its rows.
+        if (this.fullyResidentTables.has(table) || this.loadedUnits.has(key)) {
+          const read = this.loadedShardEncodings.get(table) ?? new Set<string>();
+          read.add(encoded);
+          this.loadedShardEncodings.set(table, read);
+        }
       }
     }
     if (stale && stale.size > 0) {

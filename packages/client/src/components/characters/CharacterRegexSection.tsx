@@ -100,12 +100,7 @@ export function CharacterRegexSection({
       `${safeName}-regexes.json`,
     ).then((saveStatus) => {
       if (saveStatus === "saved")
-        toast.success(
-          localizeUi("ui.characters.characterregexsection.exportedValue1RegexValue2", {
-            value1: scopedScripts.length,
-            value2: scopedScripts.length === 1 ? "" : localizeUi("ui.lorebooks.lorebookeditor.es"),
-          }),
-        );
+        toast.success(localizeUi("regex.library.exportedRegexes", { count: scopedScripts.length }));
     });
   }, [scopedScripts, characterName, localizeUi]);
 
@@ -121,7 +116,8 @@ export function CharacterRegexSection({
         const text = await file.text();
         const parsed = JSON.parse(text);
         const entries = getRegexImportEntries(parsed);
-        if (entries.length === 0) throw new Error("No regex scripts found in file");
+        if (entries.length === 0)
+          throw new Error(localizeUi("ui.characters.characterregexsection.noRegexScriptsFoundInFile"));
 
         let imported = 0;
         const failed: string[] = [];
@@ -155,30 +151,43 @@ export function CharacterRegexSection({
             if (unsupportedPlacements.length > 0) {
               warnings.push(
                 localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
+                  count: unsupportedPlacements.length,
                   value1: index + 1,
                   value2: unsupportedPlacements.join(", "),
                 }),
               );
             }
           } catch (error) {
-            failed.push(`Entry ${index + 1} (${normalized.name}): ${describeImportError(error)}`);
+            failed.push(
+              localizeUi("ui.characters.characterregexsection.importEntryFailed", {
+                number: index + 1,
+                name: normalized.name,
+                reason: describeImportError(error),
+              }),
+            );
           }
         }
 
         if (imported > 0) {
-          setImportSuccess(`Imported ${imported} regex script${imported === 1 ? "" : "s"}.`);
+          setImportSuccess(localizeUi("ui.characters.characterregexsection.imported", { count: imported }));
         }
         if (failed.length > 0) {
-          setImportError(`Skipped ${failed.length} regex script${failed.length === 1 ? "" : "s"}. ${failed[0]}`);
+          setImportError(
+            localizeUi("ui.characters.characterregexsection.skipped", { count: failed.length, reason: failed[0] }),
+          );
         }
         if (warnings.length > 0) {
           setImportWarning(warnings.join(" "));
         }
         if (imported === 0 && failed.length === 0) {
-          setImportError("No valid regex scripts found in file.");
+          setImportError(localizeUi("ui.panels.regexsection.noValidScriptsFound"));
         }
       } catch (error) {
-        setImportError(error instanceof Error ? error.message : "Failed to import regex scripts");
+        setImportError(
+          error instanceof Error
+            ? error.message
+            : localizeUi("ui.characters.characterregexsection.failedToImportRegexScripts"),
+        );
       }
 
       event.target.value = "";

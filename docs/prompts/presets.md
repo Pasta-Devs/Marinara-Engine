@@ -12,7 +12,7 @@ From the **Presets** panel:
 
 1. Open the chat.
 2. In the **Presets** panel, find a preset row. On a computer, point at the row to show its buttons.
-3. Click the check-mark **Assign to chat** button. A check mark shows the preset is in use. Click it again to unassign.
+3. Click the chat button with a plus (**Add â€¦ to the active chat**). A check mark shows the preset is in use. Click the check mark to unassign it.
 
 From **Chat Settings**:
 
@@ -24,19 +24,19 @@ If the preset has variables, the **Configure Preset Variables** window opens. Se
 ## Create a preset
 
 1. Open the **Presets** panel from the top bar.
-2. Click **Create preset** (the plus icon). The **Create preset** window opens.
+2. Click **Add** (the plus icon). The **Create preset** window opens.
 3. Type a **Name**. It is required. Add a **Description** if you want.
 4. Click **Create**. The preset opens in the **Preset Editor**.
 5. Build the prompt on the **Sections** tab.
-6. Click **Save** in the top right.
+6. If you changed anything on the other tabs, click **Save** in the top right.
 
-The editor does not save by itself. Click **Save** after every change. If you leave with unsaved edits, a warning offers **Keep editing**, **Discard** and **Save & close**.
+The **Sections** tab saves by itself: sections, groups and variables are saved as you edit them. On the other tabs, click **Save** after a change. **Revert** goes back to the last save. If you leave the editor with unsaved edits, Marinara saves them.
 
-To export a preset, click the up-arrow icon in the top bar (tooltip **Export preset**). Marinara asks you to save first if you have unsaved edits. To delete it, click the trash icon.
+To export a preset, click **More** (the three dots) in the top bar, then **Export preset**. Marinara asks you to save first if you have unsaved edits. To delete it, click **More**, then **Delete preset**.
 
 ## The Presets panel
 
-The panel has four tabs: **Prompts**, **Regexes**, **Tools** and **Profiles**. Each tab has the same row of buttons at the top and a search box. On the **Prompts** tab, use **Create preset** to make one, **Import preset** to load a `.json` file, or **Select presets** to export or delete several at once; **Select all presets** ticks every preset the search shows. The **Regexes** tab holds your regex scripts; see [Regex Scripts](../extending/regex-scripts.md#manage-your-scripts). The **Tools** tab holds your custom tools; see [Custom Tools](../extending/custom-tools.md). The **Profiles** tab holds your chat settings profiles; see [Settings Profiles](../chats/settings-profiles.md#the-profiles-tab).
+The panel has four tabs: **Prompts**, **Regexes**, **Tools** and **Profiles**. Each tab has the same row of buttons at the top and a search box. On the **Prompts** tab, use **Add** to make a preset, or **Import / Export** to load a `.json` or `.zip` file or save presets as files. To move, export or delete several at once, click **More actions** (the three dots beside the search box), then **Select presets**; **Select all** ticks every preset the search shows. The **Regexes** tab holds your regex scripts; see [Regex Scripts](../extending/regex-scripts.md#manage-your-scripts). The **Tools** tab holds your custom tools; see [Custom Tools](../extending/custom-tools.md). The **Profiles** tab holds your chat settings profiles; see [Settings Profiles](../chats/settings-profiles.md#the-profiles-tab).
 
 - **Search presets** filters the list.
 - The sort menu offers **Manual order**, **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** and **Fewest tokens**. The size counts only the text of enabled sections, which is what the preset always sends. Marker sections, such as the character, lorebook and chat history, are filled in per chat and are not counted. Each row shows the estimate. With **Manual order**, drag a row, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd> on a focused row. On a touch screen, press and hold a row to pick it up.
@@ -52,7 +52,7 @@ Click **Float Presets** in the panel's header (the picture-in-picture button), o
 
 | Tab | What it contains |
 | --- | --- |
-| **Overview** | Name, description, wrap format and author. |
+| **Overview** | Name, author, description, picture and wrap format. |
 | **Parameters** | Starting generation settings. See [Generation Parameters](generation-parameters.md). |
 | **Sections** | The prompt structure, built from blocks and markers. |
 | **Prompts** | The mode prompts for Conversation and Game chats. |
@@ -90,14 +90,14 @@ When you pick the preset for a game, in the setup wizard or in **Chat Settings â
 
 To undo your edits, put the built-in version back:
 
-1. Open the preset. Once it differs from the built-in version, a circular-arrow icon (tooltip **Restore defaults**) shows in the top bar.
-2. Click it, then click **Restore defaults** to confirm. Your saved and unsaved edits to the preset are replaced.
+1. Open the preset and click **More** (the three dots) in the top bar. Once the preset differs from the built-in version, the menu has **Restore defaults**.
+2. Click **Restore defaults**, then click **Restore defaults** again to confirm. Your saved and unsaved edits to the preset are replaced.
 
 Deleting the preset from the **Presets** panel also restores its defaults instead of removing it, so chats that use it keep it.
 
 When an update brings a new version of the preset, Marinara applies it only if you have not edited the preset. If you have, your edits stay, and **Restore defaults** replaces your preset with the new version.
 
-The preset supplies prompt text but no generation parameters, so its **Parameters** tab has no settings. Its older saved sampling, reasoning, formatting and token settings are ignored, and your account settings, chat overrides and app defaults apply instead.
+The preset supplies prompt text but no generation parameters, so its **Parameters** tab has no settings. Its older saved sampling, reasoning, formatting and token settings are ignored, and your model settings, chat overrides and app defaults apply instead.
 
 ## Sections and markers
 
@@ -141,8 +141,9 @@ If you have custom agents with "inject as section" turned on, the add menu shows
 
 1. Click a section's name or arrow to expand it.
 2. Change its **Name** or its role (**System**, **User** or **Assistant**).
-3. For a **Prompt Block**, edit **Content**. It supports [macros](macros.md).
-4. Click **Save** in the top right.
+3. For a **Prompt Block**, edit the text. It supports [macros](macros.md).
+
+Each change saves by itself.
 
 The row's controls:
 
@@ -159,7 +160,7 @@ A group wraps several sections in one container.
 2. Click the group's name to rename it.
 3. Expand a section and pick the group in its **Group** dropdown.
 
-With **XML**, a group becomes one parent tag. With **MARKDOWN**, it becomes one heading. Sections of one group that are not next to each other each get their own tag or heading. Deleting a group does not delete its sections. The sections stay, but they no longer belong to a group.
+With **XML**, a group becomes one parent tag. With **Markdown**, it becomes one heading. Sections of one group that are not next to each other each get their own tag or heading. Deleting a group does not delete its sections. The sections stay, but they no longer belong to a group.
 
 ### Position and depth
 
@@ -175,16 +176,16 @@ Each section has a **Position** in its editor.
 | Format | Result |
 | --- | --- |
 | **XML** | Each section is wrapped in tags. Groups become parent tags. This is the default. |
-| **MARKDOWN** | Each section gets a heading. Groups become higher-level headings. |
-| **NONE** | No wrapping. Content is sent as written. |
+| **Markdown** | Each section gets a heading. Groups become higher-level headings. |
+| **None** | No wrapping. Content is sent as written. |
 
 XML suits most models. Try the others only if a model answers better without tags.
 
-To send one **Prompt Block** without its tag or heading, expand it and turn on **Send without wrapper**. A group's tag can still surround it, so to send the block with no tag or heading at all, also remove it from its group. Markers always keep their wrapper, and the switch is hidden when the format is **NONE**.
+To send one **Prompt Block** without its tag or heading, expand it and turn on **Send without wrapper**. A group's tag can still surround it, so to send the block with no tag or heading at all, also remove it from its group. Markers always keep their wrapper, and the switch is hidden when the format is **None**.
 
 ## Conversation and Game chats
 
-These chats do not build a prompt from Sections. They use one mode prompt. In **Chat Settings**, the **Prompt Preset** section has a **Prompt source** dropdown with your presets. It starts on **Default conversation prompt** or **Default game prompt**, or says **No presets available** when you have none. In the **Presets** panel, the assign button shows "Prompt presets are not available in conversation mode."
+These chats do not build a prompt from Sections. They use one mode prompt. In **Chat Settings**, the **Prompt Preset** section has a **Prompt source** dropdown with your presets. It starts on **Default conversation prompt** or **Default game prompt**, or says **No presets available** when you have none. While a Conversation chat is open, the **Presets** panel has no button to add a preset to the chat.
 
 Below the dropdown, a badge shows where the prompt comes from.
 
@@ -232,7 +233,6 @@ Statements in disabled sections and groups are never asked and do not count towa
 1. On the **Sections** tab, click **Add Section**, then **Recent History**. It is placed right after **Chat History**.
 2. Expand it and set **Recent messages**. The default is 4.
 3. Drag the sections that change, such as a **Lorebook Marker** or an agent section, between **Chat History** and **Recent History**.
-4. Click **Save**.
 
 This helps in two ways. The model reads the changing details close to the newest messages, so it keeps them in mind. The older messages stay the same from one message to the next, so a service with prompt caching can reuse them. With Claude and caching on, the history cache point goes at the end of the older messages.
 

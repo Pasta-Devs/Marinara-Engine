@@ -90,6 +90,9 @@ test("on October 31 Halloween greets once and the Settings toggle takes it off @
     useUIStore.getState().openRightPanel("settings");
   });
   await page.locator("#settings-topic-app-style").click();
-  await page.locator("#settings-control-disable-seasonal-themes").getByRole("switch").click();
+  const seasonalThemes = page.getByRole("switch", { name: "Seasonal themes", exact: true });
+  await expect(seasonalThemes).toBeChecked();
+  await seasonalThemes.click();
+  await expect(seasonalThemes).not.toBeChecked();
   await expect(root).not.toHaveAttribute("data-seasonal-theme");
 });

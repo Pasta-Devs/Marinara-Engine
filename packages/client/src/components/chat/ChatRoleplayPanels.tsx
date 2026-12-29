@@ -192,8 +192,9 @@ function formatBudgetCap(entry: BudgetSkippedLorebookEntry, t: TFunction) {
     return `${formatNumber(entry.chatUsedTokens)} / ${formatNumber(entry.chatBudget)}`;
   }
   if (entry.blockedBy === "location") {
-    return t("chat.activeContext.budget.locationUsage", {
-      count: formatNumber(entry.chatUsedTokens),
+    return t("chat.activeContext.budget.usedBeforeLocationCap", {
+      count: entry.chatUsedTokens,
+      tokens: formatNumber(entry.chatUsedTokens),
     });
   }
   return t("chat.activeContext.budget.combinedUsage", {
@@ -248,8 +249,10 @@ function BudgetSkippedEntryRow({ entry }: { entry: BudgetSkippedLorebookEntry })
             </p>
           )}
           <p>
-            {localizeUi("ui.chat.budgetskippedentryrow.entryEstimate")}
-            {formatNumber(entry.estimatedTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
+            {localizeUi("ui.chat.budgetskippedentryrow.entryTokens", {
+              count: entry.estimatedTokens,
+              tokens: formatNumber(entry.estimatedTokens),
+            })}
           </p>
           <p>
             {localizeUi("ui.chat.budgetskippedentryrow.budgetUsedBeforeEntry")} {formatBudgetCap(entry, localizeUi)}
@@ -352,8 +355,10 @@ export function ActiveLorebookEntriesContent({ chatId }: { chatId: string }) {
   return (
     <>
       <p className="mb-2 text-[0.625rem] text-[var(--muted-foreground)]">
-        {localizeUi("chat.activeContext.activeEntries", {
-          count: entries.length,
+        {localizeUi("chat.activeContext.activeCount", { count: entries.length })}
+        {" • "}
+        {localizeUi("ui.tokens.estimate", {
+          count: data?.totalTokens ?? 0,
           tokens: formatNumber(data?.totalTokens ?? 0),
         })}
       </p>

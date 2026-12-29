@@ -242,7 +242,10 @@ export function CharacterBulkTagsModal({ open, onClose, selectedIds, onApplied }
           <p className="text-sm leading-relaxed">
             {summary.changedIds.length === 0
               ? t("characters.bulkTags.noChanges")
-              : t("characters.bulkTags.willChange", { count: summary.changedIds.length, total: characters.length })}
+              : t("characters.bulkTags.changedOfSelected", {
+                  changed: summary.changedIds.length,
+                  count: characters.length,
+                })}
           </p>
           <ul className="space-y-1 text-xs text-[var(--muted-foreground)]">
             {summary.renamed.map((item) => (

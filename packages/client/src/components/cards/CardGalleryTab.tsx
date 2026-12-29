@@ -283,7 +283,7 @@ export function CardGalleryTab({
       upload.mutate(files, {
         onError: (error) => {
           if (error instanceof CardGalleryUploadError) {
-            toast.error(localizeUi("ui.cards.gallery.uploadFailed", { count: error.failedCount }), {
+            toast.error(localizeUi("ui.cards.gallery.uploadIncomplete", { count: error.failedCount }), {
               description: error.limitMessage,
             });
           } else toast.error(error.message);
@@ -1012,9 +1012,12 @@ export function CardCallClipsGallery({
             {localizeUi("ui.characters.charactercallclipsgallery.videoCallClips")}
           </p>
           <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
-            {readyCallClipCount}/{standardCallClips.length || 6}{" "}
-            {localizeUi("ui.characters.charactercallclipsgallery.standardReady")} {customCallClipCount}{" "}
-            {localizeUi("ui.characters.charactercallclipsgallery.custom")}
+            {localizeUi("ui.characters.charactercallclipsgallery.standardReadyCount", {
+              ready: readyCallClipCount,
+              count: standardCallClips.length || 6,
+            })}
+            {" · "}
+            {localizeUi("ui.characters.charactercallclipsgallery.customCount", { count: customCallClipCount })}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

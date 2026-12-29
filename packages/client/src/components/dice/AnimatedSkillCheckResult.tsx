@@ -24,9 +24,11 @@ function resultLabel(result: SkillCheckResult, localizeUi: (key: string) => stri
         : "ui.dice.animatedskillcheckresult.symbolFailure",
     );
   }
-  if (result.criticalSuccess) return "CRITICAL SUCCESS";
-  if (result.criticalFailure) return "CRITICAL FAILURE";
-  return result.success ? "SUCCESS" : "FAILURE";
+  if (result.criticalSuccess) return localizeUi("ui.dice.animatedskillcheckresult.criticalSuccess");
+  if (result.criticalFailure) return localizeUi("ui.dice.animatedskillcheckresult.criticalFailure");
+  return result.success
+    ? localizeUi("ui.dice.animatedskillcheckresult.symbolSuccess")
+    : localizeUi("ui.dice.animatedskillcheckresult.symbolFailure");
 }
 
 export function AnimatedSkillCheckResult({
@@ -82,7 +84,7 @@ export function AnimatedSkillCheckResult({
               result.resolution === "successes"
                 ? "ui.dice.animatedskillcheckresult.adjustDice"
                 : "ui.dice.animatedskillcheckresult.adjust",
-              { value: result.adjust > 0 ? `+${result.adjust}` : `${result.adjust}` },
+              { count: Math.abs(result.adjust), value: result.adjust > 0 ? `+${result.adjust}` : `${result.adjust}` },
             )}
           </span>
         </div>
@@ -96,7 +98,10 @@ export function AnimatedSkillCheckResult({
               result.resolution === "successes"
                 ? "ui.dice.animatedskillcheckresult.effectsDice"
                 : "ui.dice.animatedskillcheckresult.effects",
-              { value: result.effects > 0 ? `+${result.effects}` : `${result.effects}` },
+              {
+                count: Math.abs(result.effects),
+                value: result.effects > 0 ? `+${result.effects}` : `${result.effects}`,
+              },
             )}
           </span>
         </div>

@@ -47,6 +47,8 @@ import {
   getPinnedPnpmDescriptor,
   getPinnedPnpmVersion,
   getUpdateChannelForCheckout,
+  isDelistedCheckout,
+  rememberFollowedBranch,
   isGitInstall,
   refreshUpdateChannels,
   moveCheckoutToUpdateTarget,
@@ -60,6 +62,14 @@ import {
 } from "../platform/update-checkout.js";
 
 let updateApplyInProgress = false;
+// The followed branch is written and the channel list refreshed one at a time, and an update moves the checkout inside
+// it too, so no check writes a branch the checkout has left or refreshes the list before an update has written its own.
+let branchTurn: Promise<unknown> = Promise.resolve();
+function inBranchTurn<T>(work: () => Promise<T>): Promise<T> {
+  const turn = branchTurn.then(work, work);
+  branchTurn = turn.catch(() => undefined);
+  return turn;
+}
 
 type ApplyUpdateBody = {
   confirm?: boolean;
@@ -106,24 +116,34 @@ export async function updatesRoutes(app: FastifyInstance) {
     const serverPlatform = getServerPlatform();
     const clientPlatform = getClientPlatform(req.headers["user-agent"]);
     const root = getMonorepoRoot();
-    const currentBranch = gitInstall ? await getCurrentBranch(root).catch(() => null) : getBuildBranch();
     // A check is someone's click, so it reads the list of channels from GitHub too. The desktop app asks nothing here.
     const desktopApp = installType === "desktop-app";
-    if (!desktopApp) await refreshUpdateChannels(now);
-    const currentChannel = await getUpdateChannelForCheckout(root, currentBranch);
-    const channel = await resolveUpdateChannel(
-      root,
-      (req.query as { channel?: unknown } | undefined)?.channel,
-      currentBranch,
-      !desktopApp,
-    );
-    const channelSwitch = isUpdateChannelSwitch(installType, currentChannel.id, channel.id);
+    // The branch is remembered from the list this install has, before a newer list may leave it out. While an update
+    // runs, the list it has is kept: the update remembers its own branch. The branch is read in the same turn, so the
+    // answer describes the checkout as it is after any update that moved it.
+    const { currentBranch, channel, currentChannel, channelDelisted, channels } = await inBranchTurn(async () => {
+      const branch = gitInstall ? await getCurrentBranch(root).catch(() => null) : getBuildBranch();
+      const remembered = !updateApplyInProgress && (!gitInstall || (await rememberFollowedBranch(root)));
+      if (!desktopApp && remembered) await refreshUpdateChannels(now);
+      const requested = (req.query as { channel?: unknown } | undefined)?.channel;
+      return {
+        currentBranch: branch,
+        channel: await resolveUpdateChannel(root, requested, branch, !desktopApp && remembered),
+        currentChannel: await getUpdateChannelForCheckout(root, branch),
+        // A checkout left on a branch that the list dropped follows no channel: any listed one moves it off that branch.
+        channelDelisted: gitInstall && (await isDelistedCheckout(root, branch)),
+        // The list the answer offers is the one these were read from, whatever a later check refreshes.
+        channels: serializeUpdateChannels(installType),
+      };
+    });
+    const channelSwitch = channelDelisted || isUpdateChannelSwitch(installType, currentChannel.id, channel.id);
     const applyAvailability = getApplyAvailability(
       installType,
       serverPlatform,
       channel,
       channelSwitch && isLoopbackRequest(req),
       gitInstall ? currentBranch : null,
+      channelDelisted,
     );
 
     if (installType === "desktop-app") {
@@ -170,31 +190,37 @@ export async function updatesRoutes(app: FastifyInstance) {
       }
     }
 
-    let release: Awaited<ReturnType<typeof getLatestRelease>>;
+    let release: Awaited<ReturnType<typeof getLatestRelease>> | null;
     try {
       release = await getLatestRelease(now);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      return reply.status(502).send({
-        error: `Failed to check for updates: ${message}`,
-        currentVersion: APP_VERSION,
-        currentCommit,
-        currentBuild,
-        channel: channel.id,
-        channelLabel: channel.label,
-        currentBranch,
-        channels: serializeUpdateChannels(installType),
-        updateAvailable: channelSwitch || (commitsBehind != null && commitsBehind > 0),
-        channelSwitch,
-        commitsBehind: commitsBehind ?? 0,
-        installType,
-        serverPlatform,
-        clientPlatform,
-        ...applyAvailability,
-      });
+      // A checkout on a dropped branch can still move to a listed channel, which needs no release: it gets that answer.
+      if (channelDelisted) release = null;
+      else {
+        const message = err instanceof Error ? err.message : String(err);
+        return reply.status(502).send({
+          error: `Failed to check for updates: ${message}`,
+          currentVersion: APP_VERSION,
+          currentCommit,
+          currentBuild,
+          channel: channel.id,
+          channelLabel: channel.label,
+          currentBranch,
+          channelDelisted,
+          channels,
+          updateAvailable: channelSwitch || (commitsBehind != null && commitsBehind > 0),
+          commitsBehind: commitsBehind ?? 0,
+          installType,
+          serverPlatform,
+          clientPlatform,
+          ...applyAvailability,
+          // The route's own answer: applyAvailability's says only whether a local switch may skip the opt-in.
+          channelSwitch,
+        });
+      }
     }
 
-    const versionUpdate = isNewerVersion(APP_VERSION, release.latestVersion);
+    const versionUpdate = release !== null && isNewerVersion(APP_VERSION, release.latestVersion);
     return {
       currentVersion: APP_VERSION,
       currentCommit,
@@ -202,17 +228,19 @@ export async function updatesRoutes(app: FastifyInstance) {
       channel: channel.id,
       channelLabel: channel.label,
       currentBranch,
-      channels: serializeUpdateChannels(installType),
-      ...buildReleasePayload(release, channel),
+      channelDelisted,
+      channels,
+      ...(release ? buildReleasePayload(release, channel) : {}),
       updateAvailable:
         channelSwitch || (channel.id === "stable" && versionUpdate) || (commitsBehind != null && commitsBehind > 0),
-      channelSwitch,
       versionUpdate: channel.id === "stable" ? versionUpdate : false,
       commitsBehind: commitsBehind ?? 0,
       installType,
       serverPlatform,
       clientPlatform,
       ...applyAvailability,
+      // The route's own answer: applyAvailability's says only whether a local switch may skip the opt-in.
+      channelSwitch,
       targetRef: channel.targetRef,
       targetCommit: gitInstall ? await resolveGitRef(root, channel.targetRef) : null,
     };
@@ -270,11 +298,15 @@ export async function updatesRoutes(app: FastifyInstance) {
       currentBranch = await getCurrentBranch(root);
       // The requested channel first: resolving it refreshes the list, so the current one is read from the same list and
       // an update of the branch the checkout is on never counts as a switch.
-      channel = await resolveUpdateChannel(root, req.body?.channel, currentBranch);
+      channel = await inBranchTurn(async () =>
+        resolveUpdateChannel(root, req.body?.channel, currentBranch, await rememberFollowedBranch(root)),
+      );
       const currentChannel = await getUpdateChannelForCheckout(root, currentBranch);
-      const localChannelSwitchRequested = currentChannel.id !== channel.id && isLoopbackRequest(req);
+      const channelDelisted = await isDelistedCheckout(root, currentBranch);
+      const localChannelSwitchRequested =
+        (channelDelisted || currentChannel.id !== channel.id) && isLoopbackRequest(req);
       const applyHardDisabled = isUpdatesApplyHardDisabled();
-      const devBranchCheckout = !isChannelCheckoutBranch(currentBranch, listedChannelBranches());
+      const devBranchCheckout = !channelDelisted && !isChannelCheckoutBranch(currentBranch, listedChannelBranches());
       if (applyHardDisabled || devBranchCheckout) {
         // Hard refusals (#5646): a dev/e2e-launched server, or a checkout
         // sitting on a development branch, must never stash/checkout/rebuild
@@ -382,7 +414,19 @@ export async function updatesRoutes(app: FastifyInstance) {
         );
       }
 
-      await moveCheckoutToUpdateTarget(root, channel, currentBranch, oldHead, targetHead);
+      // Remembers the listed branch the checkout is on now, so a later drop from the list is told apart.
+      await inBranchTurn(async () => {
+        await moveCheckoutToUpdateTarget(root, channel, currentBranch, oldHead, targetHead);
+        // A busy git config (a lock another git holds) gets a few more tries. Should all fail, the next check tries again
+        // before it refreshes, and keeps the list until it succeeds; after the restart the list is the new checkout's.
+        for (let attempt = 0; !(await rememberFollowedBranch(root)); attempt++) {
+          if (attempt === 2) {
+            logger.warn("[Update] Could not remember the followed branch; the next check tries again");
+            break;
+          }
+          await new Promise((done) => setTimeout(done, 500));
+        }
+      });
 
       const alreadyUpToDate = oldHead === targetHead;
 

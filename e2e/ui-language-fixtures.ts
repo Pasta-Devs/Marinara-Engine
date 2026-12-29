@@ -57,7 +57,7 @@ export async function mockUILanguagePacks(page: Page, messages: Record<string, R
               "settings.application.androidStatusBar.label": "Pokaż pasek stanu Androida",
               // The Settings search box reads this key since #10553.
               "settings.navigation.searchAll": "Szukaj w ustawieniach",
-              "settings.controls.confirmBeforeDelete.label": "Potwierdzaj przed usunięciem",
+              "settings.controls.chatHelpButton.label": "Przycisk pomocy czatu",
               "settings.tabs.general.label": "Ogólne",
             }
           : {}),

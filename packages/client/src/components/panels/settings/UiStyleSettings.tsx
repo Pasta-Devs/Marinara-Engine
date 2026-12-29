@@ -141,6 +141,7 @@ export function UiStyleSettings() {
         message: t("settings.appearance.uiStyles.applyPresetConfirm"),
         confirmLabel: t("settings.appearance.uiStyles.applyPreset"),
         cancelLabel: t("settings.appearance.uiStyles.cancel"),
+        tone: "destructive",
       }))
     )
       return;

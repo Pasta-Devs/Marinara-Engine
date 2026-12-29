@@ -629,7 +629,7 @@ export function CreateConnectionModalContent({
             accountId: current.accountId,
             ...firstRowSource,
           })) as { id?: string };
-          if (!recreated.id) throw new Error("Could not restore the account model");
+          if (!recreated.id) throw new Error(t("connections.add.couldNotRestoreTheAccountModel"));
           current = {
             ...current,
             connectionId: recreated.id,

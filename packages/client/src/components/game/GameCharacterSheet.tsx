@@ -47,6 +47,7 @@ import {
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Checkbox } from "../ui/Checkbox";
 import { ColorField } from "../ui/ColorPicker";
+import { translate } from "../../localization/i18n";
 
 export interface GameCharacterSheetGameCard {
   shortDescription: string;
@@ -157,9 +158,9 @@ const DEFAULT_ATTRIBUTES = [
 function createNewRpgPool(existing: readonly RPGStatPool[]): RPGStatPool {
   const used = new Set(existing.map((pool) => pool.name.trim().toLowerCase()).filter(Boolean));
   let index = existing.length + 1;
-  let name = `Pool ${index}`;
+  let name = translate("ui.game.gamecharactersheet.poolNumber", { number: index });
   while (used.has(name.toLowerCase())) {
-    name = `Pool ${++index}`;
+    name = translate("ui.game.gamecharactersheet.poolNumber", { number: ++index });
   }
   return { name, value: 100, max: 100, color: "#a78bfa" };
 }
@@ -888,7 +889,9 @@ export function GameCharacterSheet({
                               onCommit={(value) => updatePool(index, { value: Math.max(0, value) })}
                               min={0}
                               selectOnFocus
-                              ariaLabel={`${pool.name || "Pool"} value`}
+                              ariaLabel={localizeUi("ui.game.gamecharactersheet.poolValue", {
+                                pool: pool.name || localizeUi("ui.game.gamecharactersheet.pool"),
+                              })}
                               className={NUMBER_INPUT_CLASS}
                             />
                             <DraftNumberInput
@@ -896,7 +899,9 @@ export function GameCharacterSheet({
                               min={1}
                               onCommit={(value) => updatePool(index, { max: Math.max(1, value) })}
                               selectOnFocus
-                              ariaLabel={`${pool.name || "Pool"} max`}
+                              ariaLabel={localizeUi("ui.game.gamecharactersheet.poolMax", {
+                                pool: pool.name || localizeUi("ui.game.gamecharactersheet.pool"),
+                              })}
                               className={NUMBER_INPUT_CLASS}
                             />
                             <button

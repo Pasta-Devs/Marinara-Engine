@@ -181,6 +181,11 @@ export function settingsSectionDescription(
   return section.descriptionKey ? t(section.descriptionKey, section.description) : localize(section.description);
 }
 
+/** Search words in English and, where `en.json` has the same text, in the app's language. */
+export function settingsSearchWords(words: readonly string[], localize: (englishText: string) => string): string[] {
+  return [...new Set(words.flatMap((word) => [word, localize(word)]))];
+}
+
 export function settingsControlLabel(control: SettingsSearchableControlMeta, t: SettingsTranslate): string {
   return t(control.labelKey, control.label);
 }
@@ -311,13 +316,16 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
     home: "connections",
   },
   {
+    // An id never changes with the label: Search remembers this browser's picks by it.
     id: "hide-chat-help-button",
     sectionId: "application",
-    labelKey: "settings.controls.hideChatHelpButton.label",
-    label: "Hide chat Help button",
-    description: "Remove the Help button from Conversation, Roleplay, and Game chats.",
-    descriptionKey: "settings.search.hideChatHelpButton.description",
-    aliases: ["help", "guide", "tutorial", "overlay", "question mark"],
+    labelKey: "settings.controls.chatHelpButton.label",
+    label: "Chat Help button",
+    description: "The Help button in Chat Settings explains the controls of Conversation, Roleplay and Game chats.",
+    descriptionKey: "settings.controls.chatHelpButton.help",
+    // The last one is its old name. Its key stays in en.json (settings.controls.hideChatHelpButton.label), so Search
+    // knows the old name in every language too.
+    aliases: ["help", "guide", "tutorial", "overlay", "question mark", "Hide chat Help button"],
     keywords: ["remove help", "hide tutorial"],
     kind: "Toggle",
   },
@@ -372,17 +380,6 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
     kind: "Select",
   },
   {
-    id: "confirm-before-delete",
-    sectionId: "application",
-    labelKey: "settings.controls.confirmBeforeDelete.label",
-    label: "Confirm before deleting",
-    description: "Saves your preference for deletion prompts. Deletion dialogs don’t use it yet.",
-    descriptionKey: "settings.search.confirmBeforeDelete.description",
-    aliases: ["delete", "confirmation", "safety"],
-    keywords: ["are you sure", "delete warning"],
-    kind: "Toggle",
-  },
-  {
     id: "android-status-bar",
     sectionId: "application",
     labelKey: "settings.search.androidStatusBar.label",
@@ -405,11 +402,21 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
   {
     id: "disable-seasonal-themes",
     sectionId: "app-style",
-    labelKey: "settings.controls.disableSeasonalThemes.label",
-    label: "Disable seasonal Engine themes",
-    description: "Turn off decorations and automatic Mari switches without changing when holiday Maris unlock.",
-    descriptionKey: "settings.controls.disableSeasonalThemes.help",
-    aliases: ["seasonal themes", "holiday", "halloween", "christmas", "easter", "new year", "holiday Mari"],
+    labelKey: "settings.controls.seasonalThemes.label",
+    label: "Seasonal themes",
+    description:
+      "Marinara puts up decorations on holidays such as Halloween, and Professor Mari changes her look to match. Holiday Maris unlock on the same days even with seasonal themes off.",
+    descriptionKey: "settings.controls.seasonalThemes.help",
+    // The last one is its old name, kept like the one of "hide-chat-help-button".
+    aliases: [
+      "holiday",
+      "halloween",
+      "christmas",
+      "easter",
+      "new year",
+      "holiday Mari",
+      "Disable seasonal Engine themes",
+    ],
     kind: "Toggle",
   },
   {
@@ -490,7 +497,7 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
     labelKey: "settings.search.mariPermissionsMode.label",
     label: "Professor Mari permissions mode",
     description:
-      "When Professor Mari may stage or apply workspace changes: Auto, Manual, Accept edits, Plan, or Bypass.",
+      "When Professor Mari may stage or apply workspace changes: Auto, Manual, Accept edits, Plan, or Bypass permissions.",
     descriptionKey: "settings.search.mariPermissionsMode.description",
     aliases: ["mari", "permissions", "mode", "plan", "bypass", "accept", "manual", "approve"],
     kind: "Select",
@@ -735,10 +742,10 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
     id: "enable-streaming",
     sectionId: "responses",
     labelKey: "settings.controls.enableStreaming.label",
-    label: "Enable streaming",
-    description: "Show AI responses as they generate.",
+    label: "Stream responses",
+    description: "Each response appears while the model writes it.",
     descriptionKey: "settings.search.enableStreaming.description",
-    aliases: ["stream", "typewriter", "response"],
+    aliases: ["stream", "typewriter", "response", "Enable streaming"],
     keywords: ["streaming", "typing effect"],
     kind: "Toggle",
   },
@@ -2246,7 +2253,7 @@ export function searchSettings(
     if (!section) continue;
     const value = score(
       [control.label, settingsControlLabel(control, t)],
-      [...control.aliases, ...(control.keywords ?? [])],
+      [...settingsSearchWords(control.aliases, localize), ...(control.keywords ?? [])],
       [control.description, settingsControlDescription(control, t)],
       [
         control.kind,

@@ -3,6 +3,7 @@ import { Crop, RotateCcw, X } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Slider } from "./Slider";
 import { Spinner } from "./Spinner";
+import { translate } from "../../localization/i18n";
 
 interface SpriteFrameAdjustments {
   top: number;
@@ -29,10 +30,10 @@ const DEFAULT_FRAME_ADJUSTMENTS: SpriteFrameAdjustments = {
 };
 
 const FRAME_CONTROLS: Array<{ key: SpriteFrameAdjustmentKey; label: string }> = [
-  { key: "top", label: "Top" },
-  { key: "bottom", label: "Bottom" },
-  { key: "left", label: "Left" },
-  { key: "right", label: "Right" },
+  { key: "top", label: "settings.notifications.position.top" },
+  { key: "bottom", label: "ui.ui.spriteframeeditor.bottom" },
+  { key: "left", label: "settings.appearance.sidebarSideLeft" },
+  { key: "right", label: "settings.appearance.sidebarSideRight" },
 ];
 
 const MAX_SINGLE_EDGE_CROP = 80;
@@ -61,7 +62,7 @@ export function cropSpriteDataUrl(dataUrl: string, frame: SpriteFrameAdjustments
       const outputHeight = height - cropTop - cropBottom;
 
       if (outputWidth <= 0 || outputHeight <= 0) {
-        reject(new Error("Frame settings leave no usable sprite area"));
+        reject(new Error(translate("ui.ui.spriteframeeditor.frameSettingsLeaveNoUsableSpriteArea")));
         return;
       }
 
@@ -70,14 +71,14 @@ export function cropSpriteDataUrl(dataUrl: string, frame: SpriteFrameAdjustments
       canvas.height = outputHeight;
       const ctx = canvas.getContext("2d");
       if (!ctx) {
-        reject(new Error("Canvas is unavailable"));
+        reject(new Error(translate("ui.ui.canvasUnavailable")));
         return;
       }
 
       ctx.drawImage(image, cropLeft, cropTop, outputWidth, outputHeight, 0, 0, outputWidth, outputHeight);
       resolve(canvas.toDataURL("image/png"));
     };
-    image.onerror = () => reject(new Error("Sprite image could not be loaded"));
+    image.onerror = () => reject(new Error(translate("ui.ui.spriteframeeditor.imageNotLoaded")));
     image.src = dataUrl;
   });
 }
@@ -116,7 +117,7 @@ export function SpriteFrameEditor({ imageUrl, label, applying = false, onApply, 
       .catch((err: any) => {
         if (!cancelled) {
           setPreviewUrl(imageUrl);
-          setError(err?.message || "Frame preview failed");
+          setError(err?.message || translate("ui.ui.spriteframeeditor.framePreviewFailed"));
         }
       });
 
@@ -153,11 +154,12 @@ export function SpriteFrameEditor({ imageUrl, label, applying = false, onApply, 
       // Leaving the editor cancels a crop that has not reached the save yet.
       if (version === applyVersion.current) await onApply(image);
     } catch (err: any) {
-      if (version === applyVersion.current) setError(err?.message || "Failed to frame sprite");
+      if (version === applyVersion.current)
+        setError(err?.message || localizeUi("ui.ui.spriteframeeditor.failedToFrameSprite"));
     } finally {
       if (version === applyVersion.current) setPreparing(false);
     }
-  }, [applying, preparing, frame, imageUrl, onApply]);
+  }, [applying, preparing, frame, imageUrl, onApply, localizeUi]);
 
   return (
     <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
@@ -188,7 +190,7 @@ export function SpriteFrameEditor({ imageUrl, label, applying = false, onApply, 
           <div className="grid gap-2 sm:grid-cols-2">
             {FRAME_CONTROLS.map(({ key, label: controlLabel }) => (
               <label key={key} className="flex items-center gap-2 text-[0.6875rem]">
-                <span className="w-12 shrink-0 text-[var(--foreground)]">{controlLabel}</span>
+                <span className="w-12 shrink-0 text-[var(--foreground)]">{localizeUi(controlLabel)}</span>
                 <Slider
                   disabled={busy}
                   min={0}

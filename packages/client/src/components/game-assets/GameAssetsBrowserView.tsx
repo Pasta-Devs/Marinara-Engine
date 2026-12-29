@@ -52,7 +52,7 @@ import {
   serializeGameAssetSelection,
   type GameAssetSelectionStatus,
 } from "../../lib/game-asset-selection";
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 import { Checkbox } from "../ui/Checkbox";
 import { pickFiles } from "../../lib/pick-files";
 
@@ -68,6 +68,18 @@ const MODAL_TITLE_KEYS = {
   "bulk-move": "ui.gameAssets.gameassetsbrowserview.moveFilesTitle",
   "bulk-copy": "ui.gameAssets.gameassetsbrowserview.copyFilesTitle",
   "bulk-delete": "ui.gameAssets.gameassetsbrowserview.deleteFilesTitle",
+} as const;
+
+const MODAL_ACTION_KEYS = {
+  "create-folder": "ui.gameAssets.gameassetsbrowserview.createFolderTitle",
+  "new-text-file": "ui.gameAssets.gameassetsbrowserview.createFile",
+  "new-markdown-file": "ui.gameAssets.gameassetsbrowserview.createFile",
+  rename: "ui.gameAssets.gameassetsbrowserview.renameTitle",
+  move: "lorebook.editor.batch.move",
+  "bulk-move": "lorebook.editor.batch.move",
+  "bulk-copy": "lorebook.editor.batch.copy",
+  delete: "lorebook.editor.batch.delete",
+  "bulk-delete": "lorebook.editor.batch.delete",
 } as const;
 
 function AssetSelectionIcon({ status }: { status: GameAssetSelectionStatus }) {
@@ -135,7 +147,7 @@ export function GameAssetsBrowserView({
 
   const [modal, setModal] = useState<
     | null
-    | { type: "create-folder" }
+    | { type: "create-folder"; parent: string }
     | { type: "rename"; node: TreeNode }
     | { type: "move"; node: TreeNode }
     | { type: "delete"; node: TreeNode }
@@ -280,8 +292,8 @@ export function GameAssetsBrowserView({
   const visibleFileNodes = useMemo(() => currentChildren.filter((n) => n.type === "file"), [currentChildren]);
 
   const breadcrumb = useMemo(() => {
-    if (!selectedPath) return ["Game Assets"];
-    return ["Game Assets", ...selectedPath.split("/")];
+    if (!selectedPath) return [""];
+    return ["", ...selectedPath.split("/")];
   }, [selectedPath]);
 
   const toggleExpanded = useCallback((path: string) => {
@@ -366,16 +378,23 @@ export function GameAssetsBrowserView({
     setContextMenu({ x: e.clientX, y: e.clientY, node });
   }, []);
 
-  const getUploadErrorMessage = useCallback((err: unknown, file: File, _category: string): string => {
-    const msg = err instanceof Error ? err.message : "";
-    if (msg.includes("File too large")) return msg;
-    if (msg.includes("Can't upload"))
-      return `${msg} You can still create text files (.txt, .md, .json, etc.) here via the New menu.`;
-    if (msg.includes("Invalid category"))
-      return `Please navigate to a category folder (music, sfx, ambient, sprites, backgrounds) before uploading.`;
-    if (msg.includes("Invalid upload")) return `Upload failed for ${file.name}. Please check the file and try again.`;
-    return `Failed to upload ${file.name}: ${msg || "Unknown error"}`;
-  }, []);
+  const getUploadErrorMessage = useCallback(
+    (err: unknown, file: File, _category: string): string => {
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.includes("File too large")) return msg;
+      if (msg.includes("Can't upload"))
+        return localizeUi("ui.gameAssets.gameassetsbrowserview.uploadOnlyTextHere", { message: msg });
+      if (msg.includes("Invalid category"))
+        return localizeUi("ui.gameAssets.gameassetsbrowserview.uploadOpenCategoryFirst");
+      if (msg.includes("Invalid upload"))
+        return localizeUi("ui.gameAssets.gameassetsbrowserview.uploadInvalidFile", { name: file.name });
+      return localizeUi("ui.gameAssets.gameassetsbrowserview.uploadFailed", {
+        name: file.name,
+        message: msg || localizeUi("ui.gameAssets.fileeditormodal.unknownError"),
+      });
+    },
+    [localizeUi],
+  );
 
   const handleUpload = useCallback(
     async (files: FileList | null) => {
@@ -460,13 +479,19 @@ export function GameAssetsBrowserView({
       const items: ContextMenuItem[] = [];
 
       if (node.type === "folder") {
-        items.push({ label: "Create subfolder", onSelect: () => setModal({ type: "create-folder" }) });
+        items.push({
+          label: localizeUi("ui.gameAssets.gameassetsbrowserview.createSubfolder"),
+          onSelect: () => setModal({ type: "create-folder", parent: node.path }),
+        });
         if (!RUNS_ON_PHONE) {
-          items.push({ label: "Open in system folder", onSelect: () => openFolder.mutate(node.path) });
+          items.push({
+            label: localizeUi("ui.gameAssets.toolbar.openInSystemFolder"),
+            onSelect: () => openFolder.mutate(node.path),
+          });
         }
         if (node.path !== "" && !PROTECTED_PATHS.has(node.path) && !node.native) {
           items.push({
-            label: "Delete folder",
+            label: localizeUi("connections.folders.delete"),
             onSelect: () => setModal({ type: "delete", node }),
             destructive: true,
           });
@@ -474,35 +499,39 @@ export function GameAssetsBrowserView({
       } else {
         if (isEditableText(node.ext)) {
           items.push({
-            label: "Edit",
+            label: localizeUi("chat.input.picture.edit"),
             icon: <Pencil size="0.875rem" />,
             onSelect: () => setEditingFile({ node, mode: node.ext === ".md" ? "preview" : "edit" }),
           });
         }
         if (isImage(node.ext)) {
           items.push({
-            label: "Info",
+            label: localizeUi("serverConsole.level.info"),
             icon: <Info size="0.875rem" />,
             onSelect: () => setImageInfoNode(node),
           });
         }
         items.push(
-          { label: "Download", onSelect: () => void handleDownload(node) },
+          { label: localizeUi("connections.builtin.downloadPlain"), onSelect: () => void handleDownload(node) },
           {
-            label: "Rename",
+            label: localizeUi("ui.gameAssets.gameassetsbrowserview.renameTitle"),
             onSelect: () => {
               setModal({ type: "rename", node });
               setModalValue(node.name);
             },
           },
-          { label: "Move", onSelect: () => setModal({ type: "move", node }) },
-          { label: "Copy", onSelect: () => handleCopy(node) },
-          { label: "Delete", onSelect: () => setModal({ type: "delete", node }), destructive: true },
+          { label: localizeUi("connections.move.confirm"), onSelect: () => setModal({ type: "move", node }) },
+          { label: localizeUi("settings.notifications.push.topic.copy"), onSelect: () => handleCopy(node) },
+          {
+            label: localizeUi("chat.advancedMemory.recollections.delete"),
+            onSelect: () => setModal({ type: "delete", node }),
+            destructive: true,
+          },
         );
       }
       return items;
     },
-    [openFolder, handleDownload, handleCopy],
+    [openFolder, handleDownload, handleCopy, localizeUi],
   );
 
   const contextMenuItems = useMemo((): ContextMenuItem[] => {
@@ -514,7 +543,7 @@ export function GameAssetsBrowserView({
     if (!modal) return;
     try {
       if (modal.type === "create-folder") {
-        const newPath = selectedPath ? `${selectedPath}/${modalValue}` : modalValue;
+        const newPath = modal.parent ? `${modal.parent}/${modalValue}` : modalValue;
         await createFolder.mutateAsync(newPath);
         toast.success(localizeUi("ui.gameAssets.gameassetsbrowserview.folderCreated"));
       } else if (modal.type === "new-text-file" || modal.type === "new-markdown-file") {
@@ -545,20 +574,10 @@ export function GameAssetsBrowserView({
         const succeeded = result.succeeded.length;
         const failed = result.failed.length;
         if (succeeded > 0) {
-          toast.success(
-            localizeUi("ui.gameAssets.gameassetsbrowserview.movedValue1FileValue2", {
-              value1: succeeded,
-              value2: succeeded !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : "",
-            }),
-          );
+          toast.success(localizeUi("ui.gameAssets.gameassetsbrowserview.movedFiles", { count: succeeded }));
         }
         if (failed > 0) {
-          toast.error(
-            localizeUi("ui.gameAssets.gameassetsbrowserview.value1FileValue2FailedToMove", {
-              value1: failed,
-              value2: failed !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : "",
-            }),
-          );
+          toast.error(localizeUi("ui.gameAssets.gameassetsbrowserview.filesFailedToMove", { count: failed }));
         }
         handleClearSelection();
       } else if (modal.type === "bulk-copy") {
@@ -567,20 +586,10 @@ export function GameAssetsBrowserView({
         const succeeded = result.succeeded.length;
         const failed = result.failed.length;
         if (succeeded > 0) {
-          toast.success(
-            localizeUi("ui.gameAssets.gameassetsbrowserview.copiedValue1FileValue2", {
-              value1: succeeded,
-              value2: succeeded !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : "",
-            }),
-          );
+          toast.success(localizeUi("ui.gameAssets.gameassetsbrowserview.copiedFiles", { count: succeeded }));
         }
         if (failed > 0) {
-          toast.error(
-            localizeUi("ui.gameAssets.gameassetsbrowserview.value1FileValue2FailedToCopy", {
-              value1: failed,
-              value2: failed !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : "",
-            }),
-          );
+          toast.error(localizeUi("ui.gameAssets.gameassetsbrowserview.filesFailedToCopy", { count: failed }));
         }
         handleClearSelection();
       } else if (modal.type === "bulk-delete") {
@@ -589,20 +598,10 @@ export function GameAssetsBrowserView({
         const succeeded = result.succeeded.length;
         const failed = result.failed.length;
         if (succeeded > 0) {
-          toast.success(
-            localizeUi("ui.gameAssets.gameassetsbrowserview.deletedValue1FileValue2", {
-              value1: succeeded,
-              value2: succeeded !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : "",
-            }),
-          );
+          toast.success(localizeUi("ui.gameAssets.gameassetsbrowserview.deletedFiles", { count: succeeded }));
         }
         if (failed > 0) {
-          toast.error(
-            localizeUi("ui.gameAssets.gameassetsbrowserview.value1FileValue2FailedToDelete", {
-              value1: failed,
-              value2: failed !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : "",
-            }),
-          );
+          toast.error(localizeUi("ui.gameAssets.gameassetsbrowserview.filesFailedToDelete", { count: failed }));
         }
         handleClearSelection();
       }
@@ -671,7 +670,9 @@ export function GameAssetsBrowserView({
     }
   }, []);
 
-  const currentDescription = selectedNode?.description ?? DEFAULT_DESCRIPTIONS[selectedPath] ?? "";
+  const currentDescription =
+    selectedNode?.description ??
+    (DEFAULT_DESCRIPTIONS[selectedPath] ? localizeUi(DEFAULT_DESCRIPTIONS[selectedPath]) : "");
 
   const handleSaveDescription = useCallback(async () => {
     try {
@@ -708,7 +709,7 @@ export function GameAssetsBrowserView({
         onViewMode={setViewMode}
         onUploadClick={() => pickFiles({ multiple: true, onSelect: (files) => void handleUpload(files) })}
         onNewFolder={() => {
-          setModal({ type: "create-folder" });
+          setModal({ type: "create-folder", parent: selectedPath });
           setModalValue("");
         }}
         onNewTextFile={() => {
@@ -747,9 +748,8 @@ export function GameAssetsBrowserView({
           <span className="text-xs text-[var(--muted-foreground)]">
             {gameAssetExcludedFolders.length === 0
               ? localizeUi("ui.gameAssets.gameassetsbrowserview.allFoldersIncluded")
-              : localizeUi("ui.gameAssets.gameassetsbrowserview.value1FolderValue2Excluded", {
-                  value1: gameAssetExcludedFolders.length,
-                  value2: gameAssetExcludedFolders.length !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : "",
+              : localizeUi("ui.gameAssets.gameassetsbrowserview.excludedFolders", {
+                  count: gameAssetExcludedFolders.length,
                 })}
           </span>
           {gameArtFamilyName && (
@@ -816,7 +816,7 @@ export function GameAssetsBrowserView({
             >
               <FileText size="0.75rem" className="shrink-0 text-[var(--muted-foreground)]" />
               <span className={currentDescription ? "text-[var(--foreground)]" : "text-[var(--muted-foreground)]"}>
-                {currentDescription || "Add description..."}
+                {currentDescription || localizeUi("ui.gameAssets.gameassetsbrowserview.addDescription")}
               </span>
             </button>
           )}
@@ -827,9 +827,7 @@ export function GameAssetsBrowserView({
       {selectedPaths.size > 0 && (
         <div className="flex min-h-[36px] items-center gap-3 border-b border-[var(--border)]/40 bg-[var(--foreground)]/5 px-4 py-1.5">
           <span className="text-xs font-medium text-[var(--foreground)]/80">
-            {selectedPaths.size} {localizeUi("ui.gameAssets.gameassetsbrowserview.file")}
-            {selectedPaths.size !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}{" "}
-            {localizeUi("ui.agents.agenteditor.selected")}
+            {localizeUi("ui.gameAssets.gameassetsbrowserview.selectedFiles", { count: selectedPaths.size })}
           </span>
           <div className="ml-auto flex items-center gap-1.5">
             <button
@@ -967,9 +965,9 @@ export function GameAssetsBrowserView({
                       {folderSelectionMenu.node.name}
                     </div>
                     <div className="mt-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
-                      {status === "included" && "Included in this game"}
-                      {status === "partial" && "Some subfolders excluded"}
-                      {status === "excluded" && "Excluded from this game"}
+                      {status === "included" && localizeUi("ui.gameAssets.gameassetsbrowserview.includedInThisGame")}
+                      {status === "partial" && localizeUi("ui.gameAssets.gameassetsbrowserview.someSubfoldersExcluded")}
+                      {status === "excluded" && localizeUi("ui.gameAssets.gameassetsbrowserview.excludedFromThisGame")}
                     </div>
                   </div>
                   {subfolders.length > 0 && (
@@ -1112,9 +1110,7 @@ export function GameAssetsBrowserView({
                     return (
                       <>
                         <p className="text-[var(--primary)]">
-                          {localizeUi("ui.gameAssets.gameassetsbrowserview.thisFolderContains")} {itemCount}{" "}
-                          {localizeUi("ui.gameAssets.gameassetsbrowserview.item")}
-                          {itemCount !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}.
+                          {localizeUi("ui.gameAssets.gameassetsbrowserview.folderContainsItems", { count: itemCount })}
                         </p>
                         <label className="mt-2 flex items-center gap-2">
                           <Checkbox
@@ -1158,12 +1154,11 @@ export function GameAssetsBrowserView({
           ) : modal.type === "bulk-delete" ? (
             <div className="mb-4 text-sm text-[var(--muted-foreground)]">
               <p>
-                {localizeUi("ui.gameAssets.gameassetsbrowserview.areYouSureYouWantToDelete")}{" "}
-                <strong className="text-[var(--foreground)]">
-                  {selectedPaths.size} {localizeUi("ui.gameAssets.gameassetsbrowserview.file")}
-                  {selectedPaths.size !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
-                </strong>
-                ?
+                <Trans
+                  i18nKey="ui.gameAssets.gameassetsbrowserview.deleteSelectedFilesQuestion"
+                  count={selectedPaths.size}
+                  components={{ strong: <strong className="text-[var(--foreground)]" /> }}
+                />
               </p>
               <p className="mt-1 text-xs text-[var(--primary)]">
                 {localizeUi("ui.gameAssets.gameassetsbrowserview.thisActionCannotBeUndone")}
@@ -1208,7 +1203,7 @@ export function GameAssetsBrowserView({
               className={cn(
                 "rounded-lg px-4 py-2 text-xs font-medium transition-opacity hover:opacity-90",
                 modal.type === "delete" || modal.type === "bulk-delete"
-                  ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+                  ? "mari-chrome-control--danger border font-semibold"
                   : "bg-[var(--secondary)] text-[var(--foreground)] ring-1 ring-[var(--border)]",
                 modal.type === "delete" &&
                   modal.node.type === "folder" &&
@@ -1217,9 +1212,7 @@ export function GameAssetsBrowserView({
                   "cursor-not-allowed opacity-50",
               )}
             >
-              {modal.type === "delete" || modal.type === "bulk-delete"
-                ? localizeUi("lorebook.editor.batch.delete")
-                : localizeUi("ui.gameAssets.gameassetsbrowserview.confirm")}
+              {localizeUi(MODAL_ACTION_KEYS[modal.type])}
             </button>
           </div>
         </Modal>

@@ -4,6 +4,7 @@ import { WorldClockIcon } from "../../../../components/ui/WorldStateInstruments"
 import type { TrackerPanelSizeProfile } from "../../../../stores/ui.store";
 import type { WorldStatePresentation } from "../../lib/world-state-display";
 import { useTrackerFieldLock } from "../TrackerLockContext";
+import { WorldDatePicker } from "../controls/WorldDatePicker";
 import { WORLD_INSTRUMENT_TEXT_STYLE, WorldRenderedEdit, WorldValueText } from "./WorldEditableTile";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
@@ -84,16 +85,13 @@ export function WorldDateTimeTile({
             style.clock,
           )}
         />
-        {dateDay && (
-          <WorldCalendarIcon
-            day={dateDay}
-            className={cn(
-              "pointer-events-none col-start-1 row-start-2 self-center justify-self-center drop-shadow-sm",
-              style.calendar,
-              dateColor,
-            )}
-          />
-        )}
+        <WorldDatePicker
+          date={dateText}
+          onSave={onSaveDate}
+          className="relative z-[2] col-start-1 row-start-2 w-full before:-inset-y-1 before:left-0 before:-right-1 pointer-coarse:before:-inset-y-3"
+        >
+          <WorldCalendarIcon day={dateDay} className={cn("drop-shadow-sm", style.calendar, dateColor)} />
+        </WorldDatePicker>
         <WorldRenderedEdit
           label={localizeUi("ui.trackerPanel.worlddatetimetile.time")}
           value={timeDisplay.raw}

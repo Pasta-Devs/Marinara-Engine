@@ -17,7 +17,7 @@ Sprites appear on screen in Roleplay Mode and Game Mode, not in Conversation cha
 2. Open the **Images** section, then click **Sprites** at the top of it.
 3. At the top, pick a category: **Facial Expressions**, **Full-body** or **Clips**.
 
-The sections below cover **Facial Expressions** and **Full-body**. **Clips** is part of the call feature. See [Conversation Audio and Video Calls](../conversation/calls.md).
+The sections below cover **Facial Expressions** and **Full-body**. **Clips** is part of the call feature and appears once that is installed. See [Conversation Audio and Video Calls](../conversation/calls.md).
 
 ## Upload your own sprites
 
@@ -189,6 +189,6 @@ This section is for people who write tools or extensions. You do not need it to 
 
 `GET /api/sprites/:ownerId` returns every sprite, filed or loose. `GET /api/sprites/:ownerId/catalog` adds folders and membership, for tools that import one folder at a time. Each sprite has a stable `expression` handle, an editable `label`, a `folderId` and a URL. Use folder IDs for membership. The `folders` array is stored order, which the editor shows in reverse so new folders appear first. Folder order does not set agent priority or availability.
 
-The chat asset browser shows edited labels but inserts concrete `card://sprites/<ownerId>/<filename>` links, which keep working after a rename. Chat-scoped links such as `card://sprites/facial/joy.png` can also resolve the edited label. An existing matching filename wins.
+The search box of the chat's **Gallery** shows edited labels but inserts concrete `card://sprites/<ownerId>/<filename>` links, which keep working after a rename. Chat-scoped links such as `card://sprites/facial/joy.png` can also resolve the edited label. An existing matching filename wins.
 
 Missing or unreadable optional metadata does not hide usable images. Edits refuse damaged metadata instead of replacing it. Read-only lists skip inaccessible libraries, and export and write paths refuse linked owner directories.

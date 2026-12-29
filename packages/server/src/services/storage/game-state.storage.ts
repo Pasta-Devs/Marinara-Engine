@@ -520,6 +520,18 @@ export function createGameStateStorage(db: DB) {
       chatId: string,
       messagesOrIds: Array<string | { id: string; activeSwipeIndex?: number | null }>,
     ) {
+      return this.getForMessages(chatId, messagesOrIds, { committedOnly: true });
+    },
+
+    /**
+     * Batch-fetch the snapshots of the messages' active swipes. A snapshot is committed when the user answers it, so
+     * replies that follow each other keep uncommitted ones (#12040). Returns a Map of messageId → row.
+     */
+    async getForMessages(
+      chatId: string,
+      messagesOrIds: Array<string | { id: string; activeSwipeIndex?: number | null }>,
+      options: { committedOnly?: boolean } = {},
+    ) {
       const activeSwipeByMessageId = new Map<string, number>();
       const messageIds = messagesOrIds.map((messageOrId) => {
         if (typeof messageOrId === "string") return messageOrId;
@@ -536,7 +548,7 @@ export function createGameStateStorage(db: DB) {
           and(
             eq(gameStateSnapshots.chatId, chatId),
             inArray(gameStateSnapshots.messageId, messageIds),
-            eq(gameStateSnapshots.committed, 1),
+            options.committedOnly ? eq(gameStateSnapshots.committed, 1) : undefined,
           ),
         )
         .orderBy(desc(gameStateSnapshots.createdAt));

@@ -34,6 +34,7 @@ import { Field } from "./MariChangeReceipt";
 import { mariEditorKindForAction, mariPatchFieldId } from "../../lib/mari-editor-fields";
 import { openEditorAtField } from "../../hooks/use-mari-editor-fields";
 import { Spinner } from "../ui/Spinner";
+import { translate } from "../../localization/i18n";
 
 /**
  * Professor Mari's approval gates and the summaries they are built from.
@@ -43,7 +44,7 @@ import { Spinner } from "../ui/Spinner";
  */
 function summarizeTables(tables: Record<string, number>) {
   const entries = Object.entries(tables);
-  if (entries.length === 0) return "No rows";
+  if (entries.length === 0) return translate("ui.chat.mariapprovalcards.noRows");
   return entries
     .slice(0, 3)
     .map(([table, count]) => `${count} ${table}`)
@@ -51,12 +52,12 @@ function summarizeTables(tables: Record<string, number>) {
 }
 
 function formatRowPreview(row: Record<string, unknown> | null | undefined) {
-  if (!row) return "No row snapshot available.";
+  if (!row) return translate("ui.chat.mariapprovalcards.noRowSnapshotAvailable");
   try {
     const text = JSON.stringify(row, null, 2);
     return text.length > 700 ? `${text.slice(0, 700)}\n...` : text;
   } catch {
-    return "Row snapshot could not be displayed.";
+    return translate("ui.chat.mariapprovalcards.rowSnapshotCouldNotBeDisplayed");
   }
 }
 
@@ -300,7 +301,7 @@ export function DeleteReviewCard({
     names.length === 1
       ? localizeUi("ui.chat.marideleteprompt.title", { name: names[0] })
       : oneTable
-        ? localizeUi("mari.needsYou.deleteMany", { count, things: describeTablePlural(first.parent.table) })
+        ? localizeUi("mari.needsYou.deleteMany", { count, things: describeTablePlural(first.parent.table, count) })
         : localizeUi("ui.chat.marideleteprompt.titleMany", { count });
   const meta =
     names.length === 1

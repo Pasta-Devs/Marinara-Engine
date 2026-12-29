@@ -28,12 +28,13 @@ import { EmptySection } from "./SectionControls";
 import { StatGauge } from "./StatGauge";
 import { useTrackerLockContext } from "../TrackerLockContext";
 import { Fragment } from "react";
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { Trans, useTranslation as useUiTranslation } from "react-i18next";
+import { translate } from "../../../../localization/i18n";
 
 type StatListVisualTone = "plain" | "instrument";
 
 function getStatNameFitNeed(name: string | null | undefined) {
-  const text = visibleText(name, "Stat").replace(/\s+/g, " ");
+  const text = visibleText(name, translate("ui.trackerPanel.statbar.stat")).replace(/\s+/g, " ");
   const longestWord = text.split(" ").reduce((longest, word) => Math.max(longest, word.length), 0);
   return text.length + longestWord * 0.55;
 }
@@ -209,7 +210,7 @@ function StatBar({
           value={stat.name}
           onSave={onUpdateName}
           placeholder={localizeUi("ui.trackerPanel.statbar.stat")}
-          title={visibleText(stat.name, "Stat")}
+          title={visibleText(stat.name, localizeUi("ui.trackerPanel.statbar.stat"))}
           className={cn(
             nameInlineEditClass,
             "w-full font-medium",
@@ -247,10 +248,10 @@ function StatBar({
             onClick={onRemove}
             className="flex h-4 w-4 items-center justify-center rounded text-[var(--destructive)] transition-colors hover:bg-[var(--destructive)]/10"
             title={localizeUi("ui.trackerPanel.charactertrackercard.removeValue1", {
-              value1: visibleText(stat.name, "stat"),
+              value1: visibleText(stat.name, localizeUi("ui.trackerPanel.statbar.statInSentence")),
             })}
             aria-label={localizeUi("ui.trackerPanel.charactertrackercard.removeValue1", {
-              value1: visibleText(stat.name, "stat"),
+              value1: visibleText(stat.name, localizeUi("ui.trackerPanel.statbar.statInSentence")),
             })}
           >
             <X size={isCondensed ? "0.6rem" : "0.65rem"} />
@@ -264,8 +265,11 @@ function StatBar({
           </span>
           {min !== 0 && (
             <span className={cn(valueGroupClass, "ml-auto gap-0.5")}>
-              <span>{localizeUi("ui.trackerPanel.statbar.minimumTo", { min })}</span>
-              {maxInput}
+              <Trans
+                i18nKey="ui.trackerPanel.statbar.minimumToMaximum"
+                values={{ min }}
+                components={{ max: maxInput }}
+              />
             </span>
           )}
         </div>

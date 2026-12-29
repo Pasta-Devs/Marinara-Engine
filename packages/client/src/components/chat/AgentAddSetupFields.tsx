@@ -1116,15 +1116,18 @@ function MusicDjSetupFields({
   const selectCustomMusicFolder = async () => {
     try {
       const data = await api.post<{ success: boolean; path: string }>("/game-assets/pick-local-music-folder");
-      if (data.success !== true || !data.path) throw new Error("No folder selected.");
+      if (data.success !== true || !data.path) throw new Error(localizeUi("ui.agents.agenteditor.noFolderSelected"));
       onChange({
         ...musicFolderPatch(folderTarget, data.path),
         ...(folderTarget === "default" ? { customMusicSource: "folder" as const } : {}),
       });
     } catch (error) {
       await showAlertDialog({
-        title: "Couldn't Select Music Folder",
-        message: error instanceof Error ? error.message : "The music folder could not be selected.",
+        title: localizeUi("ui.chat.agentaddsetupfields.couldNotSelectMusicFolder"),
+        message:
+          error instanceof Error
+            ? error.message
+            : localizeUi("ui.chat.agentaddsetupfields.theMusicFolderCouldNotBeSelected"),
       });
     }
   };
@@ -1150,7 +1153,10 @@ function MusicDjSetupFields({
               label={localizeUi("ui.chat.musicdjsetupfields.spotifySource")}
               value={value.spotifySourceType}
               disabled={disabled}
-              options={SPOTIFY_SOURCE_OPTIONS.map((option) => ({ value: option.id, label: option.label }))}
+              options={SPOTIFY_SOURCE_OPTIONS.map((option) => ({
+                value: option.id,
+                label: localizeUi(option.labelKey),
+              }))}
               onChange={(picked) => {
                 const next = normalizeSpotifySourceType(picked);
                 onChange({
@@ -1163,7 +1169,9 @@ function MusicDjSetupFields({
               className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
             />
             <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
-              {SPOTIFY_SOURCE_OPTIONS.find((option) => option.id === value.spotifySourceType)?.description ?? ""}
+              {localizeUi(
+                SPOTIFY_SOURCE_OPTIONS.find((option) => option.id === value.spotifySourceType)!.descriptionKey,
+              )}
             </span>
           </div>
 
@@ -1182,7 +1190,7 @@ function MusicDjSetupFields({
                         typeof playlist.trackCount === "number"
                           ? ` (${playlist.trackCount})`
                           : playlist.owned === false
-                            ? " (followed, unavailable)"
+                            ? localizeUi("ui.chat.agentaddsetupfields.followedUnavailable")
                             : "";
                       return { value: playlist.id, label: `${playlist.name}${suffix}` };
                     }),
@@ -1516,7 +1524,7 @@ export function AgentAddSetupFields({
                   className="w-24 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs tabular-nums text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
                 />
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.agents.agenteditor.assistantMessages")}
+                  {localizeUi("settings.units.messagesAfterField", { count: value.secretPlotRunInterval })}
                 </span>
               </div>
             </label>

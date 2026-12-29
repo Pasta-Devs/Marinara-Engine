@@ -1,4 +1,5 @@
 import { cn } from "../../lib/utils";
+import { translate } from "../../localization/i18n";
 
 type PendingTypingDotsProps = {
   className?: string;
@@ -14,7 +15,7 @@ type PendingTypingDotsProps = {
 export function PendingTypingDots({
   className,
   dotClassName,
-  label = "Waiting for reply",
+  label = translate("ui.chat.pendingtypingdots.waitingForReply"),
   small = false,
   still = false,
 }: PendingTypingDotsProps) {

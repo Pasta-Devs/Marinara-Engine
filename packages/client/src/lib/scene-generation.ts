@@ -10,6 +10,7 @@ import type {
 import { api } from "./api-client";
 import { useChatStore } from "../stores/chat.store";
 import { normalizeScenePromptPreferences, useUIStore } from "../stores/ui.store";
+import { translate } from "../localization/i18n";
 
 export interface StartSceneOptions {
   /** The Conversation the scene branches from. Exactly one of this and `packageOrigin`. */
@@ -92,7 +93,9 @@ export async function startSceneWithPromptPreferences(options: StartSceneOptions
     : await requestScenePromptPreferences(options.initiatorCharName ?? null, options.chatId);
   if (!options.plan && !preferences) return null;
 
-  const toastId = toast.loading(options.plan ? "Creating scene..." : "Planning scene...", { icon: "🎬" });
+  const toastId = toast.loading(options.plan ? translate("chat.scene.creating") : translate("chat.scene.planning"), {
+    icon: "🎬",
+  });
   let plan: SceneFullPlan | null = options.plan ? { ...options.plan } : null;
   if (!plan)
     try {
@@ -111,7 +114,7 @@ export async function startSceneWithPromptPreferences(options: StartSceneOptions
       });
       plan = planRes.plan;
       if (!plan) {
-        toast.error(planRes.error || "Scene planning returned empty result. Try again.", { id: toastId });
+        toast.error(planRes.error || translate("chat.scene.planEmpty"), { id: toastId });
         return null;
       }
     } catch (error) {
@@ -119,7 +122,7 @@ export async function startSceneWithPromptPreferences(options: StartSceneOptions
       toast.error(
         options.packageOrigin && error instanceof Error && error.message
           ? error.message
-          : "Failed to plan scene. Check your API connection.",
+          : translate("chat.scene.planFailedCheckConnection"),
         { id: toastId },
       );
       return null;
@@ -129,7 +132,7 @@ export async function startSceneWithPromptPreferences(options: StartSceneOptions
     plan.background = options.background;
   }
 
-  toast.loading("Creating scene...", { id: toastId, icon: "🎬" });
+  toast.loading(translate("chat.scene.creating"), { id: toastId, icon: "🎬" });
   try {
     const response = await api.post<SceneCreateResponse>("/scene/create", {
       ...(options.packageOrigin
@@ -149,12 +152,14 @@ export async function startSceneWithPromptPreferences(options: StartSceneOptions
       useUIStore.getState().setChatBackground(`/api/backgrounds/file/${encodeURIComponent(response.background)}`);
     }
     options.onCreated?.(response);
-    toast.success(`Scene created: ${response.chatName}`, { id: toastId, icon: "🎬" });
+    toast.success(translate("chat.scene.created", { name: response.chatName }), { id: toastId, icon: "🎬" });
     return response;
   } catch (error) {
     // A package thread can already be in a scene; say so instead of a generic failure.
     toast.error(
-      options.packageOrigin && error instanceof Error && error.message ? error.message : "Failed to create scene chat.",
+      options.packageOrigin && error instanceof Error && error.message
+        ? error.message
+        : translate("chat.scene.createChatFailed"),
       { id: toastId },
     );
     return null;

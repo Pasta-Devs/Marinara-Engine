@@ -344,7 +344,7 @@ export function buildOmnibarLorebookRows({
         metadataLine:
           [
             typeof lorebook.entryCount === "number"
-              ? t("commandCenter.preview.entryCountValue", "{{count}} entries", { count: lorebook.entryCount })
+              ? t("chat.settings.inlineLorebook.entryCount", "{{count}} entries", { count: lorebook.entryCount })
               : null,
             t(
               `commandCenter.values.lorebookCategory.${lorebook.category}`,
@@ -401,7 +401,10 @@ export function buildOmnibarPresetRows({ presets, categoryLabels, t, onSetDefaul
           : undefined,
         facts: [
           { label: t("commandCenter.preview.author", "Author"), value: item.author },
-          { label: t("commandCenter.preview.wrapFormat", "Wrap format"), value: item.wrapFormat },
+          {
+            label: t("commandCenter.preview.wrapFormat", "Wrap format"),
+            value: t(`ui.presets.overviewtab.wrapFormats.${item.wrapFormat}`, item.wrapFormat),
+          },
           { label: t("commandCenter.preview.sections", "Sections"), value: item.sectionOrder.length },
           { label: t("commandCenter.preview.groups", "Groups"), value: item.groupOrder.length },
         ],

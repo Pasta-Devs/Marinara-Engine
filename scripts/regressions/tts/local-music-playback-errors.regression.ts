@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import "../fixtures/english-ui.js";
 import { readFileSync } from "node:fs";
 import { playbackErrorMessage } from "../../../packages/client/src/lib/local-music-playback.js";
 
@@ -42,8 +43,8 @@ assert.equal(
   ),
   "Failed to load because no supported source was found.",
 );
-assert.equal(playbackErrorMessage("boom", 4, 4), "Local playback failed", "a non-Error rejection gets the fallback");
-assert.equal(playbackErrorMessage(null, 4, 4), "Local playback failed");
+assert.equal(playbackErrorMessage("boom", 4, 4), "Couldn't play the track.", "a non-Error rejection gets the fallback");
+assert.equal(playbackErrorMessage(null, 4, 4), "Couldn't play the track.");
 
 // The player wires the helper into both play() paths, and clears a stale error once the element actually plays.
 const player = readFileSync(

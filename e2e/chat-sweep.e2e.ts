@@ -1,5 +1,6 @@
 import { waitForPickerWindow } from "./character-picker.js";
 import { clickTopbarPanel, waitForSidebar } from "./topbar-navigation.js";
+import { openCardPreview } from "./library-preview.js";
 import { prepareViteFixtureDependencies } from "./vite-fixture-dependencies.js";
 import { test, expect, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -219,25 +220,20 @@ test("Personas are chosen per chat and Conversation names match that choice", as
     await expect(page.locator('[data-touch-drag-card="persona"]').last()).toHaveCSS("opacity", "1");
     await page.screenshot({ path: info.outputPath("personas-panel.png") });
     const globalControls = await panel.getByRole("button", { name: /^(Set as active|Active|Inactive)$/u }).count();
-    await page
-      .locator('[data-component="PersonaLibraryActions"]')
-      .getByRole("button", { name: "Open Library", exact: true })
-      .click();
-    const library = page.locator('[data-component="CharacterLibraryView"]');
-    await expect(library.getByRole("heading", { name: "Browse your personas" })).toBeVisible();
-    await expect(library.getByText("Alice Persona", { exact: true }).first()).toBeVisible();
-    const activeBadges = await library.getByText("Active", { exact: true }).count();
-    await page.screenshot({ path: info.outputPath("personas-library.png") });
+    const preview = await openCardPreview(page, "Alice Persona", panel);
+    const activeBadges = await preview.getByText("Active", { exact: true }).count();
+    await page.screenshot({ path: info.outputPath("personas-preview.png") });
     expect.soft(globalControls).toBe(0);
     expect.soft(activeBadges).toBe(0);
     expect(renderedGreeting).toContain("Hello Alice Persona. I am Bob Character.");
-    await library.getByRole("button", { name: /^Back to/ }).click();
+    await page.keyboard.press("Escape");
+    await expect(preview).toHaveCount(0);
     if (await aliceRow.isVisible()) await clickTopbarPanel(page, "personas");
     const composer = page.locator("textarea[data-chat-composer]");
     await expect(composer).toBeVisible();
     const openPersonas = async (currentName: string) => {
       if (info.project.name === "desktop-chromium") {
-        await page.getByTitle(currentName, { exact: true }).click();
+        await page.locator(`button[title="${currentName}"]`).click();
         // The Quick Persona Switcher opens the shared CharacterSelect window (#8763), a dialog.
         return page.getByRole("dialog", { name: "Personas", exact: true });
       }
@@ -374,7 +370,7 @@ test("Roleplay scene controls keep readable Chroma surfaces over chat text", asy
       }
       await discard.click();
       await expect(bar.getByText("Discard scene?", { exact: true })).toBeVisible();
-      await bar.getByRole("button", { name: "No", exact: true }).click();
+      await bar.getByRole("button", { name: "Keep scene", exact: true }).click();
       await expect(discard).toBeVisible();
       await convert.click();
       const confirmation = page.getByRole("dialog", {

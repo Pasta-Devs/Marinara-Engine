@@ -56,6 +56,7 @@ import { Spinner } from "../ui/Spinner";
 import { Slider } from "../ui/Slider";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { spotifyKeys } from "../../lib/query-keys";
+import { translate } from "../../localization/i18n";
 
 type SpotifyRepeatState = "off" | "track" | "context";
 
@@ -168,8 +169,7 @@ const DJ_MARI_PLAYLIST_READY_TOAST_MS = 20_000;
 const PLAYLIST_TOAST_PICTURE = RUNS_ON_PHONE
   ? "/sprites/mari/chibi-professor-mari.webp"
   : "/sprites/dottore/dottore_jumping.gif";
-const SPOTIFY_VOLUME_UNSUPPORTED_MESSAGE =
-  "This Spotify device does not allow remote volume control. Use the device volume buttons instead.";
+const SPOTIFY_VOLUME_UNSUPPORTED_MESSAGE = "ui.spotify.spotifyminiplayer.volumeUnsupported";
 
 let spotifySdkPromise: Promise<void> | null = null;
 
@@ -187,7 +187,7 @@ function loadSpotifySdk(): Promise<void> {
     script.src = "https://sdk.scdn.co/spotify-player.js";
     script.async = true;
     script.dataset.marinaraSpotifySdk = "true";
-    script.onerror = () => reject(new Error("Spotify Web Playback SDK failed to load."));
+    script.onerror = () => reject(new Error(translate("ui.spotify.spotifyminiplayer.playerNotLoaded")));
     document.body.appendChild(script);
   });
 
@@ -205,8 +205,8 @@ function getNextRepeatState(state: SpotifyRepeatState | undefined): SpotifyRepea
 }
 
 function getShuffleTitle(shuffle: boolean) {
-  if (shuffle) return "Shuffle on";
-  return "Shuffle off";
+  if (shuffle) return translate("ui.spotify.spotifyminiplayer.shuffleOn");
+  return translate("ui.spotify.spotifyminiplayer.shuffleOff");
 }
 
 function isBrowserSpotifyDeviceName(name: string | null | undefined): boolean {
@@ -357,7 +357,7 @@ export function SpotifyMiniPlayer({
               .get<SpotifyAccessTokenResponse>("/spotify/access-token")
               .then((token) => {
                 if (!token.hasStreamingScope) {
-                  setSdkError("Reconnect Spotify to enable in-app playback.");
+                  setSdkError(translate("ui.spotify.spotifyminiplayer.reconnectSpotifyToEnableInAppPlayback"));
                 }
                 callback(token.accessToken);
               })
@@ -374,17 +374,23 @@ export function SpotifyMiniPlayer({
           const deviceId = typeof payload.device_id === "string" ? payload.device_id : null;
           setSdkDeviceId((current) => (current === deviceId ? null : current));
         });
-        sdkPlayer.addListener("account_error", () => setSdkError("Spotify Premium is required for in-app playback."));
-        sdkPlayer.addListener("authentication_error", () =>
-          setSdkError("Reconnect Spotify to refresh playback access."),
+        sdkPlayer.addListener("account_error", () =>
+          setSdkError(translate("ui.spotify.spotifyminiplayer.spotifyPremiumIsRequiredForInAppPlayback")),
         );
-        sdkPlayer.addListener("playback_error", () => setSdkError("Spotify playback failed."));
+        sdkPlayer.addListener("authentication_error", () =>
+          setSdkError(translate("ui.spotify.spotifyminiplayer.reconnectSpotifyToRefreshPlaybackAccess")),
+        );
+        sdkPlayer.addListener("playback_error", () =>
+          setSdkError(translate("ui.spotify.spotifyminiplayer.spotifyPlaybackFailed")),
+        );
         sdkPlayer.addListener("player_state_changed", () => {
           void qc.invalidateQueries({ queryKey: spotifyKeys.player });
         });
         return sdkPlayer.connect();
       })
-      .catch((err) => setSdkError(err instanceof Error ? err.message : "Spotify SDK failed."));
+      .catch((err) =>
+        setSdkError(err instanceof Error ? err.message : translate("ui.spotify.spotifyminiplayer.spotifySdkFailed")),
+      );
 
     return () => {
       disposed = true;
@@ -485,7 +491,7 @@ export function SpotifyMiniPlayer({
       if (isSpotifyVolumeUnsupportedError(error)) {
         const key = volume.deviceId ?? player?.device?.name ?? null;
         if (key) setVolumeUnsupportedDeviceKey(key);
-        toast.info(SPOTIFY_VOLUME_UNSUPPORTED_MESSAGE);
+        toast.info(localizeUi(SPOTIFY_VOLUME_UNSUPPORTED_MESSAGE));
         return;
       }
       toastError(error, localizeUi("ui.spotify.spotifyminiplayer.spotifyVolumeFailed"));
@@ -551,9 +557,9 @@ export function SpotifyMiniPlayer({
       dismissDjMariToast();
       invalidate();
       toast.success(localizeUi("ui.spotify.spotifyminiplayer.djMariPlaylistIsReady"), {
-        description: localizeUi("ui.spotify.spotifyminiplayer.value1Value2Tracks", {
-          value1: result.name,
-          value2: result.trackCount,
+        description: localizeUi("ui.spotify.spotifyminiplayer.playlistTracks", {
+          name: result.name,
+          count: result.trackCount,
         }),
         duration: DJ_MARI_PLAYLIST_READY_TOAST_MS,
         action: result.playlistUrl
@@ -600,7 +606,7 @@ export function SpotifyMiniPlayer({
       return;
     }
     if (!spotifyStreamingAvailable) {
-      setSdkError("Reconnect Spotify to enable in-app playback.");
+      setSdkError(localizeUi("ui.spotify.spotifyminiplayer.reconnectSpotifyToEnableInAppPlayback"));
       toast.info(localizeUi("ui.spotify.spotifyminiplayer.reconnectSpotifyWithTheStreamingScopeToUseMarinara"));
       return;
     }
@@ -624,18 +630,18 @@ export function SpotifyMiniPlayer({
 
   const commitVolume = useCallback(() => {
     if (volumeControlUnsupported) {
-      toast.info(SPOTIFY_VOLUME_UNSUPPORTED_MESSAGE);
+      toast.info(localizeUi(SPOTIFY_VOLUME_UNSUPPORTED_MESSAGE));
       return;
     }
     setVolume.mutate({
       volume: Math.max(0, Math.min(100, Math.round(volumeDraft))),
       deviceId: volumeDeviceId,
     });
-  }, [setVolume, volumeControlUnsupported, volumeDeviceId, volumeDraft]);
+  }, [localizeUi, setVolume, volumeControlUnsupported, volumeDeviceId, volumeDraft]);
 
   const toggleMute = useCallback(() => {
     if (volumeControlUnsupported) {
-      toast.info(SPOTIFY_VOLUME_UNSUPPORTED_MESSAGE);
+      toast.info(localizeUi(SPOTIFY_VOLUME_UNSUPPORTED_MESSAGE));
       return;
     }
     const currentVolume = Math.max(0, Math.min(100, Math.round(volumeDraft)));
@@ -643,7 +649,7 @@ export function SpotifyMiniPlayer({
     if (currentVolume > 0) previousVolumeRef.current = currentVolume;
     setVolumeDraft(nextVolume);
     setVolume.mutate({ volume: nextVolume, deviceId: volumeDeviceId });
-  }, [setVolume, volumeControlUnsupported, volumeDeviceId, volumeDraft]);
+  }, [localizeUi, setVolume, volumeControlUnsupported, volumeDeviceId, volumeDraft]);
 
   const handleShufflePress = useCallback(
     (args: { shuffle: boolean; smartShuffle: boolean; deviceId?: string | null }) => {
@@ -686,10 +692,14 @@ export function SpotifyMiniPlayer({
     });
   }, [player, runControl, sdkDeviceId]);
 
-  const title = item?.name ?? (!spotifyConnected ? "Spotify not connected" : "Spotify");
+  const title =
+    item?.name ?? (!spotifyConnected ? localizeUi("ui.spotify.spotifyminiplayer.spotifyNotConnected") : "Spotify");
   const subtitle = item
     ? formatArtists(item.artists)
-    : sdkError || (!spotifyConnected ? "Open Music DJ setup" : "No active playback");
+    : sdkError ||
+      (!spotifyConnected
+        ? localizeUi("ui.spotify.spotifyminiplayer.openMusicDjSetup")
+        : localizeUi("ui.spotify.spotifyminiplayer.noActivePlayback"));
   const cover = item?.imageUrl;
   const playPauseBusy =
     runControl.isPending && (runControl.variables?.type === "play" || runControl.variables?.type === "pause");
@@ -700,7 +710,11 @@ export function SpotifyMiniPlayer({
   const repeatState = player?.repeat ?? "off";
   const RepeatIcon = repeatState === "track" ? Repeat1 : Repeat2;
   const repeatTitle =
-    repeatState === "track" ? "Repeat track" : repeatState === "context" ? "Repeat playlist" : "Repeat off";
+    repeatState === "track"
+      ? localizeUi("ui.spotify.spotifyminiplayer.repeatTrack")
+      : repeatState === "context"
+        ? localizeUi("ui.spotify.spotifyminiplayer.repeatPlaylist")
+        : localizeUi("ui.spotify.spotifyminiplayer.repeatOff");
   const browserPlaybackLoading = browserPlaybackRequested && !sdkDeviceId && !sdkError;
   const canUseMarinaraPlayer =
     !mobile && spotifyConnected && (browserPlaybackLoading || !sdkDeviceId || player?.device?.id !== sdkDeviceId);
@@ -741,9 +755,9 @@ export function SpotifyMiniPlayer({
           onPointerCancel={stopPointer}
           onClick={(event) => {
             event.stopPropagation();
-            toast.info(SPOTIFY_VOLUME_UNSUPPORTED_MESSAGE);
+            toast.info(localizeUi(SPOTIFY_VOLUME_UNSUPPORTED_MESSAGE));
           }}
-          title={SPOTIFY_VOLUME_UNSUPPORTED_MESSAGE}
+          title={localizeUi(SPOTIFY_VOLUME_UNSUPPORTED_MESSAGE)}
         >
           <Volume2 size="0.75rem" className="shrink-0" />
           <span className="min-w-0 truncate text-[0.58rem] font-medium leading-tight">

@@ -1,8 +1,8 @@
 # Optional multiplayer
 
-Track the original room work in [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790) and party play in [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984).
+The original room work is in [#6790](https://github.com/Pasta-Devs/Marinara-Engine/issues/6790) and party play in [#10984](https://github.com/Pasta-Devs/Marinara-Engine/issues/10984).
 This document records the implementation boundary and proof requirements. It is
-not a claim that multiplayer is available or that a platform has passed testing.
+not a claim that a platform has passed testing.
 
 ## Smallest architecture
 
@@ -69,7 +69,7 @@ the activation flags, and the client caches one availability read; explicit
 Settings actions can refresh it. Direct disabled API requests still fail closed.
 Saved-session cleanup is deferred until activation, without resuming networking.
 
-## Proof before enabling the feature
+## Proof requirements
 
 - Prove malicious peer text cannot execute, fetch assets, navigate, download,
   reach local APIs or invoke a native bridge in the supported guest context.
@@ -81,9 +81,6 @@ Saved-session cleanup is deferred until activation, without resuming networking.
   pass; retries, disconnects, cancellation and restart cannot double-apply state.
 - Exercise the existing setup, drawer, sidebar and composer on desktop and mobile,
   including clear Leave/Stop and recovery controls. Record physical-device gaps.
-
-Incomplete increments remain disabled. All three modes and their security
-boundaries are required before calling #6790 complete.
 
 ## Command and feature compatibility
 
@@ -189,5 +186,3 @@ otherwise require relaxing CORS. Production and development startup build the
 fixed local guest assets; after editing guest source in an already running dev
 server, run `node packages/client/scripts/build-multiplayer-guest.mjs` and reload
 the guest view. The launcher completeness check includes both isolated assets.
-
-Translated documentation follow-up: [#6854](https://github.com/Pasta-Devs/Marinara-Engine/issues/6854).

@@ -7,7 +7,7 @@ A character card is one file that contains one character: name, description, per
 Before you start: have a character card file on your device. To find cards online instead, see [Card Browser](bot-browser.md).
 
 1. Click **Characters** in the top navigation bar. If you do not see it, open **More** first.
-2. Click **Import** in the toolbar (the icon with a download arrow). The **Import character** window opens.
+2. Click **Import / Export** in the toolbar, then **Import**. The **Import character** window opens.
 3. Set the import options below. They apply to every file in this batch.
 4. Drop your files on the window, or tap or click it to open your device's file picker. You can pick several files, and the types can be mixed.
 5. Wait until the window closes by itself. A message says `Imported "Name"`, or how many characters were imported.
@@ -80,7 +80,7 @@ For a character downloaded from the [Card Browser](bot-browser.md), the same men
 
 ### Creator's Notes
 
-Creator's Notes are the short text under each card in **Characters**, and some people keep custom CSS there. Pick one:
+Creator's Notes are the author's notes about the card, and some people keep custom CSS there. Pick one:
 
 | Choice | What happens |
 | --- | --- |
@@ -115,8 +115,8 @@ A card's [Player Setup](interactive-onboarding.md) is kept by **Marinara Native*
 ## Export many characters at once
 
 1. Click **Characters** in the top navigation bar (or **More** first, if it is not shown).
-2. Click **Select** in the toolbar (the checkmark icon) and tick the characters you want.
-3. Click **Export** in the bar at the bottom. The **Export Character** window opens.
+2. Click **Import / Export** in the toolbar, then **Export**, and tick the characters you want.
+3. Click **Export (N)**. The **Export Character** window opens.
 4. Pick a format. Marinara downloads one zip with one file per character in that format: `marinara-characters.zip`, `compatible-characters.zip` or `compatible-png-characters.zip`.
 
 With one character selected, you get that character's file without a zip. For more ways to select characters, see [Organizing Your Character Library](library-organization.md#export-or-delete-many-characters).
@@ -125,9 +125,9 @@ With one character selected, you get that character's file without a zip. For mo
 
 Personas use the same importer and export formats as characters.
 
-- **Import**: click **Import** in the **Personas** panel. The **Import Persona** window takes the same file types and options as **Import character**, and adds each card to your personas.
-- **Export one persona**: open it, click **…** (**More actions**), then **Export persona**. The **Export Persona** window offers **Marinara Native**, **Compatible JSON** and **Compatible PNG Card**. **Marinara Native** keeps all Marinara persona details, sprites and attached lorebooks.
-- **Export many**: in the **Personas** panel, click **Select**, tick the personas and click **Export**. You get one zip with one file per persona in the format you pick.
+- **Import**: click **Import / Export** in the **Personas** panel, then **Import**. The **Import Persona** window takes the same file types and options as **Import character**, and adds each card to your personas.
+- **Export one persona**: open it, click **…** (**More actions**), then **Export persona**. The **Export Persona** window offers **Marinara Native**, **Compatible JSON** and **Compatible PNG Card**. **Marinara Native** keeps all Marinara persona details, sprites, gallery images and attached lorebooks.
+- **Export many**: in the **Personas** panel, click **Import / Export**, then **Export**. Tick the personas and click **Export (N)**. You get one zip with one file per persona in the format you pick.
 
 To use a character card as a persona, or the other way round, see [Move a card between Characters and Personas](personas.md#move-a-card-between-characters-and-personas).
 

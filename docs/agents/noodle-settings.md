@@ -23,7 +23,7 @@ All Noodle settings are global. They apply to every persona and chat. Changes sa
 
 A refresh is when the AI writes a batch of posts, replies, reposts and likes for the invited accounts. This section sets the model Noodle writes with and how often Noodle refreshes on its own.
 
-- **Generation model**: the model Noodle uses to write posts, replies, reposts, likes and profile text. It starts unset, with the placeholder **Choose connection**. You must pick one before any refresh runs. A model that can see pictures also gets up to eight recent relevant images from posts and comments. If a text-only model rejects the pictures, Noodle tries again without them.
+- **Generation connection**: the model Noodle uses to write posts, replies, reposts, likes and profile text. It starts unset, with the placeholder **Choose connection**. You must pick one before any refresh runs. A model that can see pictures also gets up to eight recent relevant images from posts and comments. If a text-only model rejects the pictures, Noodle tries again without them.
 - **Refreshes/day**: 0 to 24, default **2**. How many automatic refreshes run per day. 0 turns them off. It does not limit manual refreshes.
 
 ### Automatic schedule
@@ -64,7 +64,7 @@ Turn them on with the **Random users** row at the top of the **Characters** list
 - **Active selection**, default **Random range**: **Random range**, **Exact count** or **All invited**.
 - **Random range** shows **Min active** (1 to 100, default 2) and **Max active** (1 to 100, default 5). Each refresh picks a count between them.
 - **Exact count** shows **Active count** (1 to 100).
-- **All invited**: every eligible account takes part, with no cap.
+- **All invited** shows **Accounts per refresh** (1 to 100, default 5). Refreshes take turns through all eligible accounts, that many at a time.
 
 Noodle picks the active accounts before it prepares first-time profiles. Only active characters without a generated profile get a profile request. The timeline-writing request gets character cards only for the accounts chosen for that refresh.
 
@@ -83,9 +83,9 @@ Each field caps what one refresh may create. Set a field to 0 to stop that kind 
 
 This section lets Noodle attach AI-made images to some posts. It needs an image model. See [Supported AI Providers](../connections/providers-reference.md) and [Image Generation Providers and Setup](../media/image-providers.md).
 
-- **Image generation**: default **off**. Turn it on to let the AI make post images. More controls then appear.
+- **Noodle image generation**: default **off**. Turn it on to let the AI make post images. More controls then appear.
 - **Image width** and **Image height**: 64 to 4096 pixels, default **1024** by **1536**.
-- **Image generation connection**: default **Default image generation connection**, which uses the model marked default for images in **Connections**. A character can use its own (see [Profiles and following](noodle.md#profiles-and-following)).
+- **Noodle image generation connection**: default **Default image generation connection**, which uses the model marked default for images in **Connections**. A character can use its own (see [Profiles and following](noodle.md#profiles-and-following)).
 - **Image instructions (sent to your LLM)**: built-in text, up to 4000 characters. The timeline model follows it when writing each post's image description, so write directions, not image tags. For style tags sent straight to the image model, use a style profile.
 - **Use avatar references**: default **on**. Sends the character's avatar or reference images to the image model.
 - **Interpret image prompts**: default **on**. A text model rewrites each image prompt, following your image model's **Image prompting instructions** and your style profile's Style text. When off, the instructions are not used and the Style text is added as written.
@@ -103,8 +103,8 @@ The template for these image prompts is **Noodle Post Image**. Edit it under **S
 This section decides how the timeline writer sees pictures already on the timeline.
 
 - **Show images to the writer**: default **on**. The writer gets up to eight recent timeline images when its model accepts pictures. When off, the writer gets no images.
-- **Image captioning**: a vision-capable model describes timeline images, so a text-only writer can follow them too. Until you change it, it follows the captioning setting of the **Generation model**. **Use connection default** goes back to that.
-- **Captioning model**: shown when captioning is on. **Use Noodle generation connection** uses the **Generation model**. Pick another when that model cannot see images.
+- **Image captioning**: a vision-capable model describes timeline images, so a text-only writer can follow them too. Until you change it, it follows the captioning setting of the **Generation connection**. **Use connection default** goes back to that.
+- **Captioning connection**: shown when captioning is on. **Use Noodle generation connection** uses the **Generation connection**. Pick another when that model cannot see images.
 
 Captioning still sends timeline images to the captioning model when **Show images to the writer** is off.
 
@@ -119,11 +119,11 @@ This section tunes the refresh writer's tone and memory.
 
 You can rewrite the writer's built-in tone and creative-freedom instructions under **Settings → Images & Video → Prompt Overrides → Image prompt templates → Noodle Timeline Voice & Tone**. The list is titled "Image," but it holds every customizable Noodle and Conversation text prompt. The default text there follows **Enhanced tone & continuity** until you save your own text, and then yours is used regardless.
 
-This override covers voice and tone only. The rules that keep a refresh valid, such as which structured actions are allowed, always stay in effect.
+This override covers voice and tone only. The rules that keep a refresh valid, such as which structured actions are allowed, are in the **Noodle Prompt** on the **Advanced** page.
 
 ## World / Lore
 
-**Lorebook context** (default **off**) lets a refresh use lorebook entries. When on, each refresh scans recent Noodle post and reply text, plus the active characters' profiles, for lorebook keyword matches. Matching entries are added as world context for the accounts in that refresh. Only lorebooks linked to an active character, or marked global, can activate. Activated content has a hard 8,192-token budget per refresh.
+**Lorebook context** (default **off**) lets a refresh use lorebook entries. When on, each refresh scans recent Noodle post and reply text, plus the active characters' profiles, for lorebook keyword matches. Matching entries are added as world context for the accounts in that refresh. Only lorebooks linked to an active character, or marked global, can activate. Activated content gets 400 tokens per active account, at least 1,500 and at most 8,192 per refresh.
 
 ## Carryover
 
@@ -156,17 +156,17 @@ Use either one alone, or both together.
 
 ## Troubleshooting
 
-- **A refresh generates nothing**: pick a **Generation model**, invite at least one character (or turn on random users), and read the error in the **Refresh** section.
+- **A refresh generates nothing**: pick a **Generation connection**, invite at least one character (or turn on random users), and read the error in the **Refresh** section.
 - **Automatic refreshes are not happening**: set **Refreshes/day** above 0, keep Marinara running, and check the planned times and timezone under **Automatic schedule**. If it shows an error, fix the account or rate limit and let the retry run.
 - **Posts do not mention a recent chat**: turn on **Allow Noodle references** in that chat and make sure the character is invited. Chat context is guidance for the AI, not a guarantee.
 - **Noodle activity does not show in chats**: turn on the matching **Carryover to chats** mode and raise **Carry hours** if the activity is too old.
-- **Posts have no images**: turn on **Image generation**, pick a working image model and check **Images/refresh**.
+- **Posts have no images**: turn on **Noodle image generation**, pick a working image model and check **Images/refresh**.
 
 ## Settings and defaults
 
 | Setting | Default | Range or options |
 | --- | --- | --- |
-| **Generation model** | none | any text model (required for refresh) |
+| **Generation connection** | none | any text model (required for refresh) |
 | **Professor Mari participates** | on | on or off |
 | **Refreshes/day** | 2 | 0 to 24 (0 turns automatic refreshes off) |
 | **Translate posts automatically** | off | on or off |
@@ -174,14 +174,15 @@ Use either one alone, or both together.
 | **Min active** | 2 | 1 to 100 (Random range only) |
 | **Max active** | 5 | 1 to 100 (Random range only) |
 | **Active count** | matches Max active | 1 to 100 (Exact count only) |
+| **Accounts per refresh** | matches Max active | 1 to 100 (All invited only) |
 | **Posts** | 8 | 0 to 100 |
 | **Replies** | 12 | 0 to 200 |
 | **Reposts** | 4 | 0 to 100 |
 | **Likes** | 18 | 0 to 500 |
-| **Image generation** | off | on or off |
+| **Noodle image generation** | off | on or off |
 | **Image width** | 1024 | 64 to 4096 |
 | **Image height** | 1536 | 64 to 4096 |
-| **Image generation connection** | Default | any image model |
+| **Noodle image generation connection** | Default | any image model |
 | **Image instructions (sent to your LLM)** | built-in text | up to 4000 characters |
 | **Use avatar references** | on | on or off |
 | **Interpret image prompts** | on | on or off |
@@ -189,9 +190,9 @@ Use either one alone, or both together.
 | **Images/refresh** | 3 | 0 to 50 |
 | **Attach gallery images** | off | on or off |
 | **Show images to the writer** | on | on or off |
-| **Image captioning** | follows the Generation model | on or off |
-| **Captioning model** | Use Noodle generation connection | any model that can see pictures |
-| **Use connection default** | on | on or off; restores the Generation model's captioning setting |
+| **Image captioning** | follows the Generation connection | on or off |
+| **Captioning connection** | Use Noodle generation connection | any model that can see pictures |
+| **Use connection default** | on | on or off; restores the Generation connection's captioning setting |
 | **Lorebook context** | off | on or off |
 | **Enhanced tone & continuity** | off | on or off |
 | **Use generated character schedules** | off | on or off |

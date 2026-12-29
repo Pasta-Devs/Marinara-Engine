@@ -69,13 +69,13 @@ assert.match(
 );
 
 const librarySource = readFileSync(
-  new URL("../../../packages/client/src/components/characters/card-library-sources.ts", import.meta.url),
+  new URL("../../../packages/client/src/components/characters/card-preview-data.ts", import.meta.url),
   "utf8",
 );
 assert.match(
   librarySource,
-  /tokenEstimate:\s*char\.tokenEstimate\s*\?\?\s*estimateCharacterCardTokens\(char\.parsed\)/u,
-  "the paginated library must use the cached full-card estimate and retain the full-detail fallback",
+  /tokenEstimate:\s*estimateCharacterCardTokens\(char\.parsed\)/u,
+  "the card preview must estimate from the full card it loaded",
 );
 
 const charactersPanelSource = readFileSync(

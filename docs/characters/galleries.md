@@ -8,7 +8,7 @@ Every character and persona has its own gallery. Open the character in the Chara
 
 The Gallery has two sub-tabs:
 
-- **Images** contains pictures you upload.
+- **Images** contains pictures you upload or make with AI.
 - **Videos** contains videos you upload, plus scene videos and video-call clips tied to this character.
 
 A chat's own **Gallery** in **Chat Settings** is a different feature. It contains scene illustrations and generated attachments for that one chat. Keep temporary scene art there, and art you want to keep long-term here. See [The Gallery section](../media/scene-backgrounds.md#the-gallery-section).
@@ -100,7 +100,7 @@ It works in:
 
 It does not work in:
 
-- **Your own messages**. They have no speaking character, so a `self` reference shows as a broken image. To post a character's image yourself, use the chat asset browser's insert, which writes the full `card://characters/<id>/...` form.
+- **Your own messages**. They have no speaking character, so a `self` reference shows as a broken image. To post a character's image yourself, type in the search box of the chat's **Gallery** and click the picture. This writes the full `card://characters/<id>/...` form.
 - **System messages**. They do not show Markdown images, so the reference shows as text.
 - **Persona galleries**. Your messages have no speaker, so use the persona form `card://personas/<id>/gallery/<file>`.
 

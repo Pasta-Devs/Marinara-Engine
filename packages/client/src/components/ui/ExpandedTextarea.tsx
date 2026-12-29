@@ -36,11 +36,12 @@ export function ExpandedTextarea({
   readOnly = false,
   placeholder,
   surface = "default",
-  closeLabel = "Collapse",
+  closeLabel: closeLabelProp,
   footer,
   overlayStyle,
 }: ExpandedTextareaProps) {
   const { t: localizeUi } = useUiTranslation();
+  const closeLabel = closeLabelProp ?? localizeUi("ui.ui.expandedtextarea.collapse");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isChatSurface = surface === "chat";
 
@@ -91,7 +92,10 @@ export function ExpandedTextarea({
             <h2 className={isChatSurface ? NEUTRAL_PANEL_TITLE : "text-sm font-semibold"}>{title}</h2>
             <div className="flex items-center gap-2">
               <span className="text-[0.625rem] text-[var(--marinara-chat-chrome-panel-muted)]">
-                {value.length} {localizeUi("ui.noodle.noodlehome.characters")}
+                {localizeUi("ui.characters.descriptionsplitdialog.characters", {
+                  count: value.length,
+                  length: value.length,
+                })}
               </span>
               <button
                 onClick={onClose}

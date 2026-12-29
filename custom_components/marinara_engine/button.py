@@ -7,6 +7,7 @@ import logging
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -30,7 +31,7 @@ async def async_setup_entry(
 
 
 class MarinaraAbortButton(CoordinatorEntity[MarinaraCoordinator], ButtonEntity):
-    """Cancel any in-flight AI generation."""
+    """Stop the replies that Marinara is writing."""
 
     _attr_icon = "mdi:stop-circle-outline"
 
@@ -101,5 +102,7 @@ class MarinaraSyncToolsButton(CoordinatorEntity[MarinaraCoordinator], ButtonEnti
             agent_status = await self.coordinator.sync_agent(enabled_categories)
             if agent_status != "unchanged":
                 _LOGGER.info("Marinara tool sync: Home Assistant agent %s", agent_status)
+        except HomeAssistantError:
+            raise  # Home Assistant shows its text to whoever pressed the button
         except Exception:
             _LOGGER.exception("Marinara tool sync failed")

@@ -172,7 +172,7 @@ const STEPS: TourStep[] = [
   {
     target: "panel-connections",
     title: "Connections",
-    body: "Connections are the first thing to set up before chatting. Add your provider, model, endpoint, and API key here, so you can chat with your AI.",
+    bodyKey: "onboarding.connections.body",
     side: "bottom",
     openPanel: "connections",
     sprite: { pose: "point-up", flip: true },
@@ -226,7 +226,7 @@ const STEPS: TourStep[] = [
   {
     target: "panel-settings",
     title: "Migrating from SillyTavern?",
-    body: "If you have characters, chats, or presets from SillyTavern, open Settings and use the Import tab. I can bring those files in so you do not have to rebuild your library by hand.",
+    bodyKey: "onboarding.migration.body",
     side: "bottom",
     openPanel: "settings",
     settingsTab: "import",

@@ -593,9 +593,9 @@ export const ChatInput = memo(function ChatInput({
   const guidedPlanStep = activeGuidedPlan ? (activeGuidedPlan[mariPlanCursor] ?? null) : null;
   const chipRowChips = guidedPlanStep ? guidedPlanStep.chips : visibleMariChips;
   const chipRowHint = guidedPlanStep
-    ? `${guidedPlanStep.question} Suggestions only; you can type your own answer.`
+    ? t("ui.chat.chatinput.planStepHint", { question: guidedPlanStep.question })
     : chipRowChips.length > 0
-      ? "Suggestions only. Pick one, or type your own."
+      ? t("ui.chat.chatinput.suggestionsHint")
       : null;
 
   const handleMariChipSelect = useCallback(
@@ -654,8 +654,8 @@ export const ChatInput = memo(function ChatInput({
   const requiresManualGuideTarget = groupResponseOrder === "manual" && activeCharacterNames.length > 1;
   const inputBusyReason = isInputBusy
     ? isStreaming || impersonateDraftWriting
-      ? "Wait for the current stream to finish."
-      : "Wait for agents to finish."
+      ? t("ui.chat.chatinput.waitForTheCurrentStreamToFinish")
+      : t("ui.chat.chatinput.waitForAgentsToFinish")
     : null;
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -872,7 +872,7 @@ export const ChatInput = memo(function ChatInput({
             forCharacterId: queuedCharacterId,
           });
         } catch (error) {
-          const msg = error instanceof Error ? error.message : "Generation failed";
+          const msg = error instanceof Error ? error.message : t("ui.game.gamenarration.generationFailed");
           toast.error(msg);
         }
         return;
@@ -889,7 +889,7 @@ export const ChatInput = memo(function ChatInput({
             connectionId: null,
           });
         } catch (error) {
-          const msg = error instanceof Error ? error.message : "Generation failed";
+          const msg = error instanceof Error ? error.message : t("ui.game.gamenarration.generationFailed");
           toast.error(msg);
         }
       }
@@ -966,7 +966,7 @@ export const ChatInput = memo(function ChatInput({
           setFeedback(result.feedback);
         }
       } catch (error) {
-        const msg = error instanceof Error ? error.message : "Command failed";
+        const msg = error instanceof Error ? error.message : t("ui.chat.chatinput.commandFailed");
         toast.error(msg);
       }
       return;
@@ -1061,7 +1061,7 @@ export const ChatInput = memo(function ChatInput({
       } catch (error) {
         // A spatial turn is not rolled back: deleting its message would not undo the move.
         restoreSubmittedDraft();
-        const msg = error instanceof Error ? error.message : "Failed to send message";
+        const msg = error instanceof Error ? error.message : t("chat.reply.sendFailed");
         toast.error(msg);
         return;
       }
@@ -1083,7 +1083,7 @@ export const ChatInput = memo(function ChatInput({
         return;
       }
       restoreSubmittedDraft();
-      const msg = posted.error instanceof Error ? posted.error.message : "Failed to send message";
+      const msg = posted.error instanceof Error ? posted.error.message : t("chat.reply.sendFailed");
       toast.error(
         posted.rollbackFailed
           ? localizeUi("ui.chat.chatinput.value1ThePartialMessageMayNeedToBeRemoved", { value1: msg })
@@ -1108,7 +1108,7 @@ export const ChatInput = memo(function ChatInput({
       }
     } catch (error) {
       restoreSubmittedDraft();
-      const msg = error instanceof Error ? error.message : "Generation failed";
+      const msg = error instanceof Error ? error.message : t("ui.game.gamenarration.generationFailed");
       toast.error(msg);
       console.error("[chat-input] Send failed:", error);
     }
@@ -1146,6 +1146,7 @@ export const ChatInput = memo(function ChatInput({
     pendingSpatialTransition,
     availableCapabilityIds,
     localizeUi,
+    t,
   ]);
 
   const runQuickSlashCommand = useCallback(
@@ -1380,7 +1381,7 @@ export const ChatInput = memo(function ChatInput({
       ) {
         setInputDraft(submittingChatId, submittedDraft);
       }
-      const msg = posted.error instanceof Error ? posted.error.message : "Failed to post message";
+      const msg = posted.error instanceof Error ? posted.error.message : t("ui.chat.chatinput.failedToPostMessage");
       toast.error(
         posted.rollbackFailed
           ? localizeUi("ui.chat.chatinput.value1ThePartialMessageMayNeedToBeRemoved", { value1: msg })
@@ -1410,6 +1411,7 @@ export const ChatInput = memo(function ChatInput({
     mode,
     availableCapabilityIds,
     localizeUi,
+    t,
   ]);
 
   const handleGuidedGenerationButton = useCallback(async () => {
@@ -1424,8 +1426,16 @@ export const ChatInput = memo(function ChatInput({
     }
     const text = textareaRef.current?.value?.trim() ?? "";
     if (!text) return;
-    await runQuickSlashCommand(`/guided ${text}`, "Guided generation failed");
-  }, [activeChatId, isInputBusy, requiresManualGuideTarget, hasPendingAttachments, runQuickSlashCommand, localizeUi]);
+    await runQuickSlashCommand(`/guided ${text}`, t("ui.chat.chatinput.guidedGenerationFailed"));
+  }, [
+    activeChatId,
+    isInputBusy,
+    requiresManualGuideTarget,
+    hasPendingAttachments,
+    runQuickSlashCommand,
+    localizeUi,
+    t,
+  ]);
 
   const sendCustomQuickReply = useCallback(
     async (content: string) => {
@@ -1443,32 +1453,32 @@ export const ChatInput = memo(function ChatInput({
   const quickReplyActions = useMemo<QuickReplyAction[]>(() => {
     const actions: QuickReplyAction[] = [];
     const getPostOnlyDisabledReason = () => {
-      if (!activeChatId) return "Select or create a chat first.";
+      if (!activeChatId) return t("ui.chat.impersonateDraft.noChat");
       if (inputBusyReason) return inputBusyReason;
-      if (isReadingAttachments) return "Still reading attached files.";
-      if (!hasInput && attachments.length === 0) return "Type a draft first.";
+      if (isReadingAttachments) return t("ui.chat.chatinput.stillReadingAttachedFiles");
+      if (!hasInput && attachments.length === 0) return t("ui.chat.chatinput.typeADraftFirst");
       return undefined;
     };
     const getGuideDisabledReason = () => {
-      if (!activeChatId) return "Select or create a chat first.";
+      if (!activeChatId) return t("ui.chat.impersonateDraft.noChat");
       if (inputBusyReason) return inputBusyReason;
-      if (requiresManualGuideTarget) return "Choose a character from the reply picker.";
-      if (hasPendingAttachments) return "Clear or post attachments first.";
-      if (!hasInput) return "Type a direction first.";
+      if (requiresManualGuideTarget) return t("ui.chat.chatinput.chooseACharacterFromTheReplyPicker");
+      if (hasPendingAttachments) return t("ui.chat.impersonateDraft.clearAttachments");
+      if (!hasInput) return t("ui.chat.chatinput.typeADirectionFirst");
       return undefined;
     };
     const getImpersonateDisabledReason = () => {
-      if (!activeChatId) return "Select or create a chat first.";
+      if (!activeChatId) return t("ui.chat.impersonateDraft.noChat");
       if (inputBusyReason) return inputBusyReason;
-      if (hasPendingAttachments) return "Clear or post attachments first.";
-      if (!hasInput) return "Type a direction first.";
+      if (hasPendingAttachments) return t("ui.chat.impersonateDraft.clearAttachments");
+      if (!hasInput) return t("ui.chat.chatinput.typeADirectionFirst");
       return undefined;
     };
     if (showQuickReplyPostOnly) {
       actions.push({
         id: "post-only",
-        label: "Post only",
-        description: "Add your message without a reply",
+        label: t("settings.quickReplies.postOnly.label"),
+        description: t("ui.chat.chatinput.addYourMessageWithoutAReply"),
         icon: <FileText size="0.875rem" />,
         disabled: !activeChatId || isInputBusy || isReadingAttachments || (!hasInput && attachments.length === 0),
         disabledReason: getPostOnlyDisabledReason(),
@@ -1478,8 +1488,8 @@ export const ChatInput = memo(function ChatInput({
     if (showQuickReplyGuide) {
       actions.push({
         id: "guide-reply",
-        label: "Guide reply",
-        description: "Send as /guided direction",
+        label: t("settings.quickReplies.guide.label"),
+        description: t("ui.chat.chatinput.sendAsGuidedDirection"),
         icon: <WandSparkles size="0.875rem" />,
         disabled: !activeChatId || isInputBusy || requiresManualGuideTarget || !hasInput || hasPendingAttachments,
         disabledReason: getGuideDisabledReason(),
@@ -1525,12 +1535,12 @@ export const ChatInput = memo(function ChatInput({
       if (mode === "roleplay") actions.push(impersonateAction(otherResult, false));
     }
     for (const entry of customQuickReplies) {
-      const label = entry.label.trim() || entry.content.trim().slice(0, 24) || "Quick reply";
+      const label = entry.label.trim() || entry.content.trim().slice(0, 24) || t("ui.chat.chatinput.quickReply");
       if (!entry.content.trim()) continue;
       actions.push({
         id: `custom-${entry.id}`,
         label,
-        description: "Send a saved custom quick reply",
+        description: t("ui.chat.chatinput.sendASavedCustomQuickReply"),
         icon: (
           <span className="text-sm leading-none" aria-hidden="true">
             {entry.icon?.trim() || "✨"}
@@ -1538,11 +1548,11 @@ export const ChatInput = memo(function ChatInput({
         ),
         disabled: !activeChatId || isInputBusy || isReadingAttachments,
         disabledReason: !activeChatId
-          ? "Select or create a chat first."
+          ? t("ui.chat.impersonateDraft.noChat")
           : isInputBusy
             ? (inputBusyReason ?? undefined)
             : isReadingAttachments
-              ? "Still reading attached files."
+              ? t("ui.chat.chatinput.stillReadingAttachedFiles")
               : undefined,
         onSelect: () => sendCustomQuickReply(entry.content),
       });
@@ -1568,6 +1578,7 @@ export const ChatInput = memo(function ChatInput({
     handlePostOnlyButton,
     handleGuidedGenerationButton,
     handleImpersonateQuickButton,
+    t,
   ]);
 
   const scheduleDraftPersistence = useCallback(
@@ -1780,7 +1791,7 @@ export const ChatInput = memo(function ChatInput({
             : { chatId: activeChatId, connectionId: null, ...responder },
         );
       } catch (error) {
-        const msg = error instanceof Error ? error.message : "Generation failed";
+        const msg = error instanceof Error ? error.message : t("ui.game.gamenarration.generationFailed");
         toast.error(msg);
       }
     },
@@ -1792,6 +1803,7 @@ export const ChatInput = memo(function ChatInput({
       guideGenerations,
       responseQueue,
       removeFromResponseQueue,
+      t,
     ],
   );
 

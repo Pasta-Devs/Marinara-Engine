@@ -97,7 +97,7 @@ Then import and run it:
 1. Open **Settings → Addons → External Extensions**.
 2. Choose **Import Extension Folder** and select `Hello Panel`, or zip the folder and import the ZIP with **Import Extension File**.
 3. Open the disabled draft and inspect its manifest and JavaScript.
-4. Choose **Review and Run** and approve the exact displayed hash.
+4. Choose **Enable**, check the displayed hash and choose **Run Exact Code**.
 5. Open the Extensions menu and select **Hello Panel**.
 
 The same runnable example lives at `docs/examples/personal-extensions/browser-minimal/` in the repository.
@@ -119,6 +119,7 @@ Sandboxed Browser Extensions receive one frozen global named `marinara`:
 | `ui.registerContribution(options)`                           | Add a safe button, Extensions-menu item, or Marinara-rendered panel  |
 | `ui.showWindow(options)`                                     | Open a constrained iframe window                                     |
 | `dice.registerFormat(options)`                               | Add a notation to `/roll`; Marinara rolls the dice it asks for       |
+| `estimateTextTokens(text)`                                   | Estimate how many tokens a text has                                  |
 | `setTimeout`, `setInterval`, `clearTimeout`, `clearInterval` | Managed timers removed when the extension stops                      |
 | `onCleanup(callback)`                                        | Register additional cleanup logic                                    |
 
@@ -146,7 +147,7 @@ Without its permission, `characters` stays `[]` and `persona` stays `null`. Mari
 
 ### What a Browser Extension can do
 
-A Browser Extension runs in a dedicated Worker inside an opaque-origin sandboxed iframe. It cannot access Marinara's page, DOM, cookies, browser storage, origin APIs, or network. Its capabilities are private extension storage, logging, managed timers, cleanup registration, constrained windows, safe host contribution slots, and a read-only snapshot of the active chat and Character IDs. It can receive selected fields from the active Character cards or selected Persona only when the corresponding permissions are declared and approved.
+A Browser Extension runs in a dedicated Worker inside an opaque-origin sandboxed iframe. It cannot access Marinara's page, DOM, cookies, browser storage, origin APIs, or network. Its capabilities are private extension storage, logging, managed timers, cleanup registration, constrained windows, safe host contribution slots, dice formats, text token estimates, and a read-only snapshot of the active chat and Character IDs. It can receive selected fields from the active Character cards or selected Persona only when the corresponding permissions are declared and approved.
 
 Extensions can add top-bar or side-panel actions, Extensions menu items, and persistent right-side panels with `marinara.ui.registerContribution(...)`. Marinara renders these surfaces using the active theme and a fixed set of controls: headings, text, preformatted output, buttons, text inputs, selects, toggles, sliders, color controls, and spacers. An extension supplies content and state, never HTML, CSS, URLs, React components, or host event handlers.
 
@@ -192,7 +193,7 @@ const panel = marinara.ui.registerContribution({
 marinara.onCleanup(() => panel.remove());
 ```
 
-Use `kind: "button"` for a compact action and `kind: "menu-item"` for an Extensions-menu action. Use `kind: "command"` for a Command Center entry that activates an existing contribution from the same extension revision. A command requires `targetContributionId` and cannot use `onActivate` or `onEvent`.
+Use `kind: "button"` for a compact action and `kind: "menu-item"` for an Extensions-menu action. Use `kind: "command"` for an entry in the search bar (<kbd>Ctrl</kbd>+<kbd>K</kbd>) that activates an existing contribution from the same extension revision. A command requires `targetContributionId` and cannot use `onActivate` or `onEvent`.
 
 ```js
 marinara.ui.registerContribution({
@@ -256,7 +257,7 @@ marinara.onCleanup(unsubscribe);
 
 Chat and Character IDs are always available and let an extension namespace its own private storage. The `characters` and `persona` record fields need the optional permissions in [Context capabilities](#context-capabilities).
 
-Character snapshots contain only `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe`, and `conversationDisplayName`. Persona snapshots contain only `id`, `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe`, and `conversationDisplayName`. Text is bounded before it crosses the sandbox bridge.
+Character snapshots contain only `id`, `name`, `description`, `personality`, `scenario`, `firstMessage`, `exampleDialogue`, `creator`, `characterVersion`, `tags`, `backstory`, `appearance`, `aboutMe`, and `conversationDisplayName`. Persona snapshots contain only `id`, `source` (`persona` or `character`), `name`, `description`, `personality`, `scenario`, `backstory`, `appearance`, `tags`, `aboutMe`, and `conversationDisplayName`. Text is bounded before it crosses the sandbox bridge.
 
 Marinara never sends messages, creator notes, system prompts, post-history instructions, comments, avatar paths, full Character or Persona libraries, undeclared fields, chat metadata, database handles, network access, or mutation operations. Context updates remain bound to the approved code hash and are delivered when the active chat, its Character list, or its selected Persona changes.
 

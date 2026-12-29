@@ -28,6 +28,7 @@ import { generationLevelLabel } from "../../lib/generation-level-label";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useCustomGenerationParameters } from "../../hooks/use-custom-generation-parameters";
 import { formatNumber } from "../../lib/format";
+import { translate } from "../../localization/i18n";
 
 export type EditableGenerationParameters = Pick<
   GenerationParameters,
@@ -869,17 +870,29 @@ function parseThinkingTagsDraft(draft: string): { ok: true; value: ThinkingTagPa
   for (const line of lines) {
     const separatorIndex = line.indexOf(THINKING_TAG_CONTENT_PLACEHOLDER);
     if (separatorIndex < 0) {
-      return { ok: false, error: `Use ${THINKING_TAG_CONTENT_PLACEHOLDER} between opening and closing tags.` };
+      return {
+        ok: false,
+        error: translate("ui.ui.generationparameterseditor.thinkingTagsBetween", {
+          marker: THINKING_TAG_CONTENT_PLACEHOLDER,
+        }),
+      };
     }
     if (line.indexOf(THINKING_TAG_CONTENT_PLACEHOLDER, separatorIndex + THINKING_TAG_CONTENT_PLACEHOLDER.length) >= 0) {
-      return { ok: false, error: `Use ${THINKING_TAG_CONTENT_PLACEHOLDER} only once per line.` };
+      return {
+        ok: false,
+        error: translate("ui.ui.generationparameterseditor.thinkingTagsOnce", {
+          marker: THINKING_TAG_CONTENT_PLACEHOLDER,
+        }),
+      };
     }
     const open = line.slice(0, separatorIndex).trim();
     const close = line.slice(separatorIndex + THINKING_TAG_CONTENT_PLACEHOLDER.length).trim();
     if (!open || !close) {
       return {
         ok: false,
-        error: `Both opening and closing tags are required around ${THINKING_TAG_CONTENT_PLACEHOLDER}.`,
+        error: translate("ui.ui.generationparameterseditor.thinkingTagsBoth", {
+          marker: THINKING_TAG_CONTENT_PLACEHOLDER,
+        }),
       };
     }
     pairs.push({ open, close });
@@ -1044,8 +1057,11 @@ function ParamInput({
     }
     setError(
       max === undefined
-        ? `Enter a value of ${formatNumber(min)} or higher.`
-        : `Enter a value from ${formatNumber(min)} to ${formatNumber(max)}.`,
+        ? translate("ui.ui.generationparameterseditor.valueAtLeast", { min: formatNumber(min) })
+        : translate("ui.ui.generationparameterseditor.valueBetween", {
+            min: formatNumber(min),
+            max: formatNumber(max),
+          }),
     );
     setDraft(String(value));
   };
@@ -1107,7 +1123,7 @@ function ParameterHeader({
         </span>
         {onSendChange ? (
           <SettingsSwitch
-            ariaLabel={`Send ${label} parameter`}
+            ariaLabel={localizeUi("ui.ui.generationparameterseditor.sendParameter", { label })}
             checked={sendEnabled !== false}
             onChange={onSendChange}
             labelPosition="start"

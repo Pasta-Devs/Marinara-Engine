@@ -2064,7 +2064,7 @@ test("Roleplay sound commands reuse cached audio and play the attachment URL", a
     const commands = page.locator("[data-roleplay-commands]");
     await commands.getByRole("button", { name: "Expand Commands", exact: true }).click();
     // The <select> became a ConnectionSelect in #8456. The old speech pick shows as its Music & Sound Effects Model.
-    const soundConnection = commands.getByRole("button", { name: /^Sound effects connection/u });
+    const soundConnection = commands.getByRole("button", { name: /^Sound effects account/u });
     await expect(soundConnection).toHaveAttribute("data-connection-value", soundId);
     await soundConnection.click();
     const picker = page.locator(".connection-picker-dialog");

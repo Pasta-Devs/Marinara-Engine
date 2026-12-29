@@ -1,3 +1,5 @@
+import { translate } from "../localization/i18n";
+
 export function isHostDeviceBrowser(): boolean {
   if (typeof window === "undefined") return true;
   if (window.location.protocol === "file:") return true;
@@ -22,12 +24,13 @@ export function isPrivateConnection(): boolean {
   return window.isSecureContext;
 }
 
-export const HOST_DEVICE_FILE_MANAGER_MESSAGE =
-  "System folders can only be opened from the device hosting Marinara Engine.";
+export function hostDeviceFileManagerMessage(): string {
+  return translate("files.openFolderOnHostOnly");
+}
 
 export class HostDeviceFileManagerError extends Error {
   constructor() {
-    super(HOST_DEVICE_FILE_MANAGER_MESSAGE);
+    super(hostDeviceFileManagerMessage());
     this.name = "HostDeviceFileManagerError";
   }
 }

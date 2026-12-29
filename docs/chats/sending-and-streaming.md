@@ -114,7 +114,7 @@ Attachments are for the model to see. A gallery link shows an image to you insid
 ![a caption](card://characters/<character-id>/gallery/<filename>.png)
 ```
 
-In Roleplay, the chat's asset browser can insert a link for you. You can also paste one into messages, greetings and example dialogue.
+In Conversation and Roleplay, the chat's **Gallery** can insert a link for you: type in its search box and click a picture in the results. You can also paste one into messages, greetings and example dialogue.
 
 For a character's own gallery, use the portable form `card://self/gallery/<filename>`. It keeps working after the character is exported and imported. The gallery's **Copy image reference** button makes it. See [Character galleries](../characters/galleries.md#reuse-a-gallery-image-in-messages-and-greetings).
 
@@ -124,7 +124,7 @@ Streaming shows the reply word by word instead of all at once. These settings ar
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| **Enable streaming** | On | Shows the reply as it is written. When off, the whole reply appears when the model finishes. |
+| **Stream responses** | On | Shows the reply as it is written. When off, the whole reply appears when the model finishes. |
 | **Streaming speed** | 50 | Slider from 1 to 100. Lower is a slower typewriter effect. It does not change how fast the model writes. |
 | **Trim incomplete sentences from the response** | Off | Removes an unfinished last sentence before the reply is saved. Complete replies and command-style endings stay as they are. |
 
@@ -132,13 +132,13 @@ Streaming shows the reply word by word instead of all at once. These settings ar
 
 Before the first word arrives, you see the character's name with three animated dots. In a group chat, every replying character's name is shown. While the server prepares the prompt, a progress line cycles through these labels. Some steps run only when the chat uses that feature, so you may not see all of them.
 
-- **Preparing context...**
-- **Building prompt...**
-- **Scanning lorebooks...**
-- **Recalling memories...**
-- **Running agents...**
-- **Retrieving knowledge...**
-- **Generating...**
+- **Preparing context…**
+- **Building prompt…**
+- **Scanning lorebooks…**
+- **Recalling memories…**
+- **Running agents…**
+- **Retrieving knowledge…**
+- **Generating…**
 
 If a character's status is busy or away, a waiting indicator shows instead of the dots. The reply starts when the character is available.
 
@@ -162,7 +162,7 @@ In Roleplay, an empty **Send** also starts a brand new reply after the AI alread
 
 ## When a generation error appears
 
-A failed reply shows a toast (a short pop-up message) at the bottom of the screen for about 15 seconds. You can copy its text. Marinara rewrites some errors into a next step:
+A failed reply shows a toast (a short pop-up message) at the top of the screen for about 15 seconds. You can copy its text. Marinara rewrites some errors into a next step:
 
 | Cause | What the toast tells you |
 | --- | --- |
@@ -176,7 +176,7 @@ If an error keeps happening, see [Troubleshooting](../TROUBLESHOOTING.md).
 
 ## Slow connections and mobile tabs
 
-A long reply can take a while. You can stop it at any time. On a phone, the browser may pause a chat tab when you switch away. If a reply was streaming, Marinara shows **Finishing in background...** and then checks whether the reply finished on the server. If it has not appeared, refresh the chat in a moment. If the reply failed while you were away, the error tells you why.
+A long reply can take a while. You can stop it at any time. On a phone, the browser may pause a chat tab when you switch away. If a reply was streaming, Marinara shows **Finishing in background…** and then checks whether the reply finished on the server. If it has not appeared, refresh the chat in a moment. If the reply failed while you were away, the error tells you why.
 
 ## Related guides
 

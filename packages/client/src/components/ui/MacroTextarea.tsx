@@ -343,7 +343,7 @@ export function MacroTextarea({
   onExpandedClose,
   onKeyDown,
   rows = 6,
-  title = "Edit text",
+  title: titleProp,
   ariaLabel,
   ariaInvalid,
   placeholder,
@@ -367,6 +367,7 @@ export function MacroTextarea({
   textareaRef,
 }: MacroTextareaProps) {
   const { t: localizeUi } = useUiTranslation();
+  const title = titleProp ?? localizeUi("ui.ui.macrotextarea.editText");
   const [expanded, setExpanded] = useState(false);
   const [showMacroRef, setShowMacroRef] = useState(false);
   const [showPreview, setShowPreview] = useState(false);

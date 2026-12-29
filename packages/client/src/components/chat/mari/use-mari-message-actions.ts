@@ -257,7 +257,10 @@ export function useMariMessageActions({
           undefined,
           { replacement, onCheckpoint: attempt.onCheckpoint, onQueueNext: attempt.onQueueNext },
         );
-        if (!received && !hiddenDuringStream) throw new Error("Professor Mari did not return a regenerated response");
+        if (!received && !hiddenDuringStream)
+          throw new Error(
+            localizeUi("ui.chat.mari.usemarimessageactions.professorMariDidNotReturnARegeneratedResponse"),
+          );
         void refreshAfterWorkspaceRun(chatId, runId);
       } catch (error) {
         void loadMessages(chatId).catch(() => undefined);
@@ -361,7 +364,8 @@ export function useMariMessageActions({
           undefined,
           { replacement, onCheckpoint: attempt.onCheckpoint, onQueueNext: attempt.onQueueNext },
         );
-        if (!received && !hiddenDuringStream) throw new Error("Professor Mari did not answer the edited message");
+        if (!received && !hiddenDuringStream)
+          throw new Error(localizeUi("ui.chat.mari.usemarimessageactions.professorMariDidNotAnswerTheEditedMessage"));
         void refreshAfterWorkspaceRun(chatId, runId);
       } catch (error) {
         void loadMessages(chatId).catch(() => undefined);

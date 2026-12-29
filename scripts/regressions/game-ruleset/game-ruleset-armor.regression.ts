@@ -829,7 +829,7 @@ const ada = (state: RulesetEncounterState) => rulesetCombatant(state, "ada")!;
   const names = rulesetCombatNames(hard, { combatants: blow.state.combatants } as never, t);
   assert.equal(
     rulesetCombatEventLine(firstOf(blow.events, "hardness"), names, t),
-    "game.combat.ruleset.event.hardness|Ada|Foe|Grave spade|5|6",
+    "game.combat.ruleset.event.hardness|5|Ada|Foe|Grave spade|5|6",
   );
   // At the hardness, it lands in full.
   const through = applyRulesetCombatChoice(

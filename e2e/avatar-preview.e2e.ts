@@ -485,7 +485,8 @@ test("library portraits keep their proportions in compact and full layouts", asy
     JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version,
   );
   const avatarPath = "/api/avatars/file/portrait-proportions.png";
-  await page.route(`**${avatarPath}`, (route) =>
+  // The trailing * also answers the thumbnail the grid tile asks for.
+  await page.route(`**${avatarPath}*`, (route) =>
     route.fulfill({
       contentType: "image/svg+xml",
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="400" viewBox="0 0 240 400" preserveAspectRatio="none"><rect width="240" height="400" fill="#526679"/><circle cx="120" cy="100" r="70" fill="#e2b78b"/><path d="M40 400V250Q120 160 200 250V400" fill="#b5c9c4"/><path d="M0 200H240M120 0V400" stroke="#efdecc" stroke-width="2"/></svg>',
@@ -514,9 +515,16 @@ test("library portraits keep their proportions in compact and full layouts", asy
     for (const layout of ["compact", "full"]) {
       if (layout === "full") {
         await clickTopbarPanel(page, "characters");
-        await page.getByRole("button", { name: "Open Library", exact: true }).click();
+        await page.locator('[data-library-view="grid"]').filter({ visible: true }).click();
       }
-      const card = page.locator(`[data-card-library-card="${character.id}"]`).filter({ visible: true }).first();
+      // The Home widget's card first, then the sidebar's grid tile.
+      const card = (
+        layout === "compact"
+          ? page.locator(`[data-card-library-card="${character.id}"]`)
+          : page.locator('[data-touch-drag-card="character"]').filter({ hasText: "Portrait proportions" })
+      )
+        .filter({ visible: true })
+        .first();
       const portrait = card.locator("img");
       await expect(portrait).toBeVisible();
       await card.scrollIntoViewIfNeeded();

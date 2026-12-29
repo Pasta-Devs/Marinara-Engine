@@ -197,12 +197,15 @@ test("a server that does not say whether somebody answered asks, and keeps nobod
   await expect(question(page)).toBeVisible({ timeout: 20_000 });
 });
 
-test("the terms follow a Yes at once, and a late word of the server takes no No back", async ({ page, browser }) => {
+test("the terms follow a Yes at once, and a late Yes of the server opens the app, but not after a No", async ({
+  page,
+  browser,
+}) => {
   /** The server holds its answer about `key` back until the returned function is called. */
-  const openLate = async (on: Page, key: keyof Saved, value: string) => {
+  const openLate = async (on: Page, key: keyof Saved, value: string, saved: Saved = {}) => {
     let say = () => {};
     const said = new Promise<void>((resolve) => (say = resolve));
-    await openInstall(on, { settings: USED });
+    await openInstall(on, { settings: USED, saved });
     await on.route(`**/api/app-settings/${key}`, async (route) => {
       if (route.request().method() === "GET") await said;
       await route.fulfill({ json: { value } });
@@ -219,7 +222,21 @@ test("the terms follow a Yes at once, and a late word of the server takes no No 
   await answer(page, "Accept");
   await expect(app(page)).toBeVisible();
 
+  // Somebody answered on another device: the question that came up meanwhile goes away by itself, and stays away.
   const { baseURL } = test.info().project.use;
+  const slow = await browser.newPage({ baseURL });
+  const accepted = JSON.stringify({ version: 1, acceptedAt: NOW.toISOString() });
+  const saySlow = await openLate(slow, ADULT, JSON.stringify({ confirmedAt: NOW.toISOString() }), {
+    [TERMS]: accepted,
+  });
+  saySlow();
+  await expect(app(slow)).toBeVisible();
+  await expect(screenOf(slow)).toHaveCount(0);
+  await slow.route("**/api/app-settings/{adult-confirmed,terms-of-use}", (route) => route.abort());
+  await slow.reload();
+  await expect(app(slow)).toBeVisible();
+  await slow.close();
+
   const other = await browser.newPage({ baseURL });
   const sayAdult = await openLate(other, ADULT, JSON.stringify({ confirmedAt: NOW.toISOString() }));
   await answer(other, "No");

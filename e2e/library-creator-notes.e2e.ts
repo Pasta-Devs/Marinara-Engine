@@ -1,4 +1,4 @@
-// Creator notes in the Character and Persona Libraries (#11679): a short box that scrolls, with the card's own page in
+// Creator notes in the Character and Persona previews (#11679): a short box that scrolls, with the card's own page in
 // it. The card browser shows the same notes in "Downloaded cards use Marinara destination and lorebook choices"
 // (core-flows.e2e.ts), and message-css-browser-*.e2e.ts cover what the CSS scoping lets through.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
@@ -9,7 +9,7 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
 );
-/** The notes box: its height in rem (the Library stops it at 16), and whether it scrolls. */
+/** The notes box: its height in rem (the preview stops it at 16), and whether it scrolls. */
 const measure = (box: Locator) =>
   box.evaluate((element) => ({
     rem: element.getBoundingClientRect().height / parseFloat(getComputedStyle(document.documentElement).fontSize),
@@ -18,14 +18,17 @@ const measure = (box: Locator) =>
   }));
 const MAX_REM = 16.05;
 
+/** Long enough that the preview around the notes scrolls too. */
+const DESCRIPTION = Array.from({ length: 24 }, (_, index) => `Detail ${index + 1}`).join("\n");
+
 const KINDS = {
   characters: {
     endpoint: "/api/characters",
-    body: (name: string, notes: string) => ({ data: { name, creator_notes: notes } }),
+    body: (name: string, notes: string) => ({ data: { name, creator_notes: notes, description: DESCRIPTION } }),
   },
   personas: {
     endpoint: "/api/characters/personas",
-    body: (name: string, notes: string) => ({ name, creatorNotes: notes }),
+    body: (name: string, notes: string) => ({ name, creatorNotes: notes, description: DESCRIPTION }),
   },
 } as const;
 type Kind = keyof typeof KINDS;
@@ -36,26 +39,26 @@ async function createCard(request: APIRequestContext, kind: Kind, name: string, 
   return ((await response.json()) as { id: string }).id;
 }
 
-/** Shows a card in its Library. Returns the page's one visible detail card. */
-async function showCard(page: Page, kind: Kind, id: string, name: string) {
-  await page.evaluate(
-    async ({ kind, id }) => {
-      const { useUIStore } = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
-      const store = useUIStore.getState();
-      if (kind === "characters") return store.openCharacterLibrary(id);
-      store.setPersonaLibrarySelectedId(id);
-      store.openPersonaLibrary();
-    },
-    { kind, id },
-  );
-  const library = page.locator(`[data-component="CharacterLibraryView"][data-card-library-kind="${kind}"]`);
-  await expect(library.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
-  return library;
+/** Opens a card's preview from its sidebar's grid. Returns the preview. */
+async function showCard(page: Page, kind: Kind, name: string) {
+  // Closed, not reloaded: a reload would forget the pictures already allowed.
+  const open = page.locator('[data-component="CardPreviewModal"]');
+  if (await open.count()) await page.keyboard.press("Escape");
+  await expect(open).toHaveCount(0);
+  await page.evaluate(async (kind) => {
+    const { useUIStore } = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
+    useUIStore.getState().openRightPanel(kind);
+    if (!useUIStore.getState().libraryGridView[kind]) useUIStore.getState().toggleLibraryGridView(kind);
+  }, kind);
+  await page.locator(`[data-grid-name][title="${name}"]`).click();
+  const preview = page.locator('[data-component="CardPreviewModal"]');
+  await expect(preview.getByRole("heading", { level: 2, name, exact: true }).last()).toBeVisible();
+  return preview;
 }
 
 const notesBox = (page: Page) => page.getByRole("region", { name: "Creator Notes", exact: true });
 
-test("The Library shows creator notes with HTML as a page in a short box that scrolls", async ({
+test("The preview shows creator notes with HTML as a page in a short box that scrolls", async ({
   page,
   request,
 }, info) => {
@@ -84,8 +87,8 @@ test("The Library shows creator notes with HTML as a page in a short box that sc
     }
     await prepareApp(page);
     await page.goto("/");
-    for (const { kind, id, name } of cards) {
-      const library = await showCard(page, kind, id, name);
+    for (const { kind, name } of cards) {
+      const preview = await showCard(page, kind, name);
       const box = notesBox(page);
       await expect(box.locator("strong")).toHaveText("card page");
       await expect(box.locator(".card-page")).toHaveCSS("color", "rgb(12, 200, 140)");
@@ -100,15 +103,25 @@ test("The Library shows creator notes with HTML as a page in a short box that sc
       await expect(box).toBeFocused();
       await page.keyboard.press("End");
       await expect.poll(() => box.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-      const edit = library.getByRole("button", { name: /^Edit /u }).filter({ visible: true });
-      const [boxRect, editRect] = [(await box.boundingBox())!, (await edit.boundingBox())!];
-      expect(editRect.y - (boxRect.y + boxRect.height)).toBeGreaterThanOrEqual(0);
-      expect(editRect.y - (boxRect.y + boxRect.height)).toBeLessThanOrEqual(24);
+      // The dialog's footer sits below the scrolling body, so Edit never covers the notes.
+      const edit = preview.getByRole("button", { name: /^Edit /u });
+      await expect(edit).toBeVisible();
+      const bodyBottom = await box.evaluate((element) => {
+        let outer = element.parentElement;
+        while (outer && !/auto|scroll/u.test(getComputedStyle(outer).overflowY)) outer = outer.parentElement;
+        return outer!.getBoundingClientRect().bottom;
+      });
+      expect((await edit.boundingBox())!.y).toBeGreaterThanOrEqual(bodyBottom - 1);
 
       // The wheel scrolls the notes, and at their top it goes on to the page. Mobile WebKit has no wheel here.
       if (info.project.name !== "mobile-webkit") {
         await box.evaluate((element) => (element.scrollTop = 0));
-        await edit.scrollIntoViewIfNeeded();
+        // A little way down the preview, with the notes still on screen.
+        await box.evaluate((element) => {
+          let outer = element.parentElement;
+          while (outer && !/auto|scroll/u.test(getComputedStyle(outer).overflowY)) outer = outer.parentElement;
+          if (outer) outer.scrollTop = 120;
+        });
         const scrolled = () =>
           box.evaluate((element) => {
             let outer = element.parentElement;
@@ -165,7 +178,7 @@ test("The Library shows creator notes with HTML as a page in a short box that sc
   }
 });
 
-test("A card's CSS cannot leave its notes box in the Library", async ({ page, request }, info) => {
+test("A card's CSS cannot leave its notes box in the preview", async ({ page, request }, info) => {
   const attempts = {
     // A rule for body lands on the notes' own box, which must not grow, move or cover anything.
     body: [
@@ -191,14 +204,15 @@ test("A card's CSS cannot leave its notes box in the Library", async ({ page, re
     for (const [attempt, notes] of Object.entries(attempts)) {
       const name = `Notes escape ${attempt} ${info.testId}`;
       ids.push(await createCard(request, "characters", name, notes));
-      const library = await showCard(page, "characters", ids.at(-1)!, name);
+      await page.goto("/");
+      const preview = await showCard(page, "characters", name);
       const box = notesBox(page);
       await expect(box).toBeAttached();
       // The picture, the name and the buttons keep their places, and a press on each still reaches it.
-      const chat = library.getByRole("button", { name: "Chat Now", exact: true }).filter({ visible: true });
+      const chat = preview.getByRole("button", { name: "Chat Now", exact: true }).filter({ visible: true });
       for (const target of [
-        library.getByRole("heading", { level: 2, name, exact: true }),
-        library.getByRole("button", { name: /^Edit /u }).filter({ visible: true }),
+        preview.getByRole("heading", { level: 2, name, exact: true }).last(),
+        preview.getByRole("button", { name: /^Edit /u }),
         chat,
       ]) {
         await target.click({ trial: true, timeout: 10_000 });
@@ -237,7 +251,8 @@ test("Creator notes without HTML keep their Markdown look, short or long", async
     await page.goto("/");
     for (const { name, notes, scrolls } of cards) {
       ids.push(await createCard(request, "characters", name, notes));
-      await showCard(page, "characters", ids.at(-1)!, name);
+      await page.goto("/");
+      await showCard(page, "characters", name);
       const box = notesBox(page);
       if (scrolls === null) {
         await expect(box).toHaveCount(0);
@@ -251,5 +266,37 @@ test("Creator notes without HTML keep their Markdown look, short or long", async
     }
   } finally {
     for (const id of ids) await request.delete(`/api/characters/${id}`);
+  }
+});
+
+test("Escape from the preview's More actions menu returns focus to the card", async ({ page, request }, info) => {
+  const name = `Focus return ${info.testId}`;
+  const id = await createCard(request, "characters", name, "");
+  try {
+    await prepareApp(page);
+    await page.goto("/");
+    await page.evaluate(async () => {
+      const { useUIStore } = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
+      useUIStore.getState().openRightPanel("characters");
+      if (!useUIStore.getState().libraryGridView.characters) useUIStore.getState().toggleLibraryGridView("characters");
+    });
+    // Only this card: rows other tests add would move the tile, and a remounted tile cannot take focus back.
+    await page.getByPlaceholder("Search characters/tags").fill(name);
+    // The search has landed once the heading counts one card; until then the list can still replace the tile.
+    await expect(page.getByText("Characters (1)", { exact: true })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    const tile = page.locator('[data-touch-drag-card="character"]').filter({ hasText: name });
+    await tile.focus();
+    await page.keyboard.press("Enter");
+    const more = page.locator('[data-component="CardPreviewModal"]').getByRole("button", { name: "More actions" });
+    await more.focus();
+    await page.keyboard.press("Enter");
+    const menu = page.locator(".mari-menu");
+    await expect(menu).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(tile).toBeFocused();
+  } finally {
+    await request.delete(`/api/characters/${id}`);
   }
 });

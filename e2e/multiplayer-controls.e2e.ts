@@ -694,7 +694,7 @@ test("multiplayer stays inaccessible without the environment gate and native gue
   await page.addInitScript(() => Object.assign(window, { MarinaraAndroidNative: {} }));
   await mountControls(page, info, "settings");
   await expect(page.getByRole("button", { name: "Join session", exact: true })).toBeDisabled();
-  await expect(page.getByText("The native Android app cannot join yet.", { exact: false })).toBeVisible();
+  await expect(page.getByText("The Termux APK can't join a session.", { exact: false })).toBeVisible();
 });
 
 for (const disabledGate of ["environment", "settings"] as const) {
@@ -1414,7 +1414,7 @@ test("stopped rooms remain escapable when multiplayer endpoints are disabled", a
   await expect(page.locator("#fixture")).toHaveAttribute("data-active-chat", "none");
   await page.addInitScript(() => Object.assign(window, { MarinaraAndroidNative: {} }));
   await mountControls(page, info, "guest");
-  await expect(page.getByText("The native Android app cannot join yet.", { exact: false })).toBeVisible();
+  await expect(page.getByText("The Termux APK can't join a session.", { exact: false })).toBeVisible();
   const pageErrors: Error[] = [];
   page.on("pageerror", (error) => pageErrors.push(error));
   await page.getByRole("button", { name: "Leave", exact: true }).last().click();

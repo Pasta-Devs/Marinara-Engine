@@ -11,6 +11,7 @@ CONF_PORT = "port"
 CONF_WEBHOOK_ID = "webhook_id"
 CONF_PRIMARY_CHAT_ID = "primary_chat_id"
 CONF_ENABLED_CATEGORIES = "enabled_categories"
+CONF_ADMIN_SECRET = "admin_secret"
 
 TOOL_CATEGORIES: dict[str, str] = {
     "lights": "Lights & Switches",

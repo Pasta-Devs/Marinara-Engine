@@ -18,7 +18,7 @@ import {
   escapeRegExp,
 } from "@marinara-engine/shared";
 import type { AgentConfigRow } from "../hooks/use-agents";
-import type { HomeFaqItem } from "../components/chat/HomeFaq";
+import type { HomeFaqEntry } from "./home-faq";
 import { CHOICE_SCORE_PENALTY, buildChoiceOptionResults, readChoiceOptionId } from "./omnibar-choice-rows";
 import { frecencyBoost, type OmnibarFrecencyEntry } from "./omnibar-frecency";
 import { readNamedRow } from "./omnibar-row-readers";
@@ -53,7 +53,7 @@ import {
   localizeOmnibarSettingDescription,
   localizeOmnibarSettingTitle,
 } from "./omnibar-settings";
-import { settingsLocationPath } from "./settings-registry";
+import { settingsLocationPath, settingsSearchWords } from "./settings-registry";
 import { OMNIBAR_SETTINGS_TOGGLE_BINDINGS } from "./omnibar-settings-toggle-bindings";
 import type { ChatResourceDragKind } from "./chat-resource-drag";
 import { getSlashCompletions } from "./slash-commands";
@@ -82,9 +82,14 @@ const OPEN_MARI_QUERIES: ReadonlySet<string> = new Set([
   "assistant",
 ]);
 
+/** Chinese and Japanese put no space between words, so a word can start at any character. */
+const STARTS_UNSPACED = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+
 /** True when the query starts the text or one of its words: "eli" matches "Eliza", not "reliable". */
 export function matchesAtWordStart(text: string, query: string): boolean {
-  return new RegExp(`(?:^|[^\\p{L}\\p{N}])${escapeRegExp(query.trim())}`, "iu").test(text);
+  const word = query.trim();
+  const before = STARTS_UNSPACED.test(word) ? "" : "(?:^|[^\\p{L}\\p{N}])";
+  return new RegExp(`${before}${escapeRegExp(word)}`, "iu").test(text);
 }
 
 /** Shorter names ("Theme", "Tea") turn up in ordinary prose, so only distinctive ones count. */
@@ -200,12 +205,10 @@ export type OmnibarSearchResultsInput = {
   /** Exact message/lorebook-entry hits found elsewhere, so a direct hit outranks the Mari fallback. */
   directHitCount?: number;
   docsResults: readonly DocsCommandSearchPassage[];
-  faqItems: readonly HomeFaqItem[];
+  /** The FAQ's entries in the language of the interface. */
+  faqItems: readonly HomeFaqEntry[];
   /** Local frecency entries for this surface's boost; omitted or empty means no boost applies. */
   frecencyEntries?: readonly OmnibarFrecencyEntry[];
-  /** Passed in so this module never pulls the FAQ component into its graph. */
-  getFaqSearchText: (item: HomeFaqItem, localize: (englishText: string) => string) => string;
-  localize: (englishText: string) => string;
   /**
    * False when no language connection and no local model exist (a fresh install).
    * Mari cannot answer then, so her row is only promoted on a dead end, never above docs or FAQ rows.
@@ -334,7 +337,7 @@ export function buildOmnibarControlResults({
       // A named control outranks the section and tab rows that contain it.
       score: setting.controlId ? 165 : setting.sectionId ? 160 : 155,
       // A translated control title also stays searchable by its English name.
-      aliases: [...setting.aliases.map(localize), ...(setting.title === title ? [] : [setting.title])],
+      aliases: [...settingsSearchWords(setting.aliases, localize), ...(setting.title === title ? [] : [setting.title])],
       keywords: setting.keywords?.map(localize),
       target: {
         kind: "settings" as const,
@@ -561,8 +564,6 @@ export function buildOmnibarSearchResults({
   docsResults,
   faqItems,
   frecencyEntries = [],
-  getFaqSearchText,
-  localize,
   mariHasModel = true,
   now = Date.now(),
   omnibarContext,
@@ -576,26 +577,24 @@ export function buildOmnibarSearchResults({
     normalizedQuery.length < 2
       ? []
       : faqItems.flatMap((item) => {
-          const searchText = getFaqSearchText(item, localize);
-          if (!matchesAtWordStart(searchText, normalizedQuery)) return [];
-          const question = `${item.question} ${localize(item.question)}`.toLowerCase();
+          if (!matchesAtWordStart(item.searchText, normalizedQuery)) return [];
           // A FAQ that only matches in its answer text is a weaker signal than any docs row that
           // matched by its own title (score 200) — it should not preselect over a real docs title hit.
-          const score = matchesAtWordStart(question, normalizedQuery) ? 230 : 90;
+          const score = matchesAtWordStart(item.searchQuestion, normalizedQuery) ? 230 : 90;
           return [
             {
               id: `faq:${item.id}`,
-              title: localize(item.question),
+              title: item.question,
               category: "docs" as const,
               action: { kind: "open-faq", itemId: item.id } as const,
               score,
-              description: localize(item.answer),
+              description: item.answer,
               preview: () => ({
                 kind: "docs" as const,
-                title: localize(item.question),
+                title: item.question,
                 categoryLabel: t("omnibar.faq", "FAQ"),
-                description: localize(item.answer),
-                steps: (item.bullets ?? []).slice(0, 3).map((bullet) => localize(bullet)),
+                description: item.answer,
+                steps: item.bullets.slice(0, 3),
               }),
               kind: "resource" as const,
               icon: "documentation" as const,
@@ -1183,10 +1182,15 @@ export function buildOmnibarContextResults({
     const retry = lastAppError.retry;
     const isAgentRetry = retry.kind === "open-agent";
     const rowId = `${isAgentRetry ? "agent" : "connection"}:${retry.id}`;
+    // "Generate reply" is also how other code recognizes a failed reply, so its name is translated only here.
+    const action =
+      lastAppError.action === "Generate reply"
+        ? t("commandCenter.context.generateReply", "Generate reply")
+        : lastAppError.action;
     pushCanonical(rowId, {
       id: rowId,
-      title: lastAppError.action
-        ? t("commandCenter.context.fixFailed", "Fix: {{action}} failed", { action: lastAppError.action })
+      title: action
+        ? t("commandCenter.context.fixFailed", "Fix: {{action}} failed", { action })
         : t("commandCenter.context.fixError", "Fix the last error"),
       description: lastAppError.message,
       category: isAgentRetry ? "agent" : "connection",
@@ -1194,8 +1198,8 @@ export function buildOmnibarContextResults({
       icon: isAgentRetry ? "agent" : "connection",
       preview: () => ({
         kind: "docs" as const,
-        title: lastAppError.action
-          ? t("commandCenter.context.fixFailed", "Fix: {{action}} failed", { action: lastAppError.action })
+        title: action
+          ? t("commandCenter.context.fixFailed", "Fix: {{action}} failed", { action })
           : t("commandCenter.context.fixError", "Fix the last error"),
         categoryLabel: isAgentRetry
           ? t("commandCenter.filters.agents", "Agents")

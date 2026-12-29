@@ -9,7 +9,7 @@ All branches of one chat are grouped. In the chat list, the chat has a single ro
 1. Tap the message (on a computer, point at it) to show the message action bar.
 2. Click **Branch from here**, the small branching icon.
 
-Marinara copies the chat up to and including that message into a new branch named **New Branch**. You can rename it later.
+Marinara copies the chat up to and including that message into a new branch. In Conversation and Roleplay, the **Create a new branch?** dialog first suggests a name made from the message. Keep it or type your own, then click **Create branch**. In Game, the new branch is named **New Branch**. You can rename it later.
 
 The branch:
 
@@ -72,7 +72,7 @@ An empty or unchanged name is ignored.
 
 This removes that branch and its messages only. The other branches stay.
 
-With two or more branches, **Delete All Branches** appears at the bottom of the section. It asks "Delete all N branches? This cannot be undone." Confirm with **Delete All**. You can also start from the chat list, where deleting a chat with branches offers **Delete This Branch Only** and **Delete All N branches**. See [Managing Your Chat List](managing-chats.md#delete-a-chat).
+With two or more branches, **Delete All Branches** appears at the bottom of the section. It asks "Delete all N branches? This cannot be undone." Confirm with **Delete All**. You can also start from the chat list, where deleting a chat with branches offers **Delete This Branch Only** and **Delete All N Branches**. See [Managing Your Chat List](managing-chats.md#delete-a-chat).
 
 ### Import a file as a new branch
 

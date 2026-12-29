@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  areSeasonalThemesOn,
   readSeasonalPreview,
   resolveSeasonalTheme,
   seasonalThemeFor,
@@ -82,7 +83,48 @@ try {
 }
 
 // The Settings toggle wins over the date, and the greeting never shows while it is on.
-assert.deepEqual(decide(local(10, 31, 9, 0), { disabled: true }), OFF, "Disable seasonal ME themes wins");
+assert.deepEqual(decide(local(10, 31, 9, 0), { disabled: true }), OFF, "seasonal themes switched off win");
+
+// #11998: what the switch reads. On means the themes come. Off also while today's holiday was turned off in its greeting.
+const switchReads = (date: Date, turnedOff: SeasonalYears = {}, seasonalThemesDisabled = false) =>
+  areSeasonalThemesOn(
+    {
+      seasonalThemesDisabled,
+      seasonalGreetingYears: {},
+      seasonalThemeOffYears: turnedOff,
+      seasonalPreview: null,
+    },
+    date,
+  );
+assert.equal(switchReads(local(10, 31, 9, 0)), true, "on by default, on a holiday");
+assert.equal(switchReads(local(6, 1, 9, 0)), true, "and on any other day");
+assert.equal(switchReads(local(6, 1, 9, 0), {}, true), false, "off when switched off");
+assert.equal(switchReads(local(10, 31, 9, 0), { halloween: 2026 }), false, "off after this year's greeting");
+assert.equal(switchReads(local(11, 1, 11, 59), { halloween: 2026 }), false, "until the holiday's last minute");
+assert.equal(switchReads(local(11, 1, 12, 0), { halloween: 2026 }), true, "then on: New Year's Eve still comes");
+assert.equal(switchReads(local(10, 30, 9, 0, 2027), { halloween: 2026 }), true, "last year's answer is over");
+assert.equal(switchReads(local(12, 31, 23, 59), { newyearseve: 2026 }), false);
+assert.equal(switchReads(local(1, 1, 3, 59, 2027), { newyearseve: 2026 }), false, "the party goes on after midnight");
+assert.equal(switchReads(local(1, 1, 4, 0, 2027), { newyearseve: 2026 }), true, "New Year's Day is worn");
+assert.equal(switchReads(local(1, 3, 23, 59, 2027), { newyearsday: 2027 }), false);
+assert.equal(switchReads(local(10, 31, 9, 0), "corrupt" as never), true, "a malformed record does not switch it off");
+for (const [month, day, hours] of [
+  [10, 31, 9],
+  [12, 30, 9],
+  [1, 1, 2],
+  [1, 2, 9],
+] as const) {
+  for (const turnedOff of [{}, { halloween: 2026 }, { newyearseve: 2026 }, { newyearsday: 2027 }]) {
+    for (const disabled of [false, true]) {
+      const date = local(month, day, hours, 0, month === 1 ? 2027 : 2026);
+      assert.equal(
+        switchReads(date, turnedOff, disabled),
+        decide(date, { turnedOff, disabled }).themeId !== null,
+        "on a holiday the switch reads on exactly when the theme is worn",
+      );
+    }
+  }
+}
 
 // "Turn it off" from the greeting only covers that year's Halloween.
 const offThisYear = { turnedOff: { halloween: 2026 } };
@@ -173,8 +215,14 @@ try {
     assert.deepEqual(picked.seasonalThemeOffYears, { halloween: 2026 });
   }
 
-  // Switching seasonal themes back on also undoes this year's "Turn it off"; the greeting stays seen.
-  useUIStore.getState().setSeasonalThemesDisabled(false);
+  // The switch in Search shows the saved "disabled" the other way round. Turning it on also undoes this year's
+  // "Turn it off"; the greeting stays seen.
+  const { OMNIBAR_SETTINGS_TOGGLE_BINDINGS } =
+    await import("../../../packages/client/src/lib/omnibar-settings-toggle-bindings.ts");
+  const inSearch = OMNIBAR_SETTINGS_TOGGLE_BINDINGS["disable-seasonal-themes"]!;
+  assert.equal(inSearch.get(useUIStore.getState()), false);
+  inSearch.set(true);
+  assert.equal(inSearch.get(useUIStore.getState()), true);
   assert.equal(useUIStore.getState().seasonalThemesDisabled, false);
   assert.deepEqual(useUIStore.getState().seasonalThemeOffYears, {});
   assert.deepEqual(useUIStore.getState().seasonalGreetingYears, { halloween: 2026 });
@@ -206,7 +254,8 @@ try {
   assert.deepEqual(seasonalThemeFor(useUIStore.getState(), previewDay), OFF);
   assert.equal(shownMariAppearancePack(useUIStore.getState(), null, previewDay).id, "raccoon");
   useUIStore.setState({ seasonalPreview: null });
-  useUIStore.getState().setSeasonalThemesDisabled(true);
+  inSearch.set(false);
+  assert.equal(useUIStore.getState().seasonalThemesDisabled, true);
   assert.equal(shownMariAppearancePack(useUIStore.getState(), null, previewDay).id, "raccoon");
   for (const pick of [pickPersistedUIState, pickSyncedSettings]) {
     const picked = pick(useUIStore.getState());

@@ -19,17 +19,35 @@ import { FieldGroup } from "../ui/FieldGroup";
 import { Select } from "../ui/Select";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { createFolderEntry } from "@marinara-engine/shared";
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 import { EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
 import { EditorShell } from "../ui/EditorShell";
 import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
 import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { useEditorSections } from "../../hooks/use-editor-sections";
 
+const SCRIPT_TOOLS_SETTING = "CUSTOM_TOOL_SCRIPT_ENABLED=true";
+const HELP_CODE_CLASS = "rounded bg-[var(--secondary)] px-1";
+
 const EXEC_TYPES = [
-  { value: "static", label: "Static Result", icon: FileText, description: "Returns a fixed string when called." },
-  { value: "webhook", label: "Webhook", icon: Globe, description: "Sends a POST request to an external URL." },
-  { value: "script", label: "Script", icon: Code2, description: "Runs a JavaScript expression server-side." },
+  {
+    value: "static",
+    label: "ui.agents.tooleditor.staticResult",
+    icon: FileText,
+    description: "ui.agents.tooleditor.returnsAFixedStringWhenCalled",
+  },
+  {
+    value: "webhook",
+    label: "ui.panels.functionssection.webhook",
+    icon: Globe,
+    description: "ui.agents.tooleditor.sendsAPostRequestToAnExternalUrl",
+  },
+  {
+    value: "script",
+    label: "ui.panels.functionssection.script",
+    icon: Code2,
+    description: "ui.agents.tooleditor.runsAJavascriptExpressionServerSide",
+  },
 ] as const;
 
 // The editor has one section, so the shell shows no side panel.
@@ -42,7 +60,7 @@ export function ToolEditor() {
   // A phone's own Engine has a switch in Settings where a computer has a line in its .env.
   const scriptToolsDisabledMessage = RUNS_ON_PHONE
     ? `${localizeUi("ui.agents.tooleditor.scriptToolsOffOnPhone")} ${localizeUi("ui.agents.tooleditor.turnOnScriptToolsOnPhone")}`
-    : `${localizeUi("ui.agents.tooleditor.scriptToolsAreDisabledOnThisServer")} ${localizeUi("ui.agents.tooleditor.set")} ${localizeUi("ui.agents.tooleditor.customToolScriptEnabledTrue")} ${localizeUi("ui.agents.tooleditor.andRestartMarinaraOnlyForTrustedInProcessScript")}`;
+    : `${localizeUi("ui.agents.tooleditor.scriptToolsAreDisabledOnThisServer")} ${localizeUi("ui.agents.tooleditor.turnOnScriptTools", { setting: SCRIPT_TOOLS_SETTING })}`;
   const toolDetailId = useUIStore((s) => s.toolDetailId);
   const closeToolDetail = useUIStore((s) => s.closeToolDetail);
 
@@ -192,15 +210,15 @@ export function ToolEditor() {
     const sends = (field: keyof typeof payload) => field in body;
 
     if (sends("name") && !localName.trim()) {
-      setSaveError("Tool name is required.");
+      setSaveError(localizeUi("ui.agents.tooleditor.toolNameIsRequired"));
       return false;
     }
     if (sends("name") && !/^[a-z][a-z0-9_]*$/.test(localName)) {
-      setSaveError("Tool name must be lowercase snake_case (e.g. my_tool).");
+      setSaveError(localizeUi("ui.agents.tooleditor.toolNameMustBeLowercaseSnakeCaseE"));
       return false;
     }
     if (sends("description") && !localDesc.trim()) {
-      setSaveError("Description is required.");
+      setSaveError(localizeUi("ui.agents.tooleditor.descriptionIsRequired"));
       return false;
     }
     if (localExecType === "script" && !scriptToolsEnabled) {
@@ -208,11 +226,11 @@ export function ToolEditor() {
       return false;
     }
     if (localExecType === "webhook" && (sends("webhookUrl") || sends("executionType")) && !localWebhookUrl.trim()) {
-      setSaveError("Webhook URL is required.");
+      setSaveError(localizeUi("ui.agents.tooleditor.webhookUrlIsRequired"));
       return false;
     }
     if (localExecType === "script" && (sends("scriptBody") || sends("executionType")) && !localScriptBody.trim()) {
-      setSaveError("Script body is required.");
+      setSaveError(localizeUi("ui.agents.tooleditor.scriptBodyIsRequired"));
       return false;
     }
 
@@ -232,7 +250,7 @@ export function ToolEditor() {
       setDirty(false);
       return dbTool ? true : savedId;
     } catch (err) {
-      setSaveError(formatFirstApiValidationIssue(err, "Failed to save tool"));
+      setSaveError(formatFirstApiValidationIssue(err, localizeUi("ui.agents.tooleditor.failedToSaveTool")));
       return false;
     }
   }, [
@@ -252,6 +270,7 @@ export function ToolEditor() {
     openToolDetail,
     scriptToolsEnabled,
     scriptToolsDisabledMessage,
+    localizeUi,
   ]);
 
   const revertForm = useCallback(() => {
@@ -444,9 +463,10 @@ export function ToolEditor() {
         <div data-editor-section="tool" className="mx-auto max-w-3xl space-y-6">
           {/* Name hint */}
           <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-            {localizeUi("ui.agents.tooleditor.toolNameMustBeLowercaseSnakeCaseEG")}{" "}
-            <code className="rounded bg-[var(--secondary)] px-1">{"check_weather"}</code>
-            {localizeUi("ui.agents.tooleditor.thisIsTheIdentifierTheAiWillUseTo")}
+            <Trans
+              i18nKey="ui.agents.tooleditor.toolNameHelp"
+              components={{ example: <code className={HELP_CODE_CLASS}>check_weather</code> }}
+            />
           </p>
 
           <FieldGroup
@@ -576,7 +596,7 @@ export function ToolEditor() {
                     key={et.value}
                     type="button"
                     disabled={isDisabledScript}
-                    title={isDisabledScript ? scriptToolsDisabledMessage : et.description}
+                    title={isDisabledScript ? scriptToolsDisabledMessage : localizeUi(et.description)}
                     onClick={() => {
                       if (isDisabledScript) return;
                       setLocalExecType(et.value);
@@ -591,7 +611,7 @@ export function ToolEditor() {
                     )}
                   >
                     <Icon size="1rem" />
-                    <span className="font-medium">{et.label}</span>
+                    <span className="font-medium">{localizeUi(et.label)}</span>
                   </button>
                 );
               })}
@@ -620,16 +640,19 @@ export function ToolEditor() {
                     </div>
                   ) : (
                     <div className="mt-1 text-amber-100/80">
-                      {localizeUi("ui.agents.tooleditor.set")}{" "}
-                      <code className="rounded bg-black/20 px-1">{"CUSTOM_TOOL_SCRIPT_ENABLED=true"}</code>{" "}
-                      {localizeUi("ui.agents.tooleditor.in")} <code className="rounded bg-black/20 px-1">{".env"}</code>{" "}
-                      {localizeUi("ui.agents.tooleditor.andRestartMarinaraOnlyForTrustedInProcessScript")}
+                      <Trans
+                        i18nKey="ui.agents.tooleditor.turnOnScriptToolsInFile"
+                        components={{
+                          setting: <code className="rounded bg-black/20 px-1">{SCRIPT_TOOLS_SETTING}</code>,
+                          file: <code className="rounded bg-black/20 px-1">.env</code>,
+                        }}
+                      />
                     </div>
                   )}
                 </div>
               </div>
             )}
-            <p className="mt-1.5 text-[0.625rem] text-[var(--muted-foreground)]">{execMeta.description}</p>
+            <p className="mt-1.5 text-[0.625rem] text-[var(--muted-foreground)]">{localizeUi(execMeta.description)}</p>
           </FieldGroup>
 
           <FieldGroup
@@ -646,13 +669,13 @@ export function ToolEditor() {
               }
               description={
                 <span>
-                  {localizeUi("ui.agents.tooleditor.webhooksReceive")}{" "}
-                  <code className="rounded bg-[var(--secondary)] px-1">{"context"}</code>{" "}
-                  {localizeUi("ui.agents.tooleditor.beside")}{" "}
-                  <code className="rounded bg-[var(--secondary)] px-1">{"arguments"}</code>
-                  {localizeUi("ui.agents.tooleditor.scriptsReceiveA")}{" "}
-                  <code className="rounded bg-[var(--secondary)] px-1">{"context"}</code>{" "}
-                  {localizeUi("ui.agents.tooleditor.variableIncludesChatIdModePersonaCharacterIdsNames")}
+                  <Trans
+                    i18nKey="ui.agents.tooleditor.hiddenContextHelp"
+                    components={{
+                      context: <code className={HELP_CODE_CLASS}>context</code>,
+                      arguments: <code className={HELP_CODE_CLASS}>arguments</code>,
+                    }}
+                  />
                 </span>
               }
               checked={localIncludeHiddenContext}
@@ -705,9 +728,10 @@ export function ToolEditor() {
                 className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 font-mono text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
               />
               <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.agents.tooleditor.aPostRequestWillBeSentWith")}{" "}
-                <code className="rounded bg-[var(--secondary)] px-1">{"{ tool, arguments, context? }"}</code>{" "}
-                {localizeUi("ui.agents.tooleditor.asJsonBodyResponseIsReturnedToTheAi")}
+                <Trans
+                  i18nKey="ui.agents.tooleditor.webhookBodyHelp"
+                  components={{ body: <code className={HELP_CODE_CLASS}>{"{ tool, arguments, context? }"}</code> }}
+                />
               </p>
             </FieldGroup>
           )}
@@ -729,15 +753,17 @@ export function ToolEditor() {
                 className="w-full resize-y rounded-xl bg-[var(--secondary)] px-4 py-3 font-mono text-xs leading-relaxed ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
               />
               <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.agents.tooleditor.writeJavascriptHasAccessTo")}{" "}
-                <code className="rounded bg-[var(--secondary)] px-1">{"args"}</code>,{" "}
-                <code className="rounded bg-[var(--secondary)] px-1">{"context"}</code>,{" "}
-                <code className="rounded bg-[var(--secondary)] px-1">{"JSON"}</code>,{" "}
-                <code className="rounded bg-[var(--secondary)] px-1">{"Math"}</code>,{" "}
-                <code className="rounded bg-[var(--secondary)] px-1">{"Date"}</code>
-                {localizeUi("ui.agents.tooleditor.must")}{" "}
-                <code className="rounded bg-[var(--secondary)] px-1">{"return"}</code>{" "}
-                {localizeUi("ui.agents.tooleditor.aResult")}
+                <Trans
+                  i18nKey="ui.agents.tooleditor.scriptBodyHelp"
+                  components={{
+                    args: <code className={HELP_CODE_CLASS}>args</code>,
+                    context: <code className={HELP_CODE_CLASS}>context</code>,
+                    json: <code className={HELP_CODE_CLASS}>JSON</code>,
+                    math: <code className={HELP_CODE_CLASS}>Math</code>,
+                    date: <code className={HELP_CODE_CLASS}>Date</code>,
+                    return: <code className={HELP_CODE_CLASS}>return</code>,
+                  }}
+                />
               </p>
             </FieldGroup>
           )}
