@@ -39,7 +39,9 @@ const ATTACKS = 8;
 /** Most things one foe does in its turn. */
 const FOE_ACTS = 4;
 /** Rounds that what is put on somebody lasts at most, to be over once the fight is. */
-const PASSING = 20;
+const PASSING = 360;
+/** Rounds left that are worth telling. */
+const COUNTED = 20;
 
 type Card = RulesetSheetReader;
 interface RulesetSheetReader {
@@ -1007,7 +1009,7 @@ export async function throwToldRound(input: {
     const labels = new Map(definition.sheet.live.conditions.map((one) => [one.id, one.label]));
     const gets = last.tracked.flatMap((entry) =>
       (entry.rounds === null || entry.rounds > 1) && !foe.tracked.some(({ condition }) => condition === entry.condition)
-        ? [heldText(labels.get(entry.condition) ?? entry.condition, { ...entry, rounds: entry.rounds ?? PASSING / 2 })]
+        ? [heldText(labels.get(entry.condition) ?? entry.condition, { ...entry, rounds: entry.rounds ?? COUNTED / 2 })]
         : [],
     );
     const memory = [
@@ -1362,7 +1364,10 @@ export function writeToldRound(round: ToldRound, content: string): ToldRoundWrit
         const now = raised.filter(({ by }) => at !== undefined && key(by) === key(at));
         for (const answer of now) raised.splice(raised.indexOf(answer), 1);
         sheet.push(...now.flatMap((answer) => answer.sheet), ...blow.sheet);
-        lines.push(...(blow.lines ?? []), ...now.map(({ line }) => line));
+        // Nothing it does for a friend who fell in the same reply is told of.
+        const fell = (name: string) => round.foes.some((other) => key(other.name) === key(name) && !standsYet(other));
+        const does = (blow.lines ?? []).filter(({ results }) => !results.length || results.some(({ to }) => !fell(to)));
+        lines.push(...does, ...now.map(({ line }) => line));
         for (const { by, uses } of [...now, ...(blow.answers ?? [])]) if (uses) busy.add(`${key(by)}/${uses}`);
         if (blow.self) left.set(foe.id, Math.max(0, left.get(foe.id)! - blow.self));
       }
@@ -1402,7 +1407,8 @@ export function writeToldRound(round: ToldRound, content: string): ToldRoundWrit
   written = written.replace(/\[(?:foes|foe_state):[^\]]*\]/giu, "");
   const shown: GameFightRound = {
     lines,
-    foes: round.foes.map((foe) => ({ name: foe.name, left: left.get(foe.id) ?? 0, max: foe.max })),
+    // (once the story has ended the fight, whoever still stood has left it)
+    foes: round.foes.map((foe) => ({ name: foe.name, left: ended ? 0 : (left.get(foe.id) ?? 0), max: foe.max })),
   };
   if (ended || (!up.length && !joined.length)) {
     // What was put on somebody for the fight is over with it.
@@ -1447,7 +1453,7 @@ export function writeToldRound(round: ToldRound, content: string): ToldRoundWrit
       // (how often something was done is the Engine's own count)
       return toldMemory(item)
         ? []
-        : [item.replace(/ for (\d+) rounds/u, (said, rounds) => (Number(rounds) > PASSING ? "" : said))];
+        : [item.replace(/ for (\d+) rounds/u, (said, rounds) => (Number(rounds) > COUNTED ? "" : said))];
     });
     return items.length ? [{ name, items }] : [];
   });
