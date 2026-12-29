@@ -78,7 +78,7 @@ Game Mode에는 **Prompt Mode**(프롬프트 모드)나 **Prompt Model**(프롬�
 
 **Send Avatar References**(아바타 참조 전송)는 캐릭터와 페르소나의 아바타나 스프라이트를 참조 이미지로 이미지 서비스에 보내, 모델이 얼굴이나 복장을 따라 그릴 수 있게 합니다. 참조 이미지를 받지 않는 서비스도 있습니다. Roleplay 채팅에서는 **Attach Card Appearance**와 같은 목록입니다. 동영상을 포함하면 **First frame**(첫 프레임)이 **Prompt only**인 클립은 캐릭터의 아바타나 스프라이트에서 시작하며, 선택지는 **Prompt only (avatar from Send Avatar References)**로 표시됩니다.
 
-[Character Sheet](../characters/sprites.md#character-sheet) 아래의 **Use as reference for illustrations**(일러스트 참조로 사용)를 켠 캐릭터나 페르소나는 아바타 대신 그 시트를 보냅니다. 시트는 **Send Avatar References**가 꺼져 있어도 일러스트에 보냅니다. 이때는 시트만 보내고 아바타나 스프라이트는 보내지 않습니다. NovelAI V4.5와 V5, GPT Image, Gemini처럼 이미지를 보고 캐릭터를 따라 그리는 이미지 서비스에서는 이런 카드에 **Appearance** 텍스트가 필요 없습니다. 프롬프트 작성 모델이 외모는 시트에 맡깁니다.
+[Character Sheet](../characters/sprites.md#character-sheet) 아래의 **Use as reference for illustrations**(일러스트 참조로 사용)를 켠 캐릭터나 페르소나는 아바타 대신 그 시트를 보냅니다. 시트는 **Send Avatar References**가 꺼져 있어도 일러스트에 보냅니다. 이때는 시트만 보내고 아바타나 스프라이트는 보내지 않습니다. NovelAI V4.5와 V5, GPT Image, Gemini처럼 이미지를 보고 캐릭터를 따라 그리는 이미지 서비스로 시트를 보낼 때는 이런 카드에 **Appearance** 텍스트가 필요 없습니다. 프롬프트 작성 모델이 외모는 시트에 맡깁니다.
 
 **Reference pictures go to**에서 시트를 포함한 참조 이미지를 받을 대상을 고릅니다.
 
