@@ -159,7 +159,7 @@ Marinara가 제어해야 하는 값을 아래 플레이스홀더로 바꾸세요
 
 Marinara가 참조 이미지를 ComfyUI의 input 폴더로 업로드하고, ComfyUI가 돌려준 파일 이름으로 플레이스홀더를 바꿉니다. `%reference_image_name%`은 첫 번째 이미지를 가리킵니다. 참조 입력이 여러 개인 워크플로에서는 `%reference_image_name_01%`부터 `%reference_image_name_04%`까지 쓸 수 있습니다.
 
-워크플로에 이미지 입력이 반드시 있어야 한다면 **Local image defaults**에서 1x1 플레이스홀더 업로드 옵션을 켜세요. 그러면 요청에 실제 참조 이미지가 없을 때 Marinara가 아주 작은 대체 이미지를 넣어 줍니다.
+워크플로에 이미지 입력이 반드시 있어야 한다면 **Local image defaults**에서 **Upload a tiny placeholder when no reference image is provided**(참조 이미지가 없을 때 아주 작은 플레이스홀더 업로드) 옵션을 켜세요. 그러면 요청에 실제 참조 이미지가 없을 때 Marinara가 아주 작은 대체 이미지를 넣어 줍니다.
 
 ### base64 원본 이미지 데이터
 

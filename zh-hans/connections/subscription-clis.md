@@ -67,7 +67,7 @@ Marinara 启动 Claude Code 时，会关闭它的使用统计、错误报告和�
 
 ### 快速模式
 
-**Fast mode → Use Claude Code fast-mode routing**(快速模式 → 使用 Claude Code 快速模式路由) 默认关闭。保持关闭就好。它会向 Claude Code 请求一档更快的模型，但应用里写明，现在的模型已经不再提供这一档，所以开启它没有任何好处，还可能带来额外开销。尝试开启时，会弹出一个标题为 **Turn on fast mode?** 的对话框。点击 **Keep it off**(保持关闭)。
+**Fast mode → Use Claude Code fast-mode routing**(快速模式 → 使用 Claude Code 快速模式路由) 默认关闭。保持关闭就好。它会让 Claude Code 用同一个模型更快地回复。并不是每个模型都有快速模式，而且可能在套餐之外另外收费。回复质量不会因此变好。尝试开启时，会弹出一个标题为 **Turn on fast mode?** 的对话框。点击 **Keep it off**(保持关闭)。
 
 ### 诊断模型路由
 

@@ -211,7 +211,7 @@ Każda usługa ma pole **Seed** (ziarno). Wartość -1 nadaje każdemu obrazowi 
 | NovelAI | Sampler | k_euler_ancestral |
 | NovelAI | Noise schedule | karras |
 
-Każda usługa ma też pola **Prompt prefix** i **Negative prefix**. Wpisany tam tekst trafia na początek każdego promptu w tym modelu. AUTOMATIC1111 / Forge i ComfyUI mają pole **Clip skip**. AUTOMATIC1111 / Forge dokłada przełącznik **Restore faces**. ComfyUI dokłada przełącznik, który wgrywa obrazek zastępczy 1x1, gdy nie podano obrazu referencyjnego. Ma on znaczenie tylko przy własnych workflow ze znacznikami obrazów referencyjnych. NovelAI dokłada pola **Guidance rescale** i **UC preset**.
+Każda usługa ma też pola **Prompt prefix** i **Negative prefix**. Wpisany tam tekst trafia na początek każdego promptu w tym modelu. AUTOMATIC1111 / Forge i ComfyUI mają pole **Clip skip**. AUTOMATIC1111 / Forge dokłada przełącznik **Restore faces**. ComfyUI dokłada przełącznik, który wgrywa maleńki obrazek zastępczy, gdy nie podano obrazu referencyjnego. Ma on znaczenie tylko przy własnych workflow ze znacznikami obrazów referencyjnych. NovelAI dokłada pola **Guidance rescale** i **UC preset**.
 
 Pola **Steps** i **Prompt guidance** w usłudze NovelAI są domyślnie puste, co oznacza **Automatic** (automatycznie): Marinara wysyła własną wartość domyślną usługi NovelAI dla danego modelu, widoczną w pustym polu. To 23 kroki, a współczynnik guidance wynosi 7 w modelu V5, 5 w V4.5 i 5,5 w V4. Wpisz liczbę, aby użyć własnej wartości. Wyczyść pole, aby wrócić do wartości automatycznej.
 

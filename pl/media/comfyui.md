@@ -159,7 +159,7 @@ W standardowym węźle **LoadImage** w ComfyUI użyj symbolu zastępczego z nazw
 
 Marinara wgrywa obraz referencyjny do folderu wejściowego ComfyUI i zastępuje symbol zastępczy nazwą pliku zwróconą przez ComfyUI. `%reference_image_name%` oznacza pierwszy obraz. W workflow z kilkoma wejściami referencyjnymi użyj symboli od `%reference_image_name_01%` do `%reference_image_name_04%`.
 
-Jeśli workflow zawsze wymaga wejścia obrazu, włącz opcję wgrywania obrazka zastępczego 1x1 w panelu **Local image defaults**. Marinara podeśle wtedy maleńki obrazek zastępczy, gdy w żądaniu nie ma prawdziwego obrazu referencyjnego.
+Jeśli workflow zawsze wymaga wejścia obrazu, włącz **Upload a tiny placeholder when no reference image is provided** w panelu **Local image defaults**. Marinara podeśle wtedy maleńki obrazek zastępczy, gdy w żądaniu nie ma prawdziwego obrazu referencyjnego.
 
 ### Surowe dane obrazu w base64
 

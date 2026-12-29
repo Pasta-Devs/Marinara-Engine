@@ -157,7 +157,7 @@ Für einen normalen ComfyUI-**LoadImage**-Node nimmst du einen Dateinamen-Platzh
 
 Marinara lädt das Referenzbild in das Input-Verzeichnis von ComfyUI hoch und ersetzt den Platzhalter durch den Dateinamen, den ComfyUI zurückmeldet. `%reference_image_name%` steht für das erste Bild. Workflows mit mehreren Referenz-Eingängen nutzen `%reference_image_name_01%` bis `%reference_image_name_04%`.
 
-Verlangt der Workflow zwingend einen Bildeingang, schalte unter **Local image defaults** die Option zum Hochladen eines 1x1-Platzhalters ein. Marinara schiebt dann ein winziges Platzhalterbild nach, wenn die Anfrage keine echte Referenz enthält.
+Verlangt der Workflow zwingend einen Bildeingang, schalte unter **Local image defaults** die Option **Upload a tiny placeholder when no reference image is provided** ein. Marinara schiebt dann ein winziges Platzhalterbild nach, wenn die Anfrage keine echte Referenz enthält.
 
 ### Rohe Base64-Bilddaten
 

@@ -213,7 +213,7 @@ Jeder Dienst hat ein Feld **Seed**. Mit -1 bekommt jedes Bild einen zufälligen 
 | NovelAI | Sampler | k_euler_ancestral |
 | NovelAI | Noise schedule | karras |
 
-Jeder Dienst hat außerdem die Felder **Prompt prefix** und **Negative prefix**. Text darin wird jedem Prompt dieses Modells vorangestellt. AUTOMATIC1111 / Forge und ComfyUI haben ein Feld **Clip skip**. AUTOMATIC1111 / Forge ergänzt den Schalter **Restore faces**. ComfyUI ergänzt einen Schalter, der einen 1x1-Platzhalter hochlädt, wenn kein Referenzbild mitkommt. Er spielt nur bei eigenen Workflows mit Referenz-Platzhaltern eine Rolle. NovelAI ergänzt **Guidance rescale** und **UC preset**.
+Jeder Dienst hat außerdem die Felder **Prompt prefix** und **Negative prefix**. Text darin wird jedem Prompt dieses Modells vorangestellt. AUTOMATIC1111 / Forge und ComfyUI haben ein Feld **Clip skip**. AUTOMATIC1111 / Forge ergänzt den Schalter **Restore faces**. ComfyUI ergänzt einen Schalter, der einen winzigen Platzhalter hochlädt, wenn kein Referenzbild mitkommt. Er spielt nur bei eigenen Workflows mit Referenz-Platzhaltern eine Rolle. NovelAI ergänzt **Guidance rescale** und **UC preset**.
 
 Bei NovelAI sind **Steps** und **Prompt guidance** standardmäßig leer. Das bedeutet **Automatic** (automatisch): Marinara sendet den Standardwert, den NovelAI selbst für das Modell vorsieht, und zeigt ihn im leeren Feld an. Das sind 23 Schritte und eine Guidance von 7 bei V5, 5 bei V4.5 und 5,5 bei V4. Gib eine Zahl ein, um deinen eigenen Wert zu nutzen. Leere das Feld, um zum automatischen Wert zurückzukehren.
 
