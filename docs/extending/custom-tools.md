@@ -229,7 +229,7 @@ Marinara can count how often the AI calls each custom tool and how often a call 
 2. Use the tool in a chat or through an agent.
 3. Open **Presets → Tools** and click the tool. The **Usage** group at the bottom of the editor shows **Calls**, **Failed calls** and **Last call**.
 
-**Recent failures** lists the last five errors, newest first. Each one shows its time and the arguments, which are the values the AI sent. Long arguments are cut. If a script wrote to its console before it failed, that output is shown too. In the list of tools, a red mark appears next to every tool that has failed calls.
+**Recent failures** lists the last five errors, newest first. Each one shows its time and the arguments, which are the values the AI sent. Long arguments are cut. If a script wrote to its console before it failed, click **Console output** to read it. In the list of tools, a red mark appears next to every tool that has failed calls.
 
 An error that starts with `Invalid arguments` means that the AI sent the wrong values, so the tool did not run. Describe the parameters more clearly, or turn off **Required** for a value the tool can do without. Then click **Clear stats** to start the counts again.
 
