@@ -135,6 +135,25 @@ O aplicativo não procura versões novas sozinho. Quando ele estiver na App Stor
 
 Se o aplicativo mostra um Marinara de outro dispositivo, atualize Marinara lá também. Veja [Atualizando Marinara Engine](../UPGRADING.md).
 
+<a id="try-a-pre-release-version"></a>
+
+## Experimentar uma versão de pré-lançamento
+
+Um canal de versão é a versão do Marinara que o app executa. O app da App Store, quando a Apple o aprovar, segue a **Latest Stable**. No iPhone, os outros canais chegam como builds do TestFlight, porque um app da App Store não pode baixar uma nova versão de si mesmo. O TestFlight é o app da Apple para testar apps antes de eles estarem na App Store.
+
+| Canal | O que é | Entrar |
+| --- | --- | --- |
+| **Staging/UAT** | A próxima versão, enquanto é testada | [Staging/UAT no TestFlight](STAGING_TESTFLIGHT_LINK) |
+| **ui/kolacheee** | Uma versão com outro layout e outro design. Recebe as mudanças do **Staging/UAT** todos os dias, além de mudanças próprias. | [ui/kolacheee no TestFlight](KOLACHEEE_TESTFLIGHT_LINK) |
+
+1. Instale o **TestFlight** pela App Store.
+2. Abra no iPhone o link do canal que você quer e toque em **Accept** (Aceitar).
+3. Toque em **Install** (Instalar) no TestFlight. O build do TestFlight substitui o app que você tem, e seus dados continuam.
+
+Entre em um canal só. Com dois, o TestFlight instala o build mais novo. Para ver qual canal você usa, abra **Settings → Advanced → Server & Updates** (Configurações → Avançado → Servidor e atualizações) e encontre **Release Channel** (canal de versão). Para voltar para a **Latest Stable**, instale o Marinara Engine pela App Store quando ele estiver lá.
+
+> **Aviso:** Um canal pode salvar seus dados em um formato de armazenamento mais novo, que a versão da App Store não consegue abrir. [Guarde uma cópia dos seus dados](#keep-a-copy-of-your-data) antes de entrar.
+
 <a id="keep-a-copy-of-your-data"></a>
 
 ## Guardar uma cópia dos seus dados

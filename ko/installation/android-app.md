@@ -109,6 +109,8 @@ Marinara가 답변을 쓰는 동안 다른 앱을 쓰거나 휴대폰을 잠가�
 
 최근 앱 목록에서 앱을 밀어서 닫지 말고, Android의 활성 앱 목록에서 **Stop**(중지)을 누르지 마세요. 끝나지 않은 답변이 사라집니다. Android 설정에서 앱의 배터리 사용이 **Restricted**(제한됨)로 되어 있을 때도 답변이 끊길 수 있습니다.
 
+<a id="update-the-app"></a>
+
 ## 앱 업데이트하기
 
 앱은 새 버전이 있는지 스스로 확인하지 않습니다. 지금 버전을 보려면 **Settings → Advanced → App Version**(설정 → 고급 → 앱 버전)을 여세요.
@@ -123,6 +125,37 @@ Google Play에서 앱을 설치했다면 Google Play가 앱을 업데이트합�
 > **경고:** 업데이트하려고 앱을 제거하지 마세요. 앱을 제거하면 Android가 채팅과 캐릭터도 함께 삭제합니다.
 
 앱에서 다른 기기의 Marinara를 열어 쓴다면 그 기기의 Marinara도 업데이트하세요. [Marinara Engine 업데이트](../UPGRADING.md)를 참고하세요.
+
+<a id="switch-to-a-pre-release-channel"></a>
+
+## 사전 출시 채널로 전환하기
+
+릴리스 채널은 앱이 실행하는 Marinara의 버전입니다. **Latest Stable**은 앱에 포함되어 있습니다. **Staging/UAT** 같은 다른 채널은 아직 테스트 중인 버전입니다. 새 기능을 먼저 받지만 버그가 있을 수 있습니다.
+
+1. **Settings → Advanced → Server & Updates**(설정 → 고급 → 서버 및 업데이트)를 열고 **Release Channel**(릴리스 채널)을 찾습니다.
+2. 채널을 선택합니다. 아래 줄에 어떤 채널인지 표시됩니다.
+3. **Switch channel**(채널 전환)을 탭합니다. 앱이 채널을 다운로드하고 진행 상황을 보여줍니다.
+4. **Restart now**(지금 다시 시작)를 탭합니다. Marinara가 새 채널로 다시 시작됩니다.
+
+다운로드에는 인터넷 연결과 여유 저장 공간이 필요합니다. 앱은 다운로드한 것을 사용하기 전에 매번 확인합니다. 채널이 시작 중에 두 번 멈추면 앱은 **Latest Stable**로 돌아가고 **Release Channel**에 이유를 표시합니다. 데이터가 이미 **Latest Stable**이 열 수 없는 형식이라면 앱은 채널에 그대로 남습니다.
+
+채널이 데이터를 현재보다 새로운 저장 형식으로 저장하는 경우, 앱은 먼저 데이터를 앱 전용 저장 공간에 백업합니다. **Latest Stable**은 새로운 형식의 데이터를 열 수 없습니다. 어디서든 복원할 수 있는 사본을 남기려면 전환하기 전에 [백업을 다운로드](#keep-a-copy-of-your-data)하세요.
+
+<a id="update-a-pre-release-channel"></a>
+
+### 사전 출시 채널 업데이트하기
+
+채널에 새 버전이 있으면 Marinara가 시작할 때 물어봅니다. **Download update**(업데이트 다운로드)를 탭하고, 준비되면 **Restart now**를 탭합니다. **Later**(나중에)를 선택하면 다음에 다시 물어봅니다.
+
+채널의 일부 버전은 더 새로운 버전의 앱 자체가 필요합니다. 그러면 **Release Channel**에 먼저 앱을 업데이트하라고 표시됩니다. [앱 업데이트하기](#update-the-app)를 참고하세요.
+
+<a id="go-back-to-latest-stable"></a>
+
+### Latest Stable로 돌아가기
+
+**Release Channel**에서 **Latest Stable**을 선택하고 **Switch channel**, 이어서 **Restart now**를 탭합니다. 채널이 이미 데이터를 더 새로운 저장 형식으로 저장했다면 앱은 되돌리기를 거부합니다. **Latest Stable**이 따라잡을 때까지 채널에 머무르거나, 전환하기 전의 백업을 복원하세요.
+
+<a id="keep-a-copy-of-your-data"></a>
 
 ## 데이터 사본 보관하기
 

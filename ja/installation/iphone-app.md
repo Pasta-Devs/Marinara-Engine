@@ -135,6 +135,25 @@ iOSまたは自分がこの作業を止めると、返信も止まります。�
 
 アプリで別のデバイスのMarinaraを開いている場合は、そのデバイスのMarinaraもアップデートします。[Marinara Engineのアップデート](../UPGRADING.md)を参照してください。
 
+<a id="try-a-pre-release-version"></a>
+
+## プレリリース版を試す
+
+リリースチャンネルとは、アプリが動かすMarinaraのバージョンのことです。App Storeのアプリは、Appleの承認後、**Latest Stable**に従います。iPhoneでは、ほかのチャンネルはTestFlightのビルドとして配信されます。App Storeのアプリは、自分の新しいバージョンをダウンロードできないためです。TestFlightは、App Storeに出る前のアプリをテストするためのAppleのアプリです。
+
+| チャンネル | 内容 | 参加 |
+| --- | --- | --- |
+| **Staging/UAT** | テスト中の次のリリース | [TestFlightのStaging/UAT](STAGING_TESTFLIGHT_LINK) |
+| **ui/kolacheee** | レイアウトとデザインが異なるバージョン。毎日**Staging/UAT**の変更を取り込み、独自の変更もあります。 | [TestFlightのui/kolacheee](KOLACHEEE_TESTFLIGHT_LINK) |
+
+1. App Storeから**TestFlight**をインストールします。
+2. iPhoneで使いたいチャンネルのリンクを開き、**Accept**(承認)をタップします。
+3. TestFlightで**Install**(インストール)をタップします。TestFlightのビルドが今のアプリと置き換わり、データはそのまま残ります。
+
+参加するチャンネルは1つだけにしてください。2つに参加すると、TestFlightはどちらか新しいほうのビルドをインストールします。使っているチャンネルを確認するには、**Settings → Advanced → Server & Updates**(設定 → 詳細 → サーバーと更新)を開き、**Release Channel**(リリースチャンネル)を探します。**Latest Stable**に戻すには、App Storeに公開されたらそこからMarinara Engineをインストールしてください。
+
+> **Warning:** チャンネルによっては、App Store版では開けない新しい保存形式でデータが保存されます。参加する前に[データのコピーを取っておいてください](#keep-a-copy-of-your-data)。
+
 <a id="keep-a-copy-of-your-data"></a>
 
 ## データのコピーを取っておく

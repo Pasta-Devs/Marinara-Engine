@@ -135,6 +135,25 @@ Marinara 写回复时，你可以使用其他应用，也可以锁定 iPhone。�
 
 如果应用显示的是另一台设备上的 Marinara，也要更新那台设备上的 Marinara。见[升级 Marinara Engine](../UPGRADING.md)。
 
+<a id="try-a-pre-release-version"></a>
+
+## 试用预发布版本
+
+发布通道就是应用运行的 Marinara 版本。App Store 中的应用在 Apple 批准后会跟随 **Latest Stable**。在 iPhone 上，其他通道以 TestFlight 构建的形式提供，因为 App Store 应用不能下载自己的新版本。TestFlight 是 Apple 用来在应用上架 App Store 之前进行测试的应用。
+
+| 通道 | 说明 | 加入 |
+| --- | --- | --- |
+| **Staging/UAT** | 正在测试的下一个版本 | [TestFlight 上的 Staging/UAT](STAGING_TESTFLIGHT_LINK) |
+| **ui/kolacheee** | 布局和设计不同的版本。它每天获取 **Staging/UAT** 的更改，另外还有自己的更改。 | [TestFlight 上的 ui/kolacheee](KOLACHEEE_TESTFLIGHT_LINK) |
+
+1. 从 App Store 安装 **TestFlight**。
+2. 在 iPhone 上打开你想要的通道的链接，然后点按 **Accept**(接受)。
+3. 在 TestFlight 中点按 **Install**(安装)。TestFlight 构建会替换你现有的应用，你的数据会保留。
+
+只加入一个通道。如果加入两个，TestFlight 会安装较新的那个构建。要查看你在使用哪个通道，请打开 **Settings → Advanced → Server & Updates**(设置 → 高级 → 服务器与更新)，找到 **Release Channel**(发布通道)。要回到 **Latest Stable**，请在 Marinara Engine 上架 App Store 后从那里安装。
+
+> **警告：** 通道可能会以 App Store 版本无法打开的更新存储格式保存你的数据。加入之前，请[给数据留一份副本](#keep-a-copy-of-your-data)。
+
 <a id="keep-a-copy-of-your-data"></a>
 
 ## 给数据留一份副本

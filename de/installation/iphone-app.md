@@ -135,6 +135,25 @@ Die App sucht nicht von selbst nach neuen Versionen. Sobald sie im App Store ist
 
 Zeigt die App ein Marinara auf einem anderen Gerät, aktualisiere Marinara auch dort. Siehe [Marinara Engine aktualisieren](../UPGRADING.md).
 
+<a id="try-a-pre-release-version"></a>
+
+## Eine Vorabversion ausprobieren
+
+Ein Release-Kanal ist die Version von Marinara, die die App ausführt. Die App aus dem App Store folgt, sobald Apple sie freigegeben hat, **Latest Stable**. Auf dem iPhone kommen die anderen Kanäle als TestFlight-Builds, weil eine App aus dem App Store keine neue Version von sich selbst herunterladen darf. TestFlight ist Apples App zum Testen von Apps, bevor sie im App Store sind.
+
+| Kanal | Was er ist | Beitreten |
+| --- | --- | --- |
+| **Staging/UAT** | Das nächste Release, während es getestet wird | [Staging/UAT in TestFlight](STAGING_TESTFLIGHT_LINK) |
+| **ui/kolacheee** | Eine Version mit anderem Layout und Design. Sie bekommt jeden Tag die Änderungen von **Staging/UAT** und dazu eigene Änderungen. | [ui/kolacheee in TestFlight](KOLACHEEE_TESTFLIGHT_LINK) |
+
+1. Installiere **TestFlight** aus dem App Store.
+2. Öffne auf deinem iPhone den Link des gewünschten Kanals und tipp auf **Accept** (Akzeptieren).
+3. Tipp in TestFlight auf **Install** (Installieren). Der TestFlight-Build ersetzt die App, die du hast, und deine Daten bleiben.
+
+Tritt nur einem Kanal bei. Bei zwei installiert TestFlight jeweils den neuesten Build. Um zu sehen, welchen Kanal du nutzt, öffne **Settings → Advanced → Server & Updates** (Einstellungen → Erweitert → Server und Updates) und such **Release Channel** (Release-Kanal). Um zu **Latest Stable** zurückzukehren, installiere Marinara Engine aus dem App Store, sobald es dort ist.
+
+> **Warnung:** Ein Kanal kann deine Daten in einem neueren Speicherformat speichern, das die App-Store-Version nicht öffnen kann. [Bewahre vor dem Beitritt eine Kopie deiner Daten auf](#keep-a-copy-of-your-data).
+
 <a id="keep-a-copy-of-your-data"></a>
 
 ## Eine Kopie deiner Daten aufbewahren

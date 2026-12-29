@@ -135,6 +135,25 @@ iOS나 사용자가 이 작업을 멈추면 답변도 멈춥니다. 이미 저�
 
 앱에서 다른 기기의 Marinara를 열어 쓴다면 그 기기의 Marinara도 업데이트하세요. [Marinara Engine 업데이트](../UPGRADING.md)를 참고하세요.
 
+<a id="try-a-pre-release-version"></a>
+
+## 사전 출시 버전 사용해 보기
+
+릴리스 채널은 앱이 실행하는 Marinara의 버전입니다. App Store 앱은 Apple의 승인을 받은 후 **Latest Stable**을 따릅니다. iPhone에서는 다른 채널이 TestFlight 빌드로 제공됩니다. App Store 앱은 자기 자신의 새 버전을 다운로드할 수 없기 때문입니다. TestFlight는 App Store에 나오기 전의 앱을 테스트하는 Apple의 앱입니다.
+
+| 채널 | 설명 | 참여 |
+| --- | --- | --- |
+| **Staging/UAT** | 테스트 중인 다음 릴리스 | [TestFlight의 Staging/UAT](STAGING_TESTFLIGHT_LINK) |
+| **ui/kolacheee** | 레이아웃과 디자인이 다른 버전입니다. 매일 **Staging/UAT**의 변경 사항을 받고, 자체 변경 사항도 있습니다. | [TestFlight의 ui/kolacheee](KOLACHEEE_TESTFLIGHT_LINK) |
+
+1. App Store에서 **TestFlight**를 설치합니다.
+2. iPhone에서 원하는 채널의 링크를 열고 **Accept**(수락)를 탭합니다.
+3. TestFlight에서 **Install**(설치)을 탭합니다. TestFlight 빌드가 지금 있는 앱을 대체하며, 데이터는 그대로 남습니다.
+
+채널은 하나만 참여하세요. 두 개에 참여하면 TestFlight는 더 새로운 빌드를 설치합니다. 사용 중인 채널을 확인하려면 **Settings → Advanced → Server & Updates**(설정 → 고급 → 서버 및 업데이트)를 열고 **Release Channel**(릴리스 채널)을 찾습니다. **Latest Stable**로 돌아가려면 App Store에 나온 후 그곳에서 Marinara Engine을 설치하세요.
+
+> **경고:** 채널은 App Store 버전이 열 수 없는 새로운 저장 형식으로 데이터를 저장할 수 있습니다. 참여하기 전에 [데이터 사본을 보관하세요](#keep-a-copy-of-your-data).
+
 <a id="keep-a-copy-of-your-data"></a>
 
 ## 데이터 사본 보관하기
