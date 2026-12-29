@@ -170,10 +170,12 @@ export function catalogMatchesKind(
     return facts?.outputModalities?.length
       ? !/embed/i.test(model) && facts.outputModalities.some((output) => output.toLowerCase() === "text")
       : !MEDIA_NAME_PART.test(model);
-  if (facts?.outputModalities?.length)
-    return facts.outputModalities.some(
-      (output) => output.toLowerCase() === kind || (kind === "audio" && output.toLowerCase() === "speech"),
-    );
+  if (facts?.outputModalities?.length) {
+    const outputs = facts.outputModalities.map((output) => output.toLowerCase());
+    // A model that also writes text, such as GPT Audio, speaks through the chat API, which Voice does not use.
+    if (kind === "audio") return !outputs.includes("text") && outputs.some((output) => /^(audio|speech)$/.test(output));
+    return outputs.includes(kind);
+  }
   // ponytail: names are only a fallback when the provider omits output modalities; a provider catalog with
   // structured model types is the upgrade path for ambiguous names and speech-to-text models.
   const id = model.toLowerCase();

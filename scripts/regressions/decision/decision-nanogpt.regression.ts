@@ -122,6 +122,15 @@ try {
     type: "noul",
     instructions: "The door is open.",
   });
+  // An id Gemini would refuse, which it also does behind OpenRouter: the request numbers its questions instead.
+  const numbered = await askNoulQuestions({
+    connection: resolved.connection,
+    state: {},
+    questions: ["door", "noul\u0000The window is open."].map((id) => ({ id, instructions: id })),
+    timeoutMs: 5_000,
+  });
+  assert.deepEqual(Object.keys(requests.at(-1)!.body.questions as object), ["q0", "q1"]);
+  assert.deepEqual([...numbered.answers.keys()], ["door", "noul\u0000The window is open."]);
   // A row any picker made (source openai_compatible) still goes to the Decisions API when the account's catalog
   // lists the model as a decision model, and its context caps the chat sent (Clef takes 1,800 tokens in all).
   const fromCatalog = await resolveDecisionConnection(

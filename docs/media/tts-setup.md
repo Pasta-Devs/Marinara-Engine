@@ -20,7 +20,8 @@ Picking a model for the **Voice** job turns text to speech on. Turning it on doe
 
 A voice service is the service that makes the audio. Marinara supports these:
 
-- **OpenAI-compatible**: OpenAI, or any server that copies OpenAI's TTS format.
+- **OpenAI-compatible**: any server that copies OpenAI's TTS format, or OpenAI itself until January 6, 2027.
+- **OpenRouter**, **Mistral** and **NanoGPT**: an account you already use for chat can speak too. The voices depend on the service and the model.
 - **ElevenLabs**: the ElevenLabs voice service.
 - **PocketTTS**: a free voice server you run on your own computer.
 - **xAI Voice**: xAI's voice service.
@@ -58,6 +59,8 @@ The **Add account** window asks for the key or address only. To change them late
 | PocketTTS         | `http://localhost:8000`     | `pocket-tts`             | `alba`                  |
 | xAI Voice         | `https://api.x.ai/v1`       | `grok-tts`               | `eve`                   |
 
+> **Note:** OpenAI switches `tts-1`, `tts-1-hd` and `gpt-4o-mini-tts` off on January 6, 2027, and offers no other model for this format. If you speak through OpenAI itself, choose another voice service before then. Your own server is not affected and can keep the name `tts-1`. See [OpenAI's end dates](https://developers.openai.com/api/docs/deprecations).
+
 For **ElevenLabs**, the model list loads the speech models your account can use. Pick a normal speech model. Model IDs that contain `ttv` are voice-design models that cannot read text. If you pick one, playback fails with an error telling you to use a speech model.
 
 ### PocketTTS
@@ -90,7 +93,9 @@ Every speaker uses **Shared voice** until you give a character or persona its ow
 
 ### One voice for all
 
-Pick the voice in **Shared voice**. To load your service's real voice list, click **Refresh voices from provider** (the circular-arrow icon). Before you connect, a short built-in list shows so the field is not empty. ElevenLabs has no built-in list. If ElevenLabs or NanoGPT returns an error, Marinara shows it.
+Pick the voice in **Shared voice**. To load your service's real voice list, click **Refresh voices from provider** (the circular-arrow icon). Before you connect, a short built-in list shows so the field is not empty. ElevenLabs has no built-in list. If ElevenLabs, NanoGPT, OpenRouter or Mistral returns an error, Marinara shows it.
+
+Some OpenRouter models, such as Fish S3 Pro, list no voices. Marinara then sends none, and the model speaks in its own voice.
 
 The official PocketTTS server has no voice-list endpoint, so Marinara shows its built-in voices and keeps a text field beside the list for another built-in name or supported voice URL. Compatible wrapper servers can return their own list and accept custom IDs or paths.
 
@@ -141,7 +146,7 @@ To pick the voice of one NPC yourself, use that NPC's row in the Adventure Journ
 
 ## Audio format and speed
 
-**Audio format** is **MP3** (default), **WAV** or **PCM (converted to WAV for playback)**. Use WAV or PCM for local servers that cannot make MP3. The control is hidden for ElevenLabs, which always uses MP3. The control appears for xAI Voice but has no effect, because xAI always returns MP3.
+**Audio format** is **MP3** (default), **WAV** or **PCM (converted to WAV for playback)**. Use WAV or PCM for local servers that cannot make MP3. The control is hidden for ElevenLabs, which always uses MP3. The control appears for xAI Voice but has no effect, because xAI always returns MP3. If an OpenRouter or Mistral model cannot make the format you chose, Marinara asks for one it can make.
 
 The **Speed** slider range depends on the voice service:
 
@@ -151,6 +156,8 @@ The **Speed** slider range depends on the voice service:
 | PocketTTS         | 0.25 to 4.0 on compatible wrappers. The official server controls speed itself. |
 | ElevenLabs        | 0.7 to 1.2 times. Eleven v3 and v4 models have no speed, so the slider is off. |
 | xAI Voice         | 0.7 to 1.5 times                                                               |
+| OpenRouter        | Depends on the model. For a model without a speed, the slider has no effect.   |
+| Mistral           | Mistral has no speed, so the slider has no effect.                             |
 
 A saved speed outside the range is clamped to the nearest allowed value. For ElevenLabs there are two more controls: **Language** (force a language, or leave it on **Auto detect**) and **Stability** (more expressive to more consistent).
 

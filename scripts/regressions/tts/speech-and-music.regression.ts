@@ -580,6 +580,8 @@ const cases: RegressionCase[] = [
       }
       assert.equal(buildElevenLabsTextInput("I'm happy.", "happy", "Elevenlabs-V3"), "[happy] I'm happy.");
       assert.equal(buildElevenLabsTextInput("I'm happy.", "happy", "tts_v3"), "[happy] I'm happy.");
+      for (const model of ["eleven_v4_turbo", "eleven_v3_conversational", "elevenlabs/eleven-v4", "eleven-v4-turbo"])
+        assert.equal(buildElevenLabsTextInput("I'm happy.", "happy", model), "[happy] I'm happy.", model);
     },
   },
   {

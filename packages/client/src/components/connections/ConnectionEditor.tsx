@@ -143,6 +143,8 @@ import {
   resolveOpenRouterVideoModelDefaults,
   imageSourceToDefaultsService,
   AUDIO_SOURCE_OPTIONS,
+  currentElevenLabsAudioModel,
+  isEndingOpenAiTtsModel,
   normalizeImageGenerationProfile,
   normalizeVideoGenerationProfile,
   sanitizeImageGenerationProfile,
@@ -1072,12 +1074,14 @@ export function ConnectionEditor({
       return localAudioGenerationSource === "elevenlabs"
         ? [{ id: "music_v2_5", name: t("connections.audioGeneration.elevenMusicV25"), context: 0, maxOutput: 0 }]
         : [];
+    if (localProvider === "audio")
+      return MODEL_LISTS.audio.filter((model) => !isEndingOpenAiTtsModel(localBaseUrl, model.id));
     // Their own lists are read live; OpenRouter's falls back to the built-in one on the server.
     if (localProvider === "video_generation" && ["nanogpt", "openrouter"].includes(selectedVideoProvider)) return [];
     if (localProvider === "image_generation" && selectedImageService === "novelai")
       return (MODEL_LISTS[localProvider] ?? []).filter((m) => m.id.startsWith("nai-"));
     return MODEL_LISTS[localProvider] ?? [];
-  }, [localProvider, localAudioGenerationSource, selectedVideoProvider, selectedImageService, t]);
+  }, [localProvider, localAudioGenerationSource, localBaseUrl, selectedVideoProvider, selectedImageService, t]);
 
   // Merge known models with remote models (remote first, deduped)
   const allModels = useMemo(
@@ -3651,11 +3655,12 @@ export function ConnectionEditor({
                       const next = GENERATIVE_AUDIO_DEFAULTS[source];
                       if (!before.baseUrl || !localBaseUrl || localBaseUrl === before.baseUrl)
                         setLocalBaseUrl(next.baseUrl);
-                      if (!before.model || !localModel || localModel === before.model) setLocalModel(next.model);
+                      if (!before.model || !localModel || currentElevenLabsAudioModel(localModel) === before.model)
+                        setLocalModel(next.model);
                       if (
                         !before.soundEffectsModel ||
                         !localAudioSoundEffectsModel ||
-                        localAudioSoundEffectsModel === before.soundEffectsModel
+                        currentElevenLabsAudioModel(localAudioSoundEffectsModel) === before.soundEffectsModel
                       )
                         setLocalAudioSoundEffectsModel(next.soundEffectsModel);
                       setLocalAudioGenerationSource(source);

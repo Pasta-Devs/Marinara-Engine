@@ -113,6 +113,11 @@ try {
   assert.equal(otherModelAsset.path, modelPath);
   assert.equal(otherModelAsset.cached, true);
   assert.equal(calls.length, 0);
+  // Its blank sound effects model was eleven_text_to_sound_v2, and so were the effects it has made.
+  await connections.update(otherModel.id, { audioSoundEffects: true });
+  const blankSfxPath = seed("sfx", "elevenlabs\0https://api.elevenlabs.io\0eleven_text_to_sound_v2\0binary\0\0");
+  const blankSfx = await generateAudioAsset(db, { kind: "sfx", prompt, audioConnectionId: otherModel.id });
+  assert.deepEqual([blankSfx.path, blankSfx.cached, calls.length], [blankSfxPath, true, 0]);
 
   const otherEndpoint = await connections.create(
     createConnectionSchema.parse({
@@ -149,7 +154,7 @@ try {
   );
   assert.deepEqual(
     bodies[0],
-    { text: prompt, model_id: "eleven_text_to_sound_v2", prompt_influence: 0.3 },
+    { text: prompt, model_id: "eleven_text_to_sound_v3", prompt_influence: 0.3 },
     "Game and Roleplay sound effects let ElevenLabs choose their length",
   );
   assert.equal(

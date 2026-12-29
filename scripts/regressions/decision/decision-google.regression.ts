@@ -161,6 +161,8 @@ try {
         outputTokenLimit: 1,
       },
       { name: "models/gemini-embedding-001", supportedGenerationMethods: ["embedContent"] },
+      // A music model behind the chat method.
+      { name: "models/lyria-4", displayName: "Lyria 4", supportedGenerationMethods: ["generateContent"] },
     ],
   });
   assert.deepEqual(

@@ -200,11 +200,19 @@ export const isDecisionModel = (row: { decision?: true }) => !!row.decision;
  */
 export const NATIVE_DECISION_SOURCE: Partial<Record<ServiceId, DecisionSource>> = NATIVE_DECISION_SOURCES;
 /** Speech a chat service's own key buys, as the audio source that speaks to its address. */
-export const SPEECH_SOURCE: Partial<Record<APIProvider, string>> = { openai: "openai", xai: "xai", nanogpt: "openai" };
+export const SPEECH_SOURCE: Partial<Record<APIProvider, string>> = {
+  openai: "openai",
+  xai: "xai",
+  nanogpt: "openai",
+  openrouter: "openai",
+  mistral: "openai",
+};
 /** Jobs a chat service's Connection also does with its key: decision (chat with log-probabilities) and voice. */
 export const jobKindsOf = (service: ServiceId): Kind[] => [
   ...(speaksOpenAIChat(service) || NATIVE_DECISION_SOURCE[service] ? (["decision"] as const) : []),
-  ...(SPEECH_SOURCE[service as APIProvider] ? (["voice"] as const) : []),
+  // OpenAI switches its voice models off on January 6, 2027, so its own tile no longer offers Voice. An OpenAI
+  // Connection at another server's address still does, from the pickers.
+  ...(SPEECH_SOURCE[service as APIProvider] && service !== "openai" ? (["voice"] as const) : []),
 ];
 export const kindsOf = (service: ServiceId): Kind[] => {
   const media = mediaBackendOf(service);
