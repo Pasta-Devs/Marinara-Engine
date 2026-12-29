@@ -518,9 +518,12 @@ export function createChannelMode(shell) {
           await rm(join(from, entry), { recursive: true, force: true }).catch(() => {});
           // A folder that could be removed only in part keeps the rest: the missing files come back beside it.
           await move(join(kept, entry), join(from, entry), () => {}).catch(() =>
-            cp(join(kept, entry), join(from, entry), { recursive: true, errorOnExist: false, force: false }).catch(
-              () => void (whole = false),
-            ),
+            cp(join(kept, entry), join(from, entry), {
+              recursive: true,
+              errorOnExist: false,
+              force: false,
+              verbatimSymlinks: true,
+            }).catch(() => void (whole = false)),
           );
         }
         keepLease = !whole;

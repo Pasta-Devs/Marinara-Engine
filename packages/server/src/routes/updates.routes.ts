@@ -62,6 +62,14 @@ import {
 } from "../platform/update-checkout.js";
 
 let updateApplyInProgress = false;
+// The followed branch is written and the channel list refreshed one at a time, and an update moves the checkout inside
+// it too, so no check writes a branch the checkout has left or refreshes the list before an update has written its own.
+let branchTurn: Promise<unknown> = Promise.resolve();
+function inBranchTurn<T>(work: () => Promise<T>): Promise<T> {
+  const turn = branchTurn.then(work, work);
+  branchTurn = turn.catch(() => undefined);
+  return turn;
+}
 
 type ApplyUpdateBody = {
   confirm?: boolean;
@@ -111,17 +119,15 @@ export async function updatesRoutes(app: FastifyInstance) {
     const currentBranch = gitInstall ? await getCurrentBranch(root).catch(() => null) : getBuildBranch();
     // A check is someone's click, so it reads the list of channels from GitHub too. The desktop app asks nothing here.
     const desktopApp = installType === "desktop-app";
-    // The branch is remembered from the list this install has, before a newer list may leave it out. An update that is
-    // moving the checkout remembers its own branch.
-    const remembered = !gitInstall || updateApplyInProgress || (await rememberFollowedBranch(root));
-    if (!desktopApp && remembered) await refreshUpdateChannels(now);
+    // The branch is remembered from the list this install has, before a newer list may leave it out. While an update
+    // runs, the list it has is kept: the update remembers its own branch.
+    const channel = await inBranchTurn(async () => {
+      const remembered = !updateApplyInProgress && (!gitInstall || (await rememberFollowedBranch(root)));
+      if (!desktopApp && remembered) await refreshUpdateChannels(now);
+      const requested = (req.query as { channel?: unknown } | undefined)?.channel;
+      return resolveUpdateChannel(root, requested, currentBranch, !desktopApp && remembered);
+    });
     const currentChannel = await getUpdateChannelForCheckout(root, currentBranch);
-    const channel = await resolveUpdateChannel(
-      root,
-      (req.query as { channel?: unknown } | undefined)?.channel,
-      currentBranch,
-      !desktopApp && remembered,
-    );
     // A checkout left on a branch that the list dropped follows no channel: any listed one moves it off that branch.
     const channelDelisted = gitInstall && (await isDelistedCheckout(root, currentBranch));
     const channelSwitch = channelDelisted || isUpdateChannelSwitch(installType, currentChannel.id, channel.id);
@@ -286,8 +292,9 @@ export async function updatesRoutes(app: FastifyInstance) {
       currentBranch = await getCurrentBranch(root);
       // The requested channel first: resolving it refreshes the list, so the current one is read from the same list and
       // an update of the branch the checkout is on never counts as a switch.
-      const remembered = await rememberFollowedBranch(root);
-      channel = await resolveUpdateChannel(root, req.body?.channel, currentBranch, remembered);
+      channel = await inBranchTurn(async () =>
+        resolveUpdateChannel(root, req.body?.channel, currentBranch, await rememberFollowedBranch(root)),
+      );
       const currentChannel = await getUpdateChannelForCheckout(root, currentBranch);
       const channelDelisted = await isDelistedCheckout(root, currentBranch);
       const localChannelSwitchRequested =
@@ -401,9 +408,11 @@ export async function updatesRoutes(app: FastifyInstance) {
         );
       }
 
-      await moveCheckoutToUpdateTarget(root, channel, currentBranch, oldHead, targetHead);
       // Remembers the listed branch the checkout is on now, so a later drop from the list is told apart.
-      await rememberFollowedBranch(root);
+      await inBranchTurn(async () => {
+        await moveCheckoutToUpdateTarget(root, channel, currentBranch, oldHead, targetHead);
+        await rememberFollowedBranch(root);
+      });
 
       const alreadyUpToDate = oldHead === targetHead;
 
