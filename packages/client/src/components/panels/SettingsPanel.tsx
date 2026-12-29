@@ -7355,6 +7355,8 @@ function AdvancedSettings() {
     channel: UpdateChannelId;
     channelLabel: string;
     currentBranch?: string | null;
+    // The checkout is on a branch that release-channels.json no longer lists.
+    channelDelisted?: boolean;
     channels: Array<{
       id: UpdateChannelId;
       label: string;
@@ -7415,6 +7417,8 @@ function AdvancedSettings() {
     onSuccess: (data) => {
       if (data.status === "already_up_to_date") {
         toast.info(data.message);
+        // A move off a dropped branch at the same commit needs no restart, so the check shows where it is now.
+        void updateCheck.refetch();
       } else {
         toast.success(data.message);
       }
@@ -7679,6 +7683,9 @@ function AdvancedSettings() {
                 <span>
                   {localizeUi("ui.panels.advancedsettings.branch")} {updateCheck.data.currentBranch}
                 </span>
+              )}
+              {!serverIsDesktopApp && updateCheck.data?.channelDelisted && updateCheck.data.currentBranch && (
+                <span>{localizeUi("settings.updates.delisted", { branch: updateCheck.data.currentBranch })}</span>
               )}
               <a
                 href="https://marinaraengine.net/privacy-policy/"

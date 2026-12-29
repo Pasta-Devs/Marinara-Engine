@@ -1087,7 +1087,17 @@ async function superviseServer() {
       if (await installNow(installing, saved)) return;
       continue;
     }
-    if (changingEngine || (copy && runner?.stoppedEarly(wasReady, lastCode, lastSaid))) continue;
+    const early = !changingEngine && copy ? await runner?.stoppedEarly(wasReady, lastCode, lastSaid) : false;
+    // No Engine may open a store that a restore left in part: the app says where the data is and ends.
+    if (typeof early === "string") return fail(early);
+    if (changingEngine || early) {
+      // A quit while the data was being restored waited for the restore (before-quit): the app ends now.
+      if (quitting) {
+        await Promise.all([source?.stop(STOP_TIMEOUT_MS), channel?.stop(STOP_TIMEOUT_MS)]);
+        return app.exit(lastCode);
+      }
+      continue;
+    }
     if (lastCode === RESTART_EXIT_CODE || restartAfterOutOfMemory(lastCode, startedAt)) continue;
     return fail(
       t(ready ? "desktop.start.serverStopped" : "desktop.start.serverStoppedEarly", {
@@ -2702,7 +2712,15 @@ if (!app.requestSingleInstanceLock()) {
       copying.abort();
       return;
     }
-    if (!server) return;
+    if (!server) {
+      // No server runs while a channel's backup is put back: the app quits once the store is whole again.
+      if (channel?.restoring()) {
+        event.preventDefault();
+        quitting = true;
+        window?.destroy();
+      }
+      return;
+    }
     event.preventDefault();
     if (!quitting) stopServer();
   });
