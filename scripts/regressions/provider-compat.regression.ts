@@ -3731,6 +3731,18 @@ try {
         { ...properties, days: { type: "number" } },
         `${kind} must send only text enums`,
       );
+      // Nothing checks a structured reply again, so its schema goes out with its list, whatever is in it.
+      requests.length = 0;
+      await provider.chatComplete([{ role: "user", content: "test" }], {
+        model: "gemini-4-argon",
+        responseFormat: { type: "json_schema", schema: { type: "object", properties } },
+        onToken: () => {},
+      });
+      assert.deepEqual(
+        (body(0).generationConfig as { responseSchema: unknown }).responseSchema,
+        { type: "object", properties },
+        `${kind} must keep a reply schema's enums`,
+      );
 
       // A reply cut at Argon's per-request output limit ends with CONTINUATION; report it as cut, not finished.
       finishReason = "CONTINUATION";
