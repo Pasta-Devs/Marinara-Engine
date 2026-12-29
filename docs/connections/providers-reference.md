@@ -194,11 +194,11 @@ An audio service speaks character voices and narration. Click **Voice** in **Add
 | Source | What it is |
 | --- | --- |
 | ElevenLabs | Character voices and narration. |
-| OpenAI-compatible | OpenAI, or any server that copies OpenAI's speech format. Its address can be the full speech URL ending in `/audio/speech`. |
+| OpenAI-compatible | Any server that copies OpenAI's speech format, and OpenRouter, Mistral and NanoGPT. Its address can be the full speech URL ending in `/audio/speech`. |
 | PocketTTS | A free voice server you run on your own computer. |
 | xAI Voice | xAI's voice service. |
 
-The **Voice** type chip in **Add** lists **ElevenLabs**, **PocketTTS**, **Own speech server**, **Built-in model (TTS)** when your computer can run it, and the chat services whose key also buys speech: OpenAI, xAI and NanoGPT. **Own speech server** is an OpenAI-compatible speech server you run, such as Kokoro or AllTalk, with a **Server address** and an optional key. See [Your own speech server](../media/tts-setup.md#your-own-speech-server).
+The **Voice** type chip in **Add** lists **ElevenLabs**, **PocketTTS**, **Own speech server**, **Built-in model (TTS)** when your computer can run it, and the chat services whose key also buys speech: OpenRouter, Mistral, xAI and NanoGPT. OpenAI is not among them, because it [switches its voice models off](../media/tts-setup.md#set-the-address-key-and-model) on January 6, 2027. **Own speech server** is an OpenAI-compatible speech server you run, such as Kokoro or AllTalk, with a **Server address** and an optional key. See [Your own speech server](../media/tts-setup.md#your-own-speech-server).
 
 Each source fills in a default address and model. **Default voice** is the voice used when nothing more specific, such as a per-character voice, is set. **Request timeout (seconds)** is how long Marinara waits for one spoken line. Raise it for a slow voice server.
 
@@ -210,7 +210,7 @@ This account type makes instrumental music and sound effects, separately from sp
 
 The services:
 
-- **ElevenLabs**: default address `https://api.elevenlabs.io`. Needs an ElevenLabs key. Music and sound effects have separate model fields.
+- **ElevenLabs**: default address `https://api.elevenlabs.io`. Needs an ElevenLabs key. Music and sound effects have separate model fields. ElevenLabs removes `music_v1` on January 31, 2027 and `eleven_text_to_sound_v2` on March 1, 2027. If your account still names one of them, Marinara asks for `music_v2_5` or `eleven_text_to_sound_v3` instead and keeps the tracks you already have.
 - **SunoAPI**: default address `https://apibox.erweima.ai`. Needs a key from [sunoapi.org](https://sunoapi.org/) and a public HTTPS **SunoAPI music callback URL** when music is on. This is SunoAPI's own service, not a Suno subscription sign-in.
 - **Custom compatible server** (**Own music server** in **Add account**): your server's address. Needs an explicit music or sound-effect endpoint path and a supported request format. See [compatible audio contracts](../media/music.md#game-music-and-sound-effects-on-a-compatible-audio-server).
 

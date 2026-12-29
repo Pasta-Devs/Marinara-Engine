@@ -91,7 +91,11 @@ export function readCatalogModelMetadata(provider: string, model: Record<string,
     strings(model.input_modalities) ??
     // NanoGPT's detailed list says vision in `capabilities` instead.
     (capabilities?.vision === true ? ["text", "image"] : undefined);
-  const outputModalities = strings(architecture?.output_modalities) ?? strings(model.output_modalities);
+  const outputModalities =
+    strings(architecture?.output_modalities) ??
+    strings(model.output_modalities) ??
+    // Mistral marks its voice models in `capabilities` instead.
+    (capabilities?.audio_speech === true ? ["speech"] : undefined);
   const free =
     /:free$/i.test(id) || (!!pricing && pricing.prompt === 0 && (pricing.completion ?? 0) === 0) ? true : undefined;
 
@@ -207,6 +211,12 @@ function readOpenAICompatibleModelLimits(model: Record<string, unknown>): Pick<R
   };
 }
 
+/**
+ * Models none of the app's jobs can use, so no list offers them. Lyria only makes music, yet the chat API serves it, and
+ * Morph Prism answers one fixed question (https://openrouter.ai/docs/guides/community/multimodal-decisions).
+ */
+const UNUSABLE_MODEL = /(?:^|\/)lyria-|^morph\/prism$/i;
+
 export function normalizeModelsResponse(provider: string, json: Record<string, unknown>): RemoteModel[] {
   switch (provider) {
     case "google": {
@@ -238,7 +248,7 @@ export function normalizeModelsResponse(provider: string, json: Record<string, u
           ...readOpenAICompatibleModelLimits(m as Record<string, unknown>),
           ...(isDecision(m) ? { outputModalities: ["decisions"] } : {}),
         }))
-        .filter((m) => m.id);
+        .filter((m) => m.id && !UNUSABLE_MODEL.test(m.id));
     }
 
     case "google_vertex": {
@@ -257,7 +267,7 @@ export function normalizeModelsResponse(provider: string, json: Record<string, u
           name: m.displayName ?? (m.name ?? "").replace(/^.*\/models\//, ""),
           ...readOpenAICompatibleModelLimits(m as Record<string, unknown>),
         }))
-        .filter((m) => m.id);
+        .filter((m) => m.id && !UNUSABLE_MODEL.test(m.id));
     }
 
     case "anthropic": {
@@ -333,7 +343,7 @@ export function normalizeModelsResponse(provider: string, json: Record<string, u
             ...(capabilities ? { capabilities } : {}),
           };
         })
-        .filter((m) => m.id);
+        .filter((m) => m.id && !UNUSABLE_MODEL.test(m.id));
     }
   }
 }

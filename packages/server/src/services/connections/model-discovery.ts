@@ -10,7 +10,10 @@ import {
   MODEL_LISTS,
   XAI_SPEECH_MODELS,
   ZAI_IMAGE_MODELS,
+  isEndingOpenAiTtsModel,
+  isMistralBaseUrl,
   isNanoGptBaseUrl,
+  listsVoicesPerModel,
   speaksOpenAIChat,
 } from "@marinara-engine/shared";
 import { isProviderLocalUrlsEnabled } from "../../config/runtime-config.js";
@@ -19,7 +22,7 @@ import { getHostCapabilities } from "../../platform/host.js";
 import { errorMessageWithReason, isRefusedHeaderValue } from "../../utils/error-reason.js";
 import { isRecord } from "../../utils/large-json.js";
 import { requestHeadersWithDefaultUserAgent, safeFetch } from "../../utils/security.js";
-import { fetchNanoGptSpeechModels, NanoGptSpeechListError } from "../audio/tts-provider.js";
+import { fetchSpeechModels, SpeechListError } from "../audio/tts-provider.js";
 import type { DecisionConnectionRow } from "../decision/decision-connection.js";
 import { buildSpicyApiUrl, normalizeSpicyApiImageModels } from "../image/spicyapi-image.js";
 import { buildHordeUrl, buildStabilityUrl, hordeHeaders, isStabilityV1Base } from "../image/image-generation.js";
@@ -175,9 +178,9 @@ function knownNovelAiImageModels() {
     .map((model) => ({ id: model.id, name: model.name }));
 }
 
-/** NanoGPT's speech models as catalog entries that only make audio. */
-async function nanoGptSpeechCatalog(baseUrl: string, apiKey: string) {
-  const speech = await fetchNanoGptSpeechModels(baseUrl, apiKey);
+/** The speech models a service lists apart, as catalog entries that only make audio. */
+async function speechCatalog(baseUrl: string, apiKey: string) {
+  const speech = await fetchSpeechModels(baseUrl, apiKey);
   return speech.map(({ id, name }) => ({ id, name, outputModalities: ["audio"] }));
 }
 
@@ -680,12 +683,12 @@ export async function discoverConnectionModels(
       return { models: normalizeModelsResponse(conn.provider, { [vertex ? "publisherModels" : "models"]: collected }) };
     }
 
-    // A voice Model at NanoGPT picks from its speech models; `/models` lists none of them (#11356).
-    if (conn.provider === "audio" && isNanoGptBaseUrl(baseUrl)) {
+    // A voice Model at NanoGPT or OpenRouter picks from its speech models; `/models` lists none of them (#11356).
+    if (conn.provider === "audio" && listsVoicesPerModel(baseUrl)) {
       try {
-        return { models: await nanoGptSpeechCatalog(baseUrl, conn.apiKey) };
+        return { models: await speechCatalog(baseUrl, conn.apiKey) };
       } catch (error) {
-        if (error instanceof NanoGptSpeechListError) return modelListFailure(error.status, error.message);
+        if (error instanceof SpeechListError) return modelListFailure(error.status, error.message);
         throw error;
       }
     }
@@ -724,13 +727,19 @@ export async function discoverConnectionModels(
       });
     }
 
-    const models = normalizeModelsResponse(conn.provider, json);
-    // NanoGPT lists its speech models apart, so Voice found none in the account's list (#11356).
-    if (conn.provider === "nanogpt" && isNanoGptBaseUrl(baseUrl)) {
+    const mistralVoice = conn.provider === "audio" && isMistralBaseUrl(baseUrl);
+    const models = normalizeModelsResponse(conn.provider, json).filter(
+      (model) =>
+        !isEndingOpenAiTtsModel(baseUrl, model.id) &&
+        // Mistral lists every model together; a voice Model picks from the ones that speak.
+        (!mistralVoice || !!model.outputModalities?.includes("speech")),
+    );
+    // NanoGPT and OpenRouter list their speech models apart, so Voice found none in the account's list (#11356).
+    if (conn.provider === "nanogpt" || conn.provider === "openrouter") {
       try {
-        models.push(...(await nanoGptSpeechCatalog(baseUrl, conn.apiKey)));
+        if (listsVoicesPerModel(baseUrl)) models.push(...(await speechCatalog(baseUrl, conn.apiKey)));
       } catch (error) {
-        logger.warn(error, "[nanogpt] could not read the speech model list");
+        logger.warn(error, "[%s] could not read the speech model list", conn.provider);
       }
     }
     // None of xAI's lists names its speech model, so Voice found nothing in the account's list (#11370).
