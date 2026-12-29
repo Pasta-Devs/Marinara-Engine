@@ -181,4 +181,18 @@ test("Speech to Text keeps an edit made just before leaving Connections", async 
   // Past the debounce again: no other save may go out.
   await page.waitForTimeout(700);
   expect(saves).toHaveLength(beforeNewerEdit + 2);
+
+  // #12011: an address saved with the server off (older versions had a switch here) says that calls do not use it,
+  // and one click turns it on. While the server is on, the card says nothing.
+  const off = card.locator("[data-speech-to-text-off]");
+  await expect(off).toHaveCount(0);
+  saved.enabled = false;
+  const beforeTurningOn = saves.length;
+  await page.reload();
+  await openCard();
+  await expect(off).toContainText("Calls use Local Whisper, not this server.");
+  await off.getByRole("button", { name: "Use this server", exact: true }).click();
+  await expect(off).toHaveCount(0);
+  await expect.poll(() => saves.slice(beforeTurningOn)).toHaveLength(1);
+  expect(saves[beforeTurningOn]).toMatchObject({ enabled: true, baseUrl: "http://localhost:9004/v1" });
 });

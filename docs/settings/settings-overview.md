@@ -57,7 +57,7 @@ Each section of the **General** tab is at **Settings → General**.
 | **Chat Help button**        | Shows the **Help** button in Conversation, Roleplay and Game chats. Default: on.                                                                                                           |
 | **Show Android status bar** | Keeps the time, battery and notification icons visible above Marinara. Works only in the Android app. Default: off.                                                                        |
 | **Achievements**            | Tracks achievements, shows unlock notices and the Home bookmark and widget. See [Achievements](../home/achievements.md). Default: on.                                                      |
-| **Music Player**            | Shows the compact Music Player. It needs the **Music DJ** agent from **Agents → Agent Organizer**, and stays greyed out until you install it. See [Music](../media/music.md). Default: on. |
+| **Music Player**            | Shows the compact Music Player. It needs the **Music DJ** or **Procedural Music** agent from **Agents → Agent Organizer**, and stays greyed out until you install one. See [Music](../media/music.md). Default: on. |
 
 Open **General → Search and Professor Mari** to edit these controls inline. The settings buttons in Search and Mari open the same controls in their own windows. See [Professor Mari](../home/professor-mari.md).
 

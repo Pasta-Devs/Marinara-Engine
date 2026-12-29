@@ -186,9 +186,7 @@ export function ProfilesSection({ tabActive, selectionMode, setSelectionMode, ac
         nextResults.push({
           filename: file.name,
           success: true,
-          message: created?.name
-            ? localizeUi("ui.panels.profilessection.imported", { name: created.name })
-            : localizeUi("ui.modals.importlorebook.imported"),
+          message: localizeUi("ui.panels.profilessection.imported", { name: created.name }),
         });
       } catch (error) {
         nextResults.push({

@@ -147,7 +147,7 @@ export function GameAssetsBrowserView({
 
   const [modal, setModal] = useState<
     | null
-    | { type: "create-folder" }
+    | { type: "create-folder"; parent: string }
     | { type: "rename"; node: TreeNode }
     | { type: "move"; node: TreeNode }
     | { type: "delete"; node: TreeNode }
@@ -481,7 +481,7 @@ export function GameAssetsBrowserView({
       if (node.type === "folder") {
         items.push({
           label: localizeUi("ui.gameAssets.gameassetsbrowserview.createSubfolder"),
-          onSelect: () => setModal({ type: "create-folder" }),
+          onSelect: () => setModal({ type: "create-folder", parent: node.path }),
         });
         if (!RUNS_ON_PHONE) {
           items.push({
@@ -543,7 +543,7 @@ export function GameAssetsBrowserView({
     if (!modal) return;
     try {
       if (modal.type === "create-folder") {
-        const newPath = selectedPath ? `${selectedPath}/${modalValue}` : modalValue;
+        const newPath = modal.parent ? `${modal.parent}/${modalValue}` : modalValue;
         await createFolder.mutateAsync(newPath);
         toast.success(localizeUi("ui.gameAssets.gameassetsbrowserview.folderCreated"));
       } else if (modal.type === "new-text-file" || modal.type === "new-markdown-file") {
@@ -739,7 +739,7 @@ export function GameAssetsBrowserView({
         onViewMode={setViewMode}
         onUploadClick={() => pickFiles({ multiple: true, onSelect: (files) => void handleUpload(files) })}
         onNewFolder={() => {
-          setModal({ type: "create-folder" });
+          setModal({ type: "create-folder", parent: selectedPath });
           setModalValue("");
         }}
         onNewTextFile={() => {
