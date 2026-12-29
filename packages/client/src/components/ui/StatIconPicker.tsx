@@ -4,6 +4,7 @@ import { Popover } from "./Popover";
 import { SearchInput } from "./SearchInput";
 import { SUPPORTED_STAT_ICONS, type SupportedStatIcon } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { humanizeStateKey } from "../../lib/state-editor/state-editor-json";
 import { cn } from "../../lib/utils";
 import { StatIcon } from "./stat-icons";
 
@@ -18,13 +19,6 @@ interface StatIconPickerProps {
   triggerClassName?: string;
   iconClassName?: string;
   iconSize?: string | number;
-}
-
-function displayIconName(name: string) {
-  return name
-    .split("-")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
 }
 
 export function StatIconPicker({
@@ -52,7 +46,7 @@ export function StatIconPicker({
 
   const query = search.trim().toLocaleLowerCase();
   const filteredIcons = query
-    ? SUPPORTED_STAT_ICONS.filter((icon) => icon.includes(query) || displayIconName(icon).toLowerCase().includes(query))
+    ? SUPPORTED_STAT_ICONS.filter((icon) => icon.includes(query) || humanizeStateKey(icon).toLowerCase().includes(query))
     : SUPPORTED_STAT_ICONS;
 
   useEffect(() => {
@@ -221,7 +215,7 @@ export function StatIconPicker({
               <X size="1rem" />
             </button>
             {filteredIcons.map((icon, index) => {
-              const label = displayIconName(icon);
+              const label = humanizeStateKey(icon);
               return (
                 <button
                   key={icon}

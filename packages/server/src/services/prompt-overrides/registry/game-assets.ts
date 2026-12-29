@@ -24,6 +24,7 @@ export interface GameNpcPortraitCtx extends Record<string, string | number | und
 
 export const GAME_NPC_PORTRAIT: PromptOverrideKeyDef<GameNpcPortraitCtx> = {
   key: "game.npcPortrait",
+  label: "Game NPC portrait",
   description: "NPC portrait image prompt (in-game, when an NPC is introduced or recruited).",
   variables: [
     { name: "npcName", description: "Display name of the NPC.", example: "Lyra" },

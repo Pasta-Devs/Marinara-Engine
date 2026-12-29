@@ -1533,6 +1533,22 @@ assert.ok(!("mariDetailId" in mariSession));
     ["settings-tab:settings", "settings-section:advanced", "settings-section:parameters"],
     "a capital that starts a sentence joins nothing",
   );
+  // Capitals don't mark a sentence-case name, so the longest known name at a place counts, not the names inside it.
+  const named = [
+    ...sections,
+    { id: "chat-tool:settings", title: "Chat settings" },
+    { id: "control:advanced-parameters", title: "Advanced parameters", control: {} as never },
+  ];
+  assert.deepEqual(
+    findMentionedResults("Lower it under advanced parameters in Chat settings.", named).map((row) => row.id),
+    ["chat-tool:settings"],
+    "a name inside a longer known name does not count, also when the longer one can't be offered",
+  );
+  assert.deepEqual(
+    findMentionedResults("Skip Advanced parameters and open Advanced.", named).map((row) => row.id),
+    ["settings-section:advanced"],
+    "a name still counts at a place of its own",
+  );
 }
 
 {
@@ -3239,7 +3255,7 @@ function faqEntry(id: string, question: string, answer: string, bullets: string[
   });
   assert.deepEqual(
     agentFields.map((field) => field.label),
-    ["Prompt template", "Activation Question"],
+    ["Prompt template", "Activation question"],
     "promptTemplate and a plain setting show; the JSON setting does not",
   );
   assert.equal(fieldChangeStyle(agentFields[0]!), "text", "a one-word prompt is prose, not an enum chip");
