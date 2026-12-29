@@ -1,7 +1,8 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { createChat } from "./chat-fixture.js";
 import { waitForTrackerPanel } from "./topbar-navigation.js";
-import { seedUIState } from "./ui-state-fixture";
+import { prepareApp, seedUIState } from "./ui-state-fixture";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 test.use({ reducedMotion: "reduce" });
@@ -201,6 +202,73 @@ for (const theme of ["light", "dark"] as const) {
           ),
         )
         .toBe(true);
+    } finally {
+      await page.close();
+      await request.delete(`/api/chats/${chat.id}?force=true`);
+    }
+  });
+}
+
+// #12049: the calendar icon beside the date opens a date picker in both places that show the date.
+for (const place of ["Tracker Panel", "World State panel"] as const) {
+  test(`the calendar icon in the ${place} sets the date`, async ({ page, request, isMobile }) => {
+    const chat = await createChat(request, {
+      name: "World date fixture",
+      mode: "roleplay",
+      metadata: { enableAgents: true, activeAgentIds: ["world-state"] },
+    });
+    const state = `/api/chats/${chat.id}/game-state`;
+    const setDate = async (date: string) =>
+      expect((await request.patch(state, { data: { manual: true, date } })).ok()).toBeTruthy();
+    const savedDate = async () => (await (await request.get(state)).json()).date;
+    try {
+      await setDate("Thursday, October 14, 2026");
+      const inPanel = place === "Tracker Panel";
+      await prepareApp(page, {
+        chatId: chat.id,
+        ui: {
+          chatSettingsMoveTipDismissed: true,
+          trackerPanelEnabled: inPanel,
+          trackerPanelOpen: inPanel,
+          trackerPanelOpenByChatId: { [chat.id]: inPanel },
+        },
+      });
+      await page.goto("/");
+      // The Tracker Panel opens by itself on a computer; the others start as a button.
+      const opener = inPanel
+        ? "[data-tracker-panel-toggle=bubble]"
+        : `[data-window$="${isMobile ? "world" : "trackers"}"]`;
+      if (isMobile || !inPanel) await page.locator(`.mari-window-bubble${opener}`).click();
+      const icon = page.getByRole("button", { name: "Choose a date", exact: true });
+      const picker = page.getByRole("dialog", { name: "Choose a date", exact: true });
+      const field = picker.getByLabel("Date", { exact: true });
+      const save = picker.getByRole("button", { name: "Set date", exact: true });
+
+      // The day that is already set corrects its weekday, though the field never changed.
+      await icon.click();
+      await expect(field).toHaveValue("2026-10-14");
+      await expect(picker.getByText("Wednesday, October 14, 2026", { exact: true })).toBeVisible();
+      await save.click();
+      await expect(picker).toBeHidden();
+      await expect(icon).toBeFocused();
+      await expect.poll(savedDate).toBe("Wednesday, October 14, 2026");
+
+      // From the keyboard too: a change in the field alone, then Escape, saves nothing.
+      await icon.press("Enter");
+      await field.fill("2026-10-20");
+      await expect(picker.getByText("Tuesday, October 20, 2026", { exact: true })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(picker).toBeHidden();
+      await expect(icon).toBeFocused();
+      expect(await savedDate()).toBe("Wednesday, October 14, 2026");
+
+      // Enter saves.
+      await icon.press("Enter");
+      await expect(field).toHaveValue("2026-10-14");
+      await field.fill("2026-10-23");
+      await field.press("Enter");
+      await expect(picker).toBeHidden();
+      await expect.poll(savedDate).toBe("Friday, October 23, 2026");
     } finally {
       await page.close();
       await request.delete(`/api/chats/${chat.id}?force=true`);
