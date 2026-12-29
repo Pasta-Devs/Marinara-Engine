@@ -174,7 +174,7 @@ assert.deepEqual(unresolvedGameSetup.config.partyCharacterIds, []);
 assert.equal(unresolvedGameSetup.config.personaId, null);
 assert.deepEqual(unresolvedGameSetup.config.activeLorebookIds, []);
 assert.equal(unresolvedGameSetup.config.spatialMapGroundingMode, "setup");
-assert.ok(unresolvedGameSetup.warnings.some((warning) => /World map[\s\S]*Game setup/u.test(warning)));
+assert.ok(unresolvedGameSetup.warnings.some((warning) => /world map[\s\S]*Game setup/u.test(warning)));
 assert.ok(unresolvedGameSetup.warnings.length >= 5);
 for (const [size, targetLocationCount] of [
   ["small", 8],
