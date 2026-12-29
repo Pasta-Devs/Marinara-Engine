@@ -429,10 +429,12 @@ function npcVoiceOptions(
 ): VoiceOption[] {
   let offered = options;
   if (matched.length > 0) {
-    const rest = options.filter(
-      (option) => !matched.includes(option) && (!otherGender.includes(option) || ticked.includes(option.id)),
-    );
-    offered = [...matched, ...rest];
+    const rest = options.filter((option) => !matched.includes(option));
+    offered = [
+      ...matched,
+      ...rest.filter((option) => otherGender.includes(option) && ticked.includes(option.id)),
+      ...rest.filter((option) => !otherGender.includes(option)),
+    ];
   }
   for (const voiceId of ticked) offered = addSavedVoiceOption(offered, voiceId);
   return offered;

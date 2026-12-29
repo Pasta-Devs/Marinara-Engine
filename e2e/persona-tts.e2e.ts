@@ -150,6 +150,24 @@ test("random NPCs can use voices with and without a gender label", async ({ page
   await expect.poll(ticks).toEqual([false, ["wizard"], ["wizard"]]);
   await npcVoices.check();
   await expect.poll(ticks).toEqual([true, ["wizard"], ["wizard"]]);
+
+  // Ticks saved earlier stay, for a voice of the other gender and for one the account no longer has, and can be removed.
+  config = { ...config, npcDefaultMaleVoices: ["queen", "gone-npc"] };
+  await page.reload();
+  await openJobSettings(page, "voice");
+  const gone = "gone-npc (saved; not in current voice list)";
+  await expect(male.locator("label")).toHaveText([
+    "Guard (guard)",
+    "Queen (queen)",
+    "My wizard (wizard)",
+    "Robot (robot)",
+    gone,
+  ]);
+  await expect(male.getByRole("checkbox", { name: "Queen (queen)" })).toBeChecked();
+  // Its row goes with the tick, so there is no box left for uncheck() to confirm.
+  await male.getByRole("checkbox", { name: gone }).click();
+  await expect.poll(ticks).toEqual([true, ["queen"], ["wizard"]]);
+  await expect(male.locator("label")).toHaveCount(4);
 });
 
 for (const mode of ["conversation", "roleplay", "game"] as const) {
