@@ -256,7 +256,7 @@ import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download
 import { savePreparedFile } from "../../lib/file-download";
 import { prepareDownload, type PreparedDownload } from "../../lib/prepared-download";
 import {
-  HOST_DEVICE_FILE_MANAGER_MESSAGE,
+  hostDeviceFileManagerMessage,
   HostDeviceFileManagerError,
   isHostDeviceBrowser,
   isPrivateConnection,
@@ -3148,7 +3148,7 @@ function AppearanceSettings() {
   const setActiveSyncedTheme = useSetActiveTheme();
   const handleOpenFontsFolder = async () => {
     if (!isHostDeviceBrowser()) {
-      toast.info(HOST_DEVICE_FILE_MANAGER_MESSAGE);
+      toast.info(hostDeviceFileManagerMessage());
       return;
     }
     try {

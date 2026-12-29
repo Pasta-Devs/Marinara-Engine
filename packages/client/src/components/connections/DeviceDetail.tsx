@@ -27,7 +27,7 @@ import { useDecisionOptions } from "../../hooks/use-decision-model";
 import { useDeviceSetup, type DeviceItem } from "../../hooks/use-device-setup";
 import { useSmallModelsRun, useSmallModelsUnsupported } from "../../hooks/use-local-models";
 import { useLocalVoiceReachable, useTTSConfig } from "../../hooks/use-tts";
-import { GEMMA_RESTART_MESSAGE, useSidecarStore } from "../../stores/sidecar.store";
+import { useSidecarStore } from "../../stores/sidecar.store";
 import { useUIStore } from "../../stores/ui.store";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { JOB, JOBS, jobLabelKey } from "../../lib/connection-jobs";
@@ -248,7 +248,8 @@ export function useDeviceEngines(): DeviceEngine[] {
         state: t("connections.device.state.notDownloaded"),
         fix: {
           label: t("connections.device.download"),
-          run: () => void sidecar.startDownload(pick).then((ok) => ok && toast.success(GEMMA_RESTART_MESSAGE)),
+          run: () =>
+            void sidecar.startDownload(pick).then((ok) => ok && toast.success(t("connections.device.restartForModel"))),
         },
       });
     }
@@ -453,7 +454,7 @@ function LocalModelDetail() {
       curatedModels[0]?.quantization ??
       "q4_k_m";
     if (await startDownload(quantization)) {
-      toast.success(GEMMA_RESTART_MESSAGE);
+      toast.success(localizeUi("connections.device.restartForModel"));
     }
   };
 
@@ -465,7 +466,8 @@ function LocalModelDetail() {
       message: localizeUi("connections.device.switchVariantConfirm", { size: formatBytes(sizeBytes) }),
       confirmLabel: localizeUi("connections.device.download"),
     });
-    if (confirmed && (await startDownload(quantization))) toast.success(GEMMA_RESTART_MESSAGE);
+    if (confirmed && (await startDownload(quantization)))
+      toast.success(localizeUi("connections.device.restartForModel"));
   };
 
   const isDownloading = downloadProgress?.status === "downloading";

@@ -1,3 +1,4 @@
+import { translate } from "../localization/i18n";
 const PARAMETER_LABELS: Record<string, string> = {
   temperature: "Temperature",
   temp: "Temperature",
@@ -57,13 +58,13 @@ export function formatGenerationParameterError(message: string): string {
   if (isPrivilegedAccessError(message)) return message;
 
   if (isConcurrencyLimitError(message)) {
-    return `The provider's concurrency limit was reached. Wait for another generation to finish, then try again. Provider message: ${message}`;
+    return translate("generation.parameterError.concurrency", { message });
   }
 
   // Gemini refusing a tool call sent back without its thought signature is not a parameter anybody
   // can switch on: its "is required" read as one sent players hunting for a setting that is not there.
   if (/\bthought[_ ]?signature\b/i.test(message) && /\bmissing\b|\bis required\b|\bwithout\b/i.test(message)) {
-    return `The model refused a tool call that was sent back without its thought signature. This is not a setting: try again, and if it keeps happening, report it with the connection's provider and model. Provider message: ${message}`;
+    return translate("generation.parameterError.thoughtSignature", { message });
   }
 
   const unsupported = extractParameter(message, [
@@ -73,14 +74,14 @@ export function formatGenerationParameterError(message: string): string {
     /\b(?:does not|doesn't) (?:accept|support)\b.{0,40}\b(?:argument|parameter|field)\b[:\s]+([A-Za-z0-9_.-]+)/i,
   ]);
   if (unsupported) {
-    return `The model does not accept the ${unsupported} parameter. Go to Chat Settings > Advanced Parameters and turn off Send for ${unsupported}.`;
+    return translate("generation.parameterError.unsupported", { name: unsupported });
   }
   if (
     /\bunsupported parameters?\b|\bunknown parameters?\b|\bunrecognized (?:request )?(?:argument|parameter)/i.test(
       message,
     )
   ) {
-    return "The model does not accept one of the enabled advanced parameters. Go to Chat Settings > Advanced Parameters and turn off Send for unsupported fields, then try again.";
+    return translate("generation.parameterError.unsupportedUnknown");
   }
 
   const missing = extractParameter(message, [
@@ -90,12 +91,12 @@ export function formatGenerationParameterError(message: string): string {
   ]);
   if (missing) {
     if (missing.toLowerCase() === "model") {
-      return "The provider says the model field is missing. Marinara now sends the configured connection model automatically; if this keeps happening, remove any custom request parameter named model or re-save the connection's model.";
+      return translate("generation.parameterError.missingModel");
     }
-    return `The model says the ${missing} parameter is required. Go to Chat Settings > Advanced Parameters and turn on Send for ${missing}.`;
+    return translate("generation.parameterError.required", { name: missing });
   }
   if (/\bmissing (?:required )?parameters?\b|\brequired parameters?\b/i.test(message)) {
-    return "The model says a required advanced parameter is missing. Go to Chat Settings > Advanced Parameters and turn on Send for the required field, then try again.";
+    return translate("generation.parameterError.requiredUnknown");
   }
 
   return message;

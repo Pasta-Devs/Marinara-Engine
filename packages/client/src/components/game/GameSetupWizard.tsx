@@ -178,6 +178,7 @@ import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
 import { folderMoveOptions, withFolderDescendants } from "../../lib/folder-tree";
 import { spotifyKeys } from "../../lib/query-keys";
+import { SPOTIFY_SOURCE_OPTIONS } from "../../lib/spotify-source-options";
 
 /** The "Surprise me!" chip, told apart from the localized ideas by this value, never by its text. */
 const SURPRISE_SUGGESTION = "__surprise__";
@@ -360,13 +361,6 @@ function parseCharacterFolderIds(value: unknown): string[] {
     return [];
   }
 }
-
-const GAME_SPOTIFY_SOURCE_OPTIONS: Array<{ id: GameSpotifySourceType; label: string; description: string }> = [
-  { id: "liked", label: "Liked Songs", description: "Pick from saved tracks first." },
-  { id: "playlist", label: "Playlist", description: "Keep choices inside one Spotify playlist." },
-  { id: "artist", label: "Artist", description: "Search only around a named artist, like HOYO-MiX." },
-  { id: "any", label: "Any Spotify", description: "Let the DJ use Spotify search when it fits." },
-];
 
 type LearnedOptionGroup = "genres" | "tones" | "settings" | "goals" | "preferences";
 
@@ -3080,14 +3074,16 @@ export function GameSetupWizard({
                                       }
                                     }}
                                     className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)]"
-                                    options={GAME_SPOTIFY_SOURCE_OPTIONS.map((option) => ({
+                                    options={SPOTIFY_SOURCE_OPTIONS.map((option) => ({
                                       value: option.id,
-                                      label: option.label,
+                                      label: localizeUi(option.labelKey),
                                     }))}
                                   />
                                   <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
-                                    {GAME_SPOTIFY_SOURCE_OPTIONS.find((option) => option.id === gameSpotifySourceType)
-                                      ?.description ?? ""}
+                                    {localizeUi(
+                                      SPOTIFY_SOURCE_OPTIONS.find((option) => option.id === gameSpotifySourceType)!
+                                        .descriptionKey,
+                                    )}
                                   </span>
                                 </div>
 

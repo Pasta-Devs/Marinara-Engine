@@ -1183,10 +1183,15 @@ export function buildOmnibarContextResults({
     const retry = lastAppError.retry;
     const isAgentRetry = retry.kind === "open-agent";
     const rowId = `${isAgentRetry ? "agent" : "connection"}:${retry.id}`;
+    // "Generate reply" is also how other code recognizes a failed reply, so its name is translated only here.
+    const action =
+      lastAppError.action === "Generate reply"
+        ? t("commandCenter.context.generateReply", "Generate reply")
+        : lastAppError.action;
     pushCanonical(rowId, {
       id: rowId,
-      title: lastAppError.action
-        ? t("commandCenter.context.fixFailed", "Fix: {{action}} failed", { action: lastAppError.action })
+      title: action
+        ? t("commandCenter.context.fixFailed", "Fix: {{action}} failed", { action })
         : t("commandCenter.context.fixError", "Fix the last error"),
       description: lastAppError.message,
       category: isAgentRetry ? "agent" : "connection",
@@ -1194,8 +1199,8 @@ export function buildOmnibarContextResults({
       icon: isAgentRetry ? "agent" : "connection",
       preview: () => ({
         kind: "docs" as const,
-        title: lastAppError.action
-          ? t("commandCenter.context.fixFailed", "Fix: {{action}} failed", { action: lastAppError.action })
+        title: action
+          ? t("commandCenter.context.fixFailed", "Fix: {{action}} failed", { action })
           : t("commandCenter.context.fixError", "Fix the last error"),
         categoryLabel: isAgentRetry
           ? t("commandCenter.filters.agents", "Agents")

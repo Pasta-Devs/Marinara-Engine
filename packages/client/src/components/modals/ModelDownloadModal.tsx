@@ -30,7 +30,7 @@ import {
 } from "@marinara-engine/shared";
 import { Modal } from "../ui/Modal.js";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
-import { GEMMA_RESTART_MESSAGE, useSidecarStore, type SidecarTestMessageResult } from "../../stores/sidecar.store.js";
+import { useSidecarStore, type SidecarTestMessageResult } from "../../stores/sidecar.store.js";
 import { cn } from "../../lib/utils";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { PRIMARY_CLASS as PRIMARY, SECONDARY_CLASS } from "./create-connection/shared";
@@ -470,7 +470,7 @@ export function ModelDownloadModal({ open, onClose, embedded }: Props) {
   const handleCuratedDownload = async () => {
     markPrompted();
     if (!(await startDownload(selectedQuant))) return false;
-    toast.success(GEMMA_RESTART_MESSAGE);
+    toast.success(localizeUi("connections.device.restartForModel"));
     return true;
   };
 

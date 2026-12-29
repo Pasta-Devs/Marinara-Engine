@@ -210,7 +210,7 @@ function setAgentFailureError(failures: AgentFailure[], force = false) {
   const failure = failures[0]!;
   useUIStore.getState().setLastAppError({
     message: formatAgentFailuresToast(failures),
-    action: `Run ${failure.agentName}`,
+    action: translate("generation.runAgent", { name: failure.agentName }),
     retry: { kind: "open-agent", id: failure.agentType },
   });
 }
@@ -259,7 +259,7 @@ function showAgentWarning(raw: unknown, chatId: string) {
   const data = raw && typeof raw === "object" ? (raw as AgentWarningToastData) : null;
   const isPaidWarning = data?.code === "default_agent_connection_active";
   if (isPaidWarning && !useUIStore.getState().showPaidAgentConnectionWarning) return;
-  const message = typeof data?.message === "string" ? data.message : "Agent warning";
+  const message = typeof data?.message === "string" ? data.message : translate("generation.agentWarning.fallback");
   const warningKey = getAgentWarningToastKey(data, chatId, message);
   console.warn("[Agent warning]", raw);
   if (shownAgentWarnings.has(warningKey)) return;
@@ -554,11 +554,11 @@ function createCacheOnlyPartialMessage(params: {
 }
 
 function replyNotificationTitle(mode: Chat["mode"] | undefined, characterName: string | null): string | undefined {
-  if (mode === "game") return "Game turn is ready";
+  if (mode === "game") return translate("generation.replyNotification.game");
   if (characterName) return undefined;
-  if (mode === "roleplay") return "Roleplay reply is ready";
-  if (mode === "conversation") return "New message is ready";
-  return "Reply is ready";
+  if (mode === "roleplay") return translate("generation.replyNotification.roleplay");
+  if (mode === "conversation") return translate("generation.replyNotification.conversation");
+  return translate("generation.replyNotification.reply");
 }
 
 /**
@@ -705,7 +705,9 @@ function readAgentWriteApprovalProposal(
       ? source.agentName.trim()
       : (fallback?.agentName ?? agentType ?? "Agent");
   const title =
-    typeof source.title === "string" && source.title.trim() ? source.title.trim() : `${agentName} proposed an update`;
+    typeof source.title === "string" && source.title.trim()
+      ? source.title.trim()
+      : translate("generation.agentBubble.proposedUpdate", { name: agentName });
   const payload =
     source.payload && typeof source.payload === "object" && !Array.isArray(source.payload)
       ? (source.payload as Record<string, unknown>)
@@ -2467,13 +2469,13 @@ export function useGenerate() {
                 break;
               }
               const labels: Record<string, string> = {
-                embedding: "Preparing context...",
-                assembling: "Building prompt...",
-                lorebooks: "Scanning lorebooks...",
-                memory_recall: "Recalling memories...",
-                agents: "Running agents...",
-                knowledge_retrieval: "Retrieving knowledge...",
-                generating: "Generating...",
+                embedding: translate("generation.phase.context"),
+                assembling: translate("generation.phase.prompt"),
+                lorebooks: translate("generation.phase.lorebooks"),
+                memory_recall: translate("generation.phase.memories"),
+                agents: translate("generation.phase.agents"),
+                knowledge_retrieval: translate("generation.phase.knowledge"),
+                generating: translate("ui.chat.imageregeneratepanel.generating"),
               };
               const label = phase ? (labels[phase] ?? null) : null;
               if (label) {
@@ -2603,7 +2605,7 @@ export function useGenerate() {
                           .split("/")
                           .pop()
                           ?.replace(/\.[^.]+$/, "")
-                          .replace(/[-_]+/g, " ") || "Local track";
+                          .replace(/[-_]+/g, " ") || translate("generation.music.localTrack");
                       setLocalMusicPlay({
                         path,
                         title: trackName || fallbackTitle,
@@ -2857,7 +2859,7 @@ export function useGenerate() {
 
             case "response_queue_failed": {
               clearResponseQueue(params.chatId);
-              if (isActiveChat()) toast.warning("No response queue was created. Try triggering the response again.");
+              if (isActiveChat()) toast.warning(translate("generation.responseQueueFailed"));
               break;
             }
 
@@ -3076,7 +3078,7 @@ export function useGenerate() {
               receivedContent = latestAssistantMessage(persistedMessages.values()) !== null;
               replaceGeneratedContentWithTypewriter("");
               if (!params.autonomous) {
-                toast.info("The model repeated its previous message, so it was not posted.");
+                toast.info(translate("generation.repeatedMessage"));
               }
               break;
             }
@@ -3255,7 +3257,7 @@ export function useGenerate() {
                 sourceChatId: string;
                 characterId: string;
               };
-              toast(`Message redirected to ${cpData.targetChatName}`, { icon: "↗️" });
+              toast(translate("generation.messageRedirected", { name: cpData.targetChatName }), { icon: "↗️" });
               // Invalidate both chats: target got a new message, source had it removed
               qc.invalidateQueries({ queryKey: chatKeys.messages(cpData.targetChatId) });
               qc.invalidateQueries({ queryKey: chatKeys.messages(cpData.sourceChatId) });
@@ -3270,7 +3272,7 @@ export function useGenerate() {
                 messageId: string;
                 imageUrl: string;
               };
-              toast(`${selfieData.characterName} sent a selfie 📸`);
+              toast(translate("generation.selfieSent", { name: selfieData.characterName }));
               // During streaming the real message is deferred — refreshing now
               // would insert it into the cache alongside the StreamingIndicator,
               // causing a duplicate flash. The finally block's authoritative
@@ -3285,7 +3287,7 @@ export function useGenerate() {
               if (isActiveChat()) setTypingCharacterName(null);
               const errData = event.data as { characterId: string; error: string };
               console.warn("[selfie] Generation failed:", errData.error);
-              toast.error(`Selfie generation failed: ${errData.error}`);
+              toast.error(translate("generation.selfieFailed", { reason: errData.error }));
               break;
             }
 
@@ -3429,16 +3431,17 @@ export function useGenerate() {
                 title?: string;
                 artist?: string;
               };
-              const trackName = spotifyData.track?.name ?? spotifyData.title ?? "Spotify track";
+              const trackName =
+                spotifyData.track?.name ?? spotifyData.title ?? translate("generation.music.spotifyTrack");
               const artistName = spotifyData.track?.artist ?? spotifyData.artist ?? "Spotify";
-              toast(`Playing ${trackName} - ${artistName}`, { icon: "🎵" });
+              toast(translate("generation.music.playing", { title: trackName, artist: artistName }), { icon: "🎵" });
               qc.invalidateQueries({ queryKey: spotifyKeys.player });
               break;
             }
 
             case "spotify_command_error": {
               const spotifyData = event.data as { title?: string; artist?: string; error?: string };
-              toast.error(spotifyData.error ?? "Spotify song command failed.");
+              toast.error(spotifyData.error ?? translate("generation.music.spotifyFailed"));
               break;
             }
 
@@ -3448,9 +3451,9 @@ export function useGenerate() {
               if (searchQuery) {
                 setYoutubePlay({
                   searchQuery,
-                  mood: youtubeData.mood ?? "Conversation music command",
+                  mood: youtubeData.mood ?? translate("generation.music.conversationCommand"),
                 });
-                toast(`Playing YouTube: ${searchQuery}`, { icon: "▶" });
+                toast(translate("generation.music.playingYoutube", { query: searchQuery }), { icon: "▶" });
               }
               break;
             }
@@ -3520,7 +3523,13 @@ export function useGenerate() {
                 initiatorCharId: string;
                 initiatorCharName: string;
               };
-              toast(`${sceneData.initiatorCharName} started a scene: ${sceneData.sceneChatName}`, { icon: "🎬" });
+              toast(
+                translate("generation.sceneStarted", {
+                  name: sceneData.initiatorCharName,
+                  scene: sceneData.sceneChatName,
+                }),
+                { icon: "🎬" },
+              );
               // The new scene chat appears in the list, and this chat now points at it
               invalidateChatRecords(qc, [params.chatId]);
               if (sceneData.background) {
@@ -3555,20 +3564,20 @@ export function useGenerate() {
             case "assistant_action": {
               const actionData = event.data as { action: string; [key: string]: unknown };
               if (actionData.action === "persona_created") {
-                toast(`Created persona: ${actionData.name}`, { icon: "🎭" });
+                toast(translate("generation.created.persona", { name: actionData.name }), { icon: "🎭" });
                 qc.invalidateQueries({ queryKey: personaCacheKeys.list });
               } else if (actionData.action === "persona_updated") {
-                toast(`Updated persona: ${actionData.name}`, { icon: "🎭" });
+                toast(translate("generation.updated.persona", { name: actionData.name }), { icon: "🎭" });
                 qc.invalidateQueries({ queryKey: personaCacheKeys.list });
                 if (typeof actionData.id === "string" && actionData.id.length > 0) {
                   qc.invalidateQueries({ queryKey: personaCacheKeys.detail(actionData.id) });
                   qc.invalidateQueries({ queryKey: characterKeys.detail(actionData.id) });
                 }
               } else if (actionData.action === "character_created") {
-                toast(`Created character: ${actionData.name}`, { icon: "✨" });
+                toast(translate("generation.created.character", { name: actionData.name }), { icon: "✨" });
                 qc.invalidateQueries({ queryKey: characterKeys.list() });
               } else if (actionData.action === "character_updated") {
-                toast(`Updated character: ${actionData.name}`, { icon: "✏️" });
+                toast(translate("generation.updated.character", { name: actionData.name }), { icon: "✏️" });
                 qc.invalidateQueries({ queryKey: characterKeys.list() });
                 if (typeof actionData.id === "string" && actionData.id.length > 0) {
                   qc.invalidateQueries({ queryKey: characterKeys.detail(actionData.id) });
@@ -3576,20 +3585,34 @@ export function useGenerate() {
                 }
               } else if (actionData.action === "lorebook_created") {
                 const entryCount = Number(actionData.entryCount ?? 0);
-                toast(`Created lorebook: ${actionData.name}${entryCount > 0 ? ` (${entryCount} entries)` : ""}`, {
-                  icon: "📚",
-                });
+                toast(
+                  entryCount > 0
+                    ? translate("generation.created.lorebookWithEntries", { name: actionData.name, count: entryCount })
+                    : translate("generation.created.lorebook", { name: actionData.name }),
+                  { icon: "📚" },
+                );
                 qc.invalidateQueries({ queryKey: lorebookKeys.all });
               } else if (actionData.action === "preset_created") {
                 const sectionCount = Number(actionData.sectionCount ?? 0);
-                toast(`Created preset: ${actionData.name}${sectionCount > 0 ? ` (${sectionCount} sections)` : ""}`, {
-                  icon: "🧩",
-                });
+                toast(
+                  sectionCount > 0
+                    ? translate("generation.created.presetWithSections", { name: actionData.name, count: sectionCount })
+                    : translate("generation.created.preset", { name: actionData.name }),
+                  { icon: "🧩" },
+                );
                 qc.invalidateQueries({ queryKey: presetKeys.all });
               } else if (actionData.action === "chat_created") {
                 // A Roleplay DM that opened a new chat also wrote its Text from record onto this reply.
                 if (actionData.sourceChatId === params.chatId) linkedChatRecordsChanged = true;
-                toast(`Started ${actionData.mode} chat with ${actionData.characterName}`, { icon: "💬" });
+                toast(
+                  translate(
+                    actionData.mode === "roleplay"
+                      ? "generation.created.roleplayChat"
+                      : "generation.created.conversationChat",
+                    { name: actionData.characterName },
+                  ),
+                  { icon: "💬" },
+                );
                 const createdChatId = typeof actionData.chatId === "string" ? actionData.chatId : null;
                 invalidateChatRecords(qc, [createdChatId]);
                 if (createdChatId) {
@@ -3843,7 +3866,7 @@ export function useGenerate() {
         }
         if (isPassiveStreamDisconnect(error, pageWasHiddenDuringStream, abortController.signal)) {
           passiveStreamRecovered = true;
-          if (isActiveChat()) useChatStore.getState().setGenerationPhase("Finishing in background...");
+          if (isActiveChat()) useChatStore.getState().setGenerationPhase(translate("generation.phase.background"));
           const settled = await waitForServerGenerationToSettle(params.chatId, abortController.signal);
           passiveStreamSettled = settled !== null;
           if (settled) noteLostFailure(settled);
@@ -3872,9 +3895,7 @@ export function useGenerate() {
               }
             }
             if (!settled) {
-              toast.info(
-                "Generation is still finishing in the background. Refresh the chat in a moment if it has not appeared.",
-              );
+              toast.info(translate("generation.stillFinishing"));
             } else if (
               expectedMessagesBeforeGeneration.cacheWasLoaded &&
               recoveryRefetchSucceeded &&
@@ -4360,8 +4381,12 @@ export function useGenerate() {
           try {
             await flushPatch();
           } catch (error) {
-            const detail = error instanceof Error && error.message ? `: ${error.message}` : "";
-            throw new Error(`Failed to flush pending game-state edits${detail}`, { cause: error });
+            throw new Error(
+              error instanceof Error && error.message
+                ? translate("generation.saveEditsFailedReason", { reason: error.message })
+                : translate("generation.saveEditsFailed"),
+              { cause: error },
+            );
           }
         }
 
@@ -4561,7 +4586,7 @@ export function useGenerate() {
                           .split("/")
                           .pop()
                           ?.replace(/\.[^.]+$/, "")
-                          .replace(/[-_]+/g, " ") || "Local track";
+                          .replace(/[-_]+/g, " ") || translate("generation.music.localTrack");
                       setLocalMusicPlay({
                         path,
                         title: trackName || fallbackTitle,
@@ -4790,7 +4815,7 @@ export function useGenerate() {
               showError(
                 unread
                   ? translate("chat.trackers.backfill.failed", unread)
-                  : (event.data as string) || "Agent retry failed",
+                  : (event.data as string) || translate("generation.agentRetry.failed"),
               );
               break;
             }
@@ -4818,17 +4843,17 @@ export function useGenerate() {
           } else if (options?.trackerBackfill && !finished) {
             reportStoppedBackfill();
           } else if (options?.lorebookKeeperBackfill) {
-            toast.success("Lorebook Keeper backfill completed");
+            toast.success(translate("generation.agentRetry.keeperBackfillDone"));
           } else if (options?.customLorebookBackfill) {
             toast.success(translate("ui.chat.customAgentBackfill.completed"));
           } else if (agentResultCount === 0) {
-            toast.warning("No agents ran. Add tracker agents to this chat or check their connection settings.");
+            toast.warning(translate("generation.agentRetry.noAgentsRan"));
           } else if (options?.trackerBackfill) {
             toast.success(translate("chat.trackers.backfill.completed"));
           } else if (isTrackerRetry && trackerPatchCount === 0 && !wardrobeChangeReceived) {
-            toast.warning("Agent run finished, but no tracker changes were returned.");
+            toast.warning(translate("generation.agentRetry.noTrackerChanges"));
           } else {
-            toast.success("Agent retry completed");
+            toast.success(translate("generation.agentRetry.done"));
           }
         }
       } catch (error) {
@@ -4842,7 +4867,7 @@ export function useGenerate() {
             ? (error as { cause?: unknown }).cause instanceof Error
               ? `${error.message}: ${(error as { cause?: Error }).cause!.message}`
               : error.message
-            : "Agent retry failed";
+            : translate("generation.agentRetry.failed");
         showError(msg);
       } finally {
         // A portrait waiting on the tracker must merge into the retry's final snapshot. Releasing it
@@ -4903,27 +4928,33 @@ export function useGenerate() {
  */
 function formatRetryAgentActivityBubble(result: { data?: unknown }, isTrackerRetry: boolean): string | null {
   if (result.data && typeof result.data === "object" && (result.data as { parseError?: unknown }).parseError === true) {
-    return "Failed: agent returned invalid JSON instead of the requested format.";
+    return translate("generation.agentBubble.invalidJson");
   }
   if (isTrackerRetry) {
-    return "Completed, but no tracker changes were returned.";
+    return translate("generation.agentBubble.noTrackerChanges");
   }
-  return "Completed.";
+  return translate("generation.agentBubble.completed");
+}
+
+function selectedLoreText(selected: number, candidates: number | null): string {
+  return candidates === null
+    ? translate("generation.agentBubble.loreSelected", { count: selected })
+    : translate("generation.agentBubble.loreSelectedOf", { selected, count: candidates });
 }
 
 function formatAgentBubble(agentType: string, agentName: string, data: unknown): string | null {
   if (!data || typeof data !== "object") return null;
   const d = data as Record<string, unknown>;
   if (d.parseError === true) {
-    return "Failed: agent returned invalid JSON instead of the requested format.";
+    return translate("generation.agentBubble.invalidJson");
   }
   if (d.requiresApproval === true) {
-    return `${agentName} proposed an update for review.`;
+    return translate("generation.agentBubble.proposedUpdateForReview", { name: agentName });
   }
 
   switch (agentType) {
     case "continuity": {
-      if (d.editNeeded === false) return `✅ No edits needed`;
+      if (d.editNeeded === false) return `✅ ${translate("generation.agentBubble.noEditsNeeded")}`;
       const changes = (d.changes as any[]) ?? [];
       if (changes.length) return changes.map((c: any) => `🧭 ${c.description}`).join("\n");
       const text = d.text as string;
@@ -4945,7 +4976,7 @@ function formatAgentBubble(agentType: string, agentName: string, data: unknown):
     }
 
     case "director": {
-      if (d.overarchingArc) return `🎭 Secret plot arc updated`;
+      if (d.overarchingArc) return `🎭 ${translate("generation.agentBubble.secretPlotUpdated")}`;
       const text =
         typeof d.direction === "string" ? d.direction.trim() : typeof d.text === "string" ? d.text.trim() : "";
       if (!text) return null;
@@ -4997,14 +5028,15 @@ function formatAgentBubble(agentType: string, agentName: string, data: unknown):
 
     case "spotify": {
       const error = typeof d.error === "string" ? d.error.trim() : "";
-      if (error) return `🎵 Music DJ could not run: ${error}`;
+      if (error) return `🎵 ${translate("generation.agentBubble.musicFailed", { reason: error })}`;
       if (d.parseError === true) {
-        return "🎵 Music DJ ran, but did not return playable track details";
+        return `🎵 ${translate("generation.agentBubble.musicNoTrack")}`;
       }
       const action = d.action as string;
       const mood = (d.mood as string) ?? "";
       const display = typeof d.display === "string" ? d.display.trim() : "";
-      if (action === "none") return mood ? `🎵 Keeping current track — ${mood}` : "🎵 Keeping current track";
+      const moodNote = mood ? ` — ${mood}` : "";
+      if (action === "none") return `🎵 ${translate("generation.agentBubble.musicKeeps")}${moodNote}`;
       if (action === "play") {
         const localPath = typeof d.path === "string" ? d.path.trim() : "";
         if (localPath) {
@@ -5028,23 +5060,25 @@ function formatAgentBubble(agentType: string, agentName: string, data: unknown):
           const youtubeQuery = typeof d.searchQuery === "string" ? d.searchQuery.trim() : "";
           if (youtubeQuery) return `🎵 ${youtubeQuery}${mood ? ` — ${mood}` : ""}`;
           const queued = typeof d.queued === "number" && Number.isFinite(d.queued) ? d.queued : 0;
-          if (queued > 1) return `🎵 Queued ${queued} Spotify tracks${mood ? `: ${mood}` : ""}`;
-          return mood ? `🎵 Music DJ started playback: ${mood}` : "🎵 Music DJ started playback";
+          if (queued > 1) {
+            return `🎵 ${translate("generation.agentBubble.musicQueuedSpotify", { count: queued })}${moodNote}`;
+          }
+          return `🎵 ${translate("generation.agentBubble.musicStarted")}${moodNote}`;
         }
         if (trackNames.length === 1) {
           return `🎵 ${trackNames[0]}${mood ? ` — ${mood}` : ""}`;
         }
         const list = trackNames.map((t, i) => `${i + 1}. ${t}`).join("\n");
-        return `🎵 Queued ${trackNames.length} tracks${mood ? ` — ${mood}` : ""}\n${list}`;
+        return `🎵 ${translate("generation.agentBubble.musicQueued", { count: trackNames.length })}${moodNote}\n${list}`;
       }
       if (action === "volume") {
-        return `🔊 Volume → ${d.volume}%${mood ? ` (${mood})` : ""}`;
+        return `🔊 ${translate("generation.agentBubble.volume", { percent: d.volume })}${mood ? ` (${mood})` : ""}`;
       }
       return mood ? `🎵 ${mood}` : null;
     }
 
     case "prose-guardian": {
-      if (d.editNeeded === false) return `✅ No edits needed`;
+      if (d.editNeeded === false) return `✅ ${translate("generation.agentBubble.noEditsNeeded")}`;
       const changes = (d.changes as any[]) ?? [];
       if (changes.length) return changes.map((c: any) => `🛡️ ${c.description}`).join("\n");
       const text = d.text as string;
@@ -5076,7 +5110,12 @@ function formatAgentBubble(agentType: string, agentName: string, data: unknown):
     case "lorebook-keeper": {
       const updates = (d.updates as any[]) ?? [];
       if (!updates.length) return null;
-      return updates.map((u: any) => `📖 ${u.action === "create" ? "New" : "Updated"}: ${u.entryName}`).join("\n");
+      return updates
+        .map(
+          (u: any) =>
+            `📖 ${translate(u.action === "create" ? "generation.agentBubble.loreNew" : "generation.agentBubble.loreUpdated", { name: u.entryName })}`,
+        )
+        .join("\n");
     }
 
     case "knowledge-router": {
@@ -5090,16 +5129,15 @@ function formatAgentBubble(agentType: string, agentName: string, data: unknown):
           .map((entry) => (typeof entry.name === "string" ? entry.name.trim() : ""))
           .filter(Boolean);
         const list = names.slice(0, 5).join(", ");
-        const suffix = names.length > 5 ? ` +${names.length - 5} more` : "";
-        return `Selected ${selectedEntries.length}${candidateCount != null ? `/${candidateCount}` : ""} lorebook entries${list ? `: ${list}${suffix}` : ""}`;
+        const suffix = names.length > 5 ? ` ${translate("ui.app.banner.more", { count: names.length - 5 })}` : "";
+        return `${selectedLoreText(selectedEntries.length, candidateCount)}${list ? `: ${list}${suffix}` : ""}`;
       }
-      if (candidateCount != null) return `Selected 0/${candidateCount} lorebook entries`;
-      return "Selected 0 lorebook entries";
+      return selectedLoreText(0, candidateCount);
     }
 
     case "html": {
       const text = d.text as string;
-      return `🎨 ${text || "HTML formatting active"}`;
+      return `🎨 ${text || translate("generation.agentBubble.html")}`;
     }
 
     default:

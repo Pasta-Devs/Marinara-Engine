@@ -11,6 +11,7 @@ import { omnibarAsideAnswerCache } from "../lib/omnibar-aside-text";
 import { rafThrottle } from "../lib/raf-throttle";
 import { useSidecarStore } from "../stores/sidecar.store";
 import { shownMariAppearancePack, useUIStore } from "../stores/ui.store";
+import { translate } from "../localization/i18n";
 
 /** Below this the query is too short to mean anything. Matches message search. */
 const MIN_QUERY_LENGTH = 3;
@@ -169,7 +170,7 @@ export function useOmnibarAside(params: {
                 ? new QuickAnswerFailure("provider", failure)
                 : new QuickAnswerFailure(
                     failure.kind ?? "provider",
-                    failure.message ?? "Professor Mari could not answer.",
+                    failure.message ?? translate("omnibar.aside.noAnswer"),
                   );
             }
           }
@@ -177,7 +178,7 @@ export function useOmnibarAside(params: {
           // intermediary omitted the optional terminal event.
           if (!controller.signal.aborted) {
             // No words at all is a failed answer, not a finished one: never leave it "thinking" or cache it.
-            if (!answer) throw new QuickAnswerFailure("empty", "Professor Mari could not answer.");
+            if (!answer) throw new QuickAnswerFailure("empty", translate("omnibar.aside.noAnswer"));
             streamText.cancel();
             omnibarAsideAnswerCache.set(
               connectionId,

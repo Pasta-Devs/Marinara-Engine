@@ -68,11 +68,7 @@ import { gameAssetFileUrl } from "../../lib/game-asset-urls";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { prepareImageAttachment } from "../../lib/chat-attachment-images";
-import {
-  CONNECTION_EXPORT_WARNING,
-  createConnectionExportEnvelope,
-  type ConnectionTransferRow,
-} from "../../lib/connection-transfer";
+import { createConnectionExportEnvelope, type ConnectionTransferRow } from "../../lib/connection-transfer";
 import { mergeConnectionModelOptions, normalizeGrokCliEditorModel } from "../../lib/connection-model-selection";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { decisionConnectionTestMessage } from "../../lib/decision-test-message";
@@ -1480,7 +1476,7 @@ export function ConnectionEditor({
     if (!conn) return;
     const confirmed = await showConfirmDialog({
       title: localizeUi("ui.connections.connectioneditor.exportConnectionData"),
-      message: CONNECTION_EXPORT_WARNING,
+      message: localizeUi("connections.export.warning"),
       confirmLabel: localizeUi("ui.characters.spritestab.export"),
       cancelLabel: localizeUi("common.close"),
     });
