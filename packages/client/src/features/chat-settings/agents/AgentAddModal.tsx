@@ -86,7 +86,7 @@ export function AgentAddModal({ agents }: { agents: ChatAgents }) {
                   </span>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap text-xs max-sm:text-[13px] leading-5 text-[var(--muted-foreground)]">
-                  {agentAddPreview.agent.description || "No description available."}
+                  {agentAddPreview.agent.description || localizeUi("ui.chat.chatsetupwizard.noDescriptionAvailable")}
                 </p>
                 {(() => {
                   const need = agentModelNeed(agentAddPreview.agent.id, agentAddPreview.config?.settings);

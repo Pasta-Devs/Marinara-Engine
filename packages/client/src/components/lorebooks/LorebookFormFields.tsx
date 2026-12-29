@@ -191,7 +191,7 @@ export function ExpandableTextarea({
       onExpandedClose={onCommit}
       rows={rows ?? 6}
       placeholder={placeholder}
-      title={title ?? "Edit"}
+      title={title}
       showMacroReference={showMacroReference}
       showMarkdownPreview
       className="mari-editor-field w-full resize-y p-2.5 text-sm"

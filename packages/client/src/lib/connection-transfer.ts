@@ -204,8 +204,6 @@ export type ConnectionImportPayload = {
   features: FeatureKey[];
 };
 
-export const CONNECTION_EXPORT_WARNING =
-  "This will export your connection data, WITHOUT your provided API Key. Remember to never share those with others!";
 const MAX_PARALLEL_JOBS = 16;
 
 /** Version 2 adds `accounts` (Connections with their Models); Models without a Connection stay in `connections`. */

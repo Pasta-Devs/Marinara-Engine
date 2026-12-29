@@ -192,11 +192,16 @@ export function ImageStyleProfilesEditor({
 
   const cloneSelected = useCallback(() => {
     const id = createImageStyleProfileId(selected.id, settings.profiles);
-    const clone = { ...selected, id, name: `${selected.name} Custom`, builtIn: false };
+    const clone = {
+      ...selected,
+      id,
+      name: localizeUi("ui.panels.imagestyleprofileseditor.customCopyName", { name: selected.name }),
+      builtIn: false,
+    };
     commit({ ...settings, profiles: [...settings.profiles, clone] });
     setSelectedId(id);
     setProfileSearch("");
-  }, [commit, selected, settings]);
+  }, [commit, selected, settings, localizeUi]);
 
   const resetSelected = useCallback(() => {
     const builtIn = DEFAULT_IMAGE_STYLE_PROFILES.find((profile) => profile.id === selected.id);

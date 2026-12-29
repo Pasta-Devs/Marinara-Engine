@@ -1,4 +1,5 @@
 import { readBlobAsDataUrl } from "./read-file";
+import { translate } from "../localization/i18n";
 
 const IMAGE_COMPRESSION_EDGE = 1536;
 const IMAGE_COMPRESSION_SOURCE_BYTES = 1.5 * 1024 * 1024;
@@ -149,7 +150,7 @@ function assertSafeImageDimensions({ width, height }: ImageDimensions): void {
     height > MAX_DECODED_IMAGE_EDGE ||
     width * height > MAX_DECODED_IMAGE_PIXELS
   ) {
-    throw new Error("Decoded image dimensions exceed the safe attachment limit");
+    throw new Error(translate("chat.attachments.image.tooManyPixels"));
   }
 }
 
@@ -190,7 +191,7 @@ async function canvasToBlob(canvas: OffscreenCanvas | HTMLCanvasElement, type: s
         if (blob) {
           resolve(blob);
         } else {
-          reject(new Error("Failed to compress image attachment"));
+          reject(new Error(translate("chat.attachments.image.compressFailed")));
         }
       },
       type,
@@ -202,9 +203,9 @@ async function canvasToBlob(canvas: OffscreenCanvas | HTMLCanvasElement, type: s
 async function renderBitmapAsJpeg(bitmap: ImageBitmap, edge: number, quality: number): Promise<Blob> {
   const size = fitWithinEdge(bitmap.width, bitmap.height, edge);
   const canvas = createCanvasSurface(size.width, size.height);
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null;
   if (!ctx) {
-    throw new Error("Failed to prepare image attachment");
+    throw new Error(translate("chat.attachments.image.compressFailed"));
   }
 
   ctx.fillStyle = "#ffffff";
@@ -262,7 +263,7 @@ export async function prepareImageAttachment(blob: Blob, displayName = "image"):
     }
 
     if (!compressed || compressed.size > IMAGE_COMPRESSION_TARGET_BYTES) {
-      throw new Error("Image attachment remains too large after compression");
+      throw new Error(translate("chat.attachments.image.tooLarge"));
     }
 
     return {

@@ -25,6 +25,7 @@ import { GameSetupSummary } from "./GameSetupSummary";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { recordOrEmpty } from "@marinara-engine/shared";
 import { uiLocale } from "../../lib/format";
+import { translate } from "../../localization/i18n";
 
 function normalizeText(value: unknown, fallback = ""): string {
   if (typeof value === "string") {
@@ -136,7 +137,7 @@ function parseJsonArrayDraft<T>(label: string, value: string): T[] {
   if (!trimmed) return [];
   const parsed = JSON.parse(trimmed) as unknown;
   if (!Array.isArray(parsed)) {
-    throw new Error(`${label} must be a JSON array.`);
+    throw new Error(translate("ui.game.gamesessionhistory.mustBeJsonList", { label }));
   }
   return parsed as T[];
 }
@@ -253,7 +254,10 @@ export function GameSessionHistory({
   const sorted = useMemo(() => {
     const normalized = (Array.isArray(summaries) ? summaries : []).map((session, index) => {
       const raw = (session ?? {}) as Partial<SessionSummary> & Record<string, unknown>;
-      const summary = normalizeText(raw.summary, `Session ${index + 1} concluded.`);
+      const summary = normalizeText(
+        raw.summary,
+        localizeUi("ui.game.gamesessionhistory.sessionConcluded", { number: index + 1 }),
+      );
       return {
         sessionNumber: index + 1,
         summary,
@@ -271,7 +275,7 @@ export function GameSessionHistory({
     });
 
     return normalized.sort((a, b) => b.sessionNumber - a.sessionNumber);
-  }, [summaries]);
+  }, [summaries, localizeUi]);
   const latestCompletedSessionNumber = sorted[0]?.sessionNumber ?? 0;
 
   const handleStartEditing = (session: SessionSummary) => {
@@ -303,7 +307,7 @@ export function GameSessionHistory({
       try {
         const parsed = JSON.parse(statsSnapshotInput);
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-          throw new Error("Stats snapshot must be a JSON object.");
+          throw new Error(localizeUi("ui.game.gamesessionhistory.statsMustBeJsonObject"));
         }
         statsSnapshot = parsed as Record<string, unknown>;
       } catch (error) {
@@ -352,10 +356,16 @@ export function GameSessionHistory({
           worldOverview: secretDraft.worldOverview.trim(),
           storyArc: secretDraft.storyArc.trim(),
           plotTwists: parseListDraft(secretDraft.plotTwists),
-          partyArcs: parseJsonArrayDraft<PartyArc>("Party arcs", secretDraft.partyArcs),
-          maps: parseJsonArrayDraft<GameMap>("Maps", secretDraft.maps),
-          npcs: parseJsonArrayDraft<GameNpc>("NPCs", secretDraft.npcs),
-          characterCards: parseJsonArrayDraft<Record<string, unknown>>("Character cards", secretDraft.characterCards),
+          partyArcs: parseJsonArrayDraft<PartyArc>(
+            localizeUi("ui.game.gamesessionhistory.partyArcs"),
+            secretDraft.partyArcs,
+          ),
+          maps: parseJsonArrayDraft<GameMap>(localizeUi("ui.game.gamesessionhistory.maps"), secretDraft.maps),
+          npcs: parseJsonArrayDraft<GameNpc>(localizeUi("ui.game.gamesessionhistory.npcs"), secretDraft.npcs),
+          characterCards: parseJsonArrayDraft<Record<string, unknown>>(
+            localizeUi("ui.game.gamesessionhistory.characterCards"),
+            secretDraft.characterCards,
+          ),
         },
         secretDraft.sheetBase,
       );

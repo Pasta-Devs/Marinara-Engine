@@ -4,6 +4,7 @@
 // arrays) so the reviewer sees "Personality changed", not "data changed".
 
 import type { MariDbRowChange } from "@marinara-engine/shared";
+import { translate } from "../localization/i18n";
 import { diffWords, groupChangeRuns, type DiffSegment } from "./word-diff";
 
 export interface FieldChange {
@@ -52,9 +53,33 @@ export function isProseField(path: string): boolean {
   return PROSE_FIELD_NAMES.has(leaf.replace(/[_\-\s]/g, "").toLowerCase());
 }
 
+/** The tables with a name in en.json (`mari.table.*`); any other table reads as its own name in plain words. */
+const NAMED_TABLES = new Set([
+  "agent_configs",
+  "app_settings",
+  "character_groups",
+  "characters",
+  "chat_presets",
+  "chats",
+  "choice_blocks",
+  "custom_tools",
+  "installed_extensions",
+  "library_folders",
+  "lorebook_entries",
+  "lorebook_folders",
+  "lorebooks",
+  "mari_instructions",
+  "messages",
+  "personas",
+  "prompt_groups",
+  "prompt_presets",
+  "prompt_sections",
+  "regex_scripts",
+]);
+
 /** `lorebook_entries` -> `Lorebook entry`; `agent_configs` reads as the agent it is. */
 export function describeTable(table: string): string {
-  if (table === "agent_configs") return "Agent";
+  if (NAMED_TABLES.has(table)) return translate(`mari.table.${table}`, { count: 1 });
   return table
     .replace(/_/g, " ")
     .replace(/ies$/, "y")
@@ -188,61 +213,65 @@ function flattenRow(row: Record<string, unknown> | null | undefined): Map<string
   return out;
 }
 
-const LABEL_OVERRIDES: Record<string, string> = {
-  "data.name": "Name",
-  "data.description": "Description",
-  "data.personality": "Personality",
-  "data.scenario": "Scenario",
-  "data.first_mes": "First message",
-  "data.mes_example": "Example messages",
-  "data.system_prompt": "System prompt",
-  "data.post_history_instructions": "Post-history instructions",
-  "data.creator_notes": "Creator notes",
-  "data.alternate_greetings": "Alternate greetings",
-  "data.character_book": "Lorebook entries",
+/** en.json keys of the fields whose name in the review is not the field's own key in plain words. */
+const LABEL_KEYS: Record<string, string> = {
+  "data.name": "mari.field.name",
+  "data.description": "mari.field.description",
+  "data.personality": "mari.field.personality",
+  "data.scenario": "mari.field.scenario",
+  "data.first_mes": "mari.field.firstMes",
+  "data.mes_example": "mari.field.mesExample",
+  "data.system_prompt": "mari.field.systemPrompt",
+  "data.post_history_instructions": "mari.field.postHistoryInstructions",
+  "data.creator_notes": "mari.field.creatorNotes",
+  "data.alternate_greetings": "mari.field.alternateGreetings",
+  "data.character_book": "mari.field.characterBook",
   // extensions.onboarding: the feature's user-facing name (#10059).
-  onboarding: "Player Setup",
-  name: "Name",
-  description: "Description",
-  content: "Content",
-  keys: "Primary keys",
-  secondaryKeys: "Secondary keys",
-  matchWholeWords: "Whole words",
-  caseSensitive: "Case sensitive",
-  useRegex: "Regex",
-  selectiveLogic: "Selective logic",
+  onboarding: "mari.field.onboarding",
+  name: "mari.field.name",
+  description: "mari.field.description",
+  content: "mari.field.content",
+  keys: "mari.field.keys",
+  secondaryKeys: "mari.field.secondaryKeys",
+  matchWholeWords: "mari.field.matchWholeWords",
+  caseSensitive: "mari.field.caseSensitive",
+  useRegex: "mari.field.useRegex",
+  selectiveLogic: "mari.field.selectiveLogic",
 };
 
-// Lower weight sorts earlier; unknown fields fall to the alphabetical tail.
+// Lower weight sorts earlier; unknown fields fall to the alphabetical tail. By the last part of the path.
 const FIELD_ORDER: Record<string, number> = {
-  Name: 0,
-  Description: 1,
-  "Primary keys": 2,
-  "Prompt Template": 2,
-  "Secondary keys": 3,
-  Content: 4,
-  Personality: 5,
-  Scenario: 6,
-  "First message": 7,
-  "Example messages": 8,
+  name: 0,
+  description: 1,
+  keys: 2,
+  promptTemplate: 2,
+  secondaryKeys: 3,
+  content: 4,
+  personality: 5,
+  scenario: 6,
+  first_mes: 7,
+  mes_example: 8,
 };
 
 /** A saved field key ("first_mes") as its label ("First message"), cards first, then the plain key. */
 export function fieldLabel(key: string): string {
   // A key typed with spaces ("first mes") still finds its label ("First message").
   const id = key.trim().replace(/\s+/gu, "_");
-  return LABEL_OVERRIDES[`data.${id}`] ?? humanizeLabel(id);
+  const labelKey = LABEL_KEYS[`data.${id}`];
+  return labelKey ? translate(labelKey) : humanizeLabel(id);
 }
 
-/** "Lorebook entry" -> "lorebook entries": the table's thing, plural and lower case, for a count. */
-export function describeTablePlural(table: string): string {
-  const thing = describeTable(table).toLowerCase();
-  return /[^aeiou]y$/u.test(thing) ? `${thing.slice(0, -1)}ies` : `${thing}s`;
+/** `lorebook_entries` -> "lorebook entries": the table's things in lower case, after their count. */
+export function describeTablePlural(table: string, count: number): string {
+  const things = NAMED_TABLES.has(table) ? translate(`mari.table.${table}`, { count }) : table.replace(/_/g, " ");
+  return things.toLocaleLowerCase();
 }
+
+const fieldLeaf = (path: string) => path.split(".").pop() ?? path;
 
 function humanizeLabel(path: string): string {
-  if (LABEL_OVERRIDES[path]) return LABEL_OVERRIDES[path];
-  const leaf = path.split(".").pop() ?? path;
+  if (LABEL_KEYS[path]) return translate(LABEL_KEYS[path]);
+  const leaf = fieldLeaf(path);
   return leaf
     .replace(/_/g, " ")
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
@@ -278,8 +307,8 @@ export function computeFieldChanges(change: MariDbRowChange): FieldChange[] {
     changes.push({ path, label: humanizeLabel(path), before, after, kind });
   }
   changes.sort((a, b) => {
-    const wa = FIELD_ORDER[a.label] ?? 100;
-    const wb = FIELD_ORDER[b.label] ?? 100;
+    const wa = FIELD_ORDER[fieldLeaf(a.path)] ?? 100;
+    const wb = FIELD_ORDER[fieldLeaf(b.path)] ?? 100;
     return wa !== wb ? wa - wb : a.label.localeCompare(b.label);
   });
   return changes;

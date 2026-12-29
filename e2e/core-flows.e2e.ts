@@ -15212,7 +15212,7 @@ test("Character and Persona panels launch card downloads and their local librari
   const cardLibrary = page.locator('[data-component="BotBrowserView"]');
   await expect(cardLibrary.getByText("Cards Library", { exact: true })).toBeVisible();
   await expect(cardLibrary.getByRole("heading", { name: "Browse character cards online" })).toBeVisible();
-  const searchError = cardLibrary.getByText("Search failed", { exact: true });
+  const searchError = cardLibrary.getByText("Couldn't search the site. Try again.", { exact: true });
   await expect(searchError).toBeVisible();
   await expect(searchError).toHaveClass(/marinara-chat-chrome-panel-title/);
   const sourceButton = cardLibrary.getByRole("button", { name: /ChubAI/u });
@@ -26418,8 +26418,8 @@ test("Background library organization works with desktop drag and touch drag", a
     await expect(page.locator(`[data-background-folder-filter-id="${folderId}"]`)).toContainText(`Alleys ${suffix}`);
 
     await page.getByRole("button", { name: `Delete folder Alleys ${suffix}` }).click();
-    await waitForPickerWindow(page.getByRole("dialog", { name: "Delete Background Folder", exact: true }));
-    await page.getByRole("button", { name: "Delete Folder", exact: true }).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Delete background folder", exact: true }));
+    await page.getByRole("button", { name: "Delete folder", exact: true }).click();
     await expect(page.locator(`[data-background-folder-filter-id="${folderId}"]`)).toHaveCount(0);
     await expect
       .poll(async () => {

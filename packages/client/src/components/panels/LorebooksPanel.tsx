@@ -90,13 +90,13 @@ import { Button } from "../ui/Button";
 import { pickFiles } from "../../lib/pick-files";
 
 const CATEGORIES: Array<{ id: LorebookCategory | "all" | "active"; label: string }> = [
-  { id: "all", label: "All" },
-  { id: "active", label: "Active" },
-  { id: "world", label: "World" },
-  { id: "character", label: "Character" },
-  { id: "npc", label: "NPC" },
-  { id: "spellbook", label: "Spellbook" },
-  { id: "uncategorized", label: "Other" },
+  { id: "all", label: "commandCenter.filters.all" },
+  { id: "active", label: "commandCenter.values.active" },
+  { id: "world", label: "ui.panels.lorebookspanel.categoryWorld" },
+  { id: "character", label: "ui.panels.lorebookspanel.categoryCharacter" },
+  { id: "npc", label: "ui.panels.lorebookspanel.categoryNpc" },
+  { id: "spellbook", label: "ui.panels.lorebookspanel.categorySpellbook" },
+  { id: "uncategorized", label: "ui.panels.lorebookspanel.categoryOther" },
 ];
 const PRIMARY_CATEGORIES = CATEGORIES.filter((category) => category.id === "all" || category.id === "active");
 const TAGGED_CATEGORIES = CATEGORIES.filter((category) => category.id !== "all" && category.id !== "active");
@@ -617,7 +617,7 @@ export function LorebooksPanel() {
             createdInPass = true;
           }
 
-          if (!createdInPass) throw new Error("Could not copy lorebook folders");
+          if (!createdInPass) throw new Error(localizeUi("ui.panels.lorebookspanel.couldNotCopyFolders"));
         }
 
         if (entries.length > 0) {
@@ -1073,7 +1073,7 @@ export function LorebooksPanel() {
             className="mari-chrome-field h-10 w-full min-w-0 truncate py-0 pl-3 pr-3 text-xs"
             title={localizeUi("ui.panels.lorebookspanel.lorebookCategory")}
             label={localizeUi("ui.panels.lorebookspanel.lorebookCategory")}
-            options={CATEGORIES.map((cat) => ({ value: cat.id, label: cat.label }))}
+            options={CATEGORIES.map((cat) => ({ value: cat.id, label: localizeUi(cat.label) }))}
           />
         </div>
         {allTags.length > 0 && (
@@ -1102,7 +1102,7 @@ export function LorebooksPanel() {
               selected={isActive}
               className="whitespace-nowrap text-[0.6875rem]"
             >
-              {cat.label}
+              {localizeUi(cat.label)}
             </Button>
           );
         })}
@@ -1132,7 +1132,7 @@ export function LorebooksPanel() {
               selected={isActive}
               className="cursor-pointer"
             >
-              {cat.label}
+              {localizeUi(cat.label)}
             </Button>
           );
         })}
@@ -1537,7 +1537,7 @@ function LorebookRow({
               {lorebook.description ? localizeUi("ui.panels.lorebookrow.value1", { value1: lorebook.description }) : ""}
             </span>
           ) : (
-            lorebook.description || "No description"
+            lorebook.description || localizeUi("ui.panels.agentcard.noDescription")
           )}
         </div>
         <div

@@ -161,7 +161,10 @@ export function useMariSkillMemoryActions({
       if (!skill || skill.origin === "builtin") return;
       if (
         !(await showConfirmDialog({
+          title: localizeUi("ui.chat.homeprofessormarichat.deleteSkill"),
           message: localizeUi("ui.chat.homeprofessormarichat.deleteValue1", { value1: skill.name }),
+          confirmLabel: localizeUi("ui.chat.homeprofessormarichat.deleteSkill"),
+          tone: "destructive",
         }))
       )
         return;
@@ -189,7 +192,7 @@ export function useMariSkillMemoryActions({
       setMemoriesSaving(true);
       try {
         const result = await api.post<MariInstructionMutationResponse>("/professor-mari/workspace/instructions", {
-          name: input.name?.trim() || "New memory",
+          name: input.name?.trim() || localizeUi("ui.chat.mari.usemariskillmemoryactions.newMemory"),
           description: input.description ?? "",
           content: input.content,
         });
@@ -206,8 +209,8 @@ export function useMariSkillMemoryActions({
 
   const handleNewMemory = useCallback(() => {
     void createMemory({
-      name: "New memory",
-      content: "Describe a preference or instruction for Professor Mari.",
+      name: localizeUi("ui.chat.mari.usemariskillmemoryactions.newMemory"),
+      content: localizeUi("ui.chat.mari.usemariskillmemoryactions.newMemoryContent"),
     }).catch((error) => {
       console.error("[Professor Mari] Failed to create memory", error);
       toast.error(localizeUi("ui.chat.homeprofessormarichat.professorMariCouldNotAddThatMemory"));
@@ -311,7 +314,10 @@ export function useMariSkillMemoryActions({
       if (!memory) return;
       if (
         !(await showConfirmDialog({
+          title: localizeUi("ui.chat.homeprofessormarichat.deleteMemory"),
           message: localizeUi("ui.chat.homeprofessormarichat.deleteValue1", { value1: memory.name }),
+          confirmLabel: localizeUi("ui.chat.homeprofessormarichat.deleteMemory"),
+          tone: "destructive",
         }))
       )
         return;

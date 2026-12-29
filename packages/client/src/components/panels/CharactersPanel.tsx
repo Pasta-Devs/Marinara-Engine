@@ -400,7 +400,7 @@ export function CharactersPanel() {
         const ids = (await fetchAllCharacterCatalog()).filter((row) => row.tags.includes(tag)).map((row) => row.id);
         // With no ids the hook sends nothing but still refreshes the lists, so a stale tag drops out of them.
         const { failedIds } = await bulkEditTags.mutateAsync({ ids, remove: [tag] });
-        if (failedIds.length > 0) throw new Error("Some characters kept the tag");
+        if (failedIds.length > 0) throw new Error(t("ui.panels.characterspanel.someCharactersKeptTheTag"));
         if (ids.length === 0)
           toast.warning(localizeUi("ui.panels.characterspanel.noCharacterHasTagValue1", { value1: tag }));
         if (includedTags.has(tag)) {
@@ -424,6 +424,7 @@ export function CharactersPanel() {
       setCharacterPanelIncludedTags,
       setCharacterPanelExcludedTags,
       localizeUi,
+      t,
     ],
   );
 
@@ -1591,7 +1592,7 @@ export function CharactersPanel() {
         className="min-h-8 shrink-0 rounded-xl transition-colors"
         renderRow={(index) => {
           const char = visibleRootCharacters[index]!;
-          const charName = char.parsed.name ?? "Unnamed";
+          const charName = char.parsed.name ?? t("ui.cardUpdate.unnamed");
           const charTitle = getCharacterTitle({ name: charName, comment: char.comment });
           const charTags = getCharacterTags(char);
           const charNameColor = (char.parsed.extensions?.nameColor as string) || undefined;

@@ -123,6 +123,7 @@ export function CustomGenerationParametersSettings() {
       message: t("settings.customGenerationParameters.deleteMessage", { name: definition.name }),
       confirmLabel: t("settings.customGenerationParameters.deleteAction"),
       cancelLabel: t("chat.delete.dialog.cancel"),
+      tone: "destructive",
     });
     if (!confirmed) return;
     try {

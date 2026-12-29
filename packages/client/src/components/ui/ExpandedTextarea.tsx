@@ -36,11 +36,12 @@ export function ExpandedTextarea({
   readOnly = false,
   placeholder,
   surface = "default",
-  closeLabel = "Collapse",
+  closeLabel: closeLabelProp,
   footer,
   overlayStyle,
 }: ExpandedTextareaProps) {
   const { t: localizeUi } = useUiTranslation();
+  const closeLabel = closeLabelProp ?? localizeUi("ui.ui.expandedtextarea.collapse");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const isChatSurface = surface === "chat";
 

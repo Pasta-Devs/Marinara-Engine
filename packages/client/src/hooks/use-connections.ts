@@ -454,7 +454,7 @@ export function useTestConnection(accountId?: string) {
     onError: (error, input) => {
       if (askAfterPermissionRefusal(error)) return;
       recordTest(input, error instanceof Error ? error.message : String(error));
-      recordConnectionFailure(testId(input), "Test connection", error);
+      recordConnectionFailure(testId(input), translate("connections.actions.test"), error);
     },
     // A failed check still answers 200 with `success: false`.
     onSuccess: (result, input) => {
@@ -464,7 +464,7 @@ export function useTestConnection(accountId?: string) {
         !result.success && result.errorCode === "AUTH_REJECTED" ? result.errorCode : null,
       );
       if (result.success) useUIStore.getState().setLastAppError(null);
-      else recordConnectionFailure(testId(input), "Test connection", result.message);
+      else recordConnectionFailure(testId(input), translate("connections.actions.test"), result.message);
     },
   });
 }
@@ -484,20 +484,20 @@ export function useTestMessage() {
       }>(`/connections/${id}/test-message`, { debugMode: useUIStore.getState().debugMode }, { signal }),
     onError: (error, { id, signal }) => {
       if (signal?.aborted || askAfterPermissionRefusal(error)) return;
-      recordConnectionFailure(id, "Send test message", error);
+      recordConnectionFailure(id, translate("ui.connections.connectioneditor.sendTestMessage"), error);
     },
     onSuccess: (result, { id }) =>
       result.success
         ? useUIStore.getState().setLastAppError(null)
         : recordConnectionFailure(
             id,
-            "Send test message",
+            translate("ui.connections.connectioneditor.sendTestMessage"),
             // The timeout is said in the app's language, as the editor says it.
             result.errorCode === "TIMEOUT"
               ? translate("ui.connections.connectioneditor.testMessageTimedOut", {
                   seconds: Math.round((result.timeoutMs ?? 0) / 1000),
                 })
-              : (result.error ?? "Unknown error"),
+              : (result.error ?? translate("connections.actions.unknownError")),
           ),
   });
 }

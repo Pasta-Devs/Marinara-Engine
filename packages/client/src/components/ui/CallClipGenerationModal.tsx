@@ -23,12 +23,12 @@ type VideoGenerationConnectionOption = {
 };
 
 const CALL_VIDEO_CLIP_LABEL_BY_KIND: Record<ConversationCallCharacterVideoClipKind, string> = {
-  idle: "Idle",
-  talking: "Talking",
-  laughing: "Laughing",
-  angry: "Angry",
-  crying: "Crying",
-  sighing: "Sighing",
+  idle: "ui.ui.callclipgenerationmodal.kindIdle",
+  talking: "ui.ui.callclipgenerationmodal.kindTalking",
+  laughing: "ui.ui.callclipgenerationmodal.kindLaughing",
+  angry: "ui.ui.callclipgenerationmodal.kindAngry",
+  crying: "ui.ui.callclipgenerationmodal.kindCrying",
+  sighing: "ui.ui.callclipgenerationmodal.kindSighing",
 };
 
 function isDefaultVideoGenerationConnection(connection: VideoGenerationConnectionOption) {
@@ -199,7 +199,7 @@ export function CallClipGenerationModal({
                     onChange={() => toggleKind(kind)}
                     className="h-3.5 w-3.5 accent-[var(--primary)] disabled:cursor-not-allowed"
                   />
-                  {CALL_VIDEO_CLIP_LABEL_BY_KIND[kind]}
+                  {localizeUi(CALL_VIDEO_CLIP_LABEL_BY_KIND[kind])}
                 </label>
               );
             })}

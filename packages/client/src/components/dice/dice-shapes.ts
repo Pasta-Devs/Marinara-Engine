@@ -1,3 +1,5 @@
+import { translate } from "../../localization/i18n";
+
 export type DiceShapeKind =
   "coin" | "tetra" | "cube" | "diamond" | "kite" | "dodeca" | "crystal" | "icosa" | "medallion";
 
@@ -179,6 +181,6 @@ export function getDiceShape(sides: number): DiceShapeDefinition {
 }
 
 export function getFaceLabel(sides: number, value: number): string {
-  if (sides === 2) return value === 1 ? "Heads" : "Tails";
+  if (sides === 2) return value === 1 ? translate("ui.dice.coin.heads") : translate("ui.dice.coin.tails");
   return String(value);
 }

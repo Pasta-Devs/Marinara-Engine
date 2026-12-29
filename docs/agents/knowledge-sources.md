@@ -31,7 +31,7 @@ Before you start: install the agent from **Agent Organizer**. See [Agents overvi
 3. Open the **Writer Agents** group and click **Knowledge Retrieval** or **Knowledge Router**.
 4. In the setup dialog, pick your sources (see below), then click **Add agent**.
 
-The agent's settings card then appears in **Agents**, and it runs on each new turn. While Knowledge Retrieval works, the progress indicator can show **Retrieving knowledge...**.
+The agent's settings card then appears in **Agents**, and it runs on each new turn. While Knowledge Retrieval works, the progress indicator can show **Retrieving knowledge…**.
 
 > **Note:** These agents run on new turns only. They do not run again when you regenerate a reply.
 

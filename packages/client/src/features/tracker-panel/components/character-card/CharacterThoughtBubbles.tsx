@@ -8,6 +8,7 @@ import { InlineEdit } from "../controls/InlineControls";
 import { useTrackerFieldLock } from "../TrackerLockContext";
 import { useTrackerWindow } from "../TrackerWindowContext";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { translate } from "../../../../localization/i18n";
 
 type ThoughtBubbleSize = "short" | "medium" | "long";
 
@@ -142,7 +143,7 @@ function ThoughtBubble({
   const lock = useTrackerFieldLock(lockKey);
   if (hidden && !hideMode) return null;
   const tailOnLeft = tailSide === "left";
-  const thoughtText = visibleText(value, "Thoughts").replace(/\s+/g, " ");
+  const thoughtText = visibleText(value, localizeUi("ui.trackerPanel.thoughtbubble.thoughts")).replace(/\s+/g, " ");
   const thoughtBubbleSize = getThoughtBubbleSize(thoughtText);
   const thoughtTextFit = getThoughtTextFit(thoughtText, thoughtBubbleSize);
   const thoughtTextStyle: CSSProperties = {
@@ -285,7 +286,7 @@ export function InlineThoughtBubble({
   const lock = useTrackerFieldLock(lockKey);
   const reducedMotion = useReducedMotion();
   if (hidden && !hideMode) return null;
-  const thoughtText = visibleText(value, "Thoughts").replace(/\s+/g, " ");
+  const thoughtText = visibleText(value, localizeUi("ui.trackerPanel.thoughtbubble.thoughts")).replace(/\s+/g, " ");
   const previewLineCount = thoughtText.length <= 70 ? 2 : 3;
   const thoughtTextStyle: CSSProperties = {
     fontSize: "clamp(0.65625rem, calc(0.56rem + 0.85cqw), 0.75rem)",
@@ -407,7 +408,7 @@ export function ExternalThoughtBubble({
       const outsideSide = panelSide === "left" ? "right" : "left";
       const overlap = 4;
       const viewportMargin = 6;
-      const thoughtText = visibleText(value, "Thoughts").replace(/\s+/g, " ");
+      const thoughtText = visibleText(value, translate("ui.trackerPanel.thoughtbubble.thoughts")).replace(/\s+/g, " ");
       const preferredWidth =
         thoughtText.length <= 38
           ? Math.min(220, Math.max(184, rect.width * 0.72))

@@ -1,4 +1,6 @@
+import { useMemo } from "react";
 import { Braces, CircleHelp, SquareTerminal, X } from "lucide-react";
+import { translate } from "../../localization/i18n";
 import { cn } from "../../lib/utils";
 import {
   NEUTRAL_PANEL_CLOSE_BUTTON,
@@ -81,10 +83,17 @@ export function SlashCommandFeedback({ feedback, onDismiss, className }: SlashCo
   const { t: localizeUi } = useUiTranslation();
   const lines = feedback.split(/\r?\n/);
   const firstContentIndex = lines.findIndex((line) => line.trim().length > 0);
-  const title = firstContentIndex >= 0 ? lines[firstContentIndex]!.trim().replace(/:$/, "") : "Slash command";
+  const title =
+    firstContentIndex >= 0
+      ? lines[firstContentIndex]!.trim().replace(/:$/, "")
+      : localizeUi("ui.chat.slashcommandfeedback.slashCommand");
   const bodyLines = firstContentIndex >= 0 ? lines.slice(firstContentIndex + 1) : [];
-  const TitleIcon =
-    title === "Available Commands" ? CircleHelp : title === "Supported Macros" ? Braces : SquareTerminal;
+  // Found once for each text, which keeps the language it was written in when the interface language changes.
+  const TitleIcon = useMemo(() => {
+    const isTitle = (key: string) => title === translate(key).replace(/:$/, "");
+    if (isTitle("ui.chat.slash.help.title")) return CircleHelp;
+    return isTitle("ui.chat.slash.macros.title") ? Braces : SquareTerminal;
+  }, [title]);
 
   return (
     <section className={cn(NEUTRAL_PANEL_SHELL, "mari-chrome-token-scope min-w-0 overflow-hidden text-xs", className)}>

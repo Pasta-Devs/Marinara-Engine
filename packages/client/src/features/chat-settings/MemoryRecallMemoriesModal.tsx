@@ -7,6 +7,7 @@ import {
   looksMostlyNonEnglish,
 } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { translate } from "../../localization/i18n";
 import {
   useChatMemories,
   useDeleteChatMemory,
@@ -43,7 +44,7 @@ function estimateMemoryTokens(memories: ChatMemoryChunk[]): number {
 }
 
 function formatMemoryChunkCount(count: number): string {
-  return `${formatNumber(count)} ${count === 1 ? "memory chunk" : "memory chunks"}`;
+  return translate("ui.chat.memoryRecall.chunkCount", { count, formatted: formatNumber(count) });
 }
 
 const MEMORY_CONTENT_CLASS =

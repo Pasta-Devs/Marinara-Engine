@@ -1,3 +1,4 @@
+import { translate } from "../localization/i18n";
 /**
  * The message a rejected `audio.play()` should show in the custom Music DJ player, or null when it should show nothing
  * (#8618):
@@ -9,5 +10,5 @@
 export function playbackErrorMessage(err: unknown, attempt: number, current: number): string | null {
   if (attempt !== current) return null;
   if ((err as { name?: unknown } | null)?.name === "AbortError") return null;
-  return err instanceof Error && err.message ? err.message : "Local playback failed";
+  return err instanceof Error && err.message ? err.message : translate("music.local.playbackFailed");
 }

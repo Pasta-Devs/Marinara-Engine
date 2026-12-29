@@ -108,7 +108,7 @@ export function IllustratorImageStyleSelect({
         label={localizeUi("ui.chat.chatsettingsdrawer.imageStyle")}
         value={styleProfileId}
         options={[
-          { value: "", label: emptyOptionLabel ?? "Use default style from Style Profiles in Advanced settings" },
+          { value: "", label: emptyOptionLabel ?? localizeUi("ui.chat.chatsettingsdrawer.useDefaultImageStyle") },
           ...imageStyleProfiles.profiles.map((profile) => ({ value: profile.id, label: profile.name })),
         ]}
         onChange={(value) => updateMeta.mutate({ id: chat.id, imageStyleProfileId: value || null })}

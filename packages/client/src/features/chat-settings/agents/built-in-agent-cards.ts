@@ -5,67 +5,67 @@ export const BUILT_IN_AGENT_CARDS = [
   {
     id: "lorebook-keeper",
     name: "Lorebook Keeper",
-    description: "Saves important story facts to the chat's lorebook as you play.",
+    description: "ui.chat.builtInAgents.lorebookKeeper",
   },
   {
     id: "card-evolution-auditor",
     name: "Card Evolution Auditor",
-    description: "Suggests character card updates when the story changes a character, for you to approve.",
+    description: "ui.chat.builtInAgents.cardEvolutionAuditor",
   },
   {
     id: "prose-guardian",
     name: "Prose Guardian",
-    description: "Cleans up repetitive or unwanted writing habits in AI messages.",
+    description: "ui.chat.builtInAgents.proseGuardian",
   },
   {
     id: "director",
     name: "Narrative Director",
-    description: "Gives the story a push in a new direction when you ask for it.",
+    description: "ui.chat.builtInAgents.narrativeDirector",
   },
   {
     id: "continuity",
     name: "Continuity Checker",
-    description: "Fixes mistakes about places, time, and physical details in AI messages.",
+    description: "ui.chat.builtInAgents.continuityChecker",
   },
   {
     id: "html",
     name: "Immersive HTML",
-    description: "Adds HTML/CSS/JS visual effects to AI messages.",
+    description: "ui.chat.builtInAgents.immersiveHtml",
   },
   {
     id: "knowledge-retrieval",
     name: "Knowledge Retrieval",
-    description: "Finds facts in your lorebooks and files that matter for the current scene.",
+    description: "ui.chat.builtInAgents.knowledgeRetrieval",
   },
   {
     id: "knowledge-router",
     name: "Knowledge Router",
-    description: "Picks the lorebook entries that fit the scene and gives them to the AI.",
+    description: "ui.chat.builtInAgents.knowledgeRouter",
   },
   {
     id: "expression",
     name: "Expression Engine",
-    description: "Changes character sprites to match how they feel.",
+    description: "ui.chat.builtInAgents.expressionEngine",
   },
   {
     id: "echo-chamber",
     name: "Echo Chamber",
-    description: "Shows a live stream-style chat reacting to your roleplay.",
+    description: "ui.chat.builtInAgents.echoChamber",
   },
   {
     id: "illustrator",
     name: "Illustrator",
-    description: "Creates images and videos for your chats.",
+    description: "ui.chat.builtInAgents.illustrator",
   },
   {
     id: "spotify",
     name: "Music DJ",
-    description: "Plays music that fits the mood of the story, from Spotify, YouTube, or your own Game Assets music.",
+    description: "ui.chat.builtInAgents.musicDj",
   },
   {
     id: "haptic",
     name: "Haptic Feedback",
-    description: "Controls connected intimate toys to match what happens in the story.",
+    description: "ui.chat.builtInAgents.hapticFeedback",
   },
 ] as const;
 

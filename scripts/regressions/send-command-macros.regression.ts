@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import "./fixtures/english-ui.js";
 import type { Persona } from "@marinara-engine/shared";
 import { api } from "../../packages/client/src/lib/api-client.js";
 import { prepareUserInputMessage } from "../../packages/client/src/lib/chat-macros.js";
