@@ -104,7 +104,7 @@ Der offizielle PocketTTS-Server hat keinen Endpunkt für eine Stimmenliste. Mari
 
 Bei **ElevenLabs** musst du eine Stimme wählen. Marinara lädt die gesamte Bibliothek des Kontos: persönliche, Workspace-, gespeicherte und Standardstimmen. Die Auswahl hat ein Suchfeld und zeigt, wie viele Stimmen geladen sind. Sie startet auf „Select an ElevenLabs voice“, und die Wiedergabe bleibt gesperrt, bis du eine echte Stimme wählst.
 
-Werden keine ElevenLabs-Stimmen geladen, zeigt jede Stimmenauswahl stattdessen ein Feld für eine Stimmen-ID. Das passiert, wenn der API-Key fehlt, die Anfrage scheitert oder das Konto keine Stimmen hat. Eine Stimmen-ID ist der Code, den ElevenLabs jeder Stimme gibt. Um eine zu finden, öffne **My Voices** (Meine Stimmen) auf der ElevenLabs-Website, klick bei einer Stimme auf die drei Punkte und dann auf **Copy voice ID** (Stimmen-ID kopieren).
+Werden keine ElevenLabs-Stimmen geladen, zeigt jede Stimmenauswahl stattdessen ein Feld für eine Stimm-ID. Das passiert, wenn der API-Key fehlt, die Anfrage scheitert oder das Konto keine Stimmen hat. Eine Stimm-ID ist der Code, den ElevenLabs jeder Stimme gibt. Um eine zu finden, öffne **My Voices** (Meine Stimmen) auf der ElevenLabs-Website, klick bei einer Stimme auf die drei Punkte und dann auf **Copy voice ID** (Stimm-ID kopieren).
 
 > **Hinweis:** Die Standardstimmen (Default voices) von ElevenLabs funktionieren ab dem 31. Dezember 2026 nicht mehr. Wenn du eine davon gespeichert hast, wähl vorher eine andere Stimme. Marinara ändert gespeicherte Stimmen nicht. ElevenLabs listet die Standardstimmen und Vorschläge für Ersatz unter [What are Default voices?](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices) auf.
 
@@ -141,7 +141,7 @@ Wird dieses Konto gelöscht oder wird diese Quelle nicht mehr angeboten, etwa na
 Diese Einstellung gibt Nebencharakteren, die der Game Mode mitführt, Stimmen aus einem gemeinsamen Pool. In Roleplay und Conversation hat das keine Wirkung.
 
 1. Schalte in **Random NPC voices** (zufällige NPC-Stimmen) die Option **Use default voices for random NPCs** (Standardstimmen für zufällige NPCs verwenden) ein.
-2. Setz Häkchen bei Stimmen in **Male NPC defaults** und **Female NPC defaults**. Werden keine ElevenLabs-Stimmen geladen, gib dort eine Stimmen-ID ein und klick auf **Add voice ID** (Stimmen-ID hinzufügen).
+2. Setz Häkchen bei Stimmen in **Male NPC defaults** und **Female NPC defaults**. Werden keine ElevenLabs-Stimmen geladen, gib dort eine Stimm-ID ein und klick auf **Add voice ID** (Stimm-ID hinzufügen).
 
 Ein mitgeführter NPC (Nicht-Spieler-Charakter) ohne eigene Stimme bekommt eine feste Zuteilung aus dem passenden Pool und behält sie für die Sitzung. Ein NPC mit zugewiesener Stimme behält diese Stimme. NPCs mit unklarem Geschlecht wählen aus beiden Pools. Findet die App keine als männlich oder weiblich gekennzeichneten Stimmen, nutzt jeder Pool die vollständige Liste.
 
@@ -241,7 +241,7 @@ Spricht die Stimme einen Charakter- oder Persona-Namen falsch aus, füge einen *
 
 - **Es wird nichts vorgelesen**: Prüf, ob **Voice** auf dem Tab **Aufgaben** nicht unter **Off** steht. Prüf dann den passenden Schalter für **Auto-play** oder nutze **Speak** an einer Nachricht.
 - **Die Zeile Voice zeigt The voice account is missing**: Das Konto hinter dem Sprachmodell wurde gelöscht oder lässt sich nicht verwenden. Wähl ein anderes Sprachmodell. Siehe [Ein Voice-Modell aus einem Konto verwenden](#use-a-voice-model-from-an-account).
-- **Keine Stimmen in der Liste**: Prüf, ob die Zeile **Voice** ein Modell und einen gültigen Key hat, und klick auf **Refresh voices from provider**. Der offizielle PocketTTS-Server nutzt Marinaras eingebaute Liste. Bei einem kompatiblen PocketTTS-Wrapper prüfst du, ob `<Address>/v1/voices` antwortet. Bei ElevenLabs kannst du stattdessen eine Stimmen-ID eingeben. Siehe [One voice for all](#one-voice-for-all).
+- **Keine Stimmen in der Liste**: Prüf, ob die Zeile **Voice** ein Modell und einen gültigen Key hat, und klick auf **Refresh voices from provider**. Der offizielle PocketTTS-Server nutzt Marinaras eingebaute Liste. Bei einem kompatiblen PocketTTS-Wrapper prüfst du, ob `<Address>/v1/voices` antwortet. Bei ElevenLabs kannst du stattdessen eine Stimm-ID eingeben. Siehe [One voice for all](#one-voice-for-all).
 - **ElevenLabs spricht nicht**: Wähl eine echte Stimme, nicht den Platzhalter „Select an ElevenLabs voice“. Prüf, ob das Modell ein Sprachmodell ist und kein Voice-Design-Modell, dessen ID `ttv` enthält.
 - **Eine Fehlermeldung sagt, dass die ElevenLabs-Stimme nicht mehr verfügbar oder ihre ID falsch ist**: ElevenLabs hat diese Stimme nicht. Wähl eine andere Stimme oder prüf die eingegebene ID.
 - **Eine Zeile bricht mit „No audio after 60 s“ ab**: Der Sprachserver braucht mehr Zeit. Erhöhe **Request timeout (seconds)** an der Stelle, die die Fehlermeldung nennt. Siehe [Zeitlimit für Anfragen](#request-timeout).

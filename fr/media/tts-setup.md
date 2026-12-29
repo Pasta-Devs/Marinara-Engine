@@ -104,7 +104,7 @@ Le serveur officiel de PocketTTS n'a pas de point d'accès pour lister les voix 
 
 Pour **ElevenLabs**, tu dois choisir une voix. Marinara charge toute la bibliothèque du compte : voix personnelles, voix de l'espace de travail, voix enregistrées et voix par défaut. Le sélecteur propose un champ de recherche et indique le nombre de voix chargées. Il démarre sur "Select an ElevenLabs voice", et la lecture reste bloquée tant que tu n'as pas choisi une vraie voix.
 
-Si aucune voix ElevenLabs ne se charge, chaque sélecteur de voix affiche à la place un champ pour un identifiant de voix. Cela arrive quand la clé API manque, que la requête échoue ou que le compte n'a aucune voix. Un identifiant de voix est le code qu'ElevenLabs donne à chaque voix. Pour en trouver un, ouvre **My Voices** (mes voix) sur le site web d'ElevenLabs, clique sur les trois points d'une voix, puis sur **Copy voice ID** (copier l'identifiant de la voix).
+Si aucune voix ElevenLabs ne se charge, chaque sélecteur de voix affiche à la place un champ pour un identifiant de voix. Cela arrive quand la clé API manque, que la requête échoue ou que le compte n'a aucune voix. Un identifiant de voix est le code qu'ElevenLabs donne à chaque voix. Pour en trouver un, ouvre **My Voices** (mes voix) sur le site web d'ElevenLabs, clique sur les trois points d'une voix, puis sur **Copy voice ID** (copier l'ID de la voix).
 
 > **Remarque :** les voix par défaut (Default voices) d'ElevenLabs cessent de fonctionner le 31 décembre 2026. Si tu en as enregistré une, choisis une autre voix avant cette date. Marinara ne modifie pas les voix enregistrées. ElevenLabs donne la liste des voix par défaut et des remplacements suggérés dans [What are Default voices?](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices).
 
@@ -141,7 +141,7 @@ Si ce compte est supprimé ou si cette source n'est plus proposée, par exemple 
 Ce réglage attribue des voix provenant d'une réserve commune aux personnages secondaires du jeu que Game Mode suit, les PNJ (personnages non-joueurs). Il n'a aucun effet en Roleplay ni en Conversation.
 
 1. Dans **Random NPC voices** (voix aléatoires des PNJ), active **Use default voices for random NPCs** (utiliser des voix par défaut pour les PNJ aléatoires).
-2. Coche des voix dans **Male NPC defaults** (voix par défaut des PNJ masculins) et **Female NPC defaults** (voix par défaut des PNJ féminins). Si aucune voix ElevenLabs ne se charge, saisis-y un identifiant de voix et clique sur **Add voice ID** (ajouter l'identifiant de voix).
+2. Coche des voix dans **Male NPC defaults** (voix par défaut des PNJ masculins) et **Female NPC defaults** (voix par défaut des PNJ féminins). Si aucune voix ElevenLabs ne se charge, saisis-y un identifiant de voix et clique sur **Add voice ID** (ajouter un ID de voix).
 
 Un PNJ suivi sans voix personnelle reçoit une voix stable tirée de la réserve correspondante et la garde pendant toute la session. Un PNJ à qui une voix a été attribuée garde cette voix. Les PNJ dont le genre est incertain puisent dans les deux réserves. Si l'application ne trouve pas de voix étiquetées masculines ou féminines, chaque réserve utilise la liste complète.
 

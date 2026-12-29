@@ -1234,7 +1234,7 @@ These are translation choices, not a native-reader review.
 
 ## ElevenLabs voice IDs (2026-12-29, #12042)
 
-- `media/tts-setup.md`: a *voice ID* is **음성 ID** and ElevenLabs' *Default voices* are **기본 목소리**, with the English name once in brackets. **Add voice ID**(음성 ID 추가) has no value in the UI pack yet.
+- `media/tts-setup.md`: a *voice ID* is **음성 ID** and ElevenLabs' *Default voices* are **기본 목소리**, with the English name once in brackets. **Add voice ID**(음성 ID 추가) follows the app's own label.
 - **My Voices**(내 음성) and **Copy voice ID**(음성 ID 복사) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
@@ -1280,5 +1280,67 @@ Places that a native reader should look at first:
 - connections.defaults.role.voice: 음성(음성 합성) repeats the word 음성, and the FAQ has to repeat it too.
 - ui.game.gamesurfacecomponent.elements.*: game words (암흑, 냉기) instead of the literal 그림자 and 얼음; see them in '{{element}} 타격'.
 - ui.faq.gameSetup.repair, ui.faq.audioCalls.turnOn, ui.faq.audioCalls.input, ui.faq.pictureModes.default: names stay in English because the app shows them in English.
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, older texts read again and number forms (2026-12-29)
+
+About 1,450 older translations were compared with the present English, and about 80 messages with a number became whole sentences with real number forms. Where an older section names something differently, this one counts.
+
+One name per thing:
+
+- Tools (Presets tab) = 도구 (was 함수, 기능)
+- provider = 제공자 (was 연결, also 프로바이더, 공급자, 제공업체); account = 계정 (was 연결)
+- Decision model = 결정 모델 (was also 판단 모델, Decision 모델); built-in decision model = 내장 결정 모델
+- Decision (job) = 판단, Decision settings = 판단 설정, Decision provider / source = 판단 제공자 / 판단 소스 (was also 결정 제공자 / 결정 소스)
+- Built-in model = 내장 모델 (was also 내장 로컬 모델)
+- Voice (job) = 음성 (was 음성(음성 합성)); Voice settings = 음성 설정
+- Dictation = 받아쓰기 (was 받아쓰기(음성을 텍스트로))
+- Image reading = 이미지 읽기 (was also 이미지 판독)
+- Provider tests = 제공자 테스트 (was 연결 테스트)
+- Image / Video / Selfie / Captioning / Generation / Audio / Scene effects model = 이미지 / 동영상 / 셀카 / 캡션 / 생성 / 오디오 / 장면 효과 모델 (was …연결)
+- Main = 메인, Follow Main = 메인 따르기 (was also Main, Main 따르기)
+- Mode names = 대화, 롤플레이, 게임 (was also Conversation, Roleplay, Game)
+- Professor Mari = Mari 교수님 (was also Professor Mari in 26 texts)
+- Impersonate = 유저 사칭 (was also Impersonate)
+- Function calling (Chat Settings) = 기능 호출 (was also 함수 호출)
+- Parameters = 매개변수 (was also 파라미터)
+- Constant = 상시 (was also 상수); Pre-Generation = 생성 전 (was also 사전 생성)
+- Classic (Professor Mari's runtime) = 클래식 (was also Classic); top bar = 상단 바 (was also 상단 막대)
+- Combat Preference = 전투 방식 설정 (was also 전투 선호도, 전투 설정)
+- Already the same everywhere: Model override = 모델 재정의, Game Master model = 게임 마스터 모델, Embedding model = 임베딩 모델, Agent Organizer = Agent Organizer (not translated)
+
+Messages with a number, and the last new texts:
+
+- Counters: 개 for almost everything, 명 for characters whose schedules are meant, 대 for haptic devices, 줄 for lines, 회 for calls
+- Characters in the library = 캐릭터 {{count}}개, as in the current library texts
+- Short toasts without a full stop keep the old short style (내보냄 / 삭제됨 / 삭제 실패); texts with a full stop are whole sentences (내보냈습니다 / 가져오지 못했습니다)
+- days scheduled = {{count}}일 계획됨 (the old 예정됨 could be read as 'planned for the Nth')
+- inventory item = 아이템 (the old piece said 항목)
+- X proposed N changes = X의 변경 제안 N개, which avoids 이(가)
+- entries in the summaries editor = 요약 {{count}}개
+- agent jobs = 한 번에 에이전트 작업 {{count}}개, right for 1 and for more
+- ~N tokens = 약 N 토큰
+- Shuffle = 'Shuffle' and Shuffle 풀, Follow Main = '메인 따르기', exactly as the labels
+- Tools = 도구 (the present name of the tab)
+- field = 입력란
+
+Places that a native reader should look at first:
+
+- connections.defaults.feature.impersonateConnectionId and the other Impersonate texts: 유저 사칭 follows the glossary but sounds like fraud; a native speaker should decide
+- ui.chat.chatarea.chooseASceneVideoConnectionInChatSettingsFirst: 비디오 and 동영상 are mixed in the app. I used 동영상 모델 for Video model and kept 장면 비디오 for the Scene Video setting
+- game.style.overworld.title: Overworld here, but 월드 맵 on game.overworld.region, which is also World map
+- game.combat.ruleset.* and game.ruleset.*: 룰셋 (about 105 texts) and 규칙 집합 (about 48) are mixed. Left
+- ui.chat.chatsettingsdrawer.youtubeModeUsesTheMusicDjAgentSYoutube: 'YouTube 제공자' sounds odd, follows English
+- ui.chatSettings.functioncallingsection.*: the section is called 기능 호출 but its texts say 함수; English still says functions there, so I left them
+- ui.modals.whatsnewmodal.release254.intro keeps 'Professor Mari입니다', because she speaks about herself and 교수님 would be wrong there
+- ui.chat.chatgallery.baseIllustrator and others: agent names are half English, half Korean (Illustrator / 일러스트레이터); known in the glossary, left
+- ui.panels.backgroundpicker.addValue1ToFavorites and a few more: I corrected particles only where I came across them; ui.modals.import.zipError.* still uses 이 and 은 after a file name
+- All *_one keys: Korean has only the category 'other', so the app always shows the _other form, also for 1. The _one texts are written, but should never be seen.
+- ui.panels.characterspanel.*: 캐릭터 N개 in the library, while chats and schedules count characters with 명. Both are in the present interface; a native speaker may want one counter.
+- ui.chat.chatsettingsdrawer.daysScheduled: {{count}}일 계획됨 is very short; check it on the character's row.
+- ui.chat.memoryrecallmemoriesmodal.chunksHeading: 메모리 청크 as in the current count text, while the rest of that window says 기억.
+- ui.tokens.estimate: 약 N 토큰 with a space; the present interface writes it with and without the space about equally often.
+- ui.agents.customagentrepositoriesmodal.contentChangesToReview: 콘텐츠 변경 사항 kept from the old text; 내용 변경 would be more Korean.
 
 These are translation choices, not a native-reader review.

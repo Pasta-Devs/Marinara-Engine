@@ -1186,7 +1186,7 @@ These are translation choices, not a native-reader review.
 
 ## ElevenLabs voice IDs (2026-12-29, #12042)
 
-- `media/tts-setup.md`: a *voice ID* is **声のID** and ElevenLabs' *Default voices* are **デフォルトの声**, with the English name once in brackets. **Add voice ID**(声のIDを追加) has no value in the UI pack yet.
+- `media/tts-setup.md`: a *voice ID* is **声のID** and ElevenLabs' *Default voices* are **デフォルトの声**, with the English name once in brackets. **Add voice ID**(声のIDを追加) follows the app's own label.
 - **My Voices**(自分の声) and **Copy voice ID**(声のIDをコピー) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
@@ -1226,5 +1226,61 @@ Places that a native reader should look at first:
 - ui.chat.chatsettingsdrawer.illustratorMakesDescription: three choices in one sentence; check that it reads naturally.
 - ui.characters.schedulemanager.removeSchedulesConfirm_*: the English 'that uses them' is unclear; translated as chats that use the schedules.
 - ui.faq.gameSetup.repair, ui.faq.audioCalls.turnOn, ui.faq.audioCalls.input, ui.faq.pictureModes.default: names stay in English because the app shows them in English.
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, older texts read again and number forms (2026-12-29)
+
+About 1,450 older translations were compared with the present English, and about 80 messages with a number became whole sentences with real number forms. Where an older section names something differently, this one counts.
+
+One name per thing:
+
+- Tools (Presets tab) = ツール (was 関数)
+- Built-in model = 内蔵モデル (was also 内蔵のローカルモデル, 内蔵ローカルモデル)
+- Voice (job) = 音声 (was 音声合成(Text to Speech)); Voice settings = 音声の設定
+- Dictation = 音声入力 (was 音声入力(Speech to Text), 文字起こし)
+- Decision (job) = 判断 (was Decision); Decision settings = 判断の設定
+- Image reading = 画像の読み取り (was also 画像認識)
+- Scene effects = シーンの演出 (was also シーンエフェクト, シーン効果)
+- account = アカウント, provider = プロバイダー (was 接続)
+- Music & Sound Effects account = 音楽と効果音のアカウント (was a 接続)
+- Image / Video / Selfie / Captioning / Generation model = 画像モデル / 動画モデル / 自撮りモデル / キャプション生成モデル / 生成モデル (was …接続)
+- Provider tests = プロバイダーのテスト (was 接続テスト)
+- Marinara's own search = Marinara独自の検索
+- critical failure = 大失敗 (was also 致命的失敗)
+- Impersonate = なりきり (was also なりすまし)
+- Classic (Professor Mari's runtime) = クラシック (was also Classic)
+- State Editor = 状態エディター, as the window's title (was also State Editor)
+- Mode names in labels = Conversation, Roleplay, Game / Gameモード (was also 会話, ロールプレイ, ゲームモード)
+- Already the same everywhere: Decision model = 判断モデル, Model override = モデルの上書き, Game Master model = ゲームマスターのモデル, Embedding model = 埋め込みモデル, Agent Organizer = エージェント整理
+
+Messages with a number, and the last new texts:
+
+- Counters: 個 for files, folders, agents, sprites, presets, personas, tools and parameters; 件 for entries, chats, regexes, backgrounds, vectors, clips and notes; 冊 for lorebooks; 人 for characters; 台 for haptic devices; 枚 for images
+- Files in the game asset browser: 個 instead of the old 件, because the window titles there already say {{count}}個のファイル
+- Haptic device = デバイス (the old piece said 端末, the rest of that panel says デバイス)
+- agents 'removed' = 削除, because the button and the confirmation in the same place say エージェントを削除 (the old toast said 取り外しました)
+- folders excluded = 除外中 (a state, the old text said 除外しました)
+- agent jobs = エージェントのジョブを同時に{{count}}個まで, so that it also reads right for 1
+- entries in the summaries editor = {{count}}件の要約
+- ~N tokens = 約Nトークン, as in the current texts
+- Tools = ツール (the present name of the tab)
+- field = 欄
+
+Places that a native reader should look at first:
+
+- game.overworld.show, game.style.overworld.title, ui.game.makeworld.intro: three words for Overworld (Overworld, ワールドマップ, オーバーワールド), and ワールドマップ is also World map. Left
+- ui.chat.chatsettingsdrawer.youtubeModeUsesTheMusicDjAgentSYoutube: 'YouTube provider' sounds odd, follows English
+- omnibar.settings.aside.connection.label: 'Answer with' = 回答に使うモデル is a guess from the context
+- ui.game.gamesetupwizard.sceneEffectsConnection: シーンの演出モデル, a native speaker may prefer another form
+- ui.chat.endscenebar.thisWillCreateANewRoleplayChatFromThe, ui.chat.summarypopover.offForThisRoleplayChat: running text still says ロールプレイ for roleplay chats while the labels say Roleplay. I changed only labels and the texts beside them
+- ui.faq.pictureModes.default: the picture mode names stay English because I couldn't see how the Illustrator package shows them
+- ui.modals.whatsnewmodal.* for 2.5.x: some of these keys no longer exist in English and can't be edited; they still name old labels
+- All *_one keys: Japanese has only the category 'other', so the app always shows the _other form, also for 1. The _one texts are written, but should never be seen.
+- ui.connections.connectioneditor.parallelAgentJobs_other: says 同時に…個まで (up to N at the same time), a little more than 'N agent jobs', because it also has to stand for 'One agent job at a time'.
+- ui.panels.extensionsettings.extensionsSavedAsDrafts: 無効な下書き follows the neighbouring texts, but 無効な can also be read as 'invalid'. If it is changed, the three older texts there should change too.
+- ui.panels.ttsconfigcard.pauseBetweenDialogues: セリフ間の間 repeats 間, kept because the older label for the same slider says the same.
+- ui.chat.chatsettingsdrawer.extraCallsPerTurn and agentInstructionTokens: written with a colon (追加の呼び出し: 約3回/ターン), stand on one line that is cut off on narrow screens; look at them on a phone.
+- ui.panels.agentspanel.failedToDeleteAgents and failedToRemoveAgents are now the same text.
 
 These are translation choices, not a native-reader review.

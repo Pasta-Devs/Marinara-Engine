@@ -1258,8 +1258,8 @@ These are translation choices, not a native-reader review.
 
 ## ElevenLabs voice IDs (2026-12-29, #12042)
 
-- `media/tts-setup.md`: a *voice ID* is **идентификатор голоса** and ElevenLabs' *Default voices* are **стандартные голоса**, with the English name once in brackets. **Add voice ID** (добавить идентификатор голоса) has no value in the UI pack yet.
-- **My Voices** (мои голоса) and **Copy voice ID** (скопировать идентификатор голоса) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `media/tts-setup.md`: a *voice ID* is **идентификатор голоса** (**ID голоса** in the app's labels) and ElevenLabs' *Default voices* are **стандартные голоса**, with the English name once in brackets. **Add voice ID** (добавить ID голоса) follows the app's own label.
+- **My Voices** (мои голоса) and **Copy voice ID** (скопировать ID голоса) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
 These are translation choices, not a new native-reader review.
@@ -1303,5 +1303,78 @@ Places that a native reader should look at first:
 - ui.faq.dataFolder.contents: "папка хранения файлов" follows the existing term; the folder on disk is simply called storage.
 - ui.faq.switchChats.newBranch: "до этого сообщения" is as open as the English "up to that message" about whether the message itself is copied.
 - ui.faq.categories.topIssue: "Частая проблема" also stands on entries that are plain questions, such as how to connect a model.
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, older texts read again and number forms (2026-12-29)
+
+About 1,450 older translations were compared with the present English, and about 80 messages with a number became whole sentences with real number forms. Where an older section names something differently, this one counts.
+
+One name per thing:
+
+- Tools (tab in Presets) = Инструменты (was Функции)
+- Built-in model = Встроенная модель (was Local Model, Локальная модель, Локальный отдельный процесс)
+- Decision model = Модель решений (was Отдельный процесс решений)
+- Decision provider = провайдер решений (was подключение решений)
+- Image model = Модель изображений (was Подключение для изображений)
+- Selfie / Video / Scene effects model = Модель селфи / Модель видео / Модель эффектов сцены (were Подключение для ...)
+- Audio model = Аудиомодель, Video generation model = Модель генерации видео (were Подключение для ...)
+- Generation model = Модель генерации, Captioning model = Модель описания изображений (were Подключение для ...)
+- Provider = Провайдер (was Подключение)
+- Service (field in the connection editor) = Сервис (was Провайдер)
+- Model ID = ID модели (was Модель)
+- Provider tests = Проверки провайдера (was Проверки подключения)
+- Embedding provider = Провайдер эмбеддингов (was Подключение для эмбеддингов)
+- Summary provider = Провайдер сводок (was a name with Подключение)
+- Music & Sound Effects account = Аккаунт музыки и звуковых эффектов (was a name with Подключение)
+- Marinara's own search = Собственный поиск Marinara (was Нет (встроенная локальная модель))
+- Compatible (export format) = Совместимый; Native stays Native
+- Image reading prompt = промпт распознавания изображений (one text said промпт чтения изображений)
+- Already the same everywhere, not changed: Model override = Переопределение модели, Game Master model = Модель ведущего, Embedding model = Модель эмбеддингов, Agent Organizer = Организатор агентов
+
+Messages with a number, and the last new texts:
+
+- Result messages: the participle agrees with the number: Удален 1 / Удалены 2 / Удалено 5; time spans stay neuter after 2 (Запланировано 2 дня)
+- Characters and agents as object: genitive after 2 to 4 (Удалить 2 персонажей?, Не удалось удалить 2 агентов), as in settings.agentImports.import.failed
+- Personas as object: treated as things (Удалить 2 персоны?), as in the existing "Удалить персоны"
+- seconds after a number = с (as settings.units.secondsShort)
+- regex (exported) = regex-скрипт (as in regex.bulk.* and the character regex section)
+- Tools = инструменты
+- Remove agents (library) = удалить, not убрать as in the old pieces, because the button and the question before it say Удалить
+- vision prompt = визуальный промпт (was промпт зрения)
+- extra call/turn = доп. вызов за ход, shortened because the line is cut off when it is too long
+- agent proposed N changes = "{{agent}} предлагает N изменений", present tense, so the agent needs no gender
+- expression sprite = спрайт выражений; full-body sprite = спрайт в полный рост
+- provider block = блок провайдера; unchanged line = неизмененная строка
+- Shuffle pool = набор Shuffle (as in chat.settings.connectionModel.shuffleDetail)
+- network connection (firewall text) = соединение, internet connection = подключение к интернету, so neither is mistaken for the Connections section
+- chooseDate = Выбрать дату (it is the name of the calendar button and of its window)
+
+Places that a native reader should look at first:
+
+- ui.chatSettings.connectionsection.whichAiProviderAndModelToUseForThis: names the options the app really shows ("Использовать основную", "Shuffle"), while the English sentence says 'Use default' and 'Random'.
+- connections.defaults.role.voice and connections.defaults.role.stt: keep the additions "(синтез речи)" and "(распознавание речи)", because the glossary uses them in the window name.
+- ui.chat.chatsettingsdrawer.selfieConnection: the label is "Модель селфи", while neighbouring texts speak of the "провайдер селфи". English mixes the two in the same way.
+- ui.chatSettings.functioncallingsection.*: still "функции", because English still says functions there.
+- ui.game.gamesetupsummary.* and ui.game.gamesetupshare.*: still "подключение", because English still says connection, although the wizard's field is now called "Модель".
+- roleplay.commands.sound.defaultConnection: "Подключение музыки и звуковых эффектов" here, but "Аккаунт" in connections.audioGeneration.connection. English differs in the same way.
+- generation.fallback.fallback and generation.fallback.reason.failed: English only says "your fallback"; the Russian keeps "резервное подключение". A native speaker may prefer another noun.
+- ui.connections.connectioneditor.connection: "провайдер" is inserted into the delete question in place of a name; check how the whole question reads.
+- game.combat.ruleset.event.moraleCheck.surprised: "Бой застает {{actor}} врасплох" avoids gender, but the name is not declined; the same goes for game.combat.ruleset.event.inside.
+- game.combat.ruleset.event.reason.* and game.combat.ruleset.event.dyingStable: still use masculine forms ("держал", "стабилизирован"). I left them because the meaning is right.
+- navigation.topbar.cardBrowser, navigation.back.toCardBrowser and ui.cardUpdate.reasonBrowser: three different Russian names for the card browser. Not changed; someone should pick one.
+- ui.chat.chatsettingsdrawer.youtubeModeUsesTheMusicDjAgentSYoutube: "провайдер YouTube" follows the English but sounds a little odd.
+- ui.agents.regexscripteditor.bbadwordB: put back to the Latin example \bbadword\b, because \b does not work with Cyrillic letters in JavaScript.
+- settings.agentImports.review.functionsSkipped_*: "bundled tool" is now "инструмент из этого импорта", because "встроенный" would sound like a tool built into the app.
+- ui.panels.characterspanel.deleteSelectedCharactersQuestion_few, failedToDeleteCharacters_few, ui.panels.agentspanel.failedToDeleteAgents_few, failedToRemoveAgents_few: right for 2 to 4 (двух персонажей), but for 22, 23, 24 strict grammar wants "22 персонажа". One form cannot serve both.
+- ui.panels.personaspanel.deleteSelectedPersonasQuestion_few, failedToDeletePersonas_few: "2 персоны" treats a persona as a thing; a strict reader may expect "2 персон".
+- ui.ui.spritegenerationmodal.sliceAgainHelp_one and ui.chat.conversationquicksetup.generatingSchedules_one: the singular (исходный лист, Создание расписания) would also show for 21 sheets or 21 characters. I kept it because such numbers are very unlikely here.
+- ui.connections.connectioneditor.parallelAgentJobs_one: has no number, which is safe only because the field allows 1 to 16.
+- ui.panels.agentspanel.removedAgents, failedToRemoveAgents: changed from Убрано to Удалено, so failedToRemoveAgents now reads the same as failedToDeleteAgents.
+- ui.chat.homeprofessormarichat.imagesResizedForVision: "визуальный промпт" is my choice for vision prompt; check that it is understood.
+- ui.panels.imagestyleprofileseditor.fragmentsCleaned: "Очищен фрагмент" keeps the old verb, but the fragments are probably removed, so "Убран" might be clearer.
+- ui.chat.summarieseditormodal.entryCount: says "записи" like the English entries, while other texts in the same window count "сводки".
+- regex.library.exportedRegexes: says regex-скрипт, while the tab in Presets is called "Регулярные выражения".
+- ui.chatSettings.connectionsection.whichAiProviderAndModelToUseForThis: now says "набор Shuffle", but older texts that were not in this list (ui.chat.quickconnectionswitcher.*, ui.chat.characterscheduleeditormodal.randomConnectionHint) still say "случайный набор".
 
 These are translation choices, not a native-reader review.

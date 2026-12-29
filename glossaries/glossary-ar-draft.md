@@ -259,3 +259,76 @@ Places that a native reader should look at first:
 - ui.lorebooks.expandeddrawer.secondaryKeysHelp uses مدخل for entry like its neighbours in the drawer, while the lorebook editor says إدخال.
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, older texts read again and number forms (2026-12-29)
+
+About 1,450 older translations were compared with the present English, and about 80 messages with a number became whole sentences with real number forms. Where an older section names something differently, this one counts.
+
+One name per thing:
+
+- Built-in model = النموذج المدمج (was النموذج المحلي, النموذج المحلي المدمج, نموذج مضمن, نموذج مدمج, مرافق محلي, خدمة محلية مساعدة)
+- Built-in decision model = نموذج القرار المدمج (was خدمة القرار المساعدة)
+- Decision model = نموذج القرار (already used in most places, now also the window title)
+- Decision provider = مزود القرار (was اتصال القرار)
+- Game Master model = نموذج مدير اللعبة (was نموذج مدير اللعبة / الفريق)
+- Image model = نموذج الصور, Image model override = تجاوز نموذج الصور (was اتصال الصور, تجاوز اتصال توليد الصور)
+- Video model, Audio model, Captioning model, Generation model = نموذج الفيديو, نموذج الصوت, نموذج وصف الصور, نموذج التوليد (was اتصال ...)
+- Service (field in the connection editor) = الخدمة (was المزود), Model ID = معرف النموذج (was النموذج)
+- Provider test, Provider tests = اختبار المزود, اختبارات المزود (was اختبار الاتصال, اختبارات الاتصال)
+- Delete model, Export model = حذف النموذج, تصدير النموذج (was حذف الاتصال, تصدير الاتصال)
+- Import account, Delete account = استيراد حساب, حذف الحساب (was استيراد اتصال, حذف الاتصال)
+- Default agent provider = مزود الوكلاء الافتراضي (was اتصال الوكيل الافتراضي in the options, although the help text already said مزود الوكلاء)
+- Parameters = المعاملات (was إعدادات الدردشة الافتراضية for the section, المعلمات in two other texts)
+- More (section in the connection editor) = المزيد (was متقدم)
+- Draw (weapon) = سحب (was إمساك باليد)
+- Roleplay as a mode = تقمّص الأدوار (was لعب الأدوار in eight texts)
+- Decision (job) = «القرار» wherever a text quotes it (was «قرار»)
+- Knowledge Router stays in Latin letters in the lorebook help (was موجّه المعرفة)
+- Model override = تجاوز النموذج, Embedding model = نموذج التضمين, Agent Organizer in Latin letters: already the same everywhere
+
+Messages with a number, and the last new texts:
+
+- zero in result messages is a real negative sentence (لم يتم حذف أي ملف, لم يفشل نسخ أي ملف); counters, questions and buttons keep the digit 0
+- provider block = كتلة للمزود (كتلتان, كتل), without the vowel mark, like the glossary's المزود
+- regex (exported) = تعبير نمطي, like the section name التعبيرات النمطية
+- tool = أداة, parameter = معامل
+- stored embedding vector = متجه تضمين مخزن
+- entry in the lorebook editor and the summaries window = مدخل, like the texts around it
+- persona = شخصية مستخدم, preset = إعداد مسبق
+- game asset = أصل للعبة (dual أصلين للعبة), because أصلي لعبة would read as 'original'
+- agents triggered = تم تشغيل ... وكيل
+- extra call/turn = استدعاء إضافي/دور; only the dual says نحو instead of the tilde (نحو استدعاءين إضافيين/دور)
+- about 2 tokens = رمزان (~{{tokens}}), because {{tokens}} has to stay
+- '{{chars}} chars' = الأحرف: {{chars}}, which is right for every number, instead of a fixed حرف
+- second as a short unit = ث, as in settings.units.secondsShort
+- source sheet = ورقة المصدر (dual ورقتي المصدر, plural أوراق المصدر)
+- Follow Main = «اتباع الرئيسي», Shuffle = «عشوائي», Shuffle pool = مجموعة «عشوائي»
+- '{{agent}} proposed {{count}} changes' = اقترح {{agent}} إجراء {{count}} تغييرات: the word إجراء stands between a Latin agent name and the number, so that they do not swap places in right-to-left text
+- Deleted / Exported = تم حذف / تم تصدير in all panels; the personas and presets panels used حُذفت and صُدّرت before
+- Backticks belong to the guides only, because the interface shows them as they are. A value such as 50% or 0.60+ gets the invisible marks U+2066 and U+2069 around it instead; a plain word such as d20 needs nothing.
+
+Places that a native reader should look at first:
+
+- connections.defaults.role.voice, connections.defaults.role.stt: the English is now only Voice and Dictation, the Arabic still adds (تحويل النص إلى كلام) and (تحويل الكلام إلى نص). I left both because the binding glossary fixes Voice settings as إعدادات الصوت (تحويل النص إلى كلام) and the FAQ quotes that name. If you shorten them, also change ui.faq.audioCalls.voice, ui.faq.voices.autoPlay, ui.faq.voices.setUp, tts.errors.timeout and ui.characters.voice.help.
+- ui.game.gameinventory.amountHint: worded as start with a + or - sign instead of +N and -N, because the signs would jump to the other side of the letter in right-to-left text. Check it in place.
+- chat.advancedMemory.decisionConnection, chat.advancedMemory.chooseDecisionConnection, roleplay.commands.sound.defaultConnection, ui.agents.storyboard.videoConnection: the English still says connection there, so the Arabic says اتصال beside مزود, نموذج and حساب elsewhere.
+- ui.chat.chatsettingsdrawer.galleryVideoAndImageAnimateUseThisConnectionWith: it quotes Gallery Video and Image Animate, but I found no label with those names in English or in Arabic.
+- ui.connections.connectioneditor.testImage: the button is صورة تجريبية (a test picture) and the fal.ai help now quotes it that way. A native speaker may prefer a verb form for the button.
+- ui.agents.agenteditor.secretPlotPromptHelp, ui.agents.secretplotpanel.*, generation.agentBubble.secretPlotUpdated: arc is القوس, a literal word, while plot arcs elsewhere are مسارات الحبكة. I left it because the whole secret plot section uses it the same way.
+- ui.modals.modeldownloadmodal.theBundledModelIsDeliberatelySmallSoItCan: the English says bundled model. I wrote النموذج المدمج because it is the same model.
+- game.combat.ruleset.event.damageVulnerable: ضعيف for vulnerable can read as weak. A tabletop player should check it.
+- settings.accessStatus.* and the proxy texts: وكيل still means both agent and proxy in older texts.
+- The Function Calling section in Chat Settings still says functions in English, so the Arabic keeps الدوال there while Presets says الأدوات.
+- ui.chat.memoryrecallmemoriesmodal.chunksHeading_two: <b>جزآن</b> من الذاكرة, while the other forms say أجزاء ذاكرة. The <b> tag has to stay, so the word is bold instead of a number. The older ui.chat.memoryRecall.chunkCount_two is worded differently again
+- ui.tokens.estimate_two and ui.chat.chatsettingsdrawer.agentInstructionTokens_two: رمزان (~2) looks different from the neighbouring counts (~1 رمز, ~5 رموز). It is correct, but should be seen in place
+- ui.chat.chatsettingsdrawer.extraCallsPerTurn_*: short form with /دور and long words such as استدعاءات إضافية; the line is cut off when too long, so check it on a phone
+- ui.chat.chathistorysection.providerBlockCount_*: كتلة للمزود means a block as it is sent to the provider. A native reader should say whether that is clear
+- ui.chat.roleplayhudactionsmenu.agentsTriggered_*: 'triggered' is worded as تم تشغيل (were run). The old piece said مُشغَّل
+- ui.panels.imagestyleprofileseditor.fragmentsCleaned_*: تمت تنقية follows the neighbouring text (تنقية), although the fragments are removed rather than cleaned
+- ui.panels.gameassetssettings.* uses أصل like the other texts in that panel, while the section title and the glossary say موارد اللعبة
+- ui.gameAssets.gameassetsbrowserview.deleteSelectedFilesQuestion_*: هل أنت متأكد is the masculine form that the present translation already uses for every 'Are you sure'. The glossary gives no way around it, so I kept it
+- ui.chatSettings.connectionsection.whichAiProviderAndModelToUseForThis: Shuffle pool is مجموعة «عشوائي» here, but chat.settings.connectionModel.shuffleDetail says مجموعة Shuffle and other older texts say المجموعة العشوائية. One wording should be chosen
+- ui.panels.ttsconfigcard.pauseBetweenDialogues_few: ثوان without the tanwin mark, as the glossary asks; the old piece in this place had ثوانٍ
+- Some kept words still carry marks (جارٍ, محدّثة, لموجّه), as in the old pieces of the same places, while the glossary prefers none
+
+These are translation choices, not a native-reader review.

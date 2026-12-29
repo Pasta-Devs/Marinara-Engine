@@ -699,8 +699,8 @@
     },
     {
       "path": "media/tts-setup.md",
-      "sha256": "74883b9acc2bf67a08f33524c7d28140e83f7d39f56d35020c5eea4f971b2ab1",
-      "bytes": 57484
+      "sha256": "a4a5100d141467df461790cc0c99b5d75169d53d823d612633c5b777deb6f980",
+      "bytes": 57544
     },
     {
       "path": "prompts/conditional-prompts.md",

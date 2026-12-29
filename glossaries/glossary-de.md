@@ -1616,8 +1616,8 @@ These are translation choices, not a native-reader review.
 
 ## ElevenLabs voice IDs (2026-12-29, #12042)
 
-- `media/tts-setup.md`: a *voice ID* is **die Stimmen-ID** and ElevenLabs' *Default voices* are **die Standardstimmen**, with the English name once in brackets. **Add voice ID** (Stimmen-ID hinzufügen) has no value in the UI pack yet.
-- **My Voices** (Meine Stimmen) and **Copy voice ID** (Stimmen-ID kopieren) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
+- `media/tts-setup.md`: a *voice ID* is **die Stimm-ID** and ElevenLabs' *Default voices* are **die Standardstimmen**, with the English name once in brackets. **Add voice ID** (Stimm-ID hinzufügen) follows the app's own label.
+- **My Voices** (Meine Stimmen) and **Copy voice ID** (Stimm-ID kopieren) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
 These are translation choices, not a new native-reader review.
@@ -1653,5 +1653,65 @@ Places that a native reader should look at first:
 - ui.faq.categories.topIssue: Top-Problem is short enough for the badge, but colloquial.
 - ui.chat.summarypopover.intervalMessages_one and readBehindReplies_one: these are single words beside a number field; I did not see on screen how they read next to the text before them.
 - ui.faq.* says Presets, while the panel and the help text navigation.sidebarHelp.presets say Voreinstellungen. The interface already mixes both.
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, older texts read again and number forms (2026-12-29)
+
+About 1,450 older translations were compared with the present English, and about 80 messages with a number became whole sentences with real number forms. Where an older section names something differently, this one counts.
+
+One name per thing:
+
+- Tools tab in Presets = Tools, single one Tool (was Funktionen, Funktion)
+- Agent Organizer = Agent Organizer (was Agenten herunterladen on buttons and in directions)
+- Decision model = Entscheidungsmodell (was Decision-Modell in 10 texts)
+- Decision provider = Entscheidungsanbieter (was Entscheidungsverbindung)
+- Main, the chat job = Main, Main-Modell (was Hauptmodell or Hauptverbindung in 10 texts)
+- Voice, the job = Stimme, its window Einstellungen für Stimme (was Stimme (Text to Speech))
+- Dictation, the job = Diktat (was Diktat (Speech to Text))
+- Shared voice = Gemeinsame Stimme (was Stimme für alle Charaktere)
+- Image model = Bildmodell; Image provider = Bildanbieter (both were Bildverbindung)
+- Video model = Videomodell; Selfie model = Selfie-Modell (were Videoverbindung, Selfie-Verbindung)
+- Captioning model = Modell für Bildbeschreibungen (was Verbindung für Bildbeschreibungen)
+- Image reading model = Modell für „Bilder lesen“, after its label (was Modell für Bildbeschreibungen)
+- Embedding provider = Embedding-Anbieter (was Embedding-Verbindung)
+- Default agent provider = Standard-Agentenanbieter (was Standard-Agentenverbindung)
+- Image model override = Eigenes Bildmodell, like Model override = Eigenes Modell
+- Already one name everywhere, left as they were: Built-in model = Eingebautes Modell, Model override = Eigenes Modell, Game Master model = Game-Master-Modell, Embedding model = Embedding-Modell
+
+Messages with a number, and the last new texts:
+
+- exported regex = Regex-Skript / Regex-Skripte (as in the rest of the interface; scripts are what gets exported)
+- item in a Game Assets folder = Element / Elemente (the old piece said Gegenstand, which is a game item)
+- failed background import = Hintergrund konnte nicht importiert werden (Hintergrundimport can be read as an import running in the background)
+- game asset / asset in the upload messages = Spielressource / Ressource, like the other messages of that panel (was Game-Asset / Asset-Upload)
+- Personal Extensions in the draft message = persönliche Erweiterungen, like the section title
+- vision prompt (Professor Mari) = Bilderkennung (Bild-Prompt means the prompt for image generation elsewhere)
+- Follow Main = Main folgen; Shuffle = Shuffle; Shuffle pool = Zufallspool (as in the present texts)
+- param = Parameter (same in singular and plural)
+- This cannot be undone = Das kann nicht rückgängig gemacht werden (the most common wording; two of the old pieces began with Dies)
+- seconds after a number = s, with a space in {{seconds}} s
+
+Places that a native reader should look at first:
+
+- ui.panels.ttsconfigcard.allCharactersVoice: now Gemeinsame Stimme, because English says Shared voice and includes personas; the glossary's first round still lists Stimme für alle Charaktere
+- connections.decision.nativeModels: the glossary's section for the guides uses Decision-Modell in prose, while most interface texts say Entscheidungsmodell; I made the interface one, the guides may now differ
+- connections.defaults.role.decision: the job itself stays Decision in English, next to Entscheidungsmodell; a native speaker may prefer Entscheidung, but several texts quote it
+- ui.connections.connectioneditor.provider: Service is now Dienst, because Anbieter is used for provider in the same window
+- ui.connections.connectioneditor.deleteConnection: the same window now says Modell löschen, Anbieter testen and Anbieterdaten exportieren, exactly as English does; check that it reads clearly on screen
+- ui.chat.chatresourcedropoverlay.currentConnection: written in the accusative (den aktuellen Anbieter), because it only fills the question „… durch … ersetzen?“, so that question starts with a small letter
+- ui.chat.chatsettingsdrawer.memoryNagSetupMessage: Create Memories stays English because the button belongs to a downloaded package; not checked there
+- ui.chat.characterscheduleeditormodal.chooseConnection: language provider is Sprachmodell-Anbieter, because Sprachanbieter could be read as a voice service
+- game.combat.ruleset.event.windowAimed and windowHarmed: „Eine Reaktion ist möglich.“ avoids a gender but no longer says outright who reacts
+- ui.game.gamecharactersheet.editSheet: now Karte bearbeiten as in English, while the save button beside it still says sheet in English and Bogen speichern in German
+- ui.chat.quickconnectionswitcher.useRandomConnectionFromPool: the pool is Zufallspool here and Shuffle in the newer model picker, in both languages
+- navigation.sidebarHelp.presets: Presets are Voreinstellungen here and Presets elsewhere; only the Tools tab was corrected
+- ui.chat.homeprofessormarichat.imagesResizedForVision_*: Bilderkennung leaves out the word prompt, and verkleinert (kept from the old text) says smaller where the English only says resized.
+- ui.chat.chatsettingsdrawer.extraCallsPerTurn_*: 'zusätzliche Aufrufe/Zug' shares one truncated line with the token estimate and may be cut off on phones; not seen on screen.
+- ui.panels.functionssection.parameterCount_*: Parameter is longer than the English param in a very small badge.
+- ui.chat.chatsettingsdrawer.schedulesUpToDate_one: stays plural like the English, although it is shown for one character. 'Der Zeitplan ist bereits aktuell.' would also be possible.
+- ui.ui.spritegenerationmodal.sliceAgainHelp_other: plural Quellbögen; some speakers say Quellbogen. The rest of the interface uses Bögen.
+- ui.panels.gameassetssettings.*: the interface mixes Spielressourcen, Spiel-Assets and Game-Assets. The section title still says Spiel-Assets.
+- ui.panels.ttsconfigcard.pauseBetweenDialogues_other: the app inserts 1.5 with a point, while German writes 1,5. This needs a fix in the app, not in the text.
 
 These are translation choices, not a native-reader review.

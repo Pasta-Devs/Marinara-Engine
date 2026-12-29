@@ -31,4 +31,14 @@ Pasta-Devs/Marinara-Engine#12044 brought the FAQ on Home into that file, #12046 
 - 52 to 112 older translations per pack were corrected.
 - 14 translations per pack were removed, because neither `staging` nor `main` has their key any more.
 
-Still open: about 1,450 older translations per pack belong to an English text that changed at some time and were not read again in these rounds. Some of them still follow the earlier English.
+## Fourth round: older texts read again, and number forms
+
+English source: the same file on `staging` with Pasta-Devs/Marinara-Engine#12059, #12060 and #12055.
+
+- About 1,450 older translations per pack belonged to an English text that changed at some time. All of them were compared with the present English. 182 to 265 per pack followed an older text and were corrected, together with 25 to 156 neighbours that named the same thing differently.
+- #12059 turned about 80 messages that glued an English plural ending to a word into whole sentences. With the calendar's text that made 165 new texts per language. Polish and Russian got 325 and Arabic got 485, with their extra plural forms.
+- The old pieces of those messages stay in the packs until 3.0.0 is out, because `main` still shows them.
+- 37 Arabic texts showed backticks around a value. They now have invisible direction marks there.
+- In six languages `media/tts-setup.md` called the voice ID by another name than the app. It follows the app now.
+
+Nobody has read the texts on the screen in every language yet. Each glossary lists the places where a native reader should start.

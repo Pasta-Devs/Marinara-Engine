@@ -1049,7 +1049,7 @@ These are translation choices, not a native-reader review.
 
 ## ElevenLabs voice IDs (2026-12-29, #12042)
 
-- `media/tts-setup.md`: a *voice ID* is **el ID de voz** and ElevenLabs' *Default voices* are **las voces predeterminadas**, with the English name once in brackets. **Add voice ID** (Añadir ID de voz) has no value in the UI pack yet.
+- `media/tts-setup.md`: a *voice ID* is **el ID de voz** and ElevenLabs' *Default voices* are **las voces predeterminadas**, with the English name once in brackets. **Add voice ID** (Añadir ID de voz) follows the app's own label.
 - **My Voices** (Mis voces) and **Copy voice ID** (Copiar ID de voz) are labels on the ElevenLabs website. The link text **What are Default voices?** is the title of an English page and stays English.
 - `<a id="one-voice-for-all"></a>` stands above its section, because the troubleshooting list links there.
 
@@ -1082,5 +1082,62 @@ Places that a native reader should look at first:
 - ui.faq.manualUpdate.git: 'supported path' written as 'uno de los métodos compatibles'
 - multiplayer.guest.fightLift 'A qué altura elevar': the person lifted is left out, the label has no context
 - navigation.sidebarHelp.presets and settings.agentImports.review.functionsSkipped_*: say 'pestaña Funciones' because ui.panels.functionssection.functions is still 'Funciones', although English now says 'Tools'
+
+These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, older texts read again and number forms (2026-12-29)
+
+About 1,450 older translations were compared with the present English, and about 80 messages with a number became whole sentences with real number forms. Where an older section names something differently, this one counts.
+
+One name per thing:
+
+- Tools (tab in Presets) = Herramientas (was Funciones)
+- Built-in model = Modelo integrado (was Local Model, modelo local, sidecar local, modelo en el dispositivo)
+- Built-in decision model = modelo de decisión integrado (was proceso auxiliar de decisiones)
+- Decision model = Modelo de decisión (unchanged)
+- Model override = Modelo alternativo; Image model override = Modelo de imágenes alternativo (was Conexión alternativa de generación de imágenes)
+- Game Master model = Modelo de Game Master (was Modelo de GM / grupo, modelo del Game Master)
+- Game Master = Game Master (was director de juego in the combat texts)
+- Embedding model = Modelo de embeddings (unchanged)
+- Agent Organizer = Agent Organizer (unchanged)
+- Voice (job) = Voz (was Voz (texto a voz)); its button is now quoted as Ajustes de Voz
+- Dictation = Dictado (was Dictado (voz a texto))
+- Provider = proveedor, account = cuenta (was conexión in both)
+- Provider tests = Pruebas del proveedor (was Pruebas de conexión)
+- Image model = Modelo de imágenes (was Conexión de imagen)
+- Tactical = Táctico in help texts (was Tactical, although the button says Táctico)
+- Same as narrator = El mismo que el narrador (now agrees with modelo or proveedor)
+
+Messages with a number, and the last new texts:
+
+- Finished actions: 'Se exportó {{count}} …' / 'Se exportaron {{count}} …' (also eliminó, copió, movió, quitó, importó, subió, guardó), as in the whole sentences already in the app
+- Failed actions: 'No se pudo eliminar {{count}} …' / 'No se pudieron eliminar {{count}} …'
+- regex = 'regex' / 'regexes', like the export and import buttons
+- stored embedding vector = 'vector de embedding guardado'; stored vector = 'vector guardado'
+- days scheduled = 'días con horario'
+- extra calls/turn = 'llamadas adicionales/turno'
+- agents triggered = 'agentes activados'
+- one agent job at a time = 'Un trabajo de agente a la vez' (was 'cada vez'; most of the app says 'a la vez')
+- provider block = 'bloque del proveedor'
+- tool = 'herramienta'; param = 'parámetro' (not shortened, as before)
+- gutters = 'espacios entre las celdas', matching the sliders 'Espacio entre columnas' and 'Espacio entre filas'; original source sheet = 'hoja original'
+- Choose a date = 'Elegir una fecha' (infinitive, because it names a button and its small window)
+- seconds unit = 's', with a space after the number: '{{seconds}} s'
+- Follow Main / Shuffle in the chat model help = 'Seguir Principal' / 'Aleatorio'; Shuffle pool = 'grupo Aleatorio'
+
+Places that a native reader should look at first:
+
+- chat.advancedMemory.defaultAgentConnection against ui.panels.ttsconfigcard.defaultAgentConnectionNamed: English calls the same setting 'connection' in one place and 'provider' in the other, so the Spanish differs too
+- ui.game.gamesetupwizard.classic and game.combat.preference.narrated: 'Turn-Based' and 'Narrated' are still English next to 'Táctico'. Left as they are, a translator should decide for all three
+- game.ruleset.sheet.edit 'Editar ficha de reglas': a short form for the narrow button, the title of the window is longer
+- connections.embeddingDefault.none: 'Marinara's own search' stands as a list entry among model names, please read it on screen
+- settings.appearance.uiStyles.regions.sidebar 'Chats' and regions.rightPanel: they now name what is in the panel, not its side, as in English
+- ui.game.gamesurfacecomponent.inventoryRefusedBecause.other: 'the Engine' is 'el motor' here and in several rules texts, elsewhere it stays Engine. Left alone
+- ui.game.gamesetupwizard.mapExtendsSelectedLorebooks_one and mapFollowsOnlySelectedLorebooks_one: 'el lorebook seleccionado (1)'. The number is only there because the check wants {{count}}; without it the sentence would read better.
+- ui.chatSettings.connectionsection.whichAiProviderAndModelToUseForThis: the chat's button says 'Aleatorio', but other present texts keep 'Shuffle' (connections.defaults.featureOption.random, 'Añadir a Shuffle', 'Shuffle ponderado', chat.settings.connectionModel.shuffleDetail). The app uses two names for one thing.
+- ui.panels.personaspanel.deleteSelectedPersonasQuestion_* and deletedPersonas_*: '¿Eliminar 1 persona?' sounds like deleting a human being. It follows from the app's word 'persona'.
+- ui.chat.roleplayhudactionsmenu.agentsTriggered_*: 'activados' can also be read as 'switched on'. Kept from the old text.
+- ui.characters.spritestab.exported…AsFolder_*: 'como carpeta' is kept from the old text; 'en una carpeta' may sound more natural.
+- ui.panels.functionssection.parameterCount_*: 'parámetros' is long for a very small label, please check it on a phone.
 
 These are translation choices, not a native-reader review.
