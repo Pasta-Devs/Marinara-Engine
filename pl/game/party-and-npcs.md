@@ -153,7 +153,7 @@ Gdy postać NPC ma takie samo imię jak jedna z twoich kart postaci, ilustracje 
 
 ### Głosy postaci NPC
 
-Gdy synteza mowy jest włączona, każdy wiersz postaci NPC pokazuje **Voice:** (głos) i głos, którym ta postać mówi. **Automatic** (automatyczny) to głos, który przydziela jej tryb Game Mode: głos postaci o tym samym imieniu, wybór z **Random NPC voices** (losowe głosy postaci NPC) albo twój domyślny głos. Zobacz [Konfiguracja syntezy mowy (TTS)](../media/tts-setup.md#random-npc-voices-game-mode-only).
+Gdy synteza mowy jest włączona, każdy wiersz postaci NPC pokazuje **Voice:** (głos) i głos, którym ta postać mówi. **Automatic** (automatyczny) to głos, który przydziela jej tryb Game Mode: głos postaci o tym samym imieniu, wybór z **Random NPC voices** (losowe głosy postaci NPC) albo twój domyślny głos. Zobacz [Konfiguracja syntezy mowy (TTS)](../media/tts-setup.md#random-npc-voices).
 
 1. Wybierz **Voice:** pod postacią NPC.
 2. Wybierz głos z listy. Zapisuje się od razu i czyta kwestie postaci NPC w narracji i w walce, tylko w tej grze.

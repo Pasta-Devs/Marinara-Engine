@@ -151,7 +151,7 @@ NPC 이름이 내 캐릭터 카드 중 하나와 같으면, 여기에 외모를 
 
 ### NPC 목소리
 
-음성 합성이 켜져 있으면 NPC 행마다 **Voice:**와 그 NPC가 말할 때 쓰는 목소리가 표시됩니다. **Automatic**은 Game Mode가 정해 주는 목소리로, 이름이 같은 캐릭터의 목소리, **Random NPC voices**(랜덤 NPC 음성)에서 고른 목소리, 기본 목소리 중 하나입니다. [Text to Speech(TTS) 설정](../media/tts-setup.md#random-npc-voices-game-mode-only)을 참고하세요.
+음성 합성이 켜져 있으면 NPC 행마다 **Voice:**와 그 NPC가 말할 때 쓰는 목소리가 표시됩니다. **Automatic**은 Game Mode가 정해 주는 목소리로, 이름이 같은 캐릭터의 목소리, **Random NPC voices**(랜덤 NPC 음성)에서 고른 목소리, 기본 목소리 중 하나입니다. [Text to Speech(TTS) 설정](../media/tts-setup.md#random-npc-voices)을 참고하세요.
 
 1. NPC 아래의 **Voice:**를 선택하세요.
 2. 목록에서 목소리를 고르세요. 바로 저장되며, 이 게임에서만 서술과 전투 중 그 NPC의 대사를 읽습니다.

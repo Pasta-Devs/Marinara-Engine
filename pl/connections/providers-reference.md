@@ -156,6 +156,8 @@ Część parametrów nie ma zastosowania, więc panel je pomija: ustawienia **Ve
 
 Połącz się z usługą DeepSeek przez jej własny kafelek, a nie przez skierowanie **OpenAI** na adres usługi DeepSeek. Usługa OpenAI oczekuje modeli OpenAI, więc przy modelu DeepSeek ukrywa opcje generowania i nie wysyła prawie żadnego z twoich ustawień.
 
+Poza godzinami szczytu usługa DeepSeek pobiera połowę ceny. Aby sprawdzić, jaka cena teraz obowiązuje i kiedy się zmieni, kliknij **⋯** w wierszu konta, wybierz **Edit account** i zajrzyj do sekcji **Usage and balance**.
+
 ### AI Horde
 
 **AI Horde** to darmowa sieć, w której wolontariusze uruchamiają modele na własnych komputerach. Kafelek usługi AI Horde tworzy konto **OpenAI-compatible** z adresem usługi AI Horde.

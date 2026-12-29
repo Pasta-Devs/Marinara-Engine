@@ -151,7 +151,7 @@ Quand un PNJ porte le même nom qu'une de tes fiches de personnage, les illustra
 
 ### Les voix des PNJ
 
-Quand la synthèse vocale est activée, chaque ligne de PNJ affiche **Voice:** (voix) et la voix avec laquelle ce PNJ parle. **Automatic** (automatique) est la voix que Game Mode lui attribue : la voix d'un personnage du même nom, un choix tiré de **Random NPC voices** (voix aléatoires des PNJ) ou ta voix par défaut. Voir [Configuration du Text to Speech (TTS)](../media/tts-setup.md#random-npc-voices-game-mode-only).
+Quand la synthèse vocale est activée, chaque ligne de PNJ affiche **Voice:** (voix) et la voix avec laquelle ce PNJ parle. **Automatic** (automatique) est la voix que Game Mode lui attribue : la voix d'un personnage du même nom, un choix tiré de **Random NPC voices** (voix aléatoires des PNJ) ou ta voix par défaut. Voir [Configuration du Text to Speech (TTS)](../media/tts-setup.md#random-npc-voices).
 
 1. Sélectionne **Voice:** sous le PNJ.
 2. Choisis une voix dans la liste. Elle s'enregistre aussitôt et lit les répliques du PNJ dans la narration et en combat, dans cette partie uniquement.

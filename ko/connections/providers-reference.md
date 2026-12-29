@@ -156,6 +156,8 @@ GLM 5.3과 GLM 5.4는 항상 사고 기능을 사용하므로 Marinara는 **Reas
 
 DeepSeek에 연결할 때는 **OpenAI**에 DeepSeek의 주소를 지정하지 말고 전용 타일을 사용하세요. OpenAI 서비스는 OpenAI 모델을 전제로 하므로, DeepSeek 모델에서는 생성 설정 항목을 숨기고 지정한 설정을 거의 보내지 않습니다.
 
+DeepSeek는 피크 시간대가 아니면 반값을 받습니다. 지금 어떤 가격이 적용되고 언제 바뀌는지 확인하려면 계정 행의 **⋯**을 클릭하고 **Edit account**를 고른 다음 **Usage and balance** 아래를 보세요.
+
 ### AI Horde
 
 **AI Horde**는 자원봉사자들이 자기 컴퓨터에서 모델을 실행하는 무료 네트워크입니다. 이 타일은 AI Horde의 주소로 **OpenAI-compatible**(OpenAI 호환) 계정을 설정합니다.

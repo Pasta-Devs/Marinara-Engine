@@ -155,6 +155,8 @@ Algunos parámetros no se aplican, así que el panel los omite: **Verbosity**, *
 
 Conecta DeepSeek con su propia ficha, no apuntando **OpenAI** a la dirección de DeepSeek. El servicio OpenAI espera los modelos de OpenAI, así que oculta los controles de generación para un modelo de DeepSeek y no envía casi ninguno de tus ajustes.
 
+DeepSeek cobra la mitad del precio fuera de sus horas pico. Para ver qué precio se aplica ahora y cuándo cambia, haz clic en **⋯** en la fila de la cuenta, elige **Edit account** y mira en **Usage and balance**.
+
 ### AI Horde
 
 **AI Horde** es una red gratuita en la que voluntarios ejecutan modelos en sus propias computadoras. Su ficha configura una cuenta **OpenAI-compatible** (Compatible con OpenAI) con la dirección de AI Horde.

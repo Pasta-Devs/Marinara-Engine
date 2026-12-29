@@ -131,15 +131,17 @@ Marinara używa głosu narratora, gdy mówiącym w danej kwestii jest Narrator, 
 
 Jeśli to konto zostanie usunięte albo to źródło przestanie być dostępne, na przykład po usunięciu modelu wbudowanego, narracja wraca do modelu głosów postaci i do głosu narratora. **Voice settings** informuje o tym pod **Narrator source**, dopóki nie wybierzesz innego źródła.
 
-<a id="random-npc-voices-game-mode-only"></a>
-### Losowe głosy postaci NPC (tylko w trybie Game Mode)
+<a id="random-npc-voices"></a>
+### Losowe głosy postaci NPC
 
-To ustawienie przydziela głosy ze wspólnej puli pobocznym postaciom w grze, które śledzi tryb Game Mode. W trybie Roleplay ani Conversation nie ma żadnego efektu.
+To ustawienie przydziela pobocznym postaciom w grze, które śledzi tryb Game Mode, jeden z zaznaczonych przez ciebie głosów. W trybie Conversation nie ma żadnego efektu. W trybie Roleplay działa tylko przy włączonej opcji **Roleplay speaker extractor** i tylko dla mówców bez przypisanego głosu.
 
-1. W ramce **Random NPC voices** (losowe głosy postaci NPC) włącz **Use default voices for random NPCs** (domyślne głosy dla losowych postaci NPC).
-2. Zaznacz głosy w polach **Male NPC defaults** (domyślne głosy męskie) i **Female NPC defaults** (domyślne głosy żeńskie). Jeśli głosy ElevenLabs się nie wczytają, wpisz tam identyfikator głosu i kliknij **Add voice ID** (dodaj ID głosu).
+1. W ramce **Random NPC voices** (losowe głosy postaci NPC) włącz **Choose voices for random NPCs** (wybierz głosy dla losowych postaci NPC). Marinara zaznacza wtedy głosy, o których wie, że są męskie lub żeńskie.
+2. Na listach **Voices for male NPCs** (głosy dla męskich postaci NPC) i **Voices for female NPCs** (głosy dla żeńskich postaci NPC) zaznacz wszystkie swoje głosy, których mogą używać postacie NPC. Jeśli głosy ElevenLabs się nie wczytają, wpisz tam identyfikator głosu i kliknij **Add voice ID** (dodaj ID głosu).
 
-Śledzona postać NPC bez własnego głosu dostaje stały wybór z pasującej puli i zachowuje go przez całą sesję. Postać NPC z przypisanym głosem zostaje przy tym głosie. Postacie NPC o niejasnej płci wybierają z obu pul. Jeśli aplikacja nie znajdzie głosów oznaczonych jako męskie lub żeńskie, każda pula korzysta z pełnej listy.
+Każda lista zaczyna się od głosów, których płeć jest znana i pasuje do listy. Po nich są głosy o nieznanej płci, początkowo niezaznaczone. Często należą do nich twoje własne głosy, sklonowane i zaprojektowane. Taki głos możesz zaznaczyć na obu listach. Jeśli o żadnym głosie nie wiadomo, że pasuje do płci danej listy, ta lista pokazuje wszystkie głosy i początkowo wszystkie są zaznaczone.
+
+Śledzona postać NPC bez własnego głosu dostaje stały wybór z pasującej listy i zachowuje go przez całą sesję. Postać NPC z przypisanym głosem zostaje przy tym głosie. Postacie NPC o niejasnej płci wybierają z obu list.
 
 Aby samodzielnie wybrać głos jednej postaci NPC, użyj jej wiersza w panelu Adventure Journal. Zobacz [Głosy postaci NPC](../game/party-and-npcs.md#npc-voices).
 
@@ -255,7 +257,7 @@ Generowanie muzyki i efektów dźwiękowych korzysta z osobnego konta **Music & 
 
 Gacha Forge używa konta wybranego dla zadania **Voice** i jego przypisań głosów do postaci.
 
-- Włącz **Read character dialogue** (czytanie dialogów postaci), żeby odczytywać dialogi zaimportowanych postaci z przypisanym głosem. Ta opcja jest w kroku **Lore** (wiedza o świecie) podczas tworzenia nowego świata albo we własnych ustawieniach świata pakietu Gacha Forge dla istniejącego świata. Wygenerowane jednostki bez identyfikatora postaci w aplikacji Marinara Engine, postacie NPC oraz postacie bez głosu pozostają nieme, chyba że włączysz też **Voice other characters** (głos dla innych postaci, domyślnie wyłączone) obok tej opcji w ustawieniach świata. Korzysta ona z głosów opisanych w sekcji [Losowe głosy postaci NPC](#random-npc-voices-game-mode-only). Narracja i myśli zawsze pozostają nieme. Gacha Forge nigdy nie przypisuje jednostce głosu innej postaci tylko dlatego, że ich nazwy są takie same.
+- Włącz **Read character dialogue** (czytanie dialogów postaci), żeby odczytywać dialogi zaimportowanych postaci z przypisanym głosem. Ta opcja jest w kroku **Lore** (wiedza o świecie) podczas tworzenia nowego świata albo we własnych ustawieniach świata pakietu Gacha Forge dla istniejącego świata. Wygenerowane jednostki bez identyfikatora postaci w aplikacji Marinara Engine, postacie NPC oraz postacie bez głosu pozostają nieme, chyba że włączysz też **Voice other characters** (głos dla innych postaci, domyślnie wyłączone) obok tej opcji w ustawieniach świata. Korzysta ona z głosów opisanych w sekcji [Losowe głosy postaci NPC](#random-npc-voices). Narracja i myśli zawsze pozostają nieme. Gacha Forge nigdy nie przypisuje jednostce głosu innej postaci tylko dlatego, że ich nazwy są takie same.
 - Wybranego konta Audio można używać, gdy zadanie **Voice** nie ma ustawienia **Off**.
 - Wbudowana muzyka i efekty dźwiękowe Game nie wymagają konta do generowania. Żeby tworzyć nowe utwory, włącz **Generate music and sound effects** (generowanie muzyki i efektów dźwiękowych) w pakiecie Gacha Forge i wybierz konto Music & Sound Effects w polu **Audio connection** (połączenie audio). To pole pojawia się po włączeniu generowania. Utwory ekranu głównego, walki, bossów, scen fabularnych i historii postaci są generowane przy pierwszej potrzebie, a potem używane ponownie. Te żądania korzystają z twojego konta w usłudze. Zobacz [Generowanie muzyki i efektów dźwiękowych](music.md#generate-music-and-sound-effects).
 - Przycisk wyciszenia w prawym górnym rogu wycisza jednocześnie muzykę, dialogi i efekty dźwiękowe. Ustawienia wizualne pakietu Gacha Forge mają osobne regulatory głośności tych trzech kanałów, w tym głośność zerową, oraz pauzę automatycznego odtwarzania (domyślnie **3 sekundy**, po zakończeniu odsłaniania tekstu i ewentualnej wypowiadanej kwestii). Wybory nadal czekają na gracza. Opuszczenie sceny anuluje wypowiadany dialog. Opuszczenie świata zatrzymuje jego dźwięk.

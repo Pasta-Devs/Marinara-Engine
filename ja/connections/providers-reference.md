@@ -155,6 +155,8 @@ GLM 5.3とGLM 5.4は常に思考するため、Marinaraは**Reasoning Effort**(�
 
 DeepSeekには、**OpenAI**にDeepSeekのアドレスを指定するのではなく、DeepSeek専用のタイルで接続してください。OpenAIのサービスはOpenAIのモデルを前提としているため、DeepSeekのモデルでは生成の設定項目が非表示になり、設定のほとんどが送信されません。
 
+DeepSeekの料金は、ピーク時間帯以外は半額になります。今どちらの料金が適用されていて、いつ切り替わるのかを確認するには、アカウントの行にある**⋯**をクリックし、**Edit account**(アカウントの編集)を選んで、**Usage and balance**(使用量と残高)を見てください。
+
 ### AI Horde
 
 **AI Horde**は、有志が自分のコンピューターでモデルを動かす無料のネットワークです。このタイルは、AI Hordeのアドレスを入れた**OpenAI-compatible**(OpenAI互換)のアカウントを作ります。

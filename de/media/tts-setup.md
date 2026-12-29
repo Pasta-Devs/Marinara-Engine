@@ -134,16 +134,18 @@ Marinara verwendet die Erzählerstimme, wenn der Sprecher einer Zeile Narrator, 
 
 Wird dieses Konto gelöscht oder wird diese Quelle nicht mehr angeboten, etwa nachdem das eingebaute Modell entfernt wurde, kehrt die Erzählung zum Modell der Charakterstimmen und zur Erzählerstimme zurück. **Voice settings** weist unter **Narrator source** darauf hin, bis du eine andere Quelle wählst.
 
-<a id="random-npc-voices-game-mode-only"></a>
+<a id="random-npc-voices"></a>
 
-### Zufällige NPC-Stimmen (nur im Game Mode)
+### Zufällige NPC-Stimmen
 
-Diese Einstellung gibt Nebencharakteren, die der Game Mode mitführt, Stimmen aus einem gemeinsamen Pool. In Roleplay und Conversation hat das keine Wirkung.
+Diese Einstellung gibt Nebencharakteren, die der Game Mode mitführt, eine der Stimmen, die du anhakst. In Conversation hat sie keine Wirkung. In Roleplay wirkt sie nur, wenn **Roleplay speaker extractor** eingeschaltet ist, und zwar bei Sprechern ohne Stimme.
 
-1. Schalte in **Random NPC voices** (zufällige NPC-Stimmen) die Option **Use default voices for random NPCs** (Standardstimmen für zufällige NPCs verwenden) ein.
-2. Setz Häkchen bei Stimmen in **Male NPC defaults** und **Female NPC defaults**. Werden keine ElevenLabs-Stimmen geladen, gib dort eine Stimm-ID ein und klick auf **Add voice ID** (Stimm-ID hinzufügen).
+1. Schalte in **Random NPC voices** (zufällige NPC-Stimmen) die Option **Choose voices for random NPCs** (Stimmen für zufällige NPCs auswählen) ein. Marinara hakt dann die Stimmen an, die als männlich oder weiblich bekannt sind.
+2. Hak in **Voices for male NPCs** (Stimmen für männliche NPCs) und **Voices for female NPCs** (Stimmen für weibliche NPCs) alle deine Stimmen an, die NPCs verwenden dürfen. Werden keine ElevenLabs-Stimmen geladen, gib dort eine Stimm-ID ein und klick auf **Add voice ID** (Stimm-ID hinzufügen).
 
-Ein mitgeführter NPC (Nicht-Spieler-Charakter) ohne eigene Stimme bekommt eine feste Zuteilung aus dem passenden Pool und behält sie für die Sitzung. Ein NPC mit zugewiesener Stimme behält diese Stimme. NPCs mit unklarem Geschlecht wählen aus beiden Pools. Findet die App keine als männlich oder weiblich gekennzeichneten Stimmen, nutzt jeder Pool die vollständige Liste.
+Jede Liste beginnt mit den Stimmen, deren Geschlecht bekannt ist und zur Liste passt. Danach folgen die Stimmen mit unbekanntem Geschlecht, anfangs ohne Häkchen. Deine eigenen geklonten und selbst gestalteten Stimmen gehören oft dazu. Eine solche Stimme kannst du in beiden Listen anhaken. Ist von keiner Stimme bekannt, dass sie zum Geschlecht einer Liste passt, zeigt diese Liste alle Stimmen, und anfangs sind alle angehakt.
+
+Ein mitgeführter NPC (Nicht-Spieler-Charakter) ohne eigene Stimme bekommt eine feste Zuteilung aus der passenden Liste und behält sie für die Sitzung. Ein NPC mit zugewiesener Stimme behält diese Stimme. NPCs mit unklarem Geschlecht wählen aus beiden Listen.
 
 Um die Stimme eines einzelnen NPCs selbst zu wählen, nutze seine Zeile im Adventure Journal. Siehe [NPC-Stimmen](../game/party-and-npcs.md#npc-voices).
 
@@ -261,7 +263,7 @@ Für die Generierung von Musik und Soundeffekten wird ein separates Konto für *
 
 Gacha Forge verwendet das für die Aufgabe **Voice** gewählte Konto und dessen Stimmenzuweisungen pro Charakter.
 
-- Schalte **Read character dialogue** (Charakterdialoge vorlesen) ein, um Dialoge importierter Charaktere mit zugewiesener Stimme vorlesen zu lassen. Die Option steht bei einer neuen Welt im Einrichtungsschritt **Lore** (Hintergrundwissen) und bei einer bestehenden Welt in den eigenen Welteinstellungen von Gacha Forge. Generierte Einheiten ohne Engine-Charakter-ID, NPCs und Charaktere ohne Stimme bleiben stumm, solange du nicht auch **Voice other characters** (andere Charaktere vertonen, standardmäßig aus) neben dieser Option in den Welteinstellungen einschaltest. Das nutzt die Stimmen aus [Zufällige NPC-Stimmen](#random-npc-voices-game-mode-only). Erzähltext und Gedanken bleiben immer stumm. Gacha Forge gibt einer Einheit nie allein wegen übereinstimmender Namen die Stimme eines anderen Charakters.
+- Schalte **Read character dialogue** (Charakterdialoge vorlesen) ein, um Dialoge importierter Charaktere mit zugewiesener Stimme vorlesen zu lassen. Die Option steht bei einer neuen Welt im Einrichtungsschritt **Lore** (Hintergrundwissen) und bei einer bestehenden Welt in den eigenen Welteinstellungen von Gacha Forge. Generierte Einheiten ohne Engine-Charakter-ID, NPCs und Charaktere ohne Stimme bleiben stumm, solange du nicht auch **Voice other characters** (andere Charaktere vertonen, standardmäßig aus) neben dieser Option in den Welteinstellungen einschaltest. Das nutzt die Stimmen aus [Zufällige NPC-Stimmen](#random-npc-voices). Erzähltext und Gedanken bleiben immer stumm. Gacha Forge gibt einer Einheit nie allein wegen übereinstimmender Namen die Stimme eines anderen Charakters.
 - Ein gewähltes Audio-Konto lässt sich verwenden, wenn die Aufgabe **Voice** nicht auf **Off** steht.
 - Die mitgelieferte Game-Musik und die Soundeffekte brauchen kein Generierungskonto. Um neue Titel zu komponieren, schalte in Gacha Forge **Generate music and sound effects** (Musik und Soundeffekte generieren) ein und wähle unter **Audio connection** (Audioverbindung) ein Konto für Music & Sound Effects. Dieses Feld erscheint, wenn die Generierung eingeschaltet ist. Titel für Home, Kampf, Boss, Story-Szenen und Charaktergeschichten werden beim ersten Bedarf erzeugt und danach wiederverwendet. Diese Anfragen laufen über dein Konto bei dem jeweiligen Dienst. Siehe [Musik und Soundeffekte generieren](music.md#generate-music-and-sound-effects).
 - Die Stummschaltung oben rechts schaltet Musik, Dialoge und Soundeffekte gemeinsam stumm. Die visuellen Einstellungen von Gacha Forge haben getrennte Lautstärkeregler für alle drei, auch bis auf null, und dazu die Pause beim automatischen Weiterblättern (standardmäßig **3 Sekunden**, nach dem Einblenden des Textes und einem möglichen gesprochenen Dialog). Entscheidungen warten weiterhin auf den Spieler. Gesprochene Dialoge werden abgebrochen, wenn du eine Szene verlässt. Beim Verlassen der Welt stoppt ihr Audio.

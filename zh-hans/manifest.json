@@ -1,6 +1,6 @@
 {
   "language": "zh-hans",
-  "sourceCommit": "e06eef094e0d6e0f9ea893e6366d6cb8fac219bd",
+  "sourceCommit": "b3514785d93796bf98dfa555c1cfb95bd9123fa5",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -264,8 +264,8 @@
     },
     {
       "path": "connections/providers-reference.md",
-      "sha256": "bac0882dfd51f793d838cfa352ece3b24864660fb339294bd4450085be5ef51f",
-      "bytes": 22324
+      "sha256": "d4e7a966758900dfdbcb4d51975bd43e2616839d87040146126cd39cb0815b52",
+      "bytes": 22530
     },
     {
       "path": "connections/subscription-clis.md",
@@ -514,8 +514,8 @@
     },
     {
       "path": "game/party-and-npcs.md",
-      "sha256": "72c138e22fc613a99f6d84f46cddffb9af000c881c8f8b74a8bcb6077dd60518",
-      "bytes": 20181
+      "sha256": "60371ebdf9f80a918becc36da66a74c4b17abf9566de692d1dec23e70ce2af6f",
+      "bytes": 20166
     },
     {
       "path": "game/rulesets.md",
@@ -699,8 +699,8 @@
     },
     {
       "path": "media/tts-setup.md",
-      "sha256": "903133bb2d8207988847db764a5002ef14a2b79e27eb932bfb6df78c8dcd0ecc",
-      "bytes": 26695
+      "sha256": "42723478beae416ce14625debd94598dc1c7239832786a1ff21b981c197e446f",
+      "bytes": 27076
     },
     {
       "path": "prompts/conditional-prompts.md",

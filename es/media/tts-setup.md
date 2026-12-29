@@ -134,16 +134,18 @@ Marinara usa la voz de narrador cuando el hablante de una línea es Narrator, GM
 
 Si esa cuenta se elimina o esa fuente deja de ofrecerse, por ejemplo después de quitar el modelo integrado, la narración vuelve al modelo de las voces de los personajes y a la voz del narrador. **Voice settings** lo indica debajo de **Narrator source** hasta que elijas otra fuente.
 
-<a id="random-npc-voices-game-mode-only"></a>
+<a id="random-npc-voices"></a>
 
-### Voces aleatorias para NPC (solo en Game Mode)
+### Voces aleatorias para NPC
 
-Este ajuste asigna voces de un conjunto compartido a los personajes menores del juego que Game Mode rastrea. No tiene efecto en Roleplay ni en Conversation.
+Este ajuste da a los personajes menores del juego que Game Mode rastrea una voz de entre las que marques. No tiene efecto en Conversation. En Roleplay, solo funciona con **Roleplay speaker extractor** activado, para los hablantes sin voz.
 
-1. En **Random NPC voices** (Voces aleatorias para NPC), activa **Use default voices for random NPCs** (Usar voces predeterminadas para los NPC aleatorios).
-2. Marca voces en **Male NPC defaults** (Valores predeterminados para NPC masculinos) y **Female NPC defaults** (Valores predeterminados para NPC femeninos). Si no se carga ninguna voz de ElevenLabs, introduce ahí un ID de voz y haz clic en **Add voice ID** (Añadir ID de voz).
+1. En **Random NPC voices** (Voces aleatorias para NPC), activa **Choose voices for random NPCs** (Elegir voces para los NPC aleatorios). Marinara marca las voces que sabe que son masculinas o femeninas.
+2. En **Voices for male NPCs** (Voces para NPC masculinos) y **Voices for female NPCs** (Voces para NPC femeninos), marca cada una de tus voces que puedan usar los NPC (personajes no jugadores). Si no se carga ninguna voz de ElevenLabs, introduce ahí un ID de voz y haz clic en **Add voice ID** (Añadir ID de voz).
 
-Un NPC (personaje no jugador) rastreado sin una voz personal recibe una elección estable del grupo correspondiente y la conserva durante la sesión. Un NPC con una voz asignada conserva esa voz. Los NPC de género poco claro eligen de ambos grupos. Si la app no encuentra voces etiquetadas como masculinas o femeninas, cada grupo usa la lista completa.
+Cada lista empieza con las voces que se sabe que son de ese género. Las voces de género desconocido vienen después y empiezan sin marcar. Las voces que clonaste o diseñaste suelen estar entre ellas. Puedes marcar una voz así en las dos listas. Si ninguna voz está identificada como del género de una lista, esa lista muestra todas las voces, y todas empiezan marcadas.
+
+Un NPC rastreado sin una voz personal recibe una elección estable de la lista correspondiente y la conserva durante la sesión. Un NPC con una voz asignada conserva esa voz. Los NPC de género poco claro eligen de ambas listas.
 
 Para elegir por tu cuenta la voz de un NPC concreto, usa la fila del NPC en el Adventure Journal. Consulta [Voces de los NPC](../game/party-and-npcs.md#npc-voices).
 
@@ -263,7 +265,7 @@ La generación de música y efectos de sonido usa una cuenta **Music & Sound Eff
 
 Gacha Forge usa la cuenta seleccionada para la tarea **Voice** y sus asignaciones de voz por personaje.
 
-- Activa **Read character dialogue** (Leer diálogos de personajes) para leer los diálogos de los personajes importados que tienen una voz asignada. El interruptor está en el paso de configuración **Lore** (Trasfondo) de un mundo nuevo, o en los ajustes de mundo propios de Gacha Forge para un mundo existente. Las unidades generadas sin un ID de personaje del Engine, los NPC y los personajes sin voz permanecen en silencio, salvo que también actives **Voice other characters** (Dar voz a otros personajes; desactivado de forma predeterminada), junto a ese interruptor en los ajustes de mundo. Usa las voces de [Voces aleatorias para NPC](#random-npc-voices-game-mode-only). La narración y los pensamientos siempre permanecen en silencio. Gacha Forge nunca asigna a una unidad la voz de otro personaje solo porque sus nombres coincidan.
+- Activa **Read character dialogue** (Leer diálogos de personajes) para leer los diálogos de los personajes importados que tienen una voz asignada. El interruptor está en el paso de configuración **Lore** (Trasfondo) de un mundo nuevo, o en los ajustes de mundo propios de Gacha Forge para un mundo existente. Las unidades generadas sin un ID de personaje del Engine, los NPC y los personajes sin voz permanecen en silencio, salvo que también actives **Voice other characters** (Dar voz a otros personajes; desactivado de forma predeterminada), junto a ese interruptor en los ajustes de mundo. Usa las voces de [Voces aleatorias para NPC](#random-npc-voices). La narración y los pensamientos siempre permanecen en silencio. Gacha Forge nunca asigna a una unidad la voz de otro personaje solo porque sus nombres coincidan.
 - Una cuenta Audio seleccionada puede usarse cuando la tarea **Voice** no está en **Off**.
 - La música y los efectos de sonido incluidos de Game no necesitan una cuenta de generación. Para componer pistas nuevas, activa **Generate music and sound effects** (Generar música y efectos de sonido) en Gacha Forge y elige una cuenta de Music & Sound Effects en **Audio connection** (Conexión de audio). Ese campo aparece cuando la generación está activada. Las pistas de inicio, de combate, de jefe, de escena de historia y de historia de personaje se generan cuando se necesitan por primera vez y luego se reutilizan. Estas solicitudes usan tu cuenta del servicio. Consulta [Generar música y efectos de sonido](music.md#generate-music-and-sound-effects).
 - El botón de silencio de la esquina superior derecha silencia a la vez la música, el diálogo y los efectos de sonido. Los ajustes visuales de Gacha Forge tienen controles de volumen separados para los tres, incluido el cero, además de la pausa de reproducción automática (**3 segundos** de forma predeterminada, después de la aparición del texto y de cualquier diálogo hablado). Las elecciones siguen esperando al jugador. El diálogo hablado se cancela al salir de una escena. Al salir del mundo, su audio se detiene.

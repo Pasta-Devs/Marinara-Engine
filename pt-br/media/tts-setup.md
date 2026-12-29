@@ -134,16 +134,18 @@ Marinara usa a voz do narrador quando quem fala em uma linha é Narrator, GM, Ga
 
 Se essa conta for excluída ou essa fonte deixar de ser oferecida, por exemplo depois que o modelo embutido for removido, a narração volta para o modelo das vozes dos personagens e para a voz do narrador. **Voice settings** avisa isso abaixo de **Narrator source** até você escolher outra fonte.
 
-<a id="random-npc-voices-game-mode-only"></a>
+<a id="random-npc-voices"></a>
 
-### Vozes aleatórias para NPCs (só no Game Mode)
+### Vozes aleatórias para NPCs
 
-Essa configuração dá vozes de um conjunto compartilhado aos personagens secundários do jogo que o Game Mode acompanha. Ela não tem efeito no Roleplay nem no Conversation.
+Essa configuração dá aos personagens secundários do jogo que o Game Mode acompanha uma voz entre as que você marcar. Ela não tem efeito no Conversation. No Roleplay, só funciona com o **Roleplay speaker extractor** ativado, para falantes sem voz.
 
-1. Em **Random NPC voices** (vozes aleatórias para NPCs), ative **Use default voices for random NPCs** (usar vozes padrão para NPCs aleatórios).
-2. Marque vozes em **Male NPC defaults** e **Female NPC defaults**. Se nenhuma voz do ElevenLabs carregar, digite ali um ID de voz e clique em **Add voice ID** (adicionar ID de voz).
+1. Em **Random NPC voices** (vozes aleatórias para NPCs), ative **Choose voices for random NPCs** (escolher vozes para NPCs aleatórios). Marinara marca as vozes que sabe serem masculinas ou femininas.
+2. Em **Voices for male NPCs** (vozes para NPCs masculinos) e **Voices for female NPCs** (vozes para NPCs femininas), marque cada uma das suas vozes que os NPCs (personagens não jogáveis) podem usar. Se nenhuma voz do ElevenLabs carregar, digite ali um ID de voz e clique em **Add voice ID** (adicionar ID de voz).
 
-Um NPC (personagem não jogável) acompanhado que não tenha voz própria recebe uma escolha estável do conjunto correspondente e fica com ela durante a sessão. Um NPC com voz atribuída fica com essa voz. Os NPCs de gênero indefinido escolhem dos dois conjuntos. Se o aplicativo não encontrar vozes marcadas como masculinas ou femininas, cada conjunto usa a lista completa.
+Cada lista começa com as vozes que se sabe serem daquele gênero. As vozes de gênero desconhecido vêm depois e começam desmarcadas. As vozes que você clonou ou criou costumam estar entre elas. Você pode marcar uma voz dessas nas duas listas. Se nenhuma voz for identificada como sendo do gênero de uma lista, essa lista mostra todas as vozes, e todas começam marcadas.
+
+Um NPC acompanhado que não tenha voz própria recebe uma escolha estável da lista correspondente e fica com ela durante a sessão. Um NPC com voz atribuída fica com essa voz. Os NPCs de gênero indefinido escolhem das duas listas.
 
 Para escolher por conta própria a voz de um NPC, use a linha dele no Adventure Journal. Veja [Vozes dos NPCs](../game/party-and-npcs.md#npc-voices).
 
@@ -261,7 +263,7 @@ A geração de música e efeitos sonoros usa uma conta **Music & Sound Effects**
 
 Gacha Forge usa a conta selecionada da tarefa **Voice** e suas atribuições de voz por personagem.
 
-- Ative **Read character dialogue** (ler diálogos dos personagens) para ler os diálogos de personagens importados que tenham uma voz atribuída. Essa opção fica na etapa **Lore** (conhecimento do mundo) da configuração de um mundo novo, ou nas configurações de mundo do próprio Gacha Forge, para um mundo existente. Unidades geradas sem um ID de personagem do Engine, NPCs e personagens sem voz ficam em silêncio, a menos que você também ative **Voice other characters** (dar voz a outros personagens, desativado por padrão), ao lado dessa opção nas configurações do mundo. Ele usa as vozes de [Vozes aleatórias para NPCs](#random-npc-voices-game-mode-only). Narração e pensamentos sempre ficam em silêncio. Gacha Forge nunca dá a uma unidade a voz de outro personagem só porque os nomes são iguais.
+- Ative **Read character dialogue** (ler diálogos dos personagens) para ler os diálogos de personagens importados que tenham uma voz atribuída. Essa opção fica na etapa **Lore** (conhecimento do mundo) da configuração de um mundo novo, ou nas configurações de mundo do próprio Gacha Forge, para um mundo existente. Unidades geradas sem um ID de personagem do Engine, NPCs e personagens sem voz ficam em silêncio, a menos que você também ative **Voice other characters** (dar voz a outros personagens, desativado por padrão), ao lado dessa opção nas configurações do mundo. Ele usa as vozes de [Vozes aleatórias para NPCs](#random-npc-voices). Narração e pensamentos sempre ficam em silêncio. Gacha Forge nunca dá a uma unidade a voz de outro personagem só porque os nomes são iguais.
 - A conta Audio selecionada fica disponível quando a tarefa **Voice** está com uma opção diferente de **Off**.
 - A música e os efeitos sonoros incluídos de Game não precisam de uma conta de geração. Para compor faixas novas, ative **Generate music and sound effects** (gerar música e efeitos sonoros) no Gacha Forge e escolha uma conta Music & Sound Effects em **Audio connection** (conexão de áudio). Esse seletor aparece quando a geração está ativada. As faixas da tela inicial, de combate, de chefe, de cenas de história e de histórias de personagens são geradas no primeiro uso e depois reutilizadas. Essas requisições usam a sua conta no serviço. Veja [Gerar música e efeitos sonoros](music.md#generate-music-and-sound-effects).
 - O botão de silenciar no canto superior direito silencia música, diálogo e efeitos sonoros juntos. As configurações visuais do Gacha Forge têm controles de volume separados para os três, inclusive volume zero, além da pausa da reprodução automática (padrão de **3 segundos**, depois da revelação do texto e de qualquer diálogo falado). As escolhas continuam esperando pelo jogador. O diálogo falado é cancelado quando você sai de uma cena. Sair do mundo interrompe o áudio dele.
