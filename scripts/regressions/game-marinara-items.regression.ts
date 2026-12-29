@@ -559,6 +559,8 @@ console.log("game-marinara-items (facts) passed");
   assert.equal(at3("Grounding Amulet"), "ward-lightning");
   assert.equal(at3("Fire-resistant Ring Mail"), "mail-t3", "armour words win over a ring's effect");
   assert.equal(at3("Leather Bracelet of Strength"), "charm-strength-2", "a bracelet stays an accessory");
+  assert.equal(at3("Leather Bracelet (Strength)"), "charm-strength-2", "a note in brackets is not the noun");
+  assert.equal(at3("Buckler (leather)"), "shield-2");
   assert.equal(marinaraStoryGearFor("Amulet of Fire", 1, fantasy), undefined, "never above the tier");
   for (const name of [
     "Mysterious Ring",
