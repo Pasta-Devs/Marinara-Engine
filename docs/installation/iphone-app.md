@@ -72,7 +72,7 @@ Some things do not run when Marinara runs on the iPhone itself.
 
 | Not on an iPhone                                                                   | What you can do                                                                                      |
 | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| The Built-in model, local speech to text and the built-in voices                   | Use an account for a service.                                                                        |
+| The built-in model, local speech to text and the built-in voices                   | Use an account for a service.                                                                        |
 | Claude, ChatGPT and Grok subscriptions                                             | Use an API key. The subscriptions need a program on a computer.                                      |
 | Agents without a phone version, such as Calls, Noodle and Slurp                    | Look in **Library → Agents**. It shows **No phone version yet** on them.                              |
 | Downloading character cards and lorebooks inside Marinara                          | Download the file in Safari, then [import it](../characters/import-export.md#importing-a-character). |
@@ -126,6 +126,23 @@ The app does not look for new versions by itself. Once it is in the App Store, u
 > **Warning:** Do not remove the app to update it. iOS deletes your chats and characters with the app.
 
 If the app shows a Marinara on another device, update Marinara there too. See [Upgrading Marinara Engine](../UPGRADING.md).
+
+## Try a pre-release version
+
+A release channel is the version of Marinara the app runs. The App Store app, once Apple has approved it, follows **Latest stable**. On an iPhone, the other channels come as TestFlight builds, because an App Store app cannot download a new version of itself. TestFlight is Apple's app for testing apps before they are in the App Store.
+
+| Channel          | What it is                                                                                                            | Join                                                                     |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **Staging/UAT**  | The next release, while it is tested                                                                                  | [Staging/UAT on TestFlight](https://testflight.apple.com/join/j5NWcw7e)  |
+| **ui/kolacheee** | A version with a different layout and design. It gets the **Staging/UAT** changes every day, plus changes of its own. | [ui/kolacheee on TestFlight](https://testflight.apple.com/join/dQFpkG5g) |
+
+1. Install **TestFlight** from the App Store.
+2. Open the link of the channel you want on your iPhone, and tap **Accept**.
+3. Tap **Install** in TestFlight. The TestFlight build replaces the app you have, and your data stays.
+
+Join one channel only. With two, TestFlight installs whichever build is newest. To see which channel you run, open **Settings → Advanced → App version** and find **Release channel**. To go back to **Latest stable**, install Marinara Engine from the App Store once it is there.
+
+> **Warning:** A channel can save your data in a newer storage format, which the App Store version cannot open. [Keep a copy of your data](#keep-a-copy-of-your-data) before you join.
 
 ## Keep a copy of your data
 

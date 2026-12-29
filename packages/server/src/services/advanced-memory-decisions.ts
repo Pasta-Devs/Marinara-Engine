@@ -248,7 +248,7 @@ export interface PresenceAsk {
   answers?: Map<string, number> | null;
 }
 
-export const presenceQuestionId = (messageId: string, characterId: string) => `presence:${messageId}:${characterId}`;
+export const presenceQuestionId = (messageId: string, characterId: string) => `presence-${messageId}-${characterId}`;
 
 /**
  * Is this character clearly unable to see or hear the message? One question per character and message.

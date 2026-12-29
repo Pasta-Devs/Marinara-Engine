@@ -185,7 +185,7 @@ for (const [preset, theme] of [
       await draft.fill("");
       const characterTrigger = area.getByRole("button", { name: "Trigger character response", exact: true });
       await characterTrigger.click();
-      const characterPopup = page.getByText("Trigger Response", { exact: true }).locator("..");
+      const characterPopup = page.getByText("Trigger response", { exact: true }).locator("..");
       await inViewport(characterPopup);
       const baseline = await appearance(characterPopup);
       const before = info.outputPath(`input-popup-${preset}-before.png`);
@@ -291,13 +291,13 @@ for (const [preset, theme] of [
               contentType: "image/png",
             });
             await characterTrigger.click();
-            const story = area.getByRole("button", { name: "Push Story", exact: true });
+            const story = area.getByRole("button", { name: "Push story", exact: true });
             await story.click();
             const storyPopup = page.locator('[data-chat-input-popup="story"]');
             await check(storyPopup);
             await storyPopup.getByRole("menuitem", { name: /Naturally/ }).click();
             await expect(storyPopup).toBeHidden();
-            await area.getByRole("button", { name: /Push Story.*naturally/i }).click();
+            await area.getByRole("button", { name: /Push story.*naturally/i }).click();
           }
           if (chat.mode === "conversation") {
             const mediaTrigger = area.getByRole("button", { name: "Emoji, GIFs, stickers & tools", exact: true });

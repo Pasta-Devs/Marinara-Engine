@@ -64,7 +64,7 @@ test("Add models for an old ElevenLabs row opens the Voice job picker instead of
   }
 });
 
-test("The Voice job turns Text to Speech on with a built-in source", async ({ page, request }, testInfo) => {
+test("The Voice job turns Text to speech on with a built-in source", async ({ page, request }, testInfo) => {
   const response = await request.post("/api/connections", {
     data: {
       name: "ElevenLabs off regression",

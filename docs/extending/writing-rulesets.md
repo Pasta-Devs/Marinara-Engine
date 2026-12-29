@@ -1,6 +1,6 @@
 # Writing Game Mode Rulesets
 
-A ruleset tells Game Mode how a tabletop system works: which dice a check rolls, what is on the character sheet, which resources get spent, and what a rest restores. Write one to bring your own system into Game Mode and share it. To play on a ruleset somebody else made, see [Playing with a Ruleset](../game/rulesets.md).
+A ruleset tells Game mode how a tabletop system works: which dice a check rolls, what is on the character sheet, which resources get spent, and what a rest restores. Write one to bring your own system into Game mode and share it. To play on a ruleset somebody else made, see [Playing with a Ruleset](../game/rulesets.md).
 
 A ruleset is one JSON file. It is data, not code, so nothing in it runs and importing one cannot harm your computer. Read the Game Master text before you import somebody else's file, because that text is sent to the model in every game that uses the ruleset.
 
@@ -43,7 +43,7 @@ A mechanic that does not fit these shapes, such as opposed pools or sum pools wi
 
 The same goes for anything else the Engine is missing for your ruleset to work, in checks, sheets, items or fights: [open an issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) on the Engine repository and say what your rules need, rather than bending the rules to fit.
 
-Game Mode resolves a fight with either Marinara's own combat or your ruleset's rules. An optional `battle` block lets Marinara's combat use the numbers on your character sheets: see [Battles](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). An optional `combat` block defines how the ruleset resolves the fight itself: see [Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). The game's **Combat Preference** selects the **Turn-Based** presentation, a **Tactical** battlefield when the ruleset defines distance, or **Narrated**, where the Game Master tells the fight in the story and no rules resolve it. A ruleset can limit which of these its games use with `combat.styles`, where `classic` is the id of **Turn-Based** (see [Positions: a fight on a board](ruleset-combat.md#positions-a-fight-on-a-board)). How deep a ruleset should go in fights is in [Combat](ruleset-design-guide.md#combat) in the Ruleset Design Guide.
+Game mode resolves a fight with either Marinara's own combat or your ruleset's rules. An optional `battle` block lets Marinara's combat use the numbers on your character sheets: see [Battles](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). An optional `combat` block defines how the ruleset resolves the fight itself: see [Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). The game's **Combat preference** selects the **Turn-based** presentation, a **Tactical** battlefield when the ruleset defines distance, or **Narrated**, where the Game Master tells the fight in the story and no rules resolve it. A ruleset can limit which of these its games use with `combat.styles`, where `classic` is the id of **Turn-based** (see [Positions: a fight on a board](ruleset-combat.md#positions-a-fight-on-a-board)). How deep a ruleset should go in fights is in [Combat](ruleset-design-guide.md#combat) in the Ruleset Design Guide.
 
 ## Parts of the file
 
@@ -72,13 +72,13 @@ Game Mode resolves a fight with either Marinara's own combat or your ruleset's r
 
 The file may be up to 512 KB (256 KB before Capability API 1.340). Text that ends up in a prompt (names, labels, Game Master text) cannot contain line breaks, square brackets or double curly braces.
 
-Ids inside the sheet (abilities, skills, fields, pools, and so on) are lowercase letters, digits, and underscores, starting with a letter, such as `grit_max`. Keep ids stable once you publish, because saved characters, other rulesets that borrow your catalogs, and Experience overlays all point at them.
+Ids inside the sheet (abilities, skills, fields, pools, and so on) are lowercase letters, digits, and underscores, starting with a letter, such as `grit_max`. Keep ids stable once you publish, because saved characters, other rulesets that borrow your catalogs, and experience overlays all point at them.
 
 ## Reference pages
 
 Read the ruleset pages in this order:
 
-1. Writing Game Mode Rulesets (this page): start, try and share a ruleset.
+1. Writing Game mode Rulesets (this page): start, try and share a ruleset.
 2. [Ruleset Design Guide](ruleset-design-guide.md): plan a ruleset, choose how deep it goes in fights, and learn from systems already converted.
 3. The reference pages below, one subject each, in the order you are likely to need them.
 4. [Writing Creature Packs](writing-creature-packs.md): art for your bestiary on the battle board.
@@ -96,10 +96,10 @@ The reference pages:
 
 ## Try your ruleset
 
-Before you start, turn on **Allow custom Agent imports** under **Settings → Advanced → Security**. Imported rulesets use the same safety switch as imported agents, so it is off until you turn it on. Importing also needs localhost access or the admin secret (**Settings → Advanced → Security**).
+Before you start, turn on **Allow custom agent imports** under **Settings → Advanced → Security**. Imported rulesets use the same safety switch as imported agents, so it is off until you turn it on. Importing also needs localhost access or the admin secret (**Settings → Advanced → Security**).
 
 1. Open **Library → Agents** and click **Import agents** (the download icon next to **Starter kits**). In the classic layout, it is the download icon at the top of the **Agents** panel.
-2. Pick **Game Mode ruleset** and choose your JSON file, or a ruleset package file ending in `.ruleset.json` (see [Sharing your ruleset](#sharing-your-ruleset)).
+2. Pick **Game mode ruleset** and choose your JSON file, or a ruleset package file ending in `.ruleset.json` (see [Sharing your ruleset](#sharing-your-ruleset)).
 3. Read the review. It shows the name, version, license, what the ruleset covers and the Game Master text. Choose **Import**.
 
 Your ruleset appears in the setup wizard's **Rules** choice for new games, and in the classic **Agents** panel's **Rules** section. A ruleset imported from a file is filed as `local/<your id>`, so it is never confused with an official ruleset or somebody else's.
@@ -114,7 +114,7 @@ If you change the shape of the sheet (add, remove, or rename things), raise `she
 
 ## Sharing your ruleset
 
-There are four ways to share. An Experience can also add adventure content to your ruleset with an overlay (see [Layers, overlays and migrations](ruleset-design-guide.md#layers-overlays-and-migrations)).
+There are four ways to share. An experience can also add adventure content to your ruleset with an overlay (see [Layers, overlays and migrations](ruleset-design-guide.md#layers-overlays-and-migrations)).
 
 ### As a file
 
@@ -137,7 +137,7 @@ A ruleset too big for one file, with catalogs in their own files, is shared as o
 }
 ```
 
-The manifest lists `ruleset.json`, each `catalogs/<id>.json` and each translation in `locales/<language>.json` in `contributions.assets.paths` and in `files`, with each one's size and sha256 (a fingerprint of the file). A ruleset editor such as Pixelforge makes one. **Import agents** → **Game Mode ruleset** accepts the file and shows the same review as for a ruleset file, with each catalog and its number of entries. A language pack (one translation in its own file) is picked together with its `.ruleset.json` file in the same import. Only the pack in Marinara's current language is used, or the pack for its base language (`pt` for `pt-BR`).
+The manifest lists `ruleset.json`, each `catalogs/<id>.json` and each translation in `locales/<language>.json` in `contributions.assets.paths` and in `files`, with each one's size and sha256 (a fingerprint of the file). A ruleset editor such as Pixelforge makes one. **Import agents** → **Game mode ruleset** accepts the file and shows the same review as for a ruleset file, with each catalog and its number of entries. A language pack (one translation in its own file) is picked together with its `.ruleset.json` file in the same import. Only the pack in Marinara's current language is used, or the pack for its base language (`pt` for `pt-BR`).
 
 The file is read as data and never installed as a package. Nothing in it is compressed, so its contents are never larger than the file itself. Limits:
 
@@ -166,7 +166,7 @@ your-repository/
     another-system.json
 ```
 
-A user adds your repository once, reviews what it contains, and syncs later to receive new versions. The custom repository list is an advanced feature. The person running the server turns it on with `ENABLE_CUSTOM_AGENT_REPOS=true`, then opens **Library → Agents → Custom Sources**. Rulesets from a repository are filed under the repository owner's name, such as `alice/ember-roads`, so two authors can both publish a ruleset called `v20` without clashing.
+A user adds your repository once, reviews what it contains, and syncs later to receive new versions. The custom repository list is an advanced feature. The person running the server turns it on with `ENABLE_CUSTOM_AGENT_REPOS=true`, then opens **Library → Agents → Custom sources**. Rulesets from a repository are filed under the repository owner's name, such as `alice/ember-roads`, so two authors can both publish a ruleset called `v20` without clashing.
 
 Two limits apply. A repository can have at most 32 JSON files directly inside `rulesets`, and one with more is refused. An account named `local` cannot publish rulesets, because `local/` is reserved for rulesets imported from a file.
 
@@ -186,6 +186,6 @@ Only publish rules text you have the right to share. Many systems publish a refe
 
 - **The import says a name does not exist.** Something in the file points at an id that is not declared, such as a skill naming an ability you removed. The message gives the path to the line.
 - **The import says a version is already installed with different contents.** Raise `version` and import again.
-- **My ruleset is missing from the setup wizard.** Check that **Allow custom Agent imports** is on. While it is off, imported rulesets are left out of new games, and games that already use one keep working.
+- **My ruleset is missing from the setup wizard.** Check that **Allow custom agent imports** is on. While it is off, imported rulesets are left out of new games, and games that already use one keep working.
 - **A game says its ruleset is missing.** The exact version the game uses is not installed. Import that version of the file again.
 - **My rules need something the Engine cannot do.** If no key or value on the reference pages covers a rule your system needs, [open an issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) on the Engine repository. Say what the rule does and give a worked example from play.

@@ -140,9 +140,9 @@ The `.deb` install cannot replace itself, and neither can an AppImage in a folde
 
 ## Switch to a pre-release channel
 
-The app comes with **Latest Stable**, the newest release. You can switch it to a pre-release branch, such as **Staging/UAT** or **ui/kolacheee**, to try new features before they are released. Pre-release builds may be unfinished.
+The app comes with **Latest stable**, the newest release. You can switch it to a pre-release branch, such as **Staging/UAT** or **ui/kolacheee**, to try new features before they are released. Pre-release builds may be unfinished.
 
-1. Open **Settings → Advanced → Updates** and find **Release channel**.
+1. Open **Settings → Advanced → updates** and find **Release channel**.
 2. Pick a channel. The line below it says what that channel is.
 3. Click **Switch channel**, then **Accept** in the app's question.
 4. Click **Restart now**, or **Later** to switch the next time you start the app.
@@ -155,13 +155,13 @@ When a channel saves your data in a newer storage format than your data has, the
 
 Each time the app starts, it checks whether the channel's branch has a newer version and asks before it updates. It checks the channel only once the app itself is up to date. Click **Update** to build the new version while Marinara keeps running. Marinara restarts once it is built. With **Later**, the app asks again for the next newer version, or when you choose **Check for updates now** in the menu of the tray icon.
 
-### Go back to Latest Stable
+### Go back to Latest stable
 
-Pick **Latest Stable** under **Release channel**, click **Switch channel**, then restart the app. The app deletes the channel's files at the next start.
+Pick **Latest stable** under **Release channel**, click **Switch channel**, then restart the app. The app deletes the channel's files at the next start.
 
-If the channel already saved your data in a newer storage format, the app refuses to switch back, because Latest Stable cannot open that data. Stay on the channel until Latest Stable has caught up, or restore the copy in `storage-backups`.
+If the channel already saved your data in a newer storage format, the app refuses to switch back, because Latest stable cannot open that data. Stay on the channel until Latest stable has caught up, or restore the copy in `storage-backups`.
 
-If a channel's build fails or does not start, Marinara runs Latest Stable for that start, tells you why, and tries again the next time it starts. The channel and [source mode](#let-professor-mari-change-marinaras-own-code) cannot be on at the same time: switching to a channel turns source mode off.
+If a channel's build fails or does not start, Marinara runs Latest stable for that start, tells you why, and tries again the next time it starts. The channel and [source mode](#let-professor-mari-change-marinaras-own-code) cannot be on at the same time: switching to a channel turns source mode off.
 
 ## Find your data and settings
 
@@ -290,7 +290,7 @@ The copy stays on the disk with its changes, and the app uses it again when you 
 - **Professor Mari** cannot read or change program files, run shell commands or install libraries. The app has no program files for her to change until you turn on [source mode](#let-professor-mari-change-marinaras-own-code). She still creates and edits characters, personas, lorebooks and presets.
 - **Claude (Subscription)** has a **Sign in** button while Claude Code, the program behind it, is not signed in. The button shows only in the app's own window, not in a browser.
 - **Claude Code** is not part of the app. Marinara uses the one on your computer when it is new enough. Otherwise it downloads its own copy the first time you test or use the account. See [When Marinara downloads Claude Code](../connections/subscription-clis.md#when-marinara-downloads-claude-code).
-- **On a Mac with an Intel processor**, the small local models for Memory Recall, speech to text, voices and the avatar mood reader do not run. For the first three, you can use an account for a service instead.
+- **On a Mac with an Intel processor**, the small local models for memory recall, speech to text, voices and the avatar mood reader do not run. For the first three, you can use an account for a service instead.
 - **Speech-to-text**, the microphone button in chat inputs, does not work in the app's window. Choose **Open in browser** in the menu of the tray icon and dictate there, in a browser that supports it, such as Chrome or Safari. On a Mac, the app cannot use the microphone at all.
 - **Spell-check** on Windows and Linux follows your system's language and works without an internet connection in English, French, German, Hindi, Korean, Polish, Portuguese, Russian and Spanish. For any other language, there is no spell-check on Linux, and Windows uses its own if it has that language installed. macOS uses its own spell-checker.
 - **Right-click** an underlined word to pick a suggestion or choose **Add to dictionary**. On macOS and Windows, **Add to dictionary** also puts the word in the system's dictionary, which other programs use. In any text field, a right-click offers **Cut**, **Copy** and **Paste**.

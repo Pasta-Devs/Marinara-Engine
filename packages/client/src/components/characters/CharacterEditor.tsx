@@ -315,7 +315,7 @@ import { OvEditorHead, saveVersionLabels } from "../overhaul/EditorChrome";
 import { CopyIdLine } from "../overhaul/CopyIdLine";
 import { openLibrarySection } from "../overhaul/library-navigation";
 import { CharacterChatButton } from "../overhaul/CharacterChatButton";
-import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
+import { Trans, useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { translate } from "../../localization/i18n";
 import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
@@ -2914,29 +2914,36 @@ function OnboardingTab({
             </p>
             <ol className="list-decimal space-y-1.5 pl-5 text-[var(--muted-foreground)]">
               <li>
-                {localizeUi("ui.characters.onboarding.tutorialQuestionsBefore")}{" "}
-                <code className={codeClass}>faction</code>
-                {localizeUi("ui.characters.onboarding.tutorialQuestionsMiddle")}{" "}
-                <code className={codeClass}>{"{{faction}}"}</code>{" "}
-                {localizeUi("ui.characters.onboarding.tutorialQuestionsAfter")}
+                <Trans
+                  i18nKey="ui.characters.onboarding.tutorialQuestions"
+                  components={{
+                    name: <code className={codeClass}>faction</code>,
+                    variable: <code className={codeClass}>{"{{faction}}"}</code>,
+                  }}
+                />
               </li>
               <li>{localizeUi("ui.characters.onboarding.tutorialFields")}</li>
               <li>{localizeUi("ui.characters.onboarding.tutorialCardQuestions")}</li>
               <li>
-                {localizeUi("ui.characters.onboarding.tutorialPlayerBefore")}{" "}
-                <code className={codeClass}>{ONBOARDING_PLAYER_VARIABLE}</code>{" "}
-                {localizeUi("ui.characters.onboarding.tutorialPlayerAfter")}
+                <Trans
+                  i18nKey="ui.characters.onboarding.tutorialPlayer"
+                  components={{ name: <code className={codeClass}>{ONBOARDING_PLAYER_VARIABLE}</code> }}
+                />
               </li>
               <li>
-                {localizeUi("ui.characters.onboarding.tutorialIfBefore")}{" "}
-                <code className={codeClass}>{"{{#if met == yes}}…{{/if}}"}</code>{" "}
-                {localizeUi("ui.characters.onboarding.tutorialIfAfter")}
+                <Trans
+                  i18nKey="ui.characters.onboarding.tutorialIf"
+                  components={{ condition: <code className={codeClass}>{"{{#if met == yes}}…{{/if}}"}</code> }}
+                />
               </li>
             </ol>
             <p className="text-[var(--muted-foreground)]">
-              {localizeUi("ui.characters.onboarding.tutorialResultBefore")}{" "}
-              <code className={codeClass}>{localizeUi("ui.characters.onboarding.modalTitle")}</code>{" "}
-              {localizeUi("ui.characters.onboarding.tutorialResultAfter")}
+              <Trans
+                i18nKey="ui.characters.onboarding.tutorialResult"
+                components={{
+                  option: <code className={codeClass}>{localizeUi("ui.characters.onboarding.modalTitle")}</code>,
+                }}
+              />
             </p>
           </div>
           <div className="mt-4">
@@ -5959,9 +5966,12 @@ function CharacterCallClipsGallery({ characterId, characterName }: { characterId
             {localizeUi("ui.characters.charactercallclipsgallery.videoCallClips")}
           </p>
           <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
-            {readyCallClipCount}/{standardCallClips.length || 6}{" "}
-            {localizeUi("ui.characters.charactercallclipsgallery.standardReady")} {customCallClipCount}{" "}
-            {localizeUi("ui.characters.charactercallclipsgallery.custom")}
+            {localizeUi("ui.characters.charactercallclipsgallery.standardReadyCount", {
+              ready: readyCallClipCount,
+              count: standardCallClips.length || 6,
+            })}
+            {" · "}
+            {localizeUi("ui.characters.charactercallclipsgallery.customCount", { count: customCallClipCount })}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -6791,18 +6801,13 @@ function SpritesTab({
         if (saveStatus === "saved")
           toast.success(
             modeLabel === "all"
-              ? localizeUi("ui.characters.spritestab.exportedValue1SpriteValue2AsAFolder", {
-                  value1: spritesToExport.length,
-                  value2: spritesToExport.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-                })
-              : localizeUi("ui.characters.spritestab.exportedValue1Value2SpriteValue3AsAFolder", {
-                  value1: spritesToExport.length,
-                  value2:
-                    category === "full-body"
-                      ? localizeUi("ui.characters.spritestab.fullBody_0fbbc4a")
-                      : localizeUi("ui.characters.spritestab.expression"),
-                  value3: spritesToExport.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-                }),
+              ? localizeUi("ui.characters.spritestab.exportedSpritesAsFolder", { count: spritesToExport.length })
+              : localizeUi(
+                  category === "full-body"
+                    ? "ui.characters.spritestab.exportedFullBodySpritesAsFolder"
+                    : "ui.characters.spritestab.exportedExpressionSpritesAsFolder",
+                  { count: spritesToExport.length },
+                ),
           );
       } catch (error) {
         toast.error(
@@ -6825,11 +6830,10 @@ function SpritesTab({
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.characters.spritestab.cleanSpriteBackgrounds"),
-        message: localizeUi("ui.characters.spritestab.cleanBackgroundsOnValue1SavedValue2SpriteValue3At", {
-          value1: cleanupSprites.length,
-          value2: modeLabel,
-          value3: cleanupSprites.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          value4: savedCleanupStrength,
+        message: localizeUi("ui.characters.spritestab.cleanSavedSpritesQuestion", {
+          count: cleanupSprites.length,
+          mode: modeLabel,
+          strength: savedCleanupStrength,
         }),
         confirmLabel: localizeUi("ui.characters.spritestab.clean"),
       }))
@@ -6855,20 +6859,14 @@ function SpritesTab({
               ? ` with AI fallback`
               : ` with automatic matte cleanup`;
         toast.success(
-          localizeUi("ui.characters.spritestab.cleanedValue1SavedSpriteValue2Value3", {
-            value1: result.processed,
-            value2: result.processed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            value3: engineDetails,
+          localizeUi("ui.characters.spritestab.cleanedSavedSprites", {
+            count: result.processed,
+            engine: engineDetails,
           }),
         );
       }
       if (result.failed.length > 0) {
-        toast.warning(
-          localizeUi("ui.characters.spritestab.value1SpriteValue2CouldNotBeCleaned", {
-            value1: result.failed.length,
-            value2: result.failed.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.warning(localizeUi("ui.characters.spritestab.spritesNotCleaned", { count: result.failed.length }));
       }
     } catch (err: any) {
       toast.error(err?.message || localizeUi("ui.characters.spritestab.failedToCleanSavedSprites"));
@@ -6887,20 +6885,10 @@ function SpritesTab({
         backupId: lastCleanupBackupId,
       });
       if (result.restored > 0) {
-        toast.success(
-          localizeUi("ui.characters.spritestab.restoredValue1SpriteValue2FromTheCleanupBackup", {
-            value1: result.restored,
-            value2: result.restored === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.success(localizeUi("ui.characters.spritestab.restoredSpritesFromBackup", { count: result.restored }));
       }
       if (result.failed.length > 0) {
-        toast.warning(
-          localizeUi("ui.characters.spritestab.value1SpriteValue2CouldNotBeRestored", {
-            value1: result.failed.length,
-            value2: result.failed.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.warning(localizeUi("ui.characters.spritestab.spritesNotRestored", { count: result.failed.length }));
       } else {
         setLastCleanupBackupId(null);
       }

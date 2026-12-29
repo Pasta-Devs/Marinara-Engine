@@ -40,7 +40,7 @@ The webhook URL stays on this Marinara install. Chat exports, exported chat setu
 Marinara mirrors your messages and the AI replies as they are generated.
 
 - Sender name: your messages use your active persona name. AI messages use the character name.
-- In Game Mode, turns by party members or NPCs (non-player characters) are sent under the name "Party". Story narration is sent under "Narrator". If your game uses the **Character GM** option, the game master's replies use that character's name instead.
+- In Game mode, turns by party members or NPCs (non-player characters) are sent under the name "Party". Story narration is sent under "Narrator". If your game uses the **Character GM** option, the game master's replies use that character's name instead.
 - No picture is sent. Discord shows the sender name and the text only.
 - Long messages: Discord caps each message at 2000 characters. A message longer than 1997 characters is shortened, and the mirrored copy ends with "...".
 - Mentions like @everyone or @here inside the text do not ping anyone in your Discord channel.

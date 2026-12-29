@@ -157,7 +157,7 @@ test("Saved nameless custom tracker rows do not crash Roleplay on open or reload
       },
       { chatId: chat.id, version },
     );
-    // Phones open the custom tracker from the Player & Tracker button; computers from the Trackers window's button.
+    // Phones open the custom tracker from the Player & tracker button; computers from the Trackers window's button.
     const openTracker = async () => {
       const id = isMobile ? "control:tracker-player" : "trackers";
       await page.locator(`.mari-window-bubble[data-window="${id}"]`).click();
@@ -167,7 +167,7 @@ test("Saved nameless custom tracker rows do not crash Roleplay on open or reload
     await page.goto("/");
     await openTracker();
     await expect(page.getByRole("button", { name: "Health", exact: true })).toBeVisible();
-    // On a phone the Player & Tracker button takes its place by itself, and the chat saves that 400 ms later, then
+    // On a phone the Player & tracker button takes its place by itself, and the chat saves that 400 ms later, then
     // reads the chat list again. Once a reload is under way, WebKit fails every request the old page starts and
     // reports it as a page error, so the reload waits for the save to finish (nightly run 46933093325).
     await waitForPageFetchesToSettle(page);
@@ -243,7 +243,7 @@ test("Scene setup waits for character names and resets choices for a different C
     await openSetup(chats[1]!.id);
     await expect(automatic).toBeChecked();
     await expect(setup.getByRole("button", { name: "Scene persona", exact: true })).toHaveText(
-      "Use the Conversation persona",
+      "Use the conversation persona",
     );
     await expect(automatic).toBeEnabled();
     await automatic.uncheck();

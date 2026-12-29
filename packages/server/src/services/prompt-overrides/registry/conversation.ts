@@ -12,7 +12,7 @@ export interface ConversationSelfieCtx extends Record<string, string | number | 
   /** The character's own appearance text, from the card. Always present when the card has any. */
   appearance: string;
   /**
-   * The card's Image Appearance Override (#7053), when one is enabled and non-empty
+   * The card's Image appearance override (#7053), when one is enabled and non-empty
    * (#7243). Empty otherwise, and the block falls away — the same way `personality`
    * and `characterImageInstructions` do.
    *
@@ -59,7 +59,7 @@ export const CONVERSATION_SELFIE: PromptOverrideKeyDef<ConversationSelfieCtx> = 
     {
       name: "imageAppearance",
       description:
-        "The card's Image Appearance Override, when one is enabled and filled in. Empty otherwise. Must be reproduced in the prompt exactly as written.",
+        "The card's Image appearance override, when one is enabled and filled in. Empty otherwise. Must be reproduced in the prompt exactly as written.",
       example: "savvyphoto, 1girl, silver hair, red eyes",
     },
     { name: "charName", description: "Character display name.", example: "Lyra" },
@@ -119,7 +119,7 @@ export const CONVERSATION_SELFIE: PromptOverrideKeyDef<ConversationSelfieCtx> = 
     // Deliberately NON-empty. The editor rebuilds the editable default by
     // string-replacing each example value back into its `${token}` form, so a
     // variable whose example is empty renders no block and can never appear in the
-    // template box or the rendered preview — and "Reset to Default" would hand the
+    // template box or the rendered preview — and "Reset to default" would hand the
     // user a template that silently drops the override. Keep every example here
     // non-empty and distinct from the others.
     imageAppearance: "savvyphoto, 1girl, silver hair, red eyes",
@@ -146,7 +146,7 @@ export interface ConversationVideoCtx extends Record<string, string | number | u
 
 export const CONVERSATION_VIDEO: PromptOverrideKeyDef<ConversationVideoCtx> = {
   key: "conversation.video",
-  label: "Conversation Video Message",
+  label: "Conversation video message",
   description:
     "Meta-prompt that asks the chat LLM to write a video prompt for a short video message from the active character.",
   variables: [

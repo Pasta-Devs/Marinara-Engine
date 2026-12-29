@@ -401,8 +401,7 @@ export function GameSessionHistory({
               {localizeUi("ui.game.gamesurfacecomponent.sessionHistory")}
             </span>
             <span className="text-xs text-[var(--muted-foreground)]">
-              ({sorted.length} {localizeUi("ui.game.gamesessionhistory.pastSession")}
-              {sorted.length !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""})
+              {localizeUi("ui.game.gamesessionhistory.pastSessionCount", { count: sorted.length })}
             </span>
           </div>
           <button
@@ -705,7 +704,9 @@ export function GameSessionHistory({
                     </span>
                     <span className="text-xs text-[var(--muted-foreground)]">{dateStr}</span>
                     <span className="ml-auto text-xs text-[var(--muted-foreground)]">
-                      {session.keyDiscoveries.length} {localizeUi("ui.game.gamesessionhistory.discoveries")}
+                      {localizeUi("ui.game.gamesessionhistory.discoveryCount", {
+                        count: session.keyDiscoveries.length,
+                      })}
                     </span>
                   </button>
 

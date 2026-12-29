@@ -61,7 +61,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
         await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
         await page
           .locator('.mari-chat-settings-drawer [data-chat-settings-section="advanced-parameters"]')
-          .getByText("Advanced Parameters", { exact: true })
+          .getByText("Advanced parameters", { exact: true })
           .click();
       };
       const section = page.locator('[data-chat-settings-section="advanced-parameters"]');
@@ -134,7 +134,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
 }
 
 for (const theme of ONE_THEME) {
-  test(`Game Assets search reaches existing controls (${theme})`, async ({ page }, testInfo) => {
+  test(`Game assets search reaches existing controls (${theme})`, async ({ page }, testInfo) => {
     await seedUIState(page, {
       theme,
       hasCompletedOnboarding: true,
@@ -147,17 +147,17 @@ for (const theme of ONE_THEME) {
     await page.addInitScript((value) => localStorage.setItem("marinara:whats-new:seen-version", value), version);
     await page.goto("/");
     await page.getByPlaceholder("Search settings").fill("assets");
-    await page.locator(".mari-settings-search-header button").filter({ hasText: "Game Assets" }).first().click();
+    await page.locator(".mari-settings-search-header button").filter({ hasText: "Game assets" }).first().click();
     const section = page.locator("#settings-section-game-assets");
     await expect(section).toBeInViewport();
-    await expect(section.getByRole("button", { name: "Asset Browser", exact: true })).toBeVisible();
+    await expect(section.getByRole("button", { name: "Asset browser", exact: true })).toBeVisible();
     await expect(section.getByRole("button", { name: "Rescan", exact: true })).toBeVisible();
-    // The picker's input exists only once Choose Files opens it.
+    // The picker's input exists only once Choose files opens it.
     const assetPicker = page.waitForEvent("filechooser");
-    await section.getByRole("button", { name: "Choose Files", exact: true }).click();
+    await section.getByRole("button", { name: "Choose files", exact: true }).click();
     expect((await assetPicker).isMultiple()).toBe(true);
     await testInfo.attach(`assets-${theme}`, { body: await page.screenshot(), contentType: "image/png" });
-    await section.getByRole("button", { name: "Asset Browser", exact: true }).click();
+    await section.getByRole("button", { name: "Asset browser", exact: true }).click();
     if (testInfo.project.name.includes("mobile"))
       await page.getByRole("button", { name: "Search in folder", exact: true }).click();
     await expect(page.getByRole("searchbox", { name: "Search in folder", exact: true })).toBeVisible();

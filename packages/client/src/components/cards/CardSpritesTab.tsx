@@ -411,18 +411,13 @@ export function CardSpritesTab({
         if (saveStatus === "saved")
           toast.success(
             modeLabel === "all"
-              ? localizeUi("ui.characters.spritestab.exportedValue1SpriteValue2AsAFolder", {
-                  value1: spritesToExport.length,
-                  value2: spritesToExport.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-                })
-              : localizeUi("ui.characters.spritestab.exportedValue1Value2SpriteValue3AsAFolder", {
-                  value1: spritesToExport.length,
-                  value2:
-                    category === "full-body"
-                      ? localizeUi("ui.characters.spritestab.fullBody_0fbbc4a")
-                      : localizeUi("ui.characters.spritestab.expression"),
-                  value3: spritesToExport.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-                }),
+              ? localizeUi("ui.characters.spritestab.exportedSpritesAsFolder", { count: spritesToExport.length })
+              : localizeUi(
+                  category === "full-body"
+                    ? "ui.characters.spritestab.exportedFullBodySpritesAsFolder"
+                    : "ui.characters.spritestab.exportedExpressionSpritesAsFolder",
+                  { count: spritesToExport.length },
+                ),
           );
       } catch (error) {
         toastError(error, localizeUi("ui.characters.spritestab.noSpritesWereExportedPleaseTryAgain"));

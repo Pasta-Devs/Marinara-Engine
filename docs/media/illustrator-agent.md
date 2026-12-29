@@ -8,7 +8,7 @@ The Illustrator is a post-processing agent, so it runs after the AI finishes eac
 
 It does not draw every message. After it makes an image, it waits for 5 accepted user and assistant messages by default before it can make another. Each Roleplay chat can change that number. Swiping or regenerating a reply does not advance the count. If it decides a moment is not worth a picture, it skips it.
 
-It works in Roleplay and Game Mode chats. Installing it also adds Conversation selfies and [video messages](../conversation/selfies.md#video-messages). The setup in this guide is for Roleplay. Game Mode has its own switch and options (see [Game Mode](#game-mode-the-game-illustrator-toggle)).
+It works in Roleplay and Game mode chats. Installing it also adds Conversation selfies and [video messages](../conversation/selfies.md#video-messages). The setup in this guide is for Roleplay. Game mode has its own switch and options (see [Game mode](#game-mode-the-game-illustrator-toggle)).
 
 ## Before you start
 
@@ -18,7 +18,7 @@ Give it an image model one of these ways.
 
 1. Set the **Images** job on the **Jobs** tab (**Library → Connections**, then **Jobs ›** under **Main model**).
 2. Or give the Illustrator its own image model on its **Open setup** screen.
-3. Or choose one for this chat in the **Image model** list on the Illustrator card in **Chat Settings**.
+3. Or choose one for this chat in the **Image model** list on the Illustrator card in **Chat settings**.
 
 If no image model can be found, the picture fails and the app asks you to choose one.
 
@@ -33,11 +33,11 @@ Before you start: install **Illustrator** from **Library → Agents**. See [Agen
 
 An **Illustrator** card with its own options appears. Agents use extra tokens and can add model calls per turn. The token estimates cover only agent instructions.
 
-### Game Mode: the Game Illustrator toggle
+### Game mode: the Game Illustrator toggle
 
-Game Mode has no **Prompt Mode** or **Prompt model** options. Open the game's **Chat settings**, open **Agents**, and on the **Illustrator** card turn on **Game Illustrator** ("Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay").
+Game mode has no **Prompt mode** or **Prompt model** options. Open the game's **Chat settings**, open **Agents**, and on the **Illustrator** card turn on **Game Illustrator** ("Auto-generate scene illustrations, NPC portraits, and location backgrounds during gameplay").
 
-The switch is there even if you have not downloaded any agents. Then pick an **Image model** on the same card. Until both are set, **Generate background** in the game's **Game Assets** window stays greyed out and says what is missing; its **Open Illustrator settings** link takes you to the card.
+The switch is there even if you have not downloaded any agents. Then pick an **Image model** on the same card. Until both are set, **Generate background** in the game's **Game assets** window stays greyed out and says what is missing; its **Open Illustrator settings** link takes you to the card.
 
 ## See what the next picture uses
 
@@ -52,18 +52,18 @@ Next to each value is where it comes from, such as **This chat**, **Illustrator 
 
 ## Pick an art style
 
-The **Prompt Mode** picker (labeled **Prompt** on the card) sets the art style for every prompt the Illustrator writes. A new Illustrator starts on **Illustration**.
+The **Prompt mode** picker (labeled **Prompt** on the card) sets the art style for every prompt the Illustrator writes. A new Illustrator starts on **Illustration**.
 
 | Style | What it draws |
 | --- | --- |
 | **Illustration** | A single polished scene picture. The general style. |
-| **Comic Page** | A comic page with panels, speech bubbles, captions and sound effects. |
-| **Colored Manga** | A colored manga scene with stylized bubbles and sound effects. |
-| **B&W Manga** | A black and white manga page with inked lines and screentone shading. |
+| **Comic page** | A comic page with panels, speech bubbles, captions and sound effects. |
+| **Colored manga** | A colored manga scene with stylized bubbles and sound effects. |
+| **B&W manga** | A black and white manga page with inked lines and screentone shading. |
 | **Background** | A location or establishing shot with no characters. |
 | **Selfie** | An in-character selfie or casual portrait. |
 
-The final look also depends on your style profile. See [Image style Profiles](style-profiles.md).
+The final look also depends on your style profile. See [Image Style Profiles](style-profiles.md).
 
 To draw one picture in another style without changing the chat's choice, type `/illustrate template=` and the style's name, such as `/illustrate template="Comic Page"`. See [Slash Commands](../chats/slash-commands.md#illustrate-and-make-artifacts).
 
@@ -90,7 +90,7 @@ A card's or persona's **Negative tags** reach the prompt writer the same way. It
 
 **Send avatar references** sends character and persona avatars, or their sprites, to the image service as reference images, so the model can copy a face or outfit. Not every service accepts them. In a Roleplay chat it is a list like **Attach card appearance**. With videos included, a clip whose **First frame** is **Prompt only** starts from the character's avatar or sprite, and the choice reads **Prompt only (avatar from Send avatar references)**.
 
-A character or persona with **Use as reference for illustrations** on, under its [character sheet](../characters/sprites.md#character-sheet), sends that sheet in place of the avatar. The sheet goes to illustrations even when **Send avatar references** is off. Then only sheets are sent, no avatars or sprites. Such a card needs no **Appearance** text when its sheet is sent to an image service that copies a character from a picture, such as NovelAI V4.5 and V5, GPT Image or Gemini: the prompt writer leaves the looks to the sheet.
+A character or persona with **Use as reference for illustrations** on, under its [Character sheet](../characters/sprites.md#character-sheet), sends that sheet in place of the avatar. The sheet goes to illustrations even when **Send avatar references** is off. Then only sheets are sent, no avatars or sprites. Such a card needs no **Appearance** text when its sheet is sent to an image service that copies a character from a picture, such as NovelAI V4.5 and V5, GPT Image or Gemini: the prompt writer leaves the looks to the sheet.
 
 **Reference pictures go to** sets who receives the reference pictures, sheets included:
 
@@ -101,15 +101,15 @@ A character or persona with **Use as reference for illustrations** on, under its
 
 Use the prompt writer option for image connections that can't take reference pictures, such as Pollinations or NovelAI models before V4.5. It needs a writer model that reads images. If the writer refuses them, its request is sent again without the pictures, and that writer gets none until the server restarts. A writer whose connection is marked as not reading images gets none. Sending pictures to the writer costs tokens on every run. Up to four pictures go: the cards named in `[illustrate: characters="…"]`, or else the chat's active characters and persona, then the pictures of their worn [wardrobe](../characters/wardrobe.md#reference-pictures) items, then the pictures of active lorebook entries. In **What to carry over from the pictures**, you say what the writer should copy, such as only the character's appearance and not the art style. A Roleplay chat can set its own **Reference pictures go to** under **Send avatar references**.
 
-In a Roleplay chat, the pictures in a lorebook entry's **Reference images** go to the image model too, when the entry is active for the reply. Use them for a costume, a prop or a room the picture should match. No setting turns them on. Only an image service that accepts reference pictures gets them. Stability AI, Arli AI, SD Web UI and Draw Things get none, because they would start the picture from the entry's picture. With **Send avatar references** on, they follow **Reference pictures go to** like the avatars: **Prompt writer** sends them to the writer instead, after the cast's pictures. They come after the [World Maps](../agents/hierarchical-maps.md) **Location reference image** and the avatars, with no more than six pictures in all. An entry with **Position** set to **Outlet** sends its pictures only when its Outlet is used, and never from the Gallery's **Illustrate** button.
+In a Roleplay chat, the pictures in a lorebook entry's **Reference images** go to the image model too, when the entry is active for the reply. Use them for a costume, a prop or a room the picture should match. No setting turns them on. Only an image service that accepts reference pictures gets them. Arli AI, SD Web UI and Draw Things get none, because they would start the picture from the entry's picture. With **Send avatar references** on, they follow **Reference pictures go to** like the avatars: **Prompt writer** sends them to the writer instead, after the cast's pictures. They come after the [World Maps](../agents/hierarchical-maps.md) **Location reference image** and the avatars, with no more than six pictures in all. An entry with **Position** set to **Outlet** sends its pictures only when its Outlet is used, and never from the Gallery's **Illustrate** button.
 
 ## Control how often it draws
 
 The Illustrator card has an **Open setup** button for the full setup screen. There you set the default run interval and give it its own image model.
 
-Each Roleplay chat has its own **Image Run Interval** on the card in **Chat settings** ("Messages between automatic images in this chat. 0 means only when you ask."). A chat with none set uses the value from the setup screen, **5** by default. The card shows **Using agent default** or **Chat override**. Press **Use agent default** to go back. When you add the Illustrator to a chat, the add window shows the same field and saves it to that chat only.
+Each Roleplay chat has its own **Image run interval** on the card in **Chat settings** ("Messages between automatic images in this chat. 0 means only when you ask."). A chat with none set uses the value from the setup screen, **5** by default. The card shows **Using agent default** or **Chat override**. Press **Use agent default** to go back. When you add the Illustrator to a chat, the add window shows the same field and saves it to that chat only.
 
-Set **Image Run Interval** to **0** for manual-only mode. It stops automatic runs, including automatic scene backgrounds, but keeps the agent available for Gallery actions. Set a positive number to resume.
+Set **Image run interval** to **0** for manual-only mode. It stops automatic runs, including automatic scene backgrounds, but keeps the agent available for Gallery actions. Set a positive number to resume.
 
 To make a picture now, open **Chat settings**, expand **Gallery** and click **Illustrate**. The Illustrator runs once at once, and the button shows **Generating...**.
 
@@ -123,10 +123,10 @@ In a Roleplay chat, **Chat settings → Agents → Illustrator** has an **Illust
 
 Clips use the video model under **Scene videos**, and each clip is a video request. With no working video model, Illustrator makes pictures even with **Clips only**. Custom agents that make images follow the same setting. See [Scene Video Generation](scene-video.md).
 
-**Video Run Interval** appears once Illustrator makes clips. It is how many user and assistant messages must pass after a clip before the next, and it is separate from **Image Run Interval**.
+**Video run interval** appears once Illustrator makes clips. It is how many user and assistant messages must pass after a clip before the next, and it is separate from **Image run interval**.
 
-- With **Clips only**, every run is a clip, the **Video Run Interval** sets how often Illustrator runs, and **Image Run Interval** is hidden.
-- A chat with no value uses the **Video Run Interval** on the **Open setup** screen, or 5.
+- With **Clips only**, every run is a clip, the **Video run interval** sets how often Illustrator runs, and **Image run interval** is hidden.
+- A chat with no value uses the **Video run interval** on the **Open setup** screen, or 5.
 - **0**: Illustrator makes no clips automatically. This includes `[illustrate]` requests, which get a picture instead.
 - A reply gets at most **Videos per reply** clips (**Settings → Media → Video generation**).
 - You can still animate a picture from the Gallery. With **Clips only**, a message's **Illustrate** button makes a clip.
@@ -149,7 +149,7 @@ Illustrator also paints backgrounds. On the Illustrator card in **Chat settings 
 - **Generate scene backgrounds** paints a background when the story reaches a new place, unless you already have a picture for it.
 - **Weather versions of backgrounds** repaints the current background in the story's weather, with the moving rain or snow drawn only on the room's windows.
 - **Time of day versions of backgrounds** repaints the current background at dawn, day, sunset or night when the story's time of day changes.
-- **Decision model checks** has a Decision model check every reply for a new place, new weather or a new time of day, so backgrounds don't wait for the run interval.
+- **Decision model checks** has a decision model check every reply for a new place, new weather or a new time of day, so backgrounds don't wait for the run interval.
 
 All three are off by default. See [Backgrounds Made by Illustrator](scene-backgrounds.md).
 
@@ -191,7 +191,7 @@ To illustrate an earlier Roleplay message or range, use `/illustrate range=12` o
 ## Related guides
 
 - [Image Generation Providers and Setup](image-providers.md)
-- [Image style Profiles](style-profiles.md)
+- [Image Style Profiles](style-profiles.md)
 - [Backgrounds Made by Illustrator](scene-backgrounds.md)
 - [The Chat Gallery](../chats/chat-gallery.md)
 - [Agents: AI Helpers for Your Chats](../agents/agents-overview.md)

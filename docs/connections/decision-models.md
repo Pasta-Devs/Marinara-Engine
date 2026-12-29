@@ -71,7 +71,7 @@ Before you start, see [Which one to pick](#which-one-to-pick).
    - Your connections are under them: hosted, or a chat model on a server you already run. Marinara tests an account's model when you pick it from that account's list, and uses it only if it passes.
 
    Click a connection on the left to browse its models. A NanoGPT, OpenRouter, or Google Gemini connection lists its own decision models first, under **Decision models**, and its chat models below them, under **Chat models**. A Google Gemini account lists only its decision models, since its chat models cannot answer decisions. A decision model you picked earlier shows above **Starred**, with its connection's name under it.
-4. To test it, click the sliders icon (**Decision settings**) on the row and click **Test**. That button shows for the Built-in model entries. For a TypeSafe, OpenRouter, NanoGPT, or Google Gemini decision model, open **Edit model** on it and click **Test provider**. For an **Own decision server** connection, use **Test** in the connection's **⋯** menu.
+4. To test it, click the sliders icon (**Decision settings**) on the row and click **Test**. That button shows for the built-in model entries. For a TypeSafe, OpenRouter, NanoGPT, or Google Gemini decision model, open **Edit model** on it and click **Test provider**. For an **Own decision server** connection, use **Test** in the connection's **⋯** menu.
 
 A passing test shows the probability of yes and how long the answer took. For a model on your computer it also says whether log-probabilities were available and whether the model answers directly. Log-probabilities are the model's confidence numbers for each word it could write. The test sends a fixed sample, not your chat.
 
@@ -128,9 +128,9 @@ You can also create one yourself. Use a Decision connection with the source **Op
 
 It is asked like Sidecar: one yes-or-no word per statement. Statements go one at a time, because Marinara cannot know how many requests your server handles at once. **Thinking** is always **Auto** for an account. A server on another computer needs `PROVIDER_LOCAL_URLS_ENABLED`. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md).
 
-## Set up a Decision connection
+## Set up a decision connection
 
-A hosted Decision connection sends the selected recent messages and statements to the service and can cost money. Smart response order also sends a [character roster](#what-the-model-sees).
+A hosted decision connection sends the selected recent messages and statements to the service and can cost money. Smart response order also sends a [character roster](#what-the-model-sees).
 
 1. Open **Library → Connections** and click **New connection**.
 2. On the **Decision** tab, click **TypeSafe** or **Own decision server**. For NanoGPT, see [Through NanoGPT](#through-nanogpt). For OpenRouter or Google Gemini, see [Through OpenRouter or Google Gemini](#through-openrouter-or-google-gemini).
@@ -182,17 +182,17 @@ A standalone **OpenRouter** decision connection made in **New connection** keeps
 
 Some hosted services answer slower than 1.5 seconds at times, which makes decisions look randomly broken. Test a few times and set the limit above the slowest answer. Statements asked before the reply, such as a preset's decisions or an activation question for an agent that runs before the reply, can hold up the reply for up to that long each.
 
-Deleting a connection whose key is used for decisions shows a warning. The Decision connection then needs relinking, and until then decisions give no answer. Imported connection files never contain API keys or borrowed connection links, so restore them by hand.
+Deleting a connection whose key is used for decisions shows a warning. The decision connection then needs relinking, and until then decisions give no answer. Imported connection files never contain API keys or borrowed connection links, so restore them by hand.
 
 ## Where Marinara uses it
 
-- [Activation questions](../agents/custom-agents.md#activation-questions) decide whether a custom agent runs. Without an answer: the question does not stop the agent from running. Keywords and **Trigger Cadence** still apply.
+- [Activation questions](../agents/custom-agents.md#activation-questions) decide whether a custom agent runs. Without an answer: the question does not stop the agent from running. Keywords and **Trigger cadence** still apply.
 - [Prompt statements](../prompts/conditional-prompts.md#asking-the-decision-model) choose text when a chat or agent prompt is built. Without an answer: the decision reads as no, so a decision block uses its `{{else}}` branch if there is one.
 - [Lorebook Decision fields](../lorebooks/entries.md#decision-activation) check Require or Trigger during the lorebook scan. Without an answer: a Require entry cannot newly activate, and the Trigger statement does not activate an entry. An entry that **Sticky** is already keeping active stays active, and a Trigger entry can still activate by its keys.
 - [Smart response order](../chats/group-chats.md#response-order-individual-only) scores who speaks next in a group chat, if turned on. Without an answer: smart order makes its usual AI call.
 - [Automate active characters](../chats/group-chats.md#automate-active-characters-merged-only) asks who is in the scene before each reply in a Merged Roleplay group, if set to **Decision model**. Without an answer: if no character gets an answer, Marinara uses the Character Tracker's last scene, or keeps the current list.
 - [Illustrator Decision model checks](../media/scene-backgrounds.md#check-every-reply-with-a-decision-model) check every Roleplay reply for a new place or new weather, if turned on in the chat's Illustrator settings. Without an answer: backgrounds change only when Illustrator or the World State asks, as before.
-- [Advanced Memory Recall](../agents/memory.md#optional-decision-model) can use its own decision model for Roleplay scene boundaries and memory selection. Turn on **Use Decision model** in that chat's Advanced Memory settings. Without an answer: failed decisions fall back to ordinary recall or scene checks. Summaries still use the Helper model.
+- [Advanced Memory Recall](../agents/memory.md#optional-decision-model) can use its own decision model for Roleplay scene boundaries and memory selection. Turn on **Use decision model** in that chat's advanced memory settings. Without an answer: failed decisions fall back to ordinary recall or scene checks. Summaries still use the helper model.
 
 - [Features that look at pictures](#features-that-look-at-pictures) check new pictures, skip repeats, reuse backgrounds and flag sprite faces, if turned on. They need a decision model that reads pictures.
 
@@ -208,7 +208,7 @@ These need a built-in decision model that reads pictures (Liquid d1, Valen or Wi
 | **Also check** | Under **Picture check** | Your own checks, one per line, up to 6, such as `Kaelen has short red hair`. Start a line with `not:` for something the picture must not show, such as `not: The picture has writing or a watermark`. |
 | **Skip a picture the newest one already shows** | Illustrator card | Before drawing, compares the newest picture in the chat with what is about to be drawn, and skips it when it would show the same scene again. Pictures you ask for are always made. |
 | **Reuse a library background that looks like the place** | Illustrator card | When no background in your library is named for a new place, looks at up to 4 that share words with it and shows one that matches, instead of painting a new one. See [Reusing pictures you already have](../media/scene-backgrounds.md#reusing-pictures-you-already-have). |
-| **Flag faces that don't match their expression** | **Generate Sprites** window, expressions only | Looks at each face after it is drawn and marks any that may not show its expression, so you can untick or redraw it. See [Generate sprites with AI](../characters/sprites.md#generate-sprites-with-ai). |
+| **Flag faces that don't match their expression** | **Generate sprites** window, expressions only | Looks at each face after it is drawn and marks any that may not show its expression, so you can untick or redraw it. See [Generate sprites with AI](../characters/sprites.md#generate-sprites-with-ai). |
 
 A check that cannot run, because the model is off, slow or fails, counts as a pass: the picture is kept as it was made.
 
@@ -217,7 +217,7 @@ A check that cannot run, because the model is off, slow or fails, counts as a pa
 For activation questions and prompt and lorebook statements, the model gets the statement and the recent messages as saved in the chat. It does not get your preset, character card, persona, lorebook entries (Constant ones too), summaries, or agent output. Text placed between messages, such as an entry set to **@ Depth**, is left out too. A statement that depends on one of those must state the fact itself.
 
 - Prompt and lorebook statements, Smart response order, and Automate active characters read the last 5 messages. This number is fixed.
-- Activation questions read the agent's **Scan Depth**, 5 by default.
+- Activation questions read the agent's **Scan depth**, 5 by default.
 - Each message carries its speaker's name. Messages hidden from the AI are left out.
 - A check that runs after the reply, such as a post-processing agent's question, also sees the reply that was written.
 - Macros in the statement are filled in first, so `{{char}}` arrives as the character's name.
@@ -229,7 +229,7 @@ For activation questions and prompt and lorebook statements, the model gets the 
 
 A hosted decision service receives these rosters as well as the messages.
 
-**Advanced Memory** uses its own per-chat decision model and not the last-5 rule. Scene checks read the relevant transcript window. Recall sends recent conversation text and up to 24 shortlisted archived recaps (more if **Maximum recalled scenes** is higher), then original messages from the scenes the model chose, after character access checks. Hosted services receive these texts, sometimes in several batches. Each recall pass normally gets 10 to 25 seconds, sized to the model's speed. Both passes share 40 seconds per reply, so a pass can get less than 10 seconds. Memories with no answer in time fall back to ordinary recall. See [Optional Decision model](../agents/memory.md#optional-decision-model).
+**Advanced memory** uses its own per-chat decision model and not the last-5 rule. Scene checks read the relevant transcript window. Recall sends recent conversation text and up to 24 shortlisted archived recaps (more if **Maximum recalled scenes** is higher), then original messages from the scenes the model chose, after character access checks. Hosted services receive these texts, sometimes in several batches. Each recall pass normally gets 10 to 25 seconds, sized to the model's speed. Both passes share 40 seconds per reply, so a pass can get less than 10 seconds. Memories with no answer in time fall back to ordinary recall. See [Optional Decision model](../agents/memory.md#optional-decision-model).
 
 ## Thresholds
 
@@ -259,7 +259,7 @@ Decision requests stop when you cancel a generation.
 
 These sit in the **Decision settings** gear:
 
-- **Also use it to pick who speaks in Smart response order** is off by default. See [Group Chats](../chats/group-chats.md#response-order-individual-only).
+- **Also use it to pick who speaks in Smart response order** is off by default. See [Group chats](../chats/group-chats.md#response-order-individual-only).
 - **Decision statements per turn** limits prompt and lorebook statement planning. Default 32, up to 255. The allowance applies at several stages and is not a single cap on all requests or spending in a turn. Agent activation questions and Smart response order are separate. See [Limits and cost](../prompts/conditional-prompts.md#limits-and-cost).
 - **Also gate agents that run before the reply** and **Thinking** show for the Built-in model entries that can think. The **Built-in decision model** never reasons, so it has neither.
 
@@ -274,7 +274,7 @@ Any model can answer wrongly, and correct yes answers can sit close to the thres
 ## Troubleshooting
 
 - **The test fails.** The message says why: the key was rejected, the service is limiting requests, the built-in model is not running, the decision model is not installed, the model did not answer yes or no, or it ran out of time.
-- **A connection shows no Decision models in the picker.** Its saved model list is older than its decision models. Click the refresh button next to the connection's name in the picker.
+- **A connection shows no decision models in the picker.** Its saved model list is older than its decision models. Click the refresh button next to the connection's name in the picker.
 - **The server has no such endpoint.** The Decision source does not match the server. **Custom System One endpoint** is only for System One servers such as Open-Jev. Connect Ollama, LM Studio, and other chat model servers as usual, then see [On a server you already run](#on-a-server-you-already-run).
 - **The answer was over the time limit, or decisions work only some of the time.** The service is slower than the **Time limit** at times. Test a few times and raise the limit above the slowest answer.
 - **An agent with an activation question runs every turn.** No decision model is set or it is not answering, so the agent runs as if it had no question. Run a test.
@@ -285,7 +285,7 @@ Any model can answer wrongly, and correct yes answers can sit close to the thres
 - **A model says it cannot run here.** The reason under the list names what is missing, such as a processor feature, a graphics card generation or a library. Pick another model; Liquid d1 and JevK5 run on almost any computer.
 - **Automate active characters follows the Character Tracker.** The model did not answer for every character, it thinks first and **Also gate agents that run before the reply** is off, or the cast is too big for the model's input even by name.
 
-To see decision scores and outputs during generation, turn on Debug Mode or set the log level to debug. See [Logging levels](../CONFIGURATION.md#logging-levels). To test your own statements without generating a reply, open **Peek Prompt → Decision diagnostics → Test decisions**. Explicit tests call the selected model and can cost money on a hosted service. See [Testing decision statements](../chats/peek-prompt.md#testing-decision-statements).
+To see decision scores and outputs during generation, turn on Debug mode or set the log level to debug. See [Logging levels](../CONFIGURATION.md#logging-levels). To test your own statements without generating a reply, open **Peek prompt → Decision diagnostics → Test decisions**. Explicit tests call the selected model and can cost money on a hosted service. See [Testing decision statements](../chats/peek-prompt.md#testing-decision-statements).
 
 ## Let Marinara install a decision model
 
@@ -331,7 +331,7 @@ Other controls on the page:
 
 A model's first answer after it starts is slower, so Marinara asks one warm-up question while it loads. If that fails, the model still starts and the first real question pays the delay. If the model stops right after starting, the page says why, for example that the processor lacks a feature it needs.
 
-### Run Strands decider yourself
+### Run Strands Decider yourself
 
 [Strands decider 2B](https://huggingface.co/StrandsAgents/strands-decider-2B-hobson-v19) is another open decision model (Apache-2.0) that speaks System One. Marinara cannot install it, but it works as a **Custom System One endpoint** while you keep it running.
 
@@ -353,6 +353,6 @@ Its probabilities are calibrated, so the default 0.5 threshold suits it, unlike 
 
 - [Creating Custom Agents](../agents/custom-agents.md)
 - [Conditional Prompts](../prompts/conditional-prompts.md)
-- [Group Chats](../chats/group-chats.md)
+- [Group chats](../chats/group-chats.md)
 - [Sidecar Setup](local-model.md)
 - [Connecting to an AI Provider](connecting-to-a-provider.md)

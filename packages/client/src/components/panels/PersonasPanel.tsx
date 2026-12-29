@@ -739,12 +739,7 @@ export function PersonasPanel() {
           );
         }
         if (saveStatus === "saved")
-          toast.success(
-            localizeUi("ui.panels.personaspanel.exportedValue1PersonaValue2", {
-              value1: ids.length,
-              value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
-          );
+          toast.success(localizeUi("ui.panels.personaspanel.exportedPersonas", { count: ids.length }));
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : localizeUi("ui.panels.personaspanel.failedToExportPersonas"),
@@ -775,22 +770,12 @@ export function PersonasPanel() {
     const deletedCount = ids.length - failedIds.length;
 
     if (deletedCount > 0) {
-      toast.success(
-        localizeUi("ui.panels.personaspanel.deletedValue1PersonaValue2", {
-          value1: deletedCount,
-          value2: deletedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.success(localizeUi("ui.panels.personaspanel.deletedPersonas", { count: deletedCount }));
     }
 
     if (failedIds.length > 0) {
       setSelectedPersonaIds(new Set(failedIds));
-      toast.error(
-        localizeUi("ui.panels.personaspanel.failedToDeleteValue1PersonaValue2", {
-          value1: failedIds.length,
-          value2: failedIds.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.error(localizeUi("ui.panels.personaspanel.failedToDeletePersonas", { count: failedIds.length }));
       return;
     }
 

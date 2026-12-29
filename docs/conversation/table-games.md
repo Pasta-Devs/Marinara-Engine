@@ -6,7 +6,7 @@ Each game is an optional package. Install the ones you want from **Library → A
 
 Rules that apply to every game:
 
-- Table games work in Conversation Mode only. In a Roleplay chat you see a message that games can only be played in Conversation chats.
+- Table games work in Conversation mode only. In a Roleplay chat you see a message that games can only be played in Conversation chats.
 - One game can be active per chat. Starting a new game replaces the current one, even a finished game still showing its end banner.
 - The chat needs at least one character, and you must seat at least one as a bot. Bot moves use the same model as your normal chat replies. No extra account or API key is needed.
 
@@ -92,13 +92,13 @@ Click **Start game**. On your turn, pick one of the suggested shots and the ball
 
 ## Tic-Tac-Toe and Rock-Paper-Scissors
 
-In **Tic-Tac-Toe**, choose the opponent and whether you play **X**, **O** or a random mark. X moves first. Click an empty square on your turn. Illegal moves are blocked, and wins and draws are detected for you.
+In **Tic-tac-toe**, choose the opponent and whether you play **X**, **O** or a random mark. X moves first. Click an empty square on your turn. Illegal moves are blocked, and wins and draws are detected for you.
 
-In **Rock-Paper-Scissors**, choose the opponent and a best-of-three, five or seven match. Pick **Rock**, **Paper** or **Scissors** each round. Choices stay hidden until both are in, then the result and score update.
+In **Rock-paper-scissors**, choose the opponent and a best-of-three, five or seven match. Pick **Rock**, **Paper** or **Scissors** each round. Choices stay hidden until both are in, then the result and score update.
 
 ## Blackjack, Five Letters and other game packages
 
-Blackjack and Five Letters are also official game packages for Conversation Mode. Install them the same way. Once installed, you start one from `/games`, and it has its own **Commands** switch (see [Let characters start games](#let-characters-start-games-on-their-own)).
+Blackjack and Five Letters are also official game packages for Conversation mode. Install them the same way. Once installed, you start one from `/games`, and it has its own **Commands** switch (see [Let characters start games](#let-characters-start-games-on-their-own)).
 
 - **Blackjack**: play blackjack against the house.
 - **Five Letters**: one word a day, raced with your characters.
@@ -111,7 +111,7 @@ Every board has an X button.
 - **Chess**: **Resign**. It asks "Resign and end this game?" first.
 - **Poker**: **End game**. It asks "End this poker game?" first. After the session ends it reads **Close**.
 - **8-Ball Pool**: **End game**. It asks "End this pool game?" first. After the match ends it reads **Close**.
-- **Tic-Tac-Toe** and **Rock-Paper-Scissors**: use the board's close or end button to clear the match.
+- **Tic-tac-toe** and **Rock-paper-scissors**: use the board's close or end button to clear the match.
 
 Ending a game early deletes its state and records no winner.
 
@@ -119,7 +119,7 @@ Ending a game early deletes its state and records no winner.
 
 Open **Chat settings → Agents → Commands**, or use the **Automation** step when you create the chat. The master **Commands** switch controls all character-run actions, including table games, selfies and calls. With it off, characters start nothing on their own.
 
-Each installed game has its own switch, on unless you turn it off: **Last Card**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe** and **Rock-Paper-Scissors**. Other game packages, such as Blackjack or Five Letters, get a switch named after the game. See [Choose which Commands a character can use](getting-started.md#choose-which-commands-a-character-can-use).
+Each installed game has its own switch, on unless you turn it off: **Last Card**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-tac-toe** and **Rock-paper-scissors**. Other game packages, such as Blackjack or Five Letters, get a switch named after the game. See [Choose which Commands a character can use](getting-started.md#choose-which-commands-a-character-can-use).
 
 These switches control only what characters do. A game's slash command and the "let's play" phrase work even when its switch is off.
 

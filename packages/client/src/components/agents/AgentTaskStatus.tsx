@@ -107,9 +107,12 @@ export function AgentTaskStatus({
                   </div>
                   <p className="text-[var(--muted-foreground)]">{t(`agents.progress.state.${state}`)}</p>
                   <p>
-                    {t("agents.progress.received", {
-                      chunks: calls.reduce((sum, call) => sum + call.receivedChunks, 0),
-                      characters: calls.reduce((sum, call) => sum + call.receivedCharacters, 0),
+                    {t("agents.progress.receivedChunks", {
+                      count: calls.reduce((sum, call) => sum + call.receivedChunks, 0),
+                    })}
+                    {" · "}
+                    {t("agents.progress.receivedCharacters", {
+                      count: calls.reduce((sum, call) => sum + call.receivedCharacters, 0),
                     })}
                   </p>
                   <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-[var(--muted-foreground)]">

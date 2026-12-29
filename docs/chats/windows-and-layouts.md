@@ -14,11 +14,11 @@ On a computer, **Chat settings** starts **Docked** on the right. To make it a wi
 
 The window's title bar only holds **⋯** and **X**. Its other buttons, such as **Reset view**, are rows in the **⋯** menu, next to the dock choices, **Pin window** and **Lock window**.
 
-To move the sliders button that opens Chat Settings, see [Opening Chat Settings](chat-settings.md#opening-chat-settings).
+To move the sliders button that opens Chat settings, see [Opening Chat settings](chat-settings.md#opening-chat-settings).
 
 ## Pop a section out into its own window
 
-Pop out a section of Chat Settings to give it its own window.
+Pop out a section of Chat settings to give it its own window.
 
 1. Click the **Pop out** button on the section (the box with an arrow, beside its **?**). On a computer you can also drag the section's title out of Chat settings.
 2. Move, resize, pin or lock the new window like Chat settings. It starts unpinned, so clicking elsewhere shrinks it to a button.
@@ -26,29 +26,29 @@ Pop out a section of Chat Settings to give it its own window.
 
 **X** shrinks the section to a small button with its icon. Drag the button where you want it and click it to reopen the window. Trackers pop out of the Trackers window the same way, and their return button is **Put back in Trackers**.
 
-On a phone, popping out closes Chat Settings and adds the section to the **Chat tools** menu. Tap the three dots, then the section's round icon. Tap **Put back in Chat settings** to return it.
+On a phone, popping out closes Chat settings and adds the section to the **Chat tools** menu. Tap the three dots, then the section's round icon. Tap **Put back in Chat settings** to return it.
 
 ### The phone's Chat tools menu
 
-This menu is part of the classic layout. The movable three-dot button holds the tools you took out of Chat settings. Tap it to roll out round icon buttons, then tap a tool. Tap the dots again to fold them away. Tracker buttons, the Game Map button and Character Profiles stay separate.
+This menu is part of the classic layout. The movable three-dot button holds the tools you took out of Chat settings. Tap it to roll out round icon buttons, then tap a tool. Tap the dots again to fold them away. Tracker buttons, the Game map button and Character profiles stay separate.
 
 Drag the three-dot button to move the menu. Open it and use the lock at the top to fix it in place. While unlocked, drag a tool up or down to reorder it, or focus it and use the arrow keys. Locking stops both moving and reordering. The menu follows your chat widget style.
 
 ## Control windows and their buttons
 
-Some tools open their own small windows: **Connected chat** and controls from installed packages. In a Game, the new layout keeps its tools in the **Session**, **Volume** and **Game tools** sections of Chat settings (see [The Game's controls](../game/getting-started.md#the-games-controls)). In the classic layout, a Game's **Game controls**, **Session**, **Volume** and **Game Assets** are control windows too.
+Some tools open their own small windows: **Connected chat** and controls from installed packages. In a Game, the new layout keeps its tools in the **Session**, **Volume** and **Game tools** sections of Chat settings (see [The Game's controls](../game/getting-started.md#the-games-controls)). In the classic layout, a Game's **Game controls**, **Session**, **Volume** and **Game assets** are control windows too.
 
 On a computer, these buttons start near the top right of the chat. Click one to open its window. Closing the window brings the button back. In the classic layout on a phone, they are in the **Chat tools** menu and open as full-width panels.
 
 To keep one inside Chat settings, open its window and choose **Put back in Chat settings**. Use the section's pop-out button to separate it again. **Reset view** restores the starting arrangement.
 
-Drag a button to move it. Nearby buttons line up as you drag. Hold <kbd>Alt</kbd> to place it freely, or use the arrow keys while it is focused. Conversation **Calls** stays a regular button. In Game, **Character Profiles** and the phone's **Map** button are movable, and their lock keeps each game's positions. For the Game's HUD panels, see [Move and lock panels](../game/hud-widgets.md#move-and-lock-panels).
+Drag a button to move it. Nearby buttons line up as you drag. Hold <kbd>Alt</kbd> to place it freely, or use the arrow keys while it is focused. Conversation **Calls** stays a regular button. In Game, **Character profiles** and the phone's **Map** button are movable, and their lock keeps each game's positions. For the Game's HUD panels, see [Move and lock panels](../game/hud-widgets.md#move-and-lock-panels).
 
 ## Each chat keeps its own layout
 
 Each chat remembers window sizes and positions, pins and locks, popped-out sections and button positions. Phone positions and the Chat tools order and lock are saved apart from desktop positions.
 
-To start over in one chat, click **Reset view** (the circular arrow) in the Chat Settings title bar and confirm. Popped-out sections go back, and window sizes, positions, pins and locks reset to the chat's starting layout.
+To start over in one chat, click **Reset view** (the circular arrow) in the Chat settings title bar and confirm. Popped-out sections go back, and window sizes, positions, pins and locks reset to the chat's starting layout.
 
 ## Choose a layout for new chats
 
@@ -60,7 +60,7 @@ The pin beside **Reset view** (**Favorite layout**) makes your current arrangeme
 
 The favorite saves positions, sizes, pins, locks, popped-out or docked tools, the layout tips choice and the chat's [Scoped regex scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) mode. A chat on **Use preset default** saves no mode, so new chats follow their prompt preset. Characters, model, AI settings and messages stay with the chat.
 
-To replace the favorite, change the arrangement and click the pin again. To stop using it, click the filled pin. This only affects chats you create afterward. A fresh installation has the tools inside Chat Settings and no favorite.
+To replace the favorite, change the arrangement and click the pin again. To stop using it, click the filled pin. This only affects chats you create afterward. A fresh installation has the tools inside Chat settings and no favorite.
 
 A [chat setup](settings-profiles.md) with its own saved layout takes priority over the favorite when applied. A chat setup without one leaves the arrangement in place. Chat setups still apply their own layout tips setting and Scoped regex scripts mode.
 
@@ -154,7 +154,7 @@ In the phone layout, editors open as a sheet.
 
 ## Related guides
 
-- [Chat Settings Overview](chat-settings.md): the sections inside Chat Settings.
+- [Chat Settings Overview](chat-settings.md): the sections inside Chat settings.
 - [Chat Setups](settings-profiles.md): save a layout with other chat settings.
 - [Settings Overview](../settings/settings-overview.md): the Settings panel and its tabs.
 - [Appearance Settings](../appearance/appearance-settings.md): sidebar side, **Reset appearance** and other app-wide looks.

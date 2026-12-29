@@ -5,6 +5,8 @@
 // and `MODEL_CATALOG_REFRESH=false` switches it off.
 import {
   isLocalAuthProvider,
+  REASONING_LIST_PROVIDERS,
+  type AcceptedReasoning,
   type GenerationParameterKey,
   type ModelCatalogPricing,
   type ModelParameterCapabilities,
@@ -91,7 +93,11 @@ export function readCatalogModelMetadata(provider: string, model: Record<string,
     strings(model.input_modalities) ??
     // NanoGPT's detailed list says vision in `capabilities` instead.
     (capabilities?.vision === true ? ["text", "image"] : undefined);
-  const outputModalities = strings(architecture?.output_modalities) ?? strings(model.output_modalities);
+  const outputModalities =
+    strings(architecture?.output_modalities) ??
+    strings(model.output_modalities) ??
+    // Mistral marks its voice models in `capabilities` instead.
+    (capabilities?.audio_speech === true ? ["speech"] : undefined);
   const free =
     /:free$/i.test(id) || (!!pricing && pricing.prompt === 0 && (pricing.completion ?? 0) === 0) ? true : undefined;
 
@@ -134,6 +140,62 @@ interface RemoteModel extends CatalogModelMetadata {
   subscriptionIncluded?: boolean;
   /** How many input tokens this model consumes per token of quota. */
   inputTokenMultiplier?: number;
+  /** AI Horde: how many volunteers run the model now, and the work waiting for them. */
+  workers?: number;
+  queued?: number;
+}
+
+type EffortLevels = NonNullable<AcceptedReasoning["effortLevels"]>;
+
+/** The services' names of the effort levels, lightest first. */
+const EFFORT_BY_SERVICE_NAME = new Map<unknown, EffortLevels[number]>([
+  ["minimal", "minimal"],
+  ["low", "low"],
+  ["medium", "medium"],
+  ["high", "high"],
+  ["xhigh", "xhigh"],
+  ["max", "maximum"],
+]);
+
+/**
+ * Which Reasoning Effort settings a service's model list reports for a model. Undefined when it reports nothing, so the
+ * built-in rules stay in charge.
+ * - OpenRouter: `reasoning.supported_efforts` (null: every level; left out: no level to choose) and `mandatory` (true:
+ *   the thinking cannot be turned off). https://openrouter.ai/docs/guides/best-practices/reasoning-tokens
+ * - NanoGPT: `reasoning.supported_efforts` and `toggleable`. A switch without levels takes any level as "on".
+ *   https://docs.nano-gpt.com/api-reference/endpoint/chat-completion
+ * - Mistral: `reasoning_efforts` (null: unknown; empty: it thinks without taking a level). https://docs.mistral.ai/api
+ */
+export function readListedReasoning(provider: string, model: Record<string, unknown>): AcceptedReasoning | undefined {
+  if (!REASONING_LIST_PROVIDERS.has(provider)) return undefined;
+  const reasoning = recordOrNull(model.reasoning);
+  const listed = provider === "mistral" ? model.reasoning_efforts : reasoning?.supported_efforts;
+  const names: unknown[] | undefined = Array.isArray(listed)
+    ? listed
+    : provider === "openrouter" && listed === null
+      ? [...EFFORT_BY_SERVICE_NAME.keys()]
+      : undefined;
+  // NanoGPT leaves `toggleable` out for some models that can stop thinking, so there a list without "none" settles
+  // nothing about Off.
+  const canStop =
+    provider === "openrouter"
+      ? typeof reasoning?.mandatory === "boolean"
+        ? !reasoning.mandatory
+        : undefined
+      : provider === "nanogpt"
+        ? reasoning?.toggleable
+        : names && false;
+  const effortOff = names?.includes("none") ? true : typeof canStop === "boolean" ? canStop : undefined;
+  // Lightest first whatever the service's order: the panel shows them so, and a tie between two levels goes upwards.
+  const effortLevels: EffortLevels | undefined = names
+    ? [...EFFORT_BY_SERVICE_NAME].flatMap(([name, level]) => (names.includes(name) ? level : []))
+    : effortOff === false
+      ? []
+      : effortOff && provider === "nanogpt"
+        ? ["high"]
+        : undefined;
+  if (!effortLevels && effortOff === undefined) return undefined;
+  return { ...(effortLevels ? { effortLevels } : {}), ...(effortOff === undefined ? {} : { effortOff }) };
 }
 
 /** OpenRouter names each model's accepted request fields; map the ones the parameter panel controls. */
@@ -207,6 +269,26 @@ function readOpenAICompatibleModelLimits(model: Record<string, unknown>): Pick<R
   };
 }
 
+/** AI Horde's `x_horde`: the volunteers behind a model and their queue. A new account starts on a model by these. */
+function readVolunteers(model: Record<string, unknown>): Pick<RemoteModel, "workers" | "queued"> {
+  const horde = recordOrNull(model.x_horde);
+  const workers = readPositiveInteger(horde?.workers);
+  return workers ? { workers, queued: readPositiveInteger(horde?.queued) ?? 0 } : {};
+}
+
+/**
+ * Some AI Horde volunteers offer a model under its name with a blank before it, which AI Horde takes for another model.
+ * Marinara sends every ID without blanks around it, so a request never reaches them.
+ */
+const isOutOfReach = (model: Record<string, unknown>) =>
+  !!model.x_horde && typeof model.id === "string" && model.id !== model.id.trim();
+
+/**
+ * Models none of the app's jobs can use, so no list offers them. Lyria only makes music, yet the chat API serves it, and
+ * Morph Prism answers one fixed question (https://openrouter.ai/docs/guides/community/multimodal-decisions).
+ */
+const UNUSABLE_MODEL = /(?:^|\/)lyria-|^morph\/prism$/i;
+
 export function normalizeModelsResponse(provider: string, json: Record<string, unknown>): RemoteModel[] {
   switch (provider) {
     case "google": {
@@ -238,7 +320,7 @@ export function normalizeModelsResponse(provider: string, json: Record<string, u
           ...readOpenAICompatibleModelLimits(m as Record<string, unknown>),
           ...(isDecision(m) ? { outputModalities: ["decisions"] } : {}),
         }))
-        .filter((m) => m.id);
+        .filter((m) => m.id && !UNUSABLE_MODEL.test(m.id));
     }
 
     case "google_vertex": {
@@ -257,7 +339,7 @@ export function normalizeModelsResponse(provider: string, json: Record<string, u
           name: m.displayName ?? (m.name ?? "").replace(/^.*\/models\//, ""),
           ...readOpenAICompatibleModelLimits(m as Record<string, unknown>),
         }))
-        .filter((m) => m.id);
+        .filter((m) => m.id && !UNUSABLE_MODEL.test(m.id));
     }
 
     case "anthropic": {
@@ -322,18 +404,23 @@ export function normalizeModelsResponse(provider: string, json: Record<string, u
       // This covers openai, mistral, openrouter, custom, nanogpt
       const data = (json.data ?? []) as Array<Record<string, unknown> & { id?: string; name?: string }>;
       return data
+        .filter((m) => !isOutOfReach(m))
         .map((m) => {
-          const capabilities = provider === "openrouter" ? readOpenRouterModelCapabilities(m) : undefined;
+          const capabilities = {
+            ...(provider === "openrouter" ? readOpenRouterModelCapabilities(m) : {}),
+            ...readListedReasoning(provider, m),
+          };
           return {
             id: m.id ?? "",
             name: m.name ?? m.id ?? "",
             ...readOpenAICompatibleModelLimits(m),
             ...readSubscriptionMetadata(m),
+            ...readVolunteers(m),
             ...readCatalogModelMetadata(provider, m),
-            ...(capabilities ? { capabilities } : {}),
+            ...(Object.keys(capabilities).length ? { capabilities } : {}),
           };
         })
-        .filter((m) => m.id);
+        .filter((m) => m.id && !UNUSABLE_MODEL.test(m.id));
     }
   }
 }

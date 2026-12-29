@@ -1,8 +1,8 @@
 # Game Mode: Getting Started
 
-Game Mode turns Marinara Engine into a single-player role-playing game run by an AI Game Master. Use this guide to start a game, play the first turn and find the controls.
+Game mode turns Marinara Engine into a single-player role-playing game run by an AI Game Master. Use this guide to start a game, play the first turn and find the controls.
 
-Game Mode is one of the three chat modes (Conversation, Roleplay and Game Mode). The Game Master (GM) is the AI that narrates the world, plays every character you meet and decides what happens next, like the Dungeon Master in a tabletop game. Marinara keeps track of the map, your party, non-player characters (NPCs), items, quests, in-world time and weather. You can split a long game into several **Sessions**, like game nights in one campaign.
+Game mode is one of the three chat modes (Conversation, Roleplay and Game mode). The Game Master (GM) is the AI that narrates the world, plays every character you meet and decides what happens next, like the Dungeon Master in a tabletop game. Marinara keeps track of the map, your party, non-player characters (NPCs), items, quests, in-world time and weather. You can split a long game into several **Sessions**, like game nights in one campaign.
 
 You do not have to use every mechanic. You can skip combat and dice and play for the story.
 
@@ -11,16 +11,16 @@ You do not have to use every mechanic. You can skip combat and dice and play for
 - [Game Mode: Combat](combat.md): encounters, the action menu, damage math and quick-time events.
 - [Game Mode: MRPG Classes](mrpg-classes.md): choosing classes, stats, levels and promotions, the class sheet, shared games, and moving a Legacy game over.
 - [Game Mode: Story Settings](story-settings.md): content rating, story style, violence and content boundaries.
-- [Game Mode: Party and NPCs](party-and-npcs.md): Character Profiles, sheets and the Adventure Journal.
+- [Game Mode: Party and NPCs](party-and-npcs.md): Character profiles, sheets and the Adventure journal.
 - [Game Mode: Sessions and Saves](sessions-and-saves.md): ending and starting sessions, history and checkpoints.
 - [Game Mode: Map, Time, and Weather](map-time-weather.md): map views, the clock, weather and morale.
 - [Game Mode: Dice and Skill Checks](dice-and-skill-checks.md): the dice menu and skill-check rules.
 - [Playing with a Ruleset](rulesets.md): getting, choosing and building a ruleset, its checks and its sheet.
 - [Game Mode: Fights on a Ruleset](fighting-on-a-ruleset.md): battles that a ruleset resolves by its own rules.
 - [Game Mode: HUD Widgets](hud-widgets.md): the on-screen status widgets.
-- [Game Assets](game-assets.md): the music, sound, sprite and background library.
-- [Storyboard Agent Guide](storyboard.md): Storyboards for Game Mode and Roleplay.
-- [Roleplay Mode: Getting Started](../roleplay/getting-started.md): Author's Notes work the same way here.
+- [Game assets](game-assets.md): the music, sound, sprite and background library.
+- [Storyboard Agent Guide](storyboard.md): Storyboards for Game mode and Roleplay.
+- [Roleplay Mode: Getting Started](../roleplay/getting-started.md): Author's notes work the same way here.
 
 ## Before you start
 
@@ -31,7 +31,7 @@ Everything else is optional and off by default. You can add it later:
 - **Images.** The **Illustrator** agent draws NPC portraits, location backgrounds and scene images. Download it from **Library → Agents**. It needs an image connection. Without it, you still get the story, state tracking and combat, but the visual areas stay empty.
 - **Scene effects from Sidecar.** Sidecar, the built-in model, runs on the computer Marinara runs on to pick backgrounds and music at no cost. It becomes the default **Scene effects model** once you download it. Until then the default is **Skip - use inline tags from GM**. See [Sidecar Setup](../connections/local-model.md).
 - **Storyboards.** Download the Storyboard agent, then turn it on for the game. See [Storyboard Agent Guide](storyboard.md).
-- **Video.** A video connection is only needed for scene videos or animated Storyboards.
+- **Video.** A video connection is only needed for scene videos or animated storyboards.
 - **Music.** The **Music DJ** agent plays music from Spotify, YouTube or a local music folder.
 
 ## Start a game
@@ -40,14 +40,14 @@ Everything else is optional and off by default. You can add it later:
 2. Under **Who's playing**, pick **Party members**, check **Your persona** (it starts on the persona you used last, as in a new Conversation or Roleplay), and type **Your goals**.
 3. Check the **Model**, the model that runs the Game Master, at the end of the same part. Choose a connection you added before. If the list is empty, add one first. For world generation, pick a strong paid model (see [Choosing a model](#choosing-a-model)).
 4. Everything else is under **More options** and has a default, so you can leave it as it is. Click the title at the top to name your adventure.
-5. Click **Start** at the bottom (**Create world** in the classic layout). The button shows **Generating World…** while Marinara builds your world. This is one large request to your model, so wait until it finishes.
+5. Click **Start** at the bottom (**Create world** in the classic layout). The button shows **Generating world…** while Marinara builds your world. This is one large request to your model, so wait until it finishes.
 6. When the world is ready, the game starts by itself with the model you picked: the world's overview types out while the GM writes the first message. Click **Continue** to play.
 
-A game whose world is ready but that has not started yet (for example after a reload, or one set up on another device) shows **Start Game** instead. Click it to start. It asks for the **Game Master model** only when the game has no model yet. If custom HUD widgets are on (the default), a **Review starting widgets** button sits under **Start Game**. You can skip it, or use it to change the starting widgets first. See [Game Mode: HUD Widgets](hud-widgets.md).
+A game whose world is ready but that has not started yet (for example after a reload, or one set up on another device) shows **Start game** instead. Click it to start. It asks for the **Game Master model** only when the game has no model yet. If custom HUD widgets are on (the default), a **Review starting widgets** button sits under **Start game**. You can skip it, or use it to change the starting widgets first. See [Game Mode: HUD Widgets](hud-widgets.md).
 
 If you close the page before you click **Start**, the game stays in your chats as **Setup not finished**. Open it to finish the setup.
 
-> **Tip:** If you are new to Game Mode, leave **Game Master** on **Standalone GM**. Marinara builds a snarky narrator for you.
+> **Tip:** If you are new to Game mode, leave **Game Master** on **Standalone GM**. Marinara builds a snarky narrator for you.
 
 If it did not work, see [World generation fails with a JSON or 422 error](#world-generation-fails-with-a-json-or-422-error).
 
@@ -57,11 +57,11 @@ The page starts with one short part, **Who's playing**. Everything else sits fol
 
 | Part | What you set |
 | --- | --- |
-| **Who's playing** | **Party members**, **Your persona** (the character you play), **Your goals** for the adventure and the **Model** that runs the Game Master. Each member's starting MRPG tree comes from the **Game Mode** section of their card (see [Choose a character's trees](mrpg-classes.md#choose-a-characters-trees)). |
-| **More options: Game** | An optional **Scene effects model**, **Custom parameters** and the **Game Mode** (**Visual novel** only for now, shown as plain text rather than a choice). **Experiences** plays the game through a downloaded experience. |
-| **More options: World** | **Genre**, **Setting**, **Tone**, **Difficulty**, **Combat** (**Turn-Based**, **Tactical** or **Narrated**, see [Combat](combat.md)), the boss and companion options, **Content rating**, **Story style**, **Violence**, **Content boundaries** and **Language**. Every new game plays on **MRPG** (Marinara RPG) classes (see [MRPG classes](mrpg-classes.md)). When a ruleset is installed, a **Rules** choice appears (see [Choose rules](#choose-rules)). |
+| **Who's playing** | **Party members**, **Your persona** (the character you play), **Your goals** for the adventure and the **Model** that runs the Game Master. Each member's starting MRPG tree comes from the **Game mode** section of their card (see [Choose a character's trees](mrpg-classes.md#choose-a-characters-trees)). |
+| **More options: Game** | An optional **Scene effects model**, **Custom parameters** and the **Game mode** (**Visual novel** only for now, shown as plain text rather than a choice). **Experiences** plays the game through a downloaded experience. |
+| **More options: World** | **Genre**, **Setting**, **Tone**, **Difficulty**, **Combat** (**Turn-based**, **Tactical** or **Narrated**, see [Combat](combat.md)), the boss and companion options, **Content rating**, **Story style**, **Violence**, **Content boundaries** and **Language**. Every new game plays on **MRPG** (Marinara RPG) classes (see [MRPG classes](mrpg-classes.md)). When a ruleset is installed, a **Rules** choice appears (see [Choose rules](#choose-rules)). |
 | **More options: Game Master** | **Game Master** (**Standalone GM** or a character card), **GM intro message** (see [The GM intro message](#the-gm-intro-message)) and optional **Preferences**. |
-| **More options: the rest** | **Lorebooks** the GM treats as canon (a lorebook is a set of background world facts, see [Lorebooks](../lorebooks/overview.md)). **Features**: **Quick Time Events**, **Enable agents** with a card for each downloaded agent (**Illustrator**, **Music DJ**, **Lorebook Keeper**), **Game Audio**, **Custom HUD Widgets**, **Start Muted** and **Adjust Game Assets for this Game**. **GM instructions**: **Game presentation** and the **GM Prompt**. |
+| **More options: the rest** | **Lorebooks** the GM treats as canon (a lorebook is a set of background world facts, see [Lorebooks](../lorebooks/overview.md)). **Features**: **Quick time events**, **Enable agents** with a card for each downloaded agent (**Illustrator**, **Music DJ**, **Lorebook Keeper**), **Game audio**, **Custom HUD widgets**, **Start Muted** and **Adjust game assets for this game**. **GM instructions**: **Game presentation** and the **GM prompt**. |
 
 With no agents downloaded, **Features** shows **No agents downloaded yet.** in place of **Enable agents**, with a **Browse agents** button that opens the **Agents** page, where you download them.
 
@@ -97,9 +97,9 @@ With the **Hierarchical Maps** agent downloaded (now called World Maps, see [Wor
 | Enable agents | Off | Shown once you download an agent. Turn on to see the agent cards. |
 | Illustrator | Off | Needs the Illustrator agent and an image connection. |
 | Music DJ | Off | Needs Spotify, a YouTube API key or a local music folder. |
-| Custom HUD Widgets | On | The model designs status widgets for the new world. |
-| Quick Time Events | On | Turn off for screen-reader or untimed play. |
-| Start Muted | Off | Begins the game with all audio muted. |
+| Custom HUD widgets | On | The model designs status widgets for the new world. |
+| Quick time events | On | Turn off for screen-reader or untimed play. |
+| Start muted | Off | Begins the game with all audio muted. |
 | Game presentation | Standard | See below. |
 
 <a id="the-gentle-story-style"></a><a id="change-them-during-a-game"></a>
@@ -108,7 +108,7 @@ With the **Hierarchical Maps** agent downloaded (now called World Maps, see [Wor
 
 ### Story style, violence and content boundaries
 
-The **World** step has four settings that decide what the story may contain and how harsh it can be: **Content Rating (sexual content)**, **Story style** (**Standard** or the lower-stress **Gentle**), **Violence** and **Content boundaries** (subjects the GM keeps out of the story). You can change all of them except the content rating after the game starts, under **Chat settings → Prompt preset**. See [Game Mode: Story Settings](story-settings.md), including [Content boundaries](story-settings.md#content-boundaries) and [Edit the rating guidelines](story-settings.md#edit-the-rating-guidelines).
+The **World** step has four settings that decide what the story may contain and how harsh it can be: **Content rating (sexual content)**, **Story style** (**Standard** or the lower-stress **Gentle**), **Violence** and **Content boundaries** (subjects the GM keeps out of the story). You can change all of them except the content rating after the game starts, under **Chat settings → Prompt preset**. See [Game Mode: Story Settings](story-settings.md), including [Content boundaries](story-settings.md#content-boundaries) and [Edit the rating guidelines](story-settings.md#edit-the-rating-guidelines).
 
 ### Choose rules
 
@@ -124,13 +124,13 @@ The **World** step has four settings that decide what the story may contain and 
 
 The text can be up to 8,000 characters. It cannot contain double curly braces, and **Guided** text cannot contain square brackets either. The field tells you when the text cannot be used. Some games come with an intro set by their creator. The field then shows it as locked and you cannot change it.
 
-### Storyboard Optimized
+### Storyboard optimized
 
-Under **More options → GM instructions**, **Game presentation** can be **Standard** or **Storyboard Optimized**. **Storyboard Optimized** uses the Storyboard Game Prompt, which shapes GM turns into filmable visual beats. It does not download or turn on the Storyboard agent, turn on image or video generation, or change your accounts. After the game is created, set those up under **Chat settings → Agents → Storyboards**.
+Under **More options → GM instructions**, **Game presentation** can be **Standard** or **Storyboard optimized**. **Storyboard optimized** uses the Storyboard Game prompt, which shapes GM turns into filmable visual beats. It does not download or turn on the Storyboard agent, turn on image or video generation, or change your accounts. After the game is created, set those up under **Chat settings → Agents → Storyboards**.
 
-The **GM Prompt** editor previews the prompt for the selected presentation. If you leave the text unchanged, the built-in preset stays selected. If you edit it, your text overrides the preset.
+The **GM prompt** editor previews the prompt for the selected presentation. If you leave the text unchanged, the built-in preset stays selected. If you edit it, your text overrides the preset.
 
-An alternative single-shot anime setup stays available after setup: choose **Anime Episode Director** for the **Animation planner** and **Anime Game Video** for the Storyboard video prompt.
+An alternative single-shot anime setup stays available after setup: choose **Anime episode director** for the **Animation planner** and **Anime Game video** for the Storyboard video prompt.
 
 ## Play your first turn
 
@@ -141,7 +141,7 @@ The speech-bubble button next to the attach-files button (tooltip **Choose who t
 | Mode | What it does |
 | --- | --- |
 | Default | Your message goes into the scene as an action or line of dialogue. The GM and your party respond in the story. |
-| **Talk to Party** | Adds a `[To the party]` marker and speaks to your companions. Only shown when your party is not empty. |
+| **Talk to party** | Adds a `[To the party]` marker and speaks to your companions. Only shown when your party is not empty. |
 | **Talk to GM** | Adds a `[To the GM]` marker and asks the GM out of character, for example "Does my character know about the temple?". |
 
 The active mode shows **On** in the menu. Click the same entry again to turn it off.
@@ -150,7 +150,7 @@ The active mode shows **On** in the menu. Click the same entry again to turn it 
 
 While the GM is writing, you can cut in with the **Interrupt** button. Nothing you type is sent until you send it.
 
-1. Click **Interrupt**. A window titled **Attempt to Interrupt?** opens.
+1. Click **Interrupt**. A window titled **Attempt to interrupt?** opens.
 2. Choose one:
    - **Cancel** lets the GM keep writing.
    - **Force interrupt** stops the narration immediately. The GM is not told you interrupted. Your input box gets a green outline.
@@ -177,11 +177,11 @@ A game keeps its controls in two places.
 
 | Section | What it holds |
 | --- | --- |
-| **Session** | The session number and status. **Checkpoints** returns to an earlier moment (see [How your game saves](sessions-and-saves.md#how-your-game-saves)). **End session**, or **New Session** once the session is over. For a storyboard background, also replay, play/pause and mute. With a map open, **Show the map** or **Show the overworld** switches the view. |
-| **Volume** | **Master**, **Music**, **Sound Effects**, **TTS** and **Ambient** volume. |
-| **Game tools** | **Game Assets** (scene media and the Asset Browser, see [Game Assets](game-assets.md)), **Edit game data** (see [Editing game data by hand](sessions-and-saves.md#editing-game-data-by-hand)) and **Narration & playback settings**, which opens **Settings → Game**. Then **Retry turn**, **Retry scene analysis**, **Retry Music DJ** (when Music DJ plays the music) and **Retry asset images**. |
+| **Session** | The session number and status. **Checkpoints** returns to an earlier moment (see [How your game saves](sessions-and-saves.md#how-your-game-saves)). **End session**, or **New session** once the session is over. For a storyboard background, also replay, play/pause and mute. With a map open, **Show the map** or **Show the overworld** switches the view. |
+| **Volume** | **Master**, **Music**, **Sound effects**, **TTS** and **Ambient** volume. |
+| **Game tools** | **Game assets** (scene media and the Asset browser, see [Game assets](game-assets.md)), **Edit game data** (see [Editing game data by hand](sessions-and-saves.md#editing-game-data-by-hand)) and **Narration & playback settings**, which opens **Settings → Game**. Then **Retry turn**, **Retry scene analysis**, **Retry Music DJ** (when Music DJ plays the music) and **Retry asset images**. |
 
-When the game is linked to a Conversation, a **Connected chat** control switches between them. See [Connected Chats](../chats/connected-chats.md#switching-between-connected-chats).
+When the game is linked to a Conversation, a **Connected chat** control switches between them. See [Connected chats](../chats/connected-chats.md#switching-between-connected-chats).
 
 ### In the classic layout
 
@@ -191,19 +191,19 @@ On a computer, the controls open from buttons near the top right of the chat. On
 | --- | --- |
 | **Game controls** (game controller) | **Retry turn**, **Retry scene analysis**, **Retry Music DJ** (when Music DJ plays the music) and **Retry asset images**. For a storyboard background, also replay, play/pause and mute. **Edit game data** fixes saved data by hand (see [Editing game data by hand](sessions-and-saves.md#editing-game-data-by-hand)). **Checkpoints** returns to an earlier moment (see [How your game saves](sessions-and-saves.md#how-your-game-saves)). |
 | **Session** (feather) | Session history, the journal and session controls. See [Game Mode: Sessions and Saves](sessions-and-saves.md). |
-| **Volume** (speaker) | **Master**, **Music**, **Sound Effects**, **TTS** and **Ambient** volume. |
-| **Game Assets** (folder) | Scene media and the Asset Browser. See [Game Assets](game-assets.md). |
-| **Connected chat** | Shown when the game is linked to a Conversation. See [Connected Chats](../chats/connected-chats.md#switching-between-connected-chats). |
+| **Volume** (speaker) | **Master**, **Music**, **Sound effects**, **TTS** and **Ambient** volume. |
+| **Game assets** (folder) | Scene media and the Asset browser. See [Game assets](game-assets.md). |
+| **Connected chat** | Shown when the game is linked to a Conversation. See [Connected chats](../chats/connected-chats.md#switching-between-connected-chats). |
 
 Choose a tool to open it in a movable window on a computer, or a full-width panel on a phone. On a computer, drag a tool's button to move it. On a phone, move the three-dot menu, or unlock it to reorder the tools inside. See [Control windows and their buttons](../chats/windows-and-layouts.md#control-windows-and-their-buttons).
 
 You can also keep a control inside **Chat settings**. Open the control's window and choose **Put back in Chat settings**. It then appears there as an expandable section, and its pop-out button makes it a window again. Each game saves your choice. **Reset view** restores the starting arrangement.
 
-**Character Profiles** stays outside Chat tools on computers and phones. Drag its portrait button where you want it, then open it to choose a party member and view or edit their sheet. On phones, **Map** also has its own movable button. Both follow your chat widget style, save their positions for this game and can be locked from their open window.
+**Character profiles** stays outside Chat tools on computers and phones. Drag its portrait button where you want it, then open it to choose a party member and view or edit their sheet. On phones, **Map** also has its own movable button. Both follow your chat widget style, save their positions for this game and can be locked from their open window.
 
 ## Choosing a model
 
-World generation is the hardest part of Game Mode. It asks the model for one long, strict JSON document (a text format that must be exact or the game cannot read it) with no missing fields. A model that chats well can still fail this step.
+World generation is the hardest part of Game mode. It asks the model for one long, strict JSON document (a text format that must be exact or the game cannot read it) with no missing fields. A model that chats well can still fail this step.
 
 - For world generation, use a capable, current top-tier model on a paid account. As of 2026, players report good results from the flagship tiers of the major providers, such as Anthropic Claude, OpenAI GPT and Google Gemini. Model names change often, so treat these as examples, not a fixed list.
 - The cheapest models we recommend, both tested in play as of October 31, 2026, are DeepSeek V4 Flash and Claude Haiku 5.5.
@@ -214,7 +214,7 @@ For the full parameter reference, see [Generation Parameters](../prompts/generat
 
 ## What a turn costs
 
-Game Mode makes three kinds of AI request:
+Game mode makes three kinds of AI request:
 
 1. **World generation.** Once, when you click **Start**. One large request that returns the world overview, starting map, NPCs, party sheets and widgets.
 2. **Gameplay turns.** Each message builds a fresh prompt with the current state. The GM narrates and updates the world. The engine, not the model, calculates combat round math, so results stay fair.
@@ -234,9 +234,9 @@ If local models share limited GPU memory, open **Chat settings → Agents** and 
 
 ## Turning on agents
 
-Agents are optional AI helpers that run alongside the GM. They make extra requests, so they add cost. To use them, open **Chat settings → Agents** during play and turn on **Enable agents**. Two are useful in Game Mode:
+Agents are optional AI helpers that run alongside the GM. They make extra requests, so they add cost. To use them, open **Chat settings → Agents** during play and turn on **Enable agents**. Two are useful in Game mode:
 
-- **Game Session Keeper** helps keep continuity across sessions.
+- **Game session keeper** helps keep continuity across sessions.
 - **Music DJ** picks background music.
 
 **Review agent outputs** lets you check what an agent produced. See [Agents: AI Helpers for Your Chats](../agents/agents-overview.md).
@@ -251,7 +251,7 @@ The model most likely could not produce the full JSON. Try these in order.
 2. Try again. Some failures happen once.
 3. Shorten a long setting or preferences field. Long input leaves less room for the JSON.
 
-If a call almost worked, Marinara offers a **Repair Game Setup JSON** window. For world setup and ending a session it first offers **Try again**; **Fix the reply by hand** opens the model's raw output in a line-numbered editor. A status line says whether the JSON is valid or shows the parse error. For world setup it also lists any fields the game still needs (such as `storyArc` or `worldOverview`) before you apply. Click **Format** to tidy JSON that reads, then **Apply Repaired JSON** to use your fix without paying for a retry. A similar window, such as **Repair Session 2 Summary JSON**, appears for session summaries and other structured calls. For more fixes, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
+If a call almost worked, Marinara offers a **Repair game setup JSON** window. For world setup and ending a session it first offers **Try again**; **Fix the reply by hand** opens the model's raw output in a line-numbered editor. A status line says whether the JSON is valid or shows the parse error. For world setup it also lists any fields the game still needs (such as `storyArc` or `worldOverview`) before you apply. Click **Format** to tidy JSON that reads, then **Apply repaired JSON** to use your fix without paying for a retry. A similar window, such as **Repair session 2 summary JSON**, appears for session summaries and other structured calls. For more fixes, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 
 ### The GM narrates cheerfully although you chose a dark tone
 

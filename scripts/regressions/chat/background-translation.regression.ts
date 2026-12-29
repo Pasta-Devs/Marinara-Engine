@@ -177,9 +177,10 @@ try {
     assert.deepEqual(requests.at(-1), fromButton, "automatic translation sends what the button sends");
     return fromButton;
   };
-  // Helium always thinks, at High unless told otherwise. Gemini 2.5 Flash can turn thinking off.
+  // Helium always thinks, at High unless told otherwise. Gemini 2.5 Flash can turn thinking off; on Vertex, because
+  // Google AI Studio answers that id with Gemini 3.5 Flash-Lite.
   const helium = { provider: "google_vertex", model: "gemini-helium" } as const;
-  const flash = { provider: "google", model: "gemini-2.5-flash" } as const;
+  const flash = { provider: "google_vertex", model: "gemini-2.5-flash" } as const;
   const effortOff = { enabledParameters: { reasoningEffort: false } };
   const maxTokensOff = { enabledParameters: { maxTokens: false } };
   const max8192 = { maxTokens: 8192 };

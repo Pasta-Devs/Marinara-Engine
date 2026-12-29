@@ -214,7 +214,7 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
     await page.goto("/");
     await openEditor();
     // The field is the shared draft input since #10746: a text box that clamps to its bounds when it commits.
-    const interval = page.locator(".mari-editor-shell").getByRole("textbox", { name: "Image Run Interval" });
+    const interval = page.locator(".mari-editor-shell").getByRole("textbox", { name: "Image run interval" });
     await expect(interval).toHaveValue("5");
     // Its lower bound is 0, not 1: a value below it commits as 0.
     await interval.fill("-1");
@@ -252,7 +252,7 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
     if ((await agents.getAttribute("aria-expanded")) !== "true") await agents.click();
     const enable = drawer.getByRole("switch", { name: /^Enable agents/ });
     if (!(await enable.isChecked())) await enable.check();
-    await drawer.getByRole("button", { name: /Misc Agents/ }).click();
+    await drawer.getByRole("button", { name: /Misc agents/ }).click();
     // Scoped to Agents: other sections, like the gallery, can show "Illustrator" too.
     const agentsSection = drawer.locator('[data-drawer="roleplay-agents"]');
     await agentsSection.getByRole("button").filter({ hasText: "Illustrator" }).last().click();
@@ -272,7 +272,7 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
     await expect(add).toBeHidden();
     await expect.poll(async () => (await readSettings()).runInterval).toBe(0);
 
-    // Run Interval belongs to the chat: the Illustrator card and the add window save it there, never to the agent.
+    // Run interval belongs to the chat: the Illustrator card and the add window save it there, never to the agent.
     const readChatMetadata = async () => {
       const stored = (await (await request.get(`/api/chats/${chat.id}`)).json()) as { metadata: unknown };
       return (typeof stored.metadata === "string" ? JSON.parse(stored.metadata) : stored.metadata) as Record<
@@ -282,7 +282,7 @@ test("Illustrator manual-only interval saves and survives reopening and chat set
     };
     expect(await readChatMetadata()).not.toHaveProperty("illustratorRunInterval");
     const card = drawer.locator(`#chat-settings-agent-menu-${chat.id}-illustrator`);
-    const intervalControl = card.locator("label").filter({ hasText: "Run Interval" }).locator("..");
+    const intervalControl = card.locator("label").filter({ hasText: "Run interval" }).locator("..");
     const chatInterval = intervalControl.getByRole("textbox");
     await expect(chatInterval).toHaveValue("0");
     await expect(intervalControl.getByText("Using agent default", { exact: true })).toBeVisible();

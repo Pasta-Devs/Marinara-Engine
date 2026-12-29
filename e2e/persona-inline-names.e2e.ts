@@ -68,7 +68,7 @@ test("Roleplay messages color the persona's names, and the persona switch turns 
     await expect(message).toBeVisible();
     const painted = (text: string) =>
       message.locator("span", { hasText: new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) });
-    // The switch is unset, so it follows Color Character Names in Text (on).
+    // The switch is unset, so it follows Color character names in text (on).
     for (const name of [clark, "Kal-El", "Mr. Kent"]) {
       await expect(painted(name).first(), name).toHaveCSS("color", CLARK.rgb);
     }

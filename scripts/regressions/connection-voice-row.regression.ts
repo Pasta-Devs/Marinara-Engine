@@ -155,5 +155,12 @@ assert.deepEqual(foundForJob(JOB.main, catalogs, drives), { count: 1, accounts: 
 assert.deepEqual(foundForJob(JOB.decision, catalogs, drives), { count: 1, accounts: ["NanoGPT"] });
 assert.deepEqual(foundForJob(JOB.embeddings, catalogs, drives), { count: 1, accounts: ["NanoGPT"] });
 assert.deepEqual(foundForJob(JOB.voice, catalogs, drives), { count: 0, accounts: [] });
+// OpenRouter: a speech model speaks, and GPT Audio, which answers a chat with text and sound, does not.
+const speaking = (id: string, outputModalities: string[]) => ({ id, name: id, outputModalities });
+const openRouterModels = [speaking("fish-audio/s3-pro", ["audio"]), speaking("openai/gpt-audio", ["text", "audio"])];
+assert.equal(
+  foundForJob(JOB.voice, [{ name: "OpenRouter", provider: "openrouter", models: openRouterModels }], () => true).count,
+  1,
+);
 
 console.log("connection-voice-row regression passed");

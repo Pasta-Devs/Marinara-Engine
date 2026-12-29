@@ -283,10 +283,10 @@ export function CharacterCardUpdateModal({ open, onClose }: Props) {
               {(typeof parsedData.name === "string" && parsedData.name) || entry.characterName}
             </p>
             <p className="text-xs text-[var(--muted-foreground)]">
-              {entry.agentName} {localizeUi("ui.modals.charactercardupdatemodal.proposed")} {draftUpdates.length}{" "}
-              {draftUpdates.length === 1
-                ? localizeUi("ui.modals.charactercardupdatemodal.change")
-                : localizeUi("ui.modals.charactercardupdatemodal.changes")}
+              {localizeUi("ui.modals.charactercardupdatemodal.agentProposedChanges", {
+                count: draftUpdates.length,
+                agent: entry.agentName,
+              })}
               {queueNote}
             </p>
           </div>

@@ -34,6 +34,7 @@ import {
 import { useCardDetails } from "../../../hooks/use-chat-cards";
 import { useConnections } from "../../../hooks/use-connections";
 import { useEntriesAcrossLorebooks, useLorebooks } from "../../../hooks/use-lorebooks";
+import { AGENT_CATEGORY_LABEL_KEYS } from "../../../lib/agent-settings-order";
 import { api } from "../../../lib/api-client";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import {
@@ -126,13 +127,6 @@ function clampContextLabel(label: string): string {
   if (label.length <= MAX_CONTEXT_LABEL_CHARS) return label;
   return `${label.slice(0, MAX_CONTEXT_LABEL_CHARS - 1).replace(/[\uD800-\uDBFF]$/, "")}…`;
 }
-
-const CATEGORY_LABELS: Record<string, string> = {
-  writer: "ui.chat.datablock.categoryWriter",
-  tracker: "ui.chat.datablock.categoryTracker",
-  misc: "ui.chat.datablock.categoryMisc",
-  custom: "ui.chat.datablock.categoryCustom",
-};
 
 function serializeValue(value: unknown, mode: "text" | "json"): string {
   if (mode === "text") return typeof value === "string" ? value : String(value ?? "");
@@ -408,8 +402,8 @@ function DataBlock({
         >
           <p className="text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
             {selection && selection.start < selection.end
-              ? localizeUi("ui.chat.datablock.rewritingTheSelectedValue1Characters", {
-                  value1: selection.end - selection.start,
+              ? localizeUi("ui.chat.datablock.rewritingSelectedCharacters", {
+                  count: selection.end - selection.start,
                 })
               : localizeUi("ui.chat.datablock.noTextSelectedTheWholeBlockWillBeRewritten")}
           </p>
@@ -906,7 +900,10 @@ export function AgentSuiteModal({
                     />
                     <span className="min-w-0 flex-1 truncate">{source.display}</span>
                     <span className="shrink-0 text-[0.5rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                      ~{formatNumber(estimateTextTokens(source.content))} {localizeUi("ui.agents.agenteditor.tokens")}
+                      {localizeUi("ui.tokens.estimate", {
+                        count: estimateTextTokens(source.content),
+                        tokens: formatNumber(estimateTextTokens(source.content)),
+                      })}
                     </span>
                   </label>
                 ))}
@@ -922,15 +919,20 @@ export function AgentSuiteModal({
             contextOverLimit ? "text-[var(--destructive)]" : "text-[var(--muted-foreground)]",
           )}
         >
-          {selectedContextSources.length} {localizeUi("ui.chat.agentsuitemodal.source")}
-          {selectedContextSources.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}{" "}
-          {localizeUi("ui.chat.agentsuitemodal.attached")}
-          {formatNumber(contextTotalTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
-          {contextOverLimit &&
-            ` ${localizeUi("ui.chat.agentsuitemodal.attachedContextTooLarge", {
-              maxSources: MAX_CONTEXT_SECTIONS,
-              maxCharacters: formatNumber(MAX_CONTEXT_TOTAL_CHARS),
-            })}`}
+          {contextOverLimit
+            ? localizeUi("ui.chat.agentsuitemodal.sourcesAttachedTooLarge", {
+                count: selectedContextSources.length,
+                tokens: formatNumber(contextTotalTokens),
+                maxSources: MAX_CONTEXT_SECTIONS,
+                maxCharacters: formatNumber(MAX_CONTEXT_TOTAL_CHARS),
+              })
+            : [
+                localizeUi("ui.chat.agentsuitemodal.sourceCount", { count: selectedContextSources.length }),
+                localizeUi("ui.tokens.estimate", {
+                  count: contextTotalTokens,
+                  tokens: formatNumber(contextTotalTokens),
+                }),
+              ].join(" · ")}
         </p>
       )}
     </div>
@@ -980,7 +982,7 @@ export function AgentSuiteModal({
                   >
                     <span className="truncate text-[0.6875rem] max-sm:text-[13px] font-medium">{agent.name}</span>
                     <span className="text-[0.5625rem] max-sm:text-[13px] uppercase tracking-wide text-[var(--muted-foreground)]">
-                      {CATEGORY_LABELS[agent.category] ? localizeUi(CATEGORY_LABELS[agent.category]!) : agent.category}
+                      {localizeUi(AGENT_CATEGORY_LABEL_KEYS[agent.category] ?? agent.category)}
                     </span>
                   </button>
                 ))}

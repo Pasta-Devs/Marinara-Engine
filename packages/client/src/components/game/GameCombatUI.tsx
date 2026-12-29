@@ -3967,9 +3967,9 @@ function CombatantCard({
             {combatant.statusEffects.slice(0, 4).map((effect, i) => (
               <div
                 key={`${effect.name}-${effect.turnsLeft}-${i}`}
-                title={localizeUi("ui.game.combatantcard.value1Value2Turns", {
-                  value1: effect.name,
-                  value2: effect.turnsLeft,
+                title={localizeUi("ui.chat.statusbadges.statusTurns", {
+                  name: effect.name,
+                  count: effect.turnsLeft,
                 })}
                 className={cn(
                   "relative flex h-5 min-w-5 items-center justify-center rounded-full border px-0.5 text-[0.65rem] shadow-[0_4px_12px_rgba(0,0,0,0.35)] backdrop-blur-sm",

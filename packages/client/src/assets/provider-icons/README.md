@@ -19,8 +19,7 @@ Lobe Icons has no icon for these brands, so the mark comes from the owner's own 
 - `swarmui.png` — white silhouette of SwarmUI's `favicon.ico` (mcmonkeyprojects/SwarmUI)
 - `horde.png` — white silhouette of AI Horde's `icon.png` (Haidra-Org/AI-Horde)
 - `arliai.png` — white silhouette of arliai.com's favicon
-- `linkapi-color.png` — LinkAPI's blossom-and-ribbon logo from its owner, redrawn flat, in colour (no part of the app shows it)
-- `linkapi.png` — the same logo in shades of grey; shown as it is, not as a mask (`SHADED_MARKS` in `ProviderIcon.tsx`)
+- `linkapi.png` — LinkAPI's blossom-and-ribbon logo from its owner, redrawn flat in shades of grey; shown as it is, not as a mask (`SHADED_MARKS` in `ProviderIcon.tsx`)
 
 ## Marinara-made marks
 

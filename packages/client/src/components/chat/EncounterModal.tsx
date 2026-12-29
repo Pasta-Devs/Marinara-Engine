@@ -73,7 +73,7 @@ function StatusBadges({ statuses }: { statuses: Array<{ name: string; emoji: str
       {statuses.map((s, i) => (
         <span
           key={i}
-          title={localizeUi("ui.chat.statusbadges.value1Value2Turns", { value1: s.name, value2: s.duration })}
+          title={localizeUi("ui.chat.statusbadges.statusTurns", { name: s.name, count: s.duration })}
           className="rounded-md bg-foreground/10 px-1.5 py-0.5 text-[0.625rem]"
         >
           {s.emoji} {s.duration}
@@ -248,7 +248,7 @@ function TargetSelection({ attackType, enemies, party, onSelect, onCancel }: Tar
                 <span className="text-lg">✨</span>
                 <div className="flex-1">
                   <div className="text-xs font-bold text-[var(--foreground)]">
-                    {member.name} {member.isPlayer && "(You)"}
+                    {member.name} {member.isPlayer && "(you)"}
                   </div>
                   <div className="text-[0.625rem] text-[var(--muted-foreground)]/70">
                     {member.hp}/{member.maxHp} {localizeUi("ui.chat.targetselection.hp")}
@@ -395,7 +395,7 @@ function EncounterConfig() {
   );
 }
 
-// Combat Log
+// Combat log
 
 function CombatLog() {
   const pendingLogs = useEncounterStore((s) => s.pendingLogs);

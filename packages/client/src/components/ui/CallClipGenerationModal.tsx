@@ -175,7 +175,7 @@ export function CallClipGenerationModal({
               {localizeUi("ui.ui.callclipgenerationmodal.clipsToGenerate")}
             </span>
             <span className="rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-[0.6875rem] max-sm:text-[13px] font-medium text-[var(--muted-foreground)]">
-              {selectedKinds.length} {localizeUi("ui.agents.agenteditor.selected")}
+              {localizeUi("ui.selection.selectedCount", { count: selectedKinds.length })}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

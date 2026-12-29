@@ -6,7 +6,7 @@ The **Characters** page in the Library (on the right) lists every character you 
 
 Open **Library → Characters**. The page shows your characters as portrait cards. Along the top:
 
-- **Browse online** opens the [Card Browser](bot-browser.md) to find characters on public sites.
+- **Browse online** opens the [Card browser](bot-browser.md) to find characters on public sites.
 - **Import** brings in a character file. See [Importing and Exporting Character Cards](import-export.md).
 - **New character** opens a new, unsaved character as a page; it is saved when you click **Save** (see [Create a character](creating-and-editing-characters.md#create-a-character)). The **New character** card in the grid does the same, blank or from a template.
 - **Search characters or tag:name** filters the cards (see [Search](#search)).
@@ -72,13 +72,10 @@ The **Favorites first** sort and deleting a tag from every character are in the 
 
 From the top of the panel you can:
 
-- Click **Download** to open the [Card Browser](bot-browser.md) and find characters on public sites.
-- Click **Open Library** to open a larger full-page grid of the same characters.
+- Click **Download** to open the [Card browser](bot-browser.md) and find characters on public sites.
 - Click **Add** to open the **Create character** window.
 - Click **Import / Export** to import character files or export several characters. See [Importing and Exporting Character Cards](import-export.md).
 - Click **More actions** (the **⋯** button beside the sort menu) and choose **Select characters** to turn on selection mode for bulk actions.
-
-The full library keeps your selected card, sort order and scroll position when you open a character for editing and come back.
 
 Each row shows the avatar, name, an optional title line, the creator and version, up to 3 tags, and a rough token estimate. A small star badge marks a favorite. Hover a row to see **Duplicate** and **Delete**. If you have many characters, click **Load more** at the bottom to load the next page.
 
@@ -94,7 +91,7 @@ Type in the search box at the top. The placeholder reads **Search characters or 
 | `-vampire` | The same, for a one-word tag. You can drop the quotes. |
 | `mage -tag:"villain"` | Cards matching "mage", without the ones tagged "villain". |
 
-Ordinary phrase searches still work. The same search works in the full-page Character Library and for personas.
+Ordinary phrase searches still work. The same search works for personas.
 
 ## Sort (classic layout)
 
@@ -119,7 +116,7 @@ To set a manual order, drag a row up or down, or press <kbd>Alt</kbd>+<kbd>Up</k
 
 Folders group related characters, for example by story or series, so a long list is easier to scan. They are optional, and the new layout shows the same folders.
 
-1. Click **New Folder**, type a name and click **Create**.
+1. Click **New folder**, type a name and click **Create**.
 2. To rename it later, double-click or double-tap it, or select it and press <kbd>F2</kbd>. Type the new name and press <kbd>Enter</kbd>.
 3. Drag a character row onto the folder to put it inside. Once you have a folder, a helper line reads **Drag and drop characters to folders, double-click or double-tap to rename**.
 
@@ -147,7 +144,7 @@ A folder cannot go inside itself or one of its own subfolders, or deeper than si
 
 ## Use a folder as a group chat roster
 
-Each folder is also a saved roster for group chats. When you set up a chat with more than one character, **Add from Folder** adds every character in a folder in one step. See [Group Chats and Group Conversations](../chats/group-chats.md).
+Each folder is also a saved roster for group chats. When you set up a chat with more than one character, **Add from folder** adds every character in a folder in one step. See [Group Chats and Group Conversations](../chats/group-chats.md).
 
 ## Favorites and tags
 

@@ -1,6 +1,6 @@
 # Game Mode: Playing with a Ruleset
 
-A ruleset tells Marinara how a tabletop system works: which dice a check rolls, what is on the character sheet, which resources get spent, what a rest restores and, for some rulesets, how a whole fight is resolved. This guide covers getting or making a ruleset and using its checks and sheets, in Game Mode and in Roleplay. A game without one plays on Marinara's own rules, described in the other Game Mode guides.
+A ruleset tells Marinara how a tabletop system works: which dice a check rolls, what is on the character sheet, which resources get spent, what a rest restores and, for some rulesets, how a whole fight is resolved. This guide covers getting or making a ruleset and using its checks and sheets, in Game mode and in Roleplay. A game without one plays on Marinara's own rules, described in the other Game mode guides.
 
 To play a Roleplay chat by a ruleset, see [Roleplay: Playing by a Ruleset](../roleplay/rulesets.md).
 
@@ -20,14 +20,14 @@ Then start a new game and pick it (see below). Rulesets come from three places:
 
 Any of these also works in a Roleplay chat. See [Roleplay: Playing by a Ruleset](../roleplay/rulesets.md).
 
-Importing uses the same **Allow custom Agent imports** switch as imported agents (**Settings → Advanced → Security**). While it is off, imported rulesets are left out of new games, and games that already use one keep working. A game on an imported ruleset stays on the version it was created on. When a newer version is imported, the **Journal** shows **Update this game**, which moves the game to it. A game can't go back to an older version.
+Importing uses the same **Allow custom agent imports** switch as imported agents (**Settings → Advanced → Security**). While it is off, imported rulesets are left out of new games, and games that already use one keep working. A game on an imported ruleset stays on the version it was created on. When a newer version is imported, the **Journal** shows **Update this game**, which moves the game to it. A game can't go back to an older version.
 
 ### Import a ruleset file
 
-Before you start: turn on **Allow custom Agent imports**.
+Before you start: turn on **Allow custom agent imports**.
 
 1. Open the **Agents** panel and choose **Import agents** (the download icon at the top of the panel).
-2. Pick **Game Mode ruleset** and choose the ruleset's `.json` or `.ruleset.json` file.
+2. Pick **Game mode ruleset** and choose the ruleset's `.json` or `.ruleset.json` file.
 3. Read the review and choose **Import**.
 
 The ruleset appears in the panel's **Rules** section and in the setup wizard's **Rules** choice. For more, such as importing a changed version, see [Try your ruleset](../extending/writing-rulesets.md#try-your-ruleset). To write a ruleset file by hand, see [Writing Game Mode Rulesets](../extending/writing-rulesets.md).
@@ -70,7 +70,7 @@ What a ruleset does in a fight depends on how it was written. The line under the
 | Uses its character sheet in Marinara's battles | Marinara's own combat, using the sheet's health, spell slots and abilities (see below). |
 | Has no battle rules | Marinara's own combat, exactly as with no ruleset. See [Combat](combat.md). |
 
-With **Combat Preference** on **Narrated**, none of these applies: the GM narrates battles in the story. See [Narrated battles](combat.md#narrated-battles).
+With **Combat preference** on **Narrated**, none of these applies: the GM narrates battles in the story. See [Narrated battles](combat.md#narrated-battles).
 
 When a ruleset uses its character sheet in Marinara's combat, combat uses the sheet like this:
 
@@ -139,7 +139,7 @@ Marinara still rolls the dice, and the dice card follows the ruleset:
 
 ## The ruleset sheet
 
-In a game on a ruleset, each character sheet starts with a **Ruleset sheet** block. Its layout comes from the ruleset, so a 5e sheet and another system's sheet look different. A game with no ruleset has no such block. See also [Character Profiles](party-and-npcs.md#character-profiles).
+In a game on a ruleset, each character sheet starts with a **Ruleset sheet** block. Its layout comes from the ruleset, so a 5e sheet and another system's sheet look different. A game with no ruleset has no such block. See also [Character profiles](party-and-npcs.md#character-profiles).
 
 | Part | How it works |
 | --- | --- |
@@ -190,11 +190,11 @@ A ruleset can also use **Progress clocks**: circles split into segments that the
 
 ## Make your own ruleset
 
-The ruleset builder makes a small ruleset from a form: how checks roll, what is on the sheet, and what instructions the narrator or GM gets. Use it for a system Marinara does not have. A ruleset you make works like an installed one, in Roleplay and in Game Mode: it shows in the setup wizard's **Rules** choice for new games.
+The ruleset builder makes a small ruleset from a form: how checks roll, what is on the sheet, and what instructions the narrator or GM gets. Use it for a system Marinara does not have. A ruleset you make works like an installed one, in Roleplay and in Game mode: it shows in the setup wizard's **Rules** choice for new games.
 
 The builder opens from a Roleplay chat's **Chat settings → Ruleset** section. Multiplayer rooms do not have this section.
 
-Before you start: turn on **Allow custom Agent imports** (**Settings → Advanced → Security**), because the builder saves the ruleset the way an import does.
+Before you start: turn on **Allow custom agent imports** (**Settings → Advanced → Security**), because the builder saves the ruleset the way an import does.
 
 1. Open a Roleplay chat, then **Chat settings → Ruleset**, and click **New ruleset…**.
 2. Type a **Name**.
@@ -222,7 +222,7 @@ If an installed ruleset already rolls the way you picked, the **Dice** section n
 2. In **Chat settings → Ruleset**, click **Edit ruleset**.
 3. Make your changes and click **Save new version**.
 
-The chat moves to the new version and keeps every sheet. Renaming a stat, skill, pool or list column keeps what each character has in it. Another chat on the same ruleset moves to the new version when you click **Add missing sheets** in that chat. A Game Mode game keeps its version until you click **Update this game** in its **Journal**.
+The chat moves to the new version and keeps every sheet. Renaming a stat, skill, pool or list column keeps what each character has in it. Another chat on the same ruleset moves to the new version when you click **Add missing sheets** in that chat. A Game mode game keeps its version until you click **Update this game** in its **Journal**.
 
 **Edit ruleset** appears for a ruleset you made or imported from a file, when the form can hold all of it: one the builder made, or a hand-written file that uses only what the form shows. It does not appear for a ruleset from a package or a repository. The builder never opens a ruleset that has anything the form cannot show, such as combat rules or comments, so saving cannot delete those parts. It also appears only in a chat that plays the newest version; in a chat on an older one, click **Add missing sheets** first.
 
@@ -248,7 +248,7 @@ The **Prompts** section contains the instructions about your ruleset that the na
 | **Checks** | When to ask for a check, and how to pick the skill and difficulty. |
 | **Keeping the sheets** | How the sheets change during play. |
 | **Rules reference** | House rules and anything else the narrator should always have in front of it. |
-| **World (Game Mode)** | Read once when a Game Mode game is created on the ruleset, so its world suits the rules. |
+| **World (Game mode)** | Read once when a Game mode game is created on the ruleset, so its world suits the rules. |
 
 ## Related guides
 

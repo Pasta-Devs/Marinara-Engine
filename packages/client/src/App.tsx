@@ -44,6 +44,7 @@ import { ChibiProfessorMariEasterEgg } from "./components/ui/ChibiProfessorMariE
 import { AppBannerHost } from "./components/layout/AppBannerHost";
 import { APP_BANNER_BOTTOM_VARIABLE } from "./components/ui/AppBanner";
 import { AgentUpdatePrompter } from "./components/agents/AgentUpdatePrompter";
+import { AppChannelUpdatePrompt } from "./components/panels/settings/PhoneChannelSettings";
 import { Toaster, toast } from "sonner";
 import { i18n } from "./localization/i18n";
 import { isTouchDevice } from "./lib/touch-device";
@@ -768,7 +769,7 @@ export function App() {
     };
   }, [themeAuto, themeDayStart, themeNightStart]);
 
-  // Appearance > Roleplay messages > Hide line under names (theme-tokens.css reads the attribute).
+  // Appearance > Roleplay messages > Line under names (theme-tokens.css reads the attribute).
   const hideMessageNameRule = useUIStore((s) => s.hideMessageNameRule);
   useEffect(() => {
     const root = document.documentElement;
@@ -1788,6 +1789,22 @@ export function App() {
               (!HAS_LOCAL_MODELS || !showDownloadModal)
             }
           />
+          {RUNS_ON_PHONE && (
+            <AppChannelUpdatePrompt
+              allowed={
+                !introductionOpen &&
+                whatsNewResolved &&
+                !hasModalOpen &&
+                !hasAppDialogOpen &&
+                !whatsNewOpen &&
+                !migrationNoticePending &&
+                !migrationNotice &&
+                !agentUpdateOpen &&
+                !seasonalGreetingOpen &&
+                !chatWindowIntroOpen
+              }
+            />
+          )}
           <AgentUpdatePrompter
             onOpenChange={setAgentUpdateOpen}
             onResolved={handleAgentUpdatesResolved}

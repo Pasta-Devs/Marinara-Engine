@@ -2,7 +2,7 @@
 // - A mouse desktop window too narrow to dock the sidebar (below twice its width plus 384px) draws it as a sheet, but
 //   keeps the desktop bar, so Chats stays with the panel buttons instead of jumping back beside Home.
 // - Hovering Chats lights it like the other icons; only the open Chats wears the logo gradient.
-// - The Presets tabs carry icons like Download | Open Library, and every label still fits in the narrowest sidebar.
+// - The Presets tabs carry icons like the Download row, and every label still fits in the narrowest sidebar.
 // - The Chats mode tabs put the icon before the label, so the row keeps the other panels' row height.
 // - Every sidebar's action row says Add and Import / Export beside its icons, each word whole inside its button even in
 //   the narrowest sidebar (Select moved into the More actions menu in #10442), and Chats' Add is written in white like
@@ -179,7 +179,7 @@ test.describe("in a docked sidebar", () => {
     for (const tab of await presetTabs(page)) expect(tab.labelFits, tab.label!).toBe(true);
   });
 
-  test("the Chats mode tabs put the icon before the label, at the Download | Open Library height", async ({ page }) => {
+  test("the Chats mode tabs put the icon before the label, at the Download row's height", async ({ page }) => {
     await openHome(page, { sidebarWidth: 280, rightPanelWidth: 280, sidebarOpen: true });
     const modes = page.locator("[data-chat-mode-tab]");
     await expect(modes).toHaveCount(3);
@@ -195,9 +195,7 @@ test.describe("in a docked sidebar", () => {
     const modeHeight = await modes.first().evaluate((button) => button.getBoundingClientRect().height);
 
     await page.locator('[data-tour="panel-characters"]').click();
-    const download = page
-      .locator('[data-component="CharacterLibraryActions"]')
-      .getByRole("button", { name: "Download", exact: true });
+    const download = page.locator('[data-component="CharacterLibraryActions"]');
     await expect(download).toBeVisible();
     const downloadHeight = await download.evaluate((button) => button.getBoundingClientRect().height);
     expect(Math.abs(modeHeight - downloadHeight)).toBeLessThanOrEqual(1);

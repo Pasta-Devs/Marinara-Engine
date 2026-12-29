@@ -100,12 +100,7 @@ export function CharacterRegexSection({
       `${safeName}-regexes.json`,
     ).then((saveStatus) => {
       if (saveStatus === "saved")
-        toast.success(
-          localizeUi("ui.characters.characterregexsection.exportedValue1RegexValue2", {
-            value1: scopedScripts.length,
-            value2: scopedScripts.length === 1 ? "" : localizeUi("ui.lorebooks.lorebookeditor.es"),
-          }),
-        );
+        toast.success(localizeUi("regex.library.exportedRegexes", { count: scopedScripts.length }));
     });
   }, [scopedScripts, characterName, localizeUi]);
 
@@ -156,6 +151,7 @@ export function CharacterRegexSection({
             if (unsupportedPlacements.length > 0) {
               warnings.push(
                 localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
+                  count: unsupportedPlacements.length,
                   value1: index + 1,
                   value2: unsupportedPlacements.join(", "),
                 }),

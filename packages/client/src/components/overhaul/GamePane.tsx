@@ -266,12 +266,7 @@ function InventoryTab({
   return (
     <>
       <div className="ov-gpane__bar">
-        <span>
-          {inventory.length}{" "}
-          {inventory.length === 1
-            ? localizeUi("ui.game.gameinventory.item")
-            : localizeUi("ui.panels.importsettings.items")}
-        </span>
+        <span>{localizeUi("ui.game.gameinventory.itemCount", { count: inventory.length })}</span>
         {onOpenInventory ? (
           <button type="button" className="ov-edbtn" onClick={onOpenInventory}>
             {localizeUi("ui.overhaul.inventorytab.openInventory")}

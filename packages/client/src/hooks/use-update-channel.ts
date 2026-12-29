@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 import { appUpdateKeys } from "../lib/query-keys";
+import { RUNS_ON_PHONE } from "../lib/build-flags";
 import { hasSetting } from "../lib/settings-registry";
 
 /** The start script that runs the server, and what takes the place of that way of installing (#11682). */
@@ -26,7 +27,8 @@ export function useUpdateChannel() {
   }>({
     queryKey: appUpdateKeys.channel,
     queryFn: () => api.get("/updates/channel"),
-    enabled: hasSetting("release-channel"),
+    // The phone apps draw their own Release Channel (PhoneChannelSettings), from the app and not from the core.
+    enabled: hasSetting("release-channel") && !RUNS_ON_PHONE,
     staleTime: 30_000,
   });
 }

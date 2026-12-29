@@ -299,9 +299,9 @@ export const SPRITES_FULL_BODY_SHEET: PromptOverrideKeyDef<SpritesFullBodySheetC
  */
 export const SPRITES_FULL_BODY_FRAMING: PromptOverrideKeyDef<Record<string, never>> = {
   key: "sprites.fullBodyFraming",
-  label: "Full-Body Sprite Framing",
+  label: "Full-body sprite framing",
   description:
-    "Sprites → Full-body → Generate Sprites: the framing rule added after every full-body sprite prompt, single pictures and sheets. Save it blank to add nothing; the full-body negative tags stay.",
+    "Sprites → Full-body → Generate sprites: the framing rule added after every full-body sprite prompt, single pictures and sheets. Save it blank to add nothing; the full-body negative tags stay.",
   allowEmpty: true,
   variables: [],
   defaultBuilder: () =>

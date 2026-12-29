@@ -34,7 +34,7 @@ The current native wrapper cannot join multiplayer rooms. Its JavaScript bridge 
 
 - Native app icon on the home screen
 - Full-screen app-like experience without browser chrome
-- Optional Android status bar for the time, battery level, and notification icons, controlled from **Settings > General > App Behavior**
+- Optional Android status bar for the time, battery level, and notification icons, controlled from **Settings > General > App behavior**
 - First-run bootstrap actions for Termux install/start handoff
 - Automatic retry while the local server is still starting
 - File upload support through Android's system picker, plus native file exports to Downloads (or a save picker on older Android)
@@ -112,7 +112,7 @@ cd android
 5. If Android asks for **Run commands in Termux environment**, grant it.
 6. If Termux blocks external commands, paste the copied `allow-external-apps` command in Termux once, then tap **Install / Start Marinara** again.
 7. Wait for Termux to finish installing dependencies, building Marinara Engine, and starting the local server.
-8. Return to **Marinara Engine**. It opens automatically once the server is ready. Select **Open in browser** on the launcher for browser access without entering a secret; the app remembers this choice. To change it from the app, use **Settings > General > App Behavior > Open Android launcher (app or browser)**.
+8. Return to **Marinara Engine**. It opens automatically once the server is ready. Select **Open in browser** on the launcher for browser access without entering a secret; the app remembers this choice. To change it from the app, use **Settings > General > App behavior > Open Android launcher (app or browser)**.
 
 ### Manual Path
 
@@ -144,9 +144,9 @@ Then open the **Marinara Engine** app from your home screen. The app shows "Conn
 
 Because the APK points at `http://127.0.0.1:<PORT>`, it only works while the Marinara Engine server is running on the same Android device and using the same port value.
 
-Marinara hides the Android status bar by default for a distraction-free view. Enable **Show Android status bar** under **Settings > General > App Behavior** to keep the time, battery level, and notification icons visible. The Android app remembers this choice across restarts.
+Marinara hides the Android status bar by default for a distraction-free view. Enable **Show Android status bar** under **Settings > General > App behavior** to keep the time, battery level, and notification icons visible. The Android app remembers this choice across restarts.
 
-On Android 13 and newer, turning on a notification in the **Android** column under **System Notifications** opens Android's notification permission prompt. Browser notifications remain a separate setting. Notifications conceal reply content and ask the user to open Marinara to read the message.
+On Android 13 and newer, turning on a notification in the **Android** column under **System notifications** opens Android's notification permission prompt. Browser notifications remain a separate setting. Notifications conceal reply content and ask the user to open Marinara to read the message.
 
 ## Pre-built APKs
 

@@ -414,7 +414,7 @@ export function RoleplayAgentsSection({
                       : null;
                     const connectionLabel = sceneConn
                       ? `${sceneConn.name}${sceneConn.model ? ` — ${sceneConn.model}` : ""}`
-                      : localizeUi("ui.chat.chatsettingsdrawer.localSidecar");
+                      : localizeUi("ui.chat.chatsettingsdrawer.localSidecarGemma");
                     return <span className="mt-0.5 block text-[var(--primary)]/70">{connectionLabel}</span>;
                   })()}
               </>
@@ -881,7 +881,7 @@ export function RoleplayAgentsSection({
                   badge={
                     spriteCharacterIds.length > 0 ? (
                       <span className="shrink-0 rounded-full bg-[var(--primary)]/10 px-1.5 py-0.5 text-[0.5625rem] font-medium text-[var(--primary)]">
-                        {spriteCharacterIds.length} {localizeUi("ui.chat.chatsettingsdrawer.enabled")}
+                        {localizeUi("ui.chat.chatsettingsdrawer.enabledCount", { count: spriteCharacterIds.length })}
                       </span>
                     ) : null
                   }
@@ -1009,7 +1009,7 @@ export function RoleplayAgentsSection({
                       {localizeUi("ui.chat.chatsettingsdrawer.illustratorMakes")}
                     </span>
                     <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
-                      {localizeUi("ui.chat.chatsettingsdrawer.illustratorMakesHelp")}
+                      {localizeUi("ui.chat.chatsettingsdrawer.illustratorMakesDescription")}
                     </span>
                     <Select
                       label={localizeUi("ui.chat.chatsettingsdrawer.illustratorMakes")}
@@ -1616,11 +1616,14 @@ export function RoleplayAgentsSection({
                       {agentLoadCost.cost.level === "high" && <AlertTriangle size="0.75rem" className="shrink-0" />}
                       {/* Wraps on a phone instead of cutting off the extra calls. */}
                       <span className="min-w-0">
-                        ~{agentLoadCost.cost.instructionTokens.toLocaleString()}{" "}
-                        {localizeUi("ui.chat.chatsettingsdrawer.tokensOfAgentInstructions")}
-                        {" · "}~{agentLoadCost.cost.extraCalls} {localizeUi("ui.chat.chatsettingsdrawer.extraCall")}
-                        {agentLoadCost.cost.extraCalls === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}
-                        {localizeUi("ui.chat.chatsettingsdrawer.turn")}
+                        {localizeUi("ui.chat.chatsettingsdrawer.agentInstructionTokens", {
+                          count: agentLoadCost.cost.instructionTokens,
+                          tokens: agentLoadCost.cost.instructionTokens.toLocaleString(),
+                        })}
+                        {" · "}
+                        {localizeUi("ui.chat.chatsettingsdrawer.extraCallsPerTurn", {
+                          count: agentLoadCost.cost.extraCalls,
+                        })}
                       </span>
                     </span>
                     <HelpTooltip
@@ -1705,10 +1708,10 @@ export function RoleplayAgentsSection({
                                         {tokenEst != null ? (
                                           <span
                                             className="shrink-0 tabular-nums text-[0.625rem] text-[var(--muted-foreground)]"
-                                            title={localizeUi(
-                                              "ui.chat.chatsettingsdrawer.value1TokensOfAgentInstructionsEstimated",
-                                              { value1: tokenEst.toLocaleString() },
-                                            )}
+                                            title={localizeUi("ui.chat.chatsettingsdrawer.instructionTokens", {
+                                              count: tokenEst,
+                                              tokens: tokenEst.toLocaleString(),
+                                            })}
                                           >
                                             ~{tokenEst.toLocaleString()}
                                           </span>

@@ -41,8 +41,8 @@ More causes:
 - **Too many wrong passwords.** Wait 15 minutes, then sign in. Forgot the password? Run `node scripts/reset-login.mjs` in the Marinara folder on the computer that runs Marinara. In Docker, run `docker exec <container> node scripts/reset-login.mjs`. Restarting the server also lets it try again.
 - **Untrusted request host.** For a public or reverse-proxy domain, add its exact hostname to `TRUSTED_HOSTS` in `.env`. Direct IP addresses stay accepted.
 - **Asked to sign in on a local name.** A device in `IP_ALLOWLIST` or on Tailscale skips the password only when it opens Marinara by an IP address, this computer's own name or a name in `TRUSTED_HOSTS`. Other `.local`, `.home.arpa` and single-label names need the login. Open Marinara by its IP address, or add the name to `TRUSTED_HOSTS` in `.env`. In Docker, add the LAN name you use. The server log names the device and the name.
-- **Too many wrong admin secrets.** After 10 different wrong admin secrets in 15 minutes, risky actions from that device fail with **429 Too Many Requests**. Wait 15 minutes, or restart the server, then enter the right secret in **Admin Access**.
-- **Risky actions blocked** (backups, clearing data, updates) from that device. On the server's own computer, open **Settings → Advanced → Security** and click **Make admin secret**, or set `ADMIN_SECRET` in the server `.env`. Type the secret into **Admin Access** on the other device and click **Save**.
+- **Too many wrong admin secrets.** After 10 different wrong admin secrets in 15 minutes, risky actions from that device fail with **429 Too Many Requests**. Wait 15 minutes, or restart the server, then enter the right secret in **Admin access**.
+- **Risky actions blocked** (backups, clearing data, updates) from that device. On the server's own computer, open **Settings → Advanced → Security** and click **Make admin secret**, or set `ADMIN_SECRET` in the server `.env`. Type the secret into **Admin access** on the other device and click **Save**.
 
 See [Remote Access](REMOTE_ACCESS.md) and the [FAQ](FAQ.md). If you were locked out after an update, see [Locked out after updating](REMOTE_ACCESS.md#locked-out-after-updating).
 
@@ -90,7 +90,7 @@ Generation errors show as a toast at the top of the screen. It names the reason 
 | The model says a parameter is required                                                                | Turn that parameter's switch on.                                                                                                                                                                                                                                                                                              |
 | **This model's chat template needs user and assistant messages to take turns**                        | Some local models, such as Mistral-based models on llama.cpp, need alternating messages. Marinara merges back-to-back messages and retries once. If it persists, set **Post-processing messages** to **Send history as one message** in **Chat settings → Advanced parameters**, or serve the model with a less strict chat template. |
 | **The AI returned an empty response. Try sending your message again.**                                | Send again. If it repeats, try another model or connection.                                                                                                                                                                                                                                                                      |
-| **The model declined this request**                                                                   | The model refused to write this reply. In Game Mode, see [The model declines a turn](game/getting-started.md#the-model-declines-a-turn). Elsewhere, retry, then try another model, preset or character card.                                                                                                                  |
+| **The model declined this request**                                                                   | The model refused to write this reply. In Game mode, see [The model declines a turn](game/getting-started.md#the-model-declines-a-turn). Elsewhere, retry, then try another model, preset or character card.                                                                                                                  |
 | **A generation is already in progress for this chat**                                                 | A reply is still streaming. Wait, or click **Stop**, then try again.                                                                                                                                                                                                                                                          |
 | **No connections are marked for the random pool**                                                     | Random routing is on but no connection is in the pool. Add one, or turn random routing off.                                                                                                                                                                                                                                      |
 | **The server refused the connection. It may be off, or the port may be wrong.**, **... refused the connection. Is that server running?**, **The server refused the connection. It may be off.** | Nothing is listening at that address. Start the server (Ollama, LM Studio, KoboldCpp and so on) and check the port in the connection's address. See [Connecting a Local or Self-Hosted Model](connections/local-self-hosted.md#test-the-connection). |
@@ -115,7 +115,7 @@ Problems right after an update, in plain words first:
 The server runs but the browser shows a blank page, or the app looks old after an update. The browser holds a cached copy of the web app.
 
 1. Hard refresh.
-2. If that does not help, open **Settings → Advanced → Updates** and click **Refresh app**.
+2. If that does not help, open **Settings → Advanced → updates** and click **Refresh app**.
 
 **Refresh app** reloads the current version of the page and keeps your data. See [Refresh the app in your browser](UPGRADING.md#refresh-the-app-in-your-browser).
 
@@ -166,7 +166,7 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 The build stops and says `The client type-check needs about 2.5 GiB of Node.js heap`. The limit in your `NODE_OPTIONS` is too small, and the build keeps a limit you set. Raise `--max-old-space-size` to 2560 or more. If `NODE_OPTIONS` has `--max-old-space-size-percentage`, raise that instead, because it overrides the other. Or remove both options. Then run the launcher again. Your data is not touched.
 
-### Restart Server does not return
+### Restart server does not return
 
 Start Marinara with `start.bat`, `start-local.bat`, `start.sh`, `start-termux.sh` or `pnpm start`. These keep the server attached to its launcher and start a replacement after the old process exits. In-app restart closes lingering connections after four seconds and forces exit after eight. A forced exit can interrupt pending writes. Direct `node` runs and development watchers are not replaced: stop and restart them yourself. In Docker, the official image starts the new server in the same container. On Windows, press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the launcher console and wait for **Shutdown complete** before you close it.
 
@@ -212,26 +212,26 @@ Then run `./start.sh` again. For a manual install, run `pnpm install`.
 
 ## Memory and summaries
 
-### Memory Recall does not recall anything
+### Memory recall does not recall anything
 
-**Memory Recall** searches earlier messages that no longer fit in the prompt and adds the most relevant ones back. While the whole chat fits in the context window, it adds nothing. See [What Memory Recall adds](agents/memory.md#what-memory-recall-adds).
+**Memory recall** searches earlier messages that no longer fit in the prompt and adds the most relevant ones back. While the whole chat fits in the context window, it adds nothing. See [What memory recall adds](agents/memory.md#what-memory-recall-adds).
 
-1. Open **Chat settings → Memory Recall** and confirm **Memory** is set to **Simple**.
-2. Open **Access memories for this chat**. In **Memories for This Chat**, look at each chunk's status.
+1. Open **Chat settings → Memory recall** and confirm **memory** is set to **Simple**.
+2. Open **Access memories for this chat**. In **Memories for this chat**, look at each chunk's status.
 3. **Waiting for vector** means the memory is still being processed. Wait, then chat again.
 4. **Embedding unavailable** means no embedding source works. Set up an embedding connection, or let the built-in embedding model load. To use one source for every chat, pick it for the **Embeddings** job on the **Jobs** tab in **Connections** (**Jobs ›** under **Main model**).
 
 A memory needs at least 5 new messages before it is created. Recall shows only memories that closely match your new message, so it can return nothing even when memories exist.
 
-### Advanced Memory says scenes need attention
+### Advanced memory says scenes need attention
 
-A steady dot on the **Chat settings** button, or a notice that Advanced Memory found problems, means some scene memories are unclear, out of date or missing.
+A steady dot on the **Chat settings** button, or a notice that advanced memory found problems, means some scene memories are unclear, out of date or missing.
 
-1. Open **Chat settings → Memory Recall**, or click **Fix** in the notice.
-2. Click **Fix**. It repairs every scene it can with the Helper model and never changes summaries you edited.
+1. Open **Chat settings → Memory recall**, or click **Fix** in the notice.
+2. Click **Fix**. It repairs every scene it can with the helper model and never changes summaries you edited.
 3. Select each scene number under **need your review**, check its text and characters in **Access memories for this chat**, and click **Save correction**.
 
-If **Fix** stops with an error, check the Helper model's connection, then click **Resume processing** or **Fix** again. See [Fixing memory problems](agents/advanced-memory.md#fixing-memory-problems).
+If **Fix** stops with an error, check the helper model's connection, then click **Resume processing** or **Fix** again. See [Fixing memory problems](agents/advanced-memory.md#fixing-memory-problems).
 
 ### Summaries are not generating
 
@@ -251,7 +251,7 @@ Summaries need a working text connection.
 - **A package download is rejected.** The checksum, file list, Marinara version range or archive paths do not match the official catalog. Update Marinara, refresh the catalog and retry. Do not extract an artifact into the data folder by hand.
 - **Updates.** Agent updates never apply at startup. Marinara asks first. **Not now** keeps the installed version, and **Update** stays in **Library → Agents**. A failed update leaves the installed version in place. A server runtime that fails its startup check rolls back.
 
-## Card Browser problems
+## Card browser problems
 
 The **Card browser** searches public character sites. Open it with **Browse online** at the top of **Library → Characters** or **Library → Personas**. (In the classic layout, it is the **Download** button at the top of the **Characters** or **Personas** panel.)
 
@@ -269,13 +269,13 @@ Generated sprites normally use native transparency or a flat background that Mar
 pnpm backgroundremover:install
 ```
 
-Then restart Marinara and click **Reapply Cleanup** in the sprite generation window. Marinara tries the built-in cleanup first and uses the AI model only when the border does not look uniform. If the install fails:
+Then restart Marinara and click **Reapply cleanup** in the sprite generation window. Marinara tries the built-in cleanup first and uses the AI model only when the border does not look uniform. If the install fails:
 
 - Confirm Python 3.9 to 3.11 is installed. Newer versions can force slow native builds.
 - Run `pnpm backgroundremover:reinstall`.
 - To skip the AI fallback while you troubleshoot, set `SPRITE_BACKGROUND_REMOVAL_ENGINE=builtin` in `.env`.
 
-### Game Mode or Roleplay storyboards do not appear
+### Game mode or Roleplay storyboards do not appear
 
 Storyboards turn finished narration into keyframe images and optional clips. See the [Storyboard Agent Guide](game/storyboard.md) and [Game Mode: Getting Started](game/getting-started.md).
 
@@ -288,20 +288,20 @@ Storyboards turn finished narration into keyframe images and optional clips. See
 - Slow services can time out. Raise `IMAGE_GEN_TIMEOUT_MS` or `VIDEO_GEN_TIMEOUT_MS` in `.env`, then restart Marinara.
 - If you see `Outbound response exceeded 31457280 bytes`, the image service response exceeded the default 30 MiB limit for responses Marinara reads into memory. ComfyUI can reach this limit when it embeds the workflow or reference images in the file. Turn off metadata in ComfyUI, or raise `IMAGE_GEN_MAX_RESPONSE_BYTES` in `.env` and restart Marinara. See [Timeouts and image response limits](CONFIGURATION.md#timeouts) for the separate limits on 4K images streamed from the native Gemini API.
 
-### Game Mode world generation shows a JSON error
+### Game mode world generation shows a JSON error
 
-If the model returns broken JSON (structured text), Marinara opens a window such as **Repair Game Setup JSON** instead of discarding the turn.
+If the model returns broken JSON (structured text), Marinara opens a window such as **Repair game setup JSON** instead of discarding the turn.
 
 For world setup and ending a session, the window first offers **Try again**, which asks the model again. Some models answer in plain text instead of game data; if it keeps happening, pick another model for the Game Master. To fix the reply yourself, click **Fix the reply by hand**:
 
 1. Fix the brackets, commas or fields in the editor. The banner reads **JSON is valid.** when the text parses.
 2. Click **Format** to tidy the layout.
-3. Click **Apply Repaired JSON** to use it without regenerating the response.
+3. Click **Apply repaired JSON** to use it without regenerating the response.
 
 ## Voice, calls and TTS
 
-- **Characters do not speak in a call.** Text to Speech is not set up. Open **Connections → Text to Speech**, turn it on, choose a source, enter your key, pick a voice and save. A character with no voice shows as text only.
-- **Speech stops with "No audio after N s".** Your voice server is slower than Marinara waits, which is common for a local server on a laptop. `N` is your current timeout. Raise **Request timeout (seconds)** in **Connections → Text to Speech**, or in the audio connection the message names. See [Request timeout](media/tts-setup.md#request-timeout).
+- **Characters do not speak in a call.** Text to Speech is not set up. Open **Connections → Text to speech**, turn it on, choose a source, enter your key, pick a voice and save. A character with no voice shows as text only.
+- **Speech stops with "No audio after N s".** Your voice server is slower than Marinara waits, which is common for a local server on a laptop. `N` is your current timeout. Raise **Request timeout (seconds)** in **Connections → Text to speech**, or in the audio connection the message names. See [Request timeout](media/tts-setup.md#request-timeout).
 - **The microphone does not work.** Install **Calls** from **Library → Agents**. Then open **Connections → Speech to text**, find **Local speech model** under **On this device**, choose a Whisper model and click **Download Whisper**. Firefox needs this because it has no browser speech recognition. Uninstalling Calls deletes its Whisper models. You can also use your own server: see [Use your own speech-to-text server](conversation/calls.md#use-your-own-speech-to-text-server).
 - **"This device can't run the local model for this."** Android and Macs with an Intel processor cannot run Marinara's small models: its own search, the built-in voices, the local speech model and the avatar mood reader. The message says what to use instead, such as [your own speech-to-text server](conversation/calls.md#use-your-own-speech-to-text-server). A Lite build leaves these models out, so there the message says that they need a full install.
 
@@ -320,7 +320,7 @@ The cleanest fix is to serve Marinara over HTTPS.
 
 ### Conversation schedules or Noodle use the wrong timezone, or show `Etc/Unknown`
 
-For Conversation schedules, choose **Schedule timezone** in Conversation Chat settings or a character's schedule editor. **Use device timezone** resets it.
+For Conversation schedules, choose **Schedule timezone** in Conversation chat settings or a character's schedule editor. **Use device timezone** resets it.
 
 For Noodle or other server jobs, remove any blank `TZ=` line from `.env` and restart Marinara so it uses the host timezone. To set one, use an IANA name such as `TZ=Europe/Warsaw`.
 
@@ -349,7 +349,7 @@ Marinara keeps your data only in its data folder, and a SillyTavern folder impor
 
 ### Backup or Export returns 403
 
-Same-computer sessions can back up without an admin secret. Requests from another device, a network address, Docker, or a proxy or tunnel on the same computer need one. Make it in **Settings → Advanced → Security** on the server's own computer, or set `ADMIN_SECRET` on the server, then save the same value in **Admin Access** on the other device. To make loopback require it too, set `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`. If `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`, forwarded visitors get the local bypass. Keep it on for a public proxy or tunnel.
+Same-computer sessions can back up without an admin secret. Requests from another device, a network address, Docker, or a proxy or tunnel on the same computer need one. Make it in **Settings → Advanced → Security** on the server's own computer, or set `ADMIN_SECRET` on the server, then save the same value in **Admin access** on the other device. To make loopback require it too, set `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`. If `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`, forwarded visitors get the local bypass. Keep it on for a public proxy or tunnel.
 
 ### Import says the file is not a readable ZIP archive
 
@@ -530,7 +530,7 @@ pnpm store prune
 
 ## Docker problems
 
-If a Server Extension says no supported sandbox is available in a container, see [A Server Extension says no supported sandbox is available](#a-server-extension-says-no-supported-sandbox-is-available).
+If a server extension says no supported sandbox is available in a container, see [A server extension says no supported sandbox is available](#a-server-extension-says-no-supported-sandbox-is-available).
 
 ### Container permission denied on a volume mount
 
@@ -544,7 +544,7 @@ If the lite image restarts whenever it sends an AI request on a Raspberry Pi 4 o
 
 ## Extension problems
 
-### External Extensions is missing from Extensions
+### External extensions is missing from extensions
 
 The section stays hidden until you turn on both settings below.
 
@@ -559,15 +559,15 @@ While either setting is off, external extension records do not appear and cannot
 
 ### An imported browser extension appears but does not work
 
-Open it in **Library → Extensions → External Extensions** and read **Requested access**. Older `marinara.extension` v1 packages with no capabilities declaration show **Full page access**. Approve only the exact hash you inspected and trust.
+Open it in **Library → Extensions → External extensions** and read **Requested access**. Older `marinara.extension` v1 packages with no capabilities declaration show **Full page access**. Approve only the exact hash you inspected and trust.
 
 A package exported again with an empty capabilities list is treated as a safe sandbox extension, and code that needs the page's DOM will not work. Add `full_page_access` to its manifest only if you accept that the code gets the whole page, browser storage, network APIs and your session.
 
 After you disable a full page extension, reload Marinara if a toolbar item, overlay or listener remains. Cleanup is best effort, because page code can cause side effects Marinara does not track.
 
-### A Server Extension says no supported sandbox is available
+### A server extension says no supported sandbox is available
 
-Server Extensions and Professor Mari's raw shell commands run only with macOS Seatbelt or Linux Bubblewrap. On a native Linux host, install `bwrap` and restart Marinara. The official Docker image includes Bubblewrap, but the default container cannot create its nested namespaces, so Marinara keeps these features off.
+Server extensions and Professor Mari's raw shell commands run only with macOS Seatbelt or Linux Bubblewrap. On a native Linux host, install `bwrap` and restart Marinara. The official Docker image includes Bubblewrap, but the default container cannot create its nested namespaces, so Marinara keeps these features off.
 
 If you accept broader container privileges, save this as `docker-compose.override.yml` next to `docker-compose.yml`, then recreate the container:
 
@@ -586,7 +586,7 @@ services:
 
 Docker's default seccomp profile adapts to added capabilities, so you should not need `seccomp=unconfined` on current Docker.
 
-Windows, Android and other unsupported hosts refuse Server Extension execution. Browser Extensions still run in their sandbox.
+Windows, Android and other unsupported hosts refuse server extension execution. Browser extensions still run in their sandbox.
 
 ## Multiplayer connection or turn problems
 

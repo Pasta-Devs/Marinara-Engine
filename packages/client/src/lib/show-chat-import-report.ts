@@ -20,6 +20,6 @@ export function showChatImportReport(data: {
     });
     return "dialog";
   }
-  toast.success(translate("ui.layout.chatsidebar.importedValue1Messages", { value1: messagesImported }));
+  toast.success(translate("ui.layout.chatsidebar.importedMessages", { count: messagesImported }));
   return "toast";
 }

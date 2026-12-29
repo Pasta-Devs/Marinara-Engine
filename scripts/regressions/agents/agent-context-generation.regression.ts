@@ -38,6 +38,7 @@ const { registerCapabilityService } =
   await import("../../../packages/server/src/services/capability-packages/capability-service-registry.service.js");
 const prompts: string[] = [];
 const trackerPrompts: string[] = [];
+const trackerRequests: Array<Array<{ role: string; content: string }>> = [];
 const mainPrompts: string[] = [];
 const refusedPrompts: string[] = [];
 const agentQuestions: string[] = [];
@@ -78,7 +79,10 @@ const provider = await startFakeProvider(async (req, res, raw) => {
     trackerOutputs = answer;
   }
   const trackerType = Object.keys(trackerOutputs).find((type) => prompt.includes(`TRACKER_FIXTURE_${type}`));
-  if (trackerType) trackerPrompts.push(prompt);
+  if (trackerType) {
+    trackerPrompts.push(prompt);
+    trackerRequests.push(body.messages);
+  }
   if (!isAgent && !trackerType) mainPrompts.push(prompt);
   const trackerOutput = prompt.includes("<agent_task ") ? trackerOutputs : trackerOutputs[trackerType ?? ""];
   const content = trackerType
@@ -1035,6 +1039,158 @@ try {
       "pre_generation difficulty hard/hard",
     ]);
     for (const prompt of phasePrompts) assert.ok(prompt.includes("CONTEXT_FIXTURE YES"), prompt);
+  }
+
+  // #12040: when replies follow each other without a user message in between, a tracker still reads the values saved
+  // after each of them, so it does not count the user's message again. A re-run reads what the live turn read.
+  const replyChat = await chats.create({
+    name: "Several replies in a row",
+    mode: "roleplay",
+    characterIds: [],
+    connectionId: connection.id,
+    promptPresetId: null,
+  });
+  await chats.patchMetadata(replyChat.id, { enableAgents: true, activeAgentIds: ["world-state"] });
+  trackerOutputs = { "world-state": {}, beholder: { changed: false } };
+  const setAgentSettings = async (type: string, settings: Record<string, unknown>) => {
+    await agents.update((await agents.list()).find((entry) => entry.type === type)!.id, { settings });
+  };
+  /** Sends one request and returns the messages of the only agent call it makes. */
+  const agentRequest = async (url: string, payload: Record<string, unknown>) => {
+    const start = trackerRequests.length;
+    const response = await app.inject({ method: "POST", url, payload });
+    assert.equal(response.statusCode, 200, response.body);
+    assert.ok(!response.body.includes('"type":"error"'), response.body);
+    assert.equal(trackerRequests.length, start + 1, response.body);
+    return trackerRequests.at(-1)!;
+  };
+  const rerun = (chatId: string, forMessageId?: string, agentType = "world-state") =>
+    agentRequest("/api/generate/retry-agents", { chatId, agentTypes: [agentType], forMessageId });
+  const saveReply = async (chatId: string, content: string, location: string, swipeIndex = 0) => {
+    const message = await chats.createMessage({ chatId, role: "assistant", content });
+    if (swipeIndex) await chats.addSwipe(message.id, content);
+    const stateId = await stateStore.create({
+      ...initialState,
+      chatId,
+      messageId: message.id,
+      swipeIndex,
+      location,
+      fieldLocks: {},
+    });
+    return { id: message.id, stateId };
+  };
+  /** The history as the tracker reads it: each message's role, with its text or the place its tracker values name. */
+  const historyOf = (request: Array<{ role: string; content: string }>) =>
+    request
+      .slice(1)
+      .map(({ role, content }) => [
+        role,
+        ...[...content.matchAll(/<committed_tracker_state>[^]*?"location":"(\w+)"|(TEXT_\w+)/gu)].map(
+          (match) => match[1] ?? match[2],
+        ),
+      ]);
+  const greeting = await saveReply(replyChat.id, "TEXT_GREETING", "PLACE_0");
+  await stateStore.commit(greeting.stateId, replyChat.id);
+  await chats.createMessage({ chatId: replyChat.id, role: "user", content: "TEXT_USER I drink the whole bottle." });
+  const firstReply = await saveReply(replyChat.id, "TEXT_REPLY_1", "PLACE_1", 1);
+  // The values of a swipe that is not shown stay out, also when they were committed.
+  await stateStore.create({
+    ...initialState,
+    chatId: replyChat.id,
+    messageId: firstReply.id,
+    location: "PLACE_SWIPED_AWAY",
+    fieldLocks: {},
+    committed: true,
+  });
+  const secondReply = await saveReply(replyChat.id, "TEXT_REPLY_2", "PLACE_2");
+  const beforeSecondReply = [
+    ["assistant", "TEXT_GREETING"],
+    ["user", "PLACE_0", "TEXT_USER"],
+    ["assistant", "TEXT_REPLY_1"],
+  ];
+  for (const forMessageId of [undefined, secondReply.id]) {
+    const request = await rerun(replyChat.id, forMessageId);
+    assert.deepEqual(historyOf(request), [...beforeSecondReply, ["user", "PLACE_1", "TEXT_REPLY_2"]]);
+    assert.match(request.at(-1)!.content, /<assistant_response>\s*TEXT_REPLY_2\s*<\/assistant_response>/u);
+  }
+  // A third reply without a user message, live and then re-run, also with a message that came after it.
+  const liveRequest = await agentRequest("/api/generate/", { chatId: replyChat.id });
+  assert.deepEqual(historyOf(liveRequest), [
+    ...beforeSecondReply,
+    ["user", "PLACE_1"],
+    ["assistant", "TEXT_REPLY_2"],
+    ["user", "PLACE_2"],
+  ]);
+  const thirdReply = (await chats.listMessages(replyChat.id)).at(-1)!;
+  assert.equal(thirdReply.role, "assistant");
+  assert.deepEqual(await rerun(replyChat.id), liveRequest);
+  await chats.createMessage({ chatId: replyChat.id, role: "user", content: "TEXT_LATER" });
+  assert.deepEqual(await rerun(replyChat.id), liveRequest);
+  // An older reply reads nothing of what came after it.
+  assert.deepEqual(historyOf(await rerun(replyChat.id, firstReply.id)), [
+    ["assistant", "TEXT_GREETING"],
+    ["user", "PLACE_0", "TEXT_USER", "TEXT_REPLY_1"],
+  ]);
+  // One message of context is the one before the reply, and a greeting has none.
+  await setAgentSettings("world-state", { contextSize: 1 });
+  assert.deepEqual(historyOf(await rerun(replyChat.id, secondReply.id)), [
+    ["assistant", "TEXT_REPLY_1"],
+    ["user", "PLACE_1", "TEXT_REPLY_2"],
+  ]);
+  assert.deepEqual(historyOf(await rerun(replyChat.id, greeting.id)), [["user", "TEXT_GREETING"]]);
+  // Beholder reads plain prose instead of a history and a response: the messages before the reply, then the reply.
+  await chats.patchMetadata(replyChat.id, { activeAgentIds: ["beholder"] });
+  for (const contextSize of [1, 2]) {
+    await setAgentSettings("beholder", { contextSize });
+    const before = (await chats.listMessages(replyChat.id)).slice(-contextSize).map((message) => message.content);
+    const live = await agentRequest("/api/generate/", { chatId: replyChat.id });
+    const reply = (await chats.listMessages(replyChat.id)).at(-1)!;
+    assert.equal(reply.role, "assistant");
+    assert.ok(live.at(-1)!.content.endsWith(`Narration:\n${[...before, reply.content].join("\n")}`), live.at(-1)!.content);
+    for (const forMessageId of [undefined, reply.id]) {
+      assert.deepEqual(await rerun(replyChat.id, forMessageId, "beholder"), live);
+    }
+  }
+  // What an agent said after a later reply is not its previous output on the greeting.
+  const outputReader = await agents.create({
+    type: "custom-reply-output-reader",
+    name: "Output reader",
+    phase: "post_processing",
+    connectionId: connection.id,
+    promptTemplate: "TRACKER_FIXTURE_world-state {{agent::custom-reply-output-reader}}",
+    settings: { resultType: "context_injection", contextSources: { previousOutput: true } },
+  });
+  assert.ok(outputReader);
+  await chats.patchMetadata(replyChat.id, { activeAgentIds: ["world-state", outputReader.type] });
+  await agents.saveRun({
+    agentConfigId: outputReader.id,
+    chatId: replyChat.id,
+    messageId: secondReply.id,
+    result: {
+      agentId: outputReader.id,
+      agentType: outputReader.type,
+      type: "context_injection",
+      data: { text: "LATER_OUTPUT" },
+      tokensUsed: 0,
+      durationMs: 1,
+      success: true,
+      error: null,
+    },
+  });
+  const readsOutput = async (forMessageId: string) =>
+    JSON.stringify(await rerun(replyChat.id, forMessageId, outputReader.type)).includes("LATER_OUTPUT");
+  assert.equal(await readsOutput(thirdReply.id), true);
+  assert.equal(await readsOutput(greeting.id), false);
+  // An agent that may edit messages is still told the ID of the reply, which the history no longer lists. No other is.
+  for (const mayEdit of [true, false]) {
+    await setAgentSettings(outputReader.type, {
+      resultType: "context_injection",
+      customCapabilities: { edit_messages: mayEdit },
+    });
+    const request = await rerun(replyChat.id, thirdReply.id, outputReader.type);
+    const tag = mayEdit ? `<assistant_response message_id="${thirdReply.id}">` : "<assistant_response>";
+    assert.ok(request.at(-1)!.content.includes(`${tag}\n`), request.at(-1)!.content);
+    assert.equal(JSON.stringify(request).split(thirdReply.id).length - 1, mayEdit ? 1 : 0);
   }
 
   // #11942: a tracker backfill reads the chat from its start marker in steps, hands the state on in memory and saves

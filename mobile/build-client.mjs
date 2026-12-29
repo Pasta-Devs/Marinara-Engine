@@ -10,6 +10,9 @@
 //                                   and client-modules.json
 //   node build-client.mjs ios       ios/App/App/interface/: files/, headers.json (InterfaceFiles.swift) and modules.json
 //
+// MARINARA_PHONE_CHANNEL and MARINARA_PHONE_BRANCH name the release channel the build follows (release-channels.json)
+// and its branch, for the client to show.
+//
 // `pnpm --dir mobile build`, `apk` and `build:ios` run it after the core's build.
 import { copyFileSync, cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
@@ -62,7 +65,11 @@ cpSync(dist, out, {
   },
 });
 copyFileSync(modules, modulesFile);
-writeFileSync(join(out, "index.html"), markPhoneClient(readFileSync(join(dist, "index.html"), "utf8")));
+// The release channel this build follows, when CI builds it for one (mobile-channel-bundles.yml, mobile-testflight.yml).
+const channel = process.env.MARINARA_PHONE_CHANNEL?.trim() || undefined;
+const branch = process.env.MARINARA_PHONE_BRANCH?.trim() || undefined;
+const page = markPhoneClient(readFileSync(join(dist, "index.html"), "utf8"), { app, channel, branch });
+writeFileSync(join(out, "index.html"), page);
 
 // Android's packager drops these names without a word (aapt's default ignore pattern), and the app would answer 404. The
 // iPhone's build refuses them too: the client is one.

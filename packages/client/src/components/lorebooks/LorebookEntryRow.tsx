@@ -1421,8 +1421,9 @@ export function LorebookEntryRow({
                 "hidden items-center gap-0.5 rounded px-1 py-0.5 text-[0.625rem] text-[var(--muted-foreground)]",
                 !compact && "lg:inline-flex",
               )}
-              title={localizeUi("ui.lorebooks.lorebookentryrow.value1TokensEstimated", {
-                value1: estimateTextTokens(entry.content).toLocaleString(),
+              title={localizeUi("ui.lorebooks.lorebookentryrow.estimatedTokens", {
+                count: estimateTextTokens(entry.content),
+                tokens: estimateTextTokens(entry.content).toLocaleString(),
               })}
             >
               <Hash size="0.5625rem" />
@@ -2787,8 +2788,10 @@ function ExpandedDrawer({
               <span>
                 {localizeUi("ui.lorebooks.expandeddrawer.content")}{" "}
                 <small>
-                  ~{estimateTextTokens(form.content ?? "").toLocaleString()}{" "}
-                  {localizeUi("ui.lorebooks.expandeddrawer.tokens")}
+                  {localizeUi("ui.tokens.estimate", {
+                    count: estimateTextTokens(form.content ?? ""),
+                    tokens: estimateTextTokens(form.content ?? "").toLocaleString(),
+                  })}
                 </small>
               </span>
               <ExpandableTextarea
@@ -3041,7 +3044,7 @@ function ExpandedDrawer({
         <FieldGroup
           label={localizeUi("ui.lorebooks.expandeddrawer.secondaryKeys")}
           icon={Key}
-          help={localizeUi("ui.lorebooks.expandeddrawer.additionalKeywordsUsedWithSillytavernStyleSelectiveLogicAny")}
+          help={localizeUi("ui.lorebooks.expandeddrawer.secondaryKeysHelp")}
           mariField={`entries.${entry.id}.secondaryKeys`}
         >
           <KeysEditor keys={form.secondaryKeys ?? []} onChange={(keys) => update({ secondaryKeys: keys })} />
@@ -3315,8 +3318,11 @@ function ExpandedDrawer({
           }
         />
         <p className="mt-1 flex items-center gap-1 text-[0.625rem] text-[var(--muted-foreground)]">
-          <Hash size="0.5625rem" />~{formatNumber(estimateTextTokens(form.content ?? ""))}{" "}
-          {localizeUi("ui.lorebooks.expandeddrawer.tokens")}
+          <Hash size="0.5625rem" />
+          {localizeUi("ui.tokens.estimate", {
+            count: estimateTextTokens(form.content ?? ""),
+            tokens: formatNumber(estimateTextTokens(form.content ?? "")),
+          })}
         </p>
       </FieldGroup>
 

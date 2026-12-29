@@ -21,7 +21,7 @@ Choose **Gentle** if you want to enjoy the story and its characters without the 
 - The GM calls for a skill check only when your character's own skill or choice matters. It never rolls against something your character cannot control, such as a disability, a condition, their body or their background. See [Skill checks in a Gentle game](dice-and-skill-checks.md#skill-checks-in-a-gentle-game).
 - The world is planned with warmth: story arcs grow from hopes and relationships as much as from past pain, and twists surprise you instead of betraying you.
 
-**Gentle** replaces the built-in GM instructions only. If you wrote your own **GM Prompt**, the GM keeps your text. Combat, damage and the difficulty setting work the same in both styles.
+**Gentle** replaces the built-in GM instructions only. If you wrote your own **GM prompt**, the GM keeps your text. Combat, damage and the difficulty setting work the same in both styles.
 
 ## Content boundaries
 

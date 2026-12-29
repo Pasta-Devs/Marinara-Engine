@@ -87,8 +87,8 @@ test("An incremental Persona Stats result completes the chat stream", async ({ p
   }
 });
 
-// #7286: a location fixed in the Tracker Panel is what regenerating that reply starts from.
-test("A Tracker Panel edit is the base for regenerating the edited reply", async ({ page, request, isMobile }) => {
+// #7286: a location fixed in the Tracker panel is what regenerating that reply starts from.
+test("A Tracker panel edit is the base for regenerating the edited reply", async ({ page, request, isMobile }) => {
   test.setTimeout(120_000);
   const prompts: string[] = [];
   const provider = createServer(async (req, res) => {
@@ -196,7 +196,7 @@ test("A Tracker Panel edit is the base for regenerating the edited reply", async
     await openTracker();
     await expect(location("Right place")).toBeVisible();
 
-    // On a phone the Tracker Panel covers the chat.
+    // On a phone the Tracker panel covers the chat.
     if (isMobile) await tracker.getByRole("button", { name: "Close tracker panel", exact: true }).click();
     const row = page.locator(`[data-message-id="${reply.id}"]`);
     await expect(row).toBeVisible();
@@ -207,7 +207,7 @@ test("A Tracker Panel edit is the base for regenerating the edited reply", async
     await row.getByRole("button", { name: "Generate next swipe", exact: true }).click();
     if (isMobile) {
       await page
-        .getByRole("dialog", { name: "Regenerate Message", exact: true })
+        .getByRole("dialog", { name: "Regenerate message", exact: true })
         .getByRole("button", { name: "Regenerate", exact: true })
         .click();
     }

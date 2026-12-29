@@ -58,25 +58,25 @@ Each run needs free space for one more full archive, because the previous backup
 3. Pick a format.
 4. Your browser downloads the file.
 
-- **Marinara Native** keeps your characters, personas, chats, lorebooks, presets, agents, themes, Personal Extension code and media. It does not restore API keys, webhook links, some chat settings or settings that belong to one install (see [Enter your keys again](#enter-your-keys-again)). You can restore it in Marinara.
+- **Marinara native** keeps your characters, personas, chats, lorebooks, presets, agents, themes, personal extension code and media. It does not restore API keys, webhook links, some chat settings or settings that belong to one install (see [Enter your keys again](#enter-your-keys-again)). You can restore it in Marinara.
 - **Compatible JSON** makes a `.zip` of plain character, persona and lorebook files for other tools. You cannot restore it in Marinara.
 
 A native profile downloads as `marinara-profile.json`. If it is too large, Marinara offers a ZIP file instead. Click **Export ZIP** to download `marinara-profile.zip`.
 
 A native profile keeps regex scripts, their folders and each folder's pause setting. To share individual scripts as JSON, see [Regex Scripts](../extending/regex-scripts.md#import-and-replace-scripts).
 
-A native profile keeps Personal Extension code, but not whether it is turned on or approved. Every restored extension arrives disabled. Review it again in **Library → Extensions**.
+A native profile keeps personal extension code, but not whether it is turned on or approved. Every restored extension arrives disabled. Review it again in **Library → Extensions**.
 
-## Restore with Import Profile
+## Restore with Import profile
 
 **Import profile** loads a profile file or a **Download backup** `.zip`.
 
 1. Open **Settings → Data → Backup & restore**.
 2. Under the button, leave **Tag imported** and **Tag source** ticked to tag the characters, personas, lorebooks, presets and chats it brings in with **Imported** and **Backup**. Untick them to restore everything exactly as it was.
 3. Click **Import profile (JSON/ZIP)**.
-4. Choose `marinara-profile.json`, `marinara-profile.zip` or a backup `.zip`. The button shows **Scanning Profile...**.
+4. Choose `marinara-profile.json`, `marinara-profile.zip` or a backup `.zip`. The button shows **Scanning profile...**.
 5. Read the **Import profile** dialog. It lists what Marinara found. Items already in Marinara are replaced by the file's versions, unless you [only add what's missing](#only-add-whats-missing).
-6. Click **Import**, or **Cancel** to stop. The button shows **Importing Profile...**. Marinara first saves a safety copy of your data, then a progress bar follows. When it finishes, a message says the profile was imported.
+6. Click **Import**, or **Cancel** to stop. The button shows **Importing profile...**. Marinara first saves a safety copy of your data, then a progress bar follows. When it finishes, a message says the profile was imported.
 
 If it did not work:
 
@@ -108,7 +108,7 @@ Undo puts back your versions of the items and files the last import replaced. If
 The import switches off some items for safety, and Undo does not turn them back on. Turn these on again by hand:
 
 - your active theme;
-- Personal Extensions (review them again in **Library → Extensions**);
+- Personal extensions (review them again in **Library → Extensions**);
 - custom tools that run a script or a webhook;
 - Professor Mari memories.
 
@@ -136,7 +136,7 @@ Some settings belong to the install where you set them. A profile leaves them ou
 
 - push notifications: **Send push notifications**, the **ntfy server** and the **Topic** (see [Notifications](../settings/settings-overview.md#notifications));
 - Professor Mari's **Permissions mode**, **Runtime** and **Read the handbook before the first write**;
-- **Allow custom Agent imports** and **Allow third-party extension imports**;
+- **Allow custom agent imports** and **Allow third-party extension imports**;
 - the address and API key of your text to speech service and your speech-to-text server. Voices and the other speech settings still come with the profile.
 
 Importing never blanks keys you already set on the same install.

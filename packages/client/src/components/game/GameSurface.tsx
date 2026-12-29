@@ -665,6 +665,16 @@ function buildAreaMusicPrompt(
     .join(" ");
 }
 
+/** On-screen names for the built-in elements; a setting kit names its own in the game's language. */
+const CLASSIC_ELEMENT_NAME_KEYS: Record<string, string> = {
+  fire: "ui.game.gamesurfacecomponent.elements.fire",
+  ice: "ui.game.gamesurfacecomponent.elements.ice",
+  lightning: "ui.game.gamesurfacecomponent.elements.lightning",
+  poison: "ui.game.gamesurfacecomponent.elements.poison",
+  holy: "ui.game.gamesurfacecomponent.elements.holy",
+  shadow: "ui.game.gamesurfacecomponent.elements.shadow",
+};
+
 const TIER_MUSIC_MOODS: Record<MusicEnemyTier, string> = {
   common: "Driving but steady battle theme for an ordinary encounter — energetic, loopable, not overwhelming.",
   miniboss: "Elevated-stakes battle theme for a dangerous named foe — urgent percussion, rising tension.",
@@ -5673,12 +5683,17 @@ function GameSurfaceComponent({
     // Element attacks — show reaction popup for first element_attack tag
     if (tags.elementAttacks.length > 0) {
       const ea = tags.elementAttacks[0]!;
+      // Only the names on this popup; the id itself goes to the fight below and stays as the model wrote it.
+      const element =
+        !gameKit?.elements && Object.hasOwn(CLASSIC_ELEMENT_NAME_KEYS, ea.element)
+          ? t(CLASSIC_ELEMENT_NAME_KEYS[ea.element]!)
+          : ea.element;
       setPendingReaction({
         reaction: t("ui.game.gamesurfacecomponent.elementStrike", {
-          element: ea.element.charAt(0).toUpperCase() + ea.element.slice(1),
+          element: element.charAt(0).toUpperCase() + element.slice(1),
         }),
         description: t("ui.game.gamesurfacecomponent.elementStrikeDescription", {
-          element: ea.element,
+          element,
           target: ea.target,
         }),
         damageMultiplier: 1,
@@ -7062,14 +7077,14 @@ function GameSurfaceComponent({
       } else {
         toast.success(
           isGameTurnStoryboardRendering(result.storyboard)
-            ? localizeUi("ui.game.gamesurfacecomponent.storyboardPlannedWithValue1KeyframesImagesAreRendering", {
-                value1: frameCount,
+            ? localizeUi("ui.game.gamesurfacecomponent.storyboardPlanned", {
+                count: frameCount,
               })
             : result.storyboard.status === "partial"
-              ? localizeUi("ui.game.gamesurfacecomponent.storyboardSavedWithValue1KeyframesSomeMediaFailed", {
-                  value1: frameCount,
+              ? localizeUi("ui.game.gamesurfacecomponent.storyboardSavedMediaFailed", {
+                  count: frameCount,
                 })
-              : localizeUi("ui.game.gamesurfacecomponent.storyboardSavedWithValue1Keyframes", { value1: frameCount }),
+              : localizeUi("ui.game.gamesurfacecomponent.storyboardSaved", { count: frameCount }),
           { duration: 2200 },
         );
       }
@@ -11844,7 +11859,12 @@ function GameSurfaceComponent({
         return [
           rested.now,
           ...rested.recharged.map((entry) =>
-            localizeUi("game.ruleset.sheet.restRecharged", { item: entry.item, now: entry.now, max: entry.max }),
+            localizeUi("game.ruleset.sheet.restRecharged", {
+              count: entry.max,
+              item: entry.item,
+              now: entry.now,
+              max: entry.max,
+            }),
           ),
         ].join("; ");
       } catch {

@@ -7,7 +7,7 @@
 //   reply comes, and a reload asks nothing.
 // - The connection's settings show the answer and take it back.
 // - Google Translate, which every chat has as its default, is asked about when the person first taps Translate and not
-//   before. Chat Settings show the answer.
+//   before. Chat settings show the answer.
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { prepareApp } from "../ui-state-fixture.ts";
 import { NAMED_PROVIDER, REPLY_PIECES, startBed, type Bed } from "./bed.ts";
@@ -148,7 +148,7 @@ test("a translation service is asked about at the first translation", async () =
     await reply.hover();
     await reply.getByRole("button", { name: "Translate", exact: true }).click();
     await expect(google).toContainText("the messages you translate to Google Translate (translate.googleapis.com)");
-    await expect(google).toContainText("in Chat Settings, under Translation.");
+    await expect(google).toContainText("in Chat settings, under Translation.");
   };
   await translate();
   await google.getByRole("button", { name: "Not now", exact: true }).click();
@@ -159,7 +159,7 @@ test("a translation service is asked about at the first translation", async () =
   await page.keyboard.press("Escape");
   await expect(google).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
   await page.getByRole("button", { name: /^Translation/u }).click();
   const lines = page.locator("[data-provider-permission]");
   await expect(lines).toContainText("This phone sends nothing to Google Translate (translate.googleapis.com)");

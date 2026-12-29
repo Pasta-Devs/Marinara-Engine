@@ -9,8 +9,8 @@ import { chooseFiles } from "./file-chooser.js";
 /**
  * The new-game wizard and the start screen after it: Goals and preferences kept from the last game say so
  * and can be cleared, an empty lorebook list says there are none yet, a card imported from the Party step
- * joins the party picker without losing the setup, and the start screen's Start Game starts the game: the
- * starting widgets sheet opens only when asked for, as the one Start Game on screen.
+ * joins the party picker without losing the setup, and the start screen's Start game starts the game: the
+ * starting widgets sheet opens only when asked for, as the one Start game on screen.
  */
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -93,7 +93,7 @@ async function mountWizard(
   const wizard = page.locator('[data-component="GameSetupWizard"]');
   await expect(wizard).toBeVisible();
   // The GM model <select> became a ConnectionSelect and its picker in #8456.
-  await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
+  await waitForPickerWindow(page.getByRole("dialog", { name: "New game", exact: true }));
   await chooseConnection(page, wizard.locator("[data-connection-value]").first(), "wizard-connection");
   return wizard;
 }
@@ -192,7 +192,7 @@ test("a card imported from the Party step joins the party, and the setup keeps w
     await page.goto("/");
     const wizard = page.locator('[data-component="GameSetupWizard"]');
     await expect(wizard).toBeVisible({ timeout: 40_000 });
-    await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
+    await waitForPickerWindow(page.getByRole("dialog", { name: "New game", exact: true }));
     const gameName = wizard.getByPlaceholder("Name your adventure...");
     await gameName.fill("The Ashen Choir");
     await stepTo(wizard, "Party");
@@ -232,7 +232,7 @@ test("a card imported from the Party step joins the party, and the setup keeps w
     // The wizard stayed open on Party, the card is in the party picker, and the name typed earlier is kept.
     await expect(wizard.getByRole("heading", { level: 4 }).first()).toHaveText("Party");
     await chooseCharacter(page, wizard.getByRole("button", { name: "Choose a character" }), "Characters", name);
-    await expect(wizard.getByText("Party Members (1 selected)", { exact: true })).toBeVisible();
+    await expect(wizard.getByText("Party members (1 selected)", { exact: true })).toBeVisible();
     await wizard.getByRole("button", { name: "Back", exact: true }).click();
     // Back leaves the step on screen, so a second press waits for the step before it, as stepTo does for Next.
     await expect(wizard.getByRole("heading", { level: 4 }).first()).toHaveText("World");
@@ -244,7 +244,7 @@ test("a card imported from the Party step joins the party, and the setup keeps w
   }
 });
 
-test("Start Game starts the game, and the starting widgets sheet is optional", async ({ page, request }, testInfo) => {
+test("Start game starts the game, and the starting widgets sheet is optional", async ({ page, request }, testInfo) => {
   const chat = (await (
     await request.post("/api/chats", { data: { name: "Starting widgets", mode: "game", characterIds: [] } })
   ).json()) as { id: string };
@@ -296,17 +296,17 @@ test("Start Game starts the game, and the starting widgets sheet is optional", a
       await route.fulfill({ json: { alreadyStarted: true } });
     });
     await page.goto("/");
-    const start = page.getByRole("button", { name: "Start Game", exact: true });
+    const start = page.getByRole("button", { name: "Start game", exact: true });
     const review = page.getByRole("button", { name: "Review starting widgets", exact: true });
     await expect(start).toHaveCount(1);
     await expect(review).toBeVisible();
 
-    // Reviewing is asked for: the sheet is then the one Start Game on screen.
+    // Reviewing is asked for: the sheet is then the one Start game on screen.
     await review.click();
-    const sheet = page.getByRole("dialog", { name: "Review Starting Widgets" });
+    const sheet = page.getByRole("dialog", { name: "Review starting widgets" });
     await waitForPickerWindow(sheet);
     await expect(start).toHaveCount(1);
-    await expect(sheet.getByRole("button", { name: "Start Game", exact: true })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Start game", exact: true })).toBeVisible();
     if (testInfo.project.name === "desktop-chromium") {
       await page.screenshot({ path: testInfo.outputPath("starting-widgets-sheet.png") });
     }
@@ -314,7 +314,7 @@ test("Start Game starts the game, and the starting widgets sheet is optional", a
     await expect(sheet).toHaveCount(0);
     await expect(review).toBeVisible();
 
-    // Start Game itself starts the game, with no sheet in between.
+    // Start game itself starts the game, with no sheet in between.
     await start.click();
     await expect.poll(() => starts.length).toBe(1);
     expect(JSON.parse(starts[0]!)).toMatchObject({ chatId: chat.id });

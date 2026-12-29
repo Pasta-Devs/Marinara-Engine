@@ -127,7 +127,7 @@ for (const stacked of [false, true]) {
         await page.getByRole("button", { name: "Logs", exact: true }).filter({ visible: true }).first().click();
         log = page
           .getByRole("dialog")
-          .filter({ has: page.getByRole("heading", { name: "Session Logs" }) })
+          .filter({ has: page.getByRole("heading", { name: "Session logs" }) })
           .locator('[data-game-section="logs"]');
       }
       await expect(log).toContainText("Let's review the required format carefully.");

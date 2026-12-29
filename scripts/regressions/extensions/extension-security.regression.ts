@@ -78,8 +78,8 @@ assert.match(
 );
 assert.match(localizationSource, /read-only active chat and Character IDs\./u);
 assert.match(localizationSource, /It also requests: \{\{permissions\}\}\./u);
-assert.match(localizationSource, /Read active Character cards/u);
-assert.match(localizationSource, /Read active Persona/u);
+assert.match(localizationSource, /Read active character cards/u);
+assert.match(localizationSource, /Read active persona/u);
 assert.match(localizationSource, /Full page access/u);
 assert.match(localizationSource, /call same-origin Marinara APIs with your current session/u);
 assert.match(clientSettingsSource, /mode="personal"/u);

@@ -11,7 +11,7 @@ Open a chat, then click **Chat settings** at the top right. On a phone, or a tab
 
 Chat settings does not open by itself when you create a chat. After the first reply in your first chat, once you have stopped typing and tapping for a few seconds, a small tip points at **Chat settings**; click **Got it**. If you open Chat settings first, the tip never shows. Each chat mode has a help overlay that numbers the parts of the chat and explains the icons under messages. Open it from Chat settings: on a computer, click **⋯**, then **What's on this screen?**; on a phone or tablet, tap **All settings**, then **What's on this screen?** at the end of the list. Click or tap anywhere to close it. **Remove from Chat settings**, at the bottom of the overlay, takes **What's on this screen?** out of Chat settings. See [Help for each chat mode](../home/tutorial.md#help-for-each-chat-mode).
 
-In the classic layout, Chat settings opens from a sliders button inside the chat. You can drag that button to a better spot, and each chat remembers its position. A small dot on it means agents are working. In a Roleplay chat with Advanced Memory Recall, a steady dot in the other corner means some scene memories need attention. See [Fixing memory problems](../agents/memory.md#fixing-memory-problems).
+In the classic layout, Chat settings opens from a sliders button inside the chat. You can drag that button to a better spot, and each chat remembers its position. A small dot on it means agents are working. In a Roleplay chat with Advanced memory recall, a steady dot in the other corner means some scene memories need attention. See [Fixing memory problems](../agents/memory.md#fixing-memory-problems).
 
 ## Finding a setting
 
@@ -47,7 +47,7 @@ Which sections you see depends on the chat mode. The **Impersonate** section is 
 - **Chat name**: The name in your chat list. Click it to rename. The name is never sent to the model.
 - **Chat branches**: Switch, rename, export and import branches. See [Chat Branches](branches.md).
 - **Connection**: Which model answers in this chat. See below.
-- **Card Field Alternatives**: Picks an alternative version of a card field for this chat. See [Use an alternate field in selected chats](../characters/creating-and-editing-characters.md#use-an-alternate-field-in-selected-chats).
+- **Card field alternatives**: Picks an alternative version of a card field for this chat. See [Use an alternate field in selected chats](../characters/creating-and-editing-characters.md#use-an-alternate-field-in-selected-chats).
 - **Prompt preset**: The saved prompt structure for this chat. In a game, it also holds the story style, violence, content boundaries and rating guidelines. See [Change them during a game](../game/story-settings.md#change-them-during-a-game).
 - **Preset variables**: The choices for the prompt preset's variables in this chat. See [Preset Variables](../prompts/preset-variables.md). (Roleplay, when the preset has variables.)
 - **Advanced parameters**: Overrides generation settings such as temperature for this chat. See [Generation Parameters](../prompts/generation-parameters.md).
@@ -56,28 +56,29 @@ Which sections you see depends on the chat mode. The **Impersonate** section is 
 - **Wardrobe**: The outfit and Form each character and your persona wear in this chat. Each item's menu shows its description. If you pick no outfit, the character wears the card's default outfit and the menu reads **Default (name)**. Pick **None** to remove it. A Form with its own text also removes the default outfit. The default outfit is also listed by its name. If you pick it by name, it is applied as a full outfit, with its reminder after the chat history, on top of any Form. The expand button next to a worn item shows it in full, and **Edit in card** opens the card at that item. See [Wardrobe: Outfits and Transformations](../characters/wardrobe.md#wear-an-item-in-a-chat). (Shown only when a card in the chat has a wardrobe.)
 - **Ruleset**: Plays the chat by a tabletop ruleset, with dice checks and character sheets. See [Roleplay: Playing by a Ruleset](../roleplay/rulesets.md). (Roleplay.)
 - **Party**: Replaces **Persona** and **Characters** in one place. (Game.)
-- **Group chat**: Who speaks in a group. See [Group Chats](group-chats.md). (Chats with more than one character.)
+- **Group chat**: Who speaks in a group. See [Group chats](group-chats.md). (Chats with more than one character.)
+- **Chat scenario override**: Gives this chat its own scenario in place of the character's. See [Chat scenario override](group-chats.md#chat-scenario-override-roleplay). (Roleplay with one character. In a group, the box is in **Group chat**.)
 - **Scoped regex scripts**: Per-chat control for regex scripts that belong to a character. See [Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting). (Shown only when a chat character has scoped scripts.)
 - **Chat variables**: Named text you reuse with `{{name}}`. See below.
-- **Connected chats**: Links a chat to another. See [Connected Chats](connected-chats.md).
+- **Connected chats**: Links a chat to another. See [Connected chats](connected-chats.md).
 - **Lorebooks**: Attaches world facts. See [Lorebooks Overview](../lorebooks/overview.md).
 - **Summaries**: Reviews and creates summaries. See [Memory Recall and Chat Summaries](../agents/memory.md#summaries-in-roleplay). (Where summaries apply.)
-- **Active context**: Shows the lorebooks, Chat Summary entries and other context active in this chat. See [Token Budgets and Recursion](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context) and [See which summaries a reply used](../agents/memory.md#see-which-summaries-a-reply-used).
+- **Active context**: Shows the lorebooks, chat summary entries and other context active in this chat. See [Token Budgets and Recursion](../lorebooks/token-budgets.md#seeing-skipped-entries-in-active-context) and [See which summaries a reply used](../agents/memory.md#see-which-summaries-a-reply-used).
 - **Agents**: Turns on helpers. See [Agents: AI Helpers for Your Chats](../agents/agents-overview.md).
-- **Agent activity**: Shows what agents did. Re-run trackers, retry or stop agents, clear trackers. See [Agent activity](../roleplay/getting-started.md#agent-activity). (Roleplay, with agents or Advanced Memory on.)
-- **Author's Notes**: A note the model reads every turn. See [Author's Notes](../roleplay/getting-started.md#authors-notes). (Roleplay.)
+- **Agent activity**: Shows what agents did. Re-run trackers, retry or stop agents, clear trackers. See [Agent activity](../roleplay/getting-started.md#agent-activity). (Roleplay, with agents or advanced memory on.)
+- **Author's notes**: A note the model reads every turn. See [Author's notes](../roleplay/getting-started.md#authors-notes). (Roleplay.)
 - **Background**: The chat's background picture. In Roleplay it also has **Weather effect**, which starts rain, snow and other weather by hand. (Roleplay, Game.)
 - **Gallery**: The chat's images and videos. See [The Chat Gallery](chat-gallery.md).
 - **Widgets**: Which HUD widgets show in the game. (Game.)
 - **Combat style** and **Icon packs**: How fights play out, and the artwork used for this game's icons. (Game.)
 - **Scene instructions**: The instructions of a scene chat. See [Scenes: Branching a Roleplay](../roleplay/scenes.md). (Scene chats.)
 - **Impersonate**: Settings for the `/impersonate` command. (Roleplay.)
-- **Memory Recall**: Remembers earlier parts of the chat. See [Memory Recall and Chat Summaries](../agents/memory.md). (Not in the Lite version.)
+- **Memory recall**: Remembers earlier parts of the chat. See [Memory Recall and Chat Summaries](../agents/memory.md). (Not in the Lite version.)
 - **Function calling**: Lets the model use tools (functions) in this chat.
 - **Translation**: Automatic message translation. See [Message Translation](../integrations/message-translation.md).
 - **Usage**: The tokens this chat used, and the cost where the service reports one. See [See what a chat used](#see-what-a-chat-used).
 
-Conversation chats also have Autonomous messaging (characters message you first), Commands (actions characters take on their own) and **Automatic Summarization**. They are covered in [Conversation Mode: Getting Started](../conversation/getting-started.md).
+Conversation chats also have autonomous messaging (characters message you first), Commands (actions characters take on their own) and **Automatic summarization**. They are covered in [Conversation Mode: Getting Started](../conversation/getting-started.md).
 
 ## Choose the model for a chat
 
@@ -117,22 +118,22 @@ A chat variable is a name for a piece of text. For example, add `char1` with the
 
 Your message still shows the tag you typed. Only the model sees the value. For the naming rules and how variables work with `{{setvar}}`, see [Chat variables](../prompts/macros.md#chat-variables).
 
-With many variables, click **Search and edit all in the State Editor**. It lists every variable so you can search, edit, paste many as JSON and review changes before saving. See [The State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
+With many variables, click **Search and edit all in the State editor**. It lists every variable so you can search, edit, paste many as JSON and review changes before saving. See [The State editor](../roleplay/hud-and-trackers.md#the-state-editor).
 
 ## Chat setups
 
 A chat setup is a saved bundle of chat settings you can apply to other chats. On a computer, the chat setup bar is under **Edit** at the top of the panel. It is not shown in Game. Saving, applying, importing, exporting and choosing a default are in [Chat Setups](settings-profiles.md).
 
-## Help, trackers and Reset View
+## Help, trackers and Reset view
 
 These buttons are in the title bar.
 
 - **What's on this screen?** (in the **⋯** menu; on a phone or tablet, at the end of **All settings**) shows labels that explain the chat's controls. On a phone or tablet it closes Chat settings first. To remove it, turn off **Settings → General → Confirmations & help → Show chat help in Chat settings**. In the classic layout it is the **?** button in the title bar.
 - **Reset view** (the circular arrow) asks you to confirm, then restores this chat's starting layout. See [Each chat keeps its own layout](windows-and-layouts.md#each-chat-keeps-its-own-layout).
 - **Favorite layout** (the pin) saves this arrangement for new chats. See [Choose a layout for new chats](windows-and-layouts.md#choose-a-layout-for-new-chats).
-- **Tracker panel** (the die) turns the panel on or off in a Roleplay chat that uses agents or Advanced Memory. It is in the title bar whether Chat settings is docked or floating. The **Tracker panel** switch in the **Quick** view (next to **Agents** and **Translate**) and the **Tracker panel** row in **Agents → Trackers control** are the same switch, and "tracker" in **Find a setting** or **Ctrl+K** finds it. On a computer the panel opens beside the chat (over the chat's edge on an iPad held sideways). On a phone, or a tablet either way up, the scene strip under the top bar opens it. It also changes the Tracker panel preference in **Settings → Roleplay → Tracker panel**.
+- **Tracker panel** (the die) turns the panel on or off in a Roleplay chat that uses agents or advanced memory. It is in the title bar whether Chat settings is docked or floating. The **Tracker panel** switch in the **Quick** view (next to **Agents** and **Translate**) and the **Tracker panel** row in **Agents → Trackers control** are the same switch, and "tracker" in **Find a setting** or **Ctrl+K** finds it. On a computer the panel opens beside the chat (over the chat's edge on an iPad held sideways). On a phone, or a tablet either way up, the scene strip under the top bar opens it. It also changes the tracker panel preference in **Settings → Roleplay → Tracker panel**.
 
-When the Tracker panel is not shown, desktop trackers use the [Trackers window](../roleplay/hud-and-trackers.md#the-trackers-window). With little room beside your messages, it starts as a small **Trackers** button. Use the die to show the Tracker panel again.
+When the tracker panel is not shown, desktop trackers use the [Trackers window](../roleplay/hud-and-trackers.md#the-trackers-window). With little room beside your messages, it starts as a small **Trackers** button. Use the die to show the tracker panel again.
 
 ## Windows and layouts
 
@@ -144,7 +145,7 @@ When the Tracker panel is not shown, desktop trackers use the [Trackers window](
 <a id="the-phones-chat-tools-menu"></a>
 <a id="changing-how-chat-windows-look"></a>
 
-On a computer, Chat Settings is a window you can [move, resize, pin and lock](windows-and-layouts.md#move-pin-and-lock-a-chat-window), and you can [pop any section out](windows-and-layouts.md#pop-a-section-out-into-its-own-window) into its own window. [Each chat remembers its layout](windows-and-layouts.md#each-chat-keeps-its-own-layout), and the star beside **Reset view** saves a [favorite layout for new chats](windows-and-layouts.md#choose-a-layout-for-new-chats). See [Windows, Panels and Layouts](windows-and-layouts.md), including [The phone's Chat tools menu](windows-and-layouts.md#the-phones-chat-tools-menu) and [Change how chat windows look](windows-and-layouts.md#change-how-chat-windows-look).
+On a computer, Chat settings is a window you can [move, resize, pin and lock](windows-and-layouts.md#move-pin-and-lock-a-chat-window), and you can [pop any section out](windows-and-layouts.md#pop-a-section-out-into-its-own-window) into its own window. [Each chat remembers its layout](windows-and-layouts.md#each-chat-keeps-its-own-layout), and the star beside **Reset view** saves a [favorite layout for new chats](windows-and-layouts.md#choose-a-layout-for-new-chats). See [Windows, Panels and Layouts](windows-and-layouts.md), including [The phone's Chat tools menu](windows-and-layouts.md#the-phones-chat-tools-menu) and [Change how chat windows look](windows-and-layouts.md#change-how-chat-windows-look).
 
 ## Related guides
 

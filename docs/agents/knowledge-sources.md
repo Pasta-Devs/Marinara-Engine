@@ -40,7 +40,7 @@ The agent's settings card then appears in **Agents**, and it runs on each new tu
 Both agents share the same source controls.
 
 - **Use chat-active lorebooks** is on by default. The agent editor calls the same toggle **Use this chat's active lorebooks**. While it is on and you pick no fixed lorebooks, the agent reads the lorebooks active in the current chat.
-- **Fixed source override** (**Fixed Source Lorebooks** in the setup dialog) locks the agent to the lorebooks you pick. A fixed selection always wins over chat-active lorebooks, in every chat that uses this agent.
+- **Fixed source override** (**Fixed source lorebooks** in the setup dialog) locks the agent to the lorebooks you pick. A fixed selection always wins over chat-active lorebooks, in every chat that uses this agent.
 
 Use fixed sources when one agent should always read the same reference lorebook. Leave the toggle on, with no fixed picks, to follow whatever the chat uses.
 

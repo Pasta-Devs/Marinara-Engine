@@ -4,7 +4,7 @@ Use the map panel to see where your party is and to move it. This guide also cov
 
 ## The map panel
 
-Game Mode shows a map panel on the game screen. It lists the current map name, the game day and a sky icon for the time of day.
+Game mode shows a map panel on the game screen. It lists the current map name, the game day and a sky icon for the time of day.
 
 In the new layout, the map is the game pane's **Map** tab on every device. The two lines below describe the classic layout.
 
@@ -35,7 +35,7 @@ If it did not work, check that the square is next to your party and discovered, 
 ### Zoom, switch and generate maps
 
 - **Zoom.** Use **Zoom in** (plus) and **Zoom out** (minus) in the top-right corner. Zoom runs from 50% to 180% in steps of 25%.
-- **Switch maps.** When a game has more than one map or region, a dropdown at the top of the panel lets you view another. The map you are on is marked **(Current)**.
+- **Switch maps.** When a game has more than one map or region, a dropdown at the top of the panel lets you view another. The map you are on is marked **(current)**.
 - **Generate a map.** Click the wand button **Generate another map** in the top-left corner to replace the current map with a new one. A game with no map shows **No map yet** and a **Generate** button that does the same.
 
 ## Set the day and time by hand
@@ -53,7 +53,7 @@ This is a manual override, separate from the automatic clock. The clock may also
 
 Every new game starts at Day 1, 08:00. After each turn, scene analysis checks the narration and moves the clock when the story reaches another time of day, such as nightfall or the morning after a night's sleep. Talking or exploring alone does not move it. When it moves to an earlier time of day, such as from night to morning, the day number goes up by one.
 
-Scene analysis needs **Enable Agents** on for the game and a **Scene effects model** (see [Defaults worth knowing](getting-started.md#defaults-worth-knowing)). A game made from an Experience does not need **Enable Agents**. Without scene analysis, set the day and time by hand.
+Scene analysis needs **Enable agents** on for the game and a **Scene effects model** (see [Defaults worth knowing](getting-started.md#defaults-worth-knowing)). A game made from an experience does not need **Enable agents**. Without scene analysis, set the day and time by hand.
 
 ## Weather
 
@@ -79,7 +79,7 @@ To see weather on screen, turn on **Settings → Appearance → Weather effects*
 
 The game keeps a hidden party morale score from 0 to 100. It has five levels, lowest to highest: Broken, Low, Steady, High and Inspired.
 
-It starts at 50, Steady. When you end a session, the AI that writes the summary sets it again from what happened. The number shows in the game data, under **Time, Weather & Morale** (see [Editing game data by hand](sessions-and-saves.md#editing-game-data-by-hand)). Morale affects how the GM describes your party's mood. It does not change your dice rolls.
+It starts at 50, Steady. When you end a session, the AI that writes the summary sets it again from what happened. The number shows in the game data, under **Time, weather & morale** (see [Editing game data by hand](sessions-and-saves.md#editing-game-data-by-hand)). Morale affects how the GM describes your party's mood. It does not change your dice rolls.
 
 ## Related guides
 

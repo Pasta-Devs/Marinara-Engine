@@ -1,4 +1,4 @@
-# Image style Profiles
+# Image Style Profiles
 
 A style profile is a reusable "house style" that shapes every image prompt before Marinara sends it to your image service. Use it to make avatars, portraits, selfies, backgrounds, illustrations and sprites look consistent. This guide shows how to pick, edit and test one.
 
@@ -68,7 +68,7 @@ Two buttons help you manage profiles:
 - **Hybrid**: a mix of sentences and tags. A safe general choice.
 - **Danbooru tags**: short comma-separated Danbooru-style tags. Best for anime SDXL checkpoints like Illustrious, Pony, and NovelAI.
 - **Tags**: short comma-separated keywords, without the Danbooru convention.
-- **Natural language**: plain sentences. Best for models that read prose, such as DALL-E and Z-Image Turbo models.
+- **Natural language**: plain sentences. Best for models that read prose, such as GPT Image and Z-Image Turbo models.
 - **Off**: keeps assembled prompt text in its original order, including repeated tags. Choose this when your image model needs exact tag sequences.
 
 ### Prompt grammar: Off
@@ -87,9 +87,9 @@ With **Off**, Illustrator keeps your configured **Illustration** tags even when 
 
 You can select **Off** grammar on a profile that adds style tags. The built-in **Off** profile also leaves its style fields empty. Your saved profiles keep their existing grammar until you change it.
 
-## The Test bench
+## The test bench
 
-The **Test bench**, inside the Style Profiles editor, previews exactly what Marinara would send, with no real image made.
+The **Test bench**, inside the Style profiles editor, previews exactly what Marinara would send, with no real image made.
 
 1. Pick an **Image kind** (for example, portrait or background).
 2. Type a rough prompt into **Sample input**.

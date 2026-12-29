@@ -476,7 +476,7 @@ const CUSTOM_AGENT_CONTEXT_SOURCE_META: Array<{
 if (IS_DEV_BUILD) {
   const sourceIds = CUSTOM_AGENT_CONTEXT_SOURCE_META.map((source) => source.id);
   const uniqueSourceIds = new Set(sourceIds);
-  // The Public Face and After chat keys belong to the Characters, Persona and lorebook rows' three-way choices.
+  // The Public face and After chat keys belong to the Characters, Persona and lorebook rows' three-way choices.
   const hasEverySource = CUSTOM_AGENT_CONTEXT_SOURCE_IDS.filter(
     (source) =>
       source !== "charactersPublicFace" &&
@@ -932,7 +932,7 @@ export function AgentEditor() {
   const [localContextSources, setLocalContextSources] = useState<CustomAgentContextSources>(() => ({
     ...DEFAULT_CUSTOM_AGENT_CONTEXT_SOURCES,
   }));
-  // Picked Tracker Data sections (#9745); null means All sections.
+  // Picked Tracker data sections (#9745); null means All sections.
   const [localTrackerDataSections, setLocalTrackerDataSections] = useState<AgentTrackerDataSection[] | null>(null);
   const [localInjectAsSection, setLocalInjectAsSection] = useState(false);
   const [localIncludePreGenInjections, setLocalIncludePreGenInjections] = useState(false);
@@ -1751,7 +1751,7 @@ export function AgentEditor() {
       // YouTube key is encrypted server-side and not exposed by the form — preserve it
       // so a normal agent Save doesn't wipe the stored key.
       "youtubeApiKey",
-      // Folders linked to characters are set from Chat Settings, not this form (#8901).
+      // Folders linked to characters are set from Chat settings, not this form (#8901).
       "customMusicCharacterFolders",
       "customAgentRepositorySource",
       CUSTOM_AGENT_IMPORT_SOURCE_SETTING,
@@ -2061,7 +2061,7 @@ export function AgentEditor() {
             payload.connectionId === storedConnection
           )
             delete patch.connectionId;
-          // The Tracker Data mode (Off / All / Pick) spans two keys and rebases as one unit.
+          // The Tracker data mode (Off / All / Pick) spans two keys and rebases as one unit.
           patch.settings = rebaseAgentSettings(
             payload.settings,
             loadedSave.payload.settings,
@@ -4344,7 +4344,7 @@ export function AgentEditor() {
                       className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
                     />
                     <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
-                      {localizeUi("ui.agents.agenteditor.messages")}
+                      {localizeUi("settings.units.messagesAfterField", { count: Number(localContextSize) })}
                     </span>
                   </div>
                 </div>
@@ -4370,7 +4370,7 @@ export function AgentEditor() {
                       className="w-32 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
                     />
                     <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
-                      {localizeUi("ui.agents.agenteditor.tokens")}
+                      {localizeUi("settings.units.tokensAfterField", { count: Number(localMaxTokens) })}
                     </span>
                   </div>
                 </div>
@@ -4569,7 +4569,9 @@ export function AgentEditor() {
                     </button>
                   </div>
                 </div>
-                <span className="text-[0.6875rem] text-[var(--muted-foreground)]">{customRunIntervalMeta.unit}</span>
+                <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
+                  {localizeUi("settings.units.messagesAfterField", { count: Number(localRunInterval) })}
+                </span>
               </div>
             </FieldGroup>
           )}
@@ -4619,7 +4621,7 @@ export function AgentEditor() {
                       className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
                     />
                     <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
-                      {localizeUi("ui.agents.agenteditor.messages")}
+                      {localizeUi("settings.units.messagesAfterField", { count: Number(localActivationScanDepth) })}
                     </span>
                   </div>
                 </div>
@@ -4673,7 +4675,7 @@ export function AgentEditor() {
                   className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
                 />
                 <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.agents.agenteditor.seconds")}
+                  {localizeUi("settings.units.secondsWordAfterField", { count: Number(localEchoMessageDelaySeconds) })}
                 </span>
               </div>
               <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -4704,7 +4706,7 @@ export function AgentEditor() {
                   className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
                 />
                 <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.agents.agenteditor.messages")}
+                  {localizeUi("settings.units.messagesAfterField", { count: Number(localRunInterval) })}
                 </span>
               </div>
               <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -4735,7 +4737,7 @@ export function AgentEditor() {
                   className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
                 />
                 <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.agents.agenteditor.messages")}
+                  {localizeUi("settings.units.messagesAfterField", { count: Number(localRunInterval) })}
                 </span>
               </div>
               <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -4779,7 +4781,7 @@ export function AgentEditor() {
                       className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
                     />
                     <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
-                      {localizeUi("ui.agents.agenteditor.assistantMessages")}
+                      {localizeUi("settings.units.messagesAfterField", { count: Number(localSecretPlotRunInterval) })}
                     </span>
                   </div>
                 </div>
@@ -4861,7 +4863,7 @@ export function AgentEditor() {
                   className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
                 />
                 <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.agents.agenteditor.messages")}
+                  {localizeUi("settings.units.messagesAfterField", { count: Number(localRunInterval) })}
                 </span>
               </div>
               <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -4898,7 +4900,7 @@ export function AgentEditor() {
                   className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
                 />
                 <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.agents.agenteditor.messages")}
+                  {localizeUi("settings.units.messagesAfterField", { count: Number(localVideoRunInterval) })}
                 </span>
               </div>
             </FieldGroup>

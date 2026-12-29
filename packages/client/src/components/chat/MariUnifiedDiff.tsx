@@ -42,8 +42,7 @@ export function UnifiedLineDiff({ before, after, className }: { before: string; 
         <div key={h}>
           {hunk.skipped > 0 && (
             <div className="bg-[var(--secondary)]/40 px-1.5 py-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
-              @@ {hunk.skipped} {localizeUi("ui.chat.unifiedlinediff.unchangedLine")}
-              {hunk.skipped === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}
+              @@ {localizeUi("ui.chat.unifiedlinediff.unchangedLines", { count: hunk.skipped })}
             </div>
           )}
           {hunk.lines.map((line, i) => (

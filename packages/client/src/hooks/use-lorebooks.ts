@@ -56,7 +56,7 @@ export const lorebookKeys = {
     [...lorebookKeys.vectorStatusRoot(lorebookId), defaultConnectionId, storedVectorCount] as const,
   active: (chatId?: string | null) =>
     chatId ? ([...lorebookKeys.all, "active", chatId] as const) : ([...lorebookKeys.all, "active"] as const),
-  /** The Chat Summary part of Active Context (#11136): under `active`, so its refreshes reach it too. */
+  /** The Chat summary part of Active context (#11136): under `active`, so its refreshes reach it too. */
   activeSummaries: (chatId?: string | null) => [...lorebookKeys.active(chatId), "summaries"] as const,
 };
 
@@ -517,7 +517,7 @@ export function useDuplicateLorebookEntry() {
     // fields (id/createdAt/updatedAt) and the route re-derives lorebookId, so each other
     // field — keys, filters, position/depth/order, timing, etc. — carries over verbatim.
     mutationFn: ({ lorebookId, entry }: { lorebookId: string; entry: LorebookEntry }) => {
-      const clone: Record<string, unknown> = { ...entry, name: `${entry.name} (Copy)` };
+      const clone: Record<string, unknown> = { ...entry, name: `${entry.name} (copy)` };
       delete clone.id;
       delete clone.createdAt;
       delete clone.updatedAt;
@@ -749,7 +749,7 @@ export function useActiveLorebookEntries(chatId: string | null, enabled = false)
 }
 
 /**
- * The Chat Summary entries the latest Roleplay reply used (#11136). Its key sits under the Active Context key, so
+ * The Chat summary entries the latest Roleplay reply used (#11136). Its key sits under the Active context key, so
  * whatever refreshes the lorebook scan (a reply, a swipe, a summary edit) refreshes this too; summary writes that
  * don't touch lorebooks (Generate, Combine, Backfill, an automatic summary) refresh only this key.
  */
@@ -762,13 +762,13 @@ export function useActiveChatSummaries(chatId: string | null, enabled = false) {
   });
 }
 
-/** Whether Active Context has a Chat Summary part to show for this answer. */
+/** Whether Active context has a Chat summary part to show for this answer. */
 export function hasActiveChatSummaryContent(data: ChatSummaryActiveContext | undefined) {
   if (!data || data.status === "none") return false;
   return data.entries.length > 0 || data.enabledCount > 0;
 }
 
-/** The count a Chat Summary source row shows: what the last reply used, or what Advanced Memory manages. */
+/** The count a Chat summary source row shows: what the last reply used, or what Advanced Memory manages. */
 export function activeChatSummaryCount(data: ChatSummaryActiveContext) {
   return data.status === "advanced-memory" ? data.enabledCount : data.entries.length;
 }

@@ -8,6 +8,10 @@ def engineVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../../
 // Play wants for each upload. 0 in every other build. `pnpm version:sync` writes the number before it.
 def workflowRun = (findProperty('workflowRun') ?: '0').toInteger()
 
+// Which release channel bundles this APK can run (mobile/native-shell.json, README "Release channels on the phones"):
+// the bundle's manifest carries the same number, and ChannelBundles refuses one with another.
+def nativeShell = new groovy.json.JsonSlurper().parse(rootProject.file('../native-shell.json')).android as int
+
 android {
     namespace = "net.marinaraengine.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -17,6 +21,10 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 53 * 100000 + workflowRun
         versionName engineVersion
+        buildConfigField "int", "NATIVE_SHELL", "${nativeShell}"
+    }
+    buildFeatures {
+        buildConfig = true
     }
 }
 

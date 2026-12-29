@@ -658,7 +658,7 @@ export function RulesetCombatMenu({
                     `border-violet-300/30 bg-violet-500/10 ${ink.body} hover:bg-violet-500/20`,
                   )}
                 >
-                  {t("game.combat.ruleset.store.into", { place: place.label, room: place.room })}
+                  {t("game.combat.ruleset.store.into", { count: place.room, place: place.label, room: place.room })}
                 </button>
               );
             })}

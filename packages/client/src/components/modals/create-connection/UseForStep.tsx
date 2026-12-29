@@ -24,7 +24,11 @@ import { useDecisionOptions, useSelectDecisionModel } from "../../../hooks/use-d
 import { useJobModels } from "../../connections/ConnectionDefaults";
 import type { ConnectionRowData } from "../../connections/ConnectionRow";
 import { catalogMatchesKind, JOB, jobLabelKey, matchesKind, type JobKey } from "../../../lib/connection-jobs";
-import { isDecisionCatalogModel, type RemoteConnectionModel } from "../../../lib/connection-model-selection";
+import {
+  busiestVolunteerModel,
+  isDecisionCatalogModel,
+  type RemoteConnectionModel,
+} from "../../../lib/connection-model-selection";
 import { mediaRowFor } from "../../../lib/media-source";
 import { Select } from "../../ui/Select";
 import {
@@ -77,8 +81,9 @@ const optionsOf = (models: readonly { id: string; name: string }[]): Pick<Use, "
 
 /**
  * What a new account can do, one row per model type it offers: a saved row of that type, else the
- * catalog's first fit (for text, the provider's recommended pick when the catalog has it). Asked for
- * Decision with no model that reports logprobs, it offers a text model and lets the test decide.
+ * catalog's first fit (for text, the provider's recommended pick when the catalog has it, or the model most AI Horde
+ * volunteers run). Asked for Decision with no model that reports logprobs, it offers a text model and lets the test
+ * decide.
  */
 export function usesOf(
   kinds: readonly UseKind[],
@@ -114,7 +119,8 @@ export function usesOf(
       : kind === "decision"
         ? logprobs
         : models.filter((model) => catalogMatchesKind(model.id, model, kind));
-    const best = (asText && fits.find((model) => recommended.includes(model.id))) || fits[0];
+    const best =
+      (asText && (fits.find((model) => recommended.includes(model.id)) ?? busiestVolunteerModel(fits))) || fits[0];
     if (!best && kind === "image" && SIGN_IN_IMAGE_MODEL[provider]) {
       const model = SIGN_IN_IMAGE_MODEL[provider]!;
       return [{ kind, job, model: model.id, name: model.name }];

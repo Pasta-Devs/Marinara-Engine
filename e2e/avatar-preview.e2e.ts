@@ -296,7 +296,7 @@ test("sheet uploads persist on refresh without saving unrelated card drafts", as
   const saved = async () => JSON.parse((await (await request.get(path)).json()).data);
   const editor = page.locator(".mari-editor-shell");
   const section = editor
-    .getByRole("heading", { name: "Character Sheet", exact: true })
+    .getByRole("heading", { name: "Character sheet", exact: true })
     .locator("xpath=ancestor::section[1]");
   const save = editor.locator(".mari-editor-action--save");
   const title = editor.locator(".mari-editor-title-input");
@@ -320,7 +320,7 @@ test("sheet uploads persist on refresh without saving unrelated card drafts", as
   try {
     await page.goto("/");
     await open();
-    await chooseFiles(section.getByRole("button", { name: "Upload Character Sheet", exact: true }), file);
+    await chooseFiles(section.getByRole("button", { name: "Upload character sheet", exact: true }), file);
     await expect.poll(async () => (await saved()).extensions.characterSheetImageId).toEqual(expect.any(String));
     const firstId = (await saved()).extensions.characterSheetImageId;
     await expect(section.getByAltText(`${name} character sheet`, { exact: true })).toBeVisible();
@@ -337,7 +337,7 @@ test("sheet uploads persist on refresh without saving unrelated card drafts", as
     await expect(save).toBeDisabled();
 
     await title.fill(`${name} draft`);
-    await chooseFiles(section.getByRole("button", { name: "Replace Character Sheet", exact: true }), {
+    await chooseFiles(section.getByRole("button", { name: "Replace character sheet", exact: true }), {
       ...file,
       name: "replacement.webp",
     });
@@ -491,7 +491,8 @@ test("library portraits keep their proportions in compact and full layouts", asy
     JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version,
   );
   const avatarPath = "/api/avatars/file/portrait-proportions.png";
-  await page.route(`**${avatarPath}`, (route) =>
+  // The trailing * also answers the thumbnail the grid tile asks for.
+  await page.route(`**${avatarPath}*`, (route) =>
     route.fulfill({
       contentType: "image/svg+xml",
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="400" viewBox="0 0 240 400" preserveAspectRatio="none"><rect width="240" height="400" fill="#526679"/><circle cx="120" cy="100" r="70" fill="#e2b78b"/><path d="M40 400V250Q120 160 200 250V400" fill="#b5c9c4"/><path d="M0 200H240M120 0V400" stroke="#efdecc" stroke-width="2"/></svg>',
@@ -520,9 +521,16 @@ test("library portraits keep their proportions in compact and full layouts", asy
     for (const layout of ["compact", "full"]) {
       if (layout === "full") {
         await clickTopbarPanel(page, "characters");
-        await page.getByRole("button", { name: "Open Library", exact: true }).click();
+        await page.locator('[data-library-view="grid"]').filter({ visible: true }).click();
       }
-      const card = page.locator(`[data-card-library-card="${character.id}"]`).filter({ visible: true }).first();
+      // The Home widget's card first, then the sidebar's grid tile.
+      const card = (
+        layout === "compact"
+          ? page.locator(`[data-card-library-card="${character.id}"]`)
+          : page.locator('[data-touch-drag-card="character"]').filter({ hasText: "Portrait proportions" })
+      )
+        .filter({ visible: true })
+        .first();
       const portrait = card.locator("img");
       await expect(portrait).toBeVisible();
       await card.scrollIntoViewIfNeeded();

@@ -102,7 +102,7 @@ export async function resummarizeSummaryEntry(
   });
   if (!summaryStalenessTracked(chat.mode, chatMeta)) {
     throw new ChatRequestError(409, {
-      error: "Only Roleplay chats without Advanced Memory can re-summarize an entry",
+      error: "Only Roleplay chats without advanced memory can re-summarize an entry",
       code: "unsupported",
     });
   }
@@ -170,7 +170,7 @@ export async function resummarizeSummaryEntry(
       // Advanced Memory turned on while the model wrote: its entries stay as they are.
       if (!summaryStalenessTracked(chat.mode, freshMeta)) {
         throw new ChatRequestError(409, {
-          error: "Only Roleplay chats without Advanced Memory can re-summarize an entry",
+          error: "Only Roleplay chats without advanced memory can re-summarize an entry",
           code: "unsupported",
         });
       }

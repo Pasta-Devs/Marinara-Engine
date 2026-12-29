@@ -344,8 +344,7 @@ export function CustomAgentRepositoriesModal({
                     <ExternalLink size="0.75rem" className="shrink-0" />
                   </a>
                   <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
-                    {repository.agentCount} {localizeUi("ui.agents.agentcatalogview.agent")}
-                    {repository.agentCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}
+                    {localizeUi("ui.agents.organizer.agentCount", { count: repository.agentCount })}{" "}
                     {repository.rulesetCount > 0
                       ? localizeUi("ui.agents.customagentrepositoriesmodal.rulesetCount", {
                           count: repository.rulesetCount,
@@ -408,9 +407,8 @@ export function CustomAgentRepositoriesModal({
               <p className="mt-1 text-sm text-[var(--muted-foreground)]">
                 {changeCount === 0
                   ? localizeUi("ui.agents.customagentrepositoriesmodal.noManagedAgentContentHasChanged")
-                  : localizeUi("ui.agents.customagentrepositoriesmodal.value1ContentChangeValue2ToReview", {
-                      value1: changeCount,
-                      value2: changeCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
+                  : localizeUi("ui.agents.customagentrepositoriesmodal.contentChangesToReview", {
+                      count: changeCount,
                     })}
               </p>
             </div>

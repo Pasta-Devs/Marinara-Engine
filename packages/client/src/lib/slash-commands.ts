@@ -1656,7 +1656,7 @@ const COMMANDS: SlashCommand[] = [
   {
     name: "illustrate",
     aliases: ["ill"],
-    description: "Generate a gallery illustration for the current chat, optionally in another Illustrator Prompt Mode",
+    description: "Generate a gallery illustration for the current chat, optionally in another Illustrator prompt mode",
     usage:
       '/illustrate [what to draw (optional)] — add characters="Name, Name" to choose who is in it, range=5 to draw message 5 (range=5-8 for messages 5 to 8), or template=name for another Prompt Mode',
     requiredCapabilityId: "illustrator",
@@ -1731,13 +1731,17 @@ const COMMANDS: SlashCommand[] = [
         if (end > messages.length) {
           return {
             handled: true,
-            feedback: translate("ui.chat.slash.messageOutOfRange", { index: end, total: messages.length }),
+            feedback: translate("ui.chat.slash.messageOutOfRange", {
+              count: messages.length,
+              index: end,
+              total: messages.length,
+            }),
           };
         }
         messageRange = [messages[start - 1]!.id, messages[end - 1]!.id];
       }
 
-      // template= picks one of the options the chat's Prompt Mode picker lists, for this call only.
+      // template= picks one of the options the chat's Prompt mode picker lists, for this call only.
       let promptTemplateId: string | undefined;
       if (templateName !== undefined) {
         const configs = await api.get<Array<{ type: string; settings?: unknown }>>("/agents");
@@ -1840,7 +1844,7 @@ const COMMANDS: SlashCommand[] = [
       if (target.kind === "too-many") {
         return {
           handled: true,
-          feedback: translate("ui.chat.slash.selfie.withTooMany", { max: SELFIE_WITH_MAX }),
+          feedback: translate("ui.chat.slash.selfie.withTooMany", { count: SELFIE_WITH_MAX, max: SELFIE_WITH_MAX }),
         };
       }
       if (target.kind === "ambiguous") {
@@ -1977,7 +1981,7 @@ const COMMANDS: SlashCommand[] = [
       if (max > total) {
         return {
           handled: true,
-          feedback: translate("ui.chat.slash.messageOutOfRange", { index: max, total }),
+          feedback: translate("ui.chat.slash.messageOutOfRange", { count: total, index: max, total }),
         };
       }
 
@@ -2019,7 +2023,7 @@ const COMMANDS: SlashCommand[] = [
       if (max > total) {
         return {
           handled: true,
-          feedback: translate("ui.chat.slash.messageOutOfRange", { index: max, total }),
+          feedback: translate("ui.chat.slash.messageOutOfRange", { count: total, index: max, total }),
         };
       }
 

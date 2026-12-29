@@ -1468,7 +1468,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
     }
   }, [exitMultiSelect, localizeUi, modeFolders, moveChatMut, movingSelected, selectedChatIds]);
 
-  // Bulk "Profile": Conversation and Roleplay only (Game has no profiles). Same list and order as Chat Settings.
+  // Bulk "Profile": Conversation and Roleplay only (Game has no profiles). Same list and order as Chat settings.
   const profileMode = activeTab === "game" ? null : activeTab;
   const { data: bulkProfilesData } = useChatPresets(profileMode, { enabled: profileMode !== null });
   const bulkProfiles = useMemo(() => (bulkProfilesData ?? []) as ChatPreset[], [bulkProfilesData]);
@@ -1512,6 +1512,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
           if (multiSelectSessionRef.current === session) setSelectedChatIds(new Set(failedIds));
           toast.error(
             localizeUi("ui.layout.chatsidebar.applyProfilePartial", {
+              count: ids.length,
               done: ids.length - failedIds.length,
               total: ids.length,
             }),
@@ -3546,7 +3547,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
       {rowSheet ? <RowActionSheet title={rowSheet.title} actions={rowSheet.actions} onClose={closeRowSheet} /> : null}
       {rowMenu.node}
 
-      {/* ── Delete Branch Modal ── */}
+      {/* ── Delete branch Modal ── */}
       <Modal
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
@@ -3595,8 +3596,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
                 className={`${SHEET_CHOICE_ROW_CLASS} font-semibold text-[var(--destructive)]`}
               >
                 <Trash2 size="0.8125rem" />
-                {localizeUi("ui.characters.spritestab.deleteAll")} {deleteTarget.branchCount}{" "}
-                {localizeUi("ui.layout.chatsidebar.branches_f578227")}
+                {localizeUi("ui.layout.chatsidebar.deleteAllBranches", { count: deleteTarget.branchCount })}
               </button>
             </div>
           </div>

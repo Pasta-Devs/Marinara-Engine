@@ -3,7 +3,7 @@
 Some server behaviours are optional. Every switch starts off except **Recover deleted chat messages**, which starts on so a deleted message can be brought back with **Undo**. They sit in different places in **Settings**:
 
 - **Stable lorebook picks**, **Lorebook activation stats** and **Vectors on for new lorebooks**: **Settings → Advanced → Lorebooks**.
-- **Retry failed provider calls** and **Weighted Shuffle**: **Settings → Advanced → Timeouts & retries**.
+- **Retry failed provider calls** and **Weighted shuffle**: **Settings → Advanced → Timeouts & retries**.
 - **Recover deleted chat messages**: **Settings → Data → Recently deleted**.
 
 Or search Settings for the switch's name: each switch has its own result.
@@ -23,7 +23,7 @@ This is the one list of switches. Other guides link here.
 | **Lorebook activation stats**     | Off     | **Settings → Advanced → Lorebooks**          | none                              | No             |
 | **Recover deleted chat messages** | On      | **Settings → Data → Recently deleted**       | none                              | No             |
 | **Vectors on for new lorebooks**  | Off     | **Settings → Advanced → Lorebooks**          | `LOREBOOK_NEW_BOOK_VECTORS`       | No             |
-| **Weighted Shuffle**              | Off     | **Settings → Advanced → Timeouts & retries** | none                              | No             |
+| **Weighted shuffle**              | Off     | **Settings → Advanced → Timeouts & retries** | none                              | No             |
 
 "Restart needed" covers both the switch and its variable: a change in Settings applies at once, and a change to the variable in `.env` applies as soon as Marinara reads the file (see [Restart or hot reload](../CONFIGURATION.md#restart-or-hot-reload)). The setting keys are listed under [Switches](#switches).
 
@@ -35,7 +35,7 @@ These are not feature switches, but they turn on code from other people or a ser
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
 | `CUSTOM_TOOL_SCRIPT_ENABLED` | The **Script** type in the Custom tools editor. See [Custom Tools](../extending/custom-tools.md#script).                                                                            | No             |
 | `ENABLE_EXTERNAL_EXTENSIONS` | The **Allow third-party extension imports** switch in **Settings → Advanced → Security**. See [Personal Extensions](../extending/personal-extensions.md#allow-third-party-imports). | No             |
-| `ENABLE_CUSTOM_AGENT_REPOS`  | GitHub agent repositories under **Library → Agents → Custom Sources**, with **Allow custom Agent imports** on.                                                                      | No             |
+| `ENABLE_CUSTOM_AGENT_REPOS`  | GitHub agent repositories under **Library → Agents → Custom sources**, with **Allow custom agent imports** on.                                                                      | No             |
 | `MULTIPLAYER_ENABLED`        | Multiplayer rooms. See [Optional multiplayer](../CONFIGURATION.md#optional-multiplayer).                                                                                            | Yes            |
 
 "No" means Marinara picks up the `.env` change by itself. Reload the page afterwards so the app sees it. If the `.env` watcher is off (`MARINARA_ENV_WATCH=0`), restart instead.
@@ -88,9 +88,9 @@ On: a new lorebook starts with **Vectors** on, so its entries can be vectorized 
 
 Off: a new lorebook starts with **Vectors** off. Keywords still work, and you can turn on **Vectors** in the lorebook later.
 
-This switch only sets the starting value for lorebooks created without their own **Vectors** value: **Create lorebook** (which shows the switch, so you can change it for that book), imports whose file has no setting of its own, and books made by Game Mode or the Lorebook Keeper. Existing lorebooks keep their own setting. Lorebooks Professor Mari creates already start with **Vectors** on.
+This switch only sets the starting value for lorebooks created without their own **Vectors** value: **Create lorebook** (which shows the switch, so you can change it for that book), imports whose file has no setting of its own, and books made by Game mode or the Lorebook Keeper. Existing lorebooks keep their own setting. Lorebooks Professor Mari creates already start with **Vectors** on.
 
-### Weighted Shuffle
+### Weighted shuffle
 
 Setting key: `weightedShuffle`. No environment variable.
 

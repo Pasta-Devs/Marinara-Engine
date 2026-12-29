@@ -829,12 +829,7 @@ export function CharactersPanel() {
           saveStatus = await api.downloadPost("/characters/export-bulk", { ids, format, includeSprites }, fallbackName);
         }
         if (saveStatus === "saved")
-          toast.success(
-            localizeUi("ui.panels.characterspanel.exportedValue1CharacterValue2", {
-              value1: ids.length,
-              value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
-          );
+          toast.success(localizeUi("ui.panels.characterspanel.exportedCharacters", { count: ids.length }));
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : localizeUi("ui.panels.characterspanel.failedToExportCharacters"),
@@ -855,10 +850,7 @@ export function CharactersPanel() {
     try {
       const targetFolderId = await promptMoveToFolder({
         folders: parsedGroups,
-        message: localizeUi("ui.panels.characterspanel.chooseFolderForValue1Character", {
-          value1: ids.length,
-          value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
+        message: localizeUi("ui.panels.characterspanel.chooseFolderForCharacters", { count: ids.length }),
         noFolderLabel: localizeUi("ui.panels.characterspanel.noFolder"),
       });
       if (targetFolderId === undefined) return;
@@ -890,10 +882,7 @@ export function CharactersPanel() {
             try {
               const targetFolderId = await promptMoveToFolder({
                 folders: parsedGroups,
-                message: localizeUi("ui.panels.characterspanel.chooseFolderForValue1Character", {
-                  value1: 1,
-                  value2: "",
-                }),
+                message: localizeUi("ui.panels.characterspanel.chooseFolderForCharacters", { count: 1 }),
                 noFolderLabel: localizeUi("ui.panels.characterspanel.noFolder"),
                 onCreateFolder: async () => {
                   const folderName = await promptNewFolderName(localizeUi);
@@ -989,10 +978,7 @@ export function CharactersPanel() {
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.panels.characterspanel.deleteCharacters"),
-        message: localizeUi("ui.panels.characterspanel.deleteValue1CharacterValue2", {
-          value1: ids.length,
-          value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
+        message: localizeUi("ui.panels.characterspanel.deleteSelectedCharactersQuestion", { count: ids.length }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
         tone: "destructive",
       }))
@@ -1005,22 +991,12 @@ export function CharactersPanel() {
     const deletedCount = ids.length - failedIds.length;
 
     if (deletedCount > 0) {
-      toast.success(
-        localizeUi("ui.panels.characterspanel.deletedValue1CharacterValue2", {
-          value1: deletedCount,
-          value2: deletedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.success(localizeUi("ui.panels.characterspanel.deletedCharacters", { count: deletedCount }));
     }
 
     if (failedIds.length > 0) {
       setSelectedCharacterIds(new Set(failedIds));
-      toast.error(
-        localizeUi("ui.panels.characterspanel.failedToDeleteValue1CharacterValue2", {
-          value1: failedIds.length,
-          value2: failedIds.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.error(localizeUi("ui.panels.characterspanel.failedToDeleteCharacters", { count: failedIds.length }));
       return;
     }
 
@@ -1532,11 +1508,10 @@ export function CharactersPanel() {
       {/* Characters Section Header */}
       <div className="flex items-center gap-1.5 px-1 pt-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
         <User size="0.6875rem" />
-        {localizeUi("ui.panels.characterspanel.characters")}
-        {filteredCharacters.length})
+        {localizeUi("navigation.topbar.characters")} ({filteredCharacters.length})
         {selectionMode && (
           <span className="text-[0.625rem] font-normal normal-case">
-            · {selectedCharacterIds.size} {localizeUi("ui.panels.npcdefaultvoicepool.selected")}
+            · {localizeUi("ui.selection.selectedCount", { count: selectedCharacterIds.size })}
           </span>
         )}
       </div>

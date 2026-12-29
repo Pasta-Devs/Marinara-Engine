@@ -37,7 +37,7 @@ Here is a starter block to paste in step 2:
 
 You add CSS to the card, then turn it on in the chat.
 
-1. Open the character in the Character Editor and find **Creator notes**. Personas have the same field in the Persona Editor.
+1. Open the character in the character editor and find **Creator notes**. Personas have the same field in the persona editor.
 2. Paste the starter block into **Creator notes** and save the card.
 3. Open a chat with that character.
 4. Open **Chat settings**, then **Characters** (**Party** in Game).
@@ -57,7 +57,7 @@ For a very visible test, use this rule. It targets the message text, which exist
 }
 ```
 
-## How Card theming works
+## How card theming works
 
 When a character with CSS in **Creator notes** is active, Marinara reads every `<style>` block, removes anything dangerous (see [What you cannot style](#what-you-cannot-style)), scopes the CSS so it can only reach the chat, and injects it so its selectors override the app's own message styling.
 
@@ -196,7 +196,7 @@ The avatar is a circle by default. The example targets the clickable avatar butt
 }
 ```
 
-### About Me profile popout (Conversation only)
+### About me profile popout (Conversation only)
 
 Clicking an avatar in Conversation mode opens a profile popout with the "about me". Character cards and personas can theme their own popout. It does not exist in roleplay or game, so wrap these rules in `@chat-mode conversation` if you also ship other modes.
 
@@ -211,7 +211,7 @@ The popout card is the scope element. Target it with `[data-card-css].mari-about
 | `[data-card-css] .mari-about-me-name` | The display name heading. |
 | `[data-card-css] .mari-about-me-handle` | The secondary @name line, shown when a Conversation display name differs. |
 | `[data-card-css] .mari-about-me-presence` | The status or activity line (characters only). |
-| `[data-card-css] .mari-about-me-box` | The About Me container box. |
+| `[data-card-css] .mari-about-me-box` | The About me container box. |
 | `[data-card-css] .mari-about-me-label` | The "ABOUT ME" caption. |
 | `[data-card-css] .mari-about-me-badge` | The Default or Chat-specific pill. |
 | `[data-card-css] .mari-about-me-text` | The about-me body text. |
@@ -270,7 +270,7 @@ For a custom font, embed it with a base64 `data:` URI, or use a system font stac
 
 ## Showcase: Eldritch Grimoire
 
-This example touches the main hooks in every mode: glowing names, themed serif text, a ringed avatar, an animated roleplay bubble with a corner rune, a Conversation bubble, an eerie typing indicator and the game surface. Paste it into **Creator notes**, then choose a Card theming mode in **Chat settings → Characters** (**Party** in Game). Set **Chat** for the game surface. Swap the colors, the `content` glyph and the fonts to make it your own.
+This example touches the main hooks in every mode: glowing names, themed serif text, a ringed avatar, an animated roleplay bubble with a corner rune, a Conversation bubble, an eerie typing indicator and the game surface. Paste it into **Creator notes**, then choose a card theming mode in **Chat settings → Characters** (**Party** in Game). Set **Chat** for the game surface. Swap the colors, the `content` glyph and the fonts to make it your own.
 
 ```html
 <style>

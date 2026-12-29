@@ -45,7 +45,7 @@ A model can see an image only if it supports vision. For a text-only model, turn
 
 1. Under **What it shows**, describe the picture. Marinara sends your description to the image model as written, with the chat's style profile and art style.
 2. Optional: under **Who's in the picture**, tick the characters in the picture, and **Me** for your persona. Their looks are added to the description.
-3. Optional: turn on **Write the prompt for me**. The chat's Prompt Model then turns your description and the looks of the people you picked into the image prompt, instead of sending your words as written. It reads only those, not the chat. Marinara remembers this switch for every chat. If the chat has no Prompt Model, or the model fails, the form shows why and no picture is generated.
+3. Optional: turn on **Write the prompt for me**. The chat's prompt model then turns your description and the looks of the people you picked into the image prompt, instead of sending your words as written. It reads only those, not the chat. Marinara remembers this switch for every chat. If the chat has no prompt model, or the model fails, the form shows why and no picture is generated.
 4. Choose a **Shape**: **Square**, **Wide** or **Tall**. The three shapes take their sizes from **Portraits**, **Backgrounds** and **Illustrations** in **Library → Chat setups → Image settings → Canvases**, adjusted to keep the shape.
 5. Choose **Generate**. A picture can take a minute. With **Review prompts before sending** on in Settings, you first see the prompt and can edit it.
 6. Under **How it's sent**, choose how the model reads the picture: **Sent in the chat** (the model reads that you sent it) or **Reference for the narrator** (the model reads it as a reference picture from you, not part of the story). Conversation starts on **Sent in the chat**, Roleplay on **Reference for the narrator**, every time the form opens. The model reads your description to know what the picture shows.
@@ -55,9 +55,9 @@ Before attaching, **Edit** opens the picture in the full image viewer, where you
 
 Every picture you don't attach is deleted when the form closes, also when you switch chats or reload the page, so discarded attempts don't fill up the chat's gallery. The attached picture stays in the gallery.
 
-With a NovelAI image model, each person you pick who has image tags gets their own caption in the picture. With **Write the prompt for me** on, the Prompt Model writes those captions too. The prompt review shows these captions, and Marinara sends them with the prompt you confirm.
+With a NovelAI image model, each person you pick who has image tags gets their own caption in the picture. With **Write the prompt for me** on, the prompt model writes those captions too. The prompt review shows these captions, and Marinara sends them with the prompt you confirm.
 
-Whether the people's avatars are sent to the image model as reference pictures follows the chat's own setting: in Conversation the selfie setting, in Roleplay the Illustrator's, and in Game mode the game's own setting. A [character sheet](../characters/sprites.md#character-sheet) with **Use as reference for illustrations** on is sent even when that setting is off. When avatars or sheets were sent as references, a line under the picture says so.
+Whether the people's avatars are sent to the image model as reference pictures follows the chat's own setting: in Conversation the selfie setting, in Roleplay the Illustrator's, and in Game mode the game's own setting. A [Character sheet](../characters/sprites.md#character-sheet) with **Use as reference for illustrations** on is sent even when that setting is off. When avatars or sheets were sent as references, a line under the picture says so.
 
 An attached picture keeps its link to the gallery. Click it in the sent message to open it in the image viewer, where **Regenerate** is offered and the prompt is shown. A new version replaces the picture in the message, and deleting it from the gallery removes it from the message.
 

@@ -1,6 +1,6 @@
 # Custom Emojis, Stickers, and GIFs
 
-Upload your own emojis and stickers, search GIFs, and control which custom emojis and stickers a character may use in its replies. These tools work in Conversation Mode only. Roleplay and Game Mode have the plain emoji picker.
+Upload your own emojis and stickers, search GIFs, and control which custom emojis and stickers a character may use in its replies. These tools work in Conversation mode only. Roleplay and Game mode have the plain emoji picker.
 
 ## Where to find these tools
 
@@ -79,13 +79,13 @@ GIF results use Giphy's mature rating. You cannot change it in the app, so resul
 
 ## Tag a gallery image as an emoji or sticker
 
-Any image in a Character Gallery or Persona Gallery can become an emoji or sticker. It works only in chats that include that character or persona.
+Any image in a character gallery or persona gallery can become an emoji or sticker. It works only in chats that include that character or persona.
 
-1. Open the **Character Editor** or **Persona Editor**.
+1. Open the **Character editor** or **Persona editor**.
 2. Open the **Images** tab, then **Gallery**, and its **Images** sub-tab.
 3. Hover an image and click the tag button in its top-left corner.
 4. Choose **Make emoji** or **Make sticker**.
-5. In the **Custom Emoji** or **Custom Sticker** dialog, type a name.
+5. In the **Custom emoji** or **Custom sticker** dialog, type a name.
 
 The tag button now shows the name. The same size limits apply, and an image that is too big shows a red error. To change it later, click the tag button again for **Rename**, a switch option such as **Switch to sticker**, or a remove option such as **Remove emoji**. The image also stays a normal gallery image.
 

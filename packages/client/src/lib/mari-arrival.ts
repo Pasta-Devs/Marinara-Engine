@@ -330,6 +330,7 @@ export function buildMariArrival(context: OmnibarContext, data: MariArrivalData)
           t("mari.arrival.cards.tightenPrompt", "Tighten its prompt"),
           `Tighten the ${agent.name} agent's prompt. Show the change as a review.`,
           t("mari.arrival.cards.tightenPromptDetail", "≈{{tokens}} tokens · shown as a review", {
+            count: tokens(agent.promptLength),
             tokens: formatNumber(tokens(agent.promptLength)),
           }),
           "Pencil",

@@ -1,6 +1,6 @@
 # Agent Approvals and the Agent Suite
 
-Agents can write lorebook entries, summaries and character card edits. This guide shows how to review those writes before they save, and how to read and fix what agents have stored with the **Agent Suite**.
+Agents can write lorebook entries, summaries and character card edits. This guide shows how to review those writes before they save, and how to read and fix what agents have stored with the **Agent suite**.
 
 ## Review agent writes before they save
 
@@ -17,7 +17,7 @@ Character card edits always ask first, even when **Review agent outputs** is off
 
 ### Review a lorebook or summary update
 
-When an agent proposes a write, a window opens titled **Review Lorebook Update** or **Review Summary Update**. It shows the agent's name and a **Proposed Text** box you can edit. For lorebook writes it also reminds you to keep each entry under a `###` heading.
+When an agent proposes a write, a window opens titled **Review Lorebook update** or **Review Summary update**. It shows the agent's name and a **Proposed text** box you can edit. For lorebook writes it also reminds you to keep each entry under a `###` heading.
 
 - **Accept** saves the text, including your edits.
 - **Regenerate** reruns only that agent for a fresh proposal.
@@ -29,7 +29,7 @@ An agent with the **Create character cards** ability can also propose a new char
 
 ### Review a character card update
 
-The **Card Evolution Auditor** agent suggests edits to a character card based on what happened in the roleplay. In Conversation, the built-in `update_about_me` tool can also propose a public About Me change. Neither edits your card on its own. Both open **Review Character Card Updates**.
+The **Card Evolution Auditor** agent suggests edits to a character card based on what happened in the roleplay. In Conversation, the built-in `update_about_me` tool can also propose a public about me change. Neither edits your card on its own. Both open **Review character card updates**.
 
 For each proposed edit the window shows the card field it touches, a short reason when the agent gives one, a **Before** block with the current text and an **After** box you can edit.
 
@@ -41,31 +41,31 @@ If the card changed after the agent wrote its proposal, the edit is marked stale
 
 ## View and edit what agents stored
 
-The **Agent Suite** shows everything the agents in this chat have stored: tracker data such as the current scene, present characters and persona stats, plus the saved output of custom agents. Use it to fix a wrong name, correct a stat or clean up messy text.
+The **Agent suite** shows everything the agents in this chat have stored: tracker data such as the current scene, present characters and persona stats, plus the saved output of custom agents. Use it to fix a wrong name, correct a stat or clean up messy text.
 
 1. Open **Chat settings** and scroll to **Agents**.
-2. Click **Agent Suite**.
+2. Click **Agent suite**.
 3. Pick an agent from the list on the left.
 
-The right side shows editable blocks in up to three groups: **Stored Memory**, **Tracker Data** (tracker agents only) and **Recent Outputs** (custom agents only). Agents that do not track data show only **Stored Memory**.
+The right side shows editable blocks in up to three groups: **Stored memory**, **Tracker data** (tracker agents only) and **Recent outputs** (custom agents only). Agents that do not track data show only **Stored memory**.
 
-Each block is a text or JSON editor. JSON blocks show line numbers and report invalid JSON right away. **Save** stays disabled until the JSON is valid. To search all tracker data or edit it as fields, click **Open in State Editor** in the **Tracker Data** header. See [The State Editor](../roleplay/hud-and-trackers.md#the-state-editor).
+Each block is a text or JSON editor. JSON blocks show line numbers and report invalid JSON right away. **Save** stays disabled until the JSON is valid. To search all tracker data or edit it as fields, click **Open in State editor** in the **Tracker data** header. See [The State editor](../roleplay/hud-and-trackers.md#the-state-editor).
 
 After you change a block, click **Save** to keep it or **Reset** to go back to the stored value.
 
 ### Let AI rewrite a block
 
-1. Click **AI Edit** on the block.
+1. Click **AI edit** on the block.
 2. To change only part of it, select that text first. With no selection, the whole block is rewritten.
 3. Type an instruction, for example "fix the garbled character names, she is called Mira".
-4. Optional: click **Add Context** to attach character cards or lorebook entries so the AI knows what the data means.
+4. Optional: click **Add context** to attach character cards or lorebook entries so the AI knows what the data means.
 5. Pick the connection (the AI service and model) that does the rewrite.
 6. Click **Rewrite**.
 
 The result goes into the block as an unsaved draft. Review it, then **Save** or **Reset**.
 
 - While agents still run for this chat, saving waits until they finish.
-- **Clear memory** appears in **Stored Memory** only when the agent has stored data. It deletes everything that agent stored for this chat at once and cannot be undone. Marinara asks you to confirm first.
+- **Clear memory** appears in **Stored memory** only when the agent has stored data. It deletes everything that agent stored for this chat at once and cannot be undone. Marinara asks you to confirm first.
 - For the **Narrative Director**, stored spoilers are hidden. Use **Reveal spoilers** to view and edit them.
 
 ## See cached prompt injections

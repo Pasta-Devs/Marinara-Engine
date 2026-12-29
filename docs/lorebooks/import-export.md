@@ -28,7 +28,7 @@ If it did not work: read the error next to the file. A file that is not a lorebo
 
 Lorebooks shared on [Chub](https://chub.ai/lorebooks) can be imported without saving a file first. When the phone app runs Marinara on the phone itself, **Download** is greyed out, and you import a lorebook file instead.
 
-1. Open **Library → Lorebooks** and click **Browse online** at the top. (In the classic layout, open the **Lorebooks** panel and click **Download**.) The Card Browser opens with the title **Browse lorebooks online**.
+1. Open **Library → Lorebooks** and click **Browse online** at the top. (In the classic layout, open the **Lorebooks** panel and click **Download**.) The card browser opens with the title **Browse lorebooks online**.
 2. Search, sort or filter by tags, then click a lorebook. Its page shows the description and its first 30 entries. Click an entry to read it.
 3. Under **Imported tags**, choose **All tags**, **No tags** or **Existing only** (only tags your lorebooks already use).
 4. Click **Import**. The lorebook, all its entries, its picture and the tags you chose appear on the **Lorebooks** page.
@@ -47,7 +47,7 @@ An imported lorebook works with keywords right away. If you use semantic search,
 
 | Format | What you get | Use it for |
 | --- | --- | --- |
-| **Marinara Native** | Every entry field and folder. The file ends in `.marinara.json`. | Moving a lorebook to another Marinara install. |
+| **Marinara native** | Every entry field and folder. The file ends in `.marinara.json`. | Moving a lorebook to another Marinara install. |
 | **Compatible JSON** | A folderless World Info file ending in `.json`. Some Marinara-only details are dropped. | Other roleplay tools. |
 | **Markdown** | One `## Name` heading per entry with a `Keys:` line. | Reading and editing in a text editor. |
 | **CSV** | A spreadsheet with name, keys, content, folder, enabled, constant and probability columns. | Editing many entries in a spreadsheet. |
@@ -59,7 +59,7 @@ An imported lorebook works with keywords right away. If you use semantic search,
 3. Click **Export**, which shows how many you picked. The **Export lorebook** window opens.
 4. Pick a format. Your browser downloads one zip with one file per lorebook in that format, such as `marinara-lorebooks.zip`.
 
-With one lorebook selected, you get that lorebook's file without a zip. To bring a zip back, import it in the **Import lorebook** window. Use **Marinara Native** so every field and folder comes back.
+With one lorebook selected, you get that lorebook's file without a zip. To bring a zip back, import it in the **Import lorebook** window. Use **Marinara native** so every field and folder comes back.
 
 ## Import entries from Markdown or CSV
 

@@ -2521,8 +2521,7 @@ function GameSetupWizardInner({
           {/* Genre — multi-select */}
           <div>
             <label id={`${sheetFieldId}-genre`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
-              {localizeUi("ui.game.gamesetupwizard.genre")}
-              {genres.length} {localizeUi("ui.game.gamesetupwizard.selected")}
+              {localizeUi("ui.game.gamesetupwizard.genreSelected", { count: genres.length })}
             </label>
             <div role="group" aria-labelledby={`${sheetFieldId}-genre`} className="flex flex-wrap gap-1.5">
               {GENRES.map((g) => (
@@ -2622,8 +2621,7 @@ function GameSetupWizardInner({
           {/* Tone — multi-select */}
           <div>
             <label id={`${sheetFieldId}-tone`} className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
-              {localizeUi("ui.game.gamesetupwizard.tone")}
-              {tones.length} {localizeUi("ui.game.gamesetupwizard.selected")}
+              {localizeUi("ui.game.gamesetupwizard.toneSelected", { count: tones.length })}
             </label>
             <div role="group" aria-labelledby={`${sheetFieldId}-tone`} className="flex flex-wrap gap-1.5">
               {TONES.map((t) => (
@@ -3149,8 +3147,9 @@ function GameSetupWizardInner({
                   localizeUi("multiplayer.game.aiCompanions", { count: partyCharacterIds.length })
                 ) : (
                   <>
-                    {localizeUi("ui.game.gamesetupwizard.partyMembers")}
-                    {partyCharacterIds.length} {localizeUi("ui.game.gamesetupwizard.selected")}
+                    {localizeUi("ui.game.gamesetupwizard.partyMembersSelected", {
+                      count: partyCharacterIds.length,
+                    })}
                   </>
                 )}
               </label>
@@ -4469,13 +4468,11 @@ function GameSetupWizardInner({
                   {spatialMapGroundingMode === "setup"
                     ? localizeUi("ui.game.gamesetupwizard.usesTheGeneratedGameWorldAndParty")
                     : spatialMapGroundingMode === "lore_strict"
-                      ? localizeUi("ui.game.gamesetupwizard.onlyCreatesPlacesSupportedByTheValue1SelectedLorebook", {
-                          value1: activeLorebookIds.length,
-                          value2: activeLorebookIds.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
+                      ? localizeUi("ui.game.gamesetupwizard.mapFollowsOnlySelectedLorebooks", {
+                          count: activeLorebookIds.length,
                         })
-                      : localizeUi("ui.game.gamesetupwizard.usesTheValue1SelectedLorebookValue2AsCanonAnd", {
-                          value1: activeLorebookIds.length,
-                          value2: activeLorebookIds.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
+                      : localizeUi("ui.game.gamesetupwizard.mapExtendsSelectedLorebooks", {
+                          count: activeLorebookIds.length,
                         })}
                 </p>
               </fieldset>
@@ -5478,8 +5475,7 @@ function GameSetupWizardInner({
                             : localizeUi("game.setupPage.creating")}
                     </span>
                     <span className="tabular-nums">
-                      {generationElapsedSeconds}
-                      {localizeUi("ui.noodle.stageprofileview.s")}
+                      {localizeUi("game.timer.seconds", { seconds: generationElapsedSeconds })}
                     </span>
                   </>
                 ) : (
@@ -5625,8 +5621,7 @@ function GameSetupWizardInner({
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
                       <span aria-hidden="true" className="tabular-nums text-[var(--muted-foreground)]">
-                        {generationElapsedSeconds}
-                        {localizeUi("ui.noodle.stageprofileview.s")}
+                        {localizeUi("game.timer.seconds", { seconds: generationElapsedSeconds })}
                       </span>
                       {onStopGeneration && (
                         <button

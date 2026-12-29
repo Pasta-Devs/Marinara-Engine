@@ -1689,7 +1689,9 @@ export function useRegexImport() {
         }
         base += entries.length;
       } catch (error) {
-        result.skipped.push(error instanceof Error ? error.message : localize("Failed to import regex scripts"));
+        result.skipped.push(
+          error instanceof Error ? error.message : localize("Couldn't import the regex scripts. Try again."),
+        );
       }
     }
     return results;
@@ -1870,7 +1872,7 @@ function useRegexFolderImport(allScripts: RegexScriptRow[], folders: KitFolders)
       if (parts.length) toast.success(parts.join(" · "));
       if (failed) toast.error(translate("ui.overhaul.text.couldntImportNumber", { number: failed }));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : localize("Failed to import regex scripts"));
+      toast.error(error instanceof Error ? error.message : localize("Couldn't import the regex scripts. Try again."));
     }
   };
 }

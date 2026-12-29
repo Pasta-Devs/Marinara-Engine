@@ -270,7 +270,7 @@ for (const kind of ["character", "persona"] as const) {
           .click();
       }
       const summary = editor.locator(`#${kind}-card-summary`);
-      await summary.getByRole("button", { name: "Add Alternative Field", exact: true }).click();
+      await summary.getByRole("button", { name: "Add alternative field", exact: true }).click();
       const status = summary.locator("summary").filter({ hasText: "Active in 0 chats" });
       await expect(status).toBeVisible();
       const centers = await status.evaluate((element) => {
@@ -281,7 +281,7 @@ for (const kind of ["character", "persona"] as const) {
       expect(Math.abs(centers.outer - centers.text)).toBeLessThanOrEqual(1);
       await page.screenshot({ path: info.outputPath(`${kind}-alternative.png`), animations: "disabled" });
       if (kind === "character") {
-        const add = editor.getByRole("button", { name: "Add Alternate Greeting", exact: true });
+        const add = editor.getByRole("button", { name: "Add alternate greeting", exact: true });
         await add.scrollIntoViewIfNeeded();
         await expect(add).toHaveClass(/mari-editor-action/u);
         const deleteGreeting = editor.getByRole("button", { name: "Remove alternate greeting 1", exact: true });

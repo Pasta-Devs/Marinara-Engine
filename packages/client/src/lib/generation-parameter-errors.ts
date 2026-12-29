@@ -1,22 +1,24 @@
 import { translate } from "../localization/i18n";
-const PARAMETER_LABELS: Record<string, string> = {
-  temperature: "Temperature",
-  temp: "Temperature",
-  max_tokens: "Max Output Tokens",
-  max_completion_tokens: "Max Output Tokens",
-  max_output_tokens: "Max Output Tokens",
-  maxTokens: "Max Output Tokens",
-  top_p: "Top P",
-  topP: "Top P",
-  top_k: "Top K",
-  topK: "Top K",
-  frequency_penalty: "Frequency",
-  frequencyPenalty: "Frequency",
-  presence_penalty: "Presence",
-  presencePenalty: "Presence",
-  reasoning_effort: "Reasoning Effort",
-  reasoningEffort: "Reasoning Effort",
-  verbosity: "Verbosity",
+
+/** The labels Chat Settings gives the parameters, by the names providers use for them. */
+const PARAMETER_LABEL_KEYS: Record<string, string> = {
+  temperature: "ui.ui.generationparametersfields.temperature",
+  temp: "ui.ui.generationparametersfields.temperature",
+  max_tokens: "ui.agents.agenteditor.maxOutputTokens",
+  max_completion_tokens: "ui.agents.agenteditor.maxOutputTokens",
+  max_output_tokens: "ui.agents.agenteditor.maxOutputTokens",
+  maxTokens: "ui.agents.agenteditor.maxOutputTokens",
+  top_p: "ui.ui.generationparametersfields.topP",
+  topP: "ui.ui.generationparametersfields.topP",
+  top_k: "ui.ui.generationparametersfields.topK",
+  topK: "ui.ui.generationparametersfields.topK",
+  frequency_penalty: "ui.ui.generationparametersfields.frequency",
+  frequencyPenalty: "ui.ui.generationparametersfields.frequency",
+  presence_penalty: "ui.ui.generationparametersfields.presence",
+  presencePenalty: "ui.ui.generationparametersfields.presence",
+  reasoning_effort: "ui.ui.generationparametersfields.reasoningEffort",
+  reasoningEffort: "ui.ui.generationparametersfields.reasoningEffort",
+  verbosity: "ui.ui.generationparametersfields.verbosity",
 };
 
 const CONCURRENCY_LIMIT_PATTERN =
@@ -35,7 +37,8 @@ function normalizeParameterName(raw: string) {
 
 function labelParameter(raw: string) {
   const normalized = normalizeParameterName(raw);
-  return PARAMETER_LABELS[normalized] ?? PARAMETER_LABELS[normalized.replace(/-/g, "_")] ?? normalized;
+  const labelKey = PARAMETER_LABEL_KEYS[normalized] ?? PARAMETER_LABEL_KEYS[normalized.replace(/-/g, "_")];
+  return labelKey ? translate(labelKey) : normalized;
 }
 
 function extractParameter(message: string, patterns: RegExp[]) {

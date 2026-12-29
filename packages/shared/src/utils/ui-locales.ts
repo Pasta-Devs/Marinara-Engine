@@ -31,6 +31,7 @@ export interface LoadedLocale {
   messages: Record<string, string>;
 }
 
+// Plural endings the app no longer shows. Packs downloaded before 3.0.0 still have them empty and must keep loading.
 const INTENTIONALLY_EMPTY_TRANSLATION_KEYS = new Set([
   "ui.lorebooks.lorebookeditor.es",
   "ui.noodle.stageprofileview.s",

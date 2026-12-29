@@ -43,9 +43,9 @@ const AVATAR_LEAD_EXAMPLE = { name: "Mira", appearance: "auburn braid, green coa
  */
 export const CHARACTERS_AVATAR_PORTRAIT: PromptOverrideKeyDef<CharactersAvatarLeadCtx> = {
   key: "characters.avatarPortrait",
-  label: "Character Avatar Portrait",
+  label: "Character avatar portrait",
   description:
-    "Character or Persona avatar → Generate with AI. ${appearance} is the appearance typed in that dialog, and it is sent only where the template puts it. The built-in text follows the image style profile's prompt grammar (a sentence for Natural language, Hybrid and the Off profile, tags for Tags and Danbooru tags, or only ${appearance} when the profile has its own avatar tags); a custom template is sent as written for every grammar, without tags the style profile already adds.",
+    "Character or persona avatar → Generate with AI. ${appearance} is the appearance typed in that dialog, and it is sent only where the template puts it. The built-in text follows the image style profile's prompt grammar (a sentence for Natural language, Hybrid and the Off profile, tags for Tags and Danbooru tags, or only ${appearance} when the profile has its own avatar tags); a custom template is sent as written for every grammar, without tags the style profile already adds.",
   variables: [
     { name: "name", description: "Character or Persona name.", example: AVATAR_LEAD_EXAMPLE.name },
     {
@@ -78,7 +78,7 @@ export const CHARACTERS_AVATAR_PORTRAIT: PromptOverrideKeyDef<CharactersAvatarLe
  */
 export const CHARACTERS_OUTFIT_PICTURE: PromptOverrideKeyDef<CharactersAvatarLeadCtx> = {
   key: "characters.outfitPicture",
-  label: "Wardrobe Outfit Picture",
+  label: "Wardrobe outfit picture",
   description:
     "Wardrobe → an item's Images → Generate with AI. ${appearance} is the appearance in that dialog (the character wearing the item), and it is sent only where the template puts it. The built-in text follows the image style profile's prompt grammar (a sentence for Natural language, Hybrid and the Off profile, tags for Tags and Danbooru tags); a custom template is sent as written for every grammar, without tags the style profile already adds.",
   variables: [
@@ -104,7 +104,7 @@ export const CHARACTERS_OUTFIT_PICTURE: PromptOverrideKeyDef<CharactersAvatarLea
 
 export const CHARACTERS_LOREBOOK_COVER: PromptOverrideKeyDef<CharactersLorebookCoverCtx> = {
   key: "characters.lorebookCover",
-  label: "Lorebook Cover",
+  label: "Lorebook cover",
   description: "Lorebook editor → cover → Generate with AI: the lorebook's cover illustration.",
   variables: [
     { name: "name", description: "Lorebook title.", example: "The Ashen Marches" },
@@ -128,9 +128,9 @@ export const CHARACTERS_LOREBOOK_COVER: PromptOverrideKeyDef<CharactersLorebookC
 
 export const CHARACTERS_REFERENCE_SHEET: PromptOverrideKeyDef<CharactersReferenceSheetCtx> = {
   key: "characters.referenceSheet",
-  label: "Character Reference Sheet",
+  label: "Character reference sheet",
   description:
-    "Character or Persona Character Sheet → Generate with AI, and Gallery → Generate with AI → Character sheet: a reference sheet with several views of the character.",
+    "Character or persona Character sheet → Generate with AI, and Gallery → Generate with AI → Character sheet: a reference sheet with several views of the character.",
   variables: [
     { name: "name", description: "Character or Persona name.", example: "Mira" },
     {
@@ -170,9 +170,9 @@ export interface CharactersStickerSheetCtx extends Record<string, string | numbe
 /** A chat background for a character or Persona's gallery: the place, never the people. */
 export const CHARACTERS_GALLERY_BACKGROUND: PromptOverrideKeyDef<CharactersGalleryBackgroundCtx> = {
   key: "characters.galleryBackground",
-  label: "Character Gallery Background",
+  label: "Character gallery background",
   description:
-    "Character or Persona Gallery → Generate with AI → Background: a chat background of a place from their story.",
+    "Character or persona Gallery → Generate with AI → Background: a chat background of a place from their story.",
   variables: [
     { name: "name", description: "Character or Persona the background belongs to.", example: "Mira" },
     {
@@ -208,8 +208,8 @@ function stickerGridLine(ctx: CharactersStickerSheetCtx): string {
 /** A sheet the client cuts into one gallery sticker per cell. */
 export const CHARACTERS_STICKER_SHEET: PromptOverrideKeyDef<CharactersStickerSheetCtx> = {
   key: "characters.stickerSheet",
-  label: "Character Sticker Sheet",
-  description: "Character or Persona Gallery → Generate with AI → Sticker sheet: each cell becomes its own sticker.",
+  label: "Character sticker sheet",
+  description: "Character or persona Gallery → Generate with AI → Sticker sheet: each cell becomes its own sticker.",
   variables: [
     { name: "name", description: "Character or Persona name.", example: "Mira" },
     { name: "appearance", description: "Canonical appearance description.", example: "long brown hair, amber eyes" },
@@ -244,8 +244,8 @@ export const CHARACTERS_STICKER_SHEET: PromptOverrideKeyDef<CharactersStickerShe
 /** An emoji sheet: small, face-first icons that read at 32px. */
 export const CHARACTERS_EMOJI_SHEET: PromptOverrideKeyDef<CharactersStickerSheetCtx> = {
   key: "characters.emojiSheet",
-  label: "Character Emoji Sheet",
-  description: "Character or Persona Gallery → Generate with AI → Emoji sheet: each cell becomes its own custom emoji.",
+  label: "Character emoji sheet",
+  description: "Character or persona Gallery → Generate with AI → Emoji sheet: each cell becomes its own custom emoji.",
   variables: CHARACTERS_STICKER_SHEET.variables,
   defaultBuilder: (ctx) =>
     [

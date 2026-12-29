@@ -237,7 +237,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
     return maskConnection(conn);
   });
 
-  /** Settings the Model's service refused for a model (see parameter-refusals.ts), for Advanced Parameters to hide. */
+  /** Settings the Model's service refused for a model (see parameter-refusals.ts), for Advanced parameters to hide. */
   app.get<{ Params: { id: string }; Querystring: { model?: string } }>(
     "/:id/refused-parameters",
     async (req, reply) => {
@@ -552,7 +552,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
     "/:id/move-candidates",
     async (req, reply) => {
       const accountId = typeof req.query.accountId === "string" ? req.query.accountId.trim() : "";
-      if (!accountId) return reply.status(400).send({ error: "Send the Connection to move the Model to." });
+      if (!accountId) return reply.status(400).send({ error: "Send the connection to move the model to." });
       const plan = await storage.planMove(req.params.id, accountId);
       if (plan === "not_found") return notFound(reply, "Model not found");
       if (plan === "account_not_found") return notFound(reply, "Connection not found");
@@ -586,7 +586,7 @@ export async function connectionsRoutes(app: FastifyInstance) {
 
   app.post<{ Params: { id: string } }>("/:id/move", async (req, reply) => {
     const parsed = connectionMoveSchema.safeParse(req.body);
-    if (!parsed.success) return reply.status(400).send({ error: "Send the Connection to move the Model to." });
+    if (!parsed.success) return reply.status(400).send({ error: "Send the connection to move the model to." });
     const plan = await storage.planMove(req.params.id, parsed.data.accountId);
     if (typeof plan !== "string" && parsed.data.model) {
       const { error } = await ensureMoveCatalog(plan);
@@ -599,13 +599,13 @@ export async function connectionsRoutes(app: FastifyInstance) {
       return reply.status(409).send({ error: "Review this imported Model before you move it." });
     }
     if (result === "mismatch") {
-      return reply.status(400).send({ error: "This Model cannot move to that Connection." });
+      return reply.status(400).send({ error: "This model cannot move to that connection." });
     }
     if (result === "model_required") {
       return reply.status(400).send({ error: "Choose the model this Connection should run." });
     }
     if (result === "model_not_offered") {
-      return reply.status(400).send({ error: "That Connection does not offer this model." });
+      return reply.status(400).send({ error: "That connection does not offer this model." });
     }
     resetMemoryRecallVectorizerCache();
     return maskConnection(result);

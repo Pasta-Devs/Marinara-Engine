@@ -21,7 +21,7 @@ Every card but the last has a **Skip** button, and every card has an **X** (**Cl
 - The last card has one way to finish: **Get started**. Its **X** does the same. **Get started**, the last card's **X**, **Teach me the AI basics** and **Introduction to AI roleplay** unlock the **Diligent Student** achievement; **Skip** does not.
 - The last card also offers the **AI basics** tour for people new to AI chat: click **Teach me the AI basics** to start it, or **Get started** to leave it for later. If you skip the tutorial, a small window asks once later, after you set up your first Main model. Either way the tour stays in **Things to try → See all → AI basics** on Home. See [AI Basics](ai-basics.md).
 - The last card also has **Introduction to AI roleplay**, which takes you through your first character and your first chat. See [Play the introduction to AI roleplay](#play-the-introduction-to-ai-roleplay).
-- The last card has a list for the language of the in-app guides. **Get started**, **Teach me the AI basics** and the last card's **X** save it; **Skip** leaves it as it was. You can change it later in **Settings → General → Language → Documentation Language**.
+- The last card has a list for the language of the in-app guides. **Get started**, **Teach me the AI basics** and the last card's **X** save it; **Skip** leaves it as it was. You can change it later in **Settings → General → Language → Documentation language**.
 
 ## How the tour works
 

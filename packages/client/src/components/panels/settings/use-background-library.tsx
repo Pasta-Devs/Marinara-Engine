@@ -427,10 +427,7 @@ export function useBackgroundLibrary({
           void refreshGameAssetManifest().catch(() => undefined);
           onSelect(successfulUploads[successfulUploads.length - 1]!.url);
           toast.success(
-            localizeUi("ui.panels.backgroundpicker.importedValue1BackgroundValue2", {
-              value1: successfulUploads.length,
-              value2: successfulUploads.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
+            localizeUi("ui.panels.backgroundpicker.importedBackgrounds", { count: successfulUploads.length }),
           );
         }
         if (failed > 0) {
@@ -438,10 +435,7 @@ export function useBackgroundLibrary({
           toast.error(
             rejected?.status === "rejected" && rejected.reason instanceof Error
               ? rejected.reason.message
-              : localizeUi("ui.panels.backgroundpicker.value1BackgroundImportValue2Failed", {
-                  value1: failed,
-                  value2: failed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-                }),
+              : localizeUi("ui.panels.backgroundpicker.backgroundImportsFailed", { count: failed }),
           );
         }
       } catch {

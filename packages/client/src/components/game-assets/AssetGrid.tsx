@@ -118,10 +118,7 @@ export function AssetGrid({
   const loadMore = () => setVisibleCount((count) => Math.min(nodes.length, count + ASSET_GRID_PAGE_SIZE));
   const paginationFooter = hasMoreNodes ? (
     <div className="flex items-center justify-center gap-3 px-3 py-3 text-xs text-[var(--muted-foreground)]">
-      <span>
-        {localizeUi("ui.gameAssets.assetgrid.showing")} {visibleNodes.length} {localizeUi("ui.noodle.noodlehome.of")}{" "}
-        {nodes.length}
-      </span>
+      <span>{localizeUi("ui.selection.showingOfTotal", { shown: visibleNodes.length, total: nodes.length })}</span>
       <button type="button" onClick={loadMore} className="mari-chrome-control mari-chrome-control--small text-xs">
         {localizeUi("ui.gameAssets.assetgrid.loadMore")}
       </button>

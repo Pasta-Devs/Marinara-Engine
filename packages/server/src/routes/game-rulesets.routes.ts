@@ -1,4 +1,4 @@
-// Routes: community Game Mode rulesets
+// Routes: community Game mode rulesets
 //
 // Importing one `ruleset.json` the user picked, and removing an imported ruleset again. Both are
 // administrative acts, so both sit behind `requirePrivilegedAccess`; only the import also follows
@@ -285,7 +285,7 @@ export async function gameRulesetsRoutes(app: FastifyInstance) {
     return { revision: saved.revision, sheet: saved.sheet };
   });
 
-  // A Roleplay chat pinned to a ruleset (or unpinned, with null), from its Chat Settings. Like a
+  // A Roleplay chat pinned to a ruleset (or unpinned, with null), from its Chat settings. Like a
   // game's own settings, the chat's choice rather than an administrative gate. Pinning the ruleset the
   // chat already plays gives any member without one a sheet card.
   app.post("/roleplay-pin", { config: { rateLimit: GAME_RULESETS_RATE_LIMIT } }, async (req, reply) => {
@@ -300,8 +300,8 @@ export async function gameRulesetsRoutes(app: FastifyInstance) {
     if (!requirePrivilegedAccess(req, reply, { feature: "Ruleset import" })) return;
     if (!(await getCustomAgentImportPolicy(app.db)).enabled) {
       return reply.status(403).send({
-        error: "Custom Agent imports are disabled",
-        message: "Enable Agent imports in Settings → Advanced → Security first.",
+        error: "Custom agent imports are disabled",
+        message: "Enable agent imports in Settings → Advanced → Security first.",
         code: "custom_agent_imports_disabled",
       });
     }
@@ -361,8 +361,8 @@ export async function gameRulesetsRoutes(app: FastifyInstance) {
       if (!requirePrivilegedAccess(req, reply, { feature: "Ruleset import" })) return;
       if (!(await getCustomAgentImportPolicy(app.db)).enabled) {
         return reply.status(403).send({
-          error: "Custom Agent imports are disabled",
-          message: "Enable Agent imports in Settings → Advanced → Security first.",
+          error: "Custom agent imports are disabled",
+          message: "Enable agent imports in Settings → Advanced → Security first.",
           code: "custom_agent_imports_disabled",
         });
       }

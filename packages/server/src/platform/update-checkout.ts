@@ -32,6 +32,8 @@ export type { UpdateChannelInfo };
 export const UPDATE_CHANNELS = BUILT_IN_UPDATE_CHANNELS;
 
 let listedChannels: UpdateChannelInfo[] | null = null;
+/** Whether the channels came from a list that could be read, not only the two built in. */
+let listedChannelsRead = false;
 let listedChannelsFetchedAt = 0;
 const LISTED_CHANNELS_TTL_MS = 15 * 60_000;
 
@@ -40,6 +42,7 @@ function useChannelList(parsed: ParsedReleaseChannels, source: string): UpdateCh
     logger.warn("[Update] Parts of %s were left out: %s", source, parsed.problems.join("; "));
   }
   listedChannels = parsed.channels.map(updateChannelInfo);
+  listedChannelsRead = !parsed.unreadable;
   return listedChannels;
 }
 
@@ -54,6 +57,7 @@ export function getUpdateChannels(): UpdateChannelInfo[] {
     return useChannelList(parseReleaseChannelsText(readFileSync(file, "utf8"), APP_VERSION), file);
   } catch {
     listedChannels = [UPDATE_CHANNELS.stable, UPDATE_CHANNELS.staging];
+    listedChannelsRead = false;
     return listedChannels;
   }
 }
@@ -72,8 +76,10 @@ export async function refreshUpdateChannels(now = Date.now()): Promise<UpdateCha
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
-    const text = await response.text();
-    return useChannelList(parseReleaseChannelsText(text, APP_VERSION), RELEASE_CHANNELS_URL);
+    const parsed = parseReleaseChannelsText(await response.text(), APP_VERSION);
+    // A list that cannot be read drops no channel: one that a checkout follows would look removed.
+    if (parsed.unreadable) throw new Error(parsed.problems.join("; "));
+    return useChannelList(parsed, RELEASE_CHANNELS_URL);
   } catch (err) {
     logger.warn(err, "[Update] Could not read the list of release channels from GitHub; keeping this install's list");
     return getUpdateChannels();
@@ -142,6 +148,50 @@ async function isDetachedStagingCheckout(root: string): Promise<boolean> {
     UPDATE_CHANNELS.stable.targetRef,
   ]);
   return !isOnStableHistory;
+}
+
+/** Where a checkout keeps the listed branch it followed: its own git config, which no update or clone carries over. */
+const FOLLOWED_BRANCH_KEY = "marinara.followedBranch";
+
+/**
+ * Whether the checkout is on a branch that release-channels.json listed once and no longer lists. Each look at a checkout
+ * on a listed channel other than the built-in ones remembers that branch, so a checkout that a de-listing leaves behind
+ * is told apart from a development branch: it may move to a listed channel, and the page says why it should.
+ */
+const gitConfig = (root: string, args: string[]) =>
+  execFileAsync("git", ["config", "--local", ...args], { cwd: root, timeout: 5_000 });
+
+/**
+ * Remembers the listed branch the checkout is on now, read here so that a branch read before an update moved the checkout
+ * is never written. False when the branch could not be read or written: then the list this install has is kept, so a
+ * newer list that drops the branch does not turn it into a development branch.
+ */
+export async function rememberFollowedBranch(root: string): Promise<boolean> {
+  const branch = await getCurrentBranch(root).catch(() => undefined);
+  if (branch === undefined) return false;
+  if (!branch || branch === "main" || branch === "master" || branch === "staging") return true;
+  if (!getUpdateChannels().some((channel) => channel.branch === branch)) return true;
+  try {
+    const { stdout } = await gitConfig(root, ["--get", FOLLOWED_BRANCH_KEY]).catch(() => ({ stdout: "" }));
+    if (stdout.trim() !== branch) await gitConfig(root, [FOLLOWED_BRANCH_KEY, branch]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function isDelistedCheckout(root: string, branch: string | null | undefined): Promise<boolean> {
+  if (!branch || branch === "main" || branch === "master" || branch === "staging") return false;
+  const git = (args: string[]) => gitConfig(root, args);
+  try {
+    if (getUpdateChannels().some((channel) => channel.branch === branch)) return false;
+    // Without a list that could be read, nothing says the branch was dropped.
+    if (!listedChannelsRead) return false;
+    return (await git(["--get", FOLLOWED_BRANCH_KEY])).stdout.trim() === branch;
+  } catch {
+    // No such key, or no git: a branch that is not listed is a development branch, as before.
+    return false;
+  }
 }
 
 export async function getUpdateChannelForCheckout(root: string, branch: string | null | undefined) {
@@ -601,8 +651,11 @@ export async function moveCheckoutToUpdateTarget(
   // they cannot reliably merge a remote-tracking branch. A detached
   // checkout is expected there; normal main-branch clones still fast-forward.
   const shouldAttachStagingBranch = channel.id !== "stable" && currentBranch !== channel.branch;
+  // A checkout left on a branch that the list dropped leaves it for Latest Stable even when it is at the same commit.
+  const shouldLeaveBranch =
+    channel.id === "stable" && currentBranch !== null && currentBranch !== channel.branch && currentBranch !== "master";
   try {
-    if (oldHead !== targetHead || shouldAttachStagingBranch) {
+    if (oldHead !== targetHead || shouldAttachStagingBranch || shouldLeaveBranch) {
       if (currentBranch === channel.branch) {
         await execFileAsync("git", ["merge", "--ff-only", targetHead], {
           cwd: root,

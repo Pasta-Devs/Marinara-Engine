@@ -319,7 +319,7 @@ async function exerciseColorControls(page: Page, preset: Preset, theme: "dark" |
   await expectGradientWidgets(page, settings, page.locator("[data-chat-settings-button]"));
   await expectButtonRing(page, page.locator("[data-chat-settings-button]"), preset);
   // A custom foreground/background pair must remain paired on native fields in either app theme.
-  // Profile is a picker button since #9246. Lorebook Token Budget is a native field with no text color of its own.
+  // Profile is a picker button since #9246. Lorebook token budget is a native field with no text color of its own.
   const lorebooks = settings.locator('[data-drawer="lorebooks"]');
   if ((await drawerToggle(lorebooks).getAttribute("aria-expanded")) !== "true") await drawerToggle(lorebooks).click();
   const field = lorebooks.locator('input[inputmode="numeric"]');
@@ -638,7 +638,7 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
-test("widget font, shape and color choices survive reload and a fresh browser, and Reset Appearance restores Default", async ({
+test("widget font, shape and color choices survive reload and a fresh browser, and Reset appearance restores Default", async ({
   page,
   request,
   browser,
@@ -752,7 +752,7 @@ test("widget font, shape and color choices survive reload and a fresh browser, a
     }
     expect(new Set(shapes.values()).size).toBe(3);
     await openAppearance(page);
-    await page.getByRole("button", { name: "Reset Appearance", exact: true }).click();
+    await page.getByRole("button", { name: "Reset appearance", exact: true }).click();
     await expect
       .poll(() => readPreferences(page))
       .toEqual({ preset: "default", font: "", shape: "preset", colors: EMPTY_COLORS, apply: APPLY_NONE, ready: true });

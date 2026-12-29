@@ -147,7 +147,7 @@ test("agent categories fit and built-in context selections survive save, export 
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openAgentDetail("world-state");
     });
-    // Characters and Persona are three-way choices: Off, Full card or Public Face (#9426).
+    // Characters and Persona are three-way choices: Off, Full card or Public face (#9426).
     const characters = page.getByRole("radiogroup", { name: "Characters", exact: true });
     const persona = page.getByRole("radiogroup", { name: "Persona", exact: true });
     await expect(page.getByRole("switch", { name: /^Recalled memories\b/ })).toBeDisabled();

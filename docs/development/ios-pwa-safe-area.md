@@ -85,7 +85,7 @@ The chat inputs need bottom padding on their outer wrapper for natural float spa
 
 - `packages/client/src/components/chat/ChatInput.tsx`: the wrapper reads `mari-chat-input chat-input-container px-3 pb-3`.
 - `packages/client/src/components/chat/ConversationInput.tsx`: the wrapper reads `mari-chat-input chat-input-container relative px-2 sm:px-3 pb-3`.
-- `packages/client/src/components/game/GameNarration.tsx`, which holds Game Mode's input: the wrapper reads `pb-[max(0.75rem,var(--mari-bottom-clearance))]`.
+- `packages/client/src/components/game/GameNarration.tsx`, which holds Game mode's input: the wrapper reads `pb-[max(0.75rem,var(--mari-bottom-clearance))]`.
 
 ## Rebuilding
 

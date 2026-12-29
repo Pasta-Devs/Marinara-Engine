@@ -346,7 +346,7 @@ test.describe("chat control windows on desktop", () => {
       await expect(controlWindow(page, GAME_CONTROLS).getByRole("button", { name: "Retry Turn" })).toBeVisible();
       await page.screenshot({ path: testInfo.outputPath("game-controls-window.png"), animations: "disabled" });
 
-      // Reset View puts every bubble back in its row, minimized.
+      // Reset view puts every bubble back in its row, minimized.
       await openChatSettings(page);
       await resetChatView(page);
       for (const id of ids) await expect(bubble(page, id)).toBeVisible();
@@ -438,7 +438,7 @@ test("Game controls dock as usable Settings sections, persist and pop out again"
     }
     await openChatSettings(page);
     await resetChatView(page);
-    // A phone reset keeps docked controls in Chat Settings and clears only the phone's button and menu places (#10271).
+    // A phone reset keeps docked controls in Chat settings and clears only the phone's button and menu places (#10271).
     const stillDocked = desktop ? [] : ids.filter((id) => id !== VOLUME);
     for (const id of stillDocked) await expect(settings.locator(`[data-docked-chat-control="${id}"]`)).toBeVisible();
     await settings.locator('[data-window-control="close"]').click();
@@ -495,7 +495,7 @@ test("phone docking and pop-out preserve a control's desktop geometry, pin and l
   }
 });
 
-test("Game Character Profiles stays separate, movable and locked across reload with its character content", async ({
+test("Game Character profiles stays separate, movable and locked across reload with its character content", async ({
   page,
   request,
 }, info) => {
@@ -582,7 +582,7 @@ test("Game Character Profiles stays separate, movable and locked across reload w
     await expect(window.locator('[data-window-control="lock"]')).toHaveAttribute("aria-pressed", "true");
     const path = info.outputPath("game-character-profiles-window.png");
     await page.screenshot({ path, animations: "disabled" });
-    await info.attach("Movable Character Profiles", { path, contentType: "image/png" });
+    await info.attach("Movable Character profiles", { path, contentType: "image/png" });
     await window.locator('[data-window-control="close"]').click();
     await expect(launcher).toHaveAttribute("data-locked", "true");
     await launcher.focus();

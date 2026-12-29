@@ -1832,8 +1832,7 @@ function ConversationQuickSetup({
           {chatCharIds.length > 1 ? (
             <span className="flex items-center gap-1.5">
               <Users size="0.6875rem" />
-              {localizeUi("ui.chat.conversationquicksetup.groupChat")} {chatCharIds.length}{" "}
-              {localizeUi("ui.chat.conversationquicksetup.members")}
+              {localizeUi("ui.chat.conversationquicksetup.groupMembers", { count: chatCharIds.length })}
             </span>
           ) : (
             localizeUi("ui.chat.conversationquicksetup.whoDoYouWantToMessage")
@@ -2004,8 +2003,7 @@ function ConversationQuickSetup({
       <div className="flex items-center justify-center gap-2 py-1">
         <Spinner size="sm" className="text-[var(--primary)]" />
         <span className="text-xs text-[var(--muted-foreground)]">
-          {localizeUi("ui.chat.conversationquicksetup.generatingSchedule")}
-          {chatCharIds.length > 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}...
+          {localizeUi("ui.chat.conversationquicksetup.generatingSchedules", { count: chatCharIds.length })}
         </span>
       </div>
     ) : scheduleState === "done" ? (
@@ -2021,7 +2019,7 @@ function ConversationQuickSetup({
     const needsSetup = metadata.multiplayerSetup !== true && (!hasConnection || !hasCharacters);
     const status =
       scheduleState === "generating"
-        ? `${localizeUi("ui.chat.conversationquicksetup.generatingSchedule")}...`
+        ? localizeUi("ui.chat.conversationquicksetup.generatingSchedules", { count: 1 })
         : scheduleState === "done"
           ? localizeUi("ui.chat.conversationquicksetup.readySayHiToStartTheConversation")
           : needsSetup

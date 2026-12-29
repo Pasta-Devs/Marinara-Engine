@@ -415,7 +415,7 @@ export function AdvancedMemorySettings({
                 </p>
               )}
               <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">
-                {t("chat.advancedMemory.decisionHelp")}
+                {t("chat.advancedMemory.decisionModelHelp")}
               </p>
             </div>
           )}

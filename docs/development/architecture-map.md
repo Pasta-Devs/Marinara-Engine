@@ -41,7 +41,7 @@ Current contents:
 - `schemas`: Zod schemas for persisted and shared entities.
 - `constants`: providers, defaults, chat modes, model lists, agent prompts.
 - `utils`: pure helpers such as macro expansion, XML wrapping, and music scoring.
-- `features`: agent manifests and registry, function-call definitions, folder packages, the turn-game engine contract and registry (the games themselves come from optional packages), Game Mode rulesets and their combat (`rulesets`, `ruleset-combat`, `tactical-combat` and the `combat-*` files), and the world generator with its share files (setting kits, worlds, tile, board and creature packs) in `world`. The `marinara-*.ts` files (`ai`, `bestiary`, `bestiary-threat`, `classes`, `combat`, `items`, `loot`, `party`) are the pure data and math of Classic Marinara, the Engine's own ruleset.
+- `features`: agent manifests and registry, function-call definitions, folder packages, the turn-game engine contract and registry (the games themselves come from optional packages), Game mode rulesets and their combat (`rulesets`, `ruleset-combat`, `tactical-combat` and the `combat-*` files), and the world generator with its share files (setting kits, worlds, tile, board and creature packs) in `world`. The `marinara-*.ts` files (`ai`, `bestiary`, `bestiary-threat`, `classes`, `combat`, `items`, `loot`, `party`) are the pure data and math of Classic Marinara, the Engine's own ruleset.
 
 Rules:
 
@@ -69,7 +69,7 @@ Current top-level shape:
 
 Important current crossovers:
 
-- `components/game` imports `components/chat` for shared visual pieces such as weather effects, the pinned image overlay, and chat toolbar and control windows. The gallery lives in Chat Settings (`features/chat-settings/ChatGalleryPanel.tsx`), and game mode passes its images to it through `hooks/use-chat-gallery-actions.ts`.
+- `components/game` imports `components/chat` for shared visual pieces such as weather effects, the pinned image overlay, and chat toolbar and control windows. The gallery lives in Chat settings (`features/chat-settings/ChatGalleryPanel.tsx`), and game mode passes its images to it through `hooks/use-chat-gallery-actions.ts`.
 - `components/chat` imports game-state and encounter state for roleplay features.
 - `hooks/use-generate.ts` touches chat state, agent state, game state, game mode state, sidecar state, tracker backfill state, and UI settings.
 - `lib/game-*` helpers are game-only but live beside global helpers.
@@ -81,7 +81,7 @@ Fastify API, file-native storage, and provider integrations. It currently holds 
 Current top-level shape:
 
 - `app.ts`, `index.ts`, `core-startup.ts`: app factory, bootstrap, static serving, file-storage hydration, and seeders.
-- `routes`: many route files. Most are thin CRUD APIs. `game.routes.ts` holds the Game Mode orchestration routes, whose handlers live in `services/game`, with assets, board packs, creature packs, inventory, rulesets, tile packs and worlds split into sibling `game-*.routes.ts` files. `generate.routes.ts` registers the generation routes, and `services/generation/run-generation.ts` runs each generation. A `routes/generate/` folder holds the pieces extracted from the generation path so far, including the token output chain (`generation-stream-output.ts`), the tool-call rounds (`tool-rounds.ts`), reply command parsing and text cleanup, and the reply save (`save-generated-reply.ts`).
+- `routes`: many route files. Most are thin CRUD APIs. `game.routes.ts` holds the Game mode orchestration routes, whose handlers live in `services/game`, with assets, board packs, creature packs, inventory, rulesets, tile packs and worlds split into sibling `game-*.routes.ts` files. `generate.routes.ts` registers the generation routes, and `services/generation/run-generation.ts` runs each generation. A `routes/generate/` folder holds the pieces extracted from the generation path so far, including the token output chain (`generation-stream-output.ts`), the tool-call rounds (`tool-rounds.ts`), reply command parsing and text cleanup, and the reply save (`save-generated-reply.ts`).
 - `services/storage`: storage facade layer for chats, characters, prompts, lorebooks, settings, assets, themes, game state.
 - `services/llm`: provider registry, base provider contract, OpenAI-compatible providers, local sidecar bridge.
 - `services/prompt`: shared prompt assembly for non-game generation.
@@ -90,7 +90,7 @@ Current top-level shape:
 - `services/sidecar`: model management, scene analysis, scene postprocessing.
 - `platform/local-models`: the local runtime, with model downloads, runtime installs, model processes and worker threads.
 - `services/agents`: agent execution and knowledge routing.
-- Feature foundations: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall.ts`, `services/capability-packages` (optional agent packages), `services/multiplayer`, `services/extensions` (Personal Extensions), `services/decision`, `services/spatial-context` (hierarchical maps), `services/knowledge`, `services/backup`, `services/updates`, `services/roleplay`, `services/features` (feature switches), `services/avatars` (avatar model storage, generation and the emotion classifier for the avatar agents), `speech-to-text.service.ts`, and `discord-webhook.ts`.
+- Feature foundations: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall.ts`, `services/capability-packages` (optional agent packages), `services/multiplayer`, `services/extensions` (personal extensions), `services/decision`, `services/spatial-context` (hierarchical maps), `services/knowledge`, `services/backup`, `services/updates`, `services/roleplay`, `services/features` (feature switches), `services/avatars` (avatar model storage, generation and the emotion classifier for the avatar agents), `speech-to-text.service.ts`, and `discord-webhook.ts`.
 - `bin/mari.ts`: the `mari` command-line tool (the package's only `bin` entry), which talks to a running local server.
 - `assets/`: bundled data the server ships, such as default backgrounds, default game assets, board packs, overworld tiles, Mari skills, the Claude Code plugin, runtime requirement lockfiles, and the personal-extension runner script.
 - `db/schema`: file-table definitions for data stored under `DATA_DIR/storage`.

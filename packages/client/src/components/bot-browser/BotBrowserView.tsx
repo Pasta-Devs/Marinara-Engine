@@ -469,7 +469,7 @@ async function filterPersonaImportTags(sourceTags: string[], mode: TagImportMode
   if (mode === "all" || sourceTags.length === 0) return sourceTags;
   if (mode === "none") return [];
 
-  // Tags a character or a persona already has, as the Import Persona window keeps (#11301).
+  // Tags a character or a persona already has, as the Import persona window keeps (#11301).
   const libraries = await Promise.all([
     api.get<string[]>("/characters/catalog/tags"),
     api.get<string[]>("/characters/catalog/tags?library=persona"),
@@ -1592,7 +1592,7 @@ function createPlotlightProvider(type: PlotLightContentType): ProviderConfig {
   const itemOf = (card: BrowseCard) => card._raw as PlotLightItem;
   return {
     id: isPersona ? "plotlight-personas" : "plotlight",
-    name: isPersona ? "PlotLight Personas" : "PlotLight",
+    name: isPersona ? "PlotLight personas" : "PlotLight",
     nameKey: isPersona ? "ui.botBrowser.plotlight.personasSource" : undefined,
     icon: isPersona ? "🎭" : "🔦",
     siteName: "PlotLight",
@@ -2428,8 +2428,8 @@ export function BotBrowserView() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             ...embedded,
-            name: optionalString(embedded.name) ?? `${personaName}'s Lorebook`,
-            __filename: `${personaName}'s Lorebook`,
+            name: optionalString(embedded.name) ?? `${personaName}'s lorebook`,
+            __filename: `${personaName}'s lorebook`,
             __importSource: botBrowserSourceTag(sourceId),
             ...importTagsBody(importTags.choice),
           }),
@@ -2765,9 +2765,9 @@ export function BotBrowserView() {
     : totalCount > 0
       ? localizeUi(
           browserKind === "lorebooks"
-            ? "ui.botBrowser.botbrowserview.value1LorebooksFromValue2"
-            : "ui.botBrowser.botbrowserview.value1CardsFromValue2",
-          { value1: totalCount.toLocaleString(), value2: activeProviderName },
+            ? "ui.botBrowser.botbrowserview.lorebooksFromSource"
+            : "ui.botBrowser.botbrowserview.cardsFromSource",
+          { count: totalCount, total: totalCount.toLocaleString(), source: activeProviderName },
         )
       : localizeUi("ui.botBrowser.botbrowserview.browsingValue1", { value1: activeProviderName });
   const sourceMenu =
@@ -2923,9 +2923,9 @@ export function BotBrowserView() {
                   : totalCount > 0
                     ? localizeUi(
                         browserKind === "lorebooks"
-                          ? "ui.botBrowser.botbrowserview.value1LorebooksFromValue2"
-                          : "ui.botBrowser.botbrowserview.value1CardsFromValue2",
-                        { value1: totalCount.toLocaleString(), value2: activeProviderName },
+                          ? "ui.botBrowser.botbrowserview.lorebooksFromSource"
+                          : "ui.botBrowser.botbrowserview.cardsFromSource",
+                        { count: totalCount, total: totalCount.toLocaleString(), source: activeProviderName },
                       )
                     : localizeUi("ui.botBrowser.botbrowserview.browsingValue1", { value1: activeProviderName })}
               </p>
@@ -4547,7 +4547,7 @@ function LorebookEntriesPreview({ entries }: { entries: LorebookEntryPreview[] }
   );
 }
 
-// PNG Character Card Builder
+// PNG Character card Builder
 
 /** Build a SillyTavern-compatible PNG character card with embedded V2 JSON in a tEXt chunk. */
 /**

@@ -18,7 +18,7 @@ The branch:
 - Uses the same **Card field alternates** as the source chat. Changing one in the branch leaves the source chat as it was. See [Use an alternate field in selected chats](../characters/creating-and-editing-characters.md#use-an-alternate-field-in-selected-chats).
 - Copies every message with all swipes and which swipe was active. See [Message Actions](messages.md).
 - Copies tracker and game state tied to the copied messages.
-- Keeps Advanced Memory's data in a Roleplay chat. Memories of earlier, finished scenes can still be recalled. The scene you branch from becomes the ongoing scene again, and its old memories are dropped. See [Advanced Memory Recall](../agents/advanced-memory.md#prepare-existing-history).
+- Keeps advanced memory's data in a Roleplay chat. Memories of earlier, finished scenes can still be recalled. The scene you branch from becomes the ongoing scene again, and its old memories are dropped. See [Advanced Memory Recall](../agents/advanced-memory.md#prepare-existing-history).
 - Stays in the same chat folder as the source.
 
 Day and week summaries are not copied. Rolling summaries that cover only copied messages are copied. Summaries that extend past the branch point, and old summaries without message data, are left out, and the branch creates new ones.
@@ -60,7 +60,7 @@ The graph updates when you branch, rename or delete a chat, and shortly after ne
 ### Rename a branch
 
 1. In **Chat branches**, click the pencil button on the branch row.
-2. In the **Rename Branch** dialog ("Set a display name for this chat branch."), type a new name.
+2. In the **Rename branch** dialog ("Set a display name for this chat branch."), type a new name.
 3. Click **Rename**.
 
 An empty or unchanged name is ignored.
@@ -68,11 +68,11 @@ An empty or unchanged name is ignored.
 ### Delete a branch
 
 1. In **Chat branches**, click the trash button on the branch row.
-2. In the **Delete Branch** dialog ("Delete this branch? It goes to Recently deleted, where you can restore it for 30 days."), click **Delete**.
+2. In the **Delete branch** dialog ("Delete this branch? It goes to Recently deleted, where you can restore it for 30 days."), click **Delete**.
 
 This removes that branch and its messages only. The other branches stay.
 
-With two or more branches, **Delete All Branches** appears at the bottom of the section. It asks "Delete all N branches? They go to Recently deleted, where you can restore them for 30 days." Confirm with **Delete all**. You can also start from the chat list, where deleting a chat with branches offers **Delete This Branch Only** and **Delete All N Branches**. See [Managing Your Chat List](managing-chats.md#delete-a-chat).
+With two or more branches, **Delete all branches** appears at the bottom of the section. It asks "Delete all N branches? They go to Recently deleted, where you can restore them for 30 days." Confirm with **Delete all**. You can also start from the chat list, where deleting a chat with branches offers **Delete this branch only** and **Delete all N Branches**. See [Managing Your Chat List](managing-chats.md#delete-a-chat).
 
 ### Import a file as a new branch
 

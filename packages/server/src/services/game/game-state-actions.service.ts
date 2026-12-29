@@ -161,7 +161,7 @@ export function createGameStateActions(db: DB) {
             chatId,
             snapshotId: snap.id,
             messageId: snap.messageId,
-            label: validatedState === "combat" ? "Combat Started" : "Combat Ended",
+            label: validatedState === "combat" ? "Combat started" : "Combat ended",
             triggerType: validatedState === "combat" ? "combat_start" : "combat_end",
             location: snap.location,
             gameState: validatedState,

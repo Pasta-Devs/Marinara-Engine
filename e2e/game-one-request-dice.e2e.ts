@@ -285,7 +285,7 @@ test("Game finishes a rolled turn in one request, and leaves the shipped two-req
 
     await dismissCards();
     await page.getByRole("button", { name: "Logs", exact: true }).click();
-    const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session Logs" }) });
+    const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session logs" }) });
     await expect(logs).toContainText("🎲 2d1+41:");
     await expect(logs).toContainText("= 43");
     await expect(logs).toContainText("🎲 6d1+11:");
@@ -536,7 +536,7 @@ test("Game spends the sighted pool in order and leaves an overflowed check for t
       await dismiss.first().click();
     }
     await page.getByRole("button", { name: "Logs", exact: true }).click();
-    const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session Logs" }) });
+    const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session logs" }) });
     await expect(logs).toContainText("Dice: this turn asked for more rolls than the pool held");
     await testInfo.attach(`dice-pool-overflow-${testInfo.project.name}.png`, {
       body: await logs.screenshot({ path: testInfo.outputPath("dice-pool-overflow.png") }),

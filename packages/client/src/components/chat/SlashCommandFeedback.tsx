@@ -27,11 +27,11 @@ function splitDetail(line: string): { label: string; detail: string } {
   };
 }
 
-function renderLine(line: string, index: number) {
+function renderLine(line: string, index: number, isTip: boolean) {
   const trimmed = line.trim();
   if (!trimmed) return <div key={index} className="h-1" />;
 
-  if (trimmed.startsWith("Tip:")) {
+  if (isTip) {
     return (
       <p
         key={index}
@@ -94,6 +94,10 @@ export function SlashCommandFeedback({ feedback, onDismiss, className }: SlashCo
     if (isTitle("ui.chat.slash.help.title")) return CircleHelp;
     return isTitle("ui.chat.slash.macros.title") ? Braces : SquareTerminal;
   }, [title]);
+  const tipIndex = useMemo(() => {
+    const tip = translate("ui.chat.slash.macros.groupTip", { skipInterpolation: true });
+    return feedback.split(/\r?\n/).findIndex((line) => line.trim() === tip);
+  }, [feedback]);
 
   return (
     <section className={cn(NEUTRAL_PANEL_SHELL, "mari-chrome-token-scope min-w-0 overflow-hidden text-xs", className)}>
@@ -118,7 +122,7 @@ export function SlashCommandFeedback({ feedback, onDismiss, className }: SlashCo
             "flex max-h-[min(26rem,58dvh)] flex-col gap-1.5 overflow-y-auto px-3 py-2.5 [-webkit-overflow-scrolling:touch]",
           )}
         >
-          {bodyLines.map(renderLine)}
+          {bodyLines.map((line, index) => renderLine(line, index, firstContentIndex + 1 + index === tipIndex))}
         </div>
       )}
     </section>

@@ -359,17 +359,21 @@ export function accountParallelLimit(
   return selfHosted ? LOCAL_SERVER_DEFAULT_PARALLEL : null;
 }
 
-/** Keep the outbound budget registry in sync with the row's account, right before the row is used. */
-export async function syncAccountBudget(db: DB, row: { id: string; accountId?: string | null }): Promise<void> {
+/** Keep the outbound budget registry in sync with the row's account, right before the row is used. Returns the account. */
+export async function syncAccountBudget(
+  db: DB,
+  row: { id: string; accountId?: string | null },
+): Promise<ConnectionAccountRow | null> {
   const account = row.accountId ? await getConnectionAccount(db, row.accountId) : null;
   if (!account) {
     setConnectionBudgetScope(row.id, null);
-    return;
+    return null;
   }
   const parallel = accountParallelLimit(account);
   setAccountRateLimit(account.id, account.maxRequestsPerMinute);
   setAccountParallelLimit(account.id, parallel);
   setConnectionBudgetScope(row.id, account.maxRequestsPerMinute || parallel ? account.id : null);
+  return account;
 }
 
 /** Copy a value onto the other rows of the same account and provider (pins, saved model list). */

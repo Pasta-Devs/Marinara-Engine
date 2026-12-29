@@ -40,7 +40,7 @@ class MarinaraAgentSwitch(CoordinatorEntity[MarinaraCoordinator], SwitchEntity):
         self._entry = entry
         self._agent_id: str = agent["id"]
         self._attr_unique_id = f"{entry.entry_id}_agent_{agent['id']}"
-        self._attr_name = f"Marinara Agent: {agent.get('name', agent['id'])}"
+        self._attr_name = f"Marinara agent: {agent.get('name', agent['id'])}"
 
     @property
     def device_info(self) -> dict:
@@ -48,7 +48,7 @@ class MarinaraAgentSwitch(CoordinatorEntity[MarinaraCoordinator], SwitchEntity):
             "identifiers": {(DOMAIN, self._entry.entry_id)},
             "name": "Marinara Engine",
             "manufacturer": "Marinara Engine",
-            "model": "Local AI Engine",
+            "model": "Local AI engine",
         }
 
     @property

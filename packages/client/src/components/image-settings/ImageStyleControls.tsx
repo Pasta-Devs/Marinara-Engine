@@ -444,10 +444,7 @@ export function ImageStyleProfilesEditor({
               </label>
               <div className="text-[0.625rem] text-[var(--muted-foreground)]">
                 {cleanupCount > 0
-                  ? localizeUi("ui.panels.imagestyleprofileseditor.value1DuplicateOrMisplacedFragmentValue2Cleaned", {
-                      value1: cleanupCount,
-                      value2: cleanupCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-                    })
+                  ? localizeUi("ui.panels.imagestyleprofileseditor.fragmentsCleaned", { count: cleanupCount })
                   : localizeUi("ui.panels.imagestyleprofileseditor.noCleanupNeededForThisSample")}
               </div>
             </div>

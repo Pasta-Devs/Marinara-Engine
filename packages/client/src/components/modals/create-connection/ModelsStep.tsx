@@ -11,6 +11,9 @@ import {
   inferImageSource,
   inferVideoSource,
   isChatProvider,
+  isEndingOpenAiTtsModel,
+  isNanoGptBaseUrl,
+  listsVoicesPerModel,
   type APIProvider,
   type DecisionSource,
   type ConnectionAccountListItem,
@@ -241,7 +244,7 @@ export function ModelsStep(props: ModelsStepProps) {
         ? { decisionSource: source as DecisionSource, ...(lentModel ? { model: lentModel } : {}) }
         : {
             audioSource: source,
-            ...(preset
+            ...(preset && !isEndingOpenAiTtsModel(account.baseUrl, preset.defaultModel)
               ? { model: preset.defaultModel, ...(preset.defaultVoice ? { audioVoice: preset.defaultVoice } : {}) }
               : {}),
           };
@@ -303,11 +306,12 @@ export function ModelsStep(props: ModelsStepProps) {
       } else {
         // A typed ID that NanoGPT does not list is tested and kept with "alloy". With no voice saved, it would speak
         // with whatever voice the Text to Speech settings hold.
-        audioVoice ??= await saveFirstVoice(
-          row.id,
-          (data) => updateRow.mutateAsync(data),
-          props.pickerRow?.provider === "nanogpt" ? "alloy" : undefined,
-        );
+        audioVoice ??=
+          (await saveFirstVoice(
+            row.id,
+            (data) => updateRow.mutateAsync(data),
+            isNanoGptBaseUrl(row.baseUrl ?? "") ? "alloy" : undefined,
+          )) || null;
         ttsService.preparePlayback();
         await ttsService.speak(t("connections.add.voiceTestSentence"), "add-connection-voice-test", {
           throwOnError: true,
@@ -333,10 +337,10 @@ export function ModelsStep(props: ModelsStepProps) {
   const chooseJobModel = async (choice: import("@marinara-engine/shared").ChatModelChoice) => {
     if (!props.mediaRow) return;
     props.setJobTest(null);
-    // NanoGPT's voices belong to one model, so another model's test starts on its own first voice.
+    // Where voices belong to one model, another model's test starts on its own first voice.
     const newVoice =
       props.setupKind === "voice" &&
-      props.pickerRow?.provider === "nanogpt" &&
+      listsVoicesPerModel(props.mediaRow.baseUrl ?? "") &&
       choice.model !== props.mediaRow.model?.trim();
     await updateRow.mutateAsync({
       id: props.mediaRow.id,

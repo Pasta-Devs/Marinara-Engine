@@ -159,7 +159,7 @@ export interface STCharacterImportPreview {
   version?: string;
   hasEmbeddedLorebook: boolean;
   embeddedLorebookEntries: number;
-  /** The embedded lorebook's own name (else "<character>'s Lorebook"); the import puts the character's in front. */
+  /** The embedded lorebook's own name (else "<character>'s lorebook"); the import puts the character's in front. */
   embeddedLorebookName?: string;
   error?: string;
 }
@@ -673,7 +673,7 @@ function embeddedBookAsWorldInfo(characterName: string, rawEmbeddedLorebook: unk
   const bookRaw = rawEmbeddedLorebook as Record<string, unknown>;
   return {
     // The book keeps its own name when the card gives one (QC ONB-27); otherwise it's named after the character.
-    name: (typeof bookRaw.name === "string" && bookRaw.name.trim()) || `${characterName}'s Lorebook`,
+    name: (typeof bookRaw.name === "string" && bookRaw.name.trim()) || `${characterName}'s lorebook`,
     entries: bookRaw.entries ?? {},
     description: bookRaw.description,
     scan_depth: bookRaw.scan_depth,

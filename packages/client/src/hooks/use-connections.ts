@@ -9,6 +9,7 @@ import {
   modelIdReadsImages,
   MAX_PINNED_MODELS,
   parsePinnedModels,
+  REASONING_LIST_PROVIDERS,
   type ClaudeCodeStatus,
   type ConnectionBilling,
   type GenerationParameterKey,
@@ -499,6 +500,7 @@ export function useTestMessage() {
             // The timeout is said in the app's language, as the editor says it.
             result.errorCode === "TIMEOUT"
               ? translate("ui.connections.connectioneditor.testMessageTimedOut", {
+                  count: Math.round((result.timeoutMs ?? 0) / 1000),
                   seconds: Math.round((result.timeoutMs ?? 0) / 1000),
                 })
               : (result.error ?? translate("connections.actions.unknownError")),
@@ -905,20 +907,18 @@ export function useSetConnectionModelPinned() {
   });
 }
 
-/** Providers whose model list reports what each model accepts. Other providers get no background fetch. */
-const LIVE_CAPABILITY_PROVIDERS = new Set(["openrouter"]);
-
 /**
  * The selected model's live capabilities, for the parameter panel. Reads the connection's model list (the one saved
- * on the connection, fetched once when there is none) and only for providers that report capabilities. Returns null
- * while loading, on failure, or when the provider reports nothing, and the panel then falls back to its built-in rules.
+ * on the connection, fetched once when there is none), and only for providers whose list reports what each model accepts:
+ * other providers get no background fetch. Returns null while loading, on failure, or when the provider reports nothing,
+ * and the panel then falls back to its built-in rules.
  */
 export function useModelParameterCapabilities(
   connection: { id?: string | null; provider?: string | null; model?: string | null } | null | undefined,
 ): ModelParameterCapabilities | null {
   const id = connection?.id ?? "";
   const provider = connection?.provider ?? "";
-  const enabled = !!id && id !== "random" && LIVE_CAPABILITY_PROVIDERS.has(provider);
+  const enabled = !!id && id !== "random" && REASONING_LIST_PROVIDERS.has(provider);
   const { data } = useConnectionModels(id, enabled);
   const refused = useRefusedParameters(connection);
   const listed =

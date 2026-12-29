@@ -62,7 +62,7 @@ Some things do not run when Marinara runs on the phone itself.
 
 | Not on a phone                                                                     | What you can do                                                                                            |
 | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| The Built-in model, local speech to text and the built-in voices                   | Use an account for a service.                                                                              |
+| The built-in model, local speech to text and the built-in voices                   | Use an account for a service.                                                                              |
 | Claude, ChatGPT and Grok subscriptions                                             | Use an API key. The subscriptions need a program on a computer.                                            |
 | Agents without a phone version, such as Calls, Noodle and Slurp                    | Look in **Library → Agents**. It shows **No phone version yet** on them.                                    |
 | Downloading character cards and lorebooks inside Marinara                          | Download the file in your browser, then [import it](../characters/import-export.md#importing-a-character). |
@@ -78,7 +78,7 @@ When the app shows a Marinara on another device, that device does the work. Only
 
 When Marinara runs on the phone itself, you can turn off two background downloads in **Settings → Advanced → Background requests**. **Marinara notices** is the hourly download of [warnings from the maintainers](../CONFIGURATION.md#marinara-notices), for example about a security problem. **Background model list refresh** is the daily download of [your online services' model lists](../CONFIGURATION.md#background-model-list-refresh). After you turn the second one on or off, close the app and open it again.
 
-When Marinara runs on the phone itself, it asks once for each AI service before your chats go there. The question is, for example, **Send your chats to …?** with the name of the service. Tap **Allow** to agree. If you tap **Not now**, nothing is sent there. To change your answer, open **Connections**, tap **⋯** on the account, choose **Edit account** and look under **What this phone sends**. There is no question for a model on your phone or on your home network. Google Translate and DeepL get the same question when you first translate a message with them. You change that answer in **Chat Settings**, under **Translation**. Other services that you set up yourself, such as the [Discord mirror](../integrations/discord-mirror.md) or a custom tool's webhook, get no question.
+When Marinara runs on the phone itself, it asks once for each AI service before your chats go there. The question is, for example, **Send your chats to …?** with the name of the service. Tap **Allow** to agree. If you tap **Not now**, nothing is sent there. To change your answer, open **Connections**, tap **⋯** on the account, choose **Edit account** and look under **What this phone sends**. There is no question for a model on your phone or on your home network. Google Translate and DeepL get the same question when you first translate a message with them. You change that answer in **Chat settings**, under **Translation**. Other services that you set up yourself, such as the [Discord mirror](../integrations/discord-mirror.md) or a custom tool's webhook, get no question.
 
 ### Change the app's icon
 
@@ -91,7 +91,7 @@ You can use another app or lock the phone while Marinara writes a reply. It fini
 To get a notification when the reply is ready:
 
 1. Open **Settings → General → Notifications**.
-2. Under **System Notifications**, turn on **Generation completions**. Android asks whether the app may send you notifications.
+2. Under **System notifications**, turn on **Generation completions**. Android asks whether the app may send you notifications.
 3. Tap **Allow**.
 
 The notification shows who wrote and "Open Marinara to read it." Tap it to open the app. If you did not allow notifications, you can still allow them for Marinara Engine in Android's settings.
@@ -114,6 +114,31 @@ Your chats and settings stay.
 > **Warning:** Do not remove the app to update it. Android deletes your chats and characters with the app.
 
 If the app shows a Marinara on another device, update Marinara there too. See [Upgrading Marinara Engine](../UPGRADING.md).
+
+## Switch to a pre-release channel
+
+A release channel is the version of Marinara the app runs. **Latest stable** comes with the app. The other channels, such as **Staging/UAT**, are versions still in testing: they get new features first, and they can have bugs.
+
+Release channels are only in the app from GitHub. A copy from Google Play gets its versions from Google Play and has no **Release channel**.
+
+1. Open **Settings → Advanced → App version** and find **Release channel**.
+2. Pick a channel. The line below it says what that channel is.
+3. Tap **Switch channel**. The app downloads the channel and shows how far it is.
+4. Tap **Restart now**. Marinara starts again on the new channel.
+
+The download needs an internet connection and some free storage. The app checks each download before it uses it. If a channel stops twice while it starts, the app goes back to **Latest stable** and says why under **Release channel**. When your data is already in a format that **Latest stable** cannot open, the app stays on the channel instead.
+
+When a channel saves your data in a newer storage format than your data has, the app copies your data to a backup in its private storage first. The **Latest stable** in your app may not open data in the newer format. To keep a copy you can restore anywhere, [download a backup](#keep-a-copy-of-your-data) before you switch.
+
+### Update a pre-release channel
+
+When the channel has a newer version, Marinara asks when it starts. Tap **Download update**, then **Restart now** once it is ready. With **Later**, Marinara asks again the next time.
+
+Some channel versions need a newer version of the app itself. **Release channel** then says to update the app first: see [Update the app](#update-the-app).
+
+### Go back to Latest Stable
+
+Pick **Latest stable** under **Release channel**, tap **Switch channel**, then **Restart now**. If your data is in a storage format newer than the app's own **Latest stable** can open, the app refuses to switch back. Stay on the channel until an update of the app brings a **Latest stable** that opens it, or restore a backup from before the switch.
 
 ## Keep a copy of your data
 
@@ -148,7 +173,7 @@ If it did not work:
 
 - **The app says that an asset file is missing from the ZIP.** Tap **Cancel** and make a new backup. If the app names the same file again, Marinara in Termux cannot read that file. Import anyway. Everything else is imported.
 - **`Import failed: ENOSPC: no space left on device`.** The phone is full. Your data in the app is as before. Free some space, then import again.
-- **The JSON file is too large.** You chose a file from **Export Profile**. Use **Download backup** instead.
+- **The JSON file is too large.** You chose a file from **Export profile**. Use **Download backup** instead.
 
 ### What is imported
 

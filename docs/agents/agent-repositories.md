@@ -1,6 +1,6 @@
 # Agent Repositories and External Extensions
 
-Marinara installs its official agents from a catalog it trusts. This guide covers the other sources: agent files from other people, GitHub repositories of agents and Game Mode rulesets, and third-party extensions. All of them are turned off until you allow them, because they run prompts or code that nobody has checked.
+Marinara installs its official agents from a catalog it trusts. This guide covers the other sources: agent files from other people, GitHub repositories of agents and Game mode rulesets, and third-party extensions. All of them are turned off until you allow them, because they run prompts or code that nobody has checked.
 
 ## How installed agent packages are kept
 
@@ -11,9 +11,9 @@ Install optional first-party agents in the app: **Library → Agents**. Marinara
 - **Disk use:** Marinara keeps each package's current and previous version, and deletes older versions and the temporary copies in `DATA_DIR/capability-runtime-snapshots`. Package data is never deleted.
 - **Offline:** Installed packages keep working at their version when GitHub is unreachable, an update is declined or verification fails.
 
-## Allow custom Agent imports
+## Allow custom agent imports
 
-External agent files, folders and repositories are locked. To allow them, turn on **Allow custom Agent imports** in **Settings → Advanced → Security**. This needs no environment variable. The import controls stay grey until you do.
+External agent files, folders and repositories are locked. To allow them, turn on **Allow custom agent imports** in **Settings → Advanced → Security**. This needs no environment variable. The import controls stay grey until you do.
 
 Each import shows the agent's requested capabilities first, and each permission needs your approval. Turning the switch off stops imported agents. Agents made in Marinara and official packages are not affected. For the import steps and what Marinara removes from an imported agent, see [Import and export agents](custom-agents.md#import-and-export-agents).
 
@@ -22,15 +22,15 @@ Each import shows the agent's requested capabilities first, and each permission 
 Repositories are off by default because their prompts and tools are unvetted.
 
 1. On the computer that runs Marinara, set `ENABLE_CUSTOM_AGENT_REPOS=true` in `.env`. See [Edit the .env file](../CONFIGURATION.md#edit-the-env-file).
-2. Turn on **Allow custom Agent imports** in **Settings → Advanced → Security**.
-3. Open **Library → Agents**, choose **Custom Sources** in the **⋯** menu next to the title, and enter the address of a public GitHub repository. Only repository-root GitHub URLs are accepted.
+2. Turn on **Allow custom agent imports** in **Settings → Advanced → Security**.
+3. Open **Library → Agents**, choose **Custom sources** in the **⋯** menu next to the title, and enter the address of a public GitHub repository. Only repository-root GitHub URLs are accepted.
 4. Check the preview and confirm to add the source.
 
 Sync is manual. Marinara never clones or polls repositories in the background. Applying later changes from a source also needs your confirmation.
 
 ### What a repository can hold
 
-A repository can contain agents, Game Mode rulesets or both. At the root:
+A repository can contain agents, Game mode rulesets or both. At the root:
 
 - `agents.json` is an array in the downloadable agent format:
 
@@ -58,11 +58,11 @@ On sync, remote prompt, settings and tool values replace the repository-managed 
 
 ## Let an agent read its own last output
 
-Custom agents can turn on **Previous output** under **Context Sources** to read their own last successful output, including a private JSON context field. See [Other settings](custom-agents.md#other-settings).
+Custom agents can turn on **Previous output** under **Context sources** to read their own last successful output, including a private JSON context field. See [Other settings](custom-agents.md#other-settings).
 
-## Allow External Extensions
+## Allow external extensions
 
-Third-party extension imports need two opt-ins: `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env` (the host operator's permission) and **Allow third-party extension imports** under **Settings → Advanced → Security** (your acceptance). Then the **External Extensions** section appears under **Library → Extensions**. For the steps, the file formats and the risks of **Full page access**, see [Allow third-party imports](../extending/personal-extensions.md#allow-third-party-imports).
+Third-party extension imports need two opt-ins: `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env` (the host operator's permission) and **Allow third-party extension imports** under **Settings → Advanced → Security** (your acceptance). Then the **External extensions** section appears under **Library → Extensions**. For the steps, the file formats and the risks of **Full page access**, see [Allow third-party imports](../extending/personal-extensions.md#allow-third-party-imports).
 
 ## Related guides
 

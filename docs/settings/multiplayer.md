@@ -1,6 +1,6 @@
 # Multiplayer
 
-Share a new Conversation, Roleplay or Game Mode session with friends. Everyone runs their own Marinara. Only the host needs an AI connection for replies. You can use an existing chat for the setup, but its messages, notes and memories stay private.
+Share a new Conversation, Roleplay or Game mode session with friends. Everyone runs their own Marinara. Only the host needs an AI connection for replies. You can use an existing chat for the setup, but its messages, notes and memories stay private.
 
 > **Warning:** Play only with people you trust. The host can see your network address, keep what you share and send it to their AI services. Never share login details, API keys or personal information, or install a file, extension or client from a host.
 
@@ -56,7 +56,7 @@ Invitations expire after 30 minutes. **Replace invitation** and **Revoke invitat
 
 If the invitation fails, check the [room address and certificate](../TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). The Termux APK cannot join as a guest, and Marinara on the phone itself has no multiplayer.
 
-## Play Game Mode as a party
+## Play Game mode as a party
 
 1. As host, review the party in **Players** and select **Start game**. AI companions are optional.
 2. As a guest, open **Game status** to check your character, bag, party quests and discovered places. Select an item, ability, destination or suggested action to add it to your draft. **Roll dice** starts an editable roll in an empty draft.
@@ -103,18 +103,18 @@ Everything runs on the host's Engine. A guest never runs a command or code on th
 
 | Feature | In a shared room |
 | --- | --- |
-| Messages and `/send` | Every player can post. `/send` posts without an automatic reply. In Game Mode, posts go into the round. |
-| `/roll`, `/r`, `/dice` | Every player can roll. The result shows with their name. In Game Mode, a roll counts as that player's action for the round. |
-| Generate and `/trigger` | Every player can ask for a reply in Conversation and Roleplay. Game Mode has no separate trigger: the round resolves when everyone is ready. |
+| Messages and `/send` | Every player can post. `/send` posts without an automatic reply. In Game mode, posts go into the round. |
+| `/roll`, `/r`, `/dice` | Every player can roll. The result shows with their name. In Game mode, a roll counts as that player's action for the round. |
+| Generate and `/trigger` | Every player can ask for a reply in Conversation and Roleplay. Game mode has no separate trigger: the round resolves when everyone is ready. |
 | Other slash commands | Not available. |
 | Group chats | The host picks the AI characters. `{{user}}` means the host's persona, not the last guest who spoke. |
-| Conversation schedules | Only the host runs them. They pause when no player has been seen for 45 seconds, and never run in Game Mode. |
+| Conversation schedules | Only the host runs them. They pause when no player has been seen for 45 seconds, and never run in Game mode. |
 | Memories, schedule changes, reactions | They stay in this room's chat. They never change a character's memories in other chats. |
 | Roleplay notes, whispers and masks | Private notes stay private. A whisper shows only to the player it is for, but the host still stores the whisper. Guests see only the phrase of a mask, never its truth. Agents never read whispers or the truth behind a mask. |
 | Cross-chat scenes and browser reminders | Not available. Describe a scene in the chat, or use Conversation schedules instead. |
 | Lorebooks | Only the books the host attached to the room. Global lorebooks and memories from other chats are left out. |
 | Trackers, summaries and Game state | Players see the public parts only. Hidden reasoning, debug prompts and private Game Master notes stay with the host. |
-| Game actions, sheets and bags | Each guest sees their own stats and bag, public quests and discovered places. See [Play Game Mode as a party](#play-game-mode-as-a-party). |
+| Game actions, sheets and bags | Each guest sees their own stats and bag, public quests and discovered places. See [Play Game mode as a party](#play-game-mode-as-a-party). |
 | Combat | The host runs the fight. Each guest commands their own character and can act only on their turn. |
 | Suggested replies and dice | Selecting a suggested reply (Conversation and Roleplay) or using the dice picker (all modes) fills your draft for you to check before sending. |
 | Custom tools, extensions and devices | A guest cannot run another player's code, use device features such as haptics, or install packages through an invitation. |

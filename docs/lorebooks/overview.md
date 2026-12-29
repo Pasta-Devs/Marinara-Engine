@@ -20,7 +20,7 @@ Keyword matching works with any model and needs no setup. To match by meaning in
 4. Add a **Description** if you want.
 5. Pick a **Category**. The default is **Other**. If you will link this lorebook to a character, pick **Character**, because the character's picker lists only that category.
 6. Click **Save** at the top. Nothing is saved before this. The lorebook is saved and opens as a page, with its entries listed on the left. There are no tabs: **Book settings** at the top holds the settings for the whole lorebook.
-8. Click **New entry** above the entry list. The new entry, named **New Entry**, opens in the entry editor. On a computer it fills the right side of the page; on a phone or tablet held upright it opens as a full page.
+8. Click **New entry** above the entry list. The new entry, named **New entry**, opens in the entry editor. On a computer it fills the right side of the page; on a phone or tablet held upright it opens as a full page.
 9. Type a name in **Name**, such as `Eldoria`.
 10. In **Primary keys**, type `Eldoria` and press <kbd>Enter</kbd>.
 11. In **Content**, write the text for the AI.
@@ -37,7 +37,7 @@ The AI receives a lorebook's entries only when the lorebook is active in the ope
 | Way | Where you set it | Active in |
 | --- | --- | --- |
 | Global | The **Active in every chat (global)** switch in **Book settings**, turned on | Every chat |
-| Linked | **Linked Characters** and **Linked Personas** in **Book settings**, or the character or persona editor | Chats with that character or persona |
+| Linked | **Linked characters** and **Linked personas** in **Book settings**, or the character or persona editor | Chats with that character or persona |
 | Added to one chat | **Chat settings → Lorebooks**, or the chat button on a row in the **Lorebooks** panel | That chat only |
 
 A lorebook cannot be both global and linked. With the switch off (**Off: only where it is linked below**), the text beside the switch says where it is active, for example **Not active anywhere yet**. Turning it on clears its character and persona links when you save.
@@ -103,7 +103,7 @@ On a very wide window (about 2560 pixels and up) a side panel beside the list sh
 
 ## In the classic layout: the Lorebooks panel
 
-The classic panel shows the same folders and order as a list. At the top of the panel, **Download** opens the Card Browser on downloadable lorebooks, and **Open Library** opens the Lorebook Library, a full-page view of your lorebooks with their pictures, descriptions and entry counts. Click a lorebook there to see it larger; **Edit lorebook** opens the editor, and **Active** turns the lorebook on or off for every chat.
+The classic panel shows the same folders and order as a list. At the top of the panel, **Download** opens the card browser on downloadable lorebooks, and **Open Library** opens the Lorebook Library, a full-page view of your lorebooks with their pictures, descriptions and entry counts. Click a lorebook there to see it larger; **Edit lorebook** opens the editor, and **Active** turns the lorebook on or off for every chat.
 
 Below them are two buttons.
 
@@ -128,15 +128,15 @@ A category is a label for your library. It does not change when the lorebook act
 
 A lorebook set is a named group of lorebooks that you use together, such as the lorebooks for one setting. You pick the whole group at once instead of each lorebook. A set refers to your lorebooks and does not copy them.
 
-1. On the **Lorebooks** page, click **Sets** (beside **Books**), then **New set**. In the classic **Lorebooks** panel, click **New set**; the new set opens under **Lorebook Sets**.
+1. On the **Lorebooks** page, click **Sets** (beside **Books**), then **New set**. In the classic **Lorebooks** panel, click **New set**; the new set opens under **Lorebook sets**.
 2. Type a name in **Set name**.
 3. Click **Choose lorebooks** and tick the lorebooks for the set. Each change saves automatically.
 
-To edit a set later, click it under **Lorebook Sets**. Its **Delete set** button removes the set, and its lorebooks stay in your library. A lorebook you delete leaves every set.
+To edit a set later, click it under **Lorebook sets**. Its **Delete set** button removes the set, and its lorebooks stay in your library. A lorebook you delete leaves every set.
 
 Pick a set in **Use a saved set**, above **Choose lorebooks**. The field appears once you have a set, in these places:
 
-- **More options → Lorebooks** on a new roleplay's setup page.
+- **More options → lorebooks** on a new roleplay's setup page.
 - An agent's fixed source lorebooks, such as Knowledge Router's. See [Knowledge Sources: Retrieval and Router Agents](../agents/knowledge-sources.md#choose-the-sources).
 
 Picking a set replaces the lorebooks picked there. You can then add or remove lorebooks for that chat or agent, and the saved set does not change.

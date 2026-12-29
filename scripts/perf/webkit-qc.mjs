@@ -252,7 +252,7 @@ export async function wd(method, path, body, driver = DRIVER) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Open the app as "phone" or "tablet" in WebKit, with Show tap timings on. */
-/** keepIntro: leave the first-run tour and "What's New?" up (by default they are closed, which the server remembers). */
+/** keepIntro: leave the first-run tour and "What's new?" up (by default they are closed, which the server remembers). */
 export async function openDevice(
   device,
   { appUrl = "http://localhost:7860", size, path = "/", keepIntro = false } = {},
@@ -330,7 +330,7 @@ export function makePage({ sessionId, device, driver = DRIVER, touch = false }) 
       }
       throw new Error("App didn't finish loading (no tap timings box). Is the server running?");
     },
-    /** Close the first-run tour, the question after it, "What's New?" and a holiday's greeting (the server remembers). A script click adds no tap timings row. */
+    /** Close the first-run tour, the question after it, "What's new?" and a holiday's greeting (the server remembers). A script click adds no tap timings row. */
     async closeIntro() {
       // The tutorial, the chat tip and the AI basics offer can appear a moment late (after settings sync).
       const skipped = () =>
@@ -338,7 +338,7 @@ export function makePage({ sessionId, device, driver = DRIVER, touch = false }) 
           const skip = [...document.querySelectorAll("button")].find(
             (b) =>
               b.offsetParent &&
-              (/^(Skip Tutorial|Got it|Keep it|I know this, skip|No)$/.test(b.textContent.trim()) ||
+              (/^(Skip tutorial|Got it|Keep it|I know this, skip|No)$/.test(b.textContent.trim()) ||
                 // The tour card's own Skip (one word on every step).
                 (b.textContent.trim() === "Skip" && b.closest('[data-component="OnboardingTutorial.Card"]'))),
           );

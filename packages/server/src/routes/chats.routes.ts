@@ -990,7 +990,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     return updated ? normalizeChatForResponse(updated) : updated;
   });
 
-  // The quick switch and Chat Settings pick: it applies to this chat only. A catalog model is stored
+  // The quick switch and Chat settings pick: it applies to this chat only. A catalog model is stored
   // as an override on one of the Connection's Models (its key and endpoint); a model the library already holds
   // points the chat at that saved Model instead. The previous choices are kept for "Recent" and Undo.
   // Archive / Unarchive (owner call 18): the chat and its branches leave the normal lists, or come back.
@@ -1333,11 +1333,11 @@ export async function chatsRoutes(app: FastifyInstance) {
           : clampChatSummaryPreviousCount(incoming.summaryPreviousCount);
     }
     if (Object.prototype.hasOwnProperty.call(incoming, "illustratorRunInterval")) {
-      // Numbers clamp to 0-100; anything else returns the chat to the agent's Run Interval.
+      // Numbers clamp to 0-100; anything else returns the chat to the agent's Run interval.
       incoming.illustratorRunInterval = normalizeIllustratorRunInterval(incoming.illustratorRunInterval);
     }
     if (Object.prototype.hasOwnProperty.call(incoming, "illustratorVideoRunInterval")) {
-      // Same 0-100 range; anything else returns the chat to the agent's Video Run Interval.
+      // Same 0-100 range; anything else returns the chat to the agent's Video run interval.
       incoming.illustratorVideoRunInterval = normalizeIllustratorRunInterval(incoming.illustratorVideoRunInterval);
     }
     if (
@@ -1469,7 +1469,7 @@ export async function chatsRoutes(app: FastifyInstance) {
           req.params.id,
           async (freshMeta) => ({
             ...mergeIncoming(freshMeta),
-            // Hide against the settings as storage saves them: turning on Memory Recall turns Advanced Memory off.
+            // Hide against the settings as storage saves them: turning on Memory recall turns Advanced Memory off.
             ...(await summaryHidingPatch(storage, req.params.id, freshMeta, {
               ...freshMeta,
               ...exclusiveMemoryRecallPatch(freshMeta, mergeIncoming(freshMeta)),
@@ -2170,7 +2170,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     return answerChatRequest(reply, () => summaryVectorStatus(app.db, storage, req.params.id));
   });
 
-  // The summaries the latest reply used, for Active Context (#11136).
+  // The summaries the latest reply used, for Active context (#11136).
   app.get<{ Params: { id: string } }>("/:id/summaries/active", async (req, reply) => {
     return answerChatRequest(reply, () => chatSummaryActiveContext(storage, req.params.id));
   });
@@ -2381,7 +2381,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     const chat = await storage.getById(req.params.chatId);
     if (!chat) return notFound(reply, "Chat not found");
     // Disabling retention leaves existing recovery entries usable, but message-only restore cannot restore Game state.
-    if (chat.mode === "game") return reply.status(409).send({ error: "Messages cannot be restored in Game Mode." });
+    if (chat.mode === "game") return reply.status(409).send({ error: "Messages cannot be restored in Game mode." });
     const active = (app as unknown as { activeGenerations?: Map<string, unknown> }).activeGenerations;
     if (active?.has(req.params.chatId))
       return reply.status(409).send({ error: "Wait for the current generation to finish before restoring messages." });
@@ -2929,7 +2929,7 @@ export async function chatsRoutes(app: FastifyInstance) {
   });
 
   // Bring the bars and custom fields of the chat's cards into the trackers it shows (#11941). Saved as a hand edit,
-  // like the State Editor's, so a regenerated reply keeps it.
+  // like the State editor's, so a regenerated reply keeps it.
   app.post<{ Params: { id: string } }>("/:id/game-state/sync-from-cards", async (req, reply) => {
     return withChatMetadataPatchQueue(req.params.id, async () => {
       const chat = await storage.getById(req.params.id);
@@ -3005,7 +3005,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     if (body.time !== undefined) fields.time = coerceGameStateTextValue(body.time);
     if (body.location !== undefined) {
       if (ownerSpatialProjection?.ownerMode === "game") {
-        logger.debug("[game-state] Ignored location patch because Spatial Context is authoritative");
+        logger.debug("[game-state] Ignored location patch because spatial context is authoritative");
       } else {
         fields.location = coerceGameStateTextValue(body.location);
       }
@@ -3018,7 +3018,7 @@ export async function chatsRoutes(app: FastifyInstance) {
     // Repair the Inventory Tracker arrays on the way in. Without this the agent
     // apply path is the only writer that enforces row shape, quantity bounds, and
     // the equipped/carried split — an older client, a direct API call, or the
-    // Agent Suite editor could persist rows the agent itself could never produce.
+    // Agent suite editor could persist rows the agent itself could never produce.
     //
     // The normalizer only repairs the three tracker arrays and hands anything that is
     // not an object straight back, so the shape of `playerStats` itself is checked here.

@@ -360,7 +360,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
   {
     id: "personal-extensions",
     tab: "addons",
-    label: "Personal Extensions",
+    label: "Personal extensions",
     description: "Sandboxed extension drafts authored by Professor Mari.",
     aliases: ["extensions", "addons", "local code", "browser", "server", "professor mari"],
   },

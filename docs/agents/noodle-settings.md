@@ -13,9 +13,9 @@ If you are new to Noodle, read [Noodle: The In-App Social Timeline](noodle.md) f
 | Page | Sections |
 | --- | --- |
 | **General** | [Refresh](#refresh), [Translation](#translation) |
-| **Timeline** | [Activity](#activity), [Image Generation](#image-generation) |
-| **Participants** | [Invites](#invites), [Random users](#random-users) (**Ambient Profiles**), [Active Accounts](#active-accounts) |
-| **Advanced** | **Noodle Prompt**, [Image Understanding](#image-understanding), [Timeline Writing](#timeline-writing), [World / Lore](#world--lore), [Carryover](#carryover), [Reset Noodle](#reset-noodle) |
+| **Timeline** | [Activity](#activity), [Image generation](#image-generation) |
+| **Participants** | [Invites](#invites), [Random users](#random-users) (**Ambient Profiles**), [Active accounts](#active-accounts) |
+| **Advanced** | **Noodle prompt**, [Image understanding](#image-understanding), [Timeline writing](#timeline-writing), [World / lore](#world--lore), [Carryover](#carryover), [Reset Noodle](#reset-noodle) |
 
 All Noodle settings are global. They apply to every persona and chat. Changes save as you make them. A full list of defaults is in [Settings and defaults](#settings-and-defaults).
 
@@ -44,7 +44,7 @@ Translations are kept in this browser, whether automatic or made with **Translat
 
 - **Professor Mari participates**: default **on**. Turn it off to hide her from account discovery and exclude her from new posts, replies, reactions, mentions, profile generation and chat carryover. Existing history stays, and turning it on again restores her account.
 - **Characters to Invite**: a search box that filters both the folder list and the character list.
-- **Add from Folder**: expands your character folders. Check one or more, then click the invite button at the bottom. Its label reads **Select folders to invite** when nothing is checked, **Selected folder characters are invited** when all are already invited, and **Invite N characters** when there are new ones.
+- **Add from folder**: expands your character folders. Check one or more, then click the invite button at the bottom. Its label reads **Select folders to invite** when nothing is checked, **Selected folder characters are invited** when all are already invited, and **Invite N characters** when there are new ones.
 - **Characters**: every character in your library. Each row has an invite or remove button and a status: **Invited**, **Included by folder** or **Not invited**.
 
 Inviting from a folder is a one-time bulk action, not a live sync. Characters you add to the folder later are not invited automatically.
@@ -57,7 +57,7 @@ Turn them on with the **Random users** row at the top of the **Characters** list
 
 **Ambient Profiles** on the **Participants** page lets you edit these identities or generate a different set. Rerolling keeps posts and relationships but removes profile images.
 
-## Active Accounts
+## Active accounts
 
 **Active Accounts** sets how many eligible accounts take part in one refresh. Eligible accounts are your invited characters, folder-included characters and random users, if on. Your active persona is always eligible on top, and so is Professor Mari while she participates.
 
@@ -79,7 +79,7 @@ Each field caps what one refresh may create. Set a field to 0 to stop that kind 
 | **Reposts** | 4 | 0 to 100 |
 | **Likes** | 18 | 0 to 500 |
 
-## Image Generation
+## Image generation
 
 This section lets Noodle attach AI-made images to some posts. It needs an image model. See [Supported AI Providers](../connections/providers-reference.md) and [Image Generation Providers and Setup](../media/image-providers.md).
 
@@ -96,9 +96,9 @@ This section lets Noodle attach AI-made images to some posts. It needs an image 
 
 If it did not work: with image generation on but no usable image model, a refresh is blocked with "Choose an image generation connection for Noodle first." A failed image is retried once. If it fails again, the refresh goes on and publishes a clean text-only post.
 
-The template for these image prompts is **Noodle Post Image**. Edit it under **Settings → Media → Prompt overrides**. Your image instructions go into that template, and the result goes through your style profile. See [Prompt Overrides for Image and Video](../media/prompt-overrides.md) and [Image style Profiles](../media/style-profiles.md). Professor Mari has no character card, so her image posts use her built-in avatar and reference art.
+The template for these image prompts is **Noodle post image**. Edit it under **Settings → Media → Prompt overrides**. Your image instructions go into that template, and the result goes through your style profile. See [Prompt Overrides for Image and Video](../media/prompt-overrides.md) and [Image Style Profiles](../media/style-profiles.md). Professor Mari has no character card, so her image posts use her built-in avatar and reference art.
 
-## Image Understanding
+## Image understanding
 
 This section decides how the timeline writer sees pictures already on the timeline.
 
@@ -108,7 +108,7 @@ This section decides how the timeline writer sees pictures already on the timeli
 
 Captioning still sends timeline images to the captioning model when **Show images to the writer** is off.
 
-## Timeline Writing
+## Timeline writing
 
 This section tunes the refresh writer's tone and memory.
 
@@ -117,11 +117,11 @@ This section tunes the refresh writer's tone and memory.
 
 ### Customize the writer's voice
 
-You can rewrite the writer's built-in tone and creative-freedom instructions under **Settings → Media → Prompt overrides → Noodle Timeline Voice & Tone**. The section is titled "Image," but the list holds every customizable Noodle and Conversation text prompt. The default text there follows **Enhanced tone & continuity** until you save your own text, and then yours is used regardless.
+You can rewrite the writer's built-in tone and creative-freedom instructions under **Settings → Media → Prompt overrides → Noodle timeline voice & tone**. The section is titled "Image," but the list holds every customizable Noodle and Conversation text prompt. The default text there follows **Enhanced tone & continuity** until you save your own text, and then yours is used regardless.
 
-This override covers voice and tone only. The rules that keep a refresh valid, such as which structured actions are allowed, are in the **Noodle Prompt** on the **Advanced** page.
+This override covers voice and tone only. The rules that keep a refresh valid, such as which structured actions are allowed, are in the **Noodle prompt** on the **Advanced** page.
 
-## World / Lore
+## World / lore
 
 **Lorebook context** (default **off**) lets a refresh use lorebook entries. When on, each refresh scans recent Noodle post and reply text, plus the active characters' profiles, for lorebook keyword matches. Matching entries are added as world context for the accounts in that refresh. Only lorebooks linked to an active character, or marked global, can activate. Activated content gets 400 tokens per active account, at least 1,500 and at most 8,192 per refresh.
 

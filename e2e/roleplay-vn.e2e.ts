@@ -56,7 +56,7 @@ async function fixture(request: APIRequestContext, art = false) {
       ).toBeTruthy();
     }
     const chat = await create("/api/chats", {
-      name: "Visual Novel proof",
+      name: "Visual novel proof",
       mode: "roleplay",
       characterIds: [character.id],
     });
@@ -112,7 +112,7 @@ async function streamingProvider(request: APIRequestContext, chatId: string) {
   if (!address || typeof address === "string") throw new Error("The VN provider did not bind");
   const connection = await request.post("/api/connections", {
     data: {
-      name: "Visual Novel stream",
+      name: "Visual novel stream",
       provider: "custom",
       baseUrl: `http://127.0.0.1:${address.port}/v1`,
       apiKey: "e2e-visual-novel",
@@ -238,13 +238,13 @@ for (const theme of ["dark", "light"] as const) {
       await message.click();
       await message.getByRole("button", { name: "Edit", exact: true }).click();
       await message.locator("textarea").fill("A revised opening.\n\nThe latest paragraph is edited.");
-      await vn.getByRole("button", { name: "Return to Visual Novel" }).click();
+      await vn.getByRole("button", { name: "Return to Visual novel" }).click();
       await vn.getByRole("button", { name: "Show chat history" }).click();
       await expect(message.locator("textarea")).toHaveValue("A revised opening.\n\nThe latest paragraph is edited.");
       await message.getByRole("button", { name: "Save edit", exact: true }).click();
       await expect(message).toContainText("The latest paragraph is edited.");
       await page.screenshot({ path: info.outputPath(`history-${theme}.png`), animations: "disabled" });
-      await vn.getByRole("button", { name: "Return to Visual Novel" }).click();
+      await vn.getByRole("button", { name: "Return to Visual novel" }).click();
       await expect(vn).toContainText("The latest paragraph is edited.");
       await expect(page.locator("[data-chat-scroll] [data-message-id]")).toHaveCount(0);
       await expect(input).toHaveValue("An unsent response stays here.");
@@ -417,7 +417,7 @@ test("Roleplay VN starts an inactive chat's completed regenerated swipe at its f
   let releaseGeneration!: () => void;
   try {
     const inactiveChatResponse = await request.post("/api/chats", {
-      data: { name: "Other Visual Novel chat", mode: "roleplay", characterIds: [data.character.id] },
+      data: { name: "Other Visual novel chat", mode: "roleplay", characterIds: [data.character.id] },
     });
     expect(inactiveChatResponse.ok(), await inactiveChatResponse.text()).toBeTruthy();
     const inactiveChat = await inactiveChatResponse.json();
@@ -697,7 +697,7 @@ test("Roleplay VN keeps each swipe's own text when a held rewrite finishes", asy
     await previousSwipe.click();
     await expect(message).toContainText("A small light flickers across the desk.");
     await expect(message).not.toContainText("The polished ending.");
-    await vn.getByRole("button", { name: "Return to Visual Novel" }).click();
+    await vn.getByRole("button", { name: "Return to Visual novel" }).click();
     await expect(paragraph).toContainText("The archive falls quiet.");
     await page.getByRole("button", { name: "Next paragraph" }).click();
     await page.getByRole("button", { name: "Next paragraph" }).click();
@@ -718,7 +718,7 @@ test("Roleplay wizard and Appearance persist the VN choice and art scales", asyn
       useChatStore.getState().setShouldOpenWizard(true);
       useChatStore.getState().setShouldOpenSettings(true);
     });
-    await expect(page.getByRole("radio", { name: "Visual Novel", exact: true })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "Visual novel", exact: true })).toBeChecked();
     await expect(page.getByText("Change this anytime in Settings → Appearance → Roleplay.")).toBeVisible();
     await page.getByRole("radio", { name: "Classic", exact: true }).click();
     await expect
@@ -739,7 +739,7 @@ test("Roleplay wizard and Appearance persist the VN choice and art scales", asyn
       ui.setSettingsTargetControlId("roleplay-vn-display");
     });
     await waitForSidebar(page);
-    const toggle = page.getByRole("switch", { name: "Visual Novel display", exact: true });
+    const toggle = page.getByRole("switch", { name: "Visual novel display", exact: true });
     await expect(toggle).not.toBeChecked();
     await page
       .locator(`label[for="${await toggle.getAttribute("id")}"]`)
@@ -848,7 +848,7 @@ test("Roleplay VN follows the selected swipe and the next chat's display choice"
     await message.click();
     await message.getByRole("button", { name: "Previous swipe", exact: true }).click();
     await expect(message).toContainText("The archive falls quiet.");
-    await vn.getByRole("button", { name: "Return to Visual Novel" }).click();
+    await vn.getByRole("button", { name: "Return to Visual novel" }).click();
     await expect(vn).toContainText("A small light flickers across the desk.");
     await page.evaluate(async (chatId) => {
       const { useChatStore } = (await import("/src/stores/chat.store.ts" as string)) as PageChatStoreModule;
@@ -999,7 +999,7 @@ test("VN history opens at the newest message and scene art respects size, activi
     await expect(history.locator(`[data-message-id="${latest.id}"]`).first()).toBeInViewport();
     await expect(history.getByRole("button", { name: "Reply", exact: true })).toHaveCount(0);
     const frame = history;
-    const collapse = vn.getByRole("button", { name: "Return to Visual Novel" });
+    const collapse = vn.getByRole("button", { name: "Return to Visual novel" });
     await expect(frame).toHaveCSS("border-bottom-width", "1px");
     const frameBox = (await frame.boundingBox())!;
     const collapseBox = (await collapse.boundingBox())!;
@@ -1010,7 +1010,7 @@ test("VN history opens at the newest message and scene art respects size, activi
     await history.evaluate((element) => {
       element.scrollTop = 0;
     });
-    await vn.getByRole("button", { name: "Return to Visual Novel" }).click();
+    await vn.getByRole("button", { name: "Return to Visual novel" }).click();
     await expand.click();
     await expect
       .poll(() => history.evaluate((element) => element.scrollHeight - element.scrollTop - element.clientHeight))

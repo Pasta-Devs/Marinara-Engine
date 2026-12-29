@@ -89,8 +89,8 @@ type FirstFramePlan =
   | { kind: "selfie"; avatarFallback: boolean };
 
 /**
- * Whether this chat takes selfies: Generated Selfies on and an image model to draw them, the chat's own Selfie model
- * or the Images default (passed in by the caller). With selfies off the Selfie model is hidden in Chat Settings, so
+ * Whether this chat takes selfies: Generated selfies on and an image model to draw them, the chat's own Selfie model
+ * or the Images default (passed in by the caller). With selfies off the Selfie model is hidden in Chat settings, so
  * it must not be used here.
  */
 export async function conversationSelfiesAvailable(
@@ -111,7 +111,7 @@ export async function generateConversationVideo(args: {
   charInfo: PromptCharacter[];
   /** The chat's persona: a clip that names it is filed in the persona's gallery too. */
   persona?: IllustratorPersonaReference | null;
-  /** The chat's own text connection (null for the built-in local model); the Prompt Model override wins. */
+  /** The chat's own text connection (null for the built-in local model); the Prompt model override wins. */
   promptConnection: IllustratorPromptConnection | null;
   promptConnectionId: string | null;
   context?: string | null;
@@ -147,7 +147,7 @@ export async function generateConversationVideo(args: {
   args = { ...args, context: await fitVideoContext(args, connections, debugOverrideEnabled) };
 
   // A clip the user asks for (/video, the Gallery's Video button) has no context of its own: it reads the recent
-  // conversation instead, as much of it as Illustrator reads for a picture (its Agent Budget). The video prompt and
+  // conversation instead, as much of it as Illustrator reads for a picture (its Agent budget). The video prompt and
   // a selfie first frame both use it, so the clip and its starting picture show the same moment.
   const names = new Map(args.charInfo.map((character) => [character.id, character.name]));
   const recent = args.context?.trim()
@@ -205,7 +205,7 @@ export async function generateConversationVideo(args: {
           : `Write a short video message from ${characterName} that fits the current conversation.`,
       );
     }
-    // Attach Card Appearance for videos: everyone in the chat (and the persona) with their appearance details, for
+    // Attach card appearance for videos: everyone in the chat (and the persona) with their appearance details, for
     // the writer to build into the prompt in its format; nothing is pasted after it.
     if (
       args.chatMeta.selfieVideoIncludeCharacterAppearance === true &&
@@ -266,8 +266,8 @@ export async function generateConversationVideo(args: {
       throw new ChatVideoError(
         502,
         result.finishReason === "length"
-          ? "The Prompt Model used its whole response budget before writing the video prompt. Try a model that thinks less, or shorter Video Prompting Instructions."
-          : "The Prompt Model returned an empty video prompt.",
+          ? "The prompt model used its whole response budget before writing the video prompt. Try a model that thinks less, or shorter Video prompting instructions."
+          : "The prompt model returned an empty video prompt.",
       );
     }
   }
@@ -331,7 +331,7 @@ export async function generateConversationVideo(args: {
 }
 
 /**
- * A description past VIDEO_CONTEXT_MAX_CHARS goes back to the Prompt Model once to be shortened. When that fails or
+ * A description past VIDEO_CONTEXT_MAX_CHARS goes back to the Prompt model once to be shortened. When that fails or
  * still runs long, it is cut at the limit, so the clip is made either way.
  */
 async function fitVideoContext(
@@ -352,7 +352,7 @@ async function fitVideoContext(
       connections,
       resolveBaseUrl,
     });
-    // ponytail: a fixed instruction, not a Prompt Overrides entry; register one if users ask to edit it.
+    // ponytail: a fixed instruction, not a Prompt overrides entry; register one if users ask to edit it.
     const system =
       `Shorten this description of a short video message to under ${VIDEO_CONTEXT_MAX_CHARS} characters. ` +
       "Keep who is in it, what they wear and do, the setting, the camera, and any spoken lines. " +
@@ -387,7 +387,7 @@ async function fitVideoContext(
       return answer;
     }
     logger.warn(
-      "[conversation/video] The Prompt Model did not shorten a %d-character video description; cutting it at %d",
+      "[conversation/video] The prompt model did not shorten a %d-character video description; cutting it at %d",
       context.length,
       VIDEO_CONTEXT_MAX_CHARS,
     );
@@ -432,7 +432,7 @@ async function planFirstFrame(
   if (mode === "picture" && !selfiesOn) {
     throw new ChatVideoError(
       400,
-      "Turn on Generated Selfies in Chat settings and give selfies an image model (the chat's own or the Images default), or pick another first frame.",
+      "Turn on Generated selfies in Chat settings and give selfies an image model (the chat's own or the Images default), or pick another first frame.",
     );
   }
   if (mode === "picture" || (mode === "picture_or_avatar" && selfiesOn)) {
@@ -625,7 +625,7 @@ async function runSelfie(
     chatMeta: { ...args.chatMeta, illustratorImagesPerGeneration: 1 },
     charInfo: args.charInfo,
     persona: null,
-    // The selfie runtime resolves the Prompt Model the same way; a chat with neither reports it as a selfie error.
+    // The selfie runtime resolves the Prompt model the same way; a chat with neither reports it as a selfie error.
     promptConnection: args.promptConnection as IllustratorPromptConnection,
     promptConnectionId: args.promptConnectionId ?? "",
     debugMode: args.debugMode,
@@ -651,7 +651,7 @@ async function runSelfie(
   return galleryId;
 }
 
-/** How many recent messages Illustrator reads for a picture (its Agent Budget context size); videos read as many. */
+/** How many recent messages Illustrator reads for a picture (its Agent budget context size); videos read as many. */
 export async function loadIllustratorContextSize(db: DB): Promise<number> {
   const illustrator = await createAgentsStorage(db)
     .getByType("illustrator")
@@ -689,7 +689,7 @@ export function startConversationVideoCommand(args: {
   const characterId = args.characterId;
   args.sendEvent({ type: "video_started", data: { characterId, messageId: args.messageId } });
   return (async () => {
-    // The Video Run Interval counts from this message as the clip starts, and is given back if it fails. Whether a
+    // The Video run interval counts from this message as the clip starts, and is given back if it fails. Whether a
     // clip may run was decided with the reply, so this claim is never refused.
     const videoRun = await claimAutomaticVideoRun(createChatsStorage(args.db), args.chatId, args.messageId);
     try {

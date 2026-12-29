@@ -184,7 +184,7 @@ test("Support Diagnostics copies while the iPad tap is still being handled", asy
   await seedShell(page, { rightPanelOpen: true, rightPanel: "settings", settingsTab: "advanced" });
   await page.goto("/");
 
-  await page.getByRole("button", { name: "Copy Support Diagnostics", exact: true }).tap();
+  await page.getByRole("button", { name: "Copy support diagnostics", exact: true }).tap();
 
   await expect(page.getByText("Support diagnostics copied.", { exact: true })).toBeVisible();
   await expect

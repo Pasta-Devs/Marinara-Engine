@@ -2,7 +2,7 @@ import { announce } from "../../lib/live-announcer";
 import { useScrollEdgeFade } from "../../hooks/use-scroll-edge-fade";
 import { WindowTitle } from "../../lib/theme-slots";
 import { isTouchDevice } from "../../lib/touch-device";
-import { RUNS_ON_PHONE } from "../../lib/build-flags";
+import { PHONE_BRANCH, PHONE_CHANNEL, RUNS_ON_PHONE } from "../../lib/build-flags";
 import { canReportProblem } from "../../lib/problem-report";
 import {
   Children,
@@ -1092,11 +1092,17 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   // The desktop app's Engine can run a release channel's copy, which the install itself does not know of.
   const desktopChannel = useDesktopChannel();
   const desktopRunning = desktopChannel?.running ? desktopChannel.channel : null;
-  const installedChannelId = desktopRunning?.id ?? installedChannel.data?.channel;
-  // A channel other than the built-in two (release-channels.json) shows its own name.
+  // A phone's page says which channel CI built it for (an Android bundle or a TestFlight build); its core is not asked.
+  const installedChannelId = desktopRunning?.id ?? (RUNS_ON_PHONE ? PHONE_CHANNEL : installedChannel.data?.channel);
+  // A channel other than the built-in two (release-channels.json) shows its own name: on a phone, its branch's.
   const listedChannel =
     installedChannelId && installedChannelId !== "stable" && installedChannelId !== "staging"
-      ? (desktopRunning ?? installedChannel.data?.channels?.find((channel) => channel.id === installedChannelId))
+      ? (desktopRunning ??
+        (RUNS_ON_PHONE
+          ? PHONE_BRANCH
+            ? { label: PHONE_BRANCH }
+            : undefined
+          : installedChannel.data?.channels?.find((channel) => channel.id === installedChannelId)))
       : undefined;
   const versionLabel = listedChannel
     ? t("home.browser.channelVersion", { version: APP_VERSION, channel: listedChannel.label })
@@ -3388,7 +3394,7 @@ next card) leaves its space between them instead of under the links. */}
         title={t("home.browser.faqWindowTitle")}
         width="max-w-5xl"
       >
-        <HomeFaq headerless faqOnly expanded className="max-w-none" onAskMari={() => setFaqOpen(false)} />
+        <HomeFaq onAskMari={() => setFaqOpen(false)} />
       </Modal>
       <Modal
         open={thingsToTryOpen}

@@ -926,7 +926,7 @@ const cases: RegressionCase[] = [
       assert.match(serviceSource, /meta\.gameSceneConnectionId \?\? config\.connectionId/u);
       assert.match(serviceSource, /meta\.gameImageConnectionId \?\? settings\.imageConnectionId/u);
       assert.match(serviceSource, /meta\.gameVideoConnectionId \?\? settings\.videoConnectionId/u);
-      assert.match(storyboardServiceSource, /Install the Storyboard Agent before generating Game storyboards/u);
+      assert.match(storyboardServiceSource, /Install the Storyboard agent before generating Game storyboards/u);
       assert.match(storyboardServiceSource, /storyboardAgentImageConnectionId/u);
       assert.match(storyboardServiceSource, /storyboardAgentVideoConnectionId/u);
       assert.match(storyboardServiceSource, /meta\.storyboardAgentIncludeCharacterAppearance !== false/u);
@@ -977,7 +977,7 @@ const cases: RegressionCase[] = [
       }).videoTemplates[0];
       assert.deepEqual(
         { id: relabeledVideoTemplate?.id, name: relabeledVideoTemplate?.name },
-        { id: LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE_ID, name: "Narration Passthrough" },
+        { id: LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE_ID, name: "Narration passthrough" },
         "Existing Storyboard configs should receive the clearer Stage 4 built-in label without changing its id",
       );
 
@@ -1035,7 +1035,7 @@ const cases: RegressionCase[] = [
         .map((path) => readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8"))
         .join("\n");
 
-      assert.equal(videoPreset?.name, "Narration Passthrough");
+      assert.equal(videoPreset?.name, "Narration passthrough");
       assert.equal(videoPreset?.promptTemplate, LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE);
       assert.equal(LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE, "${narrationSummary}");
       assert.doesNotMatch(storyboardSource, /ltxDirectorPrompt:\s*promptBuild/);
@@ -1914,10 +1914,10 @@ const cases: RegressionCase[] = [
         });
       assert.match((await plan(false, "Plan the scene.")).systemPrompt, /^Plan the scene\./u);
       await assert.rejects(plan(false, "   "), {
-        message: "The Storyboard Agent has no illustration planner prompt configured.",
+        message: "The Storyboard agent has no illustration planner prompt configured.",
       });
       await assert.rejects(plan(true, ""), {
-        message: "The Storyboard Agent has no animation planner prompt configured.",
+        message: "The Storyboard agent has no animation planner prompt configured.",
       });
     },
   },

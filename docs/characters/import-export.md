@@ -4,7 +4,7 @@ A character card is one file that contains one character: name, description, per
 
 ## Importing a character
 
-Before you start: have a character card file on your device. To find cards online instead, see [Card Browser](bot-browser.md).
+Before you start: have a character card file on your device. To find cards online instead, see [Card browser](bot-browser.md).
 
 1. Open **Library**, then **Characters**.
 2. Click **Import** at the top. The **Import character** strip opens at the top of the page, above your cards, with the import options.
@@ -44,7 +44,7 @@ If it did not work: read the red message next to the file. The other files in th
 | **Import tags** | **Tag imported** (on by default): adds the tag **Imported**. |
 | | **Tag source** (on by default): adds where the file came from: **ST** for a SillyTavern card, **CharX** for a `.charx`, **Marinara** for a Marinara export. |
 
-A card that Marinara itself exported (any **Compatible** or **Marinara Native** file) gets neither tag when you import it back, since it is your own card coming home. The hint under the boxes says so. Cards from the [Bot Browser](bot-browser.md) are still tagged with their site.
+A card that Marinara itself exported (any **Compatible** or **Marinara native** file) gets neither tag when you import it back, since it is your own card coming home. The hint under the boxes says so. Cards from the [Bot Browser](bot-browser.md) are still tagged with their site.
 
 Imported items keep their own name and description. To find everything you imported, pick **Imported** in the **Tags** filter next to search. Every Library import strip (Characters, Personas, Lorebooks, Presets) and the chat import has the same two **Import tags** boxes. The [Bot Browser](bot-browser.md) uses the site's name as the source, for example **Chub**.
 
@@ -70,12 +70,12 @@ To move a whole SillyTavern install, use the bulk importer in **Settings** on th
 
 When a card's author releases a newer version, you can update your copy in place instead of adding a second one. The character keeps its **Title / comment**, chats, memories, gallery, sprites, folder, favorite star, colors and your own tags. Its current card is saved to **Version history** first (even with automatic versioning off), so you can go back.
 
-### From the Import strip
+### From the import strip
 
 1. Import the newer card file as usual (steps above).
-2. If it looks like a character you already have, the import pauses on **Already in your library**, and the window scrolls up to it. Marinara matches a card downloaded from the same Card Browser page, or one with the same name and creator. The reason is shown under each choice.
+2. If it looks like a character you already have, the import pauses on **Already in your library**, and the window scrolls up to it. Marinara matches a card downloaded from the same card browser page, or one with the same name and creator. The reason is shown under each choice.
 3. For each card, pick one:
-   - **Update "Name"**: update that character in place. This is the default only for a card from the same Card Browser page.
+   - **Update "Name"**: update that character in place. This is the default only for a card from the same card browser page.
    - **Update another character…**: pick any character from a list. Use this for a card that came another way, for example from a website into SillyTavern and then into Marinara, so its name or creator no longer matches.
    - **Add as a new character**: keep both. This is the default when only the name and creator match, for example a card you exported yourself, so nothing is overwritten unless you choose to.
    - **Skip this card**: leave it out.
@@ -89,7 +89,7 @@ When a card's author releases a newer version, you can update your copy in place
 2. Click **⋯** at the top and choose **Update from card file…**.
 3. Pick the newer card (.png, .json or .charx), check the choices and click **Update**.
 
-For a character downloaded from the [Card Browser](bot-browser.md), the same menu has **Check for update**. It opens that card's page in the Card Browser, where you can compare and import the newer version.
+For a character downloaded from the [Card browser](bot-browser.md), the same menu has **Check for update**. It opens that card's page in the card browser, where you can compare and import the newer version.
 
 ### Creator notes
 
@@ -115,13 +115,13 @@ Open the character, find **Version history** under **Details** and restore the v
 
 | Format | What you get | Best for |
 | --- | --- | --- |
-| **Marinara Native** | A `.marinara.json` file with Marinara metadata, sprites, gallery images and attached lorebooks. | Moving a character between Marinara installs with full detail. |
+| **Marinara native** | A `.marinara.json` file with Marinara metadata, sprites, gallery images and attached lorebooks. | Moving a character between Marinara installs with full detail. |
 | **Compatible JSON** | A plain card file other apps can read. It drops Marinara-only extras such as sprites and gallery images. | Other apps that read JSON cards. |
-| **Compatible PNG Card** | A card image with the data inside the picture. It leaves out sprites and gallery images unless you tick **Include sprites** (see below). | Apps and sites that expect a PNG card, such as SillyTavern, Chub and Risu. |
+| **Compatible PNG card** | A card image with the data inside the picture. It leaves out sprites and gallery images unless you tick **Include sprites** (see below). | Apps and sites that expect a PNG card, such as SillyTavern, Chub and Risu. |
 
-When the character has sprites, the window shows an **Include sprites** checkbox under the formats with how much they add to the file (for example "about 7.5 MB more"). It starts unticked: other apps ignore Marinara sprites, and they can make a PNG card many times larger. Tick it when the PNG is going to another Marinara user, who then gets the sprites on import. **Marinara Native** always keeps them.
+When the character has sprites, the window shows an **Include sprites** checkbox under the formats with how much they add to the file (for example "about 7.5 MB more"). It starts unticked: other apps ignore Marinara sprites, and they can make a PNG card many times larger. Tick it when the PNG is going to another Marinara user, who then gets the sprites on import. **Marinara native** always keeps them.
 
-**Compatible PNG Card** uses the avatar as you cropped it in the editor, so the framing is the same in other apps. Without a crop, the whole picture is used.
+**Compatible PNG card** uses the avatar as you cropped it in the editor, so the framing is the same in other apps. Without a crop, the whole picture is used.
 
 Every format is made from the saved card. If the editor has unsaved changes, such as a crop you just set, the **Export character** window says so and offers **Save changes**; save before you pick a format to include them.
 
@@ -136,7 +136,7 @@ Both **Compatible** formats append non-empty **Backstory** and **Appearance** fi
 
 All three formats keep the character's **Title / comment**, the short note under its name. When you or someone you share the card with imports the file into Marinara as a new character, the new character has the same one. Other apps ignore it.
 
-A card's [Player Setup](interactive-onboarding.md) is kept by **Marinara Native** and **Compatible PNG Card**, so the card still asks its questions when someone imports it into Marinara. **Compatible JSON** leaves it out.
+A card's [Player Setup](interactive-onboarding.md) is kept by **Marinara native** and **Compatible PNG card**, so the card still asks its questions when someone imports it into Marinara. **Compatible JSON** leaves it out.
 
 ## Export many characters at once
 
@@ -144,7 +144,7 @@ A card's [Player Setup](interactive-onboarding.md) is kept by **Marinara Native*
 2. Click **Select** next to the page title (the check icon) and click the characters you want.
 3. Click **Export** in the bar at the bottom. Marinara downloads `marinara-characters.zip`.
 
-The zip holds one **Marinara Native** file per character. Bulk export has no PNG or JSON option. Use single-character export for those. For more ways to select characters, see [Organizing Your Character Library](library-organization.md#export-or-delete-many-characters).
+The zip holds one **Marinara native** file per character. Bulk export has no PNG or JSON option. Use single-character export for those. For more ways to select characters, see [Organizing Your Character Library](library-organization.md#export-or-delete-many-characters).
 
 ## Related guides
 

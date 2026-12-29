@@ -48,7 +48,7 @@ test("a preset section row keeps room for its name on a phone", async ({ page, r
       useChatStore.getState().setShouldOpenSettings(true);
     });
     const drawer = page.locator(".mari-chat-settings-drawer");
-    await drawer.getByText("Prompt Preset", { exact: true }).click();
+    await drawer.getByText("Prompt preset", { exact: true }).click();
     await drawer.locator("[data-prompt-preset-quick-editor-disclosure] > button").click();
     const row = drawer.locator('[data-touch-reorder-item="preset-section"]').first();
     await expect(row).toBeVisible();

@@ -19,7 +19,7 @@ Before you start: install the agent first. Open **Library → Agents**, find the
 
 The agents you added appear as active, each with a small remove button. You can add or remove agents at any time.
 
-> **Note:** Each chat mode shows only the agents that work in that mode. In Conversation, installed games appear in the games picker and **Calls** adds toolbar controls. In Game Mode, pick agents when you create the game or add them later.
+> **Note:** Each chat mode shows only the agents that work in that mode. In Conversation, installed games appear in the games picker and **Calls** adds toolbar controls. In Game mode, pick agents when you create the game or add them later.
 
 If an agent did not run, check that **Enable agents** is on, that the agent is active in this chat, and that its mode matches your chat.
 
@@ -29,7 +29,7 @@ These controls are in the same **Agents** section. An agent's settings card, suc
 
 - **Agent menus** (Roleplay only): click an agent's name to open its settings card and jump to it.
 - **Trackers control** (Roleplay only): a folded card with the tracker options below.
-- **Agent Suite**: opens a viewer where you read and edit what agents stored for this chat.
+- **Agent suite**: opens a viewer where you read and edit what agents stored for this chat.
 - **Review agent outputs**: makes lorebook, summary and character card changes wait for your approval. In Roleplay it is inside **Trackers control**. See [Agent Approvals and the Agent Suite](approvals-and-agent-suite.md).
 
 Options inside **Trackers control**:
@@ -48,13 +48,13 @@ The choice belongs to this agent in this chat. Matching entries follow the norma
 
 ## When agents run
 
-Each agent runs at one point around your reply, called its **Pipeline Phase**. Every built-in agent has a default. You can change it in the agent editor.
+Each agent runs at one point around your reply, called its **Pipeline phase**. Every built-in agent has a default. You can change it in the agent editor.
 
 | Phase | When it runs | Examples |
 | --- | --- | --- |
 | **Pre-generation** | Before the reply. It can add context to the prompt. | Knowledge lookup |
 | **Parallel** | At the same time as the reply. It cannot change the reply. | Live audience reactions |
-| **Post-Processing** | After the reply. It can read the reply, and rewrite agents can edit it. | Most trackers, prose cleanup, images |
+| **Post-processing** | After the reply. It can read the reply, and rewrite agents can edit it. | Most trackers, prose cleanup, images |
 
 When you retry an agent on an earlier reply, the engine works backwards from the saved [chat variables](../prompts/macros.md#chat-variables) using the changes recorded with each reply. A manual edit in Chat settings has no recorded reply history, so the retry can still include it.
 
@@ -74,7 +74,7 @@ Some models think before they answer. Their thoughts show why an agent decided w
 3. Open the **Injections** tab of **Agent activity**.
 4. Under **Agent thoughts**, click an agent. When it made several calls, each call has its own label.
 
-If the list says an agent sent no thoughts, its model did not think or did not share its thoughts. Most agents think only when the account they use has a **Reasoning Effort** level. See [Parameters for agents](../prompts/generation-parameters.md#parameters-for-agents).
+If the list says an agent sent no thoughts, its model did not think or did not share its thoughts. Most agents think only when the account they use has a **Reasoning effort** level. See [Parameters for agents](../prompts/generation-parameters.md#parameters-for-agents).
 
 Marinara shows the last 20,000 characters of each call's thoughts and does not save them with the chat. The thoughts are cleared when the next reply starts, when you use **Clear all**, when you open another chat and when you reload the page. The server console shows them too.
 
@@ -108,12 +108,12 @@ Open **Library → Agents**. It works on desktop and mobile.
 - **All sections** narrows the list to one section, such as **Apps**, **Chat games**, **Writing help** or **Trackers**, and **All modes** to one chat mode. **Search agents**, the sort menu and **List** / **Gallery** work on every list.
 - **Starter kits** installs a ready-made set of agents in one go. **New agent** starts a [custom agent](custom-agents.md).
 - Select an agent to see its description, download size, permissions, compatibility and **Version history**. Click **Get** to install it. The **⋯** menu offers **Uninstall**.
-- An agent made for a newer version of Marinara shows **Needs app update** instead of **Get**. Update the app, then get it. **Install All** skips it.
-- The **⋯** menu next to the title has **Update all** (when updates exist), **Install All**, **Custom Sources** (when your server allows them, see [Agent Repositories and External Extensions](agent-repositories.md)), **Refresh catalog** and **Uninstall all**.
+- An agent made for a newer version of Marinara shows **Needs app update** instead of **Get**. Update the app, then get it. **Install all** skips it.
+- The **⋯** menu next to the title has **Update all** (when updates exist), **Install all**, **Custom sources** (when your server allows them, see [Agent Repositories and External Extensions](agent-repositories.md)), **Refresh catalog** and **Uninstall all**.
 
-The new chat form and **Chat settings → Agents** group installed agents in these same sections, plus **Custom agents** for ones you make. **Apps** are packages with their own Home tab, such as Noodle and Slurp. You use them on their own instead of adding them to a chat.
+The new chat form and **Chat settings → agents** group installed agents in these same sections, plus **Custom agents** for ones you make. **Apps** are packages with their own Home tab, such as Noodle and Slurp. You use them on their own instead of adding them to a chat.
 
-A package marked **Rules** is not an agent. It adds a Game Mode ruleset, such as 5e (SRD 5.1), which you pick under **Rules** when you create a game. See [Playing with a Ruleset](../game/rulesets.md). The 5e package is in preview, so only an Engine on the `staging` branch lists it.
+A package marked **Rules** is not an agent. It adds a Game mode ruleset, such as 5e (SRD 5.1), which you pick under **Rules** when you create a game. See [Playing with a Ruleset](../game/rulesets.md). The 5e package is in preview, so only an Engine on the `staging` branch lists it.
 
 Uninstalling a package removes its code and settings but keeps your chat messages and history. Deleting a custom agent removes it for good.
 

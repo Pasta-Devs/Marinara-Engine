@@ -446,7 +446,7 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
       } else {
         // Last-ditch recovery: keep the user's HUD widgets even if campaignPlan
         // or other sections of the blueprint are malformed. Without this, a
-        // single bad field anywhere drops the whole widget set and Start Game
+        // single bad field anywhere drops the whole widget set and Start game
         // proceeds with no HUD — a confusing failure mode for the user.
         logger.warn(
           { issues: parsed.error.issues },
@@ -1379,7 +1379,7 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
         parseError,
         buildJsonRepairPayload({
           kind: "game_setup",
-          title: "Repair Game Setup JSON",
+          title: "Repair game setup JSON",
           rawJson: responseText,
           applyEndpoint: "/game/setup/apply-json",
           applyBody: { chatId },
@@ -1442,7 +1442,7 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
         "The edited setup JSON is still invalid.",
         buildJsonRepairPayload({
           kind: "game_setup",
-          title: "Repair Game Setup JSON",
+          title: "Repair game setup JSON",
           rawJson,
           applyEndpoint: "/game/setup/apply-json",
           applyBody: { chatId },
@@ -1458,7 +1458,7 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
         validationError,
         buildJsonRepairPayload({
           kind: "game_setup",
-          title: "Repair Game Setup JSON",
+          title: "Repair game setup JSON",
           rawJson,
           applyEndpoint: "/game/setup/apply-json",
           applyBody: { chatId },
@@ -1512,7 +1512,7 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
 
     // Stale-meta recovery (#321 / #821): an existing GM turn means the game has already started,
     // even though gameSessionStatus is back at "ready", which a concurrent metadata write can do
-    // mid-stream (PR #320). Without this branch, a second Start Game click then would fire a
+    // mid-stream (PR #320). Without this branch, a second Start game click then would fire a
     // duplicate /api/generate. Set the status back to "active" and tell the client we already
     // started so it skips generateInitialGameTurn.
     const existingMessages = await chats.listMessages(chatId);

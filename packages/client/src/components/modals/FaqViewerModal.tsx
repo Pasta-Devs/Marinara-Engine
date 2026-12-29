@@ -22,15 +22,7 @@ export function FaqViewerModal({
 
   return (
     <Modal open={open} onClose={onClose} title={t("omnibar.faqTitle", "Professor Mari's FAQ")} width="max-w-5xl">
-      <HomeFaq
-        headerless
-        faqOnly
-        expanded
-        openItemId={openItemId}
-        onOpenItemIdChange={setOpenItemId}
-        onAskMari={onClose}
-        className="max-w-none"
-      />
+      <HomeFaq openItemId={openItemId} onOpenItemIdChange={setOpenItemId} onAskMari={onClose} />
     </Modal>
   );
 }

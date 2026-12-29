@@ -20,7 +20,7 @@ The top of the page shows the entry count and the estimated token total of all e
 
 ## Adding and editing an entry
 
-1. Click **New entry**. A new entry named **New Entry** opens in the entry editor.
+1. Click **New entry**. A new entry named **New entry** opens in the entry editor.
 2. Type a name in **Name**. Every entry needs one. The name is for you and for search, not for the AI.
 3. Type a key in **Primary keys**, right under **Name**, and press <kbd>Enter</kbd>. Then write the text for the AI in **Content**, under the keys. See [Content and keys](#content-and-keys).
 4. Click **Save** at the top. Until you do, the top reads **Unsaved changes**. If you leave with unsaved changes, Marinara asks first: **Save**, **Don't save** or **Keep editing**.
@@ -36,7 +36,7 @@ In the classic layout, entries are rows in the **Entries** tab. Click **Add entr
 | **Primary keys** | Words that trigger the entry. Type a key and press <kbd>Enter</kbd> to add it. Any one match activates a **Normal** entry. |
 | **Content** | The text sent to the AI. Write a plain fact. It can use [macros](../prompts/macros.md), and a token estimate shows below the box. |
 | **Secondary keys** | Extra keys, used only by **Selective** entries. |
-| **Description** | A short summary that only the **Knowledge Router** agent reads. It is never sent to the main model. See [Knowledge Sources](../agents/knowledge-sources.md). |
+| **Description** | A short summary that only the **Knowledge Router** agent reads. It is never sent to the main model. See [Knowledge sources](../agents/knowledge-sources.md). |
 
 A list of more than 10 keys shows the first 10. Click **Show N more** to see the rest and **Collapse** to hide them. Hidden keys still match.
 
@@ -68,12 +68,12 @@ For a **Selective** entry, add **Secondary keys** and pick the **Secondary logic
 
 | Logic | The entry fires when |
 | --- | --- |
-| **AND Any** | At least one secondary key also appears. |
-| **AND All** | Every secondary key also appears. |
-| **NOT Any** | No secondary key appears. |
-| **NOT All** | Not all of the secondary keys appear together. |
+| **AND any** | At least one secondary key also appears. |
+| **AND all** | Every secondary key also appears. |
+| **NOT any** | No secondary key appears. |
+| **NOT all** | Not all of the secondary keys appear together. |
 
-For example, primary key `king` with secondary key `Silverhaven` and **AND Any** fires only when the chat mentions both.
+For example, primary key `king` with secondary key `Silverhaven` and **AND any** fires only when the chat mentions both.
 
 If it did not work: a **Normal** entry with no keys has nothing to match. Add keys, or make it **Constant**. A keyless entry can still be found by meaning, but only when [semantic search](semantic-search.md) is fully set up.
 
@@ -91,7 +91,7 @@ These controls decide where an activated entry goes in the prompt. They are near
 | **Depth** | Shown only for **@ Depth**. How many messages back from the latest the entry sits. Default 4. |
 | **Order** | The sequence when several entries activate. A lower number comes first and is kept when the budget is too small for all entries. Default 100. |
 
-**Before character definitions** and **After character definitions** go where the preset puts its lorebook markers. A **Lorebook Marker (All)** adds the positions that no earlier marker has added. If it is the only marker, it adds both together. The built-in **Marinara's Universal Preset** has one before the chat history. See [Sections and markers](../prompts/presets.md#sections-and-markers).
+**Before character definitions** and **After character definitions** go where the preset puts its lorebook markers. A **Lorebook marker (all)** adds the positions that no earlier marker has added. If it is the only marker, it adds both together. The built-in **Marinara's Universal Preset** has one before the chat history. See [Sections and markers](../prompts/presets.md#sections-and-markers).
 
 **Role** sits under **Position**. It labels the injected text **System**, **User** or **Assistant**, matters only for **@ Depth**, and defaults to **System**.
 
@@ -124,7 +124,7 @@ The **Timing** fields control behavior over several messages. All four start uns
 
 ## Decision activation
 
-The **Decision** field lets your Decision model, a small model that answers yes-or-no questions, decide whether an entry applies. Write a statement about the recent chat, such as `In the latest message, a dragon is physically present`, and pick a mode.
+The **Decision** field lets your decision model, a small model that answers yes-or-no questions, decide whether an entry applies. Write a statement about the recent chat, such as `In the latest message, a dragon is physically present`, and pick a mode.
 
 | Mode | Effect |
 | --- | --- |
@@ -134,7 +134,7 @@ The **Decision** field lets your Decision model, a small model that answers yes-
 
 You can use macros such as `{{user}}` and `{{char}}` in the statement.
 
-Before you start: click **Decision** on the **Jobs** tab of the **Connections** panel and pick a model. With no Decision model, or no answer, the statement counts as no. The editor warns you when none is set.
+Before you start: click **Decision** on the **Jobs** tab of the **Connections** panel and pick a model. With no decision model, or no answer, the statement counts as no. The editor warns you when none is set.
 
 - A **Require** entry then does not newly activate, although an entry that is still **Sticky** stays active.
 - A **Trigger** statement then does not activate the entry, but its keys still can.
@@ -179,7 +179,7 @@ The entry panel holds more fields. **Group**, **Weight** and **Tag** are under *
 
 The three recursion switches matter only when the lorebook's **Recursive** setting is on. See [Recursive scanning](token-budgets.md#recursive-scanning). In the classic layout there is one **Recursion** switch instead, off by default, which is the opposite of **Prevent recursion**.
 
-The **Context filters & matching sources** section limits an entry to certain characters, character tags or generation types. It also lets you scan extra card fields, such as the character description, for the entry's keys. In a group chat in **Individual** mode, each reply counts only the character who writes it, so a character filter keeps the entry out of other characters' replies. In a **Merged (Narrator)** reply, every character in the chat counts, so the entry stays in if any filtered character is in the chat. Use this filter for secrets that only one character knows.
+The **Context filters & matching sources** section limits an entry to certain characters, character tags or generation types. It also lets you scan extra card fields, such as the character description, for the entry's keys. In a group chat in **Individual** mode, each reply counts only the character who writes it, so a character filter keeps the entry out of other characters' replies. In a **Merged (narrator)** reply, every character in the chat counts, so the entry stays in if any filtered character is in the chat. Use this filter for secrets that only one character knows.
 
 ## Choose settings for a fact
 
@@ -201,7 +201,7 @@ Habits that keep a lorebook small:
 - Build big settings as a tree. Add a hub entry for a group, such as one for The Empire that lists its members, next to an entry for each member.
 - Keep **Prevent recursion** on for hubs. Otherwise naming the group pulls every member's full entry into the prompt at once.
 
-For example, take the rule for how a villain can be killed, which the AI tends to forget. Make it **Selective** with **AND Any**, **Whole words** on and **Order** 10. Use the primary keys `weakness`, `kill`, `destroy`, `stake` and the secondary keys `Vlad`, `the count`. The secondary keys keep it silent when the party kills a wolf. **Whole words** stops `stake` from matching "mistake". The low **Order** number keeps it from being dropped when many entries activate.
+For example, take the rule for how a villain can be killed, which the AI tends to forget. Make it **Selective** with **AND any**, **Whole words** on and **Order** 10. Use the primary keys `weakness`, `kill`, `destroy`, `stake` and the secondary keys `Vlad`, `the count`. The secondary keys keep it silent when the party kills a wolf. **Whole words** stops `stake` from matching "mistake". The low **Order** number keeps it from being dropped when many entries activate.
 
 How a lorebook is set up (global, linked or embedded) decides which chats use it. See [Lorebooks Overview](overview.md) and [Linking Lorebooks to Characters and Personas](linking-to-characters.md) for details.
 
@@ -284,7 +284,7 @@ Folders show as groups only when the list is sorted by **Prompt order** (the def
 | Symptom | Fix |
 | --- | --- |
 | An entry never fires. | Give it keys or make it **Constant**. Check that the lorebook is enabled and active in the chat. |
-| A key worked, then stopped. | Marinara scans only the last few messages (**Scan Depth**, default 2). Raise **Scan Depth**, add **Sticky**, or make the entry **Constant**. |
+| A key worked, then stopped. | Marinara scans only the last few messages (**Scan depth**, default 2). Raise **Scan depth**, add **Sticky**, or make the entry **Constant**. |
 | An entry fires in the wrong scenes. | Use **Whole words**, **Selective** secondary keys, or a character filter. |
 | Important lore gets dropped. | Give it a lower **Order** or raise the **Token budget**. **Active context** in **Chat settings** shows what was skipped and why. See [Lorebook Token Budgets and Recursion](token-budgets.md). |
 | The AI ignores an entry. | Check **Active context** to confirm it activated. A fact placed far from the latest message has less influence than one placed close to it with **@ Depth**. |

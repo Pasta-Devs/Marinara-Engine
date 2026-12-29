@@ -1,10 +1,10 @@
 # Peek Prompt: See What the AI Received
 
-Peek Prompt shows the exact text Marinara Engine sent to the model for a reply, or a live preview of the next one. Use it when a reply is not what you expected and you want to know what the model saw.
+Peek prompt shows the exact text Marinara Engine sent to the model for a reply, or a live preview of the next one. Use it when a reply is not what you expected and you want to know what the model saw.
 
 The prompt is the full block of instructions and chat history Marinara puts together and sends. The model reads it and writes the reply.
 
-## Opening Peek Prompt
+## Opening Peek prompt
 
 There are two ways to open the **Peek prompt** window.
 
@@ -35,19 +35,19 @@ The line under the title says which version of the prompt you are reading, then 
 | **Prompt preview** | A general preview. |
 | **Decision test preview** | A prompt built with the answers from a decision test. It was not sent to the chat model. |
 
-In the classic layout the same labels are a badge next to the title: **Exact Text Model Request**, **Live preview**, **Raw Messages** and **Prompt preview**.
+In the classic layout the same labels are a badge next to the title: **Exact text model request**, **Live preview**, **Raw messages** and **Prompt preview**.
 
-Below it, an info panel can show the connection and model (a server of your own shows the name it has on the **Connections** page, such as KoboldCpp), an estimated token count, and the real prompt token count after a reply finishes. For a reply it also shows how many tokens the reply took and why it ended: **Cut off at the output limit (Max output tokens)**, **Finished: end of reply or a stop string**, **Stopped at a stop string**, and the like. Most local servers report a stop string as a normal finish. A token is a small chunk of text that models count instead of words. It also shows tags for the values used, such as **Temperature**, **Max Output Tokens**, **Thinking**, **Reasoning**, **Verbosity**, **Service tier** and **Assistant prefill**, and sampling values like **Top P**, **Top K** and **Min P**. Tags such as **Service tier** and **Assistant prefill**, and the sampling values, are advanced model settings. You can ignore them at first. If the first model failed and your fallback wrote the reply, the panel names the failed model and a short reason, such as "key rejected" or "rate limited".
+Below it, an info panel can show the connection and model (a server of your own shows the name it has on the **Connections** page, such as KoboldCpp), an estimated token count, and the real prompt token count after a reply finishes. For a reply it also shows how many tokens the reply took and why it ended: **Cut off at the output limit (Max output tokens)**, **Finished: end of reply or a stop string**, **Stopped at a stop string**, and the like. Most local servers report a stop string as a normal finish. A token is a small chunk of text that models count instead of words. It also shows tags for the values used, such as **Temperature**, **Max output tokens**, **Thinking**, **Reasoning**, **Verbosity**, **Service tier** and **Assistant prefill**, and sampling values like **Top P**, **Top K** and **Min P**. Tags such as **Service tier** and **Assistant prefill**, and the sampling values, are advanced model settings. You can ignore them at first. If the first model failed and your fallback wrote the reply, the panel names the failed model and a short reason, such as "key rejected" or "rate limited".
 
 The header's **tokens sent (provider count)** is the count the provider reported for the request. Before a reply, or for a preview, it is **~tokens (estimate)** instead. The line under the outline, **Estimate: System · Replies · You**, adds up the sections' own estimates. When the provider counted more, **Other** is the rest: message formatting, tools, images and the provider's own way of counting tokens.
 
-The rest is the prompt in collapsible sections, each with its own rough token estimate. Chat messages are grouped under **Chat History**. In an exact saved request, the service may have merged several chat turns into one block, so expand each block to see all the text. Click a section header to open or close it.
+The rest is the prompt in collapsible sections, each with its own rough token estimate. Chat messages are grouped under **Chat history**. In an exact saved request, the service may have merged several chat turns into one block, so expand each block to see all the text. Click a section header to open or close it.
 
-Some text is added at a depth in the chat: the **Author's Note**, World Info entries set to **@Depth** and a character's **Depth Prompt**. With **Post-processing messages** set to **Merge same-role messages** (the default), the model gets this text inside the message it lands after, yours or the AI's, so it shows in that **You** or AI message. Peek marks it there with its own heading, such as **Author's Note · sent inside this message**, **World Info @depth 4 · sent inside this message** or **Character depth prompt @depth 4 · sent inside this message**. **Post-History Instructions** join the last message the same way. Where nothing can take it (after a tool call, or right after the older part of a split history, which has to stay the same for caching), the text is sent as its own message from you. With **Don't apply**, it is sent as its own **System** message instead. An Author's Note with its **Role** set to **User** or **Assistant** is always sent inside a message of that role, and Peek marks it there the same way.
+Some text is added at a depth in the chat: the **Author's note**, World Info entries set to **@Depth** and a character's **Depth prompt**. With **Post-processing messages** set to **Merge same-role messages** (the default), the model gets this text inside the message it lands after, yours or the AI's, so it shows in that **You** or AI message. Peek marks it there with its own heading, such as **Author's note · sent inside this message**, **World info @depth 4 · sent inside this message** or **Character depth prompt @depth 4 · sent inside this message**. **Post-history instructions** join the last message the same way. Where nothing can take it (after a tool call, or right after the older part of a split history, which has to stay the same for caching), the text is sent as its own message from you. With **Don't apply**, it is sent as its own **System** message instead. An Author's Note with its **Role** set to **User** or **Assistant** is always sent inside a message of that role, and Peek marks it there the same way.
 
 An **Exact request** is the request as sent for that reply. It was saved before anything that ran after the reply, such as an automatic summary or hiding messages, so it can contain messages the next reply will not receive. Click **Show current context** to build the prompt from the chat as it is now, without sending it. Click **Show sent request** to go back.
 
-In a group Roleplay chat in Individual mode with **Others' Public summaries** on and more than one active character, a live preview shows every active character's Public summary where the next reply gets them, and a note says so. A character's own turn leaves out that character's Public summary, so open Peek Prompt on the newest reply to see exactly what that character got. With Advanced Memory on, the preview shows the first active character's turn instead, without that character's own Public summary. See [Group Chats](group-chats.md).
+In a group Roleplay chat in Individual mode with **Others' Public summaries** on and more than one active character, a live preview shows every active character's public summary where the next reply gets them, and a note says so. A character's own turn leaves out that character's public summary, so open Peek prompt on the newest reply to see exactly what that character got. With advanced memory on, the preview shows the first active character's turn instead, without that character's own public summary. See [Group chats](group-chats.md).
 
 ### Copy the prompt
 
@@ -82,8 +82,8 @@ Where it helps, a link jumps to the setting to change, such as **Max output toke
 Open **Peek prompt** and check:
 
 - **Missing information.** If a lorebook entry, memory or persona detail is in no section, the model never saw it.
-- **Parameter tags.** A high **Temperature** can make replies random, and a low **Max Output Tokens** can cut them short.
-- **Chat History.** Confirm the messages you expect are there, in the right order.
+- **Parameter tags.** A high **Temperature** can make replies random, and a low **Max output tokens** can cut them short.
+- **Chat history.** Confirm the messages you expect are there, in the right order.
 - **Token count.** A large prompt can push older messages out of the model's limit.
 
 Then fix the cause: edit a character card, adjust a lorebook entry, or change a generation setting. See [Generation Parameters](../prompts/generation-parameters.md).
@@ -92,11 +92,11 @@ To read the direction behind a steered reply, use **Stored guidance** on the mes
 
 ## Testing decision statements
 
-A [Decision model](../connections/decision-models.md) answers yes-or-no questions for features such as lorebooks. **Decision diagnostics** inside Peek Prompt lets you inspect and test those questions for the current chat.
+A [Decision model](../connections/decision-models.md) answers yes-or-no questions for features such as lorebooks. **Decision diagnostics** inside Peek prompt lets you inspect and test those questions for the current chat.
 
-1. Open Peek Prompt and find **Decision diagnostics**.
+1. Open Peek prompt and find **Decision diagnostics**.
 2. Opening it, or clicking **Preview inputs**, prepares the request bodies without asking any model. Expand **Prepared request bodies** to see the recent messages, resolved statements, options and request format.
-3. Click **Test decisions** to ask your Decision model the eligible questions.
+3. Click **Test decisions** to ask your decision model the eligible questions.
 
 **Test decisions** makes real requests, so a hosted model may charge for them. It does not write a chat reply, run agents, change game state, or save its answers or timers to the chat. Later lorebook statements may become reachable only after an earlier one is answered. An explicit test can wait for a local reasoning model even when ordinary pre-reply decisions are deferred. This does not change your setting for live replies.
 
@@ -106,9 +106,9 @@ After a test, the prompt below uses the test's answers. Click **Show original pr
 
 If it did not work: **Could not prepare the decision test. Check the chat connection and try again.** Check that the chat has a working model, then retry.
 
-Tests use the current chat and settings, even when you opened Peek Prompt from an older reply. They do not rebuild the original decision requests. They cover prompt statements and lorebook decisions, not agent activation or post-reply decisions.
+Tests use the current chat and settings, even when you opened Peek prompt from an older reply. They do not rebuild the original decision requests. They cover prompt statements and lorebook decisions, not agent activation or post-reply decisions.
 
-When **Use Decision model** is on for Advanced Memory (Marinara's long-term memory feature, see [Advanced Memory Recall](../agents/advanced-memory.md)), the panel also shows **Advanced Memory activity**. These saved reports show the latest recall and scene-end check with their model, time, scores, selections and fallback status. They describe past calls, not the current preview, and can appear even when the prompt has no decision statements. Compatible swipes can reuse an earlier recall report. Each report keeps up to 128 results, selected ones first, and counts the rest. New reports appear after the next eligible Decision model call. Viewing them makes no model requests.
+When **Use decision model** is on for advanced memory (Marinara's long-term memory feature, see [Advanced Memory Recall](../agents/advanced-memory.md)), the panel also shows **Advanced memory activity**. These saved reports show the latest recall and scene-end check with their model, time, scores, selections and fallback status. They describe past calls, not the current preview, and can appear even when the prompt has no decision statements. Compatible swipes can reuse an earlier recall report. Each report keeps up to 128 results, selected ones first, and counts the rest. New reports appear after the next eligible decision model call. Viewing them makes no model requests.
 
 ## Related guides
 

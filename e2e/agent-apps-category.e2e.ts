@@ -8,7 +8,7 @@ const APP_VERSION = (
 ).version;
 
 // #6943: packages with their own Home tab are standalone apps, so they get an Apps group instead of Misc.
-// A Game Mode Experience mounts inside a game rather than as a Home tab, so it stays a Misc agent.
+// A Game mode Experience mounts inside a game rather than as a Home tab, so it stays a Misc agent.
 const PACKAGES = [
   {
     id: "pocket-town",
@@ -36,7 +36,7 @@ const PACKAGES = [
   },
 }));
 
-test("standalone apps get their own group in the Agent Organizer and stay out of the Agents panel @desktop-only", async ({
+test("standalone apps get their own group in the Agent organizer and stay out of the Agents panel @desktop-only", async ({
   page,
 }, info) => {
   let foldered = false;
@@ -114,7 +114,7 @@ test("standalone apps get their own group in the Agent Organizer and stay out of
   const agentsPanel = page.getByLabel("Agents");
   const panelSection = (title: string) =>
     agentsPanel.getByRole("button", { name: title, exact: true }).locator("xpath=../..");
-  // The panel groups agents by the Agent Organizer's store sections since #8546, so the uncatalogued agents sit
+  // The panel groups agents by the Agent organizer's store sections since #8546, so the uncatalogued agents sit
   // under More agents. It lists no Home screen app since #8449, folders included: apps open from their Home tab.
   const moreCards = panelSection("More agents (2)").locator("[data-agent-card]");
   await expect(moreCards).toHaveCount(2);

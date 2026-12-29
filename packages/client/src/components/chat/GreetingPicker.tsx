@@ -194,7 +194,7 @@ export function GreetingPicker({
   );
   const shownCount = (
     <span aria-live="polite" className="text-[0.75rem] opacity-70">
-      {t("ui.chat.greetingpicker.shown", { shown: shown.length, total: greetings.length })}
+      {t("ui.chat.greetingpicker.shown", { count: greetings.length, shown: shown.length, total: greetings.length })}
     </span>
   );
 

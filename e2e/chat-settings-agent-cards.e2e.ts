@@ -1,4 +1,4 @@
-// The per-agent cards in Chat Settings' Agents section show and save their own settings: each test clicks the real
+// The per-agent cards in Chat settings' Agents section show and save their own settings: each test clicks the real
 // control and reads the saved value back through the API.
 import { expect, test, type APIRequestContext, type Locator, type Page, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -66,7 +66,7 @@ async function createRoleplayChat(request: APIRequestContext, activeAgentIds: st
   return chat.id;
 }
 
-/** A Game chat past its setup, so Chat Settings shows the Game agents. */
+/** A Game chat past its setup, so Chat settings shows the Game agents. */
 async function createGameChat(request: APIRequestContext, extra = {}) {
   const response = await request.post("/api/chats", {
     data: { name: "Agent cards game", mode: "game", characterIds: [] },
@@ -130,7 +130,7 @@ async function openApp(page: Page, chatId: string, options: OpenAppOptions = {})
   await expect(page.locator(`[data-chat-mode="${mode}"]`)).toBeVisible();
 }
 
-/** Opens Chat Settings with its Agents section expanded. */
+/** Opens Chat settings with its Agents section expanded. */
 async function openAgentsSection(page: Page, mode: "conversation" | "roleplay" | "game" = "roleplay") {
   const settings = await openChatSettings(page);
   const agents = settings.locator(`[data-drawer="${mode}-agents"]`);
@@ -140,7 +140,7 @@ async function openAgentsSection(page: Page, mode: "conversation" | "roleplay" |
   return { settings, agents };
 }
 
-/** Opens Chat Settings' Agents section and returns the named agent's card, expanded. */
+/** Opens Chat settings' Agents section and returns the named agent's card, expanded. */
 async function openAgentCard(
   page: Page,
   chatId: string,
@@ -172,7 +172,7 @@ test("Card Evolution Auditor's card closes Chat settings and opens the auditor's
   try {
     await openApp(page, chatId);
     const { settings, card } = await openAgentCard(page, chatId, "card-evolution-auditor");
-    await card.getByRole("button", { name: "Open Auditor Setup", exact: true }).click();
+    await card.getByRole("button", { name: "Open auditor setup", exact: true }).click();
     await expect(settings).toBeHidden();
     await expect.poll(() => readAgentDetailId(page)).toBe("card-evolution-auditor");
   } finally {
@@ -180,21 +180,21 @@ test("Card Evolution Auditor's card closes Chat settings and opens the auditor's
   }
 });
 
-test("Continuity and HTML share one Hold Message Until Rewrite switch @desktop-only", async ({ page, request }) => {
+test("Continuity and HTML share one Hold message until rewrite switch @desktop-only", async ({ page, request }) => {
   const chatId = await createRoleplayChat(request, ["continuity", "html"], { proseGuardianHoldForRewrite: false });
   try {
     await openApp(page, chatId);
     const { card: continuity } = await openAgentCard(page, chatId, "continuity");
     const { card: html } = await openAgentCard(page, chatId, "html");
-    const hold = (card: typeof continuity) => card.getByRole("switch", { name: /^Hold Message Until Rewrite/u });
+    const hold = (card: typeof continuity) => card.getByRole("switch", { name: /^Hold message until rewrite/u });
     await expect(hold(continuity)).not.toBeChecked();
     await expect(hold(html)).not.toBeChecked();
 
-    await continuity.getByText("Hold Message Until Rewrite", { exact: true }).click();
+    await continuity.getByText("Hold message until rewrite", { exact: true }).click();
     await expect.poll(async () => (await readMetadata(request, chatId)).proseGuardianHoldForRewrite).toBe(true);
     await expect(hold(html)).toBeChecked();
 
-    await html.getByText("Hold Message Until Rewrite", { exact: true }).click();
+    await html.getByText("Hold message until rewrite", { exact: true }).click();
     await expect.poll(async () => (await readMetadata(request, chatId)).proseGuardianHoldForRewrite).toBe(false);
     await expect(hold(continuity)).not.toBeChecked();
   } finally {
@@ -260,12 +260,12 @@ test("Lorebook Keeper's card picks its prompt, saves its target and read-behind,
 
     const readBehind = card
       .locator("label")
-      .filter({ hasText: /^Read Behind/u })
+      .filter({ hasText: /^Read behind/u })
       .locator("input");
     await readBehind.fill("7");
     await expect.poll(async () => (await readMetadata(request, chatId)).lorebookKeeperReadBehindMessages).toBe(7);
 
-    await card.getByRole("button", { name: "Backfill Unprocessed", exact: true }).click();
+    await card.getByRole("button", { name: "Backfill unprocessed", exact: true }).click();
     await expect
       .poll(() => backfills)
       .toContainEqual(
@@ -402,7 +402,7 @@ test("Illustrator's card saves this chat's run intervals and images per generati
   page,
   request,
 }) => {
-  // Pictures and clips shows both the image and the video Run Interval.
+  // Pictures and clips shows both the image and the video Run interval.
   const chatId = await createRoleplayChat(request, ["illustrator"], { illustratorVideoMode: "pictures_and_clips" });
   try {
     await openApp(page, chatId);
@@ -415,8 +415,8 @@ test("Illustrator's card saves this chat's run intervals and images per generati
         .locator("xpath=..");
 
     for (const [label, key, value] of [
-      ["Image Run Interval", "illustratorRunInterval", 3],
-      ["Video Run Interval", "illustratorVideoRunInterval", 4],
+      ["Image run interval", "illustratorRunInterval", 3],
+      ["Video run interval", "illustratorVideoRunInterval", 4],
     ] as const) {
       const field = interval(label);
       await expect(field.getByText("Using agent default", { exact: true })).toBeVisible();
@@ -439,7 +439,7 @@ test("Illustrator's card saves this chat's run intervals and images per generati
     const chosenStyle = (await style.getAttribute("data-value")) ?? "";
     expect(chosenStyle).not.toBe("");
     await expect.poll(async () => (await readMetadata(request, chatId)).imageStyleProfileId).toBe(chosenStyle);
-    await chooseOption(page, style, "Use default style from Style Profiles in Advanced settings");
+    await chooseOption(page, style, "Use default style from Style profiles in Advanced settings");
     await expect.poll(async () => (await readMetadata(request, chatId)).imageStyleProfileId ?? null).toBeNull();
   } finally {
     await request.delete(`/api/chats/${chatId}?force=true`);
@@ -524,7 +524,7 @@ test("Conversation's Illustrator card turns selfies on and saves their models an
       .locator('[aria-haspopup="dialog"]');
     await expect(selfieModel).toHaveCount(0);
 
-    await card.getByText("Generated Selfies", { exact: true }).click();
+    await card.getByText("Generated selfies", { exact: true }).click();
     await expect
       .poll(async () => (await readMetadata(request, chatId)).conversationCommandToggles)
       .toMatchObject({ selfie: true });
@@ -536,7 +536,7 @@ test("Conversation's Illustrator card turns selfies on and saves their models an
     await chooseConnection(page, selfieModel, imageId);
     await expect.poll(async () => (await readMetadata(request, chatId)).imageGenConnectionId).toBe(imageId);
 
-    const promptModel = card.locator('div:has(> span:text-is("Prompt Model")) > [aria-haspopup="dialog"]');
+    const promptModel = card.locator('div:has(> span:text-is("Prompt model")) > [aria-haspopup="dialog"]');
     await chooseConnection(page, promptModel, textId);
     await expect.poll(async () => (await readMetadata(request, chatId)).illustratorPromptConnectionId).toBe(textId);
 
@@ -544,7 +544,7 @@ test("Conversation's Illustrator card turns selfies on and saves their models an
     await card.getByRole("button", { name: "768x1024", exact: true }).click();
     await expect.poll(async () => (await readMetadata(request, chatId)).selfieResolution).toBe("768x1024");
 
-    await card.getByText("Generated Selfies", { exact: true }).click();
+    await card.getByText("Generated selfies", { exact: true }).click();
     await expect
       .poll(async () => (await readMetadata(request, chatId)).conversationCommandToggles)
       .toMatchObject({ selfie: false });
@@ -572,7 +572,7 @@ test("Conversation's Illustrator card saves video messages, their first frame an
     await openApp(page, chatId, { mode: "conversation" });
     const { card } = await openAgentCard(page, chatId, "illustrator", "conversation");
 
-    await card.getByText("Generated Videos", { exact: true }).click();
+    await card.getByText("Generated videos", { exact: true }).click();
     await expect
       .poll(async () => (await readMetadata(request, chatId)).conversationCommandToggles)
       .toMatchObject({ video: true });
@@ -593,14 +593,14 @@ test("Conversation's Illustrator card saves video messages, their first frame an
     // Each scope saves one switch for pictures and one for videos.
     const scope = (label: string) =>
       card.getByRole("combobox", { name: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}(?::|$)`, "u") });
-    await chooseOption(page, scope("Send Avatar References"), "Images only");
+    await chooseOption(page, scope("Send avatar references"), "Images only");
     await expect
       .poll(async () => {
         const metadata = await readMetadata(request, chatId);
         return [metadata.selfieUseAvatarReferences, metadata.selfieVideoUseAvatarReferences];
       })
       .toEqual([true, false]);
-    await chooseOption(page, scope("Attach Card Appearance"), "Videos only");
+    await chooseOption(page, scope("Attach card appearance"), "Videos only");
     await expect
       .poll(async () => {
         const metadata = await readMetadata(request, chatId);
@@ -613,7 +613,7 @@ test("Conversation's Illustrator card saves video messages, their first frame an
   }
 });
 
-test("Conversation's schedule preferences in Autonomous Messaging save as the global preference and show as active @desktop-only", async ({
+test("Conversation's schedule preferences in Autonomous messaging save as the global preference and show as active @desktop-only", async ({
   page,
   request,
 }, info) => {
@@ -670,7 +670,7 @@ test("Chat settings stays open when Prose Guardian's unsaved text fails to save 
   try {
     await openApp(page, chatId);
     const { settings, card } = await openAgentCard(page, chatId, "prose-guardian");
-    const banned = card.getByRole("textbox", { name: "Banned Words", exact: true });
+    const banned = card.getByRole("textbox", { name: "Banned words", exact: true });
     await banned.fill("ozone, velvet");
 
     await page.route(`**/api/chats/${chatId}/metadata`, failSaves);
@@ -715,7 +715,7 @@ test("Prose Guardian keeps its typed text when the save it started on leaving th
   try {
     await openApp(page, chatId);
     const { settings, card } = await openAgentCard(page, chatId, "prose-guardian");
-    const avoid = card.getByRole("textbox", { name: "Remove From Writing", exact: true });
+    const avoid = card.getByRole("textbox", { name: "Remove from writing", exact: true });
     await avoid.fill("Purple prose.");
 
     await page.route(`**/api/chats/${chatId}/metadata`, failSaves);
@@ -745,7 +745,7 @@ test("Chat settings stays open when one Prose Guardian box's save fails and anot
   request,
 }) => {
   const chatId = await createRoleplayChat(request, ["prose-guardian"]);
-  // Only saves that carry Remove From Writing fail, slowly; Banned Words on its own saves fine.
+  // Only saves that carry Remove from writing fail, slowly; Banned words on its own saves fine.
   const failAvoidSaves = async (route: Route) => {
     const body = route.request().postDataJSON() as Record<string, unknown> | null;
     if (route.request().method() !== "PATCH" || !Object.hasOwn(body ?? {}, "proseGuardianAvoidInstructions"))
@@ -756,12 +756,12 @@ test("Chat settings stays open when one Prose Guardian box's save fails and anot
   try {
     await openApp(page, chatId);
     const { settings, card } = await openAgentCard(page, chatId, "prose-guardian");
-    const avoid = card.getByRole("textbox", { name: "Remove From Writing", exact: true });
-    const banned = card.getByRole("textbox", { name: "Banned Words", exact: true });
+    const avoid = card.getByRole("textbox", { name: "Remove from writing", exact: true });
+    const banned = card.getByRole("textbox", { name: "Banned words", exact: true });
     await page.route(`**/api/chats/${chatId}/metadata`, failAvoidSaves);
 
     await avoid.fill("Purple prose.");
-    // Moving to Banned Words starts Remove From Writing's own save, which will fail.
+    // Moving to Banned words starts Remove from writing's own save, which will fail.
     const avoidSave = page.waitForRequest(
       (saveRequest) =>
         saveRequest.method() === "PATCH" &&
@@ -803,14 +803,14 @@ test("Chat settings closes while saves fail once Prose Guardian's typed text is 
   try {
     await openApp(page, chatId);
     const { settings, card } = await openAgentCard(page, chatId, "prose-guardian");
-    const banned = card.getByRole("textbox", { name: "Banned Words", exact: true });
+    const banned = card.getByRole("textbox", { name: "Banned words", exact: true });
     await page.route(`**/api/chats/${chatId}/metadata`, failSaves);
     await banned.fill("ozone, velvet");
     await banned.blur();
     await expect(page.getByText("Failed to save Prose Guardian changes.", { exact: true }).first()).toBeVisible();
     await expect(banned).toHaveValue("ozone, velvet");
 
-    // With saves still failing, putting the saved text back leaves nothing to save, so Chat Settings can close.
+    // With saves still failing, putting the saved text back leaves nothing to save, so Chat settings can close.
     await banned.fill("ozone");
     await settings.locator('[data-window-control="close"]').click();
     await expect(settings).toHaveCount(0);
@@ -839,10 +839,10 @@ test("Prose Guardian's card saves its writing instructions on blur and its own H
   try {
     await openApp(page, chatId);
     const { card } = await openAgentCard(page, chatId, "prose-guardian");
-    // Each field saves when it loses focus; closing Chat Settings would also save them, so stay open.
+    // Each field saves when it loses focus; closing Chat settings would also save them, so stay open.
     for (const [label, key, text] of [
-      ["Remove From Writing", "proseGuardianAvoidInstructions", "Purple prose and ozone."],
-      ["Prefer In Writing", "proseGuardianStyleInstructions", "Short, plain sentences."],
+      ["Remove from writing", "proseGuardianAvoidInstructions", "Purple prose and ozone."],
+      ["Prefer in writing", "proseGuardianStyleInstructions", "Short, plain sentences."],
     ] as const) {
       const field = card.getByRole("textbox", { name: label, exact: true });
       await field.fill(text);
@@ -850,9 +850,9 @@ test("Prose Guardian's card saves its writing instructions on blur and its own H
       await expect.poll(async () => (await readMetadata(request, chatId))[key]).toBe(text);
     }
 
-    await card.getByText("Hold Message Until Rewrite", { exact: true }).click();
+    await card.getByText("Hold message until rewrite", { exact: true }).click();
     await expect.poll(async () => (await readMetadata(request, chatId)).proseGuardianHoldForRewrite).toBe(true);
-    await expect(card.getByRole("switch", { name: /^Hold Message Until Rewrite/u })).toBeChecked();
+    await expect(card.getByRole("switch", { name: /^Hold message until rewrite/u })).toBeChecked();
   } finally {
     await request.delete(`/api/chats/${chatId}?force=true`);
   }
@@ -913,14 +913,14 @@ test("Roleplay's Illustrator card saves what it makes, the first frame, both ref
     await expect.poll(async () => (await readMetadata(request, chatId)).sceneVideoFirstFrame).toBe("picture");
 
     // Each scope saves one switch for pictures and one for videos.
-    await chooseOption(page, select("Attach Card Appearance"), "Images only");
+    await chooseOption(page, select("Attach card appearance"), "Images only");
     await expect
       .poll(async () => {
         const metadata = await readMetadata(request, chatId);
         return [metadata.illustratorIncludeCharacterAppearance, metadata.illustratorVideoIncludeCharacterAppearance];
       })
       .toEqual([true, false]);
-    await chooseOption(page, select("Send Avatar References"), "Videos only");
+    await chooseOption(page, select("Send avatar references"), "Videos only");
     await expect
       .poll(async () => {
         const metadata = await readMetadata(request, chatId);
@@ -944,14 +944,14 @@ test("Roleplay's Review agent outputs switch in Trackers Control saves, and Agen
     await openApp(page, chatId);
     const { agents } = await openAgentsSection(page);
     const control = agents.locator("[data-trackers-control]");
-    await control.getByRole("button", { name: "Expand Trackers Control", exact: true }).click();
+    await control.getByRole("button", { name: "Expand Trackers control", exact: true }).click();
     await control.getByText("Review agent outputs", { exact: true }).click();
     await expect.poll(async () => (await readMetadata(request, chatId)).agentWriteApprovalRequired).toBe(true);
     await control.getByText("Review agent outputs", { exact: true }).click();
     await expect.poll(async () => (await readMetadata(request, chatId)).agentWriteApprovalRequired).toBe(false);
 
-    await agents.getByRole("button", { name: /^Agent Suite/u }).click();
-    await expect(page.getByRole("dialog", { name: "Agent Suite", exact: true })).toBeVisible();
+    await agents.getByRole("button", { name: /^Agent suite/u }).click();
+    await expect(page.getByRole("dialog", { name: "Agent suite", exact: true })).toBeVisible();
   } finally {
     await request.delete(`/api/chats/${chatId}?force=true`);
   }
@@ -1060,7 +1060,7 @@ test("Game's Music DJ and Lorebook Keeper cards turn on and save the music playe
     await expect(spotify).toHaveAttribute("aria-pressed", "true");
     await expect.poll(async () => (await readMetadata(request, chatId)).gameUseSpotifyMusic).toBe(true);
 
-    const keeper = agents.getByText("Game Session Keeper", { exact: true });
+    const keeper = agents.getByText("Game session keeper", { exact: true });
     await keeper.click();
     await expect.poll(async () => (await readMetadata(request, chatId)).gameLorebookKeeperEnabled).toBe(true);
     await keeper.click();

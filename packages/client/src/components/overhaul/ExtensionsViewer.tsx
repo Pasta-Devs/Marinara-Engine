@@ -571,6 +571,7 @@ function OvExtensionEditor({
               <p className="ov-exted__note">
                 <Activity size={12} aria-hidden="true" />{" "}
                 {t("settings.personalExtensions.traffic.summary", {
+                  count: traffic.requests,
                   requests: traffic.requests,
                   bytes: formatBytes(traffic.bytes),
                   rate: traffic.requestsLastMinute,

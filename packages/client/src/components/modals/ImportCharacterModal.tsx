@@ -971,10 +971,9 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
                         ) : null}
                       </span>
                       <span className="shrink-0 text-[var(--muted-foreground)]">
-                        {preview.embeddedLorebookEntries}{" "}
-                        {preview.embeddedLorebookEntries === 1
-                          ? localizeUi("ui.lorebooks.lorebookeditor.entry")
-                          : localizeUi("ui.lorebooks.lorebookeditor.entries_c2e311d")}
+                        {localizeUi("chat.settings.inlineLorebook.entryCount", {
+                          count: preview.embeddedLorebookEntries,
+                        })}
                       </span>
                     </div>
                   ))}
@@ -1394,10 +1393,13 @@ export function ImportCharacterModal({ open, onClose, library = "character", imp
                 })
               ) : (
                 <>
-                  {results.filter((result) => result.success && !result.skipped).length}{" "}
-                  {localizeUi("ui.modals.importcharactermodal.succeeded")}{" "}
-                  {results.filter((result) => !result.success).length}{" "}
-                  {localizeUi("ui.modals.importcharactermodal.failed")}
+                  {localizeUi("ui.modals.importcharactermodal.succeededCount", {
+                    count: results.filter((result) => result.success && !result.skipped).length,
+                  })}
+                  {", "}
+                  {localizeUi("ui.modals.importcharactermodal.failedCount", {
+                    count: results.filter((result) => !result.success).length,
+                  })}
                 </>
               )}
               {summaryTone !== "skipped" && results.some((result) => result.skipped) && (

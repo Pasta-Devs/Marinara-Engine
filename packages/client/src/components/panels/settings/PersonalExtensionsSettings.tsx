@@ -171,7 +171,7 @@ export function ExtensionRevisionHistorySettings() {
     const confirmRemoval = () =>
       showConfirmDialog({
         title: t("settings.extensions.revisionHistory.confirmTitle"),
-        message: t("settings.extensions.revisionHistory.confirmMessage", { limit }),
+        message: t("settings.extensions.revisionHistory.confirmMessage", { count: limit, limit }),
         confirmLabel: t("settings.extensions.revisionHistory.confirmLabel"),
         tone: "destructive",
       });
@@ -307,6 +307,7 @@ export function PersonalExtensionEditorBody({
               <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.625rem]">
                 <Activity size="0.6875rem" aria-hidden="true" />
                 {t("settings.personalExtensions.traffic.summary", {
+                  count: currentTraffic.requests,
                   requests: currentTraffic.requests,
                   bytes: formatBytes(currentTraffic.bytes),
                   rate: currentTraffic.requestsLastMinute,
@@ -768,12 +769,7 @@ export function usePersonalExtensionActions(candidates: PersonalExtensionListIte
       }
       if (installed === 0 && skipped === 0) throw new Error(t("ui.panels.extensionsettings.noExtensionsFound"));
       if (installed > 0) {
-        toast.success(
-          localizeUi("ui.panels.extensionsettings.value1PersonalExtensionValue2SavedAsDisabledDrafts", {
-            value1: installed,
-            value2: installed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.success(localizeUi("ui.panels.extensionsettings.extensionsSavedAsDrafts", { count: installed }));
       }
       if (skipped > 0) {
         toast.warning(localizeUi("ui.panels.extensionsettings.invalidExtensionEntriesSkipped", { count: skipped }));

@@ -236,4 +236,4 @@ assert.deepEqual(
   ["Automatic reply notifications", "Push notifications"],
   "Search in the app",
 );
-console.info("System Notifications settings passed in a browser, the Termux APK and the phone apps.");
+console.info("System notifications settings passed in a browser, the Termux APK and the phone apps.");

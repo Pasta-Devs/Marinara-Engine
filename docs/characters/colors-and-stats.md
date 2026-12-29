@@ -1,6 +1,6 @@
 # Character Colors and Roleplay Stats
 
-The **Colors** and **Stats** tabs appear in both the Character Editor and the Persona Editor. Colors change how a character or persona looks in chat. Stats set up values you can track, such as health or hunger.
+The **Colors** and **Stats** tabs appear in both the character editor and the persona editor. Colors change how a character or persona looks in chat. Stats set up values you can track, such as health or hunger.
 
 ## The Colors tab
 
@@ -10,9 +10,9 @@ The **Colors** tab sets three colors: the name color, the dialogue color and the
 2. Click the **Colors** tab.
 3. A live **Preview** card shows a sample name and message bubble, with the color fields below it. The preview updates as you change each color, before you save.
 
-### Extract Colors from Avatar
+### Extract colors from avatar
 
-**Extract Colors from Avatar** picks all three colors from the avatar image. Before an avatar exists, the button is off and reads **Upload an avatar first**. You can still change any color by hand afterward.
+**Extract colors from avatar** picks all three colors from the avatar image. Before an avatar exists, the button is off and reads **Upload an avatar first**. You can still change any color by hand afterward.
 
 ### The three colors
 
@@ -32,9 +32,9 @@ linear-gradient(90deg, #f59e0b, #ef4444)
 
 **Other names** (nicknames, full names or titles, such as `Clark Kent, Kal-El, Mr. Kent`) are in the **Details** section, under **Name**. In Roleplay chats they get the name color in messages, like the main name. Turn it on per chat: **Color character names in text** in **Chat settings → Characters**, and **Color persona name in text** in **Chat settings → Persona**.
 
-To change transparency, use **Settings → Roleplay → Roleplay messages → Roleplay messages Background Opacity**.
+To change transparency, use **Settings → Roleplay → Roleplay messages → Roleplay messages background opacity**.
 
-The slider scales the transparency saved in your character's and persona's Message Box Color: if a color has its own alpha (transparency) value, such as `rgba(255, 255, 255, 0.25)` or `#FFFFFF40`, the bubble uses that value multiplied by the slider value. Your saved color values stay as they are. Name and dialogue colors are not affected.
+The slider scales the transparency saved in your character's and persona's message box color: if a color has its own alpha (transparency) value, such as `rgba(255, 255, 255, 0.25)` or `#FFFFFF40`, the bubble uses that value multiplied by the slider value. Your saved color values stay as they are. Name and dialogue colors are not affected.
 
 With **Use widget colors in chat** on, a background color you pick for the chat widget is used as the bubble color, and the slider alone sets its transparency.
 
@@ -64,7 +64,7 @@ Click **Add** to create a pool or attribute, and the X on a row to remove it.
 
 Roleplay chats and Legacy games use these stats. A new Roleplay chat starts the character's tracker bars from the pools, and a roleplay encounter takes their maximum HP from an HP pool. A roleplay dice roll adds a bonus from the attribute it names, so a custom attribute such as Sanity counts too. MRPG games never build a sheet from them.
 
-In the new layout, the pools, attributes and tracker fields have their own **Roleplay Stats** section, apart from **Game Mode**. On a card that has none yet, add it with **+ Roleplay Stats** in the editor's left rail. A persona's status bars sit in its **Roleplay Stats** section too.
+In the new layout, the pools, attributes and tracker fields have their own **Roleplay stats** section, apart from **Game mode**. On a card that has none yet, add it with **+ Roleplay Stats** in the editor's left rail. A persona's status bars sit in its **Roleplay stats** section too.
 
 ### Persona stats
 
@@ -143,11 +143,11 @@ Each choice is kept as soon as you make it. Use **Back**, **Next** and the step 
 
 The **Strong in** and **Weak in** choices make some stats more or less likely to grow in each game. The character's sister tree depends on their temperament in the game, not on the card. See [Game Mode: MRPG Classes](../game/mrpg-classes.md#choose-a-characters-trees).
 
-**Roleplay Stats** are the pools and attributes described above. Roleplay chats and Legacy games use them. An MRPG game uses the MRPG block instead and never builds a sheet from them.
+**Roleplay stats** are the pools and attributes described above. Roleplay chats and Legacy games use them. An MRPG game uses the MRPG block instead and never builds a sheet from them.
 
-### Game Mode Icon
+### Game mode icon
 
-Both **Stats** tabs have a **Game Mode icon** block. It sets the picture on this character's or persona's round token on the board in a Game Mode fight. A small token beside the choices previews how it will look on the board.
+Both **Stats** tabs have a **Game mode icon** block. It sets the picture on this character's or persona's round token on the board in a Game mode fight. A small token beside the choices previews how it will look on the board.
 
 - **Avatar** is the default. It uses the avatar, or the initials when there is no avatar.
 - **Custom image** uses a picture from the card's own gallery. Pick one shown there, or upload a new one, which is added to the gallery. Save the card once before you use this.
@@ -157,7 +157,7 @@ The same picture shows for this character in the other fight styles. If you dele
 
 ### Ruleset sheets
 
-When a Game Mode ruleset is installed, such as 5e (SRD 5.1), both **Stats** tabs gain a **Ruleset sheets** block below the sections above. It has one collapsible entry per installed ruleset. It also appears when a card still holds a sheet for a ruleset you no longer have.
+When a Game mode ruleset is installed, such as 5e (SRD 5.1), both **Stats** tabs gain a **Ruleset sheets** block below the sections above. It has one collapsible entry per installed ruleset. It also appears when a card still holds a sheet for a ruleset you no longer have.
 
 A sheet is that character's starting build for that ruleset. A new game on the ruleset takes a copy. Changes made inside a game stay in that game and never come back to the card.
 
@@ -186,7 +186,7 @@ The **Stats** tab sets the chat's starting state. Agents update only tracker-own
 | **Persona status bars** | The **Persona Stats** agent, after each message. |
 | Persona **Pools** such as HP | The **Persona Stats** agent, when **RPG pools** is on under its **Persona fields**. Each chat starts from the values here. |
 | **Tracker custom fields** | The **Character Tracker** agent for characters. The **Persona Stats** agent for your persona, when **Custom fields** is on under its **Persona fields**. |
-| **Roleplay Stats** such as STR and DEX | No agent. They are sent with the card for use in combat and Game Mode, and for optional rolls in Roleplay or Game Mode. |
+| **Roleplay stats** such as STR and DEX | No agent. They are sent with the card for use in combat and Game mode, and for optional rolls in Roleplay or Game mode. |
 
 If you do not turn on the matching agent, tracker-owned values stay at the defaults you set. The **Stats** tab alone updates nothing during play. To turn these agents on, see [Downloadable Agents Reference](../agents/built-in-agents.md).
 

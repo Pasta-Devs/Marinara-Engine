@@ -62,7 +62,7 @@ While the Engine works on something you are not looking at, a **Working** chip a
 
 Pictures and videos have **Stop**, and picture reading has **Pause**. Rows about a chat have **Open**. Work that ends within two seconds never shows. The chip goes away when nothing runs.
 
-On a computer you can also show two pages side by side. See [Split view](tabs-and-drafts.md#split-view-two-pages-at-once).
+On a computer you can also show two pages side by side. See [split view](tabs-and-drafts.md#split-view-two-pages-at-once).
 
 On a phone or tablet, the logo at the top left takes you Home, and **Library** (the stack button) at the top right. Library slides the sidebar over the page on its Library view, and closes it when you tap it again, also from **Chats** (with **Library side** set to **Left**, the button sits next to the logo and the sidebar slides in from the left), with the same **Chats | Library** switch at its top; its Library view has **Settings**, **Docs** and **All tabs** at the bottom. Tap the title in the top bar to search, and the number button to see your open tabs. See [Tabs, Split View and Unsaved Changes](tabs-and-drafts.md) and [Touch gestures](../chats/messages.md#touch-gestures).
 
@@ -125,7 +125,7 @@ It starts with the **Core** trail, the first things a new user needs: add an AI 
 
 The widget follows **Feature tips** in **Settings > General > Confirmations & help**. With tips off, it shows the guide links. Progress is saved in this browser.
 
-### AI basics and Deep dives
+### AI basics and deep dives
 
 **See all** has two more tabs:
 

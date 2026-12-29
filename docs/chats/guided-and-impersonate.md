@@ -42,14 +42,14 @@ Marinara saves the direction that shaped a reply.
 1. Click the **Stored guidance** icon (a scroll) on the AI message.
 2. A window titled **Stored guidance** shows the direction.
 
-The window shows where the direction came from: **/guided**, **Guided regenerate**, or **Game start** (Game Mode setup). For `/guided` and guided-regenerate directions, **Copy /guided** copies a ready-to-use `/guided` command you can paste into another chat.
+The window shows where the direction came from: **/guided**, **Guided regenerate**, or **Game start** (Game mode setup). For `/guided` and guided-regenerate directions, **Copy /guided** copies a ready-to-use `/guided` command you can paste into another chat.
 
 ## Remove stored guidance
 
 1. Click the **Stored guidance** icon (a scroll) on the AI message.
 2. Click **Remove guidance**.
 
-The window closes. On a guided regenerate or `/guided` reply the scroll icon goes away too. The reply you are looking at keeps its text. The next **Regenerate** writes a new swipe without the direction. Other swipes of the message keep their own guidance. A **Game start** direction cannot be removed, because it comes from Game Mode setup.
+The window closes. On a guided regenerate or `/guided` reply the scroll icon goes away too. The reply you are looking at keeps its text. The next **Regenerate** writes a new swipe without the direction. Other swipes of the message keep their own guidance. A **Game start** direction cannot be removed, because it comes from Game mode setup.
 
 ## Write your reply with Impersonate
 
@@ -109,7 +109,7 @@ These settings apply to every `/impersonate` in all your chats, on every window 
 | **Preset** | A prompt preset for impersonate replies only. Default: **Use chat default**. See [Presets](../prompts/presets.md). |
 | **Connection** | The model for impersonate replies, such as a cheaper or faster one. Default: **Use chat default**. You can also pick **Random**. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md). |
 | **Skip agents for this reply** | Skips agents (trackers, lorebook routers and similar helpers) during impersonate. This makes Impersonate faster and prevents it from changing world state. Off by default. A draft always skips them. See [Agents](../agents/agents-overview.md). |
-| **Send Public summaries** | In Roleplay chats, a character with a **Public summary** appears in the impersonate prompt as its name and Public summary alone, so your reply knows only what you could know. That replaces everything else its card sends: Description, Personality, Backstory, Appearance, Scenario, System Prompt, example dialogue, RPG attributes, Post-History Instructions and Depth Prompt. A character with an empty Public summary keeps its full card. Macros you put in an impersonate preset or prompt template, such as `{{description}}`, still send what they name. **Regenerate** keeps the setting the message was written with. Off by default. See [Card tab](../characters/creating-and-editing-characters.md#card). |
+| **Send Public summaries** | In Roleplay chats, a character with a **Public summary** appears in the impersonate prompt as its name and public summary alone, so your reply knows only what you could know. That replaces everything else its card sends: Description, Personality, Backstory, Appearance, Scenario, System prompt, example dialogue, RPG attributes, Post-history instructions and Depth prompt. A character with an empty public summary keeps its full card. Macros you put in an impersonate preset or prompt template, such as `{{description}}`, still send what they name. **Regenerate** keeps the setting the message was written with. Off by default. See [Card tab](../characters/creating-and-editing-characters.md#card). |
 | **Use story choices as direction** | Clicking a CYOA (choose your own adventure) option uses it as the impersonate direction instead of posting it. Off by default. If **Add CYOA choices to the message box instead of sending them** is on in **Settings → Chatting → Message box**, a click only adds the text to your message box and this setting has no effect. |
 
 ### Set a prompt for one chat

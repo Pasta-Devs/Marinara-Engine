@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
     route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
   );
   await page.addInitScript((version) => localStorage.setItem("marinara:whats-new:seen-version", version), appVersion);
-  // The shared seed also dismisses the one-time chat layout video (7f4e6ae98), which otherwise covers Chat Settings.
+  // The shared seed also dismisses the one-time chat layout video (7f4e6ae98), which otherwise covers Chat settings.
   await seedUIState(page, {
     hasCompletedOnboarding: true,
     sidebarOpen: false,
@@ -227,7 +227,7 @@ for (const mode of ["conversation", "roleplay"] as const) {
         });
         const section = page.locator(`[data-chat-settings-section="${mode}-scoped-regex"]`);
         if (!(await section.getByLabel("Use preset default").isVisible()))
-          await section.getByText("Scoped Regex Scripts", { exact: true }).click();
+          await section.getByText("Scoped regex scripts", { exact: true }).click();
         return section;
       };
       let section = await openSettings();
@@ -332,7 +332,7 @@ test("regex library folders pause chat display and bulk toggles keep each script
     const created = page.waitForResponse(
       (response) => response.url().endsWith("/api/library-folders/regex") && response.request().method() === "POST",
     );
-    await page.getByRole("button", { name: "New Folder", exact: true }).click();
+    await page.getByRole("button", { name: "New folder", exact: true }).click();
     const newFolderDialog = page.getByRole("dialog", { name: "New folder", exact: true });
     await waitForPickerWindow(newFolderDialog);
     await newFolderDialog.getByRole("textbox").fill("Test pack");
@@ -468,7 +468,7 @@ test("function library folders pause offered tools and bulk toggles keep each fu
     const created = page.waitForResponse(
       (response) => response.url().endsWith("/api/library-folders/functions") && response.request().method() === "POST",
     );
-    await page.getByRole("button", { name: "New Folder", exact: true }).click();
+    await page.getByRole("button", { name: "New folder", exact: true }).click();
     const newFolderDialog = page.getByRole("dialog", { name: "New folder", exact: true });
     await newFolderDialog.getByRole("textbox").fill("Test tools");
     await newFolderDialog.getByRole("button", { name: "Create", exact: true }).click();

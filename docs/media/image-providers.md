@@ -40,9 +40,6 @@ Marinara fills in each service's address for you. Cloud services need an account
 | --------------------------------- | ---------------------- | ------------- |
 | OpenAI                            | Yes                    | Cloud         |
 | OpenAI (ChatGPT)                  | No, uses `codex login` | Cloud         |
-| Google Gemini                     | Yes                    | Cloud         |
-| Stability AI                      | Yes                    | Cloud         |
-| Together AI                       | Yes                    | Cloud         |
 | Arli AI                           | Yes                    | Cloud         |
 | NovelAI                           | Yes                    | Cloud         |
 | OpenRouter                        | Yes                    | Cloud         |
@@ -63,13 +60,12 @@ Marinara fills in each service's address for you. Cloud services need an account
 | SwarmUI                           | Optional               | Local         |
 | Draw Things                       | No                     | Local         |
 
+**Stability AI** ended its image service on December 10, 2026, and **Together AI** ends its image service on January 4, 2027. **Add account** no longer offers either one for images. An account you already have shows the date in its editor and in **Test**. After that date it can't make pictures, so choose another service. A server of your own that works like one of these services keeps working.
+
 Notes for the simple services:
 
-- **OpenAI**: offers DALL-E and GPT Image models. Only GPT Image 2.6 makes looping GIFs. See [GPT Image 2.6](#gpt-image-26).
-- **Google Gemini**: the same Google account as Gemini chat. Its image models, such as `gemini-3.1-flash-image`, draw the pictures.
-- **Stability AI**: Stable Diffusion and Stable Image models.
-- **Together AI**: FLUX and other open image models.
-- **OpenRouter**: reaches image models through OpenRouter's chat or image interface, so the models vary by connection.
+- **OpenAI**: offers the GPT Image models. Only GPT Image 2.6 makes looping GIFs. See [GPT Image 2.6](#gpt-image-26).
+- **OpenRouter**: many image models on one account. Marinara reads OpenRouter's own list of what each model takes and sends the size, the shape and as many reference images as the model accepts. A model with **Custom parameters** keeps the request format it had before, so your parameters still fit. Only a picture with a transparent background uses the new format.
 - **xAI / Grok**: uses Grok Imagine.
 - **NanoGPT**: an aggregator, so use its model list. Marinara sends each model the sizes NanoGPT lists for it, for example `1.5k` with an aspect ratio instead of `1344x768`, and only as many reference images as the model takes. If a model refuses a negative prompt, Marinara draws the picture without one and logs a warning on the server.
 - **LinkAPI**: a gateway with its own key, set up from the **Image** tab like the others. Use a model ID from LinkAPI's list.
@@ -78,7 +74,7 @@ Notes for the simple services:
 - **SD Web UI** and **Draw Things**: start the software with its application interface turned on. Marinara treats Draw Things like an AUTOMATIC1111 server (the app runs on macOS or iOS).
 - **Block Entropy**: Marinara has no dedicated handler, so it sends OpenAI-compatible requests. Compatibility is not confirmed. Test with **Test image** before you rely on it.
 
-For **OpenAI (DALL-E)**, **xAI / Grok Imagine**, **Together AI** and **OpenAI-compatible** connections, type the address that the service's documentation gives. Marinara adds `/images/generations` to the end, or `/images/edits` when it sends reference images, and keeps a query such as `?api-version=…`. An address with no path, such as `https://example.com`, gets `/v1/images/generations`. An address that already ends in `/images/generations` or `/images/edits` is used as it is, with the last part switched between the two as needed. Two exceptions: a NanoGPT address such as `https://nano-gpt.com/api/v1` goes to NanoGPT's `/v1/images/generations`, and a Gemini image model on an **OpenAI-compatible** connection goes to `/chat/completions` on the address instead.
+If you fill in the address of an **OpenAI**, **xAI / Grok** or **OpenAI-compatible** account yourself, type the one that the service's documentation gives. Marinara adds `/images/generations` to the end, or `/images/edits` when it sends reference images, and keeps a query such as `?api-version=…`. An address with no path, such as `https://example.com`, gets `/v1/images/generations`. An address that already ends in `/images/generations` or `/images/edits` is used as it is, with the last part switched between the two as needed. Two exceptions: a NanoGPT address such as `https://nano-gpt.com/api/v1` goes to NanoGPT's `/v1/images/generations`, and a Gemini image model on an **OpenAI-compatible** account goes to `/chat/completions` on the address instead.
 
 ## Services with special setup
 
@@ -123,6 +119,8 @@ It runs hosted Stable Diffusion models. A model is required, so type the name of
 
 NovelAI focuses on anime-style art. On V4, V4.5 and V5 models, Marinara sends native per-character prompts for storyboards, Illustrator scenes and Professor Mari's images, one for each visible character, even when only one character is visible. A character prompt includes a position only when the scene has a clear layout; otherwise NovelAI places the characters itself. Precise reference images work on V4.5 and V5 models.
 
+`nai-diffusion-5-full-medium` is V5 Full with NovelAI's Medium effort. NovelAI sets the steps, sampler, noise schedule and guidance rescale for it and takes no undesired content of yours, so Marinara leaves out your values for those and your negative prompt.
+
 ### Venice.ai
 
 Marinara uses Venice's native image endpoint, turns off Venice's optional safe-mode blur and maps requested sizes to each model's size format. Venice's own policy or model limits can still reject a request.
@@ -133,11 +131,11 @@ Use a general Z.AI API key. GLM Coding Plan keys and the `/api/coding/paas/v4` a
 
 ### Atlas Cloud
 
-Marinara loads Atlas Cloud's current text-to-image and image-to-image catalog. If it cannot, it shows a starter list (Nano Banana, Gemini Flash Image, FLUX 1.1 Pro). You can always type an exact model ID. Jobs run asynchronously, so Marinara starts the job and polls until the image is ready. Reference images are sent for model IDs that advertise image-to-image, edit or Kontext behavior. Atlas model schemas differ, so check the model's Atlas Cloud documentation for other IDs.
+Marinara loads Atlas Cloud's current text-to-image and image-to-image catalog. If it cannot, it shows a starter list (Nano Banana, Gemini Flash Image, FLUX 1.1 Pro). You can always type an exact model ID. Jobs run asynchronously, so Marinara starts the job and polls until the image is ready. Before each request, Marinara reads the model's published input list and sends the shape, the resolution and the reference images the way the model takes them. Reference images go to edit, image-to-image, reference-to-image and Kontext models. To use them with Nano Banana 3 or FLUX 3.1, pick the model ID that ends in `/edit`.
 
 ### fal.ai
 
-Create an API key at [fal.ai](https://fal.ai/dashboard/keys). The starter list has `fal-ai/flux/schnell` and `fal-ai/flux/dev`. You can type another text-to-image endpoint ID with a compatible input and output. **Test** in the account's **⋯** menu checks the setup only. **Test image** sends a real request and uses fal.ai credit.
+Create an API key at [fal.ai](https://fal.ai/dashboard/keys). The starter list has FLUX.1, FLUX 3.1, Nano Banana 3 and Muse Image 2. You can type another text-to-image endpoint ID with a compatible input and output. **Test** in the account's **⋯** menu checks the setup only. **Test image** sends a real request and uses fal.ai credit.
 
 Marinara sends the prompt and sizes and downloads the first returned image. Negative prompts are added as text. Use **Custom parameters** for model options such as `seed`, `num_inference_steps` or `image_size`. It uses synchronous text-to-image requests, sends no reference images and does not resume interrupted jobs. See the model's [API reference](https://fal.ai/models/fal-ai/flux/schnell/api).
 
@@ -153,7 +151,7 @@ Each image is a task. Marinara waits, checks back after about a minute, then dow
 
 ### SwarmUI
 
-SwarmUI can distribute ComfyUI jobs across its own queue. A local server without accounts needs no key. If your server requires an account, paste a Swarm Auth Token into **API key**. The model list shows models on your SwarmUI server.
+SwarmUI can distribute ComfyUI jobs across its own queue. A local server without accounts needs no key. If your server requires an account, paste a Swarm auth token into **API key**. The model list shows models on your SwarmUI server.
 
 The **ComfyUI workflow (optional)** field can stay empty. Leave it empty to use SwarmUI's own image settings, or paste a workflow (see below). Turn on **Save images in SwarmUI** in **Local image defaults** to also keep each image in SwarmUI's output folder. Marinara keeps its own copy either way.
 
@@ -179,7 +177,7 @@ Edits use the displayed picture as their source canvas. Changing to a service wi
 
 ## ComfyUI workflow JSON and RunPod
 
-For **ComfyUI**, **SwarmUI** and **RunPod Serverless (ComfyUI)** a **ComfyUI workflow (optional)** or **(required)** field appears. Paste a workflow JSON you exported from ComfyUI with **Save (API format)**, **Export (API)** or **Export to API**, depending on your ComfyUI version. It is optional for ComfyUI and SwarmUI and required for RunPod, which needs your RunPod API token as the API key, a **RunPod endpoint ID** and the workflow.
+For **ComfyUI**, **SwarmUI** and **RunPod Serverless (ComfyUI)** a **ComfyUI workflow (optional)** or **(required)** field appears. Paste a workflow JSON you exported from ComfyUI with **Save (API Format)**, **Export (API)** or **Export to API**, depending on your ComfyUI version. It is optional for ComfyUI and SwarmUI and required for RunPod, which needs your RunPod API token as the API key, a **RunPod endpoint ID** and the workflow.
 
 Put these text markers in the workflow where Marinara should fill in a value:
 
@@ -215,21 +213,21 @@ Every service has a **Seed** field. A value of -1 gives each image a random seed
 | NovelAI               | Sampler         | k_euler_ancestral |
 | NovelAI               | Noise schedule  | karras            |
 
-Each service also has **Prompt prefix** and **Negative prefix** fields. Text there is added to the front of every prompt on this model. AUTOMATIC1111 / Forge and ComfyUI have a **Clip skip** field. AUTOMATIC1111 / Forge adds a **Restore faces** toggle. ComfyUI adds a toggle to upload a 1x1 placeholder when no reference image is given, which matters only for custom workflows with reference placeholders. NovelAI adds **Guidance rescale** and **UC preset**.
+Each service also has **Prompt prefix** and **Negative prefix** fields. Text there is added to the front of every prompt on this model. AUTOMATIC1111 / Forge and ComfyUI have a **Clip skip** field. AUTOMATIC1111 / Forge adds a **Restore faces** toggle. ComfyUI adds a toggle to upload a tiny placeholder when no reference image is given, which matters only for custom workflows with reference placeholders. NovelAI adds **Guidance rescale** and **UC preset**.
 
 NovelAI's **Steps** and **Prompt guidance** are empty by default, which means **Automatic**: Marinara sends NovelAI's own default for the model, shown in the empty field. That is 23 steps with guidance 7 on V5, guidance 5 on V4.5 and 5.5 on V4. Type a number to use your own. Clear the field to go back to automatic.
 
-NovelAI also has **Background dataset for backgrounds**, off by default. When it is on, background pictures (Character and Persona Gallery backgrounds, chat and Illustrator scene backgrounds, chat gallery location pictures and game backgrounds) start with NovelAI's `background dataset` tag on V4.5 and V5 models. NovelAI's background dataset leans photographic, so leave it off if your backgrounds should match an anime-style chat.
+NovelAI also has **Background dataset for backgrounds**, off by default. When it is on, background pictures (Character and persona gallery backgrounds, chat and Illustrator scene backgrounds, chat gallery location pictures and game backgrounds) start with NovelAI's `background dataset` tag on V4.5 and V5 models. NovelAI's background dataset leans photographic, so leave it off if your backgrounds should match an anime-style chat.
 
 ## Transparent backgrounds
 
 Sprites and sticker or emoji sheets look best with a see-through background. Each image model has a **Transparent backgrounds** setting that says whether it can draw one:
 
-- **Automatic** (the default) uses what Marinara knows about the model. It shows **Automatic (supported)** for GPT Image 1, 1.5, 2.5 and 2.6 on OpenAI, OpenRouter or OpenAI (ChatGPT), and for NovelAI V5 (Full or Curated) on NovelAI's own service. It shows **Automatic (not supported)** for everything else, including GPT Image 2.
+- **Automatic** (the default) uses what Marinara knows about the model. It shows **Automatic (supported)** for GPT Image 1, 1.5, 2.5 and 2.6 on OpenAI, OpenRouter or OpenAI (ChatGPT), for NovelAI V5 (Full or Curated) on NovelAI's own service, and for Nano Banana 3, Riverflow Pro 2.5 and later, MAI Image 2.7 and Seedream 5.0 and 5.5 on OpenRouter. It shows **Automatic (not supported)** for everything else, including GPT Image 2.
 - **Supported**: the model or workflow returns pictures with a real see-through background, for example a ComfyUI workflow that removes the background before it saves.
 - **Not supported**: always use the flat color Marinara removes, even on a model that could do better.
 
-When the model draws see-through pictures, sprites and sheets ask it for one and keep the result exactly as drawn. Otherwise the model is asked for a flat green, magenta or cyan background, and Marinara removes it. Whatever the setting, a picture that comes back see-through is never cleaned again. A picture a supported model sends back with a solid background is left as drawn and marked in the sprite review step, where **Apply Cleanup** removes it.
+When the model draws see-through pictures, sprites and sheets ask it for one and keep the result exactly as drawn. Otherwise the model is asked for a flat green, magenta or cyan background, and Marinara removes it. Whatever the setting, a picture that comes back see-through is never cleaned again. A picture a supported model sends back with a solid background is left as drawn and marked in the sprite review step, where **Apply cleanup** removes it.
 
 NovelAI is asked with its own tags, `transparent background, alpha transparency`, and without the flat-color fallback, which a tag model would read as something to paint.
 
@@ -247,18 +245,18 @@ A reference image is an existing picture you send with your prompt, so the new i
 | xAI / Grok                                      | Up to 3                                                               |
 | NanoGPT                                         | Up to 3, within the model's limit. None for text-to-image models      |
 | ComfyUI, RunPod Serverless (ComfyUI), SwarmUI   | Up to 4, through workflow placeholders                                |
-| Stability AI, Arli AI, SD Web UI, Draw Things   | First image only, as image to image                                   |
-| Atlas Cloud                                     | First image, for compatible image-to-image, edit or Kontext model IDs |
+| Arli AI, SD Web UI, Draw Things                 | First image only, as image to image                                   |
+| Atlas Cloud                                     | Models that edit pictures only, up to the model's limit               |
 | SpicyAPI                                        | Edit models only, up to the model's limit, shrunk to fit              |
-| OpenRouter                                      | GPT Image: up to 16. Krea, Seedream and similar: 1. Others: no limit  |
+| OpenRouter                                      | Up to the limit OpenRouter lists for the model                        |
 | Venice.ai, Z.AI                                 | Not supported for text-to-image                                       |
-| Together AI, Pollinations, Stable Horde, fal.ai | Not supported                                                         |
+| Pollinations, Stable Horde, fal.ai              | Not supported                                                         |
 
 NovelAI precise reference works on V4.5 and V5 models, such as `nai-diffusion-4-5-full` or `nai-diffusion-5-full`. On an older model, Marinara renders without the references and logs a warning on the server. V5 has no style fidelity, so it ignores **Style fidelity (V4.5 only)**. NovelAI charges 5 Anlas for each reference picture, on every image you generate.
 
 To cap that cost, set **Reference pictures per image** in the connection's NovelAI settings. Leave the field empty for no limit. The style reference counts toward the limit. When a chat picture (Illustrator, selfies, Regenerate) has more references than the limit, Marinara drops lorebook pictures first, then the Maps location, then outfit pictures, and keeps the characters' own pictures longest. For other features that use that connection, such as Game mode and agent packages, Marinara keeps the first pictures in the list and drops the rest. A limit of 0 sends no references at all.
 
-On V5, chat pictures (Illustrator, selfies, Regenerate) tell NovelAI what each reference is for. An avatar, Character Sheet or transformation picture shows who the character is, so Marinara sends it with **Prefer same outfit** off, and the clothes in the prompt are used. Marinara sends a worn outfit's picture with **Prefer same outfit** on, so the character keeps that outfit. Marinara sends a picture marked **Only the outfit** in the wardrobe as NovelAI's Outfit reference, which copies the clothes and not the face. This works best when the prompt names the clothes, even in a word or two: with no clothing in the prompt, NovelAI still copies the outfit from the references. Location and lorebook pictures keep their usual settings.
+On V5, chat pictures (Illustrator, selfies, Regenerate) tell NovelAI what each reference is for. An avatar, character sheet or transformation picture shows who the character is, so Marinara sends it with **Prefer same outfit** off, and the clothes in the prompt are used. Marinara sends a worn outfit's picture with **Prefer same outfit** on, so the character keeps that outfit. Marinara sends a picture marked **Only the outfit** in the wardrobe as NovelAI's Outfit reference, which copies the clothes and not the face. This works best when the prompt names the clothes, even in a word or two: with no clothing in the prompt, NovelAI still copies the outfit from the references. Location and lorebook pictures keep their usual settings.
 
 **Character references without their art style** sends those pictures as NovelAI's Character reference instead of Character & Style, so NovelAI takes the character's identity and clothing from the pictures, and your prompt's style tags set the art style. It also covers the avatar pictures sent when you generate an outfit in a character's wardrobe, and the characters that agent packages such as Otome Hearth draw. It is off by default and applies to V5 only.
 
@@ -274,7 +272,7 @@ Keep it on for services that reject two requests at once. Turn it off only if yo
 
 - [ComfyUI Workflow Setup](comfyui.md)
 - [Illustrator Agent](illustrator-agent.md)
-- [Image style Profiles](style-profiles.md)
+- [Image Style Profiles](style-profiles.md)
 - [Backgrounds Made by Illustrator](scene-backgrounds.md)
 - [Selfies](../conversation/selfies.md)
 - [Supported AI Providers](../connections/providers-reference.md)

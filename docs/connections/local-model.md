@@ -2,7 +2,7 @@
 
 **Sidecar** is the built-in model: a small AI model that Marinara downloads and runs on the computer Marinara runs on. It needs no API key and no online account, and nothing leaves that computer. When you open Marinara from a phone, Sidecar still runs on the computer, not on the phone.
 
-It is small, so it suits background helper work: tracker agents (helpers that keep track of story details), Game Mode scene effects, lorebook embeddings, and decision checks. It is too weak for good roleplay or Professor Mari edits. For those, use a stronger connection. See [Connecting to an AI Provider](connecting-to-a-provider.md).
+It is small, so it suits background helper work: tracker agents (helpers that keep track of story details), Game mode scene effects, lorebook embeddings, and decision checks. It is too weak for good roleplay or Professor Mari edits. For those, use a stronger connection. See [Connecting to an AI Provider](connecting-to-a-provider.md).
 
 If **Sidecar** is missing from **On this device**, you have a "Lite" install, a slimmed-down build without the local runtime.
 
@@ -68,12 +68,12 @@ Click **Sidecar** under **On this device** after it is downloaded. Its page show
 | Control | What it does |
 | --- | --- |
 | **Use for tracker agents (roleplay)** | Keeps the model running for tracker agents. Off by default. |
-| **Use for game scene analysis** | Keeps it running for Game Mode scene effects such as backgrounds, music, and weather. On by default. |
+| **Use for game scene analysis** | Keeps it running for Game mode scene effects such as backgrounds, music, and weather. On by default. |
 | **Use the built-in model for all tracker agents** | Points every built-in tracker agent at this model. It does not turn the agents on. |
 
 If both switches are off, the model does not start on its own. The model starts when you turn on either switch, or when a chat or job uses it. To give it other jobs, open **Jobs ›** on the Connections page (see [Choosing the model for each job](connecting-to-a-provider.md#choosing-the-model-for-each-job)). See [Memory Recall and Chat Summaries](../agents/memory.md) for enabling agents.
 
-In Game Mode setup, **Scene effects model** can use Sidecar. See [Game Mode: Getting Started](../game/getting-started.md).
+In Game mode setup, **Scene effects model** can use Sidecar. See [Game Mode: Getting Started](../game/getting-started.md).
 
 ### Lorebook embeddings
 
@@ -81,7 +81,7 @@ Embeddings are numbers that let a lorebook search by meaning. To use Sidecar for
 
 ### Decision model
 
-You can also pick Sidecar as your Decision model. See [Decision Models](decision-models.md).
+You can also pick Sidecar as your decision model. See [Decision Models](decision-models.md).
 
 ### Chat model
 
@@ -131,7 +131,7 @@ Some settings differ by system:
 
 - **Runtime target** on Windows and Linux (x64) offers Auto detect, NVIDIA GPU, AMD GPU, Intel GPU, Vulkan GPU, CPU only, and System llama-server. Other systems offer fewer choices.
 - On Apple Silicon, MLX chooses the accelerator for you. **Runtime target** and **GPU offload** show only a note, and **KV cache type**, **Native tool calls**, **Embedding endpoint**, and **Physical batch size** do not show.
-- **Max response tokens** does not limit Game Mode scene analysis, which has its own cap.
+- **Max response tokens** does not limit Game mode scene analysis, which has its own cap.
 - **Diagnostics** in **Expert** shows the runtime build, the detected graphics card, and the last launch command.
 
 ### Allow runtime installs
@@ -171,7 +171,7 @@ Your audio stays on your computer. Only the text goes to your chat model. To use
 | **Local runtime failed to start.** The window shows the error and a log file path. The card shows **Local runtime unavailable**. | Click **Retry startup**. If that fails, click **Reinstall runtime**, or pick a different **Runtime target**. **Continue without local AI** turns off the helper switches and keeps Marinara working without the model. |
 | The runtime download reports a size or SHA-256 mismatch.                                                                         | Marinara discarded the file. Update Marinara and try again. If it still fails, do not open the file yourself. Report the runtime target and the error.                                                                 |
 | Lorebook search says the local model is not enabled.                                                                             | Turn on **Use for tracker agents (roleplay)** or **Use for game scene analysis**, then vectorize again.                                                                                                                |
-| A Game Mode banner says **Local scene helper failed to start**.                                                                  | Click **Open Local AI Model** in the banner to retry, switch models, or turn off local scene analysis.                                                                                                                 |
+| A Game mode banner says **Local scene helper failed to start**.                                                                  | Click **Open Built-in model** in the banner to retry, switch models, or turn off local scene analysis.                                                                                                                 |
 
 For more help, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 

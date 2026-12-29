@@ -149,9 +149,7 @@ export function ConnectedChatsSection({
           {!isConversation
             ? localizeUi("settings.modes.conversation")
             : linked
-              ? linkedMode === "roleplay"
-                ? localizeUi("settings.modes.roleplay")
-                : linkedMode
+              ? localizeUi(`settings.modes.${linkedMode}`)
               : linkedMissing
                 ? localizeUi("ui.chat.chatsettingsdrawer.deleted")
                 : null}

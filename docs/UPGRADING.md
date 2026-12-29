@@ -64,7 +64,7 @@ The launcher updates Marinara when you start it.
 
 The launcher fetches the latest code, reinstalls what changed, rebuilds and starts the new version. If you changed the code yourself, it sets your changes aside and puts them back after the update. If it cannot, it keeps your current version and prints a note. It copies your data before it updates, and it skips an update that would install a version too old to read your data (see [Downgrading to an older version](#downgrading-to-an-older-version)). The copy leaves out your automatic backups (the `marinara-automatic-backup` zip files in the `backups/` folder inside the data folder). Other backups in that folder are still copied.
 
-To skip the update once, run `start.bat --skip-update`. To keep your installed version across launches, set `AUTO_UPDATE_ENABLED=false` in the project `.env`. This turns off only automatic updates. Manual commands and **Settings → Advanced → Updates → Check for updates** still work.
+To skip the update once, run `start.bat --skip-update`. To keep your installed version across launches, set `AUTO_UPDATE_ENABLED=false` in the project `.env`. This turns off only automatic updates. Manual commands and **Settings → Advanced → updates → Check for updates** still work.
 
 If the launcher says Node.js is too old, install Node.js 24 LTS (Long Term Support, the recommended stable release), then start Marinara again. You can also download the newest installer from the GitHub Releases page and run it.
 
@@ -166,7 +166,7 @@ The apps copy your data. Your existing install stays as it is, so you can go bac
 An install on version 3.0 keeps working, but it gets no later versions.
 
 - The launcher prints a notice in the terminal at each start. It says where to get the app and links to this section.
-- In Marinara, the owner sees the **Marinara Engine is an app now** banner and can dismiss it. **Settings → Advanced → Updates** keeps links to the app and to this section.
+- In Marinara, the owner sees the **Marinara Engine is an app now** banner and can dismiss it. **Settings → Advanced → updates** keeps links to the app and to this section.
 - When a newer version no longer has your launcher, the launcher does not update. It starts the version you have. **Check for updates** still shows the newer version, but it says "No further updates for this way of installing" in place of **Apply update**.
 
 ### From the Windows installer or a launcher to the desktop app
@@ -203,26 +203,26 @@ Marinara can check GitHub for a newer version. Some installs can also apply the 
 
 1. Open **Settings**.
 2. Go to the **Advanced** tab.
-3. Find the **Updates** section.
+3. Find the **updates** section.
 
 ### Pick a release channel
 
 **Release channel** sets which builds you follow.
 
-- **Latest Stable:** tagged `vX.Y.Z` releases. This is the normal choice.
+- **Latest stable:** tagged `vX.Y.Z` releases. This is the normal choice.
 - **Staging/UAT:** pre-release tester builds, which may be unfinished. Choosing it shows the warning "Staging builds are pre-release tester builds. Back up your app data before applying them."
-- **ui/kolacheee:** kolacheee's alternative UI/UX branch, with the layout these guides describe. It receives daily staging updates and may contain some differences of its own. Back up your app data first: once it upgrades your data, **Latest Stable** may not be able to read it until the next release. Git installs (Windows, macOS, Linux and Termux) can switch to it here.
-- Other pre-release branches show up here too when the Marinara team lists them, each with its own warning. The list is `release-channels.json` in the repository. Container installs show only Latest Stable and Staging/UAT, because only those two have images.
+- **ui/kolacheee:** kolacheee's alternative UI/UX branch, with the layout these guides describe. It receives daily staging updates and may contain some differences of its own. Back up your app data first: once it upgrades your data, **Latest stable** may not be able to read it until the next release. Git installs (Windows, macOS, Linux and Termux) can switch to it here.
+- Other pre-release branches show up here too when the Marinara team lists them, each with its own warning. The list is `release-channels.json` in the repository. Container installs show only Latest stable and Staging/UAT, because only those two have images.
 
 The desktop app has its own **Release channel** picker. See [Switch to a pre-release channel](installation/desktop-app.md#switch-to-a-pre-release-channel).
 
 When you pick a different channel in a browser on the server's own computer, the update button reads **Switch to** followed by the channel name. It works even when ordinary in-app updates are off, and shows **Switching…** while it runs. Remote devices cannot do this unless they meet the **Apply update** conditions below.
 
-### Check for Updates
+### Check for updates
 
 Click **Check for updates**. The button shows **Checking…** while it works. Below it you see your **Release** version, your **Build** commit code and, when known, your **Branch**.
 
-- If you are current, a green row says "You're on the latest" with your version.
+- If you are current, a green row says "You're up to date on" with your release channel and version.
 - If a newer release exists, a card shows "vX.Y.Z available" with a **Release notes** link.
 - If a git copy is behind, the card shows "N commits behind". A commit is one saved change in the code, so the count can include unreleased work.
 
@@ -230,7 +230,7 @@ The release check is cached for about 15 minutes and the commit count for about 
 
 If the check fails, you see "Could not check for updates. Try again later." This usually means a network or GitHub problem.
 
-### Apply Update
+### Apply update
 
 **Apply update** updates a git copy from the browser. It appears only when all of these are true:
 
@@ -263,7 +263,7 @@ If it did not work: when **Apply update** is missing, Marinara shows why.
 
 ## Refresh the app in your browser
 
-**Refresh app** is in the same **Updates** section. It does not update the server. It removes the service worker (a small script your browser uses to show notifications) and anything an older version of Marinara stored for the app, then loads the current version of the page. Your chats and settings stay.
+**Refresh app** is in the same **updates** section. It does not update the server. It removes the service worker (a small script your browser uses to show notifications) and anything an older version of Marinara stored for the app, then loads the current version of the page. Your chats and settings stay.
 
 Use it when the app looks old or blank after the server already updated. The button shows **Refreshing…** while it works.
 
@@ -274,8 +274,8 @@ Upgrading replaces the app code, not your data folder or the `marinara-data` vol
 - **Age and terms of use.** An install that has not asked yet asks once after the update whether you are 18 or older, and shows the terms of use. See [Confirm your age and accept the terms](home/welcome.md#confirm-your-age-and-accept-the-terms). Until you answer, only the app's page waits. The server keeps running, with its automatic updates and the connections of multiplayer guests.
 - **Optional packages.** When you upgrade from a version that bundled first-party agents, maps, calls or Conversation games, the first start downloads their matching optional packages. Your selections, settings and history stay. Keep the server online for that first start. If the download source cannot be reached, Marinara tries again on the next start and does not delete anything.
 - **Guide language.** If you use a downloaded documentation language (**Settings → General → Language → Documentation language**), the first start after an update refreshes it. If it cannot be reached, Marinara keeps your installed pack, shows missing guides in English and tries again on the next start.
-- **Music & Sound Effects accounts.** When you upgrade from a version without this account type, each Audio account with generation turned on gains a separate Music & Sound Effects account. Older standalone ElevenLabs Game settings can create their own, so you may see more than one. Speech accounts and voice assignments stay unchanged, and saved Game account IDs do not change. Generation works only when the matching migrated account is available and has the music or sound-effect option on. Otherwise pick another suitable account. Removing a migrated account does not recreate it on restart. Endpoints restored from a profile stay unavailable until you review and save them locally.
-- **Connected chats.** Links made before the **Out of character** / **Part of the story** choice keep working. They count as part of the story if **Time together** or **Allow character DMs** was on, and as out of character if not. See [Connected Chats](chats/connected-chats.md).
+- **Music & sound effects accounts.** When you upgrade from a version without this account type, each audio account with generation turned on gains a separate music & sound effects account. Older standalone ElevenLabs Game settings can create their own, so you may see more than one. Speech accounts and voice assignments stay unchanged, and saved Game account IDs do not change. Generation works only when the matching migrated account is available and has the music or sound-effect option on. Otherwise pick another suitable account. Removing a migrated account does not recreate it on restart. Endpoints restored from a profile stay unavailable until you review and save them locally.
+- **Connected chats.** Links made before the **Out of character** / **Part of the story** choice keep working. They count as part of the story if **Time together** or **Allow character DMs** was on, and as out of character if not. See [Connected chats](chats/connected-chats.md).
 - **Interface language.** UI language packs are a separate, manual download. On the first upgrade from bundled translations, the interface returns to English. Choose your language again in **Settings → General → Language**. Later updates keep downloaded packs. Use **Refresh language pack** for new translations. Missing translations show English.
 
 <a id="updating-from-250"></a>

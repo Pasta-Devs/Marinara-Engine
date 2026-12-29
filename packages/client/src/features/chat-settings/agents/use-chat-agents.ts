@@ -201,7 +201,7 @@ export interface UseChatAgentsOptions {
 export type ChatAgents = ReturnType<typeof useChatAgents>;
 
 /**
- * Agents' state, effects and handlers for Chat Settings. The drawer calls it once, before its guarded close, and
+ * Agents' state, effects and handlers for Chat settings. The drawer calls it once, before its guarded close, and
  * draws both faces of Agents from the result.
  */
 export type WeatherArtPart = "picture" | "stencil" | "no-stencil";
@@ -469,7 +469,7 @@ export function useChatAgents({
   // these defaults are ever written back to the Music DJ settings.
   const customMusicSource = normalizeCustomMusicSource(musicDjSettings);
   const customMusicFolder = normalizeCustomMusicFolder(musicDjSettings.customMusicFolder);
-  // This chat's own Game Assets subfolder (#8916); empty uses the default above.
+  // This chat's own Game assets subfolder (#8916); empty uses the default above.
   const chatCustomMusicFolder = normalizeChatCustomMusicFolder(metadata.customMusicGameAssetsFolder);
   const defaultCustomMusicExternalFolder = normalizeCustomMusicExternalFolder(
     musicDjSettings.customMusicExternalFolder ?? musicDjSettings.localMusicExternalFolder,
@@ -868,7 +868,7 @@ export function useChatAgents({
   // query — pageSize lives in that query's option closures (not its key), so a
   // second observer with pageSize 100 hijacks the transcript's queryFn and
   // getNextPageParam: refetches fetch 100 rows regardless of the user's
-  // messages-per-page and hasNextPage mis-evaluates, hiding "Load More". The
+  // messages-per-page and hasNextPage mis-evaluates, hiding "Load more". The
   // peek hook keys by limit and returns the same newest-N window.
   const secretPlotMessagesQuery = useChatMessagePeek(
     chat.id,
@@ -899,12 +899,12 @@ export function useChatAgents({
   const illustratorImagesPerGeneration = normalizeIllustratorImagesPerGeneration(
     metadata.illustratorImagesPerGeneration,
   );
-  // This chat's Run Interval, else the Agent Editor's (which is only the default for chats).
+  // This chat's Run interval, else the Agent Editor's (which is only the default for chats).
   const illustratorChatRunInterval = normalizeIllustratorRunInterval(metadata.illustratorRunInterval);
   // The agent's value may be saved as text ("0"); read it the way the server does.
   const illustratorRunInterval =
     illustratorChatRunInterval ?? normalizeIllustratorRunInterval(illustratorDefaults.runInterval) ?? 5;
-  // Videos made on their own: this chat's Video Run Interval, else the agent's, else the server default (5).
+  // Videos made on their own: this chat's Video run interval, else the agent's, else the server default (5).
   const illustratorChatVideoRunInterval = normalizeIllustratorRunInterval(metadata.illustratorVideoRunInterval);
   const illustratorVideoRunInterval =
     illustratorChatVideoRunInterval ?? normalizeIllustratorRunInterval(illustratorDefaults.videoRunInterval) ?? 5;
@@ -953,7 +953,7 @@ export function useChatAgents({
     });
   }, [chat.id, illustratorUseAvatarReferences, updateMeta]);
   const resetIllustratorCharacterAppearance = useCallback(() => {
-    // Both halves of Attach Card Appearance: images back to the agent's default, videos back to off.
+    // Both halves of Attach card appearance: images back to the agent's default, videos back to off.
     updateMeta.mutate({
       id: chat.id,
       illustratorIncludeCharacterAppearance: null,
@@ -961,7 +961,7 @@ export function useChatAgents({
     });
   }, [chat.id, updateMeta]);
   const resetIllustratorAvatarReferences = useCallback(() => {
-    // Both halves of Send Avatar References: images back to the agent's default, videos back to off.
+    // Both halves of Send avatar references: images back to the agent's default, videos back to off.
     updateMeta.mutate({ id: chat.id, illustratorUseAvatarReferences: null, illustratorVideoUseAvatarReferences: null });
   }, [chat.id, updateMeta]);
   const toggleIllustratorAutoBackgrounds = useCallback(() => {
@@ -2250,7 +2250,7 @@ export function useChatAgents({
     [agentConfigsByType, chat.id, updateAgentConfig, updateMeta, localizeUi],
   );
 
-  // The Game Assets subfolder of "All chats" or of this chat (#8916), each saved only to its own place.
+  // The Game assets subfolder of "All chats" or of this chat (#8916), each saved only to its own place.
   const saveCustomMusicFolder = (target: "chat" | "default", value: string) => {
     if (target === "chat") {
       // Stay on This chat: once its subfolder is cleared, the derived target would fall back to All chats.
@@ -2374,7 +2374,7 @@ export function useChatAgents({
     updateMeta,
   ]);
 
-  // Illustrator's Run Interval is a Roleplay chat setting; Game orders its illustrations by scenes instead.
+  // Illustrator's Run interval is a Roleplay chat setting; Game orders its illustrations by scenes instead.
   const agentAddIntervalMeta =
     agentAddPreview && !(agentAddPreview.agent.id === "illustrator" && !isRoleplayMode)
       ? getAgentRunIntervalMeta(agentAddPreview.agent.id, agentAddPreview.agent.builtIn)

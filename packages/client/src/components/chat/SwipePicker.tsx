@@ -313,6 +313,7 @@ export function SwipePicker({
                   {needle || pickedCount
                     ? localizeUi("ui.chat.swipepicker.countFiltered", { shown: visible.length, total: rows.length })
                     : localizeUi(greeting ? "ui.chat.swipepicker.count" : "ui.chat.swipepicker.countSwipes", {
+                        count: swipeCount,
                         total: swipeCount,
                       })}
                 </span>

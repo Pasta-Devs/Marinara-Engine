@@ -192,12 +192,9 @@ export function TrackerSectionList({
   const renderRerunAction = (section: TrackerPanelSection) => {
     const agentType = TRACKER_SECTION_AGENT_TYPES[section];
     if (!agentType || !enabledAgentTypes.has(agentType)) return null;
-    const rerunTitleKey = TRACKER_SECTION_RERUN_TITLES[section];
-    const title = trackerRetryBusy
-      ? localizeUi("ui.trackerPanel.trackersectionlist.trackerBusy")
-      : rerunTitleKey
-        ? localizeUi(rerunTitleKey)
-        : localizeUi("ui.trackerPanel.trackersectionlist.rerunTracker", { name: agentType });
+    const title = localizeUi(
+      trackerRetryBusy ? "ui.trackerPanel.trackersectionlist.trackerBusy" : TRACKER_SECTION_RERUN_TITLES[section],
+    );
     return (
       <SectionIconButton onClick={() => void rerunTracker(agentType)} disabled={trackerRetryBusy} title={title}>
         <RefreshCw size="0.75rem" className={trackerRetryBusy ? "animate-spin" : ""} />

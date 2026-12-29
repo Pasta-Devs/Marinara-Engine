@@ -2,7 +2,7 @@
 
 A selfie is an image a character generates of themselves and sends in a Conversation chat, like a photo shared in a messaging app. You can also ask for one by hand, of a character or of your persona. This guide covers turning selfies on, choosing how they look, asking for one by hand, and video messages.
 
-Selfies come from the optional **Illustrator** package and use image generation. Each selfie is one image request to the service you pick, so they stay off until you set them up. They are different from the scene pictures in Roleplay and Game Mode.
+Selfies come from the optional **Illustrator** package and use image generation. Each selfie is one image request to the service you pick, so they stay off until you set them up. They are different from the scene pictures in Roleplay and Game mode.
 
 ## Turn selfies on
 
@@ -15,7 +15,7 @@ Before you start: install **Illustrator** from **Library → Agents**, and add a
 
 Turning on **Generated selfies** also turns on the master **Commands** switch for the chat.
 
-Characters send selfies only once there is an image model: **Selfie model**, or your default Images model. With neither, the settings show "Choose a Selfie Provider to let characters generate selfie images."
+Characters send selfies only once there is an image model: **Selfie model**, or your default Images model. With neither, the settings show "Choose a selfie provider to let characters generate selfie images."
 
 If it did not work: **Illustrator settings** shows only when Illustrator is installed. A selfie also needs the **Selfies** command on (see [Choose which Commands a character can use](getting-started.md#choose-which-commands-a-character-can-use)).
 
@@ -25,10 +25,10 @@ All of these live in **Illustrator settings** and apply to the current chat only
 
 - **Selfie model**: the image connection that draws the picture. The default is **Images default**: your default Images model from **Connections → Jobs**. With no default Images model it reads **None (no default Images model)**.
 - **Prompt model**: the text model that writes the picture description. The default is **Agent default**: the Illustrator's own model, otherwise your Agents model, otherwise the chat's model.
-- **Image style**: a saved set of art-style words, such as "anime". The default is the default style from **Settings → Images & Video → Style Profiles**. See [Image style Profiles](../media/style-profiles.md).
+- **Image style**: a saved set of art-style words, such as "anime". The default is the default style from **Settings → Images & video → Style profiles**. See [Image Style Profiles](../media/style-profiles.md).
 - **Images per generation**: how many variants to make for each illustration or selfie.
 - **Resolution**: the image size. It shows once selfies have an image model. The default is 896x1152.
-- **Send avatar references**: sends the avatar or sprite of whoever is in the selfie as a reference picture, your persona's too. Off by default. It works only if the image service accepts reference pictures. A [character sheet](../characters/sprites.md#character-sheet) with **Use as reference for illustrations** on goes in place of the avatar, and also when this setting is off.
+- **Send avatar references**: sends the avatar or sprite of whoever is in the selfie as a reference picture, your persona's too. Off by default. It works only if the image service accepts reference pictures. A [Character sheet](../characters/sprites.md#character-sheet) with **Use as reference for illustrations** on goes in place of the avatar, and also when this setting is off.
 - **Attach card appearance**: adds the **Appearance** text of each character or persona in the selfie to the prompt. Off by default.
 
 **Resolution** options: 512x512, 512x768, 768x768, 768x1024, 896x1152 and 1024x1024. 896x1152 is a tall portrait that suits most selfies.
@@ -37,7 +37,7 @@ All of these live in **Illustrator settings** and apply to the current chat only
 
 If the card or persona has **Image tags** in use (the **Image tags** tab of **Appearance** in the editor, with **Use for image prompts** ticked), Marinara sends those instead of the **Appearance** prose. An Appearance alternative active in the chat uses its own tags or prose. Use it when **Appearance** is written for the story, not for pictures. With **Attach card appearance** on and only one character or persona in the selfie, their **Negative tags** join the negative prompt. A group selfie leaves them out.
 
-A selfie that a character sends in a reply also carries the pictures in the **Reference images** of the lorebook entries active for that reply, when the image service accepts reference pictures. No setting turns them on. Stability AI, Arli AI, SD Web UI and Draw Things get none, because they would use the entry's picture as the starting image for the selfie. A selfie you ask for by hand sends none.
+A selfie that a character sends in a reply also carries the pictures in the **Reference images** of the lorebook entries active for that reply, when the image service accepts reference pictures. No setting turns them on. Arli AI, SD Web UI and Draw Things get none, because they would use the entry's picture as the starting image for the selfie. A selfie you ask for by hand sends none.
 
 ## Ask for a selfie by hand
 
@@ -55,11 +55,11 @@ The selfie arrives as a new message from whoever is in it, and it is saved in th
 
 The model that writes the picture's prompt also adds one plain sentence about what the picture shows. Click the picture to read it above the prompt. Later replies read that sentence instead of the prompt. If **Image captioning** is on, they read the captioning model's description instead. A model that skips the sentence leaves the picture without one, and later replies read the start of the prompt.
 
-The model that writes the picture description reads the latest messages of the chat, as many as Illustrator reads for a picture (its **Agent Budget**). What you type after the name comes last, so it guides the picture. Ask for a group selfie, such as `/selfie me group selfie with everyone`, to have every character in it. Yours includes you.
+The model that writes the picture description reads the latest messages of the chat, as many as Illustrator reads for a picture (its **Agent budget**). What you type after the name comes last, so it guides the picture. Ask for a group selfie, such as `/selfie me group selfie with everyone`, to have every character in it. Yours includes you.
 
 The **Selfie** row in the plus menu opens a form for the same thing. Under **Who's in the picture**, pick any number of characters and **Me**. The first one you pick sends the selfie, and the others appear in it. The form shows the line it runs as `/selfie "Emma" with="James, me"`. A character whose name has a comma or a quote mark in it can send the selfie when picked first, but can't be one of the others, because the `with="..."` list can't include that name; the form says so. Naming the sender again in `with=` has no effect.
 
-A group selfie is posted by the one who took it. The model that writes the picture is told who else is in it, and each of them is drawn from their own appearance and reference picture, as the **Send Avatar References** and **Attach Card Appearance** settings say. Their **Negative tags** are left out. Later replies see a note such as `[Emma sent a selfie with James and Fel: …]`.
+A group selfie is posted by the one who took it. The model that writes the picture is told who else is in it, and each of them is drawn from their own appearance and reference picture, as the **Send avatar references** and **Attach card appearance** settings say. Their **Negative tags** are left out. Later replies see a note such as `[Emma sent a selfie with James and Fel: …]`.
 
 A name never matches by part of a word. In `/selfie a cozy morning`, the whole text describes the picture. To make sure a name is read as a name, put it in quotes: `/selfie "Emma Frost" waving`.
 
@@ -77,11 +77,11 @@ If it did not work: if the picture is made but cannot be posted, it stays in the
 
 A character decides on its own when to send a selfie. You do not type anything. Marinara generates the picture and posts it, and later replies receive a short note describing it.
 
-If the chat has [custom agents](../agents/custom-agents.md) that run before the reply and add text to it (**Pre-Generation** with **Context Injection**), the model that writes the picture description reads what they wrote for that reply. So an agent that keeps track of where the character is and what they are wearing or holding also affects the picture. If the two disagree, the selfie's own description takes priority. A selfie you ask for by hand does not read these notes.
+If the chat has [custom agents](../agents/custom-agents.md) that run before the reply and add text to it (**Pre-generation** with **Context injection**), the model that writes the picture description reads what they wrote for that reply. So an agent that keeps track of where the character is and what they are wearing or holding also affects the picture. If the two disagree, the selfie's own description takes priority. A selfie you ask for by hand does not read these notes.
 
-In a group chat with **Character exchanges** on (**Chat settings → Autonomous messaging**), a character can also take a selfie together with other characters of the chat. They are named in the tag, and the picture shows all of them. If **Character exchanges** is off, or a name does not match a character in this chat, the selfie shows only the character who sent it. With **Character Exchanges** off, this also applies when a character asks for a "group selfie with everyone" in its own reply. When you ask by hand, that phrase still includes the whole chat.
+In a group chat with **Character exchanges** on (**Chat settings → Autonomous messaging**), a character can also take a selfie together with other characters of the chat. They are named in the tag, and the picture shows all of them. If **Character exchanges** is off, or a name does not match a character in this chat, the selfie shows only the character who sent it. With **Character exchanges** off, this also applies when a character asks for a "group selfie with everyone" in its own reply. When you ask by hand, that phrase still includes the whole chat.
 
-If it did not work: when you see the literal text `[selfie...]` in a message, check that the chat is in Conversation Mode, **Commands** and **Selfies** are on, **Generated selfies** is on, and **Selfie model** or your default Images model is set. If generation starts but fails, read the error about the image connection.
+If it did not work: when you see the literal text `[selfie...]` in a message, check that the chat is in Conversation mode, **Commands** and **Selfies** are on, **Generated selfies** is on, and **Selfie model** or your default Images model is set. If generation starts but fails, read the error about the image connection.
 
 ## Make a selfie again
 
@@ -96,7 +96,7 @@ The new picture replaces the old one in the message. The old one stays in the Ga
 
 A character can send a short video clip. Install Illustrator first. Selfies can stay off.
 
-To ask for one yourself, type `/video`, or `/video Aster` to pick a character. Or click **Video** in the chat's **Gallery**, which uses the character picked there. The clip arrives as a new message and plays in the chat. It shows the latest moment of the conversation: the model that writes it reads as many recent messages as Illustrator does for a picture (its **Agent Budget**). You can also animate a picture from the Gallery. The clip continues that picture and joins the newest reply.
+To ask for one yourself, type `/video`, or `/video Aster` to pick a character. Or click **Video** in the chat's **Gallery**, which uses the character picked there. The clip arrives as a new message and plays in the chat. It shows the latest moment of the conversation: the model that writes it reads as many recent messages as Illustrator does for a picture (its **Agent budget**). You can also animate a picture from the Gallery. The clip continues that picture and joins the newest reply.
 
 If a clip cannot be added to the chat, it is still saved under the Gallery's **Videos** tab. A character's own gallery lists a video only when the clip shows that character (see [Character and Persona Galleries](../characters/galleries.md)).
 
@@ -105,7 +105,7 @@ If a clip cannot be added to the chat, it is still saved under the Gallery's **V
 Open **Chat settings → Agents → Illustrator settings**, **Video messages**.
 
 - **Generated videos**: lets characters send video messages on their own. Off by default in new chats, because each clip is a video request. It also shows as **Videos** in the **Commands** list.
-- **Video Run Interval**: shown once **Generated videos** is on. How many messages must pass between clips. Set it to **0** to stop automatic clips.
+- **Video run interval**: shown once **Generated videos** is on. How many messages must pass between clips. Set it to **0** to stop automatic clips.
 - **Video model**: the video connection. **Default video provider** uses your default.
 - **First frame**: the picture the clip starts from (below).
 
@@ -142,4 +142,4 @@ With **Character exchanges** on, a tag can name the others in it, with `context`
 
 - [Conversation Mode: Getting Started](getting-started.md)
 - [Image Generation Providers and Setup](../media/image-providers.md)
-- [Image style Profiles](../media/style-profiles.md)
+- [Image Style Profiles](../media/style-profiles.md)

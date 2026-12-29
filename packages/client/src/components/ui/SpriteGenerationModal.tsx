@@ -2542,11 +2542,12 @@ export function SpriteGenerationModal({
           ) : (
             <>
               <Check size={14} />
-              {localizeUi("ui.noodle.noodlehome.save")} {selectedCount}{" "}
-              {animatedExpressionMode
-                ? localizeUi("ui.ui.spritegenerationmodal.gifSprite")
-                : localizeUi("ui.ui.spritegenerationmodal.sprite")}
-              {selectedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}
+              {localizeUi(
+                animatedExpressionMode
+                  ? "ui.ui.spritegenerationmodal.saveGifSprites"
+                  : "ui.ui.spritegenerationmodal.saveSprites",
+                { count: selectedCount },
+              )}
             </>
           )}
         </button>
@@ -2903,8 +2904,9 @@ export function SpriteGenerationModal({
                 <div>
                   <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                     <label className="block text-xs font-medium text-[var(--foreground)]">
-                      {localizeUi("ui.ui.spritegenerationmodal.expressions")}
-                      {selectedExpressions.length} {localizeUi("ui.ui.spritegenerationmodal.selected")}
+                      {localizeUi("ui.ui.spritegenerationmodal.expressionsSelected", {
+                        count: selectedExpressions.length,
+                      })}
                     </label>
                     {faceBatchMode && (
                       <div className="flex flex-wrap gap-1.5">
@@ -3065,8 +3067,7 @@ export function SpriteGenerationModal({
 
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
-                        {localizeUi("ui.ui.spritegenerationmodal.poses")}
-                        {selectedExpressions.length} {localizeUi("ui.ui.spritegenerationmodal.selected")}
+                        {localizeUi("ui.ui.spritegenerationmodal.posesSelected", { count: selectedExpressions.length })}
                       </label>
                       <div className="flex flex-wrap gap-1.5">
                         {ALL_FULL_BODY_POSES.map((pose) => (
@@ -3238,8 +3239,8 @@ export function SpriteGenerationModal({
               <details className="group">
                 <summary className="cursor-pointer text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
                   {generatedSheets.length > 1
-                    ? localizeUi("ui.ui.spritegenerationmodal.viewValue1GeneratedBatchSheets", {
-                        value1: generatedSheets.length,
+                    ? localizeUi("ui.ui.spritegenerationmodal.viewBatchSheets", {
+                        count: generatedSheets.length,
                       })
                     : singleImageMode
                       ? localizeUi("ui.ui.spritegenerationmodal.viewGeneratedSourceImage")
@@ -3370,9 +3371,7 @@ export function SpriteGenerationModal({
                   </div>
                 )}
                 <p className="mt-2 text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.ui.spritegenerationmodal.useThisWhenTheGeneratedSheetHasBordersGutters")}
-                  {generatedSheets.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}{" "}
-                  {localizeUi("ui.ui.spritegenerationmodal.withoutRegenerating")}
+                  {localizeUi("ui.ui.spritegenerationmodal.sliceAgainHelp", { count: generatedSheets.length })}
                 </p>
               </div>
             )}
@@ -3536,7 +3535,7 @@ export function SpriteGenerationModal({
                     : spriteType === "full-body"
                       ? localizeUi("ui.ui.spritegenerationmodal.poses_bcddeb2")
                       : localizeUi("editor.tabs.sprites")}{" "}
-                ({selectedCount} {localizeUi("ui.ui.spritegenerationmodal.selected")}
+                ({localizeUi("ui.selection.selectedCount", { count: selectedCount })})
               </label>
               <p className="mb-3 text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                 {localizeUi("ui.ui.spritegenerationmodal.clickAnItemToToggleSelectionAssignOrEdit")}

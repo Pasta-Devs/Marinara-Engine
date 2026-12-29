@@ -1,6 +1,6 @@
 // #10479: Persona Stats fields in the Roleplay HUD. With RPG pools, Outfit and Custom fields switched on, the
 // persona shows its live pools under the bars (behind a thin divider), an outfit line and its custom fields, in
-// both tracker styles: the Tracker Panel and the Tracker window. With the default switches none of them show,
+// both tracker styles: the Tracker panel and the Tracker window. With the default switches none of them show,
 // even when the chat holds their values.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { openEditorSection } from "./editor-sections.js";
@@ -76,7 +76,7 @@ async function openTrackerPanel(page: Page, isMobile: boolean) {
 }
 
 for (const theme of ONE_THEME) {
-  test(`the Tracker Panel shows the switched-on persona fields in ${theme} mode`, async ({ page, request }, info) => {
+  test(`the Tracker panel shows the switched-on persona fields in ${theme} mode`, async ({ page, request }, info) => {
     const chat = await createPersonaChat(request);
     try {
       await serveFieldSettings(page, ALL_FIELDS_ON);
@@ -101,7 +101,7 @@ for (const theme of ONE_THEME) {
   });
 }
 
-test("with the default switches the Tracker Panel shows only the status and bars", async ({ page, request }, info) => {
+test("with the default switches the Tracker panel shows only the status and bars", async ({ page, request }, info) => {
   const chat = await createPersonaChat(request);
   try {
     await prepare(page, chat.id, {
@@ -266,8 +266,10 @@ test("the persona editor saves a status bar's options and ranges", async ({ page
 
     // Pasted JSON is longer than the field; the colored text and the line numbers keep to the lines being edited.
     await page.getByRole("button", { name: "JSON", exact: true }).first().click();
-    const json = page.getByRole("textbox", { name: "Status Bars JSON", exact: true });
+    const json = page.getByRole("textbox", { name: "Status bars JSON", exact: true });
     await json.fill(JSON.stringify([THERMAL_COMFORT, { ...THERMAL_COMFORT, name: "Fatigue" }], null, 2));
+    // WebKit leaves any textarea at its top after fill(); the next key brings the caret at the end into view.
+    await json.press("Enter");
     const behind = () => json.evaluate((field) => [field.scrollTop, field.previousElementSibling!.scrollTop]);
     await expect.poll(async () => (await behind())[0]).toBeGreaterThan(0);
     await expect.poll(async () => new Set(await behind()).size, "both layers show the same lines").toBe(1);
@@ -276,7 +278,7 @@ test("the persona editor saves a status bar's options and ranges", async ({ page
   }
 });
 
-test("the Tracker Panel shows a bar's range and fills it from the card's minimum", async ({ page, request }, info) => {
+test("the Tracker panel shows a bar's range and fills it from the card's minimum", async ({ page, request }, info) => {
   const persona = await createBarsPersona(request, [THERMAL_COMFORT]);
   const chat = await createPersonaChat(request);
   try {
@@ -360,8 +362,8 @@ test("Sync from card brings the card's bars into the chat", async ({ page, reque
     await expectMessage("The trackers already match the cards.");
 
     await setBars([stamina, mana, grit]);
-    await panel.getByRole("button", { name: "Open in State Editor", exact: true }).click();
-    const editor = page.getByRole("dialog", { name: "State Editor" });
+    await panel.getByRole("button", { name: "Open in State editor", exact: true }).click();
+    const editor = page.getByRole("dialog", { name: "State editor" });
     // The editor takes no edits until it shows the result, which would drop them. The first read after a sync is the
     // panel's, the second the editor's.
     const syncInEditor = editor.getByRole("button", { name: "Sync from card", exact: true });
@@ -409,7 +411,7 @@ for (const kind of ["persona", "character"] as const) {
         { persona, id },
       );
       await openEditorSection(page, "Game stats");
-      const card = page.locator(".mari-editor-card").filter({ hasText: "Tracker Custom Fields" });
+      const card = page.locator(".mari-editor-card").filter({ hasText: "Tracker custom fields" });
       await card.getByRole("button", { name: "Add", exact: true }).click();
       await card.getByPlaceholder("Field name").fill("Injuries");
       await card.getByPlaceholder("Initial value").fill("None");

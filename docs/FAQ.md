@@ -79,13 +79,13 @@ Yes. Every API key is encrypted with AES-256 before it is saved. Connection and 
 
 ## What is a character card?
 
-A character card is the saved profile of an AI character: name, avatar, personality, backstory and greeting. You make cards in the **Character Editor** or import them from other apps. See [Creating and Editing Characters](characters/creating-and-editing-characters.md).
+A character card is the saved profile of an AI character: name, avatar, personality, backstory and greeting. You make cards in the **Character editor** or import them from other apps. See [Creating and Editing Characters](characters/creating-and-editing-characters.md).
 
 ## What is a lorebook, and how do I use one with several characters?
 
 A lorebook is a set of world facts. Each entry is added to the prompt only when its trigger words appear in the chat. You can:
 
-1. Fill in **Linked Characters** or **Linked Personas** in the lorebook editor. It then works in any chat with them.
+1. Fill in **Linked characters** or **Linked personas** in the lorebook editor. It then works in any chat with them.
 2. Open **Chat settings → Lorebooks → Add lorebook** to attach it to one chat.
 3. Limit single entries to certain characters.
 
@@ -105,7 +105,7 @@ Usually the chat has no connection or model, the API key is wrong, or the connec
 
 ## Why doesn't my character remember earlier messages?
 
-Models can read only a limited amount of text at once, so old messages drop out of long chats. Two tools help. **Memory Recall** brings relevant older messages back, and summaries compress old messages into recaps. Both are in **Chat settings**. For long Roleplay chats, set **Memory** to **Advanced** in **Chat settings → Memory Recall**. See [Memory and Summaries](agents/memory.md).
+Models can read only a limited amount of text at once, so old messages drop out of long chats. Two tools help. **Memory recall** brings relevant older messages back, and summaries compress old messages into recaps. Both are in **Chat settings**. For long Roleplay chats, set **Memory** to **Advanced** in **Chat settings → Memory recall**. See [Memory and Summaries](agents/memory.md).
 
 ## How do I back up my data?
 
@@ -113,7 +113,7 @@ Open **Settings → Data → Backup & restore** and click **Download backup**. T
 
 ## How do extensions work, and can I import third-party code?
 
-Only Professor Mari creates Personal Extension drafts by default. A draft starts off, and you approve its exact code before it runs. Third-party imports are hidden until the host sets `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env` and you accept the warning under **Settings → Advanced → Security**. When Marinara runs on your phone or tablet in the Android app or the iPhone and iPad app, extensions from other people do not run. Connect the app to a Marinara on a computer to use them. See [Personal Extensions](extending/personal-extensions.md).
+Only Professor Mari creates personal extension drafts by default. A draft starts off, and you approve its exact code before it runs. Third-party imports are hidden until the host sets `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env` and you accept the warning under **Settings → Advanced → Security**. When Marinara runs on your phone or tablet in the Android app or the iPhone and iPad app, extensions from other people do not run. Connect the app to a Marinara on a computer to use them. See [Personal Extensions](extending/personal-extensions.md).
 
 ## Where is my data stored?
 
@@ -127,13 +127,13 @@ No. Updating keeps your characters, chats and settings. Make a backup first anyw
 
 Professor Mari is the built-in assistant on the Home screen. She explains the app and creates or edits characters, personas, lorebooks and presets when you ask. Each change shows a card with **Undo**. See [Professor Mari](home/professor-mari.md).
 
-## What is the Storyboard Agent, and how do I use it in Game Mode?
+## What is the Storyboard agent, and how do I use it in Game mode?
 
 It turns finished story text into images. Install **Storyboard** from **Library → Agents**, then turn it on in the chat. See the [Storyboard Agent Guide](game/storyboard.md).
 
 ## Can characters talk out loud in a call?
 
-Yes, in Conversation mode. Install **Calls** from **Agents → Agent Organizer**. You also need a model on the **Voice** job in **Connections**. See [Calls](conversation/calls.md) for the steps, including speech recognition for your microphone.
+Yes, in Conversation mode. Install **Calls** from **Agents → Agent organizer**. You also need a model on the **Voice** job in **Connections**. See [Calls](conversation/calls.md) for the steps, including speech recognition for your microphone.
 
 ## Can Marinara generate images?
 
@@ -141,7 +141,7 @@ Yes. Add an image generation connection, such as **Pollinations** (no key needed
 
 ## How do I read the documentation inside the app?
 
-Click **Docs** in the top bar. On a phone, the Docs are at the bottom of the Library page (the stack button at the top right). In the classic layout, click **Documentation** in Home's bookmarks. In the Home FAQ, you can also click **Open Documentation**.
+Click **Docs** in the top bar. On a phone, the Docs are at the bottom of the Library page (the stack button at the top right). In the classic layout, click **Documentation** in Home's bookmarks. In the Home FAQ, you can also click **Open documentation**.
 
 - **Search all guides**, at the top of the Docs page, searches every guide and shows the matching line of each. In the guide you open, every hit is highlighted: press <kbd>Enter</kbd> or the arrows to step through them.
 - **On this page** lists the open guide's sections. Click one to jump there.

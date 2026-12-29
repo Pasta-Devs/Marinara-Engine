@@ -143,10 +143,7 @@ export function HapticConnectionPanel({
             <span className="text-[0.625rem] text-[var(--muted-foreground)]">
               {devices.length === 0
                 ? localizeUi("ui.chat.hapticconnectionpanel.noDevicesFound")
-                : localizeUi("ui.chat.hapticconnectionpanel.value1DeviceValue2", {
-                    value1: devices.length,
-                    value2: devices.length !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : "",
-                  })}
+                : localizeUi("ui.chat.hapticconnectionpanel.deviceCount", { count: devices.length })}
             </span>
             <AgentSettingsActionButton
               onClick={() => startScan.mutate()}

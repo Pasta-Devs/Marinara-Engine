@@ -555,8 +555,7 @@ function CollapsibleBlock({
           {plainLabel ? label : prettifyTag(label)}
         </span>
         <span className="ml-auto text-[0.625rem] text-[var(--muted-foreground)]">
-          ~{formatNumber(tokens)} {localizeUi("ui.chat.collapsibleblock.token")}
-          {tokens !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
+          {localizeUi("ui.tokens.estimate", { count: tokens, tokens: formatNumber(tokens) })}
         </span>
       </button>
       {open && (
@@ -618,17 +617,13 @@ function ChatHistorySection({
           {localizeUi("ui.chat.chathistorysection.chatHistory")}
         </span>
         <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-          {localizeUi("ui.chat.chathistorysection.value1Value2Value3", {
-            value1: messages.length,
-            value2: providerBlocks
-              ? localizeUi("ui.chat.chathistorysection.providerBlock")
-              : localizeUi("ui.chat.chathistorysection.message"),
-            value3: messages.length !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : "",
-          })}
+          {localizeUi(
+            providerBlocks ? "ui.chat.chathistorysection.providerBlockCount" : "chat.summary.source.messageCount",
+            { count: messages.length },
+          )}
         </span>
         <span className="ml-auto text-[0.625rem] text-[var(--muted-foreground)]">
-          ~{formatNumber(tokens)} {localizeUi("ui.chat.collapsibleblock.token")}
-          {tokens !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
+          {localizeUi("ui.tokens.estimate", { count: tokens, tokens: formatNumber(tokens) })}
         </span>
       </button>
       {open && (
@@ -1196,7 +1191,10 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
     if (gen?.tokensLastRequestInput != null)
       infoNotices.push(
         <p key="last" className="ov-peek__note">
-          {localizeUi("ui.chat.peekpromptmodal.lastRequestInput", { tokens: formatNumber(gen.tokensLastRequestInput) })}
+          {localizeUi("ui.chat.peekpromptmodal.lastRequestInput", {
+            count: gen.tokensLastRequestInput,
+            tokens: formatNumber(gen.tokensLastRequestInput),
+          })}
         </p>,
       );
     if ((gen?.requestCount ?? 0) > 1)
@@ -1211,6 +1209,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
           {localizeUi("ui.chat.peekpromptmodal.toolPlanner")}: {planner.provider} / {planner.model} ·{" "}
           {planner.usage?.promptTokens != null && planner.usage.completionTokens != null
             ? localizeUi("ui.chat.peekpromptmodal.plannerUsage", {
+                count: planner.usage.completionTokens,
                 input: formatNumber(planner.usage.promptTokens),
                 output: formatNumber(planner.usage.completionTokens),
               })
@@ -1707,10 +1706,8 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
               {showTest ? localizeUi("decisionDebug.testedPrompt") : sourceLabel(data)}
             </span>
             <span className="min-w-0 text-[0.625rem] text-[var(--muted-foreground)]">
-              {sections.length} {localizeUi("ui.chat.peekpromptmodal.section")}
-              {sections.length !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}{" "}
-              {localizeUi("ui.chat.peekpromptmodal.middot")}
-              {formatNumber(totalTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
+              {localizeUi("ui.chat.peekpromptmodal.sectionCount", { count: sections.length })} ·{" "}
+              {localizeUi("ui.tokens.estimate", { count: totalTokens, tokens: formatNumber(totalTokens) })}
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -1917,27 +1914,41 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   </span>
                 )}
                 <span className="text-[var(--muted-foreground)]">
-                  ~{formatNumber(totalTokens)} {localizeUi("ui.chat.peekpromptmodal.estTokens")}
+                  {localizeUi("ui.chat.peekpromptmodal.estimatedTokens", {
+                    count: totalTokens,
+                    tokens: formatNumber(totalTokens),
+                  })}
                   {gen?.tokensPrompt != null && (
                     <>
                       {" "}
-                      · {formatNumber(gen.tokensPrompt)}{" "}
-                      {(gen.requestCount ?? 0) > 1
-                        ? localizeUi("ui.chat.peekpromptmodal.turnPromptTokens", { count: gen.requestCount })
-                        : localizeUi("ui.chat.peekpromptmodal.reportedPromptTokens")}
+                      ·{" "}
+                      {localizeUi("ui.chat.peekpromptmodal.reportedTokens", {
+                        count: gen.tokensPrompt,
+                        tokens: formatNumber(gen.tokensPrompt),
+                      })}
+                      {gen.requestCount != null &&
+                        gen.requestCount > 1 &&
+                        ` · ${localizeUi("chat.trackers.backfill.requests", { count: gen.requestCount, value: formatNumber(gen.requestCount) })}`}
                     </>
                   )}
                   {(gen?.tokensCachedPrompt ?? 0) > 0 && (
                     <>
                       {" "}
-                      · {formatNumber(gen?.tokensCachedPrompt ?? 0)} {localizeUi("ui.chat.peekpromptmodal.cached")}
+                      ·{" "}
+                      {localizeUi("ui.chat.peekpromptmodal.cachedTokens", {
+                        count: gen?.tokensCachedPrompt ?? 0,
+                        tokens: formatNumber(gen?.tokensCachedPrompt ?? 0),
+                      })}
                     </>
                   )}
                   {(gen?.tokensCacheWritePrompt ?? 0) > 0 && (
                     <>
                       {" "}
-                      · {formatNumber(gen?.tokensCacheWritePrompt ?? 0)}{" "}
-                      {localizeUi("ui.chat.peekpromptmodal.cacheWrite")}
+                      ·{" "}
+                      {localizeUi("ui.chat.peekpromptmodal.cacheWriteTokens", {
+                        count: gen?.tokensCacheWritePrompt ?? 0,
+                        tokens: formatNumber(gen?.tokensCacheWritePrompt ?? 0),
+                      })}
                     </>
                   )}
                 </span>
@@ -1947,6 +1958,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
               {gen?.tokensLastRequestInput != null && (
                 <p className="text-[0.6875rem] text-[var(--muted-foreground)]">
                   {localizeUi("ui.chat.peekpromptmodal.lastRequestInput", {
+                    count: gen.tokensLastRequestInput,
                     tokens: formatNumber(gen.tokensLastRequestInput),
                   })}
                 </p>
@@ -1964,6 +1976,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   <span>
                     {planner.usage?.promptTokens != null && planner.usage.completionTokens != null
                       ? localizeUi("ui.chat.peekpromptmodal.plannerUsage", {
+                          count: planner.usage.completionTokens,
                           input: formatNumber(planner.usage.promptTokens),
                           output: formatNumber(planner.usage.completionTokens),
                         })

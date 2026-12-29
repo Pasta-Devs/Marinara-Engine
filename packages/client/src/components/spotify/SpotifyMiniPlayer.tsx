@@ -557,9 +557,9 @@ export function SpotifyMiniPlayer({
       dismissDjMariToast();
       invalidate();
       toast.success(localizeUi("ui.spotify.spotifyminiplayer.djMariPlaylistIsReady"), {
-        description: localizeUi("ui.spotify.spotifyminiplayer.value1Value2Tracks", {
-          value1: result.name,
-          value2: result.trackCount,
+        description: localizeUi("ui.spotify.spotifyminiplayer.playlistTracks", {
+          name: result.name,
+          count: result.trackCount,
         }),
         duration: DJ_MARI_PLAYLIST_READY_TOAST_MS,
         action: result.playlistUrl

@@ -182,7 +182,7 @@ const updatesRoutesSource = [
   .replace(/\r\n/gu, "\n");
 assert.match(
   updatesRoutesSource,
-  /const applyHardDisabled = isUpdatesApplyHardDisabled\(\);\s*const devBranchCheckout = !isChannelCheckoutBranch\(currentBranch, listedChannelBranches\(\)\);\s*if \(applyHardDisabled \|\| devBranchCheckout\) \{/u,
+  /const applyHardDisabled = isUpdatesApplyHardDisabled\(\);\s*const devBranchCheckout =\s*!channelDelisted && !isChannelCheckoutBranch\(currentBranch, listedChannelBranches\(\)\);\s*if \(applyHardDisabled \|\| devBranchCheckout\) \{/u,
   "the apply route must hard-refuse BEFORE the ordinary gate so no bypass can reach a dev checkout",
 );
 assert.match(
@@ -207,7 +207,7 @@ assert.match(
 );
 assert.match(
   updatesRoutesSource,
-  /if \(hardDisabled \|\| !isChannelCheckoutBranch\(currentBranch, listedChannelBranches\(\)\)\)/u,
+  /if \(hardDisabled \|\| \(!delisted && !isChannelCheckoutBranch\(currentBranch, listedChannelBranches\(\)\)\)\)/u,
   "the preview must use the apply route's refusal precedence (hard-disabled first)",
 );
 const settingsPanelSource = readFileSync(

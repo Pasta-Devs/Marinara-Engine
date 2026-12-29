@@ -29,7 +29,7 @@ export function ChatImportReportModal({
   const personaName = missingImportedPersonaName(importNotes);
   const createPersona = useCreateImportedChatPersona();
   const [persona, setPersona] = useState<"idle" | "working" | "done" | { error: string }>("idle");
-  const title = localizeUi("ui.layout.chatsidebar.importedValue1Messages", { value1: messagesImported });
+  const title = localizeUi("ui.layout.chatsidebar.importedMessages", { count: messagesImported });
 
   return (
     <Modal

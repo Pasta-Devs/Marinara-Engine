@@ -74,7 +74,7 @@ The tab keys use <kbd>Alt</kbd>+<kbd>Shift</kbd> because browsers keep <kbd>Ctrl
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | <kbd>↑</kbd> <kbd>↓</kbd>        | Move to the previous or next message, while a message or one of its buttons has focus                                   |
 | <kbd>Home</kbd> <kbd>End</kbd>   | Go to the first message (press <kbd>Home</kbd> again to load earlier ones) or the latest one, while a message has focus |
-| <kbd>Alt</kbd>+<kbd>R</kbd>      | Regenerate the last reply (not in Game Mode; on a Mac, not while typing in a box)                                       |
+| <kbd>Alt</kbd>+<kbd>R</kbd>      | Regenerate the last reply (not in Game mode; on a Mac, not while typing in a box)                                       |
 | <kbd>←</kbd> <kbd>→</kbd>        | Previous or next reply of the newest message (needs **Left/Right Arrow move between swipes**)                           |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Save a message edit                                                                                                     |
 | <kbd>Esc</kbd>                   | Cancel a message edit                                                                                                   |
@@ -88,10 +88,10 @@ The tab keys use <kbd>Alt</kbd>+<kbd>Shift</kbd> because browsers keep <kbd>Ctrl
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>            | Save version: save the character or persona and raise its version      |
 | <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd>         | Indent or outdent in prompt and file editors                           |
 | <kbd>Esc</kbd>, then <kbd>Tab</kbd>                      | Leave a prompt box                                                     |
-| <kbd>Ctrl</kbd>+<kbd>A</kbd> / <kbd>Esc</kbd>            | Select all / clear the selection in the Game Assets browser            |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd> / <kbd>Esc</kbd>            | Select all / clear the selection in the Game assets browser            |
 | <kbd>←</kbd> <kbd>→</kbd> <kbd>Home</kbd> <kbd>End</kbd> | Resize a sidebar or the split view divider while its handle is focused |
 
-### Game Mode
+### Game mode
 
 | Shortcut                                               | What it does                         |
 | ------------------------------------------------------ | ------------------------------------ |
@@ -119,7 +119,7 @@ In Safari, the left-edge swipe is Safari's own, and Marinara makes each swipe st
 Hold a message to open its actions. Each swipe and pull also has a button:
 
 - **Back:** the **‹** button at the top of a page, or **Home**.
-- **Changing tabs:** the tabs button at the top right shows **All Tabs**.
+- **Changing tabs:** the tabs button at the top right shows **All tabs**.
 - **[Search](search.md):** tap the title in the top bar on a phone or an upright tablet, or the **+** button on a computer or a tablet held sideways.
 - **Refreshing chats:** **Refresh the list** in the Chats list's **⋯** menu (on a computer, the circular arrow at the top of the Chats list).
 - **Replies:** on a phone, **‹ 2 / 3 ›** under the newest reply shows which version is on screen. Tap it, or hold the message, to open its actions, which list the other versions. On a computer, the **‹ 2 / 3 ›** arrows under the reply switch versions, and clicking the count shows them all.

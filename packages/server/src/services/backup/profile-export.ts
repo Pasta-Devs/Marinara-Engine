@@ -395,14 +395,14 @@ async function writeProfileZip(db: DB, filePath: string, folder: string) {
       error: "Profile ZIP export is too large",
       code: "PROFILE_EXPORT_TOO_LARGE",
       message:
-        "This profile has too many files for a profile export. Use Download Backup instead. Import Profile accepts that file too.",
+        "This profile has too many files for a profile export. Use Download backup instead. Import profile accepts that file too.",
     });
   }
 }
 
 export type ProfileExportFormat = "native" | "compatible" | "zip";
 
-/** Export Profile's file in one of its formats. */
+/** Export profile's file in one of its formats. */
 export function profileExportDownload(db: DB, format: ProfileExportFormat): DownloadContent {
   const file = {
     native: {

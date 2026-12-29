@@ -259,7 +259,7 @@ const STEPS: TourStep[] = [
   },
   {
     target: "home-documentation",
-    title: "One Last Thing: Guide Language",
+    title: "One last thing: Guide language",
     body: "The highlighted Documentation button on Home opens Marinara's built-in guides. Pick a language below, and I'll use it whenever you open them. You can change this anytime in Settings under General. Guides that are not translated yet will show in English.",
     side: "top",
     openHome: true,
@@ -1141,7 +1141,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
   useDialogFocusScope(!modal, cardRef, undefined, undefined, TOUR_POPOVER_SELECTOR);
 
   /**
-   * Commit the picked docs language when the tour completes via "Get Started".
+   * Commit the picked docs language when the tour completes via "Get started".
    * Fire-and-forget: finishing onboarding must never block on the server, and a
    * failure only means the user stays on English (fixable later in Settings).
    */
@@ -1155,7 +1155,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
       toast.info(localizeUi("settings.application.docsLanguage.downloadingLanguage", { language: label }));
     }
     // Plain promise, not a React Query mutation: the tutorial unmounts right
-    // after "Get Started", and v5 drops mutate() callbacks on unmount — these
+    // after "Get started", and v5 drops mutate() callbacks on unmount — these
     // handlers (and the global sonner toasts) must outlive the component.
     api
       .put<DocsLanguageStatus>("/docs/language", { language: effectiveDocsLanguagePick })
@@ -1383,7 +1383,7 @@ function OnboardingTutorialInner({ kind, device }: { kind: TourKind; device: Wal
   );
   const skip = useCallback(() => finish(true), [finish]);
 
-  // "Get Started" on the final step commits the docs-language pick; Skip never does.
+  // "Get started" on the final step commits the docs-language pick; Skip never does.
   const next = useCallback(() => {
     // From the first Next on, the walkthrough is yours: its steps open panels, and it no longer steps aside.
     if (kind === "device") deviceTourEngaged = true;

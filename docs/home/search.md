@@ -72,7 +72,7 @@ Type a question and pick **Ask Professor Mari**, or press <kbd>Ctrl</kbd>+<kbd>E
 
 She can also answer short questions right in Search. This is off until you turn it on: see [Quick answers in Search](professor-mari.md#quick-answers-in-search).
 
-## Change how Search works
+## Change how search works
 
 Open the gear in Search, or **Settings → General → Professor Mari**. There you can set the window's height and width and clear your search history. Search lists the results you pick most first, and that history stays on this device.
 

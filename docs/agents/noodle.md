@@ -17,7 +17,7 @@ You write posts by hand as your persona. You can also click **Refresh timeline**
 
 Noodle activity is off by default. Nothing is generated until you invite a character (or turn on random users) and press **Refresh timeline**.
 
-> **Note:** The built-in instructions Noodle sends to the AI treat every account on the timeline as an adult (18+) and allow mature or explicit posts and images. For posts, you can change this in the **Noodle Prompt** on the **Advanced** page of [Noodle's settings](noodle-settings.md). The instructions for writing profiles always keep it. If you do not want mature content, check what each refresh produces.
+> **Note:** The built-in instructions Noodle sends to the AI treat every account on the timeline as an adult (18+) and allow mature or explicit posts and images. For posts, you can change this in the **Noodle prompt** on the **Advanced** page of [Noodle's settings](noodle-settings.md). The instructions for writing profiles always keep it. If you do not want mature content, check what each refresh produces.
 
 ## Open Noodle
 

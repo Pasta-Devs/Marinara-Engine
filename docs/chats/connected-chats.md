@@ -2,7 +2,7 @@
 
 Link a Conversation chat to a Roleplay or Game chat so the two share context. With a Roleplay, you choose what the Conversation is: a place to talk about the story out of character (OOC), or your text messages with the characters inside it.
 
-The **Connected chats** section of **Chat settings** holds two different features. A **Connected chats** link is one-to-one and you set it up by hand. **Cross-chat awareness** needs no link: it lets a character remember its other Conversation chats. See [Cross-Chat Awareness](#cross-chat-awareness).
+The **Connected chats** section of **Chat settings** holds two different features. A **Connected chats** link is one-to-one and you set it up by hand. **Cross-chat awareness** needs no link: it lets a character remember its other Conversation chats. See [Cross-chat awareness](#cross-chat-awareness).
 
 ## How a link works
 
@@ -17,14 +17,14 @@ Before you start: have both chats ready. See [Managing Your Chat List](managing-
 
 1. Open the Conversation chat and open **Chat settings**. See [Chat settings](chat-settings.md).
 2. Open the **Connected chats** section.
-3. Click **Link to Roleplay or Game**.
+3. Click **Link to roleplay or game**.
 4. Search for the chat in the picker, then click it.
 
 The section then shows the linked chat's name and mode, with a small unlink button. Click the name to open that chat. For a Roleplay, it also asks [what the Conversation is](#out-of-character-or-part-of-the-story).
 
 If it did not work: only chats that are not already linked appear in the picker. Unlink the other chat first.
 
-To start from the Roleplay or Game chat instead, open its **Chat settings → Connected chats**, click **Link to Conversation**, and pick the Conversation.
+To start from the Roleplay or Game chat instead, open its **Chat settings → Connected chats**, click **Link to conversation**, and pick the Conversation.
 
 ### Remove a link
 
@@ -176,7 +176,7 @@ While you answer a character's DM, the Conversation is told that this is texting
 
 ## Related guides
 
-- [Conversation Mode: Getting Started](../conversation/getting-started.md): Autonomous Messaging and schedules.
+- [Conversation Mode: Getting Started](../conversation/getting-started.md): Autonomous messaging and schedules.
 - [Roleplay Mode: Getting Started](../roleplay/getting-started.md): the story side of a link.
 - [Peek Prompt: See What the AI Received](peek-prompt.md): see what one chat read from the other.
 - [Slash Commands Reference](slash-commands.md): `/dm` and the other commands.

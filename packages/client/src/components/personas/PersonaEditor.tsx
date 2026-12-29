@@ -3022,19 +3022,14 @@ function PersonaSpritesTab({
         });
         if (saveStatus === "saved")
           toast.success(
-            modeLabel === "all"
-              ? localizeUi("ui.personas.personaspritestab.exportedValue1SpriteValue2AsAFolder", {
-                  value1: spritesToExport.length,
-                  value2: spritesToExport.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-                })
-              : localizeUi("ui.personas.personaspritestab.exportedValue1Value2SpriteValue3AsAFolder", {
-                  value1: spritesToExport.length,
-                  value2:
-                    category === "full-body"
-                      ? localizeUi("ui.personas.personaspritestab.fullBody_0fbbc4a")
-                      : localizeUi("ui.personas.personaspritestab.expression"),
-                  value3: spritesToExport.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-                }),
+            localizeUi(
+              modeLabel === "all"
+                ? "ui.characters.spritestab.exportedSpritesAsFolder"
+                : category === "full-body"
+                  ? "ui.characters.spritestab.exportedFullBodySpritesAsFolder"
+                  : "ui.characters.spritestab.exportedExpressionSpritesAsFolder",
+              { count: spritesToExport.length },
+            ),
           );
       } catch (error) {
         toast.error(
@@ -3059,11 +3054,10 @@ function PersonaSpritesTab({
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.personas.personaspritestab.cleanSpriteBackgrounds"),
-        message: localizeUi("ui.personas.personaspritestab.cleanBackgroundsOnValue1SavedValue2SpriteValue3At", {
-          value1: cleanupSprites.length,
-          value2: modeLabel,
-          value3: cleanupSprites.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          value4: savedCleanupStrength,
+        message: localizeUi("ui.characters.spritestab.cleanSavedSpritesQuestion", {
+          count: cleanupSprites.length,
+          mode: modeLabel,
+          strength: savedCleanupStrength,
         }),
         confirmLabel: localizeUi("ui.personas.personaspritestab.clean"),
       }))
@@ -3089,20 +3083,14 @@ function PersonaSpritesTab({
               ? ` with AI fallback`
               : ` with automatic matte cleanup`;
         toast.success(
-          localizeUi("ui.personas.personaspritestab.cleanedValue1SavedSpriteValue2Value3", {
-            value1: result.processed,
-            value2: result.processed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            value3: engineDetails,
+          localizeUi("ui.characters.spritestab.cleanedSavedSprites", {
+            count: result.processed,
+            engine: engineDetails,
           }),
         );
       }
       if (result.failed.length > 0) {
-        toast.warning(
-          localizeUi("ui.personas.personaspritestab.value1SpriteValue2CouldNotBeCleaned", {
-            value1: result.failed.length,
-            value2: result.failed.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.warning(localizeUi("ui.characters.spritestab.spritesNotCleaned", { count: result.failed.length }));
       }
     } catch (err: any) {
       toast.error(err?.message || localizeUi("ui.personas.personaspritestab.failedToCleanSavedSprites"));
@@ -3120,20 +3108,10 @@ function PersonaSpritesTab({
         backupId: lastCleanupBackupId,
       });
       if (result.restored > 0) {
-        toast.success(
-          localizeUi("ui.personas.personaspritestab.restoredValue1SpriteValue2FromTheCleanupBackup", {
-            value1: result.restored,
-            value2: result.restored === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.success(localizeUi("ui.characters.spritestab.restoredSpritesFromBackup", { count: result.restored }));
       }
       if (result.failed.length > 0) {
-        toast.warning(
-          localizeUi("ui.personas.personaspritestab.value1SpriteValue2CouldNotBeRestored", {
-            value1: result.failed.length,
-            value2: result.failed.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.warning(localizeUi("ui.characters.spritestab.spritesNotRestored", { count: result.failed.length }));
       } else {
         setLastCleanupBackupId(null);
       }
@@ -3586,9 +3564,7 @@ function PersonaSpritesTab({
             <div>
               <p className="text-sm font-medium text-[var(--muted-foreground)]">
                 {localizeUi(
-                  categorySprites.length && library.search
-                    ? "sprites.library.noMatches"
-                    : "ui.personas.personaspritestab.noSpritesYet",
+                  categorySprites.length && library.search ? "sprites.library.noMatches" : "sprites.library.emptyType",
                 )}
               </p>
               <p className="mt-0.5 text-xs text-[var(--muted-foreground)]/60">

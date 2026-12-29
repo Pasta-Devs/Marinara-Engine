@@ -15,7 +15,7 @@ Painted backgrounds work in Roleplay and Game chats, not Conversation. In Conver
 
 1. Open **Chat settings** with the sliders button in the chat, and expand **Gallery**.
 2. Click **Background**. It shows **Generating...** while it works.
-3. When it finishes, the new picture is added to your Background Library and shown behind the chat. "Background generated." confirms it.
+3. When it finishes, the new picture is added to your background library and shown behind the chat. "Background generated." confirms it.
 
 Painting the same place again adds another picture. The earlier one, and its weather and time of day versions, stay in your library, so chats that show them keep working.
 
@@ -32,7 +32,7 @@ With this on, Illustrator paints a background when the story reaches a place tha
 1. Add **Illustrator** to the chat: **Chat settings → Agents**, turn on **Enable agents**, then add **Illustrator** from **Pictures & sound**.
 2. On the **Illustrator** card, turn on **Generate scene backgrounds**.
 
-Illustrator looks at the scene on its **Image Run Interval** (every 5 messages unless you change it). To have it check every reply instead, use [Decision model checks](#check-every-reply-with-a-decision-model). In Game Mode, the **Game Illustrator** switch covers backgrounds too.
+Illustrator looks at the scene on its **Image run interval** (every 5 messages unless you change it). To have it check every reply instead, use [Decision model checks](#check-every-reply-with-a-decision-model). In Game mode, the **Game Illustrator** switch covers backgrounds too.
 
 ### Reusing pictures you already have
 
@@ -104,9 +104,9 @@ What happens:
 
 While the chat shows a time of day version, the same row as weather pictures appears, such as **This night picture**, with **Remake picture**.
 
-In your Background Library, versions sit under their plain picture: its card shows how many there are, and opening it lists them under **Weather and time of day versions**.
+In your background library, versions sit under their plain picture: its card shows how many there are, and opening it lists them under **Weather and time of day versions**.
 
-## Check every reply with a Decision model
+## Check every reply with a decision model
 
 Illustrator normally looks at the scene only on its run interval, so a new place can wait a few replies for its background. A [Decision model](../connections/decision-models.md), a small yes-or-no model, can check every reply instead.
 
@@ -130,7 +130,7 @@ If it did not work: with no Decision model chosen, the list is greyed out and sa
 1. Open **Settings → Media → Generation defaults**.
 2. Turn on **Review prompts before sending**.
 
-A **Review Image Prompt** window then opens before each image request, painted backgrounds included. Edit the prompt and negative prompt, then click **Generate** to send or **Cancel** to stop. The text you type is sent exactly as written.
+A **Review image prompt** window then opens before each image request, painted backgrounds included. Edit the prompt and negative prompt, then click **Generate** to send or **Cancel** to stop. The text you type is sent exactly as written.
 
 ## Related guides
 

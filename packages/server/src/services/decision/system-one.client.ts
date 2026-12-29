@@ -135,9 +135,12 @@ export async function askNoulQuestions(req: DecisionRequest): Promise<{
   let trace: DecisionDebugRequest | undefined;
   try {
     signal.throwIfAborted();
-    // Gemini's ids are `[A-Za-z0-9_-]{1,64}` (ours carry a NUL), and its context field is a string `input`.
+    // Gemini takes only `[A-Za-z0-9_-]{1,64}` as a question's id, also through OpenRouter, and some of ours carry a NUL
+    // or a colon. Such a request numbers its questions, whichever service it goes to.
+    const plainIds = req.questions.every((question) => /^[\w-]{1,64}$/.test(question.id));
+    const wireId = (index: number) => (plainIds ? req.questions[index]!.id : `q${index}`);
+    // Gemini's own API also wants the context as a string `input`.
     const gemini = req.connection.dialect === "gemini";
-    const wireId = (index: number) => (gemini ? `q${index}` : req.questions[index]!.id);
     const context = gemini
       ? { input: typeof req.state === "string" ? req.state : JSON.stringify(req.state) }
       : { state: req.state };

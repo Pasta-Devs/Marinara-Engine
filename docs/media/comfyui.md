@@ -40,7 +40,7 @@ ComfyUI itself has no login. When a proxy in front of it asks for a token or ext
 3. Queue the workflow in ComfyUI and confirm that it produces the expected image.
 4. Include an output node. **SaveImage** is the safest choice because Marinara reads completed images or animations from ComfyUI's workflow history.
 5. Save the editable workflow under a recognizable name, such as `Marinara_Workflow`.
-6. Export the workflow in API format. Depending on the ComfyUI frontend version, this action may be named **Save (API format)**, **Export (API)**, or **Export to API**. If it is hidden, enable ComfyUI's developer or dev-mode options.
+6. Export the workflow in API format. Depending on the ComfyUI frontend version, this action may be named **Save (API Format)**, **Export (API)**, or **Export to API**. If it is hidden, enable ComfyUI's developer or dev-mode options.
 7. Open the exported `.json` file in a text editor.
 
 An API-format workflow is different from the normal visual-editor workflow. Its top-level keys are node IDs, and each node normally contains `class_type` and `inputs`. Export the API version; do not paste the regular workflow file containing the editor's visual layout.
@@ -155,7 +155,7 @@ For a standard ComfyUI **LoadImage** node, use a filename placeholder:
 
 Marinara uploads the reference to ComfyUI's input directory and replaces the placeholder with the filename returned by ComfyUI. `%reference_image_name%` means the first image. Workflows with several reference inputs can use `%reference_image_name_01%` through `%reference_image_name_04%`.
 
-If the workflow always requires an image input, turn on the 1x1 placeholder upload option in **Local image defaults**. Marinara then supplies a tiny placeholder image when the request has no real reference.
+If the workflow always requires an image input, turn on **Upload a tiny placeholder when no reference image is provided** in **Local image defaults**. Marinara then sends a tiny image when the request has no real reference.
 
 ### Raw base64 image data
 
@@ -192,7 +192,7 @@ This can give more consistent results than one generic workflow, but each image 
 - [Image Generation Providers and Setup](image-providers.md) covers all supported image services and shared image settings.
 - [Scene Video Generation](scene-video.md) covers video connections and every scene-video surface.
 - [LTX 2.3 Storyboards in Game Mode](ltx-2-3-storyboards.md) covers an LTX Director API workflow, placeholders, and the recommended Game settings.
-- [Image style Profiles](style-profiles.md) explains Marinara's reusable prompt styles.
+- [Image Style Profiles](style-profiles.md) explains Marinara's reusable prompt styles.
 - [Illustrator Agent](illustrator-agent.md) covers automatic scene illustration.
 - [Server Configuration Reference](../CONFIGURATION.md) documents the timeouts and the size limit for ComfyUI images.
 - [ComfyUI workflow concepts](https://docs.comfy.org/development/core-concepts/workflow) explains workflows in the official ComfyUI documentation.

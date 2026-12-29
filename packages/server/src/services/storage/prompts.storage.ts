@@ -254,7 +254,7 @@ export function createPromptsStorage(db: DB) {
       const preset = await this.getById(id);
       if (!preset) return null;
       const newPreset = await this.create({
-        name: `${preset.name} (Copy)`,
+        name: `${preset.name} (copy)`,
         description: preset.description,
         imagePath: preset.imagePath,
         conversationPrompt: preset.conversationPrompt,
@@ -502,7 +502,7 @@ export function createPromptsStorage(db: DB) {
       }
     },
 
-    // Choice Blocks (Preset Variables)
+    // Choice Blocks (Preset variables)
 
     async listChoiceBlocksForPreset(presetId: string) {
       return db

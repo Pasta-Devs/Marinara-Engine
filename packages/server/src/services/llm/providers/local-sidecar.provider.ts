@@ -33,7 +33,7 @@ export class LocalSidecarProvider extends BaseLLMProvider {
     const config = localModels.chat.getConfig();
     if (localModels.chat.getResolvedBackend() === "mlx") {
       throw new Error(
-        "Local sidecar tool calls are not supported on the MLX backend. Use llama.cpp with Native Tool Calls enabled or choose a remote tool-capable connection.",
+        "Local sidecar tool calls are not supported on the MLX backend. Use llama.cpp with Native tool calls enabled or choose a remote tool-capable connection.",
       );
     }
     if (localModels.chat.getResolvedBackend() === "llama_cpp" && !config.enableNativeToolCalls) {
@@ -62,7 +62,7 @@ export class LocalSidecarProvider extends BaseLLMProvider {
         : undefined;
     return {
       ...options,
-      // Chat/preset Advanced Parameters are per-request and should win over the local runtime fallback.
+      // Chat/preset Advanced parameters are per-request and should win over the local runtime fallback.
       maxTokens: requestedMaxTokens ?? config.maxTokens,
       temperature: structuredOutput ? 0 : (options.temperature ?? config.temperature),
       topP: structuredOutput ? 1 : (options.topP ?? config.topP),

@@ -58,7 +58,7 @@ An aggregator is a service where one key reaches models from many companies. Ope
 
 ### OpenAI
 
-**OpenAI** runs the GPT models. For DALL-E images, add **OpenAI** and pick **Image** models on the same connection. This applies to the other services that make images with the same key.
+**OpenAI** runs the GPT models. For GPT Image pictures, add **OpenAI** and pick **Image** models on the same connection. This applies to the other services that make images with the same key.
 
 ### Anthropic
 
@@ -66,7 +66,7 @@ An aggregator is a service where one key reaches models from many companies. Ope
 
 ### Google Gemini and Google Vertex AI
 
-**Google Gemini** runs the Gemini models through Google AI Studio. It is the simpler Google option. On both Google options, Marinara turns off Google's adjustable safety filters, except for any category you set yourself in **Custom Parameters**. Google's core protections, such as child safety, still apply.
+**Google Gemini** runs the Gemini models through Google AI Studio. It is the simpler Google option. On both Google options, Marinara turns off Google's adjustable safety filters, except for any category you set yourself in **Custom parameters**. Google's core protections, such as child safety, still apply.
 
 **Google Vertex AI** runs Gemini through a Google Cloud project and needs more setup. Edit the address and replace `YOUR_PROJECT_ID` with your project ID. Change the region if it is not `us-central1`. The **API key** field accepts any one of these, and Marinara detects which you pasted:
 
@@ -143,15 +143,17 @@ The same meter shows under the context bar in a chat's connection picker and in 
 
 **Z.AI** serves the GLM models (GLM 5.4, GLM 5.3, GLM 5.3 Flash, and earlier) on its own API. GLM 5.2, 5.3, and 5.4 models accept the **Max** reasoning level. The default address is the pay-as-you-go endpoint. Z.AI's Coding Plan uses a different endpoint, so a Coding Plan key may not work here.
 
-GLM 5.4 is only on the GLM Coding Plan. To use it, set the connection's **Address** to `https://api.z.ai/api/coding/paas/v4`. GLM 5.4 always thinks, so its **Reasoning Effort** offers **Low**, **High**, and **Max**, with no **Off**.
+To use a GLM Coding Plan key, set the connection's **Address** to `https://api.z.ai/api/coding/paas/v4`. GLM 5.4 always thinks, so its **Reasoning effort** offers **Low**, **High**, and **Max**, with no **Off**.
 
 ### DeepSeek
 
-**DeepSeek** serves `deepseek-flash` and `deepseek-v4-pro`. DeepSeek thinks by default. Its **Reasoning Effort** uses DeepSeek's own levels, and **Off** turns thinking off for that request. DeepSeek treats a **Medium** request as **High**. The model's thinking appears in the reply in the usual thought display.
+**DeepSeek** serves `deepseek-flash` and `deepseek-v4-pro`. DeepSeek thinks by default. Its **Reasoning effort** uses DeepSeek's own levels, and **Off** turns thinking off for that request. DeepSeek treats a **Medium** request as **High**. The model's thinking appears in the reply in the usual thought display.
 
 Some parameters do not apply, so the panel leaves them out: **Verbosity**, **Top K**, and the penalties are retired and ignored. You see **Temperature** only when thinking is off. You see **Top P** for `deepseek-v4-pro` when thinking is off, and for `deepseek-flash` when it is on.
 
 Connect DeepSeek with its own tile, not by pointing **OpenAI** at DeepSeek's address. The OpenAI service expects OpenAI's models, so it hides the generation controls for a DeepSeek model and sends almost none of your settings.
+
+DeepSeek charges half price outside its peak hours. To see which price applies now and when it changes, click **⋯** on the account's row, choose **Edit account**, and look under **Usage and balance**.
 
 ### AI Horde
 
@@ -175,7 +177,7 @@ The model list shows the models that volunteers run at the moment, so it changes
 
 NovelAI is an image service only for now: it has no chat tile.
 
-Under **Images & video**, each tile has its own address and its own rule about whether a key is needed. The tiles are Stability AI, Together AI, NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, and local servers: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things, and Block Entropy. Draw Things, ComfyUI, SwarmUI, SD Web UI, and RunPod are tagged **Self-hosted**.
+Under **Images & video**, each tile has its own address and its own rule about whether a key is needed. The tiles are NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, and local servers: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things, and Block Entropy. Draw Things, ComfyUI, SwarmUI, SD Web UI, and RunPod are tagged **Self-hosted**.
 
 Image and video models from OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI, and Google come from your chat connection for that service. Add the chat connection, then pick **Image** or **Video** models on it.
 
@@ -192,23 +194,23 @@ Under **Voice**, an audio service speaks character voices and narration. Pick an
 | Source | What it is |
 | --- | --- |
 | ElevenLabs | Character voices and narration. |
-| OpenAI-compatible | OpenAI, or any server that copies OpenAI's speech format. Its address can be the full speech URL ending in `/audio/speech`. |
+| OpenAI-compatible | Any server that copies OpenAI's speech format, and OpenRouter, Mistral and NanoGPT. Its address can be the full speech URL ending in `/audio/speech`. |
 | PocketTTS | A free voice server you run on your own computer. |
 | xAI Voice | xAI's voice service. |
 
-The **Voice** type chip in **Add** lists **ElevenLabs**, **PocketTTS**, **Own speech server**, **Built-in model (TTS)** when your computer can run it, and the chat services whose key also buys speech: OpenAI, xAI and NanoGPT. **Own speech server** is an OpenAI-compatible speech server you run, such as Kokoro or AllTalk, with a **Server address** and an optional key. See [Your own speech server](../media/tts-setup.md#your-own-speech-server).
+The **Voice** type chip in **Add** lists **ElevenLabs**, **PocketTTS**, **Own speech server**, **Built-in model (TTS)** when your computer can run it, and the chat services whose key also buys speech: OpenRouter, Mistral, xAI and NanoGPT. OpenAI is not among them, because it [switches its voice models off](../media/tts-setup.md#set-the-address-key-and-model) on January 6, 2027. **Own speech server** is an OpenAI-compatible speech server you run, such as Kokoro or AllTalk, with a **Server address** and an optional key. See [Your own speech server](../media/tts-setup.md#your-own-speech-server).
 
 Each source fills in a default address and model. **Default voice** is the voice used when nothing more specific, such as a per-character voice, is set. **Request timeout (seconds)** is how long Marinara waits for one spoken line. Raise it for a slow voice server.
 
-To choose the speech connection Marinara uses by default, click **Jobs ›** under the Main model on the Connections page, then **Voice (Text to Speech)**. To read messages aloud with one, pick it as the **Source** in the **Text to Speech** card. See [Text to Speech (TTS) Setup](../media/tts-setup.md) and [Use an Audio connection](../media/tts-setup.md#use-a-voice-model-from-a-connection).
+To choose the speech connection Marinara uses by default, click **Jobs ›** under the Main model on the Connections page, then **Voice (Text to Speech)**. To read messages aloud with one, pick it as the **Source** in the **Text to speech** card. See [Text to Speech (TTS) Setup](../media/tts-setup.md) and [Use an Audio connection](../media/tts-setup.md#use-a-voice-model-from-a-connection).
 
-## Music & Sound Effects
+## Music & sound effects
 
-This connection type makes instrumental music and sound effects, separately from speech. To add one, click **Music** in **Library → Connections → New connection**, then **ElevenLabs**, **SunoAPI** or **Own music server**. See [Adding a Music & Sound Effects connection](connecting-to-a-provider.md#adding-a-music--sound-effects-connection). An upgrade (see below) or an import can also create one. You edit one with **Edit model**, where you pick its service and turn on **Music generation**, **Sound-effect generation**, or both. Game setup asks for one in **Music & Sound Effects connection**, and its default choice is **Use the default Music & Sound Effects connection**.
+This connection type makes instrumental music and sound effects, separately from speech. To add one, click **Music** in **Library → Connections → New connection**, then **ElevenLabs**, **SunoAPI** or **Own music server**. See [Adding a Music & Sound Effects connection](connecting-to-a-provider.md#adding-a-music--sound-effects-connection). An upgrade (see below) or an import can also create one. You edit one with **Edit model**, where you pick its service and turn on **Music generation**, **Sound-effect generation**, or both. Game setup asks for one in **Music & sound effects connection**, and its default choice is **Use the default music & sound effects connection**.
 
 The services:
 
-- **ElevenLabs**: default address `https://api.elevenlabs.io`. Needs an ElevenLabs key. Music and sound effects have separate model fields.
+- **ElevenLabs**: default address `https://api.elevenlabs.io`. Needs an ElevenLabs key. Music and sound effects have separate model fields. ElevenLabs removes `music_v1` on January 31, 2027 and `eleven_text_to_sound_v2` on March 1, 2027. If your account still names one of them, Marinara asks for `music_v2_5` or `eleven_text_to_sound_v3` instead and keeps the tracks you already have.
 - **SunoAPI**: default address `https://apibox.erweima.ai`. Needs a key from [sunoapi.org](https://sunoapi.org/) and a public HTTPS **SunoAPI music callback URL** when music is on. This is SunoAPI's own service, not a Suno subscription sign-in.
 - **Custom compatible server** (**Own music server** in **New connection**): your server's address. Needs an explicit music or sound-effect endpoint path and a supported request format. See [compatible audio contracts](../media/tts-setup.md#game-music-and-sound-effects-on-a-compatible-audio-server).
 
@@ -218,13 +220,13 @@ Notes:
 - Music style prompts can have up to 1,000 characters. Sound-effect prompts can have up to 500.
 - Each request can cost money with your provider. See the [music API](https://docs.sunoapi.org/suno-api/generate-music) and [sound-effects API](https://docs.sunoapi.org/suno-api/generate-sounds). SunoAPI sound effects have not been verified with a paid account.
 
-On upgrade, each Audio connection with generation turned on gains a separate Music & Sound Effects connection. Older standalone ElevenLabs Game settings can create their own, so you may see more than one. Speech connections and voice assignments stay unchanged, and saved Game account IDs do not change. Generation works only when the matching migrated connection is available and has the music or sound-effect option on. Otherwise pick another suitable connection. Removing a migrated connection does not recreate it on restart. Endpoints restored from a profile stay unavailable until you review and save them locally.
+On upgrade, each Audio connection with generation turned on gains a separate music & sound effects connection. Older standalone ElevenLabs Game settings can create their own, so you may see more than one. Speech connections and voice assignments stay unchanged, and saved Game account IDs do not change. Generation works only when the matching migrated connection is available and has the music or sound-effect option on. Otherwise pick another suitable connection. Removing a migrated connection does not recreate it on restart. Endpoints restored from a profile stay unavailable until you review and save them locally.
 
-Turn on generated audio per Game, or turn on **Sound Cues** in Roleplay's command settings to use `[sound: description="..."]`. Gacha Forge has its own generative-audio setting. Stock Game audio stays available when generation is off.
+Turn on generated audio per Game, or turn on **Sound cues** in Roleplay's command settings to use `[sound: description="..."]`. Gacha Forge has its own generative-audio setting. Stock Game audio stays available when generation is off.
 
 ## Embeddings
 
-Embeddings turn text into lists of numbers so Marinara can find related text. They power lorebook semantic search and Memory Recall. Most chat services let you set an embedding model and an optional **Embedding endpoint URL** under **More** → **Semantic search (embeddings)** in the model's **Edit model** window.
+Embeddings turn text into lists of numbers so Marinara can find related text. They power lorebook semantic search and memory recall. Most chat services let you set an embedding model and an optional **Embedding endpoint URL** under **More** → **Semantic search (embeddings)** in the model's **Edit model** window.
 
 **Anthropic**, **Claude (Subscription)**, **OpenAI (ChatGPT)**, and **Grok CLI (Subscription)** cannot make embeddings. For those, use the **Embedding provider** dropdown to borrow another connection, such as an OpenAI-compatible one, **Google Gemini**, or the **Built-in model**.
 

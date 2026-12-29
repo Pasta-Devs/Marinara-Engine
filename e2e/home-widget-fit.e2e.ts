@@ -51,7 +51,7 @@ async function homeWidgetFit(page: Page) {
 
     const encounter = document.querySelector<HTMLElement>('[data-home-widget-id="character"] > section')!;
     const link = Array.from(encounter.querySelectorAll("button")).find(
-      (button) => button.textContent?.trim() === "Open character library",
+      (button) => button.textContent?.trim() === "Open Character library",
     )!;
     const message = link.previousElementSibling!;
     // Scroll the page to the card, not the link: the card clips, and scrolling a cut-off link into view
@@ -87,7 +87,7 @@ test("Home widgets: Daily Encounter empty state fits and Professor Mari is shown
   const mobile = testInfo.project.name.includes("mobile");
   await page.goto("/");
   const encounter = page.locator('[data-home-widget-id="character"]');
-  const libraryLink = encounter.getByRole("button", { name: "Open character library" });
+  const libraryLink = encounter.getByRole("button", { name: "Open Character library" });
   await expect(libraryLink).toBeVisible({ timeout: 30_000 });
 
   // 4, 3 and 2 grid columns on desktop (all at the 13rem minimum row height), one column on phones.
@@ -116,7 +116,8 @@ test("Home widgets: Daily Encounter empty state fits and Professor Mari is shown
     .poll(() =>
       page.evaluate(async () => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-        return useUIStore.getState().characterLibraryOpen as boolean;
+        const state = useUIStore.getState();
+        return state.rightPanelOpen && state.rightPanel === "characters";
       }),
     )
     .toBe(true);
@@ -175,7 +176,7 @@ test("Home widgets: a large UI font never pushes the empty message over its titl
   await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
   await page.goto("/");
   const encounter = page.locator('[data-home-widget-id="character"]');
-  await expect(encounter.getByRole("button", { name: "Open character library" })).toBeVisible({ timeout: 30_000 });
+  await expect(encounter.getByRole("button", { name: "Open Character library" })).toBeVisible({ timeout: 30_000 });
 
   // The grid's minimum row height does not grow with the font, so at the largest size the empty state cannot fit.
   // It may then be cut at the card's bottom, but it must never be pushed up over the title.
@@ -193,7 +194,7 @@ test("Home widgets: a large UI font never pushes the empty message over its titl
         card.scrollIntoView({ block: "center" });
         const title = card.querySelector("header h2")!.getBoundingClientRect();
         const link = Array.from(card.querySelectorAll("button")).find(
-          (button) => button.textContent?.trim() === "Open character library",
+          (button) => button.textContent?.trim() === "Open Character library",
         )!;
         // The column fills the card between its borders. Only Mari's description can scroll.
         const guide = document.querySelector('[data-component="HomeBrowserHub.ProfessorWidget"]')!;

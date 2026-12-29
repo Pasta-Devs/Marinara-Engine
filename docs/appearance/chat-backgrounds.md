@@ -1,6 +1,6 @@
 # Background Library
 
-The Background Library holds every picture that can sit behind a chat: the ones you upload, the ones Illustrator paints for you, and the art that comes with Marinara. This guide covers picking a picture for a chat, importing, tagging, folders, the default Roleplay background and **Background blur**.
+The background library holds every picture that can sit behind a chat: the ones you upload, the ones Illustrator paints for you, and the art that comes with Marinara. This guide covers picking a picture for a chat, importing, tagging, folders, the default Roleplay background and **Background blur**.
 
 For backgrounds that change with the story (the Background agent, pinned places and pictures that follow a character), see [Backgrounds That Follow the Story](../roleplay/backgrounds.md). For pictures Illustrator paints, including rain and snow versions, see [Backgrounds Made by Illustrator](../media/scene-backgrounds.md).
 
@@ -12,7 +12,7 @@ In a Roleplay or Game chat, open **Chat settings → Background**. Its picker se
 
 You can also open **Settings → Appearance** and find the **Backgrounds** section. It starts with **Open chat's background** and ends with that picker. In between are **Background blur**, **Theme overlays**, **Conversation background image opacity**, **Chat background behind side panels** and **Chat list backgrounds**.
 
-The picker shows a preview of the open chat's background, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away. **Browse library** opens the **Background Library** window. Its button shows how many backgrounds you have. On a phone there is no separate button: tap the picture, which reads **Browse library** and the count, to open the library.
+The picker shows a preview of the open chat's background, or **Default background** when none is chosen. Under it, up to three **Recent** backgrounds are one tap away. **Browse library** opens the **Background library** window. Its button shows how many backgrounds you have. On a phone there is no separate button: tap the picture, which reads **Browse library** and the count, to open the library.
 
 ## Pick a background for a chat
 
@@ -40,7 +40,7 @@ In the chat's picker, tapping or clicking a picture uses it in this chat; there 
 
 ### Import a background
 
-1. In the **Background Library** window, find **Import Backgrounds** next to the search box.
+1. In the **Background library** window, find **Import backgrounds** next to the search box.
 2. Tap or click it and pick image files. You can pick several at once. On a computer you can also drop files on it.
 3. Wait. It shows **Importing…** while it works.
 
@@ -80,7 +80,7 @@ While pictures are read, the top bar shows **Working**. Click it to see what is 
 
 Folders organize the library without moving or hiding the image files.
 
-1. Click **New Folder**, type a name and click **Add**.
+1. Click **New folder**, type a name and click **Add**.
 2. Tap an image's **Move to folder** button and pick the folder. Or drag the image onto a folder chip. On a phone or tablet, press and hold the image, then drag.
 3. To bring an image back, drag it onto **Unfiled**.
 4. Select a folder chip to show the pencil (**Rename folder**) and trash (**Delete folder**) buttons.
@@ -126,12 +126,12 @@ If it was the current chat background or the default Roleplay background, Marina
 
 The default Roleplay background is the image every new Roleplay chat starts with.
 
-1. In the **Background Library** window, find the image.
+1. In the **Background library** window, find the image.
 2. Click its pin icon (**Set as default for new Roleplay chats**).
 
 The thumbnail shows a **Default** label. To undo it, click the pin on that image again, or click **Reset Roleplay default** above the grid. That button appears only when your default differs from the built-in one.
 
-## Background Blur
+## Background blur
 
 **Background blur** softens the background behind the chat so text is easier to read. It applies to backgrounds in all chat modes.
 

@@ -89,10 +89,10 @@ test("typed illustration prompts wait for review and send only the confirmed sub
       await page.locator(".mari-chat-send-btn").click();
     };
     await send();
-    const dialog = page.getByRole("dialog", { name: "Review Image Prompt", exact: true });
+    const dialog = page.getByRole("dialog", { name: "Review image prompt", exact: true });
     // A closing review dialog switches to the plural title at once and hands focus back a frame later, which can take
     // focus from the composer during a fill. Wait until the dialog, under either title, has left the page.
-    const reviewGone = () => expect(page.getByRole("dialog", { name: /^Review Image Prompts?$/ })).toHaveCount(0);
+    const reviewGone = () => expect(page.getByRole("dialog", { name: /^Review image prompts?$/ })).toHaveCount(0);
     await waitForPickerWindow(dialog);
     await expect(dialog.getByRole("textbox")).toHaveValue("cup of tea");
     expect(calls).toHaveLength(0);
@@ -146,7 +146,7 @@ test("typed illustration prompts wait for review and send only the confirmed sub
     expect(calls[3]?.illustratorMessageRange).toEqual([historicalMessage.id, historicalMessage.id]);
     await expect(dialog).not.toBeVisible();
     await reviewGone();
-    // template=: the server writes the prompt with that Prompt Mode first, and the resume keeps references.
+    // template=: the server writes the prompt with that Prompt mode first, and the resume keeps references.
     await input.fill("/illustrate template=default range=1 cup of tea");
     await expect(input).toHaveValue("/illustrate template=default range=1 cup of tea");
     await page.locator(".mari-chat-send-btn").click();
@@ -273,10 +273,10 @@ test("prompt controls persist and preview preserves the selected history shape @
       await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
       await page
         .locator('[data-chat-settings-section="advanced-parameters"]')
-        .getByText("Advanced Parameters", { exact: true })
+        .getByText("Advanced parameters", { exact: true })
         .click();
     };
-    const selector = page.getByRole("combobox", { name: "Post-Processing Messages" });
+    const selector = page.getByRole("combobox", { name: "Post-processing messages" });
     const savedParameters = async () => {
       const row = await (await request.get(`/api/chats/${chat.id}`)).json();
       const meta = typeof row.metadata === "string" ? JSON.parse(row.metadata) : row.metadata;
@@ -289,8 +289,8 @@ test("prompt controls persist and preview preserves the selected history shape @
     };
     await openSettings();
     await expect(selector).toHaveAttribute("data-value", "apply");
-    await expect(page.getByText("Service Tier", { exact: true })).toBeVisible();
-    await chooseOption(page, selector, "Don't Apply");
+    await expect(page.getByText("Service tier", { exact: true })).toBeVisible();
+    await chooseOption(page, selector, "Don't apply");
     await expect.poll(async () => (await savedParameters()).strictRoleFormatting).toBe(false);
     await page.reload();
     await openSettings();
@@ -300,7 +300,7 @@ test("prompt controls persist and preview preserves the selected history shape @
     expect(prompt[0]?.role).toBe("system");
     expect(prompt[0]?.content).toContain("SYSTEM_RULES");
     expect(prompt[0]?.content).toContain("SYSTEM_WORLD");
-    await chooseOption(page, selector, "Single User Message");
+    await chooseOption(page, selector, "Single user message");
     await expect.poll(async () => (await savedParameters()).singleUserMessage).toBe(true);
     prompt = await preview();
     expect(prompt.map((m) => m.role)).toEqual(["system", "user"]);
@@ -310,14 +310,14 @@ test("prompt controls persist and preview preserves the selected history shape @
     prompt = await preview();
     expect(prompt.some((m) => m.content.includes("HISTORY_ONE") && m.content.includes("HISTORY_TWO"))).toBe(true);
     await testInfo.attach("post-processing-controls", { body: await page.screenshot(), contentType: "image/png" });
-    await page.getByRole("button", { name: "Close chat settings", exact: true }).click();
+    await page.getByRole("button", { name: "Close Chat settings", exact: true }).click();
 
     await page.evaluate(async (id) => {
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openConnectionDetail(id);
     }, connection.id);
     const editor = page.locator(".mari-editor-shell");
-    const headers = editor.getByRole("textbox", { name: "Custom Request Headers", exact: true });
+    const headers = editor.getByRole("textbox", { name: "Custom request headers", exact: true });
     await expect(headers).toHaveValue(/X-Provider/);
     await headers.fill('{"X-Provider":"second"}');
     await headers.blur();

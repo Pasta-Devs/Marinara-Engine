@@ -95,7 +95,7 @@ See [Locked out after updating](../REMOTE_ACCESS.md#locked-out-after-updating).
 
 **Safari keeps showing an old build.** Reload the page. If it still looks old, reinstall the PWA with the steps above.
 
-**The Home Screen app closes or turns blank during generation.** Reopen it and return to the chat. A healthy server keeps working: chat replies and Illustrator image requests keep running on the server, and the reopened chat refreshes when they finish. **Stop** still cancels the generation in the selected chat. If the blank screen keeps coming back, report it with your Support Diagnostics.
+**The Home Screen app closes or turns blank during generation.** Reopen it and return to the chat. A healthy server keeps working: chat replies and Illustrator image requests keep running on the server, and the reopened chat refreshes when they finish. **Stop** still cancels the generation in the selected chat. If the blank screen keeps coming back, report it with your support diagnostics.
 
 **A red banner says saves will silently fail.** This is a network trust warning from the server, not a problem with your iPhone or iPad. The server owner needs to trust your address. See [Remote Access](../REMOTE_ACCESS.md#why-is-my-save-blocked-csrf).
 

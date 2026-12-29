@@ -1,6 +1,6 @@
 # Haptic Feedback Setup
 
-Haptic feedback lets an AI character send touch cues to a connected haptic device (an intimate toy) during a chat. This guide shows how to install the helper app, add the **Haptic Feedback** agent to a chat, connect to your device and adjust the touch settings.
+Haptic feedback lets an AI character send touch cues to a connected haptic device (an intimate toy) during a chat. This guide shows how to install the helper app, add the **Haptic feedback** agent to a chat, connect to your device and adjust the touch settings.
 
 Marinara Engine does not talk to the device directly. It sends commands to a free companion app, **Intiface Central**, which talks to your device. Intiface Central speaks **Buttplug.io**, an open standard many toys and apps support. Marinara connects to it over a network address. Haptic feedback is a chat agent (an AI helper you add to a chat). It works in Conversation, Roleplay and Game modes.
 
@@ -10,13 +10,13 @@ Marinara Engine does not talk to the device directly. It sends commands to a fre
 2. Open it and start its server with the server start button.
 3. Pair your device inside Intiface Central so the app can see it.
 
-Without Intiface Central running with its server started, Marinara cannot send touch cues. You also need the **Haptic Feedback** agent installed. See [Agents overview](../agents/agents-overview.md).
+Without Intiface Central running with its server started, Marinara cannot send touch cues. You also need the **Haptic feedback** agent installed. See [Agents overview](../agents/agents-overview.md).
 
 ## Add the Haptic Feedback agent
 
 1. Open a Conversation, Roleplay or Game chat.
 2. Open **Chat settings** and go to **Agents**.
-3. Add the **Haptic Feedback** agent. A **Haptic Feedback** card appears in the **Agents** list.
+3. Add the **Haptic feedback** agent. A **Haptic feedback** card appears in the **Agents** list.
 4. Turn on the **Haptic feedback** toggle at the top of the card.
 
 The toggle is off by default. When the toggle is off, the description reads "Allow this agent to send touch cues during the chat." When it is on, the description reads "Touch cues are enabled for this chat." With the toggle on, the AI sends hidden touch cues. The cues do not show as chat text. The agent picks the device for each cue. A cue that a character writes into a Conversation message goes to every connected device.

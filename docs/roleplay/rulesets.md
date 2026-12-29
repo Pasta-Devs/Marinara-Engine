@@ -1,8 +1,8 @@
 # Roleplay: Playing by a Ruleset
 
-A Roleplay chat can play by a tabletop ruleset, the same kind Game Mode uses. The narrator asks for a check when something uncertain happens, Marinara rolls the dice from the character's sheet, and the reply describes the result of the roll. Use this when you want real dice and a character sheet in a roleplay without starting a Game Mode game.
+A Roleplay chat can play by a tabletop ruleset, the same kind Game mode uses. The narrator asks for a check when something uncertain happens, Marinara rolls the dice from the character's sheet, and the reply describes the result of the roll. Use this when you want real dice and a character sheet in a roleplay without starting a Game mode game.
 
-Any ruleset you have installed for Game Mode works, such as 5e (SRD 5.1), and so do the sheets you already made for it in the character and persona editors.
+Any ruleset you have installed for Game mode works, such as 5e (SRD 5.1), and so do the sheets you already made for it in the character and persona editors.
 
 ## Turn on a ruleset for a chat
 
@@ -15,12 +15,12 @@ Before you start: install a ruleset. See [Get a ruleset](../game/rulesets.md#get
 
 Each member gets a copy of their sheet for that ruleset from the character or persona editor (see [Ruleset sheets](../characters/colors-and-stats.md#ruleset-sheets)). A member without one gets a blank sheet, marked **blank sheet** in the list, to build in the chat. Your persona comes first. Changes you make in the chat apply only to that chat. They are never copied back to the character or persona.
 
-If it did not work: an imported ruleset needs **Allow custom Agent imports** turned on. See [Get a ruleset](../game/rulesets.md#get-a-ruleset).
+If it did not work: an imported ruleset needs **Allow custom agent imports** turned on. See [Get a ruleset](../game/rulesets.md#get-a-ruleset).
 
 ### Build a blank sheet
 
 1. In the **Ruleset** section, click **Build sheet** beside the member.
-2. The character sheet opens in the sheet editor. Where the ruleset has a guided builder, it opens on that first, the same as in Game Mode and the character editor.
+2. The character sheet opens in the sheet editor. Where the ruleset has a guided builder, it opens on that first, the same as in Game mode and the character editor.
 3. Make your choices and click **Save sheet**.
 
 ### Add a sheet for a new member
@@ -53,13 +53,13 @@ Checks are not rolled for **Impersonate** turns. A multiplayer room cannot play 
 
 ## Use the character sheets
 
-Click **Open sheet** beside a member in the **Ruleset** section. The scroll button at the top of the tracker panel opens your persona's sheet. The sheet is the same one Game Mode shows, with the same **−** and **+** buttons and **Edit ruleset sheet**. See [The ruleset sheet](../game/rulesets.md#the-ruleset-sheet) and [Edit the ruleset sheet](../game/rulesets.md#edit-the-ruleset-sheet). A change is saved with the current message, so each swipe and branch keeps its own values.
+Click **Open sheet** beside a member in the **Ruleset** section. The scroll button at the top of the tracker panel opens your persona's sheet. The sheet is the same one Game mode shows, with the same **−** and **+** buttons and **Edit ruleset sheet**. See [The ruleset sheet](../game/rulesets.md#the-ruleset-sheet) and [Edit the ruleset sheet](../game/rulesets.md#edit-the-ruleset-sheet). A change is saved with the current message, so each swipe and branch keeps its own values.
 
 The narrator reads the sheets on every turn and changes them with sheet commands in its reply, which Marinara applies and hides from the message. To rest, say so in your turn, such as "we take a long rest". The narrator records the rest, and the sheets recover whatever the ruleset says a rest restores. You can also click one of the rest buttons on a sheet.
 
 ## Make your own ruleset
 
-The ruleset builder makes a small ruleset from a form, for a system Marinara does not have. It opens from this chat's **Chat settings → Ruleset** section: click **New ruleset…**. A ruleset you make works in Roleplay and in Game Mode. In a chat with no ruleset, the new one is turned on.
+The ruleset builder makes a small ruleset from a form, for a system Marinara does not have. It opens from this chat's **Chat settings → Ruleset** section: click **New ruleset…**. A ruleset you make works in Roleplay and in Game mode. In a chat with no ruleset, the new one is turned on.
 
 <a id="lay-out-the-sheet"></a>
 <a id="tell-the-narrator-about-your-rules"></a>

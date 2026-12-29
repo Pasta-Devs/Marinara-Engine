@@ -357,6 +357,7 @@ export function getApplyAvailability(
   channel = UPDATE_CHANNELS.stable,
   localChannelSwitchRequested = false,
   currentBranch: string | null = null,
+  delisted = false,
 ) {
   const enabled = isUpdatesApplyEnabled();
   if (installType === "docker") {
@@ -380,7 +381,7 @@ export function getApplyAvailability(
   const hardDisabled = isUpdatesApplyHardDisabled();
   // Same precedence as the apply route (hard-disabled beats dev-branch), so
   // the preview never explains a different refusal than an apply would return.
-  if (hardDisabled || !isChannelCheckoutBranch(currentBranch, listedChannelBranches())) {
+  if (hardDisabled || (!delisted && !isChannelCheckoutBranch(currentBranch, listedChannelBranches()))) {
     return {
       applyAvailable: false,
       updatesApplyEnabled: enabled,

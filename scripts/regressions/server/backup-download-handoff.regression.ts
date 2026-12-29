@@ -691,7 +691,7 @@ try {
     assert.equal(whole.statusCode, 413, whole.body);
     const refused = await finishedStatus(((await startExport("zip")).json() as { jobId: string }).jobId);
     assert.deepEqual([refused.status, refused.code], ["failed", "PROFILE_EXPORT_TOO_LARGE"]);
-    assert.match(refused.error!, /too many files.*Download Backup/u);
+    assert.match(refused.error!, /too many files.*Download backup/u);
     assert.equal((whole.json() as { message: string }).message, refused.error);
   } finally {
     app.db = db;

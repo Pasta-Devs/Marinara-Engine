@@ -192,7 +192,7 @@ export function useScheduleRun({ roster, chatId, timeZone, connectionId }: Optio
         else {
           toast[failed > 0 ? "error" : "success"](
             failed > 0
-              ? localizeUi("ui.characters.schedulemanager.generationSummary", { generated, failed })
+              ? localizeUi("ui.characters.schedulemanager.generationSummary", { count: generated, generated, failed })
               : localizeUi("ui.characters.schedulemanager.schedulesGenerated"),
           );
         }

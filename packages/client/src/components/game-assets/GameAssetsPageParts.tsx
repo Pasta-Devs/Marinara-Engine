@@ -244,7 +244,10 @@ export function GameAssetFileEditorPane({
         onBack={() => confirmLeave(onClose)}
         sectionLabel={folderParts.at(-1) ?? t("library.sections.gameAssets")}
         title={node.name}
-        meta={`${content.length.toLocaleString()} ${t("ui.panels.promptoverrideseditorbody.chars")}`}
+        meta={t("ui.ui.imagepromptreviewmodal.length", {
+          count: content.length,
+          length: content.length.toLocaleString(),
+        })}
         actions={isMd ? <FileEditorModeSwitch editor={editor} /> : undefined}
         save={{ dirty: isDirty, onSave: handleSave, saving: saveFile.isPending }}
       />

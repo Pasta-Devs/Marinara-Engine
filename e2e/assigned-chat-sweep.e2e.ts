@@ -236,7 +236,7 @@ for (const [mode, style] of [
   });
 }
 
-test("Roleplay omits Reply from message actions and keeps the restored DM control in Connected Chats", async ({
+test("Roleplay omits Reply from message actions and keeps the restored DM control in Connected chats", async ({
   page,
   request,
   isMobile,
@@ -376,8 +376,8 @@ test("Game setup offers library cards in both the GM and party pickers @desktop-
     const wizard = page.locator('[data-component="GameSetupWizard"]');
     const party = wizard.getByRole("button", { name: "Choose a character", exact: true });
     await chooseCharacter(page, party, "Characters", name);
-    await expect(wizard.getByText("Party Members (1 selected)", { exact: true })).toBeVisible();
-    const gm = wizard.getByText("GM Character", { exact: true }).locator("..").getByRole("button");
+    await expect(wizard.getByText("Party members (1 selected)", { exact: true })).toBeVisible();
+    const gm = wizard.getByText("GM character", { exact: true }).locator("..").getByRole("button");
     await chooseCharacter(page, gm, "Characters", name);
     await expect(gm).toContainText(name);
     await expect(page.getByText("No characters found.", { exact: true })).toHaveCount(0);
@@ -474,7 +474,7 @@ test("Character-sheet resolution migrates once and remains independent after a s
   }
 });
 
-test("Conversation Help explains the Reply action", async ({ page, request, isMobile }) => {
+test("Conversation help explains the Reply action", async ({ page, request, isMobile }) => {
   const data = await fixture(request, "conversation");
   try {
     await open(page, data.chat.id);

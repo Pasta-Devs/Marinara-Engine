@@ -323,6 +323,7 @@ import { RequestTimeoutSettings } from "./settings/RequestTimeoutSettings";
 import { SourceModeSettings } from "./settings/SourceModeSettings";
 import { FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
 import { DesktopChannelSettings } from "./settings/DesktopChannelSettings";
+import { PhoneChannelSettings } from "./settings/PhoneChannelSettings";
 import { CustomGenerationParametersSettings } from "./settings/CustomGenerationParametersSettings";
 import {
   ExternalExtensionsPhoneNote,
@@ -358,6 +359,7 @@ import { showChatImportReport } from "../../lib/show-chat-import-report";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { savePreparedFile } from "../../lib/file-download";
 import { prepareDownload, type PreparedDownload } from "../../lib/prepared-download";
+import { updateChannelLabel } from "../../lib/update-channel-label";
 import {
   hostDeviceFileManagerMessage,
   HostDeviceFileManagerError,
@@ -811,7 +813,7 @@ const TRACKER_PANEL_CARD_OPTIONS: Record<TrackerDataPanelSection, { label: strin
   },
   persona: {
     label: "ui.panels.backgroundpicker.persona",
-    desc: "ui.panels.appearancesettings.trackerPersonaDescription",
+    desc: "ui.panels.appearancesettings.trackerPersonaHelp",
   },
   characters: {
     label: "ui.panels.backgroundpicker.characters",
@@ -1963,7 +1965,7 @@ function CustomQuickRepliesManager() {
 }
 
 /**
- * Documentation Language row (Settings › General › App Behavior). Separate from
+ * Documentation language row (Settings › General › App behavior). Separate from
  * the UI-language selector above it: this controls which docs/i18n/<code> tree
  * the in-app guides are served from. The choice is server-authoritative (a
  * data-dir app-setting), so it survives updates and applies to every device.
@@ -2131,6 +2133,7 @@ function DocsLanguageSetting() {
       {activeInfo && active !== "en" ? (
         <p className="text-[0.625rem] text-[var(--muted-foreground)]">
           {localizeUi("settings.application.docsLanguage.active", {
+            count: activeInfo.total,
             language: activeInfo.label,
             translated: activeInfo.translated,
             total: activeInfo.total,
@@ -3272,7 +3275,8 @@ function VideoGenerationSettings() {
                 />
               </div>
               <div className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.panels.videogenerationsettings.secondsClampedFrom")} {VIDEO_SCENE_DURATION_MIN}{" "}
+                {localizeUi("ui.panels.videogenerationsettings.secondsClampedFrom")} {VIDEO_SCENE_DURATION_MIN} count:
+                VIDEO_SCENE_DURATION_MAX,
                 {localizeUi("ui.noodle.wizardfooter.to")} {VIDEO_SCENE_DURATION_MAX}.
               </div>
             </div>
@@ -3286,7 +3290,7 @@ function VideoGenerationSettings() {
                 ariaLabel="Scene video fallback length in seconds"
               />
               <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.noodle.stageprofileview.s")}
+                {localizeUi("settings.units.secondsAfterField")}
               </span>
             </div>
           </div>
@@ -3322,7 +3326,7 @@ function VideoGenerationSettings() {
                         })}
                       />
                       <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                        {localizeUi("ui.noodle.stageprofileview.s")}
+                        {localizeUi("settings.units.secondsAfterField")}
                       </span>
                     </span>
                   </label>
@@ -3347,14 +3351,16 @@ function VideoGenerationSettings() {
                     ariaLabel={localizeUi("ui.panels.videogenerationsettings.customClipLengthInSeconds")}
                   />
                   <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                    {localizeUi("ui.noodle.stageprofileview.s")}
+                    {localizeUi("settings.units.secondsAfterField")}
                   </span>
                 </span>
               </label>
               <div className="mt-2 text-[0.625rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.panels.videogenerationsettings.callClipsAreClampedFrom")} {VIDEO_CALL_CLIP_DURATION_MIN}{" "}
-                {localizeUi("ui.noodle.wizardfooter.to")} {VIDEO_CALL_CLIP_DURATION_MAX}{" "}
-                {localizeUi("ui.panels.videogenerationsettings.seconds")}
+                {localizeUi("ui.panels.videogenerationsettings.durationRange", {
+                  min: VIDEO_CALL_CLIP_DURATION_MIN,
+                  max: VIDEO_CALL_CLIP_DURATION_MAX,
+                  count: VIDEO_CALL_CLIP_DURATION_MAX,
+                })}{" "}
                 {saveVideoSettings.isPending ? localizeUi("chat.settings.inlineEditor.saving") : ""}
               </div>
             </div>
@@ -3376,7 +3382,8 @@ function VideoGenerationSettings() {
                 </div>
                 <div className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
                   {localizeUi("ui.panels.videogenerationsettings.secondsClampedFrom")}{" "}
-                  {VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN} {localizeUi("ui.noodle.wizardfooter.to")}{" "}
+                  {VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN} {localizeUi("ui.noodle.wizardfooter.to")} count:
+                  VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX,
                   {VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX}.
                 </div>
               </div>
@@ -3390,7 +3397,7 @@ function VideoGenerationSettings() {
                   ariaLabel={localizeUi("ui.panels.videogenerationsettings.animatedExpressionLengthInSeconds")}
                 />
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.noodle.stageprofileview.s")}
+                  {localizeUi("settings.units.secondsAfterField")}
                 </span>
               </div>
             </div>
@@ -3501,22 +3508,14 @@ function GameAssetsSettings() {
       const failed = uploads.length - succeeded;
       await rescanGameAssets.mutateAsync();
       if (succeeded > 0) {
-        toast.success(
-          localizeUi("ui.panels.gameassetssettings.uploadedValue1GameAssetValue2", {
-            value1: succeeded,
-            value2: succeeded === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.success(localizeUi("ui.panels.gameassetssettings.uploadedGameAssets", { count: succeeded }));
       }
       if (failed > 0) {
         const reason = uploads.find((result) => result.status === "rejected");
         toast.error(
           reason?.status === "rejected" && reason.reason instanceof Error
             ? reason.reason.message
-            : localizeUi("ui.panels.gameassetssettings.value1AssetUploadValue2Failed", {
-                value1: failed,
-                value2: failed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-              }),
+            : localizeUi("ui.panels.gameassetssettings.assetUploadsFailed", { count: failed }),
         );
       }
       setAssetFiles([]);
@@ -3652,7 +3651,7 @@ function GameAssetsSettings() {
             <span className="truncate text-[0.625rem] text-[var(--muted-foreground)]">
               {assetFiles.length === 1
                 ? assetFiles[0]?.name
-                : localizeUi("ui.panels.gameassetssettings.value1FilesSelected", { value1: assetFiles.length })}
+                : localizeUi("ui.gameAssets.gameassetsbrowserview.selectedFiles", { count: assetFiles.length })}
             </span>
           )}
         </div>
@@ -4713,7 +4712,7 @@ function AppearanceSettings({
                 {(!customFonts || customFonts.length === 0) && (isHostDeviceBrowser() || !isPhoneWindowLayout()) && (
                   <p className="text-[0.625rem] text-[var(--muted-foreground)]">
                     {localizeUi("ui.panels.appearancesettings.dropFontFilesTtfOtfWoffWoff2IntoThe")}{" "}
-                    <span className="font-medium">{localizeUi("ui.panels.appearancesettings.dataFonts")}</span>{" "}
+                    <span className="font-medium">data/fonts/</span>{" "}
                     {/* A phone or another computer can't reach that folder: say whose folder it is, and offer Google
                         Fonts instead (QC panel 7 p1-18). */}
                     {isHostDeviceBrowser()
@@ -5986,14 +5985,10 @@ function AppearanceSettings({
               />
               <ToggleSetting
                 anchorId={getSettingsControlAnchorId("hide-name-line")}
-                label={localizeUi("settings.controls.hideNameLine.label", {
-                  defaultValue: "Hide line under names",
-                })}
-                checked={hideMessageNameRule}
-                onChange={setHideMessageNameRule}
-                help={localizeUi("settings.controls.hideNameLine.help", {
-                  defaultValue: "Removes the thin line under character and persona names in roleplay messages.",
-                })}
+                label={localizeUi("settings.controls.hideNameLine.label")}
+                checked={!hideMessageNameRule}
+                onChange={(on) => setHideMessageNameRule(!on)}
+                help={localizeUi("settings.controls.hideNameLine.help")}
               />
             </div>
           </SettingsSection>
@@ -8621,8 +8616,10 @@ function ProfileImportControl({
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[0.6875rem] text-[var(--muted-foreground)]">
                   <span>
-                    {profileImportProgress.completedItems}/{profileImportProgress.totalItems}{" "}
-                    {localizeUi("ui.panels.importsettings.items")}
+                    {localizeUi("ui.panels.importsettings.itemsDone", {
+                      completed: profileImportProgress.completedItems,
+                      count: profileImportProgress.totalItems,
+                    })}
                   </span>
                   {estimateProfileImportRemainingSeconds(profileImportProgress) !== null && (
                     <span>
@@ -9367,6 +9364,8 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
     channel: UpdateChannelId;
     channelLabel: string;
     currentBranch?: string | null;
+    // The checkout is on a branch that release-channels.json no longer lists.
+    channelDelisted?: boolean;
     channels: Array<{
       id: UpdateChannelId;
       label: string;
@@ -9427,6 +9426,8 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
     onSuccess: (data) => {
       if (data.status === "already_up_to_date") {
         toast.info(data.message);
+        // A move off a dropped branch at the same commit needs no restart, so the check shows where it is now.
+        void updateCheck.refetch();
       } else {
         toast.success(data.message);
       }
@@ -9467,6 +9468,9 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
       },
     ];
   const selectedUpdateChannel = updateChannelOptions.find((channel) => channel.id === selectedUpdateChannelId);
+  const checkedChannelLabel = updateCheck.data
+    ? updateChannelLabel({ id: updateCheck.data.channel, label: updateCheck.data.channelLabel }, localizeUi, localize)
+    : "";
   const currentReleaseLabel = `v${health.data?.version ?? updateCheck.data?.currentVersion ?? APP_VERSION}`;
   const currentCommit = health.data?.commit ?? updateCheck.data?.currentCommit ?? null;
   const currentBuildLabel = currentCommit
@@ -9609,7 +9613,10 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
             {hasSetting("release-channel") && serverIsDesktopApp && (
               <DesktopChannelSettings anchorId={getSettingsControlAnchorId("release-channel")} />
             )}
-            {hasSetting("release-channel") && !serverIsDesktopApp && (
+            {hasSetting("release-channel") && RUNS_ON_PHONE && (
+              <PhoneChannelSettings anchorId={getSettingsControlAnchorId("release-channel")} />
+            )}
+            {hasSetting("release-channel") && !serverIsDesktopApp && !RUNS_ON_PHONE && (
               <>
                 <div
                   id={getSettingsControlAnchorId("release-channel")}
@@ -9620,7 +9627,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                     value={selectedUpdateChannelId ?? null}
                     options={updateChannelOptions.map((channel) => ({
                       value: channel.id,
-                      label: localize(channel.label),
+                      label: updateChannelLabel(channel, localizeUi, localize),
                     }))}
                     onChange={setUpdateChannel}
                     label={localizeUi("ui.panels.advancedsettings.releaseChannel")}
@@ -9656,6 +9663,9 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                 <span>
                   {localizeUi("ui.panels.advancedsettings.branch")} {updateCheck.data.currentBranch}
                 </span>
+              )}
+              {!serverIsDesktopApp && updateCheck.data?.channelDelisted && updateCheck.data.currentBranch && (
+                <span>{localizeUi("settings.updates.delisted", { branch: updateCheck.data.currentBranch })}</span>
               )}
               <a
                 href="https://marinaraengine.net/privacy-policy/"
@@ -9699,7 +9709,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
             </div>
           )}
 
-          {!serverIsDesktopApp && selectedUpdateChannel?.warning && (
+          {!serverIsDesktopApp && !RUNS_ON_PHONE && selectedUpdateChannel?.warning && (
             <div className="flex items-start gap-1.5 rounded-lg bg-[var(--warning)]/10 px-2.5 py-2 text-[0.6875rem] text-[var(--warning)] ring-1 ring-[var(--warning)]/30">
               <AlertTriangle size="0.8125rem" className="mt-0.5 shrink-0" />
               <span>{localize(selectedUpdateChannel.warning)}</span>
@@ -9711,12 +9721,10 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
               <Check size="0.8125rem" className="text-green-500 shrink-0" />
               <div className="flex flex-col gap-0.5">
                 <span className="text-xs">
-                  {localizeUi("ui.panels.advancedsettings.youReOnTheLatest")}{" "}
-                  {updateCheck.data.channelLabel
-                    ? localize(updateCheck.data.channelLabel)
-                    : localizeUi("ui.panels.advancedsettings.latestChannelFallback")}{" "}
-                  {localizeUi("ui.panels.advancedsettings.target")}
-                  {currentReleaseLabel})
+                  {localizeUi("ui.panels.advancedsettings.latestTarget", {
+                    channel: checkedChannelLabel,
+                    release: currentReleaseLabel,
+                  })}
                 </span>
                 <span className="text-[0.6875rem] text-[var(--muted-foreground)]">{currentBuildLabel}</span>
               </div>
@@ -9729,16 +9737,15 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                 <span className="text-xs font-medium">
                   {updateCheck.data.channelSwitch
                     ? localizeUi("ui.panels.advancedsettings.switchToValue1", {
-                        value1: localize(updateCheck.data.channelLabel),
+                        value1: checkedChannelLabel,
                       })
                     : updateCheck.data.versionUpdate
                       ? localizeUi("ui.panels.advancedsettings.vValue1Available", {
                           value1: updateCheck.data.latestVersion,
                         })
-                      : localizeUi("ui.panels.advancedsettings.value1CommitValue2BehindValue3", {
-                          value1: commitsBehind,
-                          value2: commitsBehind !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : "",
-                          value3: updateCheck.data.targetRef ?? localizeUi("ui.panels.advancedsettings.originMain"),
+                      : localizeUi("ui.panels.advancedsettings.commitsBehind", {
+                          count: commitsBehind,
+                          target: updateCheck.data.targetRef ?? localizeUi("ui.panels.advancedsettings.originMain"),
                         })}
                 </span>
                 {updateCheck.data.versionUpdate && (
@@ -9759,9 +9766,9 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
               )}
               {commitsBehind > 0 && (
                 <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.panels.advancedsettings.commitCountsCompareThisBuildWith")}{" "}
-                  {updateCheck.data.targetRef ?? "origin/main"}{" "}
-                  {localizeUi("ui.panels.advancedsettings.andMayIncludeUnreleasedDevelopmentCommitsNotJustTagged")}
+                  {localizeUi("ui.panels.advancedsettings.commitCountsNote", {
+                    target: updateCheck.data.targetRef ?? localizeUi("ui.panels.advancedsettings.originMain"),
+                  })}
                 </p>
               )}
               {isIosClient && (
@@ -9787,7 +9794,7 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                       <Download size="0.8125rem" />
                       {updateCheck.data.channelSwitch
                         ? localizeUi("ui.panels.advancedsettings.switchToValue1", {
-                            value1: localize(updateCheck.data.channelLabel),
+                            value1: checkedChannelLabel,
                           })
                         : localizeUi("ui.panels.advancedsettings.applyUpdate")}
                     </>
@@ -9807,13 +9814,14 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                       className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
                     >
                       <Download size="0.8125rem" />
-                      {localizeUi("ui.panels.advancedsettings.downloadV")}
-                      {updateCheck.data.latestVersion}
+                      {localizeUi("ui.panels.advancedsettings.downloadVersion", {
+                        version: updateCheck.data.latestVersion,
+                      })}
                     </a>
                   )}
                   {updateCheck.data.versionUpdate && !launcherRetired && (
                     <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                      {localizeUi("ui.panels.advancedsettings.androidApkAssetsAreWebviewShellsNotStandaloneApps")}
+                      {localizeUi("ui.panels.advancedsettings.termuxApkNeedsServer")}
                     </span>
                   )}
                   {manualUpdateHint && (
@@ -10572,15 +10580,17 @@ function AdvancedSettings({ withMessageSections = true }: { withMessageSections?
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                   {backingUpBeforeExpunge || !expungeJob
                     ? localizeUi("ui.panels.advancedsettings.expungeBackingUp")
-                    : expungeJob.total > 0
-                      ? localizeUi("ui.panels.advancedsettings.expungeProgressCounted", {
-                          step: expungeStepLabel(expungeJob.step),
-                          done: formatNumber(expungeJob.done),
-                          total: formatNumber(expungeJob.total),
-                        })
-                      : localizeUi("ui.panels.advancedsettings.expungeProgress", {
-                          step: expungeStepLabel(expungeJob.step),
-                        })}
+                    : expungeJob.step === "finishing"
+                      ? expungeStepLabel(expungeJob.step)
+                      : expungeJob.total > 0
+                        ? localizeUi("ui.panels.advancedsettings.expungeProgressCounted", {
+                            step: expungeStepLabel(expungeJob.step),
+                            done: formatNumber(expungeJob.done),
+                            total: formatNumber(expungeJob.total),
+                          })
+                        : localizeUi("ui.panels.advancedsettings.expungeProgress", {
+                            step: expungeStepLabel(expungeJob.step),
+                          })}
                 </span>
               </div>
               {expungeJob && !backingUpBeforeExpunge && (

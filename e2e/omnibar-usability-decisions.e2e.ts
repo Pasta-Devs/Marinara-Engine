@@ -257,7 +257,7 @@ test("UX-13: Max output tokens and Memory Recall are found in search and open Ch
     await expect(memoryRow).toBeAttached();
     await memoryRow.locator("button").first().click();
     await expect(omnibar).toHaveCount(0);
-    await expect(page.getByText("Enable Memory Recall").first()).toBeVisible();
+    await expect(page.getByText("Enable memory recall").first()).toBeVisible();
     await page.screenshot({ path: shotPath("UX-13-memory", width) });
 
     await page.keyboard.press("Escape");

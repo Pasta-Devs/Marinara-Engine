@@ -33,8 +33,8 @@ She reads an item before she edits it, and she asks when your request is vague.
 
 - Explain a setting, a mode or a concept.
 - Create or edit a character, a persona or a lorebook. A character card gives the AI a name, personality and voice. A persona is the character card that stands for you. A lorebook is a set of world facts the AI reads when their keywords come up.
-- Write a character's [Player Setup](../characters/interactive-onboarding.md), and fill a [ruleset sheet](../characters/colors-and-stats.md#ruleset-sheets) for an installed Game Mode ruleset. If a value does not fit the ruleset, Marinara rejects it and gives the reason.
-- Create or edit a theme, an agent, a prompt preset or a Personal Extension draft. A draft stays off until you read its code and approve it in **Library → Extensions**.
+- Write a character's [Player Setup](../characters/interactive-onboarding.md), and fill a [ruleset sheet](../characters/colors-and-stats.md#ruleset-sheets) for an installed Game mode ruleset. If a value does not fit the ruleset, Marinara rejects it and gives the reason.
+- Create or edit a theme, an agent, a prompt preset or a personal extension draft. A draft stays off until you read its code and approve it in **Library → Extensions**.
 - Edit one section of a preset in place, instead of replacing the whole preset.
 - Compare the downloadable agents and tell you which fit your goal. She can read an agent's overview and request its topic guides when available. Ask about a specific task, such as setting up an avatar. She sends you to **Library → Agents** to install them. See [Downloadable Agents Reference](../agents/built-in-agents.md).
 - Make or assign images such as avatars, sprites, backgrounds and a theme's pictures, and crop, trim, resize or clear a flat background on them. You need an image generation connection first. She does not create one. For theme art, see [Ask Professor Mari to make the art](../appearance/theme-author-guide.md#ask-professor-mari-to-make-the-art). Click an image she made to open it full size, read the prompt behind it, download it, or edit the prompt and regenerate it. The new image replaces the old one in her reply.
@@ -207,7 +207,7 @@ Quick answers are off until you turn on **Quick answers in Search** under **Sear
 
 ## Read the FAQ
 
-Open **See all** in the **Things to try** widget on Home and click **Read FAQ** (or the **FAQ** bookmark in the classic layout) to open **Professor Mari's FAQ**. It is a fixed written list, not the AI chat, so it does not know your setup. Type in **Search FAQ** to filter. Each question has a category tag such as **Setup**, **Connections** or **Game Mode**. Tap a question to read the answer.
+Open **See all** in the **Things to try** widget on Home and click **Read FAQ** (or the **FAQ** bookmark in the classic layout) to open **Professor Mari's FAQ**. It is a fixed written list, not the AI chat, so it does not know your setup. Type in **Search FAQ** to filter. Each question has a category tag such as **Setup**, **Connections** or **Game mode**. Tap a question to read the answer.
 
 ## Limits and safety
 
@@ -315,12 +315,12 @@ In the installed desktop app, she can do this only in source mode, where the app
 
 A decision model is a small model that answers yes-or-no questions. For agent **Activation questions**, lorebook **Decision** statements and conditional prompts, she checks which decision model you picked first.
 
-- She asks before she adds Decision content, and without a decision model she keeps new work free of Decisions unless you ask.
-- She prefers sparse use with a timing control: **Sticky** or **Cooldown** for lorebook entries, **Trigger Cadence** for agent activation, and `sticky`, `cooldown` or `every` in prompt conditions.
+- She asks before she adds decision content, and without a decision model she keeps new work free of Decisions unless you ask.
+- She prefers sparse use with a timing control: **Sticky** or **Cooldown** for lorebook entries, **Trigger cadence** for agent activation, and `sticky`, `cooldown` or `every` in prompt conditions.
 - She asks before she adds content that changes early in a prompt or inside chat history, so the start of the prompt stays stable for the service's prompt caching.
-- Tell her "Stop reminding me to set up a Decision model" to stop the reminders.
+- Tell her "Stop reminding me to set up a decision model" to stop the reminders.
 
-See [Decision Models](../connections/decision-models.md), [Conditional Prompts](../prompts/conditional-prompts.md), [Custom Agents](../agents/custom-agents.md#activation-questions) and [Lorebook Entries](../lorebooks/entries.md#decision-activation).
+See [Decision Models](../connections/decision-models.md), [Conditional Prompts](../prompts/conditional-prompts.md), [Custom agents](../agents/custom-agents.md#activation-questions) and [Lorebook Entries](../lorebooks/entries.md#decision-activation).
 
 ### The mari command
 

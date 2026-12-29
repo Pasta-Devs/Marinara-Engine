@@ -120,7 +120,8 @@ async function downloadSidecar(t: TFunction, ask = true): Promise<void> {
     });
     if (!confirmed) return;
   }
-  if (await sidecar.startDownload(pick.quantization)) toast.success(t("connections.device.restartForModel"));
+  if (await sidecar.startDownload(pick.quantization))
+    toast.success(t("ui.modals.modeldownloadmodal.localModelDownloadedCompletelyRestartMarinaraEngineBeforeUsing"));
 }
 
 export type EngineTone = "ok" | "warn" | "off" | "error";
@@ -535,7 +536,9 @@ function LocalModelDetail() {
     if (!confirmed) return;
     if (await startDownload(preview.quantization)) {
       setPreviewQuant(null);
-      toast.success(localizeUi("connections.device.restartForModel"));
+      toast.success(
+        localizeUi("ui.modals.modeldownloadmodal.localModelDownloadedCompletelyRestartMarinaraEngineBeforeUsing"),
+      );
     }
   };
 
@@ -703,9 +706,9 @@ function LocalModelDetail() {
             )}
           </button>
           <p className="px-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
-            {localizeUi("connections.device.trackersUsingLocal", {
-              count: trackerLocalCount,
-              total: trackerAgents.length,
+            {localizeUi("connections.device.trackersUsingBuiltIn", {
+              using: trackerLocalCount,
+              count: trackerAgents.length,
             })}
           </p>
           <ToggleSetting

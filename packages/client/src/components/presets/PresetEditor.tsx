@@ -187,26 +187,25 @@ const ROLE_ICONS: Record<string, FC<{ size: string | number; className?: string 
   assistant: Bot,
 };
 
-const MARKER_LABELS: Record<MarkerType, string> = {
+/** Locale keys: `markerLabel` shows the text. */
+const MARKER_LABEL_KEYS: Record<MarkerType, string> = {
   character: "ui.presets.sectionstab.markerCharacter",
   lorebook: "ui.presets.sectionstab.markerLorebook",
   persona: "ui.presets.sectionstab.markerPersona",
   chat_history: "ui.presets.sectionstab.markerChatHistory",
-  recent_history: "ui.presets.sectionstab.markerRecentHistory",
+  recent_history: "ui.presets.sectionstab.recentHistory",
   chat_summary: "ui.presets.sectionstab.markerChatSummary",
   older_summaries: "ui.presets.sectionstab.olderSummaries",
-  current_scene_summary: "ui.presets.sectionstab.markerCurrentSceneSummary",
-  recalled_scenes: "ui.presets.sectionstab.markerRecalledScenes",
-  recalled_messages: "ui.presets.sectionstab.markerRecalledScenes",
-  memory_recall: "ui.presets.sectionstab.markerMemoryRecall",
-  // A locale key: `markerLabel` shows it through `localizeUi`.
+  current_scene_summary: "ui.presets.sectionstab.currentSceneSummary",
+  recalled_scenes: "ui.presets.sectionstab.recalledScenes",
+  recalled_messages: "ui.presets.sectionstab.recalledScenes",
+  memory_recall: "ui.presets.sectionstab.memoryRecall",
   other_public_faces: "ui.presets.sectionstab.otherPublicFaces",
-  id_macro_cards: "ui.presets.sectionstab.markerIdMacroCards",
+  id_macro_cards: "ui.presets.sectionstab.idMacroCards",
   world_info_before: "ui.presets.sectionstab.markerWorldInfoBefore",
   world_info_after: "ui.presets.sectionstab.markerWorldInfoAfter",
   dialogue_examples: "ui.presets.sectionstab.markerDialogueExamples",
   agent_data: "ui.presets.sectionstab.markerAgentData",
-  // A locale key: `markerLabel` shows it through `localizeUi`.
   current_wardrobe: "ui.presets.sectionstab.currentWardrobe",
 };
 
@@ -1654,7 +1653,7 @@ function OverviewTab({
               ) : (
                 <Type size="0.875rem" />
               )}
-              {fmt.toUpperCase()}
+              {localizeUi(`ui.presets.overviewtab.wrapFormats.${fmt}`)}
             </button>
           ))}
         </div>
@@ -1820,11 +1819,7 @@ function OvPresetOverview({
         </div>
       </div>
       <p className="ov-povw__stats">
-        {sectionCount}{" "}
-        {sectionCount === 1
-          ? localizeUi("ui.chat.peekpromptmodal.section")
-          : localizeUi("ui.presets.sectionstab.sections")}{" "}
-        · {groupCount}{" "}
+        {localizeUi("ui.chat.peekpromptmodal.sectionCount", { count: sectionCount })} · {groupCount}{" "}
         {groupCount === 1
           ? localizeUi("ui.presets.ovpresetoverview.group")
           : localizeUi("ui.presets.ovpresetoverview.groups")}
@@ -2106,18 +2101,7 @@ function SectionsTab({
   const [lorebookWarningDismissed, setLorebookWarningDismissed] = useState(
     () => readStoredText(lorebookWarningDismissalKey(presetId)) === "true",
   );
-  const markerLabel = (type: MarkerType) => {
-    if (type === "id_macro_cards") return localizeUi("ui.presets.sectionstab.idMacroCards");
-    if (type === "current_scene_summary") return localizeUi("ui.presets.sectionstab.currentSceneSummary");
-    if (type === "recalled_scenes" || type === "recalled_messages")
-      return localizeUi("ui.presets.sectionstab.recalledScenes");
-    if (type === "memory_recall") return localizeUi("ui.presets.sectionstab.memoryRecall");
-    if (type === "recent_history") return localizeUi("ui.presets.sectionstab.recentHistory");
-    if (type === "other_public_faces") return localizeUi("ui.presets.sectionstab.otherPublicFaces");
-    if (type === "current_wardrobe") return localizeUi("ui.presets.sectionstab.currentWardrobe");
-    if (type === "older_summaries") return localizeUi("ui.presets.sectionstab.olderSummaries");
-    return MARKER_LABELS[type];
-  };
+  const markerLabel = (type: MarkerType) => localizeUi(MARKER_LABEL_KEYS[type]);
 
   const historyMarkerWarnings = useMemo(() => recentHistoryWarnings(sections, groupMap), [sections, groupMap]);
   // The latest order, for steps that finish after a request (a create's follow-up reorder must not undo moves made meanwhile).
@@ -2531,8 +2515,9 @@ function SectionsTab({
           )}
           title={localizeUi("ui.presets.sectionstab.enabledStaticPresetValue1TokensDescription")}
         >
-          {localizeUi("ui.presets.sectionstab.enabledStaticPresetValue1Tokens", {
-            value1: formatNumber(enabledStaticTokens),
+          {localizeUi("ui.presets.sectionstab.enabledStaticTokens", {
+            count: enabledStaticTokens,
+            tokens: formatNumber(enabledStaticTokens),
           })}
         </span>
         {sections.length > 0 ? (
@@ -2649,8 +2634,9 @@ function SectionsTab({
                     </button>
                   )}
                   <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
-                    {sections.filter((s: any) => s.groupId === g.id).length}{" "}
-                    {localizeUi("ui.presets.sectionstab.sections")}
+                    {localizeUi("ui.chat.peekpromptmodal.sectionCount", {
+                      count: sections.filter((s: any) => s.groupId === g.id).length,
+                    })}
                   </span>
                   <button
                     onClick={async () => {

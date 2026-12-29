@@ -243,7 +243,7 @@ for (const theme of ONE_THEME) {
       await page.reload();
       await expect(narration).toContainText("The gate opens.");
       await page.getByRole("button", { name: "Logs", exact: true }).click();
-      const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session Logs" }) });
+      const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session logs" }) });
       for (const roll of returnedRolls) {
         await expect(logs).toContainText(`🎲 ${roll.notation}: ${roll.rolls.join(" + ")}`);
       }

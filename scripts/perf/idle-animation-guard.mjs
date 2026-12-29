@@ -130,13 +130,13 @@ async function openHome(page, path = "/") {
   }
   const language = page.locator('[data-component="FirstStartLanguage"]');
   if (await language.count()) {
-    // English needs no download, and "Skip Tutorial" below is its text.
+    // English needs no download, and "Skip tutorial" below is its text.
     await language.locator('input[value="en"]').check();
     await language.locator("button").first().click();
     await language.waitFor({ state: "detached" });
     await page.waitForTimeout(2000);
   }
-  const skip = page.getByText("Skip Tutorial");
+  const skip = page.getByText("Skip tutorial");
   if (await skip.count()) {
     await skip.first().click();
     // A new install is asked about the introduction to AI roleplay next.

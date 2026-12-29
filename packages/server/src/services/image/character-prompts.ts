@@ -19,8 +19,8 @@ export const NOVELAI_V4_MAX_CHARACTER_PROMPTS = 6;
 export const NOVELAI_V5_MAX_CHARACTER_PROMPTS = 22;
 
 const NOVELAI_CHARACTER_PROMPT_MODEL =
-  /^nai-diffusion-(?:4(?:-(?:curated-preview|curated|full))?|4-5(?:-(?:curated|full))?|5(?:-(?:curated|full))?)(?:-inpainting)?$/i;
-const NOVELAI_V5_MODEL = /^nai-diffusion-5(?:-(?:curated|full))?(?:-inpainting)?$/i;
+  /^nai-diffusion-(?:4(?:-(?:curated-preview|curated|full))?|4-5(?:-(?:curated|full))?|5(?:-(?:curated|full(?:-medium)?))?)(?:-inpainting)?$/i;
+const NOVELAI_V5_MODEL = /^nai-diffusion-5(?:-(?:curated|full(?:-medium)?))?(?:-inpainting)?$/i;
 
 function promptText(value: unknown): string {
   return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";

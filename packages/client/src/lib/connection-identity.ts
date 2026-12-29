@@ -105,7 +105,12 @@ export function getConnectionIdentity(
   const generatedNames = [providerName, endpoint, endpoint ? `${providerName} · ${endpoint}` : ""];
   const generatedTail = generatedNames
     .filter(Boolean)
-    .map((candidate) => (savedName.startsWith(`${candidate} · …`) ? savedName.slice(candidate.length + 3) : null))
+    .map((candidate) =>
+      // Older saved names write the provider's name with other capitals ("Image Generation").
+      savedName.toLowerCase().startsWith(`${candidate.toLowerCase()} · …`)
+        ? savedName.slice(candidate.length + 3)
+        : null,
+    )
     .find((tail) => tail?.length === 5);
   const automatic = generatedNames.some(
     (candidate) => candidate && candidate.localeCompare(savedName, undefined, { sensitivity: "accent" }) === 0,

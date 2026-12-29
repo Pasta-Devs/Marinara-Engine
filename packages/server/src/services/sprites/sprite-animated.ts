@@ -5,6 +5,7 @@ import {
   bytesToBase64,
   clampVideoDuration,
   createDefaultVideoGenerationProfile,
+  DEFAULT_GOOGLE_VIDEO_MODEL,
   inferVideoSource,
   normalizeVideoGenerationProfile,
   normalizeVideoGenerationUserSettings,
@@ -130,7 +131,7 @@ function resolveVideoConnection(connection: VideoGenerationConnection) {
       (isXaiVideo
         ? "grok-imagine-video-1.5"
         : isGoogleVeoVideo
-          ? "veo-3.1-generate-preview"
+          ? DEFAULT_GOOGLE_VIDEO_MODEL
           : isNanoGptVideo
             ? ""
             : isOpenRouterVideo
@@ -141,7 +142,7 @@ function resolveVideoConnection(connection: VideoGenerationConnection) {
                   ? "seedance-2-0"
                   : isComfyUiVideo
                     ? ""
-                    : "gemini-omni-flash-preview"),
+                    : DEFAULT_GOOGLE_VIDEO_MODEL),
     resolution: isXaiVideo
       ? videoDefaults.xai.resolution
       : isGoogleVeoVideo
@@ -156,7 +157,7 @@ function resolveVideoConnection(connection: VideoGenerationConnection) {
                 ? videoDefaults.seedance.resolution
                 : isComfyUiVideo
                   ? videoDefaults.comfyui.resolution
-                  : undefined,
+                  : videoDefaults.geminiOmni.resolution,
     comfyWorkflow: connection.comfyuiWorkflow || undefined,
     comfyLoras: isComfyUiVideo ? videoDefaults.comfyui.loras : [],
     comfyFps: isComfyUiVideo ? videoDefaults.comfyui.fps : undefined,

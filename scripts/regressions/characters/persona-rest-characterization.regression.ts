@@ -295,7 +295,7 @@ try {
     duplicated,
     {
       ...rich,
-      name: "Rich Persona (Copy)",
+      name: "Rich Persona (copy)",
       cardFieldAlternatives: richAlternatives.map((alternative) => ({ ...alternative, chatIds: [] })),
       characterSheetImageId: null,
       useCharacterSheetAsReference: false,
@@ -851,7 +851,7 @@ try {
     assert.equal(row.comment, "Rich comment");
     assert.equal(row.isActive, "false");
     const card = JSON.parse(row.data) as Json;
-    assert.equal(card.name, "Rich Persona (Copy)");
+    assert.equal(card.name, "Rich Persona (copy)");
     assert.equal(card.description, "Rich description");
     assert.equal(card.character_version, "2.3");
     assert.equal(card.creator_notes, "Rich creator notes");

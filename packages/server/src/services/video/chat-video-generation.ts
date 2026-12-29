@@ -65,14 +65,8 @@ export async function resolveChatVideoSetup(db: DB, chatMeta: Record<string, unk
   const videoSettings = normalizeVideoGenerationUserSettings(
     await createAppSettingsStorage(db).get(VIDEO_GENERATION_SETTINGS_KEY),
   );
-  const durationSeconds = Math.min(
-    runtime.maxDurationSeconds,
-    Math.max(
-      runtime.minDurationSeconds,
-      Math.trunc(
-        runtime.hasStoredDefaults ? runtime.activeDefaults.durationSeconds : videoSettings.sceneVideoDurationSeconds,
-      ),
-    ),
+  const durationSeconds = runtime.fitDuration(
+    runtime.hasStoredDefaults ? runtime.activeDefaults.durationSeconds : videoSettings.sceneVideoDurationSeconds,
   );
   return { videoConnectionId, videoConn, runtime, durationSeconds, aspectRatio: runtime.activeDefaults.aspectRatio };
 }
@@ -246,7 +240,7 @@ export function roleplayVideoFirstFrame(
   // With no First frame chosen, a clip uses a picture that already exists and never draws one for itself.
   if (pictureMade && chatMeta.sceneVideoFirstFrame == null) return "picture";
   const mode = normalizeVideoFirstFrame(chatMeta.sceneVideoFirstFrame, ROLEPLAY_DEFAULT_VIDEO_FIRST_FRAME);
-  // Send Avatar References for videos: a clip with no picture of its own starts from the avatar when there is one.
+  // Send avatar references for videos: a clip with no picture of its own starts from the avatar when there is one.
   if (mode === "prompt_only") return chatMeta.illustratorVideoUseAvatarReferences === true ? "avatar_or_none" : "none";
   return mode === "picture" || (mode === "picture_or_avatar" && hasImageConnection) ? "picture" : "avatar";
 }

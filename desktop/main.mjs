@@ -1087,7 +1087,17 @@ async function superviseServer() {
       if (await installNow(installing, saved)) return;
       continue;
     }
-    if (changingEngine || (copy && runner?.stoppedEarly(wasReady, lastCode, lastSaid))) continue;
+    const early = !changingEngine && copy ? await runner?.stoppedEarly(wasReady, lastCode, lastSaid) : false;
+    // No Engine may open a store that a restore left in part: the app says where the data is and ends.
+    if (typeof early === "string") return fail(early);
+    if (changingEngine || early) {
+      // A quit while the data was being restored waited for the restore (before-quit): the app ends now.
+      if (quitting) {
+        await Promise.all([source?.stop(STOP_TIMEOUT_MS), channel?.stop(STOP_TIMEOUT_MS)]);
+        return app.exit(lastCode);
+      }
+      continue;
+    }
     if (lastCode === RESTART_EXIT_CODE || restartAfterOutOfMemory(lastCode, startedAt)) continue;
     return fail(
       t(ready ? "desktop.start.serverStopped" : "desktop.start.serverStoppedEarly", {
@@ -1551,7 +1561,7 @@ function firstOf(names, most = 3) {
 function foundText({ old, plan, keyFound }) {
   return [
     t("desktop.firstRun.foundData", { folder: old.dataDir }),
-    t("desktop.copy.size", { size: size(plan.bytes), files: count(plan.files.length) }),
+    t("desktop.copy.sizeAndFiles", { size: size(plan.bytes), files: count(plan.files.length) }),
     old.envFile ? t("desktop.firstRun.foundSettings", { file: old.envFile }) : t("desktop.firstRun.foundNoSettings"),
     ...(plan.links.length > 0 ? [t("desktop.firstRun.foundLinks", { names: firstOf(plan.links) })] : []),
     ...(keyFound ? [] : [t("desktop.firstRun.foundNoKey")]),
@@ -1561,7 +1571,7 @@ function foundText({ old, plan, keyFound }) {
 
 /** @param {import("./take-over.mjs").CopyPlan} plan @param {number} bytes @param {number} files */
 const progressText = (plan, bytes, files) =>
-  t("desktop.copy.progress", {
+  t("desktop.copy.copiedSoFar", {
     copied: size(bytes),
     size: size(plan.bytes),
     files: count(files),
@@ -1817,7 +1827,7 @@ function moveLines(from, to, { bytes, files, links }) {
   return [
     t("desktop.move.from", { folder: from }),
     t("desktop.move.to", { folder: to }),
-    t("desktop.copy.size", { size: size(bytes), files: count(files) }),
+    t("desktop.copy.sizeAndFiles", { size: size(bytes), files: count(files) }),
     ...(placeIn(from, store) === null ? [t("desktop.move.storeStays", { folder: store })] : []),
     ...(links.length > 0 ? [t("desktop.move.linksStay", { names: firstOf(links) })] : []),
     t("desktop.move.stops"),
@@ -2118,7 +2128,7 @@ async function settleOldFolder({ folder: old, newest }, inUse) {
         message: t("desktop.oldFolder.question"),
         detail: [
           t("desktop.oldFolder.usesNew", { folder: inUse }),
-          t("desktop.oldFolder.found", { folder: old, size: size(found.bytes), files: count(found.files) }),
+          t("desktop.oldFolder.foundWithSize", { folder: old, size: size(found.bytes), files: count(found.files) }),
           ...(toldNewer ? [t("desktop.oldFolder.hasNewer")] : []),
           ...(lstatSync(old).isSymbolicLink() ? [t("desktop.oldFolder.linkOnly", { folder: realpathSync(old) })] : []),
         ].join("\n"),
@@ -2160,7 +2170,7 @@ async function settleOldFolder({ folder: old, newest }, inUse) {
   tell(
     "warning",
     t("desktop.oldFolder.partlyLeft"),
-    t("desktop.oldFolder.partlyLeftDetail", {
+    t("desktop.oldFolder.partStillThere", {
       folder: old,
       size: size(left.bytes),
       files: count(left.files),
@@ -2702,7 +2712,15 @@ if (!app.requestSingleInstanceLock()) {
       copying.abort();
       return;
     }
-    if (!server) return;
+    if (!server) {
+      // No server runs while a channel's backup is put back: the app quits once the store is whole again.
+      if (channel?.restoring()) {
+        event.preventDefault();
+        quitting = true;
+        window?.destroy();
+      }
+      return;
+    }
     event.preventDefault();
     if (!quitting) stopServer();
   });

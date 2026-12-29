@@ -23,7 +23,7 @@ export const cardFieldGenerationSchema = z.object({
     backstory: z.string(),
     appearance: z.string(),
     scenario: z.string(),
-    // Clients from before Public Face existed do not send it.
+    // Clients from before Public face existed do not send it.
     publicFace: z.string().default(""),
     mes_example: z.string(),
     first_mes: z.string().optional(),
@@ -53,7 +53,7 @@ export const SHARED_DRAFT_RULES = [
 ];
 
 /**
- * Public Face is a filtered rewrite of the card, so its length follows the card: no word range,
+ * Public face is a filtered rewrite of the card, so its length follows the card: no word range,
  * and nothing is added that the draft does not state.
  */
 function buildPublicFaceMessages(kind: "character" | "persona", card: CardFieldGenerationDraft) {
@@ -176,7 +176,7 @@ export async function completeCardGeneration(args: {
     // The client shows its own text for this code.
     throw Object.assign(
       new Error(
-        "Card field generation reached the model output limit, which reasoning may have used up. Switch on and raise Max Output Tokens in the connection's Parameters, then try again. Your original field was kept.",
+        "Card field generation reached the model output limit, which reasoning may have used up. Switch on and raise Max output tokens in the connection's Parameters, then try again. Your original field was kept.",
       ),
       { code: CARD_FIELD_OUTPUT_LIMIT },
     );
@@ -205,7 +205,7 @@ export async function generateCardField(args: {
     args.field,
     debugJson(messages),
   );
-  // Public Face has no word cap and can run as long as the card's shareable parts.
+  // Public face has no word cap and can run as long as the card's shareable parts.
   const text = await completeCardGeneration({
     connection: args.connection,
     messages,

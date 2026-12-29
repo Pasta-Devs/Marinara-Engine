@@ -243,7 +243,7 @@ export function createGalleryImageRequests(db: DB) {
   }
 
   /**
-   * The composer's Generate a picture: the description (or what the Prompt Model writes from it), the picked
+   * The composer's Generate a picture: the description (or what the Prompt model writes from it), the picked
    * characters' and persona's looks, the chat's style profile, art style and image instructions, at the chosen shape.
    * On a NovelAI connection the looks given as image tags become the people's own captions; the chat's avatar-reference
    * setting decides whether their pictures go along.
@@ -736,9 +736,9 @@ export function createGalleryImageRequests(db: DB) {
           seed: generated.seed,
         }),
       });
-      if (!image) throw new Error("Generated Gallery image metadata could not be saved");
+      if (!image) throw new Error("Generated gallery image metadata could not be saved");
       metadataSaved = true;
-      logger.info("[gallery/generate-image] Generated Gallery image for chat %s", chatId);
+      logger.info("[gallery/generate-image] Generated gallery image for chat %s", chatId);
       return {
         ...image,
         url: buildGalleryImageUrl(image, chatId),

@@ -2,14 +2,14 @@
 
 Roleplay is the chat mode for stories. It adds a stage behind your messages (a background and character sprites) and a heads-up display (HUD) of story details. An agent is a helper that runs alongside replies, for example one that tracks the weather or picks a sprite.
 
-Pick Roleplay for a story scene. Pick [Conversation](../conversation/getting-started.md) for plain messaging, or [Game Mode](../game/getting-started.md) for a structured game with a party, combat and dice. Roleplay works as text-only chat without image generation: sprite slots stay empty, the background is a solid color, and the HUD still tracks the story.
+Pick Roleplay for a story scene. Pick [Conversation](../conversation/getting-started.md) for plain messaging, or [Game mode](../game/getting-started.md) for a structured game with a party, combat and dice. Roleplay works as text-only chat without image generation: sprite slots stay empty, the background is a solid color, and the HUD still tracks the story.
 
 ## Start a roleplay
 
 Before you start: add a connection in **Connections**. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 1. Click **Roleplay** on the Home screen. Or open your chats (**Library** at the top right, then **Chats** at the top of the sidebar), pick the **Roleplay** tab and click **New**.
-2. The **New Roleplay** page opens in its own tab. Click the title at the top to name the roleplay (optional).
+2. The **New roleplay** page opens in its own tab. Click the title at the top to name the roleplay (optional).
 3. Under **Who**, pick your **Characters** and **Your persona**. **Add a random character** adds one picked by a dice roll from the characters not in the roleplay yet. Characters are optional: with none picked, the page says `No characters: the AI narrates.` and you can still start.
 4. Under **How it's told**, check the **Model** and the **Preset**. The default preset works for most chats.
 5. Answer the preset's story choices below **Preset**. The first time, **Content rating** has no default, so you must pick **NSFW** or **SFW** before you can start. After that, a new roleplay on this device starts on the rating you picked last time with that preset; you can still change it.
@@ -26,7 +26,7 @@ These come from the preset. With the default preset, **Marinara's Universal Pres
 | --- | --- |
 | **The AI plays** | Who the AI is in the story. See below. |
 | **Content rating** | **NSFW**: explicit content, adults only. **SFW**: romance is fine, sex fades to black, and violence is not gory. Required. |
-| **Narration** | **Third Person**, **Second Person** or **First Person**. |
+| **Narration** | **Third person**, **Second person** or **First person**. |
 | **Whose view** | **Yours**: only what you see and know. **Character's**: only what the character knows. **Omniscient**: any character's thoughts. |
 | **Tense** | **Past**, **Present** or **Future**. |
 | **Reply length** | From **One Sentence** to **Chapter**. **Flexible** lets the AI choose. |
@@ -42,14 +42,14 @@ A new roleplay starts on **Roleplayer**, or on **Game Master** once you add a se
 
 Tick **Remember these choices for this preset** to start with the same answers next time. **Save as default** keeps the whole page as the starting point for new roleplays. **Use a chat setup** opens a page where you pick a saved chat setup and click **Apply and start** (see [Chat Setups](../chats/settings-profiles.md)).
 
-**Background** sets the chat's background picture. Click **More options** for the rest: **Lorebooks** (sets of world facts the AI reads when their keywords come up), **Agents**, **Parameters** and **Display style** (**Classic** or **Visual Novel**). Agents show here only after you download them from **Library → Agents**.
+**Background** sets the chat's background picture. Click **More options** for the rest: **Lorebooks** (sets of world facts the AI reads when their keywords come up), **Agents**, **Parameters** and **Display style** (**Classic** or **Visual novel**). Agents show here only after you download them from **Library → Agents**.
 
 When the roleplay starts, **Chat settings → ⋯ → What's on this screen?** opens a short help overlay that numbers the parts of the chat (on a phone or tablet, it is at the end of **Chat settings → All settings**); click anywhere to close it. Type your first message in the message box and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac) or the send button. In Roleplay, <kbd>Enter</kbd> starts a new line.
 
 ## The stage: background, sprites and HUD
 
 - **Background**: a full-scene image behind your messages that fades when it changes. The **Background** agent can pick one each turn, or you can fix one per chat. See [Backgrounds That Follow the Story](backgrounds.md).
-- **Sprites**: character pictures on the stage. Every sprite-enabled character can appear. A character needs sprites uploaded to its card. Without them, its slot stays empty. See [Character Sprites](../characters/sprites.md).
+- **Sprites**: character pictures on the stage. Every sprite-enabled character can appear. A character needs sprites uploaded to its card. Without them, its slot stays empty. See [Character sprites](../characters/sprites.md).
 - **HUD**: your trackers (date, time, weather, location, who is present, inventory, quests, stats). Turn them on in **Chat settings → Agents**. See [Roleplay HUD and Trackers](hud-and-trackers.md).
 
 ### Sprite display controls
@@ -78,13 +78,13 @@ If it did not work: sprites need an uploaded sprite library on the character. Wi
 
 ## The chat tools
 
-The chat's tools (search, branches, summary, active context, Agent activity, Author's Notes, Gallery) are sections of **Chat settings**. Open it with the **Chat settings** button at the top right (on a phone, the sliders icon). See [Chat settings](../chats/chat-settings.md) for what each one does, and [Pop a section out into its own window](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window).
+The chat's tools (search, branches, summary, active context, Agent activity, Author's notes, Gallery) are sections of **Chat settings**. Open it with the **Chat settings** button at the top right (on a phone, the sliders icon). See [Chat settings](../chats/chat-settings.md) for what each one does, and [Pop a section out into its own window](../chats/windows-and-layouts.md#pop-a-section-out-into-its-own-window).
 
-### Author's Notes
+### Author's notes
 
-**Author's Notes** is a note the AI reads on every reply, or every few replies. Use it for a standing reminder, such as a tone rule or a hidden fact.
+**Author's notes** is a note the AI reads on every reply, or every few replies. Use it for a standing reminder, such as a tone rule or a hidden fact.
 
-1. Open **Chat settings** and open **Author's Notes**. On a phone, or a tablet held upright, it is under **Writing** in **All settings**. On a computer, it comes after **Gallery**.
+1. Open **Chat settings** and open **Author's notes**. On a phone, or a tablet held upright, it is under **Writing** in **All settings**. On a computer, it comes after **Gallery**.
 2. Type your note, for example: "Keep the tone dark and suspenseful."
 3. Leave **Injection depth** as it is if you are unsure. It sets where the note sits in the chat: 0 is after the newest message, and 4 is four messages before the end.
 
@@ -99,15 +99,15 @@ Two more settings sit next to **Injection depth**:
 
 You can also set the note from the message box: type `/note` and the text. See [Slash commands](../chats/slash-commands.md).
 
-For a longer note, drag the bottom corner of the box on a computer. Author's Notes works the same way in Game Mode and Conversation Mode.
+For a longer note, drag the bottom corner of the box on a computer. Author's notes works the same way in Game mode and Conversation mode.
 
 ## Agent activity
 
-**Agent activity** shows what the chat's agents did. It appears once the chat uses agents or Advanced Memory. You find it as its own section directly below **Agents** in **Chat settings**, at the bottom of the Tracker panel, and on a computer at the bottom of the Trackers window.
+**Agent activity** shows what the chat's agents did. It appears once the chat uses agents or advanced memory. You find it as its own section directly below **Agents** in **Chat settings**, at the bottom of the tracker panel, and on a computer at the bottom of the Trackers window.
 
 - **Activity** tab: the outputs agents saved, called thought bubbles. Dismiss one, or use **Clear all**. Custom agent outputs show here too.
 - While agents work, its icon turns into a spinner. If an agent fails, a dot shows on the icon until you open it.
-- Failed agents are listed with a retry button. You can also stop running agents, re-run the trackers, and use **Clear Trackers**.
+- Failed agents are listed with a retry button. You can also stop running agents, re-run the trackers, and use **Clear trackers**.
 - **Injections** tab: shown only when **Debug mode** is on (**Settings → Advanced → Troubleshooting**). It lists the text that agents added to the prompt of the last reply, such as **Knowledge Retrieval**, **Knowledge Router** or a custom agent. You can view and edit a snippet, and re-run it unless it comes from one of these two Knowledge agents. An edit changes only what is used when you regenerate that same reply, so regeneration stays repeatable. It does not change the reply on screen.
 
 For all agents, see [Agents: AI Helpers for Your Chats](../agents/agents-overview.md). For the story-steering agent, see [Narrative Director and Secret Plot](narrative-director.md).
@@ -168,6 +168,6 @@ For more help, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 - [Narrative Director and Secret Plot](narrative-director.md)
 - [Roleplay: Playing by a Ruleset](rulesets.md)
 - [Scenes: Branching a Roleplay](scenes.md)
-- [Character Sprites](../characters/sprites.md)
+- [Character sprites](../characters/sprites.md)
 - [Connecting a Conversation to a Roleplay or Game](../chats/connected-chats.md)
 - [Macros](../prompts/macros.md)

@@ -1,6 +1,6 @@
 # Game Mode: Dice and Skill Checks
 
-Use the dice button to roll dice for the Game Master (GM) in Game Mode. This guide also shows how the GM runs a skill check against a Difficulty Class (DC), the number a roll must reach or beat.
+Use the dice button to roll dice for the Game Master (GM) in Game mode. This guide also shows how the GM runs a skill check against a Difficulty Class (DC), the number a roll must reach or beat.
 
 ## Roll dice
 

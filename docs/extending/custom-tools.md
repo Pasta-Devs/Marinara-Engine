@@ -10,7 +10,7 @@ Function calling means the AI asks the app to run an action and then uses the re
 
 Before you start: your tools live on the **Custom tools** page. Open **Library → Custom tools**. It lists your tools on the left and edits the selected one on the right. You can also start a tool from a chat with **Chat settings → Function calling → Add functions → New custom function**. In the classic layout, tools are in the **Presets** panel's **Functions** section (wrench icon). If you open Marinara from another device, save the admin secret first under **Settings → Advanced → Security**. It must match the server's `ADMIN_SECRET`; see the [Server Configuration Reference](../CONFIGURATION.md).
 
-For a first try, pick **Static Result**: it needs nothing else.
+For a first try, pick **Static result**: it needs nothing else.
 
 <a id="creating-a-tool"></a>
 
@@ -18,7 +18,7 @@ For a first try, pick **Static Result**: it needs nothing else.
 2. Type a name in lowercase snake_case, such as `check_weather`. This is the exact name the AI calls. It starts with a lowercase letter, then uses lowercase letters, numbers and underscores.
 3. Fill in **Description**. Write it as an instruction to the AI, because the AI reads it to decide when to call the tool. Example: `Get the current weather for a city the user names.`
 4. Add any parameters the tool needs (see [Add parameters](#add-parameters)).
-5. Pick a type in the **Execution Type** dropdown: **Static Result**, **Webhook** or **Script**. The type's description shows under the dropdown.
+5. Pick a type in the **Execution type** dropdown: **Static result**, **Webhook** or **Script**. The type's description shows under the dropdown.
 6. Fill in the field for that type (see [Choose an execution type](#choose-an-execution-type)).
 7. Click **Save**. A green **Saved** flash appears near the button.
 
@@ -43,25 +43,25 @@ In the classic layout, the **Tools** header has **Create tool**, **Import tools 
 
 Parameters are the inputs the AI sends when it calls your tool. Each has a name, a type, a required flag and a description.
 
-1. In the **Parameters** group, click **Add Parameter**.
+1. In the **Parameters** group, click **Add parameter**.
 2. Type a name, such as `city`.
 3. Pick a type: `string`, `number`, `boolean`, `array` or `object`.
 4. Turn on **Required** if the AI must always send this value.
 5. Write a description that tells the AI what the value means, such as `The city name to look up, such as Tokyo.`
 
-Add more rows with **Add Parameter**, or remove a row with its minus button. A row with an empty name is dropped when you save.
+Add more rows with **Add parameter**, or remove a row with its minus button. A row with an empty name is dropped when you save.
 
 If the AI never seems to call an imported tool, its parameters may be invalid, and the app then skips the tool without telling you. Delete the parameters and add them again by hand.
 
 ## Choose an execution type
 
-### Static Result
+### Static result
 
-A **Static Result** tool returns the same text every time. It needs no outside service. Its description reads **Returns a fixed string when called.**
+A **Static result** tool returns the same text every time. It needs no outside service. Its description reads **Returns a fixed string when called.**
 
-The one field is **Static Result**, a multi-line box. If you leave it empty, the tool returns `OK`.
+The one field is **Static result**, a multi-line box. If you leave it empty, the tool returns `OK`.
 
-Example: a tool named `store_hours` with no parameters and this **Static Result**:
+Example: a tool named `store_hours` with no parameters and this **Static result**:
 
 ```text
 We are open Monday to Friday, 9am to 5pm. We are closed on weekends.
@@ -104,7 +104,7 @@ If it did not work: check the address starts with `https://` and is reachable. A
 
 A **Script** tool runs a short piece of JavaScript on the server and returns the result. JavaScript is a common programming language. Its description reads **Runs a JavaScript expression server-side.**
 
-Script tools are off by default. If your server has not turned them on, **Script** is greyed out in the **Execution Type** dropdown, and an amber banner says **Script tools are disabled on this server.** To turn them on, the server admin adds this line to the server's `.env` file. Marinara picks the change up by itself, so a restart is not needed (see [Feature Switches](../settings/features.md#server-switches-in-env)); reload the page afterwards.
+Script tools are off by default. If your server has not turned them on, **Script** is greyed out in the **Execution type** dropdown, and an amber banner says **Script tools are disabled on this server.** To turn them on, the server admin adds this line to the server's `.env` file. Marinara picks the change up by itself, so a restart is not needed (see [Feature Switches](../settings/features.md#server-switches-in-env)); reload the page afterwards.
 
 ```text
 CUSTOM_TOOL_SCRIPT_ENABLED=true
@@ -112,9 +112,9 @@ CUSTOM_TOOL_SCRIPT_ENABLED=true
 
 When the phone app runs Marinara on the phone itself, turn on **Run custom script tools** in **Settings → Advanced → Custom script tools** instead. It applies at once.
 
-The one field is **Script Body**. The script reads `args` (the values the AI sent) and must `return` a result. `JSON`, `Math` and `Date` are available.
+The one field is **Script body**. The script reads `args` (the values the AI sent) and must `return` a result. `JSON`, `Math` and `Date` are available.
 
-Example: a tool named `add_numbers` with two required number parameters `x` and `y`, and this **Script Body**:
+Example: a tool named `add_numbers` with two required number parameters `x` and `y`, and this **Script body**:
 
 ```js
 const result = args.x + args.y;
@@ -140,7 +140,7 @@ If it did not work: when **Script** is greyed out, ask the admin to set `CUSTOM_
 - the chat mode
 - the active persona name and the character names
 - saved chat variables
-- in Game Mode, the game state
+- in Game mode, the game state
 
 This lets a tool personalize its result without the AI passing all that data.
 
@@ -174,7 +174,7 @@ If it did not work: confirm **Let the model use tools** is on, the tool is in th
 You can also give a tool to an agent instead of a chat.
 
 1. Open **Library → Agents** and open an agent.
-2. Open its **Tools / Function Calling** group.
+2. Open its **Tools / Function calling** group.
 3. Turn on the tools that agent may use.
 
 You still turn on **Let the model use tools** in the chat's **Function calling** section. The agent editor's footer reminds you of this. For agents in general, see [Creating Custom Agents](../agents/custom-agents.md).

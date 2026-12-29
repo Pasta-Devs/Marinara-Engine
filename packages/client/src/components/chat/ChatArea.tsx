@@ -4719,9 +4719,9 @@ const LocalChatArea = memo(function LocalChatArea({
     const targetNumber = gotoRequest.messageNumber;
     if (totalMessageCount > 0 && targetNumber > totalMessageCount) {
       toast.error(
-        localizeUi("ui.chat.chatarea.messageValue1DoesnTExistThisChatHasValue2", {
-          value1: targetNumber,
-          value2: totalMessageCount,
+        localizeUi("ui.chat.chatarea.messageDoesNotExist", {
+          number: targetNumber,
+          count: totalMessageCount,
         }),
       );
       useChatStore.getState().clearGotoRequest();

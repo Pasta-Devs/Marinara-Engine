@@ -473,7 +473,9 @@ export function ModelDownloadModal({ open, onClose, embedded }: Props) {
   const handleCuratedDownload = async () => {
     markPrompted();
     if (!(await startDownload(selectedQuant))) return false;
-    toast.success(localizeUi("connections.device.restartForModel"));
+    toast.success(
+      localizeUi("ui.modals.modeldownloadmodal.localModelDownloadedCompletelyRestartMarinaraEngineBeforeUsing"),
+    );
     return true;
   };
 

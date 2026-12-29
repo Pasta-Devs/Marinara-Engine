@@ -34,8 +34,8 @@ Your images, audio and other files are in their own folders next to `storage`. T
 | `gallery` | Gallery images |
 | `fonts` | Custom fonts you added |
 | `knowledge-sources` | Files you uploaded for knowledge agents |
-| `game-assets` | Game Mode assets |
-| `game-scene-videos` | Game Mode scene videos |
+| `game-assets` | Game mode assets |
+| `game-scene-videos` | Game mode scene videos |
 | `conversation-call-character-videos` | Character videos for Conversation calls |
 | `custom-emojis` | Custom emoji images |
 | `custom-stickers` | Custom sticker images |

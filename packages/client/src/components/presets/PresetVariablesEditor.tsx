@@ -5,7 +5,7 @@ import type { ChoiceDisplayMode, ChoiceOptionSort } from "@marinara-engine/share
 import { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { isOverhaulActive, useOverhaulMobile } from "../../stores/overhaul.store";
 import { createPortal } from "react-dom";
-import { useTranslation as useUiTranslation } from "react-i18next";
+import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import {
@@ -344,18 +344,22 @@ export function PresetVariablesEditor({
       </div>
 
       <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-        {isOnboarding
-          ? onboardingCopy("ui.characters.onboarding.questionsIntro", "ui.characters.onboarding.cardQuestionsIntro")
-          : localizeUi("ui.presets.presetvariableseditor.defineVariablesThatUsersSelectWhenAssigningThisPreset")}{" "}
-        <code className="mari-editor-chip mari-editor-chip--accent rounded px-1 text-[0.625rem]">
-          {"{{variable_name}}"}
-        </code>{" "}
-        {isOnboarding
-          ? onboardingCopy(
-              "ui.characters.onboarding.inThePersonaFieldsToInsertTheAnswer",
-              "ui.characters.onboarding.inTheCardFieldsToInsertTheAnswer",
-            )
-          : localizeUi("ui.presets.presetvariableseditor.inAnySectionToInsertTheSelectedValue")}
+        <Trans
+          i18nKey={
+            isCardOnboarding
+              ? "ui.characters.onboarding.cardQuestionsUsage"
+              : isOnboarding
+                ? "ui.characters.onboarding.questionsHelp"
+                : "ui.presets.presetvariableseditor.presetVariablesHelp"
+          }
+          components={{
+            variable: (
+              <code className="mari-editor-chip mari-editor-chip--accent rounded px-1 text-[0.625rem]">
+                {"{{variable_name}}"}
+              </code>
+            ),
+          }}
+        />
       </p>
       {atLimit && (
         <p role="status" className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -690,13 +694,9 @@ function VariableCard({
           </AlertTriangle>
         )}
         <span className="mari-editor-chip mari-editor-chip--accent shrink-0 px-1.5 py-0.5 text-[0.5625rem]">
-          {isOnboarding && opts.length === 0 ? (
-            localizeUi("ui.characters.onboarding.freeText")
-          ) : (
-            <>
-              {opts.length} {localizeUi("ui.presets.variablecard.options")}
-            </>
-          )}
+          {isOnboarding && opts.length === 0
+            ? localizeUi("ui.characters.onboarding.freeText")
+            : localizeUi("ui.presets.variablecard.optionCount", { count: opts.length })}
         </span>
         {isBooleanToggle && (
           <span className="mari-chrome-accent-surface mari-accent-animated shrink-0 rounded px-1.5 py-0.5 text-[0.5625rem] font-medium">
@@ -751,15 +751,18 @@ function VariableCard({
               </p>
             )}
             <p className="text-[0.5625rem] text-[var(--muted-foreground)]">
-              {localizeUi("ui.presets.variablecard.use")}{" "}
-              <code className="mari-chrome-accent-text mari-accent-animated">{`{{${varName}}}`}</code>{" "}
-              {isOnboarding
-                ? localizeUi(
-                    isCardOnboarding
-                      ? "ui.characters.onboarding.inTheCardFieldsToInsertTheAnswer"
-                      : "ui.characters.onboarding.inThePersonaFieldsToInsertTheAnswer",
-                  )
-                : localizeUi("ui.presets.variablecard.inAnyPromptSectionToInsertTheSelectedValue")}
+              <Trans
+                i18nKey={
+                  isCardOnboarding
+                    ? "ui.characters.onboarding.useInCardFields"
+                    : isOnboarding
+                      ? "ui.characters.onboarding.useInPersonaFields"
+                      : "ui.presets.variablecard.useInPromptSections"
+                }
+                components={{
+                  variable: <code className="mari-chrome-accent-text mari-accent-animated">{`{{${varName}}}`}</code>,
+                }}
+              />
             </p>
           </div>
 

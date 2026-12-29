@@ -75,7 +75,7 @@ Either side of a condition can be:
 3. A preset variable name, such as `length`. See [Preset Variables](preset-variables.md).
 4. An explicit variable lookup, written `var:name` or `var.name`.
 5. Another macro, which is resolved first.
-6. A question for your Decision model: `decision:"..."` or `decision_choice:"..."`. See [Asking the Decision model](#asking-the-decision-model).
+6. A question for your decision model: `decision:"..."` or `decision_choice:"..."`. See [Asking the decision model](#asking-the-decision-model).
 
 A bare word that is not a keyword is treated as a variable name. If no variable has that name, it is used as plain text. Quote literal values to avoid confusion.
 
@@ -134,9 +134,9 @@ Before replying, write your plan inside <plan></plan> tags.
 {{/if}}
 ```
 
-## Asking the Decision model
+## Asking the decision model
 
-A condition can ask your Decision model what is happening in the chat. The Decision model is a small model that reads the last few messages and a statement you write, and says whether the statement is true. It never writes into the chat. This lets a preset, card, lorebook entry or agent prompt send an instruction only on the turns where it applies.
+A condition can ask your decision model what is happening in the chat. The decision model is a small model that reads the last few messages and a statement you write, and says whether the statement is true. It never writes into the chat. This lets a preset, card, lorebook entry or agent prompt send an instruction only on the turns where it applies.
 
 Before you start: click **Decision** on the **Jobs** tab of the **Connections** panel and pick a model. See [Decision Models](../connections/decision-models.md) for what it is and how to pick one. To decide whether a whole lorebook entry activates, use the entry's [Decision](../lorebooks/entries.md#decision-activation) field instead.
 
@@ -152,7 +152,7 @@ Open your reply by describing the new location in one or two sentences.
 {{/if}}
 ```
 
-The condition is true when the Decision model says the statement is true. It works with `{{else}}`, `&&`, `||`, parentheses, nesting and group blocks. Macros in the statement are filled in first, so `{{user}}` and `{{char}}` work. In a group block, a statement that names `{{char}}` is asked once per character.
+The condition is true when the decision model says the statement is true. It works with `{{else}}`, `&&`, `||`, parentheses, nesting and group blocks. Macros in the statement are filled in first, so `{{user}}` and `{{char}}` work. In a group block, a statement that names `{{char}}` is asked once per character.
 
 ### One of several answers: `decision_choice:`
 
@@ -184,11 +184,11 @@ Keep combat pacing rules in effect.
 
 - `sticky:N`: after a yes, the statement stays yes for N turns without being asked.
 - `cooldown:N`: starts when sticky ends, or right after the yes. For N turns the statement counts as no and is not asked.
-- A turn is each new message the Decision model reads. A regeneration or swipe of the same message is the same turn, so rerolling does not count down a timer.
+- A turn is each new message the decision model reads. A regeneration or swipe of the same message is the same turn, so rerolling does not count down a timer.
 - While sticky or cooldown applies, the statement is not asked and does not count toward **Decision statements per turn**.
 - For `decision_choice:`, sticky keeps the chosen option, and during cooldown every comparison is false.
 - A statement written in several places uses the longest sticky and cooldown.
-- Peek Prompt shows the stored answer and does not advance any timer.
+- Peek prompt shows the stored answer and does not advance any timer.
 
 For a lorebook entry activated by its **Decision** field, use the entry's own **Sticky** and **Cooldown** instead.
 
@@ -243,7 +243,7 @@ When a prompt plan has more statements than the **Decision statements per turn**
 ```
 
 - High statements are asked first and low statements last. Within one priority, the order in the prompt decides.
-- Statements past the limit count as no, starting with the lowest priority, and Peek Prompt lists them.
+- Statements past the limit count as no, starting with the lowest priority, and Peek prompt lists them.
 - A statement written in several places uses the highest priority.
 - The prompt's own statements (preset, cards, persona, author's notes) are planned first. Lorebook statements use the slots that are left, whatever their priority.
 
@@ -259,13 +259,13 @@ A built-in decision model that reads pictures (Liquid d1, Valen, Winnow) can als
 - Pictures are uploads, gallery selfies and illustrations; clips are generated scene videos. Each is scaled down first.
 - Each picture or clip makes the statement slower. After the model has run on your computer, its details show how long one picture or clip takes there.
 - `media_within:N` asks the statement only when one of the newest N messages has a picture (or a clip, with `clips:`). On other turns it counts as no and is not asked.
-- Statements that ask for the same pictures share one request. A model that reads only text, or a hosted Decision connection, is never sent any.
+- Statements that ask for the same pictures share one request. A model that reads only text, or a hosted decision connection, is never sent any.
 
 You can combine all modifiers in any order: `decision:"..." priority:high sticky:3 cooldown:5 every:2`.
 
 ### No answer means no
 
-A decision condition is false whenever there is no answer: no Decision model is set, it did not answer in time, or it failed. For `decision_choice:`, every comparison is false.
+A decision condition is false whenever there is no answer: no decision model is set, it did not answer in time, or it failed. For `decision_choice:`, every comparison is false.
 
 - Give every decision block a default: nothing, or an `{{else}}` that is fine on any turn.
 - Do not chain decisions so that one wrong answer changes several others.
@@ -285,13 +285,13 @@ To test your wording:
 1. On the **Jobs** tab of the **Connections** panel, click the sliders icon beside **Decision** and click **Test**. For a model from an account, open **Edit model** on it and click **Test provider** instead. This checks the connection with a fixed sample. It does not test your statement.
 2. Add the statement to your prompt and send messages where it should be true and messages where it should be false.
 3. Use **Peek prompt** to see which branch was sent. Open **Decision diagnostics**, then choose **Test decisions** to get fresh answers without generating a reply. Hosted tests may cost money. See [Testing decision statements](../chats/peek-prompt.md#testing-decision-statements).
-4. Adjust the wording and test again. To see answers from live generations, turn on Debug Mode or [debug logging](../CONFIGURATION.md#logging-levels).
+4. Adjust the wording and test again. To see answers from live generations, turn on Debug mode or [debug logging](../CONFIGURATION.md#logging-levels).
 
 ### Limits and cost
 
 #### Statement allowance
 
-**Decision statements per turn**, in **Decision settings** (the sliders icon beside **Decision**), defaults to 32. It is not one cap on every Decision request or on spending. Marinara applies it in stages.
+**Decision statements per turn**, in **Decision settings** (the sliders icon beside **Decision**), defaults to 32. It is not one cap on every decision request or on spending. Marinara applies it in stages.
 
 1. The main chat prompt's statements are planned within the allowance. Lorebook decisions use what is left.
 2. Agents that run before or alongside the reply get a combined plan with the main prompt, using the allowance again. This stage does not subtract the lorebook's use, so the total can exceed the setting.
@@ -303,13 +303,13 @@ Only statements a stage can use enter its plan: enabled preset sections and grou
 
 #### Requests and time
 
-On a hosted Decision connection, one turn can make several billed requests. Statements can be batched, but lorebook activation, newly activated entry content, recursive matches and agent phases can need more batches. A local chat model adds processing time instead of charges, and answers a `decision_choice:` with one yes/no question per option.
+On a hosted decision connection, one turn can make several billed requests. Statements can be batched, but lorebook activation, newly activated entry content, recursive matches and agent phases can need more batches. A local chat model adds processing time instead of charges, and answers a `decision_choice:` with one yes/no question per option.
 
-Each request has a time limit, 1.5 seconds by default for a hosted Decision connection, or 4 seconds for an OpenAI-compatible chat model connection or a local model. See [Time limits](../connections/decision-models.md#time-limits). A local reasoning model holds off before the reply unless you turn on **Also gate agents that run before the reply**.
+Each request has a time limit, 1.5 seconds by default for a hosted decision connection, or 4 seconds for an OpenAI-compatible chat model connection or a local model. See [Time limits](../connections/decision-models.md#time-limits). A local reasoning model holds off before the reply unless you turn on **Also gate agents that run before the reply**.
 
 #### Answer reuse
 
-Marinara normally reuses successful answers for the same turn and Decision model, so a regeneration often sends the same branches without a new request. The cache lives in the running server and holds up to 200 turns. A restart, eviction, a new or edited latest message, a different model, or a changed statement or option set can need a new answer.
+Marinara normally reuses successful answers for the same turn and decision model, so a regeneration often sends the same branches without a new request. The cache lives in the running server and holds up to 200 turns. A restart, eviction, a new or edited latest message, a different model, or a changed statement or option set can need a new answer.
 
 Missing or failed answers are not cached, so a retry can ask again and take a different branch. Agent prompt statements follow the same rules. A manual agent re-run reuses answers still cached for its inputs. See [Decision statements in the agent's prompt](../agents/custom-agents.md#decision-statements-in-the-agents-prompt).
 
@@ -321,8 +321,8 @@ The provider's prompt cache, which reuses an unchanged start of the prompt, is s
 
 Likely causes, in order:
 
-1. No Decision model is set. Every decision condition is false. The editor shows a warning under any field that uses one.
-2. The Decision model is not answering: a bad key, no credits or a rate limit on a hosted connection, a local model that is stopped or too slow, or an installed decision model that did not start. See the [Decision Models troubleshooting](../connections/decision-models.md#troubleshooting).
+1. No decision model is set. Every decision condition is false. The editor shows a warning under any field that uses one.
+2. The decision model is not answering: a bad key, no credits or a rate limit on a hosted connection, a local model that is stopped or too slow, or an installed decision model that did not start. See the [Decision Models troubleshooting](../connections/decision-models.md#troubleshooting).
 3. It is a reasoning model, which by default does not answer checks that run before the reply.
 4. Too many statements in the planning stage, past the allowance.
 5. It answers, but below its threshold. This is usually the wording.

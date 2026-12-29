@@ -1428,7 +1428,11 @@ export function RulesetSheetBuilder({
           <p className="text-[0.6875rem] text-[var(--muted-foreground)]" role="status">
             {spent === null
               ? t("ui.rulesets.builder.pointsOffTable")
-              : t("ui.rulesets.builder.pointsLeft", { left: pointBuy.budget - spent, budget: pointBuy.budget })}
+              : t("ui.rulesets.builder.pointsLeft", {
+                  count: pointBuy.budget,
+                  left: pointBuy.budget - spent,
+                  budget: pointBuy.budget,
+                })}
           </p>
         )}
         {method === "roll" && current.methods.roll && (
@@ -1621,7 +1625,7 @@ export function RulesetSheetBuilder({
             : index === 2
               ? "ui.rulesets.builder.priorityTertiary"
               : "ui.rulesets.builder.priorityNumber",
-        { budget, number: index + 1 },
+        { count: budget, budget, number: index + 1 },
       );
     return (
       <div className="space-y-4">
@@ -1670,7 +1674,11 @@ export function RulesetSheetBuilder({
                   ? t("ui.rulesets.builder.allocationNotConfigured")
                   : allocation.budget === null
                     ? t("ui.rulesets.builder.assignPriority")
-                    : t("ui.rulesets.builder.pointsLeft", { left: allocation.remaining, budget: allocation.budget })}
+                    : t("ui.rulesets.builder.pointsLeft", {
+                        count: allocation.budget,
+                        left: allocation.remaining,
+                        budget: allocation.budget,
+                      })}
               </p>
               <div className="divide-y divide-[var(--border)]">
                 {allocation.rows.map((row) => {
@@ -1797,6 +1805,9 @@ export function RulesetSheetBuilder({
       const entry = [...definition.sheet.skills, ...definition.sheet.saves].find((each) => each.id === id);
       return { label: rt(entry?.label ?? id), value: undefined };
     };
+    const preview = pool.rows.every((row) => row.preview !== null)
+      ? pool.rows.reduce((sum, row) => sum + row.preview!, 0)
+      : null;
     return (
       <div className="space-y-3">
         <p role="status" className="text-xs tabular-nums text-[var(--muted-foreground)]">
@@ -1826,9 +1837,8 @@ export function RulesetSheetBuilder({
             <p>{t("ui.rulesets.builder.spendInactive")}</p>
             <p>
               {t("ui.rulesets.builder.spendPreview", {
-                cost: pool.rows.every((row) => row.preview !== null)
-                  ? pool.rows.reduce((sum, row) => sum + row.preview!, 0)
-                  : "?",
+                count: preview ?? 0,
+                cost: preview ?? "?",
               })}
             </p>
             <button
@@ -1947,7 +1957,7 @@ export function RulesetSheetBuilder({
                     <summary className="cursor-pointer">{t("ui.rulesets.builder.spendLedger")}</summary>
                     <ul>
                       {row.purchases.map((purchase, index) => (
-                        <li key={index}>{t("ui.rulesets.builder.spendLine", { ...purchase })}</li>
+                        <li key={index}>{t("ui.rulesets.builder.spendLine", { count: purchase.paid, ...purchase })}</li>
                       ))}
                     </ul>
                   </details>

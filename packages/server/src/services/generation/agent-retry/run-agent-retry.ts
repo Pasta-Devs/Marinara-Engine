@@ -480,6 +480,8 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
           : chatMeta,
       currentBackground,
       recentMessages,
+      // Their prompts take the reply from the history.
+      keepReplyInHistory: !!backfillStep || isManualIllustratorImageRequest,
       resolvedAgents: resolvedAgents.map((entry) => entry.resolved),
       lastAssistant,
       chars,
