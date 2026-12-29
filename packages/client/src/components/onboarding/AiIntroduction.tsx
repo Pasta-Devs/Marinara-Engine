@@ -41,7 +41,7 @@ import {
   visibleBox,
   windowAround,
 } from "../../lib/ai-introduction-page";
-import { keepInStage, placeIntroductionCard, type Box } from "../../lib/ai-introduction-placement";
+import { keepInStage, placeAboveField, placeIntroductionCard, type Box } from "../../lib/ai-introduction-placement";
 import { readIntroduction, type IntroductionState } from "../../lib/ai-introduction-state";
 import { requestCloseAllSurfaces } from "../../lib/back-layers";
 import { MARI_ASSET_TIER, mariImgLoading, type MariPose } from "../../lib/mari-work-animations";
@@ -306,7 +306,7 @@ interface PageView {
   cardWidth: number;
   /** The on-screen keyboard is up on a phone or tablet. */
   typing: boolean;
-  /** Leave room for the caret in a multiline field or when the card would cover the field. */
+  /** Out of the way while typing: always in a multiline field, else where the card would cover the field. */
   hidden: boolean;
 }
 
@@ -382,9 +382,7 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
     const typing = document.documentElement.hasAttribute("data-mari-software-keyboard-open");
     const stage = getStage(phone !== null, !!card.targets, typing, element?.parentElement);
     const line =
-      typing && document.activeElement instanceof HTMLInputElement
-        ? document.activeElement.getBoundingClientRect()
-        : null;
+      typing && document.activeElement instanceof HTMLInputElement ? visibleBox(document.activeElement) : null;
     const size = { width: element?.offsetWidth ?? 0, height: element?.offsetHeight ?? 0 };
     let found = findTarget(card, state, { ...snapshot, ...page }, element);
     // The editor keeps the caret in view while typing. A ring around a clipped textarea can point above it.
@@ -417,6 +415,7 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
           return box ? [box] : [];
         })
       : [];
+    const above = line && placeAboveField(stage, size, line);
     const next: PageView = {
       ...page,
       card: card.id,
@@ -425,18 +424,15 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
       opening,
       behindDialog: !found && isBehindDialog(),
       rings: own && !editingMultiline ? [own, ...others] : [],
-      // With the keyboard up the card keeps off a field of one line, and off the button.
       spot: typing
-        ? line
-          ? placeIntroductionCard(stage, size, line, own, true)
-          : { left: stage.left, top: stage.top }
+        ? (above ?? { left: stage.left, top: stage.top })
         : opening && lastView.current.card
           ? keepInStage(stage, size, lastView.current.spot)
           : placeIntroductionCard(stage, size, own, around && own !== around ? around : null, phone === "upright"),
       stage,
       cardWidth: size.width,
       typing,
-      hidden: editingMultiline || (typing && stage.height - size.height < TYPING_ROOM),
+      hidden: editingMultiline || (line ? !above : typing && stage.height - size.height < TYPING_ROOM),
     };
     targetRef.current = !next.hidden && found && !found.outOfView && !found.target.quiet ? found.element : null;
     const changed =
@@ -462,29 +458,23 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
       if (measure()) frame = requestAnimationFrame(follow);
       else timer = window.setTimeout(follow, STILL_CHECK_MS);
     };
-    follow();
-    return () => {
+    const stop = () => {
       cancelAnimationFrame(frame);
       window.clearTimeout(timer);
     };
-  }, [measure, snapshot, state]);
-
-  // The keyboard came up over the field: it starts right under the card, which moves to the top of the screen.
-  useEffect(() => {
-    const makeRoom = () => {
-      requestAnimationFrame(() => {
-        measure();
-        const field = targetRef.current;
-        const element = cardRef.current;
-        const { typing, hidden } = lastView.current;
-        if (!typing || hidden || !field || !element || field !== document.activeElement) return;
-        const bottom = element.getBoundingClientRect().bottom + 16;
-        if (field.getBoundingClientRect().top < bottom) bringIntoView(field, bottom);
-      });
+    // The app scrolls the field clear of a keyboard that came up (use-keep-focused-field-above-keyboard.ts).
+    const wake = () => {
+      stop();
+      stillRef.current = 0;
+      frame = requestAnimationFrame(follow);
     };
-    window.addEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, makeRoom);
-    return () => window.removeEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, makeRoom);
-  }, [measure]);
+    follow();
+    window.addEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, wake);
+    return () => {
+      stop();
+      window.removeEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, wake);
+    };
+  }, [measure, snapshot, state]);
 
   // A card about a screen opens it, as the tour's do. Not over changes that are not saved.
   useEffect(() => {

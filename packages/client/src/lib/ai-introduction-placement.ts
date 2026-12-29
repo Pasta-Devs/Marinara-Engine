@@ -35,6 +35,22 @@ export function keepInStage(
 }
 
 /**
+ * With the keyboard up: above the field being typed in, for the button to press next is below it. Null where the screen
+ * has no room for both.
+ */
+export function placeAboveField(
+  stage: Box,
+  card: { width: number; height: number },
+  field: Box,
+): { left: number; top: number } | null {
+  const spot = keepInStage(stage, card, {
+    left: middle(field).x - card.width / 2,
+    top: field.top - GAP - card.height,
+  });
+  return overlap({ ...spot, ...card }, field) > 0 ? null : spot;
+}
+
+/**
  * @param stage the part of the screen a card may stand in: below the top bar, above the keyboard, clear of the notch
  * @param card the card's size
  * @param control what it points at, or null for the middle of the stage

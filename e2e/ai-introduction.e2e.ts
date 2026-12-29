@@ -678,34 +678,52 @@ async function setKeyboardViewport(page: Page, height: number, offsetTop: number
 
 test("with the phone's keyboard open the card stays off the field being typed in", async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes("mobile"), "a computer has no on-screen keyboard");
+  // An iPhone 17 below its status bar.
+  await page.setViewportSize({ width: 402, height: 812 });
   await openApp(page, {
     hasCompletedOnboarding: true,
     aiIntroduction: { status: "running", card: "write-name", choices: { character: "write" }, made: {}, trail: [] },
   });
   await onCard(page, "write-name");
   await page.evaluate(async () => {
+    document.documentElement.style.setProperty("--mari-safe-area-inset-bottom", "34px");
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.getState().openModal("create-character");
   });
   const field = page.locator('[data-tour="character-name"]');
+  // The window opens with the focus in the field. The person taps it once the card has come to rest beside it.
+  await field.blur();
+  await ringsControl(page, '[data-tour="character-name"]');
+  await page.waitForTimeout(700);
   await field.click();
-  const keyboardTop = Math.round(page.viewportSize()!.height * 0.58);
-  for (const height of [page.viewportSize()!.height, keyboardTop]) {
-    await setKeyboardViewport(page, height, 0);
-  }
-  await expect(page.locator("html")).toHaveAttribute("data-mari-software-keyboard-open", /.*/);
+  /** What a finger on the field reaches once everything has come to rest, and whether the card is there. */
+  const atRest = async (keyboardTop: number) => {
+    await setKeyboardViewport(page, keyboardTop, 0);
+    await expect(page.locator("html")).toHaveAttribute("data-mari-software-keyboard-open", /.*/);
+    await page.waitForTimeout(700);
+    await expect(field).toBeFocused();
+    const free = await field.evaluate((node, keyboard) => {
+      const { left, top, width, height } = node.getBoundingClientRect();
+      const reached = [2, height / 2, height - 2].map((y) => document.elementFromPoint(left + width / 2, top + y));
+      return top + height <= keyboard && reached.every((element) => element === node);
+    }, keyboardTop);
+    return `${free ? "field free" : "field covered"}, card ${(await card(page).isVisible()) ? "there" : "away"}`;
+  };
+
+  // Before the first letter the card points at the field, after it at Create character.
+  expect(await atRest(416)).toBe("field free, card there");
+  const before = (await card(page).boundingBox())!;
   await field.pressSequentially("Testa");
-  await expect
-    .poll(async () => {
-      const [cardBox, fieldBox] = [await card(page).boundingBox(), await field.boundingBox()];
-      if (!cardBox || !fieldBox) return "missing";
-      if (fieldBox.y < 0 || fieldBox.y + fieldBox.height > keyboardTop) return "the field is under the keyboard";
-      const apart = cardBox.y + cardBox.height <= fieldBox.y + 1 || cardBox.y >= fieldBox.y + fieldBox.height - 1;
-      return apart ? "apart" : "the card covers the field";
-    })
-    .toBe("apart");
-  await expect(field).toBeFocused();
+  expect(await atRest(416)).toBe("field free, card there");
+  const after = (await card(page).boundingBox())!;
+  expect(after.y + after.height, "the card stays where it was while typing").toBeCloseTo(before.y + before.height, 0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+  // No room for both: the card waits until the field is left.
+  expect(await atRest(330)).toBe("field free, card away");
+  await field.blur();
+  await setKeyboardViewport(page, 812, 0);
+  await onCard(page, "write-name");
 });
 
 test("the iPhone keyboard meets Preview and the introduction gives multiline fields room", async ({
