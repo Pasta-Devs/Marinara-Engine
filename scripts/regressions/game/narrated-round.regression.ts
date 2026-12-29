@@ -210,6 +210,26 @@ assert.equal(
   writeToldRound(aiming, "[Ada] [act] [Mend] [Bo] They wait.").sheet,
   writeToldRound(aiming, '[act: who="Ada" does="Mend" at="Bo"] They wait.').sheet,
 );
+// What a foe puts on somebody lasts through their next turn, and is written down until then.
+const struck = {
+  ...mending,
+  foes: mending.foes.map((foe) => ({
+    ...foe,
+    effects: [
+      {
+        member: mending.party[0]!.id,
+        sheet: ['[sheet: who="Ada" op="condition" condition="Prone" state="on"]'],
+        passing: [{ to: "Ada", items: ["Prone for 2 rounds"] }],
+      },
+    ],
+  })),
+};
+const fallen = writeToldRound(struck, "They wait.");
+assert.match(fallen.content, /Ada = [^;\]]*Prone for 1 rounds/u);
+assert.match(
+  writeToldRound({ ...mending, passing: new Map([["Ada", ["Prone for 1 rounds"]]]) }, "They wait.").sheet,
+  /who="Ada" op="condition" condition="Prone" state="off"/u,
+);
 // What the party does first counts against the foes' blows: the same dice, thrown at somebody who dodges.
 const wary = round.foes.flatMap(({ effects }) => effects).find(({ unless }) => unless?.length);
 if (wary) {
@@ -301,6 +321,7 @@ assert.equal(
     ...round.foes[0]!,
     held: ["Asleep for 3 rounds", "Prone"],
     memory: ["stood first-fall", "used ability:1 2"],
+    effects: round.foes[0]!.effects.map((one) => ({ ...one, passing: [], unless: [] })),
   };
   const quiet = { ...round, foes: [foe], wakes: ["Asleep"], party: [] };
   const page = writeToldRound(quiet, "They wait.").content;

@@ -681,7 +681,15 @@ export async function narratedRound(
     seed: `round:${fight.round}:${fight.page.length}`,
     passing: new Map(
       members.flatMap(({ name }) => {
-        const items = held.get(nameKey(name));
+        // Their save at the end of this turn, where one may end it: it is off once the round is over.
+        const items = held.get(nameKey(name))?.map((item) => {
+          const { label, saves } = heldRead(item);
+          const made =
+            saves &&
+            !toldMemory(item) &&
+            marinaraRandom(`held:${fight.round}:${fight.page.length}:${name}:${label}`)() < 0.5;
+          return made ? `${label} for 1 rounds` : item;
+        });
         return items ? [[name, items] as const] : [];
       }),
     ),
