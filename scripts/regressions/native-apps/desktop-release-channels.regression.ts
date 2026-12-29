@@ -292,7 +292,7 @@ try {
         await gone.mode.prepare();
         assert.equal(gone.mode.toStart(), null);
         assert.match(gone.mode.state().problem ?? "", /no longer a release channel/u);
-        assert.match(gone.told.join("\n"), /Latest Stable instead of ui\/kolacheee/u);
+        assert.match(gone.told.join("\n"), /Latest stable instead of ui\/kolacheee/u);
         assert.ok(!answers.asked.some((address) => address.includes("/commits/")), "no newer commit is looked for");
         // The list cannot be read: a copy that is built runs, and none is made.
         answers.list = null;
