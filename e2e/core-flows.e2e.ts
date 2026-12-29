@@ -2928,7 +2928,9 @@ test("Conversation Calls matches the participant control and sits beside it", as
   }
 });
 
-test("bulk chat deletion uses the shared primary accent control", async ({ page }, testInfo) => {
+test("bulk chat deletion keeps the accent in its bar and asks with the shared destructive control", async ({
+  page,
+}, testInfo) => {
   test.skip(testInfo.project.name.includes("mobile"), "Desktop chat-sidebar selection chrome is covered here.");
 
   const chatNames = ["Bulk Delete Chroma One", "Bulk Delete Chroma Two"];
@@ -2953,6 +2955,7 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
     }, chats[0]!.id);
     await page.goto("/");
     await setAppAccentColor(page, "#14b8a6");
+    await page.evaluate(() => document.documentElement.style.setProperty("--destructive", "rgb(255, 0, 0)"));
     const activeAccentColor = await readCssVariableColor(page, "--marinara-chat-chrome-button-text-active");
 
     const sidebar = page.locator('[data-component="ChatSidebar"]');
@@ -3012,8 +3015,8 @@ test("bulk chat deletion uses the shared primary accent control", async ({ page 
     const dialog = page.getByRole("dialog", { name: "Delete Chats" });
     await expect(dialog).toBeVisible();
     const confirmDelete = dialog.getByRole("button", { name: "Delete", exact: true });
-    await expect(confirmDelete).toHaveClass(/mari-chrome-control--primary/u);
-    expect(await confirmDelete.getAttribute("class")).not.toMatch(/destructive|pink|red|rose/iu);
+    await expect(confirmDelete).toHaveClass(/mari-chrome-control--danger/u);
+    await expect(confirmDelete).toHaveCSS("color", "rgb(255, 0, 0)");
     await dialog.getByRole("button", { name: "Cancel" }).click();
   } finally {
     await Promise.all(chats.map((chat) => page.request.delete(`/api/chats/${chat.id}`).catch(() => undefined)));
@@ -14021,7 +14024,7 @@ for (const [saved, reply] of [
       await expect(card).toHaveCount(0);
       expect(await savedChat()).toBe(chat.id);
 
-      const inStore = (action: "openCharacterLibrary" | "closeAllDetails" | "hasAnyDetailOpen") =>
+      const inStore = (action: "openGameAssetsBrowser" | "closeAllDetails" | "hasAnyDetailOpen") =>
         page.evaluate(async (name) => {
           const { useUIStore } = (await import("/src/stores/ui.store.ts" as string)) as {
             useUIStore: { getState: () => { settingsSyncReady: boolean } & Record<typeof name, () => unknown> };
@@ -14031,7 +14034,7 @@ for (const [saved, reply] of [
         }, action);
       // A page opened while the tour waits stays open, with whatever was typed there, until it is closed.
       if (reply?.hasCompletedOnboarding === false) {
-        await inStore("openCharacterLibrary");
+        await inStore("openGameAssetsBrowser");
         answer();
         await expect.poll(async () => (await inStore("hasAnyDetailOpen")).settingsSyncReady).toBe(true);
         await page.waitForTimeout(500);

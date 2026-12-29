@@ -565,7 +565,7 @@ export function ProfilesSection({ tabActive, selectionMode, setSelectionMode, ac
             .map((profile) => ({
               id: profile.id,
               name: profile.name,
-              subtitle: localizeUi(`navigation.chatSidebar.tabs.${profile.mode}`),
+              subtitle: modeLabel(profile.mode),
             }))}
           folders={folders}
           onImport={() => setImportOpen(true)}

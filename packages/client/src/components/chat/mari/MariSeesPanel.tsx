@@ -140,7 +140,7 @@ export function MariSeesPanel({
                     renderSeesRow({
                       key: facet.kind,
                       Icon: facetIcon(facet),
-                      title: facet.text,
+                      title: facet.textKey ? localizeUi(facet.textKey, { defaultValue: facet.text }) : facet.text,
                       meta: localizeUi(
                         professorMariFacetSendsContentLater(facet.kind)
                           ? "ui.chat.homeprofessormarichat.awareOfNameOnly"

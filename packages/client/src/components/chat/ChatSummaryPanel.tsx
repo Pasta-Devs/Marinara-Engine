@@ -3546,7 +3546,6 @@ export function ChatSummaryPanel({
                       onClick={() => void handleBatchGenerate("failed")}
                       disabled={!globalPromptSettingsReady || batchRangeHasInvalid}
                       className="flex items-center justify-center gap-1.5 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] transition-all hover:bg-[var(--accent)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-                      title={localizeUi("ui.chat.summarypopover.batchRetryFailed")}
                     >
                       <RefreshCw size="0.8125rem" />
                       {localizeUi("ui.chat.summarypopover.batchRetryFailed", {

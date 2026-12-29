@@ -8,19 +8,12 @@ import { isLorebookScopeActiveForChat } from "../../../lib/lorebook-scope";
 import {
   getChatActiveLorebookIds,
   getChatExcludedLorebookIds,
+  LOREBOOK_REASON_LABEL_KEYS,
   type ActiveLorebookView,
-  type LorebookActiveReason,
 } from "../../../lib/chat-lorebooks";
 import { HelpTooltip } from "../../../components/ui/HelpTooltip";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 import { LibraryArt, LorebookPickerWindow } from "../../../components/ui/LibraryPickers";
-
-const LOREBOOK_REASON_LABEL_KEYS: Record<LorebookActiveReason, string> = {
-  Global: "commandCenter.values.global",
-  Character: "omnibar.categories.character",
-  Persona: "omnibar.categories.persona",
-  Chat: "omnibar.categories.chat",
-};
 
 interface LorebooksSectionProps {
   /** Open on arrival (the reply checkup's "Lorebook token budget" link). */

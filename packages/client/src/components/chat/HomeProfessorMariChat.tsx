@@ -1259,7 +1259,8 @@ export function HomeProfessorMariChat({
       const request = arrivalAppendRequestRef.current;
       handledArrivalRouteRef.current = request;
       // A question can be waiting for this, so a server that never answers counts as a failure below.
-      const signal = requestTimeoutSignal(15_000);
+      const settled = new AbortController();
+      const signal = requestTimeoutSignal(15_000, settled.signal);
       try {
         const threads = await api.get<ProfessorMariChatSummary[]>("/chats/internal/professor-mari/chats", { signal });
         rememberMariThreads(threads);
@@ -1284,6 +1285,8 @@ export function HomeProfessorMariChat({
         console.error("[Professor Mari] Failed to pick the thread for this screen", error);
         return currentId;
       } finally {
+        // Ends the deadline too, which would otherwise run on after every arrival.
+        settled.abort();
         setRoutedArrivalRequest(request);
       }
     },
@@ -2679,11 +2682,12 @@ export function HomeProfessorMariChat({
   };
   /** The same, for a question that waits for it: a server that never answers counts as a failure (#12043). */
   const readSavedConnectionId = async () => {
-    const signal = requestTimeoutSignal(15_000);
+    const settled = new AbortController();
+    const signal = requestTimeoutSignal(15_000, settled.signal);
     const noAnswer = new Promise<never>((_, reject) => {
       signal.addEventListener("abort", () => reject(signal.reason), { once: true });
     });
-    return Promise.race([findSavedConnectionId(), noAnswer]);
+    return Promise.race([findSavedConnectionId(), noAnswer]).finally(() => settled.abort());
   };
   /**
    * The thread a send goes to while an arrival still has to choose hers (#12043): the one the arrival picks, or

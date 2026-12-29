@@ -2502,7 +2502,8 @@ export function LorebookEditor() {
             title={<h2 className="mari-editor-title truncate">{lorebook.name}</h2>}
             meta={
               <>
-                {localizeUi("chat.settings.inlineLorebook.entryCount", { count: entries.length })} • {lorebook.category}
+                {localizeUi("chat.settings.inlineLorebook.entryCount", { count: entries.length })} •{" "}
+                {localizeUi(`commandCenter.values.lorebookCategory.${lorebook.category}`)}
               </>
             }
             actions={

@@ -36,6 +36,11 @@ export const reasonKeys: Record<string, string> = {
   "unverified-summary-omitted": "chat.advancedMemory.reason.unverifiedSummaryOmitted",
   "scene-boundary-rollover": "chat.advancedMemory.reason.sceneBoundaryRollover",
   "open-scene-prefix-summary": "chat.advancedMemory.reason.openScenePrefixSummary",
+  "open-scene-prefix-excerpts": "chat.advancedMemory.reason.openScenePrefixExcerpts",
+  "constant-summary-excerpts-until-background-combine": "chat.advancedMemory.reason.constantSummaryExcerpts",
+  "reused-swipe-memory": "chat.advancedMemory.reason.reusedSwipeMemory",
+  // The one reason the server saves as a sentence.
+  "Optional recall omitted to fit the complete formatted request.": "chat.advancedMemory.reason.recallOmitted",
   "no-relevant-recall": "chat.advancedMemory.reason.noRelevantRecall",
   "no-recall-candidates": "chat.advancedMemory.reason.noRecallCandidates",
   "no-recall-budget": "chat.advancedMemory.reason.noRecallBudget",
