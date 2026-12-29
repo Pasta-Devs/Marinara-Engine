@@ -659,6 +659,40 @@ try {
     [zoe.id],
     "Regenerate sends Zoe's picture again, not Avi's",
   );
+  // Write the prompt for me in Roleplay: the Prompt Model is told of the sheet of someone with no looks written down, so
+  // it doesn't make any up (#11992). Avi's looks are written down, so it uses those.
+  writerOutput = JSON.stringify({ prompt: "WRITTEN_PROMPT two friends", negativePrompt: "" });
+  const roleplayChat = await chats.create({
+    name: "Sheet references in Roleplay",
+    mode: "roleplay",
+    characterIds: [avi.id, zoe.id],
+    connectionId: null,
+  });
+  assert.ok(roleplayChat);
+  await chats.patchMetadata(roleplayChat.id, {
+    illustratorImageConnectionId: editsImage.id,
+    illustratorPromptConnectionId: promptModel.id,
+    illustratorUseAvatarReferences: true,
+  });
+  await chats.patchMetadata(sheetChat.id, { illustratorPromptConnectionId: promptModel.id });
+  const writerSystem = async (chatId: string) => {
+    const writtenPreview = await generate(chatId, {
+      kind: "picture",
+      prompt: "Avi and Zoe wave",
+      writePrompt: true,
+      previewOnly: true,
+      characterIds: [avi.id, zoe.id],
+    });
+    assert.equal(writtenPreview.statusCode, 200, writtenPreview.body);
+    return writerRequests.at(-1)!.system;
+  };
+  const zoeLine = "The image model gets a reference picture of: Zoe. Leave out their body, hair and face.";
+  assert.ok((await writerSystem(roleplayChat.id)).includes(zoeLine));
+  const noLine = /reference picture of/u;
+  assert.doesNotMatch(await writerSystem(sheetChat.id), noLine, "Conversation's picture prompt stays as it is");
+  await chats.patchMetadata(roleplayChat.id, { illustratorReferencePictureTarget: "writer" });
+  assert.doesNotMatch(await writerSystem(roleplayChat.id), noLine, "her sheet doesn't reach the image model");
+  await chats.patchMetadata(roleplayChat.id, { illustratorReferencePictureTarget: "auto" });
   await chats.patchMetadata(referenceChat.id, { selfieUseAvatarReferences: true });
   // The setting is on, but this image model takes no reference pictures: none are sent, reported or recorded.
   await chats.patchMetadata(referenceChat.id, { imageGenConnectionId: image.id });
@@ -698,6 +732,7 @@ try {
     fallbackForAgents: true,
   } as never);
   assert.ok(pollinationsFallback);
+  assert.doesNotMatch(await writerSystem(roleplayChat.id), noLine, "a fallback without pictures would draw a stranger");
   const fallback = await resolveImageConnectionFallback(connections, editsImage.id);
   assert.equal(fallback?.connectionId, pollinationsFallback.id);
   assert.equal(imageConnectionTakesReferencePicture(fallback!), false, "a Pollinations fallback takes no references");

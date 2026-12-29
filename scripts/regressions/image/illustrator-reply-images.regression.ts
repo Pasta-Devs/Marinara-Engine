@@ -797,6 +797,32 @@ try {
     assert.deepEqual(pictures, names && { names, stylePicture }, label);
   }
 
+  // A writer that sees the pictures itself is asked to describe them, so it isn't told to leave them out.
+  const seen = await collectIllustratorPictureMemory({
+    agentSettings: { referencePictureTarget: "both" },
+    chatMeta: { illustratorUseAvatarReferences: false },
+    imageConnection: novelAiV5,
+    connections,
+    writer: { visionKey: "reference-lines-reads", connectionId: "writer", imageInput: "reads" },
+    namedCards: [],
+    mapsLocation: false,
+    describesClip: false,
+    cast: { chatCharacters: cast, persona: null },
+    references: { charactersStore: characters, characterGallery: createCharacterGalleryStorage(db) },
+  });
+  assert.deepEqual(Object.keys(seen), [WRITER_REFERENCE_MEMORY_KEY]);
+  // Generated Videos: a clip from the avatar or from nothing is made from the same prompt, without the pictures.
+  const { offeredClipSkipsPicture } =
+    await import("../../../packages/server/src/services/video/roleplay-illustrator-clips.js");
+  assert.equal(
+    offeredClipSkipsPicture(undefined, { sceneVideoFirstFrame: "prompt_only" }),
+    false,
+    "no clip is offered",
+  );
+  assert.equal(offeredClipSkipsPicture({ clipsOnly: false }, {}), false, "the clip starts from the new picture");
+  assert.equal(offeredClipSkipsPicture({ clipsOnly: false }, { sceneVideoFirstFrame: "prompt_only" }), true);
+  assert.equal(offeredClipSkipsPicture({ clipsOnly: true }, { sceneVideoFirstFrame: "avatar" }), true);
+
   const model = "gemini-3.1-flash-image";
   const nativeConnection = await connections.create({
     name: "Gemini 4K illustrations",
