@@ -147,7 +147,7 @@ export function parseLorebookEntryWithKeys(raw: string): { content: string; keys
   }
   const { content, keys } = recordOrEmpty(parsed);
   // JSON under other names, or JSON that breaks off, is no text for the field. "{{char}} …" is prose.
-  const isJson = /^(?:```\w*\s*)?\{\s*["}]/u.test(raw.trim());
+  const isJson = /^(?:```\w*\s*)?(?:\{\s*["}]|\[\s*["{\]])/u.test(raw.trim());
   if (content === undefined && keys === undefined && !isJson) return { content: raw, keys: [] };
   const text = typeof content === "string" ? content.trim() : "";
   if (!text) throw new Error("Lorebook entry generation returned no text. Your original field was kept.");
