@@ -252,8 +252,9 @@ function syncListedReasoning(
   const known = knownReasoningLists.get(row.id);
   if (known && raw.every((value, index) => value === known[index])) return;
   knownReasoningLists.set(row.id, raw);
-  for (const model of catalogOf({ ...row, provider }, account)?.models ?? []) {
-    rememberListedReasoning(provider, model.id, model.capabilities as AcceptedReasoning | undefined);
+  const list = catalogOf({ ...row, provider }, account);
+  for (const model of list?.models ?? []) {
+    rememberListedReasoning(provider, model.id, model.capabilities as AcceptedReasoning | undefined, list!.fetchedAt);
   }
 }
 

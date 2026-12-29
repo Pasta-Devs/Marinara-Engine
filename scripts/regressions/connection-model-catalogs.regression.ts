@@ -405,6 +405,31 @@ try {
     }
     assert.deepEqual(sent, expected, `${service} ${model} requests`);
   }
+  // Two Connections of one service read the same public list, so requests follow the copy fetched last, and a refreshed
+  // list that no longer describes a model brings the built-in rules back.
+  const first = (await db.select().from(apiConnections)).find(
+    (entry: { name: string }) => entry.name === "reasoning openrouter",
+  )!;
+  const highest = async (...ids: string[]) => {
+    for (const id of ids) await storage.getWithKey(id);
+    return resolveStoredChatOptions({ reasoningEffort: "maximum" }, "openrouter", "vendor/may-stop").reasoningEffort;
+  };
+  const fetchList = (id: string) => app.inject({ method: "GET", url: `/connections/${id}/models?refresh=true` });
+  assert.equal(await highest(first.id), "xhigh");
+  reasoningLists["second"] = [{ id: "vendor/may-stop", reasoning: { mandatory: false, supported_efforts: ["low"] } }];
+  const second = (await storage.create({
+    name: "reasoning openrouter 2",
+    provider: "openrouter",
+    baseUrl,
+    apiKey: "fixture-reasoning-second",
+    model: "vendor/other",
+  } as never))!;
+  assert.equal((await fetchList(second.id)).statusCode, 200);
+  assert.equal(await highest(second.id, first.id), "low", "an older copy does not replace a newer one");
+  delete reasoningLists.openrouter![0]!.reasoning;
+  assert.equal((await fetchList(first.id)).statusCode, 200);
+  assert.equal(await highest(first.id, second.id), "high", "levels the list no longer names are forgotten");
+
   // A level saved for another model stays selected on the button of the level it goes out as.
   assert.deepEqual(
     reasoningEffortChoices({

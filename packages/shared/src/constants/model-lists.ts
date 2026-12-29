@@ -457,16 +457,24 @@ const REASONING_FAMILIES: ReadonlyArray<readonly [RegExp, EffortLevels, boolean]
 ];
 
 /** The saved model lists' answers by provider and model id, kept current by the connections storage layer. */
-const listedReasoning = new Map<string, AcceptedReasoning>();
+const listedReasoning = new Map<string, { info: AcceptedReasoning | null; fetchedAt: string }>();
 
 const reported = (info: AcceptedReasoning | null | undefined): AcceptedReasoning | null =>
   info && (info.effortLevels || info.effortOff !== undefined) ? info : null;
 
-/** Keeps what a saved model list says about a model, for every request to it. A list that says nothing changes nothing. */
-export function rememberListedReasoning(provider: string, model: string, info: AcceptedReasoning | undefined): void {
-  if (REASONING_LIST_PROVIDERS.has(provider) && reported(info)) {
-    listedReasoning.set(`${provider}\n${capabilityModelId(model)}`, info!);
-  }
+/**
+ * Keeps what a saved model list says about a model, for every request to it. The list fetched last (an ISO time) counts,
+ * whichever connection it belongs to, because each of these services has one public list.
+ */
+export function rememberListedReasoning(
+  provider: string,
+  model: string,
+  info: AcceptedReasoning | undefined,
+  fetchedAt: string,
+): void {
+  const key = `${provider}\n${capabilityModelId(model)}`;
+  if (!REASONING_LIST_PROVIDERS.has(provider) || fetchedAt < (listedReasoning.get(key)?.fetchedAt ?? "")) return;
+  listedReasoning.set(key, { info: reported(info), fetchedAt });
 }
 
 /**
@@ -483,7 +491,7 @@ export function acceptedReasoning(
   if (kind === "deepseek") return null;
   const id = answeringModelId(kind, model);
   const list = REASONING_LIST_PROVIDERS.has(kind)
-    ? (reported(listed) ?? listedReasoning.get(`${kind}\n${capabilityModelId(model)}`))
+    ? (reported(listed) ?? listedReasoning.get(`${kind}\n${capabilityModelId(model)}`)?.info)
     : undefined;
   const row = REASONING_FAMILIES.find(([pattern]) => pattern.test(bareCapabilityModelId(id)));
   if (!list && !row) return null;

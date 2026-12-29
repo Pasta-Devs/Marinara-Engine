@@ -112,6 +112,7 @@ try {
     effortLevels: ["low", "high", "maximum"],
     effortOff: false,
   });
+  assert.equal(acceptedReasoning("mistral", "glm-5.3"), null);
   assert.equal(isMistralAdjustableReasoningModel("zai-glm-5-3"), false);
   for (const [level, sentLevel] of [
     ["low", "low"],
