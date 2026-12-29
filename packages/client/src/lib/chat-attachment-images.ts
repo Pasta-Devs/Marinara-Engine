@@ -203,7 +203,7 @@ async function canvasToBlob(canvas: OffscreenCanvas | HTMLCanvasElement, type: s
 async function renderBitmapAsJpeg(bitmap: ImageBitmap, edge: number, quality: number): Promise<Blob> {
   const size = fitWithinEdge(bitmap.width, bitmap.height, edge);
   const canvas = createCanvasSurface(size.width, size.height);
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null;
   if (!ctx) {
     throw new Error(translate("chat.attachments.image.compressFailed"));
   }

@@ -1,5 +1,7 @@
 // Sharing a game setup: the share text and file, reading a shared file back, and what an import keeps or refuses.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { i18n } from "../../../packages/client/src/localization/i18n.js";
 import {
   buildGameSetupShareFile,
   formatGameSetupShareText,
@@ -9,6 +11,14 @@ import {
   setupGmVoice,
   type GameSetupShareSource,
 } from "../../../packages/client/src/lib/game-setup-share.js";
+
+i18n.addResourceBundle(
+  "en",
+  "translation",
+  JSON.parse(
+    readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
+  ),
+);
 
 const sharedGameSetupSource: GameSetupShareSource = {
   gameName: "Tower Run",
