@@ -11,10 +11,10 @@ The tour starts again from the first step. On a phone, tap the bookmark button a
 
 ## Skip the tutorial
 
-Every card has a skip button. On the first card it reads **Skip Tutorial**. On later cards it reads **Skip**. Click it, or press <kbd>Esc</kbd>, to end the tour at once.
+Every card has a skip button. On the first card it reads **Skip tutorial**. On later cards it reads **Skip**. Click it, or press <kbd>Esc</kbd>, to end the tour at once.
 
-- **Skip**, **Skip Tutorial**, <kbd>Esc</kbd> and **Get Started** all mark the tour as done, so it does not start again by itself. They can also unlock the **Diligent Student** achievement.
-- Only **Get Started** saves the guide language you picked on the last card (the language of the in-app guides). **Skip** does not change the guide language. You can change it later in **Settings → General**.
+- **Skip**, **Skip tutorial**, <kbd>Esc</kbd> and **Get started** all mark the tour as done, so it does not start again by itself. They can also unlock the **Diligent Student** achievement.
+- Only **Get started** saves the guide language you picked on the last card (the language of the in-app guides). **Skip** does not change the guide language. You can change it later in **Settings → General**.
 
 ## How the tour works
 
@@ -22,7 +22,7 @@ The tour shows one card at a time. Each card has a title, a short explanation an
 
 Some steps also open the matching panel or tab for you. For example, the **Connections** step opens the **Connections** panel.
 
-Click **Next** to go to the next card, or **Back** to return to the one before. The first card has no **Back** button. On the last step, **Next** reads **Get Started**.
+Click **Next** to go to the next card, or **Back** to return to the one before. The first card has no **Back** button. On the last step, **Next** reads **Get started**.
 
 On a phone or other narrow screen, each card shows centered below the top bar. For **Chats** and the panels, the ring is around the **More** button (three lines) in the top bar, because on a phone you open them from that button's menu. The panels still open, as full-screen overlays.
 
@@ -32,7 +32,7 @@ The introduction is for people who have never roleplayed with AI. Professor Mari
 
 Your first tour starts automatically. When you finish or skip it, Professor Mari asks **Are you new to roleplaying with AI?** Click **Yes (play through the introduction)** to start, or **No** to go on without it.
 
-If you replay the tour from the Home screen, Mari asks again when you click **Get Started** on the last card. Skipping the replay closes the tour without showing the question.
+If you replay the tour from the Home screen, Mari asks again when you click **Get started** on the last card. Skipping the replay closes the tour without showing the question.
 
 To start the introduction later, or to play it again:
 
@@ -63,23 +63,23 @@ If the card says **This step is on another screen.**, click **Take me there** to
 | --- | --- | --- |
 | 1 | **Welcome to Marinara Engine!** | A centered welcome card. Professor Mari offers to show you around. |
 | 2 | **Chats** | The **Chats** button, the first of the panel buttons on a computer. Opens **Chats** in the sidebar, where the panels in the next steps open too. The card also says that on a computer you can dock the sidebar on the left in **Settings → Appearance**. |
-| 3 | **Conversation Mode** | The conversation tab, labeled **CONVO**. |
-| 4 | **Roleplay Mode** | The roleplay tab, labeled **RP**. |
-| 5 | **Game Mode** | The game tab, labeled **GM**. |
-| 6 | **Floating Windows** | The **Float Chats** button in the **Chats** header, on a computer. **Chats** and the panels in the next steps can open in their own windows, which you can move, resize, dock at a screen edge or put back in the sidebar. On a phone, the card says this works on a computer. |
+| 3 | **Conversation mode** | The conversation tab, labeled **CONVO**. |
+| 4 | **Roleplay mode** | The roleplay tab, labeled **RP**. |
+| 5 | **Game mode** | The game tab, labeled **GM**. |
+| 6 | **Floating windows** | The **Float Chats** button in the **Chats** header, on a computer. **Chats** and the panels in the next steps can open in their own windows, which you can move, resize, dock at a screen edge or put back in the sidebar. On a phone, the card says this works on a computer. |
 | 7 | **Characters** | The **Characters** panel button, where your characters are. |
 | 8 | **Personas** | The **Personas** panel button, where you define who you are in a chat. |
 | 9 | **Lorebooks** | The **Lorebooks** panel button, which holds extra world and character details. |
 | 10 | **Presets** | The **Presets** panel button, which controls how the prompt is built. |
 | 11 | **Connections** | The **Connections** panel button. Connections are the first thing to set up before chatting. |
-| 12 | **Agents** | The **Agents** panel button. The card points you to **Agent Organizer** to install agents. |
+| 12 | **Agents** | The **Agents** panel button. The card points you to **Agent organizer** to install agents. |
 | 13 | **Settings** | The **Settings** panel button. Opens **Settings** on the **General** tab. |
-| 14 | **Home: Your Story Hub** | Goes back to Home. Home is where you continue a chat, start a new one and arrange widgets. |
-| 15 | **Ask Me Where Things Are** | The search bar at the top of Home. On a phone, the card tells you to pull down from the top bar of the app. |
-| 16 | **Guides and Home Controls** | The **Documentation**, **Tutorial**, **FAQ** and **Widgets** bookmarks. |
+| 14 | **Home: Your story hub** | Goes back to Home. Home is where you continue a chat, start a new one and arrange widgets. |
+| 15 | **Ask me where things are** | The search bar at the top of Home. On a phone, the card tells you to pull down from the top bar of the app. |
+| 16 | **Guides and Home controls** | The **Documentation**, **Tutorial**, **FAQ** and **Widgets** bookmarks. |
 | 17 | **Migrating from SillyTavern?** | The **Settings** button again. Opens **Settings** on the **Data** tab. |
-| 18 | **You're All Set!** | The **Connections** panel button once more. |
-| 19 | **One Last Thing: Guide Language** | The **Documentation** bookmark. A **Documentation Language** list sets the language of the in-app guides. Guides not translated yet show in English. |
+| 18 | **You're all set!** | The **Connections** panel button once more. |
+| 19 | **One last thing: Guide language** | The **Documentation** bookmark. A **Documentation language** list sets the language of the in-app guides. Guides not translated yet show in English. |
 
 ## Related guides
 

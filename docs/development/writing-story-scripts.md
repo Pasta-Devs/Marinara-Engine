@@ -2,7 +2,7 @@
 
 > **Note:** Story scripts belong to Overworld games, which are not released yet. This is a developer page, kept out of the in-app Docs and Professor Mari. See [Overworld games (unreleased)](overworld-games.md).
 
-A story script steers how a Game Mode game unfolds: scenes that play when the party arrives somewhere, things the Game Master is asked to do once a condition is met, objectives the player follows in the journal, and story moments the Game Master can trigger itself. Write one if you build worlds for others. To play a world that has a story, see [Making a world](overworld-games.md#making-a-world).
+A story script steers how a Game mode game unfolds: scenes that play when the party arrives somewhere, things the Game Master is asked to do once a condition is met, objectives the player follows in the journal, and story moments the Game Master can trigger itself. Write one if you build worlds for others. To play a world that has a story, see [Making a world](overworld-games.md#making-a-world).
 
 A story script is data, not code. The Engine never executes it. The Engine checks it against the world it is for, plays it turn by turn, and refuses anything that does not fit.
 
@@ -13,7 +13,7 @@ Before you start, you need a world to attach the story to, and its place and per
 A story belongs to one world. It names that world's places and people, so it only makes sense with the world it was written for (its seed, its brief and its hand edits).
 
 - In a **world file** (`.world.json`), as a top-level `story` beside `world`. An Engine that does not know stories still reads the world.
-- In an Experience's **map pack**: each world file can carry its story, and a new game takes it with the map. See [optional agent packages](optional-agent-packages.md).
+- In an experience's **map pack**: each world file can carry its story, and a new game takes it with the map. See [optional agent packages](optional-agent-packages.md).
 - In a world kept in the library, outside any game: `GET`, `PUT` and `DELETE /api/game-worlds/:id/story`, the same as a game's. A new game started from that world takes the story with it.
 - In a game, once it starts: `GET`, `PUT` and `DELETE /api/game/:chatId/story` read, save and remove it. A save is checked against the game's world, hand edits included, and hand edits that would take away something the story names are refused.
 
@@ -193,8 +193,8 @@ A repeating `meet` event whose own scene names that person, or a repeating `deed
 | `{ "fight": "<fight id>" }`                                                                                   | Starts one of the script's fights. The Game Master is told to lead into it, and the fight that follows has the story's opponents. In a game with Narrated battles, the Game Master tells the fight with those opponents in the story.                                                                                                                                                                                 |
 | `{ "move": "<place id>" }` | Puts the party at a place of the world, as a walk would; an `arrive` event it triggers happens on the same turn. |
 | `{ "ending": "<ending id>" }` | Ends the game with one of the script's endings: its scene plays, the Game Master closes on its epilogue, and the player is shown the ending and offered to end the session. Nothing in the story happens after it. |
-| `{ "music": "<track id>" }` or `{ "music": null }` | Cues one of its Experience's tracks over the place's music, until another cue. `null` returns to the place's music. The track must be one of the map pack's `music`. |
-| `{ "recruit": "<person id>" }` | Takes one of its Experience's companions into the party, with their sheet for the game's ruleset. The Game Master is told to show them joining. |
+| `{ "music": "<track id>" }` or `{ "music": null }` | Cues one of its experience's tracks over the place's music, until another cue. `null` returns to the place's music. The track must be one of the map pack's `music`. |
+| `{ "recruit": "<person id>" }` | Takes one of its experience's companions into the party, with their sheet for the game's ruleset. The Game Master is told to show them joining. |
 | `{ "dismiss": "<person id>" }` | Removes a companion from the party. |
 | `{ "season": { "place": "<place id>", "to": "winter" } }` | Sets a place, and every place inside it, to a season regardless of the date; without `place`, the whole world. `"to": null` returns it to the script's own `seasons`, or to the season of the date. |
 | `{ "sheet": { "condition": "<id>", "state": "on" }` or `{ "sheet": { "track": "<id>", "by": 1, "upTo": 3 } }` | Puts a sheet condition on each of the party or takes it off (`"off"`), or moves a track of each one's sheet, stopping at `upTo`: Rime Edge's cold that no rest heals, through a condition whose combat condition has `cannot-heal-nonmagical`. When the Engine triggers the event, the change is applied with the reply the Engine writes. When the Game Master triggers it, the change is applied on the turn after. |
@@ -242,7 +242,7 @@ With `"sparedByShade": true`, a shade carried lit by any of the party keeps an e
 
 ### Held ground
 
-Held ground is a place where death is held off, such as the valley in the showcase Experience:
+Held ground is a place where death is held off, such as the valley in the showcase experience:
 
 ```json
 "heldGround": [
@@ -306,7 +306,7 @@ A fight can have variants for different party sizes. The party is the player's c
 
 The variant whose `party` holds the party's size is fought, with its own creatures, and its own `battlefield` and `note` when it gives them (the fight's otherwise). If no variant covers the party's size, the fight is used as written. Two variants cannot cover the same size.
 
-A creature entry of a fight or a variant may `adjust` it for that fight, so a boss scales with the party without a creature of its own: `"adjust": { "legendaryResistance": 2, "maxHp": 40 }` gives it that Legendary Resistance (0 takes it away) and that health (a fixed number that replaces the stat block's health, including any dice). The Game Master is told it beside the creature. An adjust's `calls` changes whom the creature's actions call: `[{ "action": "shelves_lean", "creature": "creatures/wraith" }]`, by the action's id or name, for an action that calls. Its `levels` change any of these from a party level up, each over the last: `"levels": [{ "from": 8, "calls": [{ "action": "shelves_lean", "creature": "creatures/wraith" }] }]`. The party's level is the highest any of the party's own has reached, read off the level fields the Experience's companion sheets name for the game's ruleset; without one, `levels` are not read. A `party` names sizes up to 32; a range without a `max` (`{ "min": 7 }`, Capability API 1.360) holds every party from its `min` up, however large. The Game Master is told which party size the fight was set for when it starts, and again after its recap.
+A creature entry of a fight or a variant may `adjust` it for that fight, so a boss scales with the party without a creature of its own: `"adjust": { "legendaryResistance": 2, "maxHp": 40 }` gives it that Legendary Resistance (0 takes it away) and that health (a fixed number that replaces the stat block's health, including any dice). The Game Master is told it beside the creature. An adjust's `calls` changes whom the creature's actions call: `[{ "action": "shelves_lean", "creature": "creatures/wraith" }]`, by the action's id or name, for an action that calls. Its `levels` change any of these from a party level up, each over the last: `"levels": [{ "from": 8, "calls": [{ "action": "shelves_lean", "creature": "creatures/wraith" }] }]`. The party's level is the highest any of the party's own has reached, read off the level fields the experience's companion sheets name for the game's ruleset; without one, `levels` are not read. A `party` names sizes up to 32; a range without a `max` (`{ "min": 7 }`, Capability API 1.360) holds every party from its `min` up, however large. The Game Master is told which party size the fight was set for when it starts, and again after its recap.
 
 ### Endings
 
@@ -357,7 +357,7 @@ A `beats` cutscene is narrated by the Game Master in its own words, beat by beat
 "intro": { "mode": "defined", "text": "The leaves have not fallen in Hollowmere for nine years.", "locked": true }
 ```
 
-`"defined"` makes the game's first message exactly `text`; the Game Master writes nothing for it, and regenerating it gives the same text. `"guided"` only shapes the opening the Game Master writes, as guidance it reads for that first reply alone. `text` is 1 to 8000 characters and may hold line breaks (the one text in a story that may), but never `{{`; guided text may not hold square brackets either. With `locked`, the player sees the intro in the GM setup and cannot change it; without it, the intro only fills the setup's field, and the player may change or clear it. A game whose first reply was already written, or that carries its party over, has no intro. An Experience can also set its intro beside its other GM setup values (`contributions.gameSurface.setup.defaults.intro`); that one is read first.
+`"defined"` makes the game's first message exactly `text`; the Game Master writes nothing for it, and regenerating it gives the same text. `"guided"` only shapes the opening the Game Master writes, as guidance it reads for that first reply alone. `text` is 1 to 8000 characters and may hold line breaks (the one text in a story that may), but never `{{`; guided text may not hold square brackets either. With `locked`, the player sees the intro in the GM setup and cannot change it; without it, the intro only fills the setup's field, and the player may change or clear it. A game whose first reply was already written, or that carries its party over, has no intro. An experience can also set its intro beside its other GM setup values (`contributions.gameSurface.setup.defaults.intro`); that one is read first.
 
 ## How a story plays
 
@@ -387,7 +387,7 @@ Use `GET` on the same address to read the saved story and `DELETE` to remove it.
 Each story feature needs a minimum Capability API version.
 
 - a `broke` event needs 1.316;
-- `intro` needs 1.339, and an Experience's `contributions.gameSurface.setup.defaults.intro` needs 1.372;
+- `intro` needs 1.339, and an experience's `contributions.gameSurface.setup.defaults.intro` needs 1.372;
 - clocks need 1.342;
 - fights, endings, and the `give`, `fight`, `move` and `ending` actions need 1.343;
 - music cues need 1.345;

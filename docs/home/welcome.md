@@ -10,12 +10,12 @@ Before you start: you need an API key (a secret code, like a password) from an A
 2. Add an account. An account is one API key for one AI service. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 3. Pick the models the account should use. The same guide shows how.
 4. Make or import a character. Open the **Characters** panel, then click **Add** to open the **Create character** window, or **Import / Export** to bring in a card from a file. See [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
-5. Click **Chats** in the top bar to open your chat list. Its tabs read **CONVO**, **RP** and **GM**. Pick one, then click **Add**. Its tooltip reads **New Conversation**, **New Roleplay** or **New Game**, to match the tab.
-6. Follow the setup window that opens. Its last button is **Start Chatting**, **Start** or **Create world**, depending on the mode.
+5. Click **Chats** in the top bar to open your chat list. Its tabs read **CONVO**, **RP** and **GM**. Pick one, then click **Add**. Its tooltip reads **New conversation**, **New roleplay** or **New game**, to match the tab.
+6. Follow the setup window that opens. Its last button is **Start chatting**, **Start** or **Create world**, depending on the mode.
 
 What you see: the new chat opens, and you can write your first message.
 
-If you have no account yet, the add-account window opens first and ends with **Start chatting**. If a **Set Up** window asks you to choose an account, pick one from the list, then click **Create Chat**.
+If you have no account yet, the add-account window opens first and ends with **Start chatting**. If a **Set up** window asks you to choose an account, pick one from the list, then click **Create chat**.
 
 Marinara does not include an online AI. Most people connect to an online service. You can also download the **Built-in model**, a small model that runs on your computer with no API key. It is good for small helper jobs, not for your main chat. See [Built-in model setup](../connections/local-model.md).
 
@@ -40,13 +40,13 @@ Then a new install shows the languages, each by its own name. If Marinara has yo
 1. Pick a language.
 2. Click **Continue**. Every language except English is downloaded once, so this step needs an internet connection.
 
-If the download fails, click **Try again**, or click **Continue in English**. You can change the language later in **Settings → General → App Behavior → Language**.
+If the download fails, click **Try again**, or click **Continue in English**. You can change the language later in **Settings → General → App behavior → Language**.
 
 ## The Home screen at a glance
 
 The Home screen shows when no chat is open. It looks like a web browser: tabs and bookmarks at the top, widgets below.
 
-- **Tabs.** **Professor** opens Professor Mari. Some installed agents add a tab of their own. To come back to the main page from any tab, click **Home** at the top left of the top bar. With **Sidebar side** set to **Left** (**Settings → Appearance → App Style**), **Home** is at the top right instead.
+- **Tabs.** **Professor** opens Professor Mari. Some installed agents add a tab of their own. To come back to the main page from any tab, click **Home** at the top left of the top bar. With **Sidebar side** set to **Left** (**Settings → Appearance → App style**), **Home** is at the top right instead.
 - **Search bar.** On a computer, click the bar under the tabs, or press <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> on a Mac), to find chats, characters, settings and more. Phones, tablets and narrow windows do not show this bar.
 - **Bookmarks.** Quick links to **Discord**, **Support**, **Credits**, **Documentation**, **Tutorial**, **Introduction to AI roleplay**, **FAQ**, **Achievements** and **Widgets**. **Achievements** shows only when the Achievements setting is on. The phone apps also have **Report a problem**. When the phone app runs Marinara on the phone itself, there is no **Support** link. Bookmarks show only on the main page. On a phone, tablet or narrow window, tap the bookmarks button (**Open bookmarks**) at the left of the tabs to see them as a list.
 
@@ -64,7 +64,7 @@ You pick a mode when you start a chat.
 
 Widgets are small cards you can show, hide and move.
 
-1. Click **Widgets** in the bookmarks. The **Home Widgets** window opens. It lists widgets under **Built-in**, **Agents** and **Personal**.
+1. Click **Widgets** in the bookmarks. The **Home widgets** window opens. It lists widgets under **Built-in**, **Agents** and **Personal**.
 2. Click the eye button beside a widget to show or hide it. A widget you show again goes to the first free place on Home.
 3. To move a widget, drag the handle in its top-right corner. On a computer, the handle appears when you point at the widget.
 
@@ -77,14 +77,14 @@ Professor Mari can make a personal widget for you if you ask her. Installed agen
 | Widget | What it does | Shown at first |
 | --- | --- | --- |
 | **Professor Mari** | **Ask Professor Mari** opens her chat. | Yes |
-| **Recent Chats** | Your latest chats. Click one to reopen it. Empty: **Your chats will show here**. | Yes |
+| **Recent chats** | Your latest chats. Click one to reopen it. Empty: **Your chats will show here**. | Yes |
 | **Learn the Engine** | Links to **Documentation**, **Replay tutorial**, **Introduction to AI roleplay** and **Read FAQ**. | Yes |
-| **What's New** | **See what's new** and **Read release notes**. | Yes |
+| **What's new** | **See what's new** and **Read release notes**. | Yes |
 | **Community** | Links to **Discord**, **Support** and **Credits**. | Yes |
-| **Character Library** | A fresh selection of your characters each day. | No |
-| **Discovery Desk** | Agents you have not installed. **Browse agents** opens the catalog. | No |
-| **Character of the Day** | One character from your library, with **Start a chat** and **View character**. | No |
-| **Clock & Calendar** | Today's date and time. | No |
+| **Character library** | A fresh selection of your characters each day. | No |
+| **Discovery desk** | Agents you have not installed. **Browse agents** opens the catalog. | No |
+| **Character of the day** | One character from your library, with **Start a chat** and **View character**. | No |
+| **Clock & calendar** | Today's date and time. | No |
 | **Achievements** | Your latest and closest achievements. Needs the Achievements setting on. | No |
 
 ## Where to get help

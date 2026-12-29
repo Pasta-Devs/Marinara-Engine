@@ -46,9 +46,9 @@ The key step also has these fields, most of them under **More options**. Leave t
 
 Some services use a sign-in on your computer instead of a key. They show a **Sign in** tag and have no key field. See [Claude, ChatGPT, and Grok Subscription Connections](subscription-clis.md). For a server on your own computer, see [Connecting a Local or Self-Hosted Model](local-self-hosted.md). After a failed test, **Continue anyway** appears. It saves the account without a passing test.
 
-### Adding a Music & Sound Effects account
+### Adding a music & sound effects account
 
-A **Music & Sound Effects** account composes music and sound effects for Game Mode, Roleplay's **Sound Cues** and agents such as Gacha Forge. It is separate from the speech accounts that read messages aloud.
+A **Music & sound effects** account composes music and sound effects for Game mode, Roleplay's **Sound cues** and agents such as Gacha Forge. It is separate from the speech accounts that read messages aloud.
 
 1. In **Add account**, click **Music**. The list shows **ElevenLabs**, **SunoAPI** and **Own music server**.
 2. Click your service.
@@ -56,7 +56,7 @@ A **Music & Sound Effects** account composes music and sound effects for Game Mo
 4. Click **Connect**. Marinara saves the account without testing the key. Sound effects are on. Music is on for **ElevenLabs** and **Own music server**. SunoAPI music stays off until you add its callback URL in the next step. With **ElevenLabs**, the window closes and the account is ready.
 5. With **SunoAPI** or **Own music server**, the account's model editor opens. For SunoAPI, enter the **SunoAPI music callback URL** and turn on **Music generation**. For your own server, choose the **Generation API format** and enter the endpoint paths. Then save.
 
-Your first Music & Sound Effects account becomes the default, which Game setup's **Use the default Music & Sound Effects account** uses. To check the key, open the account's model with **Edit model** and click **Generate test music**. Each test track can cost money with your service. For each service's details, see [Music & Sound Effects](providers-reference.md#music--sound-effects).
+Your first music & sound effects account becomes the default, which Game setup's **Use the default music & sound effects account** uses. To check the key, open the account's model with **Edit model** and click **Generate test music**. Each test track can cost money with your service. For each service's details, see [Music & sound effects](providers-reference.md#music--sound-effects).
 
 ### Starting a chat with no account
 
@@ -74,10 +74,10 @@ You manage accounts in the **Connections** panel. It has three tabs at the top:
 
 The **Accounts** tab has these controls at the top:
 
-- **Add**, which opens **Add account**, and **Import / Export**, which opens **Import / Export Connections**. See [Export and import](organizing-connections.md#export-and-import).
+- **Add**, which opens **Add account**, and **Import / Export**, which opens **Import / Export connections**. See [Export and import](organizing-connections.md#export-and-import).
 - A search box, **Search N models**, that filters the list as you type.
 - **Sort accounts**, next to the search box, and **More actions** (three dots), which has **Select models**, **Export all accounts**, folding, grouping, and badge settings.
-- **New Folder**. See [Folders](organizing-connections.md#folders).
+- **New folder**. See [Folders](organizing-connections.md#folders).
 
 An **account** is one saved key, sign-in, or address for one service. If you use two keys for the same service, you have two accounts. A **model** is one AI model you saved from an account. Each saved model keeps its own settings.
 
@@ -107,7 +107,7 @@ In **Model for**:
 
 ### When a feature needs a model
 
-A feature that cannot work without a kind of model shows a **Needs an image model** label (or video, audio, decision, or chat). You see it on the agent's card in the **Agents** panel, in **Chat Settings**, in the agent editor, and in the image and video windows. Click **Set up** next to it, then pick a model, or open **More actions** at the bottom and click **Add account**. The label goes away once the job has a model.
+A feature that cannot work without a kind of model shows a **Needs an image model** label (or video, audio, decision, or chat). You see it on the agent's card in the **Agents** panel, in **Chat settings**, in the agent editor, and in the image and video windows. Click **Set up** next to it, then pick a model, or open **More actions** at the bottom and click **Add account**. The label goes away once the job has a model.
 
 ## Testing an account
 
@@ -115,9 +115,9 @@ A feature that cannot work without a kind of model shows a **Needs an image mode
 
 ## Choosing a model for one chat
 
-A new chat uses your **Main** model. To give one chat a different model, click the model button in the chat input (the link icon, labeled with the current model), or use the **Model** field in **Chat Settings → Connection**. Both open **Model for this chat**:
+A new chat uses your **Main** model. To give one chat a different model, click the model button in the chat input (the link icon, labeled with the current model), or use the **Model** field in **Chat settings → Connection**. Both open **Model for this chat**:
 
-- **Now** shows the model the chat uses, with its jobs (such as **Main**) beside the whole name and its account under it. **Now** stays visible while an account or **Starred** is open. On a phone, the chooser that **Chat Settings** opens hides **Now** when the screen is short, the text is large or the keyboard is open, so more models fit. The list still marks the current model.
+- **Now** shows the model the chat uses, with its jobs (such as **Main**) beside the whole name and its account under it. **Now** stays visible while an account or **Starred** is open. On a phone, the chooser that **Chat settings** opens hides **Now** when the screen is short, the text is large or the keyboard is open, so more models fit. The list still marks the current model.
 - **Starred** lists your starred models, then **Recent** lists the last models you picked on this device. **Edit order** sets the order of **Starred** (see [Starred models](organizing-connections.md#starred-models)).
 - **Search models or paste an ID…** searches every account. With an account open, it searches that account only. Click **Search all accounts** to search the others.
 - Click an account to see its models: **Starred** first, then **Saved** (models you saved, with their own settings), then the rest. A long list starts folded behind **Browse all N models**. Click it to show every model.
@@ -126,7 +126,7 @@ A new chat uses your **Main** model. To give one chat a different model, click t
 - In a long list, buttons such as **Claude**, **GPT** and **DeepSeek** show one model family at a time. **All** shows every model again. The search box ignores these buttons.
 - The row at the bottom has **Follow Main**, **Shuffle** and **More actions**. **Follow Main** clears the chat's own pick, and it looks pressed while the chat follows Main. **Shuffle** picks a different model each time. **More actions** has **Add account** and the view settings of the Connections panel's **⋯** menu: **Show cost badges**, **Prices, plan badges and balances** and, while the list of accounts is in view, **Group by account** / **Group by folder**. A change there also changes the panel.
 
-A pick changes only that chat. The message after a pick offers **Make it my Main model** and **Undo**. To stop this notice from appearing, open **Connections → Jobs**, click the settings button on **Main** and turn off **Show model switch notice**. In Game Mode the field is labeled **Game Master model**.
+A pick changes only that chat. The message after a pick offers **Make it my Main model** and **Undo**. To stop this notice from appearing, open **Connections → Jobs**, click the settings button on **Main** and turn off **Show model switch notice**. In Game mode the field is labeled **Game Master model**.
 
 ## Common errors
 

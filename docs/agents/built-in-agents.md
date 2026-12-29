@@ -1,22 +1,22 @@
 # Downloadable Agents Reference
 
-This guide lists the official first-party agents in **Agents → Agent Organizer**, by the group they appear under in **Chat Settings → Agents**. **Agent Organizer** sorts the same agents into its own sections, such as **Chat games** and **Adventure tools**. Agents do not ship with a fresh install. Their sources and catalog are public in [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents). Each entry says what the agent does, when it runs, where it works and its main settings. To install and turn agents on, read the [Agents overview](agents-overview.md) first.
+This guide lists the official first-party agents in **Agents → Agent organizer**, by the group they appear under in **Chat settings → Agents**. **Agent organizer** sorts the same agents into its own sections, such as **Chat games** and **Adventure tools**. Agents do not ship with a fresh install. Their sources and catalog are public in [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents). Each entry says what the agent does, when it runs, where it works and its main settings. To install and turn agents on, read the [Agents overview](agents-overview.md) first.
 
 ## How to read this reference
 
-Install an agent from **Agent Organizer**, then add it to each chat you want. Agents are set up per chat, not per character card. The [Agents overview](agents-overview.md) covers installing, updating, per-chat setup and cost.
+Install an agent from **Agent organizer**, then add it to each chat you want. Agents are set up per chat, not per character card. The [Agents overview](agents-overview.md) covers installing, updating, per-chat setup and cost.
 
 Each entry shows the same quick facts.
 
-- **Phase** or **Integration**: when a pipeline agent runs: **Pre-Generation**, **Parallel** or **Post-Processing** (see [When agents run](agents-overview.md#when-agents-run)). Feature packages such as World Maps, Calls and Conversation games plug into their chat screen instead. Apps open in their own **Home** tab.
+- **Phase** or **Integration**: when a pipeline agent runs: **Pre-generation**, **Parallel** or **Post-processing** (see [When agents run](agents-overview.md#when-agents-run)). Feature packages such as World Maps, Calls and Conversation games plug into their chat screen instead. Apps open in their own **Home** tab.
 - **Where it works**: the chat modes that accept the agent. Most agents work in Roleplay.
-- **Key settings**: the settings you are most likely to change, in the agent's card in **Chat Settings**.
+- **Key settings**: the settings you are most likely to change, in the agent's card in **Chat settings**.
 
 A run interval makes an agent run once every few user and assistant messages instead of after every message. You can set it up to 100. Illustrator sets its interval per chat; see [Control how often it draws](../media/illustrator-agent.md#control-how-often-it-draws).
 
-### Activation Keywords and questions
+### Activation keywords and questions
 
-Most pipeline agents have the same **Activation Keywords** section as [custom agents](custom-agents.md#activation-keywords). Fill it in to skip the agent on turns where it has nothing to do. For example, give Prose Guardian the same words as its **Banned Words** list, and set **Scan Depth** to 1: it then runs only when one of them appears in the new reply. Keywords match anywhere in a word, ignoring case, so `voss` also matches `Vossberg`; that only costs an extra run. An [activation question](custom-agents.md#activation-questions) can gate it on a yes-or-no question to your Decision model instead.
+Most pipeline agents have the same **Activation keywords** section as [custom agents](custom-agents.md#activation-keywords). Fill it in to skip the agent on turns where it has nothing to do. For example, give Prose Guardian the same words as its **Banned words** list, and set **Scan depth** to 1: it then runs only when one of them appears in the new reply. Keywords match anywhere in a word, ignoring case, so `voss` also matches `Vossberg`; that only costs an extra run. An [activation question](custom-agents.md#activation-questions) can gate it on a yes-or-no question to your decision model instead.
 
 Leave the section empty and the agent runs on every turn its schedule allows. A tracker that skips a turn keeps its last state until it runs again. Storyboard, Illustrator, Knowledge Retrieval and Knowledge Router have their own activation rules and don't show the section.
 
@@ -30,7 +30,7 @@ Adds the optional local Noodle public timeline in its own **Home** tab. It does 
 
 - **Integration**: Feature package with local routes, generation and media flows, and background schedulers.
 - **Where it works**: Home, with optional context carried in from Conversation, Roleplay and Game chats.
-- **Key settings**: install it from **Agents → Agent Organizer** and restart when prompted. Inside Noodle you set invited accounts, text and image connections, timeline refreshes, random users and chat carryover.
+- **Key settings**: install it from **Agents → Agent organizer** and restart when prompted. Inside Noodle you set invited accounts, text and image connections, timeline refreshes, random users and chat carryover.
 - **Data**: uninstalling removes the tab and stops the schedulers after a restart. Your Noodle data stays for a later reinstall.
 - **Full guide**: [Noodle: The In-App Social Timeline](noodle.md).
 
@@ -40,7 +40,7 @@ A private social app for your characters. Turn characters and personas into Crea
 
 - **Integration**: App in its own **Slurp** tab in **Home**.
 - **Where it works**: Home.
-- **Key settings**: install it, restart when prompted, then open **Home → Slurp**. To let a chat's characters remember recent Slurp posts and messages, turn on **Include Slurp activity** in that chat's **Chat Settings**, under **Connected Chats**. Carryover must also be on for that chat mode in Slurp's settings. **Slurp Settings → Autopurge** removes old Slurp media to save space. It is off by default.
+- **Key settings**: install it, restart when prompted, then open **Home → Slurp**. To let a chat's characters remember recent Slurp posts and messages, turn on **Include Slurp activity** in that chat's **Chat settings**, under **Connected chats**. Carryover must also be on for that chat mode in Slurp's settings. **Slurp settings → Autopurge** removes old Slurp media to save space. It is off by default.
 - **Full guide**: [Slurp package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/slurp2/README.md).
 
 ### Gacha Forge
@@ -68,7 +68,7 @@ A single-player otome game made from your characters. Love interests remember wh
 - **Integration**: App in its own **Otome Hearth** tab in **Home**.
 - **Where it works**: Home.
 - **Availability**: requires Engine **2.5.1+** (below 4.0.0). Requests access to network connections, server routes, local storage, and a **Home** tab interface.
-- **Key settings**: install it, restart when prompted, then open **Home → Otome Hearth**. Configure character bibles, **Lines & Veils** content limits, and optional **Remind Me** tracking inside the app.
+- **Key settings**: install it, restart when prompted, then open **Home → Otome Hearth**. Configure character bibles, **Lines & veils** content limits, and optional **Remind me** tracking inside the app.
 - **Full guide**: [Otome Hearth package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/otome-forge/README.md).
 
 ### Saucelings
@@ -89,83 +89,83 @@ Writer agents shape the story or the prose. They add guidance before the reply o
 
 Rewrites the latest reply to remove banned words and repetition without changing the meaning. Use it to stop a model from repeating phrases or overusing a word.
 
-- **Phase**: Post-Processing.
+- **Phase**: Post-processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Banned Words** (default `ozone`), **Prefer In Writing** and **Remove From Writing** text boxes. **Hold Message Until Rewrite** (on by default) hides the reply until the cleanup finishes. When it is off, the original reply shows first and is replaced with the cleaned-up version afterward.
+- **Key settings**: **Banned words** (default `ozone`), **Prefer in writing** and **Remove from writing** text boxes. **Hold message until rewrite** (on by default) hides the reply until the cleanup finishes. When it is off, the original reply shows first and is replaced with the cleaned-up version afterward.
 
 ### Continuity Checker
 
 Fixes concrete logic errors in the latest reply, such as a character in two places at once or a broken timeline. When it finds problems, it corrects the reply and lists the fixes in **Agent activity**.
 
-- **Phase**: Post-Processing.
+- **Phase**: Post-processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Hold Message Until Rewrite** toggle.
+- **Key settings**: **Hold message until rewrite** toggle.
 
 ### Card Evolution Auditor
 
-Watches how a character changes during play and suggests edits to that character's card. It never edits automatically. Every suggestion opens the **Review Character Card Updates** modal for you to approve or reject.
+Watches how a character changes during play and suggests edits to that character's card. It never edits automatically. Every suggestion opens the **Review character card updates** modal for you to approve or reject.
 
-- **Phase**: Post-Processing.
+- **Phase**: Post-processing.
 - **Where it works**: Roleplay.
-- **Key settings**: it runs once every 8 user and assistant messages by default. See [Agent approvals and the Agent Suite](approvals-and-agent-suite.md).
+- **Key settings**: it runs once every 8 user and assistant messages by default. See [Agent approvals and the Agent suite](approvals-and-agent-suite.md).
 
 ### Narrative Director
 
-Creates a one-time nudge for the story when you ask for it. When this agent is active in a Roleplay chat, a **Push Story** button appears. Click it to apply a push to the next reply, which then advances the plot or adds a surprise.
+Creates a one-time nudge for the story when you ask for it. When this agent is active in a Roleplay chat, a **Push story** button appears. Click it to apply a push to the next reply, which then advances the plot or adds a surprise.
 
-- **Phase**: Pre-Generation.
+- **Phase**: Pre-generation.
 - **Where it works**: Roleplay only.
-- **Key settings**: there is no push setting. Click **Push Story** above the message box and choose **Naturally** (advance the current threads) or **Randomly** (add a plausible surprise) for the next reply. It can also keep a hidden long-term arc called the **Secret Plot**. See [Narrative Director and Secret Plot](../roleplay/narrative-director.md).
+- **Key settings**: there is no push setting. Click **Push story** above the message box and choose **Naturally** (advance the current threads) or **Randomly** (add a plausible surprise) for the next reply. It can also keep a hidden long-term arc called the **Secret plot**. See [Narrative Director and Secret Plot](../roleplay/narrative-director.md).
 
 ### Knowledge Retrieval
 
 Scans the lorebooks you pick, and any files you upload, before the reply. It summarizes the parts that matter and adds that summary to the prompt. A lorebook is a set of background facts about your world. This is a lightweight search and needs no separate database.
 
-- **Phase**: Pre-Generation.
+- **Phase**: Pre-generation.
 - **Where it works**: Roleplay.
-- **Key settings**: **Use chat-active lorebooks**, a **Fixed Source Lorebooks** picker and file upload. Do not run it together with Knowledge Router, since they overlap. See [Knowledge sources](knowledge-sources.md).
+- **Key settings**: **Use chat-active lorebooks**, a **Fixed source lorebooks** picker and file upload. Do not run it together with Knowledge Router, since they overlap. See [Knowledge sources](knowledge-sources.md).
 
 ### Knowledge Router
 
 A cheaper alternative to Knowledge Retrieval. It reads short descriptions of your lorebook entries and adds the matching entries word for word. It works best when entries have good descriptions.
 
-- **Phase**: Pre-Generation.
+- **Phase**: Pre-generation.
 - **Where it works**: Roleplay.
-- **Key settings**: **Use chat-active lorebooks** and a **Fixed Source Lorebooks** picker. A coverage badge shows what percentage of source entries have a description. See [Knowledge sources](knowledge-sources.md).
+- **Key settings**: **Use chat-active lorebooks** and a **Fixed source lorebooks** picker. A coverage badge shows what percentage of source entries have a description. See [Knowledge sources](knowledge-sources.md).
 
 ## Tracker agents
 
-Tracker agents keep a running record of the scene, the characters and your stats. **Add as Prompt Section** adds an agent's latest output to the prompt so the model stays consistent. It is on by default for every tracker except Expression Engine, Background, Quartermaster, Relationship Tracker and Memory Nag. The last three add their own context.
+Tracker agents keep a running record of the scene, the characters and your stats. **Add as prompt section** adds an agent's latest output to the prompt so the model stays consistent. It is on by default for every tracker except Expression Engine, Background, Quartermaster, Relationship Tracker and Memory Nag. The last three add their own context.
 
 ### World State
 
 Tracks the date, time, weather, location, temperature and your own world fields. This keeps the scene grounded so the model does not forget where and when the story happens.
 
-- **Phase**: Post-Processing.
+- **Phase**: Post-processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Add as Prompt Section** (on by default).
+- **Key settings**: **Add as prompt section** (on by default).
 
 ### Expression Engine
 
 Reads the emotion in the latest reply and picks a matching sprite or expression for the character. A sprite is a character image shown in the scene. Use it for standing character art that changes with the mood.
 
-- **Phase**: Post-Processing.
+- **Phase**: Post-processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Sprite Source** (**Expressions**, **Full-body**, or both), an **Expression Avatars** toggle, a **Sprite Owners** picker, and size and opacity sliders. See [Character sprites](../characters/sprites.md).
+- **Key settings**: **Sprite source** (**Expressions**, **Full-body**, or both), an **Expression avatars** toggle, a **Sprite owners** picker, and size and opacity sliders. See [Character sprites](../characters/sprites.md).
 
 ### Quest Tracker
 
 Manages quest objectives, completion, and rewards. Use it for adventure style play where you want a visible task list.
 
-- **Phase**: Post-Processing.
+- **Phase**: Post-processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Add as Prompt Section** (on by default).
+- **Key settings**: **Add as prompt section** (on by default).
 
 ### Background
 
 Picks the best background for the current scene from your uploaded backgrounds. It does not generate images. Use Illustrator for generated scene backgrounds.
 
-- **Phase**: Post-Processing.
+- **Phase**: Post-processing.
 - **Where it works**: Roleplay.
 - **Key settings**: the standard agent connection and context controls. It picks only from images already in your background library.
 
@@ -177,17 +177,17 @@ A card that describes several people, such as a scenario card with a cast, can b
 
 When a character returns after leaving the scene, the tracker reuses their latest saved stats and custom fields. Characters backed by cards also get their configured RPG pools and attributes. In a Merged Roleplay group, present characters can also set which character cards are active for the next reply. See [Automate active characters](../chats/group-chats.md#automate-active-characters-merged-only).
 
-- **Phase**: Post-Processing.
+- **Phase**: Post-processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Add as Prompt Section** (on by default) and an optional **Auto-Generate NPC Avatars** setting with its own image connection picker. **Include the outfit in portraits** is on by default. Turn it off to draw portraits from the character's **Look** alone. **Change outfits and forms from the story** (off by default, under **Wardrobe**) lets the tracker switch a chat character to the matching outfit or form from their card's wardrobe when the story changes their clothes or transforms them, or take it off again, so their sprites change to match (see [Let the Character Tracker change outfits](../characters/wardrobe.md#let-the-character-tracker-change-outfits)). Its **Wardrobe instruction** is added after the tracker's prompt and can be edited. A custom agent that returns Character Tracker results and may edit trackers has the same setting. **Character fields** has a switch for **Emoji**, **Mood**, **Look**, **Outfit**, **Thoughts** and **Stats**, all on by default. A field you turn off is left out of the tracker's prompt, the character cards, the Game Mode party cards and the tracker state sent to chat, agent and custom tool prompts, in every chat (Storyboard still reads saved values). Values saved before stay and come back when you turn the field on again. New NPC portraits are drawn from the **Look**, so keep it on if you use **Auto-Generate NPC Avatars**. **Default custom fields** takes one name per line. Characters the tracker adds from then on get these custom fields, and the tracker is asked to fill them in the update that adds them. Characters it already tracks keep the fields they have.
+- **Key settings**: **Add as prompt section** (on by default) and an optional **Auto-generate NPC avatars** setting with its own image connection picker. **Include the outfit in portraits** is on by default. Turn it off to draw portraits from the character's **Look** alone. **Change outfits and forms from the story** (off by default, under **Wardrobe**) lets the tracker switch a chat character to the matching outfit or form from their card's wardrobe when the story changes their clothes or transforms them, or take it off again, so their sprites change to match (see [Let the Character Tracker change outfits](../characters/wardrobe.md#let-the-character-tracker-change-outfits)). Its **Wardrobe instruction** is added after the tracker's prompt and can be edited. A custom agent that returns Character Tracker results and may edit trackers has the same setting. **Character fields** has a switch for **Emoji**, **Mood**, **Look**, **Outfit**, **Thoughts** and **Stats**, all on by default. A field you turn off is left out of the tracker's prompt, the character cards, the Game mode party cards and the tracker state sent to chat, agent and custom tool prompts, in every chat (Storyboard still reads saved values). Values saved before stay and come back when you turn the field on again. New NPC portraits are drawn from the **Look**, so keep it on if you use **Auto-generate NPC avatars**. **Default custom fields** takes one name per line. Characters the tracker adds from then on get these custom fields, and the tracker is asked to fill them in the update that adds them. Characters it already tracks keep the fields they have.
 
 ### Beholder
 
-Tracks each character's clothing by body slot, held items, wounds, missing body parts, explicitly bare slots and non-human species. Its latest validated snapshot appears in Beholder's drawer in Roleplay **Chat Settings**. Marinara sends that snapshot with Beholder's next tracking call and the next main reply.
+Tracks each character's clothing by body slot, held items, wounds, missing body parts, explicitly bare slots and non-human species. Its latest validated snapshot appears in Beholder's drawer in Roleplay **Chat settings**. Marinara sends that snapshot with Beholder's next tracking call and the next main reply.
 
-- **Phase**: Post-Processing.
+- **Phase**: Post-processing.
 - **Where it works**: Roleplay only.
-- **Key settings**: add it under **Chat Settings → Agents → Tracker Agents**, then open **Configure Beholder** to choose its connection, model, prompt, context and output limits. **Add as Prompt Section** is on by default.
+- **Key settings**: add it under **Chat settings → Agents → Tracker agents**, then open **Configure Beholder** to choose its connection, model, prompt, context and output limits. **Add as prompt section** is on by default.
 - **Prompt template**: pick the template that matches the model behind Beholder's connection. Marinara cannot detect the model, so this is a manual choice. A wrong choice is not fatal but gives worse results.
   - **SOTA model — one prompt** (default): one call covering every tracked field. Use a strong general model.
   - **Beholder local model — five passes**: five narrow calls, one per tracked category, for the purpose-trained [Beholder](https://huggingface.co/GetBeholder/Beholder-GGUF) extractor served on your computer (for example `Beholder-Q8_0.gguf` behind koboldcpp or llama.cpp). That model answers one category at a time, so the single-prompt template returns partial state. It runs offline at no cost.
@@ -197,45 +197,45 @@ Tracks each character's clothing by body slot, held items, wounds, missing body 
 
 Tracks status bars for your own character, such as Satiety, Energy, and Hygiene, plus any custom bars you add, and a status line. It can also track your persona's RPG pools, an outfit and custom fields. Use it for survival or life-sim style play.
 
-- **Phase**: Post-Processing.
+- **Phase**: Post-processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Add as Prompt Section** (on by default). **Change outfits and forms from the story** (off by default, under **Wardrobe**) lets it switch your persona to the matching outfit or form from the persona's wardrobe when the story changes their clothes or transforms them, the way the Character Tracker does for characters (see [Wardrobe: Outfits and Transformations](../characters/wardrobe.md)). **Persona fields** has a switch for **Status**, **Status bars**, **RPG pools**, **Outfit** and **Custom fields**. **Status** and **Status bars** are on by default, the others off. For status bars, the agent also reads each bar's **Minimum**, **Bad end** and **Tracking note** from the persona's card. **RPG pools** tracks HP, MP and the other pools from your persona's Roleplay Stats in each chat, starting from the values on the persona; attributes stay as set there. **Outfit** is a short line about what your persona wears, separate from the wardrobe. **Custom fields** takes one name per line under **Custom field names**; a chat without persona fields starts with these and with the **Tracker Custom Fields** of your persona, and the agent fills them in. A field you turn off is left out of the agent's prompt, the trackers and the tracker state sent to prompts, in every chat. Values saved before stay and come back when you turn the field on again. See [Character colors and stats](../characters/colors-and-stats.md).
+- **Key settings**: **Add as prompt section** (on by default). **Change outfits and forms from the story** (off by default, under **Wardrobe**) lets it switch your persona to the matching outfit or form from the persona's wardrobe when the story changes their clothes or transforms them, the way the Character Tracker does for characters (see [Wardrobe: Outfits and Transformations](../characters/wardrobe.md)). **Persona fields** has a switch for **Status**, **Status bars**, **RPG pools**, **Outfit** and **Custom fields**. **Status** and **Status bars** are on by default, the others off. For status bars, the agent also reads each bar's **Minimum**, **Bad end** and **Tracking note** from the persona's card. **RPG pools** tracks HP, MP and the other pools from your persona's Roleplay stats in each chat, starting from the values on the persona; attributes stay as set there. **Outfit** is a short line about what your persona wears, separate from the wardrobe. **Custom fields** takes one name per line under **Custom field names**; a chat without persona fields starts with these and with the **Tracker custom fields** of your persona, and the agent fills them in. A field you turn off is left out of the agent's prompt, the trackers and the tracker state sent to prompts, in every chat. Values saved before stay and come back when you turn the field on again. See [Character colors and stats](../characters/colors-and-stats.md).
 
 ### Custom Tracker
 
 Tracks fields you define yourself, such as currencies, counters, or flags. Use it when the built-in trackers do not cover something your story needs.
 
-- **Phase**: Post-Processing.
+- **Phase**: Post-processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Add as Prompt Section** (on by default).
+- **Key settings**: **Add as prompt section** (on by default).
 
 ### Inventory Tracker
 
 Tracks money, equipped gear and carried items as three structured lists. Duplicate names are merged, and locked rows stay unchanged in later tracker runs.
 
-- **Phase**: Post-Processing.
+- **Phase**: Post-processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Add as Prompt Section** (on by default). The HUD and Tracker Panel let you edit and lock every name and quantity.
+- **Key settings**: **Add as prompt section** (on by default). The HUD and tracker panel let you edit and lock every name and quantity.
 
 ### Quartermaster
 
-Manages the active persona's inventory, equipment slots, item quantities, storage locations and saved outfits. It reads the story after replies and applies item changes. A floating dock and the Tracker Panel let you edit the same inventory by hand. Item and outfit artwork is optional.
+Manages the active persona's inventory, equipment slots, item quantities, storage locations and saved outfits. It reads the story after replies and applies item changes. A floating dock and the tracker panel let you edit the same inventory by hand. Item and outfit artwork is optional.
 
-- **Phase**: Post-Processing, with inventory context supplied to later replies.
+- **Phase**: Post-processing, with inventory context supplied to later replies.
 - **Where it works**: Roleplay. It tracks the active persona, not party members or NPCs.
 - **Availability**: requires Engine **2.5.3+**.
-- **Set up**: install it, restart when prompted. In each Roleplay chat, turn on agents in **Chat Settings → Agents**, add Quartermaster under **Tracker Agents** and choose its model connection. Open the dock from the launcher above the Tracker Panel.
+- **Set up**: install it, restart when prompted. In each Roleplay chat, turn on agents in **Chat settings → Agents**, add Quartermaster under **Tracker agents** and choose its model connection. Open the dock from the launcher above the tracker panel.
 - **Key controls**: equip and store items, save outfits, restore inventory or revert recent tracker changes, and export or import a chat's setup. Image generation uses its own image connection. See the [Quartermaster package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/quartermaster/README.md) before turning on the appearance macro or avatar replacement.
 
 ### Relationship Tracker
 
 Keeps an editable relationship web for the character cards in a Roleplay group chat, plus each character's view of the active persona. Relationships are positive, neutral, negative or complicated. Manual locks protect your edits from automatic changes.
 
-- **Phase**: Post-Processing, with relationship context supplied to later replies.
+- **Phase**: Post-processing, with relationship context supplied to later replies.
 - **Where it works**: Roleplay group chats.
 - **Availability**: requires Engine **2.4.4+** (below 4.0.0).
-- **Set up**: install it, restart when prompted. In each Roleplay chat, turn on agents in **Chat Settings → Agents**, add it under **Tracker Agents** and choose its model connection. The web appears in the Tracker Panel. Select **All relationships** or **Scene-only relationships** there once to start the chat.
-- **Key controls**: **All relationships** or **Scene-only relationships** for prompt context, **Update from History** for a scan of recent messages, manual editing and locking, and **Resume automatic updates**. **Context Size** (default 5 messages), **Presence lookback** (default 15) and the history scan's message count are separate controls. See the [Relationship Tracker package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/relationship-tracker/README.md).
+- **Set up**: install it, restart when prompted. In each Roleplay chat, turn on agents in **Chat settings → Agents**, add it under **Tracker agents** and choose its model connection. The web appears in the tracker panel. Select **All relationships** or **Scene-only relationships** there once to start the chat.
+- **Key controls**: **All relationships** or **Scene-only relationships** for prompt context, **Update from history** for a scan of recent messages, manual editing and locking, and **Resume automatic updates**. **Context size** (default 5 messages), **Presence lookback** (default 15) and the history scan's message count are separate controls. See the [Relationship Tracker package guide](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/relationship-tracker/README.md).
 
 ### Memory Nag
 
@@ -243,24 +243,24 @@ Keeps a short, editable memory vault for each Roleplay chat. It scans the chat i
 
 After each reply, Marinara uses word matching to give the tracker only the most relevant active memories. The tracker decides whether the scene calls for a nag (a reminder) and can pick only from those memories. It cannot create a new memory during recall.
 
-- **Phase**: Post-Processing.
+- **Phase**: Post-processing.
 - **Where it works**: Roleplay only.
-- **Key settings**: **Vault scan connection** (default: the Agent connection), **Messages per batch** (20), **Maximum memories created per character** (10), **Maximum memories considered per character** (5) and **Maximum memories injected** (3). Use **Create Memories** for the first backfill and **Open vault** to search, add, edit, resolve, restore or delete memories.
+- **Key settings**: **Vault scan connection** (default: the Agent connection), **Messages per batch** (20), **Maximum memories created per character** (10), **Maximum memories considered per character** (5) and **Maximum memories injected** (3). Use **Create memories** for the first backfill and **Open vault** to search, add, edit, resolve, restore or delete memories.
 - **Prompt placement**: without a preset marker, the chosen nags are added to the next reply's prompt inside `<context><memory_nags>…</memory_nags></context>`. Add a Memory Nag Agent section to place them yourself.
 - **Data**: the vault belongs to one chat and is kept if the package is turned off or uninstalled. Deleting a memory is permanent and always asks first.
 
 ### World Maps
 
-Adds nested locations and spatial links to a story. You author regions, areas, rooms and connections, move between locations, and your current location is added to the prompt as context. Game Mode also gets a world-map view.
+Adds nested locations and spatial links to a story. You author regions, areas, rooms and connections, move between locations, and your current location is added to the prompt as context. Game mode also gets a world-map view.
 
 - **Integration**: Feature package with map UI and chat context instead of a generation-phase agent.
 - **Where it works**: Roleplay and Game.
-- **Key settings**: turn it on for a Roleplay chat in **Chat Settings → Agents**, or pick it when you create a game and manage it in that game's settings. Installing or removing it needs a restart.
+- **Key settings**: turn it on for a Roleplay chat in **Chat settings → Agents**, or pick it when you create a game and manage it in that game's settings. Installing or removing it needs a restart.
 - **Full guide**: [World Maps: Setup, Authoring, and Travel](hierarchical-maps.md).
 
 ## Misc agents
 
-Misc agents add extras such as images, music, audience reactions and card updates. This group also holds feature packages such as Calls, Storyboard and 2D and 3D Avatars, and the Conversation chat games (Last Card to Five Letters), which **Agent Organizer** lists under **Chat games**.
+Misc agents add extras such as images, music, audience reactions and card updates. This group also holds feature packages such as Calls, Storyboard and 2D and 3D Avatars, and the Conversation chat games (Last Card to Five Letters), which **Agent organizer** lists under **Chat games**.
 
 ### Echo Chamber
 
@@ -268,7 +268,7 @@ Simulates a live audience reacting to your scene, in a floating **Echo** widget 
 
 - **Phase**: Parallel.
 - **Where it works**: Roleplay.
-- **Key settings**: pick a style such as **AO3 / Wattpad**, **Twitter / Reddit**, **4chan**, **Constructive**, **Hype Squad** or **Harbingers**. The widget has **Re-run Echo Chamber** and **Clear messages**.
+- **Key settings**: pick a style such as **AO3 / Wattpad**, **Twitter / Reddit**, **4chan**, **Constructive**, **Hype squad** or **Harbingers**. The widget has **Re-run Echo Chamber** and **Clear messages**.
 
 ### Long-Term Memory
 
@@ -277,24 +277,24 @@ Extracts lasting memories from chat messages, chat summaries, character records 
 - **Integration**: Feature package with pre-generation context and memory management UI.
 - **Where it works**: Conversation, Roleplay and Game.
 - **Key settings**: recall token budget (128-16,384), score threshold, recent-message context (1-20), recall style, search weights, resolved-memory inclusion, recall preamble, extraction settings, source limits, prompt templates, AI keyword extraction and Game-mode extraction.
-- **Data**: use **Back up** and **Restore a backup** in the Memory Vault's **⋯** menu to export or replace the vault, drafts and settings. **Delete all data** permanently removes memories, drafts, activity and indexes but keeps settings. Uninstalling keeps the vault for a later reinstall. Installing, updating or removing it needs a restart.
+- **Data**: use **Back up** and **Restore a backup** in the Memory vault's **⋯** menu to export or replace the vault, drafts and settings. **Delete all data** permanently removes memories, drafts, activity and indexes but keeps settings. Uninstalling keeps the vault for a later reinstall. Installing, updating or removing it needs a restart.
 - **Compatibility**: Engine `2.5.3` through before `4.0.0`. Permissions: `agent-runtime`, `chat-read`, `chat-write`, `routes`, `storage`, `ui`.
 
 ### Illustrator
 
 Makes images and videos. It writes visual prompts for important moments and sends them to your image or video service.
 
-- **Phase**: Post-Processing.
-- **Where it works**: Roleplay. Game Mode uses the **Game Illustrator** switch in **Chat Settings** instead, and installing Illustrator also adds Conversation selfies.
-- **Key settings**: **Image Run Interval** and **Video Run Interval**, set per chat (see [Control how often it draws](../media/illustrator-agent.md#control-how-often-it-draws)). Settings include **Prompt Model**, **Image Style**, **Attach Card Appearance**, and **Send Avatar References**. For the full setup, see [Illustrator agent](../media/illustrator-agent.md).
+- **Phase**: Post-processing.
+- **Where it works**: Roleplay. Game mode uses the **Game Illustrator** switch in **Chat settings** instead, and installing Illustrator also adds Conversation selfies.
+- **Key settings**: **Image run interval** and **Video run interval**, set per chat (see [Control how often it draws](../media/illustrator-agent.md#control-how-often-it-draws)). Settings include **Prompt model**, **Image style**, **Attach card appearance**, and **Send avatar references**. For the full setup, see [Illustrator agent](../media/illustrator-agent.md).
 
 ### Lorebook Keeper
 
 Creates and updates lorebook entries from important facts in your chat, so your world notes grow as you play.
 
-- **Phase**: Post-Processing.
-- **Where it works**: Roleplay. In Game Mode, a session-end variant called **Game Session Keeper** does the same job.
-- **Key settings**: runs once every 8 user and assistant messages by default. **Target Lorebook** chooses where entries go, with an auto-select option. Advanced prompts can return a writable lorebook name or an alias such as `world`, `npc`, `scene` or `player`. Missing alias destinations are created and linked to the chat. If no destination is named, Lorebook Keeper writes to a single lorebook as before.
+- **Phase**: Post-processing.
+- **Where it works**: Roleplay. In Game mode, a session-end variant called **Game session keeper** does the same job.
+- **Key settings**: runs once every 8 user and assistant messages by default. **Target lorebook** chooses where entries go, with an auto-select option. Advanced prompts can return a writable lorebook name or an alias such as `world`, `npc`, `scene` or `player`. Missing alias destinations are created and linked to the chat. If no destination is named, Lorebook Keeper writes to a single lorebook as before.
 
 ### Combat
 
@@ -308,33 +308,33 @@ Manages combat: initiative, HP and turn order. When it is active, an **Encounter
 
 Adds in-world visual elements to the latest reply, such as a styled note or screen, without changing the story.
 
-- **Phase**: Post-Processing.
+- **Phase**: Post-processing.
 - **Where it works**: Roleplay only.
-- **Key settings**: **Hold Message Until Rewrite** toggle.
+- **Key settings**: **Hold message until rewrite** toggle.
 
 ### Music DJ
 
 Reads the mood of the scene and plays matching music. It can use Spotify, YouTube, or local audio files.
 
-- **Phase**: Post-Processing.
+- **Phase**: Post-processing.
 - **Where it works**: Roleplay and Game. In Conversation, characters play songs through the **Music** command.
-- **Key settings**: a **Music Player** setting picks the provider, and each provider needs its own setup. For the full steps for Spotify, YouTube, and local music, see [Music DJ](../media/music.md).
+- **Key settings**: a **Music player** setting picks the provider, and each provider needs its own setup. For the full steps for Spotify, YouTube, and local music, see [Music DJ](../media/music.md).
 
 ### Haptic Feedback
 
 Reads the narrative and controls connected intimate toys in real time through Intiface Central. Intiface Central must already be running with a toy connected before you enable this agent.
 
-- **Phase**: Post-Processing.
+- **Phase**: Post-processing.
 - **Where it works**: Conversation, Roleplay, and Game.
-- **Key settings**: a **Touch Sensitivity** choice (**Subtle**, **Standard**, or **Intense**) and an **Intiface URL** field. Sensitivity guides the Agent's choices without capping the available `0.0-1.0` intensity range. For the full setup, see [Haptic Feedback setup](../integrations/haptic-feedback.md).
+- **Key settings**: a **Touch sensitivity** choice (**Subtle**, **Standard**, or **Intense**) and an **Intiface URL** field. Sensitivity guides the Agent's choices without capping the available `0.0-1.0` intensity range. For the full setup, see [Haptic Feedback setup](../integrations/haptic-feedback.md).
 
 ### CYOA Choices
 
 Adds clickable "What will you do?" choice buttons after each reply, for a choose-your-own-adventure feel. Each button holds a full action you can send with one click.
 
-- **Phase**: Post-Processing.
+- **Phase**: Post-processing.
 - **Where it works**: Roleplay.
-- **Key settings**: **Edit** to rewrite the choices and **Re-roll** to generate new ones. **Guided** opens a window where you type what the new choices should do, then generates new choices that follow your instructions. Turn on **Add CYOA choices to draft** in **Settings → General → Input & Editing** to have clicked choices go into your message box.
+- **Key settings**: **Edit** to rewrite the choices and **Re-roll** to generate new ones. **Guided** opens a window where you type what the new choices should do, then generates new choices that follow your instructions. Turn on **Add CYOA choices to draft** in **Settings → General → Input & editing** to have clicked choices go into your message box.
 
 ### Storyboard
 
@@ -344,7 +344,7 @@ Plans still or animated storyboards from finished Roleplay exchanges and Game na
 - **Where it works**: Roleplay and Game.
 - **Key settings**: still or animation planners, image and video connections, keyframe count, duration, display mode, character-reference handling, Roleplay episode and style templates, and Game illustration and video templates.
 - **Compatibility**: Engine `2.4.2` through before `4.0.0`. Permissions: `agent-runtime`, `chat-read`, `prompt-context`, `storage`, `ui`. No restart needed.
-- **Full guide**: [Storyboard Agent: Roleplay and Game Mode](../game/storyboard.md).
+- **Full guide**: [Storyboard agent: Roleplay and Game mode](../game/storyboard.md).
 
 ### 2D Avatars
 
@@ -352,7 +352,7 @@ Shows characters and personas as animated 2D avatars that blink, talk and change
 
 - **Integration**: Agent package. The Engine draws the avatars. It sends no extra requests to your AI connections while you chat.
 - **Where it works**: Roleplay and Game, for characters and personas.
-- **Availability**: in **Agent Organizer** for every install. Needs Marinara Engine 2.5.1 or newer.
+- **Availability**: in **Agent organizer** for every install. Needs Marinara Engine 2.5.1 or newer.
 - **Key settings**: set up each avatar on the agent's page in **Agents**. The agent also carries the prompts that make blink and talk pictures and a mesh avatar from a sprite.
 - **Compatibility**: Engine `2.5.1` through before `4.0.0`, Capability API 1.73. Permissions: `agent-runtime`, `chat-read`, `storage`, `ui`. No restart needed.
 - **Full guide**: [2D and 3D Avatars](avatars.md).
@@ -363,7 +363,7 @@ Shows characters and personas as animated 3D models that blink, talk and change 
 
 - **Integration**: Agent package. The Engine draws the avatars. It sends no extra requests to your AI connections while you chat.
 - **Where it works**: Roleplay and Game, for characters and personas.
-- **Availability**: in **Agent Organizer** for every install. Needs Marinara Engine 2.5.1 or newer.
+- **Availability**: in **Agent organizer** for every install. Needs Marinara Engine 2.5.1 or newer.
 - **Key settings**: set up each avatar on the agent's page in **Agents**.
 - **Compatibility**: same as 2D Avatars.
 - **Full guide**: [2D and 3D Avatars](avatars.md).
@@ -372,9 +372,9 @@ Shows characters and personas as animated 3D models that blink, talk and change 
 
 Adds live audio and video calls with Conversation characters: calls you start, incoming calls, call-only transcripts, text-to-speech, microphone input and character video clips.
 
-- **Integration**: Conversation feature package with toolbar, chat and Chat Settings controls.
+- **Integration**: Conversation feature package with toolbar, chat and Chat settings controls.
 - **Where it works**: Conversation.
-- **Key settings**: open **Chat Settings → Agents → Calls** to turn calls on and choose speech, microphone, ringing and video behavior. See [Conversation Audio and Video Calls](../conversation/calls.md). Installing or removing it needs a restart.
+- **Key settings**: open **Chat settings → Agents → Calls** to turn calls on and choose speech, microphone, ringing and video behavior. See [Conversation Audio and Video Calls](../conversation/calls.md). Installing or removing it needs a restart.
 
 ### Last Card
 
@@ -430,7 +430,7 @@ Adds a Blackjack table against the house for Conversation characters.
 
 - **Integration**: Conversation game package.
 - **Where it works**: Conversation.
-- **Key settings**: start a table with `/blackjack` or from a character prompt, and enable **Blackjack** under **Chat Settings → Agents → Commands** so characters can start a game on their own. Installing it needs a restart. Removing it does not.
+- **Key settings**: start a table with `/blackjack` or from a character prompt, and enable **Blackjack** under **Chat settings → Agents → Commands** so characters can start a game on their own. Installing it needs a restart. Removing it does not.
 
 ### Five Letters
 
@@ -438,7 +438,7 @@ Adds a daily five-letter word race with Conversation characters.
 
 - **Integration**: Conversation game package.
 - **Where it works**: Conversation.
-- **Key settings**: start today's game with `/fiveletters`, and enable **Five Letters** under **Chat Settings → Agents → Commands** so characters can start today's game on their own. Installing it needs a restart. Removing it does not.
+- **Key settings**: start today's game with `/fiveletters`, and enable **Five Letters** under **Chat settings → Agents → Commands** so characters can start today's game on their own. Installing it needs a restart. Removing it does not.
 
 ## Related guides
 

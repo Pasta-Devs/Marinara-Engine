@@ -11,11 +11,11 @@ Before you start: your chat needs a model. See [Connecting to an AI Provider](..
 
 Your message appears, then the reply streams in. Only one reply can generate per chat at a time. While a reply streams, **Send** turns into a stop button.
 
-If it did not work: with no model set for the chat, the reply fails at once with a message that no connection is configured. Pick one in [Chat Settings](chat-settings.md).
+If it did not work: with no model set for the chat, the reply fails at once with a message that no connection is configured. Pick one in [Chat settings](chat-settings.md).
 
 ### Send on Enter
 
-Find it in **Settings → General → Input & Editing**. There is one toggle per chat mode, saved on the device you set it on, so a phone and a computer can differ.
+Find it in **Settings → General → Input & editing**. There is one toggle per chat mode, saved on the device you set it on, so a phone and a computer can differ.
 
 | Chat mode | Default | When off |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ Marinara accepts images, PDF files, and plain text files (`.txt`, `.md`, `.markd
 
 To generate a picture to send, see [Generate a picture](#generate-a-picture).
 
-A model can see an image only if it supports vision. For a text-only model, turn on **Image captioning** in **Chat Settings → Advanced Parameters**. It is off by default. Marinara then describes each image in text, with a model you pick, and sends that description in place of the image.
+A model can see an image only if it supports vision. For a text-only model, turn on **Image captioning** in **Chat settings → Advanced parameters**. It is off by default. Marinara then describes each image in text, with a model you pick, and sends that description in place of the image.
 
 ## Generate a picture
 
@@ -45,9 +45,9 @@ A model can see an image only if it supports vision. For a text-only model, turn
 
 1. Under **What it shows**, describe the picture. Marinara sends your description to the image model as written, with the chat's style profile and art style.
 2. Optional: under **Who's in the picture**, tick the characters in the picture, and **Me** for your persona. Their looks are added to the description.
-3. Optional: turn on **Write the prompt for me**. The chat's Prompt Model then turns your description and the looks of the people you picked into the image prompt, instead of sending your words as written. It reads only those, not the chat. Marinara remembers this switch for every chat. If the chat has no Prompt Model, or the model fails, the form shows why and no picture is generated.
-4. Choose a **Shape**: **Square**, **Wide** or **Tall**. The three shapes take their sizes from **Portraits**, **Backgrounds** and **Illustrations** in **Settings → Images & Video → Canvases**, adjusted to keep the shape.
-5. Choose **Generate**. A picture can take a minute. With **Review image and video prompts** on in **Settings → Images & Video → Overall Generations**, you first see the prompt and can edit it.
+3. Optional: turn on **Write the prompt for me**. The chat's prompt model then turns your description and the looks of the people you picked into the image prompt, instead of sending your words as written. It reads only those, not the chat. Marinara remembers this switch for every chat. If the chat has no prompt model, or the model fails, the form shows why and no picture is generated.
+4. Choose a **Shape**: **Square**, **Wide** or **Tall**. The three shapes take their sizes from **Portraits**, **Backgrounds** and **Illustrations** in **Settings → Images & video → Canvases**, adjusted to keep the shape.
+5. Choose **Generate**. A picture can take a minute. With **Review image and video prompts** on in **Settings → Images & video → Overall generations**, you first see the prompt and can edit it.
 6. Under **How it's sent**, choose how the model reads the picture: **Sent in the chat** (the model reads that you sent it) or **Reference for the narrator** (the model reads it as a reference picture from you, not part of the story). Conversation starts on **Sent in the chat**, Roleplay on **Reference for the narrator**, every time the form opens. The model reads your description to know what the picture shows.
 7. Choose **Attach**. The picture shows as a chip above the input, like an attached file, and is sent with your next message.
 
@@ -55,9 +55,9 @@ Before attaching, **Edit** opens the picture in the full image viewer, where you
 
 Every picture you don't attach is deleted when the form closes, also when you switch chats or reload the page, so discarded attempts don't fill up the chat's gallery. The attached picture stays in the gallery.
 
-With a NovelAI image model, each person you pick who has image tags gets their own caption in the picture. With **Write the prompt for me** on, the Prompt Model writes those captions too. The prompt review shows these captions, and Marinara sends them with the prompt you confirm.
+With a NovelAI image model, each person you pick who has image tags gets their own caption in the picture. With **Write the prompt for me** on, the prompt model writes those captions too. The prompt review shows these captions, and Marinara sends them with the prompt you confirm.
 
-Whether the people's avatars are sent to the image model as reference pictures follows the chat's own setting: in Conversation the selfie setting, in Roleplay the Illustrator's, and in Game mode the game's own setting. A [Character Sheet](../characters/sprites.md#character-sheet) with **Use as reference for illustrations** on is sent even when that setting is off. When avatars or sheets were sent as references, a line under the picture says so.
+Whether the people's avatars are sent to the image model as reference pictures follows the chat's own setting: in Conversation the selfie setting, in Roleplay the Illustrator's, and in Game mode the game's own setting. A [Character sheet](../characters/sprites.md#character-sheet) with **Use as reference for illustrations** on is sent even when that setting is off. When avatars or sheets were sent as references, a line under the picture says so.
 
 An attached picture keeps its link to the gallery. Click it in the sent message to open it in the image viewer, where **Regenerate** is offered and the prompt is shown. A new version replaces the picture in the message, and deleting it from the gallery removes it from the message.
 
@@ -148,7 +148,7 @@ A service can refuse a request because you sent too many in a short time. Marina
 
 Some models return a hidden reasoning trace, called "thinking". When a reply has one, a brain icon (**View model thoughts**) appears on the message. Click it to read the reasoning.
 
-For this to work, the model must return its reasoning. Some models wrap it in plain text tags. For those, set **Thinking Tags** in the generation settings so Marinara can split reasoning from the reply. See [Generation Parameters](../prompts/generation-parameters.md).
+For this to work, the model must return its reasoning. Some models wrap it in plain text tags. For those, set **Thinking tags** in the generation settings so Marinara can split reasoning from the reply. See [Generation Parameters](../prompts/generation-parameters.md).
 
 ## Stop a reply
 
@@ -166,7 +166,7 @@ A failed reply shows a toast (a short pop-up message) at the top of the screen f
 
 | Cause | What the toast tells you |
 | --- | --- |
-| The model rejects a parameter it does not support | Open **Chat Settings → Advanced Parameters** and turn off **Send** for that parameter. |
+| The model rejects a parameter it does not support | Open **Chat settings → Advanced parameters** and turn off **Send** for that parameter. |
 | The model requires a parameter that is off | Turn **Send** back on in the same place. |
 | The reply came back empty | Send your message again. |
 | A reply is already generating | Wait, or stop it with the stop button. |

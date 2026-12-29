@@ -67,7 +67,7 @@ The first time, the app asks one question: **Do you already use Marinara Engine 
 - **Start fresh** opens a new, empty Marinara.
 - **Bring my data** copies your characters, chats, connections and settings from an install you already have. See the steps below.
 
-The app asks only while it has no data of its own. To bring data in later, or from another computer, use **Download Backup** there and **Import Profile** here. See [Backing Up and Restoring Marinara](../data/backup-and-restore.md).
+The app asks only while it has no data of its own. To bring data in later, or from another computer, use **Download backup** there and **Import profile** here. See [Backing Up and Restoring Marinara](../data/backup-and-restore.md).
 
 ### Bring your data from an earlier install
 
@@ -119,13 +119,13 @@ While the app runs, its icon is in the notification area of the Windows taskbar,
 
 If you run a model on this computer, turn **Hardware acceleration** off so the model can use the graphics card's memory. Your processor then draws the window, so the app also turns on [**Reduce motion and effects**](../appearance/appearance-settings.md#other-app-style-controls). Other devices that open this Marinara share that setting.
 
-To keep the effects, turn **Reduce motion and effects** off in **Settings → Appearance → App Style**. The app turns it on again only when you next turn **Hardware acceleration** off. When you turn **Hardware acceleration** back on, the effects come back too, unless you changed the setting yourself.
+To keep the effects, turn **Reduce motion and effects** off in **Settings → Appearance → App style**. The app turns it on again only when you next turn **Hardware acceleration** off. When you turn **Hardware acceleration** back on, the effects come back too, unless you changed the setting yourself.
 
 If your Linux desktop shows no icon, start the app again to bring the window back. To quit, press <kbd>Ctrl</kbd>+<kbd>Q</kbd>.
 
-To give the app a different icon, use [**App icon**](../appearance/appearance-settings.md#app-icon) in **Settings → Appearance → App Style**. The icon in the macOS menu bar stays the same.
+To give the app a different icon, use [**App icon**](../appearance/appearance-settings.md#app-icon) in **Settings → Appearance → App style**. The icon in the macOS menu bar stays the same.
 
-The menu and the app's own messages use the language you choose in **Settings → General → App Behavior → Language**.
+The menu and the app's own messages use the language you choose in **Settings → General → App behavior → Language**.
 
 ## Update the app
 
@@ -140,9 +140,9 @@ The `.deb` install cannot replace itself, and neither can an AppImage in a folde
 
 ## Switch to a pre-release channel
 
-The app comes with **Latest Stable**, the newest release. You can switch it to a pre-release branch, such as **Staging/UAT**, to try new features before they are released. Pre-release builds may be unfinished.
+The app comes with **Latest stable**, the newest release. You can switch it to a pre-release branch, such as **Staging/UAT**, to try new features before they are released. Pre-release builds may be unfinished.
 
-1. Open **Settings → Advanced → Server & Updates** and find **Release Channel**.
+1. Open **Settings → Advanced → Server & updates** and find **Release channel**.
 2. Pick a channel. The line below it says what that channel is.
 3. Click **Switch channel**, then **Accept** in the app's question.
 4. Click **Restart now**, or **Later** to switch the next time you start the app.
@@ -155,13 +155,13 @@ When a channel saves your data in a newer storage format than your data has, the
 
 Each time the app starts, it checks whether the channel's branch has a newer version and asks before it updates. It checks the channel only once the app itself is up to date. Click **Update** to build the new version while Marinara keeps running. Marinara restarts once it is built. With **Later**, the app asks again for the next newer version, or when you choose **Check for updates now** in the menu of the tray icon.
 
-### Go back to Latest Stable
+### Go back to Latest stable
 
-Pick **Latest Stable** under **Release Channel**, click **Switch channel**, then restart the app. The app deletes the channel's files at the next start.
+Pick **Latest stable** under **Release channel**, click **Switch channel**, then restart the app. The app deletes the channel's files at the next start.
 
-If the channel already saved your data in a newer storage format, the app refuses to switch back, because Latest Stable cannot open that data. Stay on the channel until Latest Stable has caught up, or restore the copy in `storage-backups`.
+If the channel already saved your data in a newer storage format, the app refuses to switch back, because Latest stable cannot open that data. Stay on the channel until Latest stable has caught up, or restore the copy in `storage-backups`.
 
-If a channel's build fails or does not start, Marinara runs Latest Stable for that start, tells you why, and tries again the next time it starts. The channel and [source mode](#let-professor-mari-change-marinaras-own-code) cannot be on at the same time: switching to a channel turns source mode off.
+If a channel's build fails or does not start, Marinara runs Latest stable for that start, tells you why, and tries again the next time it starts. The channel and [source mode](#let-professor-mari-change-marinaras-own-code) cannot be on at the same time: switching to a channel turns source mode off.
 
 ## Find your data and settings
 
@@ -210,7 +210,7 @@ The desktop app answers only its own computer, unless the `HOST` line in its `.e
    HOST=0.0.0.0
    ```
 
-3. In Marinara, click **Restart Server** in **Settings → Advanced → Server & Updates**.
+3. In Marinara, click **Restart server** in **Settings → Advanced → Server & updates**.
 4. Set a login. See [Remote Access](../REMOTE_ACCESS.md#option-1-login-recommended).
 
 **Settings → Advanced → Access** then shows the address for your phone and a QR code of it. For the rest of the steps, see [Access from a phone or tablet](../REMOTE_ACCESS.md#access-from-a-phone-or-tablet).
@@ -290,11 +290,11 @@ The copy stays on the disk with its changes, and the app uses it again when you 
 - **Professor Mari** cannot read or change program files, run shell commands or install libraries. The app has no program files for her to change until you turn on [source mode](#let-professor-mari-change-marinaras-own-code). She still creates and edits characters, personas, lorebooks and presets.
 - **Claude (Subscription)** has a **Sign in** button while Claude Code, the program behind it, is not signed in. The button shows only in the app's own window, not in a browser.
 - **Claude Code** is not part of the app. Marinara uses the one on your computer when it is new enough. Otherwise it downloads its own copy the first time you test or use the account. See [When Marinara downloads Claude Code](../connections/subscription-clis.md#when-marinara-downloads-claude-code).
-- **On a Mac with an Intel processor**, the small local models for Memory Recall, speech to text, voices and the avatar mood reader do not run. For the first three, you can use an account for a service instead.
+- **On a Mac with an Intel processor**, the small local models for memory recall, speech to text, voices and the avatar mood reader do not run. For the first three, you can use an account for a service instead.
 - **Speech-to-text**, the microphone button in chat inputs, does not work in the app's window. Choose **Open in browser** in the menu of the tray icon and dictate there, in a browser that supports it, such as Chrome or Safari. On a Mac, the app cannot use the microphone at all.
 - **Spell-check** on Windows and Linux follows your system's language and works without an internet connection in English, French, German, Hindi, Korean, Polish, Portuguese, Russian and Spanish. For any other language, there is no spell-check on Linux, and Windows uses its own if it has that language installed. macOS uses its own spell-checker.
 - **Right-click** an underlined word to pick a suggestion or choose **Add to dictionary**. On macOS and Windows, **Add to dictionary** also puts the word in the system's dictionary, which other programs use. In any text field, a right-click offers **Cut**, **Copy** and **Paste**.
-- **Updates** come from the app itself. **Settings** has **Release Channel** but no **Apply Update**. See [Switch to a pre-release channel](#switch-to-a-pre-release-channel).
+- **Updates** come from the app itself. **Settings** has **Release channel** but no **Apply update**. See [Switch to a pre-release channel](#switch-to-a-pre-release-channel).
 
 ## Uninstall the app
 

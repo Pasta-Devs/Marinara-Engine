@@ -2,7 +2,7 @@
 
 The background library holds images you upload and pick by hand to sit behind your chat. For the **Background** agent that picks a backdrop for you each turn, see [Roleplay Backgrounds](../roleplay/backgrounds.md). For AI-generated backgrounds made from the Gallery, see [Scene Backgrounds and the Gallery](../media/scene-backgrounds.md).
 
-A chat background shows in all chat modes. In Conversation chats, go to **Settings → Appearance → Conversation Presentation** and use **Conversation gradient** to tint the image and **Conversation background image opacity** to set how strongly it shows. See [Appearance Settings](appearance-settings.md).
+A chat background shows in all chat modes. In Conversation chats, go to **Settings → Appearance → Conversation presentation** and use **Conversation gradient** to tint the image and **Conversation background image opacity** to set how strongly it shows. See [Appearance Settings](appearance-settings.md).
 
 <a id="where-to-find-backgrounds"></a>
 <a id="pick-a-background-for-the-current-chat"></a>
@@ -17,7 +17,7 @@ Before you start: open the chat you want to change. The background you pick appl
 
 To restore the default background, click **Reset to default** on the preview, or click the selected thumbnail again. To use your own image, import it first (see [Import a background](#import-a-background)).
 
-The **Backgrounds** section also holds the **Background Blur** slider and the **Chat List Backgrounds** control (see [Appearance Settings](appearance-settings.md#backgrounds)).
+The **Backgrounds** section also holds the **Background blur** slider and the **Chat list backgrounds** control (see [Appearance Settings](appearance-settings.md#backgrounds)).
 
 ## The background library
 
@@ -32,7 +32,7 @@ The **Filter by source** buttons, **All sources**, **My uploads**, **Game assets
 
 ### Import a background
 
-1. In the **Background library** window, find **Import Backgrounds** next to the search box.
+1. In the **Background library** window, find **Import backgrounds** next to the search box.
 2. Tap or click it and pick image files. You can pick several at once. On a computer you can also drop files on it.
 3. Wait. It shows **Importing…** while it works.
 
@@ -53,7 +53,7 @@ Click the star on an image to add it to your favorites. It does not change the d
 
 Folders organize the library without moving or hiding the image files.
 
-1. Click **New Folder**, type a name and click **Add**.
+1. Click **New folder**, type a name and click **Add**.
 2. Tap an image's **Move to folder** button and pick the folder. Or drag the image onto a folder chip. On a phone or tablet, press and hold the image, then drag.
 3. To bring an image back, drag it onto **Unfiled**.
 4. Select a folder chip to show the pencil (**Rename folder**) and trash (**Delete folder**) buttons.
@@ -100,11 +100,11 @@ The default Roleplay background is the image every new Roleplay chat starts with
 
 The thumbnail shows a **Default** label. To undo it, click the pin on that image again, or click **Reset Roleplay default** above the grid. That button appears only when your default differs from the built-in one.
 
-## Background Blur
+## Background blur
 
-**Background Blur** softens the background behind the chat so text is easier to read. It applies to backgrounds in all chat modes.
+**Background blur** softens the background behind the chat so text is easier to read. It applies to backgrounds in all chat modes.
 
-1. In the **Backgrounds** section, find the **Background Blur** slider.
+1. In the **Backgrounds** section, find the **Background blur** slider.
 2. Drag it from 0 to 24. Higher means more blur.
 
 At 0 it reads **Off**, and backgrounds stay sharp. The default is 0.
@@ -115,7 +115,7 @@ At 0 it reads **Off**, and backgrounds stay sharp. The default is 0.
 | --- | --- |
 | The background image you choose for a chat | With that chat on the server. You see it on any device where you open the chat. |
 | Folders and their assignments | On the server, with the library. |
-| The default Roleplay background and **Background Blur** | With your app settings. They sync to other browsers and devices that use the same server. |
+| The default Roleplay background and **Background blur** | With your app settings. They sync to other browsers and devices that use the same server. |
 
 For the full sync model, see [How settings sync across devices](../settings/settings-overview.md#how-settings-sync-across-devices).
 

@@ -4,7 +4,7 @@ Marinara Engine localizes application interface text while leaving model prompts
 
 English is the canonical locale and the runtime fallback. A missing community translation therefore displays the English text instead of a translation key or an empty control.
 
-Users select their interface language in **Settings → General → App Behavior → Language**. A new install also asks for it once, on a screen of its own before the tour. The selection changes Marinara's controls and guidance, not model prompts, authored content, or chat messages. Selecting a non-English language downloads its pack if needed; **Refresh language pack** fetches updated translations. Downloaded packs are kept in `DATA_DIR/ui-packs` and work offline. Failed downloads leave the current language and installed pack unchanged. Packs are never downloaded automatically on startup or update.
+Users select their interface language in **Settings → General → App behavior → Language**. A new install also asks for it once, on a screen of its own before the tour. The selection changes Marinara's controls and guidance, not model prompts, authored content, or chat messages. Selecting a non-English language downloads its pack if needed; **Refresh language pack** fetches updated translations. Downloaded packs are kept in `DATA_DIR/ui-packs` and work offline. Failed downloads leave the current language and installed pack unchanged. Packs are never downloaded automatically on startup or update.
 
 ## Supported interface languages
 
