@@ -78,7 +78,7 @@ As **Negative tags** de um card ou de uma persona chegam ao modelo que escreve o
 
 **Send Avatar References** (enviar avatares como referência) envia ao serviço de imagens os avatares de personagens e personas, ou os sprites deles, como imagens de referência, para que o modelo possa copiar um rosto ou uma roupa. Nem todo serviço aceita essas imagens. Em um chat de Roleplay, é uma lista como **Attach Card Appearance**. Com vídeos incluídos, um clipe cujo **First frame** (primeiro quadro) é **Prompt only** começa com o avatar ou o sprite do personagem, e a opção aparece como **Prompt only (avatar from Send Avatar References)**.
 
-Um personagem ou persona com **Use as reference for illustrations** (usar como referência para ilustrações) ativado, abaixo da [Character Sheet](../characters/sprites.md#character-sheet), envia essa ficha no lugar do avatar. A ficha vai para as ilustrações mesmo com **Send Avatar References** desativado. Nesse caso, só as fichas são enviadas, sem avatares nem sprites.
+Um personagem ou persona com **Use as reference for illustrations** (usar como referência para ilustrações) ativado, abaixo da [Character Sheet](../characters/sprites.md#character-sheet), envia essa ficha no lugar do avatar. A ficha vai para as ilustrações mesmo com **Send Avatar References** desativado. Nesse caso, só as fichas são enviadas, sem avatares nem sprites. Um card assim não precisa de texto em **Aparência** quando a ficha é enviada a um serviço de imagens que copia um personagem de uma imagem, como NovelAI V4.5 e V5, GPT Image ou Gemini: o redator do prompt deixa a aparência por conta da ficha.
 
 **Reference pictures go to** (destino das imagens de referência) define quem recebe as imagens de referência, incluindo as fichas:
 

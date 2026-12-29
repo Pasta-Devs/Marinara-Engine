@@ -1448,3 +1448,61 @@ These are translation choices, not a new native-reader review.
 - `roleplay/commands.md`: a *mask* is **die Maske**, the *phrase* it shows is **die Formulierung**, and the *truth* behind it is **die Wahrheit**. **Masks**, **Masked phrases**, **Hidden**, **Spoiler**, **Truth** and **Who else knows the truth** have no value in the UI pack yet.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0 (2026-12-29)
+
+Terms chosen for the interface texts that had no translation yet:
+
+- Player Setup = Spieler-Einrichtung
+- Server & Updates = Server und Updates
+- Backup & Restore = Backup & Wiederherstellung
+- Data (settings tab) = Daten
+- Images & Video = Bilder und Videos
+- Image/Video prompt templates = Vorlagen für Bild-Prompts / Vorlagen für Video-Prompts
+- Admin secret = Admin-Geheimwert; Admin Access = Admin-Zugriff
+- Background Requests = Hintergrundanfragen
+- Source mode = Quellcode-Modus
+- Custom Script Tools = Eigene Skript-Tools
+- Jobs = Aufgaben; Accounts = Konten; Built-in = Eingebaut
+- Speak as = Sprechen als; Text a character = Charakter anschreiben; Guide the reply = Antwort leiten; Unhide = Wieder zeigen; Change speaker = Sprecher ändern
+- text (SMS) = Nachricht; Story phone = Story-Handy; All texts = Alle Nachrichten; Open phone = Handy öffnen
+- phone (the device) = Smartphone, but Handy in the push notification window, whose existing texts say Handy
+- Backfill Trackers = Tracker nachholen
+- Masks = Masken; masked phrase = maskierte Stelle (on screen) / Umschreibung (the shown phrase); truth = Wahrheit
+- Pending Influences = Ausstehende Einflüsse
+- Follows / Leads / Together = Folgt / Gibt vor / Gemeinsam; Shared time = Gemeinsame Zeit; Redraft = Neu entwerfen
+- Get reply now = Jetzt antworten lassen
+- Scene Summary Prompt = Prompt für die Szenenzusammenfassung
+- Voice script & takes = Sprachskript & Aufnahmen; take = Aufnahme
+- Private notes = Private Notizen; Summary headers & present range = Kopfzeilen & aktueller Bereich; Read behind = Rückblickend lesen
+- Wardrobe item = Garderobeneintrag; Transformation = Verwandlung (Form = Gestalt)
+- Image appearance = Bild-Aussehen; GM voice = GM-Stimme
+- RPG pools = RPG-Ressourcen; Tracking note = Tracking-Notiz; Sync from card = Mit Karte abgleichen
+- Icon pack = Symbolpaket; recovery check = Erholungsprobe; basic save = einfacher Rettungswurf
+- Marinara Native = Marinara-Format; batch ZIP = Sammel-ZIP
+- Float (a window) = als schwebendes Fenster öffnen
+- Reduce motion and effects = Bewegung und Effekte reduzieren; Revision history = Versionsverlauf
+- Professor Mari presets = Presets für Professor Mari; Büro-Mari, Klassische Mari, Goldene Chad-Mari, After-Party-Mari, Party-Mari, Safari-Mari, Wilde Waschbär-Mari
+- Introduction to AI roleplay = Einführung in KI-Roleplay
+- Report a problem = Problem melden
+- Multiplayer room = Mehrspielerraum; storage format = Speicherformat
+- Shared voice (help texts) = Stimme für alle Charaktere, as the existing field label
+
+Places that a native reader should look at first:
+
+- settings.navigation.searchHint: the English example is 'bigger text', but that search keyword exists only in English, so a literal German phrase would find nothing. I used „Schriftgröße“, which matches a German setting name. This departs from the English on purpose.
+- agents.thoughts.call.pass.* (flags, holding, species, worn, wounds): names of internal passes of the Beholder agent, translated without seeing them on screen
+- editor.groups.cardLook / cardTalk / cardWho / cardWorld: shortened to „Äußeres“, „Sprechweise“, „Wer das ist“, „Die eigene Welt“ to avoid a gender
+- editor.tabs.agentConnection (Model override) = „Eigenes Modell“: free, but short
+- combat.ruleset.event.contestAgainst*: '{{against}} SG {{dc}}' depends on what the ruleset puts in {{against}}; read once in a real fight
+- ui.cards.gallery.*: {{name}} can be a name or „diesen Charakter“ / „diese Persona“; the sentences are built for the accusative
+- ui.chat.summarypopover.readBehind = „Rückblickend lesen“: hard to say briefly in German
+- roleplay.phone.title = „Story-Handy“ and Handy/Smartphone used side by side: a native speaker may prefer one word everywhere
+- chat.message.actions.names.speak = „Sprechen“ follows the existing label; „Vorlesen“ would be clearer in both places
+- ui.presets.sectionstab.recentHistory: „Recent History“ left in English, because the neighbouring markers Chat History and Chat Summary show in English in the app
+- ui.modals.whatsnewmodal.release254.*: names seen in the screenshots (Night Shift, The Last Departure, The Lantern Ball, Moonlit compass, Midnight masquerade, House uniform, Two blue trains) are left in English
+- multiplayer.guest.build*: class names (Blade, Guard, Herald, Hexer, Marksman, Mender, Scout, Channeler) left in English like the existing game texts
+- Existing German mixes terms that I could not unify: Verkörpern/Impersonate, Game Master/Spielleiter, Gruppe/Party, Zweig/Verzweigung, Key/Schlüssel, Unterhaltung/Conversation, Spiel-Assets/Spielressourcen, Themes/Designs, Revision/Version, Presets/Voreinstellungen, Sprachmodell (used for both voice models and language models, e.g. connections.defaults.found.audio_*)
+- Outdated German, not changed: desktop.channel.builtInDetail and desktop.channel.noSourceMode (say „Einstellungen > Erweitert > Aktualisierungen“, the section is now „Server und Updates“), ui.panels.extensionsettings.personalExtensionManagementNeeds… (says „Admin-Zugang“, now „Admin-Zugriff“)
+
+These are translation choices, not a native-reader review.

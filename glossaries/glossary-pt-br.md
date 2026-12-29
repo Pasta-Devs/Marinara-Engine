@@ -1062,3 +1062,98 @@ These are translation choices, not a new native-reader review.
 - `roleplay/commands.md`: a *mask* is **a máscara**, the *phrase* it shows is **a expressão**, and the *truth* behind it is **a verdade**. **Masks**, **Masked phrases**, **Hidden**, **Spoiler**, **Truth** and **Who else knows the truth** have no value in the UI pack yet.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0 (2026-12-29)
+
+Terms chosen for the interface texts that had no translation yet:
+
+- Change speaker = Mudar quem fala
+- Agent thoughts = Pensamentos do agente
+- Pass (lane) = Etapa
+- Masks = Máscaras; masked phrase = expressão mascarada
+- Unhide = Reexibir
+- Speak as = Falar como
+- Text a character = Escrever a um personagem; texts = mensagens
+- Direction, guidance = Orientação
+- Attach and more = Anexar e mais
+- Tall/Wide = Vertical/Horizontal
+- Branch from here = Ramificar a partir daqui
+- Regenerate = Gerar novamente
+- Scene Summary = Resumo da cena; template = modelo
+- Quick Access = Acesso rápido
+- Weather effects = Efeitos de clima
+- Backfill Trackers = Preencher trackers
+- Schedules = Agendas; Schedule AI = IA da agenda
+- Jobs = Tarefas; Built-in (tab) = Embutidos
+- Lite build = versão Lite
+- What this phone sends = O que este celular envia
+- Source mode = Modo código-fonte; build = compilar
+- Engine in This App = Engine neste aplicativo; Switch Engine = Trocar de Engine
+- App Version = Versão do aplicativo
+- Basics = Básico; Card details = Detalhes do card; Game stats = Status de jogo
+- Greetings & dialogue = Saudações e diálogo; Prompts & scripts = Prompts e scripts; Personality & story = Personalidade e história
+- Model override (tab) = Substituição de modelo
+- Lorebook writer = Escritor de lorebook
+- Timing = Momento de acionar
+- Player Setup = Configuração do jogador
+- icon pack = pacote de ícones; Loot = Saque
+- Party minigames = Minijogos do grupo; Quick-time event = Evento de reação rápida
+- Bind/Unbind = Vincular/Desvincular; Draw (weapon) = Sacar; square = casa
+- Shared scene = Cena compartilhada; hosting = hospedar; host = anfitrião
+- host device = dispositivo que hospeda o Marinara / dispositivo anfitrião
+- Terms of use = Termos de uso; report = relato
+- influence = influência; Story phone = Celular da história
+- Shared time = Tempo em comum; Follows/Leads/Together = Segue/Lidera/Juntos
+- Redraft = Refazer; Out of date = Desatualizada
+- Beetroot/Midnight/Squid Ink = Beterraba/Meia-noite/Tinta de lula
+- Background Requests = Requisições em segundo plano; Marinara notices = Avisos do Marinara
+- Custom Script Tools = Ferramentas de script personalizadas
+- Automatic Reply Notifications = Notificações de respostas automáticas; Generation completions = Conclusões de geração; Message Reply Sounds = Sons de resposta de mensagem
+- settings topics = Tópicos; Revision history = Histórico de revisões
+- Pulse accent colors = Pulsar cores de destaque; Tint menus = Tingir os menus com a cor de destaque
+- Reduce motion and effects = Reduzir movimento e efeitos
+- negative tags = tags negativas; Wardrobe item = item do guarda-roupa
+- RPG pools = Recursos de RPG; Status bars = Barras de status; Outfit = Roupa
+- Voice script & takes = Roteiro de voz e gravações; take = gravação; emotion cues = indicações de emoção
+- Re-summarize = Resumir de novo; Keep as is = Manter como está; Read behind = Atraso de leitura; private notes = notas privadas
+- Send Public Face = Enviar Face pública; Get reply now = Obter resposta agora
+- Guided re-roll = Novo sorteio guiado
+- Floating Windows = Janelas flutuantes; Float X = Abrir X em uma janela flutuante; Dock = Acoplar
+- Backup & Restore = Backup e restauração; Data (tab) = Dados; Server & Updates = Servidor e atualizações; Debug & Support = Depuração e suporte
+- Model Request Parameters = Parâmetros de requisição do modelo
+- Image/Video prompt templates = Modelos de prompt de imagem/vídeo
+- Conversation Presentation = Apresentação do Conversation
+- Professor Mari presets = Presets da Professor Mari
+- Classic/Office/Party/After-Party/Golden Chad/Feral Raccoon/Safari Mari = Mari clássica/de escritório/de festa/de ressaca/Chad dourada/guaxinim selvagem/safári
+- GM voice = Voz do GM; Image appearance = Aparência nas imagens
+- Marinara Native = Nativo do Marinara; Compatible JSON = JSON compatível; PNG Card = Card PNG; batch ZIP = ZIP com vários arquivos
+- Top level = Nível superior; New subfolder = Nova subpasta
+- Older Summaries = Resumos mais antigos; Recent History = Histórico recente; Max messages = Máximo de mensagens; Current Wardrobe = Guarda-roupa atual
+- Bad end = Lado ruim; High/Low is bad = Alto/Baixo é ruim; Ranges = Faixas; Tracking note = Nota de acompanhamento
+- All (AND)/Any (OR) = Todas (E)/Qualquer (OU); Tag match mode = Como combinar as tags
+- Sync from card = Sincronizar com o card; Upload from this device = Enviar deste dispositivo; Add to Pictures = Adicionar às imagens
+
+Places that a native reader should look at first:
+
+- ui.chat.summarypopover.readBehind: 'Atraso de leitura' is a literal coinage
+- schedule.links.kind.leads 'Lidera': short label for a schedule that others adapt to
+- agents.thoughts.call.pass.*: single-word lane names without context; 'flags' = 'sinais' is a guess
+- multiplayer.guest.fightDesignate ('Deixar passar'), fightHeighten ('Intensificar contra'), bagBind ('Vincular'): rules terms, chosen from the code around them
+- game.combat.ruleset.event.dyingValue*: 'sob {{dying}}' depends on the word the ruleset puts in; a native speaker who plays should read them
+- game.combat.ruleset.event.shiftCrash: the present translation ('por destruir {{source}}') was left, but 'crash' is a rules term here (initiative driven down) and it is probably wrong
+- chat.input.forms.remind.time 'Daqui a': works as a lead-in to the number fields, less so as a lone label
+- editor.talkativeness.chatty/quiet 'Fala muito'/'Fala pouco': slider ends, longer than the English
+- mari.appearancePacks.* (golden 'Mari Chad dourada', raccoon, party): jokes, worth a native ear
+- Character Sheet: the image reference sheet and the RPG sheet are both 'Ficha de personagem', as in the present interface; they may be confused
+- RPG pools: 'Recursos de RPG' follows the Portuguese guides, but the persona editor's present heading for the same thing is 'Reservas' (ui.personas.personastatstab.pools)
+- ui.modals.whatsnewmodal.release254.*: names of items, chats and scenes stay in English because the pictures show them; 'Classic' combat written as 'Por turnos', the button's name
+- game.combat.preference.narrated kept as 'Narrated', like the neighbouring present texts
+- multiplayer.persona.disclosureGame: 'Classic' kept in English
+- Docked, Compact, Expanded, Glued Side Panel and similar option names stay in English in help texts, because the app shows those options in English; the same for the Chat History and Chat Summary markers of the preset editor
+- onboarding.agents.phoneBody uses the button's present Portuguese name 'Baixar agentes'; the English button is now 'Agent Organizer'. The same eight keys as in Spanish are stale
+- desktop.channel.noSourceMode and desktop.channel.builtInDetail still point to 'Atualizações'; the section is now 'Servidor e atualizações'
+- Older texts that are out of date: ui.connections.connectioneditor.embeddingConnection (English 'Embedding provider'), ui.agents.agenteditor.connectionOverride (English 'Model override', shown as 'Substituição de conexão' while the tab is 'Substituição de modelo'), ui.chat.slash.usage.guided
+- home.professorMari.widgetDescriptionTouch says 'perdido', which gives the user a gender
+- The present interface mixes 'integrado' and 'embutido' for 'built-in'; I used 'Embutidos' for the Connections tab, because most of that area and its guides do
+
+These are translation choices, not a native-reader review.

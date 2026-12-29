@@ -879,3 +879,72 @@ These are translation choices, not a new native-reader review.
 - `roleplay/commands.md`: a *mask* is **le masque**, the *phrase* it shows is **la formule**, and the *truth* behind it is **la vérité**. **Masks**, **Masked phrases**, **Hidden**, **Spoiler**, **Truth** and **Who else knows the truth** have no value in the UI pack yet.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0 (2026-12-29)
+
+Terms chosen for the interface texts that had no translation yet:
+
+- text (story SMS) = texto
+- Text a character = Écrire à un personnage
+- Send text = Envoyer le texto
+- Story phone = Téléphone de l'histoire
+- All texts = Tous les textos
+- Speak as = Parler en tant que
+- Change speaker = Changer d'intervenant
+- speaker (voice script) = locuteur
+- Masks = Masques; Masked phrases = Formules masquées; Truth = Vérité
+- Pending influences = Influences en attente
+- Agent thoughts = Pensées des agents
+- Backfill Trackers = Rattraper les trackers; Start Backfill = Lancer le rattrapage
+- Voice script & takes = Script vocal et prises; New take = Nouvelle prise; emotion cues = indications d'émotion
+- Source mode = Mode code source; build = compiler; built-in version = version intégrée
+- Player Setup = Configuration du joueur
+- Professor Mari presets = Presets de Professor Mari; Office Mari = Mari au bureau; Classic Mari = Mari classique; After-Party Mari = Mari lendemain de fête; Golden Chad Mari = Chad Mari dorée
+- Shared time = Temps partagé; Follows / Leads / Together = Suit / Mène / Ensemble; Link characters = Lier des personnages; Out of date = À mettre à jour; Redraft = Refaire
+- Older Summaries = Résumés plus anciens; Recent History = Historique récent; Current Wardrobe = Garde-robe actuelle
+- Private notes = Notes privées; Re-summarize = Résumer à nouveau; Keep as is = Garder tel quel; Messages changed = Messages modifiés; Read behind = Retard de lecture
+- Data (settings tab) = Données; Server & Updates = Serveur et mises à jour; Backup & Restore = Sauvegarde et restauration
+- Image / Video prompt templates = Modèles de prompt d'image / Modèles de prompt vidéo
+- Automatic Reply Notifications = Notifications de réponse automatique; Message Reply Sounds = Sons des réponses; Reply sound = Son de réponse
+- Accent pulse stays Pulsation de l'accent; Reduce motion and effects = Réduire les animations et les effets
+- Marinara's host device = appareil hôte de Marinara
+- Swipe controls = commandes de swipe
+- Reasoning (settings labels) = raisonnement
+- Use widget colors/font/shape in chat = Utiliser les couleurs/la police/la forme du widget dans le chat
+- Conversation Presentation = Présentation de Conversation
+- Model override = Modèle de remplacement; Timing = Déclenchement; Basics = Informations de base; Card details = Détails de la fiche; Game stats = Caractéristiques de jeu
+- Compatible JSON = JSON compatible; Marinara Native = Natif Marinara; Compatible PNG Card = Fiche PNG compatible
+- Float X = Faire flotter X; Dock X back into the sidebar = Réancrer X dans la barre latérale
+- Engine in This App = Engine dans cette application; Switch Engine = Changer d'Engine
+- Background Requests = Requêtes en arrière-plan; Marinara notices = Avis de Marinara
+- App icon = Icône de l'application (Betterave, Minuit, Encre de seiche)
+- Report a problem = Signaler un problème; Offensive AI reply = Réponse choquante de l'IA
+- Quick-time event = Événement de réflexes; Pick the lock = Crocheter la serrure; Match the runes = Associer les runes
+- volunteers (AI Horde) = bénévoles
+- negative tags = tags négatifs; background remover = outil de détourage par IA
+- initiative crash (Exalted-style rules) = faire chuter l'initiative
+
+Places that a native reader should look at first:
+
+- changed files: 278 of 726 rewritten. Many of the texts I left still fit, but the older French says more than the now shorter English (settings.controls.*.help, settings.personalExtensions.*, ui.panels.appearancesettings.*).
+- ui.panels.appearancesettings.chooseHowAvatarsSitNextToRoleplayMessagesNone, chooseWhetherGameModeUsesAClassicDialogueBox, showsEachChatsOwnBackgroundAsAMutedBanner, ui.panels.trackerpanelappearancedrawer.*, settings.controls.alwaysShowDockedThoughts.help: option names stay English (None, Glued Side Panel, Classic, History Above Dialogue Box, Active & Hovered, Docked, Floating, Compact, Expanded) because the buttons are written in English in SettingsPanel.tsx. Translate them once those buttons can be translated.
+- ui.diagnostics.storageHealthBanner.openBackups: the English still says Backup & Export; I used the section's new name, Sauvegarde et restauration.
+- Tracker Panel: older strings outside my files say both 'Tracker Panel' and 'Panneau des trackers' (e.g. settings.controls.replaceTrackerIcons.label, ui.chat.trackerpaneltogglebutton.showTrackerPanel); I used Panneau des trackers.
+- connections.defaults.followsMain (already translated) says 'Suit Principal' while other texts say 'Main'; connections.defaults.featureOption.random says 'Aléatoire' where other texts say 'Shuffle'.
+- navigation.sidebarHelp.* (existing strings outside my files: characters, personas, chats, lorebooks, agents, presets, trackerPanel) address the user as vous; the rest of the app says tu.
+- Older strings outside my files write the settings path as 'Réglages → …', mine write 'Paramètres → …' (e.g. seasonalThemes.*.greetingDetails, ui.colors.messageBoxHelp).
+- editor.tabs.agentConnection: the tab is 'Modèle de remplacement', but the existing field label ui.agents.agenteditor.connectionOverride is still 'Connexion de remplacement'.
+- 'Public Face' is 'Profil public' in the interface, while the French guides mostly say 'image publique'.
+- roleplay.phone.*, chat.input.forms.dm.*: 'texto' for in-story texts and 'Écrire à un personnage' for the action; check the tone.
+- roleplay.commands.mask.display.hidden: 'Invisible', chosen because 'Masqué' would be confused with masks.
+- agents.thoughts.call.pass.*: terse lower-case names of tracker passes, translated from the code.
+- multiplayer.guest.fightLift, fightHeighten, fightDesignate, fightCarry: one-word combat buttons, guessed from the code ('Niveaux d'élévation', 'Désavantager', 'Laisser passer', 'Emmener').
+- game.combat.ruleset.event.dyingValue*: a condition name is inserted mid-sentence; article and gender cannot agree with it.
+- game.combat.ruleset.event.shiftCrash: the old French meant 'collided with'; I took 'crashing' as the initiative crash rule. Someone who plays that system should confirm the term.
+- ui.chat.summarypopover.readBehind: 'Retard de lecture' for a very short English label.
+- roleplay.linkedRoleplayChoice (ui.chat.chatsettingsdrawer.linkedRoleplayChoice.inStory): 'Dans l'histoire' completes the label 'La Conversation est'.
+- editor.keywords.*: French search words with accents; whether a search without accents finds them depends on the app.
+- ui.modals.whatsnewmodal.release254.*: chat, outfit and item names stay English to match the pictures and videos.
+- Texts about preset markers and agent phases keep Chat History, Chat Summary, Pre-Generation, Parallel and Post-Processing in English, as the app shows them.
+
+These are translation choices, not a native-reader review.

@@ -1196,3 +1196,63 @@ These are translation choices, not a new native-reader review.
 - `roleplay/commands.md`: a *mask* is **मास्क**, the *phrase* it shows is **वाक्यांश**, and the *truth* behind it is **सच**. **Masks**, **Masked phrases**, **Hidden**, **Spoiler**, **Truth** and **Who else knows the truth** have no value in the UI pack yet.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0 (2026-12-29)
+
+Terms chosen for the interface texts that had no translation yet:
+
+- influence (linked chat) = असर
+- text on the story phone = मैसेज; chat message = संदेश
+- Story phone = कहानी का फ़ोन
+- Shared time = साझा समय; Follows / Leads / Together = पीछे चलें / आगे चलें / साथ चलें; Redraft = फिर से ड्राफ़्ट करें; Out of date = पुराना हो गया
+- Masks = मास्क; masked phrase = मास्क वाला वाक्यांश; truth = सच
+- Terms of use = इस्तेमाल की शर्तें; Privacy policy = प्राइवेसी पॉलिसी
+- invitation = न्योता; guest = मेहमान; fingerprint = फ़िंगरप्रिंट
+- floating window = तैरती विंडो; Dock = डॉक करें; top bar = ऊपर की पट्टी
+- Source mode = सोर्स मोड; source = सोर्स कोड; build = बिल्ड
+- Revision history = रिविज़न हिस्ट्री
+- Wardrobe outfit = पोशाक; tracker outfit = पहनावा; transformation = रूपांतरण; Restore point = रीस्टोर पॉइंट
+- RPG pools = RPG पूल; stat bar = स्टैट बार; ranges = रेंज
+- voice script and takes = आवाज़ की स्क्रिप्ट और टेक; emotion cues = भाव के संकेत
+- private notes = निजी नोट्स; Re-summarize = फिर से सारांश बनाएँ; Read behind = इतना पीछे रहें; Semantic retrieval = सिमैंटिक रिट्रीवल; Older Summaries = पुराने सारांश
+- guidance = दिशा-निर्देश in settings; मार्गदर्शन in the replay details window, as its present texts have it
+- Advanced Memory = उन्नत मेमोरी
+- Backfill Trackers = ट्रैकर बैकफ़िल करें; Quick Access = क्विक एक्सेस; More = ज़्यादा; Unhide = फिर दिखाएँ
+- Player Setup = खिलाड़ी सेटअप
+- Data = डेटा; Server & Updates = सर्वर और अपडेट; Backup & Restore = बैकअप और रीस्टोर; Debug & Support = डीबग और सपोर्ट; Images & Video = इमेज और वीडियो
+- Prompt Overrides = प्रॉम्प्ट ओवरराइड; Image/Video prompt templates = इमेज/वीडियो प्रॉम्प्ट टेम्पलेट; Model Request Parameters = मॉडल रिक्वेस्ट पैरामीटर
+- Speech-to-text = स्पीच टू टेक्स्ट; Weather effects = मौसम इफ़ेक्ट; Reduce motion and effects = एनिमेशन और इफ़ेक्ट कम करें; reasoning = रीज़निंग
+- Automatic Reply Notifications = अपने-आप आए जवाबों के नोटिफ़िकेशन; Message Reply Sounds = जवाब आने की आवाज़ें; Reply sound = जवाब आने की आवाज़; Conversation Presentation = Conversation प्रस्तुति
+- Professor Mari presets = Professor Mari प्रीसेट; Classic / Office / Party / After-Party / Golden Chad / Feral Raccoon / Safari Mari = क्लासिक Mari / ऑफ़िस वाली Mari / पार्टी वाली Mari / पार्टी के बाद वाली Mari / गोल्डन चैड Mari / जंगली रैकून Mari / सफ़ारी Mari
+- Marinara's host device = Marinara चलाने वाला डिवाइस
+- shared speech or voice = सभी कैरेक्टर की साझा आवाज़
+- characters as a count of letters = अक्षर, so it is not read as AI characters
+- Compatible JSON / PNG = कम्पैटिबल JSON / PNG; Marinara Native stays Latin
+- Options that are hard-coded English in the app stay Latin inside help texts: Docked, Floating, Compact, Expanded, None, Glued Side Panel, Active & Hovered, Classic, History Above Dialogue Box, Auto
+
+Places that a native reader should look at first:
+
+- settings.accessStatus.devices.title, .devices.loadFailed, .devices.signOutOthersConfirm, .login.changed, .login.changeHint, .pairing.hint, .peer.allowlist, .peer.privateNetwork, .peer.tailscale, .fix.allowlist: the older Hindi uses डिवाइस as feminine. My texts in the same window use the masculine, as most of the app does. These keys were not in my files.
+- mari.needsYou.then.held, .file, .install, .delete: the present Hindi names the buttons in English (Apply, Undo, Don't apply), but the buttons are Hindi.
+- ui.characters.onboarding.tutorialResultBefore says only 'Roleplay चैट सेट करते समय'. I put 'या Conversation' into tutorialResultAfter; the first half should be reworded.
+- ui.panels.advancedsettings.copySupportDiagnostics is half English ('Support Diagnostics कॉपी करें'). settings.search.copySupportDiagnostics.label was made to match it.
+- connections.tts.category says 'टेक्स्ट से आवाज़'; everywhere else it is 'टेक्स्ट टू स्पीच'. tts.errors.timeout and ui.characters.voice.* still name it in Latin.
+- settings.application.docsLanguage.* writes 'English'; settings.application.language.* writes 'अंग्रेज़ी'.
+- ui.chat.slash.usage.impersonate_draft and .impersonate_post: the present Hindi is still English.
+- connections.audioGeneration.connection, .defaultChoice, roleplay.commands.sound.defaultConnection, .requirements: the present Hindi speaks of a connection or ElevenLabs where the English now says account or compatible connection.
+- ui.panels.ttsconfigcard.allCharactersVoice: English 'Shared voice', Hindi 'सभी कैरेक्टर की आवाज़'. My help texts follow the Hindi label.
+- game.worldKit.setup.cultures, .cultureName, .addCulture keep समुदाय (community), although the English now says Culture.
+- chat.help.* and some older onboarding texts use older words (पात्र, शाखा, प्रविष्टि) or name Home, Settings and Documentation in Latin though the labels are Hindi.
+- multiplayer.password counts letters as 'कैरेक्टर'; multiplayer.passwordSpaces follows it. Other places now say अक्षर.
+- schedule.links.kind.*: पीछे चलें / आगे चलें / साथ चलें are short button words; check that the direction is clear.
+- roleplay.linkedChat.*: influence = असर; check that it reads naturally in 'बाकी असर'.
+- ui.chat.summarypopover.readBehind: 'इतना पीछे रहें' is a free rendering of 'Read behind'.
+- ui.personas.personastatstab.direction: 'Bad end' = 'बुरा सिरा'.
+- agents.thoughts.call.lane: 'Pass' = चरण; chat.input.menu.sections.reference = जानकारी.
+- multiplayer.guest.fightHeighten, .fightDesignate, .bagBind, .bagUnbind: game-rule words with no set Hindi term.
+- chat.presence.storyTime.roundsOrHeard_*, chat.input.forms.remind.hoursShort, .minutesShort: full Hindi words instead of short forms; check that they fit on phones.
+- ui.modals.whatsnewmodal.release254.*, mari.appearancePacks.*.description, ui.chat.homeprofessormarichat.welcomeIntro ('skill issue') and home.professorMari.*: jokes; a native speaker should check the tone.
+- onboarding.introduction.cards.*: button names are inserted inside sentences; worth one look on the screen.
+- ui.presets.sectionstab.recentHistory: stays Latin like the present Chat History and Chat Summary markers.
+
+These are translation choices, not a native-reader review.

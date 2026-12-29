@@ -1168,3 +1168,58 @@ These are translation choices, not a new native-reader review.
 - `roleplay/commands.md`: a *mask* is **面具**, the *phrase* it shows is **说法**, and the *truth* behind it is **真相**. **Masks**, **Masked phrases**, **Hidden**, **Spoiler**, **Truth** and **Who else knows the truth** have no value in the UI pack yet.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0 (2026-12-29)
+
+Terms chosen for the interface texts that had no translation yet:
+
+- Source mode = 源代码模式; copy of the source = 源代码副本; built-in version = 内置版本; npm registry = npm 仓库
+- Server & Updates = 服务器与更新; Backup & Restore = 备份与恢复; Data (settings tab) = 数据; App Version = 应用版本; Revision history = 版本历史; Debug & Support = 调试与支持
+- Engine in This App = 此应用中的 Engine; Connect to another device = 连接到其他设备; Background Requests = 后台请求; Background model list refresh = 后台刷新模型列表; Marinara notices = Marinara 通知
+- Player Setup = 玩家设置; editor tabs: Basics = 基础信息, Card details = 角色卡详情, Model override = 模型覆盖, Opening questions = 开场问题
+- mask = 面具; masked phrase = 戴面具的说法; truth = 真相; Spoiler = 剧透
+- text (story phone) = 短信; Text a character = 给角色发短信; Story phone = 故事手机; All texts = 全部短信; Open phone = 打开手机; private = 私聊; Out of character = 戏外
+- influence = 影响; Pending Influences = 待生效的影响
+- Shared time = 共处时间; Link characters = 关联角色; Together / Leads / Follows = 共同 / 主导 / 跟随; Redraft = 重新起草; Out of date = 已过时
+- Voice script & takes = 语音脚本与音频版本; take = 音频版本; New take = 生成新版本; line = 台词; emotion cue = 情绪提示
+- Private notes (summaries) = 私密笔记; Re-summarize = 重新摘要; Keep as is = 保持原样; Messages changed = 消息已更改; Timeframe = 时间段; Read behind (summaries) = 延后读取
+- Older Summaries = 较早的摘要; Recent History = 近期历史; Current Wardrobe = 当前衣橱; Scene Summary = 场景摘要
+- Backfill Trackers = 补填追踪器; Change speaker = 更改发言者; Agent thoughts = 智能体的思考; pass (tracker) = 分项
+- Status bar ranges = 区间; effect = 影响; Tracking note = 追踪备注; Bad end = 差的一端 (High is bad 高为差, Low is bad 低为差)
+- Avatar while worn = 穿着时用作头像; Reference for image generation = 用作图像生成参考; Negative tags = 负面标签; Image appearance = 图片外貌
+- GM voice = GM 语音; global narrator = 全局旁白; look (Slurp) = 造型; Marinara Native = Marinara 原生; Compatible JSON = 兼容 JSON
+- Float / Dock = 浮动 / 停靠; Top level = 顶层; New subfolder = 新建子文件夹; package = 软件包
+- Mari presets: Classic Mari = 经典 Mari, Office Mari = 办公室 Mari, Party Mari = 派对 Mari, Safari = 探险家 Mari, Raccoon = 野生浣熊 Mari, Golden = 黄金大佬 Mari, Hungover = 派对之后的 Mari
+- App icons: Beetroot = 甜菜根, Carbonara = 培根蛋酱, Midnight = 午夜, Pesto = 青酱, Squid Ink = 墨鱼汁
+- Multiplayer: host = 主持人, room = 房间, guest = 访客, round = 回合, pass = 跳过, invite code = 邀请码, fingerprint = 指纹, bag = 背包, gear = 装备, Shared scene = 共享场景
+- tray = 系统托盘; notification area = 通知区域; macOS Dock = 程序坞; headless server = 无头服务器; icon pack = 图标包
+- Release notes 2.5.4: chat, item and outfit names seen in the screenshots (Night Shift, The Last Departure, Moonlit compass, House uniform, Midnight masquerade) stay in English; 'the Doctor' = 博士
+
+Places that a native reader should look at first:
+
+- roleplay.commands.mask.phrase and roleplay.commands.mask.display.*: 戴面具的说法 for 'masked phrase' is coined; a native speaker should say whether it reads naturally
+- agents.thoughts.call.lane: 分项 for a tracker 'pass' is coined
+- multiplayer.guest.fightHeighten: 强化对象 is a guess at what 'Heighten against' asks for
+- mari.appearancePacks.golden.label: 黄金大佬 Mari is a playful choice
+- ui.personas.personastatstab.direction, directionHighBad, directionLowBad, directionNeutral: short labels (差的一端, 高为差, 低为差, 都不是) may need softer wording
+- ui.chat.ttsscriptmodal.*: 'take' is 音频版本 because the audio is generated, not recorded; check that it is clear next to 版本 for app versions
+- ui.chat.summarypopover.readBehind: I wrote 延后读取, while the older ui.chat.agentaddsetupfields.readBehind still says 回读消息, which means reading back; the older one should be changed
+- home.professorMari.widgetPhoneDescription and ui.chat.homeprofessormarichat.welcomeIntro: the 'skill issue' joke is rendered as 还不能怪你不会用
+- chat.presence.storyTime.roundsOrHeard_one/_other: I added 轮 to {{heard}} because the English gives a bare number
+- desktop.channel.noSourceMode and desktop.channel.builtInDetail: still quote 设置 > 高级 > 更新, but that section is now 服务器与更新
+- desktop.source.offDetail: says 源码模式 and 源码副本, other texts say 源代码模式 and 源代码副本
+- ui.agents.agentcatalogview.downloadAgents, omnibar.aside.downloadAgents, onboarding.agents.body and ui.agents.agentupdateprompter.*: still say 下载智能体 where the English now says Agent Organizer
+- ui.characters.onboarding.tutorialResultBefore: mentions only roleplay, so tutorialResultAfter had to add the conversation part
+- ui.agents.agenteditor.connectionOverride: still 连接覆盖, while the new tab is 模型覆盖
+- ui.agents.agenteditor.trackerDataMode.pick: 吸取 is the eyedropper sense; it should be something like 选择
+- connections.add.makeMain and connections.add.isMain: mix 'Main 模型' with 主模型
+- chat.help.targets.connectedChat.title: 已连接的聊天, elsewhere 关联聊天
+- settings.gameAssets.meaningMatch.label: 资源, elsewhere 素材
+- ui.characters.colorstab.dialogueHighlightColor: 对白, elsewhere 对话高亮颜色
+- ui.chat.summarypopover.summaryBacklog: quotes “补写摘要”, but the button says 补生成摘要
+- game.combat.ruleset.screen.host: 房主, elsewhere 主持人
+- ui.presets.sectionstab.recentHistoryWarning.duplicate: still 'Recent History 区块', while the marker is now 近期历史
+- navigation.back.toSettingsPanel: 返回设置面板, while the new settings.backToSettings text is 返回设置
+- Mixed terms already in the interface that I could not settle: Music DJ / 音乐 DJ, Character Tracker / 角色追踪器, Persona Stats 人设属性 / 人设状态, 账号 / 账户, Scenario 情景 / 场景, Chat History 聊天记录 / 聊天历史; 任务 also stands for both Jobs and Quests
+
+These are translation choices, not a native-reader review.
