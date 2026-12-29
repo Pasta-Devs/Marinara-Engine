@@ -29,6 +29,7 @@ Die Integration verbindet sich ohne Benutzernamen und Passwort, und im Einrichtu
 
 - Derselbe Rechner: Die Verbindung klappt sofort.
 - Anderes Gerät: Marinara blockiert die Verbindung standardmäßig. Trag die IP-Adresse dieses Geräts (seine Nummernadresse in deinem Netzwerk) in `IP_ALLOWLIST` in `.env` ein. In einem vollständig vertrauenswürdigen Heimnetzwerk kannst du stattdessen `ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK=true` setzen.
+- Anderes Gerät: Zum Anlegen und Ändern der Tools braucht es außerdem das Admin-Secret von Marinara, ein zweites Passwort für heikle Aktionen. [Erstell das Admin-Secret](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) und trag es bei der Einrichtung der Integration unter **Admin Secret** ein.
 - Nutzt Marinara `BASIC_AUTH_USER` und `BASIC_AUTH_PASS` (die Anmeldung), kann sich die Integration nicht anmelden. Sie funktioniert dann nur vom selben Rechner aus oder von einem Gerät in `IP_ALLOWLIST`.
 
 Welche Option die richtige ist, steht unter [Fernzugriff](../REMOTE_ACCESS.md).
@@ -48,7 +49,7 @@ Welche Option die richtige ist, steht unter [Fernzugriff](../REMOTE_ACCESS.md).
 
 1. Geh zu **Settings → Devices & Services** (Einstellungen → Geräte und Dienste) und klick auf **Add Integration** (Integration hinzufügen).
 2. Such nach **Marinara Engine**.
-3. Trag unter **Host** und **Port** ein, wo Marinara läuft. Die Standardwerte sind `localhost` und `7860`.
+3. Trag unter **Host** und **Port** ein, wo Marinara läuft. Die Standardwerte sind `localhost` und `7860`. Läuft Home Assistant auf einem anderen Gerät, trag auch das **Admin Secret** ein.
 4. Klick auf **Submit** (Absenden).
 
 Falls es nicht geklappt hat: Home Assistant zeigt einen Fehler, wenn es Marinara nicht erreicht. Siehe [Fehlerbehebung](#troubleshooting).
@@ -74,10 +75,11 @@ Passiert nichts, prüf, ob `WEBHOOK_LOCAL_URLS_ENABLED=true` gesetzt ist, und si
 
 ## Festlegen, welche Tools die KI nutzen darf
 
-Die Tools sind in acht Kategorien sortiert. Um festzulegen, welche davon Marinara nutzen darf, öffne **Settings → Devices & Services**, klick auf **Marinara Engine** und dann auf **Configure** (Konfigurieren). Dort gibt es zwei Optionen:
+Die Tools sind in acht Kategorien sortiert. Um festzulegen, welche davon Marinara nutzen darf, öffne **Settings → Devices & Services**, klick auf **Marinara Engine** und dann auf **Configure** (Konfigurieren). Dort gibt es drei Optionen:
 
 - **Primary Chat** (Haupt-Chat): der Standard-Chat, auf den die Home-Assistant-Dienste wirken.
 - **Exposed Tool Categories** (freigegebene Tool-Kategorien): die Kategorien, die Marinara nutzen darf.
+- **Admin Secret** (Admin-Secret): das Admin-Secret von Marinara. Du brauchst es nur, wenn Home Assistant auf einem anderen Gerät läuft. Leere das Feld, um es zu entfernen.
 
 | Kategorie | Standard | Tools |
 | --- | --- | --- |
@@ -92,7 +94,7 @@ Die Tools sind in acht Kategorien sortiert. Um festzulegen, welche davon Marinar
 
 > **Warnung:** Mit **Generic Service Calls (Advanced)** kann die KI jeden beliebigen Home-Assistant-Dienst aufrufen. Mit **Locks** kann sie Türen ab- und aufschließen. Beides ist standardmäßig aus. Schalte es nur ein, wenn du es wirklich willst.
 
-Drück auf **Marinara Sync HA Tools** oder starte Home Assistant neu. Sieh dann im Tab **Tools** des Presets-Panels nach.
+Die meisten Tools akzeptieren ein einzelnes Gerät oder einen Raumnamen. Bei einem Raumnamen wirkt das Tool auf alle passenden Geräte in diesem Raum. Änderungen an den Kategorien oder am Admin-Secret greifen, sobald du **Marinara Sync HA Tools** drückst oder Home Assistant neu startest.
 
 ## Entitäten in Home Assistant
 
@@ -111,7 +113,7 @@ Die Integration fragt alle 30 Sekunden bei Marinara nach neuen Chats und Agenten
 
 ### Nach Einstellungsänderungen synchronisieren
 
-Drück auf **Marinara Sync HA Tools** oder starte Home Assistant neu. Sieh dann im Tab **Tools** des Presets-Panels nach.
+Drück auf der Geräteseite von **Marinara Engine** auf **Marinara Sync HA Tools**. Das aktualisiert bestehende Tools an Ort und Stelle, baut den Agenten **Home Assistant** neu auf, falls du ihn gelöscht hast, und deaktiviert Tools aus Kategorien, die du abgeschaltet hast (gelöscht werden sie nicht). Bearbeite die Home-Assistant-Tools in Marinara nicht von Hand. Die nächste Synchronisierung überschreibt deine Änderungen und schaltet die Tools wieder ein.
 
 ## Marinara aus Automationen steuern
 
@@ -161,9 +163,11 @@ Wahrscheinlich wird der Webhook-Aufruf blockiert. Trag `WEBHOOK_LOCAL_URLS_ENABL
 
 Drück auf **Marinara Sync HA Tools** oder starte Home Assistant neu. Sieh dann im Tab **Tools** des Presets-Panels nach.
 
+Läuft Home Assistant auf einem anderen Gerät, lehnt Marinara die Tools ohne das richtige Admin-Secret ab. Unter **Settings → System → Repairs** in Home Assistant steht dann die Antwort von Marinara. Klick bei der Integration auf **Configure**, trag das Secret unter **Admin Secret** ein und drück noch einmal auf **Marinara Sync HA Tools**.
+
 ### Der Home-Assistant-Agent fehlt in meinem Chat
 
-Drück auf **Marinara Sync HA Tools** oder starte Home Assistant neu. Sieh dann im Tab **Tools** des Presets-Panels nach.
+Prüf, ob es den Agenten in Marinara unter Agents gibt. Falls nicht, drück auf **Marinara Sync HA Tools**, um ihn neu aufzubauen. Füg ihn dann unter **Chat Settings → Agents** hinzu.
 
 ### Die Webhook-Adresse von Hand finden
 

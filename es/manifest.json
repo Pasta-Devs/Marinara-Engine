@@ -1,6 +1,6 @@
 {
   "language": "es",
-  "sourceCommit": "f8b1f23d22d420f696460000b65e6403d1bcca47",
+  "sourceCommit": "ce07863fdafbe81bfdcc9e650e4e0f2ca7706af4",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -609,8 +609,8 @@
     },
     {
       "path": "integrations/home-assistant.md",
-      "sha256": "85c18560a08f9c59b4a18e54b6186794f099f4747485ebb8fcd88b166f80e790",
-      "bytes": 11345
+      "sha256": "8b344a9402bda00e6a020d9fe2c076f15c9c77542d6ed31bc17f169637f0fbe1",
+      "bytes": 12905
     },
     {
       "path": "integrations/message-translation.md",

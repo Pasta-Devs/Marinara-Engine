@@ -29,6 +29,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 - 같은 컴퓨터: 별다른 작업 없이 바로 연결됩니다.
 - 다른 기기: Marinara가 기본적으로 연결을 차단합니다. `.env`의 `IP_ALLOWLIST`에 그 기기의 IP 주소(네트워크에서 기기를 가리키는 숫자 주소)를 추가하세요. 완전히 신뢰할 수 있는 가정용 네트워크라면 대신 `ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK=true`로 설정해도 됩니다.
+- 다른 기기: 도구를 만들고 바꾸려면 위험한 작업에 쓰는 두 번째 비밀번호인 Marinara의 관리자 시크릿도 필요합니다. [관리자 시크릿을 만들고](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) 연동을 설정할 때 **Admin Secret**에 입력하세요.
 - Marinara가 `BASIC_AUTH_USER`와 `BASIC_AUTH_PASS`(로그인)를 쓰면 연동 기능은 로그인할 수 없습니다. 이때는 같은 컴퓨터나 `IP_ALLOWLIST`에 있는 기기에서만 동작합니다.
 
 어떤 방법을 고를지는 [원격 접근](../REMOTE_ACCESS.md)을 참고하세요.
@@ -48,7 +49,7 @@ WEBHOOK_LOCAL_URLS_ENABLED=true
 
 1. **Settings → Devices & Services**로 이동해 **Add Integration**을 클릭하세요.
 2. **Marinara Engine**을 검색하세요.
-3. Marinara가 실행 중인 **Host**와 **Port**를 입력하세요. 기본값은 `localhost`와 `7860`입니다.
+3. Marinara가 실행 중인 **Host**와 **Port**를 입력하세요. 기본값은 `localhost`와 `7860`입니다. Home Assistant가 다른 기기에서 실행 중이면 **Admin Secret**도 입력하세요.
 4. **Submit**을 클릭하세요.
 
 작동하지 않는 경우: Home Assistant가 Marinara에 접근할 수 없으면 오류를 표시합니다. [문제 해결](#troubleshooting)을 참고하세요.
@@ -74,10 +75,11 @@ Roleplay(롤플레이), Conversation(대화), Game Mode(게임 모드) 채팅에
 
 ## AI가 쓸 수 있는 도구 고르기
 
-도구는 8가지 카테고리로 나뉩니다. Marinara가 쓸 수 있는 카테고리를 고르려면 **Settings → Devices & Services**를 열고 **Marinara Engine**을 클릭한 다음 **Configure**를 클릭하세요. 옵션은 두 가지입니다.
+도구는 8가지 카테고리로 나뉩니다. Marinara가 쓸 수 있는 카테고리를 고르려면 **Settings → Devices & Services**를 열고 **Marinara Engine**을 클릭한 다음 **Configure**를 클릭하세요. 옵션은 세 가지입니다.
 
 - **Primary Chat**: Home Assistant 서비스가 기본으로 대상으로 삼는 채팅입니다.
 - **Exposed Tool Categories**: Marinara가 쓸 수 있는 카테고리입니다.
+- **Admin Secret**: Marinara의 관리자 시크릿입니다. Home Assistant가 다른 기기에서 실행될 때만 필요합니다. 제거하려면 입력란을 비우세요.
 
 | 카테고리 | 기본값 | 도구 |
 |---|---|---|
@@ -92,7 +94,7 @@ Roleplay(롤플레이), Conversation(대화), Game Mode(게임 모드) 채팅에
 
 > **경고:** **Generic Service Calls (Advanced)**는 AI가 Home Assistant의 어떤 서비스든 호출할 수 있게 합니다. **Locks**는 AI가 문을 잠그고 열 수 있게 합니다. 둘 다 기본적으로 꺼져 있습니다. 원할 때만 켜세요.
 
-대부분의 도구는 기기 하나나 방 이름을 받습니다. 방 이름을 주면 그 방에서 일치하는 모든 기기에 동작합니다. 카테고리 변경은 **Marinara Sync HA Tools**를 누르거나 Home Assistant를 다시 시작하면 적용됩니다.
+대부분의 도구는 기기 하나나 방 이름을 받습니다. 방 이름을 주면 그 방에서 일치하는 모든 기기에 동작합니다. 카테고리나 관리자 시크릿의 변경은 **Marinara Sync HA Tools**를 누르거나 Home Assistant를 다시 시작하면 적용됩니다.
 
 ## Home Assistant 엔티티
 
@@ -160,6 +162,8 @@ Marinara가 실행 중인지, **Host**와 **Port**가 Marinara가 수신 중인 
 ### Tools에 도구가 나타나지 않습니다
 
 **Marinara Sync HA Tools**를 누르거나 Home Assistant를 다시 시작한 다음 Presets 패널의 **Tools** 탭을 확인하세요.
+
+Home Assistant가 다른 기기에서 실행 중이면 Marinara는 올바른 관리자 시크릿 없이는 도구를 거부합니다. 이때 Home Assistant의 **Settings → System → Repairs**에 Marinara의 답이 표시됩니다. 연동에서 **Configure**를 클릭하고 **Admin Secret**에 시크릿을 입력한 다음 **Marinara Sync HA Tools**를 다시 누르세요.
 
 ### 채팅에 Home Assistant 에이전트가 없습니다
 
