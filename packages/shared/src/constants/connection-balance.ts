@@ -54,6 +54,39 @@ export function upstreamBalanceSource(upstream: string): ConnectionBalanceSource
 }
 
 /**
+ * DeepSeek's peak hours, `[from, to)` in UTC, Monday to Friday. All other hours cost half, and so do Chinese public
+ * holidays, which are not listed here. Read from the `source` page on December 29, 2026.
+ */
+export const DEEPSEEK_PEAK_HOURS = {
+  source: "https://api-docs.deepseek.com/quick_start/pricing",
+  utc: [
+    [1, 4],
+    [6, 10],
+  ],
+} as const;
+
+/** The Connection talks to DeepSeek itself. Its hours do not apply at a custom address or another service. */
+export const isDeepSeekApi = (account: { balanceSource: ConnectionBalanceSource | null; baseUrl: string }) =>
+  account.balanceSource === "deepseek" &&
+  hostOf(account.baseUrl.trim() || UPSTREAM_BALANCE_TARGETS.deepseek?.baseUrl) ===
+    UPSTREAM_BALANCE_TARGETS.deepseek?.host;
+
+/** Whether DeepSeek charges half at `now`, and when that next changes. */
+export function deepSeekPriceAt(now: Date): { half: boolean; until: Date } {
+  const isPeak = (date: Date) => {
+    const day = date.getUTCDay();
+    const hour = date.getUTCHours();
+    return day >= 1 && day <= 5 && DEEPSEEK_PEAK_HOURS.utc.some(([from, to]) => hour >= from && hour < to);
+  };
+  const peak = isPeak(now);
+  const until = new Date(now);
+  do {
+    until.setUTCHours(until.getUTCHours() + 1, 0, 0, 0);
+  } while (isPeak(until) === peak);
+  return { half: !peak, until };
+}
+
+/**
  * What the service says is left. Amounts are in `unit` (an ISO currency code such as USD or CNY, or "TOKENS").
  * `left` is null when the credential has no cap (an unlimited key, an OpenRouter key without a limit).
  */
