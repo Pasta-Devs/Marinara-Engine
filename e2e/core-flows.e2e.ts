@@ -26421,8 +26421,8 @@ test("Background library organization works with desktop drag and touch drag", a
     await expect(page.locator(`[data-background-folder-filter-id="${folderId}"]`)).toContainText(`Alleys ${suffix}`);
 
     await page.getByRole("button", { name: `Delete folder Alleys ${suffix}` }).click();
-    await waitForPickerWindow(page.getByRole("dialog", { name: "Delete Background Folder", exact: true }));
-    await page.getByRole("button", { name: "Delete Folder", exact: true }).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Delete background folder", exact: true }));
+    await page.getByRole("button", { name: "Delete folder", exact: true }).click();
     await expect(page.locator(`[data-background-folder-filter-id="${folderId}"]`)).toHaveCount(0);
     await expect
       .poll(async () => {
