@@ -140,6 +140,9 @@ interface RemoteModel extends CatalogModelMetadata {
   subscriptionIncluded?: boolean;
   /** How many input tokens this model consumes per token of quota. */
   inputTokenMultiplier?: number;
+  /** AI Horde: how many volunteers run the model now, and the work waiting for them. */
+  workers?: number;
+  queued?: number;
 }
 
 type EffortLevels = NonNullable<AcceptedReasoning["effortLevels"]>;
@@ -266,6 +269,20 @@ function readOpenAICompatibleModelLimits(model: Record<string, unknown>): Pick<R
   };
 }
 
+/** AI Horde's `x_horde`: the volunteers behind a model and their queue. A new account starts on a model by these. */
+function readVolunteers(model: Record<string, unknown>): Pick<RemoteModel, "workers" | "queued"> {
+  const horde = recordOrNull(model.x_horde);
+  const workers = readPositiveInteger(horde?.workers);
+  return workers ? { workers, queued: readPositiveInteger(horde?.queued) ?? 0 } : {};
+}
+
+/**
+ * Some AI Horde volunteers offer a model under its name with a blank before it, which AI Horde takes for another model.
+ * Marinara sends every ID without blanks around it, so a request never reaches them.
+ */
+const isOutOfReach = (model: Record<string, unknown>) =>
+  !!model.x_horde && typeof model.id === "string" && model.id !== model.id.trim();
+
 /**
  * Models none of the app's jobs can use, so no list offers them. Lyria only makes music, yet the chat API serves it, and
  * Morph Prism answers one fixed question (https://openrouter.ai/docs/guides/community/multimodal-decisions).
@@ -387,6 +404,7 @@ export function normalizeModelsResponse(provider: string, json: Record<string, u
       // This covers openai, mistral, openrouter, custom, nanogpt
       const data = (json.data ?? []) as Array<Record<string, unknown> & { id?: string; name?: string }>;
       return data
+        .filter((m) => !isOutOfReach(m))
         .map((m) => {
           const capabilities = {
             ...(provider === "openrouter" ? readOpenRouterModelCapabilities(m) : {}),
@@ -397,6 +415,7 @@ export function normalizeModelsResponse(provider: string, json: Record<string, u
             name: m.name ?? m.id ?? "",
             ...readOpenAICompatibleModelLimits(m),
             ...readSubscriptionMetadata(m),
+            ...readVolunteers(m),
             ...readCatalogModelMetadata(provider, m),
             ...(Object.keys(capabilities).length ? { capabilities } : {}),
           };
