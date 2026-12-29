@@ -678,13 +678,13 @@ Each push to `staging` or `ui/kolacheee` that changes the core or the interface 
 The manifest names the channel, the branch, the commit, the Engine version, the ZIP's size and SHA-256, the storage format of the core inside it and `nativeShell`. The app (`ChannelBundles.java`):
 
 - reads the list from `staging`, then each channel's `channel.json`, at most every 5 minutes;
-- takes a manifest only when it verifies against the public key in `res/raw/channel_bundle_key.txt` (ECDSA P-256, SHA-256, base64 DER). With that file empty, as in a build from a fork, there are no channels;
+- takes a manifest only when it verifies against the public key in `res/raw/channel_bundle_key.txt` (ECDSA P-256, SHA-256, base64 DER). With that file empty, as in a build from a fork, there are no channels. A copy that Google Play installed (`com.android.vending`) has none either, and Settings shows no **Release Channel**: Google Play updates it, and it runs no code that Google Play did not get;
 - takes a bundle only when its `nativeShell` is the APK's. The number is in `native-shell.json`, which `app/build.gradle` reads into `BuildConfig.NATIVE_SHELL` and the bundle's build into the manifest. Raise it when a change to the Java code, or to what the Java code and the page say to each other (the relay, the files and HTTP protocols, the socket invitation), needs both halves: a bundle from then on waits for an APK with the same number, and the picker says so;
 - downloads the ZIP, checks its size and SHA-256, unpacks only plain names under `core/`, `client/` and `client-headers.json`, and keeps it in `files/channels/<id>-<commit 12>`. The next start of the core serves the core's page from there (`EngineFiles`), and the interface server serves the interface from there. Nothing native changes: the connect screen, the Java code and the resources are always the APK's;
 - before the first start of a bundle whose storage format is newer than the data's, copies the data to `files/engine/backups/before-<channel>-<time>`, with the core stopped (**Restart now**). Until that copy is made, a start another way keeps what ran before. A bundle older than the data's format, and Latest Stable below it, are refused;
 - goes back to the APK's own core when the core stops twice before it says it is ready, and the picker says why. When the APK's core cannot open the data's format, the bundle stays and the picker still says it stopped; a bundle the APK cannot run at all falls back anyway, and that core refuses the newer data without changing it.
 
-The interface asks the app through `/api/app-channel` on the interface server (`ChannelApi.java`): `GET` for the state, `POST switch?id=`, `cancel` and `restart`, with the interface's own origin only. **Settings > Advanced > Release channel** shows the picker on Android and links to TestFlight on the iPhone (`PhoneChannelSettings.tsx`).
+The interface asks the app through `/api/app-channel` on the interface server (`ChannelApi.java`): `GET` for the state, `POST switch?id=`, `cancel` and `restart`, with the interface's own origin only. **Settings > Advanced > App Version** shows the picker on Android and links to TestFlight on the iPhone (`PhoneChannelSettings.tsx`).
 
 To set it up, or to replace the key:
 
@@ -693,7 +693,7 @@ To set it up, or to replace the key:
 3. On GitHub, open **Settings > Environments**, press **New environment**, name it `phone-bundles` and press **Configure environment**. Under **Deployment branches and tags** pick **Selected branches and tags** and add `staging` and `ui/kolacheee`. Under **Environment secrets** press **Add environment secret**, name it `PHONE_BUNDLE_SIGNING_KEY` and paste the whole text of `channel-key.pem`.
 4. Keep `channel-key.pem` somewhere safe off the computer, then delete it there. Whoever has it can make every app with this public key run their code.
 
-The `sign` job refuses a key whose public half is not the one in `channel_bundle_key.txt`.
+The `sign` job refuses a key whose public half is not the one in `channel_bundle_key.txt`. The maintainer keeps the key.
 
 ### iPhone: TestFlight groups
 

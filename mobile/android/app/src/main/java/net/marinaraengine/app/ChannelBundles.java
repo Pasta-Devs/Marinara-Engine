@@ -2,6 +2,8 @@ package net.marinaraengine.app;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.util.Base64;
 import android.util.Log;
 import java.io.ByteArrayOutputStream;
@@ -207,9 +209,34 @@ final class ChannelBundles {
         return context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
     }
 
-    /** Whether this APK carries the key that bundles are checked with. A build without one offers no channels. */
+    /** The installer of a copy from Google Play, which updates it by itself and runs no code it did not review. */
+    private static final String GOOGLE_PLAY = "com.android.vending";
+
+    /**
+     * Whether this copy offers release channels: its APK carries the key that bundles are checked with, and Google Play
+     * did not install it. A copy from Google Play gets its versions from there alone.
+     */
     static synchronized boolean available() {
-        return publicKey() != null;
+        return publicKey() != null && !fromGooglePlay();
+    }
+
+    /** Why available() is false, for the interface: unsigned_build or store_install. */
+    private static String unavailableReason() {
+        return fromGooglePlay() ? "store_install" : "unsigned_build";
+    }
+
+    @SuppressWarnings("deprecation") // getInstallerPackageName, used only before Android 11.
+    private static boolean fromGooglePlay() {
+        try {
+            PackageManager packages = context.getPackageManager();
+            String name = context.getPackageName();
+            String installer = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                ? packages.getInstallSourceInfo(name).getInstallingPackageName()
+                : packages.getInstallerPackageName(name);
+            return GOOGLE_PLAY.equals(installer);
+        } catch (PackageManager.NameNotFoundException | RuntimeException e) {
+            return false;
+        }
     }
 
     // Starting
@@ -475,7 +502,7 @@ final class ChannelBundles {
         JSONObject state = new JSONObject();
         boolean available = available();
         state.put("available", available);
-        if (!available) return state.put("reason", "unsigned_build");
+        if (!available) return state.put("reason", unavailableReason());
         List<Channel> channels = channels(fresh);
         Integer data = dataFormat();
         int own = builtInFormat();
@@ -544,7 +571,7 @@ final class ChannelBundles {
      * own. Returns "restart" when the next start runs it, or "downloading". Not the UI thread.
      */
     static String switchTo(String id) throws Refused {
-        if (!available()) throw new Refused("unsigned_build", null);
+        if (!available()) throw new Refused(unavailableReason(), null);
         Channel channel = null;
         for (Channel one : channels(false)) if (one.id.equals(id)) channel = one;
         if (channel == null) throw new Refused("not_listed", id);

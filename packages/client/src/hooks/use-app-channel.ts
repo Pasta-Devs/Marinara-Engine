@@ -8,6 +8,8 @@ const PATH = "/app-channel";
 /** Why a channel cannot be picked, or why a switch was refused (ChannelBundles.java). */
 export type AppChannelProblem =
   | "unsigned_build"
+  /** Google Play installed this copy: it updates the app, and the app offers no channels. */
+  | "store_install"
   | "no_bundle"
   | "offline"
   | "bad_bundle"

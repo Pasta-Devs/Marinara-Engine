@@ -22,6 +22,7 @@ const commitOf = (commit?: string) => commit?.slice(0, 7) ?? "";
 /** What each reason of the app's is called (ChannelBundles.java), with `detail` where the reason has one. */
 const PROBLEM_KEYS: Record<AppChannelProblem, string> = {
   unsigned_build: "settings.appChannel.problem.unsignedBuild",
+  store_install: "settings.appChannel.problem.unsignedBuild",
   no_bundle: "settings.appChannel.problem.noBundle",
   offline: "settings.appChannel.problem.offline",
   bad_bundle: "settings.appChannel.problem.badBundle",
@@ -96,7 +97,8 @@ function AndroidChannel({ anchorId }: { anchorId?: string }) {
     },
     (error) => toastError(error, t("settings.appChannel.problem.other")),
   );
-  if (!state) return null;
+  // A copy from Google Play has no channels to pick (Google Play's own updates), so the section is not there at all.
+  if (!state || state.reason === "store_install") return null;
   if (!state.available) {
     return (
       <div className="flex flex-col gap-1.5">
