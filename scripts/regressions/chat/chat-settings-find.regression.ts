@@ -96,7 +96,7 @@ await runNamedCases([
       ];
       const first = (query: string) => searchChatSettings(query, advanced, localize, roleplay)[0]?.label;
       assert.equal(first("temperature"), "Temperature");
-      assert.equal(first("max tokens"), "Max Output Tokens");
+      assert.equal(first("max tokens"), "Max output tokens");
       assert.equal(first("stop"), "Stop sequences");
       assert.equal(first("context size"), "Limit context messages");
       assert.ok(searchChatSettings("samplers", advanced, localize, roleplay).length > 1);

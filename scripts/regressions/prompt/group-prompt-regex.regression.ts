@@ -321,7 +321,7 @@ try {
     for (const face of ["Pantalone runs the bank.", "MAUKIE_FACE"])
       assert.equal(peekText.includes(face), enabled, `Peek shows ${face} with the switch on`);
     assert(!peekText.includes("NARRATOR_FACE"), "Peek leaves out inactive characters");
-    assert.equal(peeked.note.includes("Others' public faces"), enabled, "Peek's note explains the block");
+    assert.equal(peeked.note.includes("Others' Public summaries"), enabled, "Peek's note explains the block");
   }
   assert(JSON.stringify((await generate(pantalone.id))[0]).includes("MAUKIE_FACE"), "each responder sees the others");
   const facesBlock = "What the rest of the scene";
@@ -474,7 +474,7 @@ try {
     assert(!hasFacesBlock(messages), "one active character gets no block");
     assert(noSlot(messages) && !castGroupSent(messages));
   }
-  assert(!lonePeek.note.includes("Others' public faces"), "and Peek adds no note");
+  assert(!lonePeek.note.includes("Others' Public summaries"), "and Peek adds no note");
   await chats.patchMetadata(chat.id, { inactiveCharacterIds: [narrator.id] });
 
   // The "none" wrap format names each face, since it has no labels.
@@ -489,7 +489,7 @@ try {
     assert(!hasFacesBlock(messages), "no Public Faces, no block");
     assert(noSlot(messages) && !castGroupSent(messages), "and no empty group around the marker");
   }
-  assert(!blankPeek.note.includes("Others' public faces"), "Peek adds no note without a block");
+  assert(!blankPeek.note.includes("Others' Public summaries"), "Peek adds no note without a block");
   await chats.patchMetadata(chat.id, { groupPublicFacesEnabled: false, inactiveCharacterIds: [] });
   for (const messages of [(await generate(maukie.id))[0]!, await preview(maukie.id)]) {
     assert(noSlot(messages) && !castGroupSent(messages), "with the switch off the marker sends nothing");

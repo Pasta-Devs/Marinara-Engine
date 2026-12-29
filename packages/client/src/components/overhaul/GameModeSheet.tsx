@@ -380,7 +380,7 @@ export function GameModeSheet({
                 <button type="button" className="ov-sheet__add" onClick={onAddBar}>
                   <Plus size={13} aria-hidden="true" /> {localize("Bar")}
                 </button>
-                <span>{localize("Game Mode stats are getting an overhaul. This shows today's fields.")}</span>
+                <span>{localize("Game mode stats are getting an overhaul. This shows today's fields.")}</span>
               </div>
             </>
           ) : (

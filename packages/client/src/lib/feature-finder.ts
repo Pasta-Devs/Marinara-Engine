@@ -514,7 +514,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
   }),
   feature({
     id: "htmlArtifacts",
-    name: "HTML Artifacts",
+    name: "HTML artifacts",
     summary:
       "A Roleplay command for in-world objects, such as a spellbook page, a sign or a terminal readout. Turn it on in Chat settings › Agents › Commands.",
     sillyTavern: [],
@@ -523,7 +523,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
   }),
   feature({
     id: "personalNotes",
-    name: "Personal Notes",
+    name: "Personal notes",
     summary:
       "A Roleplay command for notes only the narrator gets, written in your own message. Turn it on in Chat settings › Agents › Commands.",
     sillyTavern: [],
@@ -736,7 +736,7 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     id: "logitBias",
     name: "Logit bias",
     summary:
-      "Not in Marinara as a setting. For a service that accepts logit_bias, add it as a Custom Parameter (JSON).",
+      "Not in Marinara as a setting. For a service that accepts logit_bias, add it as a custom parameter (JSON).",
     sillyTavern: ["logit bias", "banned token", "token bias"],
     plain: [],
     guide: "prompts/generation-parameters.md#custom-parameters",
@@ -754,16 +754,16 @@ export const FEATURE_FINDER_ENTRIES: readonly FeatureEntry[] = [
     id: "jailbreak",
     name: "Jailbreak prompt",
     summary:
-      "There is no separate jailbreak field: put those instructions in a section of your preset, or in the character's System Prompt.",
+      "There is no separate jailbreak field: put those instructions in a section of your preset, or in the character's system prompt.",
     sillyTavern: ["jailbreak", "jailbreak prompt", "jb", "nsfw prompt"],
     plain: [],
     guide: "prompts/presets.md",
   }),
   feature({
     id: "characterNote",
-    name: "Character's Note",
+    name: "Character's note",
     summary:
-      "It is the character's Depth Prompt here: text put a chosen number of messages back in the chat. In the character editor's Advanced settings.",
+      "It is the character's depth prompt here: text put a chosen number of messages back in the chat. In the character editor's Advanced settings.",
     sillyTavern: ["character note", "characters note"],
     plain: ["depth prompt"],
     guide: "characters/creating-and-editing-characters.md#advanced",

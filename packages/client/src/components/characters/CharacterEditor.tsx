@@ -326,7 +326,7 @@ import { quotedName, toastMovedToRecentlyDeleted } from "../../lib/library-trash
 const TABS = [
   { id: "metadata", label: "Metadata", icon: User },
   { id: "card", label: "Card", icon: IdCard },
-  { id: "onboarding", label: "Player Setup", icon: UserPlus },
+  { id: "onboarding", label: "Player setup", icon: UserPlus },
   { id: "convo", label: "Convo", icon: MessageCircle },
   { id: "lorebook", label: "Lorebook", icon: Library },
   { id: "images", label: "Images", icon: Image },
@@ -355,7 +355,7 @@ const OVERHAUL_SECTION_LABELS: Record<TabId, string> = {
   colors: "Colors",
   voice: "Voice",
   rpstats: "Roleplay stats",
-  stats: "Game Mode",
+  stats: "Game mode",
   advanced: "Advanced",
 };
 

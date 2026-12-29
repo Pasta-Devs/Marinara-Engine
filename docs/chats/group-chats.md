@@ -83,11 +83,11 @@ In Roleplay Individual mode, each character's turn sends only its own character 
 
 In Conversation Individual mode, each turn also leaves out text marked as another character's, such as a lorebook entry wrapped in `<Bob>` tags, and copies of another character's card text.
 
-### Chat scenario override (Roleplay)
+### Scenario override (Roleplay)
 
-**Chat scenario override** gives the whole group one shared scenario. Text in the box replaces each character's own scenario in the prompt. An empty box leaves each scenario as it is. There is no switch. To edit in a larger window, click the expand icon (**Expand editor**, titled **Chat scenario override**). This text applies only to this chat and is not saved in chat setups.
+**Scenario override** gives the whole group one shared scenario. Text in the box replaces each character's own scenario in the prompt. An empty box leaves each scenario as it is. There is no switch. To edit in a larger window, click the expand icon (**Expand editor**, titled **Scenario override**). This text applies only to this chat and is not saved in chat setups.
 
-A Roleplay chat with one character has the same box in **Chat settings → Chat scenario override**. Use it when you want the same character in a different situation without changing the card.
+A Roleplay chat with one character has the same box in **Chat settings → Scenario override**. Use it when you want the same character in a different situation without changing the card.
 
 ### Character exchanges (Conversation)
 
@@ -104,10 +104,10 @@ In a Conversation group chat, **Character exchanges** (**Chat settings → Auton
 | **Add turn to prompt** | Individual | On |
 | **Name prefix history** | Roleplay, Individual | Off |
 | **Others' Public summaries** | Roleplay, Individual | Off |
-| **Chat scenario override** | Roleplay | Empty |
+| **Scenario override** | Roleplay | Empty |
 | **Character exchanges** | Conversation, Autonomous messaging | Off |
 
-Chat setups save these, except **Chat scenario override** and automation pins. See [Chat Setups](settings-profiles.md).
+Chat setups save these, except **Scenario override** and automation pins. See [Chat Setups](settings-profiles.md).
 
 ## Reference
 

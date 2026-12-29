@@ -230,7 +230,7 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
   conversation: [
     [
       "V1",
-      "Write your About Me and a display name",
+      "Write your about me and a display name",
       "C2",
       "data",
       "conversation/profiles.md",
@@ -318,7 +318,7 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
     ],
     [
       "R6",
-      "Paint a background for the scene from the Chat Gallery",
+      "Paint a background for the scene from the chat gallery",
       "G2, C3",
       "hand",
       "chats/chat-gallery.md#images-and-videos",
@@ -334,7 +334,7 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
     ["R9", "Turn on the HUD and change a tracker value", "R3", "hand", "roleplay/hud-and-trackers.md#turn-on-the-hud"],
     [
       "R10",
-      "Add the Narrative Director and turn on Secret Plot",
+      "Add the Narrative Director and turn on Secret plot",
       "A1",
       "data",
       "roleplay/narrative-director.md#turn-on-secret-plot",
@@ -361,7 +361,7 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "data",
       "agents/approvals-and-agent-suite.md#review-agent-writes-before-they-save",
     ],
-    ["L5", "Turn on Memory Recall in a long chat", "C3", "data", "agents/memory.md", recall],
+    ["L5", "Turn on memory recall in a long chat", "C3", "data", "agents/memory.md", recall],
     ["L6", "Make a chat summary", "C3", "data", "agents/memory.md#create-a-summary-entry"],
     [
       "L7",
@@ -477,7 +477,7 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
     ],
     [
       "M6",
-      "Make a lorebook entry fire on a Decision statement",
+      "Make a lorebook entry fire on a decision statement",
       "M5, L1",
       "hand",
       "lorebooks/entries.md#decision-activation",
@@ -542,7 +542,7 @@ const TRAIL_ROWS: Record<DiscoveryTrailId, Row[]> = {
       "appearance/chat-backgrounds.md",
       settings("appearance", "chat-backgrounds"),
     ],
-    ["T4", "Style one character's messages with Card CSS", "P1", "hand", "appearance/card-css-theming.md#quick-start"],
+    ["T4", "Style one character's messages with card CSS", "P1", "hand", "appearance/card-css-theming.md#quick-start"],
   ],
   extras: [
     [

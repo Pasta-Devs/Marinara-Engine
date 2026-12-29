@@ -192,7 +192,7 @@ const STEPS: TourStep[] = [
   },
   {
     target: "chat-mode-conversation",
-    title: "Conversation Mode",
+    title: "Conversation mode",
     body: "Conversation mode is like chatting via DMs or groups on Discord. Use it for general texting with your characters. Mind that they have their lives, can trade selfies with you and even message you on their own!",
     side: "right",
     chatMode: "conversation",
@@ -200,7 +200,7 @@ const STEPS: TourStep[] = [
   },
   {
     target: "chat-mode-roleplay",
-    title: "Roleplay Mode",
+    title: "Roleplay mode",
     body: "Roleplay mode is for roleplaying scenes and immersive stories. It supports richer narration, lorebooks, agents, long-time memory systems, author's notes, trackers, and co-writing controls.",
     side: "right",
     chatMode: "roleplay",
@@ -208,7 +208,7 @@ const STEPS: TourStep[] = [
   },
   {
     target: "chat-mode-game",
-    title: "Game Mode",
+    title: "Game mode",
     body: "Game mode turns the chat into a cinematic RPG-style adventure with an AI Game Master. Sit back and enjoy the game, having party members, goals, maps, dice rolls, session history, journals, combat, and custom HUD widgets.",
     side: "right",
     chatMode: "game",

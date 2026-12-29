@@ -194,7 +194,7 @@ The swipe menu switches are in **Settings → Chatting → Editing & swipes**.
 
 **Visual novel display** shows one finished paragraph at a time with a dialogue portrait and your sprites. It sets the display for new Roleplays and ones without their own choice. **Auto-play VN paragraphs** with a **Paragraph delay**, **Dialogue portrait scale** and **Full-body sprite scale** set how it plays.
 
-**Show thinking in messages** and **Don't collapse thinking** are in **Settings → Chatting → Thinking**.
+**Show thinking in messages** and **Keep thinking expanded** are in **Settings → Chatting → Thinking**.
 
 ## Game tab
 

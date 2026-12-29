@@ -1658,7 +1658,7 @@ const COMMANDS: SlashCommand[] = [
     aliases: ["ill"],
     description: "Generate a gallery illustration for the current chat, optionally in another Illustrator prompt mode",
     usage:
-      '/illustrate [what to draw (optional)] — add characters="Name, Name" to choose who is in it, range=5 to draw message 5 (range=5-8 for messages 5 to 8), or template=name for another Prompt Mode',
+      '/illustrate [what to draw (optional)] — add characters="Name, Name" to choose who is in it, range=5 to draw message 5 (range=5-8 for messages 5 to 8), or template=name for another prompt mode',
     requiredCapabilityId: "illustrator",
     modes: ["roleplay"],
     local: true,

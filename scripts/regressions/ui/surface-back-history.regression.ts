@@ -55,12 +55,14 @@ Object.defineProperty(globalThis, "localStorage", { configurable: true, value: s
   ui().closeLorebookDetail();
   assert.equal(ui().hasAnyDetailOpen(), false, "the second Back reaches the chat");
 
-  // 2. A full-page browser stays the place Back returns to.
+  // 2. The library an editor was opened from stays the place Back returns to.
   reset();
-  ui().openBotBrowser();
-  ui().openCharacterDetail("C");
+  ui().openCharacterLibrary();
+  ui().openCharacterDetail("C", { preserveCharacterLibrary: true });
+  assert.equal(ui().characterLibraryOpen, true);
   ui().closeCharacterDetail();
-  assert.equal(ui().botBrowserOpen, true);
+  assert.equal(ui().characterLibraryOpen, true);
+  assert.equal(ui().cardLibraryKind, "characters");
   assert.equal(ui().characterDetailId, null);
   assert.equal(ui().mainSurfaceHistory.length, 0);
 
@@ -112,10 +114,12 @@ Object.defineProperty(globalThis, "localStorage", { configurable: true, value: s
   assert.equal(ui().rightPanel, "lorebooks");
   assert.equal(ui().detailReturnRightPanel, null);
 
-  // 7. Mobile: the catalog and the card browser record the panel they were opened from.
+  // 7. Mobile: libraries, the catalog and the card browser record the panel they were opened from.
   const openedFrom: Array<[string, () => void, () => void, string]> = [
+    ["characters", () => ui().openCharacterLibrary(), () => ui().closeCharacterLibrary(), "characterLibraryOpen"],
     ["agents", () => ui().openAgentCatalog(), () => ui().closeAgentCatalog(), "agentCatalogOpen"],
     ["bot-browser", () => ui().openBotBrowser(), () => ui().closeBotBrowser(), "botBrowserOpen"],
+    ["personas", () => ui().openPersonaLibrary(), () => ui().closeCharacterLibrary(), "characterLibraryOpen"],
     ["extensions", () => ui().openGameAssetsBrowser(), () => ui().closeGameAssetsBrowser(), "gameAssetsBrowserOpen"],
   ];
   for (const [panel, open, close, flag] of openedFrom) {
@@ -183,7 +187,7 @@ Object.defineProperty(globalThis, "localStorage", { configurable: true, value: s
   const review = { chatId: "chat", result: {}, source: "game_setup" } as never;
   ui().openSpatialMapDraftReview(review);
   assert.ok(ui().pendingSpatialMapDraftReview);
-  ui().openBotBrowser();
+  ui().openCharacterLibrary();
   assert.equal(ui().pendingSpatialMapDraftReview, null);
   reset();
   ui().openSpatialMapDraftReview(review);
@@ -195,11 +199,11 @@ Object.defineProperty(globalThis, "localStorage", { configurable: true, value: s
 
   // 11. The shared close path closes the front-most surface and is a no-op with nothing open.
   reset();
-  ui().openBotBrowser();
-  ui().openCharacterDetail("C");
+  ui().openCharacterLibrary();
+  ui().openCharacterDetail("C", { preserveCharacterLibrary: true });
   ui().closeTopMainSurface();
   assert.equal(ui().characterDetailId, null, "the editor in front closes first");
-  assert.equal(ui().botBrowserOpen, true, "the browser it was opened from remains");
+  assert.equal(ui().characterLibraryOpen, true, "the library it was opened from remains");
   ui().closeTopMainSurface();
   assert.equal(ui().hasAnyDetailOpen(), false);
   ui().closeTopMainSurface();
@@ -261,11 +265,11 @@ Object.defineProperty(globalThis, "localStorage", { configurable: true, value: s
   ui().openLorebookDetail("L");
   assert.equal(selectBackDestination(ui()), null);
   ui().openCharacterDetail("C");
-  assert.deepEqual(selectBackDestination(ui()), { surface: "lorebookDetailId" });
-  ui().openBotBrowser();
-  assert.deepEqual(selectBackDestination(ui()), { surface: "characterDetailId" });
-  ui().openCharacterDetail("C2");
-  assert.deepEqual(selectBackDestination(ui()), { surface: "botBrowserOpen" });
+  assert.deepEqual(selectBackDestination(ui()), { surface: "lorebookDetailId", cardLibraryKind: "characters" });
+  ui().openPersonaLibrary();
+  assert.deepEqual(selectBackDestination(ui()), { surface: "characterDetailId", cardLibraryKind: "characters" });
+  ui().openCharacterDetail("C2", { preserveCharacterLibrary: true });
+  assert.deepEqual(selectBackDestination(ui()), { surface: "characterLibraryOpen", cardLibraryKind: "personas" });
   ui().closeAllDetails();
   assert.equal(selectBackDestination(ui()), null);
 
@@ -275,7 +279,7 @@ Object.defineProperty(globalThis, "localStorage", { configurable: true, value: s
   ui().openLorebookDetail("L");
   assert.deepEqual(selectBackDestination(ui()), { panel: "lorebooks" });
   ui().openCharacterDetail("C");
-  assert.deepEqual(selectBackDestination(ui()), { surface: "lorebookDetailId" });
+  assert.deepEqual(selectBackDestination(ui()), { surface: "lorebookDetailId", cardLibraryKind: "characters" });
   ui().closeCharacterDetail();
   assert.deepEqual(selectBackDestination(ui()), { panel: "lorebooks" });
 
@@ -284,7 +288,7 @@ Object.defineProperty(globalThis, "localStorage", { configurable: true, value: s
   reset();
   ui().openCharacterDetail("C");
   ui().openRegexDetail("R", { returnTo: { characterId: "C", tab: "advanced" } });
-  assert.deepEqual(selectBackDestination(ui()), { surface: "characterDetailId" });
+  assert.deepEqual(selectBackDestination(ui()), { surface: "characterDetailId", cardLibraryKind: "characters" });
   reset();
   ui().openConnectionDetail("X");
   assert.equal(selectBackDestination(ui()), null);
@@ -322,7 +326,7 @@ Object.defineProperty(globalThis, "localStorage", { configurable: true, value: s
     reset();
     ui().openLorebookDetail("L");
     ui().openCharacterDetail("C");
-    ui().openBotBrowser();
+    ui().openPersonaLibrary();
     assert.equal(ui().mainSurfaceHistory.length, 2);
   };
   const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -340,7 +344,7 @@ Object.defineProperty(globalThis, "localStorage", { configurable: true, value: s
 
   // 17c. An editor with a leave handler saves itself first: the close waits until `proceed` runs.
   openThree();
-  ui().openCharacterDetail("C2");
+  ui().openCharacterDetail("C2", { preserveCharacterLibrary: true });
   let heldAll: (() => void) | null = null;
   const unregisterAll = registerEditorLeaveHandler({
     key: "characterDetailId:C2",

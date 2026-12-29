@@ -873,7 +873,7 @@ export function CardGallery({
                 ) : null}
                 <th className="ov-table__lead" aria-hidden="true" />
                 <th className="ov-table__name">{localize(isCharacters ? "Character" : "Persona")}</th>
-                {isCharacters ? <th className="ov-table__desc">{localize("Creator's Notes")}</th> : null}
+                {isCharacters ? <th className="ov-table__desc">{localize("Creator's notes")}</th> : null}
                 <th className={cn("ov-cl__tags", !isCharacters && "ov-table__desc")}>{localize("Tags")}</th>
                 <th className="ov-table__num">{localize("Tokens")}</th>
                 <th>{localize("Updated")}</th>

@@ -167,7 +167,7 @@ If the test fails, Marinara shows a message that says why. The most common cause
 - **Show all** and **Only ⋯** set every button at once. **Defaults** goes back to the starting set.
 - A preview message shows the result. Below it the buttons are grouped: **Top of the message** (free, nothing is sent to the AI, such as **Edit**, **Copy** and **Branch from here**) and **Under the message** (these ask the AI or a voice or translation service, so they can cost money, such as **Regenerate** and **Translate**).
 
-The **Responses** section has **Type out replies as they arrive (streaming)**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before Continue text** (on by default) and **Messages per page**. See [Sending and Streaming Messages](../chats/sending-and-streaming.md). **Thinking** has **Show thinking in messages** and **Don't collapse thinking**. For message actions, see [Message Actions](../chats/messages.md).
+The **Responses** section has **Type out replies as they arrive (streaming)**, **Streaming speed**, **Trim incomplete sentences from the response**, **Add a new line before Continue text** (on by default) and **Messages per page**. See [Sending and Streaming Messages](../chats/sending-and-streaming.md). **Thinking** has **Show thinking in messages** and **Keep thinking expanded**. For message actions, see [Message Actions](../chats/messages.md).
 
 ### Text formatting
 

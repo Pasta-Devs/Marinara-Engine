@@ -1602,11 +1602,11 @@ export function SettingsPanel() {
                 onClick={() => setQuickAccessOpen((open) => !open)}
                 aria-expanded={quickAccessOpen}
                 className={cn(SETTINGS_BUTTON_CLASS, "max-w-full")}
-                title={localize(quickAccessOpen ? "Collapse Quick Access" : "Expand Quick Access")}
+                title={localize(quickAccessOpen ? "Collapse quick access" : "Expand quick access")}
               >
                 <Tag size="0.75rem" className="shrink-0" />
                 <span>
-                  {localize("Quick Access")} ({activeSections.length})
+                  {localize("Quick access")} ({activeSections.length})
                 </span>
                 <ChevronDown
                   size="0.75rem"
@@ -1764,8 +1764,8 @@ function QuickRepliesSetting() {
             !showQuickRepliesMenu
               ? "Quick replies options disabled"
               : drawerOpen
-                ? "Collapse Quick replies options"
-                : "Expand Quick replies options",
+                ? "Collapse quick replies options"
+                : "Expand quick replies options",
           )}
           title={localize(
             !showQuickRepliesMenu
@@ -3275,9 +3275,11 @@ function VideoGenerationSettings() {
                 />
               </div>
               <div className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.panels.videogenerationsettings.secondsClampedFrom")} {VIDEO_SCENE_DURATION_MIN} count:
-                VIDEO_SCENE_DURATION_MAX,
-                {localizeUi("ui.noodle.wizardfooter.to")} {VIDEO_SCENE_DURATION_MAX}.
+                {localizeUi("ui.panels.videogenerationsettings.durationRange", {
+                  min: VIDEO_SCENE_DURATION_MIN,
+                  max: VIDEO_SCENE_DURATION_MAX,
+                  count: VIDEO_SCENE_DURATION_MAX,
+                })}
               </div>
             </div>
             <div className="grid grid-cols-[minmax(0,4rem)_auto] items-center gap-1.5 sm:w-28">
@@ -3381,10 +3383,11 @@ function VideoGenerationSettings() {
                   />
                 </div>
                 <div className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.panels.videogenerationsettings.secondsClampedFrom")}{" "}
-                  {VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN} {localizeUi("ui.noodle.wizardfooter.to")} count:
-                  VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX,
-                  {VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX}.
+                  {localizeUi("ui.panels.videogenerationsettings.durationRange", {
+                    min: VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN,
+                    max: VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX,
+                    count: VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX,
+                  })}
                 </div>
               </div>
               <div className="grid grid-cols-[minmax(0,4rem)_auto] items-center gap-1.5 sm:w-28">
@@ -4712,7 +4715,7 @@ function AppearanceSettings({
                 {(!customFonts || customFonts.length === 0) && (isHostDeviceBrowser() || !isPhoneWindowLayout()) && (
                   <p className="text-[0.625rem] text-[var(--muted-foreground)]">
                     {localizeUi("ui.panels.appearancesettings.dropFontFilesTtfOtfWoffWoff2IntoThe")}{" "}
-                    <span className="font-medium">data/fonts/</span>{" "}
+                    <span className="font-medium">{localizeUi("ui.panels.appearancesettings.dataFonts")}</span>{" "}
                     {/* A phone or another computer can't reach that folder: say whose folder it is, and offer Google
                         Fonts instead (QC panel 7 p1-18). */}
                     {isHostDeviceBrowser()

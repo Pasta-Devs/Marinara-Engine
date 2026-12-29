@@ -300,7 +300,7 @@ const OVERHAUL_SECTION_LABELS: Record<TabId, string> = {
   images: "Images",
   colors: "Colors",
   rpstats: "Roleplay stats",
-  stats: "Game Mode",
+  stats: "Game mode",
 };
 // The mode sections sit together, in mode order (owner 2026-11-07).
 const OVERHAUL_TAB_ORDER = (
@@ -2856,7 +2856,7 @@ function PersonaSpritesTab({
   const categoryTabs = (
     <div className="inline-flex rounded-xl bg-[var(--secondary)] p-1 ring-1 ring-[var(--border)]">
       {[
-        { id: "expressions" as const, label: "Facial Expressions" },
+        { id: "expressions" as const, label: "Facial expressions" },
         { id: "full-body" as const, label: "Full-body" },
         { id: "clips" as const, label: "Clips" },
       ].map((tab) => (

@@ -293,7 +293,7 @@ try {
   // Selfie mode without a selfie connection fails instead of silently using something else.
   await setFirstFrame("picture", null);
   const noSelfie = await send({});
-  assert.equal(noSelfie.statusCode, 400, "a missing Selfie Connection is a setting to fix");
+  assert.equal(noSelfie.statusCode, 400, "a missing Selfie connection is a setting to fix");
   // Worded since "Image settings: show which model ... really apply": selfies take an image model, not a Connection.
   assert.match(noSelfie.body, /give selfies an image model/u);
   // The settings check runs before any paid call, in a preview too: no prompt was written.

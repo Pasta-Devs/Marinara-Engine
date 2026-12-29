@@ -204,7 +204,7 @@ function toPeekPromptMessages(messages: PeekMessage[]): Array<{ role: string; co
 export type PeekPromptBody = { messageId?: unknown; current?: unknown };
 
 const OTHERS_PUBLIC_FACES_PEEK_NOTE =
-  "Others' Public Faces shows every active character's Public Face here; each character's own turn leaves out its own.";
+  "Others' Public summaries shows every active character's public summary here; each character's own turn leaves out its own.";
 
 /**
  * The prompt Peek Prompt shows for a chat. With Advanced Memory on, generation's own dry run assembles it, which
