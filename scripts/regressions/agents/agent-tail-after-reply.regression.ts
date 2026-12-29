@@ -1,7 +1,7 @@
 // After a Roleplay reply is saved, its post-processing agents keep running on their own: the chat's generation slot
 // is free again while the status still shows agents at work, Stop Agents cancels them without touching the reply, and
 // their result lands on the swipe they were made for even if the user swipes meanwhile. Variables the reply sets are
-// merged with an edit the user made while it was being written.
+// merged with an edit the user made while it was being written. A Stop for every chat ends such agents too.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -159,6 +159,42 @@ try {
       );
     }
   }
+
+  // A Stop for every chat (#12009): one chat's agents and another chat's reply, from a caller that names no chat.
+  const startChat = async (name: string) => {
+    const chat = await chats.create({ name, mode: "roleplay", characterIds: [], connectionId: connection.id });
+    assert.ok(chat);
+    await chats.patchMetadata(chat.id, { enableAgents: true, enableTools: false, activeAgentIds: ["cyoa"] });
+    replyGate = Promise.withResolvers<void>();
+    replyStarted = Promise.withResolvers<void>();
+    agentGate = Promise.withResolvers<void>();
+    agentStarted = Promise.withResolvers<void>();
+    const generation = app.inject({
+      method: "POST",
+      url: "/api/generate/",
+      payload: { chatId: chat.id, userMessage: "Light the lantern." },
+    });
+    await replyStarted.promise;
+    return { chatId: chat.id, generation };
+  };
+  const stopAll = async () => app.inject({ method: "POST", url: "/api/generate/abort", payload: { all: true } });
+  const working = await startChat("Agents at work");
+  const workingAgent = agentGate;
+  replyGate.resolve();
+  await agentStarted.promise;
+  const writing = await startChat("Reply being written");
+  const stoppedAll = await stopAll();
+  assert.deepEqual(stoppedAll.json(), { aborted: true, count: 2 }, stoppedAll.body);
+  workingAgent.resolve();
+  replyGate.resolve();
+  await Promise.all([working.generation, writing.generation]);
+  const replies = async (chatId: string) =>
+    (await chats.listMessages(chatId)).filter((message) => message.role === "assistant");
+  const [kept] = await replies(working.chatId);
+  assert.ok(kept, "the saved reply stays");
+  assert.equal(extra(kept).cyoaChoices, undefined, "its stopped agent saves no choices");
+  assert.deepEqual(await replies(writing.chatId), [], "the stopped reply is not saved");
+  assert.equal((await stopAll()).json().aborted, false, "nothing is left to stop");
   console.info("Agent tail after reply regression passed.");
 } finally {
   replyGate.resolve();
