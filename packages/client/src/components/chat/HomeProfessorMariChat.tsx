@@ -1115,8 +1115,9 @@ export function HomeProfessorMariChat({
         // An answer from before the server saved your question lacks it: the question stays on screen, last.
         const question = unsavedQuestionRef.current;
         if (question?.message.chatId === id) {
-          const newest = rows.findLast(isSavedUserMessage);
-          if (newest?.id === question.after || newest?.content !== question.message.content)
+          // Not only the newest row: a message you sent her meanwhile can already follow the saved copy.
+          const later = rows.slice(rows.findIndex((row) => row.id === question.after) + 1);
+          if (!later.some((row) => isSavedUserMessage(row) && row.content === question.message.content))
             rows.push(question.message);
         }
         // Unchanged messages keep their objects, so a reload (or the refresh behind a cached thread) only
