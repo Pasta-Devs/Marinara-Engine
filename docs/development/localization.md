@@ -53,6 +53,7 @@ Use semantic keys organized by interface area. Do not use an English sentence as
 - Translate values only. Do not rename semantic keys.
 - Preserve interpolation tokens such as `{{name}}` and rich-text tags such as `<strong>`.
 - Keep translation keys alphabetically sorted.
+- Some languages have more plural forms than the `_one` and `_other` keys in English. Add the missing ones as extra keys, such as `chats.count_few` and `chats.count_many` in Polish. A form that you leave out shows the `_other` text.
 - Keep product names such as Marinara Engine unchanged unless the project adopts an official localized name.
 - Match the meaning and tone of `en.json`; avoid adding behavior or promises that the English source does not make.
 - Check that translated labels fit on desktop and mobile.

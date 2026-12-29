@@ -36,11 +36,11 @@ Your images, audio and other files are in their own folders next to `storage`. T
 | `knowledge-sources`                                                         | Files you uploaded for knowledge agents                                                         |
 | `game-assets`                                                               | Game Mode assets                                                                                |
 | `game-scene-videos`                                                         | Game Mode scene videos                                                                          |
-| `conversation-call-character-videos`                                        | Character videos for Conversation calls                                                         |
+| `package-data`                                                              | Files of installed agents, one folder each, such as call clips and sounds and long-term memory  |
 | `custom-emojis`                                                             | Custom emoji images                                                                             |
 | `custom-stickers`                                                           | Custom sticker images                                                                           |
 | `notification-sounds`                                                       | Your custom notification sound                                                                  |
-| `long-term-memory`                                                          | Data for the long-term memory agent                                                             |
+| `conversation-call-character-videos`, `long-term-memory`                    | Call clips and long-term memory from older versions of those agents                             |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Images attached to lorebooks, presets, agents and accounts                                      |
 
 The data folder also holds `backups/` (your [automatic backups](backup-and-restore.md#automatic-backups)), the encryption key file, and `capability-packages/` with the agents you installed from **Agent Organizer** (see [Agent Repositories and External Extensions](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). The login and signed-in browsers are in `.remote-login.json` and `.remote-sessions.json`, and the admin secret's fingerprint in `.admin-secret.json`. **Download Backup** includes every folder in the table, the `storage` folder and the key file. Developers can read [File-Native Storage](../development/file-storage.md).

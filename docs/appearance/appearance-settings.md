@@ -203,7 +203,7 @@ Use **Backgrounds** to pick an image and set **Background Blur**. **Chat List Ba
 | **Message avatar scale** | A 75% to 250% slider. Saved on this device only. | 100% |
 | **Default sprite scale** | A 50% to 175% slider. A chat's own sprite size still takes priority. | 100% |
 
-This section also has **Custom chat width**, **Always show swipe controls**, **Simplify Roleplay effects** (removes transparency and shadows that slow drawing, to keep navigation smooth), **Show reasoning in messages**, **Keep reasoning expanded**, **Cycle Narrator avatars** and **Color Narrator avatar borders** (uses each character's name color, or the first color of a gradient). With **Visual Novel display** on, **Auto-play paragraphs** with a **Paragraph delay**, **Dialogue portrait scale** and **Full-body sprite scale** also appear.
+This section also has **Custom chat width**, **Always show swipe controls**, **Simplify Roleplay effects** (removes transparency and shadows that slow drawing, to keep navigation smooth), **Show reasoning in messages**, **Keep reasoning expanded**, **Cycle Narrator avatars** and **Color Narrator avatar borders** (uses each character's name color, or the first color of a gradient). **Auto-play paragraphs** with a **Paragraph delay**, **Dialogue portrait scale** and **Full-body sprite scale** work only with **Visual Novel display** on.
 
 ## Game appearance
 
@@ -218,7 +218,7 @@ In **Game Presentation**, **Portraits and sprites** has two sliders: **Dialogue 
 
 ## Settings that stay on this device
 
-Most Appearance settings sync to your other devices. **Display Size**, **Chat Font Size**, **Roleplay Avatars** and **Message avatar scale** do not. They save in the browser you use. See [Settings Overview](../settings/settings-overview.md) for what syncs.
+Most Appearance settings sync to your other devices. **Display Size**, **Chat Font Size**, **Roleplay Avatars**, **Message avatar scale**, **Pulse accent colors**, **RGB Mode**, **Tint menus with the accent color**, **Marinara mouse pointer** and **Simplify Roleplay effects** do not. They save in the browser you use. See [Settings Overview](../settings/settings-overview.md) for what syncs.
 
 ## Related guides
 

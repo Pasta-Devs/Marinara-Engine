@@ -23,7 +23,7 @@ Before you start: fonts go in a folder on the server. The server is the computer
 
 1. Click **Open Fonts Folder**, next to the **Font** dropdown. It opens `data/fonts/` in the file explorer of the server computer, not of the device you are using. From a phone or a second computer, find the server's `data/fonts/` folder yourself.
 2. Copy your font file into it.
-3. Go to **Settings → Appearance → Text & Scale**.
+3. Reload Marinara, then go to **Settings → Appearance → Text & Scale**.
 4. Open the **Font** dropdown. Your font is in the list.
 5. Select it. The app text changes at once.
 

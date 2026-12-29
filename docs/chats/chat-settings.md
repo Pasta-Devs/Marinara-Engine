@@ -74,7 +74,7 @@ Which sections you see depends on the chat mode. The **Impersonate** section is 
 - **Function Calling**: Lets the model use tools (functions) in this chat.
 - **Translation**: Automatic message translation. See [Message Translation](../integrations/message-translation.md).
 
-Conversation chats also have Autonomous Messaging (characters message you first), Commands (actions characters take on their own), **Automatic Summarization** and notes sections. They are covered in [Conversation Mode: Getting Started](../conversation/getting-started.md).
+Conversation chats also have Autonomous Messaging (characters message you first), Commands (actions characters take on their own) and **Automatic Summarization**. They are covered in [Conversation Mode: Getting Started](../conversation/getting-started.md).
 
 ## Choose the model for a chat
 

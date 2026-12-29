@@ -92,8 +92,8 @@ If it did not work:
 
 Each time you run `./start.sh` from a Git download, the launcher:
 
-1. Checks for a newer version and updates if it finds one.
-2. Checks Node.js and the right pnpm version.
+1. Checks Node.js and the right pnpm version.
+2. Checks for a newer version and updates if it finds one.
 3. Installs missing parts and rebuilds the app if the code changed.
 4. Starts the server and opens your browser.
 
