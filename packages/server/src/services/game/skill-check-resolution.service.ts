@@ -2307,6 +2307,14 @@ function mrpgStatsOf(
   }).stats;
 }
 
+/** What an attack's number is called: the target's armor and no difficulty ("DC 14" on the card of a sword's blow). */
+export function rulesetDefenseLabel({ combat, sheet }: RulesetDefinition): string | undefined {
+  const armor = combat?.defense;
+  if (armor && "derived" in armor) return sheet.derived.find((one) => one.id === armor.derived)?.label;
+  if (armor && "field" in armor) return sheet.fields.find((one) => one.id === armor.field)?.label;
+  return undefined;
+}
+
 /** Roll one check against an already-loaded chat context. */
 export function resolveSkillCheckWithContext(
   context: SkillCheckModifierContext,
@@ -2318,16 +2326,7 @@ export function resolveSkillCheckWithContext(
   if (context.ruleset) {
     const told = rulesetStoryAttack(context.ruleset, request);
     const result = resolveRulesetSkillCheck(told.ruleset, told.request, rollD20, onSpend, issued);
-    // Its number is the target's armor and no difficulty ("DC 14" on the card of a sword's blow).
-    const { combat, sheet } = context.ruleset.definition;
-    const armor = combat?.defense;
-    const named =
-      armor && "derived" in armor
-        ? sheet.derived.find((one) => one.id === armor.derived)
-        : armor && "field" in armor
-          ? sheet.fields.find((one) => one.id === armor.field)
-          : undefined;
-    const label = told.atDefense && named?.label;
+    const label = told.atDefense && rulesetDefenseLabel(context.ruleset.definition);
     const { toldAttacks } = context.ruleset;
     const attack = toldAttacks ? rulesetAttackChecked(context.ruleset, request) : undefined;
     const key = rulesetRollerKey(context.ruleset, request.who);

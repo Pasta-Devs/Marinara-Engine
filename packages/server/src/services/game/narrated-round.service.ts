@@ -35,6 +35,7 @@ import {
 import { logger } from "../../lib/logger.js";
 import type { CombatDirectorState } from "./combat-director.service.js";
 import { pickRulesetChoice, rankRulesetChoices } from "./ruleset-combat-director.service.js";
+import { rulesetDefenseLabel } from "./skill-check-resolution.service.js";
 
 /** How many actions of each party member are thrown, and how often an attack is. */
 const ACTIONS = 14;
@@ -274,6 +275,7 @@ function cardOf(
   const label = event.type === "contest" || event.type === "attack" ? event.label : (event.label ?? "");
   const save =
     event.type === "save" ? (definition.sheet.saves.find((one) => one.id === event.save)?.label ?? event.save) : "";
+  const armor = event.type === "attack" && !event.pool ? rulesetDefenseLabel(definition) : undefined;
   const { rolls, modifier, total, pool, mode } = event.type === "contest" ? event.attacker : event;
   if (pool?.symbols || !rolls.length) return null;
   const { resolution, combat } = definition;
@@ -281,8 +283,10 @@ function cardOf(
   const sides = resolution.kind === "dice-pool" ? resolution.die.sides : (dice?.sides ?? 20);
   const kept = event.type === "contest" ? total - modifier : event.kept;
   return {
-    skill: [label, save].filter(Boolean).join(": "),
+    // ("Fireball: Dexterity check" for a saving throw)
+    skill: [label, save && !/\bsav(?:e|es|ing)\b/iu.test(save) ? `${save} save` : save].filter(Boolean).join(": "),
     who: nameOf(event.actorId),
+    ...(armor ? { dcLabel: armor.slice(0, 40) } : {}),
     dc:
       event.type === "attack"
         ? event.defense

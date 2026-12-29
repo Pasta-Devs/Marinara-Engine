@@ -16550,6 +16550,7 @@
   "ui.dice.animatedskillcheckresult.adjustDice_other": "From the sheet: {{value}} dice",
   "ui.dice.animatedskillcheckresult.againstAtLeast": "Needed {{target}} or more",
   "ui.dice.animatedskillcheckresult.againstAtMost": "Needed {{target}} or less",
+  "ui.dice.animatedskillcheckresult.attack": "Attack",
   "ui.dice.animatedskillcheckresult.automatic": "Failed without a roll because of {{names}}",
   "ui.dice.animatedskillcheckresult.bestial": "Bestial failure",
   "ui.dice.animatedskillcheckresult.blankFace": "Blank",

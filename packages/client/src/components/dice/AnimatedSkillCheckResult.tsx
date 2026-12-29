@@ -14,6 +14,9 @@ interface AnimatedSkillCheckResultProps {
   className?: string;
 }
 
+/** "Perception check" and "Dexterity save" say themselves what they are. */
+const SAYS_CHECK = /\b(?:roll|check|save|throw|test|attack)$/iu;
+
 function resultLabel(result: SkillCheckResult, localizeUi: (key: string) => string): string {
   // The ruleset's own band, in its own words (1.135); the tone below still says success or failure.
   if (result.outcome) return result.outcome.toUpperCase();
@@ -54,7 +57,17 @@ export function AnimatedSkillCheckResult({
         <span>
           {/* Who rolled, when the check names a party member: a party of four cannot tell otherwise. */}
           {result.who ? localizeUi("ui.dice.rolledBy", { name: result.who }) : ""}
-          {result.skill} {localizeUi("ui.agents.customagentrepositoriesmodal.check")}
+          {result.skill}
+          {SAYS_CHECK.test(result.skill) ? null : (
+            <>
+              {" "}
+              {localizeUi(
+                result.dcLabel
+                  ? "ui.dice.animatedskillcheckresult.attack"
+                  : "ui.agents.customagentrepositoriesmodal.check",
+              )}
+            </>
+          )}
         </span>
         <span>
           {result.dcLabel ??
