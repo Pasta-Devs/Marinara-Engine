@@ -544,15 +544,16 @@ export function ConversationView({
   const conversationMessageStyle = useUIStore((s) => s.conversationMessageStyle);
   const hasDraftInput = useChatStore((s) => s.hasCurrentInput);
   const isGroupConversation = chatCharIds.length > 1;
-  const liveTypingName = useMemo(() => {
-    if (isGroupConversation) return localizeUi("ui.chat.conversationview.multiplePeople");
-    if (typingCharacterName) return typingCharacterName;
-    if (streamingCharacterId)
-      return characterMap.get(streamingCharacterId)?.name ?? localizeUi("ui.chat.chatarea.characterFallback");
-    if (chatCharIds.length === 1)
-      return characterMap.get(chatCharIds[0]!)?.name ?? localizeUi("ui.chat.chatarea.characterFallback");
-    if (characterNames.length > 0) return characterNames.join(", ");
-    return localizeUi("ui.chat.chatarea.characterFallback");
+  // The count comes from the people themselves: a name can hold a comma, and languages have more than two plural forms.
+  const { name: liveTypingName, count: liveTypingCount } = useMemo(() => {
+    const fallback = localizeUi("ui.chat.chatarea.characterFallback");
+    if (isGroupConversation)
+      return { name: localizeUi("ui.chat.conversationview.multiplePeople"), count: chatCharIds.length };
+    if (typingCharacterName) return { name: typingCharacterName, count: 1 };
+    if (streamingCharacterId) return { name: characterMap.get(streamingCharacterId)?.name ?? fallback, count: 1 };
+    if (chatCharIds.length === 1) return { name: characterMap.get(chatCharIds[0]!)?.name ?? fallback, count: 1 };
+    if (characterNames.length > 0) return { name: characterNames.join(", "), count: characterNames.length };
+    return { name: fallback, count: 1 };
   }, [
     characterMap,
     characterNames,
@@ -562,18 +563,18 @@ export function ConversationView({
     typingCharacterName,
     localizeUi,
   ]);
-  const liveTypingCount = isGroupConversation || liveTypingName.includes(",") || liveTypingName.includes(" & ") ? 2 : 1;
   const liveTypingText = localizeUi("ui.chat.conversationview.typing", {
     count: liveTypingCount,
     name: liveTypingName,
   });
-  const delayedDisplayName = useMemo(() => {
-    if (!delayedCharacterInfo) return "";
+  const { name: delayedDisplayName, count: delayedCount } = useMemo(() => {
+    if (!delayedCharacterInfo) return { name: "", count: 1 };
     const ids = delayedCharacterInfo.characterIds ?? [];
     const namesFromIds = ids
       .map((id) => characterMap.get(id)?.name)
       .filter((name): name is string => typeof name === "string" && name.trim().length > 0);
-    if (namesFromIds.length > 0 && namesFromIds.length === ids.length) return namesFromIds.join(", ");
+    const joined = (names: string[]) => ({ name: names.join(", "), count: names.length });
+    if (namesFromIds.length > 0 && namesFromIds.length === ids.length) return joined(namesFromIds);
 
     const namesFromEvent = (delayedCharacterInfo.characterNames ?? []).filter(
       (name): name is string => typeof name === "string" && name.trim().length > 0,
@@ -582,16 +583,16 @@ export function ConversationView({
       const normalized = normalizeTextForMatch(name);
       return normalized !== "character" && normalized !== "characters";
     });
-    if (usefulEventNames.length > 0) return usefulEventNames.join(", ");
-    if (namesFromIds.length > 0) return namesFromIds.join(", ");
+    if (usefulEventNames.length > 0) return joined(usefulEventNames);
+    if (namesFromIds.length > 0) return joined(namesFromIds);
     const fallbackName = delayedCharacterInfo.name?.trim() ?? "";
     const normalizedFallbackName = normalizeTextForMatch(fallbackName);
     if (fallbackName && normalizedFallbackName !== "character" && normalizedFallbackName !== "characters") {
-      return fallbackName;
+      // use-generate joins the event's own names into this one, so they are the people it shows.
+      return { name: fallbackName, count: Math.max(1, namesFromEvent.length) };
     }
-    return localizeUi("ui.chat.chatarea.characterFallback");
+    return { name: localizeUi("ui.chat.chatarea.characterFallback"), count: 1 };
   }, [characterMap, delayedCharacterInfo, localizeUi]);
-  const delayedCount = delayedDisplayName.includes(",") || delayedDisplayName.includes(" & ") ? 2 : 1;
   // Single typer → tag the typing row so exclusive-mode card CSS can target it via
   // `[data-card-css="<id>"] .mari-typing-*`. Multiple/unknown typers stay untagged.
   const typingCardCssId = isGroupConversation

@@ -7742,9 +7742,7 @@ function AdvancedSettings() {
               <div className="flex flex-col gap-0.5">
                 <span className="text-xs">
                   {localizeUi("ui.panels.advancedsettings.latestTarget", {
-                    channel: updateCheck.data.channelLabel
-                      ? localize(updateCheck.data.channelLabel)
-                      : localizeUi("ui.panels.advancedsettings.latestChannelFallback"),
+                    channel: localize(updateCheck.data.channelLabel),
                     release: currentReleaseLabel,
                   })}
                 </span>

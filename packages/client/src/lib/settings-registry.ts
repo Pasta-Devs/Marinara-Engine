@@ -497,7 +497,7 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
     labelKey: "settings.search.mariPermissionsMode.label",
     label: "Professor Mari permissions mode",
     description:
-      "When Professor Mari may stage or apply workspace changes: Auto, Manual, Accept edits, Plan, or Bypass.",
+      "When Professor Mari may stage or apply workspace changes: Auto, Manual, Accept edits, Plan, or Bypass permissions.",
     descriptionKey: "settings.search.mariPermissionsMode.description",
     aliases: ["mari", "permissions", "mode", "plan", "bypass", "accept", "manual", "approve"],
     kind: "Select",

@@ -209,7 +209,7 @@ export function GameAgentsSection({
                     ? `${sceneConn.name}${sceneConn.model ? ` — ${sceneConn.model}` : ""}`
                     : RUNS_ON_PHONE
                       ? t("connections.select.default")
-                      : t("ui.chat.chatsettingsdrawer.localSidecar");
+                      : t("ui.chat.chatsettingsdrawer.localSidecarGemma");
                   return <span className="mt-0.5 block text-[var(--primary)]/70">{connectionLabel}</span>;
                 })()}
             </>

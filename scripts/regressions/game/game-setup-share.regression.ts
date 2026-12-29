@@ -99,7 +99,7 @@ assert.match(sharedGameSetup, /Quick Time Events: Off/u);
 assert.match(sharedGameSetup, /Build a shifting tower with a market ward and flooded catacombs\./u);
 assert.match(sharedGameSetup, /World map size: Medium/u);
 assert.match(sharedGameSetup, /World map place target: 10/u);
-assert.match(sharedGameSetup, /World map build from: Lore \+ AI/u);
+assert.match(sharedGameSetup, /World map source: Lore \+ AI/u);
 assert.match(sharedGameSetup, /"startingValue": 3/u);
 assert.doesNotMatch(
   sharedGameSetup,
@@ -174,7 +174,7 @@ assert.deepEqual(unresolvedGameSetup.config.partyCharacterIds, []);
 assert.equal(unresolvedGameSetup.config.personaId, null);
 assert.deepEqual(unresolvedGameSetup.config.activeLorebookIds, []);
 assert.equal(unresolvedGameSetup.config.spatialMapGroundingMode, "setup");
-assert.ok(unresolvedGameSetup.warnings.some((warning) => /World map[\s\S]*Game setup/u.test(warning)));
+assert.ok(unresolvedGameSetup.warnings.some((warning) => /world map[\s\S]*Game setup/u.test(warning)));
 assert.ok(unresolvedGameSetup.warnings.length >= 5);
 for (const [size, targetLocationCount] of [
   ["small", 8],
@@ -256,7 +256,7 @@ assert.throws(
         },
       }),
     ),
-  /invalid Spatial Map Instructions value/u,
+  /invalid World map creation prompt value/u,
 );
 for (const invalidConfig of [
   { spatialMapDraftSize: "enormous" },
@@ -276,7 +276,7 @@ for (const invalidConfig of [
           },
         }),
       ),
-    /invalid (Spatial Map Draft Size|Spatial Map Target Location Count|Spatial Map Grounding Mode) value/u,
+    /invalid (Map size|Custom place target|Build from) value/u,
   );
 }
 assert.throws(

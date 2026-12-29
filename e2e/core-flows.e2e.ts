@@ -5357,7 +5357,7 @@ test("Character and persona sheets persist an explicit reference choice and fall
     await openImagesSubsection(editor, "Gallery");
     await expect(
       editor.getByText(
-        "Use the Select button above to enter batch editing mode and apply an action to multiple entries at once.",
+        "Use the Select images button above to enter batch editing mode and apply an action to multiple entries at once.",
       ),
     ).toBeVisible();
     await editor.getByRole("button", { name: "Select All", exact: true }).click();
@@ -19950,7 +19950,7 @@ test("Lorebook vectorization saves pending eligibility settings first", async ({
     });
 
     const vectorPanel = page.locator(".mari-editor-panel").filter({ hasText: "Semantic search (embeddings)" });
-    await chooseConnection(page, vectorPanel.getByRole("button", { name: /^Embedding connection/ }), connectionId!);
+    await chooseConnection(page, vectorPanel.getByRole("button", { name: /^Embedding model/ }), connectionId!);
     const vectorizeButton = vectorPanel.getByRole("button", { name: "Vectorize 1 missing", exact: true });
     const firstVectorizeAttempt = vectorizeButton.click();
     await firstSaveStarted.promise;
@@ -25436,7 +25436,7 @@ test("mobile Docker update checks offer the selected staging image", async ({ pa
   await expect(
     page.getByText(/Set the Compose image to .*:staging, then pull it and restart the container\./),
   ).toBeVisible();
-  await expect(page.getByText(/latest Staging\/UAT target/)).toHaveCount(0);
+  await expect(page.getByText(/up to date on Staging\/UAT/)).toHaveCount(0);
 });
 
 test("coarse-pointer iPad widths use full-screen side panels", async ({ page }, testInfo) => {

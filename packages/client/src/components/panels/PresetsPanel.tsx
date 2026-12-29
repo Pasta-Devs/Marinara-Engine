@@ -1211,7 +1211,7 @@ export function PresetsPanel() {
                 {isStock && defaultBadge}
                 <span className="flex shrink-0 items-center gap-0.5">
                   {wrapFormat === "xml" ? <Code2 size="0.5625rem" /> : <Hash size="0.5625rem" />}
-                  {wrapFormat.toUpperCase()}
+                  {localizeUi(`ui.presets.overviewtab.wrapFormats.${wrapFormat}`)}
                 </span>
                 <span className="shrink-0">
                   {sectionCount} {localizeUi("ui.presets.sectionstab.sections")}

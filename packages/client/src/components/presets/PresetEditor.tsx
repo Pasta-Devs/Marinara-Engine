@@ -1175,7 +1175,7 @@ function OverviewTab({
                 ) : (
                   <Type size="0.875rem" />
                 )}
-                {fmt.toUpperCase()}
+                {localizeUi(`ui.presets.overviewtab.wrapFormats.${fmt}`)}
               </button>
             ))}
           </div>

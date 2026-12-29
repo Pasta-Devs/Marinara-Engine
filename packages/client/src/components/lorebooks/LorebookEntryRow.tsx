@@ -1811,7 +1811,7 @@ function ExpandedDrawer({
         <FieldGroup
           label={localizeUi("ui.lorebooks.expandeddrawer.secondaryKeys")}
           icon={Key}
-          help={localizeUi("ui.lorebooks.expandeddrawer.additionalKeywordsUsedWithSillytavernStyleSelectiveLogicAny")}
+          help={localizeUi("ui.lorebooks.expandeddrawer.secondaryKeysHelp")}
           mariField={`entries.${entry.id}.secondaryKeys`}
         >
           <KeysEditor keys={form.secondaryKeys ?? []} onChange={(keys) => update({ secondaryKeys: keys })} />

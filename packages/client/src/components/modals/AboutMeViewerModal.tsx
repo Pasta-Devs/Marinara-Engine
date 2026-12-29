@@ -543,11 +543,11 @@ export function AboutMeViewerModal({
             )}
           </div>
           <p className="mt-2 shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
-            {localizeUi("ui.modals.aboutmeviewermodal.defaultAboutMeIsEditedOnThe")}{" "}
-            {kind === "persona"
-              ? localizeUi("ui.modals.aboutmeviewermodal.persona")
-              : localizeUi("ui.noodle.noodlehome.character")}{" "}
-            {localizeUi("ui.modals.aboutmeviewermodal.cardAChatSpecificOverrideOnlyAppliesHere")}
+            {localizeUi(
+              kind === "persona"
+                ? "ui.modals.aboutmeviewermodal.defaultIsOnThePersonaCard"
+                : "ui.modals.aboutmeviewermodal.defaultIsOnTheCharacterCard",
+            )}
           </p>
         </div>
 
