@@ -206,7 +206,7 @@ export function GifPicker({ open, onClose, onSelect, anchorRef, containerRef, em
                 <p className="mt-1 text-[0.6875rem] leading-relaxed text-foreground/55">
                   {localizeUi("ui.ui.gifpicker.createAFreeKeyPasteItInto")}{" "}
                   <code className={setupCodeClass}>GIPHY_API_KEY</code> {localizeUi("ui.ui.gifpicker.inYour")}{" "}
-                  <code className={setupCodeClass}>.env</code> {localizeUi("ui.ui.gifpicker.fileThenRestartMarinara")}
+                  <code className={setupCodeClass}>.env</code> {localizeUi("ui.ui.gifpicker.fileThenSearchAgain")}
                 </p>
               </div>
               <ol className="space-y-1 text-left text-[0.6875rem] leading-relaxed text-foreground/55">

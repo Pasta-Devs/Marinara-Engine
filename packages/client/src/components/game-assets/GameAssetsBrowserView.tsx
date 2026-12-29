@@ -460,7 +460,10 @@ export function GameAssetsBrowserView({
       const items: ContextMenuItem[] = [];
 
       if (node.type === "folder") {
-        items.push({ label: "Create subfolder", onSelect: () => setModal({ type: "create-folder", parent: node.path }) });
+        items.push({
+          label: "Create subfolder",
+          onSelect: () => setModal({ type: "create-folder", parent: node.path }),
+        });
         if (!RUNS_ON_PHONE) {
           items.push({ label: "Open in system folder", onSelect: () => openFolder.mutate(node.path) });
         }

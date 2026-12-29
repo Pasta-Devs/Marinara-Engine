@@ -1373,7 +1373,8 @@ try {
     const back = await post(
       "/combat/start",
       fightBody(later.id, [
-        unit("mage2", "Cult Mage", "enemy"),
+        // The story has made it mindless since (#12011).
+        { ...unit("mage2", "Cult Mage", "enemy"), aiHints: { mind: "mindless" } },
         // Of two of its name, the one marked is the one that got away (a
         // fresh "Cult Thug" took the sheet of "Cult Thug (Wounded)").
         { ...unit("mender4", "Hedge Mender", "enemy"), creature: "creatures/hedge-mender" },
@@ -1385,6 +1386,11 @@ try {
     );
     assert.equal(back.statusCode, 200, back.body);
     const again = back.json().session as DirectedCombatView;
+    const loadedAgain = await app.inject({
+      method: "GET",
+      url: `/combat/state?chatId=${away.chat.id}&anchor=${later.id}`,
+    });
+    assert.equal(loadedAgain.statusCode, 200, `a thinking one that comes back mindless loads: ${loadedAgain.body}`);
     assert.equal(again.ruleset!.combatants.find((one) => one.id === "mage2")!.health.max, madeMax, "made as before");
     assert.ok(again.ruleset!.adjustments.includes("Cult Mage is the same creature the party met before."));
     assert.equal(
