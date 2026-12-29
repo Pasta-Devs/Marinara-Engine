@@ -192,8 +192,9 @@ function formatBudgetCap(entry: BudgetSkippedLorebookEntry, t: TFunction) {
     return `${formatNumber(entry.chatUsedTokens)} / ${formatNumber(entry.chatBudget)}`;
   }
   if (entry.blockedBy === "location") {
-    return t("chat.activeContext.budget.locationUsage", {
-      count: formatNumber(entry.chatUsedTokens),
+    return t("chat.activeContext.budget.usedBeforeLocationCap", {
+      count: entry.chatUsedTokens,
+      tokens: formatNumber(entry.chatUsedTokens),
     });
   }
   return t("chat.activeContext.budget.combinedUsage", {

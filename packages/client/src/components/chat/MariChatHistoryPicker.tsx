@@ -292,8 +292,9 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
                   })}
                 </span>
                 <span className={cn(overCap && "font-semibold text-[var(--destructive)]")}>
-                  {localizeUi("ui.chat.homeprofessormarichat.attachChatHistoryTokenEstimate", {
+                  {localizeUi("ui.tokens.estimate", {
                     count: tokenEstimate,
+                    tokens: tokenEstimate,
                   })}
                 </span>
               </div>

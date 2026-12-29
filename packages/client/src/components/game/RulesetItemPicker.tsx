@@ -169,6 +169,7 @@ function rulesetItemAttackLines(facts: RulesetItemFacts, t: TFunction, rt: Rules
       [
         entry.rounds !== undefined
           ? t("ui.game.gameinventory.attackOnHitRounds", {
+              count: entry.rounds,
               condition: entry.condition,
               atLeast: entry.atLeast,
               rounds: entry.rounds,
@@ -279,12 +280,24 @@ export function rulesetItemUseLine(
           amount: use.revives.health,
         })
       : "",
-    use.charges ? t("ui.game.gameinventory.useCharges", { cost: use.charges.cost, max: use.charges.max }) : "",
+    use.charges
+      ? t("ui.game.gameinventory.useCharges", {
+          count: use.charges.max,
+          cost: use.charges.cost,
+          max: use.charges.max,
+        })
+      : "",
     use.charges?.recharge?.after?.days
-      ? t("ui.game.gameinventory.useRechargeAfterDays", { days: use.charges.recharge.after.days })
+      ? t("ui.game.gameinventory.useRechargeAfterDays", {
+          count: use.charges.recharge.after.days,
+          days: use.charges.recharge.after.days,
+        })
       : "",
     use.charges?.recharge?.after?.hours
-      ? t("ui.game.gameinventory.useRechargeAfterHours", { hours: use.charges.recharge.after.hours })
+      ? t("ui.game.gameinventory.useRechargeAfterHours", {
+          count: use.charges.recharge.after.hours,
+          hours: use.charges.recharge.after.hours,
+        })
       : "",
     use.charges?.recharge?.rests.length
       ? use.charges.recharge.amount === "max"

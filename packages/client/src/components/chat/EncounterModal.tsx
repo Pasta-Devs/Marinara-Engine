@@ -73,7 +73,7 @@ function StatusBadges({ statuses }: { statuses: Array<{ name: string; emoji: str
       {statuses.map((s, i) => (
         <span
           key={i}
-          title={localizeUi("ui.chat.statusbadges.value1Value2Turns", { value1: s.name, value2: s.duration })}
+          title={localizeUi("ui.chat.statusbadges.statusTurns", { name: s.name, count: s.duration })}
           className="rounded-md bg-foreground/10 px-1.5 py-0.5 text-[0.625rem]"
         >
           {s.emoji} {s.duration}

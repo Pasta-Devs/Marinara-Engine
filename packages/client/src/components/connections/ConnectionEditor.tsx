@@ -1788,6 +1788,7 @@ export function ConnectionEditor({
             ...(data.errorCode === "TIMEOUT"
               ? {
                   error: localizeUi("ui.connections.connectioneditor.testMessageTimedOut", {
+                    count: Math.round((data.timeoutMs ?? 0) / 1000),
                     seconds: Math.round((data.timeoutMs ?? 0) / 1000),
                   }),
                 }
@@ -2767,6 +2768,7 @@ export function ConnectionEditor({
               >
                 {embeddingTestResult.success && embeddingTestResult.dimensions
                   ? t("connections.embeddingTest.dimensions", {
+                      count: embeddingTestResult.dimensions,
                       dimensions: embeddingTestResult.dimensions,
                     })
                   : embeddingTestResult.message}
@@ -4155,8 +4157,9 @@ export function ConnectionEditor({
                 />
                 {localMaxTokensOverride ? (
                   <span className="text-xs text-[var(--muted-foreground)]">
-                    {localizeUi("ui.connections.connectioneditor.value1TokensMax", {
-                      value1: formatNumber(localMaxTokensOverride),
+                    {localizeUi("ui.connections.connectioneditor.tokensMax", {
+                      count: localMaxTokensOverride,
+                      tokens: formatNumber(localMaxTokensOverride),
                     })}
                   </span>
                 ) : null}
@@ -4453,8 +4456,8 @@ export function ConnectionEditor({
                     />
                     {localMaxRequestsPerMinute !== null && (
                       <span className="text-xs text-[var(--muted-foreground)]">
-                        {localizeUi("ui.connections.connectioneditor.value1RequestsPerMinute", {
-                          value1: localMaxRequestsPerMinute,
+                        {localizeUi("ui.connections.connectioneditor.requestsPerMinute", {
+                          count: localMaxRequestsPerMinute,
                         })}
                       </span>
                     )}

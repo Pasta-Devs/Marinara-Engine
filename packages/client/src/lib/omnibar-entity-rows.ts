@@ -344,7 +344,7 @@ export function buildOmnibarLorebookRows({
         metadataLine:
           [
             typeof lorebook.entryCount === "number"
-              ? t("commandCenter.preview.entryCountValue", "{{count}} entries", { count: lorebook.entryCount })
+              ? t("chat.settings.inlineLorebook.entryCount", "{{count}} entries", { count: lorebook.entryCount })
               : null,
             t(
               `commandCenter.values.lorebookCategory.${lorebook.category}`,

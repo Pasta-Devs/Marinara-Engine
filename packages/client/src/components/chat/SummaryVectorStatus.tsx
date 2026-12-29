@@ -96,7 +96,7 @@ export function SummaryVectorStatus({ chatId, entries }: { chatId: string; entri
           ) : (
             <AlertTriangle size="0.625rem" />
           )}
-          {localizeUi("ui.chat.summarypopover.summaryVectorsCount", { value1: data.vectorized, value2: data.total })}
+          {localizeUi("ui.chat.summarypopover.summariesVectorized", { vectorized: data.vectorized, count: data.total })}
         </span>
         <span>
           {localizeUi("ui.chat.summarypopover.summaryVectorsModel", {

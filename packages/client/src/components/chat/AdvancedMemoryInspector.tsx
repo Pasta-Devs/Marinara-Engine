@@ -359,16 +359,16 @@ export function AdvancedMemoryInspector({
           <div className="mt-2 space-y-2 text-[var(--muted-foreground)]">
             <p>
               {t("chat.advancedMemory.receiptBudget", {
+                count: receipt.estimatedTokensAfter,
                 before: receipt.estimatedTokensBefore,
                 after: receipt.estimatedTokensAfter,
                 budget: receipt.budgetTokens,
               })}
             </p>
             <p>
-              {t("chat.advancedMemory.receiptSources", {
-                scenes: receipt.recalledSceneIds.length,
-                messages: receipt.recalledMessageIds.length,
-              })}
+              {t("chat.advancedMemory.receiptScenes", { count: receipt.recalledSceneIds.length })}
+              {" · "}
+              {t("chat.advancedMemory.receiptSourceMessages", { count: receipt.recalledMessageIds.length })}
             </p>
             <p className="break-all">
               {t("chat.advancedMemory.boundary")}: {receipt.boundaryMessageId ?? t("chat.advancedMemory.none")}

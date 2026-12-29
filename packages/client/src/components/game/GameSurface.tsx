@@ -6961,14 +6961,14 @@ function GameSurfaceComponent({
       } else {
         toast.success(
           isGameTurnStoryboardRendering(result.storyboard)
-            ? localizeUi("ui.game.gamesurfacecomponent.storyboardPlannedWithValue1KeyframesImagesAreRendering", {
-                value1: frameCount,
+            ? localizeUi("ui.game.gamesurfacecomponent.storyboardPlanned", {
+                count: frameCount,
               })
             : result.storyboard.status === "partial"
-              ? localizeUi("ui.game.gamesurfacecomponent.storyboardSavedWithValue1KeyframesSomeMediaFailed", {
-                  value1: frameCount,
+              ? localizeUi("ui.game.gamesurfacecomponent.storyboardSavedMediaFailed", {
+                  count: frameCount,
                 })
-              : localizeUi("ui.game.gamesurfacecomponent.storyboardSavedWithValue1Keyframes", { value1: frameCount }),
+              : localizeUi("ui.game.gamesurfacecomponent.storyboardSaved", { count: frameCount }),
           { duration: 2200 },
         );
       }
@@ -11692,7 +11692,12 @@ function GameSurfaceComponent({
         return [
           rested.now,
           ...rested.recharged.map((entry) =>
-            localizeUi("game.ruleset.sheet.restRecharged", { item: entry.item, now: entry.now, max: entry.max }),
+            localizeUi("game.ruleset.sheet.restRecharged", {
+              count: entry.max,
+              item: entry.item,
+              now: entry.now,
+              max: entry.max,
+            }),
           ),
         ].join("; ");
       } catch {

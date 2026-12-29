@@ -2721,9 +2721,9 @@ export function BotBrowserView() {
                 : totalCount > 0
                   ? localizeUi(
                       browserKind === "lorebooks"
-                        ? "ui.botBrowser.botbrowserview.value1LorebooksFromValue2"
-                        : "ui.botBrowser.botbrowserview.value1CardsFromValue2",
-                      { value1: formatNumber(totalCount), value2: activeProviderName },
+                        ? "ui.botBrowser.botbrowserview.lorebooksFromSource"
+                        : "ui.botBrowser.botbrowserview.cardsFromSource",
+                      { count: totalCount, total: formatNumber(totalCount), source: activeProviderName },
                     )
                   : localizeUi("ui.botBrowser.botbrowserview.browsingValue1", { value1: activeProviderName })}
             </p>

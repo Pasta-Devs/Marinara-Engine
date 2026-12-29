@@ -1184,10 +1184,18 @@ export function STBulkImportModal({ open, onClose }: Props) {
               importResult.skipped &&
               importResult.skipped.characters + importResult.skipped.chats + importResult.skipped.groupChats > 0 && (
                 <p className="text-xs text-[var(--muted-foreground)]">
-                  {localizeUi("ui.modals.stbulkimportmodal.skippedAlreadyImported", {
-                    characters: importResult.skipped.characters,
-                    chats: importResult.skipped.chats + importResult.skipped.groupChats,
-                  })}
+                  {[
+                    importResult.skipped.characters > 0 &&
+                      localizeUi("ui.modals.stbulkimportmodal.skippedCharacters", {
+                        count: importResult.skipped.characters,
+                      }),
+                    importResult.skipped.chats + importResult.skipped.groupChats > 0 &&
+                      localizeUi("ui.modals.stbulkimportmodal.skippedChats", {
+                        count: importResult.skipped.chats + importResult.skipped.groupChats,
+                      }),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
               )}
             {importResult.success && (

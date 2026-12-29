@@ -424,7 +424,7 @@ export function ProfilesSection({ tabActive, selectionMode, setSelectionMode, ac
         itemCountLabel={
           shown === total
             ? localizeUi("ui.panels.profilessection.folderCount", { count: shown })
-            : localizeUi("ui.panels.profilessection.folderFilteredCount", { count: shown, total })
+            : localizeUi("ui.panels.profilessection.folderShownCount", { shown, count: total })
         }
         deleteConfirmMessage={localizeUi("ui.panels.profilessection.deleteFolderConfirm", {
           name: folder.name,

@@ -621,9 +621,9 @@ function LocalModelDetail() {
             )}
           </button>
           <p className="px-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
-            {localizeUi("connections.device.trackersUsingLocal", {
-              count: trackerLocalCount,
-              total: trackerAgents.length,
+            {localizeUi("connections.device.trackersUsingBuiltIn", {
+              using: trackerLocalCount,
+              count: trackerAgents.length,
             })}
           </p>
           <ToggleSetting

@@ -153,8 +153,8 @@ export function ChatNotificationBubbles() {
               transition={{ type: "spring", damping: 20, stiffness: 300 }}
               className="pointer-events-auto relative h-12 w-12"
               onClick={() => setMobileExpanded(true)}
-              title={localizeUi("ui.chat.chatnotificationbubbles.value1Conversations", {
-                value1: notifications.length,
+              title={localizeUi("ui.chat.chatnotificationbubbles.conversationCount", {
+                count: notifications.length,
               })}
             >
               {/* Stacked circles (max 3 visible) */}

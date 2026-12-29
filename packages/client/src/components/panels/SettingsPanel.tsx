@@ -1890,6 +1890,7 @@ function DocsLanguageSetting() {
       {activeInfo && active !== "en" ? (
         <p className="text-[0.625rem] text-[var(--muted-foreground)]">
           {localizeUi("settings.application.docsLanguage.active", {
+            count: activeInfo.total,
             language: activeInfo.label,
             translated: activeInfo.translated,
             total: activeInfo.total,
@@ -3026,7 +3027,7 @@ function GameAssetsSettings() {
             <span className="truncate text-[0.625rem] text-[var(--muted-foreground)]">
               {assetFiles.length === 1
                 ? assetFiles[0]?.name
-                : localizeUi("ui.panels.gameassetssettings.value1FilesSelected", { value1: assetFiles.length })}
+                : localizeUi("ui.gameAssets.gameassetsbrowserview.selectedFiles", { count: assetFiles.length })}
             </span>
           )}
         </div>
@@ -6588,7 +6589,7 @@ function ImportSettings() {
                 // messages) and what didn't.
                 const notes = describeChatImportNotes(data.importNotes, localizeUi);
                 toast.success(
-                  localizeUi("ui.layout.chatsidebar.importedValue1Messages", { value1: data.messagesImported ?? 0 }),
+                  localizeUi("ui.layout.chatsidebar.importedMessages", { count: data.messagesImported ?? 0 }),
                   notes.length > 0 ? { description: notes.join(" "), duration: 8000 } : undefined,
                 );
                 qc.invalidateQueries({ queryKey: chatKeys.list() });

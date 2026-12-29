@@ -495,6 +495,7 @@ export function useTestMessage() {
             // The timeout is said in the app's language, as the editor says it.
             result.errorCode === "TIMEOUT"
               ? translate("ui.connections.connectioneditor.testMessageTimedOut", {
+                  count: Math.round((result.timeoutMs ?? 0) / 1000),
                   seconds: Math.round((result.timeoutMs ?? 0) / 1000),
                 })
               : (result.error ?? translate("connections.actions.unknownError")),

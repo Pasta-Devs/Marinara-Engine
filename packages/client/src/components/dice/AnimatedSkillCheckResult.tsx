@@ -84,7 +84,7 @@ export function AnimatedSkillCheckResult({
               result.resolution === "successes"
                 ? "ui.dice.animatedskillcheckresult.adjustDice"
                 : "ui.dice.animatedskillcheckresult.adjust",
-              { value: result.adjust > 0 ? `+${result.adjust}` : `${result.adjust}` },
+              { count: Math.abs(result.adjust), value: result.adjust > 0 ? `+${result.adjust}` : `${result.adjust}` },
             )}
           </span>
         </div>
@@ -98,7 +98,10 @@ export function AnimatedSkillCheckResult({
               result.resolution === "successes"
                 ? "ui.dice.animatedskillcheckresult.effectsDice"
                 : "ui.dice.animatedskillcheckresult.effects",
-              { value: result.effects > 0 ? `+${result.effects}` : `${result.effects}` },
+              {
+                count: Math.abs(result.effects),
+                value: result.effects > 0 ? `+${result.effects}` : `${result.effects}`,
+              },
             )}
           </span>
         </div>

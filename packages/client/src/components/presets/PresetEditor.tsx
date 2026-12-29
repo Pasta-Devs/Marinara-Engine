@@ -1758,8 +1758,9 @@ function SectionsTab({
           )}
           title={localizeUi("ui.presets.sectionstab.enabledStaticPresetValue1TokensDescription")}
         >
-          {localizeUi("ui.presets.sectionstab.enabledStaticPresetValue1Tokens", {
-            value1: formatNumber(enabledStaticTokens),
+          {localizeUi("ui.presets.sectionstab.enabledStaticTokens", {
+            count: enabledStaticTokens,
+            tokens: formatNumber(enabledStaticTokens),
           })}
         </span>
         {!hasLorebookMarker && parentChatHasLorebook && !lorebookWarningDismissed && (

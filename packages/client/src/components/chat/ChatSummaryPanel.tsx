@@ -352,7 +352,7 @@ function getSummaryEntryMetaLine(entry: ChatSummaryEntry, t: TFunction): string 
   return [
     getSummaryEntrySourceLabel(entry, t),
     entry.timeframe?.trim(),
-    t("chat.summary.tokenEstimate", { tokens: formatTokenCount(entry.tokenEstimate) }),
+    t("ui.tokens.estimate", { count: entry.tokenEstimate, tokens: formatTokenCount(entry.tokenEstimate) }),
     entry.privateNotes?.length ? t("chat.summary.privateNoteCount", { count: entry.privateNotes.length }) : null,
   ]
     .filter(Boolean)
@@ -675,9 +675,9 @@ export function ChatSummaryPanel({
         ? localizeUi("chat.summary.source.batchMessages", { count: batchMessageTotal, ranges: batchRanges.length })
         : localizeUi("chat.summary.source.selectedMessages", { count: batchMessageTotal })
       : totalMessageCount > 0
-        ? localizeUi("chat.summary.source.usingMessages", {
-            count: Math.min(normalizedLastSize, totalMessageCount),
-            total: totalMessageCount,
+        ? localizeUi("chat.summary.source.usedOfMessages", {
+            used: Math.min(normalizedLastSize, totalMessageCount),
+            count: totalMessageCount,
           })
         : localizeUi("chat.summary.source.noMessages");
   const globalTemplates = globalPromptSettings.data?.templates ?? [];
@@ -2489,6 +2489,7 @@ export function ChatSummaryPanel({
                             total: backfillState.totalBatches,
                           })
                         : localizeUi("chat.summary.backfill.batchProgress", {
+                            count: backfillState.totalBatches,
                             completed: backfillState.completedBatches,
                             total: backfillState.totalBatches,
                           })
@@ -3081,6 +3082,7 @@ export function ChatSummaryPanel({
             {tokenWarning && (
               <div className="rounded-lg border border-[var(--primary)]/30 bg-[var(--primary)]/10 px-2.5 py-2 text-[0.6875rem] leading-relaxed text-[var(--primary)]">
                 {localizeUi("chat.summary.enabledTokenWarning", {
+                  count: enabledTokenEstimate,
                   tokens: formatTokenCount(enabledTokenEstimate),
                 })}
               </div>
@@ -3475,6 +3477,7 @@ export function ChatSummaryPanel({
                           total: batchRun.total,
                         })
                       : localizeUi("ui.chat.summarypopover.batchProgress", {
+                          count: batchRun.total,
                           completed: batchRun.completed,
                           total: batchRun.total,
                         })}

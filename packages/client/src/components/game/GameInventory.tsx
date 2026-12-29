@@ -1504,6 +1504,7 @@ function RulesetItemDetails({
       {chargesMax !== undefined && (
         <div className="text-[0.65rem] leading-tight text-white/70">
           {localizeUi("ui.game.gameinventory.chargesLeft", {
+            count: chargesMax,
             // Found with rolled charges (1.573) until something changed them.
             now: Math.min(charges ?? rulesetChargesStart(facts.use!.charges!, chargesMax, stackId), chargesMax),
             max: chargesMax,
@@ -1516,6 +1517,7 @@ function RulesetItemDetails({
         return (
           <div key={more.label} className="text-[0.65rem] leading-tight text-white/70">
             {localizeUi("ui.game.gameinventory.usesLeft", {
+              count: most,
               label: more.label,
               now: Math.min(usesLeft?.[String(n + 1)] ?? most, most),
               max: most,
@@ -1529,13 +1531,17 @@ function RulesetItemDetails({
         <div className="text-[0.65rem] leading-tight text-white/70">
           {heldStored?.length
             ? localizeUi("ui.game.gameinventory.stored", {
+                count: details.entry.item.stores.levels,
                 entries: heldStored
                   .map((one) => `${one.label ?? one.entry.slice(one.entry.indexOf("/") + 1)} (${one.level})`)
                   .join(", "),
                 levels: heldStored.reduce((total, one) => total + one.level, 0),
                 max: details.entry.item.stores.levels,
               })
-            : localizeUi("ui.game.gameinventory.storedNone", { max: details.entry.item.stores.levels })}
+            : localizeUi("ui.game.gameinventory.storedNone", {
+                count: details.entry.item.stores.levels,
+                max: details.entry.item.stores.levels,
+              })}
         </div>
       )}
       {details.summary && <div className="text-[0.65rem] leading-tight text-white/55">{details.summary}</div>}

@@ -183,8 +183,8 @@ export function MemoryRecallMemoriesModal({
     try {
       const result = await refreshMemories.mutateAsync();
       toast.success(
-        localizeUi("ui.chat.memoryrecallmemoriesmodal.reVectorizedValue1MemoryChunks", {
-          value1: result.rebuilt,
+        localizeUi("ui.chat.memoryrecallmemoriesmodal.reVectorizedChunks", {
+          count: result.rebuilt,
         }),
       );
     } catch (error) {

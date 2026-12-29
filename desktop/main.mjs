@@ -1561,7 +1561,7 @@ function firstOf(names, most = 3) {
 function foundText({ old, plan, keyFound }) {
   return [
     t("desktop.firstRun.foundData", { folder: old.dataDir }),
-    t("desktop.copy.size", { size: size(plan.bytes), files: count(plan.files.length) }),
+    t("desktop.copy.sizeAndFiles", { size: size(plan.bytes), files: count(plan.files.length) }),
     old.envFile ? t("desktop.firstRun.foundSettings", { file: old.envFile }) : t("desktop.firstRun.foundNoSettings"),
     ...(plan.links.length > 0 ? [t("desktop.firstRun.foundLinks", { names: firstOf(plan.links) })] : []),
     ...(keyFound ? [] : [t("desktop.firstRun.foundNoKey")]),
@@ -1571,7 +1571,7 @@ function foundText({ old, plan, keyFound }) {
 
 /** @param {import("./take-over.mjs").CopyPlan} plan @param {number} bytes @param {number} files */
 const progressText = (plan, bytes, files) =>
-  t("desktop.copy.progress", {
+  t("desktop.copy.copiedSoFar", {
     copied: size(bytes),
     size: size(plan.bytes),
     files: count(files),
@@ -1827,7 +1827,7 @@ function moveLines(from, to, { bytes, files, links }) {
   return [
     t("desktop.move.from", { folder: from }),
     t("desktop.move.to", { folder: to }),
-    t("desktop.copy.size", { size: size(bytes), files: count(files) }),
+    t("desktop.copy.sizeAndFiles", { size: size(bytes), files: count(files) }),
     ...(placeIn(from, store) === null ? [t("desktop.move.storeStays", { folder: store })] : []),
     ...(links.length > 0 ? [t("desktop.move.linksStay", { names: firstOf(links) })] : []),
     t("desktop.move.stops"),
@@ -2128,7 +2128,7 @@ async function settleOldFolder({ folder: old, newest }, inUse) {
         message: t("desktop.oldFolder.question"),
         detail: [
           t("desktop.oldFolder.usesNew", { folder: inUse }),
-          t("desktop.oldFolder.found", { folder: old, size: size(found.bytes), files: count(found.files) }),
+          t("desktop.oldFolder.foundWithSize", { folder: old, size: size(found.bytes), files: count(found.files) }),
           ...(toldNewer ? [t("desktop.oldFolder.hasNewer")] : []),
           ...(lstatSync(old).isSymbolicLink() ? [t("desktop.oldFolder.linkOnly", { folder: realpathSync(old) })] : []),
         ].join("\n"),
@@ -2170,7 +2170,7 @@ async function settleOldFolder({ folder: old, newest }, inUse) {
   tell(
     "warning",
     t("desktop.oldFolder.partlyLeft"),
-    t("desktop.oldFolder.partlyLeftDetail", {
+    t("desktop.oldFolder.partStillThere", {
       folder: old,
       size: size(left.bytes),
       files: count(left.files),

@@ -4089,8 +4089,8 @@ function VectorizeSection({
                 : !selectedConnectionId
                   ? localizeUi("ui.chat.homeprofessormarichat.selectConnection")
                   : primaryVectorizeMode === "all"
-                    ? localizeUi("ui.lorebooks.vectorizesection.reVectorizeValue1Entries", {
-                        value1: vectorizableEntryCount,
+                    ? localizeUi("ui.lorebooks.vectorizesection.reVectorizeEntries", {
+                        count: vectorizableEntryCount,
                       })
                     : localizeUi("ui.lorebooks.vectorizesection.vectorizeValue1Missing", { value1: missingCount })}
             </button>

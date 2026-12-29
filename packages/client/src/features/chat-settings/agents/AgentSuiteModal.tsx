@@ -400,8 +400,8 @@ function DataBlock({
         >
           <p className="text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
             {selection && selection.start < selection.end
-              ? localizeUi("ui.chat.datablock.rewritingTheSelectedValue1Characters", {
-                  value1: selection.end - selection.start,
+              ? localizeUi("ui.chat.datablock.rewritingSelectedCharacters", {
+                  count: selection.end - selection.start,
                 })
               : localizeUi("ui.chat.datablock.noTextSelectedTheWholeBlockWillBeRewritten")}
           </p>

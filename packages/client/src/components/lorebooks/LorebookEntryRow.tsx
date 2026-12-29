@@ -1122,8 +1122,9 @@ export function LorebookEntryRow({
               "hidden items-center gap-0.5 rounded px-1 py-0.5 text-[0.625rem] text-[var(--muted-foreground)]",
               !compact && "lg:inline-flex",
             )}
-            title={localizeUi("ui.lorebooks.lorebookentryrow.value1TokensEstimated", {
-              value1: formatNumber(estimateTextTokens(entry.content)),
+            title={localizeUi("ui.lorebooks.lorebookentryrow.estimatedTokens", {
+              count: estimateTextTokens(entry.content),
+              tokens: formatNumber(estimateTextTokens(entry.content)),
             })}
           >
             <Hash size="0.5625rem" />

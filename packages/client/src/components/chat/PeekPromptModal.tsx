@@ -1166,14 +1166,24 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   </span>
                 )}
                 <span className="text-[var(--muted-foreground)]">
-                  ~{formatNumber(totalTokens)} {localizeUi("ui.chat.peekpromptmodal.estTokens")}
+                  {localizeUi("ui.chat.peekpromptmodal.estimatedTokens", {
+                    count: totalTokens,
+                    tokens: formatNumber(totalTokens),
+                  })}
                   {gen?.tokensPrompt != null && (
                     <>
                       {" "}
-                      · {formatNumber(gen.tokensPrompt)}{" "}
-                      {(gen.requestCount ?? 0) > 1
-                        ? localizeUi("ui.chat.peekpromptmodal.turnPromptTokens", { count: gen.requestCount })
-                        : localizeUi("ui.chat.peekpromptmodal.reportedPromptTokens")}
+                      ·{" "}
+                      {localizeUi(
+                        (gen.requestCount ?? 0) > 1
+                          ? "ui.chat.peekpromptmodal.reportedTokensAcrossRequests"
+                          : "ui.chat.peekpromptmodal.reportedTokens",
+                        {
+                          count: gen.tokensPrompt,
+                          tokens: formatNumber(gen.tokensPrompt),
+                          requests: gen.requestCount,
+                        },
+                      )}
                     </>
                   )}
                   {(gen?.tokensCachedPrompt ?? 0) > 0 && (
@@ -1195,6 +1205,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
               {gen?.tokensLastRequestInput != null && (
                 <p className="text-[0.6875rem] text-[var(--muted-foreground)]">
                   {localizeUi("ui.chat.peekpromptmodal.lastRequestInput", {
+                    count: gen.tokensLastRequestInput,
                     tokens: formatNumber(gen.tokensLastRequestInput),
                   })}
                 </p>
@@ -1212,6 +1223,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   <span>
                     {planner.usage?.promptTokens != null && planner.usage.completionTokens != null
                       ? localizeUi("ui.chat.peekpromptmodal.plannerUsage", {
+                          count: planner.usage.completionTokens,
                           input: formatNumber(planner.usage.promptTokens),
                           output: formatNumber(planner.usage.completionTokens),
                         })

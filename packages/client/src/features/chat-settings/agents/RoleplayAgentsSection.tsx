@@ -1074,10 +1074,10 @@ export function RoleplayAgentsSection({
                                     {tokenEst != null ? (
                                       <span
                                         className="shrink-0 tabular-nums text-[0.625rem] text-[var(--muted-foreground)]"
-                                        title={localizeUi(
-                                          "ui.chat.chatsettingsdrawer.value1TokensOfAgentInstructionsEstimated",
-                                          { value1: formatNumber(tokenEst) },
-                                        )}
+                                        title={localizeUi("ui.chat.chatsettingsdrawer.instructionTokens", {
+                                          count: tokenEst,
+                                          tokens: formatNumber(tokenEst),
+                                        })}
                                       >
                                         ~{formatNumber(tokenEst)}
                                       </span>

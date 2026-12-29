@@ -365,12 +365,12 @@ export function AgentCatalogView() {
           result.restartRequired
             ? localizeUi(
                 RUNS_ON_PHONE
-                  ? "ui.agents.agentcatalogview.value1AgentsInstalledReopenApp"
-                  : "ui.agents.agentcatalogview.value1AgentsInstalledRestartMarinaraEngineToFinishSetup",
-                { value1: result.succeeded.length },
+                  ? "ui.agents.agentcatalogview.agentsInstalledReopenApp"
+                  : "ui.agents.agentcatalogview.agentsInstalledRestart",
+                { count: result.succeeded.length },
               )
-            : localizeUi("ui.agents.agentcatalogview.value1AgentsInstalledAndReadyToUse", {
-                value1: result.succeeded.length,
+            : localizeUi("ui.agents.agentcatalogview.agentsReadyToUse", {
+                count: result.succeeded.length,
               }),
         );
       } else {
@@ -402,7 +402,7 @@ export function AgentCatalogView() {
     if (installedPackageIds.length === 0 || packageActionPending) return;
     const total = installedPackageIds.length;
     const confirmed = await showConfirmDialog({
-      title: localizeUi("ui.agents.agentcatalogview.uninstallAllValue1Agents", { value1: total }),
+      title: localizeUi("ui.agents.agentcatalogview.uninstallAllAgents", { count: total }),
       message: localizeUi("ui.agents.agentcatalogview.everyDownloadedPackageActiveChatSelectionAndAgentConfiguration"),
       confirmLabel: localizeUi("ui.agents.agentcatalogview.uninstallAll"),
       tone: "destructive",
@@ -420,11 +420,11 @@ export function AgentCatalogView() {
           result.restartRequired
             ? localizeUi(
                 RUNS_ON_PHONE
-                  ? "ui.agents.agentcatalogview.value1AgentsUninstalledReopenApp"
-                  : "ui.agents.agentcatalogview.value1AgentsUninstalledRestartMarinaraEngineToFinishRemoval",
-                { value1: result.succeeded.length },
+                  ? "ui.agents.agentcatalogview.agentsUninstalledReopenApp"
+                  : "ui.agents.agentcatalogview.agentsUninstalledRestart",
+                { count: result.succeeded.length },
               )
-            : localizeUi("ui.agents.agentcatalogview.value1AgentsUninstalled", { value1: result.succeeded.length }),
+            : localizeUi("ui.agents.agentcatalogview.agentsUninstalled", { count: result.succeeded.length }),
         );
       } else {
         const firstFailure = result.failures[0];
