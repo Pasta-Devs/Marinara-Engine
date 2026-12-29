@@ -1499,4 +1499,37 @@ const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db
   }
 }
 
+// ── A whole-table read brings back no row deleted after its chat's first save ──
+// The first file a flush wrote for a loaded chat did not count as read. A search or backup right after a deletion then
+// read that file, put the deleted row back into memory, and the next flush saved it again.
+
+{
+  const dir = tempStorageDir();
+  writeShard(dir, "chats", "chat-old", [chatRow("chat-old")]);
+  writeShard(dir, "messages", "chat-old", [messageRow("m-old", "chat-old", "old")]);
+  const db = await createFileNativeDB();
+  try {
+    await db.insert(chats).values(chatRow("chat-new"));
+    await db
+      .insert(messages)
+      .values([messageRow("m-kept", "chat-new", "kept"), messageRow("m-deleted", "chat-new", "deleted")]);
+    // A chat that is not new gets its first memory file the same way.
+    await db
+      .insert(memoryChunks)
+      .values([chunkRow("c-kept", "chat-old", "kept"), chunkRow("c-deleted", "chat-old", "deleted")]);
+    await db._fileStore.flush();
+    await db.delete(messages).where(eq(messages.id, "m-deleted"));
+    await db.delete(memoryChunks).where(eq(memoryChunks.id, "c-deleted"));
+    const ids = (rows: Array<{ id: unknown }>) => rows.map((row) => row.id).sort();
+    assert.deepEqual(ids(await db.select().from(messages)), ["m-kept", "m-old"], "a deleted message stays deleted");
+    assert.deepEqual(ids(await db.select().from(memoryChunks)), ["c-kept"], "a deleted memory stays deleted");
+    await db._fileStore.flush();
+    assert.deepEqual(ids(readShard(dir, "messages", "chat-new")), ["m-kept"], "and is not saved again");
+    assert.deepEqual(ids(readShard(dir, "memory_chunks", "chat-old")), ["c-kept"], "nor is the memory");
+  } finally {
+    await db._fileStore.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 console.log("Lazy chat-unit regressions passed.");
