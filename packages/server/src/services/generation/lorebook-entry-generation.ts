@@ -32,32 +32,32 @@ const LOREBOOK_DESCRIPTION_TOKENS = 1_000;
 const draftTextSchema = z.string().max(200_000);
 const draftKeysSchema = z.array(z.string().max(2_000)).max(1_000);
 
+/** The editor's unsaved entry. */
+const lorebookEntryDraftSchema = z.object({
+  name: z.string().max(200),
+  description: draftTextSchema,
+  keys: draftKeysSchema,
+  secondaryKeys: draftKeysSchema,
+  content: draftTextSchema,
+  /** An entry that is always on needs no keys. */
+  constant: z.boolean(),
+});
+
+type LorebookEntryDraft = z.infer<typeof lorebookEntryDraftSchema>;
+
+const draftText = (entry: LorebookEntryDraft) =>
+  [entry.name, entry.description, ...entry.keys, ...entry.secondaryKeys, entry.content].join("\n");
+
 export const lorebookEntryGenerationSchema = z.object({
-  /** The editor's unsaved entry. */
-  entry: z
-    .object({
-      name: z.string().max(200),
-      description: draftTextSchema,
-      keys: draftKeysSchema,
-      secondaryKeys: draftKeysSchema,
-      content: draftTextSchema,
-      /** An entry that is always on needs no keys. */
-      constant: z.boolean(),
-    })
-    .refine((entry) => draftText(entry).trim() !== "", "Give the entry a name first"),
+  entry: lorebookEntryDraftSchema.refine((entry) => draftText(entry).trim() !== "", "Give the entry a name first"),
   debugMode: z.boolean().optional(),
 });
 
-type LorebookEntryDraft = z.infer<typeof lorebookEntryGenerationSchema>["entry"];
 type LorebookEntryReference = {
   lorebook: { name: string; description: string };
   otherEntries: Array<{ name: string; content: string }>;
   otherEntryNames: string[];
 };
-
-function draftText(entry: Pick<LorebookEntryDraft, "name" | "description" | "keys" | "secondaryKeys" | "content">) {
-  return [entry.name, entry.description, ...entry.keys, ...entry.secondaryKeys, entry.content].join("\n");
-}
 
 /**
  * The other entries the draft's own text activates (as the Keyword test finds them), then the always-on ones, with
@@ -149,7 +149,10 @@ export function parseLorebookEntryWithKeys(raw: string): { content: string; keys
   if (content === undefined && keys === undefined) return { content: raw, keys: [] };
   const text = typeof content === "string" ? content.trim() : "";
   if (!text) throw new Error("Lorebook entry generation returned no text. Your original field was kept.");
-  return { content: text, keys: (Array.isArray(keys) ? keys : [keys]).filter((key) => typeof key === "string") };
+  return {
+    content: text,
+    keys: (Array.isArray(keys) ? keys : [keys]).filter((key): key is string => typeof key === "string"),
+  };
 }
 
 export async function generateLorebookEntry(
