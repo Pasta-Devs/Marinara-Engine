@@ -179,8 +179,9 @@ export function readListedReasoning(provider: string, model: Record<string, unkn
         ? reasoning?.toggleable
         : names && false;
   const effortOff = names?.includes("none") ? true : typeof canStop === "boolean" ? canStop : undefined;
+  // Lightest first whatever the service's order: the panel shows them so, and a tie between two levels goes upwards.
   const effortLevels: EffortLevels | undefined = names
-    ? names.flatMap((name) => EFFORT_BY_SERVICE_NAME.get(name) ?? [])
+    ? [...EFFORT_BY_SERVICE_NAME].flatMap(([name, level]) => (names.includes(name) ? level : []))
     : effortOff === false
       ? []
       : effortOff && provider === "nanogpt"

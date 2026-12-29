@@ -419,14 +419,15 @@ export interface AcceptedReasoning {
 /** Services whose model list says which Reasoning Effort settings each model takes. */
 export const REASONING_LIST_PROVIDERS: ReadonlySet<string> = new Set(["openrouter", "nanogpt", "mistral"]);
 
-const LOW_TO_MAX: AcceptedReasoning["effortLevels"] = ["low", "medium", "high", "xhigh", "maximum"];
-const LOW_HIGH_MAX: AcceptedReasoning["effortLevels"] = ["low", "high", "maximum"];
+type EffortLevels = NonNullable<AcceptedReasoning["effortLevels"]>;
+const LOW_TO_MAX: EffortLevels = ["low", "medium", "high", "xhigh", "maximum"];
+const LOW_HIGH_MAX: EffortLevels = ["low", "high", "maximum"];
 
 /**
  * What the makers document for models no saved list describes: a typed id, the maker's own API, a Custom connection.
  * Each row: the id without its vendor path, the accepted levels, and whether "none" stops the thinking.
  */
-const REASONING_FAMILIES: ReadonlyArray<readonly [RegExp, AcceptedReasoning["effortLevels"], boolean]> = [
+const REASONING_FAMILIES: ReadonlyArray<readonly [RegExp, EffortLevels, boolean]> = [
   [MISTRAL_5_RE, LOW_HIGH_MAX, false],
   // GLM 5.3 and 5.4 spelled with dashes: Mistral, Venice, Volcengine. https://docs.mistral.ai/models/zai-glm-5-4
   [/^(?:z-?ai-)?glm-5-[34](?:$|[-:])/u, LOW_HIGH_MAX, false],
@@ -449,6 +450,8 @@ const REASONING_FAMILIES: ReadonlyArray<readonly [RegExp, AcceptedReasoning["eff
   [/^step-5(?:$|:)/u, LOW_TO_MAX, false],
   // https://huggingface.co/PrimeIntellect/INTELLECT-4
   [/^intellect-4(?:$|:)/u, LOW_HIGH_MAX, false],
+  // Gemini Helium as NanoGPT spells it. https://nano-gpt.com/api/v1/models?detailed=true
+  [/^gemini-4-helium(?:$|:)/u, ["minimal", ...LOW_TO_MAX.slice(0, -1)], false],
   // https://console.upstage.ai/docs/models/solar-mini-4-5
   [/^solar-mini-4-5(?:$|[-:])/u, LOW_TO_MAX, true],
 ];
@@ -535,9 +538,6 @@ function resolveBuiltInReasoningEffort(args: {
   const effort = args.reasoningEffort === "minimal" ? "low" : args.reasoningEffort;
   // OpenRouter lists mandatory reasoning with a medium default for Helium. Google defaults to high.
   if (providerLower === "openrouter" && isGeminiHeliumModel(model) && (!effort || effort === "none")) return "medium";
-  // NanoGPT lists minimal to xhigh for Helium and no way to turn its thinking off.
-  if (providerLower === "nanogpt" && isGeminiHeliumModel(model) && (effort === null || effort === "none"))
-    return "minimal";
   // An omitted setting keeps existing provider defaults; null/none is a saved Off.
   if (
     effort === undefined &&

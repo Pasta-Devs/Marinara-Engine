@@ -308,11 +308,14 @@ try {
     "The model used its whole output budget (1024 of 1024 output tokens, 1023 of them reasoning) before writing any visible text. Raise Max Tokens or lower Reasoning Effort, then try again.",
   );
 
-  // Mistral's reasoning models, GLM 5.3 among them, get the same room; its other models keep 200 (#7164).
+  // Mistral's reasoning models, GLM 5.3 among them, get the same room; its other models keep 200 (#7164). Mistral 5
+  // refuses every temperature but 1, so the test sends none.
   for (const [model, expected] of [
     ["mistral-large-4-0", 1024],
     ["zai-glm-5-3", 1024],
-    ["mistral-large-latest", 200],
+    ["mistral-large-latest", 1024],
+    ["mistral-5-flash", 1024],
+    ["mistral-medium-3", 200],
   ] as const) {
     const mistral = await storage.create({
       name: "Mistral test fixture",
@@ -324,6 +327,7 @@ try {
     const tested = await app.inject({ method: "POST", url: `/api/connections/${mistral.id}/test-message` });
     assert.equal(tested.json().success, true, tested.body);
     assert.equal(requests.at(-1)!.max_tokens, expected, `${model} test budget`);
+    assert.equal(requests.at(-1)!.temperature, model === "mistral-5-flash" ? undefined : 0.7, `${model} temperature`);
   }
 
   // Gemini 4 Argon and Carbon think at medium even with no level saved, and Hydrogen, Neon and Helium at high, so they get the

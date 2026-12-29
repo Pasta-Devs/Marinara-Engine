@@ -3,6 +3,7 @@
 // (#10605).
 import {
   acceptedReasoning,
+  answeringModelId,
   APP_VERSION,
   BUILTIN_EMBEDDING_CONNECTION_ID,
   LOCAL_SIDECAR_CONNECTION_ID,
@@ -957,7 +958,7 @@ export async function testChatMessage(
       isGlm53MandatoryReasoningModel(model) ||
       isGeminiArgonOrCarbonModel(model) ||
       supportsGeminiXhighThinking(model) ||
-      (conn.provider === "mistral" && isMistralAdjustableReasoningModel(model));
+      (conn.provider === "mistral" && isMistralAdjustableReasoningModel(answeringModelId("mistral", model)));
     const maxTokens = resolveStoredMaxTokens(conn.defaultParameters, reasoningTest ? 1024 : 200);
     let fullResponse = "";
     generation = provider.chat([{ role: "user", content: "hi" }], {
