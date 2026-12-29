@@ -50,7 +50,7 @@ export function ToolUsageSection({ toolId }: { toolId: string }) {
                 </div>
               ))}
             </dl>
-            <Button size="small" disabled={clearStats.isPending} onClick={() => void clear()}>
+            <Button size="small" className="text-xs" disabled={clearStats.isPending} onClick={() => void clear()}>
               {t("ui.agents.toolUsage.clear")}
             </Button>
           </div>
@@ -65,7 +65,7 @@ export function ToolUsageSection({ toolId }: { toolId: string }) {
                     key={index}
                     className="space-y-1.5 rounded-xl bg-[var(--card)] p-3 text-xs ring-1 ring-[var(--border)]"
                   >
-                    <time dateTime={failure.at} className="text-[0.625rem] text-[var(--muted-foreground)]">
+                    <time dateTime={failure.at} className="block text-[0.625rem] text-[var(--muted-foreground)]">
                       {formatShortDateTime(failure.at)}
                     </time>
                     <p className="[overflow-wrap:anywhere]">{failure.error}</p>

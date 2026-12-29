@@ -33,7 +33,8 @@ export function withoutWebhookAddress(text: string, webhookUrl: string): string 
     if (!url) continue;
     const { host, hostname, pathname, search, username, password } = url;
     const parts = [host, hostname, `${pathname}${search}`, pathname, search, username, password];
-    parts.push(...url.searchParams.values(), ...pathname.split("/").filter((segment) => !PLAIN_WORD.test(segment)));
+    for (const [, value] of url.searchParams) parts.push(value);
+    parts.push(...pathname.split("/").filter((segment) => !PLAIN_WORD.test(segment)));
     for (const part of parts) {
       hidden.add(part);
       try {
