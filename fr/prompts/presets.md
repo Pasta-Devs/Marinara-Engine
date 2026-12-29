@@ -168,7 +168,7 @@ Un groupe réunit plusieurs sections dans un même conteneur.
 2. Clique sur le nom du groupe pour le renommer.
 3. Déplie une section et choisis le groupe dans son menu déroulant **Group**.
 
-Avec **XML**, un groupe devient une seule balise parente. Avec **MARKDOWN**, il devient un seul titre. Les sections d'un même groupe qui ne sont pas côte à côte reçoivent chacune leur propre balise ou titre. Supprimer un groupe ne supprime pas ses sections. Les sections restent, mais elles n'appartiennent plus à un groupe.
+Avec **XML**, un groupe devient une seule balise parente. Avec **Markdown**, il devient un seul titre. Les sections d'un même groupe qui ne sont pas côte à côte reçoivent chacune leur propre balise ou titre. Supprimer un groupe ne supprime pas ses sections. Les sections restent, mais elles n'appartiennent plus à un groupe.
 
 ### Position et profondeur
 
@@ -186,12 +186,12 @@ Le réglage **Wrap Format** de l'onglet **Overview** détermine la façon dont c
 | Format | Résultat |
 | --- | --- |
 | **XML** | Chaque section est entourée de balises. Les groupes deviennent des balises parentes. C'est la valeur par défaut. |
-| **MARKDOWN** | Chaque section reçoit un titre. Les groupes deviennent des titres de niveau supérieur. |
-| **NONE** | Aucune encapsulation. Le contenu part tel qu'il est écrit. |
+| **Markdown** | Chaque section reçoit un titre. Les groupes deviennent des titres de niveau supérieur. |
+| **None** | Aucune encapsulation. Le contenu part tel qu'il est écrit. |
 
 XML convient à la plupart des modèles. N'essaie les autres que si un modèle répond mieux sans balises.
 
-Pour envoyer un seul **Bloc de prompt** sans sa balise ni son titre, déplie-le et active **Envoyer sans encadrement**. La balise d'un groupe peut quand même l'entourer : retire aussi le bloc de son groupe pour l'envoyer sans aucune balise ni aucun titre. Les marqueurs gardent toujours leur encapsulation, et l'interrupteur est masqué quand le format est **NONE**.
+Pour envoyer un seul **Bloc de prompt** sans sa balise ni son titre, déplie-le et active **Envoyer sans encadrement**. La balise d'un groupe peut quand même l'entourer : retire aussi le bloc de son groupe pour l'envoyer sans aucune balise ni aucun titre. Les marqueurs gardent toujours leur encapsulation, et l'interrupteur est masqué quand le format est **None**.
 
 <a id="conversation-and-game-chats"></a>
 

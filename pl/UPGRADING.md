@@ -235,7 +235,7 @@ Gdy wybierzesz inny kanał w przeglądarce na komputerze, na którym działa ser
 
 Kliknij przycisk **Check for Updates**. Na czas pracy przycisk pokazuje **Checking…**. Pod nim widać pola **Release** (wydanie) z twoją wersją, **Build** (kompilacja) z kodem commita oraz, jeśli jest znana, **Branch** (gałąź).
 
-- Jeśli masz aktualną wersję, zielony wiersz informuje "You're on the latest" razem z numerem wersji.
+- Jeśli masz aktualną wersję, zielony wiersz informuje "You're up to date on" razem z kanałem wydań i numerem wersji.
 - Jeśli istnieje nowsze wydanie, kafelek pokazuje "vX.Y.Z available" i odnośnik **Release notes** (informacje o wydaniu).
 - Jeśli kopia Git jest w tyle, kafelek pokazuje "N commits behind". Commit to jedna zapisana zmiana w kodzie, więc ta liczba może obejmować pracę jeszcze niewydaną.
 

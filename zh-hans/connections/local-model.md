@@ -228,7 +228,7 @@ Tiny 最适合手机和旧电脑作为首选。Base 对不清晰的语音识别�
 | **Local runtime failed to start.** 窗口会显示错误和日志文件路径。模型页面会显示 **Local runtime unavailable**。 | 点击 **Retry startup**(重试启动)。还是不行就点击 **Reinstall runtime**(重新安装运行时)，或者换一个 **Runtime target**。**Continue without local AI**(不使用本地 AI，继续) 会关闭辅助开关，让 Marinara 在没有这个模型的情况下继续工作。 |
 | 运行时下载报告文件大小或 SHA-256 不匹配。 | Marinara 已经丢弃了这个文件。更新 Marinara 后再试。如果仍然失败，不要自己打开这个文件，把运行时目标和错误信息报告出来。 |
 | 世界书搜索提示本地模型未启用。 | 开启 **Use for tracker agents (roleplay)** 或 **Use for game scene analysis**，然后重新向量化。 |
-| Game Mode 横幅显示 **Local scene helper failed to start**。 | 点击横幅里的 **Open Local AI Model**(打开本地 AI 模型)，可以重试、换模型，或者关闭本地场景分析。 |
+| Game Mode 横幅显示 **Local scene helper failed to start**。 | 点击横幅里的 **Open Built-in model**(打开内置模型)，可以重试、换模型，或者关闭本地场景分析。 |
 
 需要更多帮助，见 [Marinara Engine 故障排查](../TROUBLESHOOTING.md)。
 

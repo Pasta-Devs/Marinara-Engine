@@ -62,7 +62,7 @@
 
 用 **Smart** 顺序时，模型可能一次排出多个角色，但只有第一个会立刻回复。用 **Trigger Response** 选择器，或者发一条空消息，就能让队列里的下一个角色生成回复。
 
-如果你选择了 [Decision 模型](../connections/decision-models.md)，可以开启它下方的 **Also use it to pick who speaks in Smart response order**(也用于 Smart 回复顺序的发言者选择)。之后 Smart 顺序会为每位候选人请求一个是/否评分。
+如果你选择了 [Decision 模型](../connections/decision-models.md)，可以开启它下方的 **Also use it to pick who speaks when Response Order is Smart**(也用于 Smart 回复顺序的发言者选择)。之后 Smart 顺序会为每位候选人请求一个是/否评分。
 
 - 这些问题共享最近 5 条消息，以及一份名单，列出每位候选人的名字、状态、活动、话多程度和简短的性格摘录。托管服务也会收到这份名单。见[模型能看到什么](../connections/decision-models.md#what-the-model-sees)。
 - 速度和成本取决于模型和候选人数。

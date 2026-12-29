@@ -231,7 +231,7 @@ Wählst du in einem Browser auf dem Rechner des Servers einen anderen Kanal, hei
 
 Klick auf **Check for Updates** (nach Updates suchen). Während der Prüfung zeigt die Schaltfläche **Checking…**. Darunter siehst du deine Version unter **Release**, deinen Commit-Code unter **Build** und, sofern bekannt, deinen **Branch**.
 
-- Bist du aktuell, meldet eine grüne Zeile „You're on the latest“ samt deiner Version.
+- Bist du aktuell, meldet eine grüne Zeile „You're up to date on“ samt deinem Release-Kanal und deiner Version.
 - Gibt es ein neueres Release, zeigt eine Karte „vX.Y.Z available“ mit einem Link **Release notes**.
 - Hängt eine Git-Kopie hinterher, zeigt die Karte „N commits behind“. Ein Commit ist eine gespeicherte Änderung am Code, deshalb kann die Zahl auch unveröffentlichte Arbeit enthalten.
 

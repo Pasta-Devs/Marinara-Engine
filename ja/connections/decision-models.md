@@ -339,7 +339,7 @@ Custom System Oneのアカウントの背後で自分で動かしているOpen-J
 
 これらは、スライダーのアイコンで開く**Decision settings**(判定の設定)の中にあります。
 
-- **Also use it to pick who speaks in Smart response order**(Smart応答順の発言者選択にも使用)は、デフォルトでオフです。[グループチャット](../chats/group-chats.md#response-order-individual-only)を参照してください。
+- **Also use it to pick who speaks when Response Order is Smart**(Smart応答順の発言者選択にも使用)は、デフォルトでオフです。[グループチャット](../chats/group-chats.md#response-order-individual-only)を参照してください。
 - **Decision statements per turn**(1ターンあたりの判定文数)は、プロンプトとロアブックの判定文の計画を制限します。デフォルトは32、最大255です。この枠は複数の段階で適用され、1ターンのすべてのリクエストや支出に対する単一の上限ではありません。エージェントの起動質問とSmart応答順は別枠です。[制限と費用](../prompts/conditional-prompts.md#limits-and-cost)を参照してください。
 - **Also gate agents that run before the reply**(返信前に実行するエージェントも判定)と**Thinking**(推論)は、推論できる内蔵モデルの項目に表示されます。**Built-in decision model**は推論しないため、どちらもありません。
 

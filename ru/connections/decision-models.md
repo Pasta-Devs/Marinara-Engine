@@ -339,7 +339,7 @@ Kaelen speaks normally.
 
 Эти настройки находятся под значком с ползунками **Decision settings**:
 
-- **Also use it to pick who speaks in Smart response order** (выбирать также говорящего в порядке Smart) по умолчанию выключено. См. [Групповые чаты](../chats/group-chats.md#response-order-individual-only).
+- **Also use it to pick who speaks when Response Order is Smart** (выбирать также говорящего в порядке Smart) по умолчанию выключено. См. [Групповые чаты](../chats/group-chats.md#response-order-individual-only).
 - **Decision statements per turn** (утверждения решений за один ответ) ограничивает планирование утверждений промптов и лорбуков. По умолчанию 32, не более 255. Ограничение применяется на нескольких этапах и не является единым пределом для всех запросов или расходов за один ответ. Вопросы активации агентов и Smart response order учитываются отдельно. См. [Ограничения и стоимость](../prompts/conditional-prompts.md#limits-and-cost).
 - **Also gate agents that run before the reply** и **Thinking** показываются для вариантов встроенной модели, которые умеют рассуждать. **Built-in decision model** никогда не рассуждает, поэтому у нее нет ни той, ни другой настройки.
 

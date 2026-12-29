@@ -228,7 +228,7 @@ Twój dźwięk zostaje na twoim komputerze. Do modelu czatu trafia tylko tekst. 
 | **Local runtime failed to start.** Okno pokazuje błąd i ścieżkę do pliku z logami. Strona modelu pokazuje **Local runtime unavailable**. | Kliknij **Retry startup** (ponowne uruchomienie). Jeśli to nie pomoże, kliknij **Reinstall runtime** (ponowna instalacja środowiska) albo wybierz inny **Runtime target**. **Continue without local AI** (kontynuacja bez lokalnej AI) wyłącza przełączniki pomocnicze i pozwala dalej korzystać z aplikacji Marinara Engine bez modelu. |
 | Pobieranie środowiska uruchomieniowego zgłasza niezgodny rozmiar albo sumę kontrolną SHA-256. | Marinara odrzuciła plik. Zaktualizuj aplikację Marinara Engine i spróbuj ponownie. Jeśli dalej się nie udaje, nie otwieraj pliku samodzielnie. Zgłoś wybrane docelowe środowisko uruchomieniowe i treść błędu. |
 | Wyszukiwanie w lorebooku zgłasza, że model lokalny nie jest włączony. | Włącz **Use for tracker agents (roleplay)** albo **Use for game scene analysis**, a potem ponów wektoryzację. |
-| Baner w trybie Game Mode pokazuje **Local scene helper failed to start**. | Kliknij w banerze **Open Local AI Model**, żeby spróbować ponownie, zmienić model albo wyłączyć lokalną analizę scen. |
+| Baner w trybie Game Mode pokazuje **Local scene helper failed to start**. | Kliknij w banerze **Open Built-in model**, żeby spróbować ponownie, zmienić model albo wyłączyć lokalną analizę scen. |
 
 Więcej pomocy znajdziesz w przewodniku [Rozwiązywanie problemów w aplikacji Marinara Engine](../TROUBLESHOOTING.md).
 

@@ -64,7 +64,7 @@ Conversation에서 **Individual**로 바꾸면 **Individual replies can use many
 
 **Smart** 순서에서는 모델이 캐릭터 여러 명을 대기시킬 수 있습니다. 바로 답변하는 것은 첫 번째 캐릭터뿐입니다. 대기 중인 다음 캐릭터의 답변을 생성하려면 **Trigger Response** 선택기를 쓰거나 빈 메시지를 보내세요.
 
-[Decision 모델](../connections/decision-models.md)을 골랐다면 그 아래의 **Also use it to pick who speaks in Smart response order**(스마트 응답 순서에서 발언자를 정하는 데도 사용)를 켤 수 있습니다. 그러면 Smart 순서는 후보마다 예/아니요 점수를 요청합니다.
+[Decision 모델](../connections/decision-models.md)을 골랐다면 그 아래의 **Also use it to pick who speaks when Response Order is Smart**(스마트 응답 순서에서 발언자를 정하는 데도 사용)를 켤 수 있습니다. 그러면 Smart 순서는 후보마다 예/아니요 점수를 요청합니다.
 
 - 질문은 최근 메시지 5개와 함께, 후보마다 이름, 상태, 활동, 발언 빈도, 짧은 성격 발췌를 담은 명단을 공유합니다. 호스팅 서비스도 그 명단을 받습니다. [모델에 전달되는 정보](../connections/decision-models.md#what-the-model-sees)를 참고하세요.
 - 속도와 비용은 모델과 후보 수에 따라 달라집니다.

@@ -228,7 +228,7 @@ Ton audio reste sur ton ordinateur. Seul le texte part vers ton modèle de chat.
 | **Local runtime failed to start.** La fenêtre affiche l'erreur et le chemin d'un fichier de log (un journal). La page du modèle affiche **Local runtime unavailable**. | Clique sur **Retry startup** (relancer le démarrage). Si ça échoue, clique sur **Reinstall runtime** (réinstaller le runtime), ou choisis une autre valeur de **Runtime target**. **Continue without local AI** (continuer sans IA locale) désactive les interrupteurs d'assistance et garde Marinara en état de marche sans le modèle. |
 | Le téléchargement du runtime signale une taille ou une somme de contrôle SHA-256 qui ne correspond pas. | Marinara a écarté le fichier. Mets Marinara à jour et réessaie. Si ça échoue encore, n'ouvre pas le fichier toi-même. Signale la cible du runtime et l'erreur. |
 | La recherche dans les lorebooks indique que le modèle local n'est pas activé. | Active **Use for tracker agents (roleplay)** ou **Use for game scene analysis**, puis relance la vectorisation. |
-| Un bandeau de Game Mode affiche **Local scene helper failed to start**. | Clique sur **Open Local AI Model** (ouvrir le modèle d'IA local) dans le bandeau pour réessayer, changer de modèle ou désactiver l'analyse de scène locale. |
+| Un bandeau de Game Mode affiche **Local scene helper failed to start**. | Clique sur **Open Built-in model** (ouvrir le modèle intégré) dans le bandeau pour réessayer, changer de modèle ou désactiver l'analyse de scène locale. |
 
 Pour plus d'aide, voir [Résoudre les problèmes de Marinara Engine](../TROUBLESHOOTING.md).
 

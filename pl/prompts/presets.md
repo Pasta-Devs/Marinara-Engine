@@ -163,7 +163,7 @@ Grupa zamyka kilka sekcji w jednym pojemniku.
 2. Kliknij nazwę grupy, żeby ją zmienić.
 3. Rozwiń sekcję i wybierz grupę z jej listy rozwijanej **Group**.
 
-Przy formacie **XML** grupa staje się jednym tagiem nadrzędnym. Przy **MARKDOWN** staje się jednym nagłówkiem. Sekcje tej samej grupy, które nie sąsiadują ze sobą, dostają osobne tagi lub nagłówki. Usunięcie grupy nie usuwa jej sekcji. Przestają one tylko należeć do grupy.
+Przy formacie **XML** grupa staje się jednym tagiem nadrzędnym. Przy **Markdown** staje się jednym nagłówkiem. Sekcje tej samej grupy, które nie sąsiadują ze sobą, dostają osobne tagi lub nagłówki. Usunięcie grupy nie usuwa jej sekcji. Przestają one tylko należeć do grupy.
 
 ### Pozycja i głębokość
 
@@ -180,12 +180,12 @@ Pole **Wrap Format** w zakładce **Overview** ustala, jak opakowana jest każda 
 | Format | Wynik |
 | --- | --- |
 | **XML** | Każda sekcja jest umieszczona w tagach. Grupy stają się tagami nadrzędnymi. To ustawienie domyślne. |
-| **MARKDOWN** | Każda sekcja dostaje nagłówek. Grupy stają się nagłówkami wyższego poziomu. |
-| **NONE** | Bez opakowania. Treść jest wysyłana w takiej formie, w jakiej ją zapisano. |
+| **Markdown** | Każda sekcja dostaje nagłówek. Grupy stają się nagłówkami wyższego poziomu. |
+| **None** | Bez opakowania. Treść jest wysyłana w takiej formie, w jakiej ją zapisano. |
 
 XML pasuje do większości modeli. Pozostałe formaty wypróbuj tylko wtedy, gdy model lepiej odpowiada bez tagów.
 
-Aby wysłać jeden **Prompt Block** bez jego tagu lub nagłówka, rozwiń go i włącz przełącznik **Send without wrapper** (wysyłanie bez opakowania). Tag grupy nadal może go otaczać, więc jeśli blok ma być zupełnie bez opakowania, usuń go z grupy. Znaczniki zawsze zachowują swoje opakowanie, a przełącznik jest ukryty, gdy format to **NONE**.
+Aby wysłać jeden **Prompt Block** bez jego tagu lub nagłówka, rozwiń go i włącz przełącznik **Send without wrapper** (wysyłanie bez opakowania). Tag grupy nadal może go otaczać, więc jeśli blok ma być zupełnie bez opakowania, usuń go z grupy. Znaczniki zawsze zachowują swoje opakowanie, a przełącznik jest ukryty, gdy format to **None**.
 
 <a id="conversation-and-game-chats"></a>
 ## Czaty Conversation i Game

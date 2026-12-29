@@ -64,7 +64,7 @@ Com **Mode** em **Individual**, aparece **Response Order** (ordem de resposta). 
 
 Na ordem **Smart**, o modelo pode enfileirar vários personagens. Só o primeiro responde na hora. Use o seletor **Trigger Response**, ou envie uma mensagem vazia, para gerar o próximo personagem da fila.
 
-Se você escolheu um [modelo de decisão](../connections/decision-models.md), pode ativar abaixo dele **Also use it to pick who speaks in Smart response order** (usar também para escolher quem fala na ordem Smart). A ordem Smart passa a pedir uma pontuação de sim ou não para cada candidato.
+Se você escolheu um [modelo de decisão](../connections/decision-models.md), pode ativar abaixo dele **Also use it to pick who speaks when Response Order is Smart** (usar também para escolher quem fala na ordem Smart). A ordem Smart passa a pedir uma pontuação de sim ou não para cada candidato.
 
 - As perguntas compartilham as últimas cinco mensagens e uma lista com o nome, o status, a atividade, a loquacidade e um trecho curto da personalidade de cada candidato. Um serviço hospedado também recebe essa lista. Veja [O que o modelo vê](../connections/decision-models.md#what-the-model-sees).
 - A velocidade e o custo dependem do modelo e do número de candidatos.
