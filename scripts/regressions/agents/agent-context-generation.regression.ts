@@ -1138,12 +1138,18 @@ try {
     ["user", "PLACE_1", "TEXT_REPLY_2"],
   ]);
   assert.deepEqual(historyOf(await rerun(replyChat.id, greeting.id)), [["user", "TEXT_GREETING"]]);
-  // Beholder is sent no response of its own: a re-run gives it the reply as the newest message.
-  await chats.patchMetadata(replyChat.id, { activeAgentIds: ["world-state", "beholder"] });
-  await setAgentSettings("beholder", { contextSize: 1 });
-  for (const forMessageId of [undefined, thirdReply.id]) {
-    const request = await rerun(replyChat.id, forMessageId, "beholder");
-    assert.ok(request.at(-1)!.content.endsWith(`Narration:\n${thirdReply.content}`), request.at(-1)!.content);
+  // Beholder reads plain prose instead of a history and a response: the messages before the reply, then the reply.
+  await chats.patchMetadata(replyChat.id, { activeAgentIds: ["beholder"] });
+  for (const contextSize of [1, 2]) {
+    await setAgentSettings("beholder", { contextSize });
+    const before = (await chats.listMessages(replyChat.id)).slice(-contextSize).map((message) => message.content);
+    const live = await agentRequest("/api/generate/", { chatId: replyChat.id });
+    const reply = (await chats.listMessages(replyChat.id)).at(-1)!;
+    assert.equal(reply.role, "assistant");
+    assert.ok(live.at(-1)!.content.endsWith(`Narration:\n${[...before, reply.content].join("\n")}`), live.at(-1)!.content);
+    for (const forMessageId of [undefined, reply.id]) {
+      assert.deepEqual(await rerun(replyChat.id, forMessageId, "beholder"), live);
+    }
   }
   // What an agent said after a later reply is not its previous output on the greeting.
   const outputReader = await agents.create({

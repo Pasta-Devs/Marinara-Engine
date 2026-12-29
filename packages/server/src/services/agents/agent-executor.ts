@@ -2471,10 +2471,10 @@ function buildCustomAgentCapabilityBlock(config: AgentExecConfig, context: Agent
  */
 function beholderNarration(config: AgentExecConfig, context: AgentContext): string {
   const contextSize = normalizeAgentContextSize(config.settings.contextSize);
-  const messages = context.retriedReply ? [...context.recentMessages, context.retriedReply] : context.recentMessages;
-  const recent = contextSize > 0 ? messages.slice(-contextSize) : [];
-  return recent
-    .map((message) => normalizeBeholderProse(message.content))
+  const earlier = contextSize > 0 ? context.recentMessages.slice(-contextSize) : [];
+  // The reply it runs for is not among the recent messages, live or on a re-run.
+  return [...earlier.map((message) => message.content), context.mainResponse ?? ""]
+    .map(normalizeBeholderProse)
     .filter((text) => text.length > 0)
     .join("\n");
 }
