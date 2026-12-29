@@ -506,9 +506,9 @@ class QCTestCase: XCTestCase {
     }
 
     /// The client covers a chat with a note and then with its help, each once, until a tap closes it: on a phone a tap on
-    /// the help's own button, and on an iPad one anywhere.
+    /// the help's own button, and on an iPad one anywhere. On a holiday, a seasonal greeting opens too ("Keep it").
     func uncover() throws {
-        _ = try clickOne("Got it") || clickOne("Tap a section you want")
+        _ = try clickOne("Got it") || clickOne("Keep it") || clickOne("Tap a section you want")
         try js("document.querySelector('[data-chat-help-overlay]')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return true")
     }
 
