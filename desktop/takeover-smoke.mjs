@@ -1388,7 +1388,10 @@ try {
     if (lock) {
       const { message, detail } = asks.shown()[1];
       assert.equal(message, "Part of the old folder could not be removed");
-      assert.ok(detail.startsWith(`${lockedFiles} files (`) && detail.includes(` are still in ${data}. `), detail);
+      assert.ok(
+        detail.startsWith(`Part of it is still in ${data} (`) && detail.includes(`files: ${lockedFiles})`),
+        detail,
+      );
       assert.deepEqual(readdirSync(data), ["backgrounds"], "everything else is removed");
       chmodSync(locked, 0o755);
     } else assert.equal(existsSync(data), false);
