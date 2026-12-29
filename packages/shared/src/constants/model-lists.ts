@@ -1614,7 +1614,12 @@ export function imageServiceEnd(source: string, baseUrl: string, now = Date.now(
 }
 
 export function imageServiceEndMessage({ name, date, ended }: ImageServiceEnd): string {
-  const day = new Date(date).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
+  const day = new Date(date).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
   return ended
     ? `${name} ended its image service on ${day}. Add a connection to another image service to keep making pictures.`
     : `${name} ends its image service on ${day}. Add a connection to another image service before then.`;
