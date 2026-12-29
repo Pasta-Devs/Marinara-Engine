@@ -60,7 +60,7 @@ On success the integration registers a private webhook in Home Assistant, create
 
 Creating the agent does not attach it to every chat. Add it to each chat where you want smart home control.
 
-1. Open the chat and click **Chat Settings**.
+1. Open the chat and click **Chat settings**.
 2. Open the **Agents** section.
 3. Add the **Home Assistant** agent.
 
@@ -166,7 +166,7 @@ If Home Assistant runs on a different device, Marinara refuses the tools without
 
 ### The Home Assistant agent is not in my chat
 
-Check that the agent exists in Marinara under Agents. If not, press **Marinara Sync HA Tools** to rebuild it. Then add it in **Chat Settings → Agents**.
+Check that the agent exists in Marinara under Agents. If not, press **Marinara Sync HA Tools** to rebuild it. Then add it in **Chat settings → Agents**.
 
 ### Find the webhook address by hand
 

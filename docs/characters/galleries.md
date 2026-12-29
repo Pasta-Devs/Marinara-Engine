@@ -4,19 +4,19 @@ The **Gallery**, part of the **Images** section in the character and persona edi
 
 ## Find the Gallery
 
-Every character and persona has its own gallery. Open the character in the Character Editor or the persona in the Persona Editor, open the **Images** section, then click **Gallery** at the top of it. A character's gallery is titled **Character Gallery**, and a persona's is **Persona Gallery**. They work the same way.
+Every character and persona has its own gallery. Open the character in the Character Editor or the persona in the Persona Editor, open the **Images** section, then click **Gallery** at the top of it. A character's gallery is titled **Character gallery**, and a persona's is **Persona gallery**. They work the same way.
 
 The Gallery has two sub-tabs:
 
 - **Images** contains pictures you upload or make with AI.
 - **Videos** contains videos you upload, plus scene videos and video-call clips tied to this character.
 
-A chat's own **Gallery** in **Chat Settings** is a different feature. It contains scene illustrations and generated attachments for that one chat. Keep temporary scene art there, and art you want to keep long-term here. See [The Gallery section](../media/scene-backgrounds.md#the-gallery-section).
+A chat's own **Gallery** in **Chat settings** is a different feature. It contains scene illustrations and generated attachments for that one chat. Keep temporary scene art there, and art you want to keep long-term here. See [The Gallery section](../media/scene-backgrounds.md#the-gallery-section).
 
 ### Add images
 
 1. Open **Images → Gallery** and select **Images**.
-2. Drag image files onto **Upload Character Images**, or click it to pick files. In a persona the box reads **Upload Persona Images**.
+2. Drag image files onto **Upload character images**, or click it to pick files. In a persona the box reads **Upload persona images**.
 3. Wait for the upload to finish. The new images appear in the grid.
 
 Click an image to see it larger. Each tile has a download control and a delete control.
@@ -24,7 +24,7 @@ Click an image to see it larger. Each tile has a download control and a delete c
 ### Add videos
 
 1. Open **Images → Gallery** and select **Videos**.
-2. Drag video files onto **Upload Character Videos**, or click it to pick files. In a persona the box reads **Upload Persona Videos**.
+2. Drag video files onto **Upload character videos**, or click it to pick files. In a persona the box reads **Upload persona videos**.
 3. Wait for the upload to finish.
 
 Supported types are MP4, WebM and MOV. Newest videos are listed first. To see which scene videos and clips appear for which character, see [Which videos are listed](#which-videos-are-listed).
@@ -35,7 +35,7 @@ Supported types are MP4, WebM and MOV. Newest videos are listed first. To see wh
 
 | Type                | What you get                                                                                                               |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| **Character sheet** | A reference sheet, saved the same way as from the **Character Sheet** section.                                             |
+| **Character sheet** | A reference sheet, saved the same way as from the **Character sheet** section.                                             |
 | **Background**      | A wide picture of a place, started from the card's scenario. It is saved to the Gallery and labelled as a chat background. |
 | **Sticker sheet**   | One picture with several stickers, cut into one sticker per picture.                                                       |
 | **Emoji sheet**     | The same, as small face emoji.                                                                                             |
@@ -45,9 +45,9 @@ Before you start: add an image generation connection.
 1. Open **Images → Gallery** and click **Generate with AI**.
 2. Pick a **Type**, and edit the prompt if you want a different look or place.
 3. For a sticker or emoji sheet, list the names in **Stickers to draw** or **Emoji to draw**, separated by commas. Up to 16 fit on one sheet.
-4. Stickers and emoji can be drawn from the avatar or the [Character Sheet](sprites.md#character-sheet): tick the box for the one you want.
+4. Stickers and emoji can be drawn from the avatar or the [Character sheet](sprites.md#character-sheet): tick the box for the one you want.
 5. Click **Generate**.
-6. Click **Save as Background**, **Save Stickers** or **Save Emoji**, or **Save as Character Sheet**.
+6. Click **Save as background**, **Save Stickers** or **Save Emoji**, or **Save as character sheet**.
 
 ### Fix how a sheet was cut
 
@@ -67,13 +67,13 @@ The prompt sent to the image model is built from the fields in the dialog. To ch
 
 <a id="manage-a-tagged-image"></a>
 
-Any gallery image can become a custom emoji (a small inline image written as `:name:`) or a sticker (a larger block image written as `sticker:name:`) for Conversation Mode chats. Click the small tag button in the image's top-left corner (tooltip **Tag as emoji or sticker**), then **Make emoji** or **Make sticker**. For the full steps, names and size limits, see [Tag a gallery image as an emoji or sticker](../conversation/emoji-stickers-gifs.md#tag-a-gallery-image-as-an-emoji-or-sticker).
+Any gallery image can become a custom emoji (a small inline image written as `:name:`) or a sticker (a larger block image written as `sticker:name:`) for Conversation mode chats. Click the small tag button in the image's top-left corner (tooltip **Tag as emoji or sticker**), then **Make emoji** or **Make sticker**. For the full steps, names and size limits, see [Tag a gallery image as an emoji or sticker](../conversation/emoji-stickers-gifs.md#tag-a-gallery-image-as-an-emoji-or-sticker).
 
-A gallery-tagged emoji or sticker works only for that one character or persona, in Conversation Mode chats that include them.
+A gallery-tagged emoji or sticker works only for that one character or persona, in Conversation mode chats that include them.
 
 ## Describe pictures
 
-Any gallery picture can have a short description of what it shows. Conversation chats use the descriptions of tagged emojis and stickers to choose which ones to offer (see [Describe emojis and stickers](../conversation/emoji-stickers-gifs.md#describe-emojis-and-stickers)). A description is saved with the picture and is included in a **Marinara Native** export.
+Any gallery picture can have a short description of what it shows. Conversation chats use the descriptions of tagged emojis and stickers to choose which ones to offer (see [Describe emojis and stickers](../conversation/emoji-stickers-gifs.md#describe-emojis-and-stickers)). A description is saved with the picture and is included in a **Marinara native** export.
 
 - To write one, click the tag button in the image's top-left corner and choose **Add description**, or **Edit description** to change it.
 - To have AI write them, click **Select images**, pick the pictures, then click **Describe with AI**. The **Image reading** model looks at each one and writes a short description. If some already have one, choose to describe only the ones without or all of them again.
@@ -94,7 +94,7 @@ Any image in a character's Gallery can show inside chat text: a greeting, an exa
 
 It works in:
 
-- **First Message**, **Alternate Greetings** and **Example Dialogue** on the character card. The field's Markdown preview shows the image while you edit.
+- **First message**, **Alternate greetings** and **Example dialogue** on the character card. The field's Markdown preview shows the image while you edit.
 - Any message a character sends, in Roleplay and Conversation mode.
 - Group chats. In a multi-speaker reply, `self` resolves for each speaker. If the speaker's gallery lacks the file, Marinara checks the other characters in the chat, in chat order. If two characters have the same filename, the speaker's own image wins.
 
@@ -104,11 +104,11 @@ It does not work in:
 - **System messages**. They do not show Markdown images, so the reference shows as text.
 - **Persona galleries**. Your messages have no speaker, so use the persona form `card://personas/<id>/gallery/<file>`.
 
-A full link contains the character's internal id, and ids are regenerated when a character is imported, so full links break for anyone you share the character with. The `self` form does not contain an id. It still works after a **Marinara Native** export and import, because the export includes the gallery images with their filenames. **Compatible PNG Card** and **Compatible JSON** exports do not include the gallery, so no gallery reference can work after sharing that way. Those two exports also replace greeting images you saved locally with their original web links. Use **Marinara Native** when a character uses gallery images.
+A full link contains the character's internal id, and ids are regenerated when a character is imported, so full links break for anyone you share the character with. The `self` form does not contain an id. It still works after a **Marinara native** export and import, because the export includes the gallery images with their filenames. **Compatible PNG card** and **Compatible JSON** exports do not include the gallery, so no gallery reference can work after sharing that way. Those two exports also replace greeting images you saved locally with their original web links. Use **Marinara native** when a character uses gallery images.
 
 ### Save web images from greetings
 
-Many cards show images from other websites in their greetings, and those links can break. When **First Message** or **Alternate Greetings** show web images, the **Greetings & dialogue** section has a **Save images locally** button.
+Many cards show images from other websites in their greetings, and those links can break. When **First message** or **Alternate greetings** show web images, the **Greetings & dialogue** section has a **Save images locally** button.
 
 1. Open the **Greetings & dialogue** section.
 2. Click **Save images locally**. Marinara downloads the images into the Gallery and swaps each link for a `card://self/gallery/...` reference.
@@ -124,7 +124,7 @@ The **Videos** sub-tab lists scene videos generated in chats with this character
 
 - A Conversation video message is listed for the characters it shows: the character who sent it and anyone it names. A first name is enough if it is capitalized and no one else in the chat has the same first name. Everyone in the chat is included when the text asks for a group photo or selfie. Names inside quotation marks do not count.
 - Your persona's gallery lists a clip only when it names your persona.
-- Older videos, and videos from Roleplay and Game Mode chats, are listed for every character and the persona of their chat.
+- Older videos, and videos from Roleplay and Game mode chats, are listed for every character and the persona of their chat.
 
 ## Related guides
 

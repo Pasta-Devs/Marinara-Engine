@@ -17,7 +17,7 @@ Each row shows the avatar, name, an optional title line, the creator and version
 
 The **List view** and **Grid view** buttons sit at the end of the **Characters** heading, above the list. Marinara remembers your choice for each panel.
 
-The grid shows a picture for each character, with more columns as the panel gets wider. Click a picture to see the card larger. From there, **Edit Character** opens the editor and **Chat Now** starts a chat.
+The grid shows a picture for each character, with more columns as the panel gets wider. Click a picture to see the card larger. From there, **Edit Character** opens the editor and **Chat now** starts a chat.
 
 ### Float the Characters panel (computer)
 
@@ -60,7 +60,7 @@ To set a manual order, drag a row up or down, or press <kbd>Alt</kbd>+<kbd>Up</k
 
 Folders group related characters, for example by story or series, so a long list is easier to scan. They are optional.
 
-1. Click **New Folder**, type a name and click **Create**.
+1. Click **New folder**, type a name and click **Create**.
 2. To rename it later, double-click or double-tap it, or select it and press <kbd>F2</kbd>. Type the new name and press <kbd>Enter</kbd>.
 3. Drag a character row onto the folder to put it inside. Once you have a folder, a helper line reads **Drag and drop characters to folders, double-click or double-tap to rename**.
 
@@ -125,7 +125,7 @@ The action bar has these buttons:
 
 - **Move** puts the selected characters into a folder.
 - **Tags** adds, removes or renames tags on all of them.
-- **Export** opens the **Export Character** window, where you pick a format. Marinara downloads one zip with one file per character, or just that character's file when only one is selected. See [Export many characters at once](import-export.md#export-many-characters-at-once).
+- **Export** opens the **Export character** window, where you pick a format. Marinara downloads one zip with one file per character, or just that character's file when only one is selected. See [Export many characters at once](import-export.md#export-many-characters-at-once).
 - **Delete** removes the selected characters. You are asked first: **Delete N characters?**
 
 In selection mode you can also drag the selected characters into a folder together. For file formats, see [Importing and Exporting Character Cards](import-export.md).

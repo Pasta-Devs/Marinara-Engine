@@ -4,11 +4,11 @@ Four settings decide what a game's story may contain and how harsh it can be: th
 
 ## Story style, violence and content boundaries
 
-The settings are on the setup wizard's **World** step, together under **Content Rating (sexual content)**. You can change all of them except the content rating after the game starts. See [Change them during a game](#change-them-during-a-game).
+The settings are on the setup wizard's **World** step, together under **Content rating (sexual content)**. You can change all of them except the content rating after the game starts. See [Change them during a game](#change-them-during-a-game).
 
 | Setting | Default | What it decides |
 | --- | --- | --- |
-| **Content Rating (sexual content)** | SFW | **SFW**: romance and affection, and sex scenes fade to black. **NSFW**: sex scenes can be written explicitly. This setting affects only sexual content. |
+| **Content rating (sexual content)** | SFW | **SFW**: romance and affection, and sex scenes fade to black. **NSFW**: sex scenes can be written explicitly. This setting affects only sexual content. |
 | **Story style** | Standard | **Standard**: mistakes and bad luck have real consequences. **Gentle**: real challenges, but setbacks do not escalate to punishment or trauma. |
 | **Violence** | Serious (SFW) or Graphic (NSFW) | **Mild**, **Serious** or **Graphic**: how violence is shown. It starts at **Serious** for SFW and **Graphic** for NSFW, which is what each rating always meant. |
 | **Content boundaries** | None | Subjects you never want in the story, one per line, such as `harm to animals`. |
@@ -21,7 +21,7 @@ Choose **Gentle** if you want to enjoy the story and its characters without the 
 - The GM calls for a skill check only when your character's own skill or choice matters. It never rolls against something your character cannot control, such as a disability, a condition, their body or their background. See [Skill checks in a Gentle game](dice-and-skill-checks.md#skill-checks-in-a-gentle-game).
 - The world is planned with warmth: story arcs grow from hopes and relationships as much as from past pain, and twists surprise you instead of betraying you.
 
-**Gentle** replaces the built-in GM instructions only. If you wrote your own **GM Prompt**, the GM keeps your text. Combat, damage and the difficulty setting work the same in both styles.
+**Gentle** replaces the built-in GM instructions only. If you wrote your own **GM prompt**, the GM keeps your text. Combat, damage and the difficulty setting work the same in both styles.
 
 ## Content boundaries
 
@@ -35,7 +35,7 @@ Under the rating buttons, expand **Edit rating guidelines** to see the text the 
 
 ## Change them during a game
 
-Open **Chat Settings → Prompt Preset**. For a game, this section also has **Story style**, **Violence**, **Content boundaries** and **Rating guidelines**. Changes apply from the next turn. The content rating itself is fixed once the game is created.
+Open **Chat settings → Prompt preset**. For a game, this section also has **Story style**, **Violence**, **Content boundaries** and **Rating guidelines**. Changes apply from the next turn. The content rating itself is fixed once the game is created.
 
 A prompt preset can also carry a story style, violence level and boundaries, so you can reuse them in every game. See [Game story settings](../prompts/presets.md#game-story-settings).
 

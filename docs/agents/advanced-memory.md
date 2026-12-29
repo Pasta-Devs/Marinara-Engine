@@ -1,16 +1,16 @@
 # Advanced Memory Recall
 
-Advanced Memory Recall is an optional mode that manages the live history window, continuity summaries and old excerpts together. It splits the chat into scenes, summarizes each finished scene, and recalls the scenes and exact messages that matter for each reply. It runs without the Agents switch and needs no downloadable agent. It works in Roleplay and Game Mode. For the simpler memory features, see [Memory Recall and Chat Summaries](memory.md).
+Advanced memory recall is an optional mode that manages the live history window, continuity summaries and old excerpts together. It splits the chat into scenes, summarizes each finished scene, and recalls the scenes and exact messages that matter for each reply. It runs without the Agents switch and needs no downloadable agent. It works in Roleplay and Game mode. For the simpler memory features, see [Memory Recall and Chat Summaries](memory.md).
 
-## Turn on Advanced Memory Recall
+## Turn on advanced memory recall
 
-1. Open **Chat Settings → Memory Recall**.
-2. Turn on **Advanced Memory Recall**. You can also turn on **Automatic context and memory handling**, below Agents in the Roleplay setup wizard.
+1. Open **Chat settings → Memory recall**.
+2. Turn on **Advanced memory recall**. You can also turn on **Automatic context and memory handling**, below Agents in the Roleplay setup wizard.
 3. Set **Maximum allowed context before compression (tokens)** within your model's context window.
 4. Set **Summary and recall budget (tokens)** within that cap.
 5. Optional: choose a **Helper model**.
 
-For a chat that already has history, click **Prepare existing history** first (see below). Settings and progress show in both the wizard and the **Chat Settings** drawer, on desktop and mobile. The archive viewer stays in the drawer.
+For a chat that already has history, click **Prepare existing history** first (see below). Settings and progress show in both the wizard and the **Chat settings** drawer, on desktop and mobile. The archive viewer stays in the drawer.
 
 ## Settings
 
@@ -22,13 +22,13 @@ For a chat that already has history, click **Prepare existing history** first (s
 | **Maximum recalled scenes** | 3 | Upper limit of scenes recalled per reply. 0 turns off optional scene recall. |
 | **Moving context** | 3 to 5 messages | Messages in each recalled excerpt. 0 for both gives summaries without excerpts. |
 | **Standalone scene check interval (messages)** | 5 | How many new messages pass between scene checks. |
-| **Use Decision model** | Off | Lets a decision model find scene ends and choose memories. |
+| **Use decision model** | Off | Lets a decision model find scene ends and choose memories. |
 | **Decide who sees new messages** | Off | One-by-one group chats only. |
 | **Character recollections** | Off | Gives each character their own memory of a scene. |
 
 The default budget is 10% of the default maximum. Changing the maximum later does not change it. The ceiling covers the whole estimated outgoing prompt: instructions, messages, recalled context, tools and attachments. Reply tokens and safety headroom are separate. It is an estimate, not an exact tokenizer or billing limit.
 
-All memory summary calls use **Chat Summary → Maximum output size**, with at least 8,196 output tokens to leave room for reasoning.
+All memory summary calls use **Chat summary → Maximum output size**, with at least 8,196 output tokens to leave room for reasoning.
 
 ## Prepare existing history
 
@@ -52,7 +52,7 @@ Restoring messages from the **Trash** tab does not bring back the memories the d
 
 ## Fixing memory problems
 
-When something in a chat's memory is broken, a steady dot in your accent color appears on the **Chat Settings** button, and a notice says how many scenes have problems. Each set of problems is announced once, and the dot stays until they are resolved. In **Chat Settings → Memory Recall** the problems are listed above the settings. **Access memories for this chat** shows the same dot.
+When something in a chat's memory is broken, a steady dot in your accent color appears on the **Chat settings** button, and a notice says how many scenes have problems. Each set of problems is announced once, and the dot stays until they are resolved. In **Chat settings → Memory recall** the problems are listed above the settings. **Access memories for this chat** shows the same dot.
 
 Press **Fix**, in the notice or the list, to repair every flagged scene in one run. It uses the **Helper model**. **Pause processing** stops it and **Resume processing** continues. Fix:
 
@@ -63,23 +63,23 @@ Press **Fix**, in the notice or the list, to repair every flagged scene in one r
 
 Fix never rewrites a summary you edited by hand. It lists those under **need your review** and continues. It cannot change settings for you, such as a character's knowledge range or a working Decision connection.
 
-When Fix finishes it shows "Advanced Memory fixed N scenes" and the scene numbers that need review. Select a number to open that scene in **Access memories for this chat**. If Chat Settings was closed, a notice with **Show** takes you there. A scene Fix could not decide is not asked about again on the next Fix, so save its character access yourself.
+When Fix finishes it shows "Advanced Memory fixed N scenes" and the scene numbers that need review. Select a number to open that scene in **Access memories for this chat**. If Chat settings was closed, a notice with **Show** takes you there. A scene Fix could not decide is not asked about again on the next Fix, so save its character access yourself.
 
 ## Re-scan scenes
 
-If scene changes were missed, for example when a scene never ended, use **Re-scan scenes** in **Chat Settings → Memory Recall**.
+If scene changes were missed, for example when a scene never ended, use **Re-scan scenes** in **Chat settings → Memory recall**.
 
 1. Enter the first and last message number to check. The fields start with the ongoing scene's messages.
 2. Press **Re-scan**.
 
-Advanced Memory finds scene changes in those messages again and summarizes the scenes that changed. It uses the Decision model when **Use Decision model** is on, and the Helper model otherwise. Scenes outside the range keep their boundaries and summaries. If a summary you edited would change, the re-scan stops and names that scene.
+Advanced Memory finds scene changes in those messages again and summarizes the scenes that changed. It uses the Decision model when **Use decision model** is on, and the Helper model otherwise. Scenes outside the range keep their boundaries and summaries. If a summary you edited would change, the re-scan stops and names that scene.
 
 ## Optional Decision model
 
 A decision model is a small model that answers yes-or-no questions. It is off by default and saved per chat.
 
-1. Turn on **Use Decision model** in Advanced Memory.
-2. Pick a model in **Memory Decision model**. It lists the built-in decision models that can answer and your saved Decision accounts. A stopped built-in model starts when it is needed. See [Decision Models](../connections/decision-models.md).
+1. Turn on **Use decision model** in Advanced Memory.
+2. Pick a model in **Memory decision model**. It lists the built-in decision models that can answer and your saved Decision accounts. A stopped built-in model starts when it is needed. See [Decision Models](../connections/decision-models.md).
 
 This choice is separate from the global Decision default.
 
@@ -96,7 +96,7 @@ In a one-by-one Roleplay group chat, Advanced Memory can decide which characters
 Each new message, yours or a character's, is hidden from characters who are not in the scene. It uses the same per-character **Hide from AI** as a message's own button, so the crossed-eye marker shows who cannot see it. Your message is decided as soon as you post it. Earlier messages are decided before the next character replies.
 
 - The **Narrator** chosen here, and the **Narrator character** chosen in the Roleplay commands settings, see every message. A message's author always sees their own. A whisper's recipient who is not in the scene still gets the whisper.
-- With **Use Decision model** on, that model is asked, for each character, whether they clearly cannot see or hear the message. A character who never appears in the scene is treated as being somewhere else. Otherwise the **Helper model** decides. A message is hidden only when the model is sure.
+- With **Use decision model** on, that model is asked, for each character, whether they clearly cannot see or hear the message. A character who never appears in the scene is treated as being somewhere else. Otherwise the **Helper model** decides. A message is hidden only when the model is sure.
 - The model reads the messages so far in the current scene, and at least the last few before it. It also gets a list of characters who have spoken since the scene began. The list is only a hint: a quiet listener still counts as present.
 - If you change a message's **Hide from AI** yourself, or use `/hide` or `/unhide`, your choice stays and Advanced Memory never changes that message again.
 - Each message is decided once. If the model fails or times out, nothing is hidden and the error goes to the server log.
@@ -106,9 +106,9 @@ With Advanced Memory on, a new character reply can switch scene or point of view
 - Each part has its own audience. **Decide who sees new messages**, **Hide from AI** and whispers apply to each part.
 - The author still sees every part. If the author should not see a part, hide it from them yourself.
 - The break line stays at the top of the part after it. A break inside a code block or an HTML block such as `<details>` does not count.
-- The reply's thinking shows on the first part. It is not sent back to the model, even with **Exclude Past Reasoning** off.
+- The reply's thinking shows on the first part. It is not sent back to the model, even with **Exclude past reasoning** off.
 - Message info, trackers and agent results are attached to the last part.
-- Rewrite agents such as Prose Guardian rewrite each part on its own. With **Hold Message Until Rewrite** on, each part waits for its own rewrite. If one rewrite fails, that part stays as written.
+- Rewrite agents such as Prose Guardian rewrite each part on its own. With **Hold message until rewrite** on, each part waits for its own rewrite. If one rewrite fails, that part stays as written.
 - Speech autoplay reads every part in order.
 - Swiping or regenerating a part makes a new version of that message only. For an earlier part, the new version keeps the text before the first break.
 - Continue and Impersonate never split.
@@ -139,9 +139,9 @@ Editing and turning off:
 - In **Access memories for this chat**, open a scene to read and edit each recollection. An edited one is marked **Manually edited** and never replaced. **Delete** removes it from prompts for good, but you can type a new one.
 - Turning the setting off keeps saved recollections and leaves them out of prompts. Export, import and branches include them.
 
-## In Game Mode
+## In Game mode
 
-Game Mode chats turn on Advanced Memory Recall in **Chat Settings → Memory Recall**, the same way. Without it, a Game session sends its whole history every turn until the context limit, so a long session costs far more input tokens per turn. With it, the prompt stays under **Maximum allowed context before compression**. The current scene is sent as live messages, and earlier scenes are sent as recaps plus the moments that recall picks.
+Game mode chats turn on advanced memory recall in **Chat settings → Memory recall**, the same way. Without it, a Game session sends its whole history every turn until the context limit, so a long session costs far more input tokens per turn. With it, the prompt stays under **Maximum allowed context before compression**. The current scene is sent as live messages, and earlier scenes are sent as recaps plus the moments that recall picks.
 
 - **The Game Master reads every memory.** There is no Narrator choice, no knowledge ranges, no automatic message visibility and no character recollections.
 - **Placement.** Recaps and recalled scenes go after the history, just before the GM's turn instructions. The instructions and history in front stay the same from turn to turn, so a connection with prompt caching can reuse them. When a scene ends, one request misses the cache.
@@ -157,7 +157,7 @@ Game Mode chats turn on Advanced Memory Recall in **Chat Settings → Memory Rec
 | --- | --- |
 | A scene is marked **Check who was there** | Press **Fix**, or open it in **Access memories for this chat** and use **Edit character access**. |
 
-For Memory Recall and summary problems, see [Memory Recall and Chat Summaries](memory.md#troubleshooting).
+For memory recall and summary problems, see [Memory Recall and Chat Summaries](memory.md#troubleshooting).
 
 ## Advanced Memory reference
 
@@ -167,7 +167,7 @@ Details that most readers do not need. Settings above work without reading this.
 
 - Scene detection runs after the main Roleplay reply is saved. Once the interval's worth of new messages has arrived, the checker gets every message since the last check (up to twice the interval), the message the last check ended on, scene instructions and the output format. It returns the exact message ending each scene, or none when the scene continues. Persona and character messages both count.
 - With Decision mode off, when a scene check is due, it is included in an eligible post-processing tracker call if visibility and context budget allow. Otherwise the helper makes its own call. Uncertain transitions leave the scene open.
-- Only a detected ending triggers background preparation of that scene's summary and message index. **Chat Settings → Agent activity** shows progress as **Advanced Recall**, even when ordinary agents are off.
+- Only a detected ending triggers background preparation of that scene's summary and message index. **Chat settings → Agent activity** shows progress as **Advanced recall**, even when ordinary agents are off.
 - Each scene summary request holds the summary instructions, the scene's eligible messages, applicable range corrections and the JSON output format. Scenes too large for one request are processed in saved batches and then combined. Recaps use the prompt selected in **Summaries**, the default one included. Every recap request also asks for a historical recap with no current-situation section.
 - Initial history detection can use the main or helper model. Summaries always use the helper.
 - Each summary also records who took part. A participant name that differs from the card, such as "Kaito" for **Kaito Nakamura**, is accepted when it fits exactly one character and is not your persona's name. Shared names, descriptions such as "Kaito's sister" and names with notes such as "(mentioned)" give no access. When the helper does not say who took part, the scene goes to every character, and in a group chat it is marked **Check who was there**. A scene listing only you stays narrator-only. Scenes saved before participant checks stay narrator-only until **Fix** or **Prepare existing history** checks them. Each reply that finishes a scene also checks up to three.
@@ -180,14 +180,14 @@ Details that most readers do not need. Settings above work without reading this.
 - Main generation reads saved memory immediately. It never waits for a continuity job.
 - After the main reply, Advanced Memory adds **Chat Summaries** for archived messages no summary covers yet. In a one-by-one group chat, everyone who read a scene shares one summary of it.
 - When the active summaries one character reads pass 70% of the budget, **Updating continuity** combines them into one summary about half their size after the reply, using the helper. The reply never waits. A summary that still covers live messages waits until they leave the live window. If the combined summary is still over the share, the next update halves it again.
-- Each request holds only your **Combine prompt**, one line asking for about half the length, and the summary text. When the text has macros such as `{{user}}`, that line also asks to keep them as written. A text too long for one request is sent in parts, and each part is halved. The helper's reply may be as long as the text plus 1,024 tokens, up to 8,196 tokens or **Chat Summary → Maximum output size** if that is larger.
+- Each request holds only your **Combine prompt**, one line asking for about half the length, and the summary text. When the text has macros such as `{{user}}`, that line also asks to keep them as written. A text too long for one request is sent in parts, and each part is halved. The helper's reply may be as long as the text plus 1,024 tokens, up to 8,196 tokens or **Chat summary → Maximum output size** if that is larger.
 - Summaries that different characters read are combined into one, including ones you wrote. Private parts stay in their `{{#if char == "Name"}}…{{/if}}` sections for exactly the characters who knew them. The text each group of characters reads is shortened in a request of its own, without its condition, and goes back inside that same condition. The groups follow the order in which each first appears. A part under 64 tokens stays as it is, with no request. Summaries using other macros stay as they are. If those alone fill a character's share, shorten them by hand or raise the budget. Replaced entries become inactive, so you can turn them back on.
 - If the helper's reply for one part or group of readers is cut off at its limit, empty, not shorter or adds a macro, that part keeps its text, and the parts it did shorten are still saved. If no part got shorter, or the result would change who can read a part, the summaries stay as they are and the update still finishes. The same summaries are not sent again until one of them changes, or you change the helper model or the **Combine prompt**. **Resume processing** retries an update that stopped with an error.
 - A character's prompt shows a summary's message range and dates only from messages that character can see. The Narrator, replying alone, reads every part once.
 
 ### What recall returns
 
-- One **Recalled Scenes** section holds each summary followed by its excerpt, if any, under one range heading. The block names the present live-history range and the last user-message number, so past events are not mistaken for the current turn.
+- One **Recalled scenes** section holds each summary followed by its excerpt, if any, under one range heading. The block names the present live-history range and the last user-message number, so past events are not mistaken for the current turn.
 - A scene is recalled only when all its source messages are outside the live history being sent. Ranged **Chat Summaries** are omitted while any covered message is live. They stay saved and enabled. Eligible constants take priority over optional recall. All selected summaries reserve space before any excerpt.
 - Illustration attachments and image captions are omitted from recalled text and new summary inputs. Readable text attachments stay.
 - With Decision mode off, recall reads prepared memories. A query embedding has a short time limit and falls back to text matching. Text matching weights distinctive terms in your messages since the replying character last spoke. A name they mention counts most. The replying characters' and your persona's names do not, nor does a name found in most memories. It adds no model call.
@@ -218,7 +218,7 @@ To keep a scene out of recall, turn off its memory record. Character-specific hi
 - Time limits: each pass gets about what the model needs per question times the number of questions plus half again, at least 10 and at most 25 seconds. Both passes together get at most 40 seconds per reply. If a model cannot answer every question within the limit, it judges fewer scenes, starting with the best matches. Each request is short, so answers that arrive before the time limit are still used. The reply shows its usual **Thinking…** placeholder meanwhile.
 - When one request fails, times out or is too large, only those memories fall back to ordinary recall, after the scenes the model chose, and the receipt says so. A missing connection or a pass with no answer falls back completely to the shortlist ranking and text matching. Unavailable scene decisions fall back to the standard scene checker.
 - Embeddings are made in this mode too. A new summarized scene gets them right away. Older scenes and ones made with another embedding model get them after replies, a few at a time. **Reindex** does all at once.
-- **Peek Prompt → Decision diagnostics → Advanced Memory activity** shows saved results from the latest recall and scene check: model, time, scores, selected memories or scene starts, fallback status and why a scene has no excerpt. It keeps up to 128 results. These are past activity, not predictions. Opening it does not rerun decisions. Compatible swipes reuse saved selections. A continuation chooses its memories again.
+- **Peek Prompt → Decision diagnostics → Advanced memory activity** shows saved results from the latest recall and scene check: model, time, scores, selected memories or scene starts, fallback status and why a scene has no excerpt. It keeps up to 128 results. These are past activity, not predictions. Opening it does not rerun decisions. Compatible swipes reuse saved selections. A continuation chooses its memories again.
 - Hosted Decision accounts get bounded batches within their context budget. Managed Open-Jev models use their measured time per question, and a Decision account answers all the questions in one request together, so the time is counted once per request.
 
 ### Preset placement
@@ -231,7 +231,7 @@ Preset authors can place these content markers with the usual section order, nam
 | `current_scene_summary` | Source excerpts from the older part of an ongoing scene. |
 | `recalled_scenes` | All selected scene summaries, each followed by its excerpt. |
 
-Each follows the preset's **XML**, **Markdown** or **None** format. Empty components emit nothing. The first enabled marker owns placement. Components without an enabled marker fall back once before history, so older presets work. The preset picker offers only **Recalled Scenes**. An old `recalled_messages` marker is an alias, and an enabled `recalled_scenes` marker wins. These markers are empty when Advanced Memory is off.
+Each follows the preset's **XML**, **Markdown** or **None** format. Empty components emit nothing. The first enabled marker owns placement. Components without an enabled marker fall back once before history, so older presets work. The preset picker offers only **Recalled scenes**. An old `recalled_messages` marker is an alias, and an enabled `recalled_scenes` marker wins. These markers are empty when Advanced Memory is off.
 
 ### Limits
 

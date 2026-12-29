@@ -4,7 +4,7 @@ Some rulesets, such as 5e (SRD 5.1), resolve a whole battle by their own rules i
 
 You do not start these fights. The Game Master (GM) starts one when the story calls for it, as in any game. Marinara builds it from the party's sheets and the ruleset's creatures, or from opponents the GM describes in the ruleset's terms.
 
-> **Note:** With **Combat Preference** on **Narrated**, no ruleset fight starts. The GM narrates the fight in the story instead. See [Narrated battles](combat.md#narrated-battles).
+> **Note:** With **Combat preference** on **Narrated**, no ruleset fight starts. The GM narrates the fight in the story instead. See [Narrated battles](combat.md#narrated-battles).
 
 ## The battle screen
 
@@ -113,7 +113,7 @@ Opponents can react too, for example with a parry. A counter can stop an opponen
 
 ## On a battlefield
 
-A ruleset may set the distance that one battlefield square covers, in feet, paces or its own unit. When it does, and your game's **Combat Preference** is **Tactical**, the fight is fought on a battlefield: the same generated boards, terrain and deployment as Marinara's own [Tactical battles](combat.md#tactical-battles-and-terrain). A ruleset with no distance, or a game set to **Turn-Based**, fights without positions, and anyone can target anyone.
+A ruleset may set the distance that one battlefield square covers, in feet, paces or its own unit. When it does, and your game's **Combat preference** is **Tactical**, the fight is fought on a battlefield: the same generated boards, terrain and deployment as Marinara's own [Tactical battles](combat.md#tactical-battles-and-terrain). A ruleset with no distance, or a game set to **Turn-based**, fights without positions, and anyone can target anyone.
 
 On the battlefield, the ruleset's own numbers decide everything:
 

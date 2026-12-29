@@ -2,7 +2,7 @@
 
 > **Note:** Story scripts belong to Overworld games, which are not released yet. This is a developer page, kept out of the in-app Docs and Professor Mari. See [Overworld games (unreleased)](overworld-games.md).
 
-A story script steers how a Game Mode game unfolds: scenes that play when the party arrives somewhere, things the Game Master is asked to do once a condition is met, objectives the player follows in the journal, and story moments the Game Master can trigger itself. Write one if you build worlds for others. To play a world that has a story, see [Making a world](overworld-games.md#making-a-world).
+A story script steers how a Game mode game unfolds: scenes that play when the party arrives somewhere, things the Game Master is asked to do once a condition is met, objectives the player follows in the journal, and story moments the Game Master can trigger itself. Write one if you build worlds for others. To play a world that has a story, see [Making a world](overworld-games.md#making-a-world).
 
 A story script is data, not code. The Engine never executes it. The Engine checks it against the world it is for, plays it turn by turn, and refuses anything that does not fit.
 

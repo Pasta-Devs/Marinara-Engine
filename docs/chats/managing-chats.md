@@ -25,23 +25,23 @@ Before you start: add at least one account in **Connections**. See [Connecting t
 1. Click the tab for the mode you want.
 2. Tap **Add** (the **+** button) at the top of the panel.
 
-Marinara creates and opens the chat, and a setup wizard opens with it. In Conversation and Roleplay, **Chat Settings** opens when you finish the wizard. The chat starts with the name **New Conversation**, **New Roleplay** or **New Game**. If you saved a starred default settings profile for Conversation or Roleplay, Marinara applies it to the new chat. See [Settings Profiles](settings-profiles.md).
+Marinara creates and opens the chat, and a setup wizard opens with it. In Conversation and Roleplay, **Chat settings** opens when you finish the wizard. The chat starts with the name **New conversation**, **New roleplay** or **New game**. If you saved a starred default settings profile for Conversation or Roleplay, Marinara applies it to the new chat. See [Settings Profiles](settings-profiles.md).
 
 If it did not work: with no account saved, the **Add account** window opens instead of a chat. Pick a service, click **Connect**, then choose a model. The full steps are in [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 ## Import a chat
 
-**Import / Export** at the top of the panel opens the **Import / Export Chats** window. It imports `.jsonl` chats from SillyTavern or Marinara, or a `.zip` of them, and exports chats as one `.zip`. See [Import a chat as a new chat](export-import.md#import-a-chat-as-a-new-chat) and [Export several chats at once](export-import.md#export-several-chats-at-once).
+**Import / Export** at the top of the panel opens the **Import / Export chats** window. It imports `.jsonl` chats from SillyTavern or Marinara, or a `.zip` of them, and exports chats as one `.zip`. See [Import a chat as a new chat](export-import.md#import-a-chat-as-a-new-chat) and [Export several chats at once](export-import.md#export-several-chats-at-once).
 
 ## Rename a chat
 
 The chat name is for you only. It is not sent to the model.
 
-1. Open the chat, then open **Chat Settings**.
-2. In **Chat Name**, click the current name.
+1. Open the chat, then open **Chat settings**.
+2. In **Chat name**, click the current name.
 3. Type the new name, then press <kbd>Enter</kbd> or click the checkmark.
 
-See [Chat Settings](chat-settings.md) for how to open the panel.
+See [Chat settings](chat-settings.md) for how to open the panel.
 
 ## Delete a chat
 
@@ -50,14 +50,14 @@ See [Chat Settings](chat-settings.md) for how to open the panel.
 
 Deleting is permanent. It also stops any reply still being written for that chat.
 
-If the chat has several branches, the dialog says how many and offers **Delete This Branch Only** or **Delete All N Branches**. To manage branches without deleting the chat, see [Delete a branch](branches.md#delete-a-branch).
+If the chat has several branches, the dialog says how many and offers **Delete this branch only** or **Delete all N Branches**. To manage branches without deleting the chat, see [Delete a branch](branches.md#delete-a-branch).
 
 ## Chat folders
 
 Folders group chats inside one mode tab.
 
-1. Open a tab that has at least one chat. **New Folder** appears under the tabs only then.
-2. Click **New Folder**, type a name in the **New folder** dialog and click **Create**.
+1. Open a tab that has at least one chat. **New folder** appears under the tabs only then.
+2. Click **New folder**, type a name in the **New folder** dialog and click **Create**.
 
 | To do this                    | Do this                                                                                                                                                                                               |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -109,7 +109,7 @@ This panel cannot add tags to a chat.
 2. Click each chat you want. Rows show a checkbox instead of opening.
 3. Use the bar at the bottom, which shows how many chats are selected.
 
-**Export** downloads the selected chats as one `.zip` file of `.jsonl` files (see [Export several chats at once](export-import.md#export-several-chats-at-once)). **Delete** asks you to confirm in a **Delete Chats** dialog, then removes them. **Move** puts them in a folder you pick. To leave selection mode, click **Done** in the bar, or choose **More actions → Cancel selection**. Switching tabs also clears the selection.
+**Export** downloads the selected chats as one `.zip` file of `.jsonl` files (see [Export several chats at once](export-import.md#export-several-chats-at-once)). **Delete** asks you to confirm in a **Delete chats** dialog, then removes them. **Move** puts them in a folder you pick. To leave selection mode, click **Done** in the bar, or choose **More actions → Cancel selection**. Switching tabs also clears the selection.
 
 ### Applying a profile to several chats
 
@@ -125,7 +125,7 @@ If a chat can't be changed, it stays selected and a message says how many chats 
 
 ## Recent chats on the Home screen
 
-The Home screen has a **Recent Chats** widget with your latest chats. Each shows its name, a mode badge and its last message. Click a chat to open it. With no chats, it reads **Your chats will show here**. See [Home widgets](../home/welcome.md#home-widgets).
+The Home screen has a **Recent chats** widget with your latest chats. Each shows its name, a mode badge and its last message. Click a chat to open it. With no chats, it reads **Your chats will show here**. See [Home widgets](../home/welcome.md#home-widgets).
 
 ## Related guides
 

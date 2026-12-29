@@ -157,25 +157,25 @@ When you save a 4K image from the native Gemini API to the gallery, Marinara wri
 
 ## Privileged APIs (ADMIN_SECRET)
 
-Destructive or risky actions, such as backups, clearing data, applying updates and installing themes, need an extra secret on top of the normal access checks. You can make one in **Settings → Advanced → Server & Updates → Admin Access** on the server's own computer (see [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)), or set a long random value on the server:
+Destructive or risky actions, such as backups, clearing data, applying updates and installing themes, need an extra secret on top of the normal access checks. You can make one in **Settings → Advanced → Server & updates → Admin access** on the server's own computer (see [Admin access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)), or set a long random value on the server:
 
 ```text
 ADMIN_SECRET=replace-this-with-a-long-random-secret
 ```
 
-On the server's own computer, these actions usually work without the secret. A request forwarded by a proxy or tunnel on that computer counts as remote unless `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`. Direct requests from another device need the secret. Save that value in **Settings → Advanced → Server & Updates → Admin Access** to remember admin access in your browser. `ADMIN_SECRET` in `.env` takes priority over a secret made in the app. With no admin secret, privileged actions fail from every device except the server's own computer, and the error tells you to set one. Installed agents work from any device that signed in with the login; installing, updating and removing them need the secret.
+On the server's own computer, these actions usually work without the secret. A request forwarded by a proxy or tunnel on that computer counts as remote unless `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`. Direct requests from another device need the secret. Save that value in **Settings → Advanced → Server & updates → Admin access** to remember admin access in your browser. `ADMIN_SECRET` in `.env` takes priority over a secret made in the app. With no admin secret, privileged actions fail from every device except the server's own computer, and the error tells you to set one. Installed agents work from any device that signed in with the login; installing, updating and removing them need the secret.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `ADMIN_SECRET` | empty | Secret for privileged actions from remote devices. |
 | `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | `true` requires the secret on the server's own computer too. Set it when a reverse proxy or tunnel on that computer publishes Marinara. |
-| `UPDATES_APPLY_ENABLED` | `false` | Lets the browser apply same-channel updates (**Apply Update**). A release-channel switch from a browser on the server's computer works without it. Git installs only. |
+| `UPDATES_APPLY_ENABLED` | `false` | Lets the browser apply same-channel updates (**Apply update**). A release-channel switch from a browser on the server's computer works without it. Git installs only. |
 | `UPDATES_APPLY_DISABLED` | unset | Refuses all server-side update apply, including the channel switch. Takes priority over `UPDATES_APPLY_ENABLED`. The dev and e2e launchers set it. |
 | `UPDATES_ALLOW_REMOTE_APPLY` | `false` | Lets a remote device apply updates, with a valid secret. |
 | `HAPTICS_ALLOW_REMOTE` | `false` | Lets a remote device run haptic actions, with a valid secret. |
-| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | Turns on custom script tools. Keep off for untrusted or imported tools. When the phone app runs Marinara on the phone itself, use **Run custom script tools** in **Settings → Advanced → Custom Script Tools** instead. |
+| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | Turns on custom script tools. Keep off for untrusted or imported tools. When the phone app runs Marinara on the phone itself, use **Run custom script tools** in **Settings → Advanced → Custom script tools** instead. |
 | `MARI_DB_ALLOW_UNSAFE_TRANSFORMS` | `false` | Lets Professor Mari's database transform scripts run on hosts with no OS sandbox (macOS Seatbelt or Linux Bubblewrap, used when present). Keep off unless you reviewed the script. |
-| `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Turns on manual GitHub agent-repository preview and sync in Agent Organizer. See [Add a custom agent repository](agents/agent-repositories.md#add-a-custom-agent-repository). |
+| `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Turns on manual GitHub agent-repository preview and sync in Agent organizer. See [Add a custom agent repository](agents/agent-repositories.md#add-a-custom-agent-repository). |
 | `ENABLE_EXTERNAL_EXTENSIONS` | `false` | The first of two settings needed for third-party extension imports. See [Allow third-party imports](extending/personal-extensions.md#allow-third-party-imports). |
 | `IMPORT_ALLOWED_ROOTS` | empty | Folders bulk import may read without a picker token. |
 | `PROFILE_EXPORT_JSON_LIMIT_BYTES` | `268435456` (256 MiB) | Largest single JSON profile export the server builds. |
@@ -209,7 +209,7 @@ Notices are short warnings from the maintainers, such as a security problem or a
 - A notice is plain text with a size limit. Links stay only when they point to `https://github.com/Pasta-Devs/`. A notice cannot install, run or change anything.
 - Only you see notices: on the server's own computer, from an address in `IP_ALLOWLIST`, or after you sign in. Other visitors get an empty list.
 
-To turn notices off, set `MARINARA_NOTICES_ENABLED=false`. When the phone app runs Marinara on the phone itself, turn off **Marinara notices** in **Settings → Advanced → Background Requests** instead.
+To turn notices off, set `MARINARA_NOTICES_ENABLED=false`. When the phone app runs Marinara on the phone itself, turn off **Marinara notices** in **Settings → Advanced → Background requests** instead.
 
 > **Warning:** With notices off, Marinara cannot tell you about security fixes or required steps. Watch the [GitHub releases](https://github.com/Pasta-Devs/Marinara-Engine/releases) yourself.
 
@@ -223,7 +223,7 @@ About a minute after startup and then once a day, the server refreshes the model
 
 The server skips lists it fetched in the last 12 hours. If several models share a list, it refreshes that list once. After a failed refresh, the server waits a day before trying that list again. Each further failure doubles the wait, up to a week.
 
-To turn off background refresh, set `MODEL_CATALOG_REFRESH=false` and restart the server. The value must be exactly `false`. When the phone app runs Marinara on the phone itself, turn off **Background model list refresh** in **Settings → Advanced → Background Requests** instead, then close the app and open it again. You can still use **Refresh model list** in **Connections**.
+To turn off background refresh, set `MODEL_CATALOG_REFRESH=false` and restart the server. The value must be exactly `false`. When the phone app runs Marinara on the phone itself, turn off **Background model list refresh** in **Settings → Advanced → Background requests** instead, then close the app and open it again. You can still use **Refresh model list** in **Connections**.
 
 ## Optional multiplayer
 
@@ -235,7 +235,7 @@ To turn off background refresh, set `MODEL_CATALOG_REFRESH=false` and restart th
 <a id="move-and-fight-together"></a>
 <a id="share-a-scene"></a>
 
-Multiplayer lets friends share a Conversation, Roleplay or Game Mode session, each from their own Marinara. It is off by default. For the steps, warnings and limits, see [Multiplayer](settings/multiplayer.md).
+Multiplayer lets friends share a Conversation, Roleplay or Game mode session, each from their own Marinara. It is off by default. For the steps, warnings and limits, see [Multiplayer](settings/multiplayer.md).
 
 <a id="prepare-the-hosts-https-address"></a>
 
@@ -253,7 +253,7 @@ These variables turn multiplayer on and set the room's certificate:
 <a id="custom-agent-repositories"></a>
 <a id="external-extensions"></a>
 
-Official agents install from **Agents → Agent Organizer** into `DATA_DIR/capability-packages`. [Agent files](agents/agent-repositories.md#allow-custom-agent-imports), [GitHub agent repositories](agents/agent-repositories.md#add-a-custom-agent-repository) and [third-party extensions](agents/agent-repositories.md#allow-external-extensions) from other people are locked by default. `ENABLE_CUSTOM_AGENT_REPOS` and `ENABLE_EXTERNAL_EXTENSIONS` in [Privileged APIs](#privileged-apis-admin_secret) are the server's part of unlocking them. For the steps and what each source can do, see [Agent Repositories and External Extensions](agents/agent-repositories.md).
+Official agents install from **Agents → Agent organizer** into `DATA_DIR/capability-packages`. [Agent files](agents/agent-repositories.md#allow-custom-agent-imports), [GitHub agent repositories](agents/agent-repositories.md#add-a-custom-agent-repository) and [third-party extensions](agents/agent-repositories.md#allow-external-extensions) from other people are locked by default. `ENABLE_CUSTOM_AGENT_REPOS` and `ENABLE_EXTERNAL_EXTENSIONS` in [Privileged APIs](#privileged-apis-admin_secret) are the server's part of unlocking them. For the steps and what each source can do, see [Agent Repositories and External Extensions](agents/agent-repositories.md).
 
 ## Full environment variable reference
 
@@ -273,7 +273,7 @@ The tables above cover access control, storage, logging, timeouts, privileged ac
 | `MARINARA_NOTICES_URL` | `notices.json` on the `notices` branch | Notices file override for forks and mirrors. It is validated the same way, and links outside `https://github.com/Pasta-Devs/` are dropped. Its host must be in the hosts file or DNS. See [Marinara notices](#marinara-notices). |
 | `MODEL_CATALOG_REFRESH` | `true` | Whether the server refreshes saved model lists in the background. See [Background model list refresh](#background-model-list-refresh). |
 | `MARINARA_ENV_FILE` | project-root `.env` | Path override for the `.env` file. Set before startup. |
-| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Most image or video requests at once, across the whole server. Lower it to 1-2 if a local ComfyUI or SwarmUI runs out of VRAM. `0` removes the limit. Invalid values are ignored with a warning. Batch work never takes the last slot. Works on top of **Queue image and video requests** (**Settings → Images & Video → Overall Generations**, on by default), which queues image and video jobs per account. |
+| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Most image or video requests at once, across the whole server. Lower it to 1-2 if a local ComfyUI or SwarmUI runs out of VRAM. `0` removes the limit. Invalid values are ignored with a warning. Batch work never takes the last slot. Works on top of **Queue image and video requests** (**Settings → Images & video → Overall generations**, on by default), which queues image and video jobs per account. |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000` (10 min) | How long a request waits for a free slot before it fails. `0` waits forever. |
 | `MARINARA_SHARED_GPU_HOSTS` | empty | Comma-separated `host:port` list for one GPU shared by a local model and a local image or video backend, such as llama-swap. Text and media requests to a listed host take turns, so a picture cannot wait forever behind chat replies. A picture or clip waits at most `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`. Embeddings do not wait. Applies to new requests without a restart. |
 | `MARINARA_ENV_WATCH` | `1` | How `.env` is watched. Default: change events (about 250 ms debounce) with a 30-second check as fallback. `poll`: always the 30-second check. `0`: off. See [Restart or hot reload](#restart-or-hot-reload). |
@@ -281,7 +281,7 @@ The tables above cover access control, storage, logging, timeouts, privileged ac
 | `CORS_ORIGINS` | empty | Browser origins on another address allowed to make cross-origin requests. Marinara's own pages and the Vite dev server need no entry. On an APK-managed Android install, pages served on the phone itself are never allowed. |
 | `AUTO_CREATE_DEFAULT_CONNECTION` | `true` | Legacy flag. Current builds bundle no starter key, so it creates nothing. Add your own account in the app. |
 
-**Schedule timezone** defaults to your device's timezone. You can change it during Conversation setup, in Conversation Chat Settings or in the character schedule editor. It is one global setting shared by every Conversation chat and synced to other clients on the same server.
+**Schedule timezone** defaults to your device's timezone. You can change it during Conversation setup, in Conversation Chat settings or in the character schedule editor. It is one global setting shared by every Conversation chat and synced to other clients on the same server.
 
 ### Media and sprite tools
 
@@ -314,8 +314,8 @@ All are off by default. `LOREBOOK_STABLE_GROUP_WINNERS` and `LOREBOOK_COMPACT_ST
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `LOREBOOK_STABLE_GROUP_WINNERS` | `false` | Keeps the same inclusion-group winner per chat while the candidates stay the same, instead of re-rolling each generation. Keeps the prompt start stable for provider prompt caching. |
-| `LOREBOOK_NEW_BOOK_VECTORS` | `false` | Starts new lorebooks with **Vectors** on, so their entries can be vectorized and found by meaning straight away. Applies to lorebooks created in the app, imported without their own setting, or made by Game Mode and the Lorebook Keeper. Lorebooks Professor Mari creates already start with **Vectors** on. Existing lorebooks keep their own setting. |
-| `LOREBOOK_COMPACT_STORED_SCANS` | `false` | Stores the full text of activated entries only on the newest assistant or narrator message. Older messages keep entry ids, keys and scores. Makes chats with large lorebooks much smaller. If newer messages are deleted, Active Context and agent retries show the entry's current text for the message that is newest again. |
+| `LOREBOOK_NEW_BOOK_VECTORS` | `false` | Starts new lorebooks with **Vectors** on, so their entries can be vectorized and found by meaning straight away. Applies to lorebooks created in the app, imported without their own setting, or made by Game mode and the Lorebook Keeper. Lorebooks Professor Mari creates already start with **Vectors** on. Existing lorebooks keep their own setting. |
+| `LOREBOOK_COMPACT_STORED_SCANS` | `false` | Stores the full text of activated entries only on the newest assistant or narrator message. Older messages keep entry ids, keys and scores. Makes chats with large lorebooks much smaller. If newer messages are deleted, Active context and agent retries show the entry's current text for the message that is newest again. |
 
 `scripts/compact-lorebook-scans.mjs` applies the same rule to older chats. Stop the server first. It is a dry run unless you pass `--apply`, and it backs up both message tables before it writes.
 

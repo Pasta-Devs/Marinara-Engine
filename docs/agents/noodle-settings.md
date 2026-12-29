@@ -44,7 +44,7 @@ Translations are kept in this browser, whether automatic or made with **Translat
 
 - **Professor Mari participates**: default **on**. Turn it off to hide her from account discovery and exclude her from new posts, replies, reactions, mentions, profile generation and chat carryover. Existing history stays, and turning it on again restores her account.
 - **Characters to Invite**: a search box that filters both the folder list and the character list.
-- **Add from Folder**: expands your character folders. Check one or more, then click the invite button at the bottom. Its label reads **Select folders to invite** when nothing is checked, **Selected folder characters are invited** when all are already invited, and **Invite N characters** when there are new ones.
+- **Add from folder**: expands your character folders. Check one or more, then click the invite button at the bottom. Its label reads **Select folders to invite** when nothing is checked, **Selected folder characters are invited** when all are already invited, and **Invite N characters** when there are new ones.
 - **Characters**: every character in your library. Each row has an invite or remove button and a status: **Invited**, **Included by folder** or **Not invited**.
 
 Inviting from a folder is a one-time bulk action, not a live sync. Characters you add to the folder later are not invited automatically.
@@ -96,7 +96,7 @@ This section lets Noodle attach AI-made images to some posts. It needs an image 
 
 If it did not work: with image generation on but no usable image model, a refresh is blocked with "Choose an image generation connection for Noodle first." A failed image is retried once. If it fails again, the refresh goes on and publishes a clean text-only post.
 
-The template for these image prompts is **Noodle Post Image**. Edit it under **Settings → Images & Video → Prompt Overrides → Image prompt templates**. Your image instructions go into that template, and the result goes through your style profile. See [Prompt Overrides for Image and Video](../media/prompt-overrides.md) and [Image Style Profiles](../media/style-profiles.md). Professor Mari has no character card, so her image posts use her built-in avatar and reference art.
+The template for these image prompts is **Noodle Post Image**. Edit it under **Settings → Images & video → Prompt overrides → Image prompt templates**. Your image instructions go into that template, and the result goes through your style profile. See [Prompt Overrides for Image and Video](../media/prompt-overrides.md) and [Image Style Profiles](../media/style-profiles.md). Professor Mari has no character card, so her image posts use her built-in avatar and reference art.
 
 ## Image Understanding
 
@@ -117,7 +117,7 @@ This section tunes the refresh writer's tone and memory.
 
 ### Customize the writer's voice
 
-You can rewrite the writer's built-in tone and creative-freedom instructions under **Settings → Images & Video → Prompt Overrides → Image prompt templates → Noodle Timeline Voice & Tone**. The list is titled "Image," but it holds every customizable Noodle and Conversation text prompt. The default text there follows **Enhanced tone & continuity** until you save your own text, and then yours is used regardless.
+You can rewrite the writer's built-in tone and creative-freedom instructions under **Settings → Images & video → Prompt overrides → Image prompt templates → Noodle Timeline Voice & Tone**. The list is titled "Image," but it holds every customizable Noodle and Conversation text prompt. The default text there follows **Enhanced tone & continuity** until you save your own text, and then yours is used regardless.
 
 This override covers voice and tone only. The rules that keep a refresh valid, such as which structured actions are allowed, are in the **Noodle Prompt** on the **Advanced** page.
 
@@ -150,7 +150,7 @@ Only timeline content is deleted. Accounts, handles, bios, follows, invites and 
 Noodle and chats can share context in two directions. Turning one on does not turn on the other.
 
 - **Carryover to chats** (Noodle settings) sends Noodle activity into a chat. See [Carryover](#carryover).
-- **Allow Noodle references** is a per-chat toggle that sends chat activity into Noodle. Find it in the chat's own settings near **Connected Chats**. See [Chat Settings Overview](../chats/chat-settings.md). It is **off** by default. Its description reads "Timeline refreshes may include recent messages from this chat, with the chat name, mode, and participants stated in the prompt." If the chat also runs a [Conversation character schedule](../conversation/schedules.md), a character's current status and activity in that story, such as "currently dnd (At the office)", is included, scoped to that chat.
+- **Allow Noodle references** is a per-chat toggle that sends chat activity into Noodle. Find it in the chat's own settings near **Connected chats**. See [Chat Settings Overview](../chats/chat-settings.md). It is **off** by default. Its description reads "Timeline refreshes may include recent messages from this chat, with the chat name, mode, and participants stated in the prompt." If the chat also runs a [Conversation character schedule](../conversation/schedules.md), a character's current status and activity in that story, such as "currently dnd (At the office)", is included, scoped to that chat.
 
 Use either one alone, or both together.
 

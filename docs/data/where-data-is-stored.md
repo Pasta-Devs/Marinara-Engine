@@ -34,8 +34,8 @@ Your images, audio and other files are in their own folders next to `storage`. T
 | `gallery`                                                                   | Gallery images                                                                                  |
 | `fonts`                                                                     | Custom fonts you added                                                                          |
 | `knowledge-sources`                                                         | Files you uploaded for knowledge agents                                                         |
-| `game-assets`                                                               | Game Mode assets                                                                                |
-| `game-scene-videos`                                                         | Game Mode scene videos                                                                          |
+| `game-assets`                                                               | Game mode assets                                                                                |
+| `game-scene-videos`                                                         | Game mode scene videos                                                                          |
 | `package-data`                                                              | Files of installed agents, one folder each, such as call clips and sounds and long-term memory  |
 | `custom-emojis`                                                             | Custom emoji images                                                                             |
 | `custom-stickers`                                                           | Custom sticker images                                                                           |
@@ -43,7 +43,7 @@ Your images, audio and other files are in their own folders next to `storage`. T
 | `conversation-call-character-videos`, `long-term-memory`                    | Call clips and long-term memory from older versions of those agents                             |
 | `lorebooks/images`, `prompts/images`, `agents/images`, `connections/images` | Images attached to lorebooks, presets, agents and accounts                                      |
 
-The data folder also holds `backups/` (your [automatic backups](backup-and-restore.md#automatic-backups)), the encryption key file, and `capability-packages/` with the agents you installed from **Agent Organizer** (see [Agent Repositories and External Extensions](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). The login and signed-in browsers are in `.remote-login.json` and `.remote-sessions.json`, and the admin secret's fingerprint in `.admin-secret.json`. **Download Backup** includes every folder in the table, the `storage` folder and the key file. Developers can read [File-Native Storage](../development/file-storage.md).
+The data folder also holds `backups/` (your [automatic backups](backup-and-restore.md#automatic-backups)), the encryption key file, and `capability-packages/` with the agents you installed from **Agent organizer** (see [Agent Repositories and External Extensions](../agents/agent-repositories.md#how-installed-agent-packages-are-kept)). The login and signed-in browsers are in `.remote-login.json` and `.remote-sessions.json`, and the admin secret's fingerprint in `.admin-secret.json`. **Download backup** includes every folder in the table, the `storage` folder and the key file. Developers can read [File-Native Storage](../development/file-storage.md).
 
 ## Keep the encryption key file
 
@@ -57,7 +57,7 @@ In the iPhone and iPad app, the key is in the device's keychain, the place where
 
 ## Copy your data from Android
 
-On Android, the data folder is in app storage that you cannot reach without root access, so you cannot copy it. This is true of the Android app and of Termux. Use **Settings → Data → Backup & Restore → Download Backup**. The `.zip` includes the `.encryption-key` file when one exists. See [Backing Up and Restoring Marinara](backup-and-restore.md).
+On Android, the data folder is in app storage that you cannot reach without root access, so you cannot copy it. This is true of the Android app and of Termux. Use **Settings → Data → Backup & restore → Download backup**. The `.zip` includes the `.encryption-key` file when one exists. See [Backing Up and Restoring Marinara](backup-and-restore.md).
 
 Automatic backups are saved in the same app storage. Uninstalling or resetting the app can remove them with the live data, so keep a copy somewhere else.
 

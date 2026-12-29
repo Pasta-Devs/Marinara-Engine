@@ -1,6 +1,6 @@
 # Game Mode architecture: rulesets, checks and combat
 
-This is the map for anyone about to change Game Mode's rules code: where a ruleset is read, how a check and a fight are resolved, where state is kept, and what a new ruleset key needs. Player docs are in `docs/game/`, the ruleset author guide starts at [`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md), and the combat AI has its own page, [Game Mode combat AI](game-combat-ai.md).
+This is the map for anyone about to change Game mode's rules code: where a ruleset is read, how a check and a fight are resolved, where state is kept, and what a new ruleset key needs. Player docs are in `docs/game/`, the ruleset author guide starts at [`docs/extending/writing-rulesets.md`](../extending/writing-rulesets.md), and the combat AI has its own page, [Game Mode combat AI](game-combat-ai.md).
 
 ## Where things live
 
@@ -49,7 +49,7 @@ The Game Master changes a sheet with `[sheet: who="Name" op="…"]`. The operati
 
 ## A fight, end to end
 
-With **Combat Preference** on **Narrated**, the Game Master tells the fight in the story and none of the code below runs. Any other fight is played in one of three styles, chosen by the ruleset and the game's **Combat Preference**:
+With **Combat preference** on **Narrated**, the Game Master tells the fight in the story and none of the code below runs. Any other fight is played in one of three styles, chosen by the ruleset and the game's **Combat preference**:
 
 | Ruleset | Style | Server |
 | --- | --- | --- |

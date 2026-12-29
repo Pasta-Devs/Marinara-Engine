@@ -22,25 +22,25 @@ Keep this URL private. Anyone who has it can post messages to your Discord chann
 
 ## Turn the mirror on
 
-The webhook box is in each chat's settings, inside **Connected Chats**. It is labeled **Discord Mirror**, and its placeholder reads `https://discord.com/api/webhooks/...`.
+The webhook box is in each chat's settings, inside **Connected chats**. It is labeled **Discord mirror**, and its placeholder reads `https://discord.com/api/webhooks/...`.
 
 1. Open the chat you want to mirror.
-2. Open **Chat Settings**.
-3. Find the **Connected Chats** section.
+2. Open **Chat settings**.
+3. Find the **Connected chats** section.
 4. Paste your webhook URL into the input box near the bottom of that section.
 
 The mirror is now on for that chat. A saved URL does not show in the box again. To turn the mirror off, click **Remove saved webhook** below the box.
 
 If it did not work: a URL that is not a valid Discord webhook shows the red text "Invalid webhook URL format" below the box. Fix the URL and the mirror saves. Marinara checks the URL again on the server when you save.
 
-The webhook URL stays on this Marinara install. Chat exports, exported settings profiles and **Export Profile** files leave it out, and importing any of them never turns on a mirror. To mirror a chat you moved to another install, paste the URL again there. A settings profile you saved on this install still sets your mirror when you apply it.
+The webhook URL stays on this Marinara install. Chat exports, exported settings profiles and **Export profile** files leave it out, and importing any of them never turns on a mirror. To mirror a chat you moved to another install, paste the URL again there. A settings profile you saved on this install still sets your mirror when you apply it.
 
 ## What gets sent
 
 Marinara mirrors your messages and the AI replies as they are generated.
 
 - Sender name: your messages use your active persona name. AI messages use the character name.
-- In Game Mode, turns by party members or NPCs (non-player characters) are sent under the name "Party". Story narration is sent under "Narrator". If your game uses the **Character GM** option, the game master's replies use that character's name instead.
+- In Game mode, turns by party members or NPCs (non-player characters) are sent under the name "Party". Story narration is sent under "Narrator". If your game uses the **Character GM** option, the game master's replies use that character's name instead.
 - No picture is sent. Discord shows the sender name and the text only.
 - Long messages: Discord caps each message at 2000 characters. A message longer than 1997 characters is shortened, and the mirrored copy ends with "...".
 - Mentions like @everyone or @here inside the text do not ping anyone in your Discord channel.

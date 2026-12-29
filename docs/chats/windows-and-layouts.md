@@ -49,7 +49,7 @@ When you close the editor, the list returns to its window in the same position, 
 
 - Drop it on its own top-bar button. While you drag, that button glows. Near it, the button glows brighter and wiggles (with reduced motion on, it only glows brighter). Let go there to close the panel. The sidebar does not change. If you start dragging right beside the button, move away from it first.
 - Click **X**, or press <kbd>Esc</kbd> inside the window. In a text field that has text, <kbd>Esc</kbd> applies to the field, not the window: click **X**, or leave the field first. The window shrinks into its top-bar button, so you can see where to reopen it. A panel in the sidebar does the same when you close it. With reduced motion on, both close at once.
-- Click **Dock Settings back into the sidebar** (the same button as **Float Settings**) to return it to the sidebar. **Reset Appearance** in **Settings → Appearance** does this for every panel.
+- Click **Dock Settings back into the sidebar** (the same button as **Float Settings**) to return it to the sidebar. **Reset appearance** in **Settings → Appearance** does this for every panel.
 
 After a panel is put away on its button, clicking the button opens it in the sidebar again.
 
@@ -82,7 +82,7 @@ In the phone layout, editors open as a sheet.
 
 ## Move, pin and lock a chat window
 
-On a computer, **Chat Settings** floats over the chat, and its contents rearrange to fit its size. A window opens below its button the first time, and at its saved position after that. Popped-out sections and control windows work the same way.
+On a computer, **Chat settings** floats over the chat, and its contents rearrange to fit its size. A window opens below its button the first time, and at its saved position after that. Popped-out sections and control windows work the same way.
 
 - Move it: drag its title bar. Or focus the title bar and use the arrow keys, with <kbd>Shift</kbd> for larger steps.
 - Resize it: drag an edge or corner. Or focus the bottom-right handle and use the arrow keys.
@@ -90,66 +90,66 @@ On a computer, **Chat Settings** floats over the chat, and its contents rearrang
 - Lock it: click **Lock**. The window cannot move or resize, and its button cannot be moved. You can still open it.
 - Close it: click **X**.
 
-Windows stay inside the chat area. A window or button can sit beside the message box but never covers it. On a phone, Chat Settings opens as a full-width panel that fits above the keyboard.
+Windows stay inside the chat area. A window or button can sit beside the message box but never covers it. On a phone, Chat settings opens as a full-width panel that fits above the keyboard.
 
-To move the sliders button that opens Chat Settings, see [Opening Chat Settings](chat-settings.md#opening-chat-settings).
+To move the sliders button that opens Chat settings, see [Opening Chat settings](chat-settings.md#opening-chat-settings).
 
 ## Pop a section out into its own window
 
-Pop out a section of Chat Settings to give it its own window.
+Pop out a section of Chat settings to give it its own window.
 
-1. Click the **Pop out** button on the section (the box with an arrow, beside its **?**). On a computer you can also drag the section's title out of Chat Settings.
-2. Move, resize, pin or lock the new window like Chat Settings. It starts unpinned, so clicking elsewhere collapses it to a button.
-3. To put it back, click **Put back in Chat Settings** (the curved arrow beside **X**), or drag the window onto Chat Settings.
+1. Click the **Pop out** button on the section (the box with an arrow, beside its **?**). On a computer you can also drag the section's title out of Chat settings.
+2. Move, resize, pin or lock the new window like Chat settings. It starts unpinned, so clicking elsewhere collapses it to a button.
+3. To put it back, click **Put back in Chat settings** (the curved arrow beside **X**), or drag the window onto Chat settings.
 
 **X** collapses the section to a small button with its icon. Drag the button where you want it and click it to reopen the window. Trackers pop out of the Trackers window the same way, and their return button is **Put back in Trackers**.
 
-On a phone, popping out closes Chat Settings and adds the section to the **Chat tools** menu. Tap the three dots, then the section's round icon. Tap **Put back in Chat Settings** to return it.
+On a phone, popping out closes Chat settings and adds the section to the **Chat tools** menu. Tap the three dots, then the section's round icon. Tap **Put back in Chat settings** to return it.
 
 ### The phone's Chat tools menu
 
-The movable three-dot button contains the tools you took out of Chat Settings. Tap it to show round icon buttons, then tap a tool. Tap the dots again to hide them. Tracker buttons, the Game Map button and Character Profiles are not part of this menu.
+The movable three-dot button contains the tools you took out of Chat settings. Tap it to show round icon buttons, then tap a tool. Tap the dots again to hide them. Tracker buttons, the Game Map button and Character profiles are not part of this menu.
 
 Drag the three-dot button to move the menu. Open it and use the lock at the top to fix it in place. While unlocked, drag a tool up or down to reorder it, or focus it and use the arrow keys. Locking stops both moving and reordering. The menu uses your chat widget style.
 
 ## Control windows and their buttons
 
-Some tools open their own small windows: a Game's **Game controls**, **Session**, **Volume** and **Game Assets**, **Connected chat**, and controls from installed packages.
+Some tools open their own small windows: a Game's **Game controls**, **Session**, **Volume** and **Game assets**, **Connected chat**, and controls from installed packages.
 
 On a computer, these buttons start near the top right of the chat. Click one to open its window. Closing the window brings the button back. On a phone, they are in the **Chat tools** menu and open as full-width panels.
 
-To keep one inside Chat Settings, open its window and choose **Put back in Chat Settings**. Use the section's pop-out button to separate it again. **Reset View** restores the starting arrangement.
+To keep one inside Chat settings, open its window and choose **Put back in Chat settings**. Use the section's pop-out button to separate it again. **Reset view** restores the starting arrangement.
 
-Drag a button to move it. Nearby buttons line up as you drag. Hold <kbd>Alt</kbd> to place it freely, or use the arrow keys while it is focused. Conversation **Calls** stays a regular button. In Game, **Character Profiles** and the phone's **Map** button are movable, and their lock keeps each game's positions. For the Game's HUD panels, see [Move and lock panels](../game/hud-widgets.md#move-and-lock-panels).
+Drag a button to move it. Nearby buttons line up as you drag. Hold <kbd>Alt</kbd> to place it freely, or use the arrow keys while it is focused. Conversation **Calls** stays a regular button. In Game, **Character profiles** and the phone's **Map** button are movable, and their lock keeps each game's positions. For the Game's HUD panels, see [Move and lock panels](../game/hud-widgets.md#move-and-lock-panels).
 
 ## Each chat keeps its own layout
 
 Each chat remembers window sizes and positions, pins and locks, popped-out sections and button positions. Phone positions and the Chat tools order and lock are saved apart from desktop positions.
 
-To start over in one chat, click **Reset View** (the circular arrow) in the Chat Settings title bar and confirm. Popped-out sections return to Chat Settings, and window sizes, positions, pins and locks reset to the chat's starting layout.
+To start over in one chat, click **Reset view** (the circular arrow) in the Chat settings title bar and confirm. Popped-out sections return to Chat settings, and window sizes, positions, pins and locks reset to the chat's starting layout.
 
 ## Choose a layout for new chats
 
-The star beside **Reset View** (**Favorite layout**) makes your current arrangement the starting layout for new chats in the same mode. Conversation, Roleplay and Game each have their own favorite.
+The star beside **Reset view** (**Favorite layout**) makes your current arrangement the starting layout for new chats in the same mode. Conversation, Roleplay and Game each have their own favorite.
 
-1. Arrange the windows and buttons. Put tools inside Chat Settings or pop them out.
+1. Arrange the windows and buttons. Put tools inside Chat settings or pop them out.
 2. Hide the layout tips if new chats should hide them too.
-3. Click the star. The star is filled when the current layout, tips and Scoped Regex Scripts mode match your saved favorite.
+3. Click the star. The star is filled when the current layout, tips and Scoped regex scripts mode match your saved favorite.
 
-The favorite saves positions, sizes, pins, locks, popped-out or docked tools, the layout tips choice and the chat's [Scoped Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) mode. A chat on **Use preset default** saves no mode, so new chats follow their prompt preset. The favorite does not include characters, the model, AI settings or messages.
+The favorite saves positions, sizes, pins, locks, popped-out or docked tools, the layout tips choice and the chat's [Scoped regex scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) mode. A chat on **Use preset default** saves no mode, so new chats follow their prompt preset. The favorite does not include characters, the model, AI settings or messages.
 
-To replace the favorite, change the arrangement and click the star again. To stop using it, click the filled star. This only affects chats you create afterward. A fresh installation has no favorite: the sections are inside Chat Settings, and the control windows start as buttons near the top right of the chat.
+To replace the favorite, change the arrangement and click the star again. To stop using it, click the filled star. This only affects chats you create afterward. A fresh installation has no favorite: the sections are inside Chat settings, and the control windows start as buttons near the top right of the chat.
 
-A [settings profile](settings-profiles.md) with its own saved layout takes priority over the favorite when applied. A profile without one leaves the arrangement in place. Profiles still apply their own layout tips setting and Scoped Regex Scripts mode.
+A [settings profile](settings-profiles.md) with its own saved layout takes priority over the favorite when applied. A profile without one leaves the arrangement in place. Profiles still apply their own layout tips setting and Scoped regex scripts mode.
 
 ## Change how chat windows look
 
-**Settings → Appearance → App Style → Chat widget style** changes the look of movable chat buttons, windows and sections in all three chat modes: **Default**, **Dottore** or **Prof. Mari**, with your own font, shape and colors. **Button size (px)** sets the size of movable chat buttons. These choices never move your windows. See [Chat widget style](../appearance/appearance-settings.md#chat-widget-style) for every control.
+**Settings → Appearance → App style → Chat widget style** changes the look of movable chat buttons, windows and sections in all three chat modes: **Default**, **Dottore** or **Prof. Mari**, with your own font, shape and colors. **Button size (px)** sets the size of movable chat buttons. These choices never move your windows. See [Chat widget style](../appearance/appearance-settings.md#chat-widget-style) for every control.
 
 ## Related guides
 
-- [Chat Settings Overview](chat-settings.md): the sections inside Chat Settings.
+- [Chat Settings Overview](chat-settings.md): the sections inside Chat settings.
 - [Settings Profiles](settings-profiles.md): save a layout with other chat settings.
 - [Settings Overview](../settings/settings-overview.md): the Settings panel and its tabs.
-- [Appearance Settings](../appearance/appearance-settings.md): sidebar side, **Reset Appearance** and other app-wide looks.
+- [Appearance Settings](../appearance/appearance-settings.md): sidebar side, **Reset appearance** and other app-wide looks.
 - [Game Mode: HUD Widgets](../game/hud-widgets.md): move and lock a game's panels.

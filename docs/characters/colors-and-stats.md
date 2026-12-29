@@ -12,9 +12,9 @@ The **Colors** section sets three colors: the name color, the dialogue color and
 2. Open the **Colors** section.
 3. A live **Preview** card shows a sample name and message bubble, with the color fields below it. The preview updates as you change each color, before you save.
 
-### Extract Colors from Avatar
+### Extract colors from avatar
 
-**Extract Colors from Avatar** picks all three colors from the avatar image. Before an avatar exists, the button is off and reads **Upload an avatar first**. You can still change any color by hand afterward.
+**Extract colors from avatar** picks all three colors from the avatar image. Before an avatar exists, the button is off and reads **Upload an avatar first**. You can still change any color by hand afterward.
 
 ### The three colors
 
@@ -22,21 +22,21 @@ Set each with the color field, or type a value:
 
 | Field | What it colors | Example value |
 | --- | --- | --- |
-| **Name Display Color** | The name. It also accepts a gradient, see below. | `#f59e0b` |
-| **Dialogue Highlight Color** | Text inside dialogue quotation marks. | `#ffd700` |
-| **Message Box Color** | The background of the Roleplay message bubble. | `#123456` |
+| **Name display color** | The name. It also accepts a gradient, see below. | `#f59e0b` |
+| **Dialogue highlight color** | Text inside dialogue quotation marks. | `#ffd700` |
+| **Message box color** | The background of the Roleplay message bubble. | `#123456` |
 
-**Name Display Color** also accepts a CSS gradient, a smooth blend between colors:
+**Name display color** also accepts a CSS gradient, a smooth blend between colors:
 
 ```text
 linear-gradient(90deg, #f59e0b, #ef4444)
 ```
 
-**Other names** (nicknames, full names or titles, such as `Clark Kent, Kal-El, Mr. Kent`) are in the **Basics** section, under **Name**. In Roleplay chats they get the name color in messages, like the main name. Turn it on per chat: **Color Character Names in Text** in **Chat Settings → Characters**, and **Color Persona Name in Text** in **Chat Settings → Persona**.
+**Other names** (nicknames, full names or titles, such as `Clark Kent, Kal-El, Mr. Kent`) are in the **Basics** section, under **Name**. In Roleplay chats they get the name color in messages, like the main name. Turn it on per chat: **Color character names in text** in **Chat settings → Characters**, and **Color persona name in text** in **Chat settings → Persona**.
 
-To change transparency, use **Settings → Appearance → Roleplay Presentation → Roleplay Messages Background Opacity**.
+To change transparency, use **Settings → Appearance → Roleplay presentation → Roleplay messages background opacity**.
 
-The slider scales the transparency saved in your character's and persona's Message Box Color: if a color has its own alpha (transparency) value, such as `rgba(255, 255, 255, 0.25)` or `#FFFFFF40`, the bubble uses that value multiplied by the slider value. Your saved color values stay as they are. Name and dialogue colors are not affected.
+The slider scales the transparency saved in your character's and persona's message box color: if a color has its own alpha (transparency) value, such as `rgba(255, 255, 255, 0.25)` or `#FFFFFF40`, the bubble uses that value multiplied by the slider value. Your saved color values stay as they are. Name and dialogue colors are not affected.
 
 With **Use widget colors in chat** on, a background color you pick for the chat widget is used as the bubble color, and the slider alone sets its transparency.
 
@@ -58,7 +58,7 @@ The character and persona **Game stats** sections are laid out differently.
 
 ### Character stats
 
-A character has one switch, **Enable Roleplay Stats**. Off, nothing below is shown or sent. On, two sections appear:
+A character has one switch, **Enable Roleplay stats**. Off, nothing below is shown or sent. On, two sections appear:
 
 - **Pools** are named bars with a current value, a maximum and a color. New characters start with HP and MP, each at 100 of 100.
 - **Attributes** are named numbers. New characters start with STR, DEX, CON, INT, WIS and CHA, each at 10.
@@ -69,8 +69,8 @@ Click **Add** to create a pool or attribute, and the X on a row to remove it.
 
 A persona's **Game stats** section has two separate blocks, each with its own switch.
 
-- **Persona Status Bars**, turned on with **Enable Persona Stats**, track physical and mental needs. The starter bars are Satiety, Energy, Hygiene and Mood, each at 100 of 100. Under **Status Bars**, each bar has a color, an icon, a name and a maximum. Click **Add** to create one and the X to remove one.
-- **Enable Roleplay Stats** works like a character card. It gives your persona **Pools** (starting with HP and MP at 100 of 100) and **Attributes** (starting with STR, DEX, CON, INT, WIS and CHA at 10).
+- **Persona status bars**, turned on with **Enable Persona Stats**, track physical and mental needs. The starter bars are Satiety, Energy, Hygiene and Mood, each at 100 of 100. Under **Status bars**, each bar has a color, an icon, a name and a maximum. Click **Add** to create one and the X to remove one.
+- **Enable Roleplay stats** works like a character card. It gives your persona **Pools** (starting with HP and MP at 100 of 100) and **Attributes** (starting with STR, DEX, CON, INT, WIS and CHA at 10).
 
 #### Say what a status bar means
 
@@ -106,7 +106,7 @@ If the range's label does not show, check that the bar in the chat has the same 
 JSON is a plain-text format for data. It lets you copy a whole set of status bars to another persona, or paste a set from a guide.
 
 1. In the persona's **Game stats** section, turn on **Enable Persona Stats**.
-2. Next to **Status Bars**, click **JSON**. The bars show as a list, each with a `name`, `value`, `max` and `color`. The `value` is where the bar starts in a new chat.
+2. Next to **Status bars**, click **JSON**. The bars show as a list, each with a `name`, `value`, `max` and `color`. The `value` is where the bar starts in a new chat.
    A bar with [more options](#say-what-a-status-bar-means) also has `min`, `direction` (`low_bad`, `high_bad` or `neutral`), `trackingNote` or `ranges`. A range has a `min`, a `max` and a `label`, and can have a `color` and an `effect`.
 3. Copy the text, or replace it with the list you want.
 4. Click **Save** in the header.
@@ -115,14 +115,14 @@ If the text is not valid JSON, a bar is missing its `name`, `value`, `max` or `c
 
 ### Tracker custom fields
 
-**Tracker Custom Fields** are text fields that the trackers keep up to date, such as injuries or a reputation. Each one has a name and a starting value. Characters and personas both have them, and they work with the stat switches off.
+**Tracker custom fields** are text fields that the trackers keep up to date, such as injuries or a reputation. Each one has a name and a starting value. Characters and personas both have them, and they work with the stat switches off.
 
 - A character's fields are copied into each new Roleplay chat with that character. The **Character Tracker** agent updates them.
 - A persona's fields need **Custom fields** switched on under **Persona fields** in the **Persona Stats** agent. A chat that has no persona fields yet starts with the names from the agent's settings and the ones on the persona. When both have the same name, the persona's starting value is used.
 
 To add a field to a persona:
 
-1. In the persona's **Game stats** section, find **Tracker Custom Fields** and click **Add**.
+1. In the persona's **Game stats** section, find **Tracker custom fields** and click **Add**.
 2. Type a **Field name** and an **Initial value**.
 3. Optional: in the box below them, write how the agent should track the field, for example when to change it. Only the Persona Stats agent reads this note.
 4. Click **Save** in the header.
@@ -142,11 +142,11 @@ Each choice is kept as soon as you make it. Use **Back**, **Next** and the step 
 
 The **Strong in** and **Weak in** choices make some stats more or less likely to grow in each game. The character's sister tree depends on their temperament in the game, not on the card. See [Game Mode: MRPG Classes](../game/mrpg-classes.md#choose-a-characters-trees).
 
-**Roleplay Stats** are the pools and attributes described above. Roleplay chats and Legacy games use them. An MRPG game uses the MRPG block instead and never builds a sheet from them.
+**Roleplay stats** are the pools and attributes described above. Roleplay chats and Legacy games use them. An MRPG game uses the MRPG block instead and never builds a sheet from them.
 
-### Game Mode Icon
+### Game mode icon
 
-Both **Game stats** sections have a **Game Mode Icon** block. It sets the picture on this character's or persona's round token on the board in a Game Mode fight. A small token beside the choices previews how it will look on the board.
+Both **Game stats** sections have a **Game mode icon** block. It sets the picture on this character's or persona's round token on the board in a Game mode fight. A small token beside the choices previews how it will look on the board.
 
 - **Avatar** is the default. It uses the avatar, or the initials when there is no avatar.
 - **Custom image** uses a picture from the card's own gallery. Pick one shown there, or upload a new one, which is added to the gallery. Save the card once before you use this.
@@ -156,7 +156,7 @@ The same picture shows for this character in the other fight styles. If you dele
 
 ### Ruleset sheets
 
-When a Game Mode ruleset is installed, such as 5e (SRD 5.1), both **Game stats** sections gain a **Ruleset sheets** block below the sections above. It has one collapsible entry per installed ruleset. It also appears when a card still holds a sheet for a ruleset you no longer have.
+When a Game mode ruleset is installed, such as 5e (SRD 5.1), both **Game stats** sections gain a **Ruleset sheets** block below the sections above. It has one collapsible entry per installed ruleset. It also appears when a card still holds a sheet for a ruleset you no longer have.
 
 A sheet is that character's starting build for that ruleset. A new game on the ruleset takes a copy. Changes made inside a game stay in that game and never come back to the card.
 
@@ -173,7 +173,7 @@ Some rulesets ship ready-made spells, attacks and features. Lists they fill have
 
 A sheet for a ruleset you do not have installed is kept. It appears as one line with a **Remove** button and is never sent to the AI. You can edit it again after you install that ruleset. It is included when you export the card. A sheet for an installed ruleset that this version cannot read, such as one saved by a newer version, is also kept as it is. Its entry offers **Remove this sheet** only, so a new sheet can never overwrite it by accident. Each sheet is limited to 64 KB.
 
-Ruleset sheets are separate from **Enable Roleplay Stats**. A game on Marinara's own rules ignores them. A game on a ruleset uses the sheet instead of the Attributes above for its checks.
+Ruleset sheets are separate from **Enable Roleplay stats**. A game on Marinara's own rules ignores them. A game on a ruleset uses the sheet instead of the Attributes above for its checks.
 
 ## How agents update your stats
 
@@ -182,10 +182,10 @@ The **Game stats** section sets the chat's starting state. Agents update only tr
 | Value | Who changes it |
 | --- | --- |
 | Character **Pools** such as HP | The **Character Tracker** agent, from combat, healing and story events. It does not track the player's persona. |
-| **Persona Status Bars** | The **Persona Stats** agent, after each message. |
+| **Persona status bars** | The **Persona Stats** agent, after each message. |
 | Persona **Pools** such as HP | The **Persona Stats** agent, when **RPG pools** is on under its **Persona fields**. Each chat starts from the values here. |
-| **Tracker Custom Fields** | The **Character Tracker** agent for characters. The **Persona Stats** agent for your persona, when **Custom fields** is on under its **Persona fields**. |
-| **Roleplay Stats** such as STR and DEX | No agent. They are sent with the card for use in combat and Game Mode, and for optional rolls in Roleplay or Game Mode. |
+| **Tracker custom fields** | The **Character Tracker** agent for characters. The **Persona Stats** agent for your persona, when **Custom fields** is on under its **Persona fields**. |
+| **Roleplay stats** such as STR and DEX | No agent. They are sent with the card for use in combat and Game mode, and for optional rolls in Roleplay or Game mode. |
 
 If you do not turn on the matching agent, tracker-owned values stay at the defaults you set. The **Game stats** section alone updates nothing during play. To turn these agents on, see [Downloadable Agents Reference](../agents/built-in-agents.md).
 

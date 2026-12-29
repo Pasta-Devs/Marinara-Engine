@@ -15,7 +15,7 @@ Without Intiface Central running with its server started, Marinara cannot send t
 ## Add the Haptic Feedback agent
 
 1. Open a Conversation, Roleplay or Game chat.
-2. Open **Chat Settings** and go to **Agents**.
+2. Open **Chat settings** and go to **Agents**.
 3. Add the **Haptic Feedback** agent. A **Haptic Feedback** card appears in the **Agents** list.
 4. Turn on the **Haptic Feedback** toggle at the top of the card.
 
@@ -48,7 +48,7 @@ ws://127.0.0.1:12345
 
 `127.0.0.1` means this same computer. If you leave the field blank, Marinara uses the server default, which you can change with the `INTIFACE_URL` environment variable in `.env`. See the [Server Configuration Reference](../CONFIGURATION.md). Marinara saves your address with the chat and remembers it in this browser, so other chats you open here start with it.
 
-The address stays on this Marinara install. Chat exports, exported settings profiles and **Export Profile** files leave it out, and importing any of them never sets it. Enter it again after you move a chat to another install.
+The address stays on this Marinara install. Chat exports, exported settings profiles and **Export profile** files leave it out, and importing any of them never sets it. Enter it again after you move a chat to another install.
 
 If you run Marinara in Docker, or open it in a browser on a different device, `127.0.0.1` will not reach Intiface Central. Enter the address of the computer that runs it, replacing the numbers with its real address:
 
@@ -74,7 +74,7 @@ The **Incidental contact** toggle ("Tiny taps for accidental brushes and bumps."
 
 By default, Marinara accepts haptic commands only from the computer that runs the Marinara server. This keeps device control private. So haptic feedback does not work when you open Marinara from a phone or another device that reaches a server elsewhere. Connect, scan and command actions are refused.
 
-To allow it, turn on the server setting `HAPTICS_ALLOW_REMOTE`, and set up access protection, a login or an admin secret. See the [Server Configuration Reference](../CONFIGURATION.md) and the [Remote Access guide](../REMOTE_ACCESS.md). You enter admin access in **Settings → Advanced → Server & Updates → Admin Access**.
+To allow it, turn on the server setting `HAPTICS_ALLOW_REMOTE`, and set up access protection, a login or an admin secret. See the [Server Configuration Reference](../CONFIGURATION.md) and the [Remote Access guide](../REMOTE_ACCESS.md). You enter admin access in **Settings → Advanced → Server & updates → Admin access**.
 
 ## If something is not working
 

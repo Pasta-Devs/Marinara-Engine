@@ -45,13 +45,13 @@
 <p align="center">
   <img src="docs/screenshots/Desktop_Roleplay_View.png" width="90%" alt="Roleplay Chat — Desktop" />
   <br/>
-  <em>Roleplay Mode — Full-body character sprites, custom backgrounds, live weather effects, and chat widget styles</em>
+  <em>Roleplay mode — Full-body character sprites, custom backgrounds, live weather effects, and chat widget styles</em>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/Desktop_Tracker_Panel.png" width="90%" alt="Tracker Panel beside a Roleplay chat" />
+  <img src="docs/screenshots/Desktop_Tracker_Panel.png" width="90%" alt="Tracker panel beside a Roleplay chat" />
   <br/>
-  <em>Tracker Panel — world state, the cast's moods and stats, quests, and your persona, docked beside the chat</em>
+  <em>Tracker panel — world state, the cast's moods and stats, quests, and your persona, docked beside the chat</em>
 </p>
 
 <p align="center">
@@ -69,7 +69,7 @@
   <img src="docs/screenshots/Conversation_Selfie.png" width="45%" alt="Conversation with Selfie" />
 </p>
 <p align="center">
-  <em>Conversation Mode — Discord-style DMs with selfies and image generation</em>
+  <em>Conversation mode — Discord-style DMs with selfies and image generation</em>
 </p>
 
 <p align="center">
@@ -81,10 +81,10 @@
 <p align="center">
   <img src="docs/screenshots/Desktop_Model_Picker.png" width="45%" alt="Model picker in the chat input" />
   &nbsp;&nbsp;
-  <img src="docs/screenshots/Desktop_Chat_Settings_Window.png" width="45%" alt="Chat Settings window" />
+  <img src="docs/screenshots/Desktop_Chat_Settings_Window.png" width="45%" alt="Chat settings window" />
 </p>
 <p align="center">
-  <em>Pick and star models right from the chat input &nbsp;&nbsp;·&nbsp;&nbsp; Chat Settings in a movable window</em>
+  <em>Pick and star models right from the chat input &nbsp;&nbsp;·&nbsp;&nbsp; Chat settings in a movable window</em>
 </p>
 
 <p align="center">
@@ -93,13 +93,13 @@
   <img src="docs/screenshots/Desktop_Custom_Theme.png" width="45%" alt="Persona 5-inspired custom theme" />
 </p>
 <p align="center">
-  <em>Make it yours — fonts, colors, and chat widget styles &nbsp;&nbsp;·&nbsp;&nbsp; Fully custom theming: a Persona 5-inspired look by Umi, made with custom CSS and pop-out Chat Settings windows</em>
+  <em>Make it yours — fonts, colors, and chat widget styles &nbsp;&nbsp;·&nbsp;&nbsp; Fully custom theming: a Persona 5-inspired look by Umi, made with custom CSS and pop-out Chat settings windows</em>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/Browser_Game_Screen.png" width="90%" alt="Game Mode — Scene" />
+  <img src="docs/screenshots/Browser_Game_Screen.png" width="90%" alt="Game mode — Scene" />
   <br/>
-  <em>Game Mode — AI Game Master, party of characters, maps, HUD widgets, weather, and time of day</em>
+  <em>Game mode — AI Game Master, party of characters, maps, HUD widgets, weather, and time of day</em>
 </p>
 
 <p align="center">
@@ -116,10 +116,10 @@
   &nbsp;&nbsp;&nbsp;&nbsp;
   <img src="docs/screenshots/Mobile_Roleplay_View.png" width="30%" alt="Mobile Roleplay" />
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="docs/screenshots/Game_Mobile_Screen.png" width="30%" alt="Mobile Game Mode" />
+  <img src="docs/screenshots/Game_Mobile_Screen.png" width="30%" alt="Mobile Game mode" />
 </p>
 <p align="center">
-  <em>Fully responsive — Conversations, Roleplay, and Game Mode all work on phones and tablets, in the phone apps or as a PWA</em>
+  <em>Fully responsive — Conversations, Roleplay, and Game mode all work on phones and tablets, in the phone apps or as a PWA</em>
 </p>
 
 ---
@@ -157,7 +157,7 @@ Each guide covers installation and updating for that platform. To open Marinara 
 
 Upgrading from an older release? See [Upgrading Marinara Engine](docs/UPGRADING.md) for the platform-by-platform upgrade path.
 
-Security defaults are intentionally local-first: loopback access works out of the box, while ordinary LAN and public clients need a login. Set it in **Settings → Advanced → Access** in a signed-in browser, or type the one-time setup code from the server log on the page that blocks another device. `pnpm reset-login` removes a forgotten app login (in Docker: `docker exec <container> node scripts/reset-login.mjs`). See [Remote Access](docs/REMOTE_ACCESS.md#option-1-login-recommended). Direct Tailscale sockets and actual same-host Docker container networks are detected and trusted automatically, Docker only while no app login, Basic Auth, `IP_ALLOWLIST`, or `TRUSTED_AUTH_PROXY` is set. Other traffic follows normal access control, including visitors that a reverse proxy or tunnel on the same machine forwards to loopback. Powerful actions such as backups, bulk import, update apply, sidecar install/download/delete, haptics, and custom tool mutation also require the admin secret: make it in **Settings → Advanced → Server & Updates → Admin Access** on the server's own computer, or set `ADMIN_SECRET`; see [Access Control](docs/CONFIGURATION.md#access-control) for all access settings.
+Security defaults are intentionally local-first: loopback access works out of the box, while ordinary LAN and public clients need a login. Set it in **Settings → Advanced → Access** in a signed-in browser, or type the one-time setup code from the server log on the page that blocks another device. `pnpm reset-login` removes a forgotten app login (in Docker: `docker exec <container> node scripts/reset-login.mjs`). See [Remote Access](docs/REMOTE_ACCESS.md#option-1-login-recommended). Direct Tailscale sockets and actual same-host Docker container networks are detected and trusted automatically, Docker only while no app login, Basic Auth, `IP_ALLOWLIST`, or `TRUSTED_AUTH_PROXY` is set. Other traffic follows normal access control, including visitors that a reverse proxy or tunnel on the same machine forwards to loopback. Powerful actions such as backups, bulk import, update apply, sidecar install/download/delete, haptics, and custom tool mutation also require the admin secret: make it in **Settings → Advanced → Server & updates → Admin access** on the server's own computer, or set `ADMIN_SECRET`; see [Access Control](docs/CONFIGURATION.md#access-control) for all access settings.
 
 ---
 
@@ -169,7 +169,7 @@ Three chat modes — **Conversation** (Discord-style DMs), **Roleplay** (immersi
 
 ### Visual & Immersive
 
-Character sprites for expressions and full-body poses, including animated expressions, custom scene backgrounds, dynamic weather effects, a Visual Novel display for Roleplay, chat galleries with generated illustrations, short scene videos made from your images, text-to-speech voices, and illustrated storyboards for Roleplay and Game Mode. Some of these come from downloadable agents: Expression Engine switches sprites to match each character's mood, World State drives the weather, Illustrator draws scenes, and Storyboard builds the storyboards.
+Character sprites for expressions and full-body poses, including animated expressions, custom scene backgrounds, dynamic weather effects, a visual novel display for Roleplay, chat galleries with generated illustrations, short scene videos made from your images, text-to-speech voices, and illustrated storyboards for Roleplay and Game mode. Some of these come from downloadable agents: Expression Engine switches sprites to match each character's mood, World State drives the weather, Illustrator draws scenes, and Storyboard builds the storyboards.
 
 ### Appearance & Themes
 
@@ -178,32 +178,32 @@ Make Marinara look the way you want. Most of this lives in **Settings → Appear
 - **Colors and style:** dark or light mode, the Marinara (retro Y2K) or SillyTavern-inspired look, background and accent colors (solid or gradient, with optional pulsing or rainbow accents), and a custom cursor.
 - **Fonts and sizes:** pick the app font, add your own font files or download any Google Font, and adjust the display size, chat text size and colors, text outlines, and desktop sidebar width.
 - **Chat widgets:** style the movable chat buttons, windows, and sections with the **Default**, **Dottore**, or **Mari** preset, then change their font, shape, colors (gradients too), and button size. Three switches let your messages and input box match.
-- **Each chat mode:** Conversation rows or bubbles with gradient backgrounds, Roleplay in classic or Visual Novel display with your choice of avatar style, and Game Mode portrait and sprite sizes.
-- **Themes:** write, import, and share custom CSS themes in the **Theme Library**, or give a character card its own look with Card CSS. Professor Mari can make themes for you.
-- **Your layout:** move the chat buttons where you like and, on a computer, resize Chat Settings or pop its sections out into their own windows. Save the arrangement for new chats or in a settings profile. On a computer, the sidebar that holds Chats and the panels can sit on the right or the left.
+- **Each chat mode:** Conversation rows or bubbles with gradient backgrounds, Roleplay in classic or visual novel display with your choice of avatar style, and Game mode portrait and sprite sizes.
+- **Themes:** write, import, and share custom CSS themes in the **Theme library**, or give a character card its own look with Card CSS. Professor Mari can make themes for you.
+- **Your layout:** move the chat buttons where you like and, on a computer, resize Chat settings or pop its sections out into their own windows. Save the arrangement for new chats or in a settings profile. On a computer, the sidebar that holds Chats and the panels can sit on the right or the left.
 
 See [Appearance Settings](docs/appearance/appearance-settings.md) and [Custom CSS Themes](docs/appearance/custom-css-themes.md).
 
 ### AI Agent System
 
-Agents are optional AI helpers that work alongside your chats: they track the world, polish the prose, draw pictures, play music, and more. A fresh install comes with none, so Marinara stays light. Open **Agents → Agent Organizer** to install only the ones you want from the official [Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) catalog, then turn them on for each chat in **Chat Settings**. Marinara asks before updating an installed agent, and you can uninstall anything you no longer need. Packages marked as previews are offered only on the Engine `staging` update channel.
+Agents are optional AI helpers that work alongside your chats: they track the world, polish the prose, draw pictures, play music, and more. A fresh install comes with none, so Marinara stays light. Open **Agents → Agent organizer** to install only the ones you want from the official [Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) catalog, then turn them on for each chat in **Chat settings**. Marinara asks before updating an installed agent, and you can uninstall anything you no longer need. Packages marked as previews are offered only on the Engine `staging` update channel.
 
-- **Writer Agents** shape the story and clean up the prose: Prose Guardian, Continuity Checker, Narrative Director, Knowledge Retrieval, Knowledge Router, and Card Evolution Auditor.
-- **Tracker Agents** keep track of the world, the cast, and your persona: World State, Expression Engine, Quest Tracker, Background, Character Tracker, Persona Stats, Custom Tracker, Inventory Tracker, Beholder, Memory Nag, World Maps, Quartermaster, and Relationship Tracker.
-- **Misc Agents** add pictures, music, memory, and extras: Illustrator, Storyboard, Music DJ, Long-Term Memory, Lorebook Keeper, Echo Chamber, Combat, CYOA Choices, Immersive HTML, Haptic Feedback, Calls (audio and video calls in Conversation mode), and 2D Avatars and 3D Avatars (animated characters that talk and change faces with each reply).
+- **Writer agents** shape the story and clean up the prose: Prose Guardian, Continuity Checker, Narrative Director, Knowledge Retrieval, Knowledge Router, and Card Evolution Auditor.
+- **Tracker agents** keep track of the world, the cast, and your persona: World State, Expression Engine, Quest Tracker, Background, Character Tracker, Persona Stats, Custom Tracker, Inventory Tracker, Beholder, Memory Nag, World Maps, Quartermaster, and Relationship Tracker.
+- **Misc agents** add pictures, music, memory, and extras: Illustrator, Storyboard, Music DJ, Long-Term Memory, Lorebook Keeper, Echo Chamber, Combat, CYOA Choices, Immersive HTML, Haptic Feedback, Calls (audio and video calls in Conversation mode), and 2D Avatars and 3D Avatars (animated characters that talk and change faces with each reply).
 - **Conversation games** let you play against your characters: Last Card, Chess, Poker, 8-Ball Pool, Tic-Tac-Toe, Rock-Paper-Scissors, Blackjack, and Five Letters.
 - **Apps** are whole experiences built on your characters, each with its own Home tab: Noodle (a social feed where your characters post), Slurp (a private creator app for your characters), Gacha Forge (a gacha game built from a world you describe), Story Writer (co-write a book chapter by chapter), Otome Hearth (an otome game built from your characters), and Saucelings (a virtual pet raised by a caretaker character).
-- **Custom Agents:** build your own with your own prompt, timing, tools, and output type, or copy an official agent and change it. Importing agents made by other people is off by default: turn on **Allow custom Agent imports** in **Settings → Advanced → Danger Zone**, then review the permissions each one asks for.
+- **Custom agents:** build your own with your own prompt, timing, tools, and output type, or copy an official agent and change it. Importing agents made by other people is off by default: turn on **Allow custom agent imports** in **Settings → Advanced → Danger zone**, then review the permissions each one asks for.
 
 See the [Downloadable Agents Reference](docs/agents/built-in-agents.md) and [Creating Custom Agents](docs/agents/custom-agents.md).
 
 ### Prompt Engineering
 
-Preset system with drag-and-drop prompt ordering, lorebooks with keyword triggers, an **Active Context** view of the lore each chat is using, regex scripts, and a macro/template system. Professor Mari can draft lorebooks for you.
+Preset system with drag-and-drop prompt ordering, lorebooks with keyword triggers, an **Active context** view of the lore each chat is using, regex scripts, and a macro/template system. Professor Mari can draft lorebooks for you.
 
 ### Local Customization
 
-Professor Mari can draft Personal Extensions for you. They stay off until you review and approve the exact code, and run in a sandbox. See the [Personal Extensions guide](docs/extending/personal-extensions.md).
+Professor Mari can draft personal extensions for you. They stay off until you review and approve the exact code, and run in a sandbox. See the [Personal Extensions guide](docs/extending/personal-extensions.md).
 
 ### Connections & Providers
 
@@ -212,7 +212,7 @@ Professor Mari can draft Personal Extensions for you. They stay off until you re
 - **Built-in Local Model:** a small model Marinara downloads and runs on your own machine for helper jobs such as trackers, lorebook search, and call transcription. No API key needed.
 - **Images:** cloud services such as OpenAI, NovelAI, Stability AI, OpenRouter, and fal.ai, your ChatGPT login, free Pollinations and Stable Horde, and local ComfyUI, SD Web UI, SwarmUI, and Draw Things.
 - **Video:** Google AI Studio (Gemini Omni and Veo), xAI Imagine, OpenRouter, NanoGPT, Atlas Cloud, Seedance 2.0, and local ComfyUI or SwarmUI workflows.
-- **Voice and audio:** text-to-speech through the built-in voices, OpenAI-compatible servers, ElevenLabs, PocketTTS, or xAI Voice, plus optional sound effects and music in Game Mode from ElevenLabs, SunoAPI, or your own server.
+- **Voice and audio:** text-to-speech through the built-in voices, OpenAI-compatible servers, ElevenLabs, PocketTTS, or xAI Voice, plus optional sound effects and music in Game mode from ElevenLabs, SunoAPI, or your own server.
 - **Decision models:** an optional fast model that answers yes-or-no questions about the story, so agents, lorebook entries, and prompt sections switch on only when they should. Use a local model, a hosted TypeSafe, OpenRouter, NanoGPT, or Google Gemini connection, or a server you run.
 
 Change a chat's model right from the **Connections** menu by the chat input: search the list or type a model ID, and star models to add them to **Starred**. A pick there changes only that chat. Each chat can use its own model or pick from **Shuffle**, and API keys are encrypted at rest with AES-256. See [Supported AI Providers](docs/connections/providers-reference.md) and [Decision Models](docs/connections/decision-models.md).
@@ -234,10 +234,10 @@ The full guide library is browsable inside the app: open **Documentation** from 
 | [docs/installation/android-app.md](docs/installation/android-app.md)                 | Android app: install, connect to another device, move data over from Termux                                        |
 | [docs/installation/iphone-app.md](docs/installation/iphone-app.md)                   | iPhone and iPad app: first start, connect to another device, backups, move data over                               |
 | [docs/CONFIGURATION.md](docs/CONFIGURATION.md)                                       | Environment variables and `.env` reference                                                                         |
-| [docs/conversation/getting-started.md](docs/conversation/getting-started.md)         | Conversation Mode setup, DMs, groups, profiles (display name, about me, behavior), calls, selfies, and table games |
-| [docs/roleplay/getting-started.md](docs/roleplay/getting-started.md)                 | Roleplay Mode setup, sprites, HUD, agents, and connected chats                                                     |
-| [docs/game/getting-started.md](docs/game/getting-started.md)                         | Game Mode setup, world-gen, party play, storyboards, and troubleshooting                                           |
-| [docs/game/rulesets.md](docs/game/rulesets.md)                                       | Playing Game Mode on a ruleset such as 5e (SRD 5.1): choosing one, checks, sheets, and battles                     |
+| [docs/conversation/getting-started.md](docs/conversation/getting-started.md)         | Conversation mode setup, DMs, groups, profiles (display name, about me, behavior), calls, selfies, and table games |
+| [docs/roleplay/getting-started.md](docs/roleplay/getting-started.md)                 | Roleplay mode setup, sprites, HUD, agents, and connected chats                                                     |
+| [docs/game/getting-started.md](docs/game/getting-started.md)                         | Game mode setup, world-gen, party play, storyboards, and troubleshooting                                           |
+| [docs/game/rulesets.md](docs/game/rulesets.md)                                       | Playing Game mode on a ruleset such as 5e (SRD 5.1): choosing one, checks, sheets, and battles                     |
 | [docs/agents/built-in-agents.md](docs/agents/built-in-agents.md)                     | Modes, behavior, and setup for the downloadable first-party agents and feature packages                            |
 | [docs/agents/noodle.md](docs/agents/noodle.md)                                       | Noodle social timeline: setup, posting, interactions, images, and chat carryover                                   |
 | [docs/prompts/generation-parameters.md](docs/prompts/generation-parameters.md)       | Sampler and output-parameter reference across providers                                                            |
@@ -248,13 +248,13 @@ The full guide library is browsable inside the app: open **Documentation** from 
 | [docs/media/style-profiles.md](docs/media/style-profiles.md)                         | Image style profiles and prompt grammar                                                                            |
 | [docs/media/tts-setup.md](docs/media/tts-setup.md)                                   | Text to speech (TTS) setup and voices                                                                              |
 | [docs/media/scene-video.md](docs/media/scene-video.md)                               | Scene-video provider setup and the Gallery animation workflow                                                      |
-| [docs/game/storyboard.md](docs/game/storyboard.md)                                   | Storyboard Agent installation, global defaults, and Roleplay and Game Mode workflows                               |
-| [docs/media/ltx-2-3-storyboards.md](docs/media/ltx-2-3-storyboards.md)                 | Krea 2 first frames, local LTX 2.3 ComfyUI animation, and tested Game Mode settings                                |
+| [docs/game/storyboard.md](docs/game/storyboard.md)                                   | Storyboard Agent installation, global defaults, and Roleplay and Game mode workflows                               |
+| [docs/media/ltx-2-3-storyboards.md](docs/media/ltx-2-3-storyboards.md)                 | Krea 2 first frames, local LTX 2.3 ComfyUI animation, and tested Game mode settings                                |
 | [docs/agents/agents-overview.md](docs/agents/agents-overview.md)                     | Agent system overview: downloading agents, phases, per-chat setup, and custom agents                               |
 | [docs/extending/custom-tools.md](docs/extending/custom-tools.md)                     | Function calling, custom tools, webhooks, scripts, and agent tool enablement                                       |
 | [docs/prompts/presets.md](docs/prompts/presets.md)                                   | Preset editor, prompt sections, groups, ordering, and variables                                                    |
 | [docs/extending/regex-scripts.md](docs/extending/regex-scripts.md)                   | Regex scripts, prompt/display scope, depth, order, and safety                                                      |
-| [docs/agents/knowledge-sources.md](docs/agents/knowledge-sources.md)                 | Knowledge Sources, RAG, Retrieval vs Router, and embedder notes                                                    |
+| [docs/agents/knowledge-sources.md](docs/agents/knowledge-sources.md)                 | Knowledge sources, RAG, Retrieval vs Router, and embedder notes                                                    |
 | [docs/characters/bot-browser.md](docs/characters/bot-browser.md)                     | Multi-site Card Browser search and character import guide                                                          |
 | [docs/conversation/emoji-stickers-gifs.md](docs/conversation/emoji-stickers-gifs.md) | Custom emoji/sticker uploads and selection modes                                                                   |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)                                   | Common issues and fixes                                                                                            |
@@ -264,7 +264,7 @@ The full guide library is browsable inside the app: open **Documentation** from 
 | [docs/development/localization.md](docs/development/localization.md)                 | Supported UI languages and contribution steps for new or corrected translations                                    |
 | [docs/development/frontend.md](docs/development/frontend.md)                         | Frontend architecture, components, hooks, and API reference                                                        |
 | [docs/development/architecture-map.md](docs/development/architecture-map.md)         | Code ownership map and module-boundary refactor groundwork                                                         |
-| [docs/extending/ruleset-design-guide.md](docs/extending/ruleset-design-guide.md) | Planning a Game Mode ruleset: how the parts fit, combat depth, fight AI keys, and publishing |
+| [docs/extending/ruleset-design-guide.md](docs/extending/ruleset-design-guide.md) | Planning a Game mode ruleset: how the parts fit, combat depth, fight AI keys, and publishing |
 | [android/README.md](android/README.md)                                               | The Termux APK, a Termux bootstrap + WebView shell and the earlier way to run Marinara on Android                  |
 | [CONTRIBUTING.md](CONTRIBUTING.md)                                                   | Contributor workflow, validation, versioning, and release steps                                                    |
 | [CHANGELOG.md](CHANGELOG.md)                                                         | Release notes                                                                                                      |

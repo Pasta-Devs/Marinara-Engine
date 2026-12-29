@@ -6,7 +6,7 @@ A style profile is a reusable "house style" that shapes every image prompt befor
 
 Every generated image starts as a text prompt: avatars, portraits, Conversation selfies, scene backgrounds, illustrations and sprites. A style profile is a saved set of rules Marinara adds to that prompt. It can add positive words (what you want), negative words (what you want to avoid) and a preferred prompt style. You pick one profile as the app-wide default. You can override it for one chat or one image model.
 
-To find the editor, open **Settings → Images & Video → Style Profiles**. When the editor is in the sidebar, you pick the profile from a dropdown. In a wide Settings window, the profiles are listed beside the editor, with a search box.
+To find the editor, open **Settings → Images & video → Style profiles**. When the editor is in the sidebar, you pick the profile from a dropdown. In a wide Settings window, the profiles are listed beside the editor, with a search box.
 
 ## The built-in profiles
 
@@ -35,7 +35,7 @@ The built-in profiles are:
 
 The default profile applies to every image unless a chat or image model overrides it.
 
-1. Open **Settings → Images & Video → Style Profiles**.
+1. Open **Settings → Images & video → Style profiles**.
 2. Pick a profile.
 3. Click **Use as default**. The button then reads **Default style**.
 
@@ -87,7 +87,7 @@ You can select **Off** grammar on a profile that adds style tags. The built-in *
 
 ## Preview prompt
 
-The **Preview prompt** tab of the Style Profiles editor previews exactly what Marinara would send, with no real image made.
+The **Preview prompt** tab of the Style profiles editor previews exactly what Marinara would send, with no real image made.
 
 1. Pick an **Image kind** (for example, portrait or background).
 2. Type a rough prompt into **Sample input**.

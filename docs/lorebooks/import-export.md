@@ -44,11 +44,11 @@ An imported lorebook works with keywords right away. If you use semantic search,
 
 1. In the **Lorebooks** panel, click a lorebook to open it.
 2. Click **…** (**More actions**) in the editor header, then **Export lorebook**.
-3. In the **Export Lorebook** window, pick a format. Your browser downloads the file.
+3. In the **Export lorebook** window, pick a format. Your browser downloads the file.
 
 | Format | What you get | Use it for |
 | --- | --- | --- |
-| **Marinara Native** | Every entry field and folder. The file ends in `.marinara.json`. | Moving a lorebook to another Marinara install. |
+| **Marinara native** | Every entry field and folder. The file ends in `.marinara.json`. | Moving a lorebook to another Marinara install. |
 | **Compatible JSON** | A folderless World Info file ending in `.json`. Some Marinara-only details are dropped. | Other roleplay tools. |
 | **Markdown** | One `## Name` heading per entry with a `Keys:` line. | Reading and editing in a text editor. |
 | **CSV** | A spreadsheet with name, keys, content, folder, enabled, constant and probability columns. | Editing many entries in a spreadsheet. |
@@ -57,10 +57,10 @@ An imported lorebook works with keywords right away. If you use semantic search,
 
 1. In the **Lorebooks** panel, click **Import / Export**, then **Export**.
 2. Check each lorebook you want.
-3. Click **Export**, which shows how many you picked. The **Export Lorebook** window opens.
+3. Click **Export**, which shows how many you picked. The **Export lorebook** window opens.
 4. Pick a format. Your browser downloads one zip with one file per lorebook in that format, such as `marinara-lorebooks.zip`.
 
-With one lorebook selected, you get that lorebook's file without a zip. To bring a zip back, import it in the **Import lorebook** window. Use **Marinara Native** so every field and folder comes back.
+With one lorebook selected, you get that lorebook's file without a zip. To bring a zip back, import it in the **Import lorebook** window. Use **Marinara native** so every field and folder comes back.
 
 ## Import entries from Markdown or CSV
 

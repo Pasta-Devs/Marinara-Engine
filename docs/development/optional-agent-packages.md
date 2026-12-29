@@ -318,7 +318,7 @@ requires them.
 ### Capability API 1.13: transient narration collapse
 
 Capability API 1.13 adds `requestsCollapsedNarration` to the chrome declaration a
-`game-surface` package passes to `setExperienceChrome`. While the flag is true the Game Mode
+`game-surface` package passes to `setExperienceChrome`. While the flag is true the Game mode
 narration box folds down to its slim handle, so an Experience can clear the screen for a
 cutscene or a full-screen beat.
 
@@ -349,7 +349,7 @@ agent packages with a client entrypoint:
   are optional: check that they exist before using them.
 - `chat-activity` (Capability API 1.820) mounts the package's `activity` view in the chat's Agent
   activity panel. See [Capability API 1.820](#capability-api-1820-showing-a-package-in-agent-activity).
-- `tracker-panel` mounts the package's `tracker` view inside the existing Tracker Panel,
+- `tracker-panel` mounts the package's `tracker` view inside the existing tracker panel,
   with `chatId`, `chatMode`, and `detached`. Reuse that host surface rather than opening
   a second panel. Both slots also receive the ordinary capability identity and localization props.
 
@@ -633,7 +633,7 @@ events and spatial snapshots. `chat-read` gates chat, message, game-state and sp
 The same checks apply inside persistence transactions and chat locks; a write permission does not
 implicitly grant read permission. Engine-owned persistence calls remain trusted.
 
-The Agent Organizer detail view shows the installed version's declared permissions after installation.
+The Agent organizer detail view shows the installed version's declared permissions after installation.
 When the catalog version requests different permissions, it shows those separately. Installing or
 updating code still requires the existing approval bound to that exact version and checksum; model
 commands do not request separate approval on every turn.
@@ -647,7 +647,7 @@ a package `restart-required` stops its verbs resolving until Engine restarts.
 
 A `game-surface` package may declare `contributions.gameSurface.prepareBeforeStart: true`
 with schema version 2 and Capability API 1.17. The Engine mounts that surface
-while the game is ready, before enabling Start Game. Classic games and packages without
+while the game is ready, before enabling Start game. Classic games and packages without
 the flag retain their existing startup flow.
 
 The opted-in main surface receives two additional props:
@@ -658,7 +658,7 @@ The opted-in main surface receives two additional props:
   loading, saving, or recovering from failure. Send a string only after the actual world is
   persisted and usable; an empty string permits startup without additional context.
 
-The host blocks Start Game, its widget preparation confirmation, and initial-turn retries
+The host blocks Start game, its widget preparation confirmation, and initial-turn retries
 until a ready string arrives. While blocked, the package's own loading and failure/retry
 interface remains visible. Once ready, the package is hidden behind the normal Engine
 introduction. Continue opens the ordinary surface, which may remount: keep world preparation
@@ -789,7 +789,7 @@ if (result && (result.answers.danger ?? 0) >= result.threshold) {
 
 Design every use for a user with no Decision model. A statement with no answer reads as no, so the `{{else}}` branch, or nothing, must be a sensible default. Write for "a Decision model", rather than requiring Jev: local chat models and other supported backends use the same syntax, but can give different answers. See [Thresholds](../connections/decision-models.md#thresholds) and [Limits and cost](../prompts/conditional-prompts.md#limits-and-cost) before relying on a particular score, request count or cached answer.
 
-### A note for Game Mode Experience developers
+### A note for Game mode Experience developers
 
 Engine combat decides what ordinary enemies do on its own. Every non-boss enemy on the GM's side of a fight gets a role from its skills and class (bruiser, bulwark, skirmisher, marksman, spellcaster, supporter or controller), a proficiency from its level unless the enemy sets one (novice, trained, veteran or master), and a temperament such as reckless, cautious, opportunistic or protective. A beast acts on instinct and any other enemy plays tactically, unless the enemy's own data or the GM's hint says otherwise. Engine code picks these from a seed with no model call, and the game's difficulty changes how consistently enemies play to type. The GM directs authored bosses through a model call, and also named and brilliant enemies when the game has that option on, or every enemy when the ruleset asks for it. See [Game Mode combat AI](game-combat-ai.md).
 
@@ -813,7 +813,7 @@ The base keeps the package manager, catalog client, generic agent pipeline contr
 
 The official catalog is a schema-validated, versioned JSON document fetched over HTTPS. Each release entry includes immutable artifact URLs, SHA-256 digests, byte sizes, engine compatibility, permissions, and whether its runtime requires a restart. A ruleset entry may also list `locales`, its language packs by language (Capability API 1.811), each with its own URL, SHA-256 digest and byte size and the store card's translated name and description. The Engine fetches only the pack in its current language after installing the ruleset, and again when its language changes (`POST /api/capability-packages/rulesets/language`, sent by the page as it opens and on each change), keeping it with the installed version and removing the others; see [Writing Rulesets](../extending/writing-rulesets.md).
 
-Updates need the user's consent: apart from one-time migrations that keep an upgraded install's former built-ins (see [Compatibility migration](#compatibility-migration)), startup never downloads or installs a package. `GET /api/capability-packages/updates/pending` lists each installed official package whose catalog version is newer and compatible with the running Engine and capability API, leaving out a version the user already declined. The client shows them in one **Agent updates available** prompt. The prompt installs each selected update through the normal installation pipeline, pinned to the offered version and artifact SHA-256. Updates the user leaves unselected are declined the same way as **Not now**. **Not now** records the declined versions in `DATA_DIR/capability-packages/update-decisions-v1.json` (`POST /api/capability-packages/updates/decline`), so that version is not offered again, while a newer one is. **Update** stays available in **Agent Organizer** either way. Failures are isolated per package. Existing files and registry state remain usable when the catalog is offline or verification fails, and server-runtime readiness failures use the previous-version rollback path.
+Updates need the user's consent: apart from one-time migrations that keep an upgraded install's former built-ins (see [Compatibility migration](#compatibility-migration)), startup never downloads or installs a package. `GET /api/capability-packages/updates/pending` lists each installed official package whose catalog version is newer and compatible with the running Engine and capability API, leaving out a version the user already declined. The client shows them in one **Agent updates available** prompt. The prompt installs each selected update through the normal installation pipeline, pinned to the offered version and artifact SHA-256. Updates the user leaves unselected are declined the same way as **Not now**. **Not now** records the declined versions in `DATA_DIR/capability-packages/update-decisions-v1.json` (`POST /api/capability-packages/updates/decline`), so that version is not offered again, while a newer one is. **Update** stays available in **Agent organizer** either way. Failures are isolated per package. Existing files and registry state remain usable when the catalog is offline or verification fails, and server-runtime readiness failures use the previous-version rollback path.
 
 Release notes are published as `notes.json` beside the `catalog.json` they describe, never inside a catalog entry or a manifest: an older Engine drops a catalog entry with a key it does not know. Each pending update carries, as `releaseNotes`, the notes of every version after the installed one up to the offered one, newest first, and `releaseHighlight` is true when any of them is marked as a change the user will notice. Notes are plain text and are never rendered as Markdown or HTML.
 
@@ -1462,7 +1462,7 @@ a `ruleset.json` that carries a `catalogs` key is refused at install when the ma
 less, because an older Engine's strict schema would refuse the whole ruleset file anyway. No
 permission is needed, as before.
 
-### Capability API 1.20: Game Mode rulesets
+### Capability API 1.20: Game mode rulesets
 
 A ruleset is a game's rules as validated data: a resolution kind the Engine already implements, a
 character sheet declared from a closed set of primitives, rests, and guidance for the Game Master
@@ -1491,7 +1491,7 @@ asset go together: a package of kind `ruleset` must list `ruleset.json`, and a p
 file is executed: there are no expression strings, and a mechanic that no resolution kind expresses
 is an Engine change that adds a kind, not something a ruleset can do. The format is documented in the
 author guide, [`writing-rulesets.md`](../extending/writing-rulesets.md), and the code that reads it in
-[Game Mode architecture](game-mode-architecture.md).
+[Game mode architecture](game-mode-architecture.md).
 
 The version declaration is required. A ruleset package does nothing on an Engine that cannot read it, so a
 manifest that lists `ruleset.json` must declare Capability API 1.20, and an older Engine refuses the
@@ -1533,7 +1533,7 @@ merges and resets them like any other built-in template collection.
 
 A `game-surface` package that sets up through the Game wizard (`gameSurface.setup`, 1.18) can ship a
 map pack with schema version 2 and Capability API 1.72: its own setting kit, ready-made worlds built
-with that kit, and its own tile pack. Each is the share file Game Mode and Pixelforge already read and
+with that kit, and its own tile pack. Each is the share file Game mode and Pixelforge already read and
 write (a `.worldkit.json`, `.world.json` files and a `.tilepack.json`), and each is also a declared,
 hash-pinned asset.
 
@@ -1858,7 +1858,7 @@ Experience off leaves the filled values unchanged.
 
 An Experience that contains only pictures, music and data can be shipped as one `<id>.experience.json` file
 instead of a package zip. Players import it from the Game wizard's Experiences section with
-**Import an Experience file**; it needs no agents catalog.
+**Import an experience file**; it needs no agents catalog.
 
 Its manifest has `"kind": ["experience"]` and nothing else in `kind`, needs `capabilityApi` 1.373 or newer,
 and contains no code: `entrypoints` is `{}`, `permissions` is empty, there is no `restartRequired` or
@@ -1885,7 +1885,7 @@ The file is JSON with its keys in this order:
 
 Before anything is sent, the wizard reads only the start of the file, up to the end of its manifest, and
 shows a review: the name, version and description, the import size, how much of it is pictures, music and
-data, and Import and Don't Import. Import sends the file to `POST /api/capability-packages/experience-file`
+data, and Import and Don't import. Import sends the file to `POST /api/capability-packages/experience-file`
 (content type `application/vnd.marinara.experience+json`). The server reads it as it arrives, writes each
 file to a temporary folder, and checks its size and `sha256` against the manifest. A file that does not
 match, a missing or extra file, a cut-off file or an older version than the one installed is refused, and
@@ -2029,7 +2029,7 @@ if (typeof props.openCharacter === "function") props.openCharacter(characterId, 
 
 A roleplay scene usually branches from a Conversation (`/scene`). A package holding the new `scenes`
 permission can let its own threads, such as a direct-message thread, be the origin instead. The scene
-is an ordinary scene chat: the same planner, prompt-preference dialog, scene instructions, End Scene,
+is an ordinary scene chat: the same planner, prompt-preference dialog, scene instructions, End scene,
 Discard and Convert controls, and the same character memory when it concludes. The package handles the
 thread side: what the planner reads, the lock while the scene runs, and what happens with the recap.
 
@@ -2067,7 +2067,7 @@ The browser view (`home-browser-tab`) receives these props:
   uses the package's own id. The helper is for convenience and is not a security boundary: the scene routes accept any package
   id, so `getContext` must return only what the player may see in that thread anyway.
 - `openChat(chatId)` goes to a chat, for a "Go to scene" button on a locked thread.
-- `focusSceneOriginId` is the thread to show when the user comes back from a scene (Back, End Scene,
+- `focusSceneOriginId` is the thread to show when the user comes back from a scene (Back, End scene,
   Discard). Call `onFocusSceneOriginHandled()` once you have shown it.
 
 Rules worth knowing:
@@ -2445,7 +2445,7 @@ if (item) {
 
 `runtime.resources.listPersonas()` and `createPersona()` return a persona the way `listCharacters()` returns a character:
 
-- `data` is the persona's authored card (a CharacterData object). Name, description, personality, scenario, example dialogue and tags sit at its top level; backstory, appearance, About Me, colors, image appearance and the status bars (`personaStats`) sit in `data.extensions`.
+- `data` is the persona's authored card (a CharacterData object). Name, description, personality, scenario, example dialogue and tags sit at its top level; backstory, appearance, about me, colors, image appearance and the status bars (`personaStats`) sit in `data.extensions`.
 - `comment`, `avatarPath`, `isActive` (the stored text `"true"` / `"false"`), `createdAt` and `updatedAt` sit on the record.
 - `data.avatarPath` repeats the record's `avatarPath`, so a package that still reads the flat row keeps the real portrait path. It is a compatibility copy, not part of the card: read `avatarPath` from the record.
 
@@ -2571,7 +2571,7 @@ Older Engines leave the method out, so check that it exists before calling it, a
 ### Capability API 1.820: showing a package in Agent activity
 
 The `chat-activity` slot adds your own card to a chat's Agent activity panel, the one the Agent activity icon
-opens, in the chat drawer and in the Tracker Panel. Declare it in `contributions.slots` and register an `activity`
+opens, in the chat drawer and in the tracker panel. Declare it in `contributions.slots` and register an `activity`
 view; the Engine mounts one element for each active package that has a client entrypoint and that the chat runs
 (the package's id is among the chat's enabled agents). It goes after the agents' status and outputs, before the
 custom agents' saved outputs.
@@ -2591,7 +2591,7 @@ The version declaration is required: an Engine older than 1.820 refuses the mani
 #### Showing that a package is busy or needs attention
 
 `__MARINARA_HOST__.stores.agent.getState().setPackageActivity(packageId, chatId, { busy?, alert? })` turns on the Agent
-activity icon for that chat (`packageId` is your manifest `id`), wherever the icon is (the chat drawer, its popped-out window and the Tracker Panel). While any
+activity icon for that chat (`packageId` is your manifest `id`), wherever the icon is (the chat drawer, its popped-out window and the tracker panel). While any
 package reports `busy: true` the icon spins like it does for the chat's own agents; `alert: true` shows its dot. A
 field you leave out keeps its value, and an entry with both false is removed. Signals are kept per chat, so switching
 chats shows only that chat's.
@@ -2860,7 +2860,7 @@ package that uses them declares `capabilityApi` 1.36.
 ### Capability API 1.35: agent Home widgets
 
 An agent package can offer up to three cards for the Home widget grid. The Engine never places them
-automatically: the user adds, hides, and restores them in the **Home Widgets** window, where they are
+automatically: the user adds, hides, and restores them in the **Home widgets** window, where they are
 grouped under the agent, and reorders them by dragging them on Home. The Engine controls the grid, the frame, and the layout; the package controls what is
 inside the card.
 
@@ -2892,7 +2892,7 @@ Declare the `home-widget` slot and the widget definitions together:
 ```
 
 - `id` is lower-case kebab case, at most 64 characters, and unique within the package.
-- `label` (1–80 characters) is the text in the **Home Widgets** window, and `description` (up to 200) is passed to
+- `label` (1–80 characters) is the text in the **Home widgets** window, and `description` (up to 200) is passed to
   the card. A locale pack can override them through `localizations.<locale>.homeWidgets.<id>.label` and `.description`.
 - `size` is `compact` or `large`. A large widget takes more room in the grid.
 - `icon` is one of the Engine's icon names (`activity`, `bell`, `calendar`, `chart`, `circle`, `clock`,
@@ -3043,7 +3043,7 @@ From capability API **1.857**, `registerMusicSource(packageId, source)` lets a p
 itself, instead of only playing clips. The Engine lists the source in the music-source picker as
 `package:<id>`, where `<id>` also names the package's Music DJ prompt template in the Music DJ agent's
 settings. Music DJ then runs without Spotify or YouTube tools and hands each `local_music_control`
-intent to `source.play(intent)`; in Game Mode the Engine calls `source.setScene({ state, tier })`
+intent to `source.play(intent)`; in Game mode the Engine calls `source.setScene({ state, tier })`
 whenever the scene changes. The source is `{ id, label, play(intent), stop() }` plus optional
 `setVolume(v)`, `setMuted(m)`, `setActive(active, chatId?)` and `setScene(scene)`. The package manages
 the audio and the player state; the Engine only shows the shared mini player and forwards what the user

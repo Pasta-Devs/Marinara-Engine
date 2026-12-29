@@ -25,7 +25,7 @@ Pinned by default:
 2. Tap the pin beside an action to keep it on the toolbar, or tap a filled pin to move it back into More.
 3. Drag the grip beside a pinned action to move it, or focus the grip and press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd>.
 
-Roleplay and Conversation keep their own choice. It applies to every chat in that mode and on every device. A pinned action that doesn't fit a message (no reasoning, no rewrite, Text to Speech off) is skipped on that message.
+Roleplay and Conversation keep their own choice. It applies to every chat in that mode and on every device. A pinned action that doesn't fit a message (no reasoning, no rewrite, text to speech off) is skipped on that message.
 
 ### What each action does
 
@@ -48,9 +48,9 @@ Roleplay and Conversation keep their own choice. It applies to every chat in tha
 | **View model thoughts** | Opens the model's hidden reasoning. Only if the model returned reasoning. |
 | **Show original before rewrite** / **Show rewritten version** | Switches between the original and rewritten text when an agent (a helper that runs alongside replies) rewrote the message. |
 | **Mark as new start** | Roleplay only. Starts the model's memory of the chat at this message, when Advanced Memory (Marinara's long-term memory feature) is on. See [Advanced Memory Recall](../agents/advanced-memory.md). |
-| **Speak** / **Stop speaking** | Reads the message aloud when Text to Speech is on. |
+| **Speak** / **Stop speaking** | Reads the message aloud when text to speech is on. |
 | **Voice controls** | Roleplay only. Opens speak, pause, clear cached audio and volume for this message. |
-| **Pause speaking** / **Resume speaking** / **Restart speaking** | Controls spoken audio when Text to Speech (a voice reads messages aloud) is on and speaking. |
+| **Pause speaking** / **Resume speaking** / **Restart speaking** | Controls spoken audio when text to speech (a voice reads messages aloud) is on and speaking. |
 
 More: [Peek Prompt](peek-prompt.md), [Chat Branches](branches.md), [Scenes](../roleplay/scenes.md) (a scene chat is a short Roleplay branched off a chat), [Message Translation](../integrations/message-translation.md), [Text to Speech (TTS) Setup](../media/tts-setup.md), [Guided Generation and Impersonate](guided-and-impersonate.md), [private notes](../roleplay/commands.md#your-private-notes).
 
@@ -61,7 +61,7 @@ More: [Peek Prompt](peek-prompt.md), [Chat Branches](branches.md), [Scenes](../r
 3. Click **Save**, or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac).
 4. To stop without saving, click **Cancel** or press <kbd>Esc</kbd>.
 
-Two settings in **Settings → General → Input & Editing** start an edit faster. Both are on by default.
+Two settings in **Settings → General → Input & editing** start an edit faster. Both are on by default.
 
 - **Up arrow edits last message**: press <kbd>Up</kbd> while the input box is empty.
 - **Double-click edits messages in Roleplay**: double-click or double-tap a Roleplay message.
@@ -142,7 +142,7 @@ The message shows the new speaker, and later turns read it as theirs. Its text, 
 
 ## Message display toggles
 
-These are in **Settings → Advanced → Message Tools**.
+These are in **Settings → Advanced → Message tools**.
 
 | Toggle | Default | What it shows |
 | --- | --- | --- |

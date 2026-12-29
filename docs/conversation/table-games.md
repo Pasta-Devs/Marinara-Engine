@@ -2,11 +2,11 @@
 
 Play Last Card, Chess, Poker, 8-Ball Pool, Tic-Tac-Toe and Rock-Paper-Scissors against the characters of a Conversation chat. Marinara deals the cards or sets up the board, enforces every rule and has each seated character narrate its moves in character. A live board appears above the message box while you play.
 
-Each game is an optional package. Install the ones you want from **Agents → Agent Organizer**, and restart Marinara if the catalog asks. A game you have not installed has no slash command, does not appear in the games picker, and its **Commands** switch stays hidden.
+Each game is an optional package. Install the ones you want from **Agents → Agent organizer**, and restart Marinara if the catalog asks. A game you have not installed has no slash command, does not appear in the games picker, and its **Commands** switch stays hidden.
 
 Rules that apply to every game:
 
-- Table games work in Conversation Mode only. In a Roleplay chat you see a message that games can only be played in Conversation chats.
+- Table games work in Conversation mode only. In a Roleplay chat you see a message that games can only be played in Conversation chats.
 - One game can be active per chat. Starting a new game replaces the current one, even a finished game still showing its end banner.
 - The chat needs at least one character, and you must seat at least one as a bot. Bot moves use the same model as your normal chat replies. No extra account or API key is needed.
 
@@ -98,7 +98,7 @@ In **Rock-Paper-Scissors**, choose the opponent and a best-of-three, five or sev
 
 ## Blackjack, Five Letters and other game packages
 
-Blackjack and Five Letters are also official game packages for Conversation Mode. Install them the same way. Once installed, you start one from `/games`, and it has its own **Commands** switch (see [Let characters start games](#let-characters-start-games-on-their-own)).
+Blackjack and Five Letters are also official game packages for Conversation mode. Install them the same way. Once installed, you start one from `/games`, and it has its own **Commands** switch (see [Let characters start games](#let-characters-start-games-on-their-own)).
 
 - **Blackjack**: play blackjack against the house.
 - **Five Letters**: one word a day, raced with your characters.
@@ -117,7 +117,7 @@ Ending a game early deletes its state and records no winner.
 
 ## Let characters start games on their own
 
-Open **Chat Settings → Agents → Commands**, or use the **Automation** step when you create the chat. The master **Commands** switch controls all character-run actions, including table games, selfies and calls. With it off, characters start nothing on their own.
+Open **Chat settings → Agents → Commands**, or use the **Automation** step when you create the chat. The master **Commands** switch controls all character-run actions, including table games, selfies and calls. With it off, characters start nothing on their own.
 
 Each installed game has its own switch, on unless you turn it off: **Last Card**, **Chess**, **Poker**, **8-Ball Pool**, **Tic-Tac-Toe** and **Rock-Paper-Scissors**. Other game packages, such as Blackjack or Five Letters, get a switch named after the game. See [Choose which Commands a character can use](getting-started.md#choose-which-commands-a-character-can-use).
 

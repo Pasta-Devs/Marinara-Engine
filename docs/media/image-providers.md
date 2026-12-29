@@ -23,7 +23,7 @@ If it did not work: **Test image** fails when the key or address is wrong. Check
 Once an image model is set as the **Images** job, ask for a picture in a chat.
 
 1. Add the Illustrator agent to a Roleplay chat. See [Illustrator Agent](illustrator-agent.md).
-2. Open **Chat Settings**, expand **Gallery** and click **Illustrate**.
+2. Open **Chat settings**, expand **Gallery** and click **Illustrate**.
 3. Wait for **Generating...** to finish. The picture appears in the Gallery.
 
 In a Roleplay chat you can also use the `/illustrate` command. See [Slash Commands](../chats/slash-commands.md).
@@ -80,7 +80,7 @@ If you fill in the address of an **OpenAI**, **xAI / Grok**, **Together AI** or 
 
 GPT Image 2.6 runs on an **OpenAI** account. **GPT Image 2.6 Flare** is the faster model. **GPT Image 2.6 Sunburst** gives higher quality and more consistent results across edits. Both take the same sizes and transparent backgrounds as GPT Image 2.5, and **Image quality** goes up to **Max**.
 
-The model plans each picture before it draws. To make it plan less, add `{"complexity": "low"}` or `{"complexity": "medium"}` to the image model's **Custom Parameters**. The default is `high`. Higher complexity can take longer and can change more than you asked for in an edit.
+The model plans each picture before it draws. To make it plan less, add `{"complexity": "low"}` or `{"complexity": "medium"}` to the image model's **Custom parameters**. The default is `high`. Higher complexity can take longer and can change more than you asked for in an edit.
 
 GPT Image 2.6 can also make a short looping GIF. Marinara asks for one only where a feature or a downloaded agent offers GIFs:
 
@@ -133,7 +133,7 @@ Marinara loads Atlas Cloud's current text-to-image and image-to-image catalog. I
 
 Create an API key at [fal.ai](https://fal.ai/dashboard/keys). The starter list has `fal-ai/flux/schnell` and `fal-ai/flux/dev`. You can type another text-to-image endpoint ID with a compatible input and output. **Test** in the account's **⋯** menu checks the setup only. **Test image** sends a real request and uses fal.ai credit.
 
-Marinara sends the prompt and sizes and downloads the first returned image. Negative prompts are added as text. Use **Custom Parameters** for model options such as `seed`, `num_inference_steps` or `image_size`. It uses synchronous text-to-image requests, sends no reference images and does not resume interrupted jobs. See the model's [API reference](https://fal.ai/models/fal-ai/flux/schnell/api).
+Marinara sends the prompt and sizes and downloads the first returned image. Negative prompts are added as text. Use **Custom parameters** for model options such as `seed`, `num_inference_steps` or `image_size`. It uses synchronous text-to-image requests, sends no reference images and does not resume interrupted jobs. See the model's [API reference](https://fal.ai/models/fal-ai/flux/schnell/api).
 
 ### SpicyAPI
 
@@ -141,13 +141,13 @@ Create a key in the [SpicyAPI console](https://spicyapi.ai/console/keys) and cho
 
 Choose the **SpicyAPI** service. Do not use **OpenAI** or an OpenAI-compatible account with a SpicyAPI address. SpicyAPI's OpenAI-style address handles text only.
 
-Each model takes its own settings. Marinara asks SpicyAPI which ones the model accepts and sends only those, using the closest shape it offers (aspect ratio, width and height, or a fixed size). A model with no negative prompt field gets the negative prompt added to the end of the prompt. Use **Custom Parameters** for other options such as `seed`, `resolution` or `loras`.
+Each model takes its own settings. Marinara asks SpicyAPI which ones the model accepts and sends only those, using the closest shape it offers (aspect ratio, width and height, or a fixed size). A model with no negative prompt field gets the negative prompt added to the end of the prompt. Use **Custom parameters** for other options such as `seed`, `resolution` or `loras`.
 
 Each image is a task. Marinara waits, checks back after about a minute, then downloads the result. If the connection drops, Marinara resumes the same task instead of paying for a new one. Edit models (IDs ending in `/edit`) receive your reference images. SpicyAPI takes up to 1 MB per image and 2 MB per request, so Marinara shrinks larger images and leaves out extras that do not fit.
 
 ### SwarmUI
 
-SwarmUI can distribute ComfyUI jobs across its own queue. A local server without accounts needs no key. If your server requires an account, paste a Swarm Auth Token into **API key**. The model list shows models on your SwarmUI server.
+SwarmUI can distribute ComfyUI jobs across its own queue. A local server without accounts needs no key. If your server requires an account, paste a Swarm auth token into **API key**. The model list shows models on your SwarmUI server.
 
 The **ComfyUI workflow (optional)** field can stay empty. Leave it empty to use SwarmUI's own image settings, or paste a workflow (see below). Turn on **Save images in SwarmUI** in **Local image defaults** to also keep each image in SwarmUI's output folder. Marinara keeps its own copy either way.
 
@@ -213,7 +213,7 @@ Each service also has **Prompt prefix** and **Negative prefix** fields. Text the
 
 NovelAI's **Steps** and **Prompt guidance** are empty by default, which means **Automatic**: Marinara sends NovelAI's own default for the model, shown in the empty field. That is 23 steps with guidance 7 on V5, guidance 5 on V4.5 and 5.5 on V4. Type a number to use your own. Clear the field to go back to automatic.
 
-NovelAI also has **Background dataset for backgrounds**, off by default. When it is on, background pictures (Character and Persona Gallery backgrounds, chat and Illustrator scene backgrounds, chat gallery location pictures and game backgrounds) start with NovelAI's `background dataset` tag on V4.5 and V5 models. NovelAI's background dataset leans photographic, so leave it off if your backgrounds should match an anime-style chat.
+NovelAI also has **Background dataset for backgrounds**, off by default. When it is on, background pictures (Character and persona gallery backgrounds, chat and Illustrator scene backgrounds, chat gallery location pictures and game backgrounds) start with NovelAI's `background dataset` tag on V4.5 and V5 models. NovelAI's background dataset leans photographic, so leave it off if your backgrounds should match an anime-style chat.
 
 ## Transparent backgrounds
 
@@ -252,7 +252,7 @@ NovelAI precise reference works on V4.5 and V5 models, such as `nai-diffusion-4-
 
 To cap that cost, set **Reference pictures per image** in the connection's NovelAI settings. Leave the field empty for no limit. The style reference counts toward the limit. When a chat picture (Illustrator, selfies, Regenerate) has more references than the limit, Marinara drops lorebook pictures first, then the Maps location, then outfit pictures, and keeps the characters' own pictures longest. For other features that use that connection, such as Game mode and agent packages, Marinara keeps the first pictures in the list and drops the rest. A limit of 0 sends no references at all.
 
-On V5, chat pictures (Illustrator, selfies, Regenerate) tell NovelAI what each reference is for. An avatar, Character Sheet or transformation picture shows who the character is, so Marinara sends it with **Prefer same outfit** off, and the clothes in the prompt are used. Marinara sends a worn outfit's picture with **Prefer same outfit** on, so the character keeps that outfit. Marinara sends a picture marked **Only the outfit** in the wardrobe as NovelAI's Outfit reference, which copies the clothes and not the face. This works best when the prompt names the clothes, even in a word or two: with no clothing in the prompt, NovelAI still copies the outfit from the references. Location and lorebook pictures keep their usual settings.
+On V5, chat pictures (Illustrator, selfies, Regenerate) tell NovelAI what each reference is for. An avatar, character sheet or transformation picture shows who the character is, so Marinara sends it with **Prefer same outfit** off, and the clothes in the prompt are used. Marinara sends a worn outfit's picture with **Prefer same outfit** on, so the character keeps that outfit. Marinara sends a picture marked **Only the outfit** in the wardrobe as NovelAI's Outfit reference, which copies the clothes and not the face. This works best when the prompt names the clothes, even in a word or two: with no clothing in the prompt, NovelAI still copies the outfit from the references. Location and lorebook pictures keep their usual settings.
 
 **Character references without their art style** sends those pictures as NovelAI's Character reference instead of Character & Style, so NovelAI takes the character's identity and clothing from the pictures, and your prompt's style tags set the art style. It also covers the avatar pictures sent when you generate an outfit in a character's wardrobe, and the characters that agent packages such as Otome Hearth draw. It is off by default and applies to V5 only.
 
@@ -260,7 +260,7 @@ On V5, chat pictures (Illustrator, selfies, Regenerate) tell NovelAI what each r
 
 ## Queue image and video requests
 
-The **Queue image and video requests** toggle is in **Settings → Images & Video → Overall Generations**. It is on by default.
+The **Queue image and video requests** toggle is in **Settings → Images & video → Overall generations**. It is on by default.
 
 When on, Marinara sends image jobs to each image account one at a time, and video jobs to each video account one at a time, in separate queues. An image and a video for the same account can run together. The queues apply to every feature that requests images or videos: the Illustrator, trackers, commands, the Gallery, Game assets and downloaded agents such as Slurp. Two models with the same address and API key share a queue. Different accounts still run at the same time. NovelAI also gets a short pause between jobs, and when it answers that it is busy, Marinara waits and tries twice more.
 

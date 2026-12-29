@@ -33,7 +33,7 @@ The client lives in `packages/client`. It talks to a Fastify API server (`packag
 
 - Sidebar (`[data-component="SidebarSlot"]` in `AppShell.tsx`): one slot on desktop. Inside its sliding wrapper (`SidebarSlotPanel`) are two stacked layers. `ChatSidebarPanel` renders `components/layout/ChatSidebar.tsx`, the chat list with folders and the mode tabs (Conversation, Roleplay, Game). It is always mounted on desktop, because unread counts and notification bubbles load from it. `RightPanelDesktop` renders `components/layout/RightPanel.tsx` and mounts the first time a panel opens. The hidden layer is `invisible`, `inert` and `aria-hidden`. Swapping between Chats and a panel is instant, and opening or closing the sidebar slides.
 - Width: one separator on the sidebar's inner edge (aria-label "Resize sidebar") sets the shared width, from `SHARED_SIDEBAR_WIDTH_MIN` (280) to `SHARED_SIDEBAR_WIDTH_MAX` (480). Read it with `selectSharedSidebarWidth`; the store keeps `sidebarWidth` and `rightPanelWidth` equal.
-- Side: with `sidebarSide: "left"` the slot gets CSS `order: -1`. It keeps its place in the React tree, so changing sides never remounts a panel. `--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`, the docked Tracker Panel offset and modeless `Modal` insets follow the side.
+- Side: with `sidebarSide: "left"` the slot gets CSS `order: -1`. It keeps its place in the React tree, so changing sides never remounts a panel. `--mari-chat-ui-inset-left` / `--mari-chat-ui-inset-right`, the docked tracker panel offset and modeless `Modal` insets follow the side.
 - Phones and tablets: when `isMobileShellViewport()` is true (`MOBILE_SHELL_MEDIA_QUERY`, or a window too narrow for the docked layout), the sidebar is a full-screen sheet from the right, rendered as `ChatSidebarPanel` or `RightPanelMobile`. There `sidebarSide` only affects the top bar, which it mirrors.
 - Center pane: either the active chat surface or a full editor (character, lorebook, preset, and so on). Editors replace the chat area. On a computer, a section editor can also float in its own window over the chat (`components/layout/EditorFloatHost.tsx`).
 - Panels (`components/layout/RightPanel.tsx`): routes `rightPanel` to a panel component and keeps visited panels mounted. See [Panel system](#panel-system-componentspanels).
@@ -246,7 +246,7 @@ The `src/hooks/` folder also contains many feature-specific hooks. A representat
 
 ### Chat system (`components/chat/`)
 
-The chat system is the largest feature area. `ChatArea.tsx` lazy-loads three rendering surfaces: Conversation, Roleplay, and Game Mode.
+The chat system is the largest feature area. `ChatArea.tsx` lazy-loads three rendering surfaces: Conversation, Roleplay, and Game mode.
 
 #### Conversation mode (`ChatConversationSurface.tsx`)
 
@@ -273,7 +273,7 @@ A dark, immersive RPG-themed interface. It has all the Conversation features plu
 - A scene system for branching mini-roleplays.
 - Background images with crossfade transitions.
 
-#### Game Mode (`GameSurface.tsx`)
+#### Game mode (`GameSurface.tsx`)
 
 The AI Game Master surface. It lives outside the chat folder, in `components/game/GameSurface.tsx`. `ChatArea.tsx` renders it when the chat mode is `game`. It reads the dedicated game stores (`game-mode.store.ts`, `game-asset.store.ts`, `game-state.store.ts`). It drives sessions, dice rolls, skill checks, maps, and turn storyboards through the hooks in `use-game.ts` and `use-game-storyboards.ts`.
 
@@ -319,7 +319,7 @@ The current modal types include (this list is illustrative, not exhaustive):
 | `agent-write-approval`     | `AgentWriteApprovalModal`     | Agent write consent and review             |
 | `docs-viewer`              | `DocsViewerModal`             | In-app documentation browser               |
 | `st-bulk-import`           | `STBulkImportModal`           | Bulk import from SillyTavern data          |
-| `about-me-viewer`          | `AboutMeViewerModal`          | View a Conversation-mode About Me          |
+| `about-me-viewer`          | `AboutMeViewerModal`          | View a Conversation-mode About me          |
 | `scene-prompt-preferences` | `ScenePromptPreferencesModal` | Scene prompt preference settings           |
 
 Modal pattern: all modals accept `{ open, onClose }`, wrap content in the `Modal` base component, use mutations for API calls, and show loading state from `mutation.isPending`.
@@ -350,7 +350,7 @@ Panels keep their state through a `mountedPanels` Set held in a `useState` insid
 
 All UI components use controlled props (value plus onChange) and portal rendering for overlays.
 
-**Library panels use `LibraryToolbar`.** Characters, Personas, Lorebooks, Agents, Connections and the Presets panel's tabs render their top controls through it: an optional library row (a full-width **Download** button), **Add** next to **Import** or **Import / Export**, search with the shared sort menu and a `⋯` menu (Select and `moreActions`), New Folder, then panel filters as `children`. The rows are typed props, not slots, so a new library panel gets the same markup instead of a copy that drifts. Add a prop there rather than hand-building a toolbar in a panel.
+**Library panels use `LibraryToolbar`.** Characters, Personas, Lorebooks, Agents, Connections and the Presets panel's tabs render their top controls through it: an optional library row (a full-width **Download** button), **Add** next to **Import** or **Import / Export**, search with the shared sort menu and a `⋯` menu (Select and `moreActions`), New folder, then panel filters as `children`. The rows are typed props, not slots, so a new library panel gets the same markup instead of a copy that drifts. Add a prop there rather than hand-building a toolbar in a panel.
 
 `LibraryToolbar.tsx` also exports `SegmentedButtons`, one long `.mari-chrome-segmented` button split by `|`. It draws the Presets panel's **Prompts** / **Regexes** / **Tools** / **Profiles** tabs, so every panel's top row has the same height. It also draws the Connections panel's tabs. Passing `groupLabel` makes the row a `role="group"`, and `pressed` sets each button's `aria-pressed`. With `mode="tabs"` the row is a `role="tablist"` with arrow keys, and `pressed` sets `aria-selected`. `.mari-chrome-segmented` has `flex-shrink: 0`, so a panel's own fixed-height flex scroller (as in Characters) cannot squeeze the row.
 
@@ -422,7 +422,7 @@ How to add a picker:
 - **One value from a list:** `Select`. Give it a `label`: it names the field and titles the window.
 - **One library item** (with folders, art, a None row): `PickerField`, or the matching field in `LibraryPickers.tsx`.
 - **Several items:** `PickerListField`. Escape and outside clicks close the window; picking does not.
-- **Something that isn't a field** (a button that opens a short choice, like "Link to Conversation"): `useFieldWindow` for the open state and focus, `PickerWindow` anchored to the button, and `PickerFolderList` or `PickRow`s inside.
+- **Something that isn't a field** (a button that opens a short choice, like "Link to conversation"): `useFieldWindow` for the open state and focus, `PickerWindow` anchored to the button, and `PickerFolderList` or `PickRow`s inside.
 
 Not on the shared picker yet: the connection and model picker (`ConnectionSelect` / `ModelPicker`, its own window) and the lorebook entry's status menu (`LorebookEntryRow.tsx`, a menu it places itself). Other controls with their own surfaces aren't pickers: icon galleries (`StatIconPicker`), tag autocomplete, context and action menus.
 
@@ -445,7 +445,7 @@ The project uses Tailwind CSS v4 with the `@tailwindcss/vite` plugin (no PostCSS
 
 ### Theme architecture
 
-`globals.css` is organized into labeled sections. These include the Tailwind `@theme` mapping, dark theme variables, light theme overrides, base reset, custom cursors, scrollbars, glass panels, glow utilities, UI components, and keyframe animations. Other sections cover Professor Mari, floating windows and drawers, menus, the shared panel and editor chrome, chat animations, per-mode chat styling, responsive rules, the imported SillyTavern theme, accessibility rules, performance hints, display size, and Game Mode.
+`globals.css` is organized into labeled sections. These include the Tailwind `@theme` mapping, dark theme variables, light theme overrides, base reset, custom cursors, scrollbars, glass panels, glow utilities, UI components, and keyframe animations. Other sections cover Professor Mari, floating windows and drawers, menus, the shared panel and editor chrome, chat animations, per-mode chat styling, responsive rules, the imported SillyTavern theme, accessibility rules, performance hints, display size, and Game mode.
 
 ### Custom themes
 
@@ -453,9 +453,9 @@ Users can create custom themes. Theme definitions are stored on the Marinara ser
 
 Synced theme CSS can request the built-in Accent Pulse engine with `--marinara-theme-accent-pulse: enabled`. Add `--marinara-theme-accent-pulse-source: #a78bfa` (or a gradient) when the pulse should use a specific theme accent instead of the current Appearance accent.
 
-### Personal Extensions
+### Personal extensions
 
-Personal Extensions are server-stored, exact-hash-approved sandboxed code. The Addons UI uses `use-personal-extensions.ts`; `PersonalExtensionInjector.tsx` hosts approved Browser code in a dedicated Worker inside an opaque-origin sandboxed iframe and brokers immutable active-chat context snapshots. The context fields are always present; outside an active chat, `chatId` and `characterId` are `null` and `characterIds` is empty. Bounded active Character-card and selected-Persona fields require separately declared, hash-bound permissions. Server extensions run in a separate Node process inside macOS Seatbelt or Linux Bubblewrap and fail closed when neither backend is available. External sources require the `.env` gate plus the Danger Zone opt-in at listing, approval, and runtime boundaries.
+Personal extensions are server-stored, exact-hash-approved sandboxed code. The Addons UI uses `use-personal-extensions.ts`; `PersonalExtensionInjector.tsx` hosts approved Browser code in a dedicated Worker inside an opaque-origin sandboxed iframe and brokers immutable active-chat context snapshots. The context fields are always present; outside an active chat, `chatId` and `characterId` are `null` and `characterIds` is empty. Bounded active Character-card and selected-Persona fields require separately declared, hash-bound permissions. Server extensions run in a separate Node process inside macOS Seatbelt or Linux Bubblewrap and fail closed when neither backend is available. External sources require the `.env` gate plus the Danger zone opt-in at listing, approval, and runtime boundaries.
 
 See [Personal Extension Architecture](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/development/personal-extensions.md) before changing this feature.
 
@@ -555,9 +555,9 @@ Agent memory tools use `/api/agents/memory/:agentType/:chatId`, where `agentType
 | `/api/scene`              | create, plan, conclude           | Scene branching              |
 | `/api/encounter`          | init, action, summary            | Combat encounters            |
 | `/api/translate`          | POST                             | Text translation             |
-| `/api/game`               | CRUD and actions                 | Game Mode sessions and state |
+| `/api/game`               | CRUD and actions                 | Game mode sessions and state |
 | `/api/game-assets`        | CRUD and upload                  | Game assets                  |
-| `/api/game-rulesets`      | import, schema, source, remove   | Imported Game Mode rulesets  |
+| `/api/game-rulesets`      | import, schema, source, remove   | Imported Game mode rulesets  |
 | `/api/game-worlds`        | library CRUD and world editing   | World library for new games and map packs |
 | `/api/game-tile-packs`    | tile packs, plus `/creatures` and `/boards` | Map, creature and fight-board art packs |
 | `/api/turn-games`         | catalog, state, start, move, resign | Conversation table games (the games come from packages) |
@@ -647,9 +647,9 @@ The agent system processes AI responses through configurable pipelines. Agents r
 2. Parallel: alongside the main generation (for example, the echo chamber or combat).
 3. Post-processing: after the main response (for example, prose rewriting or lorebook updates).
 
-Retry requests go through `/api/generate/retry-agents` with an explicit `agentTypes` list. A broad UI action like **Re-run Trackers** passes all active tracker types. An individual widget control passes only its target tracker.
+Retry requests go through `/api/generate/retry-agents` with an explicit `agentTypes` list. A broad UI action like **Re-run trackers** passes all active tracker types. An individual widget control passes only its target tracker.
 
-Agent memory tools, such as the Narrative Director Secret Plot panel, use `/api/agents/memory/:agentType/:chatId`. The route applies to configured agents that store per-chat memory. Secret Plot memory is stored under `director` in current configs, while `secret-plot-driver` remains accepted for legacy chats.
+Agent memory tools, such as the Narrative Director secret plot panel, use `/api/agents/memory/:agentType/:chatId`. The route applies to configured agents that store per-chat memory. Secret plot memory is stored under `director` in current configs, while `secret-plot-driver` remains accepted for legacy chats.
 
 ### First-party downloadable agents
 
@@ -659,7 +659,7 @@ The lightweight Engine ships with an empty runtime agent registry. Packages inst
 | ------------------------ | --------------- | ----------------------------------------------------------------- |
 | `prose-guardian`         | post_processing | Enforces writing quality (anti-repetition, show-don't-tell)       |
 | `continuity`             | post_processing | Detects continuity issues and can produce rewrite guidance        |
-| `director`               | pre_generation  | Injects narrative directions and optional Secret Plot state       |
+| `director`               | pre_generation  | Injects narrative directions and optional secret plot state       |
 | `echo-chamber`           | parallel        | Simulates audience reactions                                      |
 | `world-state`            | post_processing | Extracts date, time, location, and weather from the narrative     |
 | `expression`             | post_processing | Selects character sprite expressions                              |
@@ -704,7 +704,7 @@ The lightweight Engine ships with an empty runtime agent registry. Packages inst
 | `rock-paper-scissors`    | feature         | Adds Conversation Rock-Paper-Scissors matches                     |
 | `wordle`                 | feature         | Adds Five Letters, the Conversation daily word race               |
 
-The catalog also has `procedural-music` (post_processing), which composes its own soundtrack. Music DJ and Game Mode set its mood.
+The catalog also has `procedural-music` (post_processing), which composes its own soundtrack. Music DJ and Game mode set its mood.
 
 ### Agent result types
 
@@ -722,9 +722,9 @@ Plain dialogue with one or more AI characters. Characters can have different sta
 
 An immersive narrative experience with game-state tracking: scene context (location, time, weather), character presence and mood, player stats, inventory and quests, combat encounters, world info from lorebooks, and sprite expressions.
 
-### Game Mode
+### Game mode
 
-AI Game Master sessions with party members, dice, game state, assets, storyboards, a journal, and a structured session lifecycle. Game Mode uses dedicated stores and routes for game state, assets, scene videos, and storyboards. See [Game Mode: Getting Started](../game/getting-started.md) for the user-facing workflow.
+AI Game Master sessions with party members, dice, game state, assets, storyboards, a journal, and a structured session lifecycle. Game mode uses dedicated stores and routes for game state, assets, scene videos, and storyboards. See [Game Mode: Getting Started](../game/getting-started.md) for the user-facing workflow.
 
 ## Development
 

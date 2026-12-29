@@ -6,9 +6,9 @@ Code you write and import yourself is treated as an **External Extension**. It s
 
 ## Before you start
 
-External Extensions are hidden until you complete both safety steps in [Allow third-party imports](personal-extensions.md#allow-third-party-imports): `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env`, and **Allow third-party extension imports** under **Settings → Advanced → Danger Zone**.
+External extensions are hidden until you complete both safety steps in [Allow third-party imports](personal-extensions.md#allow-third-party-imports): `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env`, and **Allow third-party extension imports** under **Settings → Advanced → Danger zone**.
 
-Importing and managing extensions also needs localhost access or the admin secret. From a phone, LAN address or remote browser, set `ADMIN_SECRET` on the server and enter the same value under **Settings → Advanced → Server & Updates → Admin Access**.
+Importing and managing extensions also needs localhost access or the admin secret. From a phone, LAN address or remote browser, set `ADMIN_SECRET` on the server and enter the same value under **Settings → Advanced → Server & updates → Admin access**.
 
 Choose the least powerful runtime that can do the job:
 
@@ -94,10 +94,10 @@ Use this `extension.css` to style the constrained iframe window opened by the bu
 
 Then import and run it:
 
-1. Open **Settings → Addons → External Extensions**.
-2. Choose **Import Extension Folder** and select `Hello Panel`, or zip the folder and import the ZIP with **Import Extension File**.
+1. Open **Settings → Addons → External extensions**.
+2. Choose **Import extension folder** and select `Hello Panel`, or zip the folder and import the ZIP with **Import extension file**.
 3. Open the disabled draft and inspect its manifest and JavaScript.
-4. Choose **Enable**, check the displayed hash and choose **Run Exact Code**.
+4. Choose **Enable**, check the displayed hash and choose **Run exact code**.
 5. Open the Extensions menu and select **Hello Panel**.
 
 The same runnable example lives at `docs/examples/personal-extensions/browser-minimal/` in the repository.
@@ -141,7 +141,7 @@ Declare optional record access in `config.capabilities`:
 
 - `read_active_characters` populates `characters` with bounded fields for the Character cards in the active chat.
 - `read_active_persona` populates `persona` with bounded fields for the Persona selected by the active chat.
-- `full_page_access` selects the unsandboxed compatibility runtime and is available only to External Extensions. See [Legacy and full page extensions](#legacy-and-full-page-extensions).
+- `full_page_access` selects the unsandboxed compatibility runtime and is available only to external extensions. See [Legacy and full page extensions](#legacy-and-full-page-extensions).
 
 Without its permission, `characters` stays `[]` and `persona` stays `null`. Marinara shows every requested permission in **Requested access** and again in the exact-hash approval dialog. Adding or removing a capability changes the executable hash, disables the extension, and requires fresh approval. The exact fields each permission returns are listed in [Use active chat context](#use-active-chat-context).
 
@@ -313,7 +313,7 @@ If an External Extension depends on host DOM access, it may request:
 
 **Full page access is not a sandbox capability.** The approved JavaScript and CSS run inside Marinara's page. The code can read or change anything visible to the current browser session, inspect chats and cards, use browser storage, make network requests, and call same-origin Marinara APIs. It has the same practical page authority as code pasted into the browser console. Professor Mari drafts cannot request it.
 
-Full page extensions should use `marinara.fetch(...)` for network requests. It has the same signature and result as `window.fetch`, while allowing **Settings → Addons → External Extensions** to show that extension's session request count, transferred bytes reported by responses, recent request rate, and sustained high-traffic warning. Raw `window.fetch` remains available because full page access is trusted page code, but those requests cannot be attributed to the extension.
+Full page extensions should use `marinara.fetch(...)` for network requests. It has the same signature and result as `window.fetch`, while allowing **Settings → Addons → External extensions** to show that extension's session request count, transferred bytes reported by responses, recent request rate, and sustained high-traffic warning. Raw `window.fetch` remains available because full page access is trusted page code, but those requests cannot be attributed to the extension.
 
 Marinara recognizes the older `kind: "marinara.extension"` v1 envelope without an explicit `capabilities` field as a pre-sandbox package and assigns **Full page access** during import. This allows legacy packages such as WeatherTweaker to reach the correct review flow instead of silently failing in a Worker. A modern package that uses that envelope but wants the safe runtime must include `"capabilities": []`.
 
@@ -370,7 +370,7 @@ Server Extensions remain disabled when the host cannot establish Seatbelt or Bub
 
 ## Estimate text tokens
 
-Browser, Full page access, and Server Personal Extensions can use Marinara's built-in text token estimator:
+Browser, Full page access, and Server personal extensions can use Marinara's built-in text token estimator:
 
 ```js
 const tokens = marinara.estimateTextTokens(text);
@@ -424,7 +424,7 @@ Revision history, restoring, deleting and recovering a broken extension are cove
 | Symptom                                                                 | Check                                                                                              |
 | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | External import controls are missing                                    | Complete both External Extension safety steps described above                                      |
-| Management says localhost or Admin Access is required                   | Configure `ADMIN_SECRET` and save it under **Admin Access**                                        |
+| Management says localhost or Admin access is required                   | Configure `ADMIN_SECRET` and save it under **Admin access**                                        |
 | Import finds no extension                                               | Check `manifest.json` and its relative paths; Server needs JS, while Browser needs CSS or JS       |
 | The extension disables after an edit                                    | Expected: inspect and approve the new exact hash                                                   |
 | Browser code cannot use `document`, `window`, `fetch`, or local storage | Expected in the safe sandbox; use the documented broker APIs                                       |

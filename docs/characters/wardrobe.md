@@ -15,10 +15,10 @@ The **Wardrobe** sits under the **Appearance** field, in the **Appearance** sect
 
 1. Click **Add outfit** or **Add transformation**.
 2. Optional: click its title, such as **Outfit 1**, and type a name such as `Pyjamas`. Names are up to 60 characters.
-3. Optional: type a one-line **Description**, such as `white terry bathrobe`, up to 120 characters. It shows under the item's menu in **Chat Settings → Wardrobe**, and the Character Tracker reads it to pick the item. The narrator sees it in the short `<current_wardrobe>` reminder while the item is worn, or when a [keyword tag](#bring-up-an-item-with-keyword-tags) brings it up.
+3. Optional: type a one-line **Description**, such as `white terry bathrobe`, up to 120 characters. It shows under the item's menu in **Chat settings → Wardrobe**, and the Character Tracker reads it to pick the item. The narrator sees it in the short `<current_wardrobe>` reminder while the item is worn, or when a [keyword tag](#bring-up-an-item-with-keyword-tags) brings it up.
 4. Write what it looks like on the **Prose** tab, or type a few words and let the wand finish it. See [Finish an item with the wand](#finish-an-item-with-the-wand). Switch between **Outfit** and **Transformation** at any time; the **?** next to the switch explains both.
 5. Optional: open **Image tags** and add tags and **Negative tags** for image prompts, as on Appearance.
-6. Optional: pick a sprite folder under **Sprites**, such as a `Pyjamas` folder. The menu lists expressions and full-body folders; a faces folder and a full-body folder with the same name are one choice, and a folder with only one kind says so, such as `Beach (full-body only)`. Make folders in the **Images** section, under **Sprites**. See [Character Sprites](sprites.md#folders-and-selection).
+6. Optional: pick a sprite folder under **Sprites**, such as a `Pyjamas` folder. The menu lists expressions and full-body folders; a faces folder and a full-body folder with the same name are one choice, and a folder with only one kind says so, such as `Beach (full-body only)`. Make folders in the **Images** section, under **Sprites**. See [Character sprites](sprites.md#folders-and-selection).
 7. Optional: open **Images** and click **Add image** to add up to four pictures of the look, with a caption each, or **Generate with AI** to draw one. See [Generate a picture of an item](#generate-a-picture-of-an-item).
 8. Optional: under **Tags**, type labels such as `date, sportswear` and press <kbd>Enter</kbd> or click **Add**. The list under the field suggests tags from the card's other items. Click a tag to make it a keyword: it glows and shows a key. See [Bring up an item with keyword tags](#bring-up-an-item-with-keyword-tags).
 9. Optional, outfits only: click the star next to the delete button to make it the card's default outfit. Only one outfit can be the default. If you star another outfit, that one becomes the default.
@@ -30,7 +30,7 @@ To remove an item, click its trash button, confirm **Delete**, then **Save**. Ch
 
 ## Wear an item in a chat
 
-1. Open **Chat Settings** and expand **Wardrobe**.
+1. Open **Chat settings** and expand **Wardrobe**.
 2. Find the character or persona. Each one with wardrobe items gets an **Outfit** menu, and a **Form** menu when the card has a transformation.
 3. Pick an item. Pick **None** to take the outfit off, or **Original** to drop the transformation.
 
@@ -70,7 +70,7 @@ It uses the same connection as the card's wand (see [Write a card field with the
 
 ## Generate a picture of an item
 
-In an item's **Images**, click **Generate with AI**. The avatar generator opens and is set to draw the character from head to toe, so the whole outfit is visible. Its prompt is filled in the way a chat wearing only that item would send it: **Appearance** with the outfit after it, or only the transformation, as image tags when the card uses them, with their negative tags. The card's avatar and [Character Sheet](sprites.md#character-sheet) are offered as the likeness reference. Click **Add to Pictures** to add the result to the item's pictures, where you can caption it or tick **Avatar while worn**.
+In an item's **Images**, click **Generate with AI**. The avatar generator opens and is set to draw the character from head to toe, so the whole outfit is visible. Its prompt is filled in the way a chat wearing only that item would send it: **Appearance** with the outfit after it, or only the transformation, as image tags when the card uses them, with their negative tags. The card's avatar and [Character sheet](sprites.md#character-sheet) are offered as the likeness reference. Click **Add to pictures** to add the result to the item's pictures, where you can caption it or tick **Avatar while worn**.
 
 ## Use a picture as the avatar while worn
 
@@ -81,10 +81,10 @@ In an item's **Images**, click **Generate with AI**. The avatar generator opens 
 In a chat where the item is worn, that picture replaces the character's or persona's avatar. It shows next to messages (older ones too), in the chat header and in the tracker's portraits. The card keeps its own avatar: the library shows the plain one, and every other chat uses its own wardrobe picks.
 
 - A worn transformation takes priority over the outfit. The chat shows the transformation's marked picture, or the plain avatar if it has none, even when the outfit has a marked picture.
-- Expression sprites still come first, where they replace avatars (**Expression Avatars**, **Use expression sprites for tracker portraits**). So does a scene portrait set in the tracker.
+- Expression sprites still come first, where they replace avatars (**Expression avatars**, **Use expression sprites for tracker portraits**). So does a scene portrait set in the tracker.
 - The chat list and notifications keep the plain avatar.
 
-Each picture also has **Reference for image generation**, on by default. Untick it for a picture that should only be the avatar: it then never goes to image generation. The two are separate, so a clean portrait can be the avatar while a character sheet with several views is the reference. For a transformation, its first picture that is a reference is the one that replaces the avatar or Character Sheet in image generation.
+Each picture also has **Reference for image generation**, on by default. Untick it for a picture that should only be the avatar: it then never goes to image generation. The two are separate, so a clean portrait can be the avatar while a character sheet with several views is the reference. For a transformation, its first picture that is a reference is the one that replaces the avatar or character sheet in image generation.
 
 ## Bring up an item with keyword tags
 
@@ -111,7 +111,7 @@ This section is reference for what each part of Marinara does with a worn item.
 
 In a chat where something is worn, the prompt ends with a short `<current_wardrobe>` note after the chat history. It gives each worn transformation and outfit one short line with its description, or the start of its prose if it has no description (such as `Raven has taken the "Possessed" form: white hair, red glowing eyes, horns, dark aura.`), for the characters and the persona, and says a form changes the character's appearance and an outfit replaces the clothing in it. The full description stays in Appearance. Items brought up by keyword tags are listed next. A chat where nothing is worn and no keyword matches does not get the note.
 
-To put the note somewhere else in Roleplay, add a **Current Wardrobe** marker to your [preset](../prompts/presets.md) and drag it there. Hide the marker to leave the note out. Presets can also place the outfit on its own with `{{outfit}}` and `{{personaOutfit}}`. They are empty when nothing is worn. Appearance already includes the outfit, so most presets need neither.
+To put the note somewhere else in Roleplay, add a **Current wardrobe** marker to your [preset](../prompts/presets.md) and drag it there. Hide the marker to leave the note out. Presets can also place the outfit on its own with `{{outfit}}` and `{{personaOutfit}}`. They are empty when nothing is worn. Appearance already includes the outfit, so most presets need neither.
 
 ### Image prompts
 
@@ -134,7 +134,7 @@ In **Images → Sprites**, a linked folder shows a badge such as **Outfit · Whi
 
 ### Reference pictures
 
-With **Send Avatar References** on, the Illustrator, selfies and clips (except a clip that starts from the avatar) send a worn outfit's reference pictures after the avatar or Character Sheet. For a worn transformation, they send its first reference picture instead of the avatar or Character Sheet. A picture with **Reference for image generation** off is never sent.
+With **Send avatar references** on, the Illustrator, selfies and clips (except a clip that starts from the avatar) send a worn outfit's reference pictures after the avatar or character sheet. For a worn transformation, they send its first reference picture instead of the avatar or character sheet. A picture with **Reference for image generation** off is never sent.
 
 - For the Illustrator they follow **Reference pictures go to**, so its prompt writer can see them too. See [Illustrator](../media/illustrator-agent.md). Selfies always send them to the image model, like the avatar.
 - Each character's own picture is sent first. Outfit pictures use any remaining reference slots.
@@ -144,12 +144,12 @@ With **Send Avatar References** on, the Illustrator, selfies and clips (except a
 - Exported cards carry the pictures.
 - On NovelAI V5, tick **Only the outfit** under an outfit picture when someone else wears the clothes in it: NovelAI then takes the clothes, not that person's face. See [Image providers](../media/image-providers.md).
 
-With **Send Avatar References** off, no wardrobe pictures are sent. A Character Sheet with **Use as reference for illustrations** on still goes to illustrations and selfies, except while a transformation with a reference picture is worn, because the sheet would show the wrong look.
+With **Send avatar references** off, no wardrobe pictures are sent. A character sheet with **Use as reference for illustrations** on still goes to illustrations and selfies, except while a transformation with a reference picture is worn, because the sheet would show the wrong look.
 
 ## Related guides
 
 - [Creating and Editing Characters](creating-and-editing-characters.md)
 - [Personas](personas.md)
-- [Character Sprites](sprites.md)
-- [Chat Settings](../chats/chat-settings.md)
+- [Character sprites](sprites.md)
+- [Chat settings](../chats/chat-settings.md)
 - [Illustrator](../media/illustrator-agent.md)

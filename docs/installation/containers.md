@@ -124,7 +124,7 @@ Containers do not update themselves. Make a backup first (see [Backing Up and Re
 docker compose pull && docker compose up -d
 ```
 
-With Podman, use `podman compose` instead. In the app, **Settings → Advanced → Server & Updates → Check for Updates** shows the image tag and this command. The app cannot apply the update itself for a container.
+With Podman, use `podman compose` instead. In the app, **Settings → Advanced → Server & updates → Check for updates** shows the image tag and this command. The app cannot apply the update itself for a container.
 
 To go back to an older release, set its tag on the `image:` line of `docker-compose.yml`, then run `docker compose up -d`. See [Going back to an older version](../UPGRADING.md#downgrading-to-an-older-version) first. Older builds cannot open data that newer builds saved.
 
@@ -155,12 +155,12 @@ The lite image is a smaller download built on Wolfi, a minimal Linux base for co
 | --- | --- |
 | Built-in model | You cannot run an AI model on your own hardware. |
 | Local embedding model | No on-device text embeddings. |
-| Memory Recall (semantic search) | It depends on the local embedding model. |
+| Memory recall (semantic search) | It depends on the local embedding model. |
 | Local Whisper voice input | No local speech-to-text. You can use your own speech-to-text server. |
 | Built-in voices | Reading aloud needs a voice service or your own speech server. |
 | Avatar mood reader | 2D and 3D Avatars pick faces from a word list, not from the small local emotion model. |
 
-Everything else works: chat, roleplay, Game Mode, agents, lorebooks, characters and remote AI services. For AI features you must add an account for an outside service. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
+Everything else works: chat, roleplay, Game mode, agents, lorebooks, characters and remote AI services. For AI features you must add an account for an outside service. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 ```bash
 docker run -d --name marinara-lite \

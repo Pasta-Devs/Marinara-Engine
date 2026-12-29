@@ -39,7 +39,7 @@ Jev and Open-Jev are different models. Jev is TypeSafe's hosted model, available
 
 On Android (Termux), only JevK5 and Liquid d1 are offered as the **Built-in decision model**, and a phone's processor can be too slow for them. A hosted account is the practical choice, for example Jev through OpenRouter. See [Set up a Decision account](#set-up-a-decision-account).
 
-Write presets, cards, and agents for "a decision model", never "requires Jev". A statement that asks for pictures still works with a model that reads only text: it gets the text alone. They use the same statement syntax with any model, but models can give different answers. When you import content that uses decisions, including custom agents and Agent Organizer installs, Marinara shows a notice that links here. Restoring a whole profile ZIP does not show it.
+Write presets, cards, and agents for "a decision model", never "requires Jev". A statement that asks for pictures still works with a model that reads only text: it gets the text alone. They use the same statement syntax with any model, but models can give different answers. When you import content that uses decisions, including custom agents and Agent organizer installs, Marinara shows a notice that links here. Restoring a whole profile ZIP does not show it.
 
 ## Use the Built-in model
 
@@ -118,7 +118,7 @@ A decision model has these fields. Click the model in the panel to open **Edit m
 | **API key source** | **Enter a separate key (optional for local servers)** or **Use key from …** another account. Linked keys follow later key changes. A custom System One or OpenAI-compatible model can borrow a custom chat account's key only when both addresses have the same scheme, host, and port. |
 | **Recent-message token budget** | How many estimated tokens of chat to send. 1 to 30,000. Default 30,000 for TypeSafe, OpenRouter, NanoGPT, and Google Gemini, and 3,500 for custom servers. A decision model from a NanoGPT, OpenRouter, or Google Gemini account with a smaller input limit gets three quarters of it instead. Marinara drops older messages first, then trims the oldest part of the newest message. A rejected or over-budget request gives no answer. |
 | **Time limit (seconds)** | How long to wait for each statement during chats. 0.5 to 30. Default 1.5, or 4 for NanoGPT and for an OpenAI-compatible chat model. See [Time limits](#time-limits). |
-| **Custom Request Headers** | Extra headers sent with every decision request, as a JSON object, for example `{"x-billing-mode": "paygo"}`. Not for keys: authentication headers are rejected. |
+| **Custom request headers** | Extra headers sent with every decision request, as a JSON object, for example `{"x-billing-mode": "paygo"}`. Not for keys: authentication headers are rejected. |
 
 TypeSafe sends to `https://api.typesafe.ai`. You can replace its **Base URL** with another server that runs TypeSafe's API, without `/v1/systemone`. It still needs your TypeSafe key, which goes to that server. **Custom System One endpoint** accepts a System One server you run, such as Open-Jev or [Strands decider](#run-strands-decider-yourself). Enter its address without `/v1/systemone`. A chat model server such as Ollama does not speak System One. For it, see [On a server you already run](#on-a-server-you-already-run).
 
@@ -132,7 +132,7 @@ NanoGPT lists its own decision models, such as Jev Latest, and answers them at i
 
 Decision models are left out of every chat model list, since they cannot chat.
 
-By default, NanoGPT decides whether a request uses your subscription or your balance. To always use the balance, open **Edit model** on the decision model and enter `{"x-billing-mode": "paygo"}` in **Custom Request Headers**.
+By default, NanoGPT decides whether a request uses your subscription or your balance. To always use the balance, open **Edit model** on the decision model and enter `{"x-billing-mode": "paygo"}` in **Custom request headers**.
 
 ### Through OpenRouter or Google Gemini
 
@@ -154,12 +154,12 @@ Deleting an account whose key is used for decisions shows a warning. The Decisio
 
 ## Where Marinara uses it
 
-- [Activation questions](../agents/custom-agents.md#activation-questions) decide whether a custom agent runs. Without an answer: the question does not stop the agent from running. Keywords and **Trigger Cadence** still apply.
+- [Activation questions](../agents/custom-agents.md#activation-questions) decide whether a custom agent runs. Without an answer: the question does not stop the agent from running. Keywords and **Trigger cadence** still apply.
 - [Prompt statements](../prompts/conditional-prompts.md#asking-the-decision-model) choose text when a chat or agent prompt is built. Without an answer: the decision reads as no, so a decision block uses its `{{else}}` branch if there is one.
 - [Lorebook Decision fields](../lorebooks/entries.md#decision-activation) check Require or Trigger during the lorebook scan. Without an answer: a Require entry cannot newly activate, and the Trigger statement does not activate an entry. An entry that **Sticky** is already keeping active stays active, and a Trigger entry can still activate by its keys.
 - [Smart response order](../chats/group-chats.md#response-order-individual-only) scores who speaks next in a group chat, if turned on. Without an answer: smart order makes its usual AI call.
 - [Automate active characters](../chats/group-chats.md#automate-active-characters-merged-only) asks who is in the scene before each reply in a Merged Roleplay group, if set to **Decision model**. Without an answer: if no character gets an answer, Marinara uses the Character Tracker's last scene, or keeps the current list.
-- [Advanced Memory Recall](../agents/advanced-memory.md#optional-decision-model) can use its own decision model for Roleplay scene boundaries and memory selection. Turn on **Use Decision model** in that chat's Advanced Memory settings. Without an answer: failed decisions fall back to ordinary recall or scene checks. Summaries still use the Helper model.
+- [Advanced Memory Recall](../agents/advanced-memory.md#optional-decision-model) can use its own decision model for Roleplay scene boundaries and memory selection. Turn on **Use decision model** in that chat's Advanced Memory settings. Without an answer: failed decisions fall back to ordinary recall or scene checks. Summaries still use the Helper model.
 
 - [Features that look at pictures](#features-that-look-at-pictures) check new pictures, skip repeats, reuse backgrounds and flag sprite faces, if turned on. They need a decision model that reads pictures.
 
@@ -171,11 +171,11 @@ These need a built-in decision model that reads pictures (Liquid d1, Valen or Wi
 
 | Feature | Where | What it does |
 | --- | --- | --- |
-| **Picture check** | **Chat Settings → Agents → Illustrator** | Looks at each new Illustrator picture and selfie, and checks that it shows what was asked. A selfie is also compared with the character's avatar. **Make another if it doesn't match** draws once more after a miss. **Always make two, keep the better** draws two and keeps the one that matches better. Each extra picture costs another image generation. |
+| **Picture check** | **Chat settings → Agents → Illustrator** | Looks at each new Illustrator picture and selfie, and checks that it shows what was asked. A selfie is also compared with the character's avatar. **Make another if it doesn't match** draws once more after a miss. **Always make two, keep the better** draws two and keeps the one that matches better. Each extra picture costs another image generation. |
 | **Also check** | Under **Picture check** | Your own checks, one per line, up to 6, such as `Kaelen has short red hair`. Start a line with `not:` for something the picture must not show, such as `not: The picture has writing or a watermark`. |
 | **Skip a picture the newest one already shows** | Illustrator card | Before drawing, compares the newest picture in the chat with what is about to be drawn, and skips it when it would show the same scene again. Pictures you ask for are always made. |
 | **Reuse a library background that looks like the place** | Illustrator card | When no background in your library is named for a new place, looks at up to 4 that share words with it and shows one that matches, instead of painting a new one. See [Check pictures with a decision model](../media/illustrator-agent.md#check-pictures-with-a-decision-model). |
-| **Flag faces that don't match their expression** | **Generate Sprites** window, expressions only | Looks at each face after it is drawn and marks any that may not show its expression, so you can untick or redraw it. See [Generate sprites with AI](../characters/sprites.md#generate-sprites-with-ai). |
+| **Flag faces that don't match their expression** | **Generate sprites** window, expressions only | Looks at each face after it is drawn and marks any that may not show its expression, so you can untick or redraw it. See [Generate sprites with AI](../characters/sprites.md#generate-sprites-with-ai). |
 
 A check that cannot run, because the model is off, slow or fails, counts as a pass: the picture is kept as it was made.
 
@@ -261,7 +261,7 @@ To see decision scores and outputs during generation, turn on Debug Mode or set 
 For activation questions and prompt and lorebook statements, the model gets the statement and the recent messages as saved in the chat. It does not get your preset, character card, persona, lorebook entries (Constant ones too), summaries, or agent output. Text placed between messages, such as an entry set to **@ Depth**, is left out too. A statement that depends on one of those must state the fact itself.
 
 - Prompt and lorebook statements, Smart response order, and Automate active characters read the last 5 messages. This number is fixed.
-- Activation questions read the agent's **Scan Depth**, 5 by default.
+- Activation questions read the agent's **Scan depth**, 5 by default.
 - Each message carries its speaker's name. Messages hidden from the AI are left out.
 - A check that runs after the reply, such as a post-processing agent's question, also sees the reply that was written.
 - Macros in the statement are filled in first, so `{{char}}` arrives as the character's name.
@@ -303,7 +303,7 @@ Decision requests stop when you cancel a generation.
 
 These settings are in **Decision settings**, behind the sliders icon:
 
-- **Also use it to pick who speaks when Response Order is Smart** is off by default. See [Group Chats](../chats/group-chats.md#response-order-individual-only).
+- **Also use it to pick who speaks when Response order is Smart** is off by default. See [Group chats](../chats/group-chats.md#response-order-individual-only).
 - **Decision statements per turn** limits prompt and lorebook statement planning. Default 32, up to 255. The allowance applies at several stages and is not a single cap on all requests or spending in a turn. Agent activation questions and Smart response order are separate. See [Limits and cost](../prompts/conditional-prompts.md#limits-and-cost).
 - **Also gate agents that run before the reply** and **Thinking** show for the Built-in model entries that can think. The **Built-in decision model** never reasons, so it has neither.
 
@@ -329,6 +329,6 @@ Its probabilities are calibrated, so the default 0.5 threshold suits it, unlike 
 
 - [Creating Custom Agents](../agents/custom-agents.md)
 - [Conditional Prompts](../prompts/conditional-prompts.md)
-- [Group Chats](../chats/group-chats.md)
+- [Group chats](../chats/group-chats.md)
 - [Built-in Model Setup](local-model.md)
 - [Connecting to an AI Provider](connecting-to-a-provider.md)

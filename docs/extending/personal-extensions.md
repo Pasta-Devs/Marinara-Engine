@@ -16,10 +16,10 @@ A Personal Extension is a small piece of code that adds a button, panel or helpe
 
 Before you start, do the two steps in [Allow third-party imports](#allow-third-party-imports). Without them the import buttons are hidden.
 
-1. Open **Settings → Addons**. Under **External Extensions**, choose **Import Extension File** for a `.zip`, `.json`, `.css` or `.js` file, or **Import Extension Folder** for a folder.
+1. Open **Settings → Addons**. Under **External extensions**, choose **Import extension file** for a `.zip`, `.json`, `.css` or `.js` file, or **Import extension folder** for a folder.
 2. Open the new draft. It is disabled and shows its code and a hash, a short fingerprint of that exact code (Marinara uses SHA-256).
 3. Read the code and the **Requested access** list.
-4. Choose **Enable**, then **Run Exact Code**, only if you accept that exact version. The extension then shows as enabled.
+4. Choose **Enable**, then **Run exact code**, only if you accept that exact version. The extension then shows as enabled.
 
 If it did not work: if the import buttons are missing, one of the two steps is not done.
 
@@ -27,9 +27,9 @@ If it did not work: if the import buttons are missing, one of the two steps is n
 
 Before you start, ask [Professor Mari](../home/professor-mari.md) to create an extension. She can save the code, but she cannot approve or enable it. This section has no New Draft button and no import control.
 
-1. Open **Settings → Addons → Personal Extensions**. With no drafts it reads "Ask Professor Mari to create an extension."
+1. Open **Settings → Addons → Personal extensions**. With no drafts it reads "Ask Professor Mari to create an extension."
 2. Open the draft and read the code. Check the hash and the **Requested access** list.
-3. Choose **Enable**, then **Run Exact Code**, only if you accept that exact version.
+3. Choose **Enable**, then **Run exact code**, only if you accept that exact version.
 
 Every draft starts disabled. Any code edit, permission change or restored revision disables the extension and needs a fresh approval.
 
@@ -63,7 +63,7 @@ Browser Extensions are sandboxed by the browser, so they work everywhere. Server
 | Windows | Disabled: use a Browser Extension |
 | Android | Disabled: use a Browser Extension |
 
-Browser Extensions are sandboxed on every platform. Full page External Extensions are not sandboxed anywhere and always need your explicit trust.
+Browser Extensions are sandboxed on every platform. Full page external extensions are not sandboxed anywhere and always need your explicit trust.
 
 The official Docker image contains Bubblewrap, but its default container cannot create the nested namespaces and mounts Bubblewrap needs. Marinara tests the sandbox at runtime and leaves Server Extensions disabled when the container denies it. See [Troubleshooting](../TROUBLESHOOTING.md#a-server-extension-says-no-supported-sandbox-is-available) for the Docker permission override and its security tradeoff.
 
@@ -74,11 +74,11 @@ On Windows and Android there is no supported process sandbox, so Server Extensio
 Third-party imports are locked and hidden by default, because they run code written by other people. Two steps unlock them. The first is the host operator's permission, the second is your acceptance:
 
 1. On the computer that runs Marinara, set `ENABLE_EXTERNAL_EXTENSIONS=true` in the `.env` file and wait a moment. Marinara does not need a restart. See the [Server Configuration Reference](../CONFIGURATION.md).
-2. Open **Settings → Advanced → Danger Zone**, scroll below the data-deletion controls, read the warning, and turn on **Allow third-party extension imports**.
+2. Open **Settings → Advanced → Danger zone**, scroll below the data-deletion controls, read the warning, and turn on **Allow third-party extension imports**.
 
-> **Note:** These steps do not work when Marinara runs on your phone or tablet in the [Android app](../installation/android-app.md) or the [iPhone and iPad app](../installation/iphone-app.md). The switch stays off there. To use extensions from other people, connect the app to a Marinara on a computer: go to **Settings → Advanced → Engine in This App** and tap **Connect to another device**. Browser Extensions that Professor Mari writes for you on the phone do run.
+> **Note:** These steps do not work when Marinara runs on your phone or tablet in the [Android app](../installation/android-app.md) or the [iPhone and iPad app](../installation/iphone-app.md). The switch stays off there. To use extensions from other people, connect the app to a Marinara on a computer: go to **Settings → Advanced → Engine in this app** and tap **Connect to another device**. Browser Extensions that Professor Mari writes for you on the phone do run.
 
-**Settings → Addons** then shows **External Extensions** with file and folder import controls. Supported formats:
+**Settings → Addons** then shows **External extensions** with file and folder import controls. Supported formats:
 
 - `.personal-extension.zip` and compatible `.zip` packages
 - `.json` manifests
@@ -100,7 +100,7 @@ Legacy, profile-imported, manually stored and unknown-source records are also tr
 
 Turning either step off disables all imported extensions. Turning it back on does not run them again. Reload the page if a full page extension left changes behind.
 
-If it did not work: if the import controls do not appear, check that both steps are done and that you are on the server computer or have saved the admin secret under **Settings → Advanced → Server & Updates → Admin Access**.
+If it did not work: if the import controls do not appear, check that both steps are done and that you are on the server computer or have saved the admin secret under **Settings → Advanced → Server & updates → Admin access**.
 
 ## Export, revisions and recovery
 

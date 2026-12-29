@@ -8,8 +8,8 @@ When Marinara builds the text it sends to the AI, it swaps each `{{tag}}` for it
 
 You can type macros in these places:
 
-- Character fields in the **Character Editor**: Description, Personality, Backstory, Appearance, Scenario, Public Face, Example Dialogue, System Prompt, Post-History Instructions, and the **Depth Prompt**.
-- Persona fields in the **Persona Editor** (the same card fields, except System Prompt, Post-History Instructions and **Depth Prompt**, which personas do not have).
+- Character fields in the **Character Editor**: Description, Personality, Backstory, Appearance, Scenario, Public face, Example dialogue, System prompt, Post-history instructions, and the **Depth prompt**.
+- Persona fields in the **Persona Editor** (the same card fields, except System prompt, Post-history instructions and **Depth prompt**, which personas do not have).
 - Lorebook entry Description and Content fields.
 - Prompt preset sections in the **Preset Editor**.
 - Regex script Find, Replace, and Trim fields.
@@ -35,14 +35,14 @@ These macros pull in the names and card fields of the person speaking and the ch
 | `{{charNamePhonetic}}` | The character's Phonetic name, or `{{char}}` when it is empty. |
 | `{{characters}}` | Every character in the chat, including inactive characters, joined by commas. This macro adds names only; it does not add inactive character cards to the prompt. |
 | `{{group}}` | Every other active character in the group chat, excluding the current responder. The persona is not part of this character roster. |
-| `{{persona}}` | Your persona's Description, Personality, Backstory, Appearance, Scenario, and Example Dialogue, joined by new lines. Empty fields are skipped. Public Face is not included. |
+| `{{persona}}` | Your persona's Description, Personality, Backstory, Appearance, Scenario, and Example dialogue, joined by new lines. Empty fields are skipped. Public face is not included. |
 | `{{personaDescription}}` | Your persona's Description field. |
 | `{{personaPersonality}}` | Your persona's Personality field. |
 | `{{personaBackstory}}` | Your persona's Backstory field. |
 | `{{personaAppearance}}` | Your persona's Appearance field. |
 | `{{personaScenario}}` | Your persona's Scenario field. |
 | `{{personaOutfit}}` | The outfit your persona wears in this chat, from the chat's **Wardrobe**. Empty when nothing is worn. |
-| `{{personaPublicFace}}` | Your persona's Public Face field: what others could know about you. |
+| `{{personaPublicFace}}` | Your persona's Public face field: what others could know about you. |
 
 The character field macros read the current character's card:
 
@@ -54,10 +54,10 @@ The character field macros read the current character's card:
 | `{{appearance}}` | Appearance |
 | `{{outfit}}` | The outfit the character wears in this chat, from the chat's **Wardrobe**. Empty when nothing is worn. See [Wear an item in a chat](../characters/wardrobe.md#wear-an-item-in-a-chat). |
 | `{{scenario}}` | Scenario |
-| `{{publicFace}}` | Public Face |
-| `{{example}}` | Example Dialogue |
-| `{{charSysInfo}}` | System Prompt |
-| `{{charPostHistory}}` | Post-History Instructions |
+| `{{publicFace}}` | Public face |
+| `{{example}}` | Example dialogue |
+| `{{charSysInfo}}` | System prompt |
+| `{{charPostHistory}}` | Post-history instructions |
 
 In a chat with one character, these resolve against that character. In a group chat, they resolve against the first character by default. To repeat text for each character, put it inside a bracketed group block. See [Conditional Prompts](conditional-prompts.md) for group blocks.
 
@@ -67,20 +67,20 @@ The Phonetic name field has two jobs. It sets how the name is pronounced by text
 
 ## Conversation mode macros
 
-These four macros only work in Conversation Mode. In every other mode they always resolve to nothing, even when the same card or preset text is shared across modes.
+These four macros only work in Conversation mode. In every other mode they always resolve to nothing, even when the same card or preset text is shared across modes.
 
 | Macro | Resolves to |
 | --- | --- |
-| `{{convo_display}}` | The character's **Convo Display Name**, or the card name when it is empty. |
-| `{{char_about}}` | The character's current **About Me** (the per-chat override if set, else the card default). |
-| `{{persona_about}}` | Your persona's current About Me. |
-| `{{convo_behavior}}` | The character's **Convo Behavior** text, but only when its insertion setting is set to place it at this macro. |
+| `{{convo_display}}` | The character's **Convo display name**, or the card name when it is empty. |
+| `{{char_about}}` | The character's current **About me** (the per-chat override if set, else the card default). |
+| `{{persona_about}}` | Your persona's current About me. |
+| `{{convo_behavior}}` | The character's **Convo behavior** text, but only when its insertion setting is set to place it at this macro. |
 
-You edit these fields in the **Conversation** section of the **Character Editor** and the **Persona Editor**. For the full setup, see [Conversation Mode Profiles](../conversation/profiles.md).
+You edit these fields in the **Conversation** section of the **Character Editor** and the **Persona Editor**. For the full setup, see [Conversation mode Profiles](../conversation/profiles.md).
 
 ## Conversation placement macros
 
-Conversation Mode automatically inserts several blocks into the prompt for you. These macros let a preset **move** a block to wherever you place the macro. When you use one, Marinara renders that block at the macro and **skips** its automatic insertion, so the content is never duplicated. Each macro has one or more aliases; every alias behaves the same.
+Conversation mode automatically inserts several blocks into the prompt for you. These macros let a preset **move** a block to wherever you place the macro. When you use one, Marinara renders that block at the macro and **skips** its automatic insertion, so the content is never duplicated. Each macro has one or more aliases; every alias behaves the same.
 
 | Macro (and aliases) | Places |
 | --- | --- |
@@ -91,7 +91,7 @@ Conversation Mode automatically inserts several blocks into the prompt for you. 
 | `{{memories}}`, `{{memoryRecall}}` | The memory-recall block. |
 | `{{lorebook}}`, `{{lore}}` | Lorebook injections. |
 
-These only apply in Conversation Mode. In a one-character conversation, placing the participant bios yourself with `{{char_about}}` / `{{persona_about}}` (see above) works the same way: Marinara then skips its automatic participant "about me" block so the bios are not inserted twice. Group conversations keep the automatic participant block because either singular macro covers only one participant and must not hide everyone else's bio.
+These only apply in Conversation mode. In a one-character conversation, placing the participant bios yourself with `{{char_about}}` / `{{persona_about}}` (see above) works the same way: Marinara then skips its automatic participant "about me" block so the bios are not inserted twice. Group conversations keep the automatic participant block because either singular macro covers only one participant and must not hide everyone else's bio.
 
 ## Context macros
 
@@ -105,20 +105,20 @@ These macros describe the current chat and the current request.
 | `{{chatId}}` | The current chat's ID. |
 | `{{lastGenerationType}}` | A label for why this reply is being generated. |
 | `{{idle_duration}}` | How long since the last chat activity, as text like `8 minutes` or `1 hour 5 minutes`. |
-| `{{gameStoryboardKeyframeCount}}` | Game Mode's current **Keyframes per Turn** target, from 1 to 200. It defaults to `3`. |
+| `{{gameStoryboardKeyframeCount}}` | Game mode's current **Keyframes per turn** target, from 1 to 200. It defaults to `3`. |
 | `{{agent::TYPE}}` | The saved output of an agent of the given type. |
 
 `{{reasoning}}` names the level the model is sent, after your preset, model and chat settings are layered. **Maximum** shows as the highest level the model takes, so it can read `max`, `xhigh`, or `high`. Because `off` reads as false, `{{#if reasoning}}` keeps a block only while the model thinks. If your preset or chat already has its own variable named `reasoning`, that variable keeps the name.
 
 The value of `{{lastGenerationType}}` is a plain label. Example values seen in the app include `normal`, `continue`, `regenerate`, `impersonate`, `guided`, `autonomous`, `turn_game`, `preview`, `game_setup`, `lorebook_scan`, and `retry_agents`. This list can grow, so treat it as examples, not a fixed set.
 
-`{{gameStoryboardKeyframeCount}}` is supplied to Game Mode GM prompts, including the built-in **Storyboard Game Prompt**. It is a narrative target, not a demand for exactly that many paragraphs. The storyboard planner still returns fewer shots when a turn does not contain enough distinct visual moments.
+`{{gameStoryboardKeyframeCount}}` is supplied to Game mode GM prompts, including the built-in **Storyboard Game prompt**. It is a narrative target, not a demand for exactly that many paragraphs. The storyboard planner still returns fewer shots when a turn does not contain enough distinct visual moments.
 
-The `{{agent::TYPE}}` macro inserts the saved output of an agent (a background helper that fills in things like a scene tracker). The easiest way to add it is inside the **Preset Editor**: click **Add Section** and pick an agent under **Agent Sections**. Marinara creates a section that already contains the right `{{agent::TYPE}}` tag. This macro is resolved last, so agent text cannot inject more macros into your prompt.
+The `{{agent::TYPE}}` macro inserts the saved output of an agent (a background helper that fills in things like a scene tracker). The easiest way to add it is inside the **Preset Editor**: click **Add section** and pick an agent under **Agent sections**. Marinara creates a section that already contains the right `{{agent::TYPE}}` tag. This macro is resolved last, so agent text cannot inject more macros into your prompt.
 
-In an agent's **Prompt Template**, `{{agent::TYPE}}` inserts the saved state of a tracker that is active in the chat: `world-state`, `character-tracker`, `persona-stats`, `quest`, `custom-tracker`, `inventory-tracker` or `beholder`. It is the same text that tracker's section adds to a preset, except that with a Markdown preset it leaves out the line telling the narrator not to re-describe the state. On a normal reply, the agent sees the state from before that reply. When you re-run a post-processing agent on a message, it sees the state saved on that message.
+In an agent's **Prompt template**, `{{agent::TYPE}}` inserts the saved state of a tracker that is active in the chat: `world-state`, `character-tracker`, `persona-stats`, `quest`, `custom-tracker`, `inventory-tracker` or `beholder`. It is the same text that tracker's section adds to a preset, except that with a Markdown preset it leaves out the line telling the narrator not to re-describe the state. On a normal reply, the agent sees the state from before that reply. When you re-run a post-processing agent on a message, it sees the state saved on that message.
 
-An agent's own type inserts its last output only when **Previous output** is on under **Context Sources**. Other agent types insert nothing in an agent's prompt, and agents with the **Character Activity** result type do not read tracker state. Naming the agent's own type inside a decision statement is not supported: decisions are planned once for all agents, so that statement may get no answer and count as no.
+An agent's own type inserts its last output only when **Previous output** is on under **Context sources**. Other agent types insert nothing in an agent's prompt, and agents with the **Character activity** result type do not read tracker state. Naming the agent's own type inside a decision statement is not supported: decisions are planned once for all agents, so that statement may get no answer and count as no.
 
 ## Lorebook Outlet macros
 
@@ -126,11 +126,11 @@ An agent's own type inserts its last output only when **Previous output** is on 
 
 Outlet entries still use normal lorebook activation. Keywords, Constant mode, probability, filters, timing, entry limits, and token budgets decide whether an entry is active for the current generation. Active entries with the same Outlet name are joined in their **Order**, separated by new lines. They are inserted only at the macro; they are not also added at a normal lorebook position. A Conversation chat is the exception: if its prompt never uses an Outlet, that Outlet's entries are added to the lorebook block instead of being dropped.
 
-Use Outlet macros in preset prompt sections and in a Conversation chat's prompt (the preset's **Conversation Mode** prompt or the chat's own edit). Game chats do not fill them. The macro works even when it appears before the preset's lorebook marker, and a preset does not need a lorebook marker when it uses only Outlet entries. An unknown or inactive Outlet resolves to nothing. An Outlet entry cannot expand another Outlet macro, so nested Outlets do not recurse.
+Use Outlet macros in preset prompt sections and in a Conversation chat's prompt (the preset's **Conversation mode** prompt or the chat's own edit). Game chats do not fill them. The macro works even when it appears before the preset's lorebook marker, and a preset does not need a lorebook marker when it uses only Outlet entries. An unknown or inactive Outlet resolves to nothing. An Outlet entry cannot expand another Outlet macro, so nested Outlets do not recurse.
 
 ## Lorebook size macro
 
-> **Note:** `{{lorebooksize::ID}}` is deprecated. To order entries automatically, choose **Growing** in **Lorebook Writer** instead.
+> **Note:** `{{lorebooksize::ID}}` is deprecated. To order entries automatically, choose **Growing** in **Lorebook writer** instead.
 
 `{{lorebooksize::ID}}` resolves to the total number of entries in the lorebook with the given ID. Replace `ID` with the lorebook's ID. To copy it, open the lorebook and click **Copy lorebook ID**. For example, if a lorebook has the ID `V1StGXR8_Z5jdHi6B-myT` and contains 151 entries, `{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}` resolves to `151`.
 
@@ -236,7 +236,7 @@ Any `{{NAME}}` that is not a built-in macro is looked up by name: first among th
 
 ### Chat variables
 
-You do not have to use `{{setvar}}` to create a variable. The **Chat Variables** section of the **Chat Settings** panel lets you type a name and a value directly, then use the name anywhere macros work, including your own messages. Add `char1` with the value `Mary`, type `{{char1}} walks in.` and the AI reads "Mary walks in."
+You do not have to use `{{setvar}}` to create a variable. The **Chat variables** section of the **Chat settings** panel lets you type a name and a value directly, then use the name anywhere macros work, including your own messages. Add `char1` with the value `Mary`, type `{{char1}} walks in.` and the AI reads "Mary walks in."
 
 In an agent prompt, `{{getvar::difficulty}}` reads the chat variable `difficulty`. Use `{{#if var:difficulty == "hard"}}` to check its value. Changes an agent makes with `{{setvar}}` stay in that prompt.
 
@@ -298,16 +298,16 @@ Conditional blocks (`{{#if ...}}`) keep or drop text based on macros, variables,
 
 ## Reference another card by its ID
 
-To reference another character, copy that card's ID and place it directly inside double braces, such as `{{V1StGXR8_Z5jdHi6B-myT}}`. Do not include literal `<` or `>` characters. Marinara replaces the macro with the character's name. In Roleplay chats that use a prompt preset, it also adds the referenced card to the system prompt, at the preset's **ID Macro Cards** marker when it has one. In other chats the macro is only replaced with the name. This works in chat messages, prompt fields, and **Author's Notes**, and in Roleplay chats with a preset also in activated lorebook entries.
+To reference another character, copy that card's ID and place it directly inside double braces, such as `{{V1StGXR8_Z5jdHi6B-myT}}`. Do not include literal `<` or `>` characters. Marinara replaces the macro with the character's name. In Roleplay chats that use a prompt preset, it also adds the referenced card to the system prompt, at the preset's **ID macro cards** marker when it has one. In other chats the macro is only replaced with the name. This works in chat messages, prompt fields, and **Author's notes**, and in Roleplay chats with a preset also in activated lorebook entries.
 
 Add a dot and a word after the ID to choose what the macro inserts:
 
 | Macro | Becomes | Card added |
 | --- | --- | --- |
-| `{{V1StGXR8_Z5jdHi6B-myT}}` | The name | Description, Personality, Backstory, Appearance, Scenario, and Example Dialogue |
+| `{{V1StGXR8_Z5jdHi6B-myT}}` | The name | Description, Personality, Backstory, Appearance, Scenario, and Example dialogue |
 | `{{V1StGXR8_Z5jdHi6B-myT.name}}` | The name | None |
 | `{{V1StGXR8_Z5jdHi6B-myT.appearance}}` | The text of that one field | None |
-| `{{V1StGXR8_Z5jdHi6B-myT.all}}` | The name | Every field above, plus System Prompt, Post-History Instructions, Depth Prompt, About Me, Convo Behavior, Creator, Version, Tags, RPG attributes, and tracker defaults |
+| `{{V1StGXR8_Z5jdHi6B-myT.all}}` | The name | Every field above, plus System prompt, Post-history instructions, Depth prompt, About me, Convo behavior, Creator, Version, Tags, RPG attributes, and tracker defaults |
 
 The field words are `description`, `personality`, `backstory`, `appearance`, `scenario`, `publicFace`, and `example` (or `example_dialogue`). Uppercase and lowercase do not matter. Macros inside the field resolve as that card, so `{{char}}` in the field becomes the referenced character's name. A word Marinara does not know, such as `{{V1StGXR8_Z5jdHi6B-myT.secrets}}`, stays exactly as you typed it.
 
@@ -319,14 +319,14 @@ In an Individual group, a reference adds the card only to the turns that read th
 
 | Where the reference is | Turns that get the card |
 | --- | --- |
-| The preset's sections, the **Author's Notes**, or a lorebook entry for every character | Every turn |
+| The preset's sections, the **Author's notes**, or a lorebook entry for every character | Every turn |
 | A member's own character card | That member's turn |
 | A lorebook entry limited to certain characters or character tags | The turns of those characters |
 | A chat message | The turns of the characters who see the message |
 
 A character does not see a message that is hidden from them or that comes before their knowledge range starts. A turn gets only one copy of a card, even if it reads several references to that card.
 
-To reference a persona other than the active one, prefix its copied ID with `persona-`, such as `{{persona-P1StGXR8_Z5jdHi6B-myT}}`. Marinara replaces the macro with the persona's name and adds that card's Description, Personality, Backstory, Appearance, and Scenario to the same ID Macro Cards context. The same words work after a persona ID: `.name` and a field word add no card, and `.all` also adds Example Dialogue, Creator, Version, and About Me. Inside a persona's field, `{{user}}` becomes that persona's name. Enabled lorebooks attached to that persona keep their normal activation rules.
+To reference a persona other than the active one, prefix its copied ID with `persona-`, such as `{{persona-P1StGXR8_Z5jdHi6B-myT}}`. Marinara replaces the macro with the persona's name and adds that card's Description, Personality, Backstory, Appearance, and Scenario to the same ID macro cards context. The same words work after a persona ID: `.name` and a field word add no card, and `.all` also adds Example dialogue, Creator, Version, and About me. Inside a persona's field, `{{user}}` becomes that persona's name. Enabled lorebooks attached to that persona keep their normal activation rules.
 
 ## Related guides
 
@@ -335,4 +335,4 @@ To reference a persona other than the active one, prefix its copied ID with `per
 - [Preset Editor and Prompt Manager](presets.md)
 - [Peek Prompt](../chats/peek-prompt.md)
 - [Creating and Editing Characters](../characters/creating-and-editing-characters.md)
-- [Conversation Mode Profiles](../conversation/profiles.md)
+- [Conversation mode Profiles](../conversation/profiles.md)

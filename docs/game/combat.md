@@ -1,6 +1,6 @@
 # Game Mode: Combat
 
-Combat in Game Mode comes in three kinds: **Turn-Based** menu battles, **Tactical** grid battles and **Narrated** battles, which the Game Master narrates in the story with no battle screen. In a Turn-Based or Tactical battle, the Game Master (GM, the AI that runs the game) sets up the fight and narrates the result, but Marinara resolves every action with fixed dice math, so the AI never decides who hits.
+Combat in Game mode comes in three kinds: **Turn-based** menu battles, **Tactical** grid battles and **Narrated** battles, which the Game Master narrates in the story with no battle screen. In a Turn-based or Tactical battle, the Game Master (GM, the AI that runs the game) sets up the fight and narrates the result, but Marinara resolves every action with fixed dice math, so the AI never decides who hits.
 
 ## Which combat is this?
 
@@ -9,18 +9,18 @@ Marinara has three kinds of combat, each with its own guide:
 | Where you fight | Who decides the outcome | Guide |
 | --- | --- | --- |
 | A Roleplay chat with the **Combat** agent | The agent's battle screen | [Combat Encounters (Roleplay)](../roleplay/combat-encounters.md) |
-| A Game Mode game on Marinara's own rules (MRPG or Legacy) | Marinara's dice math | This page |
-| A Game Mode game on a ruleset that resolves its own fights, such as 5e (SRD 5.1) | The ruleset's rules | [Fights on a Ruleset](fighting-on-a-ruleset.md) |
+| A Game mode game on Marinara's own rules (MRPG or Legacy) | Marinara's dice math | This page |
+| A Game mode game on a ruleset that resolves its own fights, such as 5e (SRD 5.1) | The ruleset's rules | [Fights on a Ruleset](fighting-on-a-ruleset.md) |
 
 A ruleset that uses its character sheet in Marinara's own battles keeps the combat on this page. See [What happens in battles](rulesets.md#what-happens-in-battles).
 
 ## Choose a battle system
 
-You choose between Turn-Based, Tactical and Narrated with **Combat Preference** on the setup wizard's **World** step. To change it later, open **Chat Settings**, expand **Combat Style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. In a Narrated battle, the GM decides everything. See [Narrated battles](#narrated-battles).
+You choose between Turn-based, Tactical and Narrated with **Combat preference** on the setup wizard's **World** step. To change it later, open **Chat settings**, expand **Combat style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. In a Narrated battle, the GM decides everything. See [Narrated battles](#narrated-battles).
 
 ## Starting an encounter
 
-You do not start combat yourself. The GM starts a fight when the story calls for one, such as when you provoke an enemy or walk into an ambush. In a Turn-Based or Tactical game, a full battle screen then opens over the narration, built from what is happening in the story: your party, the enemies, their stats and any special rules.
+You do not start combat yourself. The GM starts a fight when the story calls for one, such as when you provoke an enemy or walk into an ambush. In a Turn-based or Tactical game, a full battle screen then opens over the narration, built from what is happening in the story: your party, the enemies, their stats and any special rules.
 
 The screen shows your party on one side and the enemies on the other. Each fighter has a health bar (HP, hit points) and, if they use skills, a magic bar (MP, magic points). The screen also shows who acts next and the **Round** number.
 
@@ -30,9 +30,9 @@ How a fight is decided depends on the game's character system. Every new game pl
 
 To cut in while the GM is writing, see [Interrupt the GM](getting-started.md#interrupt-the-gm).
 
-## Play a Turn-Based battle
+## Play a Turn-based battle
 
-A Turn-Based battle has no board. All party members take part. You choose the action for one character, the first living party member. The other companions act on their own, unless you turned off **Companions fight on their own** when you set up the game, or set them to **Player** under **Party control and combat styles**.
+A Turn-based battle has no board. All party members take part. You choose the action for one character, the first living party member. The other companions act on their own, unless you turned off **Companions fight on their own** when you set up the game, or set them to **Player** under **Party control and combat styles**.
 
 On your turn, pick one action:
 
@@ -45,13 +45,13 @@ On your turn, pick one action:
 | **Items** | Uses an item from your bag. |
 | **Flee** | Leaves the fight at once. It always works and ends combat immediately. |
 
-After you choose, the round plays out. Results appear as floating damage numbers, changing health bars and lines in **Combat Log**. A **Victory!** banner appears when you win and a **Defeat...** banner if your party falls.
+After you choose, the round plays out. Results appear as floating damage numbers, changing health bars and lines in **Combat log**. A **Victory!** banner appears when you win and a **Defeat...** banner if your party falls.
 
-In a game with a ruleset, **Items** does what the ruleset says for the ruleset's own items: how much they heal or harm and which conditions they add. You can use an item with charges while it has uses left. If an item requires a check, Marinara rolls the check first, and if the check fails, the item is used up with no effect. Items that the ruleset gives no use for are not offered. Other items do what the GM decided when the fight began, unless the ruleset turns off Game Mode's own items.
+In a game with a ruleset, **Items** does what the ruleset says for the ruleset's own items: how much they heal or harm and which conditions they add. You can use an item with charges while it has uses left. If an item requires a check, Marinara rolls the check first, and if the check fails, the item is used up with no effect. Items that the ruleset gives no use for are not offered. Other items do what the GM decided when the fight began, unless the ruleset turns off Game mode's own items.
 
 ## Battle narration
 
-In a Turn-Based battle, **Combat Log** describes each attack as a short line of prose, such as "Xerneas' antlers glow a brilliant silver before a blast of energy slams into Houndoom's side." The damage, healing and hit or miss always come from the game and appear in bold after the line. The model only describes how the attack looks.
+In a Turn-based battle, **Combat log** describes each attack as a short line of prose, such as "Xerneas' antlers glow a brilliant silver before a blast of energy slams into Houndoom's side." The damage, healing and hit or miss always come from the game and appear in bold after the line. The model only describes how the attack looks.
 
 The plain line shows first and the prose replaces it a moment later. Marinara asks for the whole round in one request, not one request per attack. The lines come from the first of these that is available:
 
@@ -61,7 +61,7 @@ The plain line shows first and the prose replaces it a moment later. Marinara as
 
 The model that runs the GM is never used for battle narration.
 
-To change how many attacks are narrated, open **Chat Settings**, expand **Combat Style** and pick a **Battle narration** option:
+To change how many attacks are narrated, open **Chat settings**, expand **Combat style** and pick a **Battle narration** option:
 
 | Option | What it does |
 | --- | --- |
@@ -75,11 +75,11 @@ Tactical battles on Marinara's own rules do not use battle narration. Fights on 
 
 Tactical combat places your party and the enemies on a grid battlefield. Each square is a tile, such as **Plains** or **Forest**.
 
-1. When it is your turn (**Player Phase**, or a unit's name shows "'s turn"), click your unit on the grid. Its movement range shows on the board. In the party-first turn order, first pick who acts below the board, for example **Begin Mira’s turn**.
-2. Click a destination tile, then click **Confirm Move**. Click **Reset Move** to pick again.
-3. After moving, the board says "Already moved — choose an action." Choose **Attack**, **Skills**, **Item**, **Defend** or **Wait**. **Attack** shows only with a target in range. **Flee** is at the top, beside **End Turn**, and asks you to confirm.
+1. When it is your turn (**Player phase**, or a unit's name shows "'s turn"), click your unit on the grid. Its movement range shows on the board. In the party-first turn order, first pick who acts below the board, for example **Begin Mira’s turn**.
+2. Click a destination tile, then click **Confirm move**. Click **Reset move** to pick again.
+3. After moving, the board says "Already moved — choose an action." Choose **Attack**, **Skills**, **Item**, **Defend** or **Wait**. **Attack** shows only with a target in range. **Flee** is at the top, beside **End turn**, and asks you to confirm.
 4. For **Attack**, the board says **Select a target**. Click an enemy. The attack forecast shows the expected result. Click **Attack** there to commit. **← Back** goes back one step.
-5. Click **End Turn** when you are done. In the party-first turn order, the **Enemy Phase** then plays.
+5. Click **End turn** when you are done. In the party-first turn order, the **Enemy phase** then plays.
 
 If the board shows **Resolving…**, wait a moment. In games made before version 2.5.0, **Restart** restarts the battle from the beginning on the same battlefield, after you confirm.
 
@@ -89,8 +89,8 @@ Who acts when depends on **Turn order**. See [Turn order](#turn-order). Boards a
 
 Choose **Narrated** to write your way through a fight instead of playing it on a battle screen. The GM starts and ends the fight in the story. You keep writing in the same input box: say what your character does, and the GM narrates what happens and decides the outcome. If your game has music, battle music plays during the fight.
 
-- **In a new game**, pick **Narrated** under **Combat Preference** on the wizard's **World** step.
-- **In a game you already play**, open **Chat Settings**, expand **Combat Style** and set **Battle system** to **Narrated: no battle screen, the Game Master narrates fights**. The change applies from the next battle.
+- **In a new game**, pick **Narrated** under **Combat preference** on the wizard's **World** step.
+- **In a game you already play**, open **Chat settings**, expand **Combat style** and set **Battle system** to **Narrated: no battle screen, the Game Master narrates fights**. The change applies from the next battle.
 
 A Narrated battle leaves out everything that belongs to the battle screen:
 
@@ -121,7 +121,7 @@ In a game on MRPG classes, each party member fights with their active class: its
 
 ### Rows
 
-A Turn-Based battle has a front row and a back row on each side. A melee hit deals half damage when the attacker or the target is in the back row, while ranged attacks and spells deal full damage to either row. When nobody is left in a side's front row, that side's back row becomes its front row. Each class has a default row, and you can change a character's row on the **Status** tab of their sheet. Tactical battles have no rows: positions on the board decide who can reach whom.
+A Turn-based battle has a front row and a back row on each side. A melee hit deals half damage when the attacker or the target is in the back row, while ranged attacks and spells deal full damage to either row. When nobody is left in a side's front row, that side's back row becomes its front row. Each class has a default row, and you can change a character's row on the **Status** tab of their sheet. Tactical battles have no rows: positions on the board decide who can reach whom.
 
 ### Taunts, yielding and taming
 
@@ -137,19 +137,19 @@ In an MRPG game, **Difficulty** decides how many and how tough the foes are, rat
 
 ## Boss mechanics and loot
 
-Strong enemies can have boss mechanics, special rules the GM writes for that fight. A mechanic triggers on a schedule, such as every few rounds, or when the boss drops below a set health. A mechanic can hit your whole party, buff the boss or apply a status effect. When one triggers, **Combat Log** shows it so you can react.
+Strong enemies can have boss mechanics, special rules the GM writes for that fight. A mechanic triggers on a schedule, such as every few rounds, or when the boss drops below a set health. A mechanic can hit your whole party, buff the boss or apply a status effect. When one triggers, **Combat log** shows it so you can react.
 
 In an MRPG game, every boss also changes partway, once. When it drops below half its HP, it removes its status ailments and changes how it fights. A quick boss gets faster but has less defense, and an armoured boss drops its armour to gain speed. A boss that uses ranged attacks or spells spends a turn preparing an attack on the whole party, so you can defend or defeat the boss first. A healer boss raises a shield.
 
 When you win, the enemies drop loot, which goes straight into the party's bags. Items have a rarity, from common to uncommon, rare, epic and legendary. Higher difficulty tilts drops toward rarer items and gives slightly more of them. A notification says what dropped, and the GM is told the loot is already in your bags.
 
-The items that drop depend on your game. In a game whose ruleset has its own loot tables, enemies drop the ruleset's items instead, and a ruleset that turns Game Mode's own items off drops only the ruleset's items.
+The items that drop depend on your game. In a game whose ruleset has its own loot tables, enemies drop the ruleset's items instead, and a ruleset that turns Game mode's own items off drops only the ruleset's items.
 
 ## Quick-Time Events
 
 The GM can trigger a Quick-Time Event (QTE) for fast beats such as dodging or chasing. A panel appears over the screen with a shrinking countdown bar, a **React quickly!** prompt and one numbered button per choice. Click the action you want before the timer runs out to earn a bonus. The faster you react, the bigger the bonus. If time runs out, you take a penalty instead. A QTE uses no dice.
 
-To turn QTEs off, for screen-reader or untimed play, turn off **Quick Time Events** on the wizard's **Features** step.
+To turn QTEs off, for screen-reader or untimed play, turn off **Quick time events** on the wizard's **Features** step.
 
 ## Combat on a phone
 
@@ -235,7 +235,7 @@ A Tactical battle takes turns in one of two ways:
 - **One at a time, by initiative**: every unit gets a place in a rolled order and only the unit whose turn it is can act. The board shows the order.
 - **Your whole party, then the enemies**: each party unit can act, then the enemy phase plays. VN games use this.
 
-To change it, open **Chat Settings**, expand **Combat Style** and pick a **Turn order**. It appears while the **Battle system** is Tactical, unless the game's ruleset runs its own fights. The change applies from the next battle. A battle in progress keeps its order.
+To change it, open **Chat settings**, expand **Combat style** and pick a **Turn order**. It appears while the **Battle system** is Tactical, unless the game's ruleset runs its own fights. The change applies from the next battle. A battle in progress keeps its order.
 
 ### Sight, cover and height
 

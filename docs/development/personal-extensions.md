@@ -1,6 +1,6 @@
 # Personal Extension Architecture
 
-Personal Extensions are disabled-by-default, hash-approved code with two isolated runtimes. Professor Mari drafts are the only extension class available by default. All other sources are External Extensions and require two independent operator gates.
+Personal extensions are disabled-by-default, hash-approved code with two isolated runtimes. Professor Mari drafts are the only extension class available by default. All other sources are external extensions and require two independent operator gates.
 
 This page holds the maintainer invariants, routes and validation. The user flow is in [Personal Extensions](../extending/personal-extensions.md) and the author API, manifest and limits are in [Writing Personal Extensions](../extending/writing-personal-extensions.md).
 
@@ -15,7 +15,7 @@ Keep these properties true:
 5. Backup and profile import clear approval and enabled state.
 6. Professor Mari may create and update drafts but has no action that approves or enables them.
 7. Every source other than `professor_mari` is external, including `external`, `local`, `legacy`, `profile_import`, and unknown values normalized to `legacy`.
-8. External records are absent from management and runtime responses unless `ENABLE_EXTERNAL_EXTENSIONS=true` and the persisted Danger Zone opt-in is also true.
+8. External records are absent from management and runtime responses unless `ENABLE_EXTERNAL_EXTENSIONS=true` and the persisted Danger zone opt-in is also true.
 9. Closing either gate disables stored external records and stops active server processes. Browser runtime polling removes active browser workers.
 10. Sandboxed Browser code never executes in the Marinara document. Only an external Browser Extension with exact-hash-approved `full_page_access` may use the separate page runtime. Server code never executes in the Marinara server process.
 11. There is no URL installer, remote catalog, or automatic updater.
@@ -29,7 +29,7 @@ The gates are enforced in routes and runtime services. Hiding controls is not a 
 
 ## Storage and policy
 
-The `installed_extensions` file table stores metadata, executable code, `contentHash`, `approvedHash`, source, and prior executable revisions up to the configured revision limit (0–10, default 10, `PERSONAL_EXTENSION_MAX_REVISIONS`). Private extension settings use `app_settings` keys prefixed with `extension-storage:`. The Danger Zone opt-in uses `external-extensions-enabled`.
+The `installed_extensions` file table stores metadata, executable code, `contentHash`, `approvedHash`, source, and prior executable revisions up to the configured revision limit (0–10, default 10, `PERSONAL_EXTENSION_MAX_REVISIONS`). Private extension settings use `app_settings` keys prefixed with `extension-storage:`. The Danger zone opt-in uses `external-extensions-enabled`.
 
 Startup runs `preparePersonalExtensionTrust`. A legacy row without a hash is retained but disabled and unapproved. A row whose stored hash no longer matches its executable fields is also disabled and re-fingerprinted.
 
@@ -40,7 +40,7 @@ Startup runs `preparePersonalExtensionTrust`. A legacy row without a hash is ret
 The management surface is under `/api/personal-extensions`:
 
 - `GET /policy` returns both gate states and server sandbox availability.
-- `PATCH /policy/external` changes the Danger Zone opt-in and refuses `true` unless the `.env` gate is open.
+- `PATCH /policy/external` changes the Danger zone opt-in and refuses `true` unless the `.env` gate is open.
 - `GET /revision-history` and `PATCH /revision-history` read and change the revision limit. Lowering it prunes older revisions and returns `409 confirmation_required` until the request confirms the removal.
 - `GET /` lists Professor drafts plus external drafts only when both gates are open.
 - `POST /` imports an External Extension and is rejected unless both gates are open.
@@ -48,7 +48,7 @@ The management surface is under `/api/personal-extensions`:
 - `POST /:id/approve` approves the exact current hash, applies the external gate, and refuses Server approval without a supported OS sandbox.
 - `POST /:id/rollback` restores a prior disabled revision.
 - `GET`, `PATCH` and `DELETE /:id/storage` broker the extension's private storage.
-- `POST /:id/context` returns the permission-bounded Character and Persona fields for the given active chat.
+- `POST /:id/context` returns the permission-bounded character and persona fields for the given active chat.
 - `DELETE /:id` deletes the extension and private settings.
 
 Approved Browser runtime metadata is read from `GET /runtime/client`. Sandboxed code is served by `GET /:id/sandbox.html?hash=...`. Full page code and CSS are served by `GET /:id/page-runtime.js?hash=...` and `GET /:id/page-style.css?hash=...`. Every endpoint requires the exact hash to remain enabled, approved, and allowed by policy; the page endpoints additionally require an external source and `full_page_access`.

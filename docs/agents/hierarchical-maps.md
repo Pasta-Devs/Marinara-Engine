@@ -1,6 +1,6 @@
 # World Maps: Setup, Authoring, and Travel
 
-World Maps gives your story a map of places that can sit inside each other, such as a coast, a town, a district and an inn. It works in Roleplay and Game chats. Marinara always knows where the party is, and the AI uses that to stay consistent. To try it: install **World Maps** in **Agent Organizer**, restart, then follow [Quick start](#quick-start).
+World Maps gives your story a map of places that can sit inside each other, such as a coast, a town, a district and an inn. It works in Roleplay and Game chats. Marinara always knows where the party is, and the AI uses that to stay consistent. To try it: install **World Maps** in **Agent organizer**, restart, then follow [Quick start](#quick-start).
 
 Instead of one free-text location, the world is a set of nested places:
 
@@ -49,9 +49,9 @@ Copying is not linking. **Use template**, **Add to chat**, and **Independent cop
 
 ## Quick start
 
-1. Open **Agents**, click **Agent Organizer** and install **World Maps**. Restart Marinara when prompted, because the package has server code.
+1. Open **Agents**, click **Agent organizer** and install **World Maps**. Restart Marinara when prompted, because the package has server code.
 2. Open a Roleplay or Game chat.
-3. Open **Agents → World Maps** and enable it for the chat. You can also enable it in **Chat Settings → Agents**.
+3. Open **Agents → World Maps** and enable it for the chat. You can also enable it in **Chat settings → Agents**.
 4. Create the map with **Use template**, **Create with AI** or **Build manually**. Existing chats can also import a map file.
 5. Review the working hierarchy, choose a starting location, turn on **Enabled** and click **Save**.
 6. Open the **Story map** while chatting. Select a place, choose **Step by step** or **Travel now**, and send your next message. You can also state the party's movement in your message so Maps can validate and apply the arrival.
@@ -59,7 +59,7 @@ Copying is not linking. **Use template**, **Add to chat**, and **Independent cop
 
 Applying a template, AI draft or imported file changes only the editor's working copy. It does not affect replies until the hierarchy is enabled and saved.
 
-If it did not work, see [World Maps is missing from Chat Settings](#world-maps-is-missing-from-chat-settings).
+If it did not work, see [World Maps is missing from Chat settings](#world-maps-is-missing-from-chat-settings).
 
 ## Install and activate the package
 
@@ -67,9 +67,9 @@ The World Maps page shows the installed version and readiness, the account-wide 
 
 ### Roleplay
 
-1. Open the Roleplay chat and click **Chat Settings**.
-2. Turn on **Enable Agents**.
-3. Under **Tracker Agents**, enable **World Maps**.
+1. Open the Roleplay chat and click **Chat settings**.
+2. Turn on **Enable agents**.
+3. Under **Tracker agents**, enable **World Maps**.
 4. Open **Edit world map** or the **World map library**.
 
 The library behaves the same wherever you open it. Use **Add to chat** for an independent template copy, or **Link to chat** for a durable shared world.
@@ -89,7 +89,7 @@ After choosing **Use template**, the picker shows **Shared worlds** first and **
 
 The selected resource's locations become the hierarchical starting world. A fallback regular Game map is not used instead.
 
-You can also add World Maps to an existing Game later from **Chat Settings → Agents**.
+You can also add World Maps to an existing Game later from **Chat settings → Agents**.
 
 ## Create and reuse map templates
 
@@ -183,7 +183,7 @@ Choose a size:
 
 Generation creates a draft, not a saved map. Search or expand the complete preview, select locations, and review their paths, descriptions, private model memory, and lore provenance. Use **Edit prompt**, **Regenerate**, or **Discard draft** before continuing.
 
-If the model returns malformed but complete JSON, World Maps makes one formatting-only repair attempt. The repair request instructs the model to preserve every generated location and value while correcting only JSON syntax. An incomplete response is not sent to repair. Instead, Maps asks you to raise the connection's **Max Output Tokens** or choose a smaller map size before trying again.
+If the model returns malformed but complete JSON, World Maps makes one formatting-only repair attempt. The repair request instructs the model to preserve every generated location and value while correcting only JSON syntax. An incomplete response is not sent to repair. Instead, Maps asks you to raise the connection's **Max output tokens** or choose a smaller map size before trying again.
 
 Click **Continue to editor** for a new map or **Add to working map** for an expansion. After campaign history refers to location IDs, Maps protects those references by allowing expansion instead of unrelated wholesale replacement.
 
@@ -288,7 +288,7 @@ In a deeply nested map, the bar always shows your current place. It starts with 
 
 ### Game travel
 
-Game Mode adds a **Hierarchical world map**. **You are here** marks the current story location. Browsing, centering, and inspecting do not move the party. Select a place, choose **Step by step** or **Travel now**, and then send the next Game turn with **Talk to Party** and **Talk to GM** turned off.
+Game mode adds a **Hierarchical world map**. **You are here** marks the current story location. Browsing, centering, and inspecting do not move the party. Select a place, choose **Step by step** or **Travel now**, and then send the next Game turn with **Talk to party** and **Talk to GM** turned off.
 
 When the latest user message establishes the party's arrival, the generated Game response can emit the hidden command that updates the hierarchical location. The GM, party, scene art and eligible Storyboard reference then use the current location's details.
 
@@ -351,7 +351,7 @@ The exact edited positive and negative prompts shown in review are sent to the p
 
 ## Customize the automatic artwork prompt
 
-Open **Settings → Images & Video → Prompt Overrides** and select **Maps location artwork**. This is the global template used when Maps previews and generates automatic location artwork. Variables use `${variableName}` syntax and can be inserted from the editor.
+Open **Settings → Images & video → Prompt overrides** and select **Maps location artwork**. This is the global template used when Maps previews and generates automatic location artwork. Variables use `${variableName}` syntax and can be inserted from the editor.
 
 | Variable                                            | Meaning                                                    |
 | --------------------------------------------------- | ---------------------------------------------------------- |
@@ -364,7 +364,7 @@ Open **Settings → Images & Video → Prompt Overrides** and select **Maps loca
 | `${locationPath}`                                   | Full root-to-location breadcrumb                           |
 | `${genre}` / `${genreLine}`                         | Raw or punctuated Game genre; empty outside Game           |
 | `${campaignArtStyle}` / `${campaignArtStyleLine}`   | Campaign style only when **Use campaign art style** is on  |
-| `${imageInstructions}` / `${imageInstructionsLine}` | Raw or formatted image instructions saved in Chat Settings |
+| `${imageInstructions}` / `${imageInstructionsLine}` | Raw or formatted image instructions saved in Chat settings |
 
 The built-in template uses the exact location prompt plus optional genre, campaign style, and saved image instructions. It intentionally does not include the parent description or full path by default, which avoids forcing a parent landmark such as a tower into every child or floor image.
 
@@ -452,9 +452,9 @@ Permanent deletion removes the location from the working draft and cleans up its
 
 ## Troubleshooting
 
-### World Maps is missing from Chat Settings
+### World Maps is missing from Chat settings
 
-Install the package and restart Marinara. The chat must be Roleplay or Game. Turn on **Enable Agents**, then enable **World Maps** under **Tracker Agents**.
+Install the package and restart Marinara. The chat must be Roleplay or Game. Turn on **Enable agents**, then enable **World Maps** under **Tracker agents**.
 
 ### Add to chat or Link to chat is missing from the world library
 
@@ -476,7 +476,7 @@ Create at least one active location and set an active starting location. Fix eve
 
 - Make sure the chat or the **Connection Override** on the World Maps page has a working language-model connection.
 - Save or discard editor changes before reopening the AI builder. For an expansion, choose an active target. For lore-grounded generation, select at least one enabled, non-excluded lorebook.
-- If Maps says the response ended before complete JSON, raise the connection's **Max Output Tokens** or choose a smaller map size. Maps does not repair incomplete responses.
+- If Maps says the response ended before complete JSON, raise the connection's **Max output tokens** or choose a smaller map size. Maps does not repair incomplete responses.
 - If Maps reports malformed JSON, it already tried one syntax-only repair. Try again. If the model keeps failing, use another connection or model.
 
 ### The current location did not follow a message
@@ -493,7 +493,7 @@ The map or the current location changed after you queued the travel. Click the X
 
 ### Step-by-step travel does not advance
 
-Each message you send moves the party one stop, and the **Story location** bar then shows the **Next stop**. Regeneration, continuation and guided generation do not send a new message, so they do not move the party. In Game, a message sent with **Talk to Party** or **Talk to GM** turned on does not use queued travel. Turn it off and send again. If a sent message does not advance it, cancel the travel and choose the destination again from the current location. If the saved location is wrong, use **Set current story location** and **Save**, which clears the queued travel.
+Each message you send moves the party one stop, and the **Story location** bar then shows the **Next stop**. Regeneration, continuation and guided generation do not send a new message, so they do not move the party. In Game, a message sent with **Talk to party** or **Talk to GM** turned on does not use queued travel. Turn it off and send again. If a sent message does not advance it, cancel the travel and choose the destination again from the current location. If the saved location is wrong, use **Set current story location** and **Save**, which clears the queued travel.
 
 ### This chat should use a completely different map
 
@@ -505,8 +505,8 @@ No path of active parents, children and available direct links connects the curr
 
 ### Automatic artwork prompts include unwanted material
 
-- Game genre always appears: open **Settings → Images & Video → Prompt Overrides → Maps location artwork**, remove `${genreLine}` and save.
-- Campaign style appears when it should be off: check **Chat Settings → Illustrator → Use campaign art style**. When off, `${campaignArtStyle}` and `${campaignArtStyleLine}` are empty.
+- Game genre always appears: open **Settings → Images & video → Prompt overrides → Maps location artwork**, remove `${genreLine}` and save.
+- Campaign style appears when it should be off: check **Chat settings → Illustrator → Use campaign art style**. When off, `${campaignArtStyle}` and `${campaignArtStyleLine}` are empty.
 - A parent landmark appears in every child image: avoid `${parentLocationDescription}` and `${locationPath}` in the template unless needed.
 - The negative prompt has unexpected text: edit the negative field before confirming, then check the global negative image setting. The Maps template builds only the positive prompt.
 

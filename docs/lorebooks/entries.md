@@ -13,17 +13,17 @@ The toolbar has these controls.
 - **Search entries…** filters by name, keys or content.
 - The sort menu offers **Prompt order** (by position in the prompt, then by **Order** within each position), **Entries**, **Name A→Z**, **Name Z→A**, **Tokens ↓**, **Keys ↓**, **Fired ↓**, **Newest** and **Oldest**. The ↓ options sort from highest to lowest.
 - **Select** turns on batch editing, so you can change, copy, move or delete several entries at once. See [Edit many entries at once](#edit-many-entries-at-once).
-- **Add Folder** makes a folder (see [Entry folders](#entry-folders)).
-- **Add Entry** adds a blank entry at the top.
+- **Add folder** makes a folder (see [Entry folders](#entry-folders)).
+- **Add entry** adds a blank entry at the top.
 
 A line under the toolbar shows the entry count, the folder count and the estimated token total of all entry content.
 
 ## Adding and editing an entry
 
-1. Click **Add Entry**. A new row appears.
+1. Click **Add entry**. A new row appears.
 2. Type a name in the row. Every entry needs one. The name is for you and for search, not for the AI.
 3. Click the row, or its arrow. A panel opens under the row with all the fields.
-4. Type a key in **Primary Keys** and press <kbd>Enter</kbd>. Then write the text for the AI in **Content**. See [Content and keys](#content-and-keys).
+4. Type a key in **Primary keys** and press <kbd>Enter</kbd>. Then write the text for the AI in **Content**. See [Content and keys](#content-and-keys).
 
 Edits save by themselves. The drawer shows **Autosaving…**, then **Saving…**, then **Saved automatically**. If a save fails, your text stays and Marinara retries on your next edit.
 
@@ -33,10 +33,10 @@ To copy an entry, click **Duplicate entry** on its row. To remove it, click **De
 
 | Field | What it is |
 | --- | --- |
-| **Primary Keys** | Words that trigger the entry. Type a key and press <kbd>Enter</kbd> to add it. Any one match activates a **Normal** entry. |
+| **Primary keys** | Words that trigger the entry. Type a key and press <kbd>Enter</kbd> to add it. Any one match activates a **Normal** entry. |
 | **Content** | The text sent to the AI. Write a plain fact. It can use [macros](../prompts/macros.md), and a token estimate shows below the box. |
-| **Secondary Keys** | Extra keys, used only by **Selective** entries. |
-| **Description** | A short summary that only the **Knowledge Router** agent reads. It is never sent to the main model. See [Knowledge Sources](../agents/knowledge-sources.md). |
+| **Secondary keys** | Extra keys, used only by **Selective** entries. |
+| **Description** | A short summary that only the **Knowledge Router** agent reads. It is never sent to the main model. See [Knowledge sources](../agents/knowledge-sources.md). |
 
 A list of more than 10 keys shows the first 10. Click **Show N more** to see the rest and **Collapse** to hide them. Hidden keys still match.
 
@@ -46,8 +46,8 @@ For example, an entry named `Silverhaven` with the keys `Silverhaven` and `the c
 
 By default a key matches when it appears anywhere in the recent chat, ignoring upper and lower case. Three controls change that.
 
-- **Whole Words** (entry panel, off by default): the key must be a full word. `Ash` matches "Ash" but not "cash".
-- **Case Sensitive** (entry panel, off by default): capitalization must match. `IT` matches "IT" but not "it".
+- **Whole words** (entry panel, off by default): the key must be a full word. `Ash` matches "Ash" but not "cash".
+- **Case sensitive** (entry panel, off by default): capitalization must match. `IT` matches "IT" but not "it".
 - **Regex** (an icon on the row with the tooltip **Enable regex key matching**, off by default): treats each key as a regular expression, a text-matching pattern. The icon turns orange when it is on.
 
 Use **Regex** only if you know regular expressions. Each pattern runs with a short time limit, and a pattern that runs too long does not match, so keep patterns simple. For example, `\bVlad(?:'s)?\b` matches "Vlad" and "Vlad's".
@@ -62,16 +62,16 @@ Click the colored dot on the row to open the type menu.
 
 Each **Constant** entry costs tokens on every message, so keep them few.
 
-For a **Selective** entry, add **Secondary Keys** and pick a **Logic** button.
+For a **Selective** entry, add **Secondary keys** and pick a **Logic** button.
 
 | Logic | The entry fires when |
 | --- | --- |
-| **AND Any** | At least one secondary key also appears. |
-| **AND All** | Every secondary key also appears. |
-| **NOT Any** | No secondary key appears. |
-| **NOT All** | Not all of the secondary keys appear together. |
+| **AND any** | At least one secondary key also appears. |
+| **AND all** | Every secondary key also appears. |
+| **NOT any** | No secondary key appears. |
+| **NOT all** | Not all of the secondary keys appear together. |
 
-For example, primary key `king` with secondary key `Silverhaven` and **AND Any** fires only when the chat mentions both.
+For example, primary key `king` with secondary key `Silverhaven` and **AND any** fires only when the chat mentions both.
 
 If it did not work: a **Normal** entry with no keys has nothing to match. Add keys, or make it **Constant**. A keyless entry can still be found by meaning, but only when [semantic search](semantic-search.md) is fully set up.
 
@@ -89,7 +89,7 @@ These controls decide where an activated entry goes in the prompt. On a wide scr
 | **Depth** | Shown only for **@ Depth**. How many messages back from the latest the entry sits. Default 4. |
 | **Order** | The sequence when several entries activate. A lower number comes first and is kept when the budget is too small for all entries. Default 100. |
 
-**Before character definitions** and **After character definitions** go where the preset puts its lorebook markers. A **Lorebook Marker (All)** adds the positions that no earlier marker has added. If it is the only marker, it adds both together. The built-in **Marinara's Universal Preset** has one before the chat history. See [Sections and markers](../prompts/presets.md#sections-and-markers).
+**Before character definitions** and **After character definitions** go where the preset puts its lorebook markers. A **Lorebook marker (all)** adds the positions that no earlier marker has added. If it is the only marker, it adds both together. The built-in **Marinara's Universal Preset** has one before the chat history. See [Sections and markers](../prompts/presets.md#sections-and-markers).
 
 **Role** is in the expanded entry panel, not in the quick controls. It labels the injected text **System**, **User** or **Assistant**, matters only for **@ Depth**, and defaults to **System**.
 
@@ -103,7 +103,7 @@ An **Outlet** entry appears only where you place a macro.
 2. Type an exact, case-sensitive name such as `character_rules`.
 3. Put `{{outlet::character_rules}}` in a prompt section of your [preset](../prompts/presets.md), or in the prompt of a [Conversation chat](../prompts/presets.md#conversation-and-game-chats).
 
-Entries that share a name are joined in **Order**, separated by new lines. Outlet macros work in preset prompt sections and in the Conversation prompt. Game chats leave them empty. In a Conversation chat, an Outlet entry whose name the prompt never uses is added to the lore block with the other entries, so it is still sent to the model. Only entries that activated for this reply appear. They still follow keys, probability, filters, timing, **Entry Limit** and **Token Budget**. With no active entries the macro adds nothing. An Outlet entry cannot call another Outlet macro. See [macros](../prompts/macros.md) for the macro.
+Entries that share a name are joined in **Order**, separated by new lines. Outlet macros work in preset prompt sections and in the Conversation prompt. Game chats leave them empty. In a Conversation chat, an Outlet entry whose name the prompt never uses is added to the lore block with the other entries, so it is still sent to the model. Only entries that activated for this reply appear. They still follow keys, probability, filters, timing, **Entry limit** and **Token budget**. With no active entries the macro adds nothing. An Outlet entry cannot call another Outlet macro. See [macros](../prompts/macros.md) for the macro.
 
 ## Probability and timing
 
@@ -169,10 +169,10 @@ The expanded drawer holds more fields.
 | **Group** | Entries in the same group are mutually exclusive. Only one activates per reply. Use it for alternatives, such as three "weather today" entries. Pair it with a low **Probability** to keep rumors occasional. |
 | **Tag** | A free-text label for your own sorting. It does not affect activation. |
 | **Locked** | Stops the **Lorebook Keeper** agent from changing this entry. See [Downloadable Agents Reference](../agents/built-in-agents.md). |
-| **No Vector** | Leaves the entry out of semantic search. See [Semantic Search for Lorebooks](semantic-search.md). |
+| **No vector** | Leaves the entry out of semantic search. See [Semantic Search for Lorebooks](semantic-search.md). |
 | **Recursion** | Lets this entry's content trigger more entries. Off by default. See [Lorebook Token Budgets and Recursion](token-budgets.md). |
 
-The **Context filters & matching sources** section limits an entry to certain characters, character tags or generation types. It also lets you scan extra card fields, such as the character description, for the entry's keys. In a group chat in **Individual** mode, each reply counts only the character who writes it, so a character filter keeps the entry out of other characters' replies. In a **Merged (Narrator)** reply, every character in the chat counts, so the entry stays in if any filtered character is in the chat. Use this filter for secrets that only one character knows.
+The **Context filters & matching sources** section limits an entry to certain characters, character tags or generation types. It also lets you scan extra card fields, such as the character description, for the entry's keys. In a group chat in **Individual** mode, each reply counts only the character who writes it, so a character filter keeps the entry out of other characters' replies. In a **Merged (narrator)** reply, every character in the chat counts, so the entry stays in if any filtered character is in the chat. Use this filter for secrets that only one character knows.
 
 ## Choose settings for a fact
 
@@ -182,7 +182,7 @@ Ask when the AI should see the fact, then use this table.
 | --- | --- |
 | Always true | **Constant**. Keep these few. |
 | Matters only when named | **Normal** with specific keys, such as `Castle Dracul`, `the castle`, `the fortress`. |
-| Its key is a common word, such as `king` or `home` | **Whole Words**, or **Selective** with secondary keys. |
+| Its key is a common word, such as `king` or `home` | **Whole words**, or **Selective** with secondary keys. |
 | Important but rarely named | **Normal** with [semantic search](semantic-search.md), or broader keys. |
 | Several versions that must not appear together | The same **Group**. |
 | A rule the model forgets in the middle of a scene | **@ Depth** near 1 to 4. |
@@ -194,7 +194,7 @@ Habits that keep a lorebook small:
 - Build big settings as a tree. Add a hub entry for a group, such as one for The Empire that lists its members, next to an entry for each member.
 - Leave **Recursion** off on hubs. Otherwise naming the group pulls every member's full entry into the prompt at once.
 
-For example, take the rule for how a villain can be killed, which the AI tends to forget. Make it **Selective** with **AND Any**, **Whole Words** on and **Order** 10. Use the primary keys `weakness`, `kill`, `destroy`, `stake` and the secondary keys `Vlad`, `the count`. The secondary keys keep it silent when the party kills a wolf. **Whole Words** stops `stake` from matching "mistake". The low **Order** number keeps it from being dropped when many entries activate.
+For example, take the rule for how a villain can be killed, which the AI tends to forget. Make it **Selective** with **AND any**, **Whole words** on and **Order** 10. Use the primary keys `weakness`, `kill`, `destroy`, `stake` and the secondary keys `Vlad`, `the count`. The secondary keys keep it silent when the party kills a wolf. **Whole words** stops `stake` from matching "mistake". The low **Order** number keeps it from being dropped when many entries activate.
 
 How a lorebook is set up (global, linked or embedded) decides which chats use it. See [Lorebooks Overview](overview.md) and [Linking Lorebooks to Characters and Personas](linking-to-characters.md) for details.
 
@@ -262,7 +262,7 @@ The test ignores timing, chance, character and persona filters, and matching by 
 
 Folders group entries inside one lorebook. They are separate from the library folders in the **Lorebooks** panel.
 
-- Click **Add Folder**, then rename the folder in place.
+- Click **Add folder**, then rename the folder in place.
 - Drag an entry onto a folder, or use the entry's **Folder** picker (works by tap).
 - Drag a folder onto another to nest it, or onto the top strip to un-nest it.
 - Each folder has an enabled switch (tooltip "Folder enabled"). When it is off, every entry inside stops activating.
@@ -276,10 +276,10 @@ Folders show as groups only when you sort by **Prompt order** with no search. Ot
 | Symptom | Fix |
 | --- | --- |
 | An entry never fires. | Give it keys or make it **Constant**. Check that the lorebook is enabled and active in the chat. |
-| A key worked, then stopped. | Marinara scans only the last few messages (**Scan Depth**, default 2). Raise **Scan Depth**, add **Sticky**, or make the entry **Constant**. |
-| An entry fires in the wrong scenes. | Use **Whole Words**, **Selective** secondary keys, or a character filter. |
-| Important lore gets dropped. | Give it a lower **Order** or raise the **Token Budget**. **Active Context** in **Chat Settings** shows what was skipped and why. See [Lorebook Token Budgets and Recursion](token-budgets.md). |
-| The AI ignores an entry. | Check **Active Context** to confirm it activated. A fact placed far from the latest message has less influence than one placed close to it with **@ Depth**. |
+| A key worked, then stopped. | Marinara scans only the last few messages (**Scan depth**, default 2). Raise **Scan depth**, add **Sticky**, or make the entry **Constant**. |
+| An entry fires in the wrong scenes. | Use **Whole words**, **Selective** secondary keys, or a character filter. |
+| Important lore gets dropped. | Give it a lower **Order** or raise the **Token budget**. **Active context** in **Chat settings** shows what was skipped and why. See [Lorebook Token Budgets and Recursion](token-budgets.md). |
+| The AI ignores an entry. | Check **Active context** to confirm it activated. A fact placed far from the latest message has less influence than one placed close to it with **@ Depth**. |
 
 ## Related guides
 

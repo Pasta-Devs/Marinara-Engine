@@ -77,7 +77,7 @@ Quote names that contain spaces. The older name-first forms such as `/hide Mauki
 | `/illustrate` | Roleplay only. Generates a gallery image. Needs the Illustrator agent. Also `/ill`. Format: `/illustrate [range=N-M] [characters="Name, Name"] [template=name] [prompt]`. |
 | `/html` | Roleplay only. Makes one in-world artifact, such as `a spellbook page`, at the end of the latest reply. Format: `/html [what you want]`. |
 | `/video` | Roleplay only. Makes a short clip of the latest reply, or of your description, under that reply. Follows Illustrator's **First frame** setting. Needs Illustrator. Format: `/video [description]`. |
-| `/impersonate` | Writes a reply as your persona. It posts it, or writes a draft into your message box if **Result goes to** is **Message draft** in Chat Settings. Also `/imp`. Format: `/impersonate [direction (optional)]`. |
+| `/impersonate` | Writes a reply as your persona. It posts it, or writes a draft into your message box if **Result goes to** is **Message draft** in Chat settings. Also `/imp`. Format: `/impersonate [direction (optional)]`. |
 | `/impersonate_draft` | Writes your persona's reply into the message box to edit before you send it. Nothing is posted. Also `/impd`, `/imp_draft`. Format: `/impersonate_draft [direction (optional)]`. |
 | `/impersonate_post` | Writes and posts your persona's reply right away, whatever **Result goes to** says. Also `/impp`, `/imp_post`. Format: `/impersonate_post [direction (optional)]`. |
 | `/impersonate_prompt` | Sets the instruction `/impersonate` uses in this chat. Also `/imp_prompt`. Format: `/impersonate_prompt [prompt or reset]`. |
@@ -115,20 +115,20 @@ A sprite is a piece of character art that shows an expression. Type `/emote` alo
 /emote "Powers That Be" joy
 ```
 
-With a name and no expression, it lists that character's expressions. It needs a Roleplay chat with sprites uploaded. See [Character Sprites](../characters/sprites.md).
+With a name and no expression, it lists that character's expressions. It needs a Roleplay chat with sprites uploaded. See [Character sprites](../characters/sprites.md).
 
 ### Illustrate and make artifacts
 
 `/illustrate range=12` illustrates message 12. `/illustrate range=12-18` sends messages 12 through 18 to the Illustrator. Use the same message numbers as `/goto`, lowest first, and no more than 200 messages. Hidden messages are not included. The image attaches to the last visible message in the range. Earlier messages stay available with Advanced Memory on. Without `range=`, the command works on the current scene. Without `template=`, a prompt you type is used as written.
 
-`template=` draws one picture in another style from the Illustrator's **Prompt Mode** picker. The chat keeps its own **Prompt Mode**. Type the style's name as the picker shows it, in any letter case. Spaces, `-` and `_` count as the same, and a name with spaces goes in quotes. `template=default` is **Illustration**.
+`template=` draws one picture in another style from the Illustrator's **Prompt mode** picker. The chat keeps its own **Prompt mode**. Type the style's name as the picker shows it, in any letter case. Spaces, `-` and `_` count as the same, and a name with spaces goes in quotes. `template=default` is **Illustration**.
 
 ```text
 /illustrate template=comic-page
 /illustrate range=17 template="Comic Page" Aster holds the gate open and looks back
 ```
 
-With `template=`, the text you type tells the prompt writer what to show, up to 2,000 characters, and the style still comes from the mode. **Attach Card Appearance** and **Send Avatar References** work as they do for the Gallery's **Illustrate** button. Put `range=` and `template=` before your text, in either order. A name that matches no style lists the ones you can use. If two styles share a name, type the ID that the message shows in parentheses.
+With `template=`, the text you type tells the prompt writer what to show, up to 2,000 characters, and the style still comes from the mode. **Attach card appearance** and **Send avatar references** work as they do for the Gallery's **Illustrate** button. Put `range=` and `template=` before your text, in either order. A name that matches no style lists the ones you can use. If two styles share a name, type the ID that the message shows in parentheses.
 
 `characters=` lists who is in the picture, separated by commas. Use each character's name as it appears in the chat, or only the first name. Use `me` for your persona (if a character has your persona's name, `me` is refused: name the character or leave it out). The prompt writer then gets only those people's appearance, reference pictures and, with NovelAI, character captions. Without `characters=`, the scene decides. With text and `characters=`, the text goes to the prompt writer as guidance, up to 2,000 characters, instead of being used as written. At most 12 names.
 
@@ -137,7 +137,7 @@ With `template=`, the text you type tells the prompt writer what to show, up to 
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` needs no agent and works whether or not **HTML Artifacts** is on. The narrator can ask for the same with `[html: prompt="..."]` when **HTML Artifacts** is on under **Chat Settings → Agents → Commands**. See [Artifacts on demand](../roleplay/commands.md#artifacts-on-demand).
+`/html a terminal readout` needs no agent and works whether or not **HTML artifacts** is on. The narrator can ask for the same with `[html: prompt="..."]` when **HTML artifacts** is on under **Chat settings → Agents → Commands**. See [Artifacts on demand](../roleplay/commands.md#artifacts-on-demand).
 
 ### Write your reply
 
