@@ -1570,18 +1570,10 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
       const who = round.party.find(({ id }) => id === action?.id);
       return action && who ? `[act: who="${quoted(who.name)}" does="${quoted(action.label)}"]` : line;
     });
-  // What somebody got ready with is paid for where the reply forgot to write it.
   const acts = [...reply.matchAll(ACT)].map(([, body]) => ({
     who: named(attribute(body!, "who"), round.party)?.id,
     what: key(attribute(body!, "does")),
   }));
-  const forgotten = round.party.flatMap(({ id, name, ready = [] }) =>
-    acts.some(({ who }) => who === id)
-      ? ready
-          .filter((label) => !acts.some(({ who, what }) => who === id && what === key(label)))
-          .map((label) => `[act: who="${quoted(name)}" does="${quoted(label)}"] `)
-      : [],
-  );
   // An attack the player asked for in so many words, of somebody the reply has do nothing, is made all the same.
   const omitted = round.party.flatMap(({ id, name, down, actions, ready = [] }) => {
     const asked = actions.find((one) => one.asked && one.attack && !ready.includes(one.label));
@@ -1590,6 +1582,14 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
       ? [` [act: who="${quoted(name)}" does="${quoted(asked.label)}" at="${quoted(asked.askedAt ?? "")}"]`]
       : [];
   });
+  // What somebody got ready with is paid for where the reply forgot to write it.
+  const forgotten = round.party.flatMap(({ id, name, ready = [] }) =>
+    acts.some(({ who }) => who === id) || omitted.some((act) => act.startsWith(` [act: who="${quoted(name)}"`))
+      ? ready
+          .filter((label) => !acts.some(({ who, what }) => who === id && what === key(label)))
+          .map((label) => `[act: who="${quoted(name)}" does="${quoted(label)}"] `)
+      : [],
+  );
   const content = forgotten.join("") + reply + omitted.join("");
   const left = new Map(round.foes.map((foe) => [foe.id, foe.value]));
   const standing = () =>
