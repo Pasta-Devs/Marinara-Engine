@@ -1411,8 +1411,8 @@ export const IMAGE_SOURCE_VENDOR: Record<string, string> = {
 export const IMAGE_GENERATION_SOURCES: ImageGenSource[] = [
   {
     id: "openai",
-    name: "OpenAI (DALL-E)",
-    description: "DALL-E 2, DALL-E 3, and GPT Image via the OpenAI API.",
+    name: "OpenAI",
+    description: "GPT Image via the OpenAI API.",
     defaultBaseUrl: "https://api.openai.com/v1",
     requiresApiKey: true,
   },
@@ -1638,12 +1638,6 @@ const IMAGE_GEN_MODELS: KnownModel[] = [
   { id: "gpt-image-2.5-flare", name: "GPT Image 2.5 Flare", context: 0, maxOutput: 0 },
   { id: "gpt-image-2.5-sunburst", name: "GPT Image 2.5 Sunburst", context: 0, maxOutput: 0 },
   { id: "gpt-image-2", name: "GPT Image 2", context: 0, maxOutput: 0 },
-  { id: "gpt-image-1.5", name: "GPT Image 1.5", context: 0, maxOutput: 0 },
-  { id: "chatgpt-image-latest", name: "ChatGPT Image Latest", context: 0, maxOutput: 0 },
-  { id: "gpt-image-1-mini", name: "GPT Image 1 Mini", context: 0, maxOutput: 0 },
-  { id: "dall-e-3", name: "DALL-E 3", context: 0, maxOutput: 0 },
-  { id: "dall-e-2", name: "DALL-E 2", context: 0, maxOutput: 0 },
-  { id: "gpt-image-1", name: "GPT Image 1", context: 0, maxOutput: 0 },
   // Stability AI
   { id: "stable-image-core", name: "Stable Image Core", context: 0, maxOutput: 0 },
   { id: "stable-image-ultra", name: "Stable Image Ultra", context: 0, maxOutput: 0 },
@@ -1917,7 +1911,7 @@ export function resolveImageBackend(
   return explicitSource;
 }
 
-/** Whether a base URL is ToAPIs, which an "OpenAI (DALL-E)" or Seedance connection reaches as asynchronous media tasks. */
+/** Whether a base URL is ToAPIs, which an "OpenAI" or Seedance connection reaches as asynchronous media tasks. */
 export function isToAPIsMediaUrl(baseUrl: string): boolean {
   try {
     const u = new URL(baseUrl);
