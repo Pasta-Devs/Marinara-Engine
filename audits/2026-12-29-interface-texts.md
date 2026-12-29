@@ -11,4 +11,14 @@ About one text in ten still showed in English in every language. All eleven UI p
 
 Each glossary has a section "Interface texts for 3.0.0" with the terms that were chosen and the places that a native reader should look at first.
 
-Not covered: English texts written directly in the code (Pasta-Devs/Marinara-Engine#12000), and texts that were added after f8216f302c.
+## Second round
+
+English source: the same file on `staging` at 720ee7f659.
+
+Pasta-Devs/Marinara-Engine#12008, #12007 and #12025 took buttons, messages and option names out of the code and into that file. All eleven packs cover them.
+
+- 1,650 texts were new in each language. Polish and Russian got 1,826 and Arabic got 2,002, with their extra plural forms.
+- 53 to 479 older translations per pack were corrected. Most of them named a button or an option in English, or by a former name.
+- `Keys:` and `Tag:` in the sample of a new lorebook entry (`ui.modals.agentwriteapprovalmodal.lorebookPlaceholder`) stay English in every language, because the server reads those words.
+
+Not covered: texts that were added after 720ee7f659.

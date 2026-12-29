@@ -1158,3 +1158,76 @@ Places that a native reader should look at first:
 - desktop.channel.*: existing texts say 복사본 and 업데이트 where new texts use 사본 and 서버 및 업데이트.
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, second round (2026-12-29)
+
+Buttons, messages and option names that were written in the code until now, and older translations that still used an English or a former name for them. Where this list differs from an earlier section, this list counts.
+
+Chosen terms:
+
+- Trigger Cadence = 트리거 빈도
+- Retry Failed Agents = 실패한 에이전트 재시도
+- backfill batch = 배치
+- encounter = 인카운터
+- Keep scene / Discard scene = 장면 유지 / 장면 삭제
+- session conclusion = 결론
+- plot arc = 플롯 아크
+- segment = 구간
+- Skill Check = 스킬 판정
+- Game badges Direction / State / Status / Element / modifier = 연출 / 상황 / 상태 변화 / 속성 / 수정치
+- concurrency limit = 동시 요청 한도
+- rate limit = 요청 한도
+- advanced parameters = 고급 매개변수
+- Pre-Generation / Parallel / Post-Processing = 생성 전 / 병렬 / 후처리
+- writer agents = 작가 에이전트
+- Talkativeness Rare / Quiet / Balanced / Social / Very frequent = 드묾 / 조용함 / 균형 / 사교적 / 매우 잦음
+- Cross-Post = 크로스포스트
+- Chess / Poker / 8-Ball Pool / Tic-Tac-Toe / Rock-Paper-Scissors = 체스 / 포커 / 에이트볼 / 틱택토 / 가위바위보 (Last Card stays)
+- Image Appearance Override = 이미지용 외모 재정의
+- Latest Stable = 최신 안정 버전
+- Glued Side Panel = 고정형 사이드 패널
+- History Above Dialogue Box = 대화 상자 위에 기록
+- Classic Dialogue Box = 클래식 대화 상자
+- Active & Hovered = 활성 및 가리킨 채팅
+- Docked / Floating = 고정 / 플로팅
+- Compact / Standard / Expanded = 컴팩트 / 표준 / 확장
+- Bubbles / Linear = 말풍선 / 직선형
+- Straight / Typographic (quotes) = 직선형 / 둥근형
+- AND All / AND Any / NOT All / NOT Any = AND 모두 / AND 하나라도 / NOT 모두 / NOT 하나라도
+- Chat Summary / Recent History / Memory Recall (markers) = 채팅 요약 / 최근 기록 / 기억 회상
+- Popular NSFW = 인기 NSFW
+- Lore + AI / Strict lore = 로어 + AI / 로어에 충실
+- Casual / Normal / Hard / Brutal = 캐주얼 / 일반 / 어려움 / 가혹함
+- Surface / Material / Glow / Contrast / Accent / Display = 표면 / 재질 / 광채 / 대비 / 강조 / 표시
+- Finish = 마감
+- Ambient / Haze / Plain / Spotlight = 앰비언트 / 안개 / 단순 / 스포트라이트
+- Wand / Erase / Clean / Blur = 마술봉 / 지우기 / 정리 / 흐림
+- Allied / Devoted / Enemy / Friendly / Hostile / Neutral / Unfriendly = 동맹 / 헌신적 / 적 / 우호적 / 적대적 / 중립 / 비우호적
+- Archer / Fighter / Healer / Knight / Mage / Rogue = 궁수 / 전사 / 치유사 / 기사 / 마법사 / 도적
+- Agent Organizer = Agent Organizer (stays English, as the window title does)
+- Built-in model = 내장 모델
+- Decision model (built-in) = 내장 결정 모델
+- card Appearance = 외모 (Settings > Appearance stays 모양)
+- Thought display mode = 생각 표시 모드
+- chat branch = 분기
+
+Places that a native reader should look at first:
+
+- Agent names are mixed in the older texts (일러스트레이터, 음악 DJ, 로어북 키퍼, 에코 챔버 beside Illustrator, Music DJ and so on); the new texts use the English names
+- Result-type labels (캐릭터 트래커, 페르소나 스탯) stand beside English agent names
+- Catalog headings say 추적 에이전트 / 작성 에이전트, while other texts say 트래커 / 작가 에이전트
+- Decision model: 결정 모델 and 판단 모델 (17 older uses) both occur
+- Lorebook drawer labels say 주요 키워드 / 보조 키워드, other places 기본 키 / 보조 키
+- World: 월드 and 세계 are mixed in the older texts
+- ui.chat.compactmarimessage.you, ui.game.gameinventory.you, ui.chat.partycard.you, ui.chat.conversationquicksetup.yourPersona: still use 당신, the new texts use 나 / 내
+- ui.game.gamesurfacecomponent.interruptChoices: quotes the present buttons 강제 개입 and 중단 시도, which use two different words for interrupt; a native speaker may want one word for both buttons
+- ui.ui.trackercardcolorcontrols.*: 표면 / 재질 / 광채 / 안개 and Finish 마감 need to be seen on the screen
+- Genre tones: Campy = 과장된 유머 and Gritty = 거칠고 현실적 are descriptions
+- Constant = 항상 포함 in the conversation profile, 상시 in lorebooks
+- Cross-Post = 크로스포스트 and its description (함께 있는 다른 채팅으로 돌려 보낼 수 있게): check that this is what the command does
+- ui.game.gamesurfacecomponent.openLocalAiModel: names the window by its new title 내장 모델, although the English still says Local AI Model
+- ui.chat.homefaq.*: one older text still says 로컬 사이드카, left as it is
+- ui.presets.overviewtab.controlsHowPromptSectionsAreFormattedWhenSentTo: keeps None in English, because the button shows raw NONE
+- Experiences: 경험 and 익스피리언스 both occur in the older texts
+
+These are translation choices, not a native-reader review.

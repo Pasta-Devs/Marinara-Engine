@@ -1129,3 +1129,57 @@ Places that a native reader should look at first:
 - Korean and Japanese differ here on purpose: the Korean release notes keep those names in English.
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, second round (2026-12-29)
+
+Buttons, messages and option names that were written in the code until now, and older translations that still used an English or a former name for them. Where this list differs from an earlier section, this list counts.
+
+Chosen terms:
+
+- Trigger Cadence = 起動の頻度
+- encounter = 遭遇
+- session conclusion = 締めくくり
+- plot arcs = プロットの流れ
+- segment = 区切り
+- Skill Check = スキル判定
+- Cross-Post = クロスポスト
+- Talkativeness Rare / Quiet / Balanced / Social / Very frequent = まれ / 控えめ / バランス / 社交的 / とても頻繁
+- Chess / Poker / 8-Ball Pool / Tic-Tac-Toe / Rock-Paper-Scissors = チェス / ポーカー / エイトボール / 三目並べ / じゃんけん (Last Card stays)
+- Image Appearance Override = 画像での外見の上書き
+- Latest Stable = 最新の安定版
+- Glued Side Panel = 一体型サイドパネル
+- History Above Dialogue Box = ダイアログボックスの上に履歴
+- Active & Hovered = アクティブとホバー中
+- Docked / Floating = ドッキング / フローティング
+- Compact / Standard / Expanded = コンパクト / 標準 / 拡大
+- Bubbles / Linear = 吹き出し / 直線的な行
+- AND All / AND Any / NOT All / NOT Any = AND すべて / AND いずれか / NOT すべて / NOT いずれか
+- Chat Summary (marker) = チャットの要約
+- Recent History = 最近の履歴
+- Popular NSFW = 人気のNSFW
+- Lore + AI / Strict lore = ロアブック + AI / ロアブックに忠実
+- Surface / Material / Glow = 面 / 質感 / 光彩
+- Wand / Erase / Clean = ワンド / 消去 / 除去
+- Allied / Devoted / Enemy / Friendly / Hostile / Neutral / Unfriendly = 同盟 / 心酔 / 敵 / 友好的 / 敵対的 / 中立 / 非友好的
+- Agent Organizer = エージェント整理
+- Built-in model = 内蔵モデル
+- built-in decision model = 内蔵の判断モデル
+- Keep scene / Discard scene = シーンを残す / シーンを破棄
+
+Places that a native reader should look at first:
+
+- ui.chat.conversationcommands.* (games): the game names are now Japanese, while the downloaded games' own setup windows stay English
+- Result-type label for the character tracker is キャラクタートラッカー, while the agent's name stays Character Tracker in English
+- characterscheduleeditormodal Quiet = 控えめ, while the card editor's talkativeness slider says 無口
+- ui.ui.trackercardcolorcontrols.*: 面 / 質感 / 光彩 / かすみ need to be seen on the screen, because they name visual effects
+- ui.game.gamecombatui.log.*: the combat log uses the plain past form (〜した。), as Japanese games do, not です/ます like the rest
+- ui.chat.chatsettingsdrawer.localSidecar: translated as 内蔵モデル(Gemma), because the sibling text says Built-in model; the English still says Local sidecar
+- Backfill = 遡及処理 (the existing term) sounds stiff
+- Genre tones: Campy = わざとらしく大げさ and Gritty = ハードで生々しい are descriptions, there is no fixed Japanese word
+- ui.agents.agenteditor.knowledgeRetrieval: changed to the English agent name so that it matches the agent list
+- Cross-Post description (共通の別のチャットに転送): check that this is what the command does
+- connections.device.*: many older texts say 内蔵のローカルモデル, while the labels now say 内蔵モデル
+- ui.game.gamesurfacecomponent.openLocalAiModel: names the window by its new title 内蔵モデル, although the English still says Local AI Model
+- ui.chat.chatmessage.hiddenFrom and hiddenFromSelectedCharacters: use から隠す like the present neighbours; as a state, に非表示 would be more exact for all of them
+
+These are translation choices, not a native-reader review.

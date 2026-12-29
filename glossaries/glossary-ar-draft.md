@@ -149,3 +149,74 @@ Places that a native reader should look at first:
 - multiplayer.host.tailscaleCommand: left in English, it is a command.
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, second round (2026-12-29)
+
+Buttons, messages and option names that were written in the code until now, and older translations that still used an English or a former name for them. Where this list differs from an earlier section, this list counts.
+
+Chosen terms:
+
+- Latest Stable (channel) = أحدث إصدار مستقر (Staging and UAT stay in English)
+- None (avatar style) = بلا
+- Glued Side Panel = لوحة جانبية ملتصقة
+- Small Circles / Small Rectangles = دوائر صغيرة / مستطيلات صغيرة
+- Classic Dialogue Box = مربع حوار كلاسيكي
+- History Above Dialogue Box = السجل فوق مربع الحوار
+- Active & Hovered = النشطة وتحت المؤشر
+- Every Row = كل الصفوف
+- Bubbles / Linear = فقاعات / خطي
+- Straight / Typographic (quotes) = مستقيمة / طباعية
+- Docked / Floating = مثبتة / عائمة
+- Compact / Standard / Expanded = مضغوط / قياسي / موسع
+- Popular NSFW = محتوى NSFW الشائع
+- AND Any / AND All / NOT All / NOT Any = مع أي منها / مع الكل / ليس الكل / ولا أي منها
+- Fired (sort) = مرات الإطلاق
+- vectorized = محول إلى متجهات
+- Lorebook Marker = علامة كتب المعرفة
+- Listbox / Radios = مربع قائمة / أزرار اختيار
+- tracker art = صورة التتبع
+- wand = العصا
+- feather = تنعيم الحواف
+- slice = تقسيم
+- nudge = إزاحة
+- material = الخامة
+- surface = السطح
+- Stage: Ambient / Blurred / Simple / Spotlight = محيطي / ضبابي / بسيط / ضوء مسلط
+- idle loop / talking loop = مقطع الخمول المتكرر / مقطع التحدث المتكرر
+- prompt override = تجاوز الموجه
+- Model override = تجاوز النموذج
+- Automation & Addons = الأتمتة والملحقات
+- Trigger Cadence = وتيرة التشغيل
+- concurrency limit = حد الطلبات المتزامنة
+- Plot arcs = مسارات الحبكة
+- Strict lore = كتب المعرفة فقط
+- QTE = استجابة سريعة
+- talkativeness = ثرثرة
+- check-in = تواصل
+- HTML artifact = قطعة أثرية بتنسيق HTML
+- Player Setup = إعداد اللاعب
+- Tool (was Function) = أداة
+- Stream responses = البث المتدفق للردود
+
+Places that a native reader should look at first:
+
+- omnibar.categories.connection, ui.chat.homeprofessormarichat.connection, ui.connections.connectioneditor.embeddingConnection, ui.chat.chatsettingsdrawer.selfieConnection: the glossary lists them as out of date, but I left them as اتصال. About 130 older texts use اتصال where the English now says provider, model or account, so they need one pass together.
+- Names that the older pack words in two ways, which I did not unify: World State / حالة العالم; Music DJ / منسق الموسيقى; HUD widgets عناصر واجهة المعلومات / عناصر عرض المعلومات; JSON / جيسون; entry إدخال / مدخل; NPC غير لاعبة / غير القابلة للعب / ثانوية; tracker panel لوحة المتتبعات / لوحة التتبع.
+- ui.cards.cardrpgfields.poolNumber (المخزون) and ui.game.gamecharactersheet.poolNumber (المورد): the RPG pool has two names, each following its own neighbours. One word should be chosen.
+- settings.agentImports.results.character_tracker_update.label: translated as متتبع الشخصيات, while ui.chat.chatsettingsdrawer.autoActiveCharacters.tracker and the six mentions I left out keep Character Tracker in English.
+- ui.panels.regexsection.regexes: the section is named التعبيرات النمطية, but regex scripts are called نصوص Regex elsewhere. In navigation.sidebarHelp.presets I now quote the section's own name.
+- ui.ui.trackercardcolorcontrols.stage: the older translation المرحلة means a phase, not a stage backdrop. It was not in my lists, so I left it.
+- ui.chat.slash.usage.guided, ui.chat.slash.usage.video, ui.connections.connectioneditor.youDonTWantThisSettingOn: older translations that no longer match the present English. They were not in my lists, so I left them.
+- settings.search.mariPermissionsMode.description, generationParameters.reasoningEffort.codexHelp, connections.audioGeneration.speechSettingsHelp: older texts that still quote option names or a path in English. Not in my lists.
+- ui.modals.whatsnewmodal.release251.paragraphs.avatars2dSetup and other old release notes still name the button as تنزيل الوكلاء (Download Agents). Not changed.
+- ui.chat.conversationview.awayRepliesSoon, busyRepliesLater, typing_*, and the combat log and party texts: masculine forms are used for characters whose gender is unknown.
+- ui.game.gamesetupwizard.tones.*, genres.* and difficulties.*: words such as campy, gritty, brutal and whimsical are judgement calls.
+- ui.botBrowser.sort.fresh, ui.chat.conversationcommands.lastCard, crossPost and ticTacToe, the coin sides صورة / كتابة, the combat log phrasing and the reputation words: a native player should read these in place.
+- ui.lorebooks.lorebookentryrow.logic*: very short labels for the selective logic. Check that the four options are clear side by side.
+- ui.panels.advancedsettings.latestChannelFallback: رسمي was chosen to fit the sentence the app assembles around it.
+- ui.ui.gifpicker.fileThenSearchAgain: drops the word 'file', because the sentence is assembled around .env.
+- mari.table.*_two: من الوكلاء and similar read correctly only after a number.
+- ui.ui.generationparameterseditor.sendParameter and generation.parameterError.*: the errors tell the user to turn on sending a parameter, but the switch shows no such visible label.
+- Plural keys whose English has no {{count}}, such as agents.failure.many_zero: the zero form exists for completeness and probably never appears.
+
+These are translation choices, not a native-reader review.

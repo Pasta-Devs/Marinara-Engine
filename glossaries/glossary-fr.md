@@ -948,3 +948,65 @@ Places that a native reader should look at first:
 - Texts about preset markers and agent phases keep Chat History, Chat Summary, Pre-Generation, Parallel and Post-Processing in English, as the app shows them.
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, second round (2026-12-29)
+
+Buttons, messages and option names that were written in the code until now, and older translations that still used an English or a former name for them. Where this list differs from an earlier section, this list counts.
+
+Chosen terms:
+
+- Pre-Generation / Parallel / Post-Processing = Pré-génération / Parallèle / Post-traitement
+- Trigger Cadence = Fréquence de déclenchement
+- Latest Stable = Dernière version stable (in running text: la dernière version stable)
+- Chat History / Chat Summary (preset markers) = Historique du chat / Résumé du chat
+- Lorebook Marker (All / Before / After) = Marqueur de lorebook (tous / avant / après)
+- ID Macro Cards = Fiches par macro d'ID; Agent Data = Données d'agent; Dialogue Examples = Exemples de dialogue
+- Memory Recall stays English; Advanced Memory Recall = Rappel avancé des souvenirs (its existing title); the short name Advanced Memory stays English as in the present texts
+- Docked / Floating (thoughts) = Ancrées / Flottantes; Compact / Standard / Expanded = Compact / Standard / Étendu
+- Glued Side Panel = Panneau latéral collé; History Above Dialogue Box = Historique au-dessus de la boîte de dialogue; Active & Hovered = Actif et survolé; Classic Dialogue Box = Boîte de dialogue classique
+- Built-in model / local sidecar = Modèle intégré
+- tracker agents = agents trackers; Character Tracker / Persona Stats / Custom Tracker (result types only) = Tracker de personnages / Statistiques du persona / Tracker personnalisé; the agent names stay English
+- Inventory Tracker (result type only) = Tracker d'inventaire
+- Context injection = Insertion de contexte; Injections = Insertions
+- Prompt override = Remplacement de prompt
+- concurrency limit = limite de requêtes simultanées; rate limit = limite de débit
+- memory chunk = fragment de souvenir; party card = fiche d'équipe
+- impersonate prompt = prompt d'incarnation; status override = statut manuel; emote = émote
+- Conversation commands: Calls = Appels, Cross-post = Publication croisée, 8-ball pool = Billard américain, Haptics = Haptique, Last Card = Dernière carte, Tic-tac-toe = Morpion, Rock paper scissors = Pierre-feuille-ciseaux
+- Popular NSFW = Populaires NSFW; Hot = Tendances; Fresh = Tout frais; Top rated = Mieux notés
+- Lorebook logic: AND Any = ET au moins une; AND All = ET toutes; NOT All = PAS toutes; NOT Any = PAS une seule
+- DC = DD; LV = NIV; QTE = Réflexes; critical success = SUCCÈS CRITIQUE; defeated = hors de combat
+- strict lore = Lore strict; storyboard director = Réalisation du storyboard
+- Call clips: Idle loop / Talking loop = Boucle d'attente / Boucle de parole; Angry, Crying, Laughing, Sighing = Colère, Pleurs, Rire, Soupir
+- Sprite editor: Brush = Pinceau, Wand = Baguette, Clean = Nettoyer, Erase = Effacer, Blur = Flouter, Feather = adoucissement, Softness = douceur, slice = découpe / découpage, sheet = planche, full-body = en pied, Nudge = Décalage
+- Tracker card colors: Accent = Accent, Surface = Surface, Display = Affichage, Material = Matière, Glow = Lueur, Contrast = Contraste; Soft / Crisp / Vivid = Doux / Net / Vif
+- Tracker card stage = Décor (Ambient = Ambiance, Haze = Brume, Plain = Uni, Spotlight = Projecteur)
+- tracker art = image du tracker
+- Shuffle on / off (Spotify) = Lecture aléatoire activée / désactivée; Repeat = Répétition
+- Checkboxes / Dropdown / Listbox / Radios = Cases à cocher / Liste déroulante / Zone de liste / Boutons radio
+- voice ID, URL, or path = ID, URL ou chemin de la voix; clamped = limité(e)
+- Reputation: Allied, Devoted, Enemy, Friendly, Hostile, Neutral, Unfriendly = Allié, Dévoué, Ennemi, Amical, Hostile, Neutre, Inamical
+
+Places that a native reader should look at first:
+
+- Older texts (163 keys): mostly vous turned into tu (help overlay, sidebar help, Pygmalion, Atlas Cloud, model picker), texts that gave the user a gender, and outdated names (Télécharger des agents = Agent Organizer, Local Model / sidecar = Modèle intégré, Réglages → = Paramètres →, Tracker Panel = Panneau des trackers, mode source = mode code source).
+- ui.modals.storagemigrationnoticemodal.technicalDowngrade: rewritten although it is neither a wrong name nor a gender problem. The old French told people to run the unshard script, while the English now says to restore a full backup.
+- ui.chatSettings.combatstylesection.narrationHelp, connections.embeddingDefault.none and ui.modals.modeldownloadmodal.*: outdated translations rewritten to the present English while the built-in model's name was corrected.
+- connections.defaults.role.main and followsMain: changed from Principal to Main, because the glossary and every other connection text keep Main. connections.defaults.featureOption.random: changed from Aléatoire to Shuffle for the same reason.
+- settings.controls.enableStreaming.* (changed file): left as they are, because the present texts still say what the reworded English says. A closer label for Stream responses would be Réponses en streaming.
+- ui.panels.advancedsettings.youReOnTheLatest / target: the sentence is joined from pieces and now reads 'Tu es à jour : Dernière version stable – cible (...)'. Check it on screen.
+- ui.panels.advancedsettings.latestChannelFallback: 'version publiée', chosen to fit after 'Tu es à jour :'.
+- ui.game.tacticalcombatui.class.*, ui.game.gamesetupwizard.tones.*, ui.game.gamejournal.reputation*: masculine forms, although the character may be a woman.
+- ui.chat.conversationcommands.lastCard, eightBallPool, crossPost: 'Dernière carte', 'Billard américain' and 'Publication croisée' are my own choices. The first may need to stay English if it is meant as the game's name.
+- ui.chat.characterscheduleeditormodal.checkInStyle.*Chip: 'Loquacité rare' and its neighbours are a little stiff.
+- ui.lorebooks.lorebookentryrow.logic*: 'ET au moins une', 'PAS toutes', 'PAS une seule' are feminine because they refer to clés. Check that they are clear without the help text.
+- ui.trackerPanel.charactertrackercard.fieldInSentence, unnamedCharacter, questrow.questInSentence, statbar.statInSentence: written with a demonstrative ('ce champ', 'cette quête') so that 'Retirer …' and 'Portrait de …' read correctly. They fit every place used today, but would not fit a new one that needs the bare noun.
+- ui.trackerPanel.sectioncontrols.addThing: 'Ajouter : {{thing}}' avoids an article that would have to agree with the inserted noun.
+- ui.ui.trackercardcolorcontrols.stage and stageFinishMGC: the older French read stage as a step ('étape'). I took it as the background behind the portrait ('Décor').
+- ui.game.gamesurfacecomponent.elementStrike*: the element's name is inserted as it is and cannot agree.
+- ui.game.tacticalcombatui.range: 'Portée {{range}}' is longer than the English 'Rng'. Check it on a phone.
+- ui.ui.gifpicker.createAFreeKeyPasteItInto, inYour, fileThenSearchAgain: rewritten together so that the joined sentence reads correctly around GIPHY_API_KEY and .env.
+- mari.appearancePacks.party.description: 'entre vous, c'est déjà l'amitié du siècle' is freer than the English, to avoid giving the user a gender.
+- connections.device.installRuntime and its neighbours: 'environnement d'exécution local' follows the glossary but is long for a button.
+
+These are translation choices, not a native-reader review.
