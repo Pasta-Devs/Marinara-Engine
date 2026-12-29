@@ -1205,6 +1205,16 @@ try {
       markerReplies.set("ROUTER_FIXTURE", '{"entryIds":[]}');
       reply = "Agent context.";
       const isAgent = (entry: Captured) => JSON.stringify(entry.body).includes("AGENT_FIXTURE");
+      const sendTurn = async (chatId: string, content: string) => {
+        await chats.createMessage({ chatId, role: "user", content });
+        const before = requests.length;
+        const response = await app.inject({ method: "POST", url: "/api/generate/", payload: { chatId } });
+        assert.equal(response.statusCode, 200, response.body);
+        const turn = requests.slice(before);
+        const mainBody = turn.find((entry) => !isAgent(entry))?.body;
+        assert.ok(mainBody, "the main reply ran");
+        return { turn, mainBody };
+      };
       const generate = async (connectionParameters: unknown, chatParameters?: unknown) => {
         const chatConnection = await connections.create({
           name: "Chat connection",
@@ -1227,13 +1237,7 @@ try {
           activeAgentIds: Object.values(fixtureAgents).map((agent) => agent!.type),
           ...(chatParameters ? { chatParameters } : {}),
         });
-        await chats.createMessage({ chatId: chat.id, role: "user", content: "Open the gate." });
-        const before = requests.length;
-        const response = await app.inject({ method: "POST", url: "/api/generate/", payload: { chatId: chat.id } });
-        assert.equal(response.statusCode, 200, response.body);
-        const turn = requests.slice(before);
-        const mainBody = turn.find((entry) => !isAgent(entry))?.body;
-        assert.ok(mainBody, "the main reply ran");
+        const { turn, mainBody } = await sendTurn(chat.id, "Open the gate.");
         const agentBody = (marker: string) => {
           const body = turn.find((entry) => JSON.stringify(entry.body).includes(marker))?.body;
           assert.ok(body, `${marker} ran on the chat connection`);
@@ -1273,6 +1277,67 @@ try {
       });
       assert.equal(switchedOff.mainBody.top_p, 0.5, "the main reply sends the chat's Top P");
       assert.equal("top_p" in switchedOff.agentBody("CHAT_FIXTURE"), false, "the agent sends no Top P");
+
+      // #12092: Keeper links a new book to the chat without pinning it. Use a key that the ordinary scan won't match.
+      const { persistLorebookKeeperUpdates } =
+        await import("../../../packages/server/src/routes/generate/lorebook-keeper-utils.js");
+      const fact = "The gatekeeper keeps a silver whistle.";
+      const bookId = await persistLorebookKeeperUpdates({
+        lorebooksStore: lorebooks,
+        chatId: chat.id,
+        chatName: chat.name,
+        preferredTargetLorebookId: null,
+        writableLorebookIds: [],
+        updates: [{ name: "Gatekeeper", content: fact, keys: ["never-matched"] }],
+      });
+      assert.ok(bookId);
+      const [keeperEntry] = await lorebooks.listEntries(bookId);
+      assert.ok(keeperEntry);
+      for (const lorebookId of [bookId, lorebook.id]) {
+        const folder = await lorebooks.createFolder(lorebookId, { name: "Secrets", enabled: false });
+        assert.ok(folder);
+        await lorebooks.createEntry({ lorebookId, folderId: folder.id, name: "Hidden", content: "Hidden key" });
+      }
+      for (const book of [
+        { chatId: chat.id, sourceAgentId: null },
+        { chatId: switchedOff.chat.id, sourceAgentId: "lorebook-keeper" },
+      ]) {
+        const other = await lorebooks.create({ ...book, name: "Other", isGlobal: true });
+        await lorebooks.createEntry({ lorebookId: other.id, name: "Other", content: "Unrelated detail" });
+      }
+
+      markerReplies.set("ROUTER_FIXTURE", JSON.stringify({ entryIds: [keeperEntry.id] }));
+      const route = async (sources: Record<string, unknown>, excludedLorebookIds: string[] = []) => {
+        await chats.patchMetadata(chat.id, {
+          activeAgentIds: ["knowledge-router"],
+          knowledgeAgentSources: { "knowledge-router": sources },
+          excludedLorebookIds,
+        });
+        const { turn, mainBody } = await sendTurn(chat.id, "Who stands watch?");
+        const router = turn.find((request) => JSON.stringify(request.body).includes("ROUTER_FIXTURE"));
+        return { catalog: router && JSON.stringify(router.body), prompt: JSON.stringify(mainBody) };
+      };
+      const automatic = { sourceLorebookIds: [] };
+      const routed = await route(automatic);
+      assert.ok(routed.catalog?.includes(keeperEntry.id), "Router sees the chat's unpinned Keeper entry");
+      assert.doesNotMatch(routed.catalog, /Hidden key|Unrelated detail/);
+      assert.ok(routed.prompt.includes(fact), "the selected fact reaches the main prompt");
+      assert.equal((await route(automatic, [bookId])).catalog, undefined, "excluded Keeper book");
+
+      await chats.patchMetadata(chat.id, { activeLorebookIds: [lorebook.id] });
+      const pinned = await route(automatic);
+      assert.ok(pinned.catalog?.includes("The gate is locked."), "Router keeps the pinned source");
+      assert.ok(pinned.catalog.includes(keeperEntry.id), "Keeper's book joins the pinned source");
+      assert.doesNotMatch(pinned.catalog, /Hidden key|Unrelated detail/);
+      const fixed = await route({ sourceLorebookIds: [lorebook.id] });
+      assert.ok(fixed.catalog?.includes("The gate is locked."));
+      assert.ok(!fixed.catalog.includes(keeperEntry.id), "fixed sources still override the chat");
+      assert.ok(!fixed.prompt.includes(fact), "a returned ID outside the catalog cannot inject the entry");
+      assert.equal(
+        (await route({ ...automatic, useChatActiveLorebooks: false })).catalog,
+        undefined,
+        "chat sources off",
+      );
     } finally {
       markerReplies.clear();
       await app.close();

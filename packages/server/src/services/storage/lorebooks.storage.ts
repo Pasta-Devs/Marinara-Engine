@@ -311,6 +311,7 @@ const ACTIVE_ENTRY_TABLES = [
  */
 export type ActiveEntriesRead = {
   key?: string;
+  books?: ReadonlyArray<{ id: string; chatId?: string | null; sourceAgentId?: string | null }>;
   entries?: Array<ReturnType<typeof parseEntryRow>>;
 };
 
@@ -1069,7 +1070,10 @@ export function createLorebooksStorage(db: DB) {
       }
 
       const bookIds = relevantBooks.map((b) => b.id);
-      if (bookIds.length === 0) return [];
+      if (bookIds.length === 0) {
+        if (read) Object.assign(read, { key, books: [], entries: [] });
+        return [];
+      }
       const excludedVectorBookIds = new Set(
         relevantBooks.filter((book) => book.excludeFromVectorization).map((book) => book.id),
       );
@@ -1102,7 +1106,7 @@ export function createLorebooksStorage(db: DB) {
         disabledFolderIds.size === 0
           ? parsed
           : parsed.filter((e) => !e.folderId || !disabledFolderIds.has(e.folderId as string));
-      if (read && key !== undefined) Object.assign(read, { key, entries });
+      if (read) Object.assign(read, { key, books: relevantBooks, entries });
       return entries;
     },
 

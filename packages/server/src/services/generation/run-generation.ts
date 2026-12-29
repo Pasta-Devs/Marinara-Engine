@@ -4057,17 +4057,18 @@ export function createGenerationRunner(
                 presets.listChoiceBlocksForPreset(presetId),
               ]).then(([sections, groups, choiceBlocks]) => ({ sections, groups, choiceBlocks, choices: chatChoices }))
             : undefined;
-        // Read once here and reused by the semantic lorebook check and the lorebook scan below.
+        // Reuse the prompt's scoped entries until a lorebook write invalidates the read.
         const activeEntriesRead: ActiveEntriesRead = {};
+        const lorebookScopeFilters = {
+          chatId: input.chatId,
+          characterIds: withIdentityLorebookScope(promptCharacterIds),
+          personaId,
+          activeLorebookIds: chatActiveLorebookIds,
+          excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
+          excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
+        };
         const decisionActiveLorebookEntries = await lorebooksStore.listActiveEntries(
-          {
-            chatId: input.chatId,
-            characterIds: withIdentityLorebookScope(promptCharacterIds),
-            personaId,
-            activeLorebookIds: chatActiveLorebookIds,
-            excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
-            excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
-          },
+          lorebookScopeFilters,
           activeEntriesRead,
         );
         const promptDecisionTexts = collectTurnDecisionTexts({
@@ -4403,14 +4404,6 @@ export function createGenerationRunner(
         const knowledgeRouterExcludedLorebookEntryIds = new Set<string>();
         let knowledgeRouterActivationPassCompleted = false;
         try {
-          const lorebookScopeFilters = {
-            chatId: input.chatId,
-            characterIds: withIdentityLorebookScope(promptCharacterIds),
-            personaId,
-            activeLorebookIds: chatActiveLorebookIds,
-            excludedLorebookIds: lorebookScopeExclusions.excludedLorebookIds,
-            excludedSourceAgentIds: lorebookScopeExclusions.excludedSourceAgentIds,
-          };
           const activeEntries = decisionActiveLorebookEntries as LorebookEntry[];
           const hasVectorizedEntries = activeEntries.some(
             (entry) => Array.isArray(entry.embedding) && entry.embedding.length > 0,
@@ -7960,18 +7953,25 @@ export function createGenerationRunner(
         let knowledgeRouterKeywordScanEntries: LorebookEntry[] = [];
         if (knowledgeRouterAgent) {
           try {
-            const { sourceLorebookIds: rawSourceIds, source } = resolveKnowledgeSourceLorebookIds({
+            // Keeper can finish a write while the prompt is being built. Read the books and entries together.
+            const activeEntries = await lorebooksStore.listActiveEntries(lorebookScopeFilters, activeEntriesRead);
+            // Keeper links its books to the chat without pinning them. Other automatic sources stay out of Router.
+            const keeperIds = (activeEntriesRead.books ?? [])
+              .filter((book) => book.chatId === input.chatId && book.sourceAgentId === "lorebook-keeper")
+              .map((book) => book.id);
+            const { sourceLorebookIds, source } = resolveKnowledgeSourceLorebookIds({
               settings: knowledgeRouterAgent.settings,
-              chatActiveLorebookIds: chatActiveLorebookIds,
+              chatActiveLorebookIds: [...chatActiveLorebookIds, ...keeperIds],
             });
-            const sourceIds = await filterChatActiveLorebookSourceIdsForPrompt(rawSourceIds, source);
-            if (sourceIds.length > 0) {
-              // #9999: as the active swipes read it, like the prompt: an entry a swiped-away reply wrote is not a
-              // candidate, and one it rewrote reads as its earlier version.
-              const entries = (await lorebooksStore.withActiveSwipes(
-                await lorebooksStore.listEntriesByLorebooks(sourceIds),
-                loreSwipeOverride,
-              )) as LorebookEntry[];
+            if (sourceLorebookIds.length > 0) {
+              // The prompt read already applied chat exclusions, room access and disabled folders.
+              const sourceIds = new Set(sourceLorebookIds);
+              const candidates =
+                source === "manual"
+                  ? ((await lorebooksStore.listEntriesByLorebooks(sourceLorebookIds)) as LorebookEntry[])
+                  : (activeEntries as LorebookEntry[]).filter((entry) => sourceIds.has(entry.lorebookId));
+              // #9999: read the same swipe as the prompt, including the previous text of a rewritten entry.
+              const entries = await lorebooksStore.withActiveSwipes(candidates, loreSwipeOverride);
               // Honor per-chat entry state overrides — a user can disable an entry for
               // this chat without touching the global lorebook, and ephemeral entries
               // carry per-chat countdown state. Mirrors the projection the standard
