@@ -26,6 +26,7 @@ import { useUpdateLorebookFolder, useDeleteLorebookFolder, useCloneLorebookFolde
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { canReparentFolder, collectFolderSubtreeIds, type LorebookFolder } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { TOKEN_COLUMN } from "./LorebookEntryRow";
 
 interface Props {
   folder: LorebookFolder;
@@ -344,7 +345,7 @@ export function LorebookFolderRow({
               onChange={(next) => handleParentChange(next || null)}
               title={localizeUi("ui.lorebooks.lorebookfolderrow.nestThisFolderUnderAnotherFolder")}
               label={localizeUi("ui.lorebooks.lorebookfolderrow.parentFolder")}
-              className="mari-editor-field max-w-[4.75rem] truncate px-1 py-0.5 text-[0.625rem] text-[var(--marinara-editor-muted)] sm:max-w-[7rem] sm:px-1.5"
+              className="mari-editor-field max-w-[4.75rem] truncate px-1 py-0.5 text-[0.625rem] text-[var(--marinara-editor-muted)] sm:max-w-[7rem] sm:px-1.5 @min-[53rem]/entries:w-[6.25rem]"
               options={[
                 { value: "", label: localizeUi("ui.lorebooks.lorebookfolderrow.topLevel") },
                 ...parentOptions.map((candidate) => ({
@@ -356,12 +357,14 @@ export function LorebookFolderRow({
           </div>
         )}
 
-        {/* Entry count badge */}
-        <span
-          className="mari-editor-chip shrink-0 px-1.5 py-0.5 text-[0.625rem] sm:px-2"
-          title={localizeUi("ui.lorebooks.lorebookfolderrow.entriesInThisFolder", { count: entryCount })}
-        >
-          {entryCount}
+        {/* Entry count badge, in the column of the entries' token counts */}
+        <span className={cn("contents @min-[30rem]/entries:flex", TOKEN_COLUMN)}>
+          <span
+            className="mari-editor-chip shrink-0 px-1.5 py-0.5 text-[0.625rem] sm:px-2"
+            title={localizeUi("ui.lorebooks.lorebookfolderrow.entriesInThisFolder", { count: entryCount })}
+          >
+            {entryCount}
+          </span>
         </span>
 
         {/* Clone — deep-copies the folder, its entries, and its sub-folders */}
