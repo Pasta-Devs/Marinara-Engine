@@ -300,7 +300,7 @@ function memoryOutputBudget(
 /**
  * The reasoning a memory call asks for (#8983): the level, or Off, chosen on its connection, as every agent call sends
  * it (#7131), or medium with none saved on Gemini 4 Argon and Carbon, which cannot turn thinking off; otherwise none, so a short summary or decision does not spend its output allowance thinking, unless the
- * connection switched Reasoning Effort's Send off (then the provider's default stands).
+ * connection switched Reasoning effort's Send off (then the provider's default stands).
  */
 function memoryReasoning(resolved: {
   reasoning?: { reasoningEffort?: ChatOptions["reasoningEffort"]; enableThinking: boolean };
@@ -349,7 +349,7 @@ function recordRevision(record: StoredRecord): string {
     hasSceneTimelineCorrection(record) ? record.timeline : null,
   ]);
 }
-/** A ranged Chat Summary entry or a hand-edited summary of the scene, as summary requests show it. */
+/** A ranged Chat summary entry or a hand-edited summary of the scene, as summary requests show it. */
 function entryInput(content: string): string {
   return `User-corrected summary (preserve every character condition):\n${content}`;
 }
@@ -1449,7 +1449,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     const chat = await chats.getById(chatId);
     if (!chat || (chat.mode !== "roleplay" && chat.mode !== "game")) {
       parsedMessageExtras.delete(chatId);
-      throw new Error("Advanced Memory is available only for Roleplay and Game chats");
+      throw new Error("Advanced memory is available only for Roleplay and Game chats");
     }
     const metadata: Metadata = {
       ...object(chat.metadata),
@@ -1705,7 +1705,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
   ) {
     abortIfNeeded(options.signal);
     const fresh = await context(ctx.chatId);
-    if (!fresh.settings.enabled) throw new Error("Advanced Memory was disabled");
+    if (!fresh.settings.enabled) throw new Error("Advanced memory was disabled");
     if (policyFingerprint(fresh) !== policyFingerprint(ctx))
       throw new Error("Character knowledge changed during memory preparation; retry");
     const ids = new Set(source.map((message) => message.id));
@@ -1850,7 +1850,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     );
     const result = await completeAgentCall(
       { signal: options.signal, agentProgress: options.agentProgress },
-      [{ id: "advanced-recall", type: "advanced-recall", name: "Advanced Recall", phase: "post_processing" }],
+      [{ id: "advanced-recall", type: "advanced-recall", name: "Advanced recall", phase: "post_processing" }],
       resolved.provider,
       messages,
       {
@@ -2058,13 +2058,13 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     };
   }
 
-  /** Ask the Decision model when it is on for Advanced Memory, otherwise the memory helper. */
+  /** Ask the decision model when it is on for advanced memory, otherwise the memory helper. */
   async function decideVisibility(plan: VisibilityPlan, options: AdvancedMemoryOperationOptions) {
     plan.asked = true;
     const { ctx } = plan;
     if (ctx.settings.decisionEnabled) {
       const backend = await memoryDecisionBackend(ctx, options);
-      if (!backend) throw new Error("The Advanced Memory Decision connection is unavailable");
+      if (!backend) throw new Error("The advanced memory decision connection is unavailable");
       const ask = presenceAsk(plan, backend.maxStateTokens);
       const scores = await askDecisionPresence(backend, ask.state, ask.questions, options.signal);
       plan.hidden = scores && hiddenFromScores(plan, scores, backend.calibration.defaultThreshold);
@@ -2182,7 +2182,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
       maxContext: storedConnection?.maxContext,
     }).effectiveMaxContext;
     // Keep room for reasoning independently of the recap's requested length.
-    // A larger Chat Summary output setting remains authoritative.
+    // A larger Chat summary output setting remains authoritative.
     const visible = Math.max(8196, clampRoleplaySummaryMaxTokens(ctx.metadata.summaryMaxTokens));
     // #8983: a level chosen on the connection gets its thinking room on top, as an agent call's does.
     const outputBudget = memoryOutputBudget(resolved, storedConnection, visible);
@@ -2363,7 +2363,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
         if (!text) {
           const result = await completeAgentCall(
             { signal: options.signal, agentProgress: options.agentProgress },
-            [{ id: "advanced-recall", type: "advanced-recall", name: "Advanced Recall", phase: "post_processing" }],
+            [{ id: "advanced-recall", type: "advanced-recall", name: "Advanced recall", phase: "post_processing" }],
             resolved.provider,
             [
               { role: "system", content: instruction },
@@ -2391,7 +2391,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
             );
           if (result.finishReason === "length")
             throw new Error(
-              "The summary model reached its output limit before completing the summary. Raise Chat Summary's Maximum output size or lower Reasoning Effort, then resume preparation.",
+              "The summary model reached its output limit before completing the summary. Raise Chat summary's Maximum output size or lower Reasoning effort, then resume preparation.",
             );
           if (replyUnfinished(result.finishReason) || result.toolCalls?.length)
             throw new Error(
@@ -2601,7 +2601,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
           );
           const result = await completeAgentCall(
             { signal: options.signal, agentProgress: options.agentProgress },
-            [{ id: "advanced-recall", type: "advanced-recall", name: "Advanced Recall", phase: "post_processing" }],
+            [{ id: "advanced-recall", type: "advanced-recall", name: "Advanced recall", phase: "post_processing" }],
             resolved.provider,
             [
               { role: "system", content: system },
@@ -2782,7 +2782,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
 
   /**
    * Whether a recollection copies a phrase of four words in a row from what its character couldn't know: a scene
-   * message hidden from them, or a part of the scene's summary or a supplied Chat Summary (`extras`) written for
+   * message hidden from them, or a part of the scene's summary or a supplied Chat summary (`extras`) written for
    * others. A phrase they could read anywhere in the chat, or in their own card, is theirs. So is one made only of
    * words they read in several messages, such as "I don't want to". Copying is the leak a model makes most.
    */
@@ -3089,7 +3089,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     });
   }
 
-  /** Chat Summary entries with a message range inside these scene messages, which the scene's summary honors. */
+  /** Chat summary entries with a message range inside these scene messages, which the scene's summary honors. */
   function rangedEntries(ctx: Context, source: readonly AdvancedMemoryMessage[]) {
     return sourceEntries(ctx, source, false).filter((entry) => entry.messageIds?.length || entry.rangeStartIndex);
   }
@@ -3156,7 +3156,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
       readers.length > 1
         ? scopeCharacterSummary(text, readers, 0, (part, known) =>
             // Check what scoping left (variable conditions mixed with names, {{char}}) for each reader. A part
-            // keeps its line breaks, as the Chat Summary's parts do, since a section's own line break is in it;
+            // keeps its line breaks, as the Chat summary's parts do, since a section's own line break is in it;
             // the whole is trimmed, as a single reader's is.
             markReaderVersions(known, readers.length, (reader) =>
               part.includes("{{") ? render(part, reader, false) : part,
@@ -3352,7 +3352,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
         abortIfNeeded(options.signal);
         if (result.finishReason === "length")
           throw new Error(
-            "The scene helper reached its output limit before completing its decision. Raise Chat Summary's Maximum output size or lower Reasoning Effort, then retry.",
+            "The scene helper reached its output limit before completing its decision. Raise Chat summary's Maximum output size or lower Reasoning effort, then retry.",
           );
         if (replyUnfinished(result.finishReason) || result.toolCalls?.length)
           throw new Error("The scene helper did not complete its scene decision; retry preparation");
@@ -4012,7 +4012,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
   ): Promise<void> {
     const current = activeOperations.get(chatId);
     if (current?.resetting)
-      return Promise.reject(new Error("Advanced Memory is being reset; prepare again when it finishes"));
+      return Promise.reject(new Error("Advanced memory is being reset; prepare again when it finishes"));
     if (current)
       return (async () => {
         abortIfNeeded(options.signal);
@@ -4020,7 +4020,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
         const cancelled = new Promise<never>((_, reject) => {
           rejectWait = reject;
         });
-        const abort = () => rejectWait(options.signal?.reason ?? new Error("Advanced Memory wait cancelled"));
+        const abort = () => rejectWait(options.signal?.reason ?? new Error("Advanced memory wait cancelled"));
         options.signal?.addEventListener("abort", abort, { once: true });
         try {
           // This caller owns its wait; only the initiating caller or explicit Cancel owns shared work.
@@ -4445,7 +4445,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
               );
             const sceneErrors = {
               length:
-                "The scene helper reached its output limit before completing its decision. Raise Chat Summary's Maximum output size or lower Reasoning Effort, then retry.",
+                "The scene helper reached its output limit before completing its decision. Raise Chat summary's Maximum output size or lower Reasoning effort, then retry.",
               incomplete: "The scene helper did not complete its scene decision; retry the post-generation check",
             };
             const askScene = (messages: HelperMessages) =>
@@ -4852,9 +4852,9 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
                 ),
               }) !== preparationPolicyRevision(ctx)
             )
-              throw new Error("Chat Summaries changed during preparation; retry");
+              throw new Error("Chat summaries changed during preparation; retry");
             const freshState = object(fresh.advancedMemoryState);
-            if (freshState.resetRevision !== state.resetRevision) throw new Error("Advanced Memory was reset");
+            if (freshState.resetRevision !== state.resetRevision) throw new Error("Advanced memory was reset");
             const entries = [
               ...previousEntries,
               createChatSummaryEntry(
@@ -5131,7 +5131,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
               ),
             }) !== preparationPolicyRevision(ctx)
           )
-            throw new Error("Chat Summaries changed while being combined; retry");
+            throw new Error("Chat summaries changed while being combined; retry");
           const timestamp = now();
           const combined = createChatSummaryEntry(
             {
@@ -5252,9 +5252,9 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     const liveCtx = await context(input.chatId);
     if (missingKnowledge(liveCtx).length)
       throw new Error(
-        "Confirm each character's historical knowledge range in Chat Settings before using Advanced Memory",
+        "Confirm each character's historical knowledge range in Chat settings before using advanced memory",
       );
-    if (!liveCtx.settings.enabled) throw new Error("Advanced Memory is disabled");
+    if (!liveCtx.settings.enabled) throw new Error("Advanced memory is disabled");
     const fullById = new Map(liveCtx.messages.map((message) => [message.id, message]));
     const sources = input.messages.map((message) => ({
       ...message,
@@ -5275,7 +5275,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     const ctx = { ...liveCtx, messages: sources, visibilityReaders: undefined };
     const audience = input.audienceMode !== "owner" ? [...new Set(input.audienceCharacterIds)].sort() : [];
     if (ctx.individual && !audience.length && input.audienceMode !== "owner")
-      throw new Error("Individual Advanced Memory requires a responding character");
+      throw new Error("Individual advanced memory requires a responding character");
     const eligible = allowed(ctx, sources, audience);
     const eligibleIds = new Set(eligible.map((message) => message.id));
     const visible = eligible.filter((message) => object(message.extra).hiddenFromAI !== true);
@@ -5445,7 +5445,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     const latestSize = historySize(ctx, live.slice(-1));
     if (tokenSize(chatSummary) + latestSize > budget) {
       const remaining = budget - latestSize - 64;
-      if (remaining < 64) throw new Error("The latest message cannot fit; increase the Advanced Memory context limit");
+      if (remaining < 64) throw new Error("The latest message cannot fit; increase the advanced memory context limit");
       chatSummary = fitText(chatSummary, remaining);
       receipt.reasons.push("constant-summary-excerpts-until-background-combine");
     }
@@ -5465,7 +5465,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
       }
       if (!prefixLength || historySize(ctx, live.slice(prefixLength)) > liveBudget)
         throw new Error(
-          "The latest message cannot fit without losing necessary context; increase the Advanced Memory context limit",
+          "The latest message cannot fit without losing necessary context; increase the advanced memory context limit",
         );
       // An unfinished scene stays open. Keep bounded original text without invoking
       // a summarizer before the reply or saving a truncated replacement summary.
@@ -6140,7 +6140,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
   async function prepare(input: PrepareAdvancedMemoryInput): Promise<PreparedAdvancedMemory> {
     abortIfNeeded(input.signal);
     if (activeOperations.get(input.chatId)?.resetting)
-      throw new Error("Advanced Memory is being reset; prepare again when it finishes");
+      throw new Error("Advanced memory is being reset; prepare again when it finishes");
     // Read the saved archive without joining a background model request. The
     // caller validates this snapshot again immediately before sending the prompt.
     return prepareImpl(input);
@@ -6290,7 +6290,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     } else if (incoming.decisionConnectionId) {
       const selected = await connections.getById(incoming.decisionConnectionId);
       if (!selected || selected.provider !== "decision")
-        throw new Error("Select a saved Decision connection for Advanced Memory");
+        throw new Error("Select a saved decision connection for advanced memory");
     }
     let settingsChanged = false;
     let recollect = false;
@@ -6309,7 +6309,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
           // Disabling needs no transcript scan or validation of stale references.
           const mode = (await chats.getById(chatId))?.mode;
           if (mode !== "roleplay" && mode !== "game")
-            throw new Error("Advanced Memory is available only for Roleplay and Game chats");
+            throw new Error("Advanced memory is available only for Roleplay and Game chats");
         } else {
           const ctx = await context(chatId);
           // The GM is a Game chat's only reader; a narrator or knowledge range saved there is never used.
@@ -6344,7 +6344,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
         touchUpdatedAt: false,
         afterWrite: () => {
           if (settingsChanged)
-            activeOperations.get(chatId)?.controller.abort(new Error("Advanced Memory settings changed"));
+            activeOperations.get(chatId)?.controller.abort(new Error("Advanced memory settings changed"));
         },
       },
     );
@@ -6369,7 +6369,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
   // its existing save queue, without cancelling a later newly enabled worker.
   function cancelActiveOperation(chatId: string) {
     const current = activeOperations.get(chatId);
-    if (!current?.resetting) current?.controller.abort(new Error("Advanced Memory preparation cancelled"));
+    if (!current?.resetting) current?.controller.abort(new Error("Advanced memory preparation cancelled"));
   }
 
   async function cancel(chatId: string) {
@@ -6387,7 +6387,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
   function reset(chatId: string): Promise<AdvancedMemoryStatus> {
     const current = activeOperations.get(chatId);
     if (current?.resetting) return current.promise.then(() => status(chatId));
-    current?.controller.abort(new Error("Advanced Memory was reset"));
+    current?.controller.abort(new Error("Advanced memory was reset"));
     const controller = new AbortController();
     const promise = serialized(chatId, async () => {
       // A job's cancellation handler persists progress after leaving the record queue.
@@ -6475,7 +6475,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     // A user edit takes priority over background model work. Keep the write in
     // the queue so cancelled preparation cannot overwrite the correction.
     const operation = activeOperations.get(chatId);
-    if (!operation?.resetting) operation?.controller.abort(new Error("Advanced Memory record changed"));
+    if (!operation?.resetting) operation?.controller.abort(new Error("Advanced memory record changed"));
     return serialized(chatId, async () => {
       await operation?.promise.catch(() => undefined);
       const ctx = await context(chatId);
@@ -6641,7 +6641,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
     if (requested.kind === "excerpt" || requested.id === requested.sceneId)
       throw new Error("Only a saved summary can be deleted");
     const operation = activeOperations.get(chatId);
-    if (!operation?.resetting) operation?.controller.abort(new Error("Advanced Memory record deleted"));
+    if (!operation?.resetting) operation?.controller.abort(new Error("Advanced memory record deleted"));
     return serialized(chatId, async () => {
       await operation?.promise.catch(() => undefined);
       await context(chatId);
@@ -6922,13 +6922,13 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
       automaticPolicies.current === currentPolicy &&
       strings(automaticPolicies.previous).includes(receipt.policyRevision);
     if (!ctx.settings.enabled || (receipt.policyRevision !== currentPolicy && !unchangedByUser))
-      throw new Error("Advanced Memory settings or summary corrections changed before generation; retry");
+      throw new Error("Advanced memory settings or summary corrections changed before generation; retry");
     if (advancedMemorySourceFingerprint(ctx.messages) !== receipt.sourceFingerprint)
       throw new Error("Chat history changed before generation; retry");
     const { boundaryIndex } = contextBoundary(ctx, null);
     const preparedBoundary = ctx.messages.findIndex((message) => message.id === receipt.boundaryMessageId);
     if (preparedBoundary < boundaryIndex)
-      throw new Error("The shared Advanced Memory history cutoff changed before generation; retry");
+      throw new Error("The shared advanced memory history cutoff changed before generation; retry");
     const current = await records(chatId);
     for (const [id, revision] of Object.entries(receipt.recordRevisions)) {
       const record = current.find((item) => item.id === id);
@@ -7255,7 +7255,7 @@ export function createAdvancedMemoryService(db: DB, { includeExcerptsInStatus = 
       !Array.isArray(data.records) ||
       !Array.isArray(data.sources)
     )
-      throw new Error("Invalid Advanced Memory export");
+      throw new Error("Invalid advanced memory export");
     return serialized(chatId, async () => {
       const ctx = await context(chatId);
       const idMap = new Map<string, string>();

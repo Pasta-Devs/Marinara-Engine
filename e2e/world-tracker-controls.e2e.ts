@@ -210,7 +210,7 @@ for (const theme of ["light", "dark"] as const) {
 }
 
 // #12049: the calendar icon beside the date opens a date picker in both places that show the date.
-for (const place of ["Tracker Panel", "World State panel"] as const) {
+for (const place of ["Tracker panel", "World State panel"] as const) {
   test(`the calendar icon in the ${place} sets the date`, async ({ page, request, isMobile }) => {
     const chat = await createChat(request, {
       name: "World date fixture",
@@ -223,7 +223,7 @@ for (const place of ["Tracker Panel", "World State panel"] as const) {
     const savedDate = async () => (await (await request.get(state)).json()).date;
     try {
       await setDate("Thursday, October 14, 2026");
-      const inPanel = place === "Tracker Panel";
+      const inPanel = place === "Tracker panel";
       await prepareApp(page, {
         chatId: chat.id,
         ui: {
@@ -234,7 +234,7 @@ for (const place of ["Tracker Panel", "World State panel"] as const) {
         },
       });
       await page.goto("/");
-      // The Tracker Panel opens by itself on a computer; the others start as a button.
+      // The Tracker panel opens by itself on a computer; the others start as a button.
       const opener = inPanel
         ? "[data-tracker-panel-toggle=bubble]"
         : `[data-window$="${isMobile ? "world" : "trackers"}"]`;

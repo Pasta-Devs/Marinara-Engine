@@ -85,7 +85,7 @@ If it did not work: an error that says "TTS provider unreachable" means Marinara
 
 Marinara waits up to 60 seconds for each spoken line. A voice server on your own computer, especially a laptop, can need longer for a long line. Raise **Request timeout (seconds)** under **More** in **Voice settings** (the sliders icon beside **Voice** on the **Jobs** tab). The range is 10 to 3,600 seconds.
 
-An Audio account has its own **Request timeout (seconds)**, below **Default voice** in its model's **Edit model** window and in **Voice settings**. Chats that speak through an Audio account, including one picked for the **Voice** job, use that limit. The limit in **Voice settings** covers speech from those settings, including **Preview**. If a line takes too long, the error says how many seconds Marinara waited and which setting to raise.
+An audio account has its own **Request timeout (seconds)**, below **Default voice** in its model's **Edit model** window and in **Voice settings**. Chats that speak through an audio account, including one picked for the **Voice** job, use that limit. The limit in **Voice settings** covers speech from those settings, including **Preview**. If a line takes too long, the error says how many seconds Marinara waited and which setting to raise.
 
 ## Choose voices
 
@@ -111,11 +111,11 @@ If no ElevenLabs voices load, every voice picker shows a field for a voice ID in
 2. Pick a character or persona in the left list and a voice in the right list.
 3. Repeat for each one.
 
-You can also set a character's voice in the **Voice** section of the **Character Editor**. This setting changes the same entry as **Voice settings**. While the characters share one voice, the section says **All characters share one voice right now.** Click **Use a voice per character** to switch, then pick a voice. Click **Open Text to Speech settings** to reach **Voice settings**. **Refresh** in **Character and persona voices** reloads the voice list. Create your characters first. With none, the button reads **Create character**.
+You can also set a character's voice in the **Voice** section of the **Character editor**. This setting changes the same entry as **Voice settings**. While the characters share one voice, the section says **All characters share one voice right now.** Click **Use a voice per character** to switch, then pick a voice. Click **Open Text to speech settings** to reach **Voice settings**. **Refresh** in **Character and persona voices** reloads the voice list. Create your characters first. With none, the button reads **Create character**.
 
 A character without a personal voice uses the voice of a card with a matching name, such as the original of an AU copy. Otherwise it uses the shared voice. See [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
 
-A line that starts with the name of a character in the chat or your persona and a colon, such as `Lilya: I was hoping you'd stop by!`, is read in that character's voice, and the name and colon are not read. A character's **Convo Display Name** works the same way.
+A line that starts with the name of a character in the chat or your persona and a colon, such as `Lilya: I was hoping you'd stop by!`, is read in that character's voice, and the name and colon are not read. A character's **Convo display name** works the same way.
 
 ### Narrator voice
 
@@ -125,15 +125,15 @@ Narration is text no single character speaks, such as scene description or a gam
 2. Leave **Narrator source** on **Same as character voices**, or pick another voice model for narration.
 3. Pick a voice.
 
-Marinara uses the narrator voice when a line's speaker is Narrator, GM, Game Master or System, in Roleplay and Conversation messages, for the narration that **Roleplay speaker extractor** separates from dialogue, and for Game Mode narration with no named speaker. With ElevenLabs, pick a narrator voice here. If you leave it empty, narration can use another voice only when a global voice is set.
+Marinara uses the narrator voice when a line's speaker is Narrator, GM, Game Master or System, in Roleplay and Conversation messages, for the narration that **Roleplay speaker extractor** separates from dialogue, and for Game mode narration with no named speaker. With ElevenLabs, pick a narrator voice here. If you leave it empty, narration can use another voice only when a global voice is set.
 
-**Narrator source** lists the voice models of your Audio accounts and the voice services that the **Voice** picker marks **This device**, such as **Local PocketTTS** and, once a built-in voice model is downloaded, **Built-in model (TTS)**. Narration then speaks through that source and the voice you pick below it, while characters and personas keep the main voice model. For example, the built-in model can read narration for free while ElevenLabs reads the dialogue. If you leave the voice empty, narration uses that source's default voice. ElevenLabs has none of its own, so for ElevenLabs pick a voice here or set **Default voice** on its model. Without one, narration goes back to the character voices' model.
+**Narrator source** lists the voice models of your audio accounts and the voice services that the **Voice** picker marks **This device**, such as **Local PocketTTS** and, once a built-in voice model is downloaded, **Built-in model (TTS)**. Narration then speaks through that source and the voice you pick below it, while characters and personas keep the main voice model. For example, the built-in model can read narration for free while ElevenLabs reads the dialogue. If you leave the voice empty, narration uses that source's default voice. ElevenLabs has none of its own, so for ElevenLabs pick a voice here or set **Default voice** on its model. Without one, narration goes back to the character voices' model.
 
 If that account is deleted or that source is no longer offered, for example after the built-in model is removed, narration goes back to the character voices' model and narrator voice. **Voice settings** says so under **Narrator source** until you choose another source.
 
-### Random NPC voices (Game Mode only)
+### Random NPC voices
 
-This setting gives minor game characters that Game Mode tracks a voice from the ones you tick. It has no effect in Conversation. In Roleplay, it works only with **Roleplay speaker extractor** on, for speakers without a voice.
+This setting gives minor game characters that Game mode tracks a voice from the ones you tick. It has no effect in Conversation. In Roleplay, it works only with **Roleplay speaker extractor** on, for speakers without a voice.
 
 1. In **Random NPC voices**, turn on **Choose voices for random NPCs**. Marinara ticks the voices it knows to be male or female.
 2. In **Voices for male NPCs** and **Voices for female NPCs**, tick each of your voices that NPCs may use. If no ElevenLabs voices load, enter a voice ID there and click **Add voice ID**.
@@ -142,7 +142,7 @@ Each list starts with the voices known to be of that gender. Voices whose gender
 
 A tracked NPC without a personal voice gets a stable pick from the matching list and keeps it for the session. An NPC with an assigned voice keeps that voice. NPCs with unclear gender pick from both lists.
 
-To pick the voice of one NPC yourself, use that NPC's row in the Adventure Journal. See [NPC voices](../game/party-and-npcs.md#npc-voices).
+To pick the voice of one NPC yourself, use that NPC's row in the Adventure journal. See [NPC voices](../game/party-and-npcs.md#npc-voices).
 
 ## Audio format and speed
 
@@ -167,7 +167,7 @@ Each **Auto-play** toggle reads one kind of new message as soon as it finishes g
 
 - **Roleplay messages**: new Roleplay replies.
 - **Conversation messages**: new Conversation replies.
-- **Game narration**: new Game Mode narration and combat lines.
+- **Game narration**: new Game mode narration and combat lines.
 - **Progressive playback**: starts the first line of a multi-line reply at once instead of waiting for the whole reply.
 - **Only read dialogues**: reads only quoted or tagged spoken lines and skips plain narration.
 
@@ -177,7 +177,7 @@ In Roleplay, voice preparation starts as soon as the main reply is saved. If an 
 
 ### Roleplay sound cues
 
-When Auto-play or **Speak** reads a Roleplay reply, each sound from **Sound Cues** plays where the character wrote it, between two spoken lines. A line with a sound in the middle is read in two parts, with the sound between them. The next line does not wait for the sound to end.
+When Auto-play or **Speak** reads a Roleplay reply, each sound from **Sound cues** plays where the character wrote it, between two spoken lines. A line with a sound in the middle is read in two parts, with the sound between them. The next line does not wait for the sound to end.
 
 - If a sound is still being generated, the reading waits up to 20 seconds for it. If the sound fails to generate, the reading continues without it.
 - With **Only read dialogues** on, a sound in narration that is not read plays before the next spoken line.
@@ -214,7 +214,7 @@ Once a model is on the **Voice** job, a **Speak** button (a speaker icon) appear
 - Click it again while it plays to stop. The tooltip reads **Stop speaking**.
 - A message with no readable text, such as only an image, or only emojis and stickers while **Skip emojis and stickers** is on, shows **No dialogue to speak** and stays disabled. With **Roleplay speaker extractor** on, **Speak** stays enabled on a Roleplay reply with only emojis or stickers, but reads nothing.
 
-In Roleplay, **Voice controls** (the headphones icon) under **More actions** has more buttons. While a message speaks, it shows **Pause speaking**, **Resume speaking** and **Restart speaking**. It also holds the **Line volume** slider, from 0 to 100 percent (default 50), which is separate from the Game Mode mixer and the Conversation call volume.
+In Roleplay, **Voice controls** (the headphones icon) under **More actions** has more buttons. While a message speaks, it shows **Pause speaking**, **Resume speaking** and **Restart speaking**. It also holds the **Line volume** slider, from 0 to 100 percent (default 50), which is separate from the Game mode mixer and the Conversation call volume.
 
 If it did not work, see [Troubleshooting](#troubleshooting).
 
@@ -226,11 +226,11 @@ Marinara saves generated audio in your browser so it does not generate the same 
 
 - **Roleplay** uses the **Roleplay messages** toggle and the **Speak** controls. See [Roleplay Mode: Getting Started](../roleplay/getting-started.md).
 - **Conversation** uses the **Conversation messages** toggle and **Speak**, without **Voice controls**. Audio calls are covered in [Conversation Audio and Video Calls](../conversation/calls.md).
-- **Game Mode** uses the **Game narration** toggle. Its mixer has a **TTS** channel next to **Master**, **Music**, **Sound Effects** and **Ambient**. It sets the volume of spoken game audio and starts at 100 percent. See [The Game's controls](../game/getting-started.md#the-games-controls).
+- **Game mode** uses the **Game narration** toggle. Its mixer has a **TTS** channel next to **Master**, **Music**, **Sound effects** and **Ambient**. It sets the volume of spoken game audio and starts at 100 percent. See [The Game's controls](../game/getting-started.md#the-games-controls).
 
 ### Phonetic name (pronunciation in calls)
 
-If the voice mispronounces a character or persona name, add a **Phonetic name** and type how it should sound. In the **Character Editor** it is in the **Voice** section. In the **Persona Editor** it is with the basic info fields. The phonetic name is spoken only in Conversation audio and video calls, and in the **Preview** of the **Voice** section. **Speak**, auto-play and Game Mode narration ignore it.
+If the voice mispronounces a character or persona name, add a **Phonetic name** and type how it should sound. In the **Character editor** it is in the **Voice** section. In the **Persona editor** it is with the basic info fields. The phonetic name is spoken only in Conversation audio and video calls, and in the **Preview** of the **Voice** section. **Speak**, auto-play and Game mode narration ignore it.
 
 ## Troubleshooting
 
@@ -248,15 +248,15 @@ If the voice mispronounces a character or persona name, add a **Phonetic name** 
 
 ## Music and sound effects
 
-Music and sound-effect generation uses a separate **Music & Sound Effects** account, not the **Voice** job. To set one up, including your own compatible audio server, see [Generate music and sound effects](music.md#generate-music-and-sound-effects).
+Music and sound-effect generation uses a separate **Music & sound effects** account, not the **Voice** job. To set one up, including your own compatible audio server, see [Generate music and sound effects](music.md#generate-music-and-sound-effects).
 
 ### Gacha Forge dialogue and audio
 
 Gacha Forge uses the **Voice** job's selected account and its per-character voice assignments.
 
-- Turn on **Read character dialogue** to read dialogue from imported characters that have an assigned voice. The toggle is in a new world's **Lore** setup step, or in Gacha Forge's own world settings for an existing world. Generated units without an Engine character ID, NPCs and characters without a voice stay silent unless you also turn on **Voice other characters** (off by default), next to that toggle in the world settings. It uses the voices of [Random NPC voices](#random-npc-voices-game-mode-only). Narration and thoughts always stay silent. Gacha Forge never gives a unit another character's voice only because their names match.
-- A selected Audio account can be used when the **Voice** job is not **Off**.
-- Stock Game music and sound effects need no generation account. To compose new tracks, turn on **Generate music and sound effects** in Gacha Forge and choose a Music & Sound Effects account under **Audio connection**. That field appears when generation is on. Home, combat, boss, story-scene and character-story tracks are generated when first needed, then reused. These requests use your service account. See [Generate music and sound effects](music.md#generate-music-and-sound-effects).
+- Turn on **Read character dialogue** to read dialogue from imported characters that have an assigned voice. The toggle is in a new world's **Lore** setup step, or in Gacha Forge's own world settings for an existing world. Generated units without an Engine character ID, NPCs and characters without a voice stay silent unless you also turn on **Voice other characters** (off by default), next to that toggle in the world settings. It uses the voices of [Random NPC voices](#random-npc-voices). Narration and thoughts always stay silent. Gacha Forge never gives a unit another character's voice only because their names match.
+- A selected audio account can be used when the **Voice** job is not **Off**.
+- Stock Game music and sound effects need no generation account. To compose new tracks, turn on **Generate music and sound effects** in Gacha Forge and choose a music & sound effects account under **Audio connection**. That field appears when generation is on. Home, combat, boss, story-scene and character-story tracks are generated when first needed, then reused. These requests use your service account. See [Generate music and sound effects](music.md#generate-music-and-sound-effects).
 - The top-right mute button silences music, dialogue and sound effects together. Gacha Forge's visual settings have separate volume controls for the three, including zero, plus the autoplay pause (default **3 seconds**, after the text reveal and any spoken dialogue). Choices still wait for the player. Spoken dialogue is canceled when you leave a scene. Leaving the world stops its audio.
 
 ## Related guides

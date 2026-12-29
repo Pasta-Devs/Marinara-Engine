@@ -10,7 +10,7 @@ Pinned places and labelled gallery backgrounds switch the picture automatically 
 
 Use this to keep the same image behind the chat you have open, instead of letting the agent choose. It changes only that chat.
 
-1. Open the chat, then open **Chat Settings** with the sliders button in the chat, and expand **Background**.
+1. Open the chat, then open **Chat settings** with the sliders button in the chat, and expand **Background**.
 2. Click **Choose from library** and pick an uploaded image or one of the game asset backgrounds.
 
 You see the image behind your messages. To go back to the default, click **Reset to default** on the preview. **Settings → Appearance → Backgrounds** has the same picker. For uploading, folders, tags and the default backdrop for new Roleplay chats, see [Chat Backgrounds](../appearance/chat-backgrounds.md).
@@ -19,11 +19,11 @@ You see the image behind your messages. To go back to the default, click **Reset
 
 The **Background** agent is a helper that runs alongside replies. After each reply, it reads the current scene and picks the image that fits best from all your backgrounds. It picks existing images only. The **Illustrator** agent makes new ones automatically.
 
-Before you start: install **Background** from **Agents → Agent Organizer**.
+Before you start: install **Background** from **Agents → Agent organizer**.
 
 1. Open your Roleplay chat.
-2. Open **Chat Settings** with the sliders button in the chat.
-3. Open **Agents** and turn on **Enable Agents**.
+2. Open **Chat settings** with the sliders button in the chat.
+3. Open **Agents** and turn on **Enable agents**.
 4. Add the **Background** agent.
 
 The backdrop now changes automatically as the story moves between places.
@@ -36,7 +36,7 @@ The agent reads text, not pictures, so it chooses a picture by these names and l
 
 A library picture whose file name is only random letters and numbers (such as `70c60b32-6b8c-….jpg`) and that has no tags is left out, because nothing says which place it shows. Give it a place tag or a clear name to make it pickable. When none of your pictures shows the place in the scene, the agent keeps the current picture instead of guessing.
 
-**Chat Settings → Background** shows why the current picture was picked, under its preview. The line goes away when you pick a picture yourself.
+**Chat settings → Background** shows why the current picture was picked, under its preview. The line goes away when you pick a picture yourself.
 
 If it did not work: with only one or two backgrounds, the agent keeps picking those. Add more to your library. If it is slow, check the agent's connection: if that connection runs one request at a time, the Background agent waits for other agents (such as Lorebook Keeper) to finish.
 
@@ -52,8 +52,8 @@ To make sure a place always gets the same picture, name the file after the place
 
 With this on, the background follows the story's weather. When it starts raining at the inn, Illustrator repaints the inn's background with rain on the windows. Indoors, the moving rain falls only behind the window glass, never across the room.
 
-1. Open **Chat Settings → Agents → Illustrator**.
-2. Turn on **Weather Versions of Backgrounds**.
+1. Open **Chat settings → Agents → Illustrator**.
+2. Turn on **Weather versions of backgrounds**.
 
 It needs an image model that can start from a picture. Most can, including OpenAI, Gemini, NovelAI and ComfyUI with an image input. With a model that can't, the picture does not change.
 
@@ -62,7 +62,7 @@ What happens:
 - Each picture and weather is painted **once**. When the same weather returns at the same place, for example when the story goes back to the inn in the rain, Marinara shows the saved version again at no cost.
 - The version is saved next to the original as `name--wx-rain.png`. The other weather names are `storm`, `snow`, `blizzard`, `hail`, `fog`, `sand`, `ash`, `embers`, `blossom` and `aurora`, plus `clear` for a dry copy of a picture first made in bad weather. Unusual weather gets a version in the story's own words: a meteor shower is `name--wx-meteor-shower.png`.
 - Clear, sunny, cloudy, windy and other mild weather use the plain picture.
-- Illustrator reads the weather from the **World State** agent, or from a Decision model check (below).
+- Illustrator reads the weather from the **World State** agent, or from a decision model check (below).
 - Weather versions work for every background in your library, whether you picked it, the Background agent picked it or Illustrator painted it. They also work for pinned places and gallery backgrounds that follow a character. The **Background** agent picks among your plain pictures, and the matching weather version is shown when one exists.
 
 ### Windows: where the moving weather falls
@@ -75,7 +75,7 @@ The first time an indoor picture gets a weather version, Illustrator also asks t
 
 ### Remake a weather picture or its windows
 
-While the chat shows a weather version, **Chat Settings → Agents → Illustrator** has a row under **Weather Versions of Backgrounds** named after the weather, such as **This rain picture**:
+While the chat shows a weather version, **Chat settings → Agents → Illustrator** has a row under **Weather versions of backgrounds** named after the weather, such as **This rain picture**:
 
 - **Remake picture** paints this weather version again from the plain picture.
 - **Remake windows** asks the image model for the window stencil again. Use it when rain falls on the cushions or misses a window.
@@ -87,8 +87,8 @@ If it did not work: check that the chat's World State shows a **Weather** (or th
 
 With this on, the background follows the story's clock. When night falls at the inn, Illustrator repaints the inn's background at night: the sky outside is dark, and the lamps and candles are lit. The place, the layout and the camera angle stay the same. Only the light changes.
 
-1. Open **Chat Settings → Agents → Illustrator**.
-2. Turn on **Time of Day Versions of Backgrounds**.
+1. Open **Chat settings → Agents → Illustrator**.
+2. Turn on **Time of day versions of backgrounds**.
 
 Like weather versions, it needs an image model that can start from a picture.
 
@@ -100,40 +100,40 @@ What happens:
 - With weather versions also on, one picture covers both: rain at night is `name--wx-rain--tod-night.png`, painted once from the plain picture. When only the weather changes, the time of day stays the same, and the other way round.
 - The time is checked after every reply, not only on Illustrator's run interval, so the night picture shows as soon as the World State clock reaches night. Only a change of time works this way. A new place still waits for Illustrator's next run (or for the new-place check below).
 - Marinara does not draw its sky tint, sun, moon or stars over a time of day version, because the picture already has its own sky.
-- Without a World State time, a Decision model check can detect the time of day (below).
+- Without a World State time, a decision model check can detect the time of day (below).
 
 While the chat shows a time of day version, the same row as for weather versions appears, named for example **This night picture**, with **Remake picture**.
 
 In the **Backgrounds** picker, versions are grouped under their plain picture, and the picture's card shows how many versions there are. Press **Versions** next to the background count to show every version as a card of its own.
 
-## Check every reply with a Decision model
+## Check every reply with a decision model
 
 Illustrator normally looks at the scene only on its run interval, so a new place can wait a few replies for its background. A [Decision model](../connections/decision-models.md), a small yes-or-no model, can check every reply instead.
 
-Before you start: choose a Decision model in **Connections**, and turn on **Generate Scene Backgrounds**, **Weather Versions of Backgrounds**, **Time of Day Versions of Backgrounds**, or any mix.
+Before you start: choose a decision model in **Connections**, and turn on **Generate scene backgrounds**, **Weather versions of backgrounds**, **Time of day versions of backgrounds**, or any mix.
 
-1. Open **Chat Settings → Agents → Illustrator**.
-2. Under **Decision Model Checks**, pick one check, such as **The scene moved to a new place**, **The weather changed** or **The time of day changed**, or all of the ones that are on, such as **New place, weather and time of day changes**. Only checks for settings that are on are listed. It is **Off** by default.
+1. Open **Chat settings → Agents → Illustrator**.
+2. Under **Decision model checks**, pick one check, such as **The scene moved to a new place**, **The weather changed** or **The time of day changed**, or all of the ones that are on, such as **New place, weather and time of day changes**. Only checks for settings that are on are listed. It is **Off** by default.
 
 After each reply:
 
 - The new-place check asks whether the latest message moves the scene to a new place. On a yes, Marinara sets a background for the new place and reuses one you have when it can. The prompt model writes a prompt for a new background only after a yes.
-- The weather check asks whether the weather changes in the latest message. A yes shows or paints the weather version of the current background. Without a World State weather, the Decision model also picks the kind of weather.
-- The time of day check asks whether the time of day changes in the latest message. A yes shows or paints the time of day version of the current background. Without a World State time, the Decision model also picks dawn, day, sunset or night.
+- The weather check asks whether the weather changes in the latest message. A yes shows or paints the weather version of the current background. Without a World State weather, the decision model also picks the kind of weather.
+- The time of day check asks whether the time of day changes in the latest message. A yes shows or paints the time of day version of the current background. Without a World State time, the decision model also picks dawn, day, sunset or night.
 - The checks only add extra moments when Marinara acts. Illustrator's scheduled run and World State location changes still work as before.
 - With no answer (no model, a timeout or an error), the check is skipped.
 
-If it did not work: with no Decision model chosen, the list is greyed out and says where to pick one.
+If it did not work: with no decision model chosen, the list is greyed out and says where to pick one.
 
 ## Generate a background by hand
 
-Click **Background** in the **Gallery** section of **Chat Settings** to make a new backdrop from the current scene. It needs the **Illustrator** agent installed (not added to the chat) and an image account. The new image is added to your background library and applied to the scene. For the steps and what to do if it fails, see [Generating and applying a background from the Gallery](../media/scene-backgrounds.md#generating-and-applying-a-background-from-the-gallery).
+Click **Background** in the **Gallery** section of **Chat settings** to make a new backdrop from the current scene. It needs the **Illustrator** agent installed (not added to the chat) and an image account. The new image is added to your background library and applied to the scene. For the steps and what to do if it fails, see [Generating and applying a background from the Gallery](../media/scene-backgrounds.md#generating-and-applying-a-background-from-the-gallery).
 
 ## Make a weather or time of day version yourself
 
 Your picture shows the bedroom by day, but the story starts there at night in the rain. You don't have to wait for Illustrator:
 
-1. Open **Chat Settings** with the sliders button in the chat, and expand **Background**. The chat needs a background picked.
+1. Open **Chat settings** with the sliders button in the chat, and expand **Background**. The chat needs a background picked.
 2. Under **Make a version of this background**, pick a **Weather** and a **Time of day**. **As painted** keeps that part as the picture shows it.
 3. Click **Make version**.
 
@@ -143,7 +143,7 @@ Illustrator's image account repaints the picture from the original (this also wo
 
 Use this when a place in your story should always look the same: John's bedroom always shows `john-bedroom`, and your own bedroom always shows `my-bedroom`. When the story arrives at a pinned place, Marinara shows that place's picture, even if the Background agent would have picked another.
 
-1. Open **Chat Settings** with the sliders button in the chat, and open **Background**.
+1. Open **Chat settings** with the sliders button in the chat, and open **Background**.
 2. Under **Pinned places**, click **Add place**.
 3. Click the empty picture and choose the background. Type the place the way the story writes it, such as `John's bedroom`.
 4. Optional: under it, add other names the story might use, separated by commas, such as `John's room, the master bedroom`.
@@ -174,11 +174,11 @@ A picture in a character's (or persona's) **Gallery** labeled as a background sh
 1. Open the character's **Gallery**, click the tag button on a picture and choose **Use as background**.
 2. Type the places it shows, separated by commas, such as `{{char}}'s bedroom, {{char}}'s room`. In a character's gallery `{{char}}` is that character; in a persona's, `{{user}}` is that persona. Leave it empty if the picture isn't one place.
 
-Gallery backgrounds that name places work like pinned places in every chat with that character, and are listed under **Pinned places** in **Chat Settings → Background**. If a pin set in the chat and a gallery picture use the same place name, the chat's pin wins.
+Gallery backgrounds that name places work like pinned places in every chat with that character, and are listed under **Pinned places** in **Chat settings → Background**. If a pin set in the chat and a gallery picture use the same place name, the chat's pin wins.
 
 ## Your library and blur
 
-The Background agent picks from your background library. To import, tag, rename or delete pictures, set the **Background Blur** slider or choose the default backdrop for new Roleplay chats, see [Chat Backgrounds](../appearance/chat-backgrounds.md).
+The Background agent picks from your background library. To import, tag, rename or delete pictures, set the **Background blur** slider or choose the default backdrop for new Roleplay chats, see [Chat Backgrounds](../appearance/chat-backgrounds.md).
 
 ## Related guides
 

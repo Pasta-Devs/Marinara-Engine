@@ -9,7 +9,7 @@ const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.u
  * A ruleset's own items in the inventory (#6795): picked from its catalog, found by a typed name,
  * shown with what they are, and stacked no higher than the ruleset allows. A ruleset that takes only
  * its own items offers only the picker. An item the Game Master invented (#6814) reads like one of the
- * ruleset's own and says what was changed to fit it. A ruleset that turns Game Mode's own items off
+ * ruleset's own and says what was changed to fit it. A ruleset that turns Game mode's own items off
  * (#6822) offers none in a fight. Each run imports Ember Roads under its own id, so no other
  * spec's copy is touched, and removes it afterwards.
  */
@@ -208,7 +208,7 @@ test("a ruleset's items are picked, found by name, shown with what they are and 
   }
 });
 
-test("a ruleset without Game Mode's own items offers none in a fight @desktop-only", async ({
+test("a ruleset without Game mode's own items offers none in a fight @desktop-only", async ({
   page,
   request,
 }, testInfo) => {
@@ -277,7 +277,7 @@ test("a ruleset without Game Mode's own items offers none in a fight @desktop-on
       return fightPage;
     };
 
-    // Game Mode's own items: the potion is offered.
+    // Game mode's own items: the potion is offered.
     const withItems = await fightIn(true);
     await expect(withItems.getByRole("button", { name: /Potion/ })).toBeVisible();
     await withItems.close();

@@ -145,7 +145,7 @@ const TABS = [
   },
   {
     id: "onboarding",
-    label: "Player Setup",
+    label: "Player setup",
     icon: CircleHelp,
     group: "How they talk",
     keywordsKey: "editor.keywords.cardQuestions",
@@ -196,7 +196,7 @@ type TabId = CharacterTabId;
 
 // The Onboarding tab's own help, in the catalog as new text must be (the CHARACTER_*_HELP constants
 // beside it are English only). Its wording names the lists rather than saying "the questions
-// above": Character Questions render first, and their answers never become a persona, so a
+// above": Character questions render first, and their answers never become a persona, so a
 // positional phrase here would say the opposite of the truth.
 
 const CHARACTER_DIALOGUE_HELP = "ui.characters.usecharactercardactions.dialogueHelp";

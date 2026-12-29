@@ -43,7 +43,7 @@ export function buildLocalSidecarUnavailableWarning(agentNames: string[]): Agent
     severity: "warning",
     agentNames: normalizedNames,
     fallbackPrevented: true,
-    message: `${agentList} requested Local Model, but the local sidecar is unavailable. Marinara skipped ${noun} instead of falling back to a paid API connection.`,
+    message: `${agentList} requested Local model, but the local sidecar is unavailable. Marinara skipped ${noun} instead of falling back to a paid API connection.`,
   };
 }
 

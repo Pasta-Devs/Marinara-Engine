@@ -348,7 +348,7 @@ async function openAdvanced(/** @type {string} */ origin) {
     "the end of the tutorial",
     () =>
       shown().run(`(() => {
-        [...document.querySelectorAll("button")].find((one) => ["Skip Tutorial", "No"].includes(one.innerText.trim()))?.click();
+        [...document.querySelectorAll("button")].find((one) => ["Skip tutorial", "No"].includes(one.innerText.trim()))?.click();
         const state = JSON.parse(localStorage.getItem("marinara-engine-ui"))?.state;
         return state?.hasCompletedOnboarding === true && state.aiIntroduction?.status !== "new";
       })()`),
@@ -380,7 +380,7 @@ const changeLink = () =>
     () =>
       shown().run(`(async () => {
         const welcome = [...document.querySelectorAll("button")].find((one) =>
-          one.getClientRects().length && ["Skip Tutorial", "No", "Got it", "Keep it"].includes(one.innerText.trim()));
+          one.getClientRects().length && ["Skip tutorial", "No", "Got it", "Keep it"].includes(one.innerText.trim()));
         if (welcome) return welcome.click(), null;
         const link = document.querySelector('a[href="${CHANGE}"]');
         if (!link) return null;
@@ -957,7 +957,7 @@ await part("the app's icon: the one chosen in Settings is the app's one entry in
       .filter((line) => line.startsWith(PACKAGE));
   const entry = (/** @type {string} */ name) => `${PACKAGE}/.icon.${name}`;
   /**
-   * Settings > Appearance > App Style, in either view, with no welcome over it. Answers the icons there and the marked one.
+   * Settings > Appearance > App style, in either view, with no welcome over it. Answers the icons there and the marked one.
    */
   const openIcons = () =>
     waitFor(
@@ -970,7 +970,7 @@ await part("the app's icon: the one chosen in Settings is the app's one entry in
             one?.click();
             return Boolean(one);
           };
-          if (click("button", "Skip Tutorial", "No", "Got it", "Keep it")) return null;
+          if (click("button", "Skip tutorial", "No", "Got it", "Keep it")) return null;
           const icons = [...document.querySelectorAll("#settings-control-app-icon input")];
           if (icons[0]?.parentElement.getClientRects().length)
             return { all: icons.map((one) => one.value), marked: icons.find((one) => one.checked)?.value };

@@ -13,6 +13,7 @@ import {
 } from "../../../hooks/use-prompt-overrides";
 import { ApiError } from "../../../lib/api-client";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
+import { humanizeStateKey } from "../../../lib/state-editor/state-editor-json";
 import { cn } from "../../../lib/utils";
 import { HelpTooltip } from "../../ui/HelpTooltip";
 import { Select } from "../../ui/Select";
@@ -34,17 +35,12 @@ type PromptOverridesEditorProps = {
   defaultOpen?: boolean;
 };
 
-function humanizePromptKey(key: string) {
-  return key
-    .replace(/\./g, " ")
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
 function promptOverrideLabel(entry: Pick<PromptOverrideSummary, "key" | "label"> | null | undefined) {
   return (
     entry?.label?.trim() ||
-    (entry?.key ? humanizePromptKey(entry.key) : translate("ui.panels.promptoverrideseditorbody.promptOverride"))
+    (entry?.key
+      ? humanizeStateKey(entry.key.replace(/\./g, " "))
+      : translate("ui.panels.promptoverrideseditorbody.promptOverride"))
   );
 }
 

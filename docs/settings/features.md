@@ -15,7 +15,7 @@ A change applies immediately. You do not need to restart the server or reload th
 | **Lorebook activation stats**     | `usageAndActivationStats`  | Off     | none                              |
 | **Keep deleted Conversation messages** | `messageTrash`             | Off     | none                              |
 | **Vectors on for new lorebooks**  | `newLorebookVectors`       | Off     | `LOREBOOK_NEW_BOOK_VECTORS`       |
-| **Weighted Shuffle**              | `weightedShuffle`          | Off     | none                              |
+| **Weighted shuffle**              | `weightedShuffle`          | Off     | none                              |
 
 Searching settings for `features` takes you to the section.
 
@@ -69,9 +69,9 @@ On: a new lorebook starts with **Vectors** on, so its entries can be vectorized 
 
 Off: a new lorebook starts with **Vectors** off. Keywords still work, and you can turn on **Vectors** in the lorebook later.
 
-This switch only sets the starting value for lorebooks created without their own **Vectors** value: **Create lorebook** (which shows the switch, so you can change it for that book), imports whose file has no setting of its own, and books made by Game Mode or the Lorebook Keeper. Existing lorebooks keep their own setting. Lorebooks Professor Mari creates already start with **Vectors** on.
+This switch only sets the starting value for lorebooks created without their own **Vectors** value: **Create lorebook** (which shows the switch, so you can change it for that book), imports whose file has no setting of its own, and books made by Game mode or the Lorebook Keeper. Existing lorebooks keep their own setting. Lorebooks Professor Mari creates already start with **Vectors** on.
 
-### Weighted Shuffle
+### Weighted shuffle
 
 Setting key: `weightedShuffle`. No environment variable.
 

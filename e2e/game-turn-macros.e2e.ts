@@ -165,7 +165,7 @@ test("a Game turn stores its macros resolved, and the log and the model read tha
       const narration = page.locator('[data-component="GameNarration.ActivePanel"]');
       await expect(narration).toContainText(/The gate creaks open\.|I shout/u);
       await page.getByRole("button", { name: "Logs", exact: true }).click();
-      const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session Logs" }) });
+      const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session logs" }) });
       await expect(logs).toContainText(turn!);
       await logs.getByRole("button", { name: "Close logs", exact: true }).click();
       await expect(logs).toHaveCount(0);

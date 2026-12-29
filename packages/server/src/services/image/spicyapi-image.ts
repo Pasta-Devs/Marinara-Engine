@@ -1,5 +1,6 @@
 import { isRecord, trimmedStringOrNull } from "../../utils/large-json.js";
-import { base64ByteLength, utf8ByteLength } from "@marinara-engine/shared";
+import { base64ByteLength, fitResolution, utf8ByteLength } from "@marinara-engine/shared";
+import { requestedImageTier } from "./image-sizing.js";
 // SpicyAPI runs images as asynchronous tasks: POST /api/v1/jobs/createTask, then
 // GET /api/v1/jobs/recordInfo until data.state is terminal. Each model declares its
 // own input JSON Schema, so requests are fitted to the fields that model accepts.
@@ -101,6 +102,14 @@ export function buildSpicyApiImageInput(
       height,
     );
     if (shape) input.aspect_ratio = shape;
+  }
+  const resolutions = field("resolution")?.enum;
+  if (Array.isArray(resolutions)) {
+    const resolution = fitResolution(
+      requestedImageTier(width, height),
+      resolutions.filter((name): name is string => typeof name === "string"),
+    );
+    if (resolution) input.resolution = resolution;
   }
   const widthField = field("width");
   const heightField = field("height");

@@ -48,7 +48,7 @@ test("Image API custom parameters validate, save, export, and survive copying", 
     };
     await open(connection.id);
     const editor = page.locator(".mari-editor-shell");
-    const field = editor.getByRole("textbox", { name: "Custom Parameters", exact: true });
+    const field = editor.getByRole("textbox", { name: "Custom parameters", exact: true });
     await expect(field).toBeVisible();
     await field.fill("[");
     await field.press("Control+Enter");

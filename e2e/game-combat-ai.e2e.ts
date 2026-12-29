@@ -163,7 +163,7 @@ for (const directed of [false, true]) {
               r.url().endsWith("/api/game/combat/tactical/action") &&
               r.request().postDataJSON().action.type === "endTurn",
           );
-          await page.getByRole("button", { name: "End Turn", exact: true }).click();
+          await page.getByRole("button", { name: "End turn", exact: true }).click();
           const result = await response;
           expect(result.ok(), await result.text()).toBeTruthy();
           const accepted = await result.json();

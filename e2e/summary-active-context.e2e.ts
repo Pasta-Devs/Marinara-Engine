@@ -3,9 +3,9 @@ import { createChatSummaryEntry, DEFAULT_ADVANCED_MEMORY_SETTINGS } from "@marin
 import { createChat, openChat } from "./chat-fixture.js";
 import { chatSettingsDrawer, openChatSettingsTool } from "./chat-settings-tools.js";
 
-// #11136: Active Context lists the Chat Summary entries the latest Roleplay reply used, like lorebook entries:
+// #11136: Active context lists the Chat summary entries the latest Roleplay reply used, like lorebook entries:
 // recalled (older) ones above recent ones, with the Vector score, private-note owners and an Open that lands on
-// the entry in the Chat Summary panel.
+// the entry in the Chat summary panel.
 test("active context shows the chat summaries the last reply used", async ({ page, request }, info) => {
   test.skip(info.project.name === "mobile-webkit", "Desktop and mobile Chromium cover this panel.");
   const characterIds: string[] = [];
@@ -59,7 +59,7 @@ test("active context shows the chat summaries the last reply used", async ({ pag
     content: `Turn ${index + 1}`,
   }));
   const chat = await createChat(request, {
-    name: "Summaries in Active Context #11136",
+    name: "Summaries in Active context #11136",
     mode: "roleplay",
     characterIds,
     metadata: { summaryEntries },
@@ -95,7 +95,7 @@ test("active context shows the chat summaries the last reply used", async ({ pag
     const { drawer, section } = await openActiveContext(page);
 
     // The source row in the top list, and the section's own count line.
-    await expect(drawer.getByRole("button", { name: /^Chat Summary\s*3 in use$/u })).toBeVisible();
+    await expect(drawer.getByRole("button", { name: /^Chat summary\s*3 in use$/u })).toBeVisible();
     await expect(section.getByText(/^3 in use • ~[\d,]+ tokens$/u)).toBeVisible();
 
     // Recalled (older) first, then the recent ones in story order.
@@ -109,7 +109,7 @@ test("active context shows the chat summaries the last reply used", async ({ pag
     await expect(arrival.getByText("Vector 0.312", { exact: true })).toBeVisible();
     await expect(arrival.getByText("Semantic vector match: 0.312", { exact: true })).toBeVisible();
     await expect(arrival.getByText("#1–#2", { exact: true })).toBeVisible();
-    await expect(arrival.getByText("Chat Summary · semantic · Day 2", { exact: true })).toBeVisible();
+    await expect(arrival.getByText("Chat summary · semantic · Day 2", { exact: true })).toBeVisible();
     const scratches = section.locator('[data-active-summary-id="scratches"]');
     await expect(scratches.getByText("RECENT", { exact: true })).toBeVisible();
     await expect(scratches.getByText("#25–#26", { exact: true })).toBeVisible();
@@ -122,14 +122,14 @@ test("active context shows the chat summaries the last reply used", async ({ pag
     await section.scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("active-context-summaries.png") });
 
-    // Open goes to that entry in the Chat Summary panel, opened: first with the panel closed, then again for a
+    // Open goes to that entry in the Chat summary panel, opened: first with the panel closed, then again for a
     // late entry while it is open, when the panel is already mounted and must still scroll to it.
     const summaryDrawer = chatSettingsDrawer(page, "chat-summary");
-    await arrival.getByRole("button", { name: "Open Arrival at the Mansion in Chat Summary", exact: true }).click();
+    await arrival.getByRole("button", { name: "Open Arrival at the Mansion in Chat summary", exact: true }).click();
     const arrivalEntry = summaryDrawer.locator('[data-summary-entry-id="arrival"]');
     await expect(arrivalEntry.getByRole("button", { name: "Collapse summary entry", exact: true })).toBeVisible();
     await expect(arrivalEntry).toBeInViewport();
-    await scratches.getByRole("button", { name: "Open Scratches on the Walls in Chat Summary", exact: true }).click();
+    await scratches.getByRole("button", { name: "Open Scratches on the Walls in Chat summary", exact: true }).click();
     const entry = summaryDrawer.locator('[data-summary-entry-id="scratches"]');
     await expect(entry.getByRole("button", { name: "Collapse summary entry", exact: true })).toBeVisible();
     await expect(entry).toBeInViewport();
@@ -138,7 +138,7 @@ test("active context shows the chat summaries the last reply used", async ({ pag
     await expect(entry).toBeInViewport();
     await page.screenshot({ path: info.outputPath("open-lands-on-entry.png") });
 
-    // With Chat Summary popped out into its own window, Open opens that window at the entry instead.
+    // With Chat summary popped out into its own window, Open opens that window at the entry instead.
     const summaryWindowId = "drawer:chat-settings:roleplay-chat-summary";
     const poppedOut = await request.patch(`/api/chats/${chat.id}/metadata`, {
       data: { windowLayout: { version: 1, windows: {}, detached: [summaryWindowId] } },
@@ -148,7 +148,7 @@ test("active context shows the chat summaries the last reply used", async ({ pag
     const detachedRows = (await openActiveContext(page)).section;
     await detachedRows
       .locator('[data-active-summary-id="danger"]')
-      .getByRole("button", { name: "Open Danger Room session in Chat Summary", exact: true })
+      .getByRole("button", { name: "Open Danger Room session in Chat summary", exact: true })
       .click();
     const summaryWindow = page.locator(`.mari-window[data-window="${summaryWindowId}"]`);
     const danger = summaryWindow.locator('[data-summary-entry-id="danger"]');
@@ -174,7 +174,7 @@ test("active context shows the chat summaries the last reply used", async ({ pag
     await page.reload();
     const managed = (await openActiveContext(page)).section;
     await expect(
-      managed.getByText("Advanced Memory manages the summaries in this chat (14) and decides what each reply gets."),
+      managed.getByText("Advanced memory manages the summaries in this chat (14) and decides what each reply gets."),
     ).toBeVisible();
     await expect(managed.locator("[data-active-summary-id]")).toHaveCount(0);
     await managed.scrollIntoViewIfNeeded();

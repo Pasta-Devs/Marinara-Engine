@@ -293,8 +293,8 @@ try {
   // Selfie mode without a selfie connection fails instead of silently using something else.
   await setFirstFrame("picture", null);
   const noSelfie = await send({});
-  assert.equal(noSelfie.statusCode, 400, "a missing Selfie Connection is a setting to fix");
-  assert.match(noSelfie.body, /choose a Selfie Connection/u);
+  assert.equal(noSelfie.statusCode, 400, "a missing Selfie connection is a setting to fix");
+  assert.match(noSelfie.body, /choose a Selfie connection/u);
   // The settings check runs before any paid call, in a preview too: no prompt was written.
   const writersBefore = writerRequests.length;
   assert.equal((await send({ previewOnly: true })).statusCode, 400);

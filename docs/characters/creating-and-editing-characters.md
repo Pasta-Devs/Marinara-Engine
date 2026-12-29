@@ -1,6 +1,6 @@
 # Creating and Editing Characters
 
-A character card is the file that defines an AI character: who they are, how they talk, what they look like and how a chat with them starts. You write it in the Character Editor. The AI reads the card fields every time it replies, so clear, specific writing gives you a more consistent character.
+A character card is the file that defines an AI character: who they are, how they talk, what they look like and how a chat with them starts. You write it in the character editor. The AI reads the card fields every time it replies, so clear, specific writing gives you a more consistent character.
 
 ## Create a character
 
@@ -10,9 +10,9 @@ A character card is the file that defines an AI character: who they are, how the
 4. Click the round avatar circle to add a picture. This step is optional.
 5. Click **Create character**.
 
-The card is saved with empty fields, and the Character Editor opens.
+The card is saved with empty fields, and the character editor opens.
 
-6. Open the **Personality & story** section and write the **Description**: who the character is. Then open **Greetings & dialogue** and add a **First Message**, which is how a Roleplay chat opens.
+6. Open the **Personality & story** section and write the **Description**: who the character is. Then open **Greetings & dialogue** and add a **First message**, which is how a Roleplay chat opens.
 7. Click **Save** in the header.
 
 If you already have a card file, click **Import / Export** instead. See [Importing and Exporting Character Cards](import-export.md).
@@ -21,15 +21,15 @@ If you already have a card file, click **Import / Export** instead. See [Importi
 
 Pick the character when you start a chat. See [Roleplay Mode: Getting Started](../roleplay/getting-started.md) or [Conversation Mode: Getting Started](../conversation/getting-started.md).
 
-## The Character Editor at a glance
+## The character editor at a glance
 
-The Character Editor replaces the chat area with a full-page workspace. A side panel lists its sections in five groups. All sections are on one page that you scroll, and a click on a section in the list takes you to it. Each section in the list shows a short status, such as **Needs a name** or **3 of 5**. Type in **Find a setting** at the top of the list to find the section that holds a field. On a narrow screen the list folds into a drawer that you open from the section name above the form.
+The character editor replaces the chat area with a full-page workspace. A side panel lists its sections in five groups. All sections are on one page that you scroll, and a click on a section in the list takes you to it. Each section in the list shows a short status, such as **Needs a name** or **3 of 5**. Type in **Find a setting** at the top of the list to find the section that holds a field. On a narrow screen the list folds into a drawer that you open from the section name above the form.
 
 | Group | Sections |
 | --- | --- |
 | **Who they are** | **Basics**, **Personality & story** |
 | **How they look** | **Appearance**, **Colors**, **Images** |
-| **How they talk** | **Greetings & dialogue**, **Player Setup**, **Conversation**, **Voice** |
+| **How they talk** | **Greetings & dialogue**, **Player setup**, **Conversation**, **Voice** |
 | **Their world** | **Lorebook**, **Game stats** |
 | **Behind the scenes** | **Prompts & scripts**, **Card details** |
 
@@ -41,7 +41,7 @@ The header contains the controls you use most:
 - The **…** (**More actions**) menu, which contains:
   - **Ask Professor Mari**, which asks Professor Mari about this card.
   - **Export character**. See [Importing and Exporting Character Cards](import-export.md).
-  - **Update from card file…** and, for a card from the Card Browser, **Check for update**. See [Update a character you already have](import-export.md#update-a-character-you-already-have).
+  - **Update from card file…** and, for a card from the card browser, **Check for update**. See [Update a character you already have](import-export.md#update-a-character-you-already-have).
   - **Move to Personas**, which moves this card to your personas. See [Move a card between Characters and Personas](personas.md#move-a-card-between-characters-and-personas).
   - **Import character as persona**, which copies this card into a new persona. See [Personas](personas.md).
   - **Duplicate character**.
@@ -55,8 +55,8 @@ Sections that have their own guide:
 | --- | --- |
 | **Appearance** (the **Wardrobe** part) | [Wardrobe: Outfits and Transformations](wardrobe.md) |
 | **Colors** and **Game stats** | [Character Colors and Roleplay Stats](colors-and-stats.md) |
-| **Images** | [Character Sprites](sprites.md) and [Character and Persona Galleries](galleries.md). See [Images](#images) below. |
-| **Player Setup** | [Player Setup](interactive-onboarding.md) |
+| **Images** | [Character sprites](sprites.md) and [Character and Persona Galleries](galleries.md). See [Images](#images) below. |
+| **Player setup** | [Player Setup](interactive-onboarding.md) |
 | **Conversation** | [Conversation Mode Profiles](../conversation/profiles.md) |
 | **Lorebook** | [Linking Lorebooks to Characters](../lorebooks/linking-to-characters.md) |
 
@@ -73,7 +73,7 @@ The **Basics** section contains the avatar and the details that name and sort a 
 - **Creator**. Who made the card, for credit when you share it.
 - **Title / comment**. A short label such as `Modern AU version`, shown under the name.
 - **Other names**. Nicknames, full names or titles the character also goes by, such as `Clark Kent, Kal-El, Mr. Kent`. Type several separated by commas and press <kbd>Enter</kbd> or click **Add**. Roleplay chats can show them in the name color, and the Character Tracker links a character it tracks under one of these names to the card. See [Character Colors](colors-and-stats.md#the-three-colors).
-- **Tags**. Type tags in the add-tag field and press <kbd>Enter</kbd> or click **Add**. Separate several tags with commas. The field suggests tags your library already uses, most used first. Remove one tag with its X, or all of them with **Remove All**.
+- **Tags**. Type tags in the add-tag field and press <kbd>Enter</kbd> or click **Add**. Separate several tags with commas. The field suggests tags your library already uses, most used first. Remove one tag with its X, or all of them with **Remove all**.
 - **Talkativeness**. A slider from 0 to 100 percent. It sets how often this character speaks in group chats. The default is 50 percent.
 
 <a id="card-tab"></a>
@@ -89,9 +89,9 @@ The **Personality & story** section contains the fields that define how the mode
 | **Personality** | Temperament, speech habits, behavior patterns. | Yes |
 | **Backstory** | History, origin, important relationships. | Yes |
 | **Scenario** | The default setting for new chats with this character. | Yes |
-| **Public Face** | The card minus its private parts. | Only where a macro or setting asks for it |
+| **Public face** | The card minus its private parts. | Only where a macro or setting asks for it |
 
-**Public Face** is what the rest of the cast could see or know about the character: looks, manner, role, reputation, and relationships that are no secret. Leave out secrets, inner thoughts, private history and instructions on how to play the character. It is never sent as part of this character's card. A prompt reads it only where you place the `{{publicFace}}` macro, or `{{personaPublicFace}}` for your persona. See [Prompt Macros](../prompts/macros.md#identity-character-and-persona-macros). In an Individual Roleplay group chat, **Others' Public Faces** sends it to the other characters' turns. See [More Individual settings](../chats/group-chats.md#more-individual-settings). An agent whose **Characters** or **Persona** source is set to **Public Face** reads it instead of the card. See [Other settings](../agents/custom-agents.md#other-settings). With **Send Public Faces** on, Impersonate in Roleplay reads it instead of the card. See [The Impersonate settings](../chats/guided-and-impersonate.md#the-impersonate-settings). For your persona, a Roleplay chat's **Send Public Face** sends it in place of the rest of the persona's card. See [Send only your Public Face](choosing-your-persona.md#send-only-your-public-face).
+**Public face** is what the rest of the cast could see or know about the character: looks, manner, role, reputation, and relationships that are no secret. Leave out secrets, inner thoughts, private history and instructions on how to play the character. It is never sent as part of this character's card. A prompt reads it only where you place the `{{publicFace}}` macro, or `{{personaPublicFace}}` for your persona. See [Prompt Macros](../prompts/macros.md#identity-character-and-persona-macros). In an Individual Roleplay group chat, **Others' public faces** sends it to the other characters' turns. See [More Individual settings](../chats/group-chats.md#more-individual-settings). An agent whose **Characters** or **Persona** source is set to **Public face** reads it instead of the card. See [Other settings](../agents/custom-agents.md#other-settings). With **Send public faces** on, Impersonate in Roleplay reads it instead of the card. See [The Impersonate settings](../chats/guided-and-impersonate.md#the-impersonate-settings). For your persona, a Roleplay chat's **Send public face** sends it in place of the rest of the persona's card. See [Send only your public face](choosing-your-persona.md#send-only-your-public-face).
 
 ## Appearance
 
@@ -105,7 +105,7 @@ Under the tags, **Negative tags** lists what the character must never be drawn w
 - **Only this character in the picture** (an illustration, a selfie, an avatar, a tracker portrait): into the picture's negative prompt.
 - **Several characters on another image model**: left out of the shared negative prompt, which would hit everyone. The Illustrator still keeps those traits out of the picture.
 
-For the Illustrator they follow **Attach Card Appearance**. See [Illustrator](../media/illustrator-agent.md).
+For the Illustrator they follow **Attach card appearance**. See [Illustrator](../media/illustrator-agent.md).
 
 <a id="images-tab"></a>
 
@@ -113,9 +113,9 @@ For the Illustrator they follow **Attach Card Appearance**. See [Illustrator](..
 
 The **Images** section gathers how a character looks in pictures. Its buttons at the top jump to each part:
 
-- **Character Sheet**: a reference image of the character. Click **Manage** to create, upload or pick one. Turn on **Use as reference for illustrations** under it to send it in place of the avatar in illustrations, selfies and clips. See [Character Sheet](sprites.md#character-sheet).
+- **Character sheet**: a reference image of the character. Click **Manage** to create, upload or pick one. Turn on **Use as reference for illustrations** under it to send it in place of the avatar in illustrations, selfies and clips. See [Character sheet](sprites.md#character-sheet).
 - **Selfie instructions**: optional directions for this character's Conversation selfies, such as camera style or expressions. Noodle and Slurp can use them too when you turn that on in their settings. See [Selfies](../conversation/selfies.md).
-- **Sprites**: expressions, full-body sprites and call clips. See [Character Sprites](sprites.md).
+- **Sprites**: expressions, full-body sprites and call clips. See [Character sprites](sprites.md).
 - **Gallery**: images and videos kept with the character. See [Character and Persona Galleries](galleries.md).
 
 A persona's **Images** section has the same parts except **Selfie instructions**.
@@ -124,9 +124,9 @@ A persona's **Images** section has the same parts except **Selfie instructions**
 
 The **Greetings & dialogue** section sets how a chat opens and how the character sounds:
 
-- **First Message**. The opening message of a new Roleplay chat. Conversation and Game chats do not start with a greeting.
-- **Alternate Greetings**. Extra opening messages. When you start a Roleplay chat you can pick which one to use. Use the up and down controls to reorder them and the X to remove one.
-- **Example Dialogue**. Sample exchanges that teach the character's voice. Use `<START>` to separate exchanges and `{{user}}` and `{{char}}` as placeholders.
+- **First message**. The opening message of a new Roleplay chat. Conversation and Game chats do not start with a greeting.
+- **Alternate greetings**. Extra opening messages. When you start a Roleplay chat you can pick which one to use. Use the up and down controls to reorder them and the X to remove one.
+- **Example dialogue**. Sample exchanges that teach the character's voice. Use `<START>` to separate exchanges and `{{user}}` and `{{char}}` as placeholders.
 
 ```text
 <START>
@@ -138,13 +138,13 @@ Greetings and example messages can show images from the character's Gallery. See
 
 ## Write a card field with the wand
 
-**Summary**, **Description**, **Personality**, **Backstory**, **Appearance** (both its tabs), **Scenario**, **Public Face**, **Example Dialogue**, **First Message** and each **Alternate Greeting** have an icon-only wand button above the field. Its tooltip names the field it writes.
+**Summary**, **Description**, **Personality**, **Backstory**, **Appearance** (both its tabs), **Scenario**, **Public face**, **Example dialogue**, **First message** and each **Alternate greeting** have an icon-only wand button above the field. Its tooltip names the field it writes.
 
 Before you start: set up a working text connection. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
 1. Write any ideas you want to keep in the field, such as `smart, scientist, handsome`, or leave it empty.
 2. Fill in any other card fields you want the AI to use as reference. You do not need to save first.
-3. Click the field's wand. Marinara asks for 100–300 words for that field, using your text as the starting details. Example Dialogue asks for sample exchanges. **First Message** and each **Alternate Greeting** ask for one opening message that leaves your reply open. **Public Face** has no word range: its wand rewrites the rest of the card without the private parts, so the length follows your card. On the **Image tags** tab of **Appearance**, the wand turns the card's appearance into one line of image tags instead. See [Image tags from the wand](#image-tags-from-the-wand).
+3. Click the field's wand. Marinara asks for 100–300 words for that field, using your text as the starting details. Example dialogue asks for sample exchanges. **First message** and each **Alternate greeting** ask for one opening message that leaves your reply open. **Public face** has no word range: its wand rewrites the rest of the card without the private parts, so the length follows your card. On the **Image tags** tab of **Appearance**, the wand turns the card's appearance into one line of image tags instead. See [Image tags from the wand](#image-tags-from-the-wand).
 4. Edit the result, then click **Save**.
 
 The wand uses the model with the **Agents** job in **Connections**, or the **Main** model if there is none. If that model fails, the one you set under **If it fails** takes over.
@@ -177,12 +177,12 @@ You can also upload, generate or edit the avatar from the picture in the **Basic
 
 Before you start: add an image-generation connection. The AI avatar button appears only when you have one. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
-1. Hover the avatar tile and click the wand button. The **Generate Character Avatar** window opens.
-2. Pick an **Image Generation Connection**.
-3. Check or edit the **Avatar Prompt**. It starts from the **Image tags** of **Appearance** when **Use for image prompts** is ticked and they are filled. Otherwise it uses **Appearance**, then **Description**, then **Personality**, whichever has text first.
-4. If the card already has an avatar, you can tick **Use current avatar as a reference**. If it has a [Character Sheet](sprites.md#character-sheet), you can tick **Use the character sheet as a reference** and leave the prompt empty.
+1. Hover the avatar tile and click the wand button. The **Generate character avatar** window opens.
+2. Pick an **Image generation connection**.
+3. Check or edit the **Avatar prompt**. It starts from the **Image tags** of **Appearance** when **Use for image prompts** is ticked and they are filled. Otherwise it uses **Appearance**, then **Description**, then **Personality**, whichever has text first.
+4. If the card already has an avatar, you can tick **Use current avatar as a reference**. If it has a [Character sheet](sprites.md#character-sheet), you can tick **Use the character sheet as a reference** and leave the prompt empty.
 5. Click **Generate**. To try again, click **Regenerate**.
-6. Click **Use Avatar** when you like the result.
+6. Click **Use avatar** when you like the result.
 
 The picture size comes from the **Portraits** image size in the image-generation settings. It defaults to 1024 by 1024. If **Review image and video prompts** is on, a prompt review step appears before each request.
 
@@ -190,41 +190,41 @@ The picture size comes from the **Portraits** image size in the image-generation
 
 ## Voice
 
-The **Voice** section sets how the character sounds when Text to Speech reads the character's messages aloud.
+The **Voice** section sets how the character sounds when text to speech reads the character's messages aloud.
 
 - **Voice**. The voice for this character. A change saves right away, without **Save**. It is the same setting as this character's row in the **Voice** job settings in **Connections**. Leave it empty to use the default voice. If another card with a matching name has a voice (for example, this card is an alternate-universe (AU) copy of it), the empty field shows that voice's name, because this card uses it too.
 - **Preview**. Plays a short line in that voice. The line says the character's name, or the **Phonetic name** when one is set.
 - **Phonetic name**. An optional spelling used only to fix pronunciation. It is part of the card, so click **Save** to keep it.
 
-If Text to Speech is off, or every character shares one voice, a short note replaces the **Voice** field. With one shared voice, the note offers **Use a voice per character**. **Open Text to Speech settings** opens the **Voice** job settings in **Connections**. See [Text to Speech (TTS) Setup](../media/tts-setup.md).
+If text to speech is off, or every character shares one voice, a short note replaces the **Voice** field. With one shared voice, the note offers **Use a voice per character**. **Open Text to speech settings** opens the **Voice** job settings in **Connections**. See [Text to Speech (TTS) Setup](../media/tts-setup.md).
 
 <a id="advanced-tab"></a>
 
 ## Prompts & scripts
 
-The **Prompts & scripts** section contains prompt controls. Leave them empty for a normal character. They apply in Conversation, Roleplay and Game modes. A Conversation or Game preset changes the surrounding prompt but does not turn off the character's Post-History Instructions or Depth Prompt.
+The **Prompts & scripts** section contains prompt controls. Leave them empty for a normal character. They apply in Conversation, Roleplay and Game modes. A Conversation or Game preset changes the surrounding prompt but does not turn off the character's post-history instructions or depth prompt.
 
-- **System Prompt**. Character-specific instructions added through the active preset's character block, Conversation character context, or Game character card. It does not replace the chat's main system prompt.
-- **Post-History Instructions**. Text placed after the chat history, right before the AI writes, such as "Stay in character".
-- **Depth Prompt**. Text injected into the chat history. **Depth** is how many messages back: 0 is right after the latest message. The default is 4. **Role** is **System**, **User** or **Assistant**. The default is System.
+- **System prompt**. Character-specific instructions added through the active preset's character block, Conversation character context, or Game character card. It does not replace the chat's main system prompt.
+- **Post-history instructions**. Text placed after the chat history, right before the AI writes, such as "Stay in character".
+- **Depth prompt**. Text injected into the chat history. **Depth** is how many messages back: 0 is right after the latest message. The default is 4. **Role** is **System**, **User** or **Assistant**. The default is System.
 
-The **Regex Scripts** section contains find-and-replace scripts for this one character. See [Regex Scripts](../extending/regex-scripts.md).
+The **Regex scripts** section contains find-and-replace scripts for this one character. See [Regex Scripts](../extending/regex-scripts.md).
 
 ## Use an alternative field in selected chats
 
-An alternative field gives the same character a different description, appearance, backstory or other detail in chosen chats, while everyone else keeps the original. Each of the eight card fields has **Add Alternative Field** below it.
+An alternative field gives the same character a different description, appearance, backstory or other detail in chosen chats, while everyone else keeps the original. Each of the eight card fields has **Add alternative field** below it.
 
-1. Click **Add Alternative Field** under the field you want to vary. Marinara copies the field's text into a new alternative.
+1. Click **Add alternative field** under the field you want to vary. Marinara copies the field's text into a new alternative.
 2. Optional: click its title, such as **Backstory alternative 1**, and type a name such as `Young`. Names are up to 60 characters. Leave the name empty to keep the numbered title.
 3. Edit the alternative. It has its own wand, which uses the alternative's text as the starting details and does not change the original field.
 4. Open **Active in 0 chats** and tick the chats that should use it. Only chats that include this character are listed.
 5. Click **Save**.
 
-You can also choose from inside a chat. Open **Chat Settings** and expand **Card Field Alternatives**. It lists the chat's persona and each character in the chat that has alternatives, with one menu per field. Pick **Original** or an alternative by name. The card is saved right away, and the choice applies from the next reply. The section is hidden when nothing in the chat has alternatives.
+You can also choose from inside a chat. Open **Chat settings** and expand **Card field alternatives**. It lists the chat's persona and each character in the chat that has alternatives, with one menu per field. Pick **Original** or an alternative by name. The card is saved right away, and the choice applies from the next reply. The section is hidden when nothing in the chat has alternatives.
 
 Rules:
 
-- A chat can use only one alternative per field. Ticking a chat in another alternative, or picking another one in Chat Settings, moves it there.
+- A chat can use only one alternative per field. Ticking a chat in another alternative, or picking another one in Chat settings, moves it there.
 - With no chats ticked, the alternative stays inactive for later.
 - An empty alternative clears that field in its chats.
 - An **Appearance** alternative has its own **Prose** and **Image tags** tabs, with its own **Negative tags**. In its chats, its tags and negative tags replace the card's. With its tags empty or unticked, image prompts use the alternative's prose, never the card's tags. A new alternative copies the card's tags too. Its **Image tags** tab has its own wand, which reads the alternative's prose and tags.
@@ -237,7 +237,7 @@ To remove an alternative, click its trash button, confirm **Delete**, then **Sav
 
 ## Dress a character with the wardrobe
 
-The **Wardrobe** sits under the **Appearance** field, in the **Appearance** section. It contains outfits, which add to Appearance, and transformations, which replace it, so a chat can change a character's look without copying the whole card. Pick what a character wears in **Chat Settings → Wardrobe**. See [Wardrobe: Outfits and Transformations](wardrobe.md).
+The **Wardrobe** sits under the **Appearance** field, in the **Appearance** section. It contains outfits, which add to Appearance, and transformations, which replace it, so a chat can change a character's look without copying the whole card. Pick what a character wears in **Chat settings → Wardrobe**. See [Wardrobe: Outfits and Transformations](wardrobe.md).
 
 ## Card details
 
@@ -246,7 +246,7 @@ The **Card details** section contains the information you use to keep track of a
 - **Character ID**. Read-only. It appears after the card is saved. Click **Copy** to copy it.
 - **Version**. A version number you set, such as `1.0`. The **Automatic versioning** switch next to it keeps earlier versions and raises this number when the card changes. Ordinary saves add a snapshot to version history only while this switch is on.
 - **Split description into fields**. A button that moves labelled text (personality, appearance, backstory, scenario, rules, example dialogue) out of **Description** into their own fields. You see a short summary first, and applying it saves the card as a new version. The button is off while **Description** is empty.
-- **Creator Notes**. Notes about the card, such as tips for use. They are never sent to the AI.
+- **Creator notes**. Notes about the card, such as tips for use. They are never sent to the AI.
 - The **Version history** panel. See [Version history](#version-history).
 
 ## Version history
@@ -273,7 +273,7 @@ Other controls in the panel:
 
 ## Review card updates from an agent
 
-In a Roleplay chat, an optional agent can suggest small edits to card fields based on the scene. A **Review Character Card Updates** window opens so you decide what to keep. For each proposed edit:
+In a Roleplay chat, an optional agent can suggest small edits to card fields based on the scene. A **Review character card updates** window opens so you decide what to keep. For each proposed edit:
 
 - **Approve** applies it, raises the version number and adds a version-history entry.
 - **Regenerate** asks the agent to try again.

@@ -155,7 +155,7 @@ export function matchesKind(row: Pick<ConnectionModelRow, "provider">, kind: Con
 }
 
 const MEDIA_NAME_PART =
-  /(^|[-_/.:])(image|dall-e|flux|stable-diffusion|ideogram|recraft|video|veo|sora|kling|runway|seedance|wan\d|tts|speech|voice|eleven|music|sound-effect|sfx|suno|embed\w*|whisper|transcri\w*|stt)(?=[-_/.:]|\d|$)/i;
+  /(^|[-_/.:])(image|nano-banana|dall-e|flux|stable-diffusion|ideogram|recraft|gemini-omni|video|veo|sora|kling|runway|seedance|wan\d|tts|speech|voice|eleven|music|sound-effect|sfx|suno|embed\w*|whisper|transcri\w*|stt)(?=[-_/.:]|\d|$)/i;
 
 /** A catalog model's generated media type. Explicit provider metadata takes precedence over its id. */
 export function catalogMatchesKind(
@@ -179,8 +179,8 @@ export function catalogMatchesKind(
   // ponytail: names are only a fallback when the provider omits output modalities; a provider catalog with
   // structured model types is the upgrade path for ambiguous names and speech-to-text models.
   const id = model.toLowerCase();
-  if (kind === "image") return /image|dall-e|flux|stable-diffusion|ideogram|recraft/.test(id);
-  if (kind === "video") return /video|veo|sora|kling|runway|seedance|wan\d/.test(id);
+  if (kind === "image") return /image|nano-banana|dall-e|flux|stable-diffusion|ideogram|recraft/.test(id);
+  if (kind === "video") return /gemini-omni|video|veo|sora|kling|runway|seedance|wan\d/.test(id);
   return (
     /tts|speech|voice|eleven|music|sound-effect|sfx|suno/.test(id) && !/whisper|transcri|speech-to-text|stt/.test(id)
   );

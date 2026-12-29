@@ -5,7 +5,7 @@ import { seedUIState } from "./ui-state-fixture.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
-// #6959: a reply sent while a narration mode switch is still saving must use the mode Chat Settings shows.
+// #6959: a reply sent while a narration mode switch is still saving must use the mode Chat settings shows.
 test("a reply waits for the narration mode it was sent under", async ({ page, request }, info) => {
   test.skip(!info.project.name.includes("desktop"), "The save order is the same on every viewport.");
   const prompts: string[] = [];
@@ -89,7 +89,7 @@ test("a reply waits for the narration mode it was sent under", async ({ page, re
     );
     await page.goto("/");
 
-    await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
     const drawer = page.locator(".mari-chat-settings-drawer");
     const section = drawer.locator('[data-chat-settings-section="roleplay-group-chat"]');
     const header = section.locator(":scope > .mari-drawer__header [data-drawer-toggle]");
@@ -105,7 +105,7 @@ test("a reply waits for the narration mode it was sent under", async ({ page, re
         () => true,
         () => false,
       );
-    // Chat Settings stays open over the send button until its saves land, so send from the keyboard.
+    // Chat settings stays open over the send button until its saves land, so send from the keyboard.
     const composer = page.locator('textarea[placeholder*="/ for commands"]');
     await composer.fill("Hello, both of you.");
     await composer.press("Enter");

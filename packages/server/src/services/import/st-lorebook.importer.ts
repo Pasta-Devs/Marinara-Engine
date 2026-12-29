@@ -472,7 +472,7 @@ export async function importSTLorebook(
 
       const lbName = options?.namePrefix
         ? `${options.namePrefix} — ${wi.name ?? "Lorebook"}`
-        : (wi.name ?? options?.fallbackName ?? "Imported Lorebook");
+        : (wi.name ?? options?.fallbackName ?? "Imported lorebook");
 
       const importTags = Array.isArray(wi.tags)
         ? [...new Set(wi.tags.filter((tag): tag is string => typeof tag === "string").map((tag) => tag.trim()))].filter(

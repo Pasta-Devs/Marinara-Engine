@@ -1193,7 +1193,7 @@ export function ChatSidebar() {
     }
   }, [exitMultiSelect, localizeUi, modeFolders, moveChatMut, movingSelected, selectedChatIds]);
 
-  // Bulk "Profile": Conversation and Roleplay only (Game has no profiles). Same list and order as Chat Settings.
+  // Bulk "Profile": Conversation and Roleplay only (Game has no profiles). Same list and order as Chat settings.
   const profileMode = activeTab === "game" ? null : activeTab;
   const { data: bulkProfilesData } = useChatPresets(profileMode, { enabled: profileMode !== null });
   const bulkProfiles = useMemo(() => (bulkProfilesData ?? []) as ChatPreset[], [bulkProfilesData]);
@@ -2153,7 +2153,7 @@ export function ChatSidebar() {
                 className="flex-1 justify-center text-[0.6875rem]"
               >
                 <FolderPlus size="0.75rem" />
-                {localize("New Folder")}
+                {localize("New folder")}
               </Button>
             </div>
           )}
@@ -2322,7 +2322,7 @@ export function ChatSidebar() {
         </Suspense>
       )}
 
-      {/* Delete Branch Modal */}
+      {/* Delete branch Modal */}
       <Modal
         open={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}

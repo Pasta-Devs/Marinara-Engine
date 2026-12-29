@@ -62,14 +62,14 @@ async function openFromHome(page: Page, name: string | RegExp) {
   await page.locator('[data-component="HomeBrowserHub"]').getByRole("button", { name }).first().click();
 }
 
-const skipTour = (page: Page) => page.locator(TOUR).getByRole("button", { name: "Skip Tutorial", exact: true }).click();
+const skipTour = (page: Page) => page.locator(TOUR).getByRole("button", { name: "Skip tutorial", exact: true }).click();
 
 async function finishTour(page: Page) {
-  const forward = page.locator(TOUR).getByRole("button", { name: /^(Next|Get Started)$/ });
+  const forward = page.locator(TOUR).getByRole("button", { name: /^(Next|Get started)$/ });
   const title = page.locator(`${TOUR} h3`);
   for (let last = false; !last;) {
     const shown = await title.textContent();
-    last = (await forward.textContent())?.trim() === "Get Started";
+    last = (await forward.textContent())?.trim() === "Get started";
     await forward.click();
     if (!last) await expect(title).not.toHaveText(shown!, { timeout: 30_000 });
   }
@@ -457,7 +457,7 @@ test("writing a character, no persona and the free connection end in a first cha
     const forward = wizard.locator('[data-tour="chat-setup-next"]');
     // Its name and connection, and its preset, come before the characters.
     await ringsControl(page, '[data-tour="chat-setup-next"]');
-    for (const heading of ["Prompt Preset", "Persona & Characters"]) {
+    for (const heading of ["Prompt preset", "Persona & characters"]) {
       await forward.click();
       await expect(wizard.getByRole("heading", { name: heading, exact: true })).toBeVisible();
     }

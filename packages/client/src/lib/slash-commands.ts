@@ -1586,7 +1586,7 @@ const COMMANDS: SlashCommand[] = [
   {
     name: "illustrate",
     aliases: ["ill"],
-    description: "Generate a gallery illustration for the current chat, optionally in another Illustrator Prompt Mode",
+    description: "Generate a gallery illustration for the current chat, optionally in another Illustrator prompt mode",
     usage:
       '/illustrate [range=N|range=N-M (optional)] [characters="Name, Name" (optional)] [template=name (optional)] [prompt (optional)]',
     requiredCapabilityId: "illustrator",
@@ -1671,7 +1671,7 @@ const COMMANDS: SlashCommand[] = [
         messageRange = [messages[start - 1]!.id, messages[end - 1]!.id];
       }
 
-      // template= picks one of the options the chat's Prompt Mode picker lists, for this call only.
+      // template= picks one of the options the chat's Prompt mode picker lists, for this call only.
       let promptTemplateId: string | undefined;
       if (templateName !== undefined) {
         const configs = await api.get<Array<{ type: string; settings?: unknown }>>("/agents");

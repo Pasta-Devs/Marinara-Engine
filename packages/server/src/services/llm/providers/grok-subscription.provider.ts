@@ -113,7 +113,7 @@ export class GrokSubscriptionProvider extends BaseLLMProvider {
         );
         if (cliModel && /unknown model id|couldn'?t set model|run `?grok models`?/i.test(detail)) {
           throw new Error(
-            `Selected Grok CLI model "${cliModel}" is not available to this local CLI login. Click "Fetch Models from Grok CLI" and pick ${GROK_CLI_SAFE_HEADLESS_MODEL_ID} when it appears, or clear the model field to use the CLI default. Details: ${detail}`,
+            `Selected Grok CLI model "${cliModel}" is not available to this local CLI login. Click "Fetch models from Grok CLI" and pick ${GROK_CLI_SAFE_HEADLESS_MODEL_ID} when it appears, or clear the model field to use the CLI default. Details: ${detail}`,
           );
         }
         if (/max turns reached/i.test(detail)) {

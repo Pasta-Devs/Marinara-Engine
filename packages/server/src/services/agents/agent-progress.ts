@@ -233,7 +233,7 @@ export async function completeAgentCall(
             {
               id: "advanced-recall",
               type: "advanced-recall",
-              name: "Advanced Recall",
+              name: "Advanced recall",
               phase: "post_processing" as const,
             },
           ]

@@ -66,6 +66,12 @@ assert.deepEqual(
 );
 const groupOf = (id: string) => SERVICE_GROUPS.find((group: { services: string[] }) => group.services.includes(id))?.id;
 assert.deepEqual(musicTiles.map(groupOf), ["all", "all", "local"], "a compatible server sits with self-hosted ones");
+// A picture service that ended isn't offered any more; the Connections that have it keep their service.
+for (const id of ["media:stability", "media:togetherai"]) {
+  assert.equal(groupOf(id), undefined, `${id} is no longer offered`);
+  assert.deepEqual(kindsOf(id), ["image"]);
+}
+assert.equal(groupOf("media:fal"), "all");
 // The created Model: music and sound effects on (SunoAPI music waits for its callback URL), the first the default.
 assert.deepEqual(musicRowFields("sunoapi", []), {
   provider: "audio_generation",

@@ -1804,7 +1804,7 @@ export function createLorebooksStorage(db: DB) {
      * Deep-clone a folder into the same lorebook: the folder itself, its entries,
      * and its entire subtree of sub-folders (with their entries). The clone is
      * created as a sibling of the original (same parent); only the root copy is
-     * renamed "<name> (Copy)" — sub-folders keep their names. Folder and entry
+     * renamed "<name> (copy)" — sub-folders keep their names. Folder and entry
      * order is preserved within each group. Returns the new root folder.
      *
      * Folders are created top-down so each parent exists before its children, and
@@ -1854,7 +1854,7 @@ export function createLorebooksStorage(db: DB) {
         const isRoot = folder.id === root.id;
         const newParentId = isRoot ? root.parentFolderId : (idMap.get(folder.parentFolderId as string) ?? null);
         const created = (await this.createFolder(lorebookId, {
-          name: isRoot ? `${folder.name} (Copy)` : folder.name,
+          name: isRoot ? `${folder.name} (copy)` : folder.name,
           enabled: folder.enabled,
           parentFolderId: newParentId,
         })) as { id: string } | null;

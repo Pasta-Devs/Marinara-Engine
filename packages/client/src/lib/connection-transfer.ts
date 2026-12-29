@@ -401,7 +401,7 @@ function serializeConnectionForExport(connection: ConnectionTransferRow): SafeCo
   const isAudioProvider = provider === "audio";
   const isGenerativeAudioProvider = provider === "audio_generation";
   return {
-    name: stringOrEmpty(connection.name) || "Unnamed Connection",
+    name: stringOrEmpty(connection.name) || "Unnamed connection",
     provider,
     baseUrl: stringOrEmpty(connection.baseUrl),
     model: stringOrEmpty(connection.model),

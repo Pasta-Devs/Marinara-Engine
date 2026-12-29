@@ -6,6 +6,7 @@ import {
   GENERATIVE_AUDIO_SOURCES,
   IMAGE_GENERATION_SOURCES,
   IMAGE_SOURCE_VENDOR,
+  imageServiceEnd,
   NATIVE_DECISION_SOURCES,
   VIDEO_GENERATION_SOURCES,
   isChatProvider,
@@ -263,7 +264,10 @@ const ALL_SERVICE_GROUPS: ServiceGroupDefinition[] = [
     services: [
       ...(["xai", "mistral", "cohere", "deepseek", "zai", "arli", "aihorde", "beavernet"] as const),
       "google_vertex",
-      ...MEDIA_BACKENDS.filter((backend) => !isSelfHosted(backend)).map((backend) => backend.id),
+      // An image service that ended, or is about to, stays in MEDIA_BACKENDS for the Connections that have it.
+      ...MEDIA_BACKENDS.filter((backend) => !isSelfHosted(backend) && !imageServiceEnd(backend.source, "")).map(
+        (backend) => backend.id,
+      ),
       "tts",
       "stt",
       DECISION_BUILTIN,

@@ -32,7 +32,7 @@ async function prepareClient(page: Page, chatId?: string) {
 async function copyReport(page: Page) {
   await page.getByRole("tab", { name: "Advanced", exact: true }).click();
   await page.locator("#settings-topic-support-diagnostics").click();
-  await page.getByRole("button", { name: "Copy Support Diagnostics", exact: true }).click();
+  await page.getByRole("button", { name: "Copy support diagnostics", exact: true }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Client runtime:");
   const report = await page.evaluate(() => navigator.clipboard.readText());
   const line = report.split("\n").find((line) => line.startsWith("Client runtime: "));
@@ -40,7 +40,7 @@ async function copyReport(page: Page) {
   return { report, runtime: JSON.parse(line!.slice("Client runtime: ".length)) as RuntimeReport };
 }
 
-test("support diagnostics persists private-safe client errors and marks the existing Refresh App action", async ({
+test("support diagnostics persists private-safe client errors and marks the existing Refresh app action", async ({
   page,
 }, testInfo) => {
   await prepareClient(page);
@@ -55,7 +55,7 @@ test("support diagnostics persists private-safe client errors and marks the exis
   });
   await page.getByRole("button", { name: "Back to topics", exact: true }).click();
   await page.locator("#settings-topic-updates").click();
-  await page.getByRole("button", { name: "Refresh App", exact: true }).click();
+  await page.getByRole("button", { name: "Refresh app", exact: true }).click();
   await expect(page).toHaveURL(/spa_refresh=/);
   const { report, runtime } = await copyReport(page);
   expect(runtime.persistence).toBe("local");
@@ -145,12 +145,12 @@ test("Roleplay edit and older-message scrolling keeps the page alive and records
     await transcript.evaluate((element) => {
       element.scrollTop = 0;
     });
-    await page.getByRole("button", { name: "Load More", exact: true }).click();
+    await page.getByRole("button", { name: "Load more", exact: true }).click();
     await expect(page.locator(`[data-message-id="${ids[20]}"]`)).toBeAttached();
     await transcript.evaluate((element) => {
       element.scrollTop = 0;
     });
-    await page.getByRole("button", { name: "Load More", exact: true }).click();
+    await page.getByRole("button", { name: "Load more", exact: true }).click();
     await expect(page.locator(`[data-message-id="${ids[0]}"]`)).toBeAttached();
     await transcript.evaluate((element) => {
       element.scrollTop = 200;

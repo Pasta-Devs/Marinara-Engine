@@ -2,8 +2,11 @@
 // Each answers with the result the editor shows, success or not. The route keeps the checks that answer 400 or 404
 // (#10605).
 import {
+  acceptedReasoning,
+  answeringModelId,
   APP_VERSION,
   BUILTIN_EMBEDDING_CONNECTION_ID,
+  DEFAULT_GOOGLE_VIDEO_MODEL,
   LOCAL_SIDECAR_CONNECTION_ID,
   MODEL_LISTS,
   PROVIDERS,
@@ -11,11 +14,12 @@ import {
   chatRequestBaseUrl,
   createDefaultVideoGenerationProfile,
   decisionTestTimeoutMs,
+  imageServiceEnd,
+  imageServiceEndMessage,
   inferVideoSource,
   isGeminiArgonOrCarbonModel,
   supportsGeminiXhighThinking,
   isMistralAdjustableReasoningModel,
-  isMistralGlm53Model,
   isOpenAIGpt6Model,
   localAuthProviderBaseUrl,
   normalizeVideoGenerationProfile,
@@ -58,9 +62,7 @@ import {
   DEFAULT_ATLAS_CLOUD_VIDEO_MODEL,
   DEFAULT_COMFYUI_VIDEO_BASE_URL,
   DEFAULT_GEMINI_OMNI_VIDEO_BASE_URL,
-  DEFAULT_GEMINI_OMNI_VIDEO_MODEL,
   DEFAULT_GOOGLE_VEO_VIDEO_BASE_URL,
-  DEFAULT_GOOGLE_VEO_VIDEO_MODEL,
   DEFAULT_NANOGPT_VIDEO_BASE_URL,
   DEFAULT_OPENROUTER_VIDEO_BASE_URL,
   DEFAULT_OPENROUTER_VIDEO_MODEL,
@@ -335,10 +337,20 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
     const headers = await providerKeyHeaders(conn.provider, conn.apiKey);
 
     const imageSource = conn.provider === "image_generation" ? resolveImageGenerationSource(conn as any, baseUrl) : "";
+    // A service that ended still answers the key check below.
+    const serviceEnd = conn.provider === "image_generation" ? imageServiceEnd(imageSource, baseUrl) : null;
+    if (serviceEnd?.ended) {
+      return {
+        success: false,
+        message: imageServiceEndMessage(serviceEnd),
+        latencyMs: Date.now() - start,
+        modelName: null,
+      };
+    }
     if (conn.provider === "video_generation") {
       return {
         success: true,
-        message: "Video generation connection configured. Use Test Video to verify MP4 generation.",
+        message: "Video generation connection configured. Use Test video to verify MP4 generation.",
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };
@@ -349,14 +361,14 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
     if (conn.provider === "image_generation" && imageSource === "novelai") {
       return {
         success: true,
-        message: "NovelAI connection configured. Use 'Test Image' to verify generation works.",
+        message: "NovelAI connection configured. Use 'Test image' to verify generation works.",
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };
     } else if (conn.provider === "image_generation" && imageSource === "zai") {
       return {
         success: true,
-        message: "Z.AI connection configured. Use 'Test Image' to verify generation works.",
+        message: "Z.AI connection configured. Use 'Test image' to verify generation works.",
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };
@@ -365,7 +377,7 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
       buildFalImageUrl(baseUrl, conn.model);
       return {
         success: true,
-        message: "fal.ai connection configured. Use Test Image to verify your key and generate an image using credits.",
+        message: "fal.ai connection configured. Use Test image to verify your key and generate an image using credits.",
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };
@@ -375,7 +387,7 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
       const detail = auth.planType ? ` (${auth.planType})` : "";
       return {
         success: true,
-        message: `ChatGPT login found via Codex auth${detail}. Use Test Image to generate one image with your ChatGPT plan.`,
+        message: `ChatGPT login found via Codex auth${detail}. Use Test image to generate one image with your ChatGPT plan.`,
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };
@@ -407,7 +419,7 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
       // RunPod: use Test Image to verify — no cheap endpoint test available
       return {
         success: true,
-        message: "RunPod endpoint configured. Use 'Test Image' to verify generation works.",
+        message: "RunPod endpoint configured. Use 'Test image' to verify generation works.",
         latencyMs: Date.now() - start,
         modelName: conn.model,
       };
@@ -443,7 +455,10 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
     const latencyMs = Date.now() - start;
 
     if (res.ok) {
-      return { success: true, message: "Connection successful", latencyMs, modelName: conn.model };
+      const message = ["Connection successful", serviceEnd && imageServiceEndMessage(serviceEnd)]
+        .filter(Boolean)
+        .join(". ");
+      return { success: true, message, latencyMs, modelName: conn.model };
     } else {
       const body = await res.text();
       const detail = formatProviderErrorBody(body);
@@ -713,7 +728,7 @@ export async function testVideoGeneration(conn: KeyedConnection, debugMode: bool
     (isXaiVideo
       ? DEFAULT_XAI_VIDEO_MODEL
       : isGoogleVeoVideo
-        ? DEFAULT_GOOGLE_VEO_VIDEO_MODEL
+        ? DEFAULT_GOOGLE_VIDEO_MODEL
         : isOpenRouterVideo
           ? DEFAULT_OPENROUTER_VIDEO_MODEL
           : isNanoGptVideo
@@ -724,7 +739,7 @@ export async function testVideoGeneration(conn: KeyedConnection, debugMode: bool
                 ? DEFAULT_SEEDANCE_VIDEO_MODEL
                 : isComfyUiVideo
                   ? ""
-                  : DEFAULT_GEMINI_OMNI_VIDEO_MODEL);
+                  : DEFAULT_GOOGLE_VIDEO_MODEL);
   const activeDefaults = isXaiVideo
     ? defaults.xai
     : isGoogleVeoVideo
@@ -772,7 +787,7 @@ export async function testVideoGeneration(conn: KeyedConnection, debugMode: bool
                   ? defaults.seedance.resolution
                   : isComfyUiVideo
                     ? defaults.comfyui.resolution
-                    : undefined,
+                    : defaults.geminiOmni.resolution,
       comfyWorkflow: conn.comfyuiWorkflow || undefined,
       comfyLoras: isComfyUiVideo ? defaults.comfyui.loras : [],
       customHeaders: decryptCustomHeaders(defaults.customHeaders),
@@ -953,10 +968,11 @@ export async function testChatMessage(
     const storedOptions = resolveStoredChatOptions(conn.defaultParameters, conn.provider, model);
     // These models can spend the entire 200-token test budget on thinking. Leave room for a visible reply.
     const reasoningTest =
+      acceptedReasoning(conn.provider, model)?.effortOff === false ||
       isGlm53MandatoryReasoningModel(model) ||
       isGeminiArgonOrCarbonModel(model) ||
       supportsGeminiXhighThinking(model) ||
-      (conn.provider === "mistral" && (isMistralAdjustableReasoningModel(model) || isMistralGlm53Model(model)));
+      (conn.provider === "mistral" && isMistralAdjustableReasoningModel(answeringModelId("mistral", model)));
     const maxTokens = resolveStoredMaxTokens(conn.defaultParameters, reasoningTest ? 1024 : 200);
     let fullResponse = "";
     generation = provider.chat([{ role: "user", content: "hi" }], {

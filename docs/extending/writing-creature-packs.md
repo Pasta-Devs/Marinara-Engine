@@ -1,6 +1,6 @@
 # Writing Creature Packs
 
-A **creature pack** is a set of art for the creatures you fight in Game Mode. When you choose a pack, each enemy that has no picture of its own and that the pack has art for is drawn with that art on the battle board instead of a token. The art faces the way the enemy last moved and is drawn at the creature's own size. Enemies without art in the pack keep their tokens. See [Tactical battles and terrain](../game/combat.md#tactical-battles-and-terrain) for how it looks in play.
+A **creature pack** is a set of art for the creatures you fight in Game mode. When you choose a pack, each enemy that has no picture of its own and that the pack has art for is drawn with that art on the battle board instead of a token. The art faces the way the enemy last moved and is drawn at the creature's own size. Enemies without art in the pack keep their tokens. See [Tactical battles and terrain](../game/combat.md#tactical-battles-and-terrain) for how it looks in play.
 
 A pack is one JSON file (`.creatures.json`). The easiest way to make one is the **Creatures** tab in Pixelforge, an outside tool that builds the file from one picture per creature. This guide describes the file itself, for anyone who builds packs another way.
 
@@ -48,7 +48,7 @@ The chosen pack is used for every fight. To go back to tokens, remove the chosen
 | `id` | Lowercase letters, digits, `_` and `-`. The library files an imported pack under `local/<id>`. |
 | `name`, `author` | Shown in the library. `author` is optional. |
 | `version` | A whole number. A version is never rewritten: to change a pack, raise its version. Importing the same file again changes nothing. |
-| `tileSize` | One cell in pixels, a multiple of 16 from 16 to 96. Game Mode's grid is 48. |
+| `tileSize` | One cell in pixels, a multiple of 16 from 16 to 96. Game mode's grid is 48. |
 | `sheets` | Up to 64 pictures, each at most 8192 pixels on a side. |
 | `creatures` | Up to 2000 creatures. |
 | File size | At most 32 MB. |
@@ -80,7 +80,7 @@ While a creature with `fly` is shown in the air during a fight, it is drawn from
 
 Otherwise it is drawn from its normal look.
 
-An Experience map pack whose creature packs have flying art needs Capability API 1.352.
+An experience map pack whose creature packs have flying art needs Capability API 1.352.
 
 ### What `match` names
 

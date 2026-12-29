@@ -39,17 +39,17 @@ export async function readSpatialLocationReferenceImageById(args: {
     if (referenceImageId.startsWith(GLOBAL_GALLERY_SPATIAL_REFERENCE_PREFIX)) {
       const imageId = parseGlobalGallerySpatialReferenceId(referenceImageId);
       if (!imageId) {
-        logger.debug("[spatial-reference] Ignoring malformed Global Gallery reference %s", referenceImageId);
+        logger.debug("[spatial-reference] Ignoring malformed global gallery reference %s", referenceImageId);
         return null;
       }
       const image = await createGlobalGalleryStorage(args.db).getImageById(imageId);
       if (!image) {
-        logger.debug("[spatial-reference] Global Gallery image %s is missing", imageId);
+        logger.debug("[spatial-reference] Global gallery image %s is missing", imageId);
         return null;
       }
       const bytes = await readGalleryImage({ chatId: "global", filePath: image.filePath });
       if (!bytes) {
-        logger.debug("[spatial-reference] Global Gallery image file %s is missing", imageId);
+        logger.debug("[spatial-reference] Global gallery image file %s is missing", imageId);
         return null;
       }
       return bytesToBase64(bytes);

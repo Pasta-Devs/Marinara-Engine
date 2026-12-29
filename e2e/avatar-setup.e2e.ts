@@ -14,7 +14,7 @@ import { seedUIState, prepareApp, type UIStateSeed } from "./ui-state-fixture.js
 // source, and Arrange mode drags full-body sprites and avatars with one shared gesture. The 3D Avatars page
 // links the guide to getting a 3D model and copies a prompt with only the owner's name and look. The 2D and
 // 3D Avatars pages leave out the agent pipeline's settings, which never run for them; 2D keeps its
-// connection, which the Mesh Avatar Layout uses to look at the sprite. On the 2D page, "Make faces from the
+// connection, which the Mesh Avatar layout uses to look at the sprite. On the 2D page, "Make faces from the
 // avatar" opens sprite generation with the owner's avatar as the checked reference and the background
 // removal on, also for an owner without sprites, and the faces it saves become the owner's sprites. It starts
 // with the six main faces on one 2x3 sheet and can make all 29, a sheet at a time (one face at a time on older
@@ -319,7 +319,7 @@ test("Arrange mode drags full-body sprites and avatars with the same gesture", a
       .getByRole("button", { name: "Arrange", exact: true });
     await arrange.evaluate((element) => element.scrollIntoView({ block: "center" }));
     await arrange.click();
-    await drawer.getByRole("button", { name: "Close Chat Settings" }).click();
+    await drawer.getByRole("button", { name: "Close Chat settings" }).click();
     await expect(drawer).toHaveCount(0);
 
     // The item follows the pointer by the share of the stage it moved, and stays where it is dropped.
@@ -334,10 +334,10 @@ test("Arrange mode drags full-body sprites and avatars with the same gesture", a
       await page.mouse.move(x, y);
       await page.mouse.down();
       await page.mouse.move(x + (width! * dxPercent) / 200, y + (height! * dyPercent) / 200, { steps: 3 });
-      await expect(item.getByText("Release to Save", { exact: true })).toBeVisible();
+      await expect(item.getByText("Release to save", { exact: true })).toBeVisible();
       await page.mouse.move(x + (width! * dxPercent) / 100, y + (height! * dyPercent) / 100, { steps: 3 });
       await page.mouse.up();
-      await expect(item.getByText("Drag to Move", { exact: true })).toBeVisible();
+      await expect(item.getByText("Drag to move", { exact: true })).toBeVisible();
     };
     const near = async (item: Locator, expected: [number, number]) => {
       const [left, top] = await place(item);
@@ -352,7 +352,7 @@ test("Arrange mode drags full-body sprites and avatars with the same gesture", a
 
     // The sprite's check button saves its place and ends Arrange mode for both.
     await sprite.getByRole("button", { name: "Finish placing sprite", exact: true }).click();
-    await expect(page.getByText("Drag to Move", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Drag to move", { exact: true })).toHaveCount(0);
     await expect(sprite).toHaveClass(/pointer-events-none/u);
     await expect(avatar).toHaveClass(/pointer-events-none/u);
 
@@ -375,7 +375,7 @@ test("3D Avatars links the 3D model guide and copies a prompt with the owner's n
   const LOOK = "long silver hair in a braid, red eyes, black hoodie with gold zips, slim build, round glasses.";
   const PERSONA_LOOK = "Short black bob, green eyes, yellow raincoat over a grey dress.";
   const OVERRIDE_LOOK = "1girl, twin tails, pastel pink hair, blue eyes, sailor uniform";
-  const OVERRIDDEN = "Plain appearance that the Image Appearance Override replaces.";
+  const OVERRIDDEN = "Plain appearance that the Image appearance override replaces.";
   // Card fields other than the look, and chat text, must never reach a prompt meant for an outside tool.
   const PRIVATE = ["DESCRIPTION-SECRET", "PERSONALITY-SECRET", "SCENARIO-SECRET", "GREETING-SECRET", "CHAT-SECRET"];
   const characterName = runName("Model guide fixture");
@@ -483,7 +483,7 @@ test("3D Avatars links the 3D model guide and copies a prompt with the owner's n
     expect(personaPrompt).not.toContain("{{");
     for (const secret of PRIVATE) expect(personaPrompt, secret).not.toContain(secret);
 
-    // ── An Image Appearance Override that is on replaces the appearance ──
+    // ── An Image appearance override that is on replaces the appearance ──
     await pickOwner(page, setup, overrideName);
     await guide.getByRole("button", { name: "Copy prompt", exact: true }).click();
     await expect.poll(copied).toContain(overrideName);
@@ -594,7 +594,7 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     await page.goto("/");
     const setup = page.locator('[data-avatar-setup="2d-avatars"]');
     await expect(setup).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
-    const dialog = page.getByRole("dialog", { name: "Generate Sprites" });
+    const dialog = page.getByRole("dialog", { name: "Generate sprites" });
     const reference = dialog.getByRole("checkbox", { name: "Use current avatar as a reference image" });
     const makeFaces = setup.getByRole("button", { name: "Make faces from the avatar", exact: true });
     const useConnection = async (id: string) => {
@@ -636,7 +636,7 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     await expect(dialog.getByRole("button", { name: "Full-body", exact: true })).toHaveCount(0);
     await expect(dialog.getByRole("checkbox", { name: /Generate animated portraits/u })).toHaveCount(0);
     await page.screenshot({ path: info.outputPath("avatar-faces-generator.png"), animations: "disabled" });
-    await dialog.getByRole("button", { name: "Generate Sheet", exact: true }).click();
+    await dialog.getByRole("button", { name: "Generate sheet", exact: true }).click();
     await expect.poll(() => sheets.length).toBe(1);
     expect(sheets[0]).toMatchObject({
       connectionId: connection.id,
@@ -671,7 +671,7 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     await makeFaces.click();
     await useConnection(connection.id);
     sheets.length = 0;
-    await dialog.getByRole("button", { name: "Generate Sheet", exact: true }).click();
+    await dialog.getByRole("button", { name: "Generate sheet", exact: true }).click();
     await expect.poll(() => sheets.length).toBe(1);
     await dialog.getByRole("button", { name: /^Save \d+ sprites?$/u }).click();
     await expect(dialog).toBeHidden();
@@ -693,7 +693,7 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     await dialog.getByRole("button", { name: "6 (2×3)", exact: true }).click();
     await expect(face("realization")).toHaveAttribute("aria-pressed", "true");
     sheets.length = 0;
-    await dialog.getByRole("button", { name: "Generate Sprites", exact: true }).click();
+    await dialog.getByRole("button", { name: "Generate sprites", exact: true }).click();
     await expect(dialog.getByRole("combobox", { name: /^Assign expression for sprite \d+$/u })).toHaveCount(29);
     expect(sheets.map((sheet) => sheet.expressions)).toEqual(
       [0, 6, 12, 18, 24].map((at) => allFaces.slice(at, at + 6)),
@@ -733,7 +733,7 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     await face("Main faces").click();
     await expect(dialog.getByText("6 faces in 6 pictures.", { exact: true })).toBeVisible();
     sheets.length = 0;
-    await dialog.getByRole("button", { name: "Generate Sprites", exact: true }).click();
+    await dialog.getByRole("button", { name: "Generate sprites", exact: true }).click();
     await expect(dialog.getByRole("combobox", { name: /^Assign expression for sprite \d+$/u })).toHaveCount(6);
     expect(sheets.map((sheet) => sheet.expressions)).toEqual(AVATAR_EMOTIONS.map((emotion) => [emotion]));
     await page.keyboard.press("Escape");
@@ -777,8 +777,8 @@ test("2D Avatars makes faces from the avatar with sprite generation, also for an
     await dialog.getByRole("button", { name: "1 (1×1)", exact: true }).click();
     await expect(dialog.getByText("6 faces in 6 pictures.", { exact: true })).toBeVisible();
     sheets.length = 0;
-    await dialog.getByRole("button", { name: "Generate Sprites", exact: true }).click();
-    const review = page.getByRole("dialog", { name: "Review Image Prompts", exact: true });
+    await dialog.getByRole("button", { name: "Generate sprites", exact: true }).click();
+    const review = page.getByRole("dialog", { name: "Review image prompts", exact: true });
     await expect(review).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
     await waitForPickerWindow(review);
     const prompts = review.locator("textarea");
@@ -872,8 +872,8 @@ test("Making faces, a failed picture's prompt can be edited for its retry alone"
     await page.goto("/");
     const setup = page.locator('[data-avatar-setup="2d-avatars"]');
     await expect(setup).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
-    const dialog = page.getByRole("dialog", { name: "Generate Sprites" });
-    const review = page.getByRole("dialog", { name: "Review Image Prompt", exact: true });
+    const dialog = page.getByRole("dialog", { name: "Generate sprites" });
+    const review = page.getByRole("dialog", { name: "Review image prompt", exact: true });
     const prompt = review.locator("textarea").first();
     const sprites = dialog.getByRole("combobox", { name: /^Assign expression for sprite \d+$/u });
     const paused = dialog.getByText("Stopped at picture 2 of 5", { exact: true });
@@ -888,7 +888,7 @@ test("Making faces, a failed picture's prompt can be edited for its retry alone"
       await dialog.getByRole("button", { name: "All faces", exact: true }).click();
       await expect(dialog.getByText("29 faces in 5 pictures.", { exact: true })).toBeVisible();
       sheets.length = 0;
-      await dialog.getByRole("button", { name: "Generate Sprites", exact: true }).click();
+      await dialog.getByRole("button", { name: "Generate sprites", exact: true }).click();
     };
     // Holds the failed picture's prompt while it loads, until the returned function lets it through.
     const holdPreview = async () => {
@@ -971,7 +971,7 @@ test("Making faces, a failed picture's prompt can be edited for its retry alone"
     await page.reload();
     await expect(setup).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
     await makeAllFaces();
-    const runReview = page.getByRole("dialog", { name: "Review Image Prompts", exact: true });
+    const runReview = page.getByRole("dialog", { name: "Review image prompts", exact: true });
     await expect(runReview).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
     await waitForPickerWindow(runReview);
     await runReview.getByRole("button", { name: "Generate", exact: true }).click();
@@ -990,7 +990,7 @@ test("Making faces, a failed picture's prompt can be edited for its retry alone"
     await dialog.getByRole("button", { name: "Regenerate", exact: true }).click();
     await expect(dialog.getByText("29 faces in 5 pictures.", { exact: true })).toBeVisible();
     sheets.length = 0;
-    await dialog.getByRole("button", { name: "Generate Sprites", exact: true }).click();
+    await dialog.getByRole("button", { name: "Generate sprites", exact: true }).click();
     await expect(runReview).toBeVisible({ timeout: FIRST_LOAD_TIMEOUT_MS });
     await waitForPickerWindow(runReview);
     await runReview.getByRole("button", { name: "Generate", exact: true }).click();
@@ -1048,12 +1048,12 @@ test("The avatar agents' pages leave out the agent pipeline's settings, which ot
     const control = (name: string) => editor.getByText(name, { exact: true });
     // The pipeline never runs the avatar agents, so none of these do anything for them.
     const PIPELINE_SECTIONS = [
-      "Pipeline Phase",
-      "Context Sources",
-      "Agent Budget",
-      "Add as Prompt Section",
-      "Prompt Template",
-      "Tools / Function Calling",
+      "Pipeline phase",
+      "Context sources",
+      "Agent budget",
+      "Add as prompt section",
+      "Prompt template",
+      "Tools / Function calling",
     ];
     const PIPELINE_CONTROLS = ["Share requests with other agents", "Named prompt options"];
     const open = (id: string) =>
@@ -1068,7 +1068,7 @@ test("The avatar agents' pages leave out the agent pipeline's settings, which ot
       await expect(section("Description")).toBeVisible();
       for (const name of PIPELINE_SECTIONS) await expect(section(name), `${id}: ${name}`).toHaveCount(0);
       for (const name of PIPELINE_CONTROLS) await expect(control(name), `${id}: ${name}`).toHaveCount(0);
-      // The Mesh Avatar Layout reads the 2D agent's connection; the 3D agent never uses one. #8456 renamed the
+      // The Mesh Avatar layout reads the 2D agent's connection; the 3D agent never uses one. #8456 renamed the
       // agent editor's Connection Override section to Model override.
       await expect(section("Model override"), id).toHaveCount(id === "2d-avatars" ? 1 : 0);
     }

@@ -62,7 +62,7 @@ async function openAppearance(page: Page) {
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
   // The Roleplay settings are a topic of their own (#10553).
   await page.locator("#settings-topic-roleplay-messages").click();
-  const slider = page.getByLabel("Roleplay Messages Background Opacity");
+  const slider = page.getByLabel("Roleplay messages background opacity");
   await slider.scrollIntoViewIfNeeded();
   return slider;
 }

@@ -80,7 +80,7 @@ export function normalizeStoryboardAgentSettings(value: unknown): StoryboardAgen
       template.id === LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE_ID && template.name === "LTX Director Video"
         ? {
             ...template,
-            name: "Narration Passthrough",
+            name: "Narration passthrough",
             description:
               "Passes the Storyboard's current motion direction through the universal video prompt contract without another planning call.",
           }

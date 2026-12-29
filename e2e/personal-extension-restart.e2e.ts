@@ -166,7 +166,7 @@ test("the extension editor keeps its back link pinned and Back returns to the li
   await personalTopic.click();
   const row = panel.getByRole("button", { name: /Step Back Fixture/ }).first();
   await row.click();
-  const back = panel.getByRole("button", { name: "Personal Extensions", exact: true });
+  const back = panel.getByRole("button", { name: "Personal extensions", exact: true });
   await expect(back).toBeVisible();
   // Scroll inside the editor while its lower controls are still below the viewport.
   const scrolled = await back.evaluate((element) => {
@@ -224,7 +224,7 @@ test("the extension editor keeps its back link pinned and Back returns to the li
   await page.goBack();
   await expect(back).toHaveCount(0);
   await expect(description).toHaveValue("Unsaved external extension description");
-  await externalEditor.getByRole("button", { name: "External Extensions", exact: true }).click();
+  await externalEditor.getByRole("button", { name: "External extensions", exact: true }).click();
 
   if (info.project.name.startsWith("mobile-")) {
     // The phone's overlay panel is the next layer: one more Back closes it.

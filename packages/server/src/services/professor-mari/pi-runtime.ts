@@ -106,7 +106,7 @@ export const MAX_OUTPUT_LIMIT_REPAIRS = 2;
 const OUTPUT_LIMIT_RETRY =
   "The reply was too long for this model's output limit, so Professor Mari is redoing it in smaller steps.";
 const OUTPUT_LIMIT_STOP =
-  "Professor Mari's replies kept hitting this model's output limit, so she stopped. Raise Max Output Tokens on the connection, or ask for a smaller piece.";
+  "Professor Mari's replies kept hitting this model's output limit, so she stopped. Raise Max output tokens on the connection, or ask for a smaller piece.";
 /** About half a reply's budget in characters (~3 characters per token): room for one call with words around it. */
 const CUT_TARGET_CHARS_PER_TOKEN = 1.5;
 const HELD_WITHOUT_WORDS = "I have changes ready. Review them below and accept to apply them; nothing was applied yet.";

@@ -268,7 +268,7 @@ export function buildLorebookWriteApprovalProposal(args: {
     chatId: args.chatId,
     agentType: args.agentType,
     agentName: args.agentName,
-    title: `${args.agentName} Lorebook Proposal`,
+    title: `${args.agentName} lorebook proposal`,
     text: formatLorebookWriteApprovalText(args.updates, {
       existingEntries: args.existingEntries,
       writerOrder: args.writerOrder,
@@ -303,7 +303,7 @@ export function buildSummaryWriteApprovalProposal(args: {
     chatId: args.chatId,
     agentType: args.agentType,
     agentName: args.agentName,
-    title: `${args.agentName} Summary Proposal`,
+    title: `${args.agentName} summary proposal`,
     text: args.text,
     ...(args.payload ? { payload: args.payload } : {}),
     canRegenerate: args.canRegenerate ?? false,

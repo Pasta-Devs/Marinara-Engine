@@ -93,7 +93,7 @@ async function expand(drawer: Locator) {
   if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
 }
 
-/** Opens the agent's Prompt list in Chat Settings and returns the list. */
+/** Opens the agent's Prompt list in Chat settings and returns the list. */
 async function openPromptList(page: Page, settings: Locator, chatId: string) {
   const agents = settings.locator('[data-drawer="roleplay-agents"]');
   await expand(agents);
@@ -150,7 +150,7 @@ for (const theme of ["dark", "light"] as const) {
       }
     });
 
-    test("the preset picker in Chat Settings shows a preset's description", async ({ page, request }, info) => {
+    test("the preset picker in Chat settings shows a preset's description", async ({ page, request }, info) => {
       // The phone projects share one server and can run at the same time, so each names its own preset.
       const data = {
         name: `${PRESET.name} ${info.project.name}`,
@@ -168,7 +168,7 @@ for (const theme of ["dark", "light"] as const) {
         await expect(drawer).toHaveCount(1);
         await expand(drawer);
         await drawer.locator("[data-preset-picker-trigger]").click();
-        const list = page.getByRole("dialog", { name: "Prompt Preset", exact: true });
+        const list = page.getByRole("dialog", { name: "Prompt preset", exact: true });
         await expect(list.getByText(data.description, { exact: true })).toBeVisible();
         await expect(row(list, data.name)).toContainText(data.description);
       } finally {

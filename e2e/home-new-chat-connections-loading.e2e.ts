@@ -82,7 +82,7 @@ test("a new roleplay started before the connection list loads opens the setup, n
     releaseChat();
 
     // The first open also compiles the chat area and the lazy setup wizard on the dev server.
-    await expect(page.getByRole("heading", { name: "New Roleplay", exact: true })).toBeVisible({
+    await expect(page.getByRole("heading", { name: "New roleplay", exact: true })).toBeVisible({
       timeout: FIRST_LOAD_TIMEOUT_MS,
     });
     await expect(page.locator("[data-new-chat-connection-gate]")).toHaveCount(0);
@@ -191,7 +191,7 @@ for (const cachedEmpty of [true, false]) {
       list.release();
 
       if (cachedEmpty) {
-        await expect(page.getByRole("heading", { name: "New Roleplay", exact: true })).toBeVisible({
+        await expect(page.getByRole("heading", { name: "New roleplay", exact: true })).toBeVisible({
           timeout: FIRST_LOAD_TIMEOUT_MS,
         });
         await expect(page.locator("[data-new-chat-connection-gate]")).toHaveCount(0);

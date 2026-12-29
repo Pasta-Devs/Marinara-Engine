@@ -101,7 +101,7 @@ export async function resolveGenerativeAudioConfig(db: DB, requestedId?: string 
         );
       }
       throw new AudioGenerationConfigurationError(
-        "The selected Music & Sound Effects connection is missing or unavailable",
+        "The selected music & sound effects connection is missing or unavailable",
         409,
       );
     }
@@ -132,16 +132,16 @@ export async function resolveGenerativeAudioConfig(db: DB, requestedId?: string 
       }
       if (chosenId && !(await connections.getWithKey(chosenId))) {
         throw new AudioGenerationConfigurationError(
-          "The Audio connection chosen for Text to Speech is missing or unavailable.",
+          "The audio connection chosen for Text to speech is missing or unavailable.",
           409,
         );
       }
-      throw new AudioGenerationConfigurationError("Choose a Music & Sound Effects connection with generation enabled");
+      throw new AudioGenerationConfigurationError("Choose a music & sound effects connection with generation enabled");
     }
   }
   const source = row.audioGenerationSource ?? "elevenlabs";
   if (!GENERATIVE_AUDIO_SOURCES.includes(source as GenerativeAudioSource)) {
-    throw new AudioGenerationConfigurationError("Unsupported Music & Sound Effects source");
+    throw new AudioGenerationConfigurationError("Unsupported music & sound effects source");
   }
   const defaults = GENERATIVE_AUDIO_DEFAULTS[source as GenerativeAudioSource];
   return {
@@ -313,7 +313,7 @@ export async function generateAudioAsset(
   request.signal?.throwIfAborted();
   if (!(request.kind === "music" ? config.music : config.soundEffects)) {
     throw new AudioGenerationConfigurationError(
-      `${request.kind} generation is not enabled for this Music & Sound Effects connection`,
+      `${request.kind} generation is not enabled for this music & sound effects connection`,
     );
   }
   if (config.source !== "custom" && !config.apiKey)

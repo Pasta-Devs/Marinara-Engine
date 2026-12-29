@@ -119,10 +119,10 @@ for (const theme of ONE_THEME) {
     try {
       await page.goto("/");
       await waitForSidebar(page);
-      await page.getByRole("button", { name: "Character Schedule Manager", exact: true }).click();
+      await page.getByRole("button", { name: "Character schedule manager", exact: true }).click();
       const manager = page.getByRole("dialog", { name: "Character schedule manager", exact: true });
       await manager.getByRole("button", { name: `Edit ${name} schedule`, exact: true }).click();
-      const dialog = page.getByRole("dialog", { name: `Edit ${name} Schedule`, exact: true });
+      const dialog = page.getByRole("dialog", { name: `Edit ${name} schedule`, exact: true });
       await waitForPickerWindow(dialog);
       await dialog.getByText("Schedule AI", { exact: true }).click();
       const weekButton = dialog.getByRole("button", { name: "Adjust week", exact: true });
@@ -356,7 +356,7 @@ test("Character card schedules explain missing connections and allow manual edit
     await openEditorSection(page, "Conversation");
     await page.locator(".mari-editor-content").filter({ visible: true }).dispatchEvent("pointerdown");
     await page.getByRole("button", { name: "Create schedule", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: `Edit ${name} Schedule`, exact: true });
+    const dialog = page.getByRole("dialog", { name: `Edit ${name} schedule`, exact: true });
     await expect(dialog.getByRole("button", { name: "Generation model", exact: true })).toHaveAttribute(
       "data-connection-value",
       "",

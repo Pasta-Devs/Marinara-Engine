@@ -6,13 +6,13 @@ Live2D models are not supported. Live2D's licence needs a separate agreement eve
 
 ## Install the avatar agents
 
-Both agents are in **Agent Organizer** for every install, under the **Roleplay** and **Game** filters. They need Marinara Engine 2.5.1 or newer. An older Engine refuses to install them. They are separate downloads, so install only the one you want. Both work for characters and personas in Roleplay and Game chats, and send no extra requests to your AI models while you chat.
+Both agents are in **Agent organizer** for every install, under the **Roleplay** and **Game** filters. They need Marinara Engine 2.5.1 or newer. An older Engine refuses to install them. They are separate downloads, so install only the one you want. Both work for characters and personas in Roleplay and Game chats, and send no extra requests to your AI models while you chat.
 
-1. Open **Agents → Agent Organizer** and install **2D Avatars**, **3D Avatars** or both. Neither needs a restart.
+1. Open **Agents → Agent organizer** and install **2D Avatars**, **3D Avatars** or both. Neither needs a restart.
 2. Set up each avatar on the agent's page (see [Set up an avatar](#set-up-an-avatar)).
-3. In a Roleplay or Game chat, open **Chat Settings → Agents → Misc Agents** and add the agent.
+3. In a Roleplay or Game chat, open **Chat settings → Agents → Misc agents** and add the agent.
 
-An avatar shows in a Roleplay, Visual Novel or Game chat when agents are on and the matching agent is added. It works with or without the Expression Engine. The avatar does not hide the full-body sprite, so turn that off yourself if the avatar replaces it. Avatars appear where the full-body sprite would and use the same size.
+An avatar shows in a Roleplay, visual novel or Game chat when agents are on and the matching agent is added. It works with or without the Expression Engine. The avatar does not hide the full-body sprite, so turn that off yourself if the avatar replaces it. Avatars appear where the full-body sprite would and use the same size.
 
 ## Set up an avatar
 
@@ -30,7 +30,7 @@ Open **Agents**, open **2D Avatars** or **3D Avatars**, and use the **Avatars** 
 
 ### Size and move avatars in a chat
 
-1. Open **Chat Settings → Agents** and open **Avatars**.
+1. Open **Chat settings → Agents** and open **Avatars**.
 2. Pick an avatar in the list and use its size slider.
 3. Select **Arrange** to move avatars. Drag them with a mouse or finger, or focus one and use the arrow keys (hold <kbd>Shift</kbd> to move further).
 4. Select **Done**. Avatars stay where you put them, and clicks reach the chat again. **Reset** puts every avatar back.
@@ -41,11 +41,11 @@ The layout is saved for that chat on this device. It does not sync to other devi
 
 ### Where avatar files live
 
-Imported files are checked before they are stored. The only size limit is the server's normal upload limit. Files live in the data folder under `avatar-models/<character or persona>/<id>/`, next to an `avatar.json` with the settings. Backups and profile exports include this folder. Deleting a character or persona deletes its avatar, and so does clearing all **Characters**, **Personas** or **Media & Assets** in the Danger Zone of Settings. Character card exports never include avatars.
+Imported files are checked before they are stored. The only size limit is the server's normal upload limit. Files live in the data folder under `avatar-models/<character or persona>/<id>/`, next to an `avatar.json` with the settings. Backups and profile exports include this folder. Deleting a character or persona deletes its avatar, and so does clearing all **Characters**, **Personas** or **Media & assets** in the Danger zone of Settings. Character card exports never include avatars.
 
 ### Group chats
 
-Group chats show every member with a saved, enabled avatar whose agent is on, with no fixed limit. In **Individual** mode, the responding character speaks and emotes. In **Merged (Narrator)** mode, speaker tags and named dialogue direct the matching character. With voices on, lip sync follows the character whose voice is playing.
+Group chats show every member with a saved, enabled avatar whose agent is on, with no fixed limit. In **Individual** mode, the responding character speaks and emotes. In **Merged (narrator)** mode, speaker tags and named dialogue direct the matching character. With voices on, lip sync follows the character whose voice is playing.
 
 ## 2D avatars: PNGTuber sprites and mesh avatars
 
@@ -171,7 +171,7 @@ A PNGTuber avatar with faces for [more feelings](#pngtuber-sprites) can show a m
 - A built-in word list answers at once, everywhere, and knows common mood words in several languages.
 - On computers that can run it, a small emotion model, the mood reader, reads sentences instead. It understands 36 languages. It downloads once, about 300 MB, the first time you open a Roleplay chat with 2D Avatars or 3D Avatars on. Each avatar agent's page in **Agents** shows progress. A failed download retries about 10 minutes later. The word list answers until it is ready, and afterward it works offline. It uses about 1 GB of memory while in use and unloads after 10 idle minutes. Lite installs, Marinara running on a phone and computers with less than 3 GB of memory keep the word list.
 
-**Faces in Game Mode.** Each line the Game Master shows comes with an expression, and the speaking character's avatar uses it, even when a voice reads the line. Inner thoughts change the face but not the mouth.
+**Faces in Game mode.** Each line the Game Master shows comes with an expression, and the speaking character's avatar uses it, even when a voice reads the line. Inner thoughts change the face but not the mouth.
 
 **Expression Engine.** When it is on, its pick after the reply is the final face for that reply. If the pick arrives after you send your next message, it applies only to the reply it was made for. With text to speech, the pick shows when the voice finishes.
 
@@ -199,7 +199,7 @@ Details:
 - **Pause, stop and switching chats.** Pausing or stopping the voice stops the mouth. If you switch chats while a reply is read, avatars there stay still. If you return while the voice is still playing, the avatar follows it again.
 - **Volume.** **Line volume** changes loudness, not how wide the mouth opens.
 - **Personas.** A persona's mouth does not move for your own messages.
-- **Game Mode.** With text to speech and **Auto-play** on, mouths wait for their character's voice and follow it. Lines without a voice keep their text animation. Narrator and player voices move no character's mouth. Inner thoughts are not read aloud.
+- **Game mode.** With text to speech and **Auto-play** on, mouths wait for their character's voice and follow it. Lines without a voice keep their text animation. Narrator and player voices move no character's mouth. Inner thoughts are not read aloud.
 
 Lip sync does not change how the voice plays. Marinara reads a separate copy of each clip to time the mouth, so playback works as before, including in Safari and on iPhone and iPad. If the first clip starts before timing is ready, its text moves the mouth until the voice timing takes over. If your browser cannot read a clip, the voice still plays and only the mouth stops following it.
 
@@ -261,7 +261,7 @@ A character or persona can use its expression sprites as a PNGTuber avatar with 
 
 1. Draw one picture per feeling, all the same size, with the character in the same place. Name each after its feeling: `neutral`, `happy`, `angry`, `sad`, `relaxed`, `surprised`. Names containing a feeling word work too, such as `smile`, `cry`, `calm` or `shock`. For the optional [more feelings](#pngtuber-sprites), name pictures such as `amusement`, `fear` or `gratitude`.
 2. For a moving mouth, draw the same picture with the mouth open and add `_talk`, for example `happy_talk`. For blinking, close the eyes and add `_blink`. With both, add `_blink_talk`.
-3. Add the pictures under **Images → Sprites**, in **Facial Expressions**. Each file name becomes its sprite's name. See [Character Sprites](../characters/sprites.md#upload-your-own-sprites).
+3. Add the pictures under **Images → Sprites**, in **Facial expressions**. Each file name becomes its sprite's name. See [Character sprites](../characters/sprites.md#upload-your-own-sprites).
 4. Open **2D Avatars** in **Agents**, choose the character or persona, and turn on **Show this avatar in chats**.
 
 ### PNGTuber Plus
@@ -321,6 +321,6 @@ A chat shows every configured, enabled avatar in the order of its characters, th
 
 - [Agents: AI Helpers for Your Chats](agents-overview.md)
 - [Downloadable Agents Reference](built-in-agents.md)
-- [Character Sprites](../characters/sprites.md)
+- [Character sprites](../characters/sprites.md)
 - [Animated Expressions](../media/animated-expressions.md)
 - [Text to Speech (TTS) Setup](../media/tts-setup.md)

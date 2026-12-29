@@ -62,7 +62,7 @@ async function openSummaryFixture(page: Page, request: APIRequestContext) {
   );
   await page.goto("/");
   const panel = await openChatSettingsTool(page, "chat-summary");
-  await panel.getByRole("button", { name: "Show Inactive", exact: true }).click();
+  await panel.getByRole("button", { name: "Show inactive", exact: true }).click();
   return { id: id as string, panel, entries };
 }
 
@@ -267,11 +267,11 @@ test("summary toggles keep other entries usable and toggle all in one save @desk
     await page.screenshot({ path: info.outputPath("summary-toggle-other-rows-usable.png") });
     release!();
     await expect(toggles).toHaveCount(18);
-    await panel.getByRole("button", { name: "Deactivate All", exact: true }).click();
+    await panel.getByRole("button", { name: "Deactivate all", exact: true }).click();
     await expect.poll(() => saves.length).toBe(2);
     expect(saves[1]!.entryIds).toHaveLength(18);
-    await expect(panel.getByRole("button", { name: "Activate All", exact: true })).toBeEnabled();
-    await panel.getByRole("button", { name: "Activate All", exact: true }).click();
+    await expect(panel.getByRole("button", { name: "Activate all", exact: true })).toBeEnabled();
+    await panel.getByRole("button", { name: "Activate all", exact: true }).click();
     await expect(toggles).toHaveCount(19);
     expect(saves).toHaveLength(3);
     expect(saves[2]!.entryIds).toHaveLength(19);
@@ -284,7 +284,7 @@ test("summary toggles keep other entries usable and toggle all in one save @desk
 });
 
 // On phones a summary's row cut off its title and message range.
-test("Chat Summary shows an opened summary's whole title and range on phones, with a plain Delete", async ({
+test("Chat summary shows an opened summary's whole title and range on phones, with a plain Delete", async ({
   page,
   request,
 }, info) => {
@@ -362,7 +362,7 @@ test("Chat Summary shows an opened summary's whole title and range on phones, wi
 });
 
 // #7029: the range fields showed two or three digits, in half the footer, behind an accent border.
-test("Chat Summary range fields fit long message numbers in a quiet box", async ({ page, request }, info) => {
+test("Chat summary range fields fit long message numbers in a quiet box", async ({ page, request }, info) => {
   const created = await request.post("/api/chats", { data: { name: "Summary ranges", mode: "roleplay" } });
   expect(created.ok()).toBeTruthy();
   const { id } = await created.json();
@@ -395,7 +395,7 @@ test("Chat Summary range fields fit long message numbers in a quiet box", async 
       { id, version },
     );
     await page.goto("/");
-    // Chat Summary is a Chat Settings drawer (#7034).
+    // Chat summary is a Chat settings drawer (#7034).
     const panel = await openChatSettingsTool(page, "chat-summary");
     const range = panel.getByRole("group", { name: "Range 1", exact: true });
     const from = range.getByRole("spinbutton", { name: "Range 1 from message", exact: true });
@@ -417,7 +417,7 @@ test("Chat Summary range fields fit long message numbers in a quiet box", async 
     const layout = await range.evaluate((box) => {
       const summary = box.closest("[data-chat-summary]")!;
       const scope = [...summary.querySelectorAll("p")].find(
-        (label) => label.textContent === "Summary Scope",
+        (label) => label.textContent === "Summary scope",
       )!.parentElement!;
       return {
         border: getComputedStyle(box).borderTopColor,
@@ -458,7 +458,7 @@ test("Chat Summary range fields fit long message numbers in a quiet box", async 
 });
 
 // Until the message count arrives, the chat looks only as long as its loaded messages.
-test("Chat Summary keeps a remembered range when the message count arrives late @desktop-only", async ({
+test("Chat summary keeps a remembered range when the message count arrives late @desktop-only", async ({
   page,
   request,
 }, info) => {
@@ -577,12 +577,12 @@ async function installIphoneKeyboard(page: Page) {
   });
 }
 
-test("Chat Summary keeps the field being edited above the phone keyboard", ({ page, request }, info) =>
+test("Chat summary keeps the field being edited above the phone keyboard", ({ page, request }, info) =>
   keepsFieldAboveKeyboard(page, request, info, false));
 
 // Turned sideways, a summary is taller than the room left above the keyboard.
-// A sideways phone is wide enough for the Chat Settings window, which fits above the keyboard while you type.
-test("Chat Summary keeps the field being edited above the phone keyboard in landscape", ({ page, request }, info) =>
+// A sideways phone is wide enough for the Chat settings window, which fits above the keyboard while you type.
+test("Chat summary keeps the field being edited above the phone keyboard in landscape", ({ page, request }, info) =>
   keepsFieldAboveKeyboard(page, request, info, true));
 
 async function keepsFieldAboveKeyboard(page: Page, request: APIRequestContext, info: TestInfo, landscape: boolean) {
@@ -626,7 +626,7 @@ async function keepsFieldAboveKeyboard(page: Page, request: APIRequestContext, i
     const upright = page.viewportSize()!;
     if (landscape) await page.setViewportSize({ width: upright.height, height: upright.width });
     await page.goto("/");
-    // Chat Summary is a drawer in Chat Settings: a sheet upright, a window when the phone is wide enough.
+    // Chat summary is a drawer in Chat settings: a sheet upright, a window when the phone is wide enough.
     await openChatSettingsTool(page, "chat-summary");
     const panel = chatSettingsWindow(page);
     await expect(panel).toBeVisible();
@@ -756,7 +756,7 @@ async function keepsFieldAboveKeyboard(page: Page, request: APIRequestContext, i
 }
 
 // Older messages no summary covers yet are still sent past the recent tail, so the tail says how many (#8831).
-test("Chat Summary counts older unsummarized messages still sent past the recent tail @desktop-only", async ({
+test("Chat summary counts older unsummarized messages still sent past the recent tail @desktop-only", async ({
   page,
   request,
 }) => {
@@ -799,7 +799,7 @@ test("Chat Summary counts older unsummarized messages still sent past the recent
     await page.goto("/");
     const panel = await openChatSettingsTool(page, "chat-summary");
     const backlog = panel.getByText(
-      "Older messages still sent past this tail because no summary covers them yet: 3. Backfill Summary can summarize them.",
+      "Older messages still sent past this tail because no summary covers them yet: 3. Backfill summary can summarize them.",
       { exact: true },
     );
     await expect(backlog).toBeVisible();
@@ -826,7 +826,7 @@ test("Chat Summary counts older unsummarized messages still sent past the recent
 });
 
 // The count is asked for as soon as the switch shows hiding on, before the save that hides anything lands (#8831).
-test("Chat Summary counts the backlog again once turning on hiding is saved @desktop-only", async ({
+test("Chat summary counts the backlog again once turning on hiding is saved @desktop-only", async ({
   page,
   request,
 }) => {
@@ -877,7 +877,7 @@ test("Chat Summary counts the backlog again once turning on hiding is saved @des
     expect(await (await early).json()).toEqual({ backlog: 0 });
     await expect(
       panel.getByText(
-        "Older messages still sent past this tail because no summary covers them yet: 3. Backfill Summary can summarize them.",
+        "Older messages still sent past this tail because no summary covers them yet: 3. Backfill summary can summarize them.",
         { exact: true },
       ),
     ).toBeVisible();
@@ -886,7 +886,7 @@ test("Chat Summary counts the backlog again once turning on hiding is saved @des
   }
 });
 
-test("Chat Summary sorts by range, exposes tail before hiding, fits retrieval controls, and notes Advanced Memory", async ({
+test("Chat summary sorts by range, exposes tail before hiding, fits retrieval controls, and notes Advanced Memory", async ({
   page,
   request,
 }) => {
@@ -974,7 +974,7 @@ test("Chat Summary sorts by range, exposes tail before hiding, fits retrieval co
     // Advanced Memory override is surfaced explicitly inside the Semantic retrieval section.
     await expect(
       panel.getByText(
-        "Advanced Memory handles summary recall for this chat, so Semantic retrieval is not used while it is on.",
+        "Advanced memory handles summary recall for this chat, so semantic retrieval is not used while it is on.",
         { exact: true },
       ),
     ).toBeVisible();

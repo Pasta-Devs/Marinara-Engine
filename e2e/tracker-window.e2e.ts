@@ -1,4 +1,4 @@
-// #7034: with the Tracker Panel on, a Roleplay chat's trackers live only in the panel; with it off they
+// #7034: with the Tracker panel on, a Roleplay chat's trackers live only in the panel; with it off they
 // live in a movable Tracker window (one drawer per tracker). Both carry an Agent activity section.
 import { expect, test, type APIRequestContext, type Locator } from "@playwright/test";
 import { prepareApp } from "./ui-state-fixture.js";
@@ -50,7 +50,7 @@ async function typography(locator: Locator) {
 }
 
 for (const theme of ["dark", "light"] as const) {
-  test(`Tracker Panel activity matches nearby sections and its border follows a pulsing gradient in ${theme} mode`, async ({
+  test(`Tracker panel activity matches nearby sections and its border follows a pulsing gradient in ${theme} mode`, async ({
     page,
     request,
   }, testInfo) => {
@@ -90,7 +90,7 @@ for (const theme of ["dark", "light"] as const) {
         });
       expect(await surface(activity)).toEqual(await surface(custom));
       await activityHeader.click();
-      const action = activity.getByRole("button", { name: "Clear Trackers", exact: true });
+      const action = activity.getByRole("button", { name: "Clear trackers", exact: true });
       await expect(action).toBeVisible();
       const rowText = await typography(custom.getByText("Fine", { exact: true }).filter({ visible: true }));
       expect((await typography(action)).fontSize).toBe(rowText.fontSize);
@@ -157,11 +157,11 @@ test.describe("Roleplay trackers on desktop", () => {
   test.beforeEach(({}, testInfo) => {
     test.skip(
       !testInfo.project.name.includes("desktop"),
-      "Phones keep the tracker strip (and a Tracker Panel bubble).",
+      "Phones keep the tracker strip (and a Tracker panel bubble).",
     );
   });
 
-  test("with the Tracker Panel on, trackers show only in the panel, which has Agent activity", async ({
+  test("with the Tracker panel on, trackers show only in the panel, which has Agent activity", async ({
     page,
     request,
   }) => {
@@ -183,7 +183,7 @@ test.describe("Roleplay trackers on desktop", () => {
       // Nothing else on screen repeats the trackers: no Tracker window and no tracker icons in the HUD row.
       await expect(page.locator('[data-window="trackers"]')).toHaveCount(0);
       const hud = page.locator('[data-tracker-panel-anchor="roleplay-hud"]').filter({ visible: true });
-      // Agent activity has no button there either: it is in the panel, the Tracker window and Chat Settings.
+      // Agent activity has no button there either: it is in the panel, the Tracker window and Chat settings.
       await expect(hud.getByRole("button", { name: /^Agents & Actions/ })).toHaveCount(0);
       for (const title of ["World State", "Persona Stats", "Custom Tracker"]) {
         await expect(hud.locator(`[title="${title}"]`).filter({ visible: true })).toHaveCount(0);
@@ -196,12 +196,12 @@ test.describe("Roleplay trackers on desktop", () => {
       await header.click();
       await expect(header).toHaveAttribute("aria-expanded", "true");
       const section = activity.locator('[data-component="AgentActivitySection"]');
-      await expect(section.getByRole("button", { name: "Clear Trackers", exact: true })).toBeVisible();
-      await expect(section.getByRole("button", { name: /^Re-run Trackers/ })).toBeEnabled();
+      await expect(section.getByRole("button", { name: "Clear trackers", exact: true })).toBeVisible();
+      await expect(section.getByRole("button", { name: /^Re-run trackers/ })).toBeEnabled();
       await header.click();
       await expect(section).toHaveCount(0);
 
-      // Chat Settings offers the Tracker Panel dice (on here), not the Tracker window switch.
+      // Chat settings offers the Tracker panel dice (on here), not the Tracker window switch.
       const settings = await openChatSettings(page);
       await expect(settings.locator('[data-tracker-panel-toggle="chat-settings"]')).toHaveAttribute(
         "aria-pressed",
@@ -213,7 +213,7 @@ test.describe("Roleplay trackers on desktop", () => {
     }
   });
 
-  test("a detached Tracker Panel in use does not take over the rest of the main window", async ({ page, request }) => {
+  test("a detached Tracker panel in use does not take over the rest of the main window", async ({ page, request }) => {
     const chat = await createTrackerChat(request);
     try {
       // Picture-in-Picture takes one window per tab and is missing in some browsers, so this uses the popup.
@@ -275,7 +275,7 @@ test.describe("Roleplay trackers on desktop", () => {
       await expect(window).toBeHidden();
       await bubble.click();
       await expect(window).toBeVisible();
-      await window.getByRole("button", { name: "Close Trackers", exact: true }).click();
+      await window.getByRole("button", { name: "Close trackers", exact: true }).click();
       await expect(bubble).toBeFocused();
     } finally {
       await request.delete(`/api/chats/${chat.id}?force=true`);
@@ -347,7 +347,7 @@ test.describe("Roleplay trackers on desktop", () => {
       expect(bottomOf(await box(trackerWindow))).toBeLessThanOrEqual((await box(input)).y);
 
       // Its button goes down beside the message box too.
-      await trackerWindow.getByRole("button", { name: "Close Trackers", exact: true }).click();
+      await trackerWindow.getByRole("button", { name: "Close trackers", exact: true }).click();
       await expect(trackerBubble).toBeVisible();
       await trackerBubble.focus();
       for (let index = 0; index < 25; index++) {
@@ -360,7 +360,7 @@ test.describe("Roleplay trackers on desktop", () => {
     }
   });
 
-  test("with the Tracker Panel off, trackers show in a Tracker window with a drawer each", async ({
+  test("with the Tracker panel off, trackers show in a Tracker window with a drawer each", async ({
     page,
     request,
   }) => {
@@ -419,10 +419,10 @@ test.describe("Roleplay trackers on desktop", () => {
       const activity = trackerWindow.locator('[data-drawer="agent-activity"]');
       await activity.locator(".mari-drawer__header").click();
       const section = activity.locator('[data-component="AgentActivitySection"]');
-      await expect(section.getByRole("button", { name: /^Re-run Trackers/ })).toBeEnabled();
-      await section.getByRole("button", { name: "Clear Trackers", exact: true }).click();
+      await expect(section.getByRole("button", { name: /^Re-run trackers/ })).toBeEnabled();
+      await section.getByRole("button", { name: "Clear trackers", exact: true }).click();
       const dialog = page.getByRole("dialog").filter({ hasText: "Clear all trackers for this chat?" });
-      await dialog.getByRole("button", { name: "Clear Trackers", exact: true }).click();
+      await dialog.getByRole("button", { name: "Clear trackers", exact: true }).click();
       await expect
         .poll(async () => (await (await request.get(`/api/chats/${chat.id}/game-state`)).json()).location)
         .toBeNull();
@@ -446,14 +446,14 @@ test.describe("Roleplay trackers on desktop", () => {
       await expect(trackerBubble).toBeVisible();
       await trackerBubble.click();
       await expect(trackerWindow).toBeVisible();
-      await trackerWindow.getByRole("button", { name: "Close Trackers", exact: true }).click();
+      await trackerWindow.getByRole("button", { name: "Close trackers", exact: true }).click();
       await expect(trackerWindow).toBeHidden();
       await expect(trackerBubble).toBeFocused();
 
       // The title-bar dice switches between the panel and the window; no separate toggle remains.
       const settings = await openChatSettings(page);
       await expect(settings.locator('[data-tracker-window-toggle="chat-settings"]')).toHaveCount(0);
-      const dice = settings.getByRole("button", { name: "Tracker Panel", exact: true });
+      const dice = settings.getByRole("button", { name: "Tracker panel", exact: true });
       await dice.click();
       await expect(trackerBubble).toHaveCount(0);
       await dice.click();

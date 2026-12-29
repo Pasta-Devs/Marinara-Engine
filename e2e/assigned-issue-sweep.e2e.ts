@@ -88,10 +88,10 @@ test("effective parameter sources and preset edits survive saved chat overrides 
       await previewGate;
       await route.continue();
     });
-    await advanced.getByText("Advanced Parameters", { exact: true }).click();
+    await advanced.getByText("Advanced parameters", { exact: true }).click();
     const temperature = advanced.getByRole("textbox", { name: "Temperature", exact: true });
     await expect(temperature).toBeDisabled();
-    await expect(advanced.getByRole("button", { name: "Save as Connection Default", exact: true })).toBeDisabled();
+    await expect(advanced.getByRole("button", { name: "Save as connection default", exact: true })).toBeDisabled();
     const temporaryDefault = await temperature.inputValue();
     expect(temporaryDefault).not.toBe("0.4");
     releasePreview();
@@ -107,8 +107,8 @@ test("effective parameter sources and preset edits survive saved chat overrides 
           record((await (await request.get(`/api/chats/${chat.id}`)).json()).metadata).chatParameters.temperature,
       )
       .toBe(Number(temporaryDefault));
-    await advanced.getByRole("textbox", { name: "Max Output Tokens", exact: true }).fill("12288");
-    await advanced.getByRole("textbox", { name: "Max Output Tokens", exact: true }).blur();
+    await advanced.getByRole("textbox", { name: "Max output tokens", exact: true }).fill("12288");
+    await advanced.getByRole("textbox", { name: "Max output tokens", exact: true }).blur();
     await expect(advanced.getByText("Effective: 12288 · this chat", { exact: true })).toBeVisible();
     // An active scene no longer forces its own 8192 (#10832): it keeps the chat's value like any Roleplay chat.
     await patch({ sceneStatus: "active" });
@@ -120,7 +120,7 @@ test("effective parameter sources and preset edits survive saved chat overrides 
     await patch({ chatParameters: { enabledParameters: { temperature: false } } });
     expect((await preview()).maxTokens).toMatchObject({ value: 6144, source: "connection" });
     expect((await preview()).temperature).toMatchObject({ enabled: false, source: "chat" });
-    await page.getByRole("button", { name: "Close chat settings", exact: true }).click();
+    await page.getByRole("button", { name: "Close Chat settings", exact: true }).click();
     await page.evaluate(async (id) => {
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openPresetDetail(id);
@@ -129,9 +129,9 @@ test("effective parameter sources and preset edits survive saved chat overrides 
     await expect(editor.locator(".mari-editor-title-input")).toBeVisible();
     await openEditorSection(page, "Parameters");
     const parameters = editor.locator('[data-editor-section="parameters"]');
-    // #7940 removed token limits from presets (Connections and Chat Settings own them), so the preset edit that
+    // #7940 removed token limits from presets (Connections and Chat settings own them), so the preset edit that
     // must survive is a sampler value.
-    await expect(parameters.getByRole("textbox", { name: "Max Output Tokens", exact: true })).toHaveCount(0);
+    await expect(parameters.getByRole("textbox", { name: "Max output tokens", exact: true })).toHaveCount(0);
     await parameters.getByRole("textbox", { name: "Temperature", exact: true }).fill("0.7");
     await parameters.getByRole("textbox", { name: "Temperature", exact: true }).blur();
     await editor.locator(".mari-editor-header .mari-editor-action--primary").click();
@@ -195,10 +195,10 @@ test("single random choices can be overridden and greetings resolve choices with
     ).toBeTruthy();
     await openChat(page, chat.id);
     await settings(page);
-    await page.locator(".mari-chat-settings-drawer").getByText("Prompt Preset", { exact: true }).click();
+    await page.locator(".mari-chat-settings-drawer").getByText("Prompt preset", { exact: true }).click();
     const editVariables = page.getByRole("button", { name: "Edit preset variables", exact: true });
     await editVariables.click();
-    // Chat Settings is a dialog too (#7036), so pick the preset-variables one.
+    // Chat settings is a dialog too (#7036), so pick the preset-variables one.
     const modal = page.getByRole("dialog").filter({ hasText: "Choose the genre" });
     await expect(modal.getByText("Choose the genre", { exact: true })).toBeVisible();
     const initiallySelected = modal.getByRole("button", { pressed: true });
@@ -222,7 +222,7 @@ test("single random choices can be overridden and greetings resolve choices with
     await modal.getByRole("button", { name: /^Mystery\b/ }).click();
     await modal.getByRole("button", { name: /Confirm/ }).click();
     await expect(page.getByText("Aster invites Mari into a mystery.", { exact: false }).first()).toBeVisible();
-    await page.getByRole("button", { name: "Close chat settings", exact: true }).click();
+    await page.getByRole("button", { name: "Close Chat settings", exact: true }).click();
     await page.screenshot({ path: testInfo.outputPath("greeting-variables.png"), fullPage: true });
 
     // Isolate the real picker from chat navigation, which closes the drawer.

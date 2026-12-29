@@ -56,7 +56,7 @@ async function showCard(page: Page, kind: Kind, name: string) {
   return preview;
 }
 
-const notesBox = (page: Page) => page.getByRole("region", { name: "Creator Notes", exact: true });
+const notesBox = (page: Page) => page.getByRole("region", { name: "Creator notes", exact: true });
 
 test("The preview shows creator notes with HTML as a page in a short box that scrolls", async ({
   page,
@@ -209,7 +209,7 @@ test("A card's CSS cannot leave its notes box in the preview", async ({ page, re
       const box = notesBox(page);
       await expect(box).toBeAttached();
       // The picture, the name and the buttons keep their places, and a press on each still reaches it.
-      const chat = preview.getByRole("button", { name: "Chat Now", exact: true }).filter({ visible: true });
+      const chat = preview.getByRole("button", { name: "Chat now", exact: true }).filter({ visible: true });
       for (const target of [
         preview.getByRole("heading", { level: 2, name, exact: true }).last(),
         preview.getByRole("button", { name: /^Edit /u }),

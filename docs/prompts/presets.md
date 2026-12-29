@@ -1,6 +1,6 @@
 # Preset Editor and Prompt Manager
 
-A preset is a saved blueprint for the prompt, the text Marinara sends to the model for each reply. It decides what goes in and in what order: your instructions, the character card, your persona, the chat history, lorebook entries and more. Use the **Preset Editor** to build one, then assign it to a chat.
+A preset is a saved blueprint for the prompt, the text Marinara sends to the model for each reply. It decides what goes in and in what order: your instructions, the character card, your persona, the chat history, lorebook entries and more. Use the **Preset editor** to build one, then assign it to a chat.
 
 Presets build the prompt in **Roleplay** chats. **Conversation** and **Game** chats use a single prompt box instead (see [Conversation and Game chats](#conversation-and-game-chats)). Presets need no API key, but you still need a working account to send the prompt. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
@@ -14,19 +14,19 @@ From the **Presets** panel:
 2. In the **Presets** panel, find a preset row. On a computer, point at the row to show its buttons.
 3. Click the chat button with a plus (**Add … to the active chat**). A check mark shows the preset is in use. Click the check mark to unassign it.
 
-From **Chat Settings**:
+From **Chat settings**:
 
-1. Open the chat, then **Chat Settings**.
-2. Find **Prompt Preset** and pick a preset from the dropdown.
+1. Open the chat, then **Chat settings**.
+2. Find **Prompt preset** and pick a preset from the dropdown.
 
-If the preset has variables, the **Configure Preset Variables** window opens. See [Preset Variables](preset-variables.md). Switching presets clears earlier variable choices.
+If the preset has variables, the **Configure preset variables** window opens. See [Preset Variables](preset-variables.md). Switching presets clears earlier variable choices.
 
 ## Create a preset
 
 1. Open the **Presets** panel from the top bar.
 2. Click **Add** (the plus icon). The **Create preset** window opens.
 3. Type a **Name**. It is required. Add a **Description** if you want.
-4. Click **Create**. The preset opens in the **Preset Editor**.
+4. Click **Create**. The preset opens in the **Preset editor**.
 5. Build the prompt on the **Sections** tab.
 6. If you changed anything on the other tabs, click **Save** in the top right.
 
@@ -40,7 +40,7 @@ The panel has four tabs: **Prompts**, **Regexes**, **Tools** and **Profiles**. E
 
 - **Search presets** filters the list.
 - The sort menu offers **Manual order**, **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** and **Fewest tokens**. The size counts only the text of enabled sections, which is what the preset always sends. Marker sections, such as the character, lorebook and chat history, are filled in per chat and are not counted. Each row shows the estimate. With **Manual order**, drag a row, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd> on a focused row. On a touch screen, press and hold a row to pick it up.
-- **New Folder** groups presets. Drag a preset onto a folder, and double-click or double-tap a folder to rename it. Folders can hold folders: see [Folders inside folders](../characters/library-organization.md#folders-inside-folders).
+- **New folder** groups presets. Drag a preset onto a folder, and double-click or double-tap a folder to rename it. Folders can hold folders: see [Folders inside folders](../characters/library-organization.md#folders-inside-folders).
 
 Each row shows the name, wrap format, section count and author. A **DEFAULT** badge marks the starred default. Click a row to open it.
 
@@ -48,7 +48,7 @@ Each row shows the name, wrap format, section count and author. A **DEFAULT** ba
 
 Click **Float Presets** in the panel's header (the picture-in-picture button), or pull the header firmly, to open the panel in its own window beside your work. When the window is wide, each tab's list shows its rows in two columns, or three in a very wide window. You move, dock and close it the same way as the Settings window: see [Float a panel beside your work](../chats/windows-and-layouts.md#float-a-panel-beside-your-work-computer).
 
-## The Preset Editor's tabs
+## The preset editor's tabs
 
 | Tab | What it contains |
 | --- | --- |
@@ -62,27 +62,27 @@ Click **Float Presets** in the panel's header (the picture-in-picture button), o
 
 - **Name** is the title in the **Presets** panel.
 - **Description** is a short summary.
-- **Wrap Format** controls how sections are formatted (see [Wrap formats](#wrap-formats)).
+- **Wrap format** controls how sections are formatted (see [Wrap formats](#wrap-formats)).
 - **Author** is an optional creator name, useful when you share a preset.
 
 Two read-only cards show the **Sections** and **Groups** counts.
 
 ### Prompts tab
 
-- **Conversation Mode** is a text box for this preset's Conversation prompt. Leave it empty to use the built-in prompt.
-- **Roleplay Mode** is not editable here. Roleplay uses the prompt assembled from your **Sections**.
-- **Game Mode** is a text box for this preset's Game prompt. Leave it empty to use the built-in prompt.
+- **Conversation mode** is a text box for this preset's Conversation prompt. Leave it empty to use the built-in prompt.
+- **Roleplay mode** is not editable here. Roleplay uses the prompt assembled from your **Sections**.
+- **Game mode** is a text box for this preset's Game prompt. Leave it empty to use the built-in prompt.
 
 #### Game story settings
 
-A preset can include a story style, violence level and content boundaries for Game Mode, so you do not have to set them for every game. See [Story style, violence and content boundaries](../game/story-settings.md#story-style-violence-and-content-boundaries).
+A preset can include a story style, violence level and content boundaries for Game mode, so you do not have to set them for every game. See [Story style, violence and content boundaries](../game/story-settings.md#story-style-violence-and-content-boundaries).
 
 1. On the **Prompts** tab, under **Game story settings**, turn on **Bring story settings to games that use this preset**.
 2. Pick a **Story style** and a **Violence** level. **Follow rating** keeps each game's violence at its rating's default.
 3. Optional: write **Content boundaries**, one per line.
 4. Click **Save**.
 
-When you pick the preset for a game, in the setup wizard or in **Chat Settings → Prompt Preset**, the game takes the preset's story style and violence. The preset's boundaries are added to the ones the game already has, so none of the game's own boundaries are removed. Later edits to the preset do not change games that already picked it. The setting is kept when you duplicate, export or import the preset.
+When you pick the preset for a game, in the setup wizard or in **Chat settings → Prompt preset**, the game takes the preset's story style and violence. The preset's boundaries are added to the ones the game already has, so none of the game's own boundaries are removed. Later edits to the preset do not change games that already picked it. The setting is kept when you duplicate, export or import the preset.
 
 ## Edit Marinara's Universal Preset
 
@@ -103,45 +103,45 @@ The preset supplies prompt text but no generation parameters, so its **Parameter
 
 The **Sections** tab is where you build the prompt. Sections are assembled from top to bottom.
 
-1. Click **Add Section**.
-2. Pick **Prompt Block**, a marker or an agent section. The list is grouped by what a section inserts, and the search box finds one by its name or description. **In preset** shows what the preset already has.
+1. Click **Add section**.
+2. Pick **Prompt block**, a marker or an agent section. The list is grouped by what a section inserts, and the search box finds one by its name or description. **In preset** shows what the preset already has.
 
-A **Prompt Block** is text you write: system instructions, tone rules, anything you want in every prompt. A marker has no text of its own. Marinara fills it with live content from the chat when it sends the prompt.
+A **Prompt block** is text you write: system instructions, tone rules, anything you want in every prompt. A marker has no text of its own. Marinara fills it with live content from the chat when it sends the prompt.
 
 | Marker | What it inserts |
 | --- | --- |
-| **Character Info** | The active character card details. |
+| **Character info** | The active character card details. |
 | **Persona** | Your active persona details. |
-| **Chat History** | The chat messages. |
-| **Recent History** | The newest chat messages, taken from **Chat History**. See [Split the history with Recent History](#split-the-history-with-recent-history). |
-| **Chat Summary** | The compiled chat summary. |
-| **Older Summaries** | The older summaries that **Semantic retrieval** recalls for a reply, taken from **Chat Summary**. See [Move recalled summaries with Older Summaries](#move-recalled-summaries-with-older-summaries). |
-| **Dialogue Examples** | The character's example dialogue. |
-| **Lorebook Marker (All)** | All active lorebook entries. |
-| **Lorebook Marker (Before)** | Lorebook entries set to go before. |
-| **Lorebook Marker (After)** | Lorebook entries set to go after. |
-| **Memory Recall** | The memories [Memory Recall](../agents/memory.md) finds for each reply. Without this marker, they go right before the chat history. |
+| **Chat history** | The chat messages. |
+| **Recent history** | The newest chat messages, taken from **Chat history**. See [Split the history with Recent history](#split-the-history-with-recent-history). |
+| **Chat summary** | The compiled chat summary. |
+| **Older summaries** | The older summaries that **Semantic retrieval** recalls for a reply, taken from **Chat summary**. See [Move recalled summaries with Older summaries](#move-recalled-summaries-with-older-summaries). |
+| **Dialogue examples** | The character's example dialogue. |
+| **Lorebook marker (all)** | All active lorebook entries. |
+| **Lorebook marker (before)** | Lorebook entries set to go before. |
+| **Lorebook marker (after)** | Lorebook entries set to go after. |
+| **Memory recall** | The memories [Memory recall](../agents/memory.md) finds for each reply. Without this marker, they go right before the chat history. |
 
-A marker row shows a **MARKER** badge. You cannot type into most markers. Use **Lorebook Marker (All)** unless you want to split lorebook entries into before and after.
+A marker row shows a **MARKER** badge. You cannot type into most markers. Use **Lorebook marker (all)** unless you want to split lorebook entries into before and after.
 
 Five rarer markers:
 
-- **Current Scene Summary** and **Recalled Scenes** place the summaries that Advanced Memory Recall makes. Without a **Recalled Scenes** marker, they appear before the chat history. See [Advanced Memory Recall](../agents/advanced-memory.md#preset-placement).
-- **Others' Public Faces** places the other characters' Public Faces in a group Roleplay chat in Individual mode with **Others' Public Faces** on. Put it next to **Character Info** or **Persona** so that the character descriptions stay together. Without this marker, or with it hidden, they go right after the first system message. See [Group Chats](../chats/group-chats.md).
-- **Current Wardrobe** places the note that says what each character is wearing in this chat. Without this marker, it goes right after the chat history. Hide the marker to leave the note out. See [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
-- **ID Macro Cards** places character cards that you pull into a prompt by typing a character's card ID in double braces. Without this marker, they go in the default position. See [Prompt Macros](macros.md).
+- **Current scene summary** and **Recalled scenes** place the summaries that advanced memory recall makes. Without a **Recalled scenes** marker, they appear before the chat history. See [Advanced Memory Recall](../agents/advanced-memory.md#preset-placement).
+- **Others' public faces** places the other characters' public faces in a group Roleplay chat in Individual mode with **Others' public faces** on. Put it next to **Character info** or **Persona** so that the character descriptions stay together. Without this marker, or with it hidden, they go right after the first system message. See [Group chats](../chats/group-chats.md).
+- **Current wardrobe** places the note that says what each character is wearing in this chat. Without this marker, it goes right after the chat history. Hide the marker to leave the note out. See [Creating and Editing Characters](../characters/creating-and-editing-characters.md).
+- **ID macro cards** places character cards that you pull into a prompt by typing a character's card ID in double braces. Without this marker, they go in the default position. See [Prompt Macros](macros.md).
 
-Without an enabled **Dialogue Examples** marker, non-empty example dialogue is added to **Character Info** after the scenario, in the preset's wrap format. Add the marker to choose the placement. Marinara never includes it twice.
+Without an enabled **Dialogue examples** marker, non-empty example dialogue is added to **Character info** after the scenario, in the preset's wrap format. Add the marker to choose the placement. Marinara never includes it twice.
 
 If your chat has active lorebooks but the preset has no lorebook marker, a warning says: "Add a lorebook marker when this preset should receive active lorebook entries." Add one so the entries reach the model. See [Lorebooks Overview](../lorebooks/overview.md).
 
-If you have custom agents with "inject as section" turned on, the add menu shows **Agent Sections**. Each inserts that agent's latest output, and you can add your own instructions around it.
+If you have custom agents with "inject as section" turned on, the add menu shows **Agent sections**. Each inserts that agent's latest output, and you can add your own instructions around it.
 
 ### Edit a section
 
 1. Click a section's name or arrow to expand it.
 2. Change its **Name** or its role (**System**, **User** or **Assistant**).
-3. For a **Prompt Block**, edit the text. It supports [macros](macros.md).
+3. For a **Prompt block**, edit the text. It supports [macros](macros.md).
 
 Each change saves by itself.
 
@@ -156,7 +156,7 @@ The row's controls:
 
 A group wraps several sections in one container.
 
-1. On the **Sections** tab, click **Groups**, then **New Group**.
+1. On the **Sections** tab, click **Groups**, then **New group**.
 2. Click the group's name to rename it.
 3. Expand a section and pick the group in its **Group** dropdown.
 
@@ -171,7 +171,7 @@ Each section has a **Position** in its editor.
 
 ## Wrap formats
 
-**Wrap Format** on the **Overview** tab sets how each section is wrapped.
+**Wrap format** on the **Overview** tab sets how each section is wrapped.
 
 | Format | Result |
 | --- | --- |
@@ -181,11 +181,11 @@ Each section has a **Position** in its editor.
 
 XML suits most models. Try the others only if a model answers better without tags.
 
-To send one **Prompt Block** without its tag or heading, expand it and turn on **Send without wrapper**. A group's tag can still surround it, so to send the block with no tag or heading at all, also remove it from its group. Markers always keep their wrapper, and the switch is hidden when the format is **None**.
+To send one **Prompt block** without its tag or heading, expand it and turn on **Send without wrapper**. A group's tag can still surround it, so to send the block with no tag or heading at all, also remove it from its group. Markers always keep their wrapper, and the switch is hidden when the format is **None**.
 
 ## Conversation and Game chats
 
-These chats do not build a prompt from Sections. They use one mode prompt. In **Chat Settings**, the **Prompt Preset** section has a **Prompt source** dropdown with your presets. It starts on **Default conversation prompt** or **Default game prompt**, or says **No presets available** when you have none. While a Conversation chat is open, the **Presets** panel has no button to add a preset to the chat.
+These chats do not build a prompt from Sections. They use one mode prompt. In **Chat settings**, the **Prompt preset** section has a **Prompt source** dropdown with your presets. It starts on **Default conversation prompt** or **Default game prompt**, or says **No presets available** when you have none. While a Conversation chat is open, the **Presets** panel has no button to add a preset to the chat.
 
 Below the dropdown, a badge shows where the prompt comes from.
 
@@ -206,17 +206,17 @@ Prompt caching lets a service reuse the start of a prompt it has already read, s
 
 Text that often changes from one message to the next:
 
-- **Recalled memories.** By default they come before the chat history, so when they change, the service can't reuse the cached history. To place them yourself, add a **Memory Recall** marker to the preset. Drag it below **Chat History**, or set its **Position** to **Depth (from end of chat)** to put it inside the history. Replies follow memories more closely when the model reads them before the story, which is why they go before the history by default.
-- **Recalled summaries.** Summaries that **Semantic retrieval** recalls change in the same way. An **Older Summaries** marker moves them below the history. See [Move recalled summaries with Older Summaries](#move-recalled-summaries-with-older-summaries).
-- **Details that change during the story**, such as lorebook entries or agent sections. Put them between **Chat History** and **Recent History**. See [Split the history with Recent History](#split-the-history-with-recent-history).
+- **Recalled memories.** By default they come before the chat history, so when they change, the service can't reuse the cached history. To place them yourself, add a **Memory recall** marker to the preset. Drag it below **Chat history**, or set its **Position** to **Depth (from end of chat)** to put it inside the history. Replies follow memories more closely when the model reads them before the story, which is why they go before the history by default.
+- **Recalled summaries.** Summaries that **Semantic retrieval** recalls change in the same way. An **Older summaries** marker moves them below the history. See [Move recalled summaries with Older summaries](#move-recalled-summaries-with-older-summaries).
+- **Details that change during the story**, such as lorebook entries or agent sections. Put them between **Chat history** and **Recent history**. See [Split the history with Recent history](#split-the-history-with-recent-history).
 - **Decision blocks and preset variables.** A changed decision branch, or a variable value that a decision changes, stops reuse from that point on. An unchanged earlier part can still be reused. See [Decision blocks and prompt caching](#decision-blocks-and-prompt-caching).
-- **Trimmed chat history.** When **Limit Context Messages** drops the oldest message every turn, the start of the history changes every turn. See [Drop old messages in steps](generation-parameters.md#drop-old-messages-in-steps).
+- **Trimmed chat history.** When **Limit context messages** drops the oldest message every turn, the start of the history changes every turn. See [Drop old messages in steps](generation-parameters.md#drop-old-messages-in-steps).
 
 On a direct Anthropic account with **Enable prompt caching** on, Marinara marks the end of the system prompt and a chat message **Cache depth** messages back from the newest (5 by default). A change before the history can invalidate the system boundary and the later history. A change after the marked history boundary can keep the cached part. See the provider's current [Anthropic prompt-caching guide](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) or [OpenAI prompt-caching guide](https://developers.openai.com/api/docs/guides/prompt-caching).
 
 ### Decision blocks and prompt caching
 
-A section can hold a decision block, `{{#if decision:"..."}}`, so that part is sent only when a statement about the chat is true. See [Asking the Decision model](conditional-prompts.md#asking-the-decision-model).
+A section can hold a decision block, `{{#if decision:"..."}}`, so that part is sent only when a statement about the chat is true. See [Asking the decision model](conditional-prompts.md#asking-the-decision-model).
 
 Put decision blocks that change often late in the prompt, such as post-history instructions or a shallow author's note. Keep a decision near the top only when its answer rarely changes. Preset variable options work the same way, because their text is inserted wherever `{{name}}` appears. Marinara's own answer cache, which reuses decision answers on a regeneration, is separate from the provider's prompt cache. See [Answer reuse](conditional-prompts.md#answer-reuse).
 
@@ -224,48 +224,48 @@ Statements in disabled sections and groups are never asked and do not count towa
 
 ## Check what the AI received
 
-**Peek Prompt** shows the fully assembled prompt for a message. It is the quickest way to debug an odd reply. See [Peek Prompt: See What the AI Received](../chats/peek-prompt.md).
+**Peek prompt** shows the fully assembled prompt for a message. It is the quickest way to debug an odd reply. See [Peek Prompt: See What the AI Received](../chats/peek-prompt.md).
 
-## Split the history with Recent History
+## Split the history with Recent history
 
-**Recent History** inserts the newest chat messages at its position in the list, and **Chat History** inserts the older ones. Sections you place between the two markers go between older and newer messages. Use it for details that change during the story, such as where the scene takes place or who is present. Details that never change stay above **Chat History**.
+**Recent history** inserts the newest chat messages at its position in the list, and **Chat history** inserts the older ones. Sections you place between the two markers go between older and newer messages. Use it for details that change during the story, such as where the scene takes place or who is present. Details that never change stay above **Chat history**.
 
-1. On the **Sections** tab, click **Add Section**, then **Recent History**. It is placed right after **Chat History**.
+1. On the **Sections** tab, click **Add section**, then **Recent history**. It is placed right after **Chat history**.
 2. Expand it and set **Recent messages**. The default is 4.
-3. Drag the sections that change, such as a **Lorebook Marker** or an agent section, between **Chat History** and **Recent History**.
+3. Drag the sections that change, such as a **Lorebook marker** or an agent section, between **Chat history** and **Recent history**.
 
 This helps in two ways. The model reads the changing details close to the newest messages, so it keeps them in mind. The older messages stay the same from one message to the next, so a service with prompt caching can reuse them. With Claude and caching on, the history cache point goes at the end of the older messages.
 
-- **Max messages** on **Chat History** counts both parts together. Leave it empty to send every message.
-- With fewer messages than **Recent messages**, all of them go to **Recent History**.
+- **Max messages** on **Chat history** counts both parts together. Leave it empty to send every message.
+- With fewer messages than **Recent messages**, all of them go to **Recent history**.
 - A section with **Depth (from end of chat)** counts chat messages only. A depth larger than **Recent messages** places the section among the older messages and stops the cache from reusing them.
-- Without **Chat History**, **Recent History** sends the whole history. A **Recent History** above **Chat History**, or a second one, sends nothing. The row shows a warning in each case.
+- Without **Chat history**, **Recent history** sends the whole history. A **Recent history** above **Chat history**, or a second one, sends nothing. The row shows a warning in each case.
 - With **XML**, the older messages are wrapped in `<chat_history>`, the newer ones in `<recent_history>`, and the newest message in `<last_message>`.
-- Older Marinara versions do not know **Recent History** and may refuse a preset that has it when you import it.
+- Older Marinara versions do not know **Recent history** and may refuse a preset that has it when you import it.
 
-## Move recalled summaries with Older Summaries
+## Move recalled summaries with Older summaries
 
-In a long Roleplay chat with **Semantic retrieval** on, a reply gets the newest summaries plus the older ones that match what is happening now. Without this marker, **Chat Summary** holds both. With it, **Chat Summary** keeps the recent summaries and **Older Summaries** inserts the recalled ones at its position. See [Semantic retrieval](../agents/memory.md#semantic-retrieval).
+In a long Roleplay chat with **Semantic retrieval** on, a reply gets the newest summaries plus the older ones that match what is happening now. Without this marker, **Chat summary** holds both. With it, **Chat summary** keeps the recent summaries and **Older summaries** inserts the recalled ones at its position. See [Semantic retrieval](../agents/memory.md#semantic-retrieval).
 
 This order works well:
 
-1. **Chat Summary**: the recent summaries, right before the messages that follow them.
-2. **Chat History**: the older messages.
-3. **Older Summaries**: older summaries that match what is happening now.
+1. **Chat summary**: the recent summaries, right before the messages that follow them.
+2. **Chat history**: the older messages.
+3. **Older summaries**: older summaries that match what is happening now.
 4. Lorebook markers and other sections that change.
-5. **Recent History**: the newest messages.
+5. **Recent history**: the newest messages.
 
-The recalled summaries can change with every message. Below **Chat History**, they no longer keep the history out of the prompt cache.
+The recalled summaries can change with every message. Below **Chat history**, they no longer keep the history out of the prompt cache.
 
-To add it, click **Add Section**, then **Older Summaries**. It is placed right before **Recent History**. Without **Recent History**, it goes right after **Chat Summary**, and you can drag it lower.
+To add it, click **Add section**, then **Older summaries**. It is placed right before **Recent history**. Without **Recent history**, it goes right after **Chat summary**, and you can drag it lower.
 
-- The number of recent and recalled summaries comes from the sliders under **Semantic retrieval** in the chat's **Chat Summary** panel.
-- With **Semantic retrieval** off, or when it has no embedding source, every summary stays in **Chat Summary** and the marker sends nothing.
-- With the marker hidden, the recalled summaries go back into **Chat Summary**.
-- With Advanced Memory on, the marker sends nothing, because Advanced Memory places the summaries itself.
-- Only the first **Older Summaries** in a preset is used.
-- **Peek Prompt** shows where each summary went under the badge **Exact Text Model Request**. Its **Live Preview** recalls nothing, so every summary is in **Chat Summary** there.
-- Older Marinara versions do not know **Older Summaries** and may refuse a preset that has it when you import it.
+- The number of recent and recalled summaries comes from the sliders under **Semantic retrieval** in the chat's **Chat summary** panel.
+- With **Semantic retrieval** off, or when it has no embedding source, every summary stays in **Chat summary** and the marker sends nothing.
+- With the marker hidden, the recalled summaries go back into **Chat summary**.
+- With advanced memory on, the marker sends nothing, because advanced memory places the summaries itself.
+- Only the first **Older summaries** in a preset is used.
+- **Peek prompt** shows where each summary went under the badge **Exact text model request**. Its **Live preview** recalls nothing, so every summary is in **Chat summary** there.
+- Older Marinara versions do not know **Older summaries** and may refuse a preset that has it when you import it.
 
 ## Related guides
 

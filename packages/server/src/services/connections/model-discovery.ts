@@ -37,11 +37,12 @@ import { buildGoogleVertexModelUrl, googleAuthHeadersForVertex } from "../llm/pr
 import { fetchGrokCliModels } from "../llm/providers/grok-subscription.provider.js";
 import { fetchAtlasCloudModels } from "../media/atlas-cloud.js";
 import type { createConnectionsStorage } from "../storage/connections.storage.js";
-import { fetchNanoGptVideoModels } from "../video/video-generation.js";
+import { fetchNanoGptVideoModels, fetchOpenRouterVideoModels } from "../video/video-generation.js";
 import { normalizeModelsResponse } from "./model-catalog.js";
 import {
   DEFAULT_ATLAS_CLOUD_VIDEO_BASE_URL,
   DEFAULT_NANOGPT_VIDEO_BASE_URL,
+  DEFAULT_OPENROUTER_VIDEO_BASE_URL,
   buildConnectionTestCatalogUrl,
   createSwarmUiSession,
   localBackendDiscoveryHeaders,
@@ -251,6 +252,16 @@ export async function discoverConnectionModels(
       if (videoSource === "nanogpt") {
         const models = await fetchNanoGptVideoModels(conn.baseUrl || DEFAULT_NANOGPT_VIDEO_BASE_URL, conn.apiKey || "");
         return { models };
+      }
+      if (videoSource === "openrouter") {
+        const listed = await fetchOpenRouterVideoModels(
+          conn.baseUrl || DEFAULT_OPENROUTER_VIDEO_BASE_URL,
+          conn.apiKey || "",
+          true,
+        );
+        if (listed?.size) {
+          return { models: [...listed.values()].map(({ id, name, limits }) => ({ id, name, videoLimits: limits })) };
+        }
       }
       if (videoSource !== "comfyui" && videoSource !== "swarmui") {
         const models = MODEL_LISTS.video_generation.map((m) => ({ id: m.id, name: m.name }));
