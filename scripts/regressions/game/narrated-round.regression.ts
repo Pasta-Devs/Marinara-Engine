@@ -15,7 +15,7 @@ process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "narrated-round-"));
 process.env.FILE_STORAGE_DIR = join(process.env.DATA_DIR, "storage");
 const { narratedFightNow, narratedRound, toldCreatures } =
   await import("../../../packages/server/src/services/game/narrated-foes.service.js");
-const { toldRoundText, writeToldRound } =
+const { heldRead, toldFoesHeld, toldRoundText, writeToldRound } =
   await import("../../../packages/server/src/services/game/narrated-round.service.js");
 
 const parsed = parseRulesetDefinition(
@@ -133,4 +133,121 @@ assert.match(
   writeToldRound(shooting, `${act} ${act} ${act}`).content,
   /\[inventory: action="remove" item="Arrows" count="2" who="Ada"\]/u,
 );
+// One command stands for every attack of an action, and commands past the actions somebody has are an attack each.
+// The player's list holds all of them, and a foe who is down is struck no more (Sonnet D&D playtest, 2026-12-29).
+const swinging = structuredClone(round);
+const [foeOne, foeTwo] = swinging.foes;
+foeOne!.value = foeOne!.max = foeTwo!.value = foeTwo!.max = 20;
+const swing = (harm: number) => ({
+  at: new Map(
+    swinging.foes.map(({ id }) => [id, { said: `hit, ${harm}`, harm, sheet: [], cards: [], shown: { harm } }] as const),
+  ),
+  own: [],
+});
+swinging.party[0]!.actions = [
+  { ...blow, label: "Sword", side: "foe", most: 1, strikes: 2, throws: [8, 5, 7, 3].map(swing) },
+  { ...blow, label: "Surge", side: "self", most: 1, strikes: 1, more: true, throws: [{ at: new Map(), own: [] }] },
+];
+const sword = (at: string) => `[act: who="Ada" does="Sword" at="${at}"]`;
+const after = (reply: string) => writeToldRound(swinging, reply).shown.foes.map(({ left: now }) => now);
+assert.deepEqual(after(sword(foeOne!.name)), [7, 20], "both attacks at one");
+assert.deepEqual(after(sword(`${foeOne!.name}, ${foeTwo!.name}`)), [12, 15], "one at each");
+assert.deepEqual(after(`${sword(foeOne!.name)} ${sword(foeTwo!.name)}`), [12, 15], "a command for each attack");
+assert.deepEqual(
+  after(`${sword(foeOne!.name)} [act: who="Ada" does="Surge"] ${sword(foeTwo!.name)}`),
+  [7, 10],
+  "one more action is one more command",
+);
+const listed = writeToldRound(swinging, sword(foeOne!.name)).shown.lines[0]!;
+assert.deepEqual([listed.who, listed.what, listed.results.map(({ harm: did }) => did)], ["Ada", "Sword", [8, 5]]);
+
+// Healing a friend counts from the health they have, and help that names nobody goes to whoever needs it. What the fight
+// put on them ends with it.
+const mending = structuredClone(round);
+mending.party[0]!.actions = [
+  {
+    ...blow,
+    label: "Mend",
+    side: "friend",
+    most: 1,
+    strikes: 1,
+    throws: [
+      {
+        at: new Map([
+          ["party1", { said: "", harm: 0, sheet: [], cards: [] }],
+          [mending.party[1]!.id, { said: "heals 4", harm: -4, sheet: ["[healed]"], cards: [], passing: ["Blessed"] }],
+        ]),
+        own: ['[sheet: who="Ada" op="note" field="Concentrating on" value="Mend"]'],
+      },
+    ],
+  },
+];
+const mended = writeToldRound(mending, '[act: who="Ada" does="Mend"]');
+assert.ok(mended.sheet.includes("[healed]"));
+assert.match(mended.content, /\[foe_state: [^\]]*Bo = Blessed/u);
+const following = (await narratedRound(narratedFightNow([page, mended.content])!, party))!;
+assert.deepEqual(following.passing?.get("Bo"), ["Blessed"]);
+const finished = writeToldRound(following, "It is over. [state: exploration]").sheet;
+assert.match(finished, /who="Bo" op="condition" condition="Blessed" state="off"/u);
+assert.match(finished, /who="Ada" op="note" field="Concentrating on" value=""/u);
+// What the party does first counts against the foes' blows: the same dice, thrown at somebody who dodges.
+const wary = round.foes.flatMap(({ effects }) => effects).find(({ unless }) => unless?.length);
+if (wary) {
+  const [, who, label, on] = /^([^:]+):(.+)@(.+)$/u.exec(wary.unless![0]!.by)!;
+  const nameOf = (id: string) => round.party.find((one) => one.id === id)!.name;
+  const { sheet } = writeToldRound(round, `[act: who="${nameOf(who!)}" does="${label}" at="${nameOf(on!)}"]`);
+  for (const tag of wary.unless![0]!.sheet) assert.ok(sheet.includes(tag));
+}
+assert.ok(
+  round.party[0]!.actions.some(({ label }) => label === "Dodge"),
+  "dodging is something to do in a told fight",
+);
+assert.ok(round.foes.every(({ does }) => !does.some((one) => one.startsWith("dodge"))));
+
+// Where a turn has several actions each attack is its own command, and the later ones follow the earlier.
+const threeDoc = structuredClone(
+  JSON.parse(readFileSync(new URL("../../../docs/development/ruleset-5e-2014.example.json", import.meta.url), "utf8")),
+);
+threeDoc.combat.economy.budgets[0].count = 3;
+const threeRules = parseRulesetDefinition(threeDoc);
+assert.ok(threeRules.ok, JSON.stringify(!threeRules.ok && threeRules.issues));
+const armed = {
+  ...build,
+  lists: {
+    ...build.lists,
+    attacks: [{ name: "Club", ability: "str", proficient: true, damage: "1d4", damage_type: "bludgeoning", reach: 5 }],
+  },
+};
+const three = (await narratedRound(fight, {
+  ...party,
+  definition: threeRules.definition,
+  cards: party.cards.map((card) => ({ ...card, build: armed })),
+  rawCards: ["Ada", "Bo"].map((name) => ({ name, rulesetSheet: { v: definition.sheet.version, build: armed } })),
+}))!;
+assert.equal(three.turns, 3);
+assert.match(toldRoundText(three), /each of them has 3 actions/u);
+const often = three.party[0]!.actions.find(({ attack }) => attack)!;
+assert.equal(often.throws.length, 3);
+const each = [0, 1, 2].map((nth) => often.throws[nth]!.at.get(three.foes[0]!.id)?.harm ?? 0);
+const act3 = `[act: who="Ada" does="${often.label}" at="${three.foes[0]!.name}"]`;
+assert.equal(
+  writeToldRound(three, `${act3} ${act3} ${act3}`).shown.foes[0]!.left,
+  Math.max(0, three.foes[0]!.value - each.reduce((sum, one) => sum + one, 0)),
+);
+
+// What a foe is held by lasts as long as it says, a round less each time, and ends as it is hurt where the rules say so.
+{
+  const foe = { ...round.foes[0]!, held: ["Asleep for 3 rounds", "Prone"], stood: ["first-fall"] };
+  const quiet = { ...round, foes: [foe], wakes: ["Asleep"], party: [] };
+  const page = writeToldRound(quiet, "They wait.").content;
+  assert.match(page, /= Asleep for 2 rounds, Prone, stood first-fall\]/u);
+  assert.deepEqual(toldFoesHeld(page).get(foe.name.toLowerCase()), [
+    "Asleep for 2 rounds",
+    "Prone",
+    "stood first-fall",
+  ]);
+  const last = writeToldRound({ ...quiet, foes: [{ ...foe, held: ["Asleep for 1 rounds"], stood: [] }] }, "They wait.");
+  assert.ok(!last.content.includes("foe_state"));
+  assert.deepEqual(heldRead("Held for 10 rounds with a save each round"), { label: "Held", rounds: 10, saves: true });
+}
 console.log("narrated round: ok");

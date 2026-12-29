@@ -345,6 +345,7 @@ export function stripGameBranchDelimiters(content: string): string {
   return content
     .replace(createBranchOpenerPattern(), "")
     .replace(createBranchHalfPattern(), "")
+    .replace(/\[\/\s*on\s+(?:success|failure|critical)\s*\]/giu, "")
     .replace(createBranchCloserPattern(), "");
 }
 

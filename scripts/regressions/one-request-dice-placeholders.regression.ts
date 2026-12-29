@@ -211,6 +211,12 @@ const single = resolveRollPlaceholders("The wound burns for [[roll: d4]] rounds.
 assert.equal(single.content, "The wound burns for 3 rounds.");
 assert.equal(single.records[0]!.modifierSource, "none");
 
+// A command before its sentence and the sentence are one roll (Sonnet D&D playtest: the story healed 13, the sheet 10).
+const commandFirst = resolveRollPlaceholders(
+  '[sheet: who="Mirelle" op="restore" pool="Hit points" amount="[[roll: 2d8+4]]"] It heals [[roll: 2d8+4]], then [[roll: 2d8+4]].',
+  { nextValue: scriptedRoller([3, 3, 8, 8]) },
+);
+assert.match(commandFirst.content, /amount="10"\] It heals 10, then 20\./u);
 const pair = resolveRollPlaceholders("Two [[roll: 1d4]] then [[roll: 1d6]].", { nextValue: scriptedRoller([2, 5]) });
 assert.equal(pair.content, "Two 2 then 5.", "several in one sentence resolve in reading order");
 assert.equal(pair.records.length, 2);

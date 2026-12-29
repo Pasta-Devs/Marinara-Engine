@@ -43,7 +43,14 @@ import {
 } from "./ruleset-attack-check.service.js";
 import { createCombatDirector } from "./combat-director.service.js";
 import { loadBestiary, loadFightCatalogs } from "./combat-director-catalogs.js";
-import { throwToldRound, toldFoeKind, toldFoesHeld, type ToldRound, toldRoundText } from "./narrated-round.service.js";
+import {
+  heldRead,
+  throwToldRound,
+  toldFoeKind,
+  toldFoesHeld,
+  type ToldRound,
+  toldRoundText,
+} from "./narrated-round.service.js";
 import { loadRulesetRegistry, resolveGameRuleset } from "./ruleset-registry.service.js";
 import { loadGameRulesetSheetContext } from "./ruleset-sheet-turn.service.js";
 import { createRulesetFight, rankRulesetChoices, rulesetSuggestionReason } from "./ruleset-combat-director.service.js";
@@ -611,18 +618,27 @@ export async function narratedRound(
   const members = partyMembers(party);
   const held = toldFoesHeld(fight.page);
   const still = new Map<string, string[]>();
+  const stood = new Map<string, string[]>();
   const { encounter } = told;
-  // What still holds a foe from the last reply: each round it may shake it off.
+  // What still holds a foe from the last reply: as long as it lasts, or until it may shake it off or get up.
   for (const { id, foe } of foes) {
     const one = encounter.combatants.find((unit) => unit.id === id);
-    for (const label of held.get(nameKey(foe.name)) ?? []) {
+    for (const item of held.get(nameKey(foe.name)) ?? []) {
+      const stands = /^stood (\S+)$/u.exec(item)?.[1];
+      if (stands) {
+        stood.set(id, [...(stood.get(id) ?? []), stands]);
+        continue;
+      }
+      const { label, rounds, saves } = heldRead(item);
       const condition =
         definition.sheet.live.conditions.find((entry) => quotedLabel(entry.label) === label)?.id ??
         definition.combat.conditions?.find((entry) => entry.condition === label)?.condition;
-      if (!one || !condition || marinaraRandom(`held:${fight.round}:${fight.page.length}:${id}:${label}`)() < 0.5)
-        continue;
-      one.tracked.push({ condition, rounds: 1, source: members[0]!.id });
-      still.set(id, [...(still.get(id) ?? []), label]);
+      if (!one || !condition) continue;
+      const rule = definition.combat.conditions?.find((entry) => entry.condition === condition);
+      const lasts = !saves && (rounds !== undefined || rule?.effects?.includes("cannot-act"));
+      if (!lasts && marinaraRandom(`held:${fight.round}:${fight.page.length}:${id}:${label}`)() < 0.5) continue;
+      one.tracked.push({ condition, rounds: rounds ?? 1, source: members[0]!.id });
+      still.set(id, [...(still.get(id) ?? []), item]);
     }
   }
   const state = toldDirector(party, fight, foes, told);
@@ -635,13 +651,20 @@ export async function narratedRound(
     player,
     asked,
     seed: `round:${fight.round}:${fight.page.length}`,
+    passing: new Map(
+      members.flatMap(({ name }) => {
+        const items = held.get(nameKey(name));
+        return items ? [[name, items] as const] : [];
+      }),
+    ),
     counted: new Map(
       foes.map(({ foe, id }) => {
         const one = encounter.combatants.find((unit) => unit.id === id)!;
         const { value, max } = rulesetCombatHealth(definition, definition.combat!, one);
-        return [id, { ...healthTold(foe, value, max), held: still.get(id) ?? [] }];
+        return [id, { ...healthTold(foe, value, max), held: still.get(id) ?? [], stood: stood.get(id) ?? [] }];
       }),
     ),
+    fallen: fight.out.reduce((sum, name) => sum + Number(/^\d+/u.exec(name)?.[0] ?? 1), 0),
   });
 }
 
