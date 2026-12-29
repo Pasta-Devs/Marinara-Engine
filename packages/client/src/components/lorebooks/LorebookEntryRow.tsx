@@ -872,7 +872,7 @@ export function LorebookEntryRow({
             {mapBacklinks.length > 0 && (
               <button
                 type="button"
-                className="inline-flex h-full shrink-0 items-center gap-1 rounded-md bg-sky-400/10 px-1.5 text-[0.625rem] font-medium text-sky-300 ring-1 ring-inset ring-sky-400/20 hover:bg-sky-400/15 focus-visible:-outline-offset-2"
+                className="inline-flex h-full shrink-0 items-center gap-1 rounded-md bg-sky-400/10 px-1.5 text-[0.625rem] font-medium text-sky-300 ring-1 ring-inset ring-sky-400/20 hover:bg-sky-400/15 focus-visible:-outline-offset-2 @max-[16rem]:px-1"
                 title={localizeUi("ui.lorebooks.lorebookentryrow.usedByValue1", {
                   value1: mapBacklinks.map((backlink) => backlink.locationName).join(", "),
                 })}
