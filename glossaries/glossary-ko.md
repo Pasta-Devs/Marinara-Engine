@@ -1066,3 +1066,95 @@ These are translation choices, not a new native-reader review.
 - `roleplay/commands.md`: a *mask* is **가면**, the *phrase* it shows is **문구**, and the *truth* behind it is **진실**. **Masks**, **Masked phrases**, **Hidden**, **Spoiler**, **Truth** and **Who else knows the truth** have no value in the UI pack yet.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0 (2026-12-29)
+
+Terms chosen for the interface texts that had no translation yet:
+
+- Server & Updates = 서버 및 업데이트
+- Data = 데이터
+- Backup & Restore = 백업 및 복원
+- Debug & Support = 디버그 및 지원
+- Image/Video prompt templates = 이미지/동영상 프롬프트 템플릿
+- Reduce motion and effects = 동작 및 효과 줄이기
+- Marinara's host device = Marinara를 실행하는 기기
+- Professor Mari presets = Mari 교수님 프리셋
+- Classic / Golden Chad / After-Party / Party / Feral Raccoon / Safari / Office Mari = 클래식 / 골든 채드 / 파티 다음 날 / 파티 / 야생 너구리 / 사파리 / 오피스 Mari
+- Backfill = 백필
+- Scene Summary = 장면 요약
+- Masks = 가면
+- masked phrase = 가려진 문구
+- truth (behind a mask) = 진실
+- Change speaker = 발언자 변경
+- Agent thoughts = 에이전트의 생각
+- reasoning = 추론
+- Reply Checkup = 응답 점검
+- Impersonate = 유저 사칭
+- Text (to a character) = 문자
+- private chat / private text = 개인 채팅 / 개인 문자
+- Private notes = 비공개 메모
+- Guide reply = 방향 지시
+- Reminder = 미리 알림
+- critical success / critical failure = 대성공 / 대실패
+- recovery check = 회복 판정
+- Influence = 영향
+- Story phone = 이야기 속 휴대폰
+- Shared time = 함께하는 시간
+- Follows / Leads / Together = 맞추기 / 이끌기 / 함께
+- Out of date = 오래된 상태
+- Redraft = 다시 짜기
+- Icon pack = 아이콘 팩
+- Party minigames = 파티 미니게임
+- Shared scene = 공유 장면
+- Offer (gear) = 건네기
+- Bind / Unbind = 귀속 / 귀속 해제
+- Equip / Unequip = 장착 / 장착 해제
+- Terms of use = 이용 약관
+- Report a problem = 문제 신고
+- Background Requests = 백그라운드 요청
+- Marinara notices = Marinara 공지
+- Custom Script Tools = 사용자 지정 스크립트 도구
+- Engine in This App = 이 앱의 엔진
+- Switch Engine = 엔진 전환
+- Source mode = 소스 모드
+- Beetroot / Carbonara / Midnight / Pesto / Squid Ink = 비트 / 카르보나라 / 미드나이트 / 페스토 / 오징어 먹물
+- Re-summarize = 다시 요약
+- Messages changed = 메시지 변경됨
+- Keep as is = 그대로 두기
+- Summary headers & present range = 요약 머리글 및 현재 범위
+- Timeframe = 시간대
+- New take = 새 테이크
+- Image appearance (NPC) = 이미지용 외모
+- Tracking note = 추적 메모
+- Ranges = 구간
+- Bad end = 나쁜 쪽
+- Older Summaries = 이전 요약
+- Get reply now = 지금 답장 받기
+- automatic reply = 자동 답장
+- right-click context menus = 오른쪽 클릭 메뉴
+- Float X = X 떠 있는 창으로 열기
+- Narrated (combat) = 서술
+- GM voice = GM 음성
+
+Places that a native reader should look at first:
+
+- ruleset: 룰셋 in some areas and 규칙 집합 in others of the existing interface (the glossary says 규칙 집합); new texts follow their neighbours.
+- Mari 교수님 / 롤플레이 / 대화 / 게임 모드: the interface uses these, the docs glossary keeps the Latin names. I followed the interface.
+- editor.tabs.appearance: the existing tab says 모양 (look of a thing); for a character it should be 외모. Not in the changed list, so texts follow it.
+- editor.tabs.conversation: the existing tab is still the English word Conversation.
+- ui.panels.trackerpanelappearancedrawer.thoughtDisplayMode: existing 추론 표시 모드 means model reasoning, but the setting is about characters' thoughts (생각).
+- Agent Organizer: two existing places still call it 에이전트 다운로드 (old name); new texts follow the button.
+- settings.controls.accentPulse.label: left as 강조 효과, a loose name for 'Pulse accent colors'.
+- game.combat.ruleset.screen.stepHint: existing text spells the keys 엔터/이스케이프 while other texts say Enter/Esc.
+- Impersonate = 유저 사칭: existing term, sounds negative (like fraud) in Korean.
+- mari.appearancePacks.*: 골든 채드 Mari and the seasonal lines (raccoon, hungover) need a native ear.
+- 자동 답장 (automatic reply) and 자율 메시지 (autonomous messages): two names for closely related things, as in English.
+- Narration: 나레이션 in the Game and voice areas, 내레이션 in Settings, and narrator is 나레이터/내레이터/서술자 in the existing interface. I kept each area's spelling; 내레이션 is the standard one.
+- Schedule: 일정 in the schedule manager window, 스케줄 elsewhere (both existing).
+- multiplayer.guest.fight* short labels (먼 쪽 / 가까운 쪽 / 고리 모양 / 제외 / 효과를 강화할 대상 / {{name}} 불러오기 for Channel / {{name}} 끊기 for Cut): written from very short English, should be seen on the combat screen.
+- schedule.links.kind.*: 맞추기 / 이끌기 / 함께, check that the three read well side by side.
+- multiplayer.persona.disclosureGame: 'Classic choices' was guessed as 클래식 선택 사항.
+- Pass: 패스 for multiplayer rounds, 넘기기 in combat.
+- desktop.channel.*: existing texts say 복사본 and 업데이트 where new texts use 사본 and 서버 및 업데이트.
+
+These are translation choices, not a native-reader review.

@@ -1135,3 +1135,58 @@ These are translation choices, not a new native-reader review.
 - `roleplay/commands.md`: a *mask* is **маска**, the *phrase* it shows is **фраза**, and the *truth* behind it is **правда**. **Masks**, **Masked phrases**, **Hidden**, **Spoiler**, **Truth** and **Who else knows the truth** have no value in the UI pack yet.
 
 These are translation choices, not a new native-reader review.
+
+## Interface texts for 3.0.0 (2026-12-29)
+
+Terms chosen for the interface texts that had no translation yet:
+
+- Agent thoughts = Рассуждения агентов (call = вызов, pass = проход)
+- Change speaker = Сменить говорящего
+- Speak as = Говорить за
+- Backfill Trackers = Дозаполнить трекеры
+- Text a character = Написать персонажу; Story phone = Сюжетный телефон; All texts = Вся переписка
+- Attach and more = Прикрепить и другое; On the bar = На панели
+- Private notes (summaries) = Приватные заметки (your own message notes stay Личные заметки)
+- Re-summarize = Создать сводку заново; Keep as is = Оставить как есть; Messages changed = Сообщения изменились
+- Previous summaries = Прошлые сводки; Older Summaries = Старые сводки; Read behind = Отставание чтения; Timeframe = Время действия
+- Masks = Маски; Masked phrases = Замаскированные фразы; Truth = Правда; Spoiler = Спойлер
+- Pending influences = Ожидающие влияния
+- Out of character = Вне роли; Part of the story = Часть истории
+- Source mode = Режим исходного кода; built-in version = встроенная версия
+- Engine in This App = Marinara Engine в этом приложении; Switch Engine = Сменить устройство
+- Background Requests = Фоновые запросы; Marinara notices = Уведомления Marinara
+- Custom Script Tools = Инструменты со скриптами; Run custom script tools = Запускать скрипты собственных инструментов
+- Floating Windows = Плавающие окна; Float {{panel}} = Сделать плавающей панель "{{panel}}"
+- Shared time = Общее время; Follows / Leads / Together = Следует / Ведет / Вместе; Redraft = Перепланировать; Out of date = Устарело
+- Voice script & takes = Текст озвучки и дубли; New take = Новый дубль; emotion cues = пометки эмоций
+- New subfolder = Новая вложенная папка; Top level = Верхний уровень; No folder = Без папки
+- Character fields / Persona fields = Поля персонажа / Поля персоны; RPG pools = Запасы RPG; Status bars = Полосы состояния
+- Bad end = Плохой край; Ranges = Диапазоны; Tracking note = Заметка для отслеживания
+- Image appearance = Внешность для изображений; Negative tags = Негативные теги
+- GM voice = Голос ведущего; Use global narrator = Глобальный голос рассказчика
+- Icon packs = Наборы значков; App icon = Значок приложения
+- Player Setup = Настройка игрока; Card details = Сведения о карточке; Personality & story = Характер и история
+- Introduction to AI roleplay = Введение в ролевые игры с ИИ; Terms of use = Условия использования
+- Compatible JSON = Совместимый JSON; Compatible PNG Card = Совместимая PNG-карточка; Marinara Native stays
+- Get reply now = Получить ответ сейчас; Guided re-roll = Перебросить с указанием
+- Office Mari = Офисная Mari; Classic Mari = Классическая Mari
+
+Places that a native reader should look at first:
+
+- editor.keywords.*: these are hidden search words, so I wrote lists of Russian words people might type. Endings matter: a search for one word form may not find another.
+- ui.presets.sectionstab.recentHistory: kept as "Recent History", because its partner "Chat History" is English in the code and an existing Russian text already says Recent History.
+- schedule.links.kind.follows / leads (Следует / Ведет): very short labels; check that they are clear next to a character's name.
+- multiplayer.guest.fightHeighten, fightChannel, fightCut, fightLift: short combat buttons, translated from the key and neighbouring texts without seeing the screen.
+- combat.preference narrated: kept as "Narrated" to match the existing label.
+- settings.appearance.appIcon.marinara: "Маринара" as the name of a sauce, next to Песто and Карбонара. Change it to "Marinara" if the product is meant.
+- chat.presence.storyTime.roundsOrHeard: depends on what {{heard}} contains.
+- ui.game.worldview.newsAgo_few / _many: {{days}} comes from the ruleset with one plural form, so the word after 2 or 5 cannot be right in every case.
+- ui.panels.functionssection.failedFunctions / importedFunctions: few and many say "функции" to match the present forms and section title, while newer texts call the same thing "инструменты".
+- mari.needsYou.then.delete_few / _many: I used the real Russian button names (Удалить, Вернуть их). The present one / other forms still show English names.
+- ui.modals.whatsnewmodal.release254.*: the character, chat, place and outfit names (Night Shift, The Lantern Ball, Midnight masquerade, Bellwater Bridge) stay in English. I assumed the pictures show them in English.
+- ui.modals.whatsnewmodal.release254.paragraphs.settings: the English says to type "sidebar". I wrote "боковой", because that word is inside the Russian setting name. I did not test the search.
+- Texts mentioning "Docked", "Floating", "Bubbles", "Compact", "Expanded", "None", "Glued Side Panel", "Active & Hovered", "Classic Dialogue Box" and "History Above Dialogue Box" quote them in English, because the app shows those options in English.
+- Reading once more: I re-read missing-01 to 07 and all changed files, except the last few keys of changed-05 and all of changed-06, which were cut off on screen. For missing-08 to 11 (except part of 08) and the plural files I relied on automatic checks for button names, equal English texts and style.
+- Older Russian mistakes, not changed: chat.settings.makeVersion.weather.clear is "Очистить" (should be "Ясно"); ui.agents.agenteditor.trackerDataMode.pick is "Пипетка" (should be "Выбрать"); mari.needsYou.then.install, file, held, delete_one and delete_other name buttons in English although the buttons are Russian.
+
+These are translation choices, not a native-reader review.
