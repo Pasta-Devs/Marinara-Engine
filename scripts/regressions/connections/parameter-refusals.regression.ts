@@ -329,7 +329,7 @@ try {
       assert.equal((await connect("own-key").chatComplete(hello, own)).content, "Welcome!");
       assert.deepEqual(sizes(), [4096, 300, 2000, 300]);
       assert.ok(
-        logged.some((line) => line.includes("Custom Parameters") && line.includes("2000")),
+        logged.some((line) => line.includes("Custom parameters") && line.includes("2000")),
         "and the log says so",
       );
       assert.ok(!logged.some((line) => /secret-key|tools-key|own-key/.test(line)), "no key is ever logged");

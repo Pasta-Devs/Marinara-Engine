@@ -926,7 +926,7 @@ const cases: RegressionCase[] = [
       assert.match(serviceSource, /meta\.gameSceneConnectionId \?\? config\.connectionId/u);
       assert.match(serviceSource, /meta\.gameImageConnectionId \?\? settings\.imageConnectionId/u);
       assert.match(serviceSource, /meta\.gameVideoConnectionId \?\? settings\.videoConnectionId/u);
-      assert.match(storyboardServiceSource, /Install the Storyboard Agent before generating Game storyboards/u);
+      assert.match(storyboardServiceSource, /Install the Storyboard agent before generating Game storyboards/u);
       assert.match(storyboardServiceSource, /storyboardAgentImageConnectionId/u);
       assert.match(storyboardServiceSource, /storyboardAgentVideoConnectionId/u);
       assert.match(storyboardServiceSource, /meta\.storyboardAgentIncludeCharacterAppearance !== false/u);
@@ -1916,10 +1916,10 @@ const cases: RegressionCase[] = [
         });
       assert.match((await plan(false, "Plan the scene.")).systemPrompt, /^Plan the scene\./u);
       await assert.rejects(plan(false, "   "), {
-        message: "The Storyboard Agent has no illustration planner prompt configured.",
+        message: "The Storyboard agent has no illustration planner prompt configured.",
       });
       await assert.rejects(plan(true, ""), {
-        message: "The Storyboard Agent has no animation planner prompt configured.",
+        message: "The Storyboard agent has no animation planner prompt configured.",
       });
     },
   },

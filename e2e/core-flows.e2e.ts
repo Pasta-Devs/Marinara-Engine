@@ -4066,7 +4066,7 @@ test("Character Chat actions reuse mode selection and seed the chosen setup wiza
     await duplicateButton.click();
     const copiedCharacterRow = rightPanel
       .locator('[data-touch-drag-card="character"]')
-      .filter({ hasText: `${characterName} (Copy)` });
+      .filter({ hasText: `${characterName} (copy)` });
     await expect(copiedCharacterRow).toBeVisible();
     await expect(copiedCharacterRow).toHaveCSS("animation-name", "none");
     await expect(characterRow).toHaveCSS("flex-shrink", "0");

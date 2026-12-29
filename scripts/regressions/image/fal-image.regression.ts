@@ -127,7 +127,7 @@ try {
   const beforeTest = requests.length;
   const tested = await app.inject({ method: "POST", url: `/api/connections/${connection.id}/test` });
   assert.equal(tested.json().success, true, tested.body);
-  assert.match(tested.json().message, /configured.*Test Image.*credits/);
+  assert.match(tested.json().message, /configured.*Test image.*credits/);
   const models = await app.inject({ method: "GET", url: `/api/connections/${connection.id}/models` });
   assert.deepEqual(
     models.json().models,
