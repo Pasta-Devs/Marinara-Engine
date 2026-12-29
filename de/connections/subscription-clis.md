@@ -67,7 +67,7 @@ Ist die Einstellung aus, nutzt Claude seinen eigenen Standard für dein Konto. S
 
 ### Fast mode
 
-**Fast mode → Use Claude Code fast-mode routing** ist standardmäßig aus. Lass es aus. Die Option fragt bei Claude Code eine schnellere Modellklasse an, doch laut App bieten aktuelle Modelle so etwas nicht mehr. Einschalten bringt also nichts und kann zusätzlichen Aufwand verursachen. Versuchst du, sie einzuschalten, erscheint ein Dialogfenster mit dem Titel **Turn on fast mode?**. Klick auf **Keep it off** (ausgeschaltet lassen).
+**Fast mode → Use Claude Code fast-mode routing** ist standardmäßig aus. Lass es aus. Die Option bittet Claude Code um schnellere Antworten desselben Modells. Nicht jedes Modell hat einen Schnellmodus, und er kann zusätzlich zu deinem Abo Geld kosten. Besser werden die Antworten nicht. Versuchst du, sie einzuschalten, erscheint ein Dialogfenster mit dem Titel **Turn on fast mode?**. Klick auf **Keep it off** (ausgeschaltet lassen).
 
 ### Modell-Routing prüfen
 

@@ -1256,3 +1256,85 @@ Places that a native reader should look at first:
 - ui.presets.sectionstab.recentHistory: stays Latin like the present Chat History and Chat Summary markers.
 
 These are translation choices, not a native-reader review.
+
+## Interface texts for 3.0.0, second round (2026-12-29)
+
+Buttons, messages and option names that were written in the code until now, and older translations that still used an English or a former name for them. Where this list differs from an earlier section, this list counts.
+
+Chosen terms:
+
+- Trigger Cadence = ट्रिगर की रफ़्तार
+- Pre-Generation = जेनरेशन से पहले
+- Parallel = साथ-साथ
+- Post-Processing = पोस्ट-प्रोसेसिंग
+- Latest Stable = सबसे नया स्टेबल
+- Send parameter = पैरामीटर भेजें
+- State badge = अवस्था
+- Direction badge = निर्देश
+- Secret plot = छिपी कहानी
+- Plot arc = कहानी-धारा
+- Selective logic = सेकंडरी कीवर्ड का लॉजिक
+- AND Any / AND All / NOT Any / NOT All = AND कोई भी / AND सभी / NOT कोई भी / NOT सभी
+- Last Card = लास्ट कार्ड
+- Reputation scale (Hostile to Devoted) = दुश्मन, शत्रुतापूर्ण, रूखा, तटस्थ, दोस्ताना, सहयोगी, समर्पित
+- Rogue = चोर
+- Force interrupt = ज़बरदस्ती बीच में रोकें
+- Tones Campy / Comedic / Gritty / Whimsical = अतिनाटकीय / हास्य भरा / कठोर यथार्थ / चुलबुला
+- Glued Side Panel = चिपका साइड पैनल
+- Small Circles / Small Rectangles = छोटे गोले / छोटे आयत
+- Active & Hovered = सक्रिय और होवर वाली
+- Every Row = हर पंक्ति
+- Classic Dialogue Box = क्लासिक डायलॉग बॉक्स
+- History Above Dialogue Box = डायलॉग बॉक्स के ऊपर हिस्ट्री
+- Docked / Floating = डॉक किए हुए / तैरते हुए
+- Compact / Standard / Expanded = छोटा / स्टैंडर्ड / चौड़ा
+- Straight / Typographic (quotes) = सीधे / घुमावदार
+- Linear = सीधी पंक्तियाँ
+- Past / present / future tense = भूतकाल / वर्तमान काल / भविष्य काल
+- Chat History = चैट हिस्ट्री
+- Recent History = हाल की हिस्ट्री
+- Memory Recall = मेमोरी रिकॉल
+- Recalled Scenes = रिकॉल किए गए सीन
+- Lorebook Marker (All / Before / After) = लोरबुक मार्कर (सभी / पहले / बाद में)
+- Dialogue Examples = डायलॉग के उदाहरण
+- Agent Data = एजेंट डेटा
+- Personal Extension = पर्सनल एक्सटेंशन
+- Full page access = पूरे पेज की पहुँच
+- Tracker art = ट्रैकर की तस्वीर
+- Idle / talking loop = शांत बैठने / बोलने का लूप
+- Slices = कटाई
+- Nudge X / Y = X / Y खिसकाएँ
+- Wand / Feather / Softness / Erase / Blur = वैंड / फ़ेदर / नरमी / मिटाएँ / ब्लर
+- Surface / Material / Glow / Haze / Ambient / Plain = सतह / मटीरियल / चमक / धुंध / माहौल / सादा
+- Crisp / Soft / Vivid = साफ़ / हल्का / चटख
+- Emoji group Flags = झंडे
+- Stream responses = जवाब स्ट्रीम करें
+- Checkboxes / Dropdown / Listbox / Radios = चेकबॉक्स / ड्रॉपडाउन / लिस्ट बॉक्स / रेडियो बटन
+- Built-in model = बिल्ट-इन मॉडल
+- Decision model = डिसीजन मॉडल
+- About Me = मेरे बारे में
+- Tools (panel section, formerly Functions) = टूल
+- Alternate Greetings = वैकल्पिक ग्रीटिंग
+- Agent Organizer = Agent Organizer (kept in Latin script)
+
+Places that a native reader should look at first:
+
+- chat.notifications.someone: "किसी" is the inflected form, chosen because it is inserted as {{name}} before "ने"; it would be wrong if the app ever shows it alone or in another sentence
+- ui.chat.conversationview.*: characters get the respectful plural, which avoids a gender for them; a native speaker should confirm that it does not sound too formal
+- ui.game tone options Campy / Gritty / Whimsical (अतिनाटकीय / कठोर यथार्थ / चुलबुला): Hindi has no set genre words for these
+- Rogue = चोर: clear, but narrower than the RPG class; players may expect रोग in transliteration, which reads as "disease"
+- Reputation step Unfriendly = रूखा: check that it sits clearly between शत्रुतापूर्ण and तटस्थ
+- Last Card = लास्ट कार्ड: transliterated as a game name, not translated
+- State badge = अवस्था and Direction badge = निर्देश: very short labels, check them on the screen
+- desktop.channel stable option "सबसे नया स्टेबल": स्टेबल is used as a noun here
+- ui.characters.dialoguetab.addAlternateGreeting (older text, left): says "वैकल्पिक अभिवादन जोड़ें", while the list above it and the new texts say "वैकल्पिक ग्रीटिंग"; editor.avatar.cardChoice.field.alternate_greetings says "वैकल्पिक शुरुआती संदेश"
+- Sprite gender: new texts treat स्प्राइट as masculine, older texts of the sprite tab as feminine
+- Command gender: कमांड is feminine in the new texts and in most older ones, but some older texts still use the masculine
+- Older texts say कनेक्शन in places where the English now says provider or account; the meaning still fits, so they were left
+- Tracker size Expanded = चौड़ा: check on the screen that the size really grows in width
+- Older texts keep Carryover, Ambient profiles, World Maps and Creator (Noodle) in Latin script; left as they were
+- Map is मैप in most texts and नक्शा in a few older labels; left as they were
+- The pack uses both स्टेप and चरण for step, and both मान and वैल्यू for value; left as they were
+- Chat Settings still calls its section फ़ंक्शन because the English there still says "Functions", while the preset panel's section is now टूल
+
+These are translation choices, not a native-reader review.

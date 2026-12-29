@@ -67,7 +67,7 @@ Marinara는 Claude Code의 사용 통계, 오류 보고, 업데이트 확인을 
 
 ### 빠른 모드
 
-**Fast mode → Use Claude Code fast-mode routing**(빠른 모드 → Claude Code 빠른 모드 라우팅 사용)은 기본값이 꺼짐입니다. 꺼 둔 채로 두세요. Claude Code에 더 빠른 모델 등급을 요청하는 설정이지만, 앱에 따르면 현재 모델에는 그런 등급이 더 이상 없습니다. 그래서 켜도 쓸모 있는 일을 하지 않으며 오히려 부담이 늘 수 있습니다. 켜려고 하면 **Turn on fast mode?**(이 설정은 켜지 마세요!)라는 제목의 대화 상자가 나타납니다. **Keep it off**를 클릭하세요.
+**Fast mode → Use Claude Code fast-mode routing**(빠른 모드 → Claude Code 빠른 모드 라우팅 사용)은 기본값이 꺼짐입니다. 꺼 둔 채로 두세요. 같은 모델의 답장을 더 빨리 달라고 Claude Code에 요청하는 설정입니다. 모든 모델에 빠른 모드가 있는 것은 아니며, 요금제와 별도로 비용이 들 수 있습니다. 답장의 품질은 좋아지지 않습니다. 켜려고 하면 **Turn on fast mode?**(빠른 모드를 켤까요?)라는 제목의 대화 상자가 나타납니다. **Keep it off**를 클릭하세요.
 
 ### 모델 라우팅 진단
 

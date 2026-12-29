@@ -213,7 +213,7 @@ SwarmUI 可以把 ComfyUI 任务分配到自己的队列中处理。没有账号
 | NovelAI | Sampler | k_euler_ancestral |
 | NovelAI | Noise schedule | karras |
 
-每个服务还有 **Prompt prefix**(提示词前缀) 和 **Negative prefix**(负面前缀) 两个字段。写在这里的文字会加在这个模型每一条提示词的最前面。AUTOMATIC1111 / Forge 和 ComfyUI 都有 **Clip skip** 字段。AUTOMATIC1111 / Forge 另有一个 **Restore faces** 开关。ComfyUI 另有一个开关，用于在没有提供参考图时上传一张 1x1 占位图，它只对带参考图占位符的自定义工作流有意义。NovelAI 另有 **Guidance rescale** 和 **UC preset**。
+每个服务还有 **Prompt prefix**(提示词前缀) 和 **Negative prefix**(负面前缀) 两个字段。写在这里的文字会加在这个模型每一条提示词的最前面。AUTOMATIC1111 / Forge 和 ComfyUI 都有 **Clip skip** 字段。AUTOMATIC1111 / Forge 另有一个 **Restore faces** 开关。ComfyUI 另有一个开关，用于在没有提供参考图时上传一张极小的占位图，它只对带参考图占位符的自定义工作流有意义。NovelAI 另有 **Guidance rescale** 和 **UC preset**。
 
 NovelAI 的 **Steps**(步数) 和 **Prompt guidance**(提示词引导) 默认留空，表示 **Automatic**(自动)：Marinara 会发送 NovelAI 自己为该模型设定的默认值，并在空字段中显示出来。也就是 23 步，提示词引导在 V5 上为 7，在 V4.5 上为 5，在 V4 上为 5.5。输入数字即可使用你自己的值。清空字段即可恢复为自动。
 

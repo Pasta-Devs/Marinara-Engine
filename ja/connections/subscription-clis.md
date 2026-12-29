@@ -67,7 +67,7 @@ Marinaraは、Claude Codeの使用状況の統計、エラーレポート、更�
 
 ### Fast mode
 
-**Fast mode → Use Claude Code fast-mode routing**(Fast mode → Claude Codeの高速モードのルーティングを使う)は、デフォルトでオフです。オフのままにしてください。Claude Codeに高速なモデルの階層を要求する設定ですが、アプリの説明によると、現在のモデルにはその階層がもうありません。そのため、オンにしても役に立たず、余計な負荷が増えることがあります。オンにしようとすると、**Turn on fast mode?**(高速モードをオンにしますか?)というタイトルのダイアログが表示されます。**Keep it off**(オフのままにする)をクリックしてください。
+**Fast mode → Use Claude Code fast-mode routing**(Fast mode → Claude Codeの高速モードのルーティングを使う)は、デフォルトでオフです。オフのままにしてください。同じモデルからより速く返信を受け取るよう、Claude Codeに求める設定です。高速モードがないモデルもあり、プランとは別に料金がかかることがあります。返信の質は上がりません。オンにしようとすると、**Turn on fast mode?**(高速モードをオンにしますか?)というタイトルのダイアログが表示されます。**Keep it off**(オフのままにする)をクリックしてください。
 
 ### Diagnose model routing
 

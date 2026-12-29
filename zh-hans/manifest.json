@@ -268,8 +268,8 @@
     },
     {
       "path": "connections/subscription-clis.md",
-      "sha256": "f33530492da501c8afbbe4c32be1831ed312cce7fc649fceb2e30937843c4339",
-      "bytes": 11057
+      "sha256": "6823ac122209103058c21afbaab8f1e6400224838bc85e99d0b65d9f2149aec2",
+      "bytes": 11048
     },
     {
       "path": "conversation/calls.md",
@@ -653,8 +653,8 @@
     },
     {
       "path": "media/comfyui.md",
-      "sha256": "e75e995f5b6730b0ae88ca5059b4937a9b6c206e8d62ecf87d22fe7b7b15d75d",
-      "bytes": 15051
+      "sha256": "6710e6958b7f4e81ff7738a0115e5d612bf7841f02a442672813eb7e27e3736e",
+      "bytes": 15141
     },
     {
       "path": "media/illustrator-agent.md",
@@ -663,8 +663,8 @@
     },
     {
       "path": "media/image-providers.md",
-      "sha256": "48e215954acf3f0220c17e652c3968cae373fa443a65f3197a3d770238b22d89",
-      "bytes": 26489
+      "sha256": "60b03086c75d2b32797b21e488c5f198f87219565447635ced1f34da143bcc63",
+      "bytes": 26493
     },
     {
       "path": "media/ltx-2-3-storyboards.md",

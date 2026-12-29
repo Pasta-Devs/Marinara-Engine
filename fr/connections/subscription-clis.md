@@ -67,7 +67,7 @@ Quand il est désactivé, Claude applique sa propre valeur par défaut pour ton 
 
 ### Fast mode
 
-**Fast mode → Use Claude Code fast-mode routing** (mode rapide → utiliser le routage rapide de Claude Code) est désactivé par défaut. Laisse-le désactivé. Il demande à Claude Code une gamme de modèles plus rapide, mais l'application indique que les modèles actuels n'en proposent plus : l'activer n'apporte donc rien d'utile et peut alourdir le traitement. Si tu essaies de l'activer, une boîte de dialogue intitulée **Turn on fast mode?** apparaît. Clique sur **Keep it off** (le laisser désactivé).
+**Fast mode → Use Claude Code fast-mode routing** (mode rapide → utiliser le routage rapide de Claude Code) est désactivé par défaut. Laisse-le désactivé. Il demande à Claude Code des réponses plus rapides du même modèle. Tous les modèles n'ont pas de mode rapide, et il peut coûter un supplément en plus de ton abonnement. Les réponses n'en sont pas meilleures. Si tu essaies de l'activer, une boîte de dialogue intitulée **Turn on fast mode?** apparaît. Clique sur **Keep it off** (le laisser désactivé).
 
 ### Diagnose model routing
 

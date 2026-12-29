@@ -67,7 +67,7 @@ Quando a opção está desligada, o Claude usa o próprio padrão para a sua con
 
 ### Fast mode
 
-**Fast mode → Use Claude Code fast-mode routing** (modo rápido → usar o roteamento de modo rápido do Claude Code) vem desativado por padrão. Deixe desativado. Ele pede ao Claude Code um nível de modelo mais rápido, mas o aplicativo diz que os modelos atuais não oferecem mais isso, então ativar não traz nenhum ganho e pode gerar processamento extra. Se você tentar ativar, aparece uma caixa de diálogo com o título **Turn on fast mode?** (ativar o modo rápido?). Clique em **Keep it off** (manter desativado).
+**Fast mode → Use Claude Code fast-mode routing** (modo rápido → usar o roteamento de modo rápido do Claude Code) vem desativado por padrão. Deixe desativado. Ele pede ao Claude Code respostas mais rápidas do mesmo modelo. Nem todo modelo tem modo rápido, e ele pode custar à parte, além do seu plano. As respostas não ficam melhores. Se você tentar ativar, aparece uma caixa de diálogo com o título **Turn on fast mode?** (ativar o modo rápido?). Clique em **Keep it off** (manter desativado).
 
 ### Diagnose model routing
 

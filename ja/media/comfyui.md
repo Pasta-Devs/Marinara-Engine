@@ -159,7 +159,7 @@ Marinaraに任せたい値を、以下のプレースホルダーに置き換え
 
 Marinaraは参照画像をComfyUIの入力ディレクトリーにアップロードし、ComfyUIが返したファイル名でプレースホルダーを置き換えます。`%reference_image_name%`は1枚目の画像を指します。参照画像の入力が複数あるワークフローでは、`%reference_image_name_01%`から`%reference_image_name_04%`まで使えます。
 
-ワークフローが常に画像入力を必要とする場合は、**Local image defaults**(ローカル画像のデフォルト設定)で、1x1のプレースホルダー画像をアップロードするオプションをオンにします。すると、実際の参照画像が無いリクエストのときは、Marinaraが極小のプレースホルダー画像を渡します。
+ワークフローが常に画像入力を必要とする場合は、**Local image defaults**(ローカル画像のデフォルト設定)で、**Upload a tiny placeholder when no reference image is provided**(参照画像がないときに極小のプレースホルダーをアップロードする)をオンにします。すると、実際の参照画像が無いリクエストのときは、Marinaraが極小のプレースホルダー画像を渡します。
 
 ### base64の生データ
 

@@ -67,7 +67,7 @@ Gdy opcja jest wyłączona, Claude korzysta z własnego ustawienia domyślnego d
 
 ### Fast mode
 
-Przełącznik **Fast mode → Use Claude Code fast-mode routing** (tryb szybki, kierowanie w trybie szybkim Claude Code) jest domyślnie wyłączony. Niech taki zostanie. Prosi Claude Code o szybszy poziom modelu, ale aplikacja informuje, że obecne modele już go nie oferują, więc włączenie nie daje nic przydatnego i może dodać narzut. Jeśli spróbujesz go włączyć, pojawia się okno o tytule **Turn on fast mode?** (włączyć tryb szybki?). Kliknij **Keep it off** (zostaw wyłączone).
+Przełącznik **Fast mode → Use Claude Code fast-mode routing** (tryb szybki, kierowanie w trybie szybkim Claude Code) jest domyślnie wyłączony. Niech taki zostanie. Prosi Claude Code o szybsze odpowiedzi tego samego modelu. Nie każdy model ma tryb szybki, a poza planem może on dodatkowo kosztować. Odpowiedzi nie stają się lepsze. Jeśli spróbujesz go włączyć, pojawia się okno o tytule **Turn on fast mode?** (włączyć tryb szybki?). Kliknij **Keep it off** (zostaw wyłączone).
 
 ### Diagnose model routing
 
