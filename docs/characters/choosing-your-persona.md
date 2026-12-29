@@ -15,7 +15,7 @@ This is the fastest way. On a computer, the **Quick Persona Switcher** is the sm
 
 Personas are grouped by folder. Those without a folder appear under **Ungrouped**.
 
-On a phone, persona switching shares a menu with connection switching. Tap the **Quick Switcher** chevron near the message box, then open the **Personas** tab. The **Connections** tab is in the same menu.
+On a phone, persona switching shares a menu with connection switching. Tap the **Quick Switcher** chevron near the message box, then open the **Personas** tab. The **Models** tab is in the same menu.
 
 Switching in the middle of a chat does not rewrite earlier messages. Each message you already sent keeps the persona you used when you sent it.
 
@@ -23,14 +23,14 @@ Switching in the middle of a chat does not rewrite earlier messages. Each messag
 
 1. Open **Chat Settings**, from the button at the top right of the chat unless you moved it.
 2. Find the **Persona** section. Its help text starts with "Your persona defines who you are in this chat."
-3. Click **Choose Persona**. The button reads **Change Persona** once a persona is set. Before that, the section says "No persona selected."
+3. Click **Choose Persona**. Once a persona is set, click the persona itself to change it.
 4. Search in the picker (placeholder **Search personas**) and click a persona.
 
 To clear the persona, click the X next to it, or pick **None** in the picker.
 
 If it did not work: you can only pick personas you have already created. Create one first, or use **Create your persona** from the picker (see [Player Setup](interactive-onboarding.md)).
 
-In Game Mode, this section describes your in-game party but is still labeled **Persona**.
+In Game Mode, you pick your persona in the **Party** section, together with your party's characters.
 
 ### Color your name in messages
 

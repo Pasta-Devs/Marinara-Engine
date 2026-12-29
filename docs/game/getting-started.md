@@ -32,17 +32,17 @@ Everything else is optional and off by default. You can add it later:
 - **Scene effects from the Built-in model.** Marinara can run a small model on your own computer to pick backgrounds and music at no cost. It becomes the default **Scene effects model** once you download it. Until then the default is **Skip - use inline tags from GM**. See [Built-in Model Setup](../connections/local-model.md).
 - **Storyboards.** Download the Storyboard agent, then turn it on for the game. See [Storyboard Agent Guide](storyboard.md).
 - **Video.** A video account is only needed for scene videos or animated Storyboards.
-- **Music.** The **Music DJ** agent plays music from Spotify or a local music folder.
+- **Music.** The **Music DJ** agent plays music from Spotify, YouTube or a local music folder.
 
 ## Start a game
 
-1. Click **Chats** in the top bar, open the **GM** tab and click the **+** button (**New Game**). Or click **Game** on the Home screen. The setup wizard opens. See [Managing Chats](../chats/managing-chats.md).
+1. Click **Chats** in the top bar, open the **GM** tab and click **Add** (the **+** button). Or click **Game** on the Home screen. The setup wizard opens. See [Managing Chats](../chats/managing-chats.md).
 2. On the first step, pick the **Model** that runs the GM. Choose an account you added before. If the list is empty, add one first. For world generation, pick a strong paid model (see [Choosing a model](#choosing-a-model)).
 3. Click **Next** on each step. Every other field has a default, so you can click through.
 4. On the last step, click **Create world**. The button shows **Generating World…** while Marinara builds your world. This is one large request to your model, so wait until it finishes.
 5. When the world is ready, the game screen shows **Start Game**. Click it. The GM then writes the first message.
 
-If custom HUD widgets are on (the default), a **Review Starting Widgets** button sits under **Start Game**. You can skip it, or use it to change the starting widgets first. See [Game Mode: HUD Widgets](hud-widgets.md).
+If custom HUD widgets are on (the default), a **Review starting widgets** button sits under **Start Game**. You can skip it, or use it to change the starting widgets first. See [Game Mode: HUD Widgets](hud-widgets.md).
 
 > **Tip:** If you are new to Game Mode, leave **Game Master Mode** on **Standalone GM**. Marinara builds a snarky narrator for you.
 
@@ -90,7 +90,7 @@ With the [World Maps](../agents/hierarchical-maps.md) agent downloaded and **Ena
 | Scene effects model | Built-in model | Only once you download it. Until then the default is **Skip - use inline tags from GM**. |
 | Enable Agents | Off | Turn on to see the agent cards. |
 | Illustrator | Off | Needs the Illustrator agent and an image account. |
-| Music DJ | Off | Needs Spotify or a local music folder. |
+| Music DJ | Off | Needs Spotify, a YouTube API key or a local music folder. |
 | Custom HUD Widgets | On | The model designs status widgets for the new world. |
 | Quick Time Events | On | Turn off for screen-reader or untimed play. |
 | Start Muted | Off | Begins the game with all audio muted. |
@@ -124,7 +124,7 @@ On the **GM** step, **Game Presentation** can be **Standard** or **Storyboard Op
 
 The **GM Prompt** editor previews the prompt for the selected presentation. If you leave the text unchanged, the built-in preset stays selected. If you edit it, your text overrides the preset.
 
-An alternative single-shot anime setup stays available after setup: choose **Anime Episode Director** for the Animation Planner and **Anime Game Video** for the Storyboard Video Prompt.
+An alternative single-shot anime setup stays available after setup: choose **Anime Episode Director** for the **Animation planner** and **Anime Game Video** for the Storyboard Video Prompt.
 
 ## Play your first turn
 
@@ -146,9 +146,9 @@ While the GM is writing, you can cut in with the **Interrupt** button. Nothing y
 
 1. Click **Interrupt**. A window titled **Attempt to Interrupt?** opens.
 2. Choose one:
-   - **No** cancels and lets the GM keep writing.
+   - **Cancel** lets the GM keep writing.
    - **Force interrupt** stops the narration immediately. The GM is not told you interrupted. Your input box gets a green outline.
-   - **Yes** attempts an in-story interruption that the GM may resist. Your input box turns red and the app hints "using dice recommended" while the dice button pulses. Rolling dice can help.
+   - **Try to interrupt** attempts an in-story interruption that the GM may resist. Your input box turns red and the app hints "using dice recommended" while the dice button pulses. Rolling dice can help.
 3. Type your message and send it.
 
 To change your mind, press **Resume**. The pending interrupt is cancelled and the narration continues.
@@ -221,7 +221,7 @@ The model most likely could not produce the full JSON. Try these in order.
 2. Try again. Some failures happen once.
 3. Shorten a long setting or preferences field. Long input leaves less room for the JSON.
 
-If a call almost worked, Marinara offers a **Repair JSON** window with the model's raw output in a line-numbered editor. A status line says whether the JSON is valid or shows the parse error. Click **Format** to tidy valid JSON, then **Apply Repaired JSON** to use your fix without paying for a retry. **Repair JSON** also appears for session summaries and other structured calls. For more fixes, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
+If a call almost worked, Marinara offers a **Repair Game Setup JSON** window with the model's raw output in a line-numbered editor. A status line says whether the JSON is valid or shows the parse error. Click **Format** to tidy valid JSON, then **Apply Repaired JSON** to use your fix without paying for a retry. A similar window, such as **Repair Session 2 Summary JSON**, appears for session summaries and other structured calls. For more fixes, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 
 ### The GM narrates cheerfully although you chose a dark tone
 

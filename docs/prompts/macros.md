@@ -9,7 +9,7 @@ When Marinara builds the text it sends to the AI, it swaps each `{{tag}}` for it
 You can type macros in these places:
 
 - Character fields in the **Character Editor**: Description, Personality, Backstory, Appearance, Scenario, Public Face, Example Dialogue, System Prompt, Post-History Instructions, and the **Depth Prompt**.
-- Persona fields in the **Persona Editor** (the same card fields).
+- Persona fields in the **Persona Editor** (the same card fields, except System Prompt, Post-History Instructions and **Depth Prompt**, which personas do not have).
 - Lorebook entry Description and Content fields.
 - Prompt preset sections in the **Preset Editor**.
 - Regex script Find, Replace, and Trim fields.
@@ -108,7 +108,7 @@ These macros describe the current chat and the current request.
 | `{{gameStoryboardKeyframeCount}}` | Game Mode's current **Keyframes per Turn** target, from 1 to 200. It defaults to `3`. |
 | `{{agent::TYPE}}` | The saved output of an agent of the given type. |
 
-`{{reasoning}}` names the level the model is sent, after your preset, account and chat settings are layered. **Maximum** shows as the highest level the model takes, so it can read `max`, `xhigh`, or `high`. Because `off` reads as false, `{{#if reasoning}}` keeps a block only while the model thinks. If your preset or chat already has its own variable named `reasoning`, that variable keeps the name.
+`{{reasoning}}` names the level the model is sent, after your preset, model and chat settings are layered. **Maximum** shows as the highest level the model takes, so it can read `max`, `xhigh`, or `high`. Because `off` reads as false, `{{#if reasoning}}` keeps a block only while the model thinks. If your preset or chat already has its own variable named `reasoning`, that variable keeps the name.
 
 The value of `{{lastGenerationType}}` is a plain label. Example values seen in the app include `normal`, `continue`, `regenerate`, `impersonate`, `guided`, `autonomous`, `turn_game`, `preview`, `game_setup`, `lorebook_scan`, and `retry_agents`. This list can grow, so treat it as examples, not a fixed set.
 
@@ -132,7 +132,7 @@ Use Outlet macros in preset prompt sections and in a Conversation chat's prompt 
 
 > **Note:** `{{lorebooksize::ID}}` is deprecated. To order entries automatically, choose **Growing** in **Lorebook Writer** instead.
 
-`{{lorebooksize::ID}}` resolves to the total number of entries in the lorebook with the given ID. Replace `ID` with the lorebook's ID, which you can copy from the **Lorebooks** panel. For example, if a lorebook has the ID `V1StGXR8_Z5jdHi6B-myT` and contains 151 entries, `{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}` resolves to `151`.
+`{{lorebooksize::ID}}` resolves to the total number of entries in the lorebook with the given ID. Replace `ID` with the lorebook's ID. To copy it, open the lorebook and click **Copy lorebook ID**. For example, if a lorebook has the ID `V1StGXR8_Z5jdHi6B-myT` and contains 151 entries, `{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}` resolves to `151`.
 
 Unknown lorebook IDs resolve to `0`. The count includes all entries regardless of whether they are enabled, disabled, or in folders.
 

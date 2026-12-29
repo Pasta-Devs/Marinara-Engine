@@ -21,7 +21,7 @@ Then start a new game and pick it (see below). Rulesets come from three places:
 
 Any of these also works in a Roleplay chat. See [Roleplay: Playing by a Ruleset](../roleplay/rulesets.md).
 
-Importing uses the same **Allow custom Agent imports** switch as imported agents (**Settings → Advanced → Danger Zone**). While it is off, imported rulesets are left out of new games, and games that already use one keep working. A game on an imported ruleset always plays on the exact version it was created on.
+Importing uses the same **Allow custom Agent imports** switch as imported agents (**Settings → Advanced → Danger Zone**). While it is off, imported rulesets are left out of new games, and games that already use one keep working. A game on an imported ruleset stays on the version it was created on. When a newer version is imported, the **Journal** shows **Update this game**, which moves the game to it. A game can't go back to an older version.
 
 ### Import a ruleset file
 
@@ -147,7 +147,7 @@ In a game on a ruleset, each character sheet starts with a **Ruleset sheet** blo
 | **Resources** | Hit points, spell slots or a class resource show what is left of the maximum. Use the minus and plus buttons, or type a number. A resource with a temporary buffer also shows **Temp**. |
 | **Tracks** | Such as exhaustion. You can raise and lower each track within its range. |
 | **Notes** | Short text boxes, such as what a character is concentrating on. |
-| **Conditions** | Buttons you switch on and off. |
+| **Conditions** | The conditions the character has now. Find another in the search box to add it, and select the X on one to remove it. |
 | **States** | A form or stance: one value from a list at a time. A state can change numbers that follow it, such as dice added to rolls, and a rest may reset it. |
 | **Rest buttons** | Apply one of the ruleset's rests. The ruleset defines what a rest restores. A rest can also restore item charges, such as a wand's, and the line under the buttons says what was restored. Under 5e (SRD 5.1), a long rest restores hit points and spell slots, and restores half of the hit dice, at least one. |
 | Build summary | Ability modifiers, trained skills and saves, and values the ruleset picks, such as armor class. |
@@ -223,7 +223,7 @@ If an installed ruleset already rolls the way you picked, the **Dice** section n
 2. In **Chat Settings → Ruleset**, click **Edit ruleset**.
 3. Make your changes and click **Save new version**.
 
-The chat moves to the new version and keeps every sheet. Renaming a stat, skill, pool or list column keeps what each character has in it. Another chat on the same ruleset moves to the new version when you click **Add missing sheets** in that chat. A Game Mode game keeps the exact version it was created on.
+The chat moves to the new version and keeps every sheet. Renaming a stat, skill, pool or list column keeps what each character has in it. Another chat on the same ruleset moves to the new version when you click **Add missing sheets** in that chat. A Game Mode game keeps its version until you click **Update this game** in its **Journal**.
 
 **Edit ruleset** appears for a ruleset you made or imported from a file, when the form can hold all of it: one the builder made, or a hand-written file that uses only what the form shows. It does not appear for a ruleset from a package or a repository. The builder never opens a ruleset that has anything the form cannot show, such as combat rules or comments, so saving cannot delete those parts. It also appears only in a chat that plays the newest version; in a chat on an older one, click **Add missing sheets** first.
 

@@ -51,7 +51,7 @@ The **Classes** tab of the character sheet describes every class and lists its s
 
 ## Choose a character's trees
 
-**Primary tree.** Pick it before the game, in the **Game Mode** section of a library character's or persona's **Game stats** section (see [MRPG picks on a card](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). If you leave it on **Auto**, Marinara chooses the tree from the character's description, and in a game also from their class and abilities. A character whose card names no tree starts as a Blade. Until a character gains their first experience, you can also change it in the game, on the **Classes** tab of their sheet under **Main tree**.
+**Primary tree.** Pick it before the game, in the **MRPG** block of a library character's or persona's **Game stats** section (see [MRPG picks on a card](../characters/colors-and-stats.md#mrpg-picks-on-a-card)). If you leave it on **Auto**, Marinara chooses the tree from the character's description, and in a game also from their class and abilities. A character whose card names no tree starts as a Blade. Until a character gains their first experience, you can also change it in the game, on the **Classes** tab of their sheet under **Main tree**.
 
 **Strong and weak stats.** The same card section lets you pick up to two stats the character is **Strong in** and one they are **Weak in**. Every game rolls each character's hidden growth rates again, and these picks make the roll favor or disfavor those stats. They do not set any stat values.
 
@@ -83,7 +83,7 @@ The same stats are used for skill checks outside battle. See [Skill checks](#ski
 
 **Experience.** When the party wins a fight, it gets experience for every foe it beat, including foes that surrendered or fled. Half of it is shared evenly by everyone who fought, and half by how much each did: damage, healing and support. Foes below a character's level give less experience and foes above it give more. A character below the party's average level earns 50% more. You get no experience from a fight you lose or flee, or from a [Narrated battle](combat.md#narrated-battles).
 
-**Character level.** A character gains one level for every 100 experience, up to 30. The battle screen's end panel, **What the party gained**, shows the experience, each level gained and the stats that rose.
+**Character level.** A character gains one level for every 100 experience, up to 30. The battle screen's end panel shows the experience, each level gained and the stats that rose.
 
 **Class level.** The active class earns the same experience toward its own class level. A class trained below half the character's level earns double, so a class you start late can catch up. A character's stats come from their active class at its class level: each class level rolls a gain for every stat, by the class's growth and the character's hidden aptitudes, and at least two stats rise each time.
 

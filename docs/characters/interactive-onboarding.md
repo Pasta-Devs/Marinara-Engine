@@ -1,6 +1,6 @@
 # Player Setup
 
-You only need this if you make cards for other people to play. Player Setup (called Interactive Onboarding before) lets a character card ask the player questions when they start a Roleplay or Conversation chat, then builds a persona from the answers. Authors set it up in the Character Editor. Players answer in the new chat wizard.
+You only need this if you make cards for other people to play. Player Setup lets a character card ask the player questions when they start a Roleplay or Conversation chat, then builds a persona from the answers. Authors set it up in the Character Editor. Players answer in the new chat wizard.
 
 ## What it does
 
@@ -68,7 +68,7 @@ The same section has a second list, **Character Questions**. They work like pers
 {{char}} treats {{relationshipToUser}} with open warmth.
 ```
 
-A greeting can use a character question's `{{name}}` and shows the player's answer. A greeting can also use a persona question's `{{name}}`, such as `Ah, so you are a {{class}}`, but it fills in only when the player creates that persona in the new chat wizard, in the first message and its alternate greetings. With an existing persona or Quick Start, the tag shows as written, and the Character Editor warns you. Click into a greeting and its **Available variables** list both kinds, labelled.
+A greeting can use a character question's `{{name}}` and shows the player's answer. A greeting can also use a persona question's `{{name}}`, such as `Ah, so you are a {{class}}`, but it fills in only when the player creates that persona in the new chat wizard, in the first message and its alternate greetings. With an existing persona or **Use a Profile**, the tag shows as written, and the Character Editor warns you. Click into a greeting and its **Available variables** list both kinds, labelled.
 
 The answers are stored as chat variables, so each chat can give the card different values and you never need to edit the card. A character question is asked whenever the card is in the chat, whether or not the player creates a persona. The window shows **About you** only when a persona is being made.
 
@@ -89,7 +89,7 @@ Three things to know:
 
 If it did not work: if the persona was created but not picked, choose it under **Your Persona**. If answers could not be saved, the chat uses each card's default values instead.
 
-The questions are asked in the Roleplay and Conversation new chat wizards. Quick Start and starting a chat straight from a character card do not ask them yet. A chat started that way fills in each choice question's first option, so `{{relationshipToUser}}` resolves instead of showing the tag; a free-text question stays a literal tag. Answering in the wizard replaces that default for that chat only.
+The questions are asked in the Roleplay and Conversation new chat wizards. **Use a Profile** in the Roleplay wizard does not ask them. A chat started that way fills in each choice question's first option, so `{{relationshipToUser}}` resolves instead of showing the tag; a free-text question stays a literal tag. Answering in the wizard replaces that default for that chat only.
 
 You can also answer after setup, from **Chat Settings**:
 

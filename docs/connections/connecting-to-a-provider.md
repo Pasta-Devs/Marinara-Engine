@@ -20,12 +20,14 @@ Most services ask you to sign up, and some ask you to add credit, before a key w
 4. Click **API key** and paste your key. Click the eye button to check that you pasted all of it.
 5. Click **Connect**. Marinara tests the key. When it works, you see **Connected** with the number of models it found.
 6. Under **Found in … — use it for:**, each row is one job, such as **Main** or **Images**. Tick the jobs that should use the model Marinara found. If the service has no model list, type the model ID in the row. Click **Done**, or click **Skip** to keep the account without giving it a job.
-7. What happens next depends on whether you already have a Main model. Main is the job of writing your chat replies.
-   - **No Main model yet, or you opened Add from a new chat:** the window shows the service's models. **Recommended** models are at the top. Click a model to add it, or type a name in **Search or enter model ID…**. If you do not know which to choose, take a **Recommended** one. You can change it later. Keep **Make … my Main model** checked. That checkbox shows only when you have no Main model. When you opened Add from a new chat and already have a Main model, a **Set … as Main** button shows instead. Then click **Done**, or **Start chatting** from a new chat.
-   - **You opened Add from a job picker:** the window closes and Marinara returns you to that job, with the new model in its list.
-   - **You already have a Main model:** the window closes and a message says the account was added with its number of models. To add more models, click **⋯** on the account and choose **Add model**.
+7. The window closes. A message names the jobs the account does now, or, after **Skip**, how many models it has. To add more models, click **⋯** on the account and choose **Add model**.
 
-The panel shows your account. **Connected** in step 5 already means the key works. If the new model is your Main model, start a chat and send a message: a reply means everything works. If you already had a Main model, new chats still use it. To use the new account, add a model to it (**⋯** → **Add model**), then choose that model for a chat or a job (see [Choosing the model for each job](#choosing-the-model-for-each-job)).
+Step 6 looks different when you open Add from one of these places:
+
+- **A new chat:** the window shows the service's models. **Recommended** models are at the top. Click a model to add it, or type a name in **Search or enter model ID…**. If you do not know which to choose, take a **Recommended** one. You can change it later. Keep **Make … my Main model** checked: Main is the job of writing your chat replies. When you already have a Main model, a **Set … as Main** button shows instead. Then click **Start chatting**.
+- **A job picker:** the window shows the same list. Add a model and click **Done**. The job uses it from then on.
+
+The panel shows your account. **Connected** in step 5 already means the key works. If the new model is your Main model, start a chat and send a message: a reply means everything works. If you already had a Main model and did not tick **Main** in step 6, new chats still use it. To use the new account, add a model to it (**⋯** → **Add model**), then choose that model for a chat or a job (see [Choosing the model for each job](#choosing-the-model-for-each-job)).
 
 If it did not work:
 
@@ -35,7 +37,7 @@ If it did not work:
 
 ### Optional account fields
 
-The key step also shows these fields. Leave them empty unless you need them.
+The key step also has these fields, most of them under **More options**. Leave them empty unless you need them.
 
 - **Name (optional)**: the name shown in the panel. If you leave it empty, Marinara uses the service's name. A second account for the same service gets the last 4 characters of its key, such as `OpenAI · …a1b2`.
 - **Address**: where Marinara sends requests. Marinara uses the service's own address when it is empty. Fill it in only for a proxy, a gateway, or a server you run. Services that sign in on your computer do not show it. For a service that uses the OpenAI chat format, a full address ending in `/chat/completions` also works. Marinara uses the part before it for every request.
@@ -94,7 +96,7 @@ To see every job, click the **Jobs** tab in the **Connections** panel. A job tha
 
 Besides Main, Agents and the media jobs, the page has **Image reading** and **Schedules**. **Schedules** is the model that writes character schedules (see [Schedules](../conversation/schedules.md)); while it has no model it follows the chat's model, then Main. Every job is on the page once. Click the **Accounts** tab to go back to the list.
 
-To change the model for a job, click its row or its button. **Model for** that job opens, except for three rows. **Decision** and **Embeddings** open their own controls (see [Decision Models](decision-models.md) and [Supported AI Providers](providers-reference.md#embeddings)). **Dictation** opens speech setup. **Voice**, **Dictation** and **Image reading** also have a gear that opens their settings window. The **Image reading** settings window contains the instructions that Marinara sends to the model (see [Image captioning](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Picking a **Voice** model turns text to speech on.
+To change the model for a job, click its row or its button. **Model for** that job opens, except for three rows. **Decision** and **Embeddings** open their own controls (see [Decision Models](decision-models.md) and [Supported AI Providers](providers-reference.md#embeddings)). **Dictation** opens speech setup. **Main**, **Agents**, **Decision**, **Voice**, **Dictation** and **Image reading** also have a sliders icon that opens their settings window. The **Image reading** settings window contains the instructions that Marinara sends to the model (see [Image captioning](../prompts/generation-parameters.md#what-the-reading-model-is-asked)). Picking a **Voice** model turns text to speech on.
 
 In **Model for**:
 
