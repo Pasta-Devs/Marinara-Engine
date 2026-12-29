@@ -114,7 +114,7 @@ Attachments are for the model to see. A gallery link shows an image to you insid
 ![a caption](card://characters/<character-id>/gallery/<filename>.png)
 ```
 
-In Roleplay, the chat's asset browser can insert a link for you. You can also paste one into messages, greetings and example dialogue.
+In Conversation and Roleplay, the chat's **Gallery** can insert a link for you: type in its search box and click a picture in the results. You can also paste one into messages, greetings and example dialogue.
 
 For a character's own gallery, use the portable form `card://self/gallery/<filename>`. It keeps working after the character is exported and imported. The gallery's **Copy image reference** button makes it. See [Character galleries](../characters/galleries.md#reuse-a-gallery-image-in-messages-and-greetings).
 
@@ -162,7 +162,7 @@ In Roleplay, an empty **Send** also starts a brand new reply after the AI alread
 
 ## When a generation error appears
 
-A failed reply shows a toast (a short pop-up message) at the bottom of the screen for about 15 seconds. You can copy its text. Marinara rewrites some errors into a next step:
+A failed reply shows a toast (a short pop-up message) at the top of the screen for about 15 seconds. You can copy its text. Marinara rewrites some errors into a next step:
 
 | Cause | What the toast tells you |
 | --- | --- |

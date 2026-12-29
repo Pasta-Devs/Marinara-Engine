@@ -16,7 +16,7 @@ Find your symptom, then follow the fix. Most problems go away after you restart 
 
 Check these in order.
 
-1. Look for a toast (a short message at the bottom of the screen). It usually names the problem. See [Connection and generation errors](#connection-and-generation-errors).
+1. Look for a toast (a short message at the top of the screen). It usually names the problem. See [Connection and generation errors](#connection-and-generation-errors).
 2. Check the chat has an account and a model: open **Chat Settings** and look at the connection. With none, add an account in **Connections**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
 3. Check the API key is correct and the account has credit. A wrong key or an empty balance is a common cause.
 4. Check the model name and, for a local server such as Ollama or LM Studio, that the server is running.
@@ -59,7 +59,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 
 ## Connection and generation errors
 
-Generation errors show as a toast at the bottom of the screen. It names the reason and stays up long enough to copy.
+Generation errors show as a toast at the top of the screen. It names the reason and stays up long enough to copy.
 
 | Message or symptom                                                                                    | Fix                                                                                                                                                                                                                                                                                                                           |
 | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -70,7 +70,7 @@ Generation errors show as a toast at the bottom of the screen. It names the reas
 | **The AI returned an empty response. Try sending your message again.**                                | Send again. If it repeats, try another model or account.                                                                                                                                                                                                                                                                      |
 | **The model declined this request**                                                                   | The model refused to write this reply. In Game Mode, see [The model declines a turn](game/getting-started.md#the-model-declines-a-turn). Elsewhere, retry, then try another model, preset or character card.                                                                                                                  |
 | **A generation is already in progress for this chat**                                                 | A reply is still streaming. Wait, or click **Stop**, then try again.                                                                                                                                                                                                                                                          |
-| **No connections are marked for the random pool**                                                     | Random routing is on but no account is in the pool. Add one, or turn random routing off.                                                                                                                                                                                                                                      |
+| **No connections are marked for the random pool**                                                     | The chat uses **Shuffle**, but no model is in the pool. Choose **Add to Shuffle** in a model's **⋯** menu, or pick a model for the chat. See [Shuffle](connections/organizing-connections.md#shuffle).                                                                                                                        |
 | Every message fails with a network error, and your computer reaches the internet only through a proxy | Tell Marinara about the proxy. See [Outbound HTTP proxy](CONFIGURATION.md#outbound-http-proxy).                                                                                                                                                                                                                               |
 
 ## After an update
@@ -139,7 +139,7 @@ The build stops and says `The client type-check needs about 2.5 GiB of Node.js h
 
 ### Restart Server does not return
 
-Start Marinara with `start.bat`, `start-local.bat`, `start.sh`, `start-termux.sh` or `pnpm start`. These keep the server attached to its launcher and start a replacement after the old process exits. In-app restart closes lingering connections after four seconds and forces exit after eight. A forced exit can interrupt pending writes. Direct `node` runs and development watchers are not replaced: stop and restart them yourself. Docker uses its container restart policy. On Windows, press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the launcher console and wait for **Shutdown complete** before you close it.
+Start Marinara with `start.bat`, `start-local.bat`, `start.sh`, `start-termux.sh` or `pnpm start`. These keep the server attached to its launcher and start a replacement after the old process exits. In-app restart closes lingering connections after four seconds and forces exit after eight. A forced exit can interrupt pending writes. Direct `node` runs and development watchers are not replaced: stop and restart them yourself. In Docker, the official image starts the new server in the same container. On Windows, press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the launcher console and wait for **Shutdown complete** before you close it.
 
 Do not start a second server on the same data folder while the first still runs. Stop a leftover process first.
 
@@ -172,18 +172,6 @@ rm -rf node_modules .pnpm .pnpm-store
 ```
 
 Then run `./start.sh` again. For a manual install, run `pnpm install`.
-
-### Install says "Ignored build scripts: @google/genai"
-
-The notice is harmless. Do not run `pnpm approve-builds`, because it changes a file Marinara tracks. If the notice keeps showing after an update, delete `node_modules/.modules.yaml` in the Marinara folder and run the launcher again.
-
-### ERR_PNPM_TRUST_DOWNGRADE during install
-
-This is almost always a half-finished install. Run the launcher again. For a manual install, run this from the Marinara folder:
-
-```bash
-pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --frozen-lockfile
-```
 
 ## Built-in model problems
 
@@ -265,15 +253,15 @@ Storyboards turn finished narration into keyframe images and optional clips. See
 - Install **Storyboard** from **Agents → Agent Organizer**, then turn on **Enable Agents** and **Enable Storyboards** for the chat.
 - Keyframes need an image account. Clips also need a video account.
 - Game, automatic: open **Chat Settings → Agents → Storyboards** and confirm **Automatic Storyboard Illustrations** is on. Turn on **Automatic Storyboard Animations** for clips.
-- Manual scene video: open **Chat Settings → Gallery**, generate or upload an image, then use **Video** or **Animate**. Check the **Videos** tab.
+- Manual scene video: open **Chat Settings → Gallery**, generate or upload an image, then use **Video** or **Animate illustration**. Check the **Videos** tab.
 - Roleplay: add the **Storyboard** agent to the chat. Choose **Still images** or **Animations**, set **Messages per episode** and pick the image account. **Manual only** runs from **Create storyboard** in the **Gallery** section of **Chat Settings**.
-- If a custom prompt works better with all characters combined, turn off **Use NovelAI Character Prompts**.
+- If a custom prompt works better with all characters combined, turn off **Use NovelAI character prompts**.
 - Slow services can time out. Raise `IMAGE_GEN_TIMEOUT_MS` or `VIDEO_GEN_TIMEOUT_MS` in `.env`, then restart Marinara.
 - If you see `Outbound response exceeded 31457280 bytes`, the image service response exceeded the default 30 MiB limit for responses Marinara reads into memory. ComfyUI can reach this limit when it embeds the workflow or reference images in the file. Turn off metadata in ComfyUI, or raise `IMAGE_GEN_MAX_RESPONSE_BYTES` in `.env` and restart Marinara. See [Timeouts and image response limits](CONFIGURATION.md#timeouts) for the separate limits on 4K images streamed from the native Gemini API.
 
 ### Game Mode world generation shows a JSON error
 
-If the model returns broken JSON (structured text), Marinara opens the **Repair JSON** window instead of discarding the turn.
+If the model returns broken JSON (structured text), Marinara opens a window such as **Repair Game Setup JSON** instead of discarding the turn.
 
 1. Fix the brackets, commas or fields in the editor. The banner reads **JSON is valid.** when the text parses.
 2. Click **Format** to tidy the layout.
@@ -281,8 +269,8 @@ If the model returns broken JSON (structured text), Marinara opens the **Repair 
 
 ## Voice, calls and TTS
 
-- **Characters do not speak in a call.** The **Voice** job has no model. Open **Connections**, click **All jobs**, click **Voice**, and pick a voice model. Then click its gear and pick a voice. A character with no voice shows as text only.
-- **Speech stops with "No audio after N s".** Your voice server is slower than Marinara waits, which is common for a local server on a laptop. `N` is your current timeout. Raise **Request timeout (seconds)** under **More** in **Voice settings** (the gear beside **Voice** on the **Jobs** tab), or in the **Edit model** window of the audio model the message names. See [Request timeout](media/tts-setup.md#request-timeout).
+- **Characters do not speak in a call.** The **Voice** job has no model. Open the **Jobs** tab in **Connections**, click **Voice** and pick a voice model. Then click the sliders icon beside it and pick a voice. A character with no voice shows as text only.
+- **Speech stops with "No audio after N s".** Your voice server is slower than Marinara waits, which is common for a local server on a laptop. `N` is your current timeout. Raise **Request timeout (seconds)** under **More** in **Voice settings** (the sliders icon beside **Voice** on the **Jobs** tab), or in the **Edit model** window of the audio model the message names. See [Request timeout](media/tts-setup.md#request-timeout).
 - **The microphone does not work.** Install **Calls** from **Agents → Agent Organizer**. Then open **Connections**, find **Local speech model** in the **On this device** card, choose a Whisper model and click **Download Whisper**. Firefox needs this because it has no browser speech recognition. Uninstalling Calls deletes its Whisper models. You can also use your own server: see [Use your own speech-to-text server](conversation/calls.md#use-your-own-speech-to-text-server).
 - **"This device can't run the local model for this."** Android and Macs with an Intel processor cannot run Marinara's small models: its own search, the built-in voices, the local speech model and the avatar mood reader. The message says what to use instead, such as [your own speech-to-text server](conversation/calls.md#use-your-own-speech-to-text-server). A Lite build leaves these models out, so there the message says that they need a full install.
 
@@ -573,7 +561,7 @@ Windows, Android and other unsupported hosts refuse Server Extension execution. 
 
 | Symptom                             | Fix                                                                                                                                                                                                                                                                 |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Controls unavailable                | Set `MULTIPLAYER_ENABLED=true` in each player's `.env`, restart Marinara and select **Enable multiplayer**. The native Android app cannot join as a guest.                                                                                                          |
+| Controls unavailable                | Set `MULTIPLAYER_ENABLED=true` in each player's `.env`, restart Marinara and select **Enable multiplayer**. The Termux APK cannot join as a guest, and Marinara on the phone itself has no multiplayer.                                                             |
 | Cannot start hosting                | Check both certificate paths in the host's `.env`. Use a free room port, such as `7861`. See [Prepare the host's HTTPS address](settings/multiplayer.md#prepare-the-hosts-https-address).                                                                                  |
 | Invitation fails                    | Check that the guest's Engine can reach the room port and trusts the certificate for that exact hostname. On Tailscale, connect both Engines to the same network and use the full `.ts.net` name. Keep certificate checks on and the regular Marinara port private. |
 | Certificate changed                 | Ask for a new code. Compare **Host fingerprint** with the host before entering a password.                                                                                                                                                                          |

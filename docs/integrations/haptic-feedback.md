@@ -19,11 +19,11 @@ Without Intiface Central running with its server started, Marinara cannot send t
 3. Add the **Haptic Feedback** agent. A **Haptic Feedback** card appears in the **Agents** list.
 4. Turn on the **Haptic Feedback** toggle at the top of the card.
 
-The toggle is off by default. When the toggle is off, the description reads "Allow this agent to send touch cues during the chat." When it is on, the description reads "Touch cues are enabled for this chat." With the toggle on, the AI sends hidden touch cues while it writes. The cues do not show as chat text. Marinara sends them to every connected device.
+The toggle is off by default. When the toggle is off, the description reads "Allow this agent to send touch cues during the chat." When it is on, the description reads "Touch cues are enabled for this chat." With the toggle on, the AI sends hidden touch cues. The cues do not show as chat text. The agent picks the device for each cue. A cue that a character writes into a Conversation message goes to every connected device.
 
 ## Connect and scan
 
-When you open the card, Marinara tries to connect to Intiface Central using the saved address. The status row shows a green dot when connected and a red dot when not. Next to it is **Connect** when you are offline and **Disconnect** when connected.
+When you open the card, Marinara tries to connect to Intiface Central using the saved address. The status row reads **Connected** with the server address, or **Not connected**. Next to it is **Connect** when you are offline and **Disconnect** when connected.
 
 1. Click **Connect**. On success the row shows "Connected" with the server address.
 2. Click **Scan for devices** to search again. The button reads "Scanning..." while it runs.
@@ -82,7 +82,7 @@ If the AI never triggers your device, check in order:
 
 1. Intiface Central is open and its server is started.
 2. Your device is paired and shows in the list after **Scan for devices**.
-3. The status dot is green and the **Haptic Feedback** toggle is on.
+3. The status row reads **Connected** and the **Haptic Feedback** toggle is on.
 4. If you are on a phone or remote device, see [Use it from another device](#use-it-from-another-device).
 
 When Intiface Central is not connected, or no device is attached, Marinara skips the cue and shows no error in the chat.

@@ -51,13 +51,13 @@ Open a Conversation, then choose **Schedule timezone** in Chat Settings. **Use d
 
 No. A schedule belongs to the character, so every Conversation chat with that character uses it. Edit it in **Character Editor → Convo → Weekly schedule**.
 
-To get instant replies in one chat, turn **Conversation schedules** off in that chat's Chat Settings. A manual status override such as **dnd** still applies, and it belongs to the character in every chat. Use **clear** to remove it.
+To get instant replies in one chat, turn **Schedules** off in that chat's Chat Settings. A manual status override such as **dnd** still applies, and it belongs to the character in every chat. Use **clear** to remove it.
 
 ## Do I need an API key to use Marinara?
 
-Yes, for online AI services. An **API key** is a secret code from an AI service that lets Marinara use your account there. You need at least one account before you can start a chat. Open **Connections**, click **Add**, choose a service, paste your key and click **Connect**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
+Yes, for most online AI services. An **API key** is a secret code from an AI service that lets Marinara use your account there. You need at least one account before you can start a chat. Open **Connections**, click **Add**, choose a service, paste your key and click **Connect**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
 
-Some options need no key. The subscription options (Claude, ChatGPT and Grok) sign in through a command-line tool. The **Built-in model** runs on your computer. See [Built-in model setup](connections/local-model.md).
+Some options need no key of your own. **AI Horde** is free and works without an account there. The subscription options (Claude, ChatGPT and Grok) sign in through a command-line tool. The **Built-in model** runs on your computer. See [Built-in model setup](connections/local-model.md).
 
 ## Which AI providers are supported?
 
@@ -127,7 +127,7 @@ It turns finished story text into images. Install **Storyboard** from **Agents �
 
 ## Can characters talk out loud in a call?
 
-Yes, in Conversation mode. You need a model on the **Voice** job in **Connections**. See [Calls](conversation/calls.md) for the steps, including speech recognition for your microphone.
+Yes, in Conversation mode. Install **Calls** from **Agents → Agent Organizer**. You also need a model on the **Voice** job in **Connections**. See [Calls](conversation/calls.md) for the steps, including speech recognition for your microphone.
 
 ## Can Marinara generate images?
 

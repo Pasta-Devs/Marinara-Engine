@@ -138,7 +138,7 @@ The star beside **Reset View** (**Favorite layout**) makes your current arrangem
 
 The favorite saves positions, sizes, pins, locks, popped-out or docked tools, the layout tips choice and the chat's [Scoped Regex Scripts](../extending/regex-scripts.md#the-per-chat-scoped-regex-scripts-setting) mode. A chat on **Use preset default** saves no mode, so new chats follow their prompt preset. The favorite does not include characters, the model, AI settings or messages.
 
-To replace the favorite, change the arrangement and click the star again. To stop using it, click the filled star. This only affects chats you create afterward. A fresh installation has the tools inside Chat Settings and no favorite.
+To replace the favorite, change the arrangement and click the star again. To stop using it, click the filled star. This only affects chats you create afterward. A fresh installation has no favorite: the sections are inside Chat Settings, and the control windows start as buttons near the top right of the chat.
 
 A [settings profile](settings-profiles.md) with its own saved layout takes priority over the favorite when applied. A profile without one leaves the arrangement in place. Profiles still apply their own layout tips setting and Scoped Regex Scripts mode.
 
