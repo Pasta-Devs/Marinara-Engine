@@ -245,11 +245,12 @@ final class ChannelBundles {
         Manifest manifest = null;
         try {
             manifest = installed(active);
-            if (settings.getInt(STARTS, 0) >= EARLY_STOPS) {
+            // The native shell first: a bundle this APK cannot run never stays, however its starts went.
+            if (manifest.nativeShell != NATIVE_SHELL) {
+                problem = manifest.nativeShell > NATIVE_SHELL ? "needs_newer_app" : "needs_older_app";
+            } else if (settings.getInt(STARTS, 0) >= EARLY_STOPS) {
                 problem = "early_stops";
                 detail = manifest.commit;
-            } else if (manifest.nativeShell != NATIVE_SHELL) {
-                problem = manifest.nativeShell > NATIVE_SHELL ? "needs_newer_app" : "needs_older_app";
             } else {
                 Integer stored = dataFormat();
                 if (stored != null && manifest.storageFormat < stored) problem = "older_than_data";

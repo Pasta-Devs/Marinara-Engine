@@ -263,16 +263,22 @@ jobs:
           path: ${{ runner.temp }}/signed
 
       # The ZIP goes up first, under its own name, and channel.json last, so the app never reads a manifest whose ZIP is
-      # not there yet. The two newest ZIPs stay, for a phone that is still downloading the one before. A run whose commit
-      # is no longer the branch's head publishes nothing: a re-run of an older run would move the channel back.
+      # not there yet. The two newest ZIPs stay, for a phone that is still downloading the one before. A run of an older
+      # commit than the channel has publishes nothing, so a re-run of an old run never moves the channel back.
       - name: Put the bundle on the channel's release
         run: |
           tag="channel-$CHANNEL"
           file="bundle-${COMMIT:0:12}.zip"
-          head=$(gh api "repos/$GH_REPO/git/ref/heads/$BRANCH" --jq .object.sha)
-          if [ "$head" != "$COMMIT" ]; then
-            echo "::notice::$BRANCH is at ${head:0:12} now, so this run of ${COMMIT:0:12} leaves the $CHANNEL channel as it is."
-            exit 0
+          # The commit the channel has now, from its signed manifest. Only an older one is replaced: a newer push whose
+          # run published already wins, and a newer push that starts no run (docs only) leaves this one to publish.
+          published=$(gh release download "$tag" --pattern channel.json --output - 2>/dev/null |
+            jq -r '.manifest' | base64 -d | jq -r '.commit // empty' || true)
+          if [ -n "$published" ] && [ "$published" != "$COMMIT" ]; then
+            order=$(gh api "repos/$GH_REPO/compare/$published...$COMMIT" --jq .status 2>/dev/null || echo unknown)
+            if [ "$order" = "behind" ]; then
+              echo "::notice::The $CHANNEL channel has ${published:0:12}, which is newer than ${COMMIT:0:12}, so this run leaves it as it is."
+              exit 0
+            fi
           fi
           notes="Phone bundle of the $BRANCH branch at $COMMIT, for the Android app's $CHANNEL release channel. Built by the Phone channel bundles workflow; not a release to install."
           if ! gh release view "$tag" >/dev/null 2>&1; then
