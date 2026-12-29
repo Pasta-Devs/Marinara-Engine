@@ -426,6 +426,9 @@ try {
     '{"text": "The lamp tower."}',
     "```json\n{}\n```",
     '["The lamp tower."]',
+    "[1, true, null]",
+    '{"content": "The lamp tower stands',
+    '{"content": "The lamp tower stands.", "keys": ["lamp tow',
   ]) {
     response = await writeEntry(keyless);
     assert.equal(response.statusCode, 502, `JSON without the content never lands in the field: ${output}`);

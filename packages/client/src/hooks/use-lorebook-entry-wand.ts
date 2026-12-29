@@ -1,6 +1,6 @@
-import type { RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import type { LorebookEntry } from "@marinara-engine/shared";
+import { escapeRegExp, type LorebookEntry } from "@marinara-engine/shared";
 import { appendLorebookActivationKeys } from "../lib/lorebook-keys";
 import { useEditorWand } from "./use-editor-wand";
 
@@ -39,15 +39,17 @@ export function useLorebookEntryWand({
   entryId,
   name,
   constant,
+  useRegex,
   form,
   formRef,
   update,
 }: {
   lorebookId: string;
   entryId: string;
-  /** The row's own name and type: they change before the saved entry does. */
+  /** The row's own name, type and regex switch: they change before the saved entry does. */
   name: string;
   constant: boolean;
+  useRegex: boolean;
   form: Partial<LorebookEntry>;
   /** The newest draft, for an answer that comes back after further edits. */
   formRef: RefObject<Partial<LorebookEntry>>;
@@ -57,6 +59,11 @@ export function useLorebookEntryWand({
   const label = t("ui.lorebooks.expandeddrawer.content");
   const wand = useEditorWand<"content">(`${lorebookId}:${entryId}`);
   const isPending = wand.pendingTarget !== null;
+  // As they are when an answer comes back, which can be after further clicks in the row.
+  const rowRef = useRef({ constant, useRegex });
+  useEffect(() => {
+    rowRef.current = { constant, useRegex };
+  }, [constant, useRegex]);
 
   const newEntryName = t("chat.settings.inlineLorebook.newEntryName").toLowerCase();
   const trimmedName = name.trim();
@@ -79,11 +86,15 @@ export function useLorebookEntryWand({
       apply: (result) => {
         const current = formRef.current;
         if ((current.content ?? "") !== content) return false;
-        // A key the author added while waiting stays, without the suggestions.
-        const suggested = hasKeys(current.keys)
-          ? []
-          : appendLorebookActivationKeys([], (result.keys ?? []).join(",")).slice(0, MAX_SUGGESTED_KEYS);
-        update({ content: result.content, ...(suggested.length ? { keys: suggested } : {}) });
+        const row = rowRef.current;
+        // A key the author added while waiting stays, without the suggestions. An always-on entry needs none.
+        const suggested =
+          row.constant || hasKeys(current.keys)
+            ? []
+            : appendLorebookActivationKeys([], (result.keys ?? []).join(",")).slice(0, MAX_SUGGESTED_KEYS);
+        // The suggestions are plain words, also where the keys are read as patterns.
+        const keys = row.useRegex ? suggested.map(escapeRegExp) : suggested;
+        update({ content: result.content, ...(keys.length ? { keys } : {}) });
         return true;
       },
       changedText: t("ui.lorebooks.contentWand.draftChanged"),

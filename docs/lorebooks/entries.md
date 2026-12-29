@@ -46,7 +46,7 @@ For example, an entry named `Silverhaven` with the keys `Silverhaven` and `the c
 
 The wand button above **Content** writes the text for you. Give the entry a name first, and add any notes the AI should use, such as a few words in **Content** or **Description**. Marinara asks for 50–200 words, or about as many as **Content** has now if that is more. If the entry has no primary keys and is not **Constant** (see [Choose an entry type](#choose-an-entry-type)), the wand suggests keys too.
 
-The AI also reads the lorebook's name and description and its other entries. Entries that your draft's text would activate and **Constant** entries are sent with their content, as far as they fit. The rest are sent by name only, and entries that are switched off are not sent.
+The AI also reads the lorebook's name and description and its other entries. Entries that your draft's text would activate and **Constant** entries are sent with their content, as far as they fit and their own filters allow it. The rest are sent by name only, and entries that are switched off are not sent.
 
 The result saves by itself, like your own typing. If you edit **Content** while the wand works, your text stays. The wand uses the same model as the card's wand. See [Write a card field with the wand](../characters/creating-and-editing-characters.md#write-a-card-field-with-the-wand).
 

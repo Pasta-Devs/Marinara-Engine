@@ -456,7 +456,7 @@ test("the lorebook entry wand writes the content and missing keys into the draft
   expect(created.ok(), await created.text()).toBeTruthy();
   const book = (await created.json()) as { id: string };
   const entries = `/api/lorebooks/${book.id}/entries`;
-  const addEntry = async (data: { name: string; keys?: string[]; content?: string }) => {
+  const addEntry = async (data: { name: string; keys?: string[]; content?: string; useRegex?: boolean }) => {
     const response = await request.post(entries, { data });
     expect(response.ok(), await response.text()).toBeTruthy();
     return ((await response.json()) as { id: string }).id;
@@ -468,6 +468,7 @@ test("the lorebook entry wand writes the content and missing keys into the draft
   const newId = await addEntry({ name: "New entry" });
   const keyedId = await addEntry({ name: "Old harbor", keys: ["harbor"], content: "Foggy docks." });
   const slowId = await addEntry({ name: "Night market" });
+  const patternId = await addEntry({ name: "Sector 7", useRegex: true });
   const sent: Array<{ entry: Record<string, unknown> }> = [];
   let answer: { content: string; keys?: string[] } = { content: "" };
   let held = Promise.resolve();
@@ -553,6 +554,13 @@ test("the lorebook entry wand writes the content and missing keys into the draft
     await keyInput.press("Enter");
     release();
     await expect.poll(() => saved(slowId)).toEqual({ content: answer.content, keys: ["midnight stalls"] });
+
+    // Where the keys are read as patterns, a suggested word still stands for itself.
+    entry = await open(patternId);
+    held = Promise.resolve();
+    answer = { content: "Nobody maps the seventh sector.", keys: ["Sector [7]"] };
+    await entry.button.click();
+    await expect.poll(() => saved(patternId)).toEqual({ content: answer.content, keys: ["Sector \\[7\\]"] });
   } finally {
     await request.delete(`/api/lorebooks/${book.id}`);
   }

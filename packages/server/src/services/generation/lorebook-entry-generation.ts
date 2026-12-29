@@ -18,7 +18,7 @@ import { debugJson, logDebugOverride } from "../../lib/logger.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { refuse } from "../characters/card-refusal.js";
 import { runWithEditorConnection } from "../characters/card-text-generation.js";
-import { parseGameJsonish } from "../game/jsonish.js";
+import { jsonishLooksTruncated, parseGameJsonish, parseStoredJson } from "../game/jsonish.js";
 import { runLorebookTestScan } from "../lorebook/test-scan.js";
 import { createLorebooksStorage } from "../storage/lorebooks.storage.js";
 import { SHARED_DRAFT_RULES, completeCardGeneration } from "./card-field-generation.js";
@@ -61,7 +61,8 @@ type LorebookEntryReference = {
 
 /**
  * The other entries the draft's own text activates (as the Keyword test finds them), then the always-on ones, with
- * their contents while they fit. What is left is listed by name. Switched-off entries stay out.
+ * their contents while they fit. What is left is listed by name, also an entry that its own filters, such as a
+ * character's, keep out of the Keyword test. Switched-off entries stay out.
  */
 export function collectLorebookEntryReference(
   lorebook: Lorebook,
@@ -146,10 +147,12 @@ export function parseLorebookEntryWithKeys(raw: string): { content: string; keys
     parsed = undefined;
   }
   const { content, keys } = recordOrEmpty(parsed);
-  // JSON under other names, or JSON that breaks off, is no text for the field. "{{char}} …" is prose.
-  const isJson = /^(?:```\w*\s*)?(?:\{\s*["}]|\[\s*["{\]])/u.test(raw.trim());
+  const answer = raw.trim();
+  // JSON under other names, or a list, is no text for the field. "{{char}} …" and "[1] …" are prose.
+  const isJson = /^(?:```\w*\s*)?(?:\{\s*["}]|\[\s*["{\]])/u.test(answer) || Array.isArray(parseStoredJson(answer));
   if (content === undefined && keys === undefined && !isJson) return { content: raw, keys: [] };
-  const text = typeof content === "string" ? content.trim() : "";
+  // JSON that breaks off is repaired above, but half a text is none for the field either.
+  const text = typeof content === "string" && !(isJson && jsonishLooksTruncated(answer)) ? content.trim() : "";
   if (!text) throw new Error("Lorebook entry generation returned no text. Your original field was kept.");
   return {
     content: text,

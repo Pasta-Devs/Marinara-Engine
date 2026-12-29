@@ -1162,6 +1162,7 @@ export function LorebookEntryRow({
           entry={entry}
           name={localName}
           constant={localStatus === "constant"}
+          useRegex={localUseRegex}
           position={localPosition}
           lorebookId={lorebookId}
           characterTags={characterTags}
@@ -1453,6 +1454,7 @@ function ExpandedDrawer({
   entry,
   name,
   constant,
+  useRegex,
   position,
   lorebookId,
   characterTags,
@@ -1464,6 +1466,7 @@ function ExpandedDrawer({
   entry: LorebookEntry;
   name: string;
   constant: boolean;
+  useRegex: boolean;
   position: number;
   lorebookId: string;
   characterTags: string[];
@@ -1725,7 +1728,16 @@ function ExpandedDrawer({
     void saveNowRef.current();
   }, []);
 
-  const contentWand = useLorebookEntryWand({ lorebookId, entryId: entry.id, name, constant, form, formRef, update });
+  const contentWand = useLorebookEntryWand({
+    lorebookId,
+    entryId: entry.id,
+    name,
+    constant,
+    useRegex,
+    form,
+    formRef,
+    update,
+  });
 
   const draftSlot = useContext(LorebookEntryDraftContext);
   useEffect(() => {
