@@ -295,7 +295,7 @@ for (const theme of ONE_THEME) {
       await expect(currentModel(editor)).toHaveAttribute("data-model-id", "music_v2_5");
       expect(await engineModels()).toEqual(keylessAccount);
       await expect(editor.getByText("Context:", { exact: true })).toHaveCount(0);
-      await expect(editor.getByText("Max Output:", { exact: true })).toHaveCount(0);
+      await expect(editor.getByText("Max output:", { exact: true })).toHaveCount(0);
       await editor.getByRole("button", { name: "Save", exact: true }).click();
       await expect.poll(stored).toMatchObject({
         model: "music_v2_5",

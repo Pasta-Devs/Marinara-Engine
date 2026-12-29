@@ -1780,7 +1780,7 @@ test("Advanced Memory Decision connection is optional and persists for its chat 
     await expect(picker).toHaveAttribute("data-connection-value", "");
     await expect(settings.getByText(/Choose a usable decision model/)).toBeVisible();
     await picker.click();
-    const pickerWindow = page.getByRole("dialog", { name: "Model for Memory Decision", exact: true });
+    const pickerWindow = page.getByRole("dialog", { name: "Model for Memory decision", exact: true });
     await expect(pickerWindow).toBeVisible();
     await pickerWindow
       .locator(`[data-switcher-extra="${connection.id}"], [data-switcher-entry="${connection.id}"]`)

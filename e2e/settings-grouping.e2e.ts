@@ -132,7 +132,7 @@ test("A template that may be blank saves blank only once it has loaded", async (
     const request = route.request();
     expect(request.method()).toBe("GET");
     const path = new URL(request.url()).pathname;
-    const entry = { key: "sprites.fullBodyFraming", label: "Full-body Sprite Framing", description: "" };
+    const entry = { key: "sprites.fullBodyFraming", label: "Full-body sprite framing", description: "" };
     if (path.endsWith("/prompt-overrides"))
       return route.fulfill({
         json: [{ ...entry, variables: [], allowEmpty: true, hasOverride: true, enabled: true, updatedAt: null }],
