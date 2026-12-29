@@ -124,12 +124,14 @@ export async function uploadAfterMerge({
       }
       const decision = decideUpload({ commit, runNumber, mergeRuns, head, uploads, now: clock(), branch });
       if (decision.start) {
-        const before = uploads.map((run) => run.id);
+        const before = new Set(uploads.map((run) => run.id));
         await api(`/actions/workflows/${UPLOAD_WORKFLOW}/dispatches`, { ref: branch });
         // The other branch's run decides right after this one (the workflow lets one decide at a time): it counts this
         // upload against the eight only once GitHub lists it.
         // The wait holds the lock, so the next decision cannot start before the upload counts.
-        if (!(await listed(() => runs(UPLOAD_WORKFLOW, "workflow_dispatch"), before, pause))) {
+        // Only this branch's runs: the other branch's upload is not the one this decision started.
+        const mine = () => runs(UPLOAD_WORKFLOW, "workflow_dispatch", `&branch=${encodeURIComponent(branch)}`);
+        if (!(await listed(mine, before, pause, clock))) {
           return {
             ...decision,
             head,
@@ -150,12 +152,15 @@ export async function uploadAfterMerge({
 /** How long, in seconds, a decision that started an upload waits for GitHub to list it. */
 const LIST_WAIT = 360;
 
-/** Waits until GitHub lists an upload run that `before` (their ids) did not have. A call that fails is tried again. */
-async function listed(list, before, pause) {
-  for (let waited = 0; waited < LIST_WAIT; waited += 5) {
+/**
+ * Waits until GitHub lists an upload run whose id `before` did not have. A call that fails is tried again. The wait ends
+ * after LIST_WAIT seconds by the clock, or by the pauses alone when the clock stands still (a test's).
+ */
+async function listed(list, before, pause, clock) {
+  const start = clock();
+  for (let paused = 0; paused < LIST_WAIT && clock() - start < LIST_WAIT * 1000; paused += 5) {
     try {
-      const now = await list();
-      if (now.length > before.length || now.some((run) => !before.includes(run.id))) return true;
+      if ((await list()).some((run) => !before.has(run.id))) return true;
     } catch (error) {
       console.log(`${error.message}. Asking again.`);
     }

@@ -178,6 +178,13 @@ public class MainActivity extends BridgeActivity implements CoreView.Owner {
                     MainActivity activity = this;
                     new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                         stopping -= 1;
+                        // A second switch asked for during this copy runs now, with a backup of its own if it needs one.
+                        Runnable again = channelRestart;
+                        if (again != null) {
+                            channelRestart = null;
+                            again.run();
+                            return;
+                        }
                         Runnable next = afterStopping;
                         if (!activity.isDestroyed()) {
                             afterStopping = null;

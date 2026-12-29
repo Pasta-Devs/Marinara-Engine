@@ -157,7 +157,7 @@ function github({
     const call = body ? `POST ${path} ${JSON.stringify(body)}` : path;
     calls.push(call);
     if (path.endsWith("/dispatches") && lists)
-      uploads.push(upload({ head_sha: COMMIT, status: "queued", conclusion: null }));
+      uploads.push(upload({ id: 9000 + uploads.length, head_sha: COMMIT, status: "queued", conclusion: null }));
     if (fail(call, calls.filter((made) => made === call).length)) throw new Error("GitHub answered 502");
     if (path.startsWith("/git/ref/heads/")) return { object: { sha: COMMIT } };
     if (path.startsWith("/actions/workflows/mobile-testflight.yml/runs?")) return { workflow_runs: uploads };
@@ -484,7 +484,8 @@ await runNamedCases([
       for (const part of ["/git/ref/", "/mobile-testflight.yml/runs", "/mobile-testflight-auto.yml/runs"]) {
         const once = github({ fail: (call, count) => call.includes(part) && count === 1 });
         assert.equal((await once.run()).start, true, part);
-        assert.equal(once.pauses.length, 1, part);
+        // The upload's own listing after the start fails once too, and is asked again after five seconds.
+        assert.equal(once.pauses.length, part === "/mobile-testflight.yml/runs" ? 2 : 1, part);
         const down = github({ fail: (call) => call.includes(part) });
         await assert.rejects(down.run(), /502/u, part);
         assert.equal(down.pauses.length, 3, part);
