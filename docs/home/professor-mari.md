@@ -11,7 +11,7 @@ Her window opens. You can also reach her from any screen: type in Search and pic
 
 Type your message in plain language and press <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a new line. If you turn off **Enter sends to Professor Mari** in her settings, <kbd>Enter</kbd> adds a new line and <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or the Send button sends. The toggle is saved per device, so you can turn it off on your phone and keep it on at your computer. Your first message unlocks the **Hello World** achievement.
 
-All her settings are under **Settings → General → Search and Professor Mari settings → Open**, or the gear in Search. On a phone, her window fills the screen.
+All her settings are under **Settings → General → Search and Professor Mari → Open Search and Professor Mari settings**, or behind the sliders icon in Search. On a phone, her window fills the screen.
 
 ### Float her beside your work (computer)
 
@@ -38,7 +38,7 @@ Before you start: add an account for text generation. See [Connecting to an AI P
 6. When she finishes, click **Open** on the result to see the new character.
 7. If you do not like a change, click **Undo** on its change card.
 
-If it did not work: with no account added, the **Connections** list opens when you press send. Pick or add an account there.
+If it did not work: with no account added, the **Model for Prof. Mari** list opens when you press send. Add an account there.
 
 ## What she can do
 
@@ -49,13 +49,13 @@ She reads an item before she edits it, and she asks when your request is vague.
 - Write a character's [Player Setup](../characters/interactive-onboarding.md), and fill a [ruleset sheet](../characters/colors-and-stats.md#ruleset-sheets) for an installed Game Mode ruleset. If a value does not fit the ruleset, Marinara rejects it and gives the reason.
 - Create or edit a theme, an agent, a prompt preset or a Personal Extension draft. A draft stays off until you read its code and approve it in **Settings → Addons**.
 - Edit one section of a preset in place, instead of replacing the whole preset.
-- Compare the downloadable agents and tell you which fit your goal. In Workspace mode, she can read an agent's overview and request its topic guides when available. Ask about a specific task, such as setting up an avatar. She sends you to **Agents → Agent Organizer** to install agents. See [Downloadable Agents Reference](../agents/built-in-agents.md).
+- Compare the downloadable agents and tell you which fit your goal. She can read an agent's overview and request its topic guides when available. Ask about a specific task, such as setting up an avatar. She sends you to **Agents → Agent Organizer** to install agents. See [Downloadable Agents Reference](../agents/built-in-agents.md).
 - Make or assign images such as avatars, sprites and backgrounds. You need an image generation account first. She does not create one. Click an image she made to open it full size, read the prompt behind it, download it, or edit the prompt and regenerate it. The new image replaces the old one in her reply.
 - Look up public Fandom wiki pages when you research a character or world.
 
 ### Start with a chip
 
-On an empty Professor Mari chat, starter chips help you begin: **Create a character**, **Create a lorebook** and **Create a persona**. Click a chip to fill the message box, then edit the text before you send. During a guided task, the chips change to fit the next step. Chips show only in Professor Mari chats.
+On an empty Professor Mari chat, starter chips help you begin: **Create a character**, **Create a lorebook**, **Create a persona**, **What can you do?** and **Surprise me**. Click a chip to fill the message box, then edit the text before you send. During a guided task, the chips change to fit the next step. Chips show only in Professor Mari chats.
 
 When your request leaves real choices open, she can ask on a question card under her reply: up to four questions, one at a time, with options and her recommendation marked. Pick an option or type your own, then click **Submit**. Your answers go as your next message. You can also ignore the card and type a message instead. Nothing she proposed alongside the question runs until you answer.
 
@@ -74,11 +74,11 @@ She does not receive a whole item only because you opened its editor.
 
 Before you start: add an account for text generation. See [Connecting to an AI Provider](../connections/connecting-to-a-provider.md).
 
-1. Click the connection button next to the plus button. It shows the name of her account, or **Select connection** when none is picked.
-2. Pick a text generation account from the **Connections** list. If you downloaded the **Built-in model**, it shows here too.
-3. Click a model in the list to use it. The model is saved to the account, so your other chats on that account switch too. The **Built-in model** has no model list.
+1. Click the connection button (a chain icon) next to the plus button. Its tooltip names her model, or reads **Select provider** when none is picked.
+2. Pick a text generation account in the **Model for Prof. Mari** list to see its models. If you downloaded the **Built-in model**, it shows here too.
+3. Click a model to use it. The choice is for her only: your other chats keep their models. The **Built-in model** has no model list.
 
-On a phone, tap an account to use it, or tap the arrow at the end of its row to see its models first. With no accounts yet, the list shows **Add a connection**.
+On a phone, tap an account to see its models, then tap a model. With no accounts yet, the list shows **Add account**.
 
 ## Reviewing her changes
 
@@ -97,9 +97,9 @@ A card belongs to the chat where she made the change. Deleting a chat keeps its 
 
 ### Changes that wait for you
 
-A held change is not saved until you approve it. It shows **Apply** and **Don't apply**. A delete shows **Delete** and **Put back**. Changes are held in Manual mode, and for sensitive files and dependencies (see [Held changes for files and libraries](#held-changes-for-files-and-libraries)). Search does not list her changes: open Professor Mari to apply or undo them.
+A held change is not saved until you approve it. It shows **Apply** and **Don't apply**. A delete shows **Delete** and **Put it back**. Changes are held in Manual mode, and for sensitive files and dependencies (see [Held changes for files and libraries](#held-changes-for-files-and-libraries)). Search does not list her changes: open Professor Mari to apply or undo them.
 
-When she creates or updates a character, persona, lorebook or preset, the result can show **Open**, which opens that item. An updated result can also show **Review** while a review is pending.
+When she creates or updates a character, persona, lorebook or preset, the result can show **Open**, which opens that item.
 
 ## The plus menu
 
@@ -212,7 +212,7 @@ Click the **FAQ** bookmark, or **Read FAQ** in the **Learn the Engine** widget, 
 | Symptom | Fix |
 | --- | --- |
 | No reply | Check the account shown in **Context**, or pick one with the connection button. With none, add one in **Connections**. |
-| **Connections** list opens when you press send | No account is picked. Pick one, or click **Add a connection**. |
+| **Model for Prof. Mari** opens when you press send | No model is picked. Pick one, or click **Add account**. |
 | A handoff has the wrong item | Remove the context item, switch to the right Professor Mari chat, and open the handoff again from where you started. |
 | A result does not show in an editor | Click **Open** on the result card. The item list may have been out of date. |
 | A request fails | Read the failure, fix the named problem, then click **Retry**. |
@@ -268,7 +268,7 @@ A memory is a standing preference she keeps, such as how you like lorebook entri
 
 ## Trust and recovery status
 
-Open **Context** in her header to see what is sent with your next message, what stays in this chat, and how she is set up: the model, the context budget and whether her shell runs in a sandbox. The header also shows pending approvals, Skills and Memories. **Context** grants no extra access.
+Open **Context** in her header to see what is sent with your next message, what stays in this chat, and how she is set up: the model, the context budget and whether her shell runs in a sandbox. The header also has **Changes**, **Skills** and **Memories**. **Context** grants no extra access.
 
 When a request fails, the chat keeps the reason and shows **Retry** when you can send it again. Fix the named account, sandbox or access problem first. If your question was not saved, it returns to the message box with its files. **Retry** and **Retry with another model** then send what is in the box.
 
@@ -299,7 +299,7 @@ In the installed desktop app, she can do this only in source mode, where the app
 
 ### Held changes for files and libraries
 
-- **Sensitive files** (dependency files, launchers, installers, CI workflows) show the path and new content with **Apply change** and **Discard**.
+- **Sensitive files** (dependency files, launchers, installers, CI workflows) show the path and new content with **Apply change** and **Not now**.
 - **Dependencies** show the npm package, exact version and registry integrity with **Install** and **Not now**. Install commands are blocked in her shell. Approving a library means trusting its code when Marinara runs it.
 
 ### How she handles Decisions

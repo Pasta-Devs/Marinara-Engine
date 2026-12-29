@@ -15,7 +15,7 @@ For a first try, pick **Static Result**: it needs nothing else.
 <a id="creating-a-tool"></a>
 
 1. Open **Presets → Tools** from the top bar.
-2. Click **Create tool** (plus icon). A blank tool editor opens.
+2. Click **Add**. A blank tool editor opens.
 3. Type a name in lowercase snake_case, such as `check_weather`. This is the exact name the AI calls. It starts with a lowercase letter, then uses lowercase letters, numbers and underscores.
 4. Fill in **Description**. Write it as an instruction to the AI, because the AI reads it to decide when to call the tool. Example: `Get the current weather for a city the user names.`
 5. Add any parameters the tool needs (see [Add parameters](#add-parameters)).
@@ -33,18 +33,16 @@ Rules for names and descriptions:
 
 The buttons at the top of the **Tools** tab are:
 
-- **Create tool** (plus icon)
-- **Import tools from ZIP or JSON**
-- **Export tools to ZIP** (greyed out when you have no tools)
-- **Select tools** (check icon)
+- **Add**, which creates a tool
+- **Import / Export**, which opens the **Import / Export Tools** window
 
-Below them, **Search tools** matches tool names and descriptions.
+Below them, **Search tools** matches tool names and descriptions. **More actions** (**…**) next to it has **Select tools** and **Export tools to ZIP** (greyed out when you have no tools).
 
 Each tool in the list shows:
 
 - its name, type, parameter count and description
 - an on/off switch
-- **Edit tool** and **Delete Tool**
+- **Edit tool** and **Delete tool**
 
 Drag a tool by its handle to reorder the list. The order is for display only. You cannot drag tools while a search is active. With no tools, the list reads **No tools yet**.
 
@@ -60,11 +58,11 @@ With folders, the list is grouped by folder. Click **Manual order** to see the f
 
 ### Change several tools at once
 
-1. Click **Select tools**.
-2. Check the tools you want to change, or check **Select all tools**.
-3. Click **Enable selected**, **Disable selected** or **Move to folder**. You can also export or delete the selection.
+1. Open **More actions** (**…**) and choose **Select tools**.
+2. Check the tools you want to change, or check **Select all**.
+3. Click **Enable**, **Disable** or **Move**. You can also export or delete the selection.
 
-**Enable selected** changes the individual switches. Resume a paused folder before its tools are offered again.
+**Enable** changes the individual switches. Resume a paused folder before its tools are offered again.
 
 ## Add parameters
 
@@ -131,7 +129,7 @@ If it did not work: check the address starts with `https://` and is reachable. A
 
 A **Script** tool runs a short piece of JavaScript on the server and returns the result. JavaScript is a common programming language. Its card reads **Runs a JavaScript expression server-side.**
 
-Script tools are off by default. If your server has not turned them on, the **Script** card is greyed out and an amber **Script disabled** pill shows. To turn them on, the server admin adds this line to the server's `.env` file and restarts Marinara:
+Script tools are off by default. If your server has not turned them on, the **Script** card is greyed out and a note under it says **Script tools are disabled on this server.** To turn them on, the server admin adds this line to the server's `.env` file. It applies within a moment, without a restart:
 
 ```text
 CUSTOM_TOOL_SCRIPT_ENABLED=true
@@ -158,7 +156,7 @@ A script runs real code on your server, inside a sandbox (a walled-off area that
 
 The sandbox is not full operating-system isolation. Someone who can create tools could still write a script that wastes CPU or memory. Turn script tools on only for servers you trust, and be careful with scripts written by other people.
 
-If it did not work: when the **Script** card is greyed out, ask the admin to set `CUSTOM_TOOL_SCRIPT_ENABLED=true` and restart. When Marinara runs on your phone, turn on **Run custom script tools** instead.
+If it did not work: when the **Script** card is greyed out, ask the admin to set `CUSTOM_TOOL_SCRIPT_ENABLED=true`. When Marinara runs on your phone, turn on **Run custom script tools** instead.
 
 ### Include hidden chat context
 
@@ -187,10 +185,9 @@ With **Enable Tool Use** on and nothing added below it, the chat can use every g
 To limit a chat to a chosen set:
 
 1. Click **Add Functions**. A picker opens with a search box that matches tool names only.
-2. Check the tools you want. The list mixes built-in and custom tools.
-3. Click **Add Selected**.
+2. Check the tools you want. The list mixes built-in and custom tools. Each check applies at once.
 
-Once you add any tools, only those tools work in that chat. **New Custom Function** in the picker jumps to the tool editor.
+Once you add any tools, only those tools work in that chat. **New Custom Function** beside **Add Functions** opens the tool editor.
 
 Game chats can use a separate connection for tool planning. See [Optional tool planning and lore searches](../game/getting-started.md#optional-tool-planning-and-lore-searches) for its cost and behavior.
 
@@ -209,8 +206,8 @@ You still turn on **Enable Tool Use** in the chat's **Function Calling** section
 ## Export and import tools
 
 - To export one tool, open it and click **Export tool**. This saves a `.json` file.
-- To export every tool, click **Export tools to ZIP**.
-- To import, click **Import tools from ZIP or JSON** and pick a `.json` or `.zip` file. A message reports how many tools imported.
+- To export some tools, click **Import / Export**, then **Export**, and check the tools. To export every tool, open **More actions** (**…**) and choose **Export tools to ZIP**.
+- To import, click **Import / Export**, then **Import**, and pick a `.json` or `.zip` file. A message reports how many tools imported.
 
 An export leaves out each saved **Webhook URL**. After you import a webhook tool, enter its address again.
 

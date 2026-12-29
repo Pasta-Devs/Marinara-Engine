@@ -12,3 +12,6 @@ on a transparent background. Each picture was trimmed to its artwork, resized an
 | `pumpkins.webp` | 480 × 276 | Home, beside or below the hero             |
 | `pumpkin.webp`  | 224 × 226 | The greeting window                        |
 | `bat.webp`      | 160 × 100 | Home's flying bats and the greeting window |
+
+While Professor Mari wears her look for the day, her card on Home also shows `guide-decor.webp` (1372 × 518) and, in
+English, her greeting as `guide-greeting.webp` (754 × 86), with `pumpkins.webp` again below.

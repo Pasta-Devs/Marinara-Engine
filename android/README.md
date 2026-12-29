@@ -39,7 +39,7 @@ The current native wrapper cannot join multiplayer rooms. Its JavaScript bridge 
 - Automatic retry while the local server is still starting
 - File upload support through Android's system picker, plus native file exports to Downloads (or a save picker on older Android)
 - Remembered app/browser launch choice with automatic local authentication
-- Native Android notifications for background Conversation replies, enabled from **Settings > General > Notifications**
+- Native Android notifications for automatic Conversation replies and finished generations, enabled from **Settings > General > Notifications**
 - Back button navigation inside the WebView
 - External links open in your default browser
 - Android backup is disabled for the wrapper app, and the WebView disallows file URL access and mixed-content loading.
@@ -129,7 +129,7 @@ cd "$HOME/Marinara-Engine"
 ./start-termux.sh
 ```
 
-APK-managed setup authenticates automatically in either the app or a browser. Select **Open in browser** on the launcher and tap **Retry connection**. If the server is stopped, use **Install / Start Marinara**. The app signs the browser in with a single-use link that expires after one minute; the permanent local secret never goes into the URL. Reopen through the app after a server restart or an expired browser session. Both the Engine and APK need this update.
+APK-managed setup authenticates automatically in either the app or a browser. Select **Open in browser** on the launcher and tap **Retry connection**. If the server is stopped, use **Install / Start Marinara**. The app signs the browser in with a single-use link that expires after one minute; the permanent local secret never goes into the URL. Reopen through the app after a server restart or an expired browser session.
 
 Older APKs retain the manual `/android-login` fallback, using `cat ~/.marinara-engine/android-secret` in Termux. It is not needed with the launcher's browser action.
 
@@ -146,7 +146,7 @@ Because the APK points at `http://127.0.0.1:<PORT>`, it only works while the Mar
 
 Marinara hides the Android status bar by default for a distraction-free view. Enable **Show Android status bar** under **Settings > General > App Behavior** to keep the time, battery level, and notification icons visible. The Android app remembers this choice across restarts.
 
-On Android 13 and newer, enabling **Mobile app** under **Background Notifications** opens Android's notification permission prompt. Browser notifications remain a separate setting. Notifications conceal reply content and ask the user to open Marinara to read the message.
+On Android 13 and newer, turning on a notification in the **Android** column under **System Notifications** opens Android's notification permission prompt. Browser notifications remain a separate setting. Notifications conceal reply content and ask the user to open Marinara to read the message.
 
 ## Pre-built APKs
 
