@@ -89,7 +89,7 @@ To chat with Sidecar:
 
 1. Open a chat and click the model button in the chat input (the chip icon).
 2. In **Model for this chat**, pick **Sidecar (on device)**. It is at the bottom of the list, and shows once the model is downloaded.
-3. Send a message. A warning says the model is small, so replies can be slow, short, or low quality.
+3. Send a message. The model is small, so replies can be slow, short, or low quality.
 
 ## Runtime settings
 
@@ -124,13 +124,13 @@ To open them, click **Runtime settings** on the card's page, or click **Settings
 | --------------------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
 | **Native tool calls**       | On      | Lets the model use tools. Professor Mari and custom agents need it on.                                         |
 | **Max parallel agent jobs** | 2       | How many jobs run at once. 1 to 16.                                                                            |
-| **Pooling type**            | None    | How the model turns text into numbers for lorebook search. Choose **Mean** for lorebook embeddings.            |
+| **Embedding endpoint**      | None    | How the model turns text into numbers for lorebook search. Choose **Mean** for lorebook embeddings.            |
 | **Physical batch size**     | 512     | Text per lorebook embedding batch. 128 to 32768. Raise it when long entries fail. Gemma often works with 1024. |
 
 Some settings differ by system:
 
 - **Runtime target** on Windows and Linux (x64) offers Auto detect, NVIDIA GPU, AMD GPU, Intel GPU, Vulkan GPU, CPU only, and System llama-server. Other systems offer fewer choices.
-- On Apple Silicon, MLX chooses the accelerator for you. **Runtime target**, **GPU offload**, **KV cache type**, **Native tool calls**, **Pooling type**, and **Physical batch size** do not show.
+- On Apple Silicon, MLX chooses the accelerator for you. **Runtime target** and **GPU offload** show only a note, and **KV cache type**, **Native tool calls**, **Embedding endpoint**, and **Physical batch size** do not show.
 - **Max response tokens** does not limit Game Mode scene analysis, which has its own cap.
 - **Diagnostics** in **Expert** shows the runtime build, the detected graphics card, and the last launch command.
 
@@ -161,7 +161,7 @@ Before you start: install the **Calls** agent package in **Library → Agents**.
 
 Tiny is the best first choice for phones and older computers. Base is more accurate for messy speech but slower to start. Click **Delete Local Whisper** (the trash button) to remove the downloaded model. Uninstalling Calls removes it too.
 
-Your audio stays on your computer. Only the text goes to your chat model. To use it in a call, set the call's audio input to Local Whisper. See [Conversation Audio and Video Calls](../conversation/calls.md). If you turn on the **Speech to text** server instead, calls send your speech there. See [Use your own speech-to-text server](../conversation/calls.md#use-your-own-speech-to-text-server).
+Your audio stays on your computer. Only the text goes to your chat model. To use it in a call, set the call's audio input to Local Whisper. See [Conversation Audio and Video Calls](../conversation/calls.md). If you enter your own speech-to-text server in the **Dictation** job's settings instead, calls send your speech there. See [Use your own speech-to-text server](../conversation/calls.md#use-your-own-speech-to-text-server).
 
 ## Troubleshooting
 

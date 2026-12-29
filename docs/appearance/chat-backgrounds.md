@@ -53,7 +53,7 @@ Each file must be JPG, PNG, GIF, WebP or AVIF, up to 20 MB. Marinara checks what
 - **Search backgrounds** filters by name, tag or source. A count line shows how many match, for example "3 of 20 backgrounds". Click the X in the box to clear it.
 - **Sort backgrounds** offers **Manual order**, **A-Z**, **Z-A**, **Newest** and **Oldest**. With **Manual order**, drag to reorder, or press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd> on a focused image.
 - The folder chips **All folders**, **Favorites** and **Unfiled**, plus one chip per folder, filter by folder.
-- Under tags, **All** clears tag filters. Expand **Tags** and pick one or more tags. An image matches if it has any picked tag.
+- Under tags, **All** clears tag filters. Expand **Tags** and pick one or more tags. With **All (AND)**, the default, an image must have every picked tag. With **Any (OR)**, one is enough.
 
 - **Versions** (the layers button) shows once the library holds weather or time of day versions of a picture. Off, those versions sit under their plain picture. On, each one is a picture of its own in the grid, with its own **⋯** menu. See [Backgrounds Made by Illustrator](../media/scene-backgrounds.md).
 

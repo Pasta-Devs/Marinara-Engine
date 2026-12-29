@@ -49,7 +49,7 @@ Still sprites can have their background cleaned away so the character floats ove
 ## Troubleshooting
 
 - **Generation fails with a message about ffmpeg**: install ffmpeg or set `FFMPEG_PATH`. See [Before you start](#before-you-start).
-- **The picker says no video connections were found**: add one first. See [Scene Video Generation](scene-video.md).
+- **The page says Needs a video model**: add a video connection first. See [Scene Video Generation](scene-video.md).
 - **The Generate Sprite button is disabled**: on some devices, such as some Android and Termux installs, Marinara cannot load its image library. That turns off all sprite generation, including animated expressions.
 - **The saved GIF still shows a background**: this is expected. See [Backgrounds are not removed](#backgrounds-are-not-removed).
 

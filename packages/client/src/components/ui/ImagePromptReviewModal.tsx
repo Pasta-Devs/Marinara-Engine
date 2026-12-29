@@ -113,8 +113,7 @@ export function ImagePromptReviewModal({
   }, [draftSource, open]);
 
   const hasEmptyPrompt = useMemo(() => items.some((item) => !(drafts[item.id] ?? item.prompt).trim()), [drafts, items]);
-  const mediaLabel = mediaType === "video" ? "video" : "image";
-  const mediaTitle = mediaType === "video" ? "Video" : "Image";
+  const isVideo = mediaType === "video";
 
   const handleConfirm = () => {
     if (hasEmptyPrompt || isSubmitting) return;
@@ -130,10 +129,10 @@ export function ImagePromptReviewModal({
     );
   };
 
-  const title =
-    items.length === 1
-      ? localizeUi("ui.ui.imagepromptreviewmodal.reviewValue1Prompt", { value1: mediaTitle })
-      : localizeUi("ui.ui.imagepromptreviewmodal.reviewValue1Prompts", { value1: mediaTitle });
+  const title = localizeUi(
+    isVideo ? "ui.ui.imagepromptreviewmodal.videoTitle" : "ui.ui.imagepromptreviewmodal.imageTitle",
+    { count: items.length },
+  );
   const footer = (
     <>
       <button
@@ -155,12 +154,9 @@ export function ImagePromptReviewModal({
     <div className="flex flex-col gap-4">
       {notice}
       <div className="text-xs leading-relaxed text-[var(--muted-foreground)]">
-        {localizeUi("ui.ui.imagepromptreviewmodal.editThePrompt")}
-        {items.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}{" "}
-        {localizeUi("ui.ui.imagepromptreviewmodal.belowBeforeMarinaraSendsThe")} {mediaLabel}{" "}
-        {localizeUi("ui.ui.imagepromptreviewmodal.request")}
-        {items.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}{" "}
-        {localizeUi("ui.ui.imagepromptreviewmodal.toYourProvider")}
+        {localizeUi(isVideo ? "ui.ui.imagepromptreviewmodal.videoIntro" : "ui.ui.imagepromptreviewmodal.imageIntro", {
+          count: items.length,
+        })}
       </div>
 
       <div className="min-h-0 flex-1 space-y-3">
@@ -177,8 +173,13 @@ export function ImagePromptReviewModal({
                   <div className="min-w-0">
                     <div className="truncate text-xs font-semibold text-[var(--foreground)]">{item.title}</div>
                     <div className="mt-0.5 text-[0.625rem] text-[var(--muted-foreground)]">
-                      {/* Only the kind is capitalized: the details carry account names and model IDs as written. */}
-                      <span className="capitalize">{item.kind}</span>
+                      <span>
+                        {localizeUi(
+                          item.kind === "video"
+                            ? "connections.add.type.video"
+                            : `ui.panels.imagestyleprofileseditor.kinds.${item.kind}`,
+                        )}
+                      </span>
                       {itemDetails ? localizeUi("ui.ui.imagepromptreviewmodal.value1", { value1: itemDetails }) : ""}
                     </div>
                   </div>
@@ -260,14 +261,13 @@ export function ImagePromptReviewModal({
       <div>
         {hasEmptyPrompt ? (
           <span className="text-[0.625rem] text-[var(--destructive)]">
-            {localizeUi("ui.chat.summarypopover.every")} {mediaLabel}{" "}
-            {localizeUi("ui.ui.imagepromptreviewmodal.requestNeedsAPrompt")}
+            {localizeUi(
+              isVideo ? "ui.ui.imagepromptreviewmodal.videoEmpty" : "ui.ui.imagepromptreviewmodal.imageEmpty",
+            )}
           </span>
         ) : (
           <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-            {items.length} {localizeUi("ui.ui.imagepromptreviewmodal.request")}
-            {items.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}{" "}
-            {localizeUi("ui.ui.imagepromptreviewmodal.ready")}
+            {localizeUi("ui.ui.imagepromptreviewmodal.requestsReady", { count: items.length })}
           </span>
         )}
       </div>

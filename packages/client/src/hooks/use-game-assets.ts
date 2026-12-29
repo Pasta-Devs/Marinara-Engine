@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api-client";
 import { encodeAssetPath } from "../components/game-assets/encode-asset-path";
-import { HOST_DEVICE_FILE_MANAGER_MESSAGE, HostDeviceFileManagerError, isHostDeviceBrowser } from "../lib/host-device";
+import { hostDeviceFileManagerMessage, HostDeviceFileManagerError, isHostDeviceBrowser } from "../lib/host-device";
 import { toast } from "sonner";
 import { clearAssetMeaningMatches, setAssetMeaningMatchEnabled } from "../lib/asset-fuzzy-match";
 
@@ -178,7 +178,7 @@ export function useOpenGameAssetsFolder() {
   return useMutation({
     mutationFn: (subfolder?: string) => {
       if (!isHostDeviceBrowser()) {
-        toast.info(HOST_DEVICE_FILE_MANAGER_MESSAGE);
+        toast.info(hostDeviceFileManagerMessage());
         throw new HostDeviceFileManagerError();
       }
       return api.post("/game-assets/open-folder", { subfolder });

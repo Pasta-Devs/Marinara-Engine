@@ -199,7 +199,7 @@ export function TrackerCardColorSettings() {
         id: activePersona.id,
         kind: "persona",
         entityLabel: "Persona",
-        optionLabel: activePersona.name || "Persona",
+        optionLabel: activePersona.name || localizeUi("ui.panels.backgroundpicker.persona"),
         chatColors: getPersonaChatColors(activePersona),
         config,
       });
@@ -224,7 +224,7 @@ export function TrackerCardColorSettings() {
     }
 
     return nextTargets;
-  }, [activeChat, personasData, chatPersona, presentCards]);
+  }, [activeChat, personasData, chatPersona, presentCards, localizeUi]);
 
   const selectedTarget = targets.find((target) => target.key === selectedTargetKey) ?? null;
   const getSavedConfigForTarget = useCallback((target: TrackerCardColorTarget): SavedTrackerCardColorConfig => {
@@ -380,13 +380,13 @@ export function TrackerCardColorSettings() {
 
   const saveMessage =
     saveState === "saving"
-      ? "Saving..."
+      ? localizeUi("game.ruleset.sheet.saving")
       : saveState === "error"
-        ? "Save failed"
+        ? localizeUi("ui.panels.ttsconfigcard.saveFailed")
         : hasUnsavedChanges
-          ? "Unsaved preview"
+          ? localizeUi("ui.panels.trackercardcolorsettings.unsavedPreview")
           : saveState === "saved"
-            ? "Saved"
+            ? localizeUi("chat.settings.inlineEditor.saved")
             : "";
 
   return (

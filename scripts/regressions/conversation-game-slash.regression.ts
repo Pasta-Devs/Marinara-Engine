@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import "./fixtures/english-ui.js";
 import { getSlashCompletions, matchSlashCommand } from "../../packages/client/src/lib/slash-commands.js";
 import { useConversationGamesStore } from "../../packages/client/src/stores/conversation-games.store.js";
 
@@ -94,6 +95,6 @@ const emptySendResult = await sendCommand?.command.execute("   ", {
   createMessage: async () => {},
   generate: async () => {},
 } as never);
-assert.deepEqual(emptySendResult, { handled: true, feedback: "Usage: /send <message>" });
+assert.deepEqual(emptySendResult, { handled: true, feedback: "Usage: /send [message]" });
 
 console.info("Dynamic conversation game slash regressions passed.");

@@ -70,7 +70,6 @@ import { getActiveAgentMenuDescription } from "../../features/chat-settings/agen
 import {
   buildConversationCommandToggleOptions,
   readConversationCommandToggles,
-  type ConversationCommandToggleOption,
 } from "../../features/chat-settings/lib/conversation-command-toggles";
 import { useUIStore } from "../../stores/ui.store";
 import { openAddConnection } from "../../lib/add-connection";
@@ -126,7 +125,6 @@ import {
   type Chat,
   type ChatMode,
   type ChatPreset,
-  type ConversationCommandKey,
   type ConversationCommandToggles,
   type Lorebook,
   type Message,
@@ -182,6 +180,7 @@ const CONVERSATION_FULL_SETUPS = "conversation-full-setups";
 
 interface WizardStep {
   key: string;
+  /** Catalog keys, translated by the shell. */
   title: string;
   body: string;
 }
@@ -189,101 +188,51 @@ interface WizardStep {
 const ROLEPLAY_STEPS: WizardStep[] = [
   {
     key: "connection",
-    title: "Name & Connection",
-    body: "Name the roleplay and choose which AI connection should answer.",
+    title: "ui.chat.chatsetupwizard.stepNameConnection",
+    body: "ui.chat.chatsetupwizard.stepRoleplayConnectionBody",
   },
   {
     key: "preset",
-    title: "Pick a Preset",
-    body: "Presets control the system prompt structure and generation parameters. The default preset works great for most chats!",
+    title: "ui.chat.chatsetupwizard.stepPreset",
+    body: "ui.chat.chatsetupwizard.stepPresetBody",
   },
   {
     key: "participants",
-    title: "Persona & Characters",
-    body: "Choose who you are and who joins the scene.",
+    title: "ui.chat.chatsetupwizard.stepParticipants",
+    body: "ui.chat.chatsetupwizard.stepRoleplayParticipantsBody",
   },
   {
     key: "lorebooks",
-    title: "Attach Lorebooks",
-    body: "Lorebooks inject world info and lore into the AI's context when relevant keywords appear. Optional but great for rich worlds!",
+    title: "ui.chat.chatsetupwizard.stepLorebooks",
+    body: "ui.chat.chatsetupwizard.stepLorebooksBody",
   },
   {
     key: "agents",
-    title: "Enable agents",
-    body: "Optional agents can track details, polish prose, retrieve knowledge, or add special systems to this roleplay. You can add or remove them later as well!",
+    title: "ui.chat.chatsettingsdrawer.enableAgents",
+    body: "ui.chat.chatsetupwizard.stepAgentsBody",
   },
 ];
 
 const CONVERSATION_STEPS: WizardStep[] = [
   {
     key: "connection",
-    title: "Name & Connection",
-    body: "Name the conversation and choose the connection characters should use.",
+    title: "ui.chat.chatsetupwizard.stepNameConnection",
+    body: "ui.chat.chatsetupwizard.stepConversationConnectionBody",
   },
   {
     key: "prompt",
-    title: "Prompt Preset",
-    body: "Choose which preset supplies the Conversation mode prompt.",
+    title: "ui.chatSettings.conversationpromptsection.promptPreset",
+    body: "ui.chat.chatsetupwizard.stepPromptBody",
   },
   {
     key: "participants",
-    title: "Persona & Characters",
-    body: "Choose your persona and the characters in this private DM or group chat.",
+    title: "ui.chat.chatsetupwizard.stepParticipants",
+    body: "ui.chat.chatsetupwizard.stepConversationParticipantsBody",
   },
   {
     key: "automation",
-    title: "Automation",
-    body: "Decide whether characters can message first, use schedules, and send hidden commands.",
-  },
-];
-
-const CONVERSATION_COMMAND_TOGGLE_OPTIONS: Array<ConversationCommandToggleOption & { id: ConversationCommandKey }> = [
-  { id: "schedule_update", label: "Schedule Updates", description: "Let characters change their current status." },
-  { id: "cross_post", label: "Cross-Post", description: "Let characters redirect a message into another chat." },
-  { id: "selfie", label: "Selfies", description: "Let characters request generated selfies." },
-  {
-    id: "video",
-    label: "Videos",
-    description: "Let characters send short video messages.",
-    labelKey: "ui.chat.conversationcommands.videos",
-    descriptionKey: "ui.chat.conversationcommands.videosDescription",
-  },
-  {
-    id: "gallery",
-    label: "Gallery Pictures",
-    description: "Let characters send a picture from their own Gallery. Only pictures with a description are offered.",
-    labelKey: "ui.chat.conversationcommands.gallery",
-    descriptionKey: "ui.chat.conversationcommands.galleryDescription",
-  },
-  { id: "memory", label: "Memories", description: "Let characters create memories for other characters." },
-  { id: "scene", label: "Scenes", description: "Let characters start an immersive scene." },
-  { id: "music", label: "Music", description: "Let characters play songs through the active Music Player." },
-  { id: "haptic", label: "Haptics", description: "Let characters control connected haptic devices." },
-  { id: "influence", label: "Influence", description: "Let characters influence a connected chat." },
-  { id: "note", label: "Notes", description: "Let characters save durable notes for a connected chat." },
-  { id: "call", label: "Calls", description: "Let characters ring you for a Conversation call." },
-  { id: "react", label: "Reactions", description: "Let characters react to messages with emoji badges." },
-  {
-    id: "uno",
-    label: "Last Card",
-    description: "Let characters start a game of Last Card at the table when you agree to play.",
-  },
-  { id: "chess", label: "Chess", description: "Let characters accept a one-on-one chess challenge at the table." },
-  {
-    id: "poker",
-    label: "Poker",
-    description: "Let characters sit down for a game of Texas Hold'em poker at the table.",
-  },
-  { id: "eightball", label: "8-Ball Pool", description: "Let characters rack up a game of 8-ball pool at the table." },
-  {
-    id: "tic_tac_toe",
-    label: "Tic-Tac-Toe",
-    description: "Let characters accept a one-on-one tic-tac-toe challenge at the table.",
-  },
-  {
-    id: "rock_paper_scissors",
-    label: "Rock-Paper-Scissors",
-    description: "Let characters accept a one-on-one rock-paper-scissors match at the table.",
+    title: "ui.noodle.stageprofileview.automation",
+    body: "ui.chat.chatsetupwizard.stepAutomationBody",
   },
 ];
 
@@ -473,8 +422,8 @@ function SetupWizardShell({
           </div>
 
           <div className={cn(NEUTRAL_PANEL_SCROLL_AREA, "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4")}>
-            <h4 className="text-sm font-semibold text-[var(--foreground)]">{currentStep.title}</h4>
-            <p className={cn(NEUTRAL_PANEL_SUBTITLE, "mb-4")}>{currentStep.body}</p>
+            <h4 className="text-sm font-semibold text-[var(--foreground)]">{localizeUi(currentStep.title)}</h4>
+            <p className={cn(NEUTRAL_PANEL_SUBTITLE, "mb-4")}>{localizeUi(currentStep.body)}</p>
             {children}
           </div>
 
@@ -484,7 +433,9 @@ function SetupWizardShell({
                 <button
                   key={item.key}
                   type="button"
-                  aria-label={localizeUi("ui.chat.setupwizardshell.goToValue1", { value1: item.title })}
+                  aria-label={localizeUi("ui.chat.setupwizardshell.goToValue1", {
+                    value1: localizeUi(item.title),
+                  })}
                   disabled={i >= step}
                   onClick={() => {
                     if (i < step) {
@@ -1157,12 +1108,7 @@ function ConversationQuickSetup({
   );
   const packageTurnGameCommands = usePackageTurnGameCommands(chat.mode === "conversation").data;
   const availableConversationCommandOptions = useMemo(
-    () =>
-      buildConversationCommandToggleOptions(
-        installedAgentIds,
-        packageTurnGameCommands ?? [],
-        CONVERSATION_COMMAND_TOGGLE_OPTIONS,
-      ),
+    () => buildConversationCommandToggleOptions(installedAgentIds, packageTurnGameCommands ?? []),
     [installedAgentIds, packageTurnGameCommands],
   );
   const availableConversationCommandIds = useMemo(
@@ -2604,13 +2550,13 @@ function RoleplaySetupWizard({
             {
               id: selectedPersona.id,
               name: selectedPersona.name,
-              subtitle: selectedPersona.comment || "Persona",
+              subtitle: selectedPersona.comment || localizeUi("chat.settingsProfile.builder.slot.persona"),
               avatarPath: selectedPersona.avatarPath ?? null,
             },
           ]
         : []),
     ];
-  }, [chat, chatCharIds, charName, charTitle, characters, personas]);
+  }, [chat, chatCharIds, charName, charTitle, characters, localizeUi, personas]);
 
   // Track whether the user has manually edited the chat name.
   // The Connection step's Name input flips this to true onBlur when the
@@ -3321,7 +3267,8 @@ function RoleplaySetupWizard({
                   </span>
                 </div>
                 <p className="mt-1 text-xs leading-5 text-[var(--muted-foreground)]">
-                  {getActiveAgentMenuDescription(agentAddPreview.agent.description) || "No description available."}
+                  {getActiveAgentMenuDescription(agentAddPreview.agent.description) ||
+                    localizeUi("ui.chat.chatsetupwizard.noDescriptionAvailable")}
                 </p>
               </div>
             </div>
@@ -3673,8 +3620,8 @@ function RoleplaySetupWizard({
 
   const shortcutStep: WizardStep = {
     key: "shortcut",
-    title: localizeUi("chat.settingsProfile.wizard.title"),
-    body: localizeUi("chat.settingsProfile.wizard.description"),
+    title: "chat.settingsProfile.wizard.title",
+    body: "chat.settingsProfile.wizard.description",
   };
   const shortcutContent = (
     <div className="space-y-4">
@@ -4047,7 +3994,11 @@ function RoleplaySetupWizard({
             onBack={() => setShortcutMode(false)}
             onSkip={onDismiss}
             onPrimary={handleShortcutApply}
-            primaryLabel={shortcutApplying ? "Applying..." : "Apply & Start"}
+            primaryLabel={
+              shortcutApplying
+                ? localizeUi("ui.chat.sensitivefileworkspaceapprovalcard.applying")
+                : localizeUi("ui.chat.chatsetupwizard.applyAndStart")
+            }
             primaryIcon={shortcutApplying ? <Spinner size="sm" /> : undefined}
             primaryDisabled={shortcutApplying || !shortcutPresetId || cardsUnavailable}
             validationContent={cardError}
@@ -4065,7 +4016,7 @@ function RoleplaySetupWizard({
             onBack={step > 0 ? previous : undefined}
             onSkip={onDismiss}
             onPrimary={next}
-            primaryLabel={isLast ? "Start" : "Next"}
+            primaryLabel={isLast ? localizeUi("commandCenter.enter.start") : localizeUi("onboarding.actions.next")}
             primaryIcon={isLast ? <Check size="0.75rem" /> : <ChevronRight size="0.75rem" />}
             primaryDisabled={nextDisabled}
             tip={

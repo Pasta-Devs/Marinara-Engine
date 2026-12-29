@@ -53,7 +53,7 @@ A world comes from a **World seed**. The same seed, kit and brief always make th
 
 **World files.** **Download this world** (under **Your world**) saves the world you are making, and **Download the world** on a game's World tab saves that game's world with hand edits as a `.world.json` file. **Import a world file** (beside the setting kit) reads one into a new game's setup: it picks the file's kit and makes its world. **Your worlds** does the same with a world from your library. A file can also carry the world's story: events and scenes its creator wrote. A story's scenes appear in the narration before the GM's reply, exactly as written, and its quest objectives are listed under **Story** on the journal's World tab. To write one, see [Writing Game Mode Story Scripts](writing-story-scripts.md). Hand edits and the story belong to that seed and brief, so they are left out if you change either. A file that cannot be read is refused and the wizard says why. A file whose content does not fit the kit is partly left out and the wizard says what.
 
-**Later and saved.** A game made without a world can be given one later from the journal's **World** tab with **Generate a world for this game**. The world starts from the next turn, and past turns, map and people stay. The button is greyed out while Overworld RPG is locked. A game keeps its world as it was made, so a new session, a branch and an exported chat keep the same world. A world made by an earlier version of the generator still plays but can no longer be edited.
+**Later and saved.** A game made without a world can be given one later from the journal's **World** tab with **Generate a world for this game**. The world starts from the next turn, and past turns, map and people stay. The button is greyed out while Overworld is locked. A game keeps its world as it was made, so a new session, a branch and an exported chat keep the same world. A world made by an earlier version of the generator still plays but can no longer be edited.
 
 A game with a world opens on the **overworld**, a pixel map where you walk the party between settlements and enter towns. See [The overworld](#the-overworld).
 
@@ -77,7 +77,7 @@ To switch between views, use **Show scene** and **Show overworld** in **Game con
 
 ### Tile packs
 
-Tile packs hold the palette and every tile (each kind of ground, settlements by size, the party, and a town's streets, roofs and townsfolk) as rows of pixels. Every setting family has a built-in pack. Open **Library → Agents** and find **Tile packs** to:
+Tile packs hold the palette and every tile (each kind of ground, settlements by size, the party, and a town's streets, roofs and townsfolk) as rows of pixels, or as PNG sheets in an image pack. Every setting family has a built-in pack. Open **Library → Agents** and find **Tile packs** to:
 
 - choose which pack each setting is drawn with (**Built in** is its own),
 - **Import a tile pack** from a `.tilepack.json` file,
@@ -157,7 +157,7 @@ A world can start with locks already in place. When you build a world from your 
 Which elements exist depends on the setting:
 
 - No setting kit, or a kit that names none: the classic six (fire, ice, lightning, poison, holy, shadow).
-- Wuxia: the five phases (wood, fire, earth, metal, water), each strong against the next.
+- Wuxia: the five phases (wood, fire, earth, metal, water), each strong against the second one after it.
 - Cyberpunk and space opera: kinetic, thermal, EM, and chemical or plasma.
 - Modern day and 1920s: none.
 
@@ -197,7 +197,7 @@ A game started with a setting kit has an art family, shown under **Art and music
 - **Backgrounds**: `backgrounds/<family>`. Backgrounds generated in a game with a setting kit are saved there too.
 - **Combat sounds**: a sound in `sfx/combat/<family>` with the same name as a bundled one, such as `sword-swing`, replaces it in games of that family. The bundled combat sounds are fantasy, so other families' fights are quiet until you add their own.
 
-The bundled starter backgrounds count as shared, except the fantasy ones (`ancient_library`, `castle_cliff`, `enchanted_forest`) and the modern `city_night`. A setting kit saved before art families existed keeps working: one made from a starter kit uses that starter's family, and any other uses every folder until you pick a family under **Art and music**. The selection bar above names the open game's family.
+The bundled starter backgrounds count as shared, except the fantasy ones (`ancient_library`, `castle_cliff`, `enchanted_forest`) and the modern `city_night`. A setting kit saved before art families existed keeps working: one made from a starter kit uses that starter's family, and any other uses every folder until you pick a family under **Art and music**. The selection bar in **Game Assets** names the open game's family.
 
 ## World Maps: From the world
 

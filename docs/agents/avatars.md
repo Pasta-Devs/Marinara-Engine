@@ -18,7 +18,7 @@ An avatar shows in a Roleplay, Visual Novel or Game chat when agents are on and 
 
 Open **Agents**, open **2D Avatars** or **3D Avatars**, and use the **Avatars** section near the top.
 
-1. In **Character or persona**, choose who gets the avatar. Names marked "(has an avatar)" already have one.
+1. In **Character or persona**, choose who gets the avatar. Names marked **Has an avatar** already have one.
 2. In **Avatar type**, choose the kind. 2D Avatars offers **PNGTuber sprites** and **Mesh avatar**. 3D Avatars offers **VRM model**, **MMD PMX model** and **GLB or FBX model**.
 3. Set it up in that type's section below: use your sprites or import a file, choose the face for each feeling, or remove it.
 4. Use **Preview** to check it. **Try a face** switches feelings and **Talk** moves the mouth. With nothing to show yet, the preview shows an example avatar.
@@ -150,7 +150,7 @@ On the **3D Avatars** page, pick the character or persona. Under **Get a 3D mode
 
 The prompt describes the character for tools that make a picture or 3D model from text: a full-body anime-style character in a T-pose, seen from the front on a plain background. The look comes from the **Appearance** field, from the **Image tags** of **Appearance** when **Use for image prompts** is ticked, or from the description when there is no appearance. It contains only the name and look, nothing else from the card and nothing from your chats. It is in English. Change it as you like.
 
-A VRM from another tool may have fewer or no expressions. **Faces and mouth shapes** shows which it has. Some websites say they make a VRM with face expressions from a picture, but none could be confirmed in October 2026, so this guide does not recommend one. A model made earlier with the removed Tripo generator still loads and moves its body, but its face does not move.
+A VRM from another tool may have fewer or no expressions. **Faces and mouth shapes** shows which it has. Some websites say they make a VRM with face expressions from a picture, but none could be confirmed in October 2026, so this guide does not recommend one.
 
 ## How faces and mouths follow the reply
 
@@ -169,7 +169,7 @@ A PNGTuber avatar with faces for [more feelings](#pngtuber-sprites) can show a m
 **How the mood is read.** Your chat model is not asked, and your chat text is never sent to an outside service.
 
 - A built-in word list answers at once, everywhere, and knows common mood words in several languages.
-- On computers that can run it, a small emotion model, the mood reader, reads sentences instead. It understands 36 languages. It downloads once, about 300 MB, the first time you open a Roleplay chat with 2D Avatars or 3D Avatars on. Each avatar agent's page in **Agents** shows progress. A failed download retries about 10 minutes later. The word list answers until it is ready, and afterward it works offline. It uses about 1 GB of memory while in use and unloads after 10 idle minutes. Lite installs, Android and computers with less than 3 GB of memory keep the word list.
+- On computers that can run it, a small emotion model, the mood reader, reads sentences instead. It understands 36 languages. It downloads once, about 300 MB, the first time you open a Roleplay chat with 2D Avatars or 3D Avatars on. Each avatar agent's page in **Agents** shows progress. A failed download retries about 10 minutes later. The word list answers until it is ready, and afterward it works offline. It uses about 1 GB of memory while in use and unloads after 10 idle minutes. Lite installs, Marinara running on a phone and computers with less than 3 GB of memory keep the word list.
 
 **Faces in Game Mode.** Each line the Game Master shows comes with an expression, and the speaking character's avatar uses it, even when a voice reads the line. Inner thoughts change the face but not the mouth.
 
@@ -205,7 +205,7 @@ Lip sync does not change how the voice plays. Marinara reads a separate copy of 
 
 ## Making an avatar from a sprite
 
-On the **2D Avatars** page, choose a character or persona, then use **Make an avatar from a sprite**. It works from the sprites they already have. Your avatar stays the same until you save a result, so you can try as often as you like.
+On the **2D Avatars** page, choose a character or persona, then use **Make an avatar from a sprite**. It works from the sprites they already have. Your avatar stays the same until you save a result, so you can try as often as you like. When the phone app runs Marinara on the phone itself, this section is missing.
 
 ### Faces from the avatar
 
@@ -214,7 +214,7 @@ On the **2D Avatars** page, choose a character or persona, then use **Make an av
 1. Choose **All faces** (all 29 feelings), **Main faces** (the six), **Missing faces** (the ones not saved yet) or pick faces yourself. Each extra feeling sits in its main face's row until it has its own face.
 2. Faces are drawn in batches, main faces first. Older GPT Image models draw one face per picture. A picture that fails is tried once more. If it fails again, the run stops with **Retry picture**. **Review prompt** shows that picture's prompt and why it failed. Edit it and click **Retry picture** to try again with your edit, which changes only that picture. **Cancel** keeps the faces already made.
 3. With **Review prompts before sending** on, you review every prompt at once before the first is sent. Every face is drawn with open eyes and a closed mouth, so blink and talk pictures have something to close and open.
-4. Marinara draws the faces on a plain color, removes it, and saves them as the character's or persona's sprites. A new sprite replaces one with the same name, so rename it in the last step to keep the old one.
+4. If your image model cannot draw see-through pictures, Marinara asks for a plain color and removes it. The faces are saved as the character's or persona's sprites. A new sprite replaces one with the same name, so rename it in the last step to keep the old one.
 
 Under **Make faces from the avatar**, a line such as `Faces saved: 24 of 29. Missing: Love, Relief, Confusion, Fear, Realization.` counts the faces from your saved sprites, so it is right when you come back later. A face counts when a sprite has its name, in any folder, such as `happy`, `Happy` or `happy_2`. A face under another name does not count. For example, with only `joy`, happy is still missing. If a run stopped early, select **Make missing faces** to open the face maker with only the missing faces chosen. **Missing faces** never chooses a face you already saved.
 
@@ -315,7 +315,7 @@ Each avatar type's drawing code downloads only the first time an avatar of that 
 
 While a model on the same device writes a reply, for example the **Built-in model**, idle avatars draw a third as many frames per second. That leaves more of the graphics card for the model.
 
-A chat shows every configured, enabled avatar in the order of its characters, then your persona. Size and arrange the cast to suit your screen. Avatars stop drawing while the tab is hidden, the window is in the background, the Appearance settings are open, or the chat is off screen or covered by a panel or editor. With **Reduce Ambient Animations & Effects** or your device's reduced-motion setting on, avatars still change faces and move mouths but skip breathing, swaying and waiting poses.
+A chat shows every configured, enabled avatar in the order of its characters, then your persona. Size and arrange the cast to suit your screen. Avatars stop drawing while the tab is hidden, the window is in the background, the Appearance settings are open, or the chat is off screen or covered by a panel or editor. With **Reduce motion and effects** or your device's reduced-motion setting on, avatars still change faces and move mouths but skip breathing, swaying and waiting poses.
 
 ## Related guides
 

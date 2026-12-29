@@ -51,7 +51,7 @@ To pick the mode, import the chat file from the **Chats** list: click the tab of
 
 ## Import a SillyTavern folder
 
-Before you start: the wizard reads files on the server computer. If SillyTavern is on another computer, copy its folder (the one where you installed SillyTavern) to the Marinara computer first. On the Marinara computer the wizard works without extra setup. From another device, set the admin secret and enter it in **Settings → Advanced → Security**. See [Backing Up and Restoring Marinara](backup-and-restore.md) and the "Privileged APIs (ADMIN_SECRET)" section of the [Server Configuration Reference](../CONFIGURATION.md).
+Before you start: when the phone app runs Marinara on the phone itself, there is no folder import, so import single files instead. The wizard reads files on the server computer. If SillyTavern is on another computer, copy its folder (the one where you installed SillyTavern) to the Marinara computer first. On the Marinara computer the wizard works without extra setup. From another device, set the admin secret and enter it in **Settings → Advanced → Security**. See [Backing Up and Restoring Marinara](backup-and-restore.md) and the "Privileged APIs (ADMIN_SECRET)" section of the [Server Configuration Reference](../CONFIGURATION.md).
 
 1. Open **Settings → Data → SillyTavern import**.
 2. Click **Import from SillyTavern folder**.

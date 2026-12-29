@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import "../fixtures/english-ui.js";
 import { formatAgentFailuresToast, toAgentFailure } from "../../../packages/client/src/lib/agent-failures.js";
 import { formatGenerationParameterError } from "../../../packages/client/src/lib/generation-parameter-errors.js";
 import { suppressesReferencePromptLine } from "../../../packages/server/src/routes/generate/illustrator-references.js";

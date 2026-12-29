@@ -38,7 +38,7 @@ The AI receives a lorebook's entries only when the lorebook is active in the ope
 | --- | --- | --- |
 | Global | The **Active in every chat (global)** switch in **Book settings**, turned on | Every chat |
 | Linked | **Linked Characters** and **Linked Personas** in **Book settings**, or the character or persona editor | Chats with that character or persona |
-| Added to one chat | **Chat settings → Lorebooks** | That chat only |
+| Added to one chat | **Chat settings → Lorebooks**, or the chat button on a row in the **Lorebooks** panel | That chat only |
 
 A lorebook cannot be both global and linked. With the switch off (**Off: only where it is linked below**), the text beside the switch says where it is active, for example **Not active anywhere yet**. Turning it on clears its character and persona links when you save.
 
@@ -105,20 +105,20 @@ On a very wide window (about 2560 pixels and up) a side panel beside the list sh
 
 The classic panel shows the same folders and order as a list. At the top of the panel, **Download** opens the Card Browser on downloadable lorebooks, and **Open Library** opens the Lorebook Library, a full-page view of your lorebooks with their pictures, descriptions and entry counts. Click a lorebook there to see it larger; **Edit lorebook** opens the editor, and **Active** turns the lorebook on or off for every chat.
 
-Below them, three icon buttons show their names when you hover over them.
+Below them are two buttons.
 
-- **New** opens the **Create lorebook** window.
+- **Add** opens the **Create lorebook** window.
 - **Import** opens the **Import lorebook** strip at the top of the page, with the import options and a **Browse…** button. See [Importing and Exporting Lorebooks](import-export.md).
-- **Select** turns on multi-select, so you can **Enable**, **Disable**, export or delete several lorebooks at once.
 
 Below the buttons:
 
 - **Search lorebooks** filters by name, description, linked character or persona names, and tags. `tag:name` works here too.
 - **Tags**, beside the search box, shows only lorebooks with all the tags you pick, or **Untagged**. See [Tags](../characters/library-organization.md#tags).
 - **Sort order** offers **Manual order**, **A-Z**, **Z-A**, **Newest**, **Oldest**, **Most tokens** and **Fewest tokens**. The size sorts use the estimated size of all of a lorebook's entries, disabled ones included, which each row also shows. With **Manual order**, drag lorebooks into place, or use <kbd>Alt</kbd>+<kbd>Up</kbd> and <kbd>Alt</kbd>+<kbd>Down</kbd>.
+- **More actions** (the three dots) has **Select lorebooks**, which turns on multi-select, so you can **Enable**, **Disable**, **Move**, **Export** or **Delete** several lorebooks at once.
 - **New folder** makes a library folder. Drag a lorebook onto it. On a phone, hold the lorebook, then drag. These folders are separate from the entry folders inside a lorebook. Folders can hold folders: see [Folders inside folders](../characters/library-organization.md#folders-inside-folders).
 
-Each row has **Copy** (duplicates the lorebook) and **Delete** buttons. They appear when you hover over the row, and are always visible on mobile. A lorebook that is turned off shows an **OFF** badge. Click the picture to upload or replace it.
+Each row has a button that adds the lorebook to the open chat, **Copy** (duplicates the lorebook) and **Delete**. They appear when you hover over the row, and are always visible on mobile. A lorebook that is turned off shows an **OFF** badge. Click the picture to upload or replace it.
 
 ### Categories
 

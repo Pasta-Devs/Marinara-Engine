@@ -1,3 +1,4 @@
+import { translate } from "../localization/i18n";
 export type CustomParametersParseResult = { ok: true; value: Record<string, unknown> } | { ok: false; error: string };
 
 function quoteBareObjectValues(source: string): string {
@@ -108,11 +109,11 @@ export function parseCustomParametersDraft(draft: string): CustomParametersParse
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
         return { ok: true, value: parsed as Record<string, unknown> };
       }
-      return { ok: false, error: "Custom parameters must be a JSON object, not an array or scalar." };
+      return { ok: false, error: translate("ui.parameters.custom.notAnObject") };
     } catch {
       // Try the next conservative normalization.
     }
   }
 
-  return { ok: false, error: "Invalid object. Check property quotes, commas, and nested JSON values." };
+  return { ok: false, error: translate("ui.parameters.custom.invalidObject") };
 }

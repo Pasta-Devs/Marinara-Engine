@@ -109,9 +109,21 @@ import { Input } from "../ui/Input";
 type TagImportMode = "all" | "none" | "existing";
 
 const TAG_IMPORT_OPTIONS: Array<{ value: TagImportMode; label: string; description: string }> = [
-  { value: "all", label: "All tags", description: "Keep source tags." },
-  { value: "none", label: "No tags", description: "Skip source tags." },
-  { value: "existing", label: "Existing only", description: "Keep tags already in Marinara." },
+  {
+    value: "all",
+    label: "ui.modals.importcharactermodal.tagsAll",
+    description: "ui.modals.importcharactermodal.tagsAllHint",
+  },
+  {
+    value: "none",
+    label: "ui.modals.importcharactermodal.tagsNone",
+    description: "ui.modals.importcharactermodal.tagsNoneHint",
+  },
+  {
+    value: "existing",
+    label: "ui.modals.importcharactermodal.tagsExisting",
+    description: "ui.modals.importcharactermodal.tagsExistingHint",
+  },
 ];
 
 const SOURCE_MENU_MIN_WIDTH = 180;
@@ -206,11 +218,11 @@ function lookupBrowseCard(lookup: { source: string; id: string; name: string }):
       creator: lookup.id.split("/")[0] ?? "",
       avatarUrl: `/api/bot-browser/chub/avatar/${encodeProxyPath(lookup.id)}`,
       stat1: 0,
-      stat1Label: "Downloads",
+      stat1Label: translate("ui.botBrowser.stat.downloads"),
       stat1Icon: "download",
-      stat2Label: "Chats",
+      stat2Label: translate("ui.botBrowser.stat.chats"),
       stat2Icon: "message",
-      stat3Label: "Tokens",
+      stat3Label: translate("ui.botBrowser.stat.tokens"),
       stat3Icon: "hash",
       externalUrl: `https://chub.ai/characters/${lookup.id}`,
     };
@@ -225,7 +237,7 @@ function lookupBrowseCard(lookup: { source: string; id: string; name: string }):
       creator: "",
       avatarUrl: "",
       stat1: 0,
-      stat1Label: "Tokens",
+      stat1Label: translate("ui.botBrowser.stat.tokens"),
       stat1Icon: "hash",
       stat2Label: "",
       stat2Icon: "star",
@@ -239,14 +251,13 @@ function lookupBrowseCard(lookup: { source: string; id: string; name: string }):
 
 interface SortOption {
   value: string;
-  label?: string;
-  labelKey?: string;
-  group?: string;
+  labelKey: string;
+  groupKey?: string;
 }
 
 interface FilterFeature {
   key: string;
-  label: string;
+  labelKey: string;
   icon: string;
 }
 
@@ -265,7 +276,7 @@ interface ProviderConfig {
   features: FilterFeature[];
   hasSortDirection: boolean;
   hasTokenFilters: boolean;
-  extraToggles: { key: string; label: string; icon: string }[];
+  extraToggles: FilterFeature[];
   nsfwAvailable: boolean;
   /** "free" = NSFW toggle enabled; "login" = toggle enabled once logged in; "wyvern" = toggle rendered disabled (only sourceId "wyvern" pairs this with a sort-hint toast on click — other "wyvern"-mode providers, e.g. DataCat, get no toast) */
   nsfwMode: "free" | "login" | "wyvern";
@@ -601,21 +612,29 @@ const chubProvider: ProviderConfig = {
   defaultSort: "popular_all",
   pageSize: 48,
   sortOptions: [
-    { value: "popular_all", label: "👑 Most Downloaded", group: "Popular" },
-    { value: "popular_week", label: "🔥 Hot This Week", group: "Popular" },
-    { value: "popular_month", label: "📈 Hot This Month", group: "Popular" },
-    { value: "rated_week", label: "⭐ Top Rated (Week)", group: "Quality" },
-    { value: "rated_all", label: "⭐ Top Rated (All Time)", group: "Quality" },
-    { value: "newest", label: "🆕 Newest", group: "Discovery" },
-    { value: "updated", label: "🔄 Recently Updated", group: "Discovery" },
-    { value: "recent_hits", label: "🌟 Recent Hits", group: "Discovery" },
-    { value: "random", label: "🎲 Random", group: "Discovery" },
+    {
+      value: "popular_all",
+      labelKey: "ui.botBrowser.sort.mostDownloaded",
+      groupKey: "ui.botBrowser.sortGroup.popular",
+    },
+    { value: "popular_week", labelKey: "ui.botBrowser.sort.hotThisWeek", groupKey: "ui.botBrowser.sortGroup.popular" },
+    {
+      value: "popular_month",
+      labelKey: "ui.botBrowser.sort.hotThisMonth",
+      groupKey: "ui.botBrowser.sortGroup.popular",
+    },
+    { value: "rated_week", labelKey: "ui.botBrowser.sort.topRatedWeek", groupKey: "ui.botBrowser.sortGroup.quality" },
+    { value: "rated_all", labelKey: "ui.botBrowser.sort.topRatedAllTime", groupKey: "ui.botBrowser.sortGroup.quality" },
+    { value: "newest", labelKey: "ui.botBrowser.sort.newest", groupKey: "ui.botBrowser.sortGroup.discovery" },
+    { value: "updated", labelKey: "ui.botBrowser.sort.recentlyUpdated", groupKey: "ui.botBrowser.sortGroup.discovery" },
+    { value: "recent_hits", labelKey: "ui.botBrowser.sort.recentHits", groupKey: "ui.botBrowser.sortGroup.discovery" },
+    { value: "random", labelKey: "ui.botBrowser.sort.random", groupKey: "ui.botBrowser.sortGroup.discovery" },
   ],
   features: [
-    { key: "images", label: "Image Gallery", icon: "🖼️" },
-    { key: "lore", label: "Lorebook", icon: "📖" },
-    { key: "expressions", label: "Expressions", icon: "😊" },
-    { key: "greetings", label: "Alt Greetings", icon: "💬" },
+    { key: "images", labelKey: "ui.botBrowser.feature.images", icon: "🖼️" },
+    { key: "lore", labelKey: "ui.botBrowser.feature.lorebook", icon: "📖" },
+    { key: "expressions", labelKey: "ui.botBrowser.feature.expressions", icon: "😊" },
+    { key: "greetings", labelKey: "ui.botBrowser.feature.greetings", icon: "💬" },
   ],
   hasSortDirection: true,
   hasTokenFilters: true,
@@ -643,7 +662,7 @@ const chubProvider: ProviderConfig = {
     if (p.features.expressions) params.set("require_expressions", "true");
     if (p.features.greetings) params.set("require_alternate_greetings", "true");
     const res = await fetch(`/api/bot-browser/chub/search?${params}`);
-    if (!res.ok) throw new Error("Search failed");
+    if (!res.ok) throw new Error(translate("ui.botBrowser.searchFailed"));
     const raw = await res.json();
     const data = raw?.data ?? raw;
     const nodes = data?.nodes ?? [];
@@ -667,19 +686,19 @@ const chubProvider: ProviderConfig = {
     return {
       cards: nodes.map((n: any) => ({
         id: n.fullPath,
-        name: n.name || "Unnamed",
+        name: n.name || translate("ui.cardUpdate.unnamed"),
         creator: (n.fullPath || "").split("/")[0] || "",
         tagline: n.tagline || "",
         tags: n.topics || [],
         avatarUrl: `/api/bot-browser/chub/avatar/${encodeProxyPath(n.fullPath)}`,
         stat1: n.starCount || 0,
-        stat1Label: "Downloads",
+        stat1Label: translate("ui.botBrowser.stat.downloads"),
         stat1Icon: "download" as const,
         stat2: n.nChats || 0,
-        stat2Label: "Chats",
+        stat2Label: translate("ui.botBrowser.stat.chats"),
         stat2Icon: "message" as const,
         stat3: n.nTokens || 0,
-        stat3Label: "Tokens",
+        stat3Label: translate("ui.botBrowser.stat.tokens"),
         stat3Icon: "hash" as const,
         // Current Chub search rows can omit the boolean while still returning
         // the canonical NSFW topic (including Kathrin Vaughan).
@@ -731,16 +750,16 @@ const jannyProvider: ProviderConfig = {
   defaultSort: "newest",
   pageSize: 80,
   sortOptions: [
-    { value: "newest", label: "🆕 Newest", group: "Date" },
-    { value: "oldest", label: "🕐 Oldest", group: "Date" },
-    { value: "tokens_desc", label: "📊 Most Tokens", group: "Tokens" },
-    { value: "tokens_asc", label: "📊 Least Tokens", group: "Tokens" },
-    { value: "relevant", label: "🔍 Relevance", group: "Search" },
+    { value: "newest", labelKey: "ui.botBrowser.sort.newest", groupKey: "ui.botBrowser.sortGroup.date" },
+    { value: "oldest", labelKey: "ui.botBrowser.sort.oldest", groupKey: "ui.botBrowser.sortGroup.date" },
+    { value: "tokens_desc", labelKey: "ui.botBrowser.sort.mostTokens", groupKey: "ui.botBrowser.sortGroup.tokens" },
+    { value: "tokens_asc", labelKey: "ui.botBrowser.sort.leastTokens", groupKey: "ui.botBrowser.sortGroup.tokens" },
+    { value: "relevant", labelKey: "ui.botBrowser.sort.relevance", groupKey: "ui.botBrowser.sortGroup.search" },
   ],
   features: [],
   hasSortDirection: false,
   hasTokenFilters: true,
-  extraToggles: [{ key: "showLowQuality", label: "Show Low Quality", icon: "🚫" }],
+  extraToggles: [{ key: "showLowQuality", labelKey: "ui.botBrowser.toggle.lowQuality", icon: "🚫" }],
   nsfwAvailable: true,
   nsfwMode: "free",
   search: async (p) => {
@@ -749,9 +768,9 @@ const jannyProvider: ProviderConfig = {
     // Cloudflare sees a real browser TLS fingerprint + the user's cf_clearance cookie.
     const fetchToken = async (force = false): Promise<string> => {
       const tokenRes = await fetch(`/api/bot-browser/janny/token${force ? "?force=1" : ""}`);
-      if (!tokenRes.ok) throw new Error("Could not obtain JannyAI token");
+      if (!tokenRes.ok) throw new Error(translate("ui.botBrowser.janny.tokenFailed"));
       const { token: t } = await tokenRes.json();
-      if (!t) throw new Error("JannyAI token unavailable");
+      if (!t) throw new Error(translate("ui.botBrowser.janny.tokenFailed"));
       return t;
     };
     let token = await fetchToken();
@@ -831,11 +850,9 @@ const jannyProvider: ProviderConfig = {
       }
       if (!res.ok) {
         if (res.status === 403) {
-          throw new Error(
-            "JannyAI is blocking the request (Cloudflare). Visit https://jannyai.com once in this browser to clear the challenge, then retry.",
-          );
+          throw new Error(translate("ui.botBrowser.janny.blocked"));
         }
-        throw new Error(`JannyAI search error ${res.status}`);
+        throw new Error(translate("ui.botBrowser.janny.searchError", { status: res.status }));
       }
       const raw = await res.json();
       return raw?.results?.[0];
@@ -871,13 +888,13 @@ const jannyProvider: ProviderConfig = {
     return {
       cards: hits.map((h: any) => ({
         id: h.id || "",
-        name: h.name || "Unnamed",
+        name: h.name || translate("ui.cardUpdate.unnamed"),
         creator: h.creatorUsername || "",
         tagline: (h.description || "").replace(/<[^>]*>/g, "").slice(0, 200),
         tags: jannyTagNames(h.tagIds),
         avatarUrl: h.avatar ? `/api/bot-browser/janny/avatar/${encodeProxyPath(h.avatar)}` : "",
         stat1: h.totalToken || 0,
-        stat1Label: "Tokens",
+        stat1Label: translate("ui.botBrowser.stat.tokens"),
         stat1Icon: "hash" as const,
         stat2: 0,
         stat2Label: "",
@@ -1132,12 +1149,12 @@ const pygmalionProvider: ProviderConfig = {
   defaultSort: "downloads",
   pageSize: 48,
   sortOptions: [
-    { value: "downloads", label: "⬇️ Downloads" },
-    { value: "stars", label: "⭐ Stars" },
-    { value: "views", label: "👁️ Views" },
-    { value: "approved_at", label: "🆕 Newest" },
-    { value: "token_count", label: "📝 Tokens" },
-    { value: "display_name", label: "🔤 Name" },
+    { value: "downloads", labelKey: "ui.botBrowser.sort.downloads" },
+    { value: "stars", labelKey: "ui.botBrowser.sort.stars" },
+    { value: "views", labelKey: "ui.botBrowser.sort.views" },
+    { value: "approved_at", labelKey: "ui.botBrowser.sort.newest" },
+    { value: "token_count", labelKey: "ui.botBrowser.sort.tokens" },
+    { value: "display_name", labelKey: "ui.botBrowser.sort.name" },
   ],
   features: [],
   hasSortDirection: true,
@@ -1159,7 +1176,7 @@ const pygmalionProvider: ProviderConfig = {
     const res = await fetch(`/api/bot-browser/pygmalion/search?${params}`);
     if (!res.ok) {
       await throwIfPygmalionSessionExpired(res);
-      throw new Error("Search failed");
+      throw new Error(translate("ui.botBrowser.searchFailed"));
     }
     const data = await res.json();
     const chars = data?.characters || [];
@@ -1176,19 +1193,19 @@ const pygmalionProvider: ProviderConfig = {
         }
         return {
           id: c.id || "",
-          name: c.displayName || "Unnamed",
+          name: c.displayName || translate("ui.cardUpdate.unnamed"),
           creator: owner.username || owner.displayName || "",
           tagline: c.description || "",
           tags: Array.isArray(c.tags) ? c.tags : [],
           avatarUrl: avatarProxyUrl,
           stat1: c.downloads || 0,
-          stat1Label: "Downloads",
+          stat1Label: translate("ui.botBrowser.stat.downloads"),
           stat1Icon: "download" as const,
           stat2: c.stars || 0,
-          stat2Label: "Stars",
+          stat2Label: translate("ui.botBrowser.stat.stars"),
           stat2Icon: "star" as const,
           stat3: c.chatCount || 0,
-          stat3Label: "Chats",
+          stat3Label: translate("ui.botBrowser.stat.chats"),
           stat3Icon: "message" as const,
           nsfw: !!c.isSensitive,
           externalUrl: `https://pygmalion.chat/character/${c.id}`,
@@ -1238,16 +1255,16 @@ const wyvernProvider: ProviderConfig = {
   defaultSort: "popular",
   pageSize: 48,
   sortOptions: [
-    { value: "popular", label: "🔥 Popular" },
-    { value: "nsfw-popular", label: "🔞 Popular NSFW" },
-    { value: "recommended", label: "⭐ Recommended" },
-    { value: "created_at", label: "🆕 New" },
-    { value: "votes", label: "❤️ Most Likes" },
-    { value: "messages", label: "💬 Most Messages" },
+    { value: "popular", labelKey: "ui.botBrowser.plotlight.sortPopular" },
+    { value: "nsfw-popular", labelKey: "ui.botBrowser.sort.popularNsfw" },
+    { value: "recommended", labelKey: "ui.botBrowser.sort.recommended" },
+    { value: "created_at", labelKey: "ui.botBrowser.sort.new" },
+    { value: "votes", labelKey: "ui.botBrowser.sort.mostLikes" },
+    { value: "messages", labelKey: "ui.botBrowser.sort.mostMessages" },
   ],
   features: [
-    { key: "lore", label: "Lorebook", icon: "📖" },
-    { key: "greetings", label: "Alt Greetings", icon: "💬" },
+    { key: "lore", labelKey: "ui.botBrowser.feature.lorebook", icon: "📖" },
+    { key: "greetings", labelKey: "ui.botBrowser.feature.greetings", icon: "💬" },
   ],
   hasSortDirection: false,
   hasTokenFilters: true,
@@ -1260,7 +1277,7 @@ const wyvernProvider: ProviderConfig = {
     if (p.includeTags.length > 0) params.set("tags", p.includeTags.join(","));
     if (!p.nsfw && p.sort !== "nsfw-popular") params.set("rating", "none");
     const res = await fetch(`/api/bot-browser/wyvern/search?${params}`);
-    if (!res.ok) throw new Error("Search failed");
+    if (!res.ok) throw new Error(translate("ui.botBrowser.searchFailed"));
     const data = await res.json();
     let results = data?.results || [];
     // Client-side exclude tag filtering (Wyvern API doesn't support server-side exclude)
@@ -1284,19 +1301,19 @@ const wyvernProvider: ProviderConfig = {
         }
         return {
           id: c.id || "",
-          name: c.name || "Unnamed",
+          name: c.name || translate("ui.cardUpdate.unnamed"),
           creator: creatorName,
           tagline: c.tagline || "",
           tags: Array.isArray(c.tags) ? c.tags : [],
           avatarUrl: avatarProxyUrl,
           stat1: sr.likes || sr.total_likes || c.likes || 0,
-          stat1Label: "Likes",
+          stat1Label: translate("ui.botBrowser.stat.likes"),
           stat1Icon: "heart" as const,
           stat2: sr.messages || sr.total_messages || c.messages || 0,
-          stat2Label: "Messages",
+          stat2Label: translate("ui.botBrowser.stat.messages"),
           stat2Icon: "message" as const,
           stat3: sr.views || sr.total_views || c.views || 0,
-          stat3Label: "Views",
+          stat3Label: translate("ui.botBrowser.stat.views"),
           stat3Icon: "eye" as const,
           nsfw: !!(c.rating && c.rating !== "none"),
           externalUrl: `https://app.wyvern.chat/characters/${c.id}`,
@@ -1389,8 +1406,8 @@ const datacatProvider: ProviderConfig = {
   defaultSort: "relevance",
   pageSize: 80,
   sortOptions: [
-    { value: "relevance", label: "🔍 Relevance" },
-    { value: "fresh", label: "🔥 Fresh" },
+    { value: "relevance", labelKey: "ui.botBrowser.sort.relevance" },
+    { value: "fresh", labelKey: "ui.botBrowser.sort.fresh" },
   ],
   features: [],
   hasSortDirection: false,
@@ -1420,7 +1437,7 @@ const datacatProvider: ProviderConfig = {
         limitWeek: "0",
       });
       const res = await fetch(`/api/bot-browser/datacat/fresh?${params}`);
-      if (!res.ok) throw new Error("Search failed");
+      if (!res.ok) throw new Error(translate("ui.botBrowser.searchFailed"));
       const data = await res.json();
       // Response shape: { success, sortBy, windows: { last24h: { count, characters: [...] }, thisWeek: {...} } }
       const last24h = data?.windows?.last24h || data?.last24h;
@@ -1437,7 +1454,7 @@ const datacatProvider: ProviderConfig = {
       if (tagIds.length > 0) params.set("tagIds", tagIds.join(","));
       if (trimmedQuery) params.set("q", trimmedQuery);
       const res = await fetch(`/api/bot-browser/datacat/recent?${params}`);
-      if (!res.ok) throw new Error("Search failed");
+      if (!res.ok) throw new Error(translate("ui.botBrowser.searchFailed"));
       const data = await res.json();
       list = data?.characters || [];
       totalCount = data?.totalCount || list.length;
@@ -1477,16 +1494,16 @@ const datacatProvider: ProviderConfig = {
         const charId = c.characterId || c.character_id || c.id || "";
         return {
           id: charId,
-          name: c.chatName || c.chat_name || c.name || "Unnamed",
+          name: c.chatName || c.chat_name || c.name || translate("ui.cardUpdate.unnamed"),
           creator: c.creatorName || c.creator_name || "",
           tagline: (c.description || "").replace(/<[^>]*>/g, "").slice(0, 200),
           tags: tagNames,
           avatarUrl: avatarProxyUrl,
           stat1: c.chatCount || c.chat_count || 0,
-          stat1Label: "Chats",
+          stat1Label: translate("ui.botBrowser.stat.chats"),
           stat1Icon: "message" as const,
           stat2: c.totalTokens || c.total_tokens || 0,
-          stat2Label: "Tokens",
+          stat2Label: translate("ui.botBrowser.stat.tokens"),
           stat2Icon: "hash" as const,
           stat3: 0,
           stat3Label: "",
@@ -1700,7 +1717,7 @@ const chubLorebookProvider: ProviderConfig = {
     if (p.includeTags.length > 0) params.set("tags", p.includeTags.join(","));
     if (p.excludeTags.length > 0) params.set("excludeTags", p.excludeTags.join(","));
     const res = await fetch(`/api/bot-browser/chub/lorebooks/search?${params}`);
-    if (!res.ok) throw new Error("Search failed");
+    if (!res.ok) throw new Error(translate("ui.botBrowser.searchFailed"));
     const raw = await res.json();
     const data = raw?.data ?? raw;
     const nodes = Array.isArray(data?.nodes) ? data.nodes : [];
@@ -1714,20 +1731,20 @@ const chubLorebookProvider: ProviderConfig = {
         const markedNsfw = n.nsfw_image === true || topics.some((topic) => topic.toLowerCase().includes("nsfw"));
         return {
           id: fullPath,
-          name: String(n.name ?? "").trim() || "Unnamed",
+          name: String(n.name ?? "").trim() || translate("ui.cardUpdate.unnamed"),
           // fullPath is `lorebooks/<creator>/<slug>`.
           creator: fullPath.split("/")[1] || "",
           tagline: n.tagline || "",
           tags: topics,
           avatarUrl: `/api/bot-browser/chub/avatar/${encodeProxyPath(fullPath)}`,
           stat1: n.starCount || 0,
-          stat1Label: "Downloads",
+          stat1Label: translate("ui.botBrowser.stat.downloads"),
           stat1Icon: "download" as const,
           stat2: n.n_favorites || 0,
-          stat2Label: "Favorites",
+          stat2Label: translate("ui.botBrowser.stat.favorites"),
           stat2Icon: "heart" as const,
           stat3: n.nTokens || 0,
-          stat3Label: "Tokens",
+          stat3Label: translate("ui.botBrowser.stat.tokens"),
           stat3Icon: "hash" as const,
           nsfw: markedNsfw,
           blurCover: markedNsfw && !p.nsfw,
@@ -2060,7 +2077,7 @@ export function BotBrowserView() {
     } catch (err) {
       if (seq !== searchSeqRef.current) return;
       if (err instanceof PygmalionSessionExpiredError) expirePygmalionSession();
-      else setError(err instanceof Error ? err.message : "Search failed");
+      else setError(err instanceof Error ? err.message : localizeUi("ui.botBrowser.searchFailed"));
       setResults([]);
     } finally {
       if (seq === searchSeqRef.current) setLoading(false);
@@ -2079,6 +2096,7 @@ export function BotBrowserView() {
     maxTokens,
     features,
     extraToggles,
+    localizeUi,
   ]);
 
   useEffect(() => {
@@ -2680,12 +2698,12 @@ export function BotBrowserView() {
   const activeProviderName = providerName(provider);
 
   const sortGroups = useMemo(() => {
-    const groups: { label: string; options: SortOption[] }[] = [];
+    const groups: { labelKey: string; options: SortOption[] }[] = [];
     for (const opt of provider.sortOptions) {
-      const groupLabel = opt.group || "";
-      let group = groups.find((g) => g.label === groupLabel);
+      const labelKey = opt.groupKey ?? "";
+      let group = groups.find((g) => g.labelKey === labelKey);
       if (!group) {
-        group = { label: groupLabel, options: [] };
+        group = { labelKey, options: [] };
         groups.push(group);
       }
       group.options.push(opt);
@@ -3162,8 +3180,8 @@ export function BotBrowserView() {
                   options={sortGroups.flatMap((group) =>
                     group.options.map((opt) => ({
                       value: opt.value,
-                      label: (opt.labelKey ? localizeUi(opt.labelKey) : opt.label) ?? "",
-                      group: group.label || undefined,
+                      label: localizeUi(opt.labelKey),
+                      group: group.labelKey ? localizeUi(group.labelKey) : undefined,
                     })),
                   )}
                 />
@@ -3372,7 +3390,7 @@ export function BotBrowserView() {
                             className="accent-[var(--primary)]"
                           />
                           <span>
-                            {f.icon} {f.label}
+                            {f.icon} {localizeUi(f.labelKey)}
                           </span>
                         </label>
                       ))}
@@ -3384,7 +3402,7 @@ export function BotBrowserView() {
                             className="accent-[var(--primary)]"
                           />
                           <span>
-                            {t.icon} {t.label}
+                            {t.icon} {localizeUi(t.labelKey)}
                           </span>
                         </label>
                       ))}
@@ -4327,9 +4345,9 @@ function DetailView({
                         onChange={() => onTagImportModeChange(option.value)}
                         className="sr-only"
                       />
-                      <span className="block text-[0.6875rem] font-medium">{option.label}</span>
+                      <span className="block text-[0.6875rem] font-medium">{localizeUi(option.label)}</span>
                       <span className="block text-[0.5625rem] leading-snug text-[var(--muted-foreground)]">
-                        {option.description}
+                        {localizeUi(option.description)}
                       </span>
                     </label>
                   ))}
@@ -4366,7 +4384,7 @@ function DetailView({
                       const I = STAT_ICONS[card.stat1Icon];
                       return <I size="0.75rem" />;
                     })()}{" "}
-                    {fmtNum(card.stat1)} {card.stat1Label.toLowerCase()}
+                    {fmtNum(card.stat1)} {card.stat1Label}
                   </span>
                 )}
                 {card.stat2 > 0 && card.stat2Label && (
@@ -4375,7 +4393,7 @@ function DetailView({
                       const I = STAT_ICONS[card.stat2Icon];
                       return <I size="0.75rem" />;
                     })()}{" "}
-                    {fmtNum(card.stat2)} {card.stat2Label.toLowerCase()}
+                    {fmtNum(card.stat2)} {card.stat2Label}
                   </span>
                 )}
                 {card.stat3 > 0 && card.stat3Label && (
@@ -4384,7 +4402,7 @@ function DetailView({
                       const I = STAT_ICONS[card.stat3Icon];
                       return <I size="0.75rem" />;
                     })()}{" "}
-                    {fmtNum(card.stat3)} {card.stat3Label.toLowerCase()}
+                    {fmtNum(card.stat3)} {card.stat3Label}
                   </span>
                 )}
               </div>
@@ -4588,7 +4606,7 @@ async function buildCharacterCardPng(avatarUrl: string, charData: Record<string,
   img.crossOrigin = "anonymous";
   await new Promise<void>((resolve, reject) => {
     img.onload = () => resolve();
-    img.onerror = () => reject(new Error("Failed to load avatar image"));
+    img.onerror = () => reject(new Error(translate("editor.colors.avatarLoadFailed")));
     img.src = avatarUrl;
   });
   const canvas = document.createElement("canvas");
@@ -4597,7 +4615,10 @@ async function buildCharacterCardPng(avatarUrl: string, charData: Record<string,
   const ctx = canvas.getContext("2d")!;
   ctx.drawImage(img, 0, 0);
   const pngBlob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Canvas toBlob failed"))), "image/png");
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error(translate("ui.botBrowser.detailview.downloadFailed")))),
+      "image/png",
+    );
   });
   const pngBuf = new Uint8Array(await pngBlob.arrayBuffer());
 
@@ -4673,7 +4694,7 @@ async function buildCharacterCardPng(avatarUrl: string, charData: Record<string,
       break;
     }
   }
-  if (iendOffset === -1) throw new Error("Could not find IEND chunk in PNG");
+  if (iendOffset === -1) throw new Error(translate("ui.botBrowser.detailview.downloadFailed"));
 
   // Build final PNG: everything before IEND + our tEXt chunk + IEND
   const beforeIend = pngBuf.slice(0, iendOffset);

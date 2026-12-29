@@ -245,6 +245,7 @@ import { useQuoteFormatter } from "../../hooks/use-quote-formatter";
 import { LorebookAssignmentSection } from "../lorebooks/LorebookAssignmentSection";
 import { ConvoProfileFields } from "../characters/ConvoProfileFields";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
+import { translate } from "../../localization/i18n";
 import {
   mergeAuthoritativePersonaEditorDraft,
   personaEditorFieldsDifferingFromBaseline,
@@ -287,34 +288,8 @@ const PERSONA_CARD_SECTIONS = [
 const PERSONA_METADATA_HELP =
   "Use metadata for identity, sharing, and library organization. Name is injected as your persona name, creator/version help track authorship and revisions, tags make the persona searchable, and creator notes stay private.";
 
-const PERSONA_DESCRIPTION_HELP =
-  "Your persona's general identity and role. This is sent in prompts so the AI knows who you are in the scene.";
-
-const PERSONA_PERSONALITY_HELP = "Your temperament, behavior, speech habits, preferences, and emotional patterns.";
-
-const PERSONA_BACKSTORY_HELP =
-  "History, origin, important relationships, and formative events that explain your persona.";
-
-const PERSONA_APPEARANCE_HELP =
-  "Physical description, clothing, posture, distinguishing marks, and visual details the model should remember.";
-
-const PERSONA_SCENARIO_HELP =
-  "Your default situation or context for roleplays. Use it to establish where your persona starts and what is already true.";
-
-const PERSONA_LOREBOOK_HELP =
-  "Attach lorebook/world-info entries to this persona. Entries can be used as extra context when your persona needs private background, abilities, or relationships.";
-
 const PERSONA_SPRITES_HELP =
   "Upload sprites one by one, or use Upload Folder to bulk-import a folder of PNGs. Each filename becomes the expression name, for example admiration.png becomes admiration. To rotate variants, share a prefix before an underscore, for example happy_01.png and happy_blush.png. Persona sprites can be used in Game Mode and roleplay with the Expression Engine. Use transparent PNGs for best results.";
-
-const PERSONA_COLORS_HELP =
-  "Name color is applied to your persona's display name in chat. Gradients use CSS linear-gradient. Dialogue color applies to text inside dialogue quotation marks and can optionally be bolded from Settings. Box color sets the background color of your persona's message bubble. An empty dialogue color uses the default from Settings › Appearance; other empty fields use theme colors.";
-
-const PERSONA_STATS_HELP =
-  "Status bars represent your persona's physical and mental state, such as hunger, energy, or mood. The Persona Stats agent adjusts values realistically based on what happens in the narrative. Bars are displayed in the HUD widget during chat with color-coded gradients. Values set here serve as the initial defaults for new conversations.";
-
-const PERSONA_RPG_ATTRIBUTES_HELP =
-  "HP is injected into the prompt so the AI knows your persona's current health. Attributes are custom stats, like STR or DEX, that define your persona's capabilities. The Character Tracker agent can adjust values based on combat, healing, and narrative events. Values set here serve as the initial/default state for new conversations.";
 
 /** UI overhaul: plain names for the sections in the editor's left rail. */
 const OVERHAUL_SECTION_LABELS: Record<TabId, string> = {
@@ -2042,7 +2017,7 @@ export function PersonaEditor() {
 
     const response = await fetch(src);
     if (!response.ok) {
-      throw new Error("Failed to read persona avatar");
+      throw new Error(translate("ui.personas.personaeditor.avatarReadFailed"));
     }
 
     const blob = await response.blob();
@@ -3717,7 +3692,7 @@ function PersonaColorsTab({
         <SectionHeader
           title={localizeUi("ui.personas.personacolorstab.personaColors")}
           subtitle={localizeUi("ui.personas.personacolorstab.customizeHowYourPersonaAppearsInChatsColorsAre")}
-          helpText={PERSONA_COLORS_HELP}
+          helpText={localizeUi("ui.cards.cardcolorssection.personaColorsHelp")}
         />
       }
       id={personaId}
@@ -3827,7 +3802,10 @@ function PersonaStatsTab({
   const addBar = () => {
     save({
       ...parsed,
-      bars: [...parsed.bars, { name: "New Stat", value: 100, max: 100, color: "#38bdf8" }],
+      bars: [
+        ...parsed.bars,
+        { name: localizeUi("ui.cards.cardstatssection.newStat"), value: 100, max: 100, color: "#38bdf8" },
+      ],
     });
   };
 
@@ -4045,7 +4023,7 @@ function PersonaStatsTab({
       <SectionHeader
         title={localizeUi("ui.personas.personastatstab.personaStatusBars")}
         subtitle={localizeUi("ui.personas.personastatstab.trackYourPersonaSPhysicalAndMentalNeedsThese")}
-        helpText={PERSONA_STATS_HELP}
+        helpText={localizeUi("ui.cards.cardstatssection.personaStatsHelp")}
       />
 
       <SettingsSwitch
@@ -4171,7 +4149,7 @@ function PersonaStatsTab({
         <SectionHeader
           title={localizeUi("ui.personas.personastatstab.rpgAttributes")}
           subtitle={localizeUi("ui.personas.personastatstab.defineYourPersonaSRpgStatsStrDexEtc")}
-          helpText={PERSONA_RPG_ATTRIBUTES_HELP}
+          helpText={localizeUi("ui.cards.cardstatssection.personaAttributesHelp")}
         />
 
         <SettingsSwitch
@@ -4653,42 +4631,62 @@ function PersonaCharacterSheetSection({
 }
 
 const PERSONA_VERSION_COMPARE_FIELDS: Array<{ key: keyof PersonaCardSnapshot; label: string; labelKey?: string }> = [
-  { key: "name", label: "Name" },
-  { key: "creator", label: "Creator" },
-  { key: "creatorNotes", label: "Creator notes" },
+  { key: "name", label: "Name", labelKey: "ui.characters.metadatatab.name" },
+  { key: "creator", label: "Creator", labelKey: "ui.characters.metadatatab.creator" },
+  { key: "creatorNotes", label: "Creator notes", labelKey: "ui.characters.metadatatab.creatorNotes" },
   { key: "summary", label: "Summary", labelKey: "ui.characters.summary.label" },
   { key: "mes_example", label: "Example dialogue", labelKey: "chat.settings.inlineEditor.fields.exampleDialogue" },
-  { key: "description", label: "Description" },
-  { key: "personality", label: "Personality" },
-  { key: "scenario", label: "Scenario" },
-  { key: "backstory", label: "Backstory" },
-  { key: "appearance", label: "Appearance" },
+  { key: "description", label: "Description", labelKey: "chat.settings.inlineEditor.fields.description" },
+  { key: "personality", label: "Personality", labelKey: "chat.settings.inlineEditor.fields.personality" },
+  { key: "scenario", label: "Scenario", labelKey: "chat.settings.inlineEditor.fields.scenario" },
+  { key: "backstory", label: "Backstory", labelKey: "chat.settings.inlineEditor.fields.backstory" },
+  { key: "appearance", label: "Appearance", labelKey: "chat.settings.inlineEditor.fields.appearance" },
   { key: "publicFace", label: "Public summary", labelKey: "chat.settings.inlineEditor.fields.publicFace" },
-  { key: "imageAppearance", label: "Image appearance override" },
-  { key: "imageAppearanceEnabled", label: "Use Image Appearance Override" },
+  {
+    key: "imageAppearance",
+    label: "Image appearance override",
+    labelKey: "ui.characters.characterversionhistorypanel.field.imageAppearanceOverride",
+  },
+  {
+    key: "imageAppearanceEnabled",
+    label: "Use Image Appearance Override",
+    labelKey: "ui.characters.characterversionhistorypanel.field.useImageAppearanceOverride",
+  },
   { key: "imageNegativeTags", label: "Negative image tags", labelKey: "ui.cards.appearanceImageTags.negativeTags" },
   { key: "wardrobe", label: "Wardrobe", labelKey: "ui.cards.wardrobe.title" },
-  { key: "characterSheetImageId", label: "Character sheet" },
-  { key: "useCharacterSheetAsReference", label: "Use Character Sheet as Reference" },
-  { key: "avatarCrop", label: "Avatar Crop" },
-  { key: "nameColor", label: "Name Color" },
-  { key: "dialogueColor", label: "Dialogue Color" },
-  { key: "boxColor", label: "Box Color" },
-  { key: "personaStats", label: "Persona Stats" },
+  { key: "characterSheetImageId", label: "Character sheet", labelKey: "ui.characters.charactersheet.title" },
+  {
+    key: "useCharacterSheetAsReference",
+    label: "Use Character Sheet as Reference",
+    labelKey: "ui.characters.characterversionhistorypanel.field.useCharacterSheetAsReference",
+  },
+  { key: "avatarCrop", label: "Avatar crop", labelKey: "ui.ui.avatarcropwidget.avatarCrop" },
+  { key: "nameColor", label: "Name Color", labelKey: "ui.characters.characterversionhistorypanel.field.nameColor" },
+  {
+    key: "dialogueColor",
+    label: "Dialogue Color",
+    labelKey: "ui.characters.characterversionhistorypanel.field.dialogueColor",
+  },
+  { key: "boxColor", label: "Box Color", labelKey: "ui.characters.characterversionhistorypanel.field.boxColor" },
+  { key: "personaStats", label: "Persona stats", labelKey: "ui.chat.personastatswidget.personaStats" },
   {
     key: "trackerCustomFieldDefaults",
     label: "Tracker Custom Fields",
     labelKey: "ui.characters.statstab.trackerCustomFields",
   },
-  { key: "tags", label: "Tags" },
+  { key: "tags", label: "Tags", labelKey: "ui.cards.wardrobe.tags" },
   { key: "nameAliases", label: "Other names", labelKey: "ui.cards.otherNames.label" },
-  { key: "savedStatusOptions", label: "Saved Status Options" },
+  {
+    key: "savedStatusOptions",
+    label: "Saved Status Options",
+    labelKey: "ui.characters.characterversionhistorypanel.field.savedStatusOptions",
+  },
   {
     key: "convoDisplayName",
     label: "Conversation display name",
     labelKey: "ui.characters.convoprofilefields.conversationDisplayName",
   },
-  { key: "aboutMe", label: "About me" },
+  { key: "aboutMe", label: "About me", labelKey: "ui.characters.convoprofilefields.aboutMe" },
 ];
 
 function buildCurrentPersonaSnapshot(formData: PersonaFormData): PersonaCardSnapshot {
@@ -4758,7 +4756,8 @@ function formatPersonaVersionValue(data: PersonaCardSnapshot, key: keyof Persona
   // the generic empty-value bail-out: a snapshot written before this field existed
   // has "" here, and that means Off — rendering it blank would make an old version
   // look unchanged against a new one that explicitly stores "false".
-  if (key === "imageAppearanceEnabled") return value === "true" ? "On" : "Off";
+  if (key === "imageAppearanceEnabled")
+    return translate(value === "true" ? "commandCenter.values.on" : "commandCenter.values.off");
   if (!value.trim()) return "";
   if (
     key === "avatarCrop" ||
@@ -5178,7 +5177,7 @@ function PersonaCardTab({
       sectionId: "persona-card-description",
       title: localizeUi("chat.settings.inlineEditor.fields.description"),
       subtitle: localizeUi("ui.personas.descriptiontab.yourGeneralDescriptionThisIsSentInEveryPrompt"),
-      helpText: PERSONA_DESCRIPTION_HELP,
+      helpText: localizeUi("ui.cards.cardstorysection.personaDescriptionHelp"),
       placeholder: localizeUi("ui.personas.descriptiontab.describeWhoYouAreYourRoleInTheStory") + " " + seedHint,
     },
     {
@@ -5187,7 +5186,7 @@ function PersonaCardTab({
       mariField: "personality",
       title: localizeUi("chat.settings.inlineEditor.fields.personality"),
       subtitle: localizeUi("ui.personas.personacardtab.yourPersonalityTraitsTemperamentAndBehavioralPatterns"),
-      helpText: PERSONA_PERSONALITY_HELP,
+      helpText: localizeUi("ui.cards.cardstorysection.personaPersonalityHelp"),
       placeholder: localizeUi("ui.personas.personacardtab.calmAndAnalyticalButQuickToActWhenSomeone") + " " + seedHint,
       rows: 8,
     },
@@ -5197,7 +5196,7 @@ function PersonaCardTab({
       mariField: "backstory",
       title: localizeUi("chat.settings.inlineEditor.fields.backstory"),
       subtitle: localizeUi("ui.personas.personacardtab.yourCharacterSHistoryOriginStoryAndFormativeLife"),
-      helpText: PERSONA_BACKSTORY_HELP,
+      helpText: localizeUi("ui.cards.cardstorysection.personaBackstoryHelp"),
       placeholder: localizeUi("ui.personas.personacardtab.grewUpInAFrontierTownApprenticedUnderA") + " " + seedHint,
       rows: 12,
     },
@@ -5209,7 +5208,7 @@ function PersonaCardTab({
       subtitle: localizeUi(
         "ui.personas.personacardtab.physicalDescriptionHeightBuildHairEyesClothingDistinguishingFeatures",
       ),
-      helpText: PERSONA_APPEARANCE_HELP,
+      helpText: localizeUi("ui.cards.cardstorysection.appearanceHelp"),
       placeholder:
         localizeUi("ui.personas.personacardtab.averageHeightDarkHairWornLoosePrefersPracticalClothing") +
         " " +
@@ -5222,7 +5221,7 @@ function PersonaCardTab({
       mariField: "scenario",
       title: localizeUi("chat.settings.inlineEditor.fields.scenario"),
       subtitle: localizeUi("ui.personas.personacardtab.yourDefaultSituationOrContextWithinRoleplays"),
-      helpText: PERSONA_SCENARIO_HELP,
+      helpText: localizeUi("ui.cards.cardstorysection.personaScenarioHelp"),
       placeholder:
         localizeUi("ui.personas.personacardtab.aWanderingAdventurerSeekingAnswersAboutAMysteriousArtifact") +
         " " +
@@ -5311,7 +5310,7 @@ function PersonaLorebookTab({ personaId, personaName }: { personaId: string; per
       <SectionHeader
         title={localizeUi("ui.personas.personalorebooktab.personaLorebook")}
         subtitle={localizeUi("ui.personas.personalorebooktab.worldBuildingEntriesAttachedToYourPersona")}
-        helpText={PERSONA_LOREBOOK_HELP}
+        helpText={localizeUi("ui.personas.personaeditor.lorebookHelp")}
       />
       <LorebookAssignmentSection ownerType="persona" ownerId={personaId} ownerName={personaName} />
     </div>

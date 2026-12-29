@@ -9,7 +9,7 @@ When Marinara builds the text it sends to the AI, it swaps each `{{tag}}` for it
 You can type macros in these places:
 
 - Character fields in the **Character Editor**: Description, Personality, Backstory, Appearance, Scenario, Public summary, Example Dialogue, System Prompt, Post-History Instructions, and the **Depth Prompt**.
-- Persona fields in the **Persona Editor** (the same card fields).
+- Persona fields in the **Persona Editor** (the same card fields, except System Prompt, Post-History Instructions and **Depth Prompt**, which personas do not have).
 - Lorebook entry Description and Content fields.
 - Prompt preset sections in the **Preset Editor**.
 - Regex script Find, Replace, and Trim fields.
@@ -132,7 +132,7 @@ Use Outlet macros in preset prompt sections and in a Conversation chat's prompt 
 
 > **Note:** `{{lorebooksize::ID}}` is deprecated. To order entries automatically, choose **Growing** in **Lorebook Writer** instead.
 
-`{{lorebooksize::ID}}` resolves to the total number of entries in the lorebook with the given ID. Replace `ID` with the lorebook's ID, which you can copy from the **Lorebooks** panel. For example, if a lorebook has the ID `V1StGXR8_Z5jdHi6B-myT` and contains 151 entries, `{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}` resolves to `151`.
+`{{lorebooksize::ID}}` resolves to the total number of entries in the lorebook with the given ID. Replace `ID` with the lorebook's ID. To copy it, open the lorebook and click **Copy lorebook ID**. For example, if a lorebook has the ID `V1StGXR8_Z5jdHi6B-myT` and contains 151 entries, `{{lorebooksize::V1StGXR8_Z5jdHi6B-myT}}` resolves to `151`.
 
 Unknown lorebook IDs resolve to `0`. The count includes all entries regardless of whether they are enabled, disabled, or in folders.
 

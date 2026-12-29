@@ -1,6 +1,6 @@
 # Conversation Mode Profiles (Display Name, About Me, Behavior)
 
-Every character and persona has a small chat-app profile for Conversation Mode: a display name, an "about me" bio and a behavior instruction. These fields are never used in Roleplay or Game Mode.
+Every character and persona has a small chat-app profile for Conversation Mode: a display name and an "about me" bio. Characters also have a behavior instruction. These fields are never used in Roleplay or Game Mode.
 
 This is not a chat setup (a saved set of chat options, see [Chat Setups](../chats/settings-profiles.md)). New to the mode? Read [Conversation Mode: Getting Started](getting-started.md) first. A persona is the character card that stands for you.
 
@@ -11,7 +11,7 @@ The fields are in the editor's **Convo profile** part.
 1. Open the character in the **Character Editor**, or the persona in the **Persona Editor**. To get there, open **Library** > **Characters** or **Library** > **Personas**, then click the card (see [Creating and Editing Characters](../characters/creating-and-editing-characters.md) and [User Personas](../characters/personas.md)).
 2. Under **On this card** (**On this persona** for a persona), click **Convo profile**.
 
-It holds **Convo Display Name**, **About Me** and **Convo Behavior**. On a character it also has **Weekly schedule** (with **Edit schedule** or **Create schedule**, see [schedules](schedules.md)). Directions for that character's selfies moved to **Images** as **Selfie instructions** (see [Selfies](selfies.md)).
+It holds **Convo Display Name** and **About Me**. On a character it also has **Convo Behavior** and **Weekly schedule** (with **Edit schedule** or **Create schedule**, see [schedules](schedules.md)). Directions for that character's selfies moved to **Images** as **Selfie instructions** (see [Selfies](selfies.md)).
 
 ## Set a display name
 
@@ -35,7 +35,7 @@ If it did not work: the wand button is missing on a card that is not saved yet. 
 
 ## Set Convo Behavior
 
-**Convo Behavior** is an instruction for how the character or persona acts in Conversation Mode, for example: keep replies short and lowercase, and text like a real person. Post-history instructions are prompt text placed after the recent chat history. Keep the default if you are not writing custom prompts. Use **Insertion** to choose where the instruction goes in the prompt:
+**Convo Behavior** is an instruction for how the character acts in Conversation Mode, for example: keep replies short and lowercase, and text like a real person. Post-history instructions are prompt text placed after the recent chat history. Keep the default if you are not writing custom prompts. Use **Insertion** to choose where the instruction goes in the prompt:
 
 | Option | Where the instruction goes |
 | --- | --- |

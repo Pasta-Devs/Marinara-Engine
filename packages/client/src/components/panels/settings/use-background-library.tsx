@@ -52,7 +52,9 @@ export type BackgroundLibraryItem = {
 /** Where a library picture came from, as the source filter and the card badge name it. */
 export type BackgroundSourceKind = "user" | "builtin" | "game_asset";
 
-export function backgroundSourceKind(background: Pick<BackgroundLibraryItem, "source" | "builtIn">): BackgroundSourceKind {
+export function backgroundSourceKind(
+  background: Pick<BackgroundLibraryItem, "source" | "builtIn">,
+): BackgroundSourceKind {
   if (background.source === "game_asset") return "game_asset";
   return background.builtIn ? "builtin" : "user";
 }
@@ -515,17 +517,17 @@ export function useBackgroundLibrary({
   const handleDeleteFolder = useCallback(
     async (folder: BackgroundLibraryFolder, itemCount: number) => {
       const confirmed = await confirmNonEmptyFolderDelete(itemCount, {
-        title: "Delete Background Folder",
+        title: localizeUi("settings.backgroundPicker.deleteFolderTitle"),
         message:
           itemCount > 0
-            ? `Delete “${folder.name}”? Its ${itemCount} background${itemCount === 1 ? "" : "s"} will return to the unfiled list.`
-            : `Delete “${folder.name}”?`,
-        confirmLabel: "Delete Folder",
+            ? localizeUi("settings.backgroundPicker.deleteFolderWithContents", { name: folder.name, count: itemCount })
+            : localizeUi("settings.backgroundPicker.deleteFolder", { name: folder.name }),
+        confirmLabel: localizeUi("settings.backgroundPicker.deleteFolderButton"),
         tone: "destructive",
       });
       if (confirmed) deleteFolder.mutate(folder.id);
     },
-    [deleteFolder],
+    [deleteFolder, localizeUi],
   );
 
   const assignBackground = useCallback(

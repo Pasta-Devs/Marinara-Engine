@@ -14,7 +14,7 @@ This page covers starting, trying and sharing a ruleset. To plan one first (how 
    - The official [5e (SRD 5.1) package](https://github.com/Pasta-Devs/Marinara-Agents/tree/staging/packages/ruleset-5e-2014), a full-size example. Its `ruleset.json` and `catalogs/` are what the Agents page installs.
 2. Change `id` to your own. An id is lowercase letters, digits, and single hyphens, such as `ember-roads`.
 3. Open your copy in a text editor such as Notepad or VS Code, and save it with the `.json` ending. Change `name` first, then the ability names in `sheet`, then `rests` and the `gm` text. [Parts of the file](#parts-of-the-file) lists each key, and [Reference pages](#reference-pages) links the pages that explain them.
-4. Import it (see [Try your ruleset](#try-your-ruleset)). The import checks the whole file and reports what is wrong, line by line, before it saves anything.
+4. Import it (see [Try your ruleset](#try-your-ruleset)). The import checks the whole file before it saves anything, and names the first three problems with their place in the file.
 5. Create a new game (see [Game Mode: Getting Started](../game/getting-started.md)), pick your ruleset under **Rules**, and play a few checks.
 
 If it did not work, see [Troubleshooting](#troubleshooting).
@@ -43,7 +43,7 @@ A mechanic that does not fit these shapes, such as opposed pools or sum pools wi
 
 The same goes for anything else the Engine is missing for your ruleset to work, in checks, sheets, items or fights: [open an issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) on the Engine repository and say what your rules need, rather than bending the rules to fit.
 
-Game Mode resolves a fight with either Marinara's own combat or your ruleset's rules. An optional `battle` block lets Marinara's combat use the numbers on your character sheets: see [Battles](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). An optional `combat` block defines how the ruleset resolves the fight itself: see [Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). The game's **Combat Preference** selects the **Turn-Based** presentation or, when the ruleset defines distance, a **Tactical** battlefield. A ruleset can limit which of these its games use with `combat.styles`, where `classic` is the id of **Turn-Based** (see [Positions: a fight on a board](ruleset-combat.md#positions-a-fight-on-a-board)). How deep a ruleset should go in fights is in [Combat](ruleset-design-guide.md#combat) in the Creator's Guide.
+Game Mode resolves a fight with either Marinara's own combat or your ruleset's rules. An optional `battle` block lets Marinara's combat use the numbers on your character sheets: see [Battles](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat). An optional `combat` block defines how the ruleset resolves the fight itself: see [Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve). The game's **Combat Preference** selects the **Turn-Based** presentation, a **Tactical** battlefield when the ruleset defines distance, or **Narrated**, where the Game Master tells the fight in the story and no rules resolve it. A ruleset can limit which of these its games use with `combat.styles`, where `classic` is the id of **Turn-Based** (see [Positions: a fight on a board](ruleset-combat.md#positions-a-fight-on-a-board)). How deep a ruleset should go in fights is in [Combat](ruleset-design-guide.md#combat) in the Ruleset Design Guide.
 
 ## Parts of the file
 
@@ -106,9 +106,9 @@ Your ruleset appears in the setup wizard's **Rules** choice for new games, and i
 
 ### Change a ruleset you already imported
 
-An imported version is never rewritten. If you import a changed file with the same `version`, the import is refused and asks you to raise the number. A game is tied to the exact version it was created on, so a running campaign never changes its math.
+An imported version is never rewritten. If you import a changed file with the same `version`, the import is refused and asks you to raise the number. A game stays on the version it was created on until the player chooses **Update this game** in its Journal, so an import never changes the math of a running campaign.
 
-While you draft, the loop is: edit, raise `version`, import, start a new game. Old versions stay installed beside the new one until you remove the ruleset from the **Rules** section. Removing a ruleset that a game still uses makes that game say its ruleset is missing until you import it again.
+While you draft, the loop is: edit, raise `version`, import, then start a new game or update the one you test in. Old versions stay installed beside the new one until you remove the ruleset from the **Rules** section. Removing a ruleset that a game still uses makes that game say its ruleset is missing until you import it again.
 
 If you change the shape of the sheet (add, remove, or rename things), raise `sheet.version` too. Existing sheets are read tolerantly: values the new sheet does not know are kept, and missing ones take their defaults.
 
@@ -187,5 +187,5 @@ Only publish rules text you have the right to share. Many systems publish a refe
 - **The import says a name does not exist.** Something in the file points at an id that is not declared, such as a skill naming an ability you removed. The message gives the path to the line.
 - **The import says a version is already installed with different contents.** Raise `version` and import again.
 - **My ruleset is missing from the setup wizard.** Check that **Allow custom Agent imports** is on. While it is off, imported rulesets are left out of new games, and games that already use one keep working.
-- **A game says its ruleset is missing.** The exact version the game was created on is not installed. Import that version of the file again.
+- **A game says its ruleset is missing.** The exact version the game uses is not installed. Import that version of the file again.
 - **My rules need something the Engine cannot do.** If no key or value on the reference pages covers a rule your system needs, [open an issue](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) on the Engine repository. Say what the rule does and give a worked example from play.

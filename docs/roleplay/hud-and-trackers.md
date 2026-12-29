@@ -55,13 +55,13 @@ A value no tracker has filled in yet reads **Not set yet**. Click it to type one
 | **Active Quests** | Quest Tracker | Your current objective |
 | **Custom Tracker** | Custom Tracker | Your own named fields, such as counters or currency |
 
-The **Inventory** widget comes from the **Persona Stats** agent, so turn that on to get both. The **Inventory Tracker** is separate. It sorts entries into three groups, **Currencies**, **Equipped** and **Inventory**, and never lists equipped gear twice.
+The **Inventory** widget sorts entries into three groups, **Currencies**, **Equipped** and **Inventory**, and never lists equipped gear twice.
 
-Each entry appears as a small rounded tag. A quantity, such as `×4`, shows only when it is more than one. To change the quantity of an entry that has only one, turn on add mode or lock mode: both show the quantity control on every entry. Add mode is **Add** under **Edit trackers** in the Tracker panel header, or **Edit trackers** (the pencil) on the Inventory in the Trackers window. [Lock mode](#lock-mode) is explained below.
+Each entry appears as a small rounded tag. A quantity, such as `×4`, shows only when it is more than one. To change the quantity of an entry that has only one, turn on add mode or lock mode: both show the quantity control on every entry. Add mode is **Add** under **Edit trackers** behind the sliders icon in the Tracker panel header, or **Edit trackers** (the pencil) on the Inventory in the Trackers window. [Lock mode](#lock-mode) is explained below.
 
 A [custom agent](../agents/custom-agents.md#what-a-tracker-agent-may-return) can turn on a widget without the agent in the table. Its **Result Type** decides which one. **Game State** turns on **World State**. **Persona Stats**, **Character Tracker**, **Inventory Tracker** and **Custom Tracker** turn on the widget of the agent with that name.
 
-**Present Characters** shows up to three character emoji plus a "+N" count. **Inventory** and **Custom Tracker** show their entries one at a time.
+A section you collapse in the Trackers window shows a small preview: **Inventory** shows the number of entries, and **Custom** shows its fields one at a time.
 
 ## Edit a tracker value
 
@@ -75,11 +75,10 @@ Every field is editable, so you can correct a value the AI got wrong. Your edit 
 
 - **World State**: **Location**, **Date**, **Time**, **Weather**, **Temperature** and custom world fields.
 - **Persona Stats**: a **Status** line, and named bars with a current and a max value. Add or remove bars. A bar with [ranges on the persona's card](../characters/colors-and-stats.md#say-what-a-status-bar-means) also shows the name of its current range. A bar with its own minimum shows both ends, and its value stays between them. With the matching **Persona fields** switched on in the agent, it also shows an **Outfit** line, your custom fields, and your RPG pools such as HP and MP under the bars. Edit and lock them like the bars; pools and custom field names come from the persona and the agent's settings.
-- **Present Characters**: add or remove characters. Edit each one's emoji, name, **Mood**, **Look**, **Outfit**, **Thinks** (private thoughts) and custom fields. You can upload an avatar for each one. The **Auto** button turns "Auto-generate avatars" on or off.
-- **Inventory**: add or remove items. Edit names and quantities.
-- **Inventory Tracker**: add or remove entries under **Currencies**, **Equipped** and **Inventory**. To move an item to another group, remove it and add it there.
+- **Present Characters**: add or remove characters. Edit each one's emoji, name, **Mood**, **Look**, **Outfit**, **Thinks** (private thoughts) and custom fields. You can upload an avatar for each one. In the Tracker Panel and the Trackers window, the sparkles button turns automatic avatars on or off.
+- **Inventory**: add or remove entries under **Currencies**, **Equipped** and **Inventory**. Edit names and quantities. To move an item to another group, remove it and add it there.
 - **Active Quests**: add or remove quests. Each quest has objectives with checkboxes.
-- **Custom Tracker**: add, remove or edit name and value fields.
+- **Custom**: add, remove or edit name and value fields.
 
 To fix many values at once, use the [State Editor](#the-state-editor).
 
@@ -88,7 +87,7 @@ To fix many values at once, use the [State Editor](#the-state-editor).
 Tracker agents overwrite HUD values after each turn. Lock mode lets you protect a value. The next automatic run does not change a locked field. Use lock mode when the AI keeps changing a value to something wrong.
 
 1. Open the tracker.
-2. Click the lock toggle near the top of the tracker (tooltip **Enter lock mode**). A small lock button appears next to each editable value.
+2. Click the lock toggle near the top of the tracker (tooltip **Enter lock mode**). In the Tracker Panel, it is behind the sliders icon in the header. A small lock button appears next to each editable value.
 3. Click the lock button beside the value (tooltip **Lock field**). Locked fields are marked.
 
 To unlock, click the same button again (**Unlock field**). To leave lock mode, click the top toggle again (**Exit lock mode**). Lock mode is shared across the whole HUD, so turning it on in one tracker shows the lock buttons everywhere.
@@ -105,7 +104,7 @@ To update a tracker now instead of waiting for the next message, click the circu
 
 To make a tracker run only when you ask, open **Chat settings → Agents → Trackers control** and turn the tracker on under **Individual tracker schedule**. A manual tracker does not run after every reply.
 
-While at least one tracker is manual, a refresh button appears: in the HUD row on a phone, and next to the Trackers window title on a computer. Click it to run the manual trackers for the current turn.
+While at least one tracker is manual, a refresh button appears: at the top of the chat on a phone, and next to the Trackers window title on a computer. Click it to run the manual trackers for the current turn.
 
 **Agent activity** is the place to re-run all trackers, retry failed agents and use **Clear Trackers**. See [Agent activity](getting-started.md#agent-activity).
 

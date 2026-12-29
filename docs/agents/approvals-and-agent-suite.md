@@ -70,7 +70,7 @@ The result goes into the block as an unsaved draft. Review it, then **Save** or 
 
 ## See cached prompt injections
 
-Before a reply is generated, some writer agents add text to the prompt. This is common for **Prose Guardian**, **Narrative Director** and custom injection agents. The **Cached prompt injections** panel shows that text for the most recent reply. It is a troubleshooting view.
+Before a reply is generated, some agents add text to the prompt. This is common for **Knowledge Retrieval**, **Knowledge Router** and custom injection agents. The **Cached prompt injections** panel shows that text for the most recent reply. It is a troubleshooting view.
 
 Before you start: turn on **Debug mode** (see [Agents overview](agents-overview.md#tell-whether-an-agent-ran)). In a Roleplay chat, open the **Injections** tab of **Agent activity**. See [Agent activity](../roleplay/getting-started.md#agent-activity).
 

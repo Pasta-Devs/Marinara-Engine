@@ -4,10 +4,10 @@ Use this page to design a ruleset's character sheet: abilities, skills, fields a
 
 ## The sheet
 
-- `sections` group things in the editor. Fields, derived values and lists name their section with `section`, and so may abilities, skills and saves: the editor, the game's sheet and the Game Master's sheet block then show them under that heading (a sheet that names no section on them shows them exactly as before). A section may also carry an `untrained` rule (below).
+- `sections` group things in the editor. Fields, derived values and lists name their section with `section`, and so may abilities, skills and saves: the editor, the game's sheet and the Game Master's sheet block then show them under that heading (a sheet that names no section on them shows them under their usual headings). A section may also carry an `untrained` rule (below).
 - `abilities` are the core scores. `skills` and `saves` each may name the ability they roll with, a `cap`, and an `untrained` rule (below).
 - `fields` are single values. Types: `number`, `text`, `longtext`, `boolean`, `enum` (a fixed list of choices), and `dice` (text such as `1d8`). A `text` field or list column may add `suggestions` (Capability API 1.796): up to 40 words offered as chips under it. Clicking a chip adds that word to the field's text, and players can still type anything, such as a ranger's favored enemies out of the creature types. Such a field may also say how many to `pick` (Capability API 1.797), a value from the sheet such as a derived count that grows with class level: the editor says "Choose N", shows how many are picked, and stops offering more chips once N are picked, though typed text is never refused.
-- `derived` values are worked out from other values and cannot be typed over. A sheet may have up to 800 of them (Capability API 1.729; 400 from 1.111, 240 from 1.88, 120 from 1.84, 60 before it); a package with more than 240 declares 1.111, and one with more than 400 declares 1.729. The operations are `sum`, `min`, `max`, `scale` (multiply by a fixed number and round), `multiply` (two to six values multiplied together, such as a Constitution modifier times the level; Capability API 1.82), `stepTable` (look a value up in thresholds, the way a level gives a proficiency bonus), and `enumTable` (a number for each value of an enum field or a live state; see Live states below).
+- `derived` values are worked out from other values and cannot be typed over. A sheet may have up to 800 of them (Capability API 1.729; 400 from 1.111, 240 from 1.88, 120 from 1.84, 60 before it); a package with more than 240 declares 1.111, and one with more than 400 declares 1.729. The operations are `sum`, `min`, `max`, `scale` (multiply by a fixed number and round), `multiply` (two to six values multiplied together, such as a Constitution modifier times the level; Capability API 1.82), `stepTable` (look a value up in thresholds, the way a level gives a proficiency bonus), `enumTable` (a number for each value of an enum field or a live state; see Live states below), and `wordsTable` (a number for the words a text field contains; Capability API 1.690, see [Ruleset Mechanics](ruleset-mechanics.md)).
 - `lists` are tables with your own columns, such as gear, spells, or features. A list has up to 24 columns; a package with a list of more than 12 declares Capability API 1.165. A list with `pools` turns every row into a resource with its own maximum, for class features with limited uses. A number column may be filled by a roll: `"roll": { "count": 1, "sides": 8 }`, where `sides` is a number, another column of the same row (`{ "column": "die" }`, a number column or an enum whose values read as dice such as `d8`), or a value from the sheet. The sheet editor shows a Roll button that rolls the Engine's own dice and writes the total, clamped to the column's `min` and `max` (Capability API 1.85).
 - `live` is what changes during play: `pools` (hit points, spell slots, Grit), `tracks` (a number on a scale, such as exhaustion, or a wound track of boxes you tick), `text` (short notes such as what a character is concentrating on), `conditions`, and `states` (one value out of a closed set, such as a form or a stance).
 
@@ -184,18 +184,20 @@ Where a track's length depends on how tough the character is, give it `boxes` in
 
 ## The penalty on your rolls
 
-`resolution.penaltyFrom` names the wound track whose penalty applies to every check this ruleset rolls. The penalty applies only if you declare it, so a ruleset that leaves it out rolls exactly as it did before wound tracks existed.
+`resolution.penaltyFrom` names the wound track whose penalty applies to every check this ruleset rolls. The penalty applies only if you declare it, so a ruleset that leaves it out rolls without one.
 
 What the penalty DOES depends on your resolution kind, just like the sheet's own number:
 
-- Under `dice-pool` it is **dice off the pool**, floored at your own `pool.min`. A `pool.min` of 1 means even a character on the lowest level still rolls one die; a `pool.min` of 0 means they roll none and fail without rolling.
+- Under `dice-pool` it is **dice off the pool**, floored at your own `pool.min`. A `pool.min` of 1 means even a character on the lowest level still rolls one die; a `pool.min` of 0 means they roll none and fail without rolling. Under `dice-highest` it is dice off the pool as well.
 - Under `dice-sum` it is a **flat modifier on the roll**, folded into the same number your ability and training already add.
+- Under `roll-against` it comes **off the number rolled against**.
+- Under `symbol-pool` it is **setback dice**.
 
 The track it names has to be a wound track. A plain track carries no penalty to apply, and naming one is refused at import. The result says which penalty was applied, so a player can see why they rolled fewer dice, and the Game Master's own sheet block shows the level and its penalty.
 
 ## Modifiers off the sheet
 
-Some numbers on a sheet apply to every roll they relate to: a heavy pack on every climb, an armour penalty on every sneak, a blessing on everything. `resolution.adjust` says so, on either kind:
+Some numbers on a sheet apply to every roll they relate to: a heavy pack on every climb, an armour penalty on every sneak, a blessing on everything. `resolution.adjust` says so, on every kind:
 
 ```json
 "adjust": [{ "value": { "derived": "burdened" }, "abilities": ["brawn"] }]
@@ -203,7 +205,7 @@ Some numbers on a sheet apply to every roll they relate to: a heavy pack on ever
 
 - `value` is a value from the sheet, written in the same form a derived value uses, including live state. A negative number subtracts. Ember Roads adds up the bulk of the gear a character has packed into a Burden, and a step table turns every three points of Burden into a -1 on each Brawn roll. A table keyed on a live state is how a form or a stance affects the dice (see Live states).
 - `abilities` is optional. With it, the modifier applies only to a check that rolls with one of those abilities: the ability itself, a skill or save that uses it, a skill rolled with it through `with=`, or a pair of abilities that includes it. Without it, it applies to every check.
-- It is applied where the wound penalty is: dice on a pool, under the same `pool.min` floor, and a flat number on a sum, inside the modifier total on the roll record. Up to eight entries, added together for each check.
+- It is applied where the wound penalty is, such as dice on a pool, under the same `pool.min` floor, or a flat number on a sum, inside the modifier total on the roll record. Up to eight entries, added together for each check.
 - A ruleset fight adds it to every roll it builds from a sheet, as the fight begins: an attack rolled with an ability or a skill, a save, a contest check and initiative read off an ability, a skill or a save take the entries for that ability, and any other roll takes only the entries that apply to every roll.
 - A character without a sheet gets nothing from it, the same way they get no modifier.
 
@@ -254,7 +256,7 @@ Clocks belong to the party/scene, not to a character. The GM reminder lists thei
 
 Names are single lines of 1–100 characters with no double quotes, square brackets, control characters or macro braces. Each tag requests exactly one action. Commands apply in reply order, so a clock can be created and ticked in the same reply. The Engine rewrites each tag with `result="ok" now="4/6"` (or `now="cleared"`), or with `result="refused" reason="..."`. Model-supplied outcome attributes are discarded. Unknown clocks and malformed requests are refused; at most 40 commands apply per reply.
 
-Game Mode shows a segmented circle, name and fill beside the party status. Tags stay in the saved reply as records and are hidden from narration. Clocks are stored in each game-state snapshot as `rulesetClocks`; missing data means no clocks. Regenerating starts from the preceding snapshot, continuing starts from the current one, and selecting or removing swipes/messages restores clocks with the rest of that snapshot.
+Game Mode shows a segmented circle, name and fill near the map. Tags stay in the saved reply as records and are hidden from narration. Clocks are stored in each game-state snapshot as `rulesetClocks`; missing data means no clocks. Regenerating starts from the preceding snapshot, continuing starts from the current one, and selecting or removing swipes/messages restores clocks with the rest of that snapshot.
 
 ## Party sheet: a crew, ship or shared Story Points
 
@@ -274,9 +276,9 @@ Capability API **1.144** adds an optional top-level `party`, beside `sheet`. It 
 }
 ```
 
-`fields` uses the same field schema as `sheet.fields`; `pools` uses `sheet.live.pools`, including `start`, `group`, `hideWhen` and `allowTemp`. At least one field or pool is required, and their ids must be unique within the party sheet. Character and party ids may coincide. Party sheets have no sections, lists, abilities, derived values or character-sheet migrations in this minor. A pool's `max` reads a constant or a numeric party field. Character formulas cannot read party values, and party formulas cannot read character values. `hideWhen` also names party fields only.
+`fields` uses the same field schema as `sheet.fields`; `pools` uses `sheet.live.pools`, including `start`, `group`, `hideWhen` and `allowTemp`. At least one field or pool is required, and their ids must be unique within the party sheet. Character and party ids may coincide. Party sheets have no sections, abilities, derived values or character-sheet migrations. A pool's `max` reads a constant or a numeric party field. Character formulas cannot read party values, and party formulas cannot read character values. `hideWhen` also names party fields only.
 
-`advancement.fields` names number, text or longtext fields the GM may change permanently. `advancement.text` and `text` each take one prompt-safe line of at most 400 characters. Optional `summary` reuses `gm.sheetSummary`: its `fields` select party fields; `derived` and `lists` must be empty. Without a summary, all visible party fields are shown. Pools always appear.
+`advancement.fields` names number, text or longtext fields the GM may change permanently. `advancement.text` and `text` each take one prompt-safe line of at most 400 characters. Optional `summary` reuses `gm.sheetSummary`: its `fields` select party fields; `derived` must be empty, and `lists` may name only the party's own lists (see below). Without a summary, all visible party fields are shown. Pools always appear.
 
 ```text
 [sheet: sheet="party" op="restore" pool="coin" amount="3"]
@@ -287,7 +289,7 @@ Capability API **1.144** adds an optional top-level `party`, beside `sheet`. It 
 
 `sheet="party"` selects the shared sheet; leave `who` out. Existing `who="party"` still applies to every **character** and never changes the shared sheet. This minor permits `spend`, `restore` and field `advance` on the party sheet. Unknown sheets, unsupported operations, insufficient pools, undeclared advancement and invalid values are refused and rewritten with the Engine's result. Party pools follow the same current/maximum arithmetic and defaults as character pools.
 
-The GM receives the party label, fields and pools beside the character sheet blocks each turn. Game Mode offers a collapsible read-only party sheet beside the character portraits, using the same sheet presentation. Permanent values live once in chat metadata (`gamePartySheet`), beside `gameCharacterCards`, and share advancement receipts. Live pools use the reserved `$party` entry of `rulesetLive`; normalized character names cannot collide with it. Regenerate starts before the reply, and swipe selection or deletion restores both permanent and live values through the existing history. Rulesets without `party` keep their existing behavior.
+The GM receives the party label, fields and pools beside the character sheet blocks each turn. Game Mode offers a collapsible party sheet near the map, using the same sheet presentation. The player can edit it when the party has `lists` or a `builder`. Permanent values live once in chat metadata (`gamePartySheet`), beside `gameCharacterCards`, and share advancement receipts. Live pools use the reserved `$party` entry of `rulesetLive`; normalized character names cannot collide with it. Regenerate starts before the reply, and swipe selection or deletion restores both permanent and live values through the existing history. Rulesets without `party` keep their existing behavior.
 
 **Shared party creation (Capability API 1.163).** A party sheet may carry `lists` (up to 12, written as the character sheet's lists), a guided `builder` of its own, and `fromMembers`: up to 8 party number fields read off the party's characters, each `{ "field", "count": true }` (how many characters there are) or `{ "field", "sum": "<character number field>" }` (the sum of that field across the characters, such as Totem dots). Member fields are worked out from the characters as they stand whenever the shared sheet is read, so a character joining or leaving changes them at once. With lists, the party `summary.lists` may name them.
 
@@ -300,7 +302,9 @@ The builder is written exactly as a character's (pools, steps, priced rows, spen
     { "id": "tier", "label": "Tier", "type": "number", "min": 0, "max": 4, "default": 0 },
     { "id": "size", "label": "Crew size", "type": "number", "min": 0, "max": 12, "default": 0 }
   ],
-  "lists": [{ "id": "upgrades", "label": "Upgrades", "columns": [{ "id": "name", "label": "Name", "type": "text" }] }],
+  "lists": [
+    { "id": "upgrades", "label": "Upgrades", "maxItems": 20, "columns": [{ "id": "name", "label": "Name", "type": "text", "maxLength": 80 }] }
+  ],
   "builder": { "steps": [{ "id": "upgrades", "label": "Upgrades", "kind": "rows", "list": "upgrades" }] },
   "fromMembers": [{ "field": "size", "count": true }]
 }

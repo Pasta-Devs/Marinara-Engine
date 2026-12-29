@@ -251,6 +251,8 @@ import {
   matchesAudioGenerationConnectionId,
   isConnectionFlagTrue,
 } from "../../lib/connection-filters";
+import type { ConnectionModelRow } from "../../lib/connection-groups";
+import { hasVideoModel } from "../../lib/connection-jobs";
 import { gameAssetFileUrl } from "../../lib/game-asset-urls";
 import { audioManager } from "../../lib/game-audio";
 import {
@@ -3541,6 +3543,7 @@ function GameSurfaceComponent({
             message: localizeUi("game.partyLeave.message", { name: characterName }),
             confirmLabel: localizeUi("game.partyLeave.remove"),
             cancelLabel: localizeUi("game.partyLeave.keep"),
+            tone: "destructive",
           }).then((confirmed) => {
             if (confirmed) removePartyMember.mutate(variables, { onError: forgetCommand });
           });
@@ -4718,10 +4721,10 @@ function GameSurfaceComponent({
   const storyboardImageGenerationEnabled =
     storyboardAgentActive && (gameImageGenerationEnabled || Boolean(storyboardAgentSettings.imageConnectionId));
   const gameSceneVideosEnabled = chatMeta.gameSceneVideosEnabled !== false;
+  // For the video buttons only: nothing here starts a clip by itself. A list that did not load leaves it to the server.
   const gameVideoGenerationEnabled =
     gameSceneVideosEnabled &&
-    typeof chatMeta.gameVideoConnectionId === "string" &&
-    chatMeta.gameVideoConnectionId.trim().length > 0;
+    (!connectionsList || hasVideoModel(chatMeta.gameVideoConnectionId, connectionsList as ConnectionModelRow[]));
   const gameImageAutoGenerationEnabled =
     gameImageGenerationEnabled && chatMeta.gameImageAutoGenerationEnabled !== false;
   const gameStoryboardBackgroundVisualEnabled = gameStoryboardViewerDisplayMode === "background";
@@ -5671,10 +5674,15 @@ function GameSurfaceComponent({
     if (tags.elementAttacks.length > 0) {
       const ea = tags.elementAttacks[0]!;
       setPendingReaction({
-        reaction: `${ea.element.charAt(0).toUpperCase() + ea.element.slice(1)} Strike`,
-        description: `An elemental ${ea.element} attack strikes ${ea.target}!`,
+        reaction: t("ui.game.gamesurfacecomponent.elementStrike", {
+          element: ea.element.charAt(0).toUpperCase() + ea.element.slice(1),
+        }),
+        description: t("ui.game.gamesurfacecomponent.elementStrikeDescription", {
+          element: ea.element,
+          target: ea.target,
+        }),
         damageMultiplier: 1,
-        attackerName: "Player",
+        attackerName: t("ui.game.gamesurfacecomponent.playerName"),
         defenderName: ea.target,
         element: ea.element,
       });
@@ -6863,7 +6871,9 @@ function GameSurfaceComponent({
                       {
                         id: "game-scene-video",
                         kind: "video",
-                        title: galleryImageId ? "Animate selected illustration" : "Animate latest illustration",
+                        title: galleryImageId
+                          ? t("ui.chat.chatarea.animateSelectedIllustration")
+                          : t("ui.chat.chatarea.animateLatestIllustration"),
                         prompt: preview.prompt,
                         details: details.join(" | "),
                         maxLength: preview.maxPromptLength ?? undefined,
@@ -6923,6 +6933,7 @@ function GameSurfaceComponent({
       sceneVideoGenerating,
       sceneVideosQuery,
       localizeUi,
+      t,
     ],
   );
 
@@ -7342,11 +7353,12 @@ function GameSurfaceComponent({
       onIllustrateWithAgent: handleIllustrateWithAgent,
       onGenerateStoryboard: handleGenerateTurnStoryboard,
       onViewStoryboard: showStoryboardViewerAction ? handleViewStoryboardFromGallery : undefined,
-      onGenerateVideo: () => handleGenerateSceneVideo(),
-      onAnimateImage: handleAnimateGalleryImage,
+      onGenerateVideo: gameSceneVideosEnabled ? () => handleGenerateSceneVideo() : undefined,
+      onAnimateImage: gameSceneVideosEnabled ? handleAnimateGalleryImage : undefined,
       onGenerateBackground: handleManualSceneBackground,
     }),
     [
+      gameSceneVideosEnabled,
       handleAnimateGalleryImage,
       handleGenerateSceneVideo,
       handleGenerateTurnStoryboard,
@@ -8165,7 +8177,7 @@ function GameSurfaceComponent({
 
       try {
         const avatar = await readBlobAsDataUrl(file).catch(() => {
-          throw new Error("Failed to read the selected image.");
+          throw new Error(t("ui.game.gamesurfacecomponent.selectedImageUnreadable"));
         });
         const { avatarPath: avatarUrl } = await api.post<{ avatarPath: string }>(`/avatars/npc/${chatId}`, {
           name: targetNpc.name,
@@ -8186,7 +8198,7 @@ function GameSurfaceComponent({
         toastError(error, localizeUi("ui.game.gamesurfacecomponent.failedToUpdateValue1Portrait", { value1: npcName }));
       }
     },
-    [activeChatId, clearFailedNpcAvatars, saveGameNpcsChange, localizeUi],
+    [activeChatId, clearFailedNpcAvatars, saveGameNpcsChange, localizeUi, t],
   );
 
   const handleNpcPortraitClick = useCallback(
@@ -8216,7 +8228,7 @@ function GameSurfaceComponent({
           return;
         }
         const avatar = await readBlobAsDataUrl(file).catch(() => {
-          throw new Error("Failed to read the selected image.");
+          throw new Error(t("ui.game.gamesurfacecomponent.selectedImageUnreadable"));
         });
         if (character) {
           await uploadCharacterAvatar.mutateAsync({ id: memberId, avatar });
@@ -8234,7 +8246,7 @@ function GameSurfaceComponent({
         );
       }
     },
-    [characters, handleNpcPortraitUpload, localizeUi, personaInfo?.id, uploadCharacterAvatar, uploadPersonaAvatar],
+    [characters, handleNpcPortraitUpload, localizeUi, personaInfo?.id, uploadCharacterAvatar, uploadPersonaAvatar, t],
   );
 
   const handleNpcPortraitGenerate = useCallback(
@@ -9583,7 +9595,7 @@ function GameSurfaceComponent({
           value1: member.name,
         }),
         confirmLabel: localizeUi("settings.notifications.customSound.actions.remove"),
-        cancelLabel: "Keep",
+        cancelLabel: localizeUi("game.partyLeave.keep"),
         tone: "destructive",
         chatStyle: true,
       });
@@ -10506,7 +10518,7 @@ function GameSurfaceComponent({
           if (combatGenerationRequestIdRef.current !== requestId || activeChatIdRef.current !== requestChatId) return; // superseded
           const combatants = hydrateGeneratedCombatState(response.combatState);
           if (!combatants) {
-            throw new Error("Combat generator returned an empty party or enemy list.");
+            throw new Error(t("ui.game.gamesurfacecomponent.combatWithoutFighters"));
           }
 
           const visuals = response.combatState.visuals;
@@ -10656,7 +10668,8 @@ function GameSurfaceComponent({
         })
         .catch((err) => {
           if (combatGenerationRequestIdRef.current !== requestId || activeChatIdRef.current !== requestChatId) return; // superseded; don't set stale error
-          const message = err instanceof Error ? err.message : "Combat generation failed.";
+          const message =
+            err instanceof Error ? err.message : localizeUi("ui.game.gamenarration.combatGenerationFailed");
           console.warn("[game-combat] Failed to generate combat state", err);
           const cutOff =
             err instanceof ApiError &&
@@ -10703,6 +10716,7 @@ function GameSurfaceComponent({
       combatStyleSurface,
       effectiveCombatStyle,
       transitionGameState,
+      t,
     ],
   );
 
@@ -10929,11 +10943,11 @@ function GameSurfaceComponent({
       const seam = combatSeamRef.current;
       if (seam.concluded || seam.replayActive) return "unavailable";
       if (seam.combatUiActive) {
-        if (notify) toast("Combat is already active.");
+        if (notify) toast(t("ui.game.gamesurfacecomponent.combatAlreadyActive"));
         return "combat-active";
       }
       if (combatGenerationInFlightRef.current) {
-        if (notify) toast("Combat is already being prepared.");
+        if (notify) toast(t("ui.game.gamesurfacecomponent.combatAlreadyPreparing"));
         return "pending";
       }
       const messageId = latestAssistantMsgRef.current?.id;
@@ -10952,18 +10966,18 @@ function GameSurfaceComponent({
       generateCombatRef.current(messageId, notify);
       return "started";
     },
-    [localizeUi],
+    [localizeUi, t],
   );
 
   const handleRequestManualCombatStart = useCallback(async () => {
     // Pre-dialog guards so the player is never asked to confirm a request that
     // must fail — the core re-checks all of them (fresh, via refs) afterwards.
     if (combatUiActive) {
-      toast("Combat is already active.");
+      toast(t("ui.game.gamesurfacecomponent.combatAlreadyActive"));
       return;
     }
     if (combatGenerationPending) {
-      toast("Combat is already being prepared.");
+      toast(t("ui.game.gamesurfacecomponent.combatAlreadyPreparing"));
       return;
     }
     if (!latestAssistantMsg?.id) {
@@ -10980,7 +10994,7 @@ function GameSurfaceComponent({
     });
     if (!confirmed) return;
     startCombatGeneration(true);
-  }, [combatGenerationPending, combatUiActive, latestAssistantMsg?.id, startCombatGeneration, localizeUi]);
+  }, [combatGenerationPending, combatUiActive, latestAssistantMsg?.id, startCombatGeneration, localizeUi, t]);
 
   /** Handed to Experience surfaces as requestCombat (#5094). Identity-stable (matching
    *  every other function in the surface props), silent (returns the refusal code
@@ -11451,7 +11465,7 @@ function GameSurfaceComponent({
       const existing = cards[pc.characterId];
       cards[pc.characterId] = {
         ...existing,
-        title: pc.name || existing?.title || "Unknown",
+        title: pc.name || existing?.title || t("commandCenter.values.unknown"),
         subtitle: pc.outfit || pc.appearance || existing?.subtitle || undefined,
         mood: pc.mood || existing?.mood || undefined,
         status: pc.thoughts || existing?.status || undefined,
@@ -11483,7 +11497,7 @@ function GameSurfaceComponent({
       const gc = findGameCard(personaInfo.name);
       cards[personaId] = {
         title: personaInfo.name,
-        subtitle: "Player Character",
+        subtitle: t("ui.game.gamesurfacecomponent.playerCharacter"),
         avatarUrl: personaInfo.avatarUrl ?? null,
         avatarCrop: personaInfo.avatarCrop ?? null,
         level: Math.max(
@@ -11519,8 +11533,8 @@ function GameSurfaceComponent({
     } else {
       // No persona selected — default player card
       cards["persona:default"] = {
-        title: "Player",
-        subtitle: "Player Character",
+        title: t("ui.game.gamesurfacecomponent.playerName"),
+        subtitle: t("ui.game.gamesurfacecomponent.playerCharacter"),
         avatarUrl: null,
         level: sessionNumber,
         status: gameSnapshot?.playerStats?.status || undefined,
@@ -11545,7 +11559,7 @@ function GameSurfaceComponent({
       cards[guest.id] = {
         ...existing,
         title: guest.name,
-        subtitle: existing?.subtitle ?? "Player Character",
+        subtitle: existing?.subtitle ?? t("ui.game.gamesurfacecomponent.playerCharacter"),
         avatarUrl: existing?.avatarUrl ?? null,
         level: Math.max(
           1,
@@ -11607,6 +11621,7 @@ function GameSurfaceComponent({
     inventoryItems,
     roomHumans,
     gameRuleset.status,
+    t,
   ]);
 
   const handleSaveCharacterSheet = useCallback(
@@ -12035,7 +12050,7 @@ function GameSurfaceComponent({
 
       const trimmedSummary = nextSummary.summary.trim();
       if (!trimmedSummary) {
-        const error = new Error("Session summary cannot be empty.");
+        const error = new Error(t("ui.game.gamesurfacecomponent.sessionSummaryEmpty"));
         toast.error(error.message);
         throw error;
       }
@@ -12045,7 +12060,7 @@ function GameSurfaceComponent({
         : [];
       const targetIndex = sessionNumber - 1;
       if (targetIndex < 0 || targetIndex >= rawSummaries.length) {
-        const error = new Error("Session summary not found.");
+        const error = new Error(t("ui.game.gamesurfacecomponent.sessionSummaryNotFound"));
         toast.error(error.message);
         throw error;
       }
@@ -12080,14 +12095,15 @@ function GameSurfaceComponent({
           localizeUi("ui.game.gamesurfacecomponent.sessionValue1DetailsUpdated", { value1: sessionNumber }),
         );
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Failed to update session details.";
+        const message =
+          error instanceof Error ? error.message : t("ui.game.gamesurfacecomponent.failedToUpdateSessionDetails");
         toast.error(message);
         throw error instanceof Error ? error : new Error(message);
       } finally {
         setSavingSessionSummary(null);
       }
     },
-    [activeChatId, chatMeta.gamePreviousSessionSummaries, updateSessionHistoryMetadata, localizeUi],
+    [activeChatId, chatMeta.gamePreviousSessionSummaries, updateSessionHistoryMetadata, localizeUi, t],
   );
 
   const handleSaveCurrentSessionSecrets = useCallback(
@@ -12117,14 +12133,17 @@ function GameSurfaceComponent({
         useGameModeStore.getState().setMaps(nextSecrets.maps, nextActiveMapId);
         toast.success(localizeUi("ui.game.gamesurfacecomponent.currentSessionSpoilersUpdated"));
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Failed to update current session spoilers.";
+        const message =
+          error instanceof Error
+            ? error.message
+            : t("ui.game.gamesurfacecomponent.failedToUpdateCurrentSessionSpoilers");
         toast.error(message);
         throw error instanceof Error ? error : new Error(message);
       } finally {
         setSavingCurrentSessionSecrets(false);
       }
     },
-    [activeChatId, activeMapId, updateChatMetadata, localizeUi],
+    [activeChatId, activeMapId, updateChatMetadata, localizeUi, t],
   );
 
   const handleRegenerateSessionConclusion = useCallback(
@@ -12568,9 +12587,10 @@ function GameSurfaceComponent({
     if (!latestAssistantMsg?.id) return;
     const confirmed = await showConfirmDialog({
       message: localizeUi("ui.game.gamesurfacecomponent.exitCombatAndRemoveTheGmTurnThatStarted"),
-      title: localizeUi("ui.game.tacticalcombatui.confirm"),
-      confirmLabel: localizeUi("ui.game.tacticalcombatui.confirm"),
+      title: localizeUi("ui.game.gamesurfacecomponent.exitCombat"),
+      confirmLabel: localizeUi("ui.game.gamesurfacecomponent.exitCombat"),
       cancelLabel: localizeUi("chat.delete.dialog.cancel"),
+      tone: "destructive",
     });
     if (!confirmed) return;
 
@@ -12970,7 +12990,7 @@ function GameSurfaceComponent({
   const handleBranchMessage = useCallback(
     (messageId: string) => {
       if (!activeChatId || branchChat.isPending) return;
-      const branchToastId = toast.loading("Creating branch...");
+      const branchToastId = toast.loading(t("ui.chat.chatarea.creatingBranch"));
       branchChat.mutate(
         { chatId: activeChatId, upToMessageId: messageId },
         {
@@ -12991,7 +13011,7 @@ function GameSurfaceComponent({
         },
       );
     },
-    [activeChatId, branchChat, localizeUi],
+    [activeChatId, branchChat, localizeUi, t],
   );
 
   const handleRetryScene = useCallback(() => {
@@ -13952,12 +13972,12 @@ function GameSurfaceComponent({
                             <RateLimitPause>
                               {generationPhase ??
                                 (hasEverHadPlayableContent && !sceneProcessed
-                                  ? "Preparing the scene..."
+                                  ? t("ui.game.gamesurfacecomponent.preparingTheScene")
                                   : hasEverHadPlayableContent && pendingAssetGeneration && !assetGenerationFailed
-                                    ? "Generating images..."
+                                    ? t("ui.game.gamesurfacecomponent.generatingImages")
                                     : hasEverHadPlayableContent && isStreaming
-                                      ? "The GM is narrating..."
-                                      : "The adventure begins...")}
+                                      ? t("ui.game.gamesurfacecomponent.theGmIsNarrating")
+                                      : t("ui.game.gamesurfacecomponent.theAdventureBegins"))}
                             </RateLimitPause>
                           </span>
                         </div>
@@ -14046,7 +14066,8 @@ function GameSurfaceComponent({
     );
   }
 
-  const sessionActionLabel = sessionStatus !== "concluded" ? "End Session" : "New Session";
+  const sessionActionLabel =
+    sessionStatus !== "concluded" ? t("ui.game.gamesurfacecomponent.endSession") : t("game.input.startNewSession");
   const sessionActionIcon =
     sessionStatus !== "concluded" ? (
       <Square size={12} />
@@ -14433,7 +14454,7 @@ function GameSurfaceComponent({
               <div className="mb-3 flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="truncate text-sm font-semibold text-[var(--marinara-chat-chrome-panel-text)]">
-                    {latestTurnStoryboard?.title || "Storyboard turn"}
+                    {latestTurnStoryboard?.title || localizeUi("ui.game.gamesurfacecomponent.storyboardTurn")}
                   </h3>
                   <p className="mt-0.5 text-[0.6875rem] uppercase tracking-wide text-[var(--marinara-chat-chrome-panel-muted)]">
                     {storyboardGenerating || latestTurnStoryboardRendering
@@ -15816,10 +15837,10 @@ function GameSurfaceComponent({
                               {visibleCombatLogEntries.map((entry) => {
                                 const label =
                                   entry.role === "user"
-                                    ? personaInfo?.name || "You"
+                                    ? personaInfo?.name || t("ui.game.gamesurfacecomponent.speakerYou")
                                     : entry.role === "assistant" || entry.role === "narrator"
-                                      ? "GM"
-                                      : "System";
+                                      ? t("ui.modes.gameMasterShort")
+                                      : t("ui.game.gamesurfacecomponent.speakerSystem");
                                 return (
                                   <div
                                     key={entry.id}
@@ -15983,7 +16004,7 @@ function GameSurfaceComponent({
                 <AlertTriangle size="1.125rem" className="text-red-300" />
               </div>
               <p className="text-sm text-[var(--muted-foreground)]">
-                {localizeUi("ui.game.gamesurfacecomponent.interruptionAttemptsCanGoBadlyDependingOnTheSituation")}
+                {localizeUi("ui.game.gamesurfacecomponent.interruptChoices")}
               </p>
             </div>
 
@@ -16094,7 +16115,7 @@ function GameSurfaceComponent({
 
             {concludeSession.isError && !concludeSession.isPending && (
               <p className="rounded-lg border border-[var(--destructive)]/25 bg-[var(--destructive)]/10 px-3 py-2 text-xs text-[var(--destructive)]">
-                {concludeSession.error.message || "Failed to end the session. You can try again."}
+                {concludeSession.error.message || t("ui.game.gamesurfacecomponent.failedToEndTheSessionYouCanTry")}
               </p>
             )}
 

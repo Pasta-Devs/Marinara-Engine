@@ -91,7 +91,11 @@ export function useGameAssetFileEditor({
     if (requestClose) return requestClose();
     if (isDirty) {
       const discard = await showConfirmDialog({
+        title: localizeUi("ui.stateEditor.discard.title"),
         message: localizeUi("ui.gameAssets.fileeditormodal.youHaveUnsavedChangesDiscardThem"),
+        confirmLabel: localizeUi("editor.saveState.revertConfirm.confirm"),
+        cancelLabel: localizeUi("ui.stateEditor.discard.cancel"),
+        tone: "destructive",
       });
       if (!discard) return;
     }

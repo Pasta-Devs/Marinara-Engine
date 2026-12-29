@@ -4,6 +4,10 @@ import assert from "node:assert/strict";
 import { mock } from "node:test";
 import { setImmediate as flushTasks } from "node:timers/promises";
 
+// The words of the music sources load the toast library, which writes its styles into a page it finds. Loaded before
+// the page below exists, it finds none.
+await import("../../packages/client/src/localization/i18n.js");
+
 const listeners = new Map<string, Set<() => void>>();
 const elements: AudioStub[] = [];
 class AudioStub {

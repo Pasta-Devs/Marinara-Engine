@@ -3871,7 +3871,7 @@ export function ChatSettingsDrawer({
                           lorebookId={inlineResourceEditor.id}
                           lorebookName={
                             activeLorebooks.find((lorebook) => lorebook.id === inlineResourceEditor.id)?.name ??
-                            "Lorebook"
+                            localizeUi("omnibar.categories.lorebook")
                           }
                           characterRows={characters}
                           onClose={() => setInlineResourceEditor(null)}
@@ -4068,7 +4068,7 @@ export function ChatSettingsDrawer({
                                   : null;
                                 const connectionLabel = sceneConn
                                   ? `${sceneConn.name}${sceneConn.model ? ` — ${sceneConn.model}` : ""}`
-                                  : "Local sidecar (Gemma)";
+                                  : localizeUi("ui.chat.chatsettingsdrawer.localSidecar");
                                 return <span className="mt-0.5 block text-[var(--primary)]/70">{connectionLabel}</span>;
                               })()}
                           </>
@@ -4624,7 +4624,7 @@ export function ChatSettingsDrawer({
                                     kind: subject.kind,
                                     name: isPersona ? subject.persona.name : charName(subject.character),
                                     title: isPersona
-                                      ? subject.persona.comment || "Persona"
+                                      ? subject.persona.comment || localizeUi("mari.table.personas", { count: 1 })
                                       : charTitle(subject.character),
                                     avatarPath: isPersona ? subject.persona.avatarPath : subject.character.avatarPath,
                                     avatarCrop: isPersona
@@ -4821,8 +4821,7 @@ export function ChatSettingsDrawer({
                                 />
                               </label>
                               {renderIllustratorImageStyleSelect({
-                                description:
-                                  "Shared by Illustrator scenes and generated backgrounds so both keep the same visual language.",
+                                description: localizeUi("ui.chat.chatsettingsdrawer.sharedImageStyleDescription"),
                               })}
                               {renderIllustratorImagesPerGeneration()}
                               <p className="text-[0.59375rem] leading-snug text-[var(--muted-foreground)]">
@@ -4921,7 +4920,7 @@ export function ChatSettingsDrawer({
                                         updateMeta.mutate({ id: chat.id, sceneVideoConnectionId: connectionId })
                                       }
                                       kind="video"
-                                      defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.selectVideoConnection")}
+                                      defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.defaultVideoConnection")}
                                       inherits="main"
                                     />
                                   </label>
@@ -5086,7 +5085,7 @@ export function ChatSettingsDrawer({
                                 />
                               </label>
                               {renderIllustratorImageStyleSelect({
-                                emptyOptionLabel: "Use global or connection default",
+                                emptyOptionLabel: localizeUi("ui.chat.chatsettingsdrawer.useGlobalOrConnectionStyle"),
                               })}
                               {renderIllustratorImagesPerGeneration()}
                               <AgentSettingsToggle
@@ -5242,7 +5241,7 @@ export function ChatSettingsDrawer({
                                     updateMeta.mutate({ id: chat.id, gameVideoConnectionId: connectionId })
                                   }
                                   kind="video"
-                                  defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.selectVideoConnection")}
+                                  defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.defaultVideoConnection")}
                                   inherits="main"
                                 />
                               </label>
@@ -5943,7 +5942,7 @@ export function ChatSettingsDrawer({
                     </span>
                   </div>
                   <p className="mt-2 whitespace-pre-wrap text-xs max-sm:text-[13px] leading-5 text-[var(--muted-foreground)]">
-                    {agentAddPreview.agent.description || "No description available."}
+                    {agentAddPreview.agent.description || localizeUi("ui.chat.chatsetupwizard.noDescriptionAvailable")}
                   </p>
                   {(() => {
                     const need = agentModelNeed(agentAddPreview.agent.id, agentAddPreview.config?.settings);

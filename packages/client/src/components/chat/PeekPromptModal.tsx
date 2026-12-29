@@ -45,6 +45,7 @@ import { describeReplyOutput } from "../../lib/reply-end";
 import { peekSentTokens, peekUnlistedTokens } from "../../lib/peek-sent-tokens";
 import { Button } from "../ui/Button";
 import { formatNumber } from "../../lib/format";
+import { translate } from "../../localization/i18n";
 
 const PROMPT_TAG_CLASS =
   "border border-[var(--marinara-chat-chrome-button-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-highlight-text)]";
@@ -99,10 +100,10 @@ interface PeekPromptModalProps {
 const REQUEST_BODY_NON_SETTINGS = new Set(["messages", "tools", "stream", "stream_options"]);
 
 function sourceLabel(data: PeekPromptModalProps["data"]): string {
-  if (data.exact) return "Exact Text Model Request";
-  if (data.source === "live_preview") return "Live Preview";
-  if (data.source === "raw_messages") return "Raw Messages";
-  return "Prompt Preview";
+  if (data.exact) return translate("ui.chat.peekpromptmodal.exactTextModelRequest");
+  if (data.source === "live_preview") return translate("ui.chat.peekpromptmodal.livePreview");
+  if (data.source === "raw_messages") return translate("ui.chat.peekpromptmodal.rawMessages");
+  return translate("ui.chat.peekpromptmodal.promptPreview");
 }
 
 function sourceBadgeClass(data: PeekPromptModalProps["data"]): string {
@@ -961,30 +962,74 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
         pills.push({ label: key, value: text.length > 80 ? `${text.slice(0, 79)}…` : text });
       }
     } else if (gen) {
-      if (gen.temperature != null) pills.push({ label: "Temperature", value: String(gen.temperature) });
-      if (gen.maxTokens != null) pills.push({ label: "Max Output Tokens", value: formatNumber(gen.maxTokens) });
+      if (gen.temperature != null)
+        pills.push({
+          label: localizeUi("ui.ui.generationparametersfields.temperature"),
+          value: String(gen.temperature),
+        });
+      if (gen.maxTokens != null)
+        pills.push({ label: localizeUi("chat.replyCheckup.link.maxTokens"), value: formatNumber(gen.maxTokens) });
       if (gen.reasoningEffort)
-        pills.push({ label: "Reasoning", value: generationLevelLabel(gen.reasoningEffort, localizeUi) });
-      if (gen.verbosity) pills.push({ label: "Verbosity", value: generationLevelLabel(gen.verbosity, localizeUi) });
-      if (gen.serviceTier) pills.push({ label: "Service tier", value: gen.serviceTier });
-      if (gen.assistantPrefill) pills.push({ label: "Assistant Prefill", value: "On" });
+        pills.push({
+          label: localizeUi("connections.modelPicker.detail.reasoning"),
+          value: generationLevelLabel(gen.reasoningEffort, localizeUi),
+        });
+      if (gen.verbosity)
+        pills.push({
+          label: localizeUi("ui.ui.generationparametersfields.verbosity"),
+          value: generationLevelLabel(gen.verbosity, localizeUi),
+        });
+      if (gen.serviceTier)
+        pills.push({ label: localizeUi("settings.generation.serviceTier.label"), value: gen.serviceTier });
+      if (gen.assistantPrefill)
+        pills.push({
+          label: localizeUi("ui.ui.generationparametersfields.assistantPrefill"),
+          value: localizeUi("editor.status.on"),
+        });
     } else if (params) {
-      if (params.temperature != null) pills.push({ label: "Temperature", value: String(params.temperature) });
-      if (params.topP != null && params.topP !== 1) pills.push({ label: "Top P", value: String(params.topP) });
-      if (params.topK != null && params.topK !== 0) pills.push({ label: "Top K", value: String(params.topK) });
-      if (params.minP != null && params.minP !== 0) pills.push({ label: "Min P", value: String(params.minP) });
+      if (params.temperature != null)
+        pills.push({
+          label: localizeUi("ui.ui.generationparametersfields.temperature"),
+          value: String(params.temperature),
+        });
+      if (params.topP != null && params.topP !== 1)
+        pills.push({ label: localizeUi("ui.ui.generationparametersfields.topP"), value: String(params.topP) });
+      if (params.topK != null && params.topK !== 0)
+        pills.push({ label: localizeUi("ui.ui.generationparametersfields.topK"), value: String(params.topK) });
+      if (params.minP != null && params.minP !== 0)
+        pills.push({ label: localizeUi("ui.ui.generationparametersfields.minP"), value: String(params.minP) });
       if (params.maxTokens != null)
-        pills.push({ label: "Max Output Tokens", value: formatNumber(params.maxTokens as number) });
+        pills.push({
+          label: localizeUi("chat.replyCheckup.link.maxTokens"),
+          value: formatNumber(params.maxTokens as number),
+        });
       if (params.frequencyPenalty != null && params.frequencyPenalty !== 0)
-        pills.push({ label: "Freq Penalty", value: String(params.frequencyPenalty) });
+        pills.push({
+          label: localizeUi("ui.import.streport.param.frequencyPenalty"),
+          value: String(params.frequencyPenalty),
+        });
       if (params.presencePenalty != null && params.presencePenalty !== 0)
-        pills.push({ label: "Pres Penalty", value: String(params.presencePenalty) });
+        pills.push({
+          label: localizeUi("ui.import.streport.param.presencePenalty"),
+          value: String(params.presencePenalty),
+        });
       if (params.reasoningEffort)
-        pills.push({ label: "Reasoning", value: generationLevelLabel(String(params.reasoningEffort), localizeUi) });
+        pills.push({
+          label: localizeUi("connections.modelPicker.detail.reasoning"),
+          value: generationLevelLabel(String(params.reasoningEffort), localizeUi),
+        });
       if (params.verbosity)
-        pills.push({ label: "Verbosity", value: generationLevelLabel(String(params.verbosity), localizeUi) });
-      if (params.serviceTier) pills.push({ label: "Service tier", value: String(params.serviceTier) });
-      if (params.assistantPrefill) pills.push({ label: "Assistant Prefill", value: "On" });
+        pills.push({
+          label: localizeUi("ui.ui.generationparametersfields.verbosity"),
+          value: generationLevelLabel(String(params.verbosity), localizeUi),
+        });
+      if (params.serviceTier)
+        pills.push({ label: localizeUi("settings.generation.serviceTier.label"), value: String(params.serviceTier) });
+      if (params.assistantPrefill)
+        pills.push({
+          label: localizeUi("ui.ui.generationparametersfields.assistantPrefill"),
+          value: localizeUi("editor.status.on"),
+        });
     }
     return pills;
   }, [requestBody, gen, params, localizeUi]);

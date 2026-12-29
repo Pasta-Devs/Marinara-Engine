@@ -38,7 +38,7 @@ Each numeric parameter has an input box and, except **Min P**, a Send switch (se
 
 **Frequency penalty** and **Presence penalty** are the repetition penalties.
 
-**Reasoning effort** tells a thinking-capable model, one that works through a problem in hidden steps first, how much to reason before it answers. The choices are **Off**, **Low**, **Medium**, **High**, **Extra high** and **Maximum**. If the model does not support your tier, Marinara lowers it to the strongest tier the model allows. After you pick a model, the buttons are named after the level that model gets, so **Maximum** can show as **Max**, **Extra high** or **High**.
+**Reasoning effort** tells a thinking-capable model, one that works through a problem in hidden steps first, how much to reason before it answers. The choices are **Off**, **Low**, **Medium**, **High**, **Extra high** and **Maximum**. Gemini Helium also has **Minimal**. If the model does not support your tier, Marinara lowers it to the strongest tier the model allows. After you pick a model, the buttons are named after the level that model gets, so **Maximum** can show as **Max**, **Extra high** or **High**.
 
 - With the Send switch on, **Off** asks the service to turn thinking off, when the model is known to support that. Some models cannot turn thinking off and may still return reasoning. Choose a non-reasoning model when thinking must be absent.
 - With the Send switch off, no reasoning preference is sent, and the service uses its own default.
@@ -164,19 +164,19 @@ With an auto-routing model that changes which model answers each time, parameter
 
 ## Parameters for agents
 
-Agent calls use the **Default chat parameters** saved on the model they run on: the agent's own connection, or the chat's connection when the agent has none. The Send switches and model limits apply as for a chat reply. The rules below explain when agents use a chat's **Advanced parameters**.
+Agent calls use the **Default chat parameters** saved on the model they run on: the agent's own model, then the model with the **Agents** job, then the chat's model. The Send switches and model limits apply as for a chat reply. The rules below explain when agents use a chat's **Advanced parameters**.
 
 In Roleplay, a chat's **Reasoning effort** and its Send switch also apply to Illustrator's **Prompt model**. Automatic illustrations, narrator commands and manual illustrations use that chat setting when you set it. The fallback model uses its own saved effort when it has one.
 
 - **Sent to agents:** Temperature, Top P, Top K, Frequency, Presence, Reasoning Effort, Verbosity, Service Tier, Custom Parameters, custom headers, and the extra parameters you add under **Settings**, then **Advanced**, then **Custom request parameters** (such as Top A or a seed). A parameter whose Send switch is off is not sent.
 - **Not sent to agents:** Max Output Tokens, stop sequences, prefills, Thinking Tags and other prompt-format settings. Each agent keeps its own **Max Output Tokens**.
 - **Temperature:** an agent uses the connection's temperature, or 0.7 when none is saved. Beholder always uses 0, and the Illustrator's prompt writer uses its own value. During a chat reply, agents on the chat's connection take the temperature and Send switches the chat resolved. Retries use the connection's saved values.
-- **Reasoning Effort:** a level you pick, or **Off**, applies to every agent on that connection whose model takes it, once its Send switch is on. **Use custom defaults for this model** starts that switch as it is sent now. A high level makes agents slower and costlier, so pick a lower level, or leave the switch off, to make them think less. With no level saved, agents that answer in JSON ask for thinking off, and other agents leave the model's default. Gemini 4 Argon and Carbon can't turn thinking off, so on Google AI Studio and Vertex their agents send **Medium** instead, and Gemini 4 Hydrogen's and Neon's send **High**.
-- **Extra room for thinking:** when the connection saves a Reasoning Effort, or the model is Gemini 4 Argon, Carbon, Hydrogen or Neon, Marinara adds room for thinking on top of the agent's **Max Output Tokens**, within the connection's output cap, the model's limit and the free context. A custom endpoint gets it even when it does not send the level.
+- **Reasoning Effort:** a level you pick, or **Off**, applies to every agent on that connection whose model takes it, once its Send switch is on. **Use custom defaults for this model** starts that switch as it is sent now. A high level makes agents slower and costlier, so pick a lower level, or leave the switch off, to make them think less. With no level saved, agents that answer in JSON ask for thinking off, and other agents leave the model's default. Gemini 4 Argon and Carbon can't turn thinking off, so on Google AI Studio and Vertex their agents send **Medium** instead, and Gemini 4 Hydrogen's, Gemini 4 Neon's and Gemini Helium's send **High**.
+- **Extra room for thinking:** when the connection saves a Reasoning Effort, or the model is Gemini 4 Argon, Carbon, Hydrogen or Neon, or Gemini Helium, Marinara adds room for thinking on top of the agent's **Max Output Tokens**, within the connection's output cap, the model's limit and the free context. A custom endpoint gets it even when it does not send the level.
 
 Installed agent packages follow the same connection values. A value the connection saves and sends replaces what the package asks for, and anything unset keeps the package's own setting. **Reasoning effort** or **Max Output Tokens** switched off on the connection is not sent, even if the package asks. Temperature and Verbosity start switched off, so the package's own value stays.
 
-Planning a scene and the summary that **End Scene** writes follow the account values the same way. Planning keeps its own limit of 16384 output tokens unless the account saves a larger one, so a small saved **Max Output Tokens** does not cut the plan short.
+Planning a scene and the summary that **End Scene** writes follow the model's saved values the same way. Planning keeps its own limit of 16384 output tokens unless the model saves a larger one, so a small saved **Max Output Tokens** does not cut the plan short.
 
 ## Chat history limits
 

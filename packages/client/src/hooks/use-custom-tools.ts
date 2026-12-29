@@ -48,13 +48,14 @@ export function useCustomTools(enabled = true) {
   });
 }
 
-export function useCustomToolCapabilities(enabled = true) {
+export function useCustomToolCapabilities({ enabled = true, fresh = false } = {}) {
   return useQuery({
     queryKey: toolKeys.capabilities,
     queryFn: () => api.get<CustomToolCapabilities>("/custom-tools/capabilities"),
-    // What the server can run: it changes with the server, not between two opens of Chat settings.
     ...LIBRARY_LIST_QUERY_OPTIONS,
     enabled,
+    // The server follows its .env at once, so a tool opened again must not show the answer from before.
+    ...(fresh ? { staleTime: 0, refetchOnMount: "always" as const } : {}),
   });
 }
 

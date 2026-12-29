@@ -23,7 +23,7 @@ import { Spinner } from "../ui/Spinner";
 /** A saved version, whatever its library: the shared fields plus that library's snapshot. */
 export type CardVersionRow<TData> = Omit<CharacterCardVersion, "characterId" | "data"> & { data: TData };
 
-export type CardVersionCompareField = { key: string; label: string; labelKey?: string };
+export type CardVersionCompareField = { key: string; labelKey: string };
 
 // Copy that names the library; everything else is shared.
 const CARD_VERSION_COPY = {
@@ -348,7 +348,7 @@ export function CardVersionHistoryPanel<TData>({
                   <div key={field.key} className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-[var(--foreground)]">
-                        {field.labelKey ? localizeUi(field.labelKey) : field.label}
+                        {localizeUi(field.labelKey)}
                       </span>
                       {changed && (
                         <span className="rounded-full bg-[var(--primary)]/10 px-2 py-0.5 text-[0.625rem] font-medium text-[var(--primary)]">

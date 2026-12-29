@@ -113,14 +113,15 @@ export function useCreatureFacings(
   return seen.out;
 }
 
-/** A creature's frame, filling a box one cell wide and placed by its size: absolutely positioned inside
- *  an element that is one cell (`cellFraction` of its width is a cell: a token 0.9 of a cell gives 1/0.9). */
+/** A creature's frame, drawn at its own size: absolutely positioned inside a token `span` cells wide, standing
+ *  on the bottom of the cells it fills (`cellFraction` of its width is a cell: a token 0.9 of a cell gives 1/0.9). */
 export function CreatureArtFigure({
   pack,
   creature,
   variant,
   facing,
   cellFraction = 1,
+  span = 1,
   label,
   flying = false,
 }: {
@@ -129,6 +130,8 @@ export function CreatureArtFigure({
   variant: number;
   facing: CreatureFacing;
   cellFraction?: number;
+  /** How many cells a side the fighter fills (1.194). */
+  span?: number;
   label: string;
   /** In the air (1.352): its flying block, played 0, 1, 2, 1, when it has one. */
   flying?: boolean;
@@ -152,9 +155,9 @@ export function CreatureArtFigure({
       data-flying={flaps !== null ? "" : undefined}
       className="pointer-events-none absolute block [image-rendering:pixelated]"
       style={{
-        // Bottom centred on the cell the element stands for.
+        // Bottom centred on the cells the element stands for.
         left: `calc(50% + ${percent(box.left - 0.5)})`,
-        bottom: `calc(50% - ${percent(0.5)})`,
+        bottom: `calc(50% - ${percent(span / 2)})`,
         width: percent(box.width),
         height: percent(box.height),
         backgroundImage: `url("${sheet.png}")`,

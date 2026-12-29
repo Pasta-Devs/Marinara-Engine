@@ -85,7 +85,7 @@ Quote names that contain spaces. The older name-first forms such as `/hide Mauki
 | `/impersonate_prompt` | Sets the instruction `/impersonate` uses in this chat. Also `/imp_prompt`. Format: `/impersonate_prompt [prompt or reset]`. |
 | `/note` | Roleplay only. Sets this chat's Author's Note, as SillyTavern's `/note` does. With no text, it shows the note. Also `/authors_note`. Format: `/note [text (optional)]`. See [Author's Notes](../roleplay/getting-started.md#authors-notes). |
 
-Most of these work best in Roleplay. `/impersonate` and `/impersonate_prompt` are not available in Conversation.
+Most of these work best in Roleplay. The `/impersonate` commands are not available in Conversation.
 
 ### Steer a reply
 
@@ -140,7 +140,7 @@ With `template=`, the text you type tells the prompt writer what to show, up to 
 /illustrate range=12-18 characters="Raven, me" The two of them on the rooftop
 ```
 
-`/html a terminal readout` needs no agent and works whether or not **HTML Artifacts** is on. The narrator can ask for the same with `[html: prompt="..."]` when **HTML Artifacts** is on under **Roleplay Commands**. See [Artifacts on demand](../roleplay/commands.md#artifacts-on-demand).
+`/html a terminal readout` needs no agent and works whether or not **HTML Artifacts** is on. The narrator can ask for the same with `[html: prompt="..."]` when **HTML Artifacts** is on under **Chat Settings → Agents → Commands**. See [Artifacts on demand](../roleplay/commands.md#artifacts-on-demand).
 
 ### Write your reply
 

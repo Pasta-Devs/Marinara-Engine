@@ -72,7 +72,8 @@ export function GameJsonRepairModal({ request, onClose, onApplied, onRetry }: Ga
       toast.success(localizeUi("ui.game.gamejsonrepairmodal.repairedJsonApplied"));
       onApplied(result, request);
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to apply repaired JSON.";
+      const message =
+        error instanceof Error ? error.message : localizeUi("ui.game.gamejsonrepairmodal.failedToApplyRepairedJson");
       setServerError(message);
       toast.error(message);
     } finally {

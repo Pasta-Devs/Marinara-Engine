@@ -128,7 +128,7 @@ Before you start, install the ntfy app on your phone. You need to open Marinara 
 Two switches choose what notifies you:
 
 - **Messages characters send on their own**: Conversation messages characters write without you. The server also writes these while no device has Marinara open.
-- **Replies you started, when you closed Marinara before they finished**: a reply notifies only if you closed Marinara or left the page before it was saved. While Marinara is open, its own notifications cover it.
+- **Replies that finish after I close Marinara**: a reply notifies only if you closed Marinara or left the page before it was saved. While Marinara is open, its own notifications cover it.
 
 A notification says who wrote and "Open Marinara to read it." Turn on **Show a message preview** to send the start of the reply instead, up to 200 characters. Tapping a notification opens the chat at **Address to open**, which is the address you used when you turned the notifications on. Change it if your phone reaches Marinara at another address.
 

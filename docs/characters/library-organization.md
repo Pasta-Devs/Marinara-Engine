@@ -74,9 +74,9 @@ From the top of the panel you can:
 
 - Click **Download** to open the [Card Browser](bot-browser.md) and find characters on public sites.
 - Click **Open Library** to open a larger full-page grid of the same characters.
-- Click **New** (the plus icon) to open the **Create character** window.
-- Click **Import** (the download icon) to import a character file. See [Importing and Exporting Character Cards](import-export.md).
-- Click **Select** (the check icon) to turn on selection mode for bulk actions.
+- Click **Add** to open the **Create character** window.
+- Click **Import / Export** to import character files or export several characters. See [Importing and Exporting Character Cards](import-export.md).
+- Click **More actions** (the **⋯** button beside the sort menu) and choose **Select characters** to turn on selection mode for bulk actions.
 
 The full library keeps your selected card, sort order and scroll position when you open a character for editing and come back.
 
@@ -119,8 +119,8 @@ To set a manual order, drag a row up or down, or press <kbd>Alt</kbd>+<kbd>Up</k
 
 Folders group related characters, for example by story or series, so a long list is easier to scan. They are optional, and the new layout shows the same folders.
 
-1. Click **New Folder**. A folder named **unnamed** appears.
-2. Rename it: double-click or double-tap it, or select it and press <kbd>F2</kbd>. Type the new name and press <kbd>Enter</kbd>.
+1. Click **New Folder**, type a name and click **Create**.
+2. To rename it later, double-click or double-tap it, or select it and press <kbd>F2</kbd>. Type the new name and press <kbd>Enter</kbd>.
 3. Drag a character row onto the folder to put it inside. Once you have a folder, a helper line reads **Drag and drop characters to folders, double-click or double-tap to rename**.
 
 To take a character out, hover its row inside the folder and click the remove-from-folder button, or drag it out. Click a folder to expand or collapse it. The number next to its name shows how many characters are in it.
@@ -175,22 +175,25 @@ When a search finds nothing while tags or **Favorites** are picked, the page say
 
 The **Personas** and **Lorebooks** pages have the same **Tags** button, and **Presets** has one too. Typing `tag:name` in the search box still works on every one of them.
 
-In the classic panel, when your characters have tags, a **Tags** button with a count appears, such as **Tags (12)**. Click it to expand the full list:
+In the classic panel, when your characters have tags, a **Tags** button with a count appears, such as **Tags (12)**. Click it to open the full list:
 
-- Click a tag to include it as a filter. With several tags selected, a character matches if it has any of them.
-- Click the X on a tag to delete that tag from every character that has it. You are asked to confirm: **Remove tag "name" from all characters?**
+- Click a tag to include it as a filter. Click it again to exclude it, and a third time to clear it.
+- With several tags included, **All (AND)** (the default) shows characters that have every one of them. **Any (OR)** shows characters that have at least one.
+- Click the trash button on a tag to delete that tag from every character that has it. You are asked to confirm: **Remove tag "name" from all characters?**
 - **Clear** appears once a tag filter is active. Click it to clear the tag filters.
 
-To exclude a tag instead, use `-tag:` in the search box, as shown in [Search](#search).
+You can also exclude a tag with `-tag:` in the search box, as shown in [Search](#search).
 
 ## Export or delete many characters (classic layout)
 
-1. Click **Select** at the top of the panel. A checkbox appears on each row.
+1. Click **More actions** (the **⋯** button beside the sort menu), then **Select characters**. A checkbox appears on each row.
 2. Click the characters you want. The panel header shows how many are selected.
 3. Use the action bar at the bottom.
 
-The action bar has two buttons:
+The action bar has these buttons:
 
+- **Move** puts the selected characters into a folder.
+- **Tags** adds, removes or renames tags on all of them.
 - **Export** downloads the selected characters as one zip named `marinara-characters.zip`, in Marinara's native format.
 - **Delete** removes the selected characters. You are asked first: **Delete N characters?**
 

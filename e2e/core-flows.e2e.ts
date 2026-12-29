@@ -10703,8 +10703,8 @@ test("chat Help can be hidden permanently from the overlay or App Behavior", asy
       await expect(settingsWindowHelp).toBeVisible();
     }
 
-    await settingRow.getByText("Hide chat Help button", { exact: true }).click();
-    await expect(settingToggle).toBeChecked();
+    await settingRow.getByText("Chat Help button", { exact: true }).click();
+    await expect(settingToggle).not.toBeChecked();
     await expect(settingsWindowHelp).toHaveCount(0);
   } finally {
     await request.delete(`/api/chats/${chat.id}`);
@@ -14962,7 +14962,7 @@ test("UI language selection downloads packs on demand and persists across reload
   await expect(page.getByText("Działanie aplikacji", { exact: true })).toBeVisible();
   await expect(page.getByPlaceholder("Szukaj w ustawieniach")).toBeVisible();
   await expect(page.getByRole("tab", { name: "Ogólne" })).toBeVisible();
-  await expect(page.getByText("Potwierdzaj przed usunięciem", { exact: true })).toBeVisible();
+  await expect(page.getByText("Przycisk pomocy czatu", { exact: true })).toBeVisible();
 
   expect(packs.downloads).toEqual(["pl"]);
   await page.getByRole("button", { name: "Refresh language pack", exact: true }).click();
@@ -14993,7 +14993,7 @@ test("UI language selection downloads packs on demand and persists across reload
   await expect(languageSelect).toHaveAttribute("data-value", "pl");
   await expect(page.getByText("Działanie aplikacji", { exact: true })).toBeVisible();
   await expect(page.getByPlaceholder("Szukaj w ustawieniach")).toBeVisible();
-  await expect(page.getByText("Potwierdzaj przed usunięciem", { exact: true })).toBeVisible();
+  await expect(page.getByText("Przycisk pomocy czatu", { exact: true })).toBeVisible();
 
   const translatedApplicationTitles = [
     { locale: "ar", direction: "rtl", title: "سلوك التطبيق" },
@@ -15049,7 +15049,7 @@ test("UI language selection downloads packs on demand and persists across reload
   // key must render in English when the selected locale has not translated it.
   await selectUILanguage(page, "es");
   await expect(page.getByRole("searchbox", { name: "Search all settings", exact: true })).toBeVisible();
-  await expect(page.getByText("Confirm before deleting", { exact: true })).toBeVisible();
+  await expect(page.getByText("Chat Help button", { exact: true })).toBeVisible();
 
   await selectUILanguage(page, "en");
   await expect(page.getByText("App Behavior", { exact: true })).toBeVisible();
@@ -15226,7 +15226,7 @@ test("Character and Persona panels launch card downloads and their local librari
   const cardLibrary = page.locator('[data-component="BotBrowserView"]');
   await expect(cardLibrary.getByText("Cards Library", { exact: true })).toBeVisible();
   await expect(cardLibrary.getByRole("heading", { name: "Browse character cards online" })).toBeVisible();
-  const searchError = cardLibrary.getByText("Search failed", { exact: true });
+  const searchError = cardLibrary.getByText("Couldn't search the site. Try again.", { exact: true });
   await expect(searchError).toBeVisible();
   await expect(searchError).toHaveClass(/marinara-chat-chrome-panel-title/);
   const sourceButton = cardLibrary.getByRole("button", { name: /ChubAI/u });
@@ -16301,7 +16301,9 @@ test("Music Player stays unavailable until Music DJ is installed", async ({ page
   await expect(musicPlayerToggle).toBeDisabled();
   await expect(musicPlayerToggle).not.toBeChecked();
   await musicPlayerRow.getByRole("button", { name: "Show help" }).click();
-  await expect(page.getByText("Shows the Music Player. Requires the Music DJ agent.")).toBeVisible();
+  await expect(
+    page.getByText("Shows the Music Player. Requires the Music DJ or Procedural Music agent."),
+  ).toBeVisible();
 
   await clickTopbarPanel(page, "agents");
   await page.getByLabel("Agents").getByRole("button", { name: "Browse agents", exact: true }).click();
@@ -26430,8 +26432,8 @@ test("Background library organization works with desktop drag and touch drag", a
     await expect(page.locator(`[data-background-folder-filter-id="${folderId}"]`)).toContainText(`Alleys ${suffix}`);
 
     await page.getByRole("button", { name: `Delete folder Alleys ${suffix}` }).click();
-    await waitForPickerWindow(page.getByRole("dialog", { name: "Delete Background Folder", exact: true }));
-    await page.getByRole("button", { name: "Delete Folder", exact: true }).click();
+    await waitForPickerWindow(page.getByRole("dialog", { name: "Delete background folder", exact: true }));
+    await page.getByRole("button", { name: "Delete folder", exact: true }).click();
     await expect(page.locator(`[data-background-folder-filter-id="${folderId}"]`)).toHaveCount(0);
     await expect
       .poll(async () => {

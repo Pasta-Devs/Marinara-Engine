@@ -28,6 +28,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { Modal } from "../ui/Modal";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import { translate } from "../../localization/i18n";
 
 type LorebookOwnerType = "character" | "persona";
 
@@ -59,9 +60,9 @@ interface AssignmentDraft {
 }
 
 const MODE_LABELS: Record<ChatMode, string> = {
-  conversation: "Conversation",
-  roleplay: "Roleplay",
-  game: "Game",
+  conversation: "ui.lorebooks.contextfilters.triggerConversation",
+  roleplay: "ui.lorebooks.contextfilters.triggerRoleplay",
+  game: "ui.lorebooks.contextfilters.triggerGame",
 };
 
 function uniqueIds(values: string[]) {
@@ -79,16 +80,23 @@ function getOwnerIds(lorebook: Lorebook, ownerType: LorebookOwnerType) {
 }
 
 function getOwnerLabel(ownerType: LorebookOwnerType, ownerName: string) {
-  return ownerName.trim() || (ownerType === "character" ? "this character" : "this persona");
+  return (
+    ownerName.trim() ||
+    (ownerType === "character"
+      ? translate("ui.cards.gallery.character.fallbackName")
+      : translate("ui.cards.gallery.persona.fallbackName"))
+  );
 }
 
 function getScopeLabel(scope: LorebookScope, chats: Chat[], ownerType: LorebookOwnerType, ownerName: string) {
-  if (scope.mode === "disabled") return "Disabled";
+  if (scope.mode === "disabled") return translate("commandCenter.values.disabled");
   if (scope.mode === "specific") {
     const count = scope.chatIds.filter((id) => chats.some((chat) => chat.id === id)).length;
-    return count === 1 ? "1 chat" : `${count} chats`;
+    return translate("ui.lorebooks.lorebookassignmentsection.chatCount", { count });
   }
-  return `All chats with ${getOwnerLabel(ownerType, ownerName)}`;
+  return translate("ui.lorebooks.lorebookassignmentsection.allChatsWith", {
+    name: getOwnerLabel(ownerType, ownerName),
+  });
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -669,7 +677,7 @@ export function LorebookAssignmentSection({
                               <span className="min-w-0 flex-1">
                                 <span className="block truncate text-xs">{chat.name}</span>
                                 <span className="block text-[0.5625rem] text-[var(--muted-foreground)]">
-                                  {MODE_LABELS[chat.mode] ?? chat.mode}
+                                  {MODE_LABELS[chat.mode] ? localizeUi(MODE_LABELS[chat.mode]) : chat.mode}
                                 </span>
                               </span>
                             </button>

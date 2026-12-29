@@ -29,7 +29,7 @@ The app asks for your age once. If the terms change later, it may show them once
 
 The next time you open the app, it starts Marinara by itself.
 
-Your chats and characters stay on the phone. Only the app can open this Marinara. A browser or another device cannot.
+Your chats and characters are saved on the phone. Only the app can open this Marinara. A browser or another device cannot.
 
 If it did not work:
 
@@ -60,16 +60,17 @@ The app opens the Marinara you used last. To switch, go to **Settings → Advanc
 
 Some things do not run when Marinara runs on the phone itself.
 
-| Not on a phone                                                         | What you can do                                                                                   |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| The Built-in model, local speech to text and the built-in voices       | Use an account for a service.                                                                     |
-| Claude, ChatGPT and Grok subscriptions                                 | Use an API key. The subscriptions need a program on a computer.                                   |
-| Agents without a phone version, such as Calls, Noodle and Slurp        | Look in **Library → Agents**. It shows **No phone version yet** on them.                           |
-| Making sprites, removing backgrounds and editing pictures              | Do it on a computer.                                                                              |
-| Importing a whole SillyTavern folder                                   | Import characters, chats, presets and lorebooks one by one.                                       |
-| Professor Mari's work on program files                                 | There is no replacement. She still creates and edits characters, personas, lorebooks and presets. |
-| Extensions from other people                                           | Use a Marinara on a computer. The ones Professor Mari writes for you on the phone do run.         |
-| Multiplayer, separate windows and the `.env` file with server settings | Use a Marinara on a computer.                                                                     |
+| Not on a phone                                                                     | What you can do                                                                                            |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| The Built-in model, local speech to text and the built-in voices                   | Use an account for a service.                                                                              |
+| Claude, ChatGPT and Grok subscriptions                                             | Use an API key. The subscriptions need a program on a computer.                                            |
+| Agents without a phone version, such as Calls, Noodle and Slurp                    | Look in **Library → Agents**. It shows **No phone version yet** on them.                                    |
+| Downloading character cards and lorebooks inside Marinara                          | Download the file in your browser, then [import it](../characters/import-export.md#importing-a-character). |
+| Making sprites, removing backgrounds and editing pictures                          | Do it on a computer.                                                                                       |
+| Importing a whole SillyTavern folder                                               | Import characters, chats, presets and lorebooks one by one.                                                |
+| Professor Mari's work on program files                                             | There is no replacement. She still creates and edits characters, personas, lorebooks and presets.          |
+| Extensions from other people                                                       | Use a Marinara on a computer. The ones Professor Mari writes for you on the phone do run.                  |
+| Multiplayer, GIF search, separate windows and the `.env` file with server settings | Use a Marinara on a computer.                                                                              |
 
 Custom tools that run a script work on the phone, but they are off at first. Turn on **Run custom script tools** in **Settings → Advanced → Custom script tools**.
 
@@ -77,7 +78,7 @@ When the app shows a Marinara on another device, that device does the work. Only
 
 When Marinara runs on the phone itself, you can turn off two background downloads in **Settings → Advanced → Background requests**. **Marinara notices** is the hourly download of [warnings from the maintainers](../CONFIGURATION.md#marinara-notices), for example about a security problem. **Background model list refresh** is the daily download of [your online services' model lists](../CONFIGURATION.md#background-model-list-refresh). After you turn the second one on or off, close the app and open it again.
 
-When Marinara runs on the phone itself, it asks once for each AI service before your chats go there. The question is **Send your chats to …?** with the name of the service. Tap **Allow** to agree. If you tap **Not now**, nothing is sent there. To change your answer, open **Connections**, tap **⋯** on the account, choose **Edit account** and look under **What this phone sends**. There is no question for a model on your phone or on your home network. Google Translate and DeepL get the same question when you first translate a message with them. You change that answer in **Chat Settings**, under **Translation**.
+When Marinara runs on the phone itself, it asks once for each AI service before your chats go there. The question is, for example, **Send your chats to …?** with the name of the service. Tap **Allow** to agree. If you tap **Not now**, nothing is sent there. To change your answer, open **Connections**, tap **⋯** on the account, choose **Edit account** and look under **What this phone sends**. There is no question for a model on your phone or on your home network. Google Translate and DeepL get the same question when you first translate a message with them. You change that answer in **Chat Settings**, under **Translation**. Other services that you set up yourself, such as the [Discord mirror](../integrations/discord-mirror.md) or a custom tool's webhook, get no question.
 
 ### Change the app's icon
 

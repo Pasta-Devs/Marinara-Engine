@@ -103,7 +103,7 @@ Before any image request leaves Marinara, it compiles your prompt with the activ
 
 - removes near-duplicate tags, such as a repeated quality tag;
 - moves simple negative phrases like "avoid text" or "no watermark" into the negative prompt;
-- keeps your own wording for background, illustration and selfie images, but distills your words to short visual tags it recognizes for portrait, avatar and sprite images; and
+- keeps your own wording, except for avatar images: there it keeps only short visual tags it recognizes, unless the grammar is **Natural language**; and
 - adds the profile's per-image tags for the kind of image being made.
 
 ## Before and after example
@@ -117,16 +117,16 @@ masterpiece, masterpiece, red-haired knight, no watermark
 The Test bench then shows this **Final positive prompt**:
 
 ```
-detailed eyes, solo, upper body, portrait, looking at viewer, anime screencap, masterpiece, best quality, absurdres
+masterpiece, best quality, absurdres, anime screencap, detailed eyes, solo, portrait, upper body, looking at viewer, red-haired knight
 ```
 
 Three things happened:
 
 - "no watermark" moved out of the positive prompt and into the **Final negative prompt**. The cleanup note counts this change.
-- The profile added its own style tags, its portrait per-image tags, and its quality tags. The "masterpiece" in the result comes from the profile's own tags, not from your typed words.
-- Your typed words were distilled. For portrait images, the compiler keeps only fragments it recognizes as clear visual cues. "red-haired knight" is not one of them, so it was dropped.
+- The profile added its own quality and style tags, then its portrait per-image tags. The "masterpiece" in the result comes from the profile's own tags. Your two typed copies were removed as duplicates.
+- Your own words, "red-haired knight", stayed as you typed them.
 
-If your subject words disappear for a portrait, avatar, or sprite, try the **illustration** image kind instead. That kind keeps your own wording.
+If your subject words disappear for an avatar, try a profile with the **Natural language** grammar instead. That grammar keeps your own wording.
 
 ## Setting precedence: chat, connection, then global
 

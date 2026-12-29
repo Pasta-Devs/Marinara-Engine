@@ -648,6 +648,7 @@ function HostedMultiplayerChat({ chat, renderGame }: { chat: Chat; renderGame?: 
                     !(await showConfirmDialog({
                       title: t("multiplayer.host.stop"),
                       message: t("multiplayer.host.stopConfirm"),
+                      confirmLabel: t("multiplayer.host.stop"),
                       tone: "destructive",
                     }))
                   )

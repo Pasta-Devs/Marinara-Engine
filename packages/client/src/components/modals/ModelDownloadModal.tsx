@@ -31,7 +31,6 @@ import {
 import { Modal } from "../ui/Modal.js";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
 import {
-  GEMMA_RESTART_MESSAGE,
   RECOMMENDED_SIDECAR_QUANTIZATION,
   sidecarDownloadPick,
   useSidecarStore,
@@ -50,6 +49,7 @@ import { Spinner } from "../ui/Spinner";
 import { useLocalModels } from "../../hooks/use-local-models";
 import { formatCompactTokenCount } from "../../lib/professor-mari-context-budget";
 import { formatBytes } from "../../lib/format";
+import { translate } from "../../localization/i18n.js";
 
 interface Props {
   open: boolean;
@@ -257,7 +257,9 @@ function TestResult({ result: testMessageResult }: { result: SidecarTestMessageR
         </div>
       ) : (
         <div className="mt-3 flex flex-col gap-1 text-xs text-red-200/90">
-          <span>{testMessageResult.error || "No response received from the local runtime."}</span>
+          <span>
+            {testMessageResult.error || translate("ui.modals.modeldownloadmodal.noResponseReceivedFromTheLocalRuntime")}
+          </span>
           {testMessageResult.failedRuntimeVariant && (
             <span>
               {localizeUi("connections.device.runtimeVariant", {
@@ -471,7 +473,7 @@ export function ModelDownloadModal({ open, onClose, embedded }: Props) {
   const handleCuratedDownload = async () => {
     markPrompted();
     if (!(await startDownload(selectedQuant))) return false;
-    toast.success(GEMMA_RESTART_MESSAGE);
+    toast.success(localizeUi("connections.device.restartForModel"));
     return true;
   };
 

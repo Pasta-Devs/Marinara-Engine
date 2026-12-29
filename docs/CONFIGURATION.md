@@ -15,7 +15,7 @@ Marinara creates an empty `.env` the first time it starts. Each line is `KEY=val
 | Official Docker or Podman image | `/app/data/.env`, in the same volume as your data |
 | Android app, iPhone and iPad app | None. A phone has no such file to edit. |
 
-1. Open `.env.example` in the project root folder. It lists every setting with its default. With the desktop app or a container, read [`.env.example` on GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
+1. Open `.env.example` in the project root folder. It lists most settings with their defaults. With the desktop app or a container, read [`.env.example` on GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
 2. Copy the line you want into `.env`.
 3. Change the value after `=` and save the file.
 
@@ -33,7 +33,7 @@ The desktop app sets its data folder and its `.env` file itself. It ignores `DAT
 
 ## Restart or hot reload
 
-Marinara watches `.env` while it runs. Most settings apply almost at once, with no restart. The log shows an `[env-watcher]` line for each change. If the watch cannot start, the server checks the file every 30 seconds and says so in the log.
+Marinara watches `.env` while it runs. Most settings apply almost at once, with no restart. With `LOG_LEVEL=info` or `debug`, the log shows an `[env-watcher]` line for each change. If the watch cannot start, the server checks the file every 30 seconds and says so in the log.
 
 If your edits are not picked up, for example when you edit from another machine or into a container bind mount, set `MARINARA_ENV_WATCH=poll`. To turn the watcher off, set `MARINARA_ENV_WATCH=0`. Both are advanced options.
 
@@ -187,7 +187,7 @@ By default, outbound requests to AI services, image services and webhooks refuse
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `PROVIDER_LOCAL_URLS_ENABLED` | `false` | AI service URLs may reach private or LAN addresses. On by default on Android. |
-| `IMAGE_LOCAL_URLS_ENABLED` | `false` | Image service URLs may reach private or LAN addresses. Private result URLs must still match the service's exact origin. |
+| `IMAGE_LOCAL_URLS_ENABLED` | `false` | Image service URLs may reach private or LAN addresses. ComfyUI, SwarmUI, SD Web UI and Draw Things work without it. Private result URLs must still match the service's exact origin. |
 | `TTS_LOCAL_URLS_ENABLED` | `false` | Text-to-speech URLs may reach private or LAN addresses. PocketTTS and OpenAI-compatible voice addresses work without it. |
 | `STT_LOCAL_URLS_ENABLED` | `false` | The Speech to text server URL may reach private or LAN addresses. A server on the same machine works without it. |
 | `DEEPLX_LOCAL_URLS_ENABLED` | `false` | DeepLX translation URLs may reach private or LAN addresses. |

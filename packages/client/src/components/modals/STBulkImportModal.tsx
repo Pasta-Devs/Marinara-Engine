@@ -113,14 +113,34 @@ type SelectionState = Record<CategoryKey, string[]>;
 type TagImportMode = "all" | "none" | "existing";
 
 const TAG_IMPORT_OPTIONS: Array<{ value: TagImportMode; label: string; description: string }> = [
-  { value: "all", label: "All tags", description: "Keep source tags." },
-  { value: "none", label: "No tags", description: "Skip source tags." },
-  { value: "existing", label: "Existing only", description: "Keep tags already in Marinara." },
+  {
+    value: "all",
+    label: "ui.modals.importcharactermodal.tagsAll",
+    description: "ui.modals.importcharactermodal.tagsAllHint",
+  },
+  {
+    value: "none",
+    label: "ui.modals.importcharactermodal.tagsNone",
+    description: "ui.modals.importcharactermodal.tagsNoneHint",
+  },
+  {
+    value: "existing",
+    label: "ui.modals.importcharactermodal.tagsExisting",
+    description: "ui.modals.importcharactermodal.tagsExistingHint",
+  },
 ];
 
 const REGEX_SCOPE_OPTIONS: Array<{ value: "character" | "global"; label: string; description: string }> = [
-  { value: "character", label: "Character only", description: "Scripts apply only to each bot." },
-  { value: "global", label: "Global", description: "Add to Presets › Regexes for every chat." },
+  {
+    value: "character",
+    label: "ui.modals.importcharactermodal.scopeCharacter",
+    description: "ui.modals.stbulkimportmodal.regexScopeCharacterHint",
+  },
+  {
+    value: "global",
+    label: "ui.modals.importcharactermodal.scopeGlobal",
+    description: "ui.modals.importcharactermodal.scopeGlobalHint",
+  },
 ];
 
 type EmbeddedLorebookChoice = "all" | "hidden" | "none";
@@ -351,14 +371,18 @@ export function STBulkImportModal({ open, onClose }: Props) {
         setSelection(buildInitialSelection(data));
         setPhase("preview");
       } else {
-        setError(describeResponseError(res, data, raw, "Scan failed"));
+        setError(describeResponseError(res, data, raw, localizeUi("ui.modals.stbulkimportmodal.scanFailed")));
         setPhase("input");
       }
     } catch (err) {
-      setError(err instanceof Error ? `Failed to connect to server: ${err.message}` : "Failed to connect to server");
+      setError(
+        err instanceof Error
+          ? localizeUi("ui.modals.stbulkimportmodal.connectFailedReason", { message: err.message })
+          : localizeUi("ui.modals.stbulkimportmodal.connectFailed"),
+      );
       setPhase("input");
     }
-  }, [folderPath, folderToken]);
+  }, [folderPath, folderToken, localizeUi]);
 
   const [picking, setPicking] = useState(false);
   const [showFolderBrowser, setShowFolderBrowser] = useState(false);
@@ -391,7 +415,9 @@ export function STBulkImportModal({ open, onClose }: Props) {
           }
           setBrowserFolders([]);
           setFolderToken(null);
-          setError(describeResponseError(res, data, raw, "Unable to list directories"));
+          setError(
+            describeResponseError(res, data, raw, localizeUi("ui.modals.stbulkimportmodal.unableToListDirectories")),
+          );
           return false;
         }
         setBrowserPath(data.path);
@@ -403,7 +429,9 @@ export function STBulkImportModal({ open, onClose }: Props) {
       } catch (err) {
         setBrowserFolders([]);
         setFolderToken(null);
-        setError(err instanceof Error ? err.message : "Unable to list directories");
+        setError(
+          err instanceof Error ? err.message : localizeUi("ui.modals.stbulkimportmodal.unableToListDirectories"),
+        );
         return false;
       } finally {
         setBrowserLoading(false);
@@ -426,7 +454,9 @@ export function STBulkImportModal({ open, onClose }: Props) {
         error?: string;
       }>(res);
       if (!res.ok) {
-        setError(describeResponseError(res, data, raw, "Unable to open folder picker"));
+        setError(
+          describeResponseError(res, data, raw, localizeUi("ui.modals.stbulkimportmodal.unableToOpenFolderPicker")),
+        );
         setPicking(false);
         return;
       }
@@ -442,7 +472,7 @@ export function STBulkImportModal({ open, onClose }: Props) {
     setPicking(false);
     setShowFolderBrowser(true);
     loadDirectory(folderPath || undefined);
-  }, [folderPath, loadDirectory]);
+  }, [folderPath, loadDirectory, localizeUi]);
 
   const updateCategorySelection = useCallback((category: CategoryKey, nextIds: string[]) => {
     setSelection((prev) => ({ ...prev, [category]: nextIds }));
@@ -578,13 +608,13 @@ export function STBulkImportModal({ open, onClose }: Props) {
       }
       if (!res.ok) {
         const { data, raw } = await readJsonResponse<ApiErrorPayload>(res);
-        setError(describeResponseError(res, data, raw, "Import failed"));
+        setError(describeResponseError(res, data, raw, localizeUi("ui.modals.importcharactermodal.importFailed")));
         setPhase("preview");
         return;
       }
 
       if (!res.body) {
-        setError("Import failed: server returned no response stream");
+        setError(localizeUi("ui.modals.stbulkimportmodal.importNoResponse"));
         setPhase("preview");
         return;
       }
@@ -647,7 +677,11 @@ export function STBulkImportModal({ open, onClose }: Props) {
         void followImport();
         return;
       }
-      setError(err instanceof Error ? `Import failed: ${err.message}` : "Import failed — server error");
+      setError(
+        err instanceof Error
+          ? localizeUi("ui.modals.stbulkimportmodal.importFailedReason", { message: err.message })
+          : localizeUi("ui.modals.stbulkimportmodal.importFailedServer"),
+      );
       setPhase("preview");
     }
   }, [
@@ -663,6 +697,7 @@ export function STBulkImportModal({ open, onClose }: Props) {
     skipAlreadyImported,
     useStKeys,
     followImport,
+    localizeUi,
   ]);
 
   const hasAnySelected = Object.values(selection).some((ids) => ids.length > 0);
@@ -933,9 +968,11 @@ export function STBulkImportModal({ open, onClose }: Props) {
                           onChange={() => setCharacterTagImportMode(option.value)}
                           className="sr-only"
                         />
-                        <span className="block text-xs font-medium text-[var(--foreground)]">{option.label}</span>
+                        <span className="block text-xs font-medium text-[var(--foreground)]">
+                          {localizeUi(option.label)}
+                        </span>
                         <span className="mt-1 block text-[0.625rem] max-sm:text-[13px] leading-snug text-[var(--muted-foreground)]">
-                          {option.description}
+                          {localizeUi(option.description)}
                         </span>
                       </label>
                     ))}
@@ -969,9 +1006,11 @@ export function STBulkImportModal({ open, onClose }: Props) {
                           onChange={() => setRegexScriptScope(option.value)}
                           className="sr-only"
                         />
-                        <span className="block text-xs font-medium text-[var(--foreground)]">{option.label}</span>
+                        <span className="block text-xs font-medium text-[var(--foreground)]">
+                          {localizeUi(option.label)}
+                        </span>
                         <span className="mt-1 block text-[0.625rem] max-sm:text-[13px] leading-snug text-[var(--muted-foreground)]">
-                          {option.description}
+                          {localizeUi(option.description)}
                         </span>
                       </label>
                     ))}
@@ -1173,7 +1212,7 @@ export function STBulkImportModal({ open, onClose }: Props) {
                   const description = item.description?.trim();
                   return (
                     <span>
-                      {description || "No description"}
+                      {description || localizeUi("ui.panels.agentcard.noDescription")}
                       {modifiedDetail(modified)}
                     </span>
                   );
@@ -1369,7 +1408,7 @@ export function STBulkImportModal({ open, onClose }: Props) {
               <span className="font-medium">
                 {importResult.success
                   ? localizeUi("ui.modals.stbulkimportmodal.importComplete")
-                  : (importResult.error ?? "Import failed")}
+                  : (importResult.error ?? localizeUi("ui.modals.importcharactermodal.importFailed"))}
               </span>
             </div>
 

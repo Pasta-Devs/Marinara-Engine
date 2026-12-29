@@ -60,8 +60,8 @@ Open **Chat settings → Agents → Storyboards**.
 | **Keyframes per turn** | 3 (1 to 200) | Target number of frames. Short turns may produce fewer. |
 | **Animation clip duration** | 5 seconds (1 to 15) | Requested length of each clip. A service may clamp it. |
 | **Viewer display** | **Floating viewer** | **Floating viewer** (draggable) or **Game background**. |
-| **Illustration Planner** | Still Keyframes | Plans completed still illustrations. |
-| **Animation Planner** | Comic Page Animation | Plans animation-ready first frames and motion directions. |
+| **Still planner** | Still Keyframes | Plans completed still illustrations. |
+| **Animation planner** | Comic Page Animation | Plans animation-ready first frames and motion directions. |
 | **Use storyboard template** | On | Applies the selected final illustration formatter. |
 | **Storyboard illustration prompt** | Game Scene Illustration | Formats the planned frame for the image service. |
 | **Storyboard video prompt** | Cinematic Scene Video | Formats the first frame and motion plan for the video service. |
@@ -90,7 +90,7 @@ The planner chooses and orders the story beats. The illustration prompt is a for
 - **Floating viewer** is a draggable, resizable panel above the game. It follows the reader's position in the narration and shows the matching frame. A video plays when ready and otherwise shows the frame image. Closing it hides it for the current turn. Use **Gallery → View storyboard** to reopen it.
 - **Game background** puts the active frame behind the rest of the screen. It replaces the generated scene background while on, so **Generate background** is unavailable. Background clips play once and stay on their final frame.
 
-For replay, play/pause and mute, open the **Session** section of **Chat settings**. In the classic layout, open **Game controls** (the game controller button, near the top right of the chat). It opens as a window on a computer or a panel on a phone. If you moved it into Chat settings, open the **Game controls** section there.
+The floating viewer has its own buttons for replay, play/pause and mute. For background clips, open the **Session** section of **Chat settings**. In the classic layout, open **Game controls** (the game controller button, near the top right of the chat). It opens as a window on a computer or a panel on a phone. If you moved it into Chat settings, open the **Game controls** section there.
 
 ### Storyboard Optimized is not the agent switch
 
@@ -102,7 +102,7 @@ Each recipe pairs a Storyboard chain with the other Game and service settings. A
 
 #### Google Comic Storyboards
 
-Chain: **Illustration Planner** Still Keyframes, **Animation Planner** Comic Page Animation, **Storyboard illustration prompt** Game Scene Illustration, **Storyboard video prompt** Comic Page Video, **Use storyboard template** On.
+Chain: **Still planner** Still Keyframes, **Animation planner** Comic Page Animation, **Storyboard illustration prompt** Game Scene Illustration, **Storyboard video prompt** Comic Page Video, **Use storyboard template** On.
 
 Game checklist:
 
@@ -117,7 +117,7 @@ This makes ordinary still Storyboards. The saved Comic Page animation chain appl
 
 #### NovelAI Direct Tags
 
-Chain: **Illustration Planner** NovelAI Keyframes. For **Storyboard illustration prompt**, create a custom option whose prompt contains only the text below. Set **Use storyboard template** to On. Leave the Animation Planner and Video Prompt unchanged.
+Chain: **Still planner** NovelAI Keyframes. For **Storyboard illustration prompt**, create a custom option whose prompt contains only the text below. Set **Use storyboard template** to On. Leave the animation planner and video prompt unchanged.
 
 ```text
 ${scenePrompt}
@@ -137,7 +137,7 @@ The pass-through template sends the planner's compact NovelAI tags without wrapp
 
 #### Local Krea 2 + LTX 2.3
 
-Chain: **Illustration Planner** Still Keyframes as the still-only fallback, **Animation Planner** LTX Simple Image-to-Video, **Storyboard illustration prompt** Storyboard First Frame, **Storyboard video prompt** Narration Passthrough, **Use storyboard template** On.
+Chain: **Still planner** Still Keyframes as the still-only fallback, **Animation planner** LTX Simple Image-to-Video, **Storyboard illustration prompt** Storyboard First Frame, **Storyboard video prompt** Narration Passthrough, **Use storyboard template** On.
 
 On an 8 GB VRAM GPU, start with one keyframe at 480p. After it works, move toward three keyframes and higher sizes. For the ComfyUI connection, placeholders and full test, see [LTX 2.3 Storyboards in Game Mode](../media/ltx-2-3-storyboards.md).
 
@@ -198,7 +198,7 @@ Open **Library → Agents**, click **Storyboard** and open its setup. These valu
 | **Attach card appearance** | On | Adds matched character appearance to image prompts. A card or persona with **Image tags** in use supplies those instead of its **Appearance** prose. |
 | **Send avatar references** | On | Sends matched character and persona avatars when the image service accepts references. |
 | **Use the final image template** | On | Formats a planned frame before it goes to the image service. In a Game chat, this is **Use storyboard template**. |
-| **Use NovelAI character prompts** | On | Native per-character prompting on supported official NovelAI V4 and V4.5 connections only. Other services use the shared prompt path. |
+| **Use NovelAI character prompts** | On | Native per-character prompting on supported official NovelAI V4, V4.5 and V5 models only. Other services use the shared prompt path. |
 
 For Game Mode, the library has two planner settings, and Marinara picks one based on whether the game makes stills or clips: **Still planner** (default Still Keyframes) and **Animation planner** (default Comic Page Animation). Planner text is editable in the global agent setup, and each Game chat chooses among the options in its own settings.
 

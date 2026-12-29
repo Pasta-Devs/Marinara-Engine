@@ -72,7 +72,7 @@ An empty or unchanged name is ignored.
 
 This removes that branch and its messages only. The other branches stay.
 
-With two or more branches, **Delete All Branches** appears at the bottom of the section. It asks "Delete all N branches? They go to Recently deleted, where you can restore them for 30 days." Confirm with **Delete all**. You can also start from the chat list, where deleting a chat with branches offers **Delete This Branch Only** and **Delete All N branches**. See [Managing Your Chat List](managing-chats.md#delete-a-chat).
+With two or more branches, **Delete All Branches** appears at the bottom of the section. It asks "Delete all N branches? They go to Recently deleted, where you can restore them for 30 days." Confirm with **Delete all**. You can also start from the chat list, where deleting a chat with branches offers **Delete This Branch Only** and **Delete All N Branches**. See [Managing Your Chat List](managing-chats.md#delete-a-chat).
 
 ### Import a file as a new branch
 

@@ -101,6 +101,7 @@ import { useInlineFieldExpander } from "../ui/InlineFieldExpander";
 import { usePersonaCardBars } from "../../features/tracker-panel/hooks/use-persona-card-bars";
 import { usePersonaStatsFieldSettings } from "../../features/tracker-panel/hooks/use-persona-stats-field-settings";
 import { useShownTrackers } from "../../features/tracker-panel/hooks/use-shown-trackers";
+import { translate } from "../../localization/i18n";
 
 interface PersonaOptionalFieldsProps {
   personaPools: CharacterStat[];
@@ -244,7 +245,7 @@ function TrackerSectionRefresh({
         onRerunSingleTracker(agentType);
       }}
       disabled={busy}
-      title={title ?? `Re-run ${agentType} only`}
+      title={title ?? translate("ui.chat.roleplayhudpanels.rerunOnly", { agent: agentType })}
       aria-label={title ?? `Re-run ${agentType} only`}
       className="mari-hit-24 rounded p-0.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] disabled:opacity-40"
     >
@@ -416,7 +417,7 @@ export function CombinedPlayerPanel({
       ...characters,
       {
         characterId: `manual-${Date.now()}`,
-        name: "New Character",
+        name: localizeUi("ui.chat.roleplayhudpanels.newCharacter"),
         emoji: "👤",
         mood: "",
         appearance: null,
@@ -463,9 +464,11 @@ export function CombinedPlayerPanel({
       ...quests,
       {
         questEntryId: `manual-${Date.now()}`,
-        name: "New Quest",
+        name: localizeUi("ui.chat.roleplayhudpanels.newQuest"),
         currentStage: 0,
-        objectives: [{ text: "Objective 1", completed: false }],
+        objectives: [
+          { text: localizeUi("ui.chat.roleplayhudpanels.objectiveNumber", { number: 1 }), completed: false },
+        ],
         completed: false,
       },
     ]);
@@ -482,7 +485,10 @@ export function CombinedPlayerPanel({
   };
 
   const addCustomField = () => {
-    onUpdateCustomTracker([...customTrackerFields, { name: "New Field", value: "" }]);
+    onUpdateCustomTracker([
+      ...customTrackerFields,
+      { name: localizeUi("ui.chat.roleplayhudpanels.newField"), value: "" },
+    ]);
   };
   const removeCustomField = (idx: number) => {
     onUpdateFieldLocks?.((locks) =>
@@ -1047,9 +1053,11 @@ export function QuestsPanel({ quests, onUpdate, onRerunSingleTracker, isTrackerR
       ...quests,
       {
         questEntryId: `manual-${Date.now()}`,
-        name: "New Quest",
+        name: localizeUi("ui.chat.roleplayhudpanels.newQuest"),
         currentStage: 0,
-        objectives: [{ text: "Objective 1", completed: false }],
+        objectives: [
+          { text: localizeUi("ui.chat.roleplayhudpanels.objectiveNumber", { number: 1 }), completed: false },
+        ],
         completed: false,
       },
     ]);
@@ -1128,7 +1136,7 @@ export function CustomTrackerPanel({
   const { t: localizeUi } = useUiTranslation();
   const { onUpdateFieldLocks } = useTrackerLockContext();
   const addField = () => {
-    onUpdate([...fields, { name: "New Field", value: "" }]);
+    onUpdate([...fields, { name: localizeUi("ui.chat.roleplayhudpanels.newField"), value: "" }]);
   };
 
   const removeField = (idx: number) => {
@@ -1358,7 +1366,7 @@ export function CombinedWorldPanel({
           onToggleLock={temperatureLock.onToggle}
         />
         {worldCustomFields.map((field, index) => {
-          const name = field.name?.trim() || "Field";
+          const name = field.name?.trim() || localizeUi("ui.chat.homeprofessormarichat.contextFacetField");
           const valueLock = lockFor(worldCustomFieldTrackerLockKey(field, "value", index));
           return (
             <WorldFieldRow
@@ -1993,7 +2001,10 @@ function QuestCardEditable({
   const addObjective = () => {
     onUpdate({
       ...quest,
-      objectives: [...quest.objectives, { text: "New objective", completed: false }],
+      objectives: [
+        ...quest.objectives,
+        { text: localizeUi("ui.chat.roleplayhudpanels.newObjective"), completed: false },
+      ],
     });
   };
 

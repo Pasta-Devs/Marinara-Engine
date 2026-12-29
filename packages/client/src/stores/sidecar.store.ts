@@ -25,9 +25,7 @@ import { consumeSidecarDownloadStream } from "../lib/sidecar-download-stream.js"
 export { RECOMMENDED_SIDECAR_QUANTIZATION, sidecarDownloadPick } from "../lib/sidecar-download-pick.js";
 import { readStoredText, writeStoredText } from "../lib/stored-settings";
 import { RUNS_ON_PHONE } from "../lib/build-flags";
-
-export const GEMMA_RESTART_MESSAGE =
-  "Gemma downloaded. Completely restart Marinara Engine before using the local model.";
+import { translate } from "../localization/i18n.js";
 
 export interface SidecarTestMessageResult {
   success: boolean;
@@ -186,7 +184,7 @@ async function consumeDownloadStream(
       path,
       body,
       signal: controller.signal,
-      failureLabel: "Download request failed",
+      failureLabel: translate("connections.device.downloadRequestFailed"),
       onEvent: async (data) => {
         if (data.done) {
           terminalEventHandled = true;
@@ -207,7 +205,7 @@ async function consumeDownloadStream(
                 downloaded: 0,
                 total: 0,
                 speed: 0,
-                error: data.error ?? "Download failed",
+                error: data.error ?? translate("connections.device.downloadFailed"),
                 label: data.label,
               },
             });
@@ -268,7 +266,7 @@ async function consumeSpeechDownloadStream(
       path,
       body,
       signal: controller.signal,
-      failureLabel: "Local Whisper download failed",
+      failureLabel: translate("connections.device.whisperDownloadFailed"),
       onEvent: async (data) => {
         if (data.done) {
           terminalEventHandled = true;
@@ -281,14 +279,14 @@ async function consumeSpeechDownloadStream(
           terminalEventHandled = true;
           set({
             speechStatus: "error",
-            speechError: data.error ?? "Local Whisper download failed",
+            speechError: data.error ?? translate("connections.device.whisperDownloadFailed"),
             speechDownloadProgress: {
               phase: "model",
               status: "error",
               downloaded: 0,
               total: 0,
               speed: 0,
-              error: data.error ?? "Local Whisper download failed",
+              error: data.error ?? translate("connections.device.whisperDownloadFailed"),
               label: data.label,
             },
           });
@@ -449,7 +447,7 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
           downloaded: 0,
           total: 0,
           speed: 0,
-          error: error instanceof Error ? error.message : "Download failed",
+          error: error instanceof Error ? error.message : translate("connections.device.downloadFailed"),
         },
       });
       return false;
@@ -475,14 +473,14 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
       await get().fetchSpeechStatus();
       set({
         speechStatus: "error",
-        speechError: error instanceof Error ? error.message : "Local Whisper download failed",
+        speechError: error instanceof Error ? error.message : translate("connections.device.whisperDownloadFailed"),
         speechDownloadProgress: {
           phase: "model",
           status: "error",
           downloaded: 0,
           total: 0,
           speed: 0,
-          error: error instanceof Error ? error.message : "Local Whisper download failed",
+          error: error instanceof Error ? error.message : translate("connections.device.whisperDownloadFailed"),
         },
       });
       return false;
@@ -520,7 +518,7 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
           downloaded: 0,
           total: 0,
           speed: 0,
-          error: error instanceof Error ? error.message : "Download failed",
+          error: error instanceof Error ? error.message : translate("connections.device.downloadFailed"),
         },
       });
       return false;
@@ -536,7 +534,7 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
       set({ customModels: response.models, customModelsLoading: false, customModelsError: null });
       return response.models;
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to list HuggingFace models";
+      const message = error instanceof Error ? error.message : translate("connections.device.huggingFaceListFailed");
       set({ customModels: [], customModelsLoading: false, customModelsError: message });
       throw error;
     }
@@ -648,7 +646,9 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
         downloaded: 0,
         total: 0,
         speed: 0,
-        label: reinstall ? "Reinstalling local runtime" : "Installing local runtime",
+        label: reinstall
+          ? translate("connections.device.reinstallingRuntime")
+          : translate("connections.device.installingRuntime"),
       },
     });
 
@@ -663,8 +663,10 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
           downloaded: 0,
           total: 0,
           speed: 0,
-          error: error instanceof Error ? error.message : "Failed to install the local runtime",
-          label: reinstall ? "Reinstall local runtime" : "Install local runtime",
+          error: error instanceof Error ? error.message : translate("connections.device.runtimeInstallFailed"),
+          label: reinstall
+            ? translate("connections.device.reinstallRuntime")
+            : translate("connections.device.installRuntime"),
         },
       });
     }
@@ -691,7 +693,7 @@ export const useSidecarStore = create<SidecarState>((set, get) => ({
           success: false,
           response: "",
           latencyMs: 0,
-          error: error instanceof Error ? error.message : "Failed to run the local sidecar test message",
+          error: error instanceof Error ? error.message : translate("connections.device.testFailed"),
           failedRuntimeVariant: null,
         },
       });

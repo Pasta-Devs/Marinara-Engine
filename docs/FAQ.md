@@ -55,9 +55,9 @@ To get instant replies in one chat, turn **Schedules** off in that chat's **Chat
 
 ## Do I need an API key to use Marinara?
 
-Yes, for online AI services. An **API key** is a secret code from an AI service that lets Marinara use your account there. You need at least one connection before you can start a chat. Open **Library → Connections**, click **New connection**, choose a service, paste your key and click **Connect**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
+Yes, for most online AI services. An **API key** is a secret code from an AI service that lets Marinara use your account there. You need at least one connection before you can start a chat. Open **Library → Connections**, click **New connection**, choose a service, paste your key and click **Connect**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
 
-Some options need no key. **AI Horde** works without an account: Marinara fills in its anonymous key. The subscription options (Claude, ChatGPT and Grok) sign in through a command-line tool. **Sidecar**, the built-in model, runs on the computer Marinara runs on, but it is made for helper jobs, not for your chats. See [Sidecar Setup](connections/local-model.md).
+Some options need no key of your own. **AI Horde** is free and works without an account there. **AI Horde** works without an account: Marinara fills in its anonymous key. The subscription options (Claude, ChatGPT and Grok) sign in through a command-line tool. **Sidecar**, the built-in model, runs on the computer Marinara runs on, but it is made for helper jobs, not for your chats. See [Sidecar Setup](connections/local-model.md).
 
 ## Which AI providers are supported?
 
@@ -133,7 +133,7 @@ It turns finished story text into images. Install **Storyboard** from **Library 
 
 ## Can characters talk out loud in a call?
 
-Yes, in Conversation mode. You need a model on the **Voice** job in **Connections**. See [Calls](conversation/calls.md) for the steps, including speech recognition for your microphone.
+Yes, in Conversation mode. Install **Calls** from **Agents → Agent Organizer**. You also need a model on the **Voice** job in **Connections**. See [Calls](conversation/calls.md) for the steps, including speech recognition for your microphone.
 
 ## Can Marinara generate images?
 

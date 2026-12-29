@@ -35,12 +35,13 @@ import {
   getTrackerAgentTypes,
 } from "../tracker-agent-context.js";
 import {
+  IMAGE_MODEL_PICTURES_MEMORY_KEY,
   WRITER_REFERENCE_MEMORY_KEY,
-  collectWriterReferencePictures,
+  collectIllustratorPictureMemory,
   readWriterReferenceNames,
   writerVisionKey,
-  type WriterReferencePayload,
 } from "../../image/writer-reference-pictures.js";
+import { offeredClipSkipsPicture } from "../../video/roleplay-illustrator-clips.js";
 import { readIllustratorImageAppearanceOverride } from "../../image/character-prompts.js";
 import { createLorebooksStorage } from "../../storage/lorebooks.storage.js";
 import type { LorebookEntry } from "@marinara-engine/shared";
@@ -113,7 +114,7 @@ export async function executeManualIllustratorPromptRequest(args: {
   request?: string;
   /** The people /illustrate characters="…" picked: the picture's cast, as for [illustrate: characters="…"]. */
   characterNames?: string[];
-  writerReferences: RetryWriterReferences;
+  pictureMemory: RetryPictureMemory;
 }): Promise<AgentResult> {
   const startedAt = Date.now();
   try {
@@ -135,16 +136,11 @@ export async function executeManualIllustratorPromptRequest(args: {
     );
     let imageConnection = imageConnectionId ? await args.conns.getById(imageConnectionId).catch(() => null) : null;
     imageConnection ??= await args.conns.getDefaultForImageGeneration().catch(() => null);
-    const writerReferences = await args.writerReferences(args.illustratorEntry, imageConnection);
+    const pictureMemory = await args.pictureMemory(args.illustratorEntry, imageConnection);
     // Caption rules and appearance reference come from the retry setup's memory, as in the generate route.
     return await runManualIllustratorRequest({
       illustratorAgent: args.illustratorEntry.resolved,
-      context: writerReferences
-        ? {
-            ...args.agentContext,
-            memory: { ...args.agentContext.memory, [WRITER_REFERENCE_MEMORY_KEY]: writerReferences },
-          }
-        : args.agentContext,
+      context: { ...args.agentContext, memory: { ...args.agentContext.memory, ...pictureMemory } },
       styleInstruction,
       imagePromptInstructions: resolveImagePromptWriterInstructions(imageConnection) ?? undefined,
       request: args.request,
@@ -186,11 +182,11 @@ export async function executeManualIllustratorPromptRequest(args: {
  * Who a re-run Illustrator can show, for its picture references and its clips alike: the chat's characters, a
  * character used as the user, and the persona, read from the agent context.
  */
-type ImageConnectionArg = Parameters<typeof collectWriterReferencePictures>[0]["imageConnection"];
-type RetryWriterReferences = (
+type ImageConnectionArg = Parameters<typeof collectIllustratorPictureMemory>[0]["imageConnection"];
+type RetryPictureMemory = (
   entry: ResolvedRetryAgent,
   imageConnection: ImageConnectionArg | null,
-) => Promise<WriterReferencePayload | null>;
+) => Promise<Record<string, unknown>>;
 
 /** The retried turn's activated entries that carry pictures, re-read from storage (the scan stores ids only). */
 export async function retryLorebookImageEntries(
@@ -207,8 +203,8 @@ export async function retryLorebookImageEntries(
   });
 }
 
-/** The Illustrator writer's reference pictures for a retry or a Gallery illustration, routed like a chat run. */
-export function retryWriterReferences(args: {
+/** What the Illustrator's writer reads about pictures for a retry or a Gallery illustration, routed like a chat run. */
+export function retryIllustratorPictureMemory(args: {
   db: DB;
   chat: any;
   chatId: string;
@@ -216,21 +212,26 @@ export function retryWriterReferences(args: {
   conns: ReturnType<typeof createConnectionsStorage>;
   chars: ReturnType<typeof createCharactersStorage>;
   agentContext: AgentContext;
-}): RetryWriterReferences {
+}): RetryPictureMemory {
   return async (entry, imageConnection) => {
-    if (entry.resolved.type !== "illustrator" || !imageConnection) return null;
+    if (entry.resolved.type !== "illustrator" || !imageConnection) return {};
     const connectionId = entry.resolved.connectionId;
     const writerConnection = connectionId ? await args.conns.getById(connectionId).catch(() => null) : null;
-    return collectWriterReferencePictures({
+    return collectIllustratorPictureMemory({
       agentSettings: entry.resolved.settings,
       chatMeta: args.chatMeta,
       imageConnection,
+      connections: args.conns,
       writer: {
         visionKey: writerVisionKey(connectionId, entry.agentModel),
         connectionId: connectionId ?? "",
         imageInput: (writerConnection as { imageInput?: string | null } | null)?.imageInput,
       },
       namedCards: readWriterReferenceNames(args.agentContext.memory),
+      // Only /illustrate characters="…" names cards here, and it draws nobody else.
+      onlyNamedCards: readWriterReferenceNames(args.agentContext.memory).length > 0,
+      mapsLocation: !!args.agentContext.currentLocation,
+      describesClip: offeredClipSkipsPicture(args.agentContext.memory._generatedVideos, args.chatMeta),
       lorebookImageEntries: () => retryLorebookImageEntries(args.agentContext, createLorebooksStorage(args.db)),
       cast: await retryIllustratorClipCast(args.agentContext, args.chars, args.chatId),
       references: {
@@ -636,11 +637,12 @@ async function resolveRetryImagePromptContext(args: {
   conns?: ReturnType<typeof createConnectionsStorage>;
   chatMode?: ChatMode;
   chatMeta?: Record<string, unknown>;
-  writerReferences?: RetryWriterReferences;
+  pictureMemory?: RetryPictureMemory;
 }): Promise<AgentContext> {
   const memory = { ...args.context.memory };
   delete memory._imagePromptInstructions;
   delete memory[WRITER_REFERENCE_MEMORY_KEY];
+  delete memory[IMAGE_MODEL_PICTURES_MEMORY_KEY];
 
   if (!args.conns || !args.chatMode || !args.chatMeta) {
     return { ...args.context, memory };
@@ -660,8 +662,7 @@ async function resolveRetryImagePromptContext(args: {
   imageConnection ??= await args.conns.getDefaultForImageGeneration().catch(() => null);
   const imagePromptInstructions = resolveImagePromptWriterInstructions(imageConnection);
   if (imagePromptInstructions) memory._imagePromptInstructions = imagePromptInstructions;
-  const writerReferences = await args.writerReferences?.(args.entry, imageConnection);
-  if (writerReferences) memory[WRITER_REFERENCE_MEMORY_KEY] = writerReferences;
+  Object.assign(memory, await args.pictureMemory?.(args.entry, imageConnection));
   return { ...args.context, memory };
 }
 
@@ -701,7 +702,7 @@ export async function executeRetryBatches(
   preparedCapabilityContexts: Map<string, AgentContext> = new Map(),
   agentMainResponse?: string,
   engineScenes: readonly string[] | null = null,
-  writerReferences?: RetryWriterReferences,
+  pictureMemory?: RetryPictureMemory,
 ) {
   const retryAgents = mergeRetryPairedBuiltInRewriteAgents(resolvedAgents);
   const effectiveChatMode: ChatMode = chatMode ?? (agentContext.chatMode as ChatMode);
@@ -866,7 +867,7 @@ export async function executeRetryBatches(
           conns,
           chatMode,
           chatMeta,
-          writerReferences,
+          pictureMemory,
         });
         groupResults.push(
           await runProviderJob(() =>
@@ -883,7 +884,7 @@ export async function executeRetryBatches(
               conns,
               chatMode,
               chatMeta,
-              writerReferences,
+              pictureMemory,
             })
           : preparedGroupContext;
         const result = await runProviderJob(() =>

@@ -30,7 +30,7 @@ This is the map for anyone about to change Game Mode's rules code: where a rules
 | Part | Contents | Where | Rewinds with swipes |
 | --- | --- | --- | --- |
 | Starting build | The sheet a player fills in on a card or persona | Card `data.extensions.rulesetSheets[rulesetId]`, persona `personaStats.rulesetSheets[rulesetId]` | n/a |
-| Game build | A copy taken at setup, edited by **Edit sheet** and level-ups | `chat.metadata.gameCharacterCards[].rulesetSheet` | No |
+| Game build     | A copy taken at setup, edited by **Edit ruleset sheet** and level-ups | `chat.metadata.gameCharacterCards[].rulesetSheet`                                                | No                                     |
 | Live state | Pools, tracks, conditions, states, notes | `game_state_snapshots.ruleset_live` | Yes |
 | A fight | The encounter, its seed and dice cursor, whose turn it is | The combat director's storage row, one per chat | Restored with the turn that started it |
 
@@ -45,11 +45,11 @@ Live state belongs to the snapshot so a regenerated turn never spends twice. A s
 
 ## Sheet commands
 
-The Game Master changes a sheet with `[sheet: who="Name" op="…"]`. The operations a tag may spell are `spend`, `restore` (alias `heal`), `damage`, `temp`, `track`, `condition`, `state`, `note`, `rest`, `use` (alias `cast`), `pass`, `advance`, `dismiss`, `prepare` and `unprepare` (`RULESET_SHEET_OP_NAMES` and `RulesetSheetOp` in `live-state.ts`). `ruleset-sheet-turn.service.ts` validates each against the live sheet; one that cannot happen, such as a cast with no slot left, is refused, logged and surfaced once per turn, and nothing is half-applied. `sheet` is a reserved GM tag.
+The Game Master changes a sheet with `[sheet: who="Name" op="…"]`. The operations a tag may spell are `spend`, `restore` (alias `heal`), `damage`, `temp`, `track`, `practice`, `condition`, `state`, `note`, `rest`, `use` (alias `cast`), `pass`, `advance`, `dismiss`, `prepare` and `unprepare` (`RULESET_SHEET_OP_NAMES` and `RulesetSheetOp` in `live-state.ts`). `ruleset-sheet-turn.service.ts` validates each against the live sheet; one that cannot happen, such as a cast with no slot left, is refused, logged and surfaced once per turn, and nothing is half-applied. `sheet` is a reserved GM tag.
 
 ## A fight, end to end
 
-A game's fight is played in one of three styles, chosen by the ruleset and the game's **Combat Preference**:
+With **Combat Preference** on **Narrated**, the Game Master tells the fight in the story and none of the code below runs. Any other fight is played in one of three styles, chosen by the ruleset and the game's **Combat Preference**:
 
 | Ruleset | Style | Server |
 | --- | --- | --- |
@@ -66,13 +66,12 @@ All three share the director's ledger: one storage row per chat, one revision, a
 3. Implement it in the pure shared code first, then wire the server, then the client.
 4. Run `pnpm ruleset:schema` to regenerate `docs/extending/ruleset.schema.json`.
 5. Document it on the matching page of the author guide (`docs/extending/ruleset-*.md`), and in the player docs if players will see it.
-6. Add a `scripts/regressions/*.regression.ts` that drives it through the pure code, including a refused input.
+6. Add a regression under `scripts/regressions/game-ruleset/` that drives it through the pure code, including a refused input.
 7. Open a pull request against `docs-i18n` right away that translates the changed English pages. If you cannot translate, list them on a `[docs-i18n]` issue instead and say why.
 
 `docs/development/ruleset-5e-2014.example.json` is a trimmed 5e draft that hundreds of regressions and end-to-end tests read as a fixture. It is not the shipped SRD package, which lives in Marinara-Agents under `packages/ruleset-5e-2014/`.
 
 ## Open work
 
-- Flying over obstacles on a ruleset board: flying creatures move the same way as other creatures.
 - Summoning in Marinara's own Classic and Tactical combat (ruleset fights summon already). The design is in [Game Mode combat AI](game-combat-ai.md#summoning-design-extension).
 - A Battlefield Scout Agent that prepares a fight's terrain brief, described in [Game Mode combat AI](game-combat-ai.md#encounter-environment-agent-handoff).

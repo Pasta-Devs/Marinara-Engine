@@ -6,24 +6,28 @@ export type AppDialogTone = "default" | "destructive" | "accent";
 type AppDialogCommon = {
   title?: string;
   message: string;
-  confirmLabel?: string;
-  cancelLabel?: string;
   tone?: AppDialogTone;
   chatStyle?: boolean;
 };
 
 export type AlertDialogState = AppDialogCommon & {
   kind: "alert";
+  confirmLabel: string;
 };
 
 export type ConfirmDialogState = AppDialogCommon & {
   kind: "confirm";
+  /** What the button does, as a verb and a noun: "Discard scene", never "Confirm", "OK" or "Yes". */
+  confirmLabel: string;
+  cancelLabel: string;
   /** A checkbox above the buttons; the confirm then resolves `{ option: checked }`. */
   option?: { label: string };
 };
 
 export type PromptDialogState = AppDialogCommon & {
   kind: "prompt";
+  confirmLabel: string;
+  cancelLabel: string;
   defaultValue?: string;
   placeholder?: string;
   /** Optional image shown above the input (e.g. a preview of the emoji being named). */
@@ -32,6 +36,7 @@ export type PromptDialogState = AppDialogCommon & {
 
 export type ChoiceDialogState = AppDialogCommon & {
   kind: "choice";
+  cancelLabel: string;
   /** "row": a short decision (Save / Don't save / Keep editing) laid out like a confirm dialog,
    *  one right-aligned row with Cancel on the left and the first choice as the primary button. */
   layout?: "stack" | "row";

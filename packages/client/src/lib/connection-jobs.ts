@@ -216,6 +216,20 @@ export const FLAG_JOBS = JOBS.filter((job): job is FlagJob => !!job.fallback);
 export const rowJobs = (row: Pick<ConnectionModelRow, "provider">) =>
   FLAG_JOBS.filter((job) => matchesKind(row, job.kind));
 
+/** The Model a kind defaults to, through its job's flag: Main for chat, the agents flag for media. */
+export function defaultRowOf<R extends Pick<ConnectionModelRow, "id" | "provider" | "isDefault" | "defaultForAgents">>(
+  rows: readonly R[],
+  kind: ConnectionPickerKind,
+): R | null {
+  const flag = FLAG_JOBS.find((job) => job.kind === kind)?.flag ?? "isDefault";
+  return rows.find((row) => matchesKind(row, kind) && isConnectionFlagTrue(row[flag])) ?? null;
+}
+
+/** Whether a chat can make scene videos: with its own video Model or the default one, as the server picks them. */
+export function hasVideoModel(ownId: unknown, rows: readonly ConnectionModelRow[]): boolean {
+  return (typeof ownId === "string" && ownId.trim().length > 0) || defaultRowOf(rows, "video") !== null;
+}
+
 /** The Add window's kind filter for a job, if it has one. */
 export const jobAddKind = (key: JobKey) => {
   const kind = JOB[key].kind;

@@ -1413,10 +1413,12 @@ export function createCombatDirectorSessions(
             // Still missing what it got away without, never down for it, and its spent slots still
             // spent until it has rested.
             if (one) rulesetBringBackFoe(definition, one, back, clockNow);
-            // With the temperament it had, unless the story gives it another now.
+            // With the temperament it had, unless the story gives it another now, or a mind it does not go with:
+            // only a mindless creature is Mindless, and a fight kept with both would not load again (#12011).
             const unit = state.enemies.find((one) => one.id === input.enemies[index]!.id);
             const temperament = COMBAT_ADJECTIVES.find((word) => word === back.temperament);
-            if (unit && temperament && !unit.aiHints?.temperament) {
+            const suits = (temperament === "mindless") === (unit?.tactics?.mind === "mindless");
+            if (unit && temperament && suits && !unit.aiHints?.temperament) {
               unit.aiHints = { ...unit.aiHints, temperament };
               if (unit.tactics) unit.tactics.adjective = temperament;
             }

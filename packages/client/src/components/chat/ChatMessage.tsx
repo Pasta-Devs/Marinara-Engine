@@ -873,14 +873,14 @@ function HiddenFromAIMessageButton({
   onExpand,
   isHiddenExpanded,
   recipientAvatars,
-  statusLabel = "Hidden from AI",
+  statusLabel,
 }: {
   roleplay?: boolean;
   canCollapse: boolean;
   onExpand: () => void;
   isHiddenExpanded: boolean;
   recipientAvatars?: ReactNode;
-  statusLabel?: string;
+  statusLabel: string;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const statusClassName = cn(
@@ -932,12 +932,12 @@ function HiddenFromAIMessageSummary({
   roleplay,
   onExpand,
   recipientAvatars,
-  statusLabel = "Hidden from AI",
+  statusLabel,
 }: {
   roleplay?: boolean;
   onExpand: () => void;
   recipientAvatars?: ReactNode;
-  statusLabel?: string;
+  statusLabel: string;
 }) {
   const { t: localizeUi } = useUiTranslation();
   return (
@@ -2274,12 +2274,12 @@ export const ChatMessage = memo(function ChatMessage({
           prompt: trimmedStringOrNull(prompt),
           createdAt: message.createdAt,
         }),
-        alt: "Image",
+        alt: t("connections.add.type.image"),
         pinEnabled: false,
         downloadEnabled: false,
       });
     },
-    [message.chatId, message.createdAt, message.id],
+    [message.chatId, message.createdAt, message.id, t],
   );
   const openAttachmentImageLightbox = useCallback(
     (attachment: MessageImageAttachmentLike, index: number) => {
@@ -2287,7 +2287,7 @@ export const ChatMessage = memo(function ChatMessage({
       if (!image) return;
       const alt =
         (trimmedStringOrNull(attachment.filename) ?? trimmedStringOrNull(attachment.name) ?? image.prompt) ||
-        "Gallery image";
+        t("ui.chat.chatgallery.galleryImage");
       setImageLightbox({
         image,
         alt,
@@ -2297,7 +2297,7 @@ export const ChatMessage = memo(function ChatMessage({
         ...(trimmedStringOrNull(attachment.galleryId) ? { regenerate: { messageId: message.id } } : {}),
       });
     },
-    [message],
+    [message, t],
   );
   const openStoryboardImageLightbox = useCallback(
     (frame: GameTurnStoryboardKeyframe) => {
@@ -2680,15 +2680,15 @@ export const ChatMessage = memo(function ChatMessage({
         );
       }
       if ((genInfo.tokensCachedPrompt ?? 0) > 0) {
-        parts.push(`cache hit ${formatNumber(genInfo.tokensCachedPrompt!)}`);
+        parts.push(t("ui.chat.chatmessage.cacheHit", { tokens: formatNumber(genInfo.tokensCachedPrompt!) }));
       }
       if ((genInfo.tokensCacheWritePrompt ?? 0) > 0) {
-        parts.push(`cache write ${formatNumber(genInfo.tokensCacheWritePrompt!)}`);
+        parts.push(t("ui.chat.chatmessage.cacheWrite", { tokens: formatNumber(genInfo.tokensCacheWritePrompt!) }));
       }
       if (genInfo.durationMs != null) parts.push(`${(genInfo.durationMs / 1000).toFixed(1)}s`);
     }
     return parts.length > 0 ? parts.join(" · ") : null;
-  }, [genInfo, showModelName, showTokenUsage, localizeUi]);
+  }, [genInfo, showModelName, showTokenUsage, localizeUi, t]);
   // Shown with the model name and token usage settings off too (#7697).
   const fallbackMarker = isUser ? null : <GenerationFallbackMarker fallback={extra.generationInfo?.fallback} />;
   // useLayoutEffect runs after DOM mutation but before browser paint — prevents visible scroll jump
@@ -2870,10 +2870,11 @@ export const ChatMessage = memo(function ChatMessage({
   // to preserve the correct persona name/avatar even after switching personas.
   // Fall back to the current personaInfo prop for older messages without snapshots.
   const msgPersona = isUser && extra.personaSnapshot ? extra.personaSnapshot : null;
-  const userName = msgPersona ? (msgPersona.name ?? "You") : (personaInfo?.name ?? "You");
+  const userName =
+    (msgPersona ? msgPersona.name : personaInfo?.name) ?? localizeUi("chat.settings.branchGraphSpeakerYou");
   // {{user}} with no persona name shows what the prompt sends ("User"); the message header still says "You".
   const macroUserName = (msgPersona ? msgPersona.name : personaInfo?.name) || MACRO_USER_FALLBACK_NAME;
-  const charName = primaryCharInfo?.name ?? "Assistant";
+  const charName = primaryCharInfo?.name ?? t("chat.advancedMemory.speaker.assistant");
   const personaDescription = msgPersona ? msgPersona.description : personaInfo?.description;
   const personaPersonality = msgPersona ? msgPersona.personality : personaInfo?.personality;
   const personaBackstory = msgPersona ? msgPersona.backstory : personaInfo?.backstory;
@@ -4027,7 +4028,7 @@ export const ChatMessage = memo(function ChatMessage({
         >
           <ChatImagePreview
             src={att.url || att.data}
-            alt={att.filename || att.name || "image"}
+            alt={att.filename || att.name || t("ui.ui.spritegenerationmodal.image")}
             className={cn(
               "max-w-full rounded-lg object-contain",
               vnTarget ? "max-h-full" : "max-h-[70vh] sm:max-h-[32rem]",
@@ -4050,7 +4051,7 @@ export const ChatMessage = memo(function ChatMessage({
         )}
       </div>
     ),
-    [openAttachmentImageLightbox, handleRemoveAttachment, localizeUi],
+    [openAttachmentImageLightbox, handleRemoveAttachment, localizeUi, t],
   );
 
   const renderInlineRoleplayCommand = useCallback(
@@ -4441,10 +4442,10 @@ export const ChatMessage = memo(function ChatMessage({
     .filter((character) => hiddenFromAICharacterIds.includes(character.id))
     .map((character) => character.name);
   const hiddenFromAIStatusLabel = isHiddenFromAllAI
-    ? "Hidden from all characters"
+    ? t("ui.chat.aivisibilityrecipientavatars.hiddenFromAllCharacters")
     : hiddenFromAIRecipientNames.length > 0
-      ? `Hidden from ${hiddenFromAIRecipientNames.join(", ")}`
-      : "Hidden from selected characters";
+      ? t("ui.chat.chatmessage.hiddenFrom", { names: hiddenFromAIRecipientNames.join(", ") })
+      : t("ui.chat.chatmessage.hiddenFromSelectedCharacters");
   const hiddenFromAIRecipientAvatars = (
     <AIVisibilityRecipientAvatars
       characters={aiVisibilityCharacters}
@@ -6357,7 +6358,7 @@ export const ChatMessage = memo(function ChatMessage({
                     >
                       <ChatImagePreview
                         src={att.url || att.data}
-                        alt={att.filename || att.name || "image"}
+                        alt={att.filename || att.name || t("ui.ui.spritegenerationmodal.image")}
                         className="max-h-[70vh] max-w-full rounded-lg object-contain sm:max-h-[32rem]"
                         loading="lazy"
                         decoding="async"

@@ -41,7 +41,7 @@ Inside a scene, the buttons in a bar above the message box control what happens 
 | --- | --- |
 | **Back to conversation** | Returns to the Conversation chat that started the scene. The scene stays open. Shown only when the scene started from a Conversation chat. |
 | **End Scene** | Saves a summary and finishes the scene. Click **Yes** at **End and save summary?**. |
-| **Discard** | Deletes the scene and saves nothing. Click **Yes** at **Discard scene?**. |
+| **Discard** | Deletes the scene and saves nothing. Click **Discard scene** to confirm. |
 | **Convert** | Turns the scene into its own standalone Roleplay. See below. |
 
 To end the scene, click **End Scene**, then **Yes** at **End and save summary?**. The button shows **Saving...** while Marinara writes a short summary into the conversation as a memory, then returns you there. **No** keeps the scene open. **Discard** keeps nothing. Ending and discarding both remove the scene from your conversation.

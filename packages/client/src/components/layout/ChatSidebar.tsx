@@ -353,7 +353,6 @@ const MODE_CONFIG: Record<
     icon: React.ReactNode;
     label: string;
     shortLabel: string;
-    description: string;
     logoModeClass: string;
     comingSoon?: boolean;
   }
@@ -362,21 +361,18 @@ const MODE_CONFIG: Record<
     icon: <ChatModeIcon mode="conversation" size="0.875rem" className="mari-rgb-static-icon" />,
     label: "Conversation",
     shortLabel: "CONVO",
-    description: "A straightforward AI conversation — no roleplay elements.",
     logoModeClass: "mari-chat-logo-mode--conversation",
   },
   roleplay: {
     icon: <ChatModeIcon mode="roleplay" size="0.875rem" className="mari-rgb-static-icon" />,
     label: "Roleplay",
     shortLabel: "RP",
-    description: "Immersive roleplay with characters, game state tracking, and world simulation.",
     logoModeClass: "mari-chat-logo-mode--roleplay",
   },
   game: {
     icon: <ChatModeIcon mode="game" size="0.875rem" className="mari-rgb-static-icon" />,
     label: "Game",
     shortLabel: "GM",
-    description: "AI-managed singleplayer RPG with a Game Master, party, dice, maps, and quests.",
     logoModeClass: "mari-chat-logo-mode--game",
   },
 };
@@ -966,7 +962,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
         return {
           chatId: chat.id,
           count,
-          characterName: character?.name ?? "Someone",
+          characterName: character?.name ?? t("chat.notifications.someone"),
           avatarUrl: character?.avatarUrl ?? null,
           avatarCrop: character?.avatarCrop ?? null,
         };
@@ -1493,7 +1489,7 @@ export const ChatSidebar = memo(function ChatSidebar() {
         message: localizeUi("ui.layout.chatsidebar.applyProfileMessage"),
         option: { label: localizeUi("ui.layout.chatsidebar.applyProfileOption") },
         confirmLabel: localizeUi("ui.layout.chatsidebar.applyProfileConfirm"),
-        tone: "accent",
+        tone: "destructive",
       });
       if (!choice || multiSelectSessionRef.current !== session) return;
       setApplyingProfile(true);
@@ -4105,29 +4101,29 @@ const STATUS_OPTIONS: Array<{
 }> = [
   {
     value: "active",
-    label: "Active",
-    description: "You're online and available",
+    label: "commandCenter.presence.active",
+    description: "ui.layout.userstatusfooter.activeDescription",
     color: "bg-[var(--mari-status-online)]",
     icon: <Circle size="0.625rem" className="fill-[var(--mari-status-online)] text-[var(--mari-status-online)]" />,
   },
   {
     value: "idle",
-    label: "Idle",
-    description: "Automatic when you're away",
+    label: "commandCenter.presence.idle",
+    description: "ui.layout.userstatusfooter.idleDescription",
     color: "bg-[var(--mari-status-idle)]",
     icon: <Moon size="0.625rem" className="text-[var(--mari-status-idle)]" />,
   },
   {
     value: "dnd",
-    label: "Do Not Disturb",
-    description: "Suppress auto messages",
+    label: "ui.layout.userstatusfooter.doNotDisturb",
+    description: "ui.layout.userstatusfooter.doNotDisturbDescription",
     color: "bg-[var(--mari-status-dnd)]",
     icon: <MinusCircle size="0.625rem" className="text-[var(--mari-status-dnd)]" />,
   },
   {
     value: "invisible",
-    label: "Invisible",
-    description: "Hide your status from models",
+    label: "commandCenter.presence.invisible",
+    description: "ui.layout.userstatusfooter.invisibleDescription",
     color: "bg-[var(--mari-status-offline)]",
     icon: <Circle size="0.625rem" className="fill-[var(--mari-status-offline)] text-[var(--mari-status-offline)]" />,
   },
@@ -4211,8 +4207,8 @@ function UserStatusFooter({
         >
           <MenuItems
             items={STATUS_OPTIONS.map((opt) => ({
-              label: opt.label,
-              hint: opt.description,
+              label: localizeUi(opt.label),
+              hint: localizeUi(opt.description),
               icon: <span className={`block h-2 w-2 rounded-full ${opt.color}`} />,
               checked: userStatus === opt.value,
               onSelect: () => setUserStatusManual(opt.value),
@@ -4233,7 +4229,7 @@ function UserStatusFooter({
           aria-label={localizeUi("ui.layout.userstatusfooter.changeActivityStatus")}
         >
           <span className={`h-2 w-2 shrink-0 rounded-full ${current.color}`} />
-          <span className="mari-chrome-text max-w-20 truncate text-xs">{current.label}</span>
+          <span className="mari-chrome-text max-w-20 truncate text-xs">{localizeUi(current.label)}</span>
         </Button>
         <div
           className="flex min-w-0 flex-1"

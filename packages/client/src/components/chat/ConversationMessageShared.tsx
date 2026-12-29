@@ -608,7 +608,7 @@ export function ConversationMessageAttachments({
             >
               <ChatImagePreview
                 src={att.url || att.data}
-                alt={att.filename || att.name || "image"}
+                alt={att.filename || att.name || localizeUi("ui.ui.spritegenerationmodal.image")}
                 className="max-h-[70vh] max-w-full rounded-lg object-contain sm:max-h-[32rem]"
                 loading="lazy"
               />

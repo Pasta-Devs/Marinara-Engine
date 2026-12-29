@@ -1037,7 +1037,7 @@ export function RulesetCombatBoard({
                     }}
                   >
                     {creature ? (
-                      // The token is 0.84 of a cell: its art is drawn at the creature's own size, on the cell.
+                      // The token is 0.84 of the cells it fills: its art is drawn at the creature's own size, on them.
                       <CreatureArtFigure
                         pack={creature.pack}
                         creature={creature.creature}
@@ -1045,7 +1045,8 @@ export function RulesetCombatBoard({
                         variant={creatureArtVariant(creature.creature, view.ruleset.id, combatant.id)}
                         facing={facings.get(combatant.id) ?? "down"}
                         flying={combatant.flying}
-                        cellFraction={1 / 0.84}
+                        cellFraction={1 / (0.84 * span)}
+                        span={span}
                         label={combatant.name}
                       />
                     ) : sprite.kind === "url" ? (

@@ -243,7 +243,9 @@ export function VoicePreviewButton({
       return;
     }
     const name = spokenName.trim();
-    const line = name ? `Hi, I'm ${name}. This is how I sound.` : "Hi! This is how I sound.";
+    const line = name
+      ? t("ui.characters.charactervoicepicker.sampleLineNamed", { name })
+      : t("ui.characters.charactervoicepicker.sampleLine");
     // The GM preview uses the same server-side source check as narration.
     ttsService
       .speak(line, previewId, {

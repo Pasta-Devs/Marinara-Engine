@@ -152,7 +152,6 @@ const cases: RegressionCase[] = [
       assert.deepEqual(options.at(-2), {
         id: "blackjack",
         label: "Blackjack",
-        description: "Let characters start a game of Blackjack when you agree to play.",
         descriptionKey: "ui.chat.conversationcommands.packageGameDescription",
         descriptionValues: { game: "Blackjack" },
       });

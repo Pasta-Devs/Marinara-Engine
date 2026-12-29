@@ -386,6 +386,60 @@ test("a fresh ComfyUI connection can finish as video without leaving its image p
   }
 });
 
+test("a fresh ComfyUI connection saves its ticked rows without a model ID", async ({ page, request }, info) => {
+  test.skip(info.project.name !== "desktop-chromium", "The fresh account uses one shared browser server.");
+  const endpoint = "http://127.0.0.1:19092/nameless/comfy";
+  let accountId: string | null = null;
+  try {
+    await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+    await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, theme: "dark" });
+    await page.addInitScript(
+      (version) => localStorage.setItem("marinara:whats-new:seen-version", version),
+      APP_VERSION,
+    );
+    await page.goto("/");
+    await page.evaluate(async () => {
+      const { openAddConnection } = await import("/src/lib/add-connection.ts" as string);
+      openAddConnection();
+    });
+    const dialog = page.getByRole("dialog", { name: "Add account", exact: true });
+    await dialog.locator('[data-add-connection-service="media:comfyui"]').click();
+    const connectSecond = dialog.getByRole("button", { name: "Make a new connection", exact: true });
+    if (await connectSecond.isVisible()) await connectSecond.click();
+    await dialog.getByLabel("Address", { exact: true }).fill(endpoint);
+    const accountCreated = page.waitForResponse(
+      (response) =>
+        response.ok() &&
+        response.request().method() === "POST" &&
+        new URL(response.url()).pathname === "/api/connection-accounts",
+    );
+    await dialog.locator("[data-add-connection-connect]").click();
+    accountId = ((await (await accountCreated).json()) as { account: { id: string } }).account.id;
+
+    // The workflow decides what runs, so both rows are saved as they are (#12010).
+    const useDialog = page.getByRole("dialog", { name: "ComfyUI is connected", exact: true });
+    for (const use of ["images", "video"])
+      await useDialog.locator(`[data-add-connection-use="${use}"] input[type="checkbox"]`).check();
+    await useDialog.locator("[data-add-connection-done]").click();
+    await expect(useDialog).toHaveCount(0);
+
+    const saved = async () =>
+      ((await rows(request)) as Array<MediaRow & { defaultForAgents?: string }>)
+        .filter((row) => row.accountId === accountId)
+        .map((row) => [row.provider, row.name, row.model, row.defaultForAgents])
+        .sort();
+    // Images uses the empty row Connect made; Video gets one of its own, named after the service.
+    await expect.poll(saved).toEqual([
+      ["image_generation", "ComfyUI", "", "true"],
+      ["video_generation", "ComfyUI", "", "true"],
+    ]);
+  } finally {
+    for (const row of await rows(request))
+      if (accountId && row.accountId === accountId) await request.delete(`/api/connections/${row.id}`);
+    if (accountId) await request.delete(`/api/connection-accounts/${accountId}`);
+  }
+});
+
 test("an OpenAI-compatible address can be used for Images with a typed model", async ({ page, request }, info) => {
   test.skip(info.project.name !== "desktop-chromium", "The new account uses one shared browser server.");
   const endpoint = "http://127.0.0.1:19095/v1";
@@ -433,7 +487,11 @@ test("an OpenAI-compatible address can be used for Images with a typed model", a
     const images = page.locator('[data-add-connection-use="images"]');
     // The server has no model list, so the Images row asks for the model ID.
     await images.locator('input[type="checkbox"]').check();
+    // Done with the field left empty says so there and stays open (#12010).
+    await page.locator("[data-add-connection-done]").click();
+    await expect(images.getByRole("alert")).toHaveText("Type a model ID here, or untick this row.");
     await images.locator('input:not([type="checkbox"])').fill("flux-dev");
+    await expect(images.getByRole("alert")).toHaveCount(0);
     await page.locator("[data-add-connection-done]").click();
     await expect(images).toHaveCount(0);
 

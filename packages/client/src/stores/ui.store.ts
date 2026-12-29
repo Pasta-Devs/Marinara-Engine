@@ -1450,8 +1450,9 @@ export interface UIState {
    * panel 8 O-02): Undo and the 30-day Recently deleted already protect it. Deleting for good always asks. Read it
    * through `softDeleteConfirmEnabled`, which ignores the old default (on) that every install stored.
    */
-  confirmBeforeDelete: boolean;
+
   /** Set once the person flips "Confirm before deleting" themselves; until then the stored value is the old default. */
+  confirmBeforeDelete: boolean;
   confirmBeforeDeleteChosen: boolean;
   /** When true, chat exports include saved thinking/reasoning metadata. */
   includeReasoningInExports: boolean;
@@ -2014,6 +2015,7 @@ export interface UIState {
   setAlwaysDisplayConversationSwipeMenu: (v: boolean) => void;
   setAlwaysDisplayRoleplaySwipeMenu: (v: boolean) => void;
   setConfirmTouchRegenerate: (v: boolean) => void;
+  setConfirmBeforeDelete: (v: boolean) => void;
   setConversationAvatarShape: (v: ConversationAvatarShape) => void;
   setPhoneChatAvatars: (v: PhoneChatAvatars) => void;
   setConversationBubbleWidthPercent: (v: number | null) => void;
@@ -2036,7 +2038,6 @@ export interface UIState {
   removeCustomQuickReply: (id: string) => void;
   setChatSettingsSectionExpanded: (id: string, open: boolean) => void;
   setUltrawidePanelHidden: (pageKey: string, hidden: boolean) => void;
-  setConfirmBeforeDelete: (v: boolean) => void;
   setIncludeReasoningInExports: (v: boolean) => void;
   setIncludePrivateNotesInExports: (v: boolean) => void;
   setMessagesPerPage: (n: number) => void;
@@ -4389,6 +4390,8 @@ export const useUIStore = create<UIState>()(
           useModalSizesStore.getState().clearModalSizes();
           set({
             sidebarSide: "right" as SidebarSide,
+            sidebarWidth: SHARED_SIDEBAR_WIDTH_DEFAULT,
+            rightPanelWidth: SHARED_SIDEBAR_WIDTH_DEFAULT,
             trackerPanelEnabled: true,
             trackerPanelOpen: false,
             trackerPanelOpenByChatId: {},
@@ -4501,6 +4504,16 @@ export const useUIStore = create<UIState>()(
             visualTheme: "default" as VisualTheme,
             convoGradient: DEFAULT_CONVO_GRADIENT,
             weatherEffects: true,
+            // Both, as the switch does: a holiday turned off in its greeting also reads as off.
+            seasonalThemesDisabled: false,
+            seasonalThemeOffYears: {},
+            boldDialogue: true,
+            disableInlineNameGradients: false,
+            quoteFormat: "straight" as QuoteFormat,
+            convertLatexSymbols: true,
+            gameInstantTextReveal: false,
+            gameTextSpeed: 50,
+            gameAutoPlayDelay: 3000,
           });
         },
         setConvoNotificationSound: (v) => set({ convoNotificationSound: v }),

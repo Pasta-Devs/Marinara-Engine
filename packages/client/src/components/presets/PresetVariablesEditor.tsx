@@ -900,9 +900,19 @@ function VariableCard({
               <div className="mari-editor-field flex p-0.5">
                 {(
                   [
-                    ["auto", "Auto"],
-                    ["buttons", isMultiSelect ? "Checkboxes" : "Radios"],
-                    ["listbox", isMultiSelect ? "Listbox" : "Dropdown"],
+                    ["auto", localizeUi("ui.presets.variablecard.auto")],
+                    [
+                      "buttons",
+                      isMultiSelect
+                        ? localizeUi("ui.presets.variablecard.checkboxes")
+                        : localizeUi("ui.presets.variablecard.radios"),
+                    ],
+                    [
+                      "listbox",
+                      isMultiSelect
+                        ? localizeUi("ui.presets.variablecard.listbox")
+                        : localizeUi("ui.presets.variablecard.dropdown"),
+                    ],
                   ] as const
                 ).map(([mode, label]) => (
                   <button
@@ -1101,7 +1111,9 @@ function VariableCard({
               onClick={() => {
                 const newOpt = {
                   id: `opt_${generateClientId()}`,
-                  label: `Option ${String.fromCharCode(65 + currentOpts().length)}`,
+                  label: localizeUi("ui.presets.sectionstab.optionLetter", {
+                    letter: String.fromCharCode(65 + currentOpts().length),
+                  }),
                   value: "",
                 };
                 updateOpts([...currentOpts(), newOpt]);

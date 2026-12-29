@@ -77,7 +77,7 @@ Which sections you see depends on the chat mode. The **Impersonate** section is 
 - **Translation**: Automatic message translation. See [Message Translation](../integrations/message-translation.md).
 - **Usage**: The tokens this chat used, and the cost where the service reports one. See [See what a chat used](#see-what-a-chat-used).
 
-Conversation chats also have Autonomous messaging (characters message you first), Commands (actions characters take on their own), **Automatic Summarization** and notes sections. They are covered in [Conversation Mode: Getting Started](../conversation/getting-started.md).
+Conversation chats also have Autonomous messaging (characters message you first), Commands (actions characters take on their own) and **Automatic Summarization**. They are covered in [Conversation Mode: Getting Started](../conversation/getting-started.md).
 
 ## Choose the model for a chat
 

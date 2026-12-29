@@ -65,19 +65,19 @@ Before you start, see [Which one to pick](#which-one-to-pick).
 
 1. Open **Library → Connections** and click **Jobs ›** under **Main model**.
 2. Click **Decision**. **Model for Decision** opens.
-3. Pick a model. The list has three groups:
-   - **None (decisions off)** is the default. Nothing is asked, and the activation question fields in the agent editor stay disabled.
-   - **Built-in model** lists the models Marinara runs on your computer: **Built-in model**, **Built-in model (utility)**, and **Built-in model (decisions)**. Nothing leaves your computer.
-   - **Connections** lists your connections that can answer decisions: hosted, or a chat model on a server you already run.
+3. Pick a model:
+   - **None (decisions off)**, the button at the bottom, is the default. Nothing is asked, and the activation question fields in the agent editor stay disabled.
+   - The models Marinara runs on your computer are at the top of the list: **Built-in model**, **Built-in model (utility)**, and **Built-in model (decisions)**. Nothing leaves your computer.
+   - Your connections are under them: hosted, or a chat model on a server you already run. Marinara tests an account's model when you pick it from that account's list, and uses it only if it passes.
 
    Click a connection on the left to browse its models. A NanoGPT, OpenRouter, or Google Gemini connection lists its own decision models first, under **Decision models**, and its chat models below them, under **Chat models**. A Google Gemini account lists only its decision models, since its chat models cannot answer decisions. A decision model you picked earlier shows above **Starred**, with its connection's name under it.
-4. To test it, click the **Decision settings** gear on the row and click **Test**. That button shows for the Built-in model entries. For a TypeSafe, OpenRouter, NanoGPT, or Google Gemini decision model, open **Edit model** on it and click **Test provider**. For an **Own decision server** connection, use **Test** in the connection's **⋯** menu.
+4. To test it, click the sliders icon (**Decision settings**) on the row and click **Test**. That button shows for the Built-in model entries. For a TypeSafe, OpenRouter, NanoGPT, or Google Gemini decision model, open **Edit model** on it and click **Test provider**. For an **Own decision server** connection, use **Test** in the connection's **⋯** menu.
 
 A passing test shows the probability of yes and how long the answer took. For a model on your computer it also says whether log-probabilities were available and whether the model answers directly. Log-probabilities are the model's confidence numbers for each word it could write. The test sends a fixed sample, not your chat.
 
 If it did not work, the message says why. Common causes: the key was rejected, the service is limiting requests, the built-in model is not running, or the answer was over the time limit. See [Troubleshooting](#troubleshooting).
 
-Entries that cannot answer right now stay in the list, gray, with the reason. Choosing **None** turns decisions off without deleting any activation question or decision statement.
+Models that cannot answer right now are not in the list. Choosing **None** turns decisions off without deleting any activation question or decision statement.
 
 ### Which one to pick
 
@@ -100,7 +100,7 @@ If you have Sidecar downloaded, you can use it for decisions with no account and
 
 1. Click **Decision** on the **Jobs** page (**Jobs ›** on the Connections page).
 2. Pick **Built-in model** (or **Built-in model (utility)** if you have one).
-3. Click the **Decision settings** gear, then click **Test**.
+3. Click the sliders icon (**Decision settings**), then click **Test**.
 
 Marinara asks the model one yes-or-no question, lets it write one token, and reads the answer from that token's probabilities. No reply is written, so the request is short. A choice between several answers is asked as one yes-or-no question per answer.
 
@@ -152,7 +152,7 @@ A decision model has these fields. Click the model in the panel to open **Edit m
 | **Time limit (seconds)** | How long to wait for each statement during chats. 0.5 to 30. Default 1.5, or 4 for NanoGPT and for an OpenAI-compatible chat model. See [Time limits](#time-limits). |
 | **Custom request headers** | Extra headers sent with every decision request, as a JSON object, for example `{"x-billing-mode": "paygo"}`. Not for keys: authentication headers are rejected. |
 
-TypeSafe sends to `https://api.typesafe.ai`. You can replace its **Base URL** with another server that runs TypeSafe's API, without `/v1/systemone`. It still needs your TypeSafe key, which goes to that server. **Custom System One endpoint** accepts a System One server you run, such as Open-Jev or [Strands decider](#run-strands-decider-yourself). Enter its address without `/v1/systemone`. A chat model server such as Ollama does not speak System One. Use **OpenAI-compatible chat model** for it.
+TypeSafe sends to `https://api.typesafe.ai`. You can replace its **Base URL** with another server that runs TypeSafe's API, without `/v1/systemone`. It still needs your TypeSafe key, which goes to that server. **Custom System One endpoint** accepts a System One server you run, such as Open-Jev or [Strands decider](#run-strands-decider-yourself). Enter its address without `/v1/systemone`. A chat model server such as Ollama does not speak System One. For it, see [On a server you already run](#on-a-server-you-already-run).
 
 ### Through NanoGPT
 
@@ -275,7 +275,7 @@ Any model can answer wrongly, and correct yes answers can sit close to the thres
 
 - **The test fails.** The message says why: the key was rejected, the service is limiting requests, the built-in model is not running, the decision model is not installed, the model did not answer yes or no, or it ran out of time.
 - **A connection shows no Decision models in the picker.** Its saved model list is older than its decision models. Click the refresh button next to the connection's name in the picker.
-- **The server has no such endpoint.** The Decision source does not match the server. Ollama, LM Studio, and other chat model servers need **OpenAI-compatible chat model**. **Custom System One endpoint** is only for System One servers such as Open-Jev.
+- **The server has no such endpoint.** The Decision source does not match the server. **Custom System One endpoint** is only for System One servers such as Open-Jev. Connect Ollama, LM Studio, and other chat model servers as usual, then see [On a server you already run](#on-a-server-you-already-run).
 - **The answer was over the time limit, or decisions work only some of the time.** The service is slower than the **Time limit** at times. Test a few times and raise the limit above the slowest answer.
 - **An agent with an activation question runs every turn.** No decision model is set or it is not answering, so the agent runs as if it had no question. Run a test.
 - **A decision branch in a prompt never appears.** See [When a decision branch never appears](../prompts/conditional-prompts.md#when-a-decision-branch-never-appears).

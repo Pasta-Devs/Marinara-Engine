@@ -54,7 +54,7 @@ Each named server has its own tile under **Self-hosted** that fills in this addr
 
 Names that end in `.local` (such as `http://gpu-box.local:11434/v1`) work without any setting, like `localhost`.
 
-In **Edit model**, the address field warns: "Only use URLs from providers you trust. A malicious endpoint could intercept your messages and API keys." Enter only an address you set up yourself or fully trust.
+Enter only an address you set up yourself or fully trust. A malicious server could intercept your messages and API keys.
 
 On Windows, a running server can still be blocked. If Marinara does not detect it, Windows Defender Firewall may be blocking it. Open **Windows Security → Firewall & network protection → Allow an app through firewall**, and add Node.js or your server program.
 
@@ -62,7 +62,7 @@ On Windows, a running server can still be blocked. If Marinara does not detect i
 
 **Connect** already checked the address. To check that the model answers:
 
-1. Click your model in the **Connections** panel. The model editor opens.
+1. In the **Connections** panel, click **⋯** on the account and choose **Test**. It checks that the address is reachable and shows how long it took.
 2. Under **Provider tests**, click **Send test message**. It sends a short message and shows the reply, with how many tokens it took and why it ended. **Cut off at the output limit** means **Max output tokens** stopped it.
 
 If it passes, open a chat and pick the model in **Model for this chat**. See [Choosing a model for one chat](connecting-to-a-provider.md#choosing-a-model-for-one-chat).
@@ -93,7 +93,7 @@ The same model can answer decision questions, such as agent activation checks, w
 
 An OpenAI-compatible connection to a server on your own computer or home network gets two requests at a time from Marinara, in task order: agents that run before the reply, then the reply, then agents beside or after it, then everything else. One of the two is kept free for the reply, so a tracker or a memory helper never makes the reply wait behind it.
 
-If your server runs a different number of requests at once (for example `OLLAMA_NUM_PARALLEL` in Ollama, or the parallel setting in LM Studio or KoboldCpp), click **Key, address, balance** on the connection card to open **Edit connection**, open **More options** and set **Parallel requests** to the same number (it shows 2 when empty). With two or more, trackers and background work leave one free for the reply. With 1, Marinara sends one request at a time, so a reply may have to wait for a running tracker to finish.
+If your server runs a different number of requests at once (for example `OLLAMA_NUM_PARALLEL` in Ollama, or the parallel setting in LM Studio or KoboldCpp), click **Key, address, balance** on the connection card to open **Edit connection**, open **More options** and set **Parallel requests** to the same number (it shows 2 when empty). With two or more, trackers and background work leave one free for the reply. With 1, Marinara sends one request at a time, so a reply may have to wait for a running tracker to finish. An account for a named service, such as OpenAI, that goes through a proxy on your computer has no limit until you set one here.
 
 ## Treat as local/custom endpoint
 

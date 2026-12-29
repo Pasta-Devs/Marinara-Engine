@@ -94,6 +94,7 @@ import type { TFunction } from "i18next";
 import { Spinner } from "../ui/Spinner";
 import { NARROW_PHONE_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { useDismiss } from "../../hooks/use-dismiss";
+import { translate } from "../../localization/i18n";
 
 // `combatant.sprite` is populated either from a real avatar URL (player party,
 // from the character sheet's `avatarUrl`) or from the encounter LLM, which is
@@ -577,12 +578,12 @@ interface GameCombatUIProps {
 // Constants
 
 const ACTION_MENU = [
-  { id: "attack", label: "Attack", icon: Sword, color: "text-red-400" },
-  { id: "skill", label: "Skills", icon: Sparkles, color: "text-blue-400" },
-  { id: "custom", label: "Special", icon: Zap, color: "text-violet-300" },
-  { id: "defend", label: "Defend", icon: Shield, color: "text-amber-400" },
-  { id: "item", label: "Items", icon: Backpack, color: "text-green-400" },
-  { id: "flee", label: "Flee", icon: Wind, color: "text-gray-400" },
+  { id: "attack", label: "ui.game.tacticalcombatui.attack", icon: Sword, color: "text-red-400" },
+  { id: "skill", label: "ui.game.gamecombatui.actionSkills", icon: Sparkles, color: "text-blue-400" },
+  { id: "custom", label: "ui.game.gamecombatui.actionSpecial", icon: Zap, color: "text-violet-300" },
+  { id: "defend", label: "ui.game.tacticalcombatui.defend", icon: Shield, color: "text-amber-400" },
+  { id: "item", label: "ui.game.gamecombatui.actionItems", icon: Backpack, color: "text-green-400" },
+  { id: "flee", label: "ui.game.tacticalcombatui.flee", icon: Wind, color: "text-gray-400" },
 ] as const;
 
 const COMBAT_SFX = {
@@ -1739,12 +1740,18 @@ export function GameCombatUI({
             const combatant = combatantsForLog.find((c) => c.id === tick.id);
             appendCombatLog(
               tick.expired
-                ? `${tick.effect} fades from ${combatant?.name ?? "a combatant"}.`
-                : `${combatant?.name ?? "A combatant"} is affected by ${tick.effect}.`,
+                ? localizeUi("ui.game.gamecombatui.log.effectFades", {
+                    effect: tick.effect,
+                    name: combatant?.name ?? localizeUi("ui.game.gamecombatui.log.aCombatant"),
+                  })
+                : localizeUi("ui.game.gamecombatui.log.affectedBy", {
+                    name: combatant?.name ?? localizeUi("ui.game.gamecombatui.log.aCombatant"),
+                    effect: tick.effect,
+                  }),
               "status",
             );
           }
-          appendCombatLog(`Round ${result.round} ends.`, "system");
+          appendCombatLog(localizeUi("ui.game.gamecombatui.log.roundEnds", { round: result.round }), "system");
           applyRoundEnd(updatedCombatants);
           return;
         }
@@ -1935,7 +1942,12 @@ export function GameCombatUI({
       if (actionId === "defend") {
         setSelectedAction("defend");
         playSfx(COMBAT_SFX.defend);
-        appendCombatLog(`${activePlayer?.name ?? "The party"} takes a defensive stance.`, "system");
+        appendCombatLog(
+          localizeUi("ui.game.gamecombatui.log.defends", {
+            name: activePlayer?.name ?? localizeUi("ui.game.gamecombatui.log.theParty"),
+          }),
+          "system",
+        );
         resolveRound({ type: "defend" });
         return;
       }
@@ -1968,7 +1980,7 @@ export function GameCombatUI({
         return;
       }
     },
-    [directed, activePlayer?.name, appendCombatLog, playSfx, onCombatEnd, resolveRound, buildSummary],
+    [directed, activePlayer?.name, appendCombatLog, playSfx, onCombatEnd, resolveRound, buildSummary, localizeUi],
   );
 
   const submitCustomInstruction = useCallback(() => {
@@ -2515,7 +2527,7 @@ export function GameCombatUI({
                     )}
                   >
                     <action.icon size={16} className={action.color} />
-                    {action.label}
+                    {localizeUi(action.label)}
                   </button>
                 ))}
               </div>
@@ -2657,7 +2669,7 @@ export function GameCombatUI({
                             )}
                           </div>
                           <div className="mt-0.5 line-clamp-2 text-[0.6rem] text-white/45">
-                            {itemEffect?.description || "Use on the active party member."}
+                            {itemEffect?.description || localizeUi("ui.game.gamecombatui.useOnActiveMember")}
                           </div>
                         </button>
                       );
@@ -2741,10 +2753,20 @@ export function GameCombatUI({
                   <AnimatedText
                     html={
                       selectedAction === "skill" && selectedSkill
-                        ? `Tap a ${selectingAllyTarget ? "party member" : "target"} for ${selectedSkill.name}...`
+                        ? localizeUi(
+                            selectingAllyTarget
+                              ? "ui.game.gamecombatui.tapMemberFor"
+                              : "ui.game.gamecombatui.tapTargetFor",
+                            { name: selectedSkill.name },
+                          )
                         : selectedAction === "item" && selectedItemName
-                          ? `Tap a ${selectingAllyTarget ? "party member" : "target"} for ${selectedItemName}...`
-                          : "Tap a target..."
+                          ? localizeUi(
+                              selectingAllyTarget
+                                ? "ui.game.gamecombatui.tapMemberFor"
+                                : "ui.game.gamecombatui.tapTargetFor",
+                              { name: selectedItemName },
+                            )
+                          : localizeUi("ui.game.gamecombatui.tapTarget")
                     }
                     className="min-w-0 break-words text-xs text-amber-200 [overflow-wrap:anywhere]"
                   />
@@ -2837,10 +2859,10 @@ export function GameCombatUI({
             >
               <div className="mb-2 flex items-center justify-between">
                 <div className="text-[0.65rem] font-semibold uppercase tracking-wide text-white/65">
-                  {openDrawer === "party" && "Party"}
-                  {openDrawer === "mechanics" && "Boss Mechanics"}
-                  {openDrawer === "cues" && "Dialogue"}
-                  {openDrawer === "log" && "Combat Log"}
+                  {openDrawer === "party" && localizeUi("ui.game.gamecombatui.party")}
+                  {openDrawer === "mechanics" && localizeUi("ui.game.gamecombatui.bossMechanics")}
+                  {openDrawer === "cues" && localizeUi("ui.game.gamecombatui.drawerDialogue")}
+                  {openDrawer === "log" && localizeUi("ui.game.gamecombatui.combatLog")}
                 </div>
                 <button
                   type="button"
@@ -3219,7 +3241,7 @@ export function GameCombatUI({
                   )}
                 >
                   <action.icon size={14} className={action.color} />
-                  {action.label}
+                  {localizeUi(action.label)}
                 </button>
               ))}
             </div>
@@ -3372,7 +3394,7 @@ export function GameCombatUI({
                         )}
                       </div>
                       <div className="mt-0.5 line-clamp-2 text-[0.65rem] text-white/45">
-                        {itemEffect?.description || "Use on the active party member."}
+                        {itemEffect?.description || localizeUi("ui.game.gamecombatui.useOnActiveMember")}
                       </div>
                     </button>
                   );
@@ -3468,10 +3490,20 @@ export function GameCombatUI({
               <AnimatedText
                 html={
                   selectedAction === "skill" && selectedSkill
-                    ? `Select a ${selectingAllyTarget ? "party member" : "target"} for ${selectedSkill.name}...`
+                    ? localizeUi(
+                        selectingAllyTarget
+                          ? "ui.game.gamecombatui.selectMemberFor"
+                          : "ui.game.gamecombatui.selectTargetFor",
+                        { name: selectedSkill.name },
+                      )
                     : selectedAction === "item" && selectedItemName
-                      ? `Select a ${selectingAllyTarget ? "party member" : "target"} for ${selectedItemName}...`
-                      : "Select a target..."
+                      ? localizeUi(
+                          selectingAllyTarget
+                            ? "ui.game.gamecombatui.selectMemberFor"
+                            : "ui.game.gamecombatui.selectTargetFor",
+                          { name: selectedItemName },
+                        )
+                      : localizeUi("ui.game.gamecombatui.selectTarget")
                 }
                 className="min-w-0 break-words text-sm text-amber-200 [overflow-wrap:anywhere]"
               />
@@ -4230,28 +4262,72 @@ function formatCombatActionNarration(action: CombatAttackResult, allCombatants: 
     text = action.note;
   } else if (action.isMiss) {
     text = action.skillName
-      ? `${attackerName} uses ${action.skillName} on ${defenderName} — but it misses!`
-      : `${attackerName} attacks ${defenderName} — but misses!`;
+      ? translate("ui.game.gamecombatui.log.skillMisses", {
+          attacker: attackerName,
+          skill: action.skillName,
+          defender: defenderName,
+        })
+      : translate("ui.game.gamecombatui.log.attackMisses", { attacker: attackerName, defender: defenderName });
   } else if (action.isHeal) {
     text = action.skillName
-      ? `${attackerName} uses ${action.skillName} on ${defenderName}, restoring ${action.finalDamage} HP.`
-      : `${attackerName} restores ${action.finalDamage} HP to ${defenderName}.`;
+      ? translate("ui.game.gamecombatui.log.skillHeals", {
+          attacker: attackerName,
+          skill: action.skillName,
+          defender: defenderName,
+          amount: action.finalDamage,
+        })
+      : translate("ui.game.gamecombatui.log.heals", {
+          attacker: attackerName,
+          amount: action.finalDamage,
+          defender: defenderName,
+        });
   } else if (action.reaction) {
     text = action.skillName
-      ? `${attackerName} uses ${action.skillName} and triggers ${action.reaction.reaction} on ${defenderName} for ${action.finalDamage} damage (${action.reaction.damageMultiplier}x)!`
-      : `${attackerName} triggers ${action.reaction.reaction} on ${defenderName} for ${action.finalDamage} damage (${action.reaction.damageMultiplier}x)!`;
+      ? translate("ui.game.gamecombatui.log.skillReacts", {
+          attacker: attackerName,
+          skill: action.skillName,
+          reaction: action.reaction.reaction,
+          defender: defenderName,
+          damage: action.finalDamage,
+          multiplier: action.reaction.damageMultiplier,
+        })
+      : translate("ui.game.gamecombatui.log.reacts", {
+          attacker: attackerName,
+          reaction: action.reaction.reaction,
+          defender: defenderName,
+          damage: action.finalDamage,
+          multiplier: action.reaction.damageMultiplier,
+        });
   } else if (action.isCritical) {
     text = action.skillName
-      ? `${attackerName} lands a CRITICAL ${action.skillName} on ${defenderName} for ${action.finalDamage} damage!`
-      : `${attackerName} lands a CRITICAL HIT on ${defenderName} for ${action.finalDamage} damage!`;
+      ? translate("ui.game.gamecombatui.log.skillCrits", {
+          attacker: attackerName,
+          skill: action.skillName,
+          defender: defenderName,
+          damage: action.finalDamage,
+        })
+      : translate("ui.game.gamecombatui.log.crits", {
+          attacker: attackerName,
+          defender: defenderName,
+          damage: action.finalDamage,
+        });
   } else if (action.skillName) {
-    text = `${attackerName} uses ${action.skillName} on ${defenderName} for ${action.finalDamage} damage.`;
+    text = translate("ui.game.gamecombatui.log.skillHits", {
+      attacker: attackerName,
+      skill: action.skillName,
+      defender: defenderName,
+      damage: action.finalDamage,
+    });
   } else {
-    text = `${attackerName} strikes ${defenderName} for ${action.finalDamage} damage.`;
+    text = translate("ui.game.gamecombatui.log.hits", {
+      attacker: attackerName,
+      defender: defenderName,
+      damage: action.finalDamage,
+    });
   }
 
   if (action.isKo) {
-    text += ` ${defenderName} is defeated!`;
+    text += ` ${translate("ui.game.gamecombatui.log.defeated", { defender: defenderName })}`;
   }
 
   return text;

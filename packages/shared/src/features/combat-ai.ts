@@ -54,6 +54,10 @@ function combatAiHintsSorted(input: unknown): unknown {
     if (hints.temperament === undefined || !tempers.includes(temperament)) hints.temperament = mind;
     if (hints.mind === mind) delete hints.mind;
   }
+  // Only a mindless creature is Mindless (see `combatTacticsSchema`): beside a mind that thinks, the mind is believed
+  // and the Engine deals the temperament. A fight kept with both would not load again (#12011).
+  if (hints.temperament === "mindless" && hints.mind !== "mindless" && minds.includes(hints.mind))
+    delete hints.temperament;
   return hints;
 }
 // A word it does not know at all is left out, and the Engine deals its own.

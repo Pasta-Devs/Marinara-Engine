@@ -7923,7 +7923,7 @@ export class MariDbService {
         table: "custom_tools",
         id,
         message: customToolScriptsOffMessage(
-          "Script custom tools require CUSTOM_TOOL_SCRIPT_ENABLED=true and a server restart",
+          "Script custom tools require CUSTOM_TOOL_SCRIPT_ENABLED=true in the server's .env, which needs no restart",
         ),
       });
     }

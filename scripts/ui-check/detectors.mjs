@@ -17,6 +17,7 @@
 //   off-center   an icon tile's icon is off the tile's middle (Things to try with large text)
 //   heading      a Library table's column heading doesn't line up with its column's values (text left, counts right)
 //   sticky-gap   a sticky header stops short of its scroller's top edge, so scrolled content shows above it
+//   raw-key      a localization key such as "ui.chat.title" shows (or is read aloud) where its text belongs
 //
 // Every finding names the element (a short CSS path) and the numbers, so a report reads without a screenshot.
 // An element (and everything in it) is skipped when it or an ancestor has data-ui-check="ignore"; pass
@@ -589,6 +590,19 @@ export function detectLayoutProblems(options = {}) {
       `it sticks ${Math.round(gap)}px below its scroller's top edge; scrolled content shows above it`,
       rect,
     );
+  }
+
+  // A key the code forgot to translate, or one en.json doesn't have.
+  const isKey = (text) =>
+    /^[a-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9_-]*){2,}$/.test(text ?? "") &&
+    !/\.(md|json|png|jpg|webp|gif|mp\d|wav|js|ts|css|html|zip|gguf|com|org|net|io|ai|env|sh|bat)$/.test(text);
+  for (const el of scope.querySelectorAll("*")) {
+    const texts = [...el.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.data.trim());
+    for (const name of ["aria-label", "title", "placeholder"]) texts.push(el.getAttribute(name));
+    const key = texts.find(isKey);
+    if (!key || ignored(el, "raw-key") || el.closest("code, pre, textarea")) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width && rect.height) add("raw-key", el, `it shows the key ${key} instead of its text`, rect);
   }
 
   // Duplicates (the same box reported twice through two of its children) read as noise.

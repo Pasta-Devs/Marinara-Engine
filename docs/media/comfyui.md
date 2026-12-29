@@ -47,7 +47,7 @@ An API-format workflow is different from the normal visual-editor workflow. Its 
 
 ## ComfyUI video workflows
 
-Add a **ComfyUI** connection under **Images & video** and open its video model. Paste an API-format workflow into the **ComfyUI workflow (required)** field. WAN 2.2 and other local video graphs are supported as long as the same workflow runs in ComfyUI and saves an MP4 through an output such as the core **SaveVideo** node.
+Add a **ComfyUI** connection and open its video model. Paste an API-format workflow into the **ComfyUI workflow (required)** field. WAN 2.2 and other local video graphs are supported as long as the same workflow runs in ComfyUI and saves an MP4 through an output such as the core **SaveVideo** node.
 
 Video workflows can use these placeholders, kept inside quotes:
 
@@ -67,7 +67,7 @@ LTX 2.3 storyboard workflows can also use `%global_prompt%`, `%local_prompts%` a
 
 Marinara queues the workflow through `/prompt`, polls `/history`, and downloads the MP4 named in a `gifs` or `images` output. Image-to-video actions provide `%reference_image_name%`; text-only connection tests do not, so keep that input optional when the same workflow must support both.
 
-Local WAN renders can exceed 30 minutes on mid-range GPUs. ComfyUI video jobs use `VIDEO_GEN_TIMEOUT_MS`, not the image-only `COMFYUI_GEN_TIMEOUT`. If a valid workflow is cut off early, raise the video timeout and restart Marinara.
+Local WAN renders can exceed 30 minutes on mid-range GPUs. ComfyUI video jobs use `VIDEO_GEN_TIMEOUT_MS`, not the image-only `COMFYUI_GEN_TIMEOUT`. If a valid workflow is cut off early, raise **Video generation** in **Settings → Advanced → Request timeouts** and restart Marinara.
 
 ## Add Marinara placeholders
 
@@ -161,7 +161,7 @@ If the workflow always requires an image input, turn on the 1x1 placeholder uplo
 
 Use `%reference_image%` for the first raw base64 image, or `%reference_image_01%` through `%reference_image_04%` for numbered inputs. These values contain base64 data without a `data:image/...` prefix and only work with custom nodes that accept that format directly.
 
-RunPod workflows support the raw base64 placeholders. The filename-upload placeholders are for local ComfyUI and are not available through the RunPod handler.
+RunPod workflows support both kinds of placeholder. For a filename placeholder, Marinara sends the image along with the job. SwarmUI workflows support only the raw base64 placeholders.
 
 ## Keep character-specific workflows
 
@@ -180,11 +180,11 @@ This can give more consistent results than one generic workflow, but each image 
 | ComfyUI reports a missing node or input          | Install the same custom-node packages used when the workflow was built and confirm their input names have not changed.                                                                                                        |
 | The job completes but Marinara receives no image | Add a connected **SaveImage** output and test the workflow directly in ComfyUI again.                                                                                                                                         |
 | A reference-image node fails                     | For a normal local **LoadImage** node, use a `%reference_image_name...%` placeholder. Use raw base64 only with a node designed for it, and confirm that the Marinara feature actually supplied a reference.                   |
-| A remote/LAN ComfyUI URL is blocked              | For image connections, enable `IMAGE_LOCAL_URLS_ENABLED`. Make ComfyUI listen on the network interface and check the host firewall. Do not expose an unauthenticated ComfyUI server to the public internet.                   |
+| A remote/LAN ComfyUI URL is not reachable        | Make ComfyUI listen on the network interface and check the host firewall. Do not expose an unauthenticated ComfyUI server to the public internet.                                                                             |
 | ComfyUI answers 401 or 403                       | The proxy in front of ComfyUI rejected the request. Enter its credential in **API key** and any extra headers under **Custom request headers**, then run **Test image** again. See [Use an authenticated proxy](#use-an-authenticated-proxy). |
 | Error: `Outbound response exceeded N bytes`      | The response exceeded the in-memory limit (30 MiB by default). Embedded workflow or reference-image metadata can cause this. Turn off metadata in ComfyUI, or raise `IMAGE_GEN_MAX_RESPONSE_BYTES` in Marinara's `.env` and restart Marinara.                 |
-| A long image generation times out                | Increase `COMFYUI_GEN_TIMEOUT` in Marinara's `.env`. The value is measured in seconds and defaults to `2400`.                                                                                                                 |
-| A long video generation times out                | Increase `VIDEO_GEN_TIMEOUT_MS` in Marinara's `.env`. The value is measured in milliseconds and defaults to `1800000` (30 minutes).                                                                                           |
+| A long image generation times out                | Raise **ComfyUI workflows** in **Settings → Advanced → Request timeouts** and restart Marinara. The value is measured in seconds and defaults to 2400.                                                                        |
+| A long video generation times out                | Raise **Video generation** in **Settings → Advanced → Request timeouts** and restart Marinara. The value is measured in seconds and defaults to 1800 (30 minutes).                                                            |
 | Generation runs out of GPU memory                | Reduce image dimensions or model size, unload the local language model, use a remote language model, or move ComfyUI to another device.                                                                                       |
 
 ## Related guides
@@ -194,5 +194,5 @@ This can give more consistent results than one generic workflow, but each image 
 - [LTX 2.3 Storyboards in Game Mode](ltx-2-3-storyboards.md) covers an LTX Director API workflow, placeholders, and the recommended Game settings.
 - [Image style Profiles](style-profiles.md) explains Marinara's reusable prompt styles.
 - [Illustrator Agent](illustrator-agent.md) covers automatic scene illustration.
-- [Server Configuration Reference](../CONFIGURATION.md) documents local-network access and ComfyUI timeouts.
+- [Server Configuration Reference](../CONFIGURATION.md) documents the timeouts and the size limit for ComfyUI images.
 - [ComfyUI workflow concepts](https://docs.comfy.org/development/core-concepts/workflow) explains workflows in the official ComfyUI documentation.

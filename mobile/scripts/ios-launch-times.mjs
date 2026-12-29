@@ -67,7 +67,7 @@ const TAP = `
   const answered = (name) => name === "More" ? named(name)?.getAttribute("aria-expanded") === "true" : !named(name);
   const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
   for (const end = Date.now() + 60_000; Date.now() < end; await frame()) {
-    const name = ["Skip Tutorial", "No", "Got it", "More"].find((one) => named(one) && inReach(named(one)));
+    const name = ["Skip Tutorial", "No", "Got it", "Keep it", "More"].find((one) => named(one) && inReach(named(one)));
     if (!name) continue;
     named(name).click();
     for (let frames = 0; frames < 60 && !answered(name); frames += 1) await frame();

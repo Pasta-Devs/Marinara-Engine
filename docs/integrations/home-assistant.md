@@ -29,6 +29,7 @@ The integration connects without a username or password, and the setup form has 
 
 - Same machine: the connection works out of the box.
 - Different device: Marinara blocks it by default. Add that device's IP address (its number address on your network) to `IP_ALLOWLIST` in `.env`. On a fully trusted home network you can set `ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK=true` instead.
+- Different device: creating and changing the tools also needs Marinara's admin secret, a second password for risky actions. [Make the admin secret](../REMOTE_ACCESS.md#admin-access-and-privileged-actions) and enter it in **Admin Secret** when you set up the integration.
 - If Marinara uses `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` (the login), the integration cannot sign in. It then works only from the same machine or a device in `IP_ALLOWLIST`.
 
 See [Remote Access](../REMOTE_ACCESS.md) for which option to pick.
@@ -48,7 +49,7 @@ See [Remote Access](../REMOTE_ACCESS.md) for which option to pick.
 
 1. Go to **Settings → Devices & Services** and click **Add Integration**.
 2. Search for **Marinara Engine**.
-3. Enter the **Host** and **Port** where Marinara runs. The defaults are `localhost` and `7860`.
+3. Enter the **Host** and **Port** where Marinara runs. The defaults are `localhost` and `7860`. If Home Assistant runs on a different device, also enter the **Admin Secret**.
 4. Click **Submit**.
 
 If it did not work: Home Assistant shows an error when it cannot reach Marinara. See [Troubleshooting](#troubleshooting).
@@ -74,10 +75,11 @@ If nothing happens, check that `WEBHOOK_LOCAL_URLS_ENABLED=true` is set, and see
 
 ## Choose which tools the AI may use
 
-The tools are in eight categories. To choose which Marinara may use, open **Settings → Devices & Services**, click **Marinara Engine**, then **Configure**. It has two options:
+The tools are in eight categories. To choose which Marinara may use, open **Settings → Devices & Services**, click **Marinara Engine**, then **Configure**. It has three options:
 
 - **Primary Chat**: the default chat that the Home Assistant services target.
 - **Exposed Tool Categories**: the categories Marinara may use.
+- **Admin Secret**: Marinara's admin secret, needed only when Home Assistant runs on a different device. Empty the field to remove it.
 
 | Category | Default | Tools |
 | --- | --- | --- |
@@ -92,7 +94,7 @@ The tools are in eight categories. To choose which Marinara may use, open **Sett
 
 > **Warning:** **Generic Service Calls (Advanced)** lets the AI call any Home Assistant service. **Locks** lets it lock and unlock doors. Both are off by default. Turn them on only if you want them.
 
-Most tools accept one device or a room name. With a room name, the tool acts on every matching device in that room. Category changes take effect after you press **Marinara Sync HA Tools** or restart Home Assistant.
+Most tools accept one device or a room name. With a room name, the tool acts on every matching device in that room. Changes to the categories or the admin secret take effect after you press **Marinara Sync HA Tools** or restart Home Assistant.
 
 ## Entities in Home Assistant
 
@@ -156,9 +158,11 @@ Make sure Marinara is running and that **Host** and **Port** match where it list
 
 The webhook call is probably blocked. Add `WEBHOOK_LOCAL_URLS_ENABLED=true` to `.env` and save. Without it, tool calls can fail with a message about `http` not being allowed or a private address being refused. If Marinara and Home Assistant are on the same machine, the integration uses the internal address automatically. If Marinara is on a different device, make sure Home Assistant's local address is reachable from it.
 
-### The tools do not appear in Functions
+### The tools do not appear on the Tools tab
 
 Press **Marinara Sync HA Tools**, or restart Home Assistant, then check **Chat settings → Function calling → Add functions** in a chat.
+
+If Home Assistant runs on a different device, Marinara refuses the tools without the right admin secret. **Settings → System → Repairs** in Home Assistant then shows Marinara's answer. Click **Configure** on the integration, enter the secret in **Admin Secret** and press **Marinara Sync HA Tools** again.
 
 ### The Home Assistant agent is not in my chat
 

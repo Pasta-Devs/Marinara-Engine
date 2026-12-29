@@ -129,7 +129,7 @@ import {
 } from "./retry-agent-context.js";
 import {
   executeManualIllustratorPromptRequest,
-  retryWriterReferences,
+  retryIllustratorPictureMemory,
   executeRetryBatches,
   persistRetryResults,
   executeLorebookKeeperRetries,
@@ -1115,7 +1115,7 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
                 debugMode,
                 request: withManualIllustratorCastRequest(illustratorRequest, illustratorCharacterNames),
                 characterNames: illustratorCharacterNames,
-                writerReferences: retryWriterReferences({
+                pictureMemory: retryIllustratorPictureMemory({
                   db,
                   chat,
                   chatId,
@@ -1143,7 +1143,7 @@ export function createAgentRetryRunner(db: DB, activeCustomLorebookReadBehindRun
                 chatMode === "game"
                   ? storyScenesOf(retryMessageId ? (await chats.getMessage(retryMessageId))?.extra : null)
                   : null,
-                retryWriterReferences({ db, chat, chatId, chatMeta, conns, chars, agentContext }),
+                retryIllustratorPictureMemory({ db, chat, chatId, chatMeta, conns, chars, agentContext }),
               )
             : (backfillResults?.results ?? []);
     if (abortController.signal.aborted) return;

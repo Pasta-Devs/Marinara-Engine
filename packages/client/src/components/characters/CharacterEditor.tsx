@@ -5,7 +5,6 @@ import { cardGalleryTileSrc } from "../../lib/card-gallery-tile-src";
 import { Images as VersionImagesIcon } from "lucide-react";
 import { ImageGenerateIcon } from "../ui/image-generate-icon";
 import { CardProseSectionHeader as SectionHeader, CardProseTextarea as TextareaTab } from "../cards/CardProse";
-import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { CARD_IMAGES_SUBSECTIONS, CardImagesTab, SelfieInstructionsField } from "../cards/CardImagesTab";
 import { useCardEditorDraft } from "../../hooks/use-card-editor-draft";
 import { useCardEditorSave } from "../../hooks/use-card-editor-save";
@@ -317,6 +316,7 @@ import { CopyIdLine } from "../overhaul/CopyIdLine";
 import { openLibrarySection } from "../overhaul/library-navigation";
 import { CharacterChatButton } from "../overhaul/CharacterChatButton";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
+import { translate } from "../../localization/i18n";
 import { Spinner } from "../ui/Spinner";
 import { Select } from "../ui/Select";
 import { characterFavoriteUpdate } from "./character-export-lorebooks";
@@ -476,38 +476,8 @@ const CHARACTER_CARD_HELP =
 // Questions render first, and their answers are the ones that never become a
 // persona, so a positional phrase here would say the opposite of the truth.
 
-const CHARACTER_DESCRIPTION_HELP =
-  "The character's general identity and role. This is sent in every prompt as part of who the character is.";
-
-const CHARACTER_PERSONALITY_HELP =
-  "A concise summary of temperament, behavior, speech habits, preferences, and emotional patterns.";
-
-const CHARACTER_BACKSTORY_HELP =
-  "History, origin, important relationships, and formative events that explain how the character became who they are.";
-
-const CHARACTER_APPEARANCE_HELP =
-  "Physical description, clothing, posture, distinguishing marks, and visual details the model should remember.";
-
-const CHARACTER_SCENARIO_HELP =
-  "The default setting or situation for new interactions. Use it to establish where the scene starts and what is already happening.";
-
-const CHARACTER_DIALOGUE_HELP =
-  "First message opens new Roleplay chats. Alternate greetings are other openings to swipe to. Example dialogue teaches voice and formatting; use <START> to separate examples and {{user}} / {{char}} as placeholders.";
-
-const CHARACTER_ADVANCED_HELP =
-  "Character-specific prompt controls. System prompt is injected through the preset's character block, Post-history instructions appear near generation time, and Depth prompt inserts a reminder at a selected point in chat history.";
-
 const CHARACTER_GALLERY_HELP =
   "These images belong to the character, so deleting a chat does not remove them. Use this for reference sheets, outfit variants, or imported ST-style character image packs. Chat gallery is still best for scene-specific illustrations and generated message attachments.";
-
-const CHARACTER_STATS_HELP =
-  "HP is injected into the prompt so the AI knows the character's current health. Attributes are custom stats, like STR or DEX, that define the character's capabilities. The Character Tracker agent can adjust values based on combat, healing, and narrative events. Values set here serve as the initial/default state for new conversations.";
-
-const CHARACTER_COLORS_HELP =
-  "Name color is applied to the character's display name in chat. Gradients use CSS linear-gradient. Dialogue color applies to text inside dialogue quotation marks and can optionally be bolded from Settings. Box color sets the background color of the character's message bubble in roleplay mode. An empty dialogue color uses the default from Settings › Appearance; other empty fields use theme colors.";
-
-const CHARACTER_LOREBOOK_HELP =
-  "Attach lorebook/world-info entries to this character. Entries trigger from keywords during conversation; embedded card lorebooks can be imported into Marinara as linked lorebooks for deeper editing.";
 
 interface ParsedCharacter {
   id: string;
@@ -1520,7 +1490,7 @@ export function CharacterEditor() {
 
     const response = await fetch(src);
     if (!response.ok) {
-      throw new Error("Failed to read character avatar");
+      throw new Error(translate("ui.characters.usecharactercardactions.failedToReadCharacterAvatar"));
     }
 
     const blob = await response.blob();
@@ -2545,7 +2515,7 @@ function CharacterCardTab({
       sectionId: "character-card-description",
       title: localizeUi("chat.settings.inlineEditor.fields.description"),
       subtitle: localizeUi("ui.characters.characterdescriptiontab.theCharacterSGeneralDescriptionThisIsSentIn"),
-      helpText: CHARACTER_DESCRIPTION_HELP,
+      helpText: localizeUi("ui.cards.cardstorysection.characterDescriptionHelp"),
       placeholder:
         localizeUi("ui.characters.characterdescriptiontab.describeWhoThisCharacterIsTheirRoleAndTheir") +
         " " +
@@ -2557,7 +2527,7 @@ function CharacterCardTab({
       mariField: "personality",
       title: localizeUi("chat.settings.inlineEditor.fields.personality"),
       subtitle: localizeUi("ui.characters.charactercardtab.aConciseSummaryOfTheCharacterSPersonalityTraits"),
-      helpText: CHARACTER_PERSONALITY_HELP,
+      helpText: localizeUi("ui.cards.cardstorysection.characterPersonalityHelp"),
       placeholder:
         localizeUi("ui.characters.charactercardtab.energeticCuriousAndFiercelyLoyalSpeaksInShortBursts") +
         " " +
@@ -2570,7 +2540,7 @@ function CharacterCardTab({
       mariField: "extensions.backstory",
       title: localizeUi("chat.settings.inlineEditor.fields.backstory"),
       subtitle: localizeUi("ui.characters.charactercardtab.theCharacterSHistoryOriginStoryAndFormativeLife"),
-      helpText: CHARACTER_BACKSTORY_HELP,
+      helpText: localizeUi("ui.cards.cardstorysection.characterBackstoryHelp"),
       placeholder: localizeUi("ui.characters.charactercardtab.bornInASmallVillageOnTheOutskirtsOf") + " " + seedHint,
       rows: 12,
     },
@@ -2582,7 +2552,7 @@ function CharacterCardTab({
       subtitle: localizeUi(
         "ui.characters.charactercardtab.detailedPhysicalDescriptionHeightBuildHairEyesClothingDistinguishing",
       ),
-      helpText: CHARACTER_APPEARANCE_HELP,
+      helpText: localizeUi("ui.cards.cardstorysection.appearanceHelp"),
       placeholder:
         localizeUi("ui.characters.charactercardtab.tallAndWillowyWithSilverStreakedDarkHairWears") + " " + seedHint,
       rows: 8,
@@ -2593,7 +2563,7 @@ function CharacterCardTab({
       mariField: "scenario",
       title: localizeUi("chat.settings.inlineEditor.fields.scenario"),
       subtitle: localizeUi("ui.characters.charactercardtab.theDefaultSettingOrSituationWhereInteractionsTakePlace"),
-      helpText: CHARACTER_SCENARIO_HELP,
+      helpText: localizeUi("ui.cards.cardstorysection.characterScenarioHelp"),
       placeholder:
         localizeUi("ui.characters.charactercardtab.aBustlingPortCityDuringATradeFestivalThe") + " " + seedHint,
       rows: 8,
@@ -3813,26 +3783,38 @@ function MetadataTab({
 }
 
 const VERSION_COMPARE_FIELDS: Array<{ key: string; label: string; labelKey?: string }> = [
-  { key: "name", label: "Name" },
-  { key: "summary", label: "Summary" },
-  { key: "description", label: "Description" },
-  { key: "personality", label: "Personality" },
-  { key: "scenario", label: "Scenario" },
-  { key: "first_mes", label: "First message" },
-  { key: "mes_example", label: "Example dialogue" },
-  { key: "extensions.backstory", label: "Backstory" },
-  { key: "extensions.appearance", label: "Appearance" },
+  { key: "name", label: "Name", labelKey: "ui.characters.metadatatab.name" },
+  { key: "summary", label: "Summary", labelKey: "ui.characters.summary.label" },
+  { key: "description", label: "Description", labelKey: "chat.settings.inlineEditor.fields.description" },
+  { key: "personality", label: "Personality", labelKey: "chat.settings.inlineEditor.fields.personality" },
+  { key: "scenario", label: "Scenario", labelKey: "chat.settings.inlineEditor.fields.scenario" },
+  { key: "first_mes", label: "First message", labelKey: "ui.characters.dialoguetab.firstMessage" },
+  { key: "mes_example", label: "Example dialogue", labelKey: "chat.settings.inlineEditor.fields.exampleDialogue" },
+  { key: "extensions.backstory", label: "Backstory", labelKey: "chat.settings.inlineEditor.fields.backstory" },
+  { key: "extensions.appearance", label: "Appearance", labelKey: "chat.settings.inlineEditor.fields.appearance" },
   { key: "extensions.publicFace", label: "Public summary", labelKey: "chat.settings.inlineEditor.fields.publicFace" },
-  { key: "extensions.imageAppearance", label: "Image appearance override" },
-  { key: "extensions.imageAppearanceEnabled", label: "Use Image Appearance Override" },
+  {
+    key: "extensions.imageAppearance",
+    label: "Image appearance override",
+    labelKey: "ui.characters.characterversionhistorypanel.field.imageAppearanceOverride",
+  },
+  {
+    key: "extensions.imageAppearanceEnabled",
+    label: "Use Image Appearance Override",
+    labelKey: "ui.characters.characterversionhistorypanel.field.useImageAppearanceOverride",
+  },
   {
     key: "extensions.imageNegativeTags",
     label: "Negative image tags",
     labelKey: "ui.cards.appearanceImageTags.negativeTags",
   },
-  { key: "creator_notes", label: "Creator notes" },
-  { key: "system_prompt", label: "System prompt" },
-  { key: "post_history_instructions", label: "Post-history instructions" },
+  { key: "creator_notes", label: "Creator notes", labelKey: "ui.characters.metadatatab.creatorNotes" },
+  { key: "system_prompt", label: "System prompt", labelKey: "ui.characters.advancedtab.systemPrompt" },
+  {
+    key: "post_history_instructions",
+    label: "Post-history instructions",
+    labelKey: "ui.characters.advancedtab.postHistoryInstructions",
+  },
 ];
 
 /**
@@ -3862,7 +3844,7 @@ function getVersionFieldValue(data: CharacterData, key: string): string {
     // #7053: the image-appearance switch is a boolean. Render it as On/Off so a
     // comparison shows the toggle change that decides which text image prompts
     // use, instead of collapsing to "" and hiding it.
-    if (typeof value === "boolean") return value ? "On" : "Off";
+    if (typeof value === "boolean") return translate(value ? "commandCenter.values.on" : "commandCenter.values.off");
     return typeof value === "string" ? value : "";
   }
   const value = data[key as keyof CharacterData];
@@ -4424,7 +4406,7 @@ function DialogueTab({
       <SectionHeader
         title={localizeUi("ui.characters.dialoguetab.dialogueGreetings")}
         subtitle={localizeUi("ui.characters.dialoguetab.firstMessageExampleDialogueAndAlternateGreetings")}
-        helpText={CHARACTER_DIALOGUE_HELP}
+        helpText={localizeUi("ui.characters.usecharactercardactions.dialogueHelp", { skipInterpolation: true })}
       />
 
       {(greetingImageUrls.length > 0 || hasBakedImages) && (
@@ -4789,7 +4771,7 @@ function AdvancedTab({
       <SectionHeader
         title={localizeUi("settings.tabs.advanced.label")}
         subtitle={localizeUi("ui.characters.advancedtab.systemPromptPostHistoryInstructionsAndDepthPromptInjection")}
-        helpText={CHARACTER_ADVANCED_HELP}
+        helpText={localizeUi("ui.characters.usecharactercardactions.advancedHelp")}
       />
 
       <div className="block space-y-1.5" data-mari-field="system_prompt">
@@ -7721,7 +7703,7 @@ function StatsTab({
           <SectionHeader
             title={localizeUi("ui.characters.statstab.rpgStats")}
             subtitle={localizeUi("ui.characters.statstab.toggleStatTrackingForThisCharacterWhenEnabledThe")}
-            helpText={CHARACTER_STATS_HELP}
+            helpText={localizeUi("ui.characters.usecharactercardactions.statsHelp")}
           />
 
           <SettingsSwitch
@@ -7838,7 +7820,7 @@ function ColorsTab({
         <SectionHeader
           title={localizeUi("ui.characters.colorstab.characterColors")}
           subtitle={localizeUi("ui.characters.colorstab.customizeHowThisCharacterAppearsInChatsColorsAre")}
-          helpText={CHARACTER_COLORS_HELP}
+          helpText={localizeUi("ui.cards.cardcolorssection.characterColorsHelp")}
         />
       }
       name={formData.name}
@@ -7919,7 +7901,6 @@ function LorebookTab({
   onUnembed?: () => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const localize = useLocalizedUiText();
   const book = formData.character_book;
   const entries = book?.entries ?? [];
   const qc = useQueryClient();
@@ -8044,8 +8025,8 @@ function LorebookTab({
         // on every visit (QC panel 6, p3-12).
         helpText={
           embeddedRowShown
-            ? `${localize(CHARACTER_LOREBOOK_HELP)} ${localizeUi("ui.characters.lorebooktab.embeddedCopyHelp")}`
-            : CHARACTER_LOREBOOK_HELP
+            ? `${localizeUi("ui.characters.usecharactercardactions.lorebookHelp")} ${localizeUi("ui.characters.lorebooktab.embeddedCopyHelp")}`
+            : localizeUi("ui.characters.usecharactercardactions.lorebookHelp")
         }
       />
 

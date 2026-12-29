@@ -25,14 +25,13 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { useAgentImportPolicy } from "../../hooks/use-agents";
 import { Spinner } from "../ui/Spinner";
 
-const TRUST_WARNING =
-  "This repo and its agents are not affiliated with or vetted by PastaDevs. Custom agents can run tools, send prompts to your configured connections, and change behavior on every sync. Only add repos from people or sources you trust.";
+const TRUST_WARNING = "ui.agents.customagentrepositoriesmodal.trustWarning";
 
 const STATUS_LABELS: Record<CustomAgentRepositoryChange["status"], string> = {
-  new: "New",
-  updated: "Updated",
-  unchanged: "Unchanged",
-  removed: "No longer published",
+  new: "ui.agents.customagentrepositoriesmodal.rulesetStatusNew",
+  updated: "ui.agents.agentupdatedialog.updated",
+  unchanged: "ui.agents.customagentrepositoriesmodal.unchanged",
+  removed: "ui.agents.customagentrepositoriesmodal.noLongerPublished",
 };
 
 const RULESET_STATUS_KEYS: Record<CustomAgentRepositoryRulesetChange["status"], string> = {
@@ -165,7 +164,7 @@ export function CustomAgentRepositoriesModal({
         title: localizeUi("ui.agents.customagentrepositoriesmodal.addThisCustomRepository"),
         message: [
           localizeUi("ui.agents.customagentrepositoriesmodal.repositoryAgentsWillBeImported", {
-            warning: TRUST_WARNING,
+            warning: localizeUi(TRUST_WARNING),
             count: preview.changes.length,
           }),
           ...(rulesetChanges.length > 0
@@ -203,7 +202,7 @@ export function CustomAgentRepositoriesModal({
     let confirmed = false;
     if (changeCount > 0) {
       const summary = [
-        ...contentChanges.map((change) => `${change.name}: ${STATUS_LABELS[change.status].toLowerCase()}`),
+        ...contentChanges.map((change) => `${change.name}: ${localizeUi(STATUS_LABELS[change.status]).toLowerCase()}`),
         ...rulesetChanges.map(
           (ruleset) => `${ruleset.name}: ${localizeUi(RULESET_STATUS_KEYS[ruleset.status]).toLowerCase()}`,
         ),
@@ -212,7 +211,7 @@ export function CustomAgentRepositoriesModal({
         title: localizeUi("ui.agents.customagentrepositoriesmodal.applyRepositoryChanges"),
         message: localizeUi(
           "ui.agents.customagentrepositoriesmodal.value1RemoteValuesReplaceTheManagedPromptSettingsAnd",
-          { value1: TRUST_WARNING, value2: summary },
+          { value1: localizeUi(TRUST_WARNING), value2: summary },
         ),
         confirmLabel: localizeUi("ui.agents.customagentrepositoriesmodal.applyChanges"),
       });
@@ -278,7 +277,7 @@ export function CustomAgentRepositoriesModal({
         )}
       >
         <TriangleAlert className="mt-0.5 shrink-0 text-[var(--marinara-chat-chrome-highlight-text)]" size="1rem" />
-        <p className="max-w-[70ch] text-[var(--muted-foreground)]">{TRUST_WARNING}</p>
+        <p className="max-w-[70ch] text-[var(--muted-foreground)]">{localizeUi(TRUST_WARNING)}</p>
       </div>
 
       <section aria-labelledby="custom-repository-add-heading">
@@ -436,7 +435,7 @@ export function CustomAgentRepositoriesModal({
               <details key={`${change.status}-${change.agentId}`} className="group py-3">
                 <summary className="flex cursor-pointer list-none items-center gap-3 rounded-lg px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
                   <span className={cn("w-28 shrink-0 text-xs font-semibold", changeTone(change.status))}>
-                    {STATUS_LABELS[change.status]}
+                    {localizeUi(STATUS_LABELS[change.status])}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold">{change.name}</span>
                   <span className="text-xs text-[var(--muted-foreground)] group-open:hidden">
@@ -462,7 +461,8 @@ export function CustomAgentRepositoriesModal({
                           {localizeUi("ui.agents.customagentrepositoriesmodal.prompt")}
                         </p>
                         <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-[var(--secondary)] p-3 text-xs leading-5 text-[var(--foreground)]">
-                          {change.definition?.defaultPromptTemplate || "(empty prompt)"}
+                          {change.definition?.defaultPromptTemplate ||
+                            localizeUi("ui.agents.customagentrepositoriesmodal.emptyPrompt")}
                         </pre>
                       </div>
                       <div>

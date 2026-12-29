@@ -2,7 +2,7 @@
 
 When Marinara makes a picture or a video clip, it writes a prompt for the image or video model from a template. Prompt Overrides let you edit those templates, to change how portraits, selfies, sprites, scene art, storyboards or video clips are described to the model.
 
-These templates affect only images and video. To change what your chat model is sent, edit a preset instead: see [Preset Editor and Prompt Manager](../prompts/presets.md).
+These templates affect only images and video, except the two **Noodle Timeline** templates, which change how Noodle posts are written. To change what your chat model is sent, edit a preset instead: see [Preset Editor and Prompt Manager](../prompts/presets.md).
 
 A sprite is a piece of character art, such as an expression or a pose. A storyboard is a set of illustrated frames from a Game Mode turn or a finished Roleplay episode.
 

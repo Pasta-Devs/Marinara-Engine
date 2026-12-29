@@ -72,6 +72,7 @@ export function RulesetsViewer() {
     (await showConfirmDialog({
       title: t("editor.save.unsaved"),
       message: t("ui.gameAssets.fileeditormodal.youHaveUnsavedChangesDiscardThem"),
+      confirmLabel: t("editor.saveState.revertConfirm.confirm"),
       tone: "destructive",
     }));
   const select = async (id: string | null) => {

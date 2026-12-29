@@ -289,6 +289,7 @@ function MaskCard({
                 message: t("roleplay.commands.mask.removeDescription"),
                 confirmLabel: t("roleplay.commands.mask.remove"),
                 cancelLabel: t("roleplay.commands.activity.cancel"),
+                tone: "destructive",
               })
             )
               await save({ deleted: true });

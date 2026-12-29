@@ -25,7 +25,7 @@ Before you start: add a connection for text generation. See [Connecting to an AI
 6. When she finishes, click **Open** on the result to see the new character.
 7. If you do not like a change, click **Undo** on its change card.
 
-If it did not work: with no connection added, the **Connections** list opens when you press send. Pick or add a connection there.
+If it did not work: with no connection added, the **Model for Prof. Mari** list opens when you press send. Add a connection there.
 
 ## What she can do
 
@@ -36,7 +36,7 @@ She reads an item before she edits it, and she asks when your request is vague.
 - Write a character's [Player Setup](../characters/interactive-onboarding.md), and fill a [ruleset sheet](../characters/colors-and-stats.md#ruleset-sheets) for an installed Game Mode ruleset. If a value does not fit the ruleset, Marinara rejects it and gives the reason.
 - Create or edit a theme, an agent, a prompt preset or a Personal Extension draft. A draft stays off until you read its code and approve it in **Library → Extensions**.
 - Edit one section of a preset in place, instead of replacing the whole preset.
-- Compare the downloadable agents and tell you which fit your goal. In Workspace mode, she can read an agent's overview and request its topic guides when available. Ask about a specific task, such as setting up an avatar. She sends you to **Library → Agents** to install them. See [Downloadable Agents Reference](../agents/built-in-agents.md).
+- Compare the downloadable agents and tell you which fit your goal. She can read an agent's overview and request its topic guides when available. Ask about a specific task, such as setting up an avatar. She sends you to **Library → Agents** to install them. See [Downloadable Agents Reference](../agents/built-in-agents.md).
 - Make or assign images such as avatars, sprites, backgrounds and a theme's pictures, and crop, trim, resize or clear a flat background on them. You need an image generation connection first. She does not create one. For theme art, see [Ask Professor Mari to make the art](../appearance/theme-author-guide.md#ask-professor-mari-to-make-the-art). Click an image she made to open it full size, read the prompt behind it, download it, or edit the prompt and regenerate it. The new image replaces the old one in her reply.
 - Look up public Fandom wiki pages when you research a character or world.
 
@@ -74,7 +74,7 @@ Before you start: add a connection for text generation. See [Connecting to an AI
 2. Pick a text generation connection from the **Connections** list. If you downloaded **Sidecar**, the built-in model, it shows here too, but it is too small to work well for her.
 3. Click a model in the list to use it. The model is saved to the connection, so your other chats on that connection switch too. **Sidecar** has no model list.
 
-On a phone, tap a connection to use it, or tap the arrow at the end of its row to see its models first. With no connections yet, the list shows **Add a connection**.
+On a phone, tap a connection to see its models, then tap a model. With no connections yet, the list shows **Add account**.
 
 ## Reviewing her changes
 
@@ -93,7 +93,7 @@ A card belongs to the chat where she made the change. Deleting a chat keeps its 
 
 ### Changes that wait for you
 
-A held change is not saved until you approve it. It shows **Apply** and **Don't apply**. A delete shows **Delete** and **Put back**. Changes are held in the **Always ask first** mode, and for sensitive files and dependencies (see [Held changes for files and libraries](#held-changes-for-files-and-libraries)). Search does not list her changes: open Professor Mari to apply or undo them.
+A held change is not saved until you approve it. It shows **Apply** and **Don't apply**. A delete shows **Delete** and **Put it back**. Changes are held in the **Always ask first** mode, and for sensitive files and dependencies (see [Held changes for files and libraries](#held-changes-for-files-and-libraries)). Search does not list her changes: open Professor Mari to apply or undo them.
 
 While a held change is for the item you have open, the editor shows it in the field itself, under **Professor Mari suggests**. The old and new words are marked. You can answer right there:
 
@@ -104,7 +104,7 @@ While a held change is for the item you have open, the editor shows it in the fi
 
 If you typed in the same field, a note says that **Keep** replaces your text. After **Keep**, the field says **Edited by Professor Mari** with **Undo**.
 
-When she creates or updates a character, persona, lorebook or preset, the result can show **Open**, which opens that item. An updated result can also show **Review** while a review is pending.
+When she creates or updates a character, persona, lorebook or preset, the result can show **Open**, which opens that item.
 
 ## The plus menu
 
@@ -253,7 +253,7 @@ With seasonal themes on, Marinara switches Mari automatically each year using yo
 
 If you pick another Mari during an event, she stays until that event ends. For example, switching away from **Party Mari** still lets **After-Party Mari** take over at 4 AM. Your usual Mari returns after Halloween and again on January 4.
 
-To keep your usual Mari and skip the decorations, turn on **Disable seasonal Engine themes** in **Settings → Appearance**.
+To keep your usual Mari and skip the decorations, turn off **Seasonal themes** in **Settings → Appearance**.
 
 ### Skills
 
@@ -277,7 +277,7 @@ A memory is a standing preference she keeps, such as how you like lorebook entri
 
 ## Trust and recovery status
 
-Open **Context** in her header to see what is sent with your next message, what stays in this chat, and how she is set up: the model, the context budget and whether her shell runs in a sandbox. The header also shows pending approvals, Skills and Memories. **Context** grants no extra access.
+Open **Context** in her header to see what is sent with your next message, what stays in this chat, and how she is set up: the model, the context budget and whether her shell runs in a sandbox. The header also has **Changes**, **Skills** and **Memories**. **Context** grants no extra access.
 
 When a request fails, the chat keeps the reason and shows **Retry** when you can send it again. Fix the named connection, sandbox or access problem first. If your question was not saved, it returns to the message box with its files. **Retry** and **Retry with another model** then send what is in the box.
 
@@ -308,7 +308,7 @@ In the installed desktop app, she can do this only in source mode, where the app
 
 ### Held changes for files and libraries
 
-- **Sensitive files** (dependency files, launchers, installers, CI workflows) show the path and new content with **Apply change** and **Discard**.
+- **Sensitive files** (dependency files, launchers, installers, CI workflows) show the path and new content with **Apply change** and **Not now**.
 - **Dependencies** show the npm package, exact version and registry integrity with **Install** and **Not now**. Install commands are blocked in her shell. Approving a library means trusting its code when Marinara runs it.
 
 ### How she handles Decisions

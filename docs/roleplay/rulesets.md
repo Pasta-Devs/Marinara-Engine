@@ -55,7 +55,7 @@ Checks are not rolled for **Impersonate** turns. A multiplayer room cannot play 
 
 Click **Open sheet** beside a member in the **Ruleset** section. The scroll button at the top of the tracker panel opens your persona's sheet. The sheet is the same one Game Mode shows, with the same **−** and **+** buttons and **Edit ruleset sheet**. See [The ruleset sheet](../game/rulesets.md#the-ruleset-sheet) and [Edit the ruleset sheet](../game/rulesets.md#edit-the-ruleset-sheet). A change is saved with the current message, so each swipe and branch keeps its own values.
 
-The narrator reads the sheets on every turn and changes them with sheet commands in its reply, which Marinara applies and hides from the message. To rest, say so in your turn, such as "we take a long rest". The narrator records the rest, and the sheets recover whatever the ruleset says a rest restores. You can also click **Rest** on a sheet.
+The narrator reads the sheets on every turn and changes them with sheet commands in its reply, which Marinara applies and hides from the message. To rest, say so in your turn, such as "we take a long rest". The narrator records the rest, and the sheets recover whatever the ruleset says a rest restores. You can also click one of the rest buttons on a sheet.
 
 ## Make your own ruleset
 

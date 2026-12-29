@@ -291,6 +291,22 @@ export function buildIllustratorAppearanceSources(
 }
 
 /**
+ * Who has looks in the appearance reference that comes with NovelAI caption rules, which has the writer copy them into
+ * the captions. Attach card appearance off, or no captions: nobody. A worn outfit alone says nothing of their looks.
+ */
+export function namesWithWrittenCaptionLooks(
+  context: Pick<AgentContext, "characters" | "persona" | "memory">,
+): Set<string> {
+  if (context.memory._illustratorCaptionAppearanceReference !== true) return new Set();
+  const outfits = new Set([...context.characters, context.persona].map((card) => card?.outfit?.trim() ?? ""));
+  return new Set(
+    buildIllustratorAppearanceSources(context)
+      .filter((source) => !outfits.has(source.appearance.trim()) && source.appearance.trim() !== "")
+      .map((source) => source.name.trim()),
+  );
+}
+
+/**
  * Builds the override map from card infos plus an optional persona, or null when
  * nothing overrides. Personas are keyed by their own id, exactly like
  * characters, so both halves of Attach Card Appearance stay symmetric (#7053).

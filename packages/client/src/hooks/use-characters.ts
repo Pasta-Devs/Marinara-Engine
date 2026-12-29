@@ -29,6 +29,7 @@ import {
   type CharacterSpriteCatalog,
 } from "@marinara-engine/shared";
 import type { ChatGalleryIndex } from "../lib/card-asset-links";
+import { translate } from "../localization/i18n";
 import { useUIStore } from "../stores/ui.store";
 import {
   collectAllPaginatedItems,
@@ -1201,7 +1202,7 @@ export function useGenerateCardCustomCallVideoClip(library: CardLibrary, id: str
   return useMutation({
     mutationFn: (input: CharacterCallVideoGenerationInput) => {
       if (!input.customClip?.label.trim() || !input.customClip.prompt.trim()) {
-        throw new Error("Custom clips need a name and action.");
+        throw new Error(translate("ui.ui.callclipgenerationmodal.nameAndActionRequired"));
       }
       return api.post(`${cardCallVideosRoute(library, id)}/custom/generate`, {
         debugMode: useUIStore.getState().debugMode,

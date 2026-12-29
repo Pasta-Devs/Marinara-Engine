@@ -17,6 +17,7 @@ import {
 import { Spinner } from "../ui/Spinner";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../ui/neutral-surface-styles";
+import { translate } from "../../localization/i18n";
 
 type CyoaChoice = {
   label: string;
@@ -36,7 +37,7 @@ interface Props {
 function normalizeChoices(choices: CyoaChoice[]) {
   return choices
     .map((choice, index) => ({
-      label: choice.label.trim() || `Choice ${index + 1}`,
+      label: choice.label.trim() || translate("ui.chat.cyoachoices.choiceNumber", { number: index + 1 }),
       text: choice.text.trim(),
     }))
     .filter((choice) => choice.text.length > 0);

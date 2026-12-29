@@ -6,6 +6,7 @@
 // (mobile/ios/App/App/engine-page.js) give the page, the bridge asked by the client's own functions
 // (local-notifications.ts).
 import assert from "node:assert/strict";
+import "../fixtures/english-ui.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";

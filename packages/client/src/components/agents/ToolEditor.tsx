@@ -43,9 +43,24 @@ import { EditorHeader, EditorHeaderAction, EditorSaveButton } from "../ui/Editor
 import { toastDeleted } from "../../lib/deleted-toast";
 
 const EXEC_TYPES = [
-  { value: "static", label: "Static Result", icon: FileText, description: "Returns a fixed string when called." },
-  { value: "webhook", label: "Webhook", icon: Globe, description: "Sends a POST request to an external URL." },
-  { value: "script", label: "Script", icon: Code2, description: "Runs a JavaScript expression server-side." },
+  {
+    value: "static",
+    label: "ui.agents.tooleditor.staticResult",
+    icon: FileText,
+    description: "ui.agents.tooleditor.returnsAFixedStringWhenCalled",
+  },
+  {
+    value: "webhook",
+    label: "ui.panels.functionssection.webhook",
+    icon: Globe,
+    description: "ui.agents.tooleditor.sendsAPostRequestToAnExternalUrl",
+  },
+  {
+    value: "script",
+    label: "ui.panels.functionssection.script",
+    icon: Code2,
+    description: "ui.agents.tooleditor.runsAJavascriptExpressionServerSide",
+  },
 ] as const;
 
 // ═══════════════════════════════════════════════
@@ -56,7 +71,7 @@ export function ToolEditor() {
   // A phone's own Engine has a switch in Settings where a computer has a line in its .env.
   const scriptToolsDisabledMessage = RUNS_ON_PHONE
     ? `${localizeUi("ui.agents.tooleditor.scriptToolsOffOnPhone")} ${localizeUi("ui.agents.tooleditor.turnOnScriptToolsOnPhone")}`
-    : `${localizeUi("ui.agents.tooleditor.scriptToolsAreDisabledOnThisServer")} ${localizeUi("ui.agents.tooleditor.set")} ${localizeUi("ui.agents.tooleditor.customToolScriptEnabledTrue")} ${localizeUi("ui.agents.tooleditor.andRestartMarinaraOnlyForTrustedInProcessScript")}`;
+    : `${localizeUi("ui.agents.tooleditor.scriptToolsAreDisabledOnThisServer")} ${localizeUi("ui.agents.tooleditor.set")} ${localizeUi("ui.agents.tooleditor.customToolScriptEnabledTrue")} ${localizeUi("ui.agents.tooleditor.onlyForTrustedScriptThenOpenAgain")}`;
   const toolDetailId = useUIStore((s) => s.toolDetailId);
   const closeToolDetail = useUIStore((s) => s.closeToolDetail);
 
@@ -64,7 +79,7 @@ export function ToolEditor() {
   const createTool = useCreateCustomTool();
   const updateTool = useUpdateCustomTool();
   const deleteTool = useDeleteCustomTool();
-  const { data: toolCapabilities } = useCustomToolCapabilities();
+  const { data: toolCapabilities } = useCustomToolCapabilities({ fresh: true });
   const scriptToolsEnabled = toolCapabilities?.scriptExecutionEnabled === true;
 
   const dbTool = useMemo(() => {
@@ -192,15 +207,15 @@ export function ToolEditor() {
     const sends = (field: keyof typeof payload) => field in body;
 
     if (sends("name") && !localName.trim()) {
-      setSaveError("Tool name is required.");
+      setSaveError(localizeUi("ui.agents.tooleditor.toolNameIsRequired"));
       return false;
     }
     if (sends("name") && !/^[a-z][a-z0-9_]*$/.test(localName)) {
-      setSaveError("Tool name must be lowercase snake_case (e.g. my_tool).");
+      setSaveError(localizeUi("ui.agents.tooleditor.toolNameMustBeLowercaseSnakeCaseE"));
       return false;
     }
     if (sends("description") && !localDesc.trim()) {
-      setSaveError("Description is required.");
+      setSaveError(localizeUi("ui.agents.tooleditor.descriptionIsRequired"));
       return false;
     }
     if (localExecType === "script" && !scriptToolsEnabled) {
@@ -208,11 +223,11 @@ export function ToolEditor() {
       return false;
     }
     if (localExecType === "webhook" && (sends("webhookUrl") || sends("executionType")) && !localWebhookUrl.trim()) {
-      setSaveError("Webhook URL is required.");
+      setSaveError(localizeUi("ui.agents.tooleditor.webhookUrlIsRequired"));
       return false;
     }
     if (localExecType === "script" && (sends("scriptBody") || sends("executionType")) && !localScriptBody.trim()) {
-      setSaveError("Script body is required.");
+      setSaveError(localizeUi("ui.agents.tooleditor.scriptBodyIsRequired"));
       return false;
     }
 
@@ -228,7 +243,7 @@ export function ToolEditor() {
       setTimeout(() => setSavedFlash(false), 1500);
       return true;
     } catch (err) {
-      setSaveError(formatFirstApiValidationIssue(err, "Failed to save tool"));
+      setSaveError(formatFirstApiValidationIssue(err, localizeUi("ui.agents.tooleditor.failedToSaveTool")));
       return false;
     }
   }, [
@@ -248,6 +263,7 @@ export function ToolEditor() {
     openToolDetail,
     scriptToolsEnabled,
     scriptToolsDisabledMessage,
+    localizeUi,
   ]);
 
   const handleExport = useCallback(async () => {
@@ -349,7 +365,7 @@ export function ToolEditor() {
             setLocalName(next);
             markDirty();
           }}
-          meta={EXEC_TYPES.find((e) => e.value === localExecType)?.label}
+          meta={localizeUi(execMeta.label)}
           save={{ dirty: dirty || isNew, saving: isPending, error: !!saveError, onSave: () => void handleSave() }}
           menu={[
             { label: "Back to Custom tools", onSelect: handleClose },
@@ -609,7 +625,7 @@ export function ToolEditor() {
                     const Icon = et.icon;
                     return {
                       value: et.value,
-                      label: et.label,
+                      label: localizeUi(et.label),
                       icon: <Icon size="0.875rem" />,
                       disabledReason:
                         et.value === "script" && !scriptToolsEnabled && localExecType !== "script"
@@ -635,7 +651,7 @@ export function ToolEditor() {
                       key={et.value}
                       type="button"
                       disabled={isDisabledScript}
-                      title={isDisabledScript ? scriptToolsDisabledMessage : et.description}
+                      title={isDisabledScript ? scriptToolsDisabledMessage : localizeUi(et.description)}
                       onClick={() => {
                         if (isDisabledScript) return;
                         setLocalExecType(et.value);
@@ -650,7 +666,7 @@ export function ToolEditor() {
                       )}
                     >
                       <Icon size="1rem" />
-                      <span className="font-medium">{et.label}</span>
+                      <span className="font-medium">{localizeUi(et.label)}</span>
                     </button>
                   );
                 })}
@@ -683,13 +699,13 @@ export function ToolEditor() {
                       {localizeUi("ui.agents.tooleditor.set")}{" "}
                       <code className="rounded bg-black/20 px-1">{"CUSTOM_TOOL_SCRIPT_ENABLED=true"}</code>{" "}
                       {localizeUi("ui.agents.tooleditor.in")} <code className="rounded bg-black/20 px-1">{".env"}</code>{" "}
-                      {localizeUi("ui.agents.tooleditor.andRestartMarinaraOnlyForTrustedInProcessScript")}
+                      {localizeUi("ui.agents.tooleditor.onlyForTrustedScriptThenOpenAgain")}
                     </div>
                   )}
                 </div>
               </div>
             )}
-            <p className="mt-1.5 text-[0.625rem] text-[var(--muted-foreground)]">{execMeta.description}</p>
+            <p className="mt-1.5 text-[0.625rem] text-[var(--muted-foreground)]">{localizeUi(execMeta.description)}</p>
           </FieldGroup>
 
           <FieldGroup

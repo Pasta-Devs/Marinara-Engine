@@ -569,7 +569,7 @@ export function MacroTextarea({
 }: MacroTextareaProps) {
   const { t: localizeUi } = useUiTranslation();
   const tabHintId = useId();
-  const title = titleProp ?? "Edit text";
+  const title = titleProp ?? localizeUi("ui.ui.macrotextarea.editText");
   const [expanded, setExpanded] = useState(false);
   const [showMacroRef, setShowMacroRef] = useState(false);
   const [showPreview, setShowPreview] = useState(false);

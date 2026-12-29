@@ -651,6 +651,8 @@ test("widget font, shape and color choices survive reload and a fresh browser, a
   const original = (await (await request.get(UI_SETTINGS_PATH)).json()) as { value: string | null };
   const chat = await createChat(request);
   const freshContext = await browser.newContext({ viewport: page.viewportSize()! });
+  // The reset turns the seasonal themes back on, and their greeting would cover the app on a holiday.
+  await page.clock.install({ time: new Date(2027, 5, 15, 12) });
   await syncUISettingsWithServer(page);
   await syncUISettingsWithServer(freshContext);
   const readSaved = async () => {

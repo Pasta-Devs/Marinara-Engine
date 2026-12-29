@@ -114,7 +114,7 @@ Attachments are for the model to see. A gallery link shows an image to you insid
 ![a caption](card://characters/<character-id>/gallery/<filename>.png)
 ```
 
-In Roleplay, the chat's asset browser can insert a link for you. You can also paste one into messages, greetings and example dialogue.
+In Conversation and Roleplay, the chat's **Gallery** can insert a link for you: type in its search box and click a picture in the results. You can also paste one into messages, greetings and example dialogue.
 
 For a character's own gallery, use the portable form `card://self/gallery/<filename>`. It keeps working after the character is exported and imported. The gallery's **Copy image reference** button makes it. See [Character galleries](../characters/galleries.md#reuse-a-gallery-image-in-messages-and-greetings).
 
@@ -132,13 +132,13 @@ Streaming shows the reply word by word instead of all at once. These settings ar
 
 Before the first word arrives, you see the character's name with three animated dots. In a group chat, every replying character's name is shown. While the server prepares the prompt, a progress line cycles through these labels. Some steps run only when the chat uses that feature, so you may not see all of them.
 
-- **Preparing context...**
-- **Building prompt...**
-- **Scanning lorebooks...**
-- **Recalling memories...**
-- **Running agents...**
-- **Retrieving knowledge...**
-- **Generating...**
+- **Preparing context…**
+- **Building prompt…**
+- **Scanning lorebooks…**
+- **Recalling memories…**
+- **Running agents…**
+- **Retrieving knowledge…**
+- **Generating…**
 
 If a character's status is busy or away, a waiting indicator shows instead of the dots. The reply starts when the character is available.
 
@@ -162,7 +162,7 @@ In Roleplay, an empty **Send** also starts a brand new reply after the AI alread
 
 ## When a generation error appears
 
-A failed reply shows a toast (a short pop-up message) at the bottom of the screen for a few seconds, and your message gets a **Failed · Retry** line. Click **Failed** to see the reason again, or **Retry** to ask for the reply again. You can copy the toast's text.
+A failed reply shows a toast (a short pop-up message) at the top of the screen for a few seconds, and your message gets a **Failed · Retry** line. Click **Failed** to see the reason again, or **Retry** to ask for the reply again. You can copy the toast's text.
 
 When the chat's connection is the problem (its server can't be reached, it turned the key down, or the connection is out of credit), the toast says so in one sentence and has an **Open connection** button that opens that connection's page.
 
@@ -180,7 +180,7 @@ If an error keeps happening, see [Troubleshooting](../TROUBLESHOOTING.md).
 
 ## Slow connections and mobile tabs
 
-A long reply can take a while. You can stop it at any time. On a phone, the browser may pause a chat tab when you switch away. If a reply was streaming, Marinara shows **Finishing in background...** and then checks whether the reply finished on the server. If it has not appeared, refresh the chat in a moment. If the reply failed while you were away, the error tells you why.
+A long reply can take a while. You can stop it at any time. On a phone, the browser may pause a chat tab when you switch away. If a reply was streaming, Marinara shows **Finishing in background…** and then checks whether the reply finished on the server. If it has not appeared, refresh the chat in a moment. If the reply failed while you were away, the error tells you why.
 
 ## Related guides
 

@@ -134,7 +134,7 @@ The **Decision** field lets your Decision model, a small model that answers yes-
 
 You can use macros such as `{{user}}` and `{{char}}` in the statement.
 
-Before you start: choose a Decision model under **Decision model** in the **Connections** panel. With no Decision model, or no answer, the statement counts as no. The editor warns you when none is set.
+Before you start: click **Decision** on the **Jobs** tab of the **Connections** panel and pick a model. With no Decision model, or no answer, the statement counts as no. The editor warns you when none is set.
 
 - A **Require** entry then does not newly activate, although an entry that is still **Sticky** stays active.
 - A **Trigger** statement then does not activate the entry, but its keys still can.

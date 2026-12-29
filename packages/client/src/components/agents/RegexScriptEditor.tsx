@@ -58,6 +58,7 @@ import { useEditorLeaveSave } from "../../hooks/use-editor-leave-save";
 import { OvChipInput, OvChipPicker, OvNum, OvSeg, OvToggle } from "../overhaul/LoreEntryParts";
 import { EditorHeader, EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
 import { toastDeleted } from "../../lib/deleted-toast";
+import { translate } from "../../localization/i18n";
 
 const PLACEMENT_META: Record<RegexPlacement, { label: string; description: string }> = {
   ai_output: {
@@ -169,7 +170,7 @@ function describeRegexEditorError(error: unknown): string {
     }
   }
   if (error instanceof Error && error.message) return error.message;
-  return "Failed to save regex script";
+  return translate("ui.agents.regexscripteditor.failedToSaveRegexScript");
 }
 
 function ScopeTargetPicker({
@@ -334,7 +335,7 @@ export function RegexScriptEditor() {
       setLocalMaxDepth(dbRow.maxDepth);
     } else {
       // New script defaults
-      setLocalName("New Regex Script");
+      setLocalName(translate("ui.agents.regexscripteditor.newRegexScript"));
       setLocalEnabled(true);
       setLocalFindRegex("");
       setLocalReplaceString("");
@@ -379,7 +380,7 @@ export function RegexScriptEditor() {
   const blockingRegexError = unchangedUnsafePattern ? null : regexError;
   const depthRangeError =
     localMinDepth != null && localMaxDepth != null && localMinDepth > localMaxDepth
-      ? "Minimum depth cannot be greater than maximum depth."
+      ? localizeUi("ui.agents.regexscripteditor.minimumDepthCannotBeGreaterThanMaximumDepth")
       : null;
 
   // Test result: the replacement itself, as the script writes it. Chat display may still change quotes after it.
@@ -1062,7 +1063,7 @@ export function RegexScriptEditor() {
         actions={
           <>
             <SettingsSwitch
-              ariaLabel={localEnabled ? "Disable regex script" : "Enable regex script"}
+              ariaLabel={localizeUi("ui.agents.regexscripteditor.regexScript")}
               title={
                 localEnabled ? localizeUi("ui.noodle.noodlehome.enabled") : localizeUi("ui.agents.agenteditor.disabled")
               }
@@ -1262,7 +1263,7 @@ export function RegexScriptEditor() {
             <div className="rounded-xl bg-[var(--secondary)]/60 p-3 ring-1 ring-[var(--border)]">
               <div className="flex items-start gap-2.5">
                 <SettingsSwitch
-                  ariaLabel="Toggle character target scope"
+                  ariaLabel={localizeUi("ui.agents.regexscripteditor.toggleCharacterTargets")}
                   checked={localCharacterScopeEnabled}
                   onChange={(checked) => {
                     setLocalCharacterScopeEnabled(checked);

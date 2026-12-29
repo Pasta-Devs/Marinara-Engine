@@ -156,7 +156,9 @@ const define = (name: string, value: unknown) =>
 // The list that Search uses is made as the client starts: in the app, here.
 define("window", page);
 define("navigator", { userAgent: "Mozilla/5.0 (Linux; Android 17) MarinaraEngineApp" });
-const { SETTINGS_SEARCHABLE_CONTROLS } = await import("../../../packages/client/src/lib/settings-registry.js");
+// Its own copy: the notifications above already loaded one, before there was an app.
+const { SETTINGS_SEARCHABLE_CONTROLS } =
+  (await import("../../../packages/client/src/lib/settings-registry.js?in-the-app")) as typeof import("../../../packages/client/src/lib/settings-registry.js");
 Reflect.deleteProperty(globalThis, "window");
 // tsx compiles the client's JSX to React.createElement here.
 define("React", React);

@@ -59,7 +59,7 @@ import {
   localizeOmnibarSettingDescription,
   localizeOmnibarSettingTitle,
 } from "./omnibar-settings";
-import { SETTINGS_SEARCHABLE_CONTROLS, settingsLocationPath } from "./settings-registry";
+import { SETTINGS_SEARCHABLE_CONTROLS, settingsLocationPath, settingsSearchWords } from "./settings-registry";
 import { overhaulSettingsTabLabelFor } from "../components/overhaul/settings-tabs";
 import { useOverhaulStore } from "../stores/overhaul.store";
 import { OMNIBAR_SETTINGS_TOGGLE_BINDINGS } from "./omnibar-settings-toggle-bindings";
@@ -466,7 +466,10 @@ export function buildOmnibarControlResults({
         // A named control outranks the section and tab rows that contain it.
         score: setting.controlId ? 165 : setting.sectionId ? 160 : 155,
         // A translated control title also stays searchable by its English name.
-        aliases: [...setting.aliases.map(localize), ...(setting.title === title ? [] : [setting.title])],
+        aliases: [
+          ...settingsSearchWords(setting.aliases, localize),
+          ...(setting.title === title ? [] : [setting.title]),
+        ],
         keywords: setting.keywords?.map(localize),
         target: needsIllustrator
           ? // The tab's first section is the Illustrator agent's download while it is missing.
@@ -1450,10 +1453,15 @@ export function buildOmnibarContextResults({
     const retry = lastAppError.retry;
     const isAgentRetry = retry.kind === "open-agent";
     const rowId = `${isAgentRetry ? "agent" : "connection"}:${retry.id}`;
+    // "Generate reply" is also how other code recognizes a failed reply, so its name is translated only here.
+    const action =
+      lastAppError.action === "Generate reply"
+        ? t("commandCenter.context.generateReply", "Generate reply")
+        : lastAppError.action;
     pushCanonical(rowId, {
       id: rowId,
-      title: lastAppError.action
-        ? t("commandCenter.context.fixFailed", "Fix: {{action}} failed", { action: lastAppError.action })
+      title: action
+        ? t("commandCenter.context.fixFailed", "Fix: {{action}} failed", { action })
         : t("commandCenter.context.fixError", "Fix the last error"),
       description: lastAppError.message,
       category: isAgentRetry ? "agent" : "connection",
@@ -1461,8 +1469,8 @@ export function buildOmnibarContextResults({
       icon: isAgentRetry ? "agent" : "connection",
       preview: () => ({
         kind: "docs" as const,
-        title: lastAppError.action
-          ? t("commandCenter.context.fixFailed", "Fix: {{action}} failed", { action: lastAppError.action })
+        title: action
+          ? t("commandCenter.context.fixFailed", "Fix: {{action}} failed", { action })
           : t("commandCenter.context.fixError", "Fix the last error"),
         categoryLabel: isAgentRetry
           ? t("commandCenter.filters.agents", "Agents")

@@ -121,7 +121,7 @@ const serverEntry = join(root, "packages/server/dist/index.js");
 const clientEntry = join(root, "packages/client/dist/index.html");
 /** The desktop app's own icons, which scripts/art/build-app-icons.mjs writes. */
 const icons = join(import.meta.dirname, "icons");
-/** The icons a person can choose instead (README, "The app's icon"), in the shape this system draws them in. */
+/** The icons a person can choose instead (README, "The icon a person chooses"), in this system's shape. */
 const choicesFolder = join(icons, process.platform === "darwin" ? "choices-mac" : "choices");
 const iconChoices = readdirSync(choicesFolder)
   .filter((file) => file.endsWith(".png"))
@@ -2120,9 +2120,9 @@ async function settleOldFolder({ folder: old, newest }, inUse) {
           t("desktop.oldFolder.usesNew", { folder: inUse }),
           t("desktop.oldFolder.found", { folder: old, size: size(found.bytes), files: count(found.files) }),
           ...(toldNewer ? [t("desktop.oldFolder.hasNewer")] : []),
-          ...(lstatSync(old).isSymbolicLink() ? [t("desktop.oldFolder.isLink", { folder: realpathSync(old) })] : []),
+          ...(lstatSync(old).isSymbolicLink() ? [t("desktop.oldFolder.linkOnly", { folder: realpathSync(old) })] : []),
         ].join("\n"),
-        buttons: [t("desktop.button.yes"), t("desktop.button.no")],
+        buttons: [t("desktop.oldFolder.remove"), t("desktop.oldFolder.keep")],
         defaultId: 1,
         cancelId: 1,
         noLink: true,

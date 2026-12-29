@@ -138,7 +138,7 @@ Before replying, write your plan inside <plan></plan> tags.
 
 A condition can ask your Decision model what is happening in the chat. The Decision model is a small model that reads the last few messages and a statement you write, and says whether the statement is true. It never writes into the chat. This lets a preset, card, lorebook entry or agent prompt send an instruction only on the turns where it applies.
 
-Before you start: choose a Decision model under **Decision model** in the **Connections** panel. See [Decision Models](../connections/decision-models.md) for what it is and how to pick one. To decide whether a whole lorebook entry activates, use the entry's [Decision](../lorebooks/entries.md#decision-activation) field instead.
+Before you start: click **Decision** on the **Jobs** tab of the **Connections** panel and pick a model. See [Decision Models](../connections/decision-models.md) for what it is and how to pick one. To decide whether a whole lorebook entry activates, use the entry's [Decision](../lorebooks/entries.md#decision-activation) field instead.
 
 It can answer yes or no (`decision:`) or pick one of several answers (`decision_choice:`), and a built-in model that reads pictures can also look at the chat's pictures and clips. For the kinds of answers with more examples, see [What a decision model can answer](../connections/decision-models.md#what-a-decision-model-can-answer).
 
@@ -282,7 +282,7 @@ Any model can answer wrongly. For the rest of this advice, see [Plan for wrong a
 
 To test your wording:
 
-1. Select a model under **Decision model** and click **Test**. This checks the connection with a fixed sample. It does not test your statement.
+1. On the **Jobs** tab of the **Connections** panel, click the sliders icon beside **Decision** and click **Test**. For a model from an account, open **Edit model** on it and click **Test provider** instead. This checks the connection with a fixed sample. It does not test your statement.
 2. Add the statement to your prompt and send messages where it should be true and messages where it should be false.
 3. Use **Peek prompt** to see which branch was sent. Open **Decision diagnostics**, then choose **Test decisions** to get fresh answers without generating a reply. Hosted tests may cost money. See [Testing decision statements](../chats/peek-prompt.md#testing-decision-statements).
 4. Adjust the wording and test again. To see answers from live generations, turn on Debug Mode or [debug logging](../CONFIGURATION.md#logging-levels).
@@ -291,7 +291,7 @@ To test your wording:
 
 #### Statement allowance
 
-**Decision statements per turn**, under **Decision model**, defaults to 32. It is not one cap on every Decision request or on spending. Marinara applies it in stages.
+**Decision statements per turn**, in **Decision settings** (the sliders icon beside **Decision**), defaults to 32. It is not one cap on every Decision request or on spending. Marinara applies it in stages.
 
 1. The main chat prompt's statements are planned within the allowance. Lorebook decisions use what is left.
 2. Agents that run before or alongside the reply get a combined plan with the main prompt, using the allowance again. This stage does not subtract the lorebook's use, so the total can exceed the setting.
@@ -327,7 +327,7 @@ Likely causes, in order:
 4. Too many statements in the planning stage, past the allowance.
 5. It answers, but below its threshold. This is usually the wording.
 
-Check what **Test** reports, and use **Peek prompt** to see the branches that were sent. It lists statements with no answer yet, which count as no. With the log level on debug, each statement, its answer and whether it counted as yes are logged. See [Logging levels](../CONFIGURATION.md#logging-levels). The preset's structure is rarely the problem. The usual cause is the statement's wording, or a branch that contains text the prompt needs every time.
+Check what **Test** or **Test provider** reports, and use **Peek prompt** to see the branches that were sent. It lists statements with no answer yet, which count as no. With the log level on debug, each statement, its answer and whether it counted as yes are logged. See [Logging levels](../CONFIGURATION.md#logging-levels). The preset's structure is rarely the problem. The usual cause is the statement's wording, or a branch that contains text the prompt needs every time.
 
 ## Related guides
 

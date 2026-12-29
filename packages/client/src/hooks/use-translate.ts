@@ -7,6 +7,7 @@ import { parseMessageExtraRecord } from "../lib/chat-message-extra";
 import { useTranslationStore, type TranslationConfig } from "../stores/translation.store";
 import { chatKeys, replaceCachedMessage } from "./use-chats";
 import { translationHeldBack } from "./use-provider-permissions";
+import { translate as translateUi } from "../localization/i18n";
 
 const translationPersistenceQueues = new Map<string, Promise<void>>();
 const pendingTranslations = new Map<
@@ -166,7 +167,7 @@ export function useTranslate() {
       } catch (err) {
         if (await translationHeldBack(err, { automatic })) return;
         console.error("[translate] Translation failed:", err);
-        if (isCurrentChat()) toastError(err, "Translation failed");
+        if (isCurrentChat()) toastError(err, translateUi("chat.translation.failed"));
       }
     },
     [queryClient],

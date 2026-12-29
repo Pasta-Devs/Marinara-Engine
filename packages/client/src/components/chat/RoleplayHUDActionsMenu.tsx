@@ -40,6 +40,7 @@ import { EmptySection } from "../../features/tracker-panel/components/controls/S
 import { TRACKER_TEXT_ROW } from "../../features/tracker-panel/lib/tracker-panel.constants";
 import { hudActionClass, hudActionsFooterClass } from "./hud-action-style";
 import { formatClockTime } from "../../lib/format";
+import { translate } from "../../localization/i18n";
 
 const TRACKER_ACTIVITY_OUTPUT_CLASS = cn(
   TRACKER_TEXT_ROW,
@@ -200,8 +201,10 @@ export function RoleplayHUDActionsMenu({
     hasCustomRuns ||
     customAgentRunsLoading;
   const tabs = [
-    { id: "activity" as const, label: "Activity" },
-    ...(showInjectionsTab ? [{ id: "injections" as const, label: "Injections" }] : []),
+    { id: "activity" as const, label: localizeUi("chatInsights.activity.title") },
+    ...(showInjectionsTab
+      ? [{ id: "injections" as const, label: localizeUi("ui.chat.roleplayhudactionsmenu.injections") }]
+      : []),
   ] as const;
   const currentTabIndex = tabs.findIndex((t) => t.id === tab);
   const safeTabIndex = currentTabIndex >= 0 ? currentTabIndex : 0;
@@ -428,8 +431,8 @@ export function RoleplayHUDActionsMenu({
               collapsible
               latestNote={
                 showHistoricalCustomRuns
-                  ? "Showing the latest saved custom-agent output until new activity arrives."
-                  : "Showing only the latest saved output for each active custom agent."
+                  ? localizeUi("ui.chat.roleplayhudactionsmenu.showingTheLatestSavedCustomAgentOutputUntil")
+                  : localizeUi("ui.chat.roleplayhudactionsmenu.showingOnlyTheLatestSavedOutputForEach")
               }
             />
           )}
@@ -456,7 +459,7 @@ export function RoleplayHUDActionsMenu({
               emptyText={localizeUi("ui.chat.roleplayhudactionsmenu.noSavedPromptSectionOutputYet")}
               countMode="latest"
               collapsible
-              latestNote="Showing the latest saved output per custom agent with Add as Prompt Section enabled."
+              latestNote={localizeUi("ui.chat.roleplayhudactionsmenu.showingTheLatestSavedOutputPerCustomAgent")}
             />
           )}
         </>
@@ -612,7 +615,7 @@ function CustomAgentRunsSection({
   trackerPanel?: boolean;
 }) {
   const [open, setOpen] = useState(!collapsible);
-  const countLabel = loading ? "Loading..." : runs.length > 0 ? String(runs.length) : "";
+  const countLabel = loading ? translate("navigation.common.loading") : runs.length > 0 ? String(runs.length) : "";
   const heading = (
     <>
       <span className="flex items-center gap-1 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -660,7 +663,7 @@ function CustomAgentRunsSection({
           )}
           {!loading && countMode === "latest" && runs.length > 0 && (
             <div className="px-1 text-[0.5625rem] text-[var(--muted-foreground)]/70">
-              {latestNote ?? "Showing the latest saved output per custom agent."}
+              {latestNote ?? translate("ui.chat.roleplayhudactionsmenu.latestOutputPerAgent")}
             </div>
           )}
         </div>
@@ -780,7 +783,7 @@ function parseDraft(
   try {
     return { ok: true, value: JSON.parse(draft) };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Invalid JSON" };
+    return { ok: false, error: err instanceof Error ? err.message : translate("ui.stateEditor.sections.invalid") };
   }
 }
 

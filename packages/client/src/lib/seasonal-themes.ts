@@ -109,3 +109,13 @@ export function seasonalThemeFor(settings: SeasonalSettings, date: Date = new Da
     turnedOff: preview ? preview.turnedOff : settings.seasonalThemeOffYears,
   });
 }
+
+/**
+ * What the "Seasonal themes" switch reads in Settings and Search. It is also off while today's holiday was turned off in
+ * its greeting, New Year's Eve until 4 AM included. After that holiday it is on again, because the next one still comes.
+ */
+export function areSeasonalThemesOn(settings: SeasonalSettings, date: Date = new Date()): boolean {
+  if (settings.seasonalThemesDisabled) return false;
+  const holiday = seasonalThemeAt(date);
+  return !holiday || settings.seasonalThemeOffYears?.[holiday] !== seasonYear(holiday, date);
+}

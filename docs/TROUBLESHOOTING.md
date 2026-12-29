@@ -16,7 +16,7 @@ Find your symptom, then follow the fix. Most problems go away after you restart 
 
 Check these in order.
 
-1. Look for a toast (a short message at the bottom of the screen). It usually names the problem. See [Connection and generation errors](#connection-and-generation-errors).
+1. Look for a toast (a short message at the top of the screen). It usually names the problem. See [Connection and generation errors](#connection-and-generation-errors).
 2. Check the chat has a connection and a model: open **Chat settings** and look at the connection. With none, add a connection in **Connections**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
 3. Check the API key is correct and the connection has credit. A wrong key or an empty balance is a common cause.
 4. Check the model name and, for a local server such as Ollama or LM Studio, that the server is running.
@@ -81,7 +81,7 @@ CSRF_TRUSTED_ORIGINS=http://203.0.113.10:7831,https://chat.example.com
 
 ## Connection and generation errors
 
-Generation errors show as a toast at the bottom of the screen. It names the reason and stays up long enough to copy.
+Generation errors show as a toast at the top of the screen. It names the reason and stays up long enough to copy.
 
 | Message or symptom                                                                                    | Fix                                                                                                                                                                                                                                                                                                                           |
 | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -168,7 +168,7 @@ The build stops and says `The client type-check needs about 2.5 GiB of Node.js h
 
 ### Restart Server does not return
 
-Start Marinara with `start.bat`, `start-local.bat`, `start.sh`, `start-termux.sh` or `pnpm start`. These keep the server attached to its launcher and start a replacement after the old process exits. In-app restart closes lingering connections after four seconds and forces exit after eight. A forced exit can interrupt pending writes. Direct `node` runs and development watchers are not replaced: stop and restart them yourself. Docker uses its container restart policy. On Windows, press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the launcher console and wait for **Shutdown complete** before you close it.
+Start Marinara with `start.bat`, `start-local.bat`, `start.sh`, `start-termux.sh` or `pnpm start`. These keep the server attached to its launcher and start a replacement after the old process exits. In-app restart closes lingering connections after four seconds and forces exit after eight. A forced exit can interrupt pending writes. Direct `node` runs and development watchers are not replaced: stop and restart them yourself. In Docker, the official image starts the new server in the same container. On Windows, press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the launcher console and wait for **Shutdown complete** before you close it.
 
 Do not start a second server on the same data folder while the first still runs. Stop a leftover process first.
 
@@ -201,18 +201,6 @@ rm -rf node_modules .pnpm .pnpm-store
 ```
 
 Then run `./start.sh` again. For a manual install, run `pnpm install`.
-
-### Install says "Ignored build scripts: @google/genai"
-
-The notice is harmless. Do not run `pnpm approve-builds`, because it changes a file Marinara tracks. If the notice keeps showing after an update, delete `node_modules/.modules.yaml` in the Marinara folder and run the launcher again.
-
-### ERR_PNPM_TRUST_DOWNGRADE during install
-
-This is almost always a half-finished install. Run the launcher again. For a manual install, run this from the Marinara folder:
-
-```bash
-pnpm --config.trustPolicy=off --config.confirmModulesPurge=false install --frozen-lockfile
-```
 
 ## Sidecar problems
 
@@ -294,7 +282,7 @@ Storyboards turn finished narration into keyframe images and optional clips. See
 - Install **Storyboard** from **Library → Agents**, then turn on **Enable agents** and **Enable storyboards** for the chat.
 - Keyframes need an image connection. Clips also need a video connection.
 - Game, automatic: open **Chat settings → Agents → Storyboards** and confirm **Automatic storyboard illustrations** is on. Turn on **Automatic storyboard animations** for clips.
-- Manual scene video: open **Chat settings → Gallery**, generate or upload an image, then use **Video** or **Animate**. Check the **Videos** tab.
+- Manual scene video: open **Chat settings → Gallery**, generate or upload an image, then use **Video** or **Animate illustration**. Check the **Videos** tab.
 - Roleplay: add the **Storyboard** agent to the chat. Choose **Still images** or **Animations**, set **Messages per episode** and pick the image connection. **Manual only** runs from **Create storyboard** in the **Gallery** section of **Chat settings**.
 - If a custom prompt works better with all characters combined, turn off **Use NovelAI character prompts**.
 - Slow services can time out. Raise `IMAGE_GEN_TIMEOUT_MS` or `VIDEO_GEN_TIMEOUT_MS` in `.env`, then restart Marinara.
@@ -302,7 +290,7 @@ Storyboards turn finished narration into keyframe images and optional clips. See
 
 ### Game Mode world generation shows a JSON error
 
-If the model returns broken JSON (structured text), Marinara opens the **Repair JSON** window instead of discarding the turn.
+If the model returns broken JSON (structured text), Marinara opens a window such as **Repair Game Setup JSON** instead of discarding the turn.
 
 For world setup and ending a session, the window first offers **Try again**, which asks the model again. Some models answer in plain text instead of game data; if it keeps happening, pick another model for the Game Master. To fix the reply yourself, click **Fix the reply by hand**:
 
@@ -604,7 +592,7 @@ Windows, Android and other unsupported hosts refuse Server Extension execution. 
 
 | Symptom                             | Fix                                                                                                                                                                                                                                                                 |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Controls unavailable                | Set `MULTIPLAYER_ENABLED=true` in each player's `.env`, restart Marinara and select **Enable multiplayer**. The native Android app cannot join as a guest.                                                                                                          |
+| Controls unavailable                | Set `MULTIPLAYER_ENABLED=true` in each player's `.env`, restart Marinara and select **Enable multiplayer**. The Termux APK cannot join as a guest, and Marinara on the phone itself has no multiplayer.                                                             |
 | Cannot start hosting                | Check both certificate paths in the host's `.env`. Use a free room port, such as `7861`. See [Prepare the host's HTTPS address](settings/multiplayer.md#prepare-the-hosts-https-address).                                                                                  |
 | Invitation fails                    | Check that the guest's Engine can reach the room port and trusts the certificate for that exact hostname. On Tailscale, connect both Engines to the same network and use the full `.ts.net` name. Keep certificate checks on and the regular Marinara port private. |
 | Certificate changed                 | Ask for a new code. Compare **Host fingerprint** with the host before entering a password.                                                                                                                                                                          |

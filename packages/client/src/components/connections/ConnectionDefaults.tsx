@@ -812,6 +812,8 @@ function AgentsSettings() {
     const confirmed = await showConfirmDialog({
       title: t("connections.defaults.resetAgents"),
       message: t("connections.defaults.resetAgentsConfirm", { count: toReset.length }),
+      confirmLabel: t("connections.defaults.resetAgents"),
+      tone: "destructive",
     });
     if (!confirmed) return;
     setResetting(true);

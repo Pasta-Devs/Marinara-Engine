@@ -93,7 +93,7 @@ For a character downloaded from the [Card Browser](bot-browser.md), the same men
 
 ### Creator notes
 
-Creator notes are the short text under each card in **Characters**, and some people keep custom CSS there. Pick one:
+Creator notes are the author's notes about the card, and some people keep custom CSS there. Pick one:
 
 | Choice | What happens |
 | --- | --- |

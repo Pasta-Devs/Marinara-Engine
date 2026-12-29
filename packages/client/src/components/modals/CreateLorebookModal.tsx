@@ -15,11 +15,11 @@ import { useOverhaulLook } from "../../stores/overhaul.store";
 import { EmbeddingModelNote, useHasEmbeddingModel } from "../lorebooks/EmbeddingModelNote";
 
 const LOREBOOK_CATEGORIES: Array<{ id: LorebookCategory; label: string }> = [
-  { id: "world", label: "World" },
-  { id: "character", label: "Character" },
-  { id: "npc", label: "NPC" },
-  { id: "spellbook", label: "Spellbook" },
-  { id: "uncategorized", label: "Other" },
+  { id: "world", label: "commandCenter.values.lorebookCategory.world" },
+  { id: "character", label: "commandCenter.values.lorebookCategory.character" },
+  { id: "npc", label: "commandCenter.values.lorebookCategory.npc" },
+  { id: "spellbook", label: "commandCenter.values.lorebookCategory.spellbook" },
+  { id: "uncategorized", label: "connections.switcher.familyOther" },
 ];
 
 interface Props {
@@ -159,7 +159,7 @@ export function CreateLorebookModal({
             onChange={(next) => setForm((f) => ({ ...f, category: next as LorebookCategory }))}
             label={localizeUi("ui.lorebooks.lorebookeditor.category")}
             className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-sm outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)] max-sm:text-base"
-            options={LOREBOOK_CATEGORIES.map((category) => ({ value: category.id, label: category.label }))}
+            options={LOREBOOK_CATEGORIES.map((category) => ({ value: category.id, label: localizeUi(category.label) }))}
           />
         </div>
 

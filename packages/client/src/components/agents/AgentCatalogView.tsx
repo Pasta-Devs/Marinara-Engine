@@ -73,6 +73,7 @@ import { SurfaceBackButton } from "../ui/SurfaceBackButton";
 import { SurfaceCloseButton } from "../ui/SurfaceCloseButton";
 import { Spinner } from "../ui/Spinner";
 import { SearchInput } from "../ui/SearchInput";
+import { translate } from "../../localization/i18n";
 
 type BulkActionProgress = {
   action: "install" | "uninstall";
@@ -81,12 +82,12 @@ type BulkActionProgress = {
 };
 
 function catalogErrorDescription(error: unknown) {
-  const offlineSuffix = "Installed agents remain available offline.";
   if (error instanceof ApiError) {
-    return `Marinara Engine returned HTTP ${error.status}: ${error.message}. ${offlineSuffix}`;
+    return translate("ui.agents.agentcatalogview.catalogHttpError", { status: error.status, message: error.message });
   }
-  if (error instanceof Error && error.message) return `${error.message}. ${offlineSuffix}`;
-  return `Marinara Engine could not load the official catalog. ${offlineSuffix}`;
+  if (error instanceof Error && error.message)
+    return translate("ui.agents.agentcatalogview.catalogError", { message: error.message });
+  return translate("ui.agents.agentcatalogview.catalogLoadError");
 }
 
 /** The Agent Organizer: browse, install, update and remove downloadable agents. */
@@ -387,9 +388,16 @@ export function AgentCatalogView() {
       } else {
         const firstFailure = result.failures[0];
         const description = firstFailure
-          ? getPrivilegedActionErrorMessage(firstFailure.error, `${firstFailure.id} could not be installed.`)
+          ? getPrivilegedActionErrorMessage(
+              firstFailure.error,
+              localizeUi("ui.agents.agentcatalogview.couldNotInstall", { name: firstFailure.id }),
+            )
           : undefined;
-        const message = `${result.succeeded.length} of ${total} agents installed. ${result.failures.length} failed.`;
+        const message = localizeUi("ui.agents.agentcatalogview.someInstalled", {
+          done: result.succeeded.length,
+          count: total,
+          failed: result.failures.length,
+        });
         if (result.succeeded.length === 0) toast.error(message, { description });
         else toast.warning(message, { description });
       }
@@ -433,9 +441,16 @@ export function AgentCatalogView() {
       } else {
         const firstFailure = result.failures[0];
         const description = firstFailure
-          ? getPrivilegedActionErrorMessage(firstFailure.error, `${firstFailure.id} could not be uninstalled.`)
+          ? getPrivilegedActionErrorMessage(
+              firstFailure.error,
+              localizeUi("ui.agents.agentcatalogview.couldNotUninstall", { name: firstFailure.id }),
+            )
           : undefined;
-        const message = `${result.succeeded.length} of ${total} agents uninstalled. ${result.failures.length} failed.`;
+        const message = localizeUi("ui.agents.agentcatalogview.someUninstalled", {
+          done: result.succeeded.length,
+          count: total,
+          failed: result.failures.length,
+        });
         if (result.succeeded.length === 0) toast.error(message, { description });
         else toast.warning(message, { description });
       }

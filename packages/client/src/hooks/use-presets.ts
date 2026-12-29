@@ -96,7 +96,7 @@ export function useUpdatePreset(options?: { quietErrors?: boolean }) {
     },
     onError: (error) => {
       if (options?.quietErrors) return;
-      toastError(error, "Failed to update preset.");
+      toastError(error, translate("presets.actions.updateFailed"));
     },
   });
 }
@@ -291,7 +291,7 @@ export function useCreateVariable() {
       invalidatePresetCaches(qc, presetKeys.choiceBlocks(variables.presetId), presetKeys.full(variables.presetId));
     },
     onError: (error) => {
-      toastError(error, "Failed to create preset variable.");
+      toastError(error, translate("presets.actions.variableCreateFailed"));
     },
   });
 }
@@ -309,7 +309,7 @@ export function useUpdateVariable() {
       invalidatePresetCaches(qc, presetKeys.choiceBlocks(variables.presetId), presetKeys.full(variables.presetId));
     },
     onError: (error) => {
-      toastError(error, "Failed to update preset variable.");
+      toastError(error, translate("presets.actions.variableUpdateFailed"));
     },
   });
 }

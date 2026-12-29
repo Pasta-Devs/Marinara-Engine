@@ -140,11 +140,11 @@ export function PanelLockButton({ locked, onToggle, onReset, size = 10, classNam
   const { t: localizeUi } = useUiTranslation();
   const title = onReset
     ? locked
-      ? "Unlock to move. Double-click or press R to reset position"
-      : "Lock in place. Double-click or press R to reset position"
+      ? localizeUi("ui.game.panellockbutton.unlockWithReset")
+      : localizeUi("ui.game.panellockbutton.lockWithReset")
     : locked
-      ? "Unlock to move"
-      : "Lock in place";
+      ? localizeUi("ui.game.panellockbutton.unlock")
+      : localizeUi("ui.game.panellockbutton.lock");
 
   return (
     <button

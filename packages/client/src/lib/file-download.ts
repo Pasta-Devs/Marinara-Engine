@@ -3,6 +3,7 @@ import { getAndroidBridgeToken } from "./android-bridge";
 import { RUNS_ON_PHONE } from "./build-flags";
 import { dataImageUrlToFile } from "./data-image-file";
 import { isIosWebKitBrowser } from "./generation-stream-policy";
+import { translate } from "../localization/i18n";
 
 type MarinaraAndroidFileBridge = {
   saveFile?: {
@@ -95,7 +96,7 @@ export function shouldUseIosImageShare(): boolean {
 async function readUrlBlob(url: string): Promise<Blob> {
   if (url.startsWith("data:")) return dataImageUrlToFile(url, "image");
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`Download failed (${response.status})`);
+  if (!response.ok) throw new Error(translate("files.downloadFailedStatus", { status: response.status }));
   return await response.blob();
 }
 

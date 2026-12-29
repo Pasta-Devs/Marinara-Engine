@@ -1,6 +1,6 @@
 # Card Browser: Finding and Importing Characters
 
-The **Card browser**, the **Browse online** page in your Library, finds character cards on public sites and imports them into your library from inside Marinara, so you do not download and upload files by hand. Older versions called it the **Bot Browser** or **Browser**.
+The **Card browser**, the **Browse online** page in your Library, finds character cards on public sites and imports them into your library from inside Marinara, so you do not download and upload files by hand.
 
 A character card is a file that contains one character's name, personality, greeting and other details. You do not need an account or an API key to browse and import at the default settings.
 

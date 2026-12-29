@@ -137,7 +137,7 @@ A bulk export downloads one zip with one file per persona.
 
 To duplicate, click **Duplicate** on a row or **Duplicate persona** in the editor's **⋯** menu. The copy is named "{original name} (Copy)" and keeps all card fields, colors, stats and convo fields. No chat changes its persona.
 
-To delete, click **Delete** on a row or in the editor's **⋯** menu, then confirm. The persona moves to **Recently deleted**, and the message that confirms it has **Undo**. You can restore it from [Recently deleted](../chats/managing-chats.md#recently-deleted) for 30 days. To open it, click **Recently deleted** (the bin with a restore arrow) at the top of the Chats list, or go to **Settings → Data → Recently deleted**, then pick **Personas** in its **Show** menu. To delete many, click **Select**, tick the personas, and use **Delete** in the selection bar. If a deletion fails, those personas stay selected so you can try again.
+To delete, click **Delete** on a row or in the editor's **⋯** menu, then confirm. The persona moves to **Recently deleted**, and the message that confirms it has **Undo**. You can restore it from [Recently deleted](../chats/managing-chats.md#recently-deleted) for 30 days. To open it, click **Recently deleted** (the bin with a restore arrow) at the top of the Chats list, or go to **Settings → Data → Recently deleted**, then pick **Personas** in its **Show** menu. To delete many, click **More actions** (**⋯**), then **Select personas**, tick the personas, and use **Delete** in the selection bar. If a deletion fails, those personas stay selected so you can try again.
 
 ## Move a card between Characters and Personas
 
@@ -155,7 +155,7 @@ To keep the card and make an independent copy in the other library instead, use 
 
 ## Add a persona as a character
 
-**Add persona as character** in the editor's **⋯** menu creates a new card in your characters. It copies the name, description, personality, scenario, backstory, appearance, tags, creator, version and avatar. The persona stays as it was. To edit the new card, see [Creating and Editing Characters](creating-and-editing-characters.md).
+**Add persona as character** in the editor's **⋯** menu creates a new card in your characters. It copies the card's fields and the avatar, but not the gallery or the character sheet. Set three things again on the new card: the avatar's crop, a **Game Mode Icon** taken from the gallery, and the chats that use an alternative field. The persona stays as it was. To edit the new card, see [Creating and Editing Characters](creating-and-editing-characters.md).
 
 ## Related guides
 

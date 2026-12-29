@@ -1186,7 +1186,7 @@ function formatSkillCheckLogContent(
       return {
         id: `${message.id}-skill-check-log-${index}`,
         type: "system",
-        content: `${skillCheck.skill} check (DC ${skillCheck.dc})`,
+        content: localizeUi("game.narration.skillCheckPending", { skill: skillCheck.skill, dc: skillCheck.dc }),
       };
     }
 
@@ -1284,6 +1284,9 @@ export function GameNarration({
   requestsCollapsedNarration = false,
 }: GameNarrationProps) {
   const { t: localizeUi } = useUiTranslation();
+  // The player's own lines are stored as "You" without a persona, and the voices match on that name.
+  const speakerLabel = (speaker: string | null | undefined) =>
+    speaker === "You" ? localizeUi("home.recentChats.you") : speaker || localizeUi("game.narration.badge.dialogue");
   useRenderTimer("game-narration"); // [#3104 diagnostic]
   const { translate, translations, translationSources, translating, config: translationConfig } = useTranslate();
   const { applyToAIOutput, usesDepthRange } = useApplyRegex();
@@ -5471,7 +5474,7 @@ export function GameNarration({
                   }
                 }
               >
-                {seg.speaker || "Dialogue"}
+                {speakerLabel(seg.speaker)}
               </span>
               {partyBadge}
               {voiceButton}
@@ -6026,7 +6029,7 @@ export function GameNarration({
                                 ) ?? { color: "rgb(186 230 253)" }
                               }
                             >
-                              <span>{active.speaker || "Dialogue"}</span>
+                              <span>{speakerLabel(active.speaker)}</span>
                             </span>
                             {active.partyType && active.partyType !== "main" && (
                               <span
@@ -6475,7 +6478,7 @@ export function GameNarration({
                           ? {
                               role: "button" as const,
                               tabIndex: 0,
-                              title: "Jump back to this segment",
+                              title: localizeUi("game.narration.jumpToSegment"),
                               onClick: (e: ReactMouseEvent<HTMLDivElement>) => {
                                 if (isInteractiveTarget(e.target)) return;
                                 performJump();
@@ -6935,7 +6938,7 @@ export function GameNarration({
                                       ) ?? { color: "rgb(186 230 253)" }
                                     }
                                   >
-                                    {seg.speaker || "Dialogue"}
+                                    {speakerLabel(seg.speaker)}
                                   </span>
                                   {partyBadge}
                                   {voiceButton}

@@ -6,6 +6,7 @@ import { cn } from "../../lib/utils";
 import { videoPreview } from "../../lib/video-preview";
 import { getChatToolbarButtonClass } from "./ChatToolbarControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { translate } from "../../localization/i18n";
 
 type Frame = { x: number; y: number; w: number; h: number };
 
@@ -71,8 +72,8 @@ function shouldIgnoreDragTarget(target: EventTarget | null) {
 }
 
 function getPinnedMediaLabel(media: PinnedGalleryMedia) {
-  if (media.kind === "video") return media.prompt || "Scene video";
-  return media.prompt || "Gallery image";
+  if (media.kind === "video") return media.prompt || translate("ui.cards.gallery.clipSource.sceneVideo");
+  return media.prompt || translate("ui.chat.chatgallery.galleryImage");
 }
 
 function PinnedMediaViewer({

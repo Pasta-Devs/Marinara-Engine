@@ -325,7 +325,7 @@ export function useMariWorkspaceRun({
                 ? event.data
                 : typeof data?.content === "string"
                   ? data.content
-                  : "Working...";
+                  : translate("ui.chat.mari.usemariworkspacerun.working");
             setWorkspaceTimeline((current) => appendStatusTimeline(current, content));
           } else if (event.type === "tool_start") {
             const data = asRecord(event.data);
@@ -436,7 +436,9 @@ export function useMariWorkspaceRun({
             // The SERVER reported this over a live stream — the run itself
             // failed. It must never be mistaken for a transport death below.
             throw new MariWorkspaceRunError(
-              typeof event.data === "string" ? event.data : "Workspace generation failed",
+              typeof event.data === "string"
+                ? event.data
+                : translate("ui.chat.mari.usemariworkspacerun.workspaceGenerationFailed"),
             );
           }
         }

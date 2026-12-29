@@ -53,6 +53,7 @@ Use semantic keys organized by interface area. Do not use an English sentence as
 - Translate values only. Do not rename semantic keys.
 - Preserve interpolation tokens such as `{{name}}` and rich-text tags such as `<strong>`.
 - Keep translation keys alphabetically sorted.
+- Some languages have more plural forms than the `_one` and `_other` keys in English. Add the missing ones as extra keys, such as `chats.count_few` and `chats.count_many` in Polish. A form that you leave out shows the `_other` text.
 - Keep product names such as Marinara Engine unchanged unless the project adopts an official localized name.
 - Match the meaning and tone of `en.json`; avoid adding behavior or promises that the English source does not make.
 - Check that translated labels fit on desktop and mobile.
@@ -132,7 +133,7 @@ pnpm localization:ui-check
 
 It covers visible JSX, directly interpolated labels and notices, accessible names, placeholders, loading and empty states, toasts, and confirmations. Literal content inside `code`, `pre`, `script`, and `style` elements is intentionally excluded so commands, configuration, URLs, macros, and other machine-facing examples remain exact. Dynamic user-authored, generated, persisted, prompt, and protocol values must likewise remain outside the interface translator.
 
-Settings search, the omnibar and Professor Mari read setting names from `SETTINGS_SEARCHABLE_CONTROLS` in `packages/client/src/lib/settings-registry.ts`. Each control there carries a `labelKey` and a `descriptionKey` next to its English `label` and `description`. Reuse the control's existing key when its English text is the same; otherwise add `settings.search.<id>.label` or `.description` to `en.json`, with the control id in camelCase (for example `settings.search.hideChatHelpButton.description`). `pnpm localization:check` fails when a control has no key, when a key is missing from `en.json`, or when the registry English no longer matches the `en.json` text.
+Settings search, the omnibar and Professor Mari read setting names from `SETTINGS_SEARCHABLE_CONTROLS` in `packages/client/src/lib/settings-registry.ts`. Each control there carries a `labelKey` and a `descriptionKey` next to its English `label` and `description`. Reuse the control's existing key when its English text is the same; otherwise add `settings.search.<id>.label` or `.description` to `en.json`, with the control id in camelCase (for example `settings.search.musicPlayer.description`). `pnpm localization:check` fails when a control has no key, when a key is missing from `en.json`, or when the registry English no longer matches the `en.json` text.
 
 ## Downloadable Agent interfaces
 

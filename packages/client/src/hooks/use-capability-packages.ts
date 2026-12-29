@@ -21,7 +21,7 @@ import { api, ApiError } from "../lib/api-client";
 import { RUNS_ON_PHONE } from "../lib/build-flags";
 import { agentKeys, useAgentsOffOnPhone } from "./use-agents";
 import { invalidateChatRecords } from "../lib/chat-keys";
-import { i18n } from "../localization/i18n";
+import { i18n, translate } from "../localization/i18n";
 import {
   beginCapabilityClientImport,
   capabilityClientNeedsRefresh,
@@ -581,7 +581,7 @@ function removeCapabilityClientModuleState(packageId: string): void {
 
 function capabilityClientErrorMessage(error: unknown): string {
   if (error instanceof Error && error.message.trim()) return error.message.trim();
-  return "The downloaded interface could not be loaded.";
+  return translate("capabilities.failure.load.error");
 }
 
 export function retryCapabilityClientModule(packageId: string): void {

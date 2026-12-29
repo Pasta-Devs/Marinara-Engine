@@ -2,6 +2,7 @@
 // app's Content-Security-Policy (connect-src 'self' http: https: ws: wss:) makes fetch() of a data: URL fail with
 // "Failed to fetch", so the fetch below refuses data: URLs the same way (#10855). Server files still download.
 import assert from "node:assert/strict";
+import "../fixtures/english-ui.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 
 const saved: Array<{ base64: string; mimeType: string; filename: string }> = [];
@@ -59,7 +60,7 @@ await runNamedCases([
       ]);
       await assert.rejects(
         downloadUrlToDevice("/api/gallery/file/missing.png", "missing.png"),
-        /Download failed \(404\)/u,
+        /Couldn't download the file \(404\)/u,
       );
     },
   },

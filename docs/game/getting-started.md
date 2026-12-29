@@ -32,7 +32,7 @@ Everything else is optional and off by default. You can add it later:
 - **Scene effects from Sidecar.** Sidecar, the built-in model, runs on the computer Marinara runs on to pick backgrounds and music at no cost. It becomes the default **Scene effects model** once you download it. Until then the default is **Skip - use inline tags from GM**. See [Sidecar Setup](../connections/local-model.md).
 - **Storyboards.** Download the Storyboard agent, then turn it on for the game. See [Storyboard Agent Guide](storyboard.md).
 - **Video.** A video connection is only needed for scene videos or animated Storyboards.
-- **Music.** The **Music DJ** agent plays music from Spotify or a local music folder.
+- **Music.** The **Music DJ** agent plays music from Spotify, YouTube or a local music folder.
 
 ## Start a game
 
@@ -43,7 +43,7 @@ Everything else is optional and off by default. You can add it later:
 5. Click **Start** at the bottom (**Create world** in the classic layout). The button shows **Generating World…** while Marinara builds your world. This is one large request to your model, so wait until it finishes.
 6. When the world is ready, the game starts by itself with the model you picked: the world's overview types out while the GM writes the first message. Click **Continue** to play.
 
-A game whose world is ready but that has not started yet (for example after a reload, or one set up on another device) shows **Start Game** instead. Click it to start. It asks for the **Game Master model** only when the game has no model yet. If custom HUD widgets are on (the default), a **Review Starting Widgets** button sits under **Start Game**. You can skip it, or use it to change the starting widgets first. See [Game Mode: HUD Widgets](hud-widgets.md).
+A game whose world is ready but that has not started yet (for example after a reload, or one set up on another device) shows **Start Game** instead. Click it to start. It asks for the **Game Master model** only when the game has no model yet. If custom HUD widgets are on (the default), a **Review starting widgets** button sits under **Start Game**. You can skip it, or use it to change the starting widgets first. See [Game Mode: HUD Widgets](hud-widgets.md).
 
 If you close the page before you click **Start**, the game stays in your chats as **Setup not finished**. Open it to finish the setup.
 
@@ -96,7 +96,7 @@ With the **Hierarchical Maps** agent downloaded (now called World Maps, see [Wor
 | Scene effects model | Built-in model | Only once you download it. Until then the default is **Skip - use inline tags from GM**. |
 | Enable agents | Off | Shown once you download an agent. Turn on to see the agent cards. |
 | Illustrator | Off | Needs the Illustrator agent and an image connection. |
-| Music DJ | Off | Needs Spotify or a local music folder. |
+| Music DJ | Off | Needs Spotify, a YouTube API key or a local music folder. |
 | Custom HUD Widgets | On | The model designs status widgets for the new world. |
 | Quick Time Events | On | Turn off for screen-reader or untimed play. |
 | Start Muted | Off | Begins the game with all audio muted. |
@@ -130,7 +130,7 @@ Under **More options → GM instructions**, **Game presentation** can be **Stand
 
 The **GM Prompt** editor previews the prompt for the selected presentation. If you leave the text unchanged, the built-in preset stays selected. If you edit it, your text overrides the preset.
 
-An alternative single-shot anime setup stays available after setup: choose **Anime Episode Director** for the Animation Planner and **Anime Game Video** for the Storyboard video prompt.
+An alternative single-shot anime setup stays available after setup: choose **Anime Episode Director** for the **Animation planner** and **Anime Game Video** for the Storyboard video prompt.
 
 ## Play your first turn
 
@@ -152,9 +152,9 @@ While the GM is writing, you can cut in with the **Interrupt** button. Nothing y
 
 1. Click **Interrupt**. A window titled **Attempt to Interrupt?** opens.
 2. Choose one:
-   - **No** cancels and lets the GM keep writing.
+   - **Cancel** lets the GM keep writing.
    - **Force interrupt** stops the narration immediately. The GM is not told you interrupted. Your input box gets a green outline.
-   - **Yes** attempts an in-story interruption that the GM may resist. Your input box turns red and the app hints "using dice recommended" while the dice button pulses. Rolling dice can help.
+   - **Try to interrupt** attempts an in-story interruption that the GM may resist. Your input box turns red and the app hints "using dice recommended" while the dice button pulses. Rolling dice can help.
 3. Type your message and send it.
 
 To change your mind, press **Resume**. The pending interrupt is cancelled and the narration continues.
@@ -251,7 +251,7 @@ The model most likely could not produce the full JSON. Try these in order.
 2. Try again. Some failures happen once.
 3. Shorten a long setting or preferences field. Long input leaves less room for the JSON.
 
-If a call almost worked, Marinara offers a **Repair JSON** window. For world setup and ending a session it first offers **Try again**; **Fix the reply by hand** opens the model's raw output in a line-numbered editor. A status line says whether the JSON is valid or shows the parse error. For world setup it also lists any fields the game still needs (such as `storyArc` or `worldOverview`) before you apply. Click **Format** to tidy JSON that reads, then **Apply Repaired JSON** to use your fix without paying for a retry. **Repair JSON** also appears for session summaries and other structured calls. For more fixes, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
+If a call almost worked, Marinara offers a **Repair Game Setup JSON** window. For world setup and ending a session it first offers **Try again**; **Fix the reply by hand** opens the model's raw output in a line-numbered editor. A status line says whether the JSON is valid or shows the parse error. For world setup it also lists any fields the game still needs (such as `storyArc` or `worldOverview`) before you apply. Click **Format** to tidy JSON that reads, then **Apply Repaired JSON** to use your fix without paying for a retry. A similar window, such as **Repair Session 2 Summary JSON**, appears for session summaries and other structured calls. For more fixes, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 
 ### The GM narrates cheerfully although you chose a dark tone
 

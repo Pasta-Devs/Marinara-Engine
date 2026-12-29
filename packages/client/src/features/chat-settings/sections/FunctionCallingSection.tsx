@@ -94,7 +94,7 @@ export function FunctionCallingSection({
   // Only the body lists tools, so the requests wait for it.
   const bodyShown = useChatSettingsBodyShown("function-calling");
   const { data: customTools } = useCustomTools(bodyShown);
-  const { data: customToolCapabilities } = useCustomToolCapabilities(bodyShown);
+  const { data: customToolCapabilities } = useCustomToolCapabilities({ enabled: bodyShown, fresh: true });
   // The picker lists every function the chat may use; the ones already enabled are ticked, and a tick applies at once.
   const [showToolPicker, setShowToolPicker] = useState(false);
   const addButtonRef = useRef<HTMLButtonElement>(null);

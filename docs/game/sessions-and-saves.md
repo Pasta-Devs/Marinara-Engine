@@ -145,7 +145,7 @@ The window works like the Roleplay State Editor. See [The State Editor](../rolep
 
 Game Mode saves automatically. Your world, party, map, inventory, in-game time and session summaries are kept as you play, with no save button.
 
-Marinara also records automatic checkpoints at session start, session end, when combat begins or ends, when you reach a new place and at set intervals. It keeps the five newest of each kind and cleans up older ones. The Game Data editor also tries to take one before every save.
+Marinara also records automatic checkpoints at session start, session end, and when combat begins or ends. It keeps the five newest of each kind and cleans up older ones. The Game Data editor also tries to take one before every save.
 
 To go back:
 

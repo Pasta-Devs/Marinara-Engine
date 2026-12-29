@@ -30,7 +30,7 @@ To clear the persona, click the X next to it, or pick **None** in the picker.
 
 If it did not work: you can only pick personas you have already created. Create one first, or use **Create your persona** from the picker (see [Player Setup](interactive-onboarding.md)).
 
-In Game Mode, this section describes your in-game party but is still labeled **Persona**.
+In Game Mode, you pick your persona in the **Party** section, together with your party's characters.
 
 ### Color your name in messages
 

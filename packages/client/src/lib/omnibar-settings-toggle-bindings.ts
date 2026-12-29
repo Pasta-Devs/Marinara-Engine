@@ -22,6 +22,7 @@
  * `Toggle` control in `SETTINGS_SEARCHABLE_CONTROLS`.
  */
 import { useUIStore } from "../stores/ui.store";
+import { areSeasonalThemesOn } from "./seasonal-themes";
 import { QUICK_REPLIES_SETTINGS_CONTROL_ID } from "./settings-registry";
 import { setSillyTavernKeys, sillyTavernKeysOn } from "./sillytavern-keys";
 
@@ -56,7 +57,7 @@ export const OMNIBAR_SETTINGS_TOGGLE_BINDINGS: Readonly<Record<string, OmnibarSe
   },
   // "Seasonal themes": on is the stored "disabled" off.
   "disable-seasonal-themes": {
-    get: (state) => !state.seasonalThemesDisabled,
+    get: (state) => areSeasonalThemesOn(state),
     set: (value) => useUIStore.getState().setSeasonalThemesDisabled(!value),
   },
   "mini-mari": {

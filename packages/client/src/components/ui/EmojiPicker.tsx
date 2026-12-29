@@ -696,6 +696,18 @@ const CURATED_CATEGORY_LABELS: Readonly<Record<string, readonly string[]>> = {
   Symbols: ["Symbols"],
 };
 
+const CATEGORY_LABEL_KEYS: Readonly<Record<string, string>> = {
+  "Smileys & Emotion": "ui.ui.emojipicker.category.smileys",
+  "People & Body": "ui.ui.emojipicker.category.people",
+  "Animals & Nature": "ui.ui.emojipicker.category.nature",
+  "Food & Drink": "ui.ui.emojipicker.category.food",
+  "Travel & Places": "ui.ui.emojipicker.category.travel",
+  Activities: "ui.ui.emojipicker.category.activities",
+  Objects: "ui.ui.emojipicker.category.objects",
+  Symbols: "ui.ui.emojipicker.category.symbols",
+  Flags: "ui.ui.emojipicker.category.flags",
+};
+
 const CATEGORIES = EMOJI_CATEGORIES.map((category) => {
   const curated = CURATED_CATEGORY_LABELS[category.label] ?? [];
   const familiarEmoji = CURATED_CATEGORIES.filter((item) => curated.includes(item.label)).flatMap((item) => [
@@ -703,6 +715,7 @@ const CATEGORIES = EMOJI_CATEGORIES.map((category) => {
   ]);
   return {
     ...category,
+    labelKey: CATEGORY_LABEL_KEYS[category.label] ?? category.label,
     emojis: Array.from(new Set([...familiarEmoji, ...category.emojis])),
   };
 });
@@ -796,7 +809,7 @@ export function EmojiPicker({
             key={cat.label}
             type="button"
             onClick={() => setActiveCategory(i)}
-            aria-label={cat.label}
+            aria-label={localizeUi(cat.labelKey)}
             aria-pressed={activeCategory === i}
             className={cn(
               "rounded-md p-1.5 text-sm transition-colors",
@@ -804,7 +817,7 @@ export function EmojiPicker({
                 ? "bg-foreground/10 text-foreground/80 ring-1 ring-foreground/15"
                 : "text-foreground/45 hover:bg-foreground/10 hover:text-foreground/70",
             )}
-            title={cat.label}
+            title={localizeUi(cat.labelKey)}
           >
             {cat.icon}
           </button>
@@ -813,7 +826,7 @@ export function EmojiPicker({
           <button
             type="button"
             onClick={() => setActiveCategory("custom")}
-            aria-label={customTab.label ?? "Custom emojis"}
+            aria-label={customTab.label ?? localizeUi("ui.noodle.media.customEmojis")}
             aria-pressed={activeCategory === "custom"}
             className={cn(
               "ml-auto flex items-center rounded-md p-1.5 text-sm transition-colors",
@@ -821,7 +834,7 @@ export function EmojiPicker({
                 ? "bg-foreground/10 text-foreground/80 ring-1 ring-foreground/15"
                 : "text-foreground/45 hover:bg-foreground/10 hover:text-foreground/70",
             )}
-            title={customTab.label ?? "Custom"}
+            title={customTab.label ?? localizeUi("ui.noodle.media.customEmojis")}
           >
             {customTab.icon}
           </button>
@@ -858,7 +871,7 @@ export function EmojiPicker({
             {visibleStandardCategories.map((cat) => (
               <div key={cat.label}>
                 <p className="mb-1 px-1 text-[0.625rem] font-semibold uppercase tracking-wide text-foreground/45">
-                  {cat.label}
+                  {localizeUi(cat.labelKey)}
                 </p>
                 <div className="grid grid-cols-8 gap-0.5">
                   {cat.emojis.map((emoji) => (

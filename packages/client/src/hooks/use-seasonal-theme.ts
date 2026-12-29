@@ -49,7 +49,9 @@ function subscribeMinuteAndStore(listener: () => void) {
  * tick, so `select` returns a primitive or an object that is kept (a pack).
  */
 export function useUIStoreAtMinute<T>(select: (state: UIState, now: Date) => T): T {
-  return useSyncExternalStore(subscribeMinuteAndStore, () => select(useUIStore.getState(), minute));
+  const read = () => select(useUIStore.getState(), minute);
+  // The second read is for a screen drawn without a page, as the regressions do.
+  return useSyncExternalStore(subscribeMinuteAndStore, read, read);
 }
 
 export function useSeasonalTheme() {

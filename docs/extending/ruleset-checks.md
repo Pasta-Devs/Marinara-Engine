@@ -4,13 +4,13 @@ Use this page to set how your ruleset rolls a check or a save: the five resoluti
 
 ## Resolution kinds
 
-`resolution.kind` picks how a check is rolled. Every kind reads the same character sheet and shares three keys, so the parts of the file below `resolution` do not change when you switch:
+`resolution.kind` picks how a check is rolled. Every kind reads the same character sheet and shares the three keys that read its numbers, so the parts of the file below `resolution` do not change when you switch:
 
 - `abilityModifier`: how a score on the sheet becomes a number. `identity` means the score is the number. `floorHalfMinusTen` is the 5e rule. `stepTable` lets you list your own thresholds as `[[score, number], ...]`.
 - `proficiencyTiers`: the training levels a skill or save can have. The first one is what an unlisted skill gets. A tier adds `flat`, or `multiplier` times a proficiency bonus, or both. If your system has a proficiency bonus, name where it comes from with `"proficiency": { "bonus": { "derived": "proficiency_bonus" } }`.
 - `proficiency`: optional, and only needed by a tier that multiplies.
 
-Each kind uses the resulting number differently: `dice-sum` adds it to the roll, `dice-pool` and `dice-highest` throw that many dice. `symbol-pool` keeps ability and training separate to build and upgrade narrative dice.
+Each kind uses the resulting number differently: `dice-sum` adds it to the roll, `dice-pool` and `dice-highest` throw that many dice, `roll-against` rolls against it. `symbol-pool` keeps ability and training separate to build and upgrade narrative dice.
 
 ### `dice-sum`: add the dice up
 
@@ -180,11 +180,11 @@ A pool ruleset is Capability API 1.24 for a packaged ruleset; a `min` on `explod
 [skill_check: skill="Ward" dc="2" reroll="careful"]
 ```
 
-- `dc` is the number of **successes** needed, not a target number. It may be anything from 1 up to the most one roll could ever count: the pool's maximum, doubled when dice can explode, and doubled again when faces count twice.
+- `dc` is the number of **successes** needed, not a target number. It may be anything from 1 up to the most one roll could ever count: the pool's maximum, doubled when dice can explode, and doubled again when faces count twice (with `pairs`, half of those dice times its `successes`).
 - `threshold=` moves the per-die target, and is only offered while `target.min` is below `target.max`.
 - `bonus=` adds or takes dice, and is only offered while `situationalDice` is declared.
-- `with=` rolls a skill or save with another ability than its own. It works on both kinds, so a 5e ruleset gets "Strength (Intimidation)" from the same attribute. On an ability check it adds a second ability instead, where `pool.abilityPlusAbility` is on.
-- `difficulty=` names a ladder step in place of `dc=`, on both kinds: its successes (or its difficulty on a sum) and, on a pool, its target. A `dc=` written beside it still wins for the number, and `threshold=` for the target. A name no step answers to, or two steps share, is ignored.
+- `with=` rolls a skill or save with another ability than its own. It works on every kind, so a 5e ruleset gets "Strength (Intimidation)" from the same attribute. On an ability check it adds a second ability instead, where `pool.abilityPlusAbility` is on.
+- `difficulty=` names a ladder step in place of `dc=`, on every kind: its successes on a pool (its difficulty on the others) and, on a pool, its target. A `dc=` written beside it still wins for the number, and `threshold=` for the target. A name no step answers to, or two steps share, is ignored.
 - `explode=` and `double=` move those rules' faces for this check, and are only offered where the rule has a `min`.
 - `reroll=` names one of your `reroll` entries for this check, and is only offered where you declared any. A name none of them answers to is ignored.
 
@@ -410,7 +410,7 @@ Some systems let a player pay for a roll they are about to make: a point of will
 - `dice` adds dice before the pool is thrown, `successes` adds successes after it is counted, and `threshold` sets the per-die target for that one roll, inside the range your `target` allows.
 - `explode` and `double` move those rules' faces for that one roll, and only where your rule has a `min` and inside it: `"check": { "explode": 8 }` is an entry that makes eights roll again. They outrank what the Game Master wrote on the tag, as `threshold` does. Capability API 1.37.
 - At least one of these, or the entry does nothing and is refused.
-- Only a `dice-pool` ruleset can honour any of it, so a `dice-sum` ruleset with a `mechanics.check` is refused at import.
+- Only a `dice-pool` ruleset can honour any of it, so a ruleset of any other kind with a `mechanics.check` is refused at import.
 
 **What it costs is the entry's own `cost`,** paid in the same way as using anything else: the pool, and one use of every counter the same entry wrote. `perCostStep` marks an entry that SCALES. An entry that declares it is bought once for each time the price is paid. An entry without it is bought only once, however much is offered.
 

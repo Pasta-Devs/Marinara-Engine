@@ -1518,6 +1518,8 @@ for (const { size, viewport } of [
       await tapPanel(page, "Settings");
       await expect(player).toHaveAttribute("data-youtube", "paused rain-1");
       await expect(page.locator("html[data-place]"), "the app has no place for the player then").toHaveCount(0);
+      // The panel takes focus a moment after it opens, and closes on Escape only then.
+      await expect(page.locator('[data-component="RightPanel"]')).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(player).toHaveAttribute("data-youtube", "playing rain-1");
 

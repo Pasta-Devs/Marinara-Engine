@@ -162,7 +162,7 @@ A styled bubble:
 
 ### Typing indicator
 
-In the Conversation **Linear** layout, a "(name) is typing..." row shows while a character writes.
+In the Conversation **Linear** layout, a "(name) is typing…" row shows while a character writes.
 
 | Selector | What it targets |
 | --- | --- |

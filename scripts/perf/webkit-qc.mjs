@@ -330,7 +330,7 @@ export function makePage({ sessionId, device, driver = DRIVER, touch = false }) 
       }
       throw new Error("App didn't finish loading (no tap timings box). Is the server running?");
     },
-    /** Close the first-run tour, the question after it and "What's New?" (the server remembers). A script click adds no tap timings row. */
+    /** Close the first-run tour, the question after it, "What's New?" and a holiday's greeting (the server remembers). A script click adds no tap timings row. */
     async closeIntro() {
       // The tutorial, the chat tip and the AI basics offer can appear a moment late (after settings sync).
       const skipped = () =>
@@ -338,7 +338,7 @@ export function makePage({ sessionId, device, driver = DRIVER, touch = false }) 
           const skip = [...document.querySelectorAll("button")].find(
             (b) =>
               b.offsetParent &&
-              (/^(Skip Tutorial|Got it|I know this, skip|No)$/.test(b.textContent.trim()) ||
+              (/^(Skip Tutorial|Got it|Keep it|I know this, skip|No)$/.test(b.textContent.trim()) ||
                 // The tour card's own Skip (one word on every step).
                 (b.textContent.trim() === "Skip" && b.closest('[data-component="OnboardingTutorial.Card"]'))),
           );

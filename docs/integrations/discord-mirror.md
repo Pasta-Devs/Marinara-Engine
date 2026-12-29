@@ -29,7 +29,7 @@ The webhook box is in each chat's settings, inside **Connected chats**. It is la
 3. Find the **Connected chats** section.
 4. Paste your webhook URL into the input box near the bottom of that section.
 
-The mirror is now on for that chat. To turn it off, clear the box.
+The mirror is now on for that chat. A saved URL does not show in the box again. To turn the mirror off, click **Remove saved webhook** below the box.
 
 If it did not work: a URL that is not a valid Discord webhook shows the red text "Invalid webhook URL format" below the box. Fix the URL and the mirror saves. Marinara checks the URL again on the server when you save.
 

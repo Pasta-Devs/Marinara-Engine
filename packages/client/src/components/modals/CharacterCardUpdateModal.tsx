@@ -125,8 +125,8 @@ export function CharacterCardUpdateModal({ open, onClose }: Props) {
     if (overrideStale && staleUpdates.length > 0) {
       const ok = await showConfirmDialog({
         message: localizeUi("ui.modals.charactercardupdatemodal.someProposedCardEditsNoLongerMatchTheCurrent"),
-        title: localizeUi("ui.game.tacticalcombatui.confirm"),
-        confirmLabel: localizeUi("ui.game.tacticalcombatui.confirm"),
+        title: localizeUi("ui.modals.charactercardupdatemodal.applyEditsAnyway"),
+        confirmLabel: localizeUi("ui.modals.charactercardupdatemodal.applyEditsAnyway"),
         cancelLabel: localizeUi("chat.delete.dialog.cancel"),
       });
       if (!ok) return;
@@ -165,7 +165,11 @@ export function CharacterCardUpdateModal({ open, onClose }: Props) {
       }
       closeAndAdvance();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to apply character updates");
+      setError(
+        err instanceof Error
+          ? err.message
+          : localizeUi("ui.modals.charactercardupdatemodal.failedToApplyCharacterUpdates"),
+      );
     } finally {
       setBusyAction(null);
     }
@@ -177,7 +181,7 @@ export function CharacterCardUpdateModal({ open, onClose }: Props) {
 
   const handleRegenerate = async () => {
     if (!entry.chatId || !entry.agentType) {
-      setError("This proposal cannot be regenerated automatically.");
+      setError(localizeUi("ui.modals.agentwriteapprovalmodal.thisProposalCannotBeRegeneratedAutomatically_1793348"));
       return;
     }
     setBusyAction("regenerate");
@@ -185,12 +189,16 @@ export function CharacterCardUpdateModal({ open, onClose }: Props) {
     try {
       const didRegenerate = await retryAgents(entry.chatId, [entry.agentType]);
       if (!didRegenerate) {
-        setError("Failed to regenerate character card updates");
+        setError(localizeUi("ui.modals.charactercardupdatemodal.failedToRegenerateCharacterCardUpdates"));
         return;
       }
       closeAndAdvance();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to regenerate character card updates");
+      setError(
+        err instanceof Error
+          ? err.message
+          : localizeUi("ui.modals.charactercardupdatemodal.failedToRegenerateCharacterCardUpdates"),
+      );
     } finally {
       setBusyAction(null);
     }
@@ -200,7 +208,8 @@ export function CharacterCardUpdateModal({ open, onClose }: Props) {
     setDraftUpdates((current) => current.map((update, idx) => (idx === index ? { ...update, newText } : update)));
   };
 
-  const queueNote = pending.length > 1 ? ` (${pending.length - 1} more queued)` : "";
+  const queueNote =
+    pending.length > 1 ? localizeUi("ui.modals.agentwriteapprovalmodal.moreQueued", { count: pending.length - 1 }) : "";
 
   return (
     <Modal

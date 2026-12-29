@@ -14,6 +14,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { chatKeys, useBackfillConversationSummaries, useUpdateChatSummaries } from "../../hooks/use-chats";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { formatNumber } from "../../lib/format";
+import { translate } from "../../localization/i18n";
 
 function entryTokenText(entry: DaySummaryEntry | WeekSummaryEntry): string {
   return [entry.summary, ...entry.keyDetails].join("\n");
@@ -66,7 +67,7 @@ function fmtDateKey(d: Date): string {
 function weekRangeLabel(mondayKey: string): string {
   const monday = parseDateKey(mondayKey);
   const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
-  return `Week of ${mondayKey} – ${fmtDateKey(sunday)}`;
+  return translate("ui.chat.summarieseditormodal.weekOf", { start: mondayKey, end: fmtDateKey(sunday) });
 }
 
 // Entry discriminator
@@ -270,12 +271,14 @@ export function SummariesEditorModal({ chat, open, onClose, asPage = false }: Su
           const failed = result.failedDays.length + result.failedWeeks.length;
           const remaining = result.remainingMissingDayCount;
           if (added === 0 && failed === 0 && remaining === 0) {
-            setBackfillNotice("No missing summaries found.");
+            setBackfillNotice(localizeUi("ui.chat.summarieseditormodal.noMissingSummaries"));
           } else {
             const parts = [
-              added > 0 ? `Added ${added} ${added === 1 ? "summary" : "summaries"}` : "No summaries added",
-              remaining > 0 ? `${remaining} older ${remaining === 1 ? "day remains" : "days remain"}` : null,
-              failed > 0 ? `${failed} failed` : null,
+              added > 0
+                ? localizeUi("ui.chat.summarieseditormodal.addedCount", { count: added })
+                : localizeUi("ui.chat.summarieseditormodal.noneAdded"),
+              remaining > 0 ? localizeUi("ui.chat.summarieseditormodal.olderDaysRemain", { count: remaining }) : null,
+              failed > 0 ? localizeUi("ui.chat.summarieseditormodal.failedCount", { count: failed }) : null,
             ].filter(Boolean);
             setBackfillNotice(parts.join(" · "));
           }

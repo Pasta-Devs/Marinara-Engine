@@ -348,7 +348,7 @@ export function MultiplayerGuestFight({ fight, labels, disabled, onCommand }: Pr
                     disabled={missingKind || (option.pick === "targets" && !picked.length)}
                     onClick={() => submit()}
                   >
-                    {labels.fightConfirm}
+                    {title(option)}
                   </button>
                 )}
                 <button type="button" className={BUTTON_CLASS} onClick={() => setOptionId(null)}>

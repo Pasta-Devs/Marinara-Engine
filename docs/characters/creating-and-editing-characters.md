@@ -15,7 +15,7 @@ The character is saved, and the full Character Editor opens in its place for eve
 
 If you leave the new character before **Save**, the app asks whether to save it. In the classic layout, **New character** opens the **Create character** window instead.
 
-If you already have a card file, click **Import** instead. See [Importing and Exporting Character Cards](import-export.md). To find characters other people made, click **Browse online**. See [Card Browser](bot-browser.md).
+If you already have a card file, click **Import / Export** instead. See [Importing and Exporting Character Cards](import-export.md). To find characters other people made, click **Browse online**. See [Card Browser](bot-browser.md).
 
 ### Start a chat with your character
 
@@ -164,7 +164,7 @@ Before you start: set up a working text connection. See [Connecting to an AI Pro
 3. Click the field's wand. Marinara asks for 100–300 words for that field (40–150 for **Personality**, which is a concise summary), using your text as the starting details. The wand's tooltip shows the range. Example Dialogue asks for sample exchanges. **First Message** and each **Alternate Greeting** ask for one opening message that leaves your reply open. **Public summary** has no word range: its wand rewrites the rest of the card without the private parts, so the length follows your card. On the **Image tags** tab of **Appearance**, the wand turns the card's appearance into one line of image tags instead. See [Image tags from the wand](#image-tags-from-the-wand).
 4. Edit the result, then click **Save**.
 
-The wand uses your default agent text connection, or your default text connection if there is none. A configured agent fallback connection still applies.
+The wand uses the model with the **Agents** job in **Connections**, or the **Main** model if there is none. If that model fails, the one you set under **If it fails** takes over.
 
 The wand replaces only the chosen field in your unsaved draft. If generation fails, your text stays. If you edit that field while waiting, or switch to another card, a late result does not overwrite your work. You do not need Professor Mari to use the wand.
 

@@ -9,11 +9,19 @@ import {
   getChatActiveLorebookIds,
   getChatExcludedLorebookIds,
   type ActiveLorebookView,
+  type LorebookActiveReason,
 } from "../../../lib/chat-lorebooks";
 import { HelpTooltip } from "../../../components/ui/HelpTooltip";
 import { SETTINGS_BUTTON_CLASS } from "../../../components/panels/settings/SettingControls";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 import { LibraryArt, LorebookPickerWindow } from "../../../components/ui/LibraryPickers";
+
+const LOREBOOK_REASON_LABEL_KEYS: Record<LorebookActiveReason, string> = {
+  Global: "commandCenter.values.global",
+  Character: "omnibar.categories.character",
+  Persona: "omnibar.categories.persona",
+  Chat: "omnibar.categories.chat",
+};
 
 interface LorebooksSectionProps {
   /** Open on arrival (the reply checkup's "Lorebook token budget" link). */
@@ -208,7 +216,7 @@ export function LorebooksSection({
                               key={reason}
                               className="rounded-full bg-[var(--background)]/70 px-1.5 py-0.5 text-[0.5625rem] font-medium text-[var(--muted-foreground)] ring-1 ring-[var(--border)]"
                             >
-                              {reason}
+                              {localizeUi(LOREBOOK_REASON_LABEL_KEYS[reason])}
                             </span>
                           ))}
                         </>

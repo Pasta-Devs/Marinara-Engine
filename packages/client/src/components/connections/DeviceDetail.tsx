@@ -27,7 +27,7 @@ import { useDecisionOptions } from "../../hooks/use-decision-model";
 import { useDeviceSetup, type DeviceItem } from "../../hooks/use-device-setup";
 import { useSmallModelsRun, useSmallModelsUnsupported } from "../../hooks/use-local-models";
 import { useLocalVoiceReachable, useTTSConfig } from "../../hooks/use-tts";
-import { GEMMA_RESTART_MESSAGE, sidecarDownloadPick, useSidecarStore } from "../../stores/sidecar.store";
+import { sidecarDownloadPick, useSidecarStore } from "../../stores/sidecar.store";
 import { useOverhaulLook } from "../../stores/overhaul.store";
 import { useUIStore } from "../../stores/ui.store";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -120,7 +120,7 @@ async function downloadSidecar(t: TFunction, ask = true): Promise<void> {
     });
     if (!confirmed) return;
   }
-  if (await sidecar.startDownload(pick.quantization)) toast.success(GEMMA_RESTART_MESSAGE);
+  if (await sidecar.startDownload(pick.quantization)) toast.success(t("connections.device.restartForModel"));
 }
 
 export type EngineTone = "ok" | "warn" | "off" | "error";
@@ -535,7 +535,7 @@ function LocalModelDetail() {
     if (!confirmed) return;
     if (await startDownload(preview.quantization)) {
       setPreviewQuant(null);
-      toast.success(GEMMA_RESTART_MESSAGE);
+      toast.success(localizeUi("connections.device.restartForModel"));
     }
   };
 

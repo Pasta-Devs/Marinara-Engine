@@ -183,17 +183,20 @@ export function LorebookFolderRow({
       const hasSubfolders = descendantCount > 0;
       const contentCount = entryCount + descendantCount;
       const confirmed = await confirmNonEmptyFolderDelete(contentCount, {
-        title: "Delete Folder",
+        title: localizeUi("ui.lorebooks.lorebookfolderrow.deleteFolder"),
         message: hasSubfolders
-          ? `Delete "${folder.name}"? Its nested subfolder${descendantCount === 1 ? "" : "s"} and entries will move up to the top level.`
-          : `Delete "${folder.name}"? Its ${entryCount} entr${entryCount === 1 ? "y" : "ies"} will move up to the top level.`,
-        confirmLabel: "Delete",
+          ? localizeUi("ui.lorebooks.lorebookfolderrow.deleteWithSubfoldersMessage", {
+              name: folder.name,
+              count: descendantCount,
+            })
+          : localizeUi("ui.lorebooks.lorebookfolderrow.deleteMessage", { name: folder.name, count: entryCount }),
+        confirmLabel: localizeUi("ui.lorebooks.lorebookfolderrow.deleteFolder"),
         tone: "destructive",
       });
       if (!confirmed) return;
       deleteFolder.mutate({ lorebookId, folderId: folder.id });
     },
-    [entryCount, lorebookId, folder.id, folder.name, folders, deleteFolder],
+    [entryCount, lorebookId, folder.id, folder.name, folders, deleteFolder, localizeUi],
   );
 
   return (
@@ -306,7 +309,7 @@ export function LorebookFolderRow({
           onMouseDown={(e) => e.stopPropagation()}
         >
           <SettingsSwitch
-            ariaLabel={localEnabled ? "Disable folder" : "Enable folder"}
+            ariaLabel={localizeUi("ui.lorebooks.lorebookfolderrow.entriesInFolder")}
             title={
               localEnabled
                 ? localizeUi("ui.lorebooks.lorebookfolderrow.folderEnabledEntriesInsideActivateNormally")

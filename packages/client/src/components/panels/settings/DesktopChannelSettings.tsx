@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowRightLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useDesktopChannel, useSwitchDesktopChannel } from "../../../hooks/use-desktop-channel";
 import { toastError } from "../../../lib/error-text";
+import { useLocalizedUiText } from "../../../localization/use-localized-ui-text";
 import { Select } from "../../ui/Select";
 import { SETTINGS_HINT_CLASS, SettingsButton } from "./SettingControls";
 
@@ -13,6 +14,7 @@ import { SETTINGS_HINT_CLASS, SettingsButton } from "./SettingControls";
  */
 export function DesktopChannelSettings({ anchorId }: { anchorId?: string }) {
   const { t } = useTranslation();
+  const localize = useLocalizedUiText();
   const noteId = useId();
   // While the app's question is still open, the answer comes later: follow the state until the channel changes, as long
   // as this is on the screen.
@@ -35,7 +37,7 @@ export function DesktopChannelSettings({ anchorId }: { anchorId?: string }) {
   if (!state) return null;
   const current = state.channel?.id ?? "stable";
   const selected = picked ?? current;
-  const options = state.channels.map(({ id, label }) => ({ value: id, label }));
+  const options = state.channels.map(({ id, label }) => ({ value: id, label: localize(label) }));
   const warning = state.channels.find(({ id }) => id === selected)?.warning;
   const label = t("ui.panels.advancedsettings.releaseChannel");
   const status = state.work
@@ -44,12 +46,12 @@ export function DesktopChannelSettings({ anchorId }: { anchorId?: string }) {
       ? null
       : state.running
         ? t("settings.desktopChannel.running", {
-            label: state.channel.label,
+            label: localize(state.channel.label),
             commit: state.channel.commit?.slice(0, 7) ?? "",
           })
         : state.problem
-          ? t("settings.desktopChannel.notRunning", { label: state.channel.label, problem: state.problem })
-          : t("settings.desktopChannel.pending", { label: state.channel.label });
+          ? t("settings.desktopChannel.notRunning", { label: localize(state.channel.label), problem: state.problem })
+          : t("settings.desktopChannel.pending", { label: localize(state.channel.label) });
   return (
     <div className="flex flex-col gap-2">
       <div
@@ -68,7 +70,7 @@ export function DesktopChannelSettings({ anchorId }: { anchorId?: string }) {
       {warning ? (
         <div className="flex items-start gap-1.5 rounded-lg bg-[var(--warning)]/10 px-2.5 py-2 text-[0.6875rem] text-[var(--warning)] ring-1 ring-[var(--warning)]/30">
           <AlertTriangle size="0.8125rem" className="mt-0.5 shrink-0" />
-          <span id={noteId}>{warning}</span>
+          <span id={noteId}>{localize(warning)}</span>
         </div>
       ) : (
         <p id={noteId} className={`px-1.5 ${SETTINGS_HINT_CLASS}`}>

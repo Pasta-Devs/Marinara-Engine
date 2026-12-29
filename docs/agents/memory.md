@@ -62,7 +62,7 @@ The same setting powers lorebook semantic search, so you set it up once for both
 ### See and manage stored memories
 
 1. Open **Chat settings → Memory Recall**.
-2. Click **Access memories for this chat**. The **Memories for This Chat** window opens. With Advanced Memory on, the viewer stays inside the Roleplay drawer.
+2. Click **Access memories for this chat**. The **Memories for This Chat** window opens. With Advanced Memory on, the viewer stays inside the **Chat Settings** drawer.
 
 The window shows the number of stored chunks and a rough token count. Each chunk card shows its date range, message count, creation time and a status.
 
@@ -72,11 +72,11 @@ The window shows the number of stored chunks and a rough token count. Each chunk
 | **Waiting for vector** | The fingerprint is still being made. |
 | **Embedding unavailable** | No embedding source could build it. |
 
-The toolbar has icons to export, import, rebuild and clear memories.
+The toolbar has buttons to export, import, re-vectorize and clear memories.
 
 - A chunk's trash icon opens **Forget Memory**. Confirm with **Forget**.
 - The clear-all icon opens **Clear Memories**. Confirm with **Clear**. This removes recall memories, not your chat messages.
-- The refresh icon rebuilds every chunk from the current messages. Use it after you change the embedding model.
+- **Re-vectorize All** rebuilds every chunk from the current messages. Use it after you change the embedding model.
 - Export saves a `.marinara.json` file. Import accepts `.json` or `.marinara` files and merges them in.
 
 ### What Memory Recall adds
@@ -96,7 +96,7 @@ The live preview in [Peek Prompt](../chats/peek-prompt.md) does not run Memory R
 
 ### How Memory Recall behaves
 
-- Marinara makes chunks in the background after each reply while **Memory** is on **Simple**. Otherwise it makes them only when the chat uses a [custom agent](custom-agents.md) that has **Vectors/embeddings** and the **Recalled memories** source.
+- Marinara makes chunks in the background after each reply while **Memory** is on **Simple**. Otherwise it makes them only when the chat uses a [custom agent](custom-agents.md) that has **Access vectors and embeddings** and the **Recalled memories** source.
 - A chunk needs at least 5 new messages before it is created.
 - Weak matches are skipped, so recall can return nothing even when memories exist. Only a small part of the prompt is used for recalled memories.
 - After you change the embedding model, old chunks no longer match. Rebuild them.
@@ -134,7 +134,7 @@ Each automatic summary covers only messages no summary covers yet. The count sta
 
 ### Summary prompt, provider and output size
 
-- **Summary Prompt**: click **Edit** to change the instructions the AI uses. Click **Templates** to manage saved prompts with **New template**, **Duplicate**, **Edit** and **Delete**. Templates are global: picking one in a Roleplay chat changes the prompt for every Roleplay chat.
+- **Summary Prompt**: pick a saved prompt in the list. **Edit** opens the prompts so you can change the instructions the AI uses, add one with **New template**, or duplicate, edit and delete saved ones. Templates are global: picking one in a Roleplay chat changes the prompt for every Roleplay chat.
 - **Summary Provider**: the connection that writes summaries. It uses your default agent connection first and the chat's own second.
 - **Maximum output size**: how long a summary can be. The default is 4096 tokens. The range is 1 to 32768.
 
@@ -280,7 +280,7 @@ Advanced Memory Recall is an optional mode that manages the live history window,
 | Chunks show **Waiting for vector** | Give them time. Fingerprints are built after replies while **Memory** is on **Simple**. |
 | Nothing seems related | Recall adds only closely related memories. Adding nothing is normal. |
 | Memory Recall adds nothing while the chat is short | Expected. Recall adds only messages that no longer fit in the context window. See [What Memory Recall adds](#what-memory-recall-adds). |
-| Recall got worse after switching embedding models | Use the rebuild icon in **Memories for This Chat**. |
+| Recall got worse after switching embedding models | Click **Re-vectorize All** in **Memories for This Chat**. |
 | Summaries are not generating | The chat needs a working text connection. Roleplay **Summaries** use **Summary Provider**. If none works, generation is skipped. |
 | AI summaries never appear | **Review agent outputs** may be waiting for your approval. |
 | A summary is stuck | Failed summaries retry after a delay. Run **Summarize older messages** (Roleplay) or **Backfill** (Conversation). |

@@ -46,7 +46,7 @@ Text to Speech decides which characters can speak and with which voice. Read [Te
 
 1. Open **Connections** and click the **Voice** row in the **Jobs** tab.
 2. Pick a voice model or a voice service. Picking one turns Text to Speech on. The connection of that model supplies the key and address.
-3. Click the gear of the **Voice** row to open **Voice settings**.
+3. Click the sliders icon of the **Voice** row to open **Voice settings**.
 4. In **Who speaks**, pick a **Shared voice**, or give characters and personas their own voices under **Character and persona voices**. Per-character voices make group calls easier to follow.
 5. Click **Preview** to confirm you hear audio.
 
@@ -155,19 +155,18 @@ If it did not work: "This device can't run the local model for this." means ther
 
 If Local Whisper struggles with your language or accent, send your voice to another speech-to-text server instead. Any server that accepts the OpenAI speech-to-text format (the `/audio/transcriptions` address) works, whether you run it yourself or use a service such as OpenAI or Groq.
 
-1. Open **Connections** and click the gear of the **Dictation** row in the **Jobs** tab. The **Speech to text** server settings are there. They are hidden while Calls is not installed.
+1. Open **Connections** and click the sliders icon of the **Dictation** row in the **Jobs** tab. The **Speech to text** server settings are there. They are hidden while Calls is not installed.
 2. Enter the **Server URL**, for example `http://localhost:8000/v1`.
 3. Enter an **API key** if the server needs one. It is saved encrypted and shown masked.
 4. Enter the **Model** name your server uses. Leave it empty to send `whisper-1`.
 5. Optional: enter a **Language** code such as `pl` or `de`. Leave it empty to let the server detect it.
 6. Click **Test**. Marinara sends a one-second silent clip. You see "The server answered." or "The test failed."
-7. Turn on **Use your own speech-to-text server**.
 
-While it is on, **Mic recording + Local Whisper** sends your speech to this server, and you do not need to download Local Whisper. Your audio goes to that server, so use one you trust.
+While a **Server URL** is filled in, **Mic recording + Local Whisper** sends your speech to this server, and you do not need to download Local Whisper. Your audio goes to that server, so use one you trust.
 
 A server on the same computer works as is. A server on another computer in your network is refused unless you set `STT_LOCAL_URLS_ENABLED=true` in `.env` (see [Server Configuration Reference](../CONFIGURATION.md)).
 
-If it did not work: read the message under **Test**. "Could not reach the speech-to-text server" means the address is wrong or the server is off. A message naming `STT_LOCAL_URLS_ENABLED` means the server is on another computer. A number comes from your server: 401 usually means a wrong API key, 404 a wrong address or model name. If calls still use Local Whisper, update Calls from **Library → Agents**.
+If it did not work: read the message under **Test**. "Could not reach the speech-to-text server" means the address is wrong or the server is off. A message naming `STT_LOCAL_URLS_ENABLED` means the server is on another computer. A number comes from your server: 401 usually means a wrong API key, 404 a wrong address or model name. If you see "Calls use Local Whisper, not this server." under the **Server URL**, click **Use this server**: an address saved in an older version may still be switched off. If calls still use Local Whisper, update Calls from **Library → Agents**.
 
 ## Settings and defaults
 

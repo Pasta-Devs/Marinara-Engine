@@ -183,6 +183,11 @@ export function settingsSectionDescription(
   return section.descriptionKey ? t(section.descriptionKey, section.description) : localize(section.description);
 }
 
+/** Search words in English and, where `en.json` has the same text, in the app's language. */
+export function settingsSearchWords(words: readonly string[], localize: (englishText: string) => string): string[] {
+  return [...new Set(words.flatMap((word) => [word, localize(word)]))];
+}
+
 export function settingsControlLabel(control: SettingsSearchableControlMeta, t: SettingsTranslate): string {
   return t(control.labelKey, control.label);
 }
@@ -235,10 +240,13 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
       "overlay",
       "question mark",
       "hide help",
+      "remove help",
       "what's on this screen",
       "chat help",
+      // Its old name.
+      "Hide chat Help button",
     ],
-    keywords: ["remove help", "hide tutorial"],
+    keywords: ["hide tutorial"],
     kind: "Toggle",
   },
   {
@@ -361,7 +369,18 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
     description:
       "Holiday decorations and Mari switches turn on by themselves at their time of year. Turn this off to keep your own look; holiday Maris still unlock.",
     descriptionKey: "settings.controls.disableSeasonalThemes.help",
-    aliases: ["seasonal themes", "holiday", "halloween", "christmas", "easter", "new year", "holiday Mari"],
+    aliases: [
+      "seasonal",
+      "seasonal themes",
+      "holiday",
+      "halloween",
+      "christmas",
+      "easter",
+      "new year",
+      "holiday Mari",
+      // Its old name.
+      "Disable seasonal Engine themes",
+    ],
     kind: "Toggle",
   },
   {
@@ -679,10 +698,10 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
     id: "enable-streaming",
     sectionId: "responses",
     labelKey: "settings.controls.enableStreaming.label",
-    label: "Enable streaming",
-    description: "Show AI responses as they generate.",
+    label: "Stream responses",
+    description: "Each response appears while the model writes it.",
     descriptionKey: "settings.search.enableStreaming.description",
-    aliases: ["stream", "typewriter", "response"],
+    aliases: ["stream", "typewriter", "response", "Enable streaming"],
     keywords: ["streaming", "typing effect"],
     kind: "Toggle",
   },
@@ -2414,7 +2433,7 @@ export function searchSettings(
       localize(section.label),
       section.description,
       settingsSectionDescription(section, localize, t),
-      ...control.aliases,
+      ...settingsSearchWords(control.aliases, localize),
     ]
       .join(" ")
       .toLowerCase();
@@ -2427,7 +2446,7 @@ export function searchSettings(
       localize(section.label),
       section.description,
       settingsSectionDescription(section, localize, t),
-      ...section.aliases,
+      ...settingsSearchWords(section.aliases, localize),
     ]
       .join(" ")
       .toLowerCase();
