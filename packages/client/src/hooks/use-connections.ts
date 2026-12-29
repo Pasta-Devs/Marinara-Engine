@@ -873,8 +873,9 @@ export function useSetConnectionModelPinned() {
 
 /**
  * The selected model's live capabilities, for the parameter panel. Reads the connection's model list (the one saved
- * on the connection, fetched once when there is none) and only for providers whose list reports what each model accepts;
- * other providers get no background fetch. Returns null while loading, on failure, or when the provider reports nothing, and the panel then falls back to its built-in rules.
+ * on the connection, fetched once when there is none), and only for providers whose list reports what each model accepts:
+ * other providers get no background fetch. Returns null while loading, on failure, or when the provider reports nothing,
+ * and the panel then falls back to its built-in rules.
  */
 export function useModelParameterCapabilities(
   connection: { id?: string | null; provider?: string | null; model?: string | null } | null | undefined,
