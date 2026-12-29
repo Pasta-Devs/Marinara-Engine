@@ -24,12 +24,12 @@ La macro `{{user}}` est un espace réservé. Marinara la remplace par le nom du 
 
 ## Le panneau Personas
 
-Le panneau **Personas** est ta bibliothèque de personas. Clique sur une ligne pour ouvrir ce persona dans le Persona Editor.
+Le panneau **Personas** est ta bibliothèque de personas. En **List view**, clique sur une ligne pour ouvrir ce persona dans le Persona Editor. En **Grid view**, clique sur une image pour voir le persona en plus grand, puis sur **Edit Persona** (modifier le persona) pour ouvrir l'éditeur.
 
 | Contrôle | Ce qu'il fait |
 | --- | --- |
 | **Download** (télécharger) | Ouvre le [Card Browser](bot-browser.md), où tu trouves aussi des personas sur PlotLight. |
-| **Open Library** (ouvrir la bibliothèque) | Ouvre la Persona Library en pleine page, avec la même grille et le même aperçu que la Character Library. |
+| **List view** (vue en liste) / **Grid view** (vue en grille) | Au bout du titre **Personas**. **Grid view** affiche des images. Clique sur une image pour voir le persona en plus grand. |
 | **Add** | Crée un persona. |
 | **Import / Export** (importer / exporter) | Ouvre la fenêtre **Import / Export Personas**. |
 | **More actions** (plus d'actions, **⋯**) | **Select personas** (sélectionner des personas) active le mode sélection, pour en déplacer, exporter ou supprimer plusieurs à la fois. |

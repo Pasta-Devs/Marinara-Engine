@@ -24,12 +24,12 @@ Makro `{{user}}` to symbol zastępczy. Marinara zamienia je na nazwę persony pr
 
 ## Panel Personas
 
-Panel **Personas** to twoja biblioteka person. Kliknij wiersz, żeby otworzyć tę personę w edytorze **Persona Editor**.
+Panel **Personas** to twoja biblioteka person. W widoku **List view** kliknij wiersz, żeby otworzyć tę personę w edytorze **Persona Editor**. W widoku **Grid view** kliknij obraz, żeby zobaczyć personę w powiększeniu, a potem **Edit Persona** (edytuj personę), żeby otworzyć edytor.
 
 | Kontrolka | Do czego służy |
 | --- | --- |
 | **Download** (pobranie) | Otwiera [Card Browser](bot-browser.md), w którym znajdziesz też persony z serwisu PlotLight. |
-| **Open Library** (otwarcie biblioteki) | Otwiera pełnoekranową bibliotekę Persona Library, z tą samą siatką i podglądem co biblioteka Character Library. |
+| **List view** (widok listy) / **Grid view** (widok siatki) | Na końcu nagłówka **Personas**. **Grid view** pokazuje obrazy. Kliknij obraz, żeby zobaczyć personę w powiększeniu. |
 | **Add** | Tworzy personę. |
 | **Import / Export** (import i eksport) | Otwiera okno **Import / Export Personas**. |
 | **More actions** (więcej działań, **⋯**) | **Select personas** (zaznaczanie person) włącza tryb zaznaczania, żeby przenieść, wyeksportować lub usunąć kilka naraz. |

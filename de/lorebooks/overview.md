@@ -72,7 +72,7 @@ Das Panel **Semantic search (embeddings)** unter den Schaltern beschreibt [Seman
 
 ## Einem Lorebook ein Bild geben
 
-Das Bild erscheint im Panel **Lorebooks**, in der Lorebook-Bibliothek und in der Lorebook-Auswahl.
+Das Bild erscheint im Panel **Lorebooks** und in der Lorebook-Auswahl.
 
 1. Öffne das Lorebook und bleib im Tab **Overview** (Übersicht). **Image** (Bild) ist der erste Abschnitt.
 2. Klick auf **Upload image** (Bild hochladen) und wähl eine Datei oder klick auf **Generate with AI** (Mit KI generieren), um mit deiner Verbindung für Bildgenerierung ein Titelbild zu erstellen. **Generate with AI** ist ausgegraut, bis du eine solche Verbindung einrichtest.
@@ -81,17 +81,9 @@ Das Bild erscheint im Panel **Lorebooks**, in der Lorebook-Bibliothek und in der
 
 Ein neues Bild ist zunächst unbeschnitten. Um das Bild zu entfernen, klick auf **Remove** (Entfernen).
 
-<a id="the-lorebook-library"></a>
-
-## Die Lorebook-Bibliothek
-
-Die Lorebook-Bibliothek zeigt deine Lorebooks mit Bildern, Beschreibungen und der Anzahl ihrer Einträge auf einer eigenen Seite. Öffne sie über **Open Library** (Bibliothek öffnen) oben im Panel **Lorebooks**.
-
-Klick auf ein Lorebook, um es größer zu sehen. **Edit Lorebook** (Lorebook bearbeiten) öffnet den Editor, und der Zurück-Pfeil führt zurück zur Bibliothek. **Active** (Aktiv) schaltet das Lorebook wie der Schalter **Enabled** für alle Chats ein oder aus.
-
 ## Das Lorebooks-Panel
 
-Oben im Panel öffnet **Download** (Herunterladen) den Card Browser mit Lorebooks zum Herunterladen (siehe [Lorebooks importieren und exportieren](import-export.md#download-a-lorebook-from-chub)), und **Open Library** öffnet die [Lorebook-Bibliothek](#the-lorebook-library).
+Oben im Panel öffnet **Download** (Herunterladen) den Card Browser mit Lorebooks zum Herunterladen (siehe [Lorebooks importieren und exportieren](import-export.md#download-a-lorebook-from-chub)).
 
 Darunter sitzen zwei Schaltflächen.
 
@@ -106,6 +98,12 @@ Unter den Schaltflächen:
 - **New Folder** (Neuer Ordner) legt einen Bibliotheksordner an. Zieh ein Lorebook darauf. Auf dem Handy hältst du das Lorebook gedrückt und ziehst es dann. Diese Ordner sind unabhängig von den Eintragsordnern innerhalb eines Lorebooks. Ordner können weitere Ordner enthalten: Siehe [Ordner in Ordnern](../characters/library-organization.md#folders-inside-folders).
 
 Jede Zeile hat eine Schaltfläche, die das Lorebook zum offenen Chat hinzufügt, sowie **Copy** (Kopieren; dupliziert das Lorebook) und **Delete** (Löschen). Sie erscheinen, wenn du mit der Maus über die Zeile fährst, und sind auf Mobilgeräten immer sichtbar. Ein ausgeschaltetes Lorebook zeigt ein **OFF**-Badge. Klick auf das Bild, um es hochzuladen oder zu ersetzen.
+
+### Rasteransicht
+
+Die Schaltflächen **List view** (Listenansicht) und **Grid view** (Rasteransicht) stehen am Ende der Überschrift **Lorebooks** über der Liste. Das Raster zeigt für jedes Lorebook ein Bild, mit mehr Spalten, je breiter das Panel ist.
+
+Klick auf ein Bild, um das Lorebook größer zu sehen. **Edit Lorebook** (Lorebook bearbeiten) öffnet den Editor. **Active** (Aktiv) schaltet das Lorebook wie der Schalter **Enabled** für alle Chats ein oder aus.
 
 ### Das Lorebooks-Panel schweben lassen (Computer)
 

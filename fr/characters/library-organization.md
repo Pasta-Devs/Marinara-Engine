@@ -7,14 +7,17 @@ Le panneau **Characters** (personnages) est la liste, dans la barre latérale, d
 Depuis le haut du panneau, tu peux :
 
 - Cliquer sur **Download** (télécharger) pour ouvrir le [Card Browser](bot-browser.md) et trouver des personnages sur des sites publics.
-- Cliquer sur **Open Library** (ouvrir la bibliothèque) pour ouvrir une grille plus grande, en pleine page, des mêmes personnages.
 - Cliquer sur **Add** (ajouter) pour ouvrir la fenêtre **Create character** (créer un personnage).
 - Cliquer sur **Import / Export** (importer / exporter) pour importer des fichiers de personnage ou exporter plusieurs personnages. Voir [Importer et exporter des fiches de personnage](import-export.md).
 - Cliquer sur **More actions** (plus d'actions), le bouton **⋯** à côté du menu de tri, et choisir **Select characters** (sélectionner des personnages) pour activer le mode sélection et agir en bloc.
 
-La bibliothèque complète conserve la fiche sélectionnée, l'ordre de tri et la position de défilement quand tu ouvres un personnage pour le modifier, puis que tu reviens.
-
 Chaque ligne affiche l'avatar, le nom, une ligne de titre facultative, le créateur et la version, jusqu'à 3 tags et une estimation approximative du nombre de tokens (un token est un petit morceau de texte). Une petite étoile signale un favori. Passe le pointeur sur une ligne pour voir **Duplicate** (dupliquer) et **Delete** (supprimer). Si tu as beaucoup de personnages, clique sur **Load more** (charger plus) en bas pour charger la page suivante.
+
+### Vue en grille
+
+Les boutons **List view** (vue en liste) et **Grid view** (vue en grille) se trouvent au bout du titre **Characters**, au-dessus de la liste. Marinara retient ton choix pour chaque panneau.
+
+La grille montre une image par personnage, avec plus de colonnes quand le panneau s'élargit. Clique sur une image pour voir la fiche en plus grand. De là, **Edit Character** (modifier le personnage) ouvre l'éditeur et **Chat Now** (discuter maintenant) lance un chat.
 
 ### Faire flotter le panneau Characters (ordinateur)
 
@@ -34,7 +37,7 @@ Saisis du texte dans le champ de recherche en haut. Le texte indicatif affiche *
 | `-vampire` | La même chose, pour un tag d'un seul mot. Tu peux omettre les guillemets. |
 | `mage -tag:"villain"` | Les fiches correspondant à "mage", sans celles taguées "villain". |
 
-Les recherches de phrases habituelles fonctionnent toujours. La même recherche fonctionne dans la Character Library en pleine page et pour les personas.
+Les recherches de phrases habituelles fonctionnent toujours. La même recherche fonctionne pour les personas.
 
 ## Tri
 

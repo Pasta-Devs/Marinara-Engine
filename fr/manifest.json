@@ -1,6 +1,5 @@
 {
   "language": "fr",
-  "sourceCommit": "720ee7f659a35119079bdcf86b993d5944d8b0fe",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -154,13 +153,13 @@
     },
     {
       "path": "characters/library-organization.md",
-      "sha256": "d1d6c3cbcdbb57b3bcbec298947879628549589586248c2ec9b27780e30b6eea",
-      "bytes": 11938
+      "sha256": "a3a359b906c616c96b68f2bec2f7a6cf1eb9519388d4779774d00e15a08c2887",
+      "bytes": 12067
     },
     {
       "path": "characters/personas.md",
-      "sha256": "ff28014b5a63c56bbd80c2582836be67b0559e787cc504108ceca0ebb429502f",
-      "bytes": 15458
+      "sha256": "7e824483f2ae662b3e058a77995aedda38d4d82204bb28f1de9b6c2d66d286f0",
+      "bytes": 15655
     },
     {
       "path": "characters/sprites.md",
@@ -339,8 +338,8 @@
     },
     {
       "path": "development/frontend.md",
-      "sha256": "03732087a34832fef40123d684cbdf6159ce06669f083d4a2b3579ee496c0b96",
-      "bytes": 71128
+      "sha256": "593a401dbbc3a7d9f8939e267d78f9ef396886312ac968f25f2dfe8df8642e68",
+      "bytes": 71103
     },
     {
       "path": "development/game-combat-ai.md",
@@ -634,8 +633,8 @@
     },
     {
       "path": "lorebooks/overview.md",
-      "sha256": "feac2d7695b363cb13bb1d6aff6648622223db5541cac510c15b827a0842182c",
-      "bytes": 13067
+      "sha256": "1310140e7ef8de86dc4aa25bc085347470b69c90432a448c8be4e7e9fb269331",
+      "bytes": 12871
     },
     {
       "path": "lorebooks/semantic-search.md",

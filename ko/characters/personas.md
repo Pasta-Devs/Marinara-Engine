@@ -24,12 +24,12 @@ Marinara는 모든 프롬프트에 페르소나를 담아 AI에 보냅니다. �
 
 ## Personas 패널
 
-**Personas** 패널은 내 페르소나 보관함입니다. 행을 클릭하면 그 페르소나가 Persona Editor에서 열립니다.
+**Personas** 패널은 내 페르소나 보관함입니다. **List view**에서는 행을 클릭하면 그 페르소나가 Persona Editor에서 열립니다. **Grid view**에서는 그림을 클릭해 페르소나를 크게 본 다음 **Edit Persona**(페르소나 편집)를 클릭해 편집기를 여세요.
 
 | 컨트롤 | 하는 일 |
 | --- | --- |
 | **Download**(다운로드) | [Card Browser](bot-browser.md)를 엽니다. 여기서 PlotLight의 페르소나도 찾을 수 있습니다. |
-| **Open Library**(라이브러리 열기) | 전체 화면 Persona Library(페르소나 라이브러리)를 엽니다. Character Library와 같은 그리드와 미리보기를 씁니다. |
+| **List view**(목록 보기) / **Grid view**(그리드 보기) | **Personas** 제목의 끝에 있습니다. **Grid view**는 그림을 보여 줍니다. 그림을 클릭하면 페르소나를 더 크게 볼 수 있습니다. |
 | **Add** | 페르소나를 만듭니다. |
 | **Import / Export**(가져오기 / 내보내기) | **Import / Export Personas**(페르소나 가져오기 / 내보내기) 창을 엽니다. |
 | **More actions**(추가 작업, **⋯**) | **Select personas**(페르소나 선택)로 선택 모드를 켜서 여러 페르소나를 한꺼번에 이동하거나 내보내거나 삭제합니다. |

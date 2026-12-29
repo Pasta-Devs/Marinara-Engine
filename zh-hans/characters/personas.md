@@ -24,12 +24,12 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 
 ## Personas 面板
 
-**Personas** 面板就是你的用户角色库。点击某一行，就能在 Persona Editor 里打开这个用户角色。
+**Personas** 面板就是你的用户角色库。在 **List view** 中点击某一行，就能在 Persona Editor 里打开这个用户角色。在 **Grid view** 中点击图片放大查看，再点击 **Edit Persona**(编辑用户角色)打开编辑器。
 
 | 控件 | 作用 |
 | --- | --- |
 | **Download**(下载) | 打开 [Card Browser](bot-browser.md)，在那里也能找到 PlotLight 上的用户角色。 |
-| **Open Library**(打开资料库) | 打开整页的 Persona Library(用户角色库)，它和 Character Library 用的是同一套网格和预览。 |
+| **List view**(列表视图) / **Grid view**(网格视图) | 位于 **Personas** 标题末尾。**Grid view** 显示图片。点击图片可以放大查看用户角色。 |
 | **Add** | 创建用户角色。 |
 | **Import / Export**(导入 / 导出) | 打开 **Import / Export Personas** 窗口。 |
 | **More actions**(更多操作，**⋯**) | **Select personas**(选择用户角色) 开启选择模式，可以一次移动、导出或删除多个。 |

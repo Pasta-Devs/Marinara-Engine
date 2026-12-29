@@ -7,14 +7,17 @@ O painel **Characters** (personagens) é a lista do painel lateral com todos os 
 No topo do painel, você pode:
 
 - Clicar em **Download** (baixar) para abrir o [Card Browser](bot-browser.md) e encontrar personagens em sites públicos.
-- Clicar em **Open Library** (abrir a biblioteca) para abrir uma grade maior, em página inteira, com os mesmos personagens.
 - Clicar em **Add** (adicionar) para abrir a janela **Create character** (criar personagem).
 - Clicar em **Import / Export** (importar / exportar) para importar arquivos de personagem ou exportar vários personagens. Veja [Importar e exportar cards de personagem](import-export.md).
 - Clicar em **More actions** (mais ações, o botão **⋯** ao lado do menu de ordenação) e escolher **Select characters** (selecionar personagens) para ligar o modo de seleção e agir em lote.
 
-A biblioteca completa preserva o card selecionado, a ordenação e a posição da rolagem quando você abre um personagem para editar e volta.
-
 Cada linha mostra o avatar, o nome, uma linha de título opcional, o criador e a versão, até 3 tags e uma estimativa aproximada de tokens. Um pequeno selo de estrela marca um favorito. Passe o mouse sobre uma linha para ver **Duplicate** (duplicar) e **Delete** (excluir). Se você tiver muitos personagens, clique em **Load more** (carregar mais), no rodapé, para carregar a próxima página.
+
+### Visualização em grade
+
+Os botões **List view** (visualização em lista) e **Grid view** (visualização em grade) ficam no fim do título **Characters**, acima da lista. O Marinara lembra sua escolha em cada painel.
+
+A grade mostra uma imagem de cada personagem, com mais colunas quanto mais largo o painel. Clique em uma imagem para ver o card maior. Ali, **Edit Character** (editar personagem) abre o editor e **Chat Now** (conversar agora) inicia um chat.
 
 ### Deixar o painel Characters flutuando (computador)
 
@@ -34,7 +37,7 @@ Digite na caixa de busca no topo. O texto de exemplo é **Search characters/tags
 | `-vampire` | O mesmo, para uma tag de uma palavra só. As aspas podem ficar de fora. |
 | `mage -tag:"villain"` | Cards que correspondem a "mage", sem os que têm a tag "villain". |
 
-A busca comum por frases continua funcionando. A mesma busca funciona na Character Library em página inteira e para personas.
+A busca comum por frases continua funcionando. A mesma busca funciona para personas.
 
 ## Ordenação
 

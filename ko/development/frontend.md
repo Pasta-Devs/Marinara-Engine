@@ -352,9 +352,9 @@ AI 게임 마스터(GM) 화면입니다. chat 폴더가 아니라 `components/ga
 
 모든 UI 컴포넌트는 제어 방식 props(value와 onChange)를 쓰고, 오버레이는 포털로 렌더링합니다.
 
-캐릭터, 페르소나, 로어북, 에이전트, 연결 패널과 Presets 패널의 각 탭은 `LibraryToolbar`로 상단 컨트롤을 표시합니다. 선택 사항인 라이브러리 행(전체 너비 버튼 하나 또는 Download와 Open Library 버튼 두 개), **Add**(추가)와 그 옆의 **Import**(가져오기) 또는 **Import / Export**(가져오기 / 내보내기), 공통 정렬 메뉴와 `⋯` 메뉴(선택과 `moreActions`)가 있는 검색, New Folder, `children`으로 받은 패널 필터 순입니다. 행을 타입이 지정된 props로 받으므로 새 라이브러리 패널도 같은 마크업을 사용합니다. 패널에 도구 모음을 따로 만들기보다 이 컴포넌트에 prop을 추가하세요.
+캐릭터, 페르소나, 로어북, 에이전트, 연결 패널과 Presets 패널의 각 탭은 `LibraryToolbar`로 상단 컨트롤을 표시합니다. 선택 사항인 라이브러리 행(전체 너비의 **Download** 버튼 하나), **Add**(추가)와 그 옆의 **Import**(가져오기) 또는 **Import / Export**(가져오기 / 내보내기), 공통 정렬 메뉴와 `⋯` 메뉴(선택과 `moreActions`)가 있는 검색, New Folder, `children`으로 받은 패널 필터 순입니다. 행을 타입이 지정된 props로 받으므로 새 라이브러리 패널도 같은 마크업을 사용합니다. 패널에 도구 모음을 따로 만들기보다 이 컴포넌트에 prop을 추가하세요.
 
-`LibraryToolbar.tsx`는 `|`로 나뉜 하나의 긴 `.mari-chrome-segmented` 버튼인 `SegmentedButtons`도 내보냅니다. Download(다운로드) / Open Library(라이브러리 열기) 쌍과 Presets 패널의 **Prompts**(프롬프트) / **Regexes**(정규식) / **Tools**(도구) / **Profiles**(프로필) 탭을 그리므로, 모든 패널의 상단 행 높이가 같습니다. 연결 패널의 탭도 그립니다. `groupLabel`을 전달하면 행이 `role="group"`이 되고, `pressed`는 각 버튼의 `aria-pressed`를 설정합니다. `mode="tabs"`이면 행이 화살표 키로 이동하는 `role="tablist"`가 되고, `pressed`는 `aria-selected`를 설정합니다. `.mari-chrome-segmented`에는 `flex-shrink: 0`이 있어 Characters처럼 패널 자체의 높이가 고정된 flex 스크롤 영역도 행을 압축할 수 없습니다.
+`LibraryToolbar.tsx`는 `|`로 나뉜 하나의 긴 `.mari-chrome-segmented` 버튼인 `SegmentedButtons`도 내보냅니다. Presets 패널의 **Prompts**(프롬프트) / **Regexes**(정규식) / **Tools**(도구) / **Profiles**(프로필) 탭을 그리므로, 모든 패널의 상단 행 높이가 같습니다. 연결 패널의 탭도 그립니다. `groupLabel`을 전달하면 행이 `role="group"`이 되고, `pressed`는 각 버튼의 `aria-pressed`를 설정합니다. `mode="tabs"`이면 행이 화살표 키로 이동하는 `role="tablist"`가 되고, `pressed`는 `aria-selected`를 설정합니다. `.mari-chrome-segmented`에는 `flex-shrink: 0`이 있어 Characters처럼 패널 자체의 높이가 고정된 flex 스크롤 영역도 행을 압축할 수 없습니다.
 
 **전체 페이지 편집기는 `EditorHeader`를 사용합니다.** 뒤로 가기, 아이콘 타일, 이름, 작업 버튼, 닫기를 두 가지 레이아웃 중 하나로 표시합니다. 섹션이 있는 편집기는 `EditorShell`(`EditorShell.tsx`)을 사용합니다. `EditorShell`은 헤더에 `shell`을 전달하고, 섹션 목록을 옆 패널에, 좁은 편집기에서는 서랍에 보여 줍니다. 셸 밖에서는 휴대전화에서 작업 버튼이 별도 행에 놓입니다. 휴대전화에서 Save는 아이콘만 표시됩니다. 이름, 타일의 내용, 버튼은 슬롯이므로 각 편집기가 자체 이름 필드와 조작 버튼을 유지합니다. 헤더 버튼은 `EditorSaveButton`과 `EditorHeaderAction`으로 만드세요. 라벨은 항상 툴팁과 접근성 이름으로 모두 쓰입니다. 편집기에서 헤더를 직접 만드는 대신 여기에 슬롯이나 구성 요소를 추가하세요.
 

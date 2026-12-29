@@ -72,7 +72,7 @@ Token 是模型用来计数的文本小片段，在英文中大约相当于四�
 
 ## 为世界书设置图片
 
-图片会显示在 **Lorebooks** 面板、世界书库和世界书选择器中。
+图片会显示在 **Lorebooks** 面板和世界书选择器中。
 
 1. 打开世界书，留在 **Overview** 选项卡。第一个区域是 **Image**(图片)。
 2. 点击 **Upload image**(上传图片) 并选择文件，或点击 **Generate with AI**(用 AI 生成)，通过图片生成连接制作封面。设好连接之前，**Generate with AI** 会显示为灰色。
@@ -81,16 +81,9 @@ Token 是模型用来计数的文本小片段，在英文中大约相当于四�
 
 新图片默认没有裁剪。要去掉图片，点击 **Remove**(移除)。
 
-<a id="the-lorebook-library"></a>
-## 世界书库
-
-世界书库是一个整页视图，会显示各本世界书的图片、简介和条目数。点击 **Lorebooks** 面板顶部的 **Open Library**(打开书库) 即可打开。
-
-点击一本世界书可以放大查看。**Edit Lorebook**(编辑世界书) 会打开编辑器，返回箭头会回到世界书库。**Active**(启用) 和 **Enabled** 开关一样，可以在所有聊天中启用或停用这本世界书。
-
 ## Lorebooks 面板
 
-面板顶部的 **Download**(下载) 会打开 Card Browser 并显示可下载的世界书，见[导入和导出世界书](import-export.md#download-a-lorebook-from-chub)。**Open Library** 会打开[世界书库](#the-lorebook-library)。
+面板顶部的 **Download**(下载) 会打开 Card Browser 并显示可下载的世界书，见[导入和导出世界书](import-export.md#download-a-lorebook-from-chub)。
 
 下方有两个按钮。
 
@@ -105,6 +98,12 @@ Token 是模型用来计数的文本小片段，在英文中大约相当于四�
 - **New Folder**(新建文件夹) 会建立一个库文件夹。把世界书拖到上面即可。在手机上，按住世界书，再拖动。这些文件夹和世界书内部的条目文件夹是两回事。文件夹里还可以再放文件夹，见[嵌套文件夹](../characters/library-organization.md#folders-inside-folders)。
 
 每一行都有把世界书添加到当前打开的聊天的按钮，以及 **Copy**(复制，复制出这本世界书的副本) 和 **Delete**(删除) 按钮。鼠标悬停在该行时它们才出现，在手机上则一直可见。已关闭的世界书会显示 **OFF** 标记。点击图片可以上传或替换图片。
+
+### 网格视图
+
+**List view**(列表视图)和 **Grid view**(网格视图)按钮位于列表上方 **Lorebooks** 标题的末尾。网格为每本世界书显示一张图片，面板越宽，列数越多。
+
+点击图片可以放大查看世界书。**Edit Lorebook**(编辑世界书)打开编辑器。**Active**(启用)和 **Enabled** 开关一样，可以在所有聊天中启用或停用这本世界书。
 
 ### 让 Lorebooks 面板浮动（电脑）
 
