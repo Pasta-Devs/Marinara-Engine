@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -53,12 +53,13 @@ try {
   // A pending phase is recorded again once the start counts as slow, without
   // waiting for or relaxing the restart fixture's 60-second deadline.
   const readState = () => JSON.parse(readFileSync(`${prefix}-state.json`, "utf8"));
-  // Both times are whole milliseconds, so a 50 ms timer can read as 49.
-  const slow = startRestartDiagnostics("source", 50);
+  // The first record is removed, so the file is there again only after a second one, however long the timer took.
+  const slow = startRestartDiagnostics("source", 10);
+  rmSync(`${prefix}-state.json`);
   const deadline = Date.now() + 5_000;
-  while (readState().elapsedMs < 49 && Date.now() < deadline) await sleep(10);
+  while (!existsSync(`${prefix}-state.json`) && Date.now() < deadline) await sleep(10);
+  assert.ok(existsSync(`${prefix}-state.json`), "a pending import must be recorded again");
   const state = readState();
-  assert.ok(state.elapsedMs >= 49, "a pending import must be recorded again");
   assert.equal(state.phase, "import");
   assert.equal(state.mode, "source");
   assert.equal(state.node, process.version);
