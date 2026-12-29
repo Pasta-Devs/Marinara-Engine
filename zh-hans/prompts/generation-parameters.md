@@ -38,12 +38,12 @@
 
 **Frequency** 和 **Presence** 就是重复惩罚。
 
-**Reasoning effort**(推理强度) 告诉具备思考能力的模型（也就是会先在隐藏步骤里把问题想一遍的模型）回答之前要推理到什么程度。可选项有 **Off**(关闭)、**Low**、**Medium**、**High**、**Extra high** 和 **Maximum**。Gemini Helium 还有 **Minimal**。如果模型不支持你选的档位，Marinara 会把它降到该模型允许的最高档。选定模型之后，按钮会以该模型实际得到的级别命名，所以 **Maximum** 可能显示为 **Max**、**Extra high** 或 **High**。
+**Reasoning effort**(推理强度) 告诉具备思考能力的模型（也就是会先在隐藏步骤里把问题想一遍的模型）回答之前要推理到什么程度。可选项有 **Off**(关闭)、**Low**、**Medium**、**High**、**Extra high** 和 **Maximum**。Gemini Helium 还有 **Minimal**。如果模型不接受你选的级别，Marinara 会发送它能接受的最接近的级别。选定模型之后，按钮会以该模型实际得到的级别命名，所以 **Maximum** 可能显示为 **Max**、**Extra high** 或 **High**。OpenRouter、NanoGPT 和 Mistral 会在模型列表里注明每个模型支持的级别，按钮以该列表为准。
 
 - Send 开关开启时，如果已知模型支持，**Off** 会要求服务关闭思考。有些模型关不掉思考，仍然可能返回推理内容。确实不能有思考过程时，就换一个不带推理的模型。
 - Send 开关关闭时，不会发送任何推理偏好，服务使用它自己的默认值。
 
-NanoGPT 上的 MiniMax M3.1 Flash 始终会推理。它支持从 **Low** 到 **Max** 的档位。没有收到档位时，NanoGPT 使用 **Max**；如果之前保存的是 **Off**，Marinara 会发送 **Low**。
+有些模型始终会思考，例如 Mistral 5、Kimi K3 和 MiniMax M4。它们没有 **Off** 按钮；如果之前保存的是 **Off**，Marinara 会发送 **Low**。它们的 **Temperature** 和 **Top P** 是固定的，所以面板里不显示这两项。MiniMax M4 没有收到级别时，会按 **Max** 思考。
 
 **Verbosity**(详细度) 设定回复应该多长、多详细：**None**、**Low**、**Medium** 或 **High**。只有部分模型会用到它。
 

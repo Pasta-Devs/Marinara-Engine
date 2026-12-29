@@ -323,7 +323,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 
 | 変数 | デフォルト | 説明 |
 | --- | --- | --- |
-| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | サーバーがGoogle Veoの処理を確認する間隔。 |
+| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | サーバーがGoogleの動画処理を確認する間隔。 |
 | `XAI_VIDEO_POLL_INTERVAL_MS` | `5000` | xAI Imagineの処理を確認する間隔。 |
 | `OPENROUTER_VIDEO_POLL_INTERVAL_MS` | `10000` | OpenRouterの動画処理を確認する間隔。 |
 | `SEEDANCE_VIDEO_POLL_INTERVAL_MS` | `10000` | Seedanceの処理を確認する間隔。 |

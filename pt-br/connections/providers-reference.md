@@ -59,7 +59,7 @@ Um agregador é um serviço em que uma única chave dá acesso a modelos de muit
 
 ### OpenAI
 
-**OpenAI** roda os modelos GPT. Para imagens do DALL-E, adicione **OpenAI** e escolha modelos **Image** (imagem) na mesma conta. O mesmo vale para os outros serviços que fazem imagens com a mesma chave.
+**OpenAI** roda os modelos GPT. Para imagens do GPT Image, adicione **OpenAI** e escolha modelos **Image** (imagem) na mesma conta. O mesmo vale para os outros serviços que fazem imagens com a mesma chave.
 
 ### Anthropic
 
@@ -144,7 +144,7 @@ O mesmo medidor aparece abaixo da barra de contexto no seletor de conexão de um
 
 **Z.AI** oferece os modelos GLM (GLM 5.4, GLM 5.3, GLM 5.3 Flash e anteriores) pela própria API. Os modelos GLM 5.2, 5.3 e 5.4 aceitam o nível de raciocínio **Max** (máximo). O endereço padrão é o endpoint com cobrança por uso. O Coding Plan da Z.AI usa outro endpoint, então uma chave do Coding Plan pode não funcionar aqui.
 
-O GLM 5.4 só está disponível no GLM Coding Plan. Para usá-lo, defina o **Address** da conta como `https://api.z.ai/api/coding/paas/v4`.
+Para usar uma chave do GLM Coding Plan, defina o **Address** da conta como `https://api.z.ai/api/coding/paas/v4`.
 
 GLM 5.3 e GLM 5.4 sempre raciocinam, então Marinara envia o **Reasoning effort** (esforço de raciocínio) deles como **Low**, **High** ou **Max**, nunca **Off**.
 
@@ -178,7 +178,7 @@ A lista de modelos mostra os modelos que os voluntários estão rodando no momen
 
 ## Imagens e vídeo
 
-Em **Add account**, clique em **Image** ou **Video** para listar esses botões. Cada um tem seu próprio endereço e sua própria regra sobre a necessidade de chave. Os botões são Stability AI, Together AI, NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy e servidores que você executa: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI) e Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI e RunPod têm a etiqueta **Self-hosted** (hospedado por você).
+Em **Add account**, clique em **Image** ou **Video** para listar esses botões. Cada um tem seu próprio endereço e sua própria regra sobre a necessidade de chave. Os botões são NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy e servidores que você executa: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI) e Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI e RunPod têm a etiqueta **Self-hosted** (hospedado por você).
 
 Os modelos de imagem e vídeo da OpenAI, do OpenRouter, da xAI, do NanoGPT, da Arli AI, da Z.AI e do Google vêm da sua conta de chat desse serviço. Adicione a conta de chat e escolha nela modelos **Image** ou **Video** (vídeo).
 
@@ -197,11 +197,11 @@ Um serviço de áudio fala as vozes dos personagens e a narração. Clique em **
 | Fonte | O que é |
 | --- | --- |
 | ElevenLabs | Vozes de personagens e narração. |
-| OpenAI-compatible | OpenAI, ou qualquer servidor que copie o formato de fala da OpenAI. O endereço pode ser a URL completa de fala, terminada em `/audio/speech`. |
+| OpenAI-compatible | Qualquer servidor que copie o formato de fala da OpenAI, além de OpenRouter, Mistral e NanoGPT. O endereço pode ser a URL completa de fala, terminada em `/audio/speech`. |
 | PocketTTS | Um servidor de voz gratuito que você roda no seu próprio computador. |
 | xAI Voice | O serviço de voz da xAI. |
 
-O filtro de tipo **Voice** em **Add** lista **ElevenLabs**, **PocketTTS**, **Own speech server** (servidor de fala próprio), **Built-in model (TTS)** (modelo embutido), quando o seu computador consegue rodá-lo, e os serviços de chat cuja chave também dá acesso à fala: OpenAI, xAI e NanoGPT. O **Own speech server** é um servidor de fala compatível com OpenAI que você roda, como Kokoro ou AllTalk, com um **Server address** (endereço do servidor) e uma chave opcional. Veja [O seu próprio servidor de fala](../media/tts-setup.md#your-own-speech-server).
+O filtro de tipo **Voice** em **Add** lista **ElevenLabs**, **PocketTTS**, **Own speech server** (servidor de fala próprio), **Built-in model (TTS)** (modelo embutido), quando o seu computador consegue rodá-lo, e os serviços de chat cuja chave também dá acesso à fala: OpenRouter, Mistral, xAI e NanoGPT. A OpenAI não está entre eles, porque [desativa os próprios modelos de voz](../media/tts-setup.md#set-the-address-key-and-model) em 6 de janeiro de 2027. O **Own speech server** é um servidor de fala compatível com OpenAI que você roda, como Kokoro ou AllTalk, com um **Server address** (endereço do servidor) e uma chave opcional. Veja [O seu próprio servidor de fala](../media/tts-setup.md#your-own-speech-server).
 
 Cada fonte preenche um endereço e um modelo padrão. **Default voice** (voz padrão) é a voz usada quando nada mais específico, como uma voz por personagem, está definido. **Request timeout (seconds)** (tempo limite da requisição, em segundos) é quanto tempo Marinara espera por uma fala. Aumente esse valor para um servidor de voz lento.
 
@@ -215,7 +215,7 @@ Este tipo de conta gera música instrumental e efeitos sonoros, separadamente da
 
 Os serviços:
 
-- **ElevenLabs**: endereço padrão `https://api.elevenlabs.io`. Precisa de uma chave da ElevenLabs. Música e efeitos sonoros têm campos de modelo separados.
+- **ElevenLabs**: endereço padrão `https://api.elevenlabs.io`. Precisa de uma chave da ElevenLabs. Música e efeitos sonoros têm campos de modelo separados. A ElevenLabs remove o `music_v1` em 31 de janeiro de 2027 e o `eleven_text_to_sound_v2` em 1º de março de 2027. Se a sua conta ainda indicar um deles, Marinara pede o `music_v2_5` ou o `eleven_text_to_sound_v3` no lugar e mantém as faixas que você já tem.
 - **SunoAPI**: endereço padrão `https://apibox.erweima.ai`. Precisa de uma chave de [sunoapi.org](https://sunoapi.org/) e, quando a música está ativada, de uma **SunoAPI music callback URL** (URL de callback de música da SunoAPI) pública em HTTPS. Este é o serviço próprio da SunoAPI, não um login de assinatura do Suno.
 - **Custom compatible server** (servidor compatível personalizado, que aparece como **Own music server** em **Add account**): o endereço do seu servidor. Precisa de um caminho explícito de endpoint de música ou de efeitos sonoros e de um formato de requisição compatível. Veja [contratos de áudio compatível](../media/music.md#game-music-and-sound-effects-on-a-compatible-audio-server).
 

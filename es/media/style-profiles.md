@@ -68,7 +68,7 @@ Dos botones te ayudan a gestionar los perfiles:
 - **Hybrid**: una mezcla de frases y etiquetas. Una opción general segura.
 - **Danbooru tags**: etiquetas cortas separadas por comas al estilo Danbooru. Lo mejor para checkpoints de anime SDXL como Illustrious, Pony y NovelAI.
 - **Tags**: palabras clave cortas separadas por comas, sin la convención de Danbooru.
-- **Natural language**: frases simples. Lo mejor para modelos que leen prosa, como DALL-E y los modelos Z-Image Turbo.
+- **Natural language**: frases simples. Lo mejor para modelos que leen prosa, como GPT Image y los modelos Z-Image Turbo.
 - **Off**: conserva el texto del prompt ensamblado en su orden original, incluidas las etiquetas repetidas. Elígelo cuando tu modelo de imagen necesite secuencias exactas de etiquetas.
 
 ### Gramática del prompt: Off

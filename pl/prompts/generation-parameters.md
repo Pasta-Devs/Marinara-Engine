@@ -38,12 +38,12 @@ Każdy parametr liczbowy ma pole do wpisania wartości i, z wyjątkiem **Min P**
 
 **Frequency** i **Presence** to kary za powtórzenia.
 
-**Reasoning effort** mówi modelowi zdolnemu do myślenia, czyli takiemu, który najpierw rozpisuje problem w ukrytych krokach, ile ma rozumować przed odpowiedzią. Do wyboru są **Off**, **Low**, **Medium**, **High**, **Extra high** i **Maximum**. Gemini Helium ma też **Minimal**. Jeśli model nie obsługuje wybranego poziomu, Marinara obniża go do najwyższego poziomu, na jaki ten model pozwala. Po wybraniu modelu przyciski noszą nazwy poziomów, które dostaje ten model, więc **Maximum** może się wyświetlać jako **Max**, **Extra high** albo **High**.
+**Reasoning effort** mówi modelowi zdolnemu do myślenia, czyli takiemu, który najpierw rozpisuje problem w ukrytych krokach, ile ma rozumować przed odpowiedzią. Do wyboru są **Off**, **Low**, **Medium**, **High**, **Extra high** i **Maximum**. Gemini Helium ma też **Minimal**. Jeśli model nie przyjmuje wybranego poziomu, Marinara wysyła najbliższy z tych, które ten model przyjmuje. Po wybraniu modelu przyciski noszą nazwy poziomów, które dostaje ten model, więc **Maximum** może się wyświetlać jako **Max**, **Extra high** albo **High**. OpenRouter, NanoGPT i Mistral podają poziomy każdego modelu na swojej liście modeli, a przyciski są z nią zgodne.
 
 - Przy włączonym przełączniku Send wartość **Off** prosi usługę o wyłączenie myślenia, o ile wiadomo, że model to obsługuje. Część modeli nie potrafi wyłączyć myślenia i nadal może zwracać rozumowanie. Gdy myślenia ma nie być, wybierz model, który nie rozumuje.
 - Przy wyłączonym przełączniku Send nie jest wysyłana żadna preferencja co do rozumowania, a usługa używa własnego ustawienia domyślnego.
 
-MiniMax M3.1 Flash w usłudze NanoGPT zawsze rozumuje. Obsługuje poziomy od **Low** do **Max**. NanoGPT stosuje **Max**, gdy nie otrzyma poziomu, a Marinara wysyła **Low**, jeśli wcześniej zapisano **Off**.
+Niektóre modele zawsze myślą, na przykład Mistral 5, Kimi K3 i MiniMax M4. Nie mają przycisku **Off**, a jeśli wcześniej zapisano **Off**, Marinara wysyła **Low**. Wartości **Temperature** i **Top P** są w nich stałe, więc panel pomija oba parametry. MiniMax M4 myśli na poziomie **Max**, gdy nie otrzyma żadnego poziomu.
 
 **Verbosity** ustala, jak długie i szczegółowe mają być odpowiedzi: **None**, **Low**, **Medium** albo **High**. Korzystają z tego tylko niektóre modele.
 

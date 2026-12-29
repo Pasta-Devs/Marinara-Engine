@@ -38,8 +38,6 @@ Roleplayのチャットでは、`/illustrate`コマンドも使えます。[ス�
 | --- | --- | --- |
 | OpenAI | 必要 | クラウド |
 | OpenAI (ChatGPT) | 不要、`codex login`を使用 | クラウド |
-| Stability AI | 必要 | クラウド |
-| Together AI | 必要 | クラウド |
 | Arli AI | 必要 | クラウド |
 | NovelAI | 必要 | クラウド |
 | OpenRouter | 必要 | クラウド |
@@ -59,12 +57,12 @@ Roleplayのチャットでは、`/illustrate`コマンドも使えます。[ス�
 | SwarmUI | 任意 | ローカル |
 | Draw Things | 不要 | ローカル |
 
+**Stability AI**は2026年12月10日に画像サービスを終了し、**Together AI**は2027年1月4日に画像サービスを終了します。**Add account**では、どちらも画像用としては選べなくなりました。追加済みのアカウントでは、エディターと**Test**(テスト)に終了日が表示されます。その日を過ぎると画像を作れなくなるため、別のサービスを選んでください。これらのサービスと同じ方式で動く自前のサーバーは、引き続き使えます。
+
 設定の簡単なサービスについての補足です。
 
-- **OpenAI**: DALL-EとGPT Imageのモデルを利用できます。ループするGIFを作れるのはGPT Image 2.6だけです。[GPT Image 2.6](#gpt-image-26)を参照してください。
-- **Stability AI**: Stable DiffusionとStable Imageのモデルを利用できます。
-- **Together AI**: FLUXをはじめとするオープンな画像モデルを利用できます。
-- **OpenRouter**: OpenRouterのチャット用または画像用のインターフェイスを経由して画像モデルを利用するため、使えるモデルはアカウントによって変わります。
+- **OpenAI**: GPT Imageのモデルを利用できます。ループするGIFを作れるのはGPT Image 2.6だけです。[GPT Image 2.6](#gpt-image-26)を参照してください。
+- **OpenRouter**: 1つのアカウントで多くの画像モデルを使えます。Marinaraは、各モデルが受け付ける内容をOpenRouter自身の一覧から読み取り、サイズとアスペクト比、そしてモデルが受け付ける枚数までの参照画像を送ります。**Custom parameters**(カスタムパラメーター)を設定したモデルでは、以前と同じリクエスト形式を使うため、設定したパラメーターはそのまま使えます。ただし、背景が透明な画像だけは新しい形式を使います。
 - **xAI / Grok**: Grok Imagineを使います。
 - **NanoGPT**: 複数のサービスをまとめるアグリゲーターなので、NanoGPTのモデル一覧から選んでください。Marinaraは、NanoGPTが各モデルについて示しているサイズをそのモデルに送ります。たとえば`1344x768`ではなく、`1.5k`とアスペクト比を送ります。参照画像も、モデルが受け付ける枚数だけ送ります。モデルがネガティブプロンプトを拒否した場合、Marinaraはネガティブプロンプトなしで画像を描き、サーバーに警告を記録します。
 - **Pollinations**: 画像生成をいちばん手早く試せます。アカウントは不要です。
@@ -72,7 +70,7 @@ Roleplayのチャットでは、`/illustrate`コマンドも使えます。[ス�
 - **SD Web UI**と**Draw Things**: ソフトウェアは、アプリケーションインターフェイスをオンにした状態で起動してください。MarinaraはDraw ThingsをAUTOMATIC1111のサーバーと同じように扱います(このアプリはmacOSまたはiOSで動きます)。
 - **Block Entropy**: MarinaraにはBlock Entropy専用の処理がないため、OpenAI互換のリクエストを送ります。互換性は確認されていません。本格的に使う前に**Test image**(画像をテスト)で試してください。
 
-**OpenAI**、**xAI / Grok**、**Together AI**、**OpenAI-compatible**(OpenAI互換)のアカウントで自分でアドレスを入力するときは、サービスのドキュメントに書かれているアドレスを入力します。Marinaraは末尾に`/images/generations`を追加し、参照画像を送るときは`/images/edits`を追加します。`?api-version=…`のようなクエリーはそのまま残します。`https://example.com`のようにパスのないアドレスには、`/v1/images/generations`が付きます。すでに`/images/generations`か`/images/edits`で終わるアドレスはそのまま使い、必要に応じて末尾の部分をこの2つのあいだで切り替えます。例外が2つあります。`https://nano-gpt.com/api/v1`のようなNanoGPTのアドレスはNanoGPTの`/v1/images/generations`に送られ、**OpenAI-compatible**のアカウントで使うGeminiの画像モデルは、代わりにそのアドレスの`/chat/completions`に送られます。
+**OpenAI**、**xAI / Grok**、**OpenAI-compatible**(OpenAI互換)のアカウントで自分でアドレスを入力するときは、サービスのドキュメントに書かれているアドレスを入力します。Marinaraは末尾に`/images/generations`を追加し、参照画像を送るときは`/images/edits`を追加します。`?api-version=…`のようなクエリーはそのまま残します。`https://example.com`のようにパスのないアドレスには、`/v1/images/generations`が付きます。すでに`/images/generations`か`/images/edits`で終わるアドレスはそのまま使い、必要に応じて末尾の部分をこの2つのあいだで切り替えます。例外が2つあります。`https://nano-gpt.com/api/v1`のようなNanoGPTのアドレスはNanoGPTの`/v1/images/generations`に送られ、**OpenAI-compatible**のアカウントで使うGeminiの画像モデルは、代わりにそのアドレスの`/chat/completions`に送られます。
 
 ## 特別な設定が必要なサービス
 
@@ -117,6 +115,8 @@ OpenAIはもっと多くのフレームを認めていますが、1つのGIFに�
 
 NovelAIはアニメ調のイラストを得意とします。V4、V4.5、V5のモデルでは、絵コンテ、Illustratorのシーン、Professor Mariの画像に対して、Marinaraが画面に登場するキャラクターごとに1つずつ、1人だけの場合も含めて、キャラクターごとのプロンプトをNovelAI標準の形式で送ります。プロンプトに位置が付くのは、シーンの配置がはっきりしている場合だけで、そうでない場合はNovelAIがキャラクターを配置します。精密な参照画像は、V4.5とV5のモデルで動作します。
 
+`nai-diffusion-5-full-medium`は、NovelAIの処理の度合い(effort)をMediumにしたV5 Fullです。このモデルでは、ステップ数、サンプラー、ノイズスケジュール、ガイダンスの再スケールをNovelAIが決め、除外したい内容(undesired content)の指定も受け付けません。そのため、Marinaraはこれらに設定した値とネガティブプロンプトを送りません。
+
 ### Venice.ai
 
 MarinaraはVenice独自の画像エンドポイントを使い、Veniceの任意設定であるセーフモードのぼかしをオフにして、指定されたサイズを各モデルのサイズ形式に変換します。それでも、Venice自身のポリシーやモデルの制限によってリクエストが拒否されることはあります。
@@ -127,11 +127,11 @@ Z.AIの一般向けAPIキーを使ってください。GLM Coding Planのキー�
 
 ### Atlas Cloud
 
-MarinaraはAtlas Cloudの最新のtext-to-imageとimage-to-imageのカタログを読み込みます。読み込めない場合は、初期リスト(Nano Banana、Gemini Flash Image、FLUX 1.1 Pro)を表示します。正確なモデルIDは、いつでも直接入力できます。ジョブは非同期で実行されるため、Marinaraはジョブを開始し、画像ができあがるまで状態を問い合わせます。参照画像は、image-to-image、編集、Kontextの動作をうたうモデルIDに送られます。Atlasのモデルはスキーマがそれぞれ異なるため、ほかのIDについては、そのモデルのAtlas Cloudドキュメントを確認してください。
+MarinaraはAtlas Cloudの最新のtext-to-imageとimage-to-imageのカタログを読み込みます。読み込めない場合は、初期リスト(Nano Banana、Gemini Flash Image、FLUX 1.1 Pro)を表示します。正確なモデルIDは、いつでも直接入力できます。ジョブは非同期で実行されるため、Marinaraはジョブを開始し、画像ができあがるまで状態を問い合わせます。Marinaraはリクエストごとに、モデルが公開している入力項目の一覧を読み込み、アスペクト比、解像度、参照画像を、そのモデルが受け付ける形で送ります。参照画像は、編集、image-to-image、reference-to-image、Kontextのモデルに送られます。Nano Banana 3やFLUX 3.1で参照画像を使うには、`/edit`で終わるモデルIDを選んでください。
 
 ### fal.ai
 
-[fal.ai](https://fal.ai/dashboard/keys)でAPIキーを作成します。初期リストには`fal-ai/flux/schnell`と`fal-ai/flux/dev`があります。入力と出力の形式が対応している、別のtext-to-imageエンドポイントIDも入力できます。アカウントの**⋯**メニューにある**Test**(テスト)は設定だけを確認します。**Test image**(画像をテスト)は実際にリクエストを送り、fal.aiのクレジットを消費します。
+[fal.ai](https://fal.ai/dashboard/keys)でAPIキーを作成します。初期リストにはFLUX.1、FLUX 3.1、Nano Banana 3、Muse Image 2があります。入力と出力の形式が対応している、別のtext-to-imageエンドポイントIDも入力できます。アカウントの**⋯**メニューにある**Test**(テスト)は設定だけを確認します。**Test image**(画像をテスト)は実際にリクエストを送り、fal.aiのクレジットを消費します。
 
 Marinaraはプロンプトとサイズを送り、最初に返された画像をダウンロードします。ネガティブプロンプトはテキストとして追加されます。`seed`、`num_inference_steps`、`image_size`などのモデルのオプションには、**Custom parameters**(カスタムパラメーター)を使ってください。同期式のtext-to-imageリクエストを使い、参照画像は送らず、中断したジョブは再開しません。モデルの[APIリファレンス](https://fal.ai/models/fal-ai/flux/schnell/api)を参照してください。
 
@@ -223,7 +223,7 @@ NovelAIには、デフォルトでオフの**Background dataset for backgrounds*
 
 スプライトやステッカー、絵文字のシートは、背景が透明な状態がいちばんきれいです。各画像モデルには、透明な背景を描けるかどうかを指定する**Transparent backgrounds**(透過背景)設定があります。
 
-- **自動**はデフォルトで、Marinaraが把握しているモデルの対応状況を使います。OpenAI、OpenRouter、OpenAI (ChatGPT)のGPT Image 1、1.5、2.5、2.6と、NovelAI独自のサービスのNovelAI V5(FullまたはCurated)では**Automatic (supported)**(自動(対応))と表示されます。GPT Image 2を含むそれ以外のモデルでは**Automatic (not supported)**(自動(非対応))と表示されます。
+- **自動**はデフォルトで、Marinaraが把握しているモデルの対応状況を使います。OpenAI、OpenRouter、OpenAI (ChatGPT)のGPT Image 1、1.5、2.5、2.6と、NovelAI独自のサービスのNovelAI V5(FullまたはCurated)、さらにOpenRouterのNano Banana 3、Riverflow Pro 2.5以降、MAI Image 2.7、Seedream 5.0と5.5では**Automatic (supported)**(自動(対応))と表示されます。GPT Image 2を含むそれ以外のモデルでは**Automatic (not supported)**(自動(非対応))と表示されます。
 - **対応**: モデルやワークフローが、実際に背景が透明な画像を返します。たとえば、保存前に背景を取り除くComfyUIのワークフローが該当します。
 - **Not supported**(非対応): より良い方法を使えるモデルでも、常に単色の背景を使い、Marinaraが取り除きます。
 
@@ -245,12 +245,12 @@ NovelAIには、専用のタグ`transparent background, alpha transparency`を�
 | xAI / Grok | 最大3枚 |
 | NanoGPT | 最大3枚、モデルの上限の範囲内。text-to-imageのモデルではなし |
 | ComfyUI、RunPod Serverless (ComfyUI)、SwarmUI | 最大4枚、ワークフローのプレースホルダー経由 |
-| Stability AI、Arli AI、SD Web UI、Draw Things | 1枚目のみ、image to imageとして使用 |
-| Atlas Cloud | 1枚目、image-to-image、編集、Kontextに対応したモデルIDの場合 |
+| Arli AI、SD Web UI、Draw Things | 1枚目のみ、image to imageとして使用 |
+| Atlas Cloud | 画像を編集できるモデルのみ、モデルの上限まで |
 | SpicyAPI | 編集モデルのみ、モデルの上限まで。収まるように縮小 |
-| OpenRouter | GPT Image: 最大16枚。Krea、Seedreamなど: 1枚。その他: 上限なし |
+| OpenRouter | OpenRouterがそのモデルについて示している上限まで |
 | Venice.ai、Z.AI | text-to-imageでは非対応 |
-| Together AI、Pollinations、Stable Horde、fal.ai | 非対応 |
+| Pollinations、Stable Horde、fal.ai | 非対応 |
 
 NovelAIの精密な参照画像は、`nai-diffusion-4-5-full`や`nai-diffusion-5-full`のようなV4.5とV5のモデルで動作します。それより古いモデルでは、Marinaraは参照画像なしで画像を生成し、サーバーに警告を記録します。V5にはスタイルの忠実度がないため、**Style fidelity (V4.5 only)**は無視されます。参照画像には、画像を生成するたびに1枚ごとに、NovelAI自身の料金として5 Anlasがかかります。
 

@@ -68,7 +68,7 @@ Marinara에는 기본 제공 스타일 프로필이 10가지 있습니다. 기�
 - **Hybrid**: 문장과 태그를 섞어 씁니다. 무난한 범용 선택지입니다.
 - **Danbooru tags**: 쉼표로 구분한 짧은 Danbooru 방식 태그입니다. Illustrious, Pony, NovelAI 같은 애니메이션 SDXL 체크포인트에 가장 잘 맞습니다.
 - **Tags**(태그): 쉼표로 구분한 짧은 키워드로, Danbooru 관례는 따르지 않습니다.
-- **Natural language**: 평범한 문장입니다. DALL-E나 Z-Image Turbo 계열처럼 산문을 읽어 내는 모델에 가장 잘 맞습니다.
+- **Natural language**: 평범한 문장입니다. GPT Image나 Z-Image Turbo 계열처럼 산문을 읽어 내는 모델에 가장 잘 맞습니다.
 - **Off**: 반복 태그를 포함해 조합한 프롬프트 텍스트의 원래 순서를 유지합니다. 이미지 모델에 정확한 태그 순서가 필요할 때 고르세요.
 
 ### 프롬프트 문법: Off

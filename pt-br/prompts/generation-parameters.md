@@ -38,12 +38,12 @@ Cada parâmetro numérico tem uma caixa de valor e, exceto **Min P**, um botão 
 
 **Frequency** e **Presence** são as penalidades de repetição.
 
-**Reasoning effort** (esforço de raciocínio) informa a um modelo com raciocínio, que primeiro resolve o problema em etapas ocultas, quanto ele deve raciocinar antes de responder. As opções são **Off** (desativado), **Low**, **Medium**, **High**, **Extra high** e **Maximum**. O Gemini Helium também tem **Minimal**. Se o modelo não aceitar o seu nível, Marinara reduz para o nível mais forte que o modelo permite. Depois que você escolhe um modelo, os botões recebem o nome do nível que aquele modelo recebe, então **Maximum** pode aparecer como **Max**, **Extra high** ou **High**.
+**Reasoning effort** (esforço de raciocínio) informa a um modelo com raciocínio, que primeiro resolve o problema em etapas ocultas, quanto ele deve raciocinar antes de responder. As opções são **Off** (desativado), **Low**, **Medium**, **High**, **Extra high** e **Maximum**. O Gemini Helium também tem **Minimal**. Se o modelo não aceitar o seu nível, Marinara envia o mais próximo que ele aceita. Depois que você escolhe um modelo, os botões recebem o nome do nível que aquele modelo recebe, então **Maximum** pode aparecer como **Max**, **Extra high** ou **High**. OpenRouter, NanoGPT e Mistral informam os níveis de cada modelo na própria lista de modelos, e os botões seguem essa lista.
 
 - Com o botão de envio ligado, **Off** pede ao serviço que desligue o raciocínio, quando se sabe que o modelo aceita isso. Alguns modelos não conseguem desligar o raciocínio e ainda podem devolver raciocínio. Escolha um modelo sem raciocínio quando o raciocínio não puder aparecer.
 - Com o botão de envio desligado, nenhuma preferência de raciocínio é enviada, e o serviço usa o próprio padrão.
 
-O MiniMax M3.1 Flash na NanoGPT sempre raciocina. Ele oferece níveis de **Low** a **Max**. A NanoGPT usa **Max** quando não recebe um nível, e a Marinara envia **Low** se o valor salvo anteriormente era **Off**.
+Alguns modelos sempre raciocinam, como Mistral 5, Kimi K3 e MiniMax M4. Eles não têm o botão **Off**, e Marinara envia **Low** se o valor salvo anteriormente era **Off**. Os valores de **Temperature** e **Top P** deles são fixos, então o painel não mostra nenhum dos dois. O MiniMax M4 raciocina em **Max** quando não recebe um nível.
 
 **Verbosity** (verbosidade) define o tamanho e o nível de detalhe das respostas: **None**, **Low**, **Medium** ou **High**. Só alguns modelos usam essa configuração.
 

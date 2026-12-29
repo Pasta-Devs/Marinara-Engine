@@ -20,7 +20,8 @@
 
 음성 서비스는 오디오를 생성합니다. Marinara는 다음 서비스를 지원합니다.
 
-- **OpenAI-compatible**: OpenAI, 또는 OpenAI의 TTS 형식을 그대로 따르는 서버입니다.
+- **OpenAI-compatible**: OpenAI의 TTS 형식을 그대로 따르는 서버입니다. 2027년 1월 6일까지는 OpenAI 자체도 쓸 수 있습니다.
+- **OpenRouter**, **Mistral**, **NanoGPT**: 이미 채팅에 쓰고 있는 계정으로 메시지를 읽어 줄 수도 있습니다. 목소리는 서비스와 모델에 따라 다릅니다.
 - **ElevenLabs**: ElevenLabs 음성 서비스입니다.
 - **PocketTTS**: 내 컴퓨터에서 직접 실행하는 무료 음성 서버입니다.
 - **xAI Voice**: xAI의 음성 서비스입니다.
@@ -45,6 +46,8 @@ Marinara는 계정의 주소, 키, 모델과 **Request timeout (seconds)**(요�
 
 고른 계정이 삭제되거나 사용할 수 없으면 행에 **The voice account is missing**이 표시되며 다른 음성 모델을 고를 때까지 읽어 주지 않습니다. Marinara가 자동으로 바꾸지는 않습니다.
 
+<a id="set-the-address-key-and-model"></a>
+
 ## 주소, 키, 모델 설정하기
 
 **Add account**(계정 추가) 창에서는 키나 주소만 묻습니다. 나중에 바꾸려면 **Connections**의 계정에서 **⋯**을 클릭한 뒤 **Edit account**(계정 편집)를 여세요.
@@ -59,6 +62,8 @@ Marinara는 계정의 주소, 키, 모델과 **Request timeout (seconds)**(요�
 | ElevenLabs | `https://api.elevenlabs.io` | `eleven_multilingual_v2` | 없음, 직접 골라야 합니다 |
 | PocketTTS | `http://localhost:8000` | `pocket-tts` | `alba` |
 | xAI Voice | `https://api.x.ai/v1` | `grok-tts` | `eve` |
+
+> **참고:** OpenAI는 2027년 1월 6일에 `tts-1`, `tts-1-hd`, `gpt-4o-mini-tts`의 제공을 종료하며, 이 형식으로 쓸 수 있는 다른 모델은 제공하지 않습니다. OpenAI를 직접 써서 메시지를 읽게 하고 있다면 그 전에 다른 음성 서비스를 고르세요. 직접 운영하는 서버는 영향을 받지 않으며 `tts-1`이라는 이름도 그대로 쓸 수 있습니다. [OpenAI의 제공 종료일](https://developers.openai.com/api/docs/deprecations)을 참고하세요.
 
 **ElevenLabs**에서는 **Model** 목록이 내 계정에서 쓸 수 있는 음성 합성 모델을 불러옵니다. 일반 음성 합성 모델을 고르세요. 모델 ID에 `ttv`가 들어간 모델은 목소리 디자인용 모델이라 글을 읽지 못합니다. 이런 모델을 고르면 재생이 실패하고, 음성 합성 모델을 쓰라는 오류가 표시됩니다.
 
@@ -98,7 +103,9 @@ Audio 계정에는 별도의 **Request timeout (seconds)**가 있습니다. 모�
 
 ### 모두에게 한 목소리
 
-**Shared voice**에서 목소리를 고르세요. 서비스의 실제 목소리 목록을 불러오려면 **Refresh voices from provider**(제공자에서 음성 새로고침) 버튼(원형 화살표 아이콘)을 클릭하세요. 연결하기 전에는 입력란이 비어 보이지 않도록 짧은 내장 목록이 표시됩니다. ElevenLabs에는 내장 목록이 없습니다. ElevenLabs나 NanoGPT에서 오류가 나면 Marinara가 그 오류를 표시합니다.
+**Shared voice**에서 목소리를 고르세요. 서비스의 실제 목소리 목록을 불러오려면 **Refresh voices from provider**(제공자에서 음성 새로고침) 버튼(원형 화살표 아이콘)을 클릭하세요. 연결하기 전에는 입력란이 비어 보이지 않도록 짧은 내장 목록이 표시됩니다. ElevenLabs에는 내장 목록이 없습니다. ElevenLabs, NanoGPT, OpenRouter, Mistral에서 오류가 나면 Marinara가 그 오류를 표시합니다.
+
+Fish S3 Pro 같은 일부 OpenRouter 모델에는 목소리 목록이 없습니다. 그러면 Marinara는 목소리를 지정하지 않고 보내며, 모델은 자체 목소리로 읽습니다.
 
 공식 PocketTTS 서버에는 목소리 목록 엔드포인트가 없으므로 Marinara가 내장 목소리를 보여 주고, 목록 옆에 다른 내장 이름이나 지원되는 음성 URL을 적을 입력란을 둡니다. 호환 래퍼 서버는 자체 목록을 돌려줄 수 있고 사용자 지정 ID나 경로도 받습니다.
 
@@ -151,7 +158,7 @@ NPC 한 명의 목소리를 직접 고르려면 Adventure journal에서 그 NPC�
 
 ## 오디오 형식과 속도
 
-**Audio format**(오디오 포맷)은 **MP3**(기본값), **WAV**, **PCM (converted to WAV for playback)**(재생을 위해 WAV로 변환) 중 하나입니다. MP3를 만들지 못하는 로컬 서버라면 WAV나 PCM을 쓰세요. ElevenLabs는 항상 MP3를 쓰므로 이 컨트롤이 숨겨집니다. xAI Voice에서는 컨트롤이 보이지만 아무 효과가 없습니다. xAI는 항상 MP3를 돌려주기 때문입니다.
+**Audio format**(오디오 포맷)은 **MP3**(기본값), **WAV**, **PCM (converted to WAV for playback)**(재생을 위해 WAV로 변환) 중 하나입니다. MP3를 만들지 못하는 로컬 서버라면 WAV나 PCM을 쓰세요. ElevenLabs는 항상 MP3를 쓰므로 이 컨트롤이 숨겨집니다. xAI Voice에서는 컨트롤이 보이지만 아무 효과가 없습니다. xAI는 항상 MP3를 돌려주기 때문입니다. 고른 형식을 OpenRouter나 Mistral 모델이 만들지 못하면 Marinara는 그 모델이 만들 수 있는 형식을 요청합니다.
 
 **Speed** 슬라이더의 범위는 음성 서비스에 따라 다릅니다.
 
@@ -161,6 +168,8 @@ NPC 한 명의 목소리를 직접 고르려면 Adventure journal에서 그 NPC�
 | PocketTTS | 호환 래퍼에서는 0.25에서 4.0. 공식 서버는 속도를 자체적으로 제어합니다. |
 | ElevenLabs | 0.7배에서 1.2배. Eleven v3와 v4 모델에는 속도 설정이 없으므로 슬라이더가 꺼집니다. |
 | xAI Voice | 0.7배에서 1.5배 |
+| OpenRouter | 모델에 따라 다릅니다. 속도 설정이 없는 모델에서는 슬라이더가 아무 효과가 없습니다. |
+| Mistral | Mistral에는 속도 설정이 없으므로 슬라이더가 아무 효과가 없습니다. |
 
 저장된 속도가 범위를 벗어나면 허용되는 가장 가까운 값으로 맞춰집니다. ElevenLabs에는 컨트롤이 두 개 더 있습니다. **Language**(언어)는 언어를 강제로 지정하거나 **Auto detect** 상태로 둡니다. **Stability**(안정성)는 표현이 풍부한 쪽에서 일관된 쪽까지 조절합니다.
 

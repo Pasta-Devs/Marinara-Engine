@@ -190,7 +190,7 @@ Marinaraは、Music DJを使わずに、新しいインストゥルメンタル�
 
 対応するAPI形式は2つあります。
 
-- **Prompt JSON → MP3 audio**(プロンプトJSON → MP3音声)は、`{ "model": "your-model", "prompt": "the requested sound", "duration": 5, "response_format": "mp3" }`をPOSTし、MP3のバイト列を受け取ります。Gameの音楽には、場面に応じた曲の長さ(デフォルトは120秒)を使います。効果音は5秒で要求します。
+- **Prompt JSON → MP3 audio**(プロンプトJSON → MP3音声)は、`{ "model": "your-model", "prompt": "the requested sound", "duration": 5, "response_format": "mp3" }`をPOSTし、MP3のバイト列を受け取ります。Gameの音楽には、場面に応じた曲の長さ(デフォルトは120秒)を使います。効果音は5秒で要求します。NanoGPTの場合は、アドレスに`https://api.nano-gpt.com/api/v1`、エンドポイントパスに`audio/speech`を使います。プロンプトは、NanoGPTが読み取るフィールドに入れて送られます。長さを指定するフィールドはないため、曲の長さは`google/lyria-4`などのモデルが決めます。
 - **Chat Completions → inline audio (ACE-Step compatible)**(Chat Completions → インライン音声(ACE-Step互換))は、`model`、ユーザーの`messages`エントリー1つ、`stream: false`、そして`duration`、`instrumental: true`、`format: "mp3"`を含む`audio_config`をPOSTします。`choices[0].message.audio`内のインラインMP3を受け取ります。形式は、base64データURLを含むACE-Stepの音声URL配列、またはbase64の`data`を含むオブジェクトです。[ACE-Step互換APIの仕様](https://github.com/ace-step/ACE-Step-1.5/blob/main/docs/en/Openrouter_API_DOC.md)を参照してください。リモートの結果URLと非同期ジョブAPIには対応していません。
 
 サーバーが実装している機能だけをオンにしてください。OpenAI互換の音声エンドポイントがあるだけでは、音楽や効果音にも対応しているとは限りません。Infermaticなどのサービスでは、これらの形式のいずれかを提供するか、アダプターを用意する必要があります。ElevenLabsやSunoAPIのネイティブな生成には、**Music & sound effects**で該当する生成元を使ってください。[アカウントのリファレンス](../connections/providers-reference.md#music--sound-effects)を参照してください。

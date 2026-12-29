@@ -323,7 +323,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 
 | Переменная | По умолчанию | Что делает |
 | --- | --- | --- |
-| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | Как часто сервер проверяет задачу Google Veo. |
+| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | Как часто сервер проверяет задачу видео в Google. |
 | `XAI_VIDEO_POLL_INTERVAL_MS` | `5000` | Как часто он проверяет задачу xAI Imagine. |
 | `OPENROUTER_VIDEO_POLL_INTERVAL_MS` | `10000` | Как часто он проверяет задачу видео в OpenRouter. |
 | `SEEDANCE_VIDEO_POLL_INTERVAL_MS` | `10000` | Как часто он проверяет задачу Seedance. |

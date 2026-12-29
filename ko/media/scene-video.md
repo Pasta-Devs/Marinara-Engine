@@ -20,16 +20,16 @@ Game mode와 **Animate illustration**(삽화 애니메이션 만들기)은 항�
 
 | 동영상 서비스 | 기본 모델 | 비고 |
 | --- | --- | --- |
-| **Google Gemini** | `gemini-omni-flash-preview` | Gemini API를 통해 Gemini Omni와 Veo 모델을 실행합니다. |
+| **Google Gemini** | `gemini-omni-1.2-flash` | Gemini API를 통해 Gemini Omni를 실행합니다. |
 | **xAI / Grok** | `grok-imagine-video-1.5` | xAI Videos API를 통한 Grok Imagine 동영상입니다. |
-| **OpenRouter** | `google/veo-3.1` | OpenRouter의 동영상 모델 ID라면 무엇이든 입력할 수 있습니다. |
+| **OpenRouter** | `google/veo-3.1` | OpenRouter가 현재 제공하는 동영상 모델을 표시합니다. |
 | **NanoGPT** | 없음, 직접 선택 | NanoGPT를 통한 동영상 모델입니다. |
 | **Atlas Cloud** | `google/veo3.1/text-to-video` | 호스팅되는 텍스트-동영상 및 이미지-동영상 모델입니다. |
 | **Seedance 2.0** | `seedance-2-0` | 텍스트, 첫 프레임, 첫 프레임과 마지막 프레임 모드를 지원합니다. |
 | **ComfyUI** | 워크플로에서 지정 | API 형식의 로컬 WAN 및 기타 동영상 워크플로입니다. |
 | **SwarmUI** | 워크플로에서 지정 | SwarmUI 서버를 통한 ComfyUI 동영상 워크플로입니다. |
 
-**Google Gemini**는 두 가지 계열을 다룹니다. **Gemini Omni**는 `gemini-omni-flash-preview`를 씁니다. **Google Veo**는 `veo-3.1-generate-preview`를 씁니다. 어느 쪽이 실행되는지는 고른 모델에 따라 정해집니다.
+Google은 2026년 10월 22일에 Veo 모델과 `gemini-omni-flash-preview`의 제공을 종료했습니다. Google 동영상 모델에 아직 이런 이름이 남아 있으면 그 모델을 열고 `gemini-omni-1.2-flash`를 고르세요.
 
 **ComfyUI**는 `http://127.0.0.1:8188`을 쓰고, API 형식의 동영상 워크플로를 **ComfyUI workflow (required)**(ComfyUI 워크플로, 필수)에 붙여넣으세요. 플레이스홀더와 출력 노드는 [ComfyUI 워크플로 설정](comfyui.md#comfyui-video-workflows)을 참고하세요.
 
@@ -51,15 +51,12 @@ Game mode와 **Animate illustration**(삽화 애니메이션 만들기)은 항�
 
 서비스별 기본 길이, 범위, 화면 비율, 해상도는 다음과 같습니다.
 
-- Gemini Omni: 10초, 1초에서 60초, 16:9, 제공자 기본 해상도.
-- Google Veo: 8초, 4초·6초·8초, 16:9, 720p.
+- Gemini Omni: 10초, 3초에서 15초, 16:9, 720p.
 - xAI / Grok: 10초, 1초에서 15초, 16:9, 720p.
-- OpenRouter: 10초, 1초에서 60초, 16:9, 720p. MiniMax Hailuo 3 Max는 5초에서 15초, Seedance 2.5는 4초에서 30초입니다.
+- OpenRouter: 10초, 16:9, 720p. 패널에서는 OpenRouter가 그 모델에 대해 제시하는 길이와 해상도를 고를 수 있습니다. OpenRouter 목록에 없는 모델에서는 1초에서 60초까지 고를 수 있습니다.
 - Atlas Cloud: 8초, 1초에서 60초, 16:9, 720p.
 - Seedance 2.0: 5초, 4초에서 15초, 16:9, 720p.
 - ComfyUI와 SwarmUI: 5초, 1초에서 60초, 16:9, 720p.
-
-Gemini Omni에는 해상도 항목이 없고, 길이는 프롬프트 글에 들어갑니다. Google Veo는 참조 이미지를 움직이게 만들 때 항상 8초로 고정합니다. 첫 프레임과 마지막 프레임을 자연스럽게 잇는 데 8초가 필요하기 때문입니다.
 
 <a id="seedance-reference-frames"></a>
 
@@ -117,10 +114,9 @@ Gallery 위쪽 동작 줄의 **Video**는 `/video`와 마찬가지로 가장 최
 
 여덟 가지 서비스 모두 이미지로 짧은 클립을 만듭니다.
 
-- **Google Gemini (Gemini Omni)**: 길이는 최대 60초이며 프롬프트에 적힙니다.
-- **Google Gemini (Veo)**: 품질이 뛰어나며 길이는 4초, 6초, 8초로 고정입니다. 이미지를 움직이게 만들 때는 8초를 씁니다.
+- **Google Gemini**: Gemini Omni를 쓰며, 3초에서 15초까지 720p 또는 1080p로 만듭니다.
 - **xAI / Grok**: 1초에서 15초까지이며, 프롬프트 길이 제한이 다른 서비스보다 짧습니다.
-- **OpenRouter**: 1초에서 60초까지이며, 내 계정이 지원하는 동영상 모델이라면 무엇이든 쓸 수 있습니다.
+- **OpenRouter**: 계정 하나로 많은 동영상 모델을 쓸 수 있습니다. Marinara는 각 모델이 무엇을 받는지 OpenRouter가 직접 제공하는 목록에서 읽고, 설정한 길이를 목록에서 가장 가까운 길이로 바꿉니다. 설정한 해상도를 모델이 제공하지 않으면 Marinara가 한 단계 높은 해상도를 씁니다. 그림은 모델이 받는 방식에 따라 첫 프레임이나 참조 이미지로 보냅니다.
 - **NanoGPT**: 1초에서 60초까지이며, 기본 모델이 없습니다.
 - **Atlas Cloud**: Atlas Cloud의 최신 동영상 카탈로그를 불러옵니다. 이미지-동영상 모델이 먼저 표시되고, 모델마다 출력 1초당 시작 가격이 붙습니다. 카탈로그를 불러오지 못하면 Marinara가 Veo 3.1과 Seedance 2.0 기본 모델을 보여 줍니다. 정확한 모델 ID를 직접 입력할 수도 있습니다. 모델별 제한은 그대로 적용됩니다.
 - **Seedance 2.0**: 4초에서 15초까지이며, 첫 프레임 방식과 첫 프레임과 마지막 프레임 방식을 지원합니다. 참조 이미지에 접근할 공개 링크가 필요합니다.
@@ -135,7 +131,7 @@ Atlas Cloud 모델이 모두 같은 설정을 받는 것은 아닙니다. Marina
 
 - 원본 그림은 그 모델이 쓰는 이미지 필드로 들어갑니다.
 - 클립 길이는 모델이 제공하는 길이 중 가장 가까운 값으로 바뀝니다. 5초나 10초만 지원하는 모델에서는 기본값 8초가 10초가 됩니다.
-- 해상도는 모델이 제공하는 단계 중 가장 가까운 값으로 바뀝니다. 픽셀 크기를 받는 모델에는 화면 비율과 해상도에 가장 가까운 `width*height`가 전달됩니다.
+- 설정한 해상도를 모델이 제공하지 않으면 한 단계 높은 해상도를 쓰고, 더 높은 것이 없으면 모델의 가장 높은 해상도를 씁니다. 픽셀 크기를 받는 모델에는 화면 비율과 해상도에 가장 가까운 `width*height`가 전달됩니다.
 - 모델에 없는 설정은 빠지므로 모델 자체의 기본값이 적용됩니다.
 
 서버 로그는 `[video-gen/atlas-cloud] fitted request`로 시작하는 줄에 바뀐 값을 모두 적습니다. 스키마를 읽을 수 없으면 Marinara는 이전과 같은 일반 요청을 보냅니다.

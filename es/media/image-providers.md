@@ -38,8 +38,6 @@ Marinara rellena por ti la dirección de cada servicio. Los servicios en la nube
 | --- | --- | --- |
 | OpenAI | Sí | Nube |
 | OpenAI (ChatGPT) | No, usa `codex login` | Nube |
-| Stability AI | Sí | Nube |
-| Together AI | Sí | Nube |
 | Arli AI | Sí | Nube |
 | NovelAI | Sí | Nube |
 | OpenRouter | Sí | Nube |
@@ -59,12 +57,12 @@ Marinara rellena por ti la dirección de cada servicio. Los servicios en la nube
 | SwarmUI | Opcional | Local |
 | Draw Things | No | Local |
 
+**Stability AI** cerró su servicio de imágenes el 10 de diciembre de 2026, y **Together AI** cierra el suyo el 4 de enero de 2027. **Add account** ya no ofrece ninguno de los dos para imágenes. Una cuenta que ya tengas muestra la fecha en su editor y en **Test**. Después de esa fecha no puede crear imágenes, así que elige otro servicio. Un servidor propio compatible con uno de estos servicios sigue funcionando.
+
 Notas sobre los servicios sencillos:
 
-- **OpenAI**: ofrece modelos DALL-E y GPT Image. Solo GPT Image 2.6 crea GIFs en bucle. Consulta [GPT Image 2.6](#gpt-image-26).
-- **Stability AI**: modelos Stable Diffusion y Stable Image.
-- **Together AI**: FLUX y otros modelos de imagen abiertos.
-- **OpenRouter**: accede a los modelos de imagen a través de la interfaz de chat o de imagen de OpenRouter, así que los modelos varían según la cuenta.
+- **OpenAI**: ofrece los modelos GPT Image. Solo GPT Image 2.6 crea GIFs en bucle. Consulta [GPT Image 2.6](#gpt-image-26).
+- **OpenRouter**: muchos modelos de imagen en una sola cuenta. Marinara lee en la lista del propio OpenRouter lo que acepta cada modelo y envía el tamaño, la relación de aspecto y tantas imágenes de referencia como admita el modelo. Un modelo con **Custom parameters** (Parámetros personalizados) conserva el formato de solicitud que tenía antes, así que tus parámetros siguen siendo válidos. Solo una imagen con fondo transparente usa el formato nuevo.
 - **xAI / Grok**: usa Grok Imagine.
 - **NanoGPT**: es un agregador, así que usa su lista de modelos. Marinara envía a cada modelo los tamaños que NanoGPT indica para él, por ejemplo `1.5k` con una relación de aspecto en lugar de `1344x768`, y solo tantas imágenes de referencia como acepte el modelo. Si un modelo rechaza un prompt negativo, Marinara dibuja la imagen sin él y registra una advertencia en el servidor.
 - **Pollinations**: la forma más rápida de probar la generación de imágenes. No necesita cuenta.
@@ -72,7 +70,7 @@ Notas sobre los servicios sencillos:
 - **SD Web UI** y **Draw Things**: inicia el software con su interfaz de aplicación activada. Marinara trata Draw Things como un servidor AUTOMATIC1111 (la app se ejecuta en macOS o iOS).
 - **Block Entropy**: Marinara no tiene un manejador dedicado, así que envía solicitudes compatibles con OpenAI. La compatibilidad no está confirmada. Pruébalo con **Test image** antes de depender de él.
 
-Si rellenas tú la dirección de una cuenta **OpenAI**, **xAI / Grok**, **Together AI** u **OpenAI-compatible** (Compatible con OpenAI), escribe la que indique la documentación del servicio. Marinara añade `/images/generations` al final, o `/images/edits` cuando envía imágenes de referencia, y conserva una cadena de consulta como `?api-version=…`. Una dirección sin ruta, como `https://example.com`, recibe `/v1/images/generations`. Una dirección que ya termina en `/images/generations` o `/images/edits` se usa tal cual, y su última parte cambia entre las dos según haga falta. Dos excepciones: una dirección de NanoGPT como `https://nano-gpt.com/api/v1` va a `/v1/images/generations` de NanoGPT, y un modelo de imagen de Gemini en una cuenta **OpenAI-compatible** va en su lugar a `/chat/completions` en esa dirección.
+Si rellenas tú la dirección de una cuenta **OpenAI**, **xAI / Grok** u **OpenAI-compatible** (Compatible con OpenAI), escribe la que indique la documentación del servicio. Marinara añade `/images/generations` al final, o `/images/edits` cuando envía imágenes de referencia, y conserva una cadena de consulta como `?api-version=…`. Una dirección sin ruta, como `https://example.com`, recibe `/v1/images/generations`. Una dirección que ya termina en `/images/generations` o `/images/edits` se usa tal cual, y su última parte cambia entre las dos según haga falta. Dos excepciones: una dirección de NanoGPT como `https://nano-gpt.com/api/v1` va a `/v1/images/generations` de NanoGPT, y un modelo de imagen de Gemini en una cuenta **OpenAI-compatible** va en su lugar a `/chat/completions` en esa dirección.
 
 ## Servicios con configuración especial
 
@@ -117,6 +115,8 @@ Ejecuta modelos de Stable Diffusion alojados. Un modelo es obligatorio, así que
 
 NovelAI se centra en el arte de estilo anime. Con los modelos V4, V4.5 y V5, Marinara envía prompts de personaje nativos para los storyboards, las escenas del Illustrator y las imágenes de Professor Mari, uno por cada personaje visible, incluso cuando solo hay uno visible. Un prompt de personaje incluye una posición solo cuando la escena tiene una disposición clara; si no, NovelAI coloca a los personajes por su cuenta. Las imágenes de referencia precisas funcionan en los modelos V4.5 y V5.
 
+`nai-diffusion-5-full-medium` es V5 Full con el nivel de esfuerzo Medium de NovelAI. NovelAI fija los pasos, el muestreador, el programa de ruido y el reescalado de la guía de ese modelo y no acepta que indiques contenido no deseado, así que Marinara omite tus valores para esos ajustes y tu prompt negativo.
+
 ### Venice.ai
 
 Marinara usa el endpoint de imagen nativo de Venice, desactiva el desenfoque opcional del modo seguro de Venice y asigna los tamaños solicitados al formato de tamaño de cada modelo. La propia política de Venice o los límites del modelo aún pueden rechazar una solicitud.
@@ -127,11 +127,11 @@ Usa una API key general de Z.AI. Las claves del GLM Coding Plan y la dirección 
 
 ### Atlas Cloud
 
-Marinara carga el catálogo actual de modelos de texto a imagen y de imagen a imagen de Atlas Cloud. Si no puede, muestra una lista inicial (Nano Banana, Gemini Flash Image, FLUX 1.1 Pro). Siempre puedes escribir un ID de modelo exacto. Los trabajos se ejecutan de forma asíncrona, así que Marinara inicia el trabajo y consulta su estado hasta que la imagen está lista. Las imágenes de referencia se envían a los ID de modelo que indican un comportamiento de imagen a imagen, edición o Kontext. Los esquemas de los modelos de Atlas difieren, así que consulta la documentación de Atlas Cloud del modelo para otros ID.
+Marinara carga el catálogo actual de modelos de texto a imagen y de imagen a imagen de Atlas Cloud. Si no puede, muestra una lista inicial (Nano Banana, Gemini Flash Image, FLUX 1.1 Pro). Siempre puedes escribir un ID de modelo exacto. Los trabajos se ejecutan de forma asíncrona, así que Marinara inicia el trabajo y consulta su estado hasta que la imagen está lista. Antes de cada solicitud, Marinara lee la lista de entradas publicada del modelo y envía la relación de aspecto, la resolución y las imágenes de referencia de la forma en que el modelo las acepta. Las imágenes de referencia se envían a los modelos de edición, de imagen a imagen, de referencia a imagen y Kontext. Para usarlas con Nano Banana 3 o FLUX 3.1, elige el ID de modelo que termina en `/edit`.
 
 ### fal.ai
 
-Crea una API key en [fal.ai](https://fal.ai/dashboard/keys). La lista inicial tiene `fal-ai/flux/schnell` y `fal-ai/flux/dev`. Puedes escribir otro ID de endpoint de texto a imagen con una entrada y una salida compatibles. **Test**, en el menú **⋯** de la cuenta, solo comprueba la configuración. **Test image** envía una solicitud real y usa crédito de fal.ai.
+Crea una API key en [fal.ai](https://fal.ai/dashboard/keys). La lista inicial tiene FLUX.1, FLUX 3.1, Nano Banana 3 y Muse Image 2. Puedes escribir otro ID de endpoint de texto a imagen con una entrada y una salida compatibles. **Test**, en el menú **⋯** de la cuenta, solo comprueba la configuración. **Test image** envía una solicitud real y usa crédito de fal.ai.
 
 Marinara envía el prompt y los tamaños, y descarga la primera imagen devuelta. Los prompts negativos se añaden como texto. Usa **Custom parameters** para opciones del modelo como `seed`, `num_inference_steps` o `image_size`. Usa solicitudes síncronas de texto a imagen, no envía imágenes de referencia y no reanuda trabajos interrumpidos. Consulta la [referencia de la API](https://fal.ai/models/fal-ai/flux/schnell/api) del modelo.
 
@@ -223,7 +223,7 @@ NovelAI también tiene el ajuste **Background dataset for backgrounds** (Conjunt
 
 Los sprites y las hojas de stickers o emojis se ven mejor con un fondo transparente. Cada modelo de imágenes tiene un ajuste **Transparent backgrounds** (Fondos transparentes) que indica si puede dibujarlo:
 
-- **Automatic** (Automático), el valor predeterminado, usa lo que Marinara sabe del modelo. Muestra **Automatic (supported)** (Automático: compatible) para GPT Image 1, 1.5, 2.5 y 2.6 en OpenAI, OpenRouter o OpenAI (ChatGPT), y para NovelAI V5 (Full o Curated) en el propio servicio de NovelAI. Muestra **Automatic (not supported)** (Automático: no compatible) para todos los demás, incluido GPT Image 2.
+- **Automatic** (Automático), el valor predeterminado, usa lo que Marinara sabe del modelo. Muestra **Automatic (supported)** (Automático: compatible) para GPT Image 1, 1.5, 2.5 y 2.6 en OpenAI, OpenRouter o OpenAI (ChatGPT), para NovelAI V5 (Full o Curated) en el propio servicio de NovelAI, y para Nano Banana 3, Riverflow Pro 2.5 y posteriores, MAI Image 2.7 y Seedream 5.0 y 5.5 en OpenRouter. Muestra **Automatic (not supported)** (Automático: no compatible) para todos los demás, incluido GPT Image 2.
 - **Supported** (Compatible): el modelo o flujo de trabajo devuelve imágenes con un fondo realmente transparente, por ejemplo un flujo de ComfyUI que quita el fondo antes de guardar.
 - **Not supported** (No compatible): usa siempre el color plano que Marinara elimina, incluso en un modelo que podría hacerlo mejor.
 
@@ -245,12 +245,12 @@ Una imagen de referencia es una imagen existente que envías con tu prompt para 
 | xAI / Grok | Hasta 3 |
 | NanoGPT | Hasta 3, dentro del límite del modelo. Ninguna para los modelos de texto a imagen |
 | ComfyUI, RunPod Serverless (ComfyUI), SwarmUI | Hasta 4, mediante marcadores de posición del flujo de trabajo |
-| Stability AI, Arli AI, SD Web UI, Draw Things | Solo la primera imagen, como imagen a imagen |
-| Atlas Cloud | La primera imagen, para ID de modelo compatibles de imagen a imagen, edición o Kontext |
+| Arli AI, SD Web UI, Draw Things | Solo la primera imagen, como imagen a imagen |
+| Atlas Cloud | Solo modelos que editan imágenes, hasta el límite del modelo |
 | SpicyAPI | Solo modelos de edición, hasta el límite del modelo, reducidas para que quepan |
-| OpenRouter | GPT Image: hasta 16. Krea, Seedream y similares: 1. Otros: sin límite |
+| OpenRouter | Hasta el límite que OpenRouter indica para el modelo |
 | Venice.ai, Z.AI | No compatible con texto a imagen |
-| Together AI, Pollinations, Stable Horde, fal.ai | No compatible |
+| Pollinations, Stable Horde, fal.ai | No compatible |
 
 Las referencias precisas de NovelAI funcionan con los modelos V4.5 y V5, como `nai-diffusion-4-5-full` o `nai-diffusion-5-full`. En un modelo anterior, Marinara genera sin las referencias y registra una advertencia en el servidor. V5 no tiene fidelidad de estilo, así que ignora **Style fidelity (V4.5 only)**. NovelAI cobra 5 Anlas por cada imagen de referencia, en cada imagen que generas.
 

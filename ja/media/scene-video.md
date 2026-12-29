@@ -20,16 +20,16 @@ Game modeと**Animate illustration**は必ず画像から始まるため、先�
 
 | 動画サービス | デフォルトのモデル | 備考 |
 | --- | --- | --- |
-| **Google Gemini** | `gemini-omni-flash-preview` | Gemini API経由でGemini OmniとVeoのモデルを実行します。 |
+| **Google Gemini** | `gemini-omni-1.2-flash` | Gemini API経由でGemini Omniを実行します。 |
 | **xAI / Grok** | `grok-imagine-video-1.5` | xAI Videos API経由のGrok Imagine動画です。 |
-| **OpenRouter** | `google/veo-3.1` | OpenRouterの動画モデルIDを自由に入力できます。 |
+| **OpenRouter** | `google/veo-3.1` | OpenRouterが現在提供している動画モデルを一覧表示します。 |
 | **NanoGPT** | なし、自分で選ぶ | NanoGPT経由の動画モデルです。 |
 | **Atlas Cloud** | `google/veo3.1/text-to-video` | ホストされた、テキストから動画、画像から動画のモデルです。 |
 | **Seedance 2.0** | `seedance-2-0` | テキスト、最初のフレーム、最初と最後のフレームの各モードに対応します。 |
 | **ComfyUI** | ワークフローで指定 | ローカルのWANなど、API形式の動画ワークフローです。 |
 | **SwarmUI** | ワークフローで指定 | SwarmUIサーバー経由で実行するComfyUIの動画ワークフローです。 |
 
-**Google Gemini**は2つのファミリーを扱います。**Gemini Omni**は`gemini-omni-flash-preview`を、**Google Veo**は`veo-3.1-generate-preview`を使います。どちらが動くかは、選んだモデルで決まります。
+Googleは2026年10月22日に、Veoのモデルと`gemini-omni-flash-preview`の提供を終了しました。Googleの動画モデルにまだこれらの名前が残っている場合は、そのモデルを開いて`gemini-omni-1.2-flash`を選んでください。
 
 **ComfyUI**では`http://127.0.0.1:8188`を使い、API形式の動画ワークフローを**ComfyUI workflow (required)**(ComfyUIワークフロー、必須)に貼り付けます。プレースホルダーと出力ノードについては、[ComfyUIワークフローの設定](comfyui.md#comfyui-video-workflows)を参照してください。
 
@@ -51,15 +51,12 @@ Game modeと**Animate illustration**は必ず画像から始まるため、先�
 
 サービスごとのデフォルトの長さ、範囲、アスペクト比、解像度は次のとおりです。
 
-- Gemini Omni: 10秒、1秒から60秒、16:9、プロバイダーのデフォルトの解像度
-- Google Veo: 8秒、4秒か6秒か8秒、16:9、720p
+- Gemini Omni: 10秒、3秒から15秒、16:9、720p
 - xAI / Grok: 10秒、1秒から15秒、16:9、720p
-- OpenRouter: 10秒、1秒から60秒、16:9、720p。MiniMax Hailuo 3 Maxは5秒から15秒、Seedance 2.5は4秒から30秒
+- OpenRouter: 10秒、16:9、720p。パネルでは、OpenRouterがそのモデルについて示している長さと解像度を選べます。OpenRouterの一覧にないモデルでは、1秒から60秒を選べます。
 - Atlas Cloud: 8秒、1秒から60秒、16:9、720p
 - Seedance 2.0: 5秒、4秒から15秒、16:9、720p
 - ComfyUIとSwarmUI: 5秒、1秒から60秒、16:9、720p
-
-Gemini Omniには解像度の欄がなく、長さはプロンプトの文章に書き込まれます。Google Veoは、参照画像を動かすときに必ず8秒になります。最初と最後のフレームをつなぐのに8秒必要だからです。
 
 <a id="seedance-reference-frames"></a>
 
@@ -117,10 +114,9 @@ Gallery上部の操作列にある**Video**は、`/video`と同じく、最新�
 
 8つのサービスはいずれも、画像から短いクリップを作ります。
 
-- **Google Gemini (Gemini Omni)**: 最長60秒。長さはプロンプトに書き込まれます。
-- **Google Gemini (Veo)**: 品質が高く、長さは4秒、6秒、8秒のいずれかに固定されます。画像を動かすときは8秒を使います。
+- **Google Gemini**: Gemini Omniを使います。3秒から15秒で、解像度は720pか1080pです。
 - **xAI / Grok**: 1秒から15秒。プロンプトの上限がほかより短めです。
-- **OpenRouter**: 1秒から60秒。自分のアカウントで使える動画モデルを自由に使えます。
+- **OpenRouter**: 1つのアカウントで多くの動画モデルを使えます。Marinaraは、各モデルが受け付ける内容をOpenRouter自身の一覧から読み取り、設定した長さを、一覧にあるいちばん近い長さに変更します。設定した解像度にモデルが対応していない場合、Marinaraは1段階上の解像度を使います。画像は、モデルが受け付ける方法に合わせて、最初のフレームか参照画像として送ります。
 - **NanoGPT**: 1秒から60秒。デフォルトのモデルはありません。
 - **Atlas Cloud**: Atlas Cloudの最新の動画カタログを読み込み、画像から動画のモデルを先に表示します。各モデルには、出力1秒あたりの開始価格が表示されます。読み込めない場合、MarinaraはVeo 3.1とSeedance 2.0の初期モデルを表示します。正確なモデルIDを入力することもできます。モデルの制限は引き続き適用されます。
 - **Seedance 2.0**: 4秒から15秒。最初のフレームのモードと、最初と最後のフレームのモードがあります。参照画像への公開リンクが必要です。
@@ -135,7 +131,7 @@ Atlas Cloudのモデルが受け付ける設定は一律ではありません。
 
 - Marinaraは、元の画像をそのモデルが使う画像フィールドに入れます。
 - Marinaraは、クリップの長さをモデルが対応する長さのうち最も近い値に変更します。5秒または10秒だけに対応するモデルでは、デフォルトの8秒は10秒になります。
-- Marinaraは、解像度をモデルが対応する段階のうち最も近いものに変更します。ピクセル単位のサイズを受け付けるモデルには、アスペクト比と解像度に最も近い`width*height`が送られます。
+- 設定した解像度にモデルが対応していない場合、Marinaraは1段階上の解像度を使い、それより上がなければ最も高い解像度を使います。ピクセル単位のサイズを受け付けるモデルには、アスペクト比と解像度に最も近い`width*height`が送られます。
 - Marinaraは、モデルが対応していない設定を省くため、モデルのデフォルトが使われます。
 
 変更された値はすべて、サーバーログの`[video-gen/atlas-cloud] fitted request`で始まる行に記録されます。スキーマを読み取れない場合、Marinaraは従来と同じ汎用リクエストを送ります。

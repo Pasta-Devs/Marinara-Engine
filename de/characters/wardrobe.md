@@ -152,7 +152,7 @@ Bei eingeschaltetem **Avatar-Referenzen senden** senden Illustrator, Selfies und
 
 - Für Illustrator richten sie sich nach **Referenzbilder senden an**, damit auch sein Prompt-Schreiber sie sehen kann. Siehe [Illustrator](../media/illustrator-agent.md). Selfies senden sie immer wie den Avatar an das Bildmodell.
 - Das eigene Bild jedes Charakters wird zuerst gesendet. Outfit-Bilder nutzen die verbleibenden Referenzplätze.
-- Ein Bilddienst, der das Bild aus seiner ersten Referenz erstellt, etwa Stability AI, bekommt nur das erste Referenzbild einer Verwandlung.
+- Ein Bilddienst, der das Bild aus seiner ersten Referenz erstellt, etwa Arli AI, bekommt nur das erste Referenzbild einer Verwandlung.
 - Ein Clip, dessen erstes Bild der Avatar ist, sendet keine Garderobenbilder: Er beginnt mit dem Avatar oder, falls keiner vorhanden ist, mit einem Sprite.
 - Beim Neugenerieren eines Bildes werden dieselben Bilder erneut gesendet, sofern die dabei verwendete Verbindung sie annimmt. Eine Verbindung, die mit ihrer ersten Referenz beginnt, erhält nur die Verwandlungsbilder.
 - Exportierte Karten enthalten die Bilder.

@@ -323,7 +323,7 @@ As contas de vídeo são configuradas dentro do aplicativo. Estas configuraçõe
 
 | Variável | Padrão | O que faz |
 | --- | --- | --- |
-| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | De quanto em quanto tempo o servidor consulta uma tarefa do Google Veo. |
+| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | De quanto em quanto tempo o servidor consulta uma tarefa de vídeo do Google. |
 | `XAI_VIDEO_POLL_INTERVAL_MS` | `5000` | De quanto em quanto tempo ele consulta uma tarefa do xAI Imagine. |
 | `OPENROUTER_VIDEO_POLL_INTERVAL_MS` | `10000` | De quanto em quanto tempo ele consulta uma tarefa de vídeo do OpenRouter. |
 | `SEEDANCE_VIDEO_POLL_INTERVAL_MS` | `10000` | De quanto em quanto tempo ele consulta uma tarefa do Seedance. |

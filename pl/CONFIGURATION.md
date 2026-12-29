@@ -323,7 +323,7 @@ Konta wideo konfiguruje się w aplikacji. Te ustawienia tylko dostrajają zadani
 
 | Zmienna | Domyślnie | Do czego służy |
 | --- | --- | --- |
-| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | Jak często serwer sprawdza zadanie Google Veo. |
+| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | Jak często serwer sprawdza zadanie wideo w Google. |
 | `XAI_VIDEO_POLL_INTERVAL_MS` | `5000` | Jak często sprawdza zadanie xAI Imagine. |
 | `OPENROUTER_VIDEO_POLL_INTERVAL_MS` | `10000` | Jak często sprawdza zadanie wideo w OpenRouter. |
 | `SEEDANCE_VIDEO_POLL_INTERVAL_MS` | `10000` | Jak często sprawdza zadanie Seedance. |

@@ -68,7 +68,7 @@ Marinara 内置了 10 套风格方案，默认使用 **Auto**。每一套都可�
 - **Hybrid**(混合)：句子和标签混用，通用场合的稳妥选择。
 - **Danbooru tags**(Danbooru 标签)：逗号分隔的 Danbooru 风格短标签。最适合 Illustrious、Pony、NovelAI 这类动漫 SDXL checkpoint。
 - **Tags**(标签)：逗号分隔的短关键词，不遵循 Danbooru 那套约定。
-- **Natural language**(自然语言)：普通句子。最适合读散文的模型，比如 DALL-E 和 Z-Image Turbo 系列。
+- **Natural language**(自然语言)：普通句子。最适合读散文的模型，比如 GPT Image 和 Z-Image Turbo 系列。
 - **Off**：按原顺序保留拼接后的提示词文本，包括重复标签。图像模型需要精确的标签顺序时，选择这一项。
 
 ### 提示词语法：Off

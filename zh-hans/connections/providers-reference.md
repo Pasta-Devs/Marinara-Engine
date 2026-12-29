@@ -58,7 +58,7 @@
 
 ### OpenAI
 
-**OpenAI** 提供 GPT 系列模型。要生成 DALL-E 图像，添加 **OpenAI**，在同一个账号上选择 **Image**(图像) 模型。其他用同一个密钥生成图像的服务也是这样。
+**OpenAI** 提供 GPT 系列模型。要生成 GPT Image 图像，添加 **OpenAI**，在同一个账号上选择 **Image**(图像) 模型。其他用同一个密钥生成图像的服务也是这样。
 
 ### Anthropic
 
@@ -143,7 +143,7 @@ OpenAI 自己运行 GPT-5.6 及更新版本时，聊天历史会一直留在缓�
 
 **Z.AI** 通过自有 API 提供 GLM 模型（GLM 5.4、GLM 5.3、GLM 5.3 Flash 及更早的模型）。GLM 5.2、5.3 和 5.4 模型接受 **Max**(最大) 推理级别。默认地址是按用量付费的端点。Z.AI 的 Coding Plan 使用另一个端点，所以 Coding Plan 的密钥在这里可能用不了。
 
-GLM 5.4 只在 GLM Coding Plan 里提供。要使用它，把账号的 **Address** 设为 `https://api.z.ai/api/coding/paas/v4`。
+要使用 GLM Coding Plan 的密钥，把账号的 **Address** 设为 `https://api.z.ai/api/coding/paas/v4`。
 
 GLM 5.3 和 GLM 5.4 始终会思考，所以 Marinara 发送给它们的 **Reasoning effort**(推理强度) 会是 **Low**、**High** 或 **Max**，绝不会是 **Off**(关闭)。
 
@@ -177,7 +177,7 @@ DeepSeek 在高峰时段以外按半价收费。想查看现在适用哪种价�
 
 ## 图像与视频
 
-在 **Add account** 中点击 **Image** 或 **Video**，即可列出这些按钮。每个按钮都有自己的地址，以及自己那套是否需要密钥的规则。这些按钮包括 Stability AI、Together AI、NovelAI、Venice.ai、Atlas Cloud、fal.ai、SpicyAPI、Pollinations、Stable Horde、Seedance 2.0、Block Entropy，以及自己运行的服务器：ComfyUI、SD Web UI (AUTOMATIC1111 / Forge)、SwarmUI、RunPod Serverless (ComfyUI) 和 Draw Things。Draw Things、ComfyUI、SwarmUI、SD Web UI 和 RunPod 带有 **Self-hosted**(自托管) 标签。
+在 **Add account** 中点击 **Image** 或 **Video**，即可列出这些按钮。每个按钮都有自己的地址，以及自己那套是否需要密钥的规则。这些按钮包括 NovelAI、Venice.ai、Atlas Cloud、fal.ai、SpicyAPI、Pollinations、Stable Horde、Seedance 2.0、Block Entropy，以及自己运行的服务器：ComfyUI、SD Web UI (AUTOMATIC1111 / Forge)、SwarmUI、RunPod Serverless (ComfyUI) 和 Draw Things。Draw Things、ComfyUI、SwarmUI、SD Web UI 和 RunPod 带有 **Self-hosted**(自托管) 标签。
 
 OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视频模型，来自你在该服务上的聊天账号。先添加聊天账号，再在上面选择 **Image** 或 **Video**(视频) 模型。
 
@@ -196,11 +196,11 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视�
 | 来源 | 说明 |
 | --- | --- |
 | ElevenLabs | 角色声音和旁白。 |
-| OpenAI-compatible | OpenAI，或任何照搬 OpenAI 语音格式的服务器。它的地址可以是以 `/audio/speech` 结尾的完整语音 URL。 |
+| OpenAI-compatible | 任何照搬 OpenAI 语音格式的服务器，以及 OpenRouter、Mistral 和 NanoGPT。它的地址可以是以 `/audio/speech` 结尾的完整语音 URL。 |
 | PocketTTS | 一个在你自己电脑上运行的免费语音服务器。 |
 | xAI Voice | xAI 的语音服务。 |
 
-**Add** 中的 **Voice** 类型按钮会列出 **ElevenLabs**、**PocketTTS**、**Own speech server**(自有语音服务器)，你的电脑能运行时还会列出 **Built-in model (TTS)**(内置模型)，此外还有密钥同时可用于语音的聊天服务：OpenAI、xAI 和 NanoGPT。**Own speech server** 是你自己运行的 OpenAI 兼容语音服务器，例如 Kokoro 或 AllTalk，需要填写 **Server address**(服务器地址)，密钥可选。见[你自己的语音服务器](../media/tts-setup.md#your-own-speech-server)。
+**Add** 中的 **Voice** 类型按钮会列出 **ElevenLabs**、**PocketTTS**、**Own speech server**(自有语音服务器)，你的电脑能运行时还会列出 **Built-in model (TTS)**(内置模型)，此外还有密钥同时可用于语音的聊天服务：OpenRouter、Mistral、xAI 和 NanoGPT。OpenAI 不在其中，因为它将于 2027 年 1 月 6 日[停用自己的语音模型](../media/tts-setup.md#set-the-address-key-and-model)。**Own speech server** 是你自己运行的 OpenAI 兼容语音服务器，例如 Kokoro 或 AllTalk，需要填写 **Server address**(服务器地址)，密钥可选。见[你自己的语音服务器](../media/tts-setup.md#your-own-speech-server)。
 
 每个来源都会填好默认的地址和模型。**Default voice**(默认声音) 是在没有设置更具体的声音（比如单个角色的声音）时使用的声音。**Request timeout (seconds)**(请求超时，单位为秒) 是 Marinara 等待一句语音的时长。语音服务器较慢时调高它。
 
@@ -214,7 +214,7 @@ OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视�
 
 可用的服务：
 
-- **ElevenLabs**：默认地址 `https://api.elevenlabs.io`。需要 ElevenLabs 密钥。音乐和音效有各自的模型字段。
+- **ElevenLabs**：默认地址 `https://api.elevenlabs.io`。需要 ElevenLabs 密钥。音乐和音效有各自的模型字段。ElevenLabs 将于 2027 年 1 月 31 日移除 `music_v1`，于 2027 年 3 月 1 日移除 `eleven_text_to_sound_v2`。如果你的账号里填的仍是其中之一，Marinara 会改为请求 `music_v2_5` 或 `eleven_text_to_sound_v3`，你已有的曲目会保留。
 - **SunoAPI**：默认地址 `https://apibox.erweima.ai`。需要 [sunoapi.org](https://sunoapi.org/) 的密钥；开启音乐时，还需要一个公开的 HTTPS **SunoAPI music callback URL**(SunoAPI 音乐回调 URL)。这是 SunoAPI 自己的服务，不是用 Suno 订阅账号登录。
 - **Custom compatible server**(自定义兼容服务器)（在 **Add account** 里叫 **Own music server**）：你服务器的地址。需要明确的音乐或音效端点路径，以及受支持的请求格式。见[兼容音频协议](../media/music.md#game-music-and-sound-effects-on-a-compatible-audio-server)。
 

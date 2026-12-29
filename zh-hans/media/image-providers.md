@@ -38,8 +38,6 @@ API 密钥是服务给你的一串秘密代码，Marinara 靠它使用你的账�
 | --- | --- | --- |
 | OpenAI | 需要 | 云端 |
 | OpenAI (ChatGPT) | 不需要，改用 `codex login` 登录 | 云端 |
-| Stability AI | 需要 | 云端 |
-| Together AI | 需要 | 云端 |
 | Arli AI | 需要 | 云端 |
 | NovelAI | 需要 | 云端 |
 | OpenRouter | 需要 | 云端 |
@@ -59,12 +57,12 @@ API 密钥是服务给你的一串秘密代码，Marinara 靠它使用你的账�
 | SwarmUI | 可选 | 本地 |
 | Draw Things | 不需要 | 本地 |
 
+**Stability AI** 已于 2026 年 12 月 10 日终止图像服务，**Together AI** 将于 2027 年 1 月 4 日终止图像服务。**Add account** 不再为图像提供这两项服务。已有的账号会在编辑器和 **Test**(测试) 里显示终止日期。过了这个日期就无法再生成图片，所以请换一个服务。如果你自己的服务器采用与其中某个服务相同的工作方式，则可以继续使用。
+
 简单服务的说明：
 
-- **OpenAI**：提供 DALL-E 和 GPT Image 系列模型。只有 GPT Image 2.6 能生成循环播放的 GIF。见 [GPT Image 2.6](#gpt-image-26)。
-- **Stability AI**：Stable Diffusion 和 Stable Image 系列模型。
-- **Together AI**：FLUX 以及其他开源图像模型。
-- **OpenRouter**：通过 OpenRouter 的聊天接口或图像接口调用图像模型，所以具体能用哪些模型因账号而异。
+- **OpenAI**：提供 GPT Image 系列模型。只有 GPT Image 2.6 能生成循环播放的 GIF。见 [GPT Image 2.6](#gpt-image-26)。
+- **OpenRouter**：一个账号就能使用许多图像模型。Marinara 会读取 OpenRouter 自己的列表，了解每个模型接受哪些内容，然后发送尺寸、宽高比，以及不超过模型上限的参考图。设置了 **Custom parameters**(自定义参数) 的模型沿用原来的请求格式，所以你的参数仍然适用。对这类模型来说，只有透明背景的图片才使用新格式。
 - **xAI / Grok**：使用 Grok Imagine。
 - **NanoGPT**：一个聚合平台，所以要用它的模型列表。Marinara 会给每个模型发送 NanoGPT 为它列出的尺寸，例如用 `1.5k` 加宽高比，而不是 `1344x768`；参考图也只发送模型能接受的数量。如果某个模型拒绝负面提示词，Marinara 会不带负面提示词生成图片，并在服务器上记录一条警告。
 - **Pollinations**：想试试图像生成，这是最快的办法。不需要账号。
@@ -72,7 +70,7 @@ API 密钥是服务给你的一串秘密代码，Marinara 靠它使用你的账�
 - **SD Web UI** 和 **Draw Things**：启动软件时要开启它的应用接口。Marinara 把 Draw Things 当作 AUTOMATIC1111 服务器来对待（这个应用运行在 macOS 或 iOS 上）。
 - **Block Entropy**：Marinara 没有为它专门写处理逻辑，所以按 OpenAI 兼容格式发送请求。实际兼容性尚未确认。正式使用前先用 **Test image** 测一下。
 
-**OpenAI**、**xAI / Grok**、**Together AI** 和 **OpenAI-compatible**(OpenAI 兼容) 账号的地址如果要自己填写，照服务文档给出的填写即可。Marinara 会在末尾加上 `/images/generations`，发送参考图时则加上 `/images/edits`，并保留 `?api-version=…` 这样的查询字符串。没有路径的地址，例如 `https://example.com`，会加上 `/v1/images/generations`。已经以 `/images/generations` 或 `/images/edits` 结尾的地址按原样使用，只在需要时把最后一段在两者之间切换。有两个例外：NanoGPT 的地址，例如 `https://nano-gpt.com/api/v1`，会发到 NanoGPT 的 `/v1/images/generations`；**OpenAI-compatible** 账号上的 Gemini 图像模型则改为发到该地址的 `/chat/completions`。
+**OpenAI**、**xAI / Grok** 和 **OpenAI-compatible**(OpenAI 兼容) 账号的地址如果要自己填写，照服务文档给出的填写即可。Marinara 会在末尾加上 `/images/generations`，发送参考图时则加上 `/images/edits`，并保留 `?api-version=…` 这样的查询字符串。没有路径的地址，例如 `https://example.com`，会加上 `/v1/images/generations`。已经以 `/images/generations` 或 `/images/edits` 结尾的地址按原样使用，只在需要时把最后一段在两者之间切换。有两个例外：NanoGPT 的地址，例如 `https://nano-gpt.com/api/v1`，会发到 NanoGPT 的 `/v1/images/generations`；**OpenAI-compatible** 账号上的 Gemini 图像模型则改为发到该地址的 `/chat/completions`。
 
 ## 需要特别设置的服务
 
@@ -117,6 +115,8 @@ OpenAI 允许更多帧，但没有公布一个 GIF 最多可以有多少像素�
 
 NovelAI 专注于动漫风格的图像。使用 V4、V4.5 和 V5 模型时，Marinara 会为分镜、Illustrator 场景和 Professor Mari 的图片，给每个可见角色发送一条原生角色提示词，只有一个角色时也一样。只有场景布局清晰时，提示词才会带位置；否则由 NovelAI 自己安排角色。精确参考图可以在 V4.5 和 V5 模型上使用。
 
+`nai-diffusion-5-full-medium` 是以 NovelAI 的 Medium 强度（effort）运行的 V5 Full。它的步数、采样器、噪声调度和引导重缩放都由 NovelAI 设定，也不接受你填写的负面内容（undesired content），因此 Marinara 不会发送你为这些项设置的值，也不会发送你的负面提示词。
+
 ### Venice.ai
 
 Marinara 使用 Venice 的原生图像端点，会关闭 Venice 可选的安全模式模糊处理，并把请求的尺寸换算成各模型所用的尺寸格式。Venice 自己的策略或模型限制仍可能拒绝请求。
@@ -127,11 +127,11 @@ Marinara 使用 Venice 的原生图像端点，会关闭 Venice 可选的安全�
 
 ### Atlas Cloud
 
-Marinara 会加载 Atlas Cloud 当前的文生图和图生图模型目录。加载不了时，会显示一份初始列表（Nano Banana、Gemini Flash Image、FLUX 1.1 Pro）。你也可以随时输入准确的模型 ID。任务以异步方式运行，所以 Marinara 会先启动任务，再轮询到图像就绪为止。ID 表明支持图生图、编辑或 Kontext 的模型会收到参考图。Atlas 各模型的输入结构不同，使用其他 ID 时，请查看该模型的 Atlas Cloud 文档。
+Marinara 会加载 Atlas Cloud 当前的文生图和图生图模型目录。加载不了时，会显示一份初始列表（Nano Banana、Gemini Flash Image、FLUX 1.1 Pro）。你也可以随时输入准确的模型 ID。任务以异步方式运行，所以 Marinara 会先启动任务，再轮询到图像就绪为止。每次请求前，Marinara 都会读取该模型公布的输入项列表，并按模型接受的方式发送宽高比、分辨率和参考图。参考图会发给编辑、图生图、参考生图和 Kontext 模型。要在 Nano Banana 3 或 FLUX 3.1 上使用参考图，请选择以 `/edit` 结尾的模型 ID。
 
 ### fal.ai
 
-在 [fal.ai](https://fal.ai/dashboard/keys) 创建 API 密钥。初始列表提供 `fal-ai/flux/schnell` 和 `fal-ai/flux/dev`。也可以输入其他文生图端点 ID，只要输入和输出兼容就行。账号 **⋯** 菜单里的 **Test** 只检查配置。**Test image** 会发送真实请求，消耗 fal.ai 额度。
+在 [fal.ai](https://fal.ai/dashboard/keys) 创建 API 密钥。初始列表提供 FLUX.1、FLUX 3.1、Nano Banana 3 和 Muse Image 2。也可以输入其他文生图端点 ID，只要输入和输出兼容就行。账号 **⋯** 菜单里的 **Test** 只检查配置。**Test image** 会发送真实请求，消耗 fal.ai 额度。
 
 Marinara 发送提示词和尺寸，然后下载返回的第一张图像。负面提示词会以文字形式追加。模型选项（例如 `seed`、`num_inference_steps` 或 `image_size`）用 **Custom parameters** 设置。它使用同步的文生图请求，不发送参考图，也不会恢复中断的任务。见该模型的 [API 参考](https://fal.ai/models/fal-ai/flux/schnell/api)。
 
@@ -225,7 +225,7 @@ NovelAI 还有 **Background dataset for backgrounds**(背景图使用背景数�
 
 立绘、贴纸表和表情表使用透明背景时效果最好。每个图像模型都有一项 **Transparent backgrounds**(透明背景) 设置，用来指定它是否能生成透明背景图片：
 
-- **Automatic**(自动)（默认值）使用 Marinara 已知的模型信息。对于 OpenAI、OpenRouter 或 OpenAI (ChatGPT) 上的 GPT Image 1、1.5、2.5 和 2.6，以及 NovelAI 自家服务上的 NovelAI V5(Full 或 Curated)，会显示 **Automatic (supported)**(自动（支持）)。其他模型（包括 GPT Image 2）则显示 **Automatic (not supported)**(自动（不支持）)。
+- **Automatic**(自动)（默认值）使用 Marinara 已知的模型信息。对于 OpenAI、OpenRouter 或 OpenAI (ChatGPT) 上的 GPT Image 1、1.5、2.5 和 2.6，NovelAI 自家服务上的 NovelAI V5(Full 或 Curated)，以及 OpenRouter 上的 Nano Banana 3、Riverflow Pro 2.5 及更高版本、MAI Image 2.7、Seedream 5.0 和 5.5，会显示 **Automatic (supported)**(自动（支持）)。其他模型（包括 GPT Image 2）则显示 **Automatic (not supported)**(自动（不支持）)。
 - **Supported**(支持)：模型或工作流会返回真正带透明背景的图片，例如在保存前去除背景的 ComfyUI 工作流。
 - **Not supported**(不支持)：始终使用由 Marinara 去除的纯色背景，即使模型本来能生成更好的透明背景。
 
@@ -247,12 +247,12 @@ NovelAI 还有 **Background dataset for backgrounds**(背景图使用背景数�
 | xAI / Grok | 最多 3 张 |
 | NanoGPT | 最多 3 张，不超过模型的上限。文生图模型不支持 |
 | ComfyUI、RunPod Serverless (ComfyUI)、SwarmUI | 最多 4 张，通过工作流占位符传入 |
-| Stability AI、Arli AI、SD Web UI、Draw Things | 只取第一张，按图生图使用 |
-| Atlas Cloud | 取第一张，用于兼容的图生图、编辑或 Kontext 模型 ID |
+| Arli AI、SD Web UI、Draw Things | 只取第一张，按图生图使用 |
+| Atlas Cloud | 仅限能编辑图片的模型，不超过模型的上限 |
 | SpicyAPI | 仅限编辑模型，不超过模型的上限，会缩小到符合要求 |
-| OpenRouter | GPT Image：最多 16 张。Krea、Seedream 等：1 张。其他：无上限 |
+| OpenRouter | 不超过 OpenRouter 为该模型列出的上限 |
 | Venice.ai、Z.AI | 文生图不支持 |
-| Together AI、Pollinations、Stable Horde、fal.ai | 不支持 |
+| Pollinations、Stable Horde、fal.ai | 不支持 |
 
 NovelAI 的精确参考图可以在 V4.5 和 V5 模型上使用，比如 `nai-diffusion-4-5-full` 或 `nai-diffusion-5-full`。在更早的模型上，Marinara 会在不使用参考图的情况下生成图像，并在服务器上记录一条警告。V5 没有风格保真度，因此会忽略 **Style fidelity (V4.5 only)**。每次生成图片时，NovelAI 都会对每张参考图收取 5 Anlas。
 

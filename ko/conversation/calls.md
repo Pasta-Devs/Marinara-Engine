@@ -156,7 +156,7 @@ Local Whisper가 내 언어나 억양을 잘 알아듣지 못하면 음성을 �
 1. **Connections**를 열고 **Jobs** 탭에서 **Dictation**(받아쓰기) 옆의 슬라이더 아이콘을 클릭하세요. **Speech to text**(음성 인식) 서버 설정이 여기에 있습니다. Calls를 설치하지 않았으면 숨겨집니다.
 2. **Server URL**(서버 URL)을 입력하세요. 예를 들면 `http://localhost:8000/v1`입니다.
 3. 서버가 요구하면 **API key**(API 키)를 입력하세요. 암호화해서 저장하며 가려진 채로 표시됩니다.
-4. 서버가 쓰는 **Model**(모델) 이름을 입력하세요. 비워 두면 `whisper-1`을 보냅니다.
+4. 서버가 쓰는 **Model**(모델) 이름을 입력하세요. 비워 두면 OpenAI에는 `gpt-transcribe`를, 다른 서버에는 `whisper-1`을 보냅니다. OpenAI는 2027년 2월 26일에 자체 `whisper-1`의 제공을 종료합니다.
 5. 선택 사항: `pl`이나 `de` 같은 **Language**(언어) 코드를 입력하세요. 비워 두면 서버가 감지합니다.
 6. **Test**(테스트)를 클릭하세요. Marinara가 1초짜리 무음 클립을 보냅니다. "The server answered." 또는 "The test failed."가 표시됩니다.
 

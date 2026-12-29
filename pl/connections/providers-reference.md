@@ -59,7 +59,7 @@ Agregator to usługa, w której jeden klucz daje dostęp do modeli wielu firm. A
 
 ### OpenAI
 
-**OpenAI** udostępnia modele GPT. Do obrazów z DALL-E dodaj **OpenAI** i wybierz modele **Image** (obraz) na tym samym koncie. Dotyczy to także innych usług, które tworzą obrazy tym samym kluczem.
+**OpenAI** udostępnia modele GPT. Do obrazów z GPT Image dodaj **OpenAI** i wybierz modele **Image** (obraz) na tym samym koncie. Dotyczy to także innych usług, które tworzą obrazy tym samym kluczem.
 
 ### Anthropic
 
@@ -144,7 +144,7 @@ Ten sam wskaźnik pojawia się pod paskiem kontekstu w selektorze połączenia c
 
 **Z.AI** udostępnia modele GLM (GLM 5.4, GLM 5.3, GLM 5.3 Flash i starsze) przez własne API. Modele GLM 5.2, 5.3 i 5.4 przyjmują poziom rozumowania **Max** (maksymalny). Domyślny adres prowadzi do punktu końcowego rozliczanego za zużycie. Plan Coding Plan w usłudze Z.AI korzysta z innego punktu końcowego, więc klucz tego planu może tu nie działać.
 
-Model GLM 5.4 jest dostępny tylko w planie GLM Coding Plan. Aby z niego korzystać, ustaw w koncie pole **Address** na `https://api.z.ai/api/coding/paas/v4`.
+Aby użyć klucza planu GLM Coding Plan, ustaw w koncie pole **Address** na `https://api.z.ai/api/coding/paas/v4`.
 
 Modele GLM 5.3 i GLM 5.4 zawsze myślą, więc Marinara wysyła ich ustawienie **Wysiłek rozumowania** jako **Niski**, **Wysoki** lub **Maks.**, nigdy jako **Wyłączone**.
 
@@ -178,7 +178,7 @@ Lista modeli pokazuje modele, które wolontariusze uruchamiają w tej chwili, wi
 
 ## Obrazy i wideo
 
-W oknie **Dodaj konto** kliknij **Obraz** albo **Wideo**, żeby wyświetlić te kafelki. Każdy z nich ma własny adres i własną zasadę co do tego, czy potrzebny jest klucz. Kafelki to Stability AI, Together AI, NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy oraz serwery, które uruchamiasz: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI i RunPod mają oznaczenie **Self-hosted** (samodzielnie hostowane).
+W oknie **Dodaj konto** kliknij **Obraz** albo **Wideo**, żeby wyświetlić te kafelki. Każdy z nich ma własny adres i własną zasadę co do tego, czy potrzebny jest klucz. Kafelki to NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy oraz serwery, które uruchamiasz: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI i RunPod mają oznaczenie **Self-hosted** (samodzielnie hostowane).
 
 Modele obrazów i wideo od OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI i Google pochodzą z twojego konta czatu w danej usłudze. Dodaj konto czatu, a potem wybierz na nim modele **Image** albo **Video** (wideo).
 
@@ -195,11 +195,11 @@ Usługa audio odpowiada za głosy postaci i narrację. Kliknij **Głos** w oknie
 | Źródło | Co to jest |
 | --- | --- |
 | ElevenLabs | Głosy postaci i narracja. |
-| OpenAI-compatible | OpenAI albo dowolny serwer naśladujący format mowy OpenAI. Jego adresem może być pełny adres URL mowy zakończony na `/audio/speech`. |
+| OpenAI-compatible | Dowolny serwer naśladujący format mowy OpenAI oraz OpenRouter, Mistral i NanoGPT. Adresem może być pełny adres URL mowy zakończony na `/audio/speech`. |
 | PocketTTS | Darmowy serwer głosowy uruchamiany na własnym komputerze. |
 | xAI Voice | Usługa głosowa xAI. |
 
-Filtr typu **Voice** w **Add** pokazuje **ElevenLabs**, **PocketTTS**, **Own speech server** (własny serwer mowy), **Built-in model (TTS)** (model wbudowany), jeśli twój komputer może go uruchomić, oraz usługi czatu, których klucz obejmuje też mowę: OpenAI, xAI i NanoGPT. **Own speech server** to uruchamiany przez ciebie serwer mowy zgodny z OpenAI, taki jak Kokoro czy AllTalk, z polem **Server address** (adres serwera) i opcjonalnym kluczem. Zobacz [Własny serwer mowy](../media/tts-setup.md#your-own-speech-server).
+Filtr typu **Voice** w **Add** pokazuje **ElevenLabs**, **PocketTTS**, **Own speech server** (własny serwer mowy), **Built-in model (TTS)** (model wbudowany), jeśli twój komputer może go uruchomić, oraz usługi czatu, których klucz obejmuje też mowę: OpenRouter, Mistral, xAI i NanoGPT. Nie ma wśród nich OpenAI, bo 6 stycznia 2027 roku ta usługa [wyłączy swoje modele głosu](../media/tts-setup.md#set-the-address-key-and-model). **Own speech server** to uruchamiany przez ciebie serwer mowy zgodny z OpenAI, taki jak Kokoro czy AllTalk, z polem **Server address** (adres serwera) i opcjonalnym kluczem. Zobacz [Własny serwer mowy](../media/tts-setup.md#your-own-speech-server).
 
 Każde źródło wpisuje domyślny adres i model. **Default voice** (domyślny głos) to głos używany wtedy, gdy nie ustawiono nic bardziej szczegółowego, na przykład głosu dla konkretnej postaci. **Request timeout (seconds)** (limit czasu żądania w sekundach) to czas, przez jaki Marinara czeka na jedną wypowiadaną kwestię. Przy wolnym serwerze głosu zwiększ tę wartość.
 
@@ -213,7 +213,7 @@ Ten typ konta generuje instrumentalną muzykę i efekty dźwiękowe, niezależni
 
 Usługi:
 
-- **ElevenLabs**: domyślny adres `https://api.elevenlabs.io`. Wymaga klucza ElevenLabs. Muzyka i efekty dźwiękowe mają osobne pola modeli.
+- **ElevenLabs**: domyślny adres `https://api.elevenlabs.io`. Wymaga klucza ElevenLabs. Muzyka i efekty dźwiękowe mają osobne pola modeli. ElevenLabs usunie `music_v1` 31 stycznia 2027 roku, a `eleven_text_to_sound_v2` 1 marca 2027 roku. Jeśli na twoim koncie nadal jest wpisany jeden z tych modeli, Marinara prosi zamiast niego o `music_v2_5` lub `eleven_text_to_sound_v3` i zachowuje utwory, które już masz.
 - **SunoAPI**: domyślny adres `https://apibox.erweima.ai`. Wymaga klucza z serwisu [sunoapi.org](https://sunoapi.org/), a przy włączonej muzyce także publicznego adresu HTTPS w polu **SunoAPI music callback URL** (adres zwrotny muzyki SunoAPI). To własna usługa SunoAPI, a nie logowanie do subskrypcji Suno.
 - **Custom compatible server** (własny zgodny serwer, w oknie **Add account** nazywany **Own music server**): adres twojego serwera. Wymaga jawnej ścieżki endpointu muzyki lub efektów dźwiękowych i obsługiwanego formatu żądania. Zobacz [kontrakty zgodnych serwerów audio](../media/music.md#game-music-and-sound-effects-on-a-compatible-audio-server).
 

@@ -20,7 +20,8 @@ Elegir un modelo para la tarea **Voice** activa el texto a voz. Activarlo no hac
 
 Un servicio de voz es el servicio que crea el audio. Marinara admite estos:
 
-- **OpenAI-compatible**: OpenAI o cualquier servidor que imite el formato TTS de OpenAI.
+- **OpenAI-compatible**: cualquier servidor que imite el formato TTS de OpenAI, o el propio OpenAI hasta el 6 de enero de 2027.
+- **OpenRouter**, **Mistral** y **NanoGPT**: una cuenta que ya usas para el chat también puede hablar. Las voces dependen del servicio y del modelo.
 - **ElevenLabs**: el servicio de voz de ElevenLabs.
 - **PocketTTS**: un servidor de voz gratuito que ejecutas en tu propia computadora.
 - **xAI Voice**: el servicio de voz de xAI.
@@ -45,6 +46,8 @@ Las voces, la velocidad y los demás ajustes de voz se guardan por cuenta. Dos c
 
 Si la cuenta elegida se elimina o no se puede usar, la fila muestra **The voice account is missing** (Falta la cuenta de voz) y no se lee nada hasta que elijas otro modelo de voz. Marinara nunca cambia por su cuenta.
 
+<a id="set-the-address-key-and-model"></a>
+
 ## Configurar la dirección, la clave y el modelo
 
 La ventana **Add account** (Añadir cuenta) solo pide la clave o la dirección. Para cambiarlas después, haz clic en **⋯** en la cuenta de **Connections** y después en **Edit account** (Editar cuenta).
@@ -59,6 +62,8 @@ La ventana **Add account** (Añadir cuenta) solo pide la clave o la dirección. 
 | ElevenLabs | `https://api.elevenlabs.io` | `eleven_multilingual_v2` | ninguna, debes elegir una |
 | PocketTTS | `http://localhost:8000` | `pocket-tts` | `alba` |
 | xAI Voice | `https://api.x.ai/v1` | `grok-tts` | `eve` |
+
+> **Nota:** OpenAI retira `tts-1`, `tts-1-hd` y `gpt-4o-mini-tts` el 6 de enero de 2027 y no ofrece ningún otro modelo para este formato. Si usas la voz del propio OpenAI, elige otro servicio de voz antes de esa fecha. Tu propio servidor no se ve afectado y puede conservar el nombre `tts-1`. Consulta [las fechas de retirada que indica OpenAI](https://developers.openai.com/api/docs/deprecations).
 
 Para **ElevenLabs**, la lista de modelos carga los modelos de voz que puede usar tu cuenta. Elige un modelo de voz normal. Los ID de modelo que contienen `ttv` son modelos de diseño de voces que no pueden leer texto. Si eliges uno, la reproducción falla con un error que te indica que uses un modelo de voz.
 
@@ -98,7 +103,9 @@ Cada hablante usa **Shared voice** (Voz compartida) hasta que das una voz propia
 
 ### Una voz para todos
 
-Elige la voz en **Shared voice**. Para cargar la lista real de voces de tu servicio, haz clic en **Refresh voices from provider** (Actualizar voces del proveedor, el icono de flecha circular). Antes de conectarte, aparece una lista integrada corta para que el campo no esté vacío. ElevenLabs no tiene lista integrada. Si ElevenLabs o NanoGPT devuelven un error, Marinara lo muestra.
+Elige la voz en **Shared voice**. Para cargar la lista real de voces de tu servicio, haz clic en **Refresh voices from provider** (Actualizar voces del proveedor, el icono de flecha circular). Antes de conectarte, aparece una lista integrada corta para que el campo no esté vacío. ElevenLabs no tiene lista integrada. Si ElevenLabs, NanoGPT, OpenRouter o Mistral devuelven un error, Marinara lo muestra.
+
+Algunos modelos de OpenRouter, como Fish S3 Pro, no indican ninguna voz. En ese caso, Marinara no envía ninguna y el modelo habla con la suya propia.
 
 El servidor oficial de PocketTTS no tiene un endpoint para listar voces, así que Marinara muestra sus voces integradas y mantiene un campo de texto junto a la lista para otro nombre integrado o una URL de voz compatible. Los servidores adaptadores compatibles pueden devolver su propia lista y aceptar ID o rutas personalizados.
 
@@ -151,7 +158,7 @@ Para elegir por tu cuenta la voz de un NPC concreto, usa la fila del NPC en el A
 
 ## Formato de audio y velocidad
 
-**Audio format** (Formato de audio) es **MP3** (predeterminado), **WAV** o **PCM (converted to WAV for playback)** (se convierte a WAV para reproducir). Usa WAV o PCM para servidores locales que no puedan producir MP3. El control está oculto para ElevenLabs, que siempre usa MP3. Aparece para xAI Voice pero no tiene efecto, porque xAI siempre devuelve MP3.
+**Audio format** (Formato de audio) es **MP3** (predeterminado), **WAV** o **PCM (converted to WAV for playback)** (se convierte a WAV para reproducir). Usa WAV o PCM para servidores locales que no puedan producir MP3. El control está oculto para ElevenLabs, que siempre usa MP3. Aparece para xAI Voice pero no tiene efecto, porque xAI siempre devuelve MP3. Si un modelo de OpenRouter o Mistral no puede producir el formato que elegiste, Marinara pide uno que sí pueda producir.
 
 El rango del control **Speed** (Velocidad) depende del servicio de voz:
 
@@ -161,6 +168,8 @@ El rango del control **Speed** (Velocidad) depende del servicio de voz:
 | PocketTTS | De 0,25 a 4,0 en los adaptadores compatibles. El servidor oficial controla la velocidad por sí mismo. |
 | ElevenLabs        | De 0,7 a 1,2 veces. Los modelos Eleven v3 y v4 no tienen velocidad, así que el control deslizante está desactivado. |
 | xAI Voice | De 0,7 a 1,5 veces |
+| OpenRouter | Depende del modelo. En un modelo sin velocidad, el control deslizante no tiene efecto. |
+| Mistral | Mistral no tiene velocidad, así que el control deslizante no tiene efecto. |
 
 Una velocidad guardada fuera del rango se ajusta al valor permitido más cercano. Para ElevenLabs hay dos controles más: **Language** (Idioma: fuerza un idioma o déjalo en **Auto detect**) y **Stability** (Estabilidad: de más expresiva a más consistente).
 

@@ -156,7 +156,7 @@ Jeśli Local Whisper słabo radzi sobie z twoim językiem lub akcentem, wyślij 
 1. Otwórz **Connections** i kliknij ikonę suwaków obok **Dictation** (dyktowanie) w zakładce **Jobs**. Znajdziesz tam ustawienia serwera **Speech to text** (zamiana mowy na tekst). Są ukryte, dopóki pakiet Calls nie jest zainstalowany.
 2. Wpisz **Server URL**, na przykład `http://localhost:8000/v1`.
 3. Wpisz **API key**, jeśli serwer go wymaga. Jest zapisywany w postaci zaszyfrowanej i pokazywany zamaskowany.
-4. Wpisz nazwę **Model** używaną przez twój serwer. Zostaw puste, aby wysyłać `whisper-1`.
+4. Wpisz nazwę **Model** używaną przez twój serwer. Zostaw puste, aby wysyłać `gpt-transcribe` do OpenAI, a `whisper-1` do każdego innego serwera. OpenAI wyłączy własny model `whisper-1` 26 lutego 2027 roku.
 5. Opcjonalnie: wpisz kod **Language**, taki jak `pl` lub `de`. Zostaw puste, aby serwer sam wykrył język.
 6. Kliknij **Test**. Aplikacja wysyła jednosekundowy cichy klip. Zobaczysz komunikat "The server answered." albo "The test failed."
 

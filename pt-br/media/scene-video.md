@@ -20,16 +20,16 @@ Cada serviço preenche um endereço padrão e, quando faz sentido, um modelo pad
 
 | Serviço de vídeo | Modelo padrão | Observações |
 | --- | --- | --- |
-| **Google Gemini** | `gemini-omni-flash-preview` | Roda os modelos Gemini Omni e Veo pela API do Gemini. |
+| **Google Gemini** | `gemini-omni-1.2-flash` | Roda o Gemini Omni pela API do Gemini. |
 | **xAI / Grok** | `grok-imagine-video-1.5` | Vídeo do Grok Imagine pela API de vídeos da xAI. |
-| **OpenRouter** | `google/veo-3.1` | Você pode digitar o ID de qualquer modelo de vídeo do OpenRouter. |
+| **OpenRouter** | `google/veo-3.1` | Lista os modelos de vídeo que o OpenRouter oferece hoje. |
 | **NanoGPT** | nenhum, escolha um | Modelos de vídeo pelo NanoGPT. |
 | **Atlas Cloud** | `google/veo3.1/text-to-video` | Modelos hospedados de texto para vídeo e de imagem para vídeo. |
 | **Seedance 2.0** | `seedance-2-0` | Modos por texto, por primeiro quadro e por primeiro e último quadro. |
 | **ComfyUI** | definido pelo fluxo de trabalho | Fluxos de trabalho de vídeo locais do WAN e outros, em formato de API. |
 | **SwarmUI** | definido pelo fluxo de trabalho | Fluxos de trabalho de vídeo do ComfyUI pelo seu servidor SwarmUI. |
 
-O **Google Gemini** abrange duas famílias. **Gemini Omni** usa `gemini-omni-flash-preview`. **Google Veo** usa `veo-3.1-generate-preview`. O modelo que você escolhe decide qual delas roda.
+Em 22 de outubro de 2026, o Google desativou os modelos Veo e o `gemini-omni-flash-preview`. Se o seu modelo de vídeo do Google ainda tiver um desses nomes, abra-o e escolha `gemini-omni-1.2-flash`.
 
 No **ComfyUI**, use `http://127.0.0.1:8188` e cole um fluxo de trabalho de vídeo em formato de API em **ComfyUI workflow (required)** (fluxo de trabalho do ComfyUI, obrigatório). Veja [Configuração de workflows do ComfyUI](comfyui.md#comfyui-video-workflows) para conhecer os marcadores e os nós de saída.
 
@@ -51,15 +51,12 @@ Um modelo de vídeo tem um painel **Video defaults** (padrões de vídeo) para a
 
 Duração padrão, faixa de duração, proporção e resolução de cada serviço:
 
-- Gemini Omni: 10s, 1 a 60s, 16:9, resolução padrão do provedor.
-- Google Veo: 8s, 4, 6 ou 8s, 16:9, 720p.
+- Gemini Omni: 10s, 3 a 15s, 16:9, 720p.
 - xAI / Grok: 10s, 1 a 15s, 16:9, 720p.
-- OpenRouter: 10s, 1 a 60s, 16:9, 720p. O MiniMax Hailuo 3 Max aceita de 5 a 15s e o Seedance 2.5, de 4 a 30s.
+- OpenRouter: 10s, 16:9, 720p. O painel oferece as durações e as resoluções que o OpenRouter lista para o modelo. Para um modelo que o OpenRouter não lista, ele oferece de 1 a 60s.
 - Atlas Cloud: 8s, 1 a 60s, 16:9, 720p.
 - Seedance 2.0: 5s, 4 a 15s, 16:9, 720p.
 - ComfyUI e SwarmUI: 5s, 1 a 60s, 16:9, 720p.
-
-O Gemini Omni não tem campo de resolução, e a duração dele vai no texto do prompt. O Google Veo força 8 segundos sempre que anima uma imagem de referência, porque precisa de 8 segundos para misturar o primeiro e o último quadro.
 
 <a id="seedance-reference-frames"></a>
 
@@ -117,10 +114,9 @@ Cada clipe em **Videos** toca ali mesmo, com a duração e o nome do modelo. Use
 
 Os oito serviços criam clipes curtos a partir da sua imagem.
 
-- **Google Gemini (Gemini Omni)**: duração de até 60 segundos, escrita no prompt.
-- **Google Gemini (Veo)**: qualidade alta, fixa em 4, 6 ou 8 segundos. Usa 8 quando anima uma imagem.
+- **Google Gemini**: Gemini Omni, de 3 a 15 segundos em 720p ou 1080p.
 - **xAI / Grok**: de 1 a 15 segundos, com um limite de tamanho do prompt menor que o dos outros.
-- **OpenRouter**: de 1 a 60 segundos, com qualquer modelo de vídeo que a sua conta aceite.
+- **OpenRouter**: muitos modelos de vídeo em uma só conta. Marinara lê na lista do próprio OpenRouter o que cada modelo aceita e muda a sua duração para a mais próxima dessa lista. Se o modelo não oferecer a sua resolução, Marinara usa a próxima acima dela. A sua imagem é enviada como primeiro quadro ou como imagem de referência, conforme o que o modelo aceitar.
 - **NanoGPT**: de 1 a 60 segundos, sem modelo padrão.
 - **Atlas Cloud**: carrega o catálogo atual de vídeo do Atlas Cloud, com os modelos de imagem para vídeo primeiro, cada um com o preço inicial por segundo de vídeo gerado. Se não conseguir, Marinara mostra os modelos iniciais Veo 3.1 e Seedance 2.0. Você pode digitar o ID exato de um modelo. Os limites do modelo continuam valendo.
 - **Seedance 2.0**: de 4 a 15 segundos, com os modos de primeiro quadro e de primeiro e último quadro. Precisa de um link público para a sua imagem de referência.
@@ -135,7 +131,7 @@ Os modelos do Atlas Cloud não aceitam todos as mesmas configurações. Antes de
 
 - Marinara coloca a imagem de origem no campo de imagem que o modelo usa.
 - Marinara muda a duração do clipe para a duração mais próxima que o modelo oferece. Para um modelo limitado a 5 ou 10 segundos, um padrão de 8 segundos vira 10.
-- Marinara muda a resolução para o nível mais próximo que o modelo oferece. Os modelos que recebem um tamanho em pixels recebem o `width*height` mais próximo da sua proporção e resolução.
+- Se o modelo não oferecer a sua resolução, Marinara usa a próxima acima dela, ou a mais alta do modelo quando não há nenhuma acima. Os modelos que recebem um tamanho em pixels recebem o `width*height` mais próximo da sua proporção e resolução.
 - Marinara deixa de fora uma configuração à qual o modelo não tem suporte, então vale o padrão do próprio modelo.
 
 O log do servidor lista cada valor alterado em uma linha que começa com `[video-gen/atlas-cloud] fitted request`. Se não for possível ler o esquema, Marinara envia a mesma requisição geral de antes.

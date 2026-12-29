@@ -38,12 +38,12 @@ Jeder numerische Parameter hat ein Eingabefeld und, außer **Min P**, einen Send
 
 **Frequency** und **Presence** sind die Wiederholungsstrafen.
 
-**Reasoning effort** sagt einem Modell mit Denkmodus – einem Modell, das ein Problem zuerst in verborgenen Schritten durcharbeitet –, wie viel es vor der Antwort nachdenken soll. Zur Wahl stehen **Off** (aus), **Low**, **Medium**, **High**, **Extra high** und **Maximum**. Gemini Helium hat außerdem **Minimal**. Unterstützt das Modell deine Stufe nicht, senkt Marinara sie auf die höchste Stufe ab, die das Modell zulässt. Sobald du ein Modell gewählt hast, tragen die Schaltflächen den Namen der Stufe, die dieses Modell bekommt; **Maximum** kann also als **Max**, **Extra high** oder **High** erscheinen.
+**Reasoning effort** sagt einem Modell mit Denkmodus – einem Modell, das ein Problem zuerst in verborgenen Schritten durcharbeitet –, wie viel es vor der Antwort nachdenken soll. Zur Wahl stehen **Off** (aus), **Low**, **Medium**, **High**, **Extra high** und **Maximum**. Gemini Helium hat außerdem **Minimal**. Nimmt das Modell deine Stufe nicht an, sendet Marinara die nächstgelegene, die es annimmt. Sobald du ein Modell gewählt hast, tragen die Schaltflächen den Namen der Stufe, die dieses Modell bekommt; **Maximum** kann also als **Max**, **Extra high** oder **High** erscheinen. OpenRouter, NanoGPT und Mistral geben in ihrer Modellliste die Stufen jedes Modells an, und die Schaltflächen richten sich nach dieser Liste.
 
 - Ist der Send-Schalter an, fordert **Off** den Dienst auf, das Nachdenken abzuschalten, sofern das Modell das bekanntermaßen unterstützt. Manche Modelle können das Nachdenken nicht abschalten und liefern womöglich trotzdem Reasoning zurück. Soll gar nicht nachgedacht werden, nimm ein Modell ohne Denkmodus.
 - Ist der Send-Schalter aus, geht keine Reasoning-Vorgabe raus, und der Dienst nutzt seinen eigenen Standard.
 
-MiniMax M3.1 Flash auf NanoGPT denkt immer nach. Zur Wahl stehen **Low** bis **Max**. Ohne Vorgabe nutzt NanoGPT **Max**. War zuvor **Off** gespeichert, sendet Marinara **Low**.
+Manche Modelle denken immer nach, etwa Mistral 5, Kimi K3 und MiniMax M4. Bei ihnen fehlt die Schaltfläche **Off**, und für ein früher gespeichertes **Off** sendet Marinara **Low**. **Temperature** und **Top P** sind bei ihnen fest vorgegeben, deshalb lässt das Panel beide weg. Erhält MiniMax M4 keine Stufe, denkt es mit **Max** nach.
 
 **Verbosity** legt fest, wie lang und detailliert Antworten ausfallen sollen: **None**, **Low**, **Medium** oder **High**. Nur manche Modelle werten die Einstellung aus.
 

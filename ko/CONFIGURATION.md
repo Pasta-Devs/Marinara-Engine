@@ -323,7 +323,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 
 | 변수 | 기본값 | 설명 |
 | --- | --- | --- |
-| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | 서버가 Google Veo 작업을 확인하는 주기입니다. |
+| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | 서버가 Google 동영상 작업을 확인하는 주기입니다. |
 | `XAI_VIDEO_POLL_INTERVAL_MS` | `5000` | xAI Imagine 작업을 확인하는 주기입니다. |
 | `OPENROUTER_VIDEO_POLL_INTERVAL_MS` | `10000` | OpenRouter 동영상 작업을 확인하는 주기입니다. |
 | `SEEDANCE_VIDEO_POLL_INTERVAL_MS` | `10000` | Seedance 작업을 확인하는 주기입니다. |
