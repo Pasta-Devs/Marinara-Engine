@@ -127,11 +127,22 @@ assert.match(aided.sheet, /who="Bo" op="track" track="[^"]+" to="3"/u);
 
 // What an attack shoots leaves the bag, never more than was in it.
 const shooting = structuredClone(round);
-shooting.party[0]!.actions = [{ ...blow, label: "Bow", shoots: { item: "Arrows", per: 1, held: 2 } }];
+shooting.party[0]!.actions = [
+  { ...blow, label: "Bow", strikes: 3, attack: true, shoots: { item: "Arrows", per: 1, held: 2 } },
+];
 const act = '[act: who="Ada" does="Bow"]';
 assert.match(
   writeToldRound(shooting, `${act} ${act} ${act}`).content,
   /\[inventory: action="remove" item="Arrows" count="2" who="Ada"\]/u,
+);
+// A reply that tells its round twice acts once: a gift was paid for and healed twice.
+const twice = structuredClone(round);
+twice.party[0]!.actions = [{ ...blow, strikes: 1, main: true }];
+delete twice.turns;
+const blowOnce = `[act: who="Ada" does="${blow.label}"]`;
+assert.equal(
+  writeToldRound(twice, `${blowOnce} ${blowOnce} ${blowOnce}`).shown.lines.filter(({ who }) => who === "Ada").length,
+  1,
 );
 // One command stands for every attack of an action, and commands past the actions somebody has are an attack each.
 // The player's list holds all of them, and a foe who is down is struck no more.
@@ -145,7 +156,7 @@ const swing = (harm: number) => ({
   own: [],
 });
 swinging.party[0]!.actions = [
-  { ...blow, label: "Sword", side: "foe", most: 1, strikes: 2, throws: [8, 5, 7, 3].map(swing) },
+  { ...blow, label: "Sword", side: "foe", most: 1, strikes: 2, attack: true, throws: [8, 5, 7, 3].map(swing) },
   { ...blow, label: "Surge", side: "self", most: 1, strikes: 1, more: true, throws: [{ at: new Map(), own: [] }] },
 ];
 const sword = (at: string) => `[act: who="Ada" does="Sword" at="${at}"]`;

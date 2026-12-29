@@ -117,8 +117,11 @@ export interface ToldAction {
   bonus?: true;
   /** The id of something with so many uses in a fight that no sheet counts. */
   limited?: string;
-  /** The player's own words ask for it in this reply. */
+  /** The player's own words ask for it in this reply, and at whom, where they name one foe. */
   asked?: true;
+  askedAt?: string;
+  /** It takes the one action of the turn. */
+  main?: true;
   /** Attacks one use of it makes. */
   strikes: number;
   /** How many actions of the turn it takes, where a turn has several. */
@@ -159,6 +162,8 @@ export interface ToldRound {
     down: boolean;
     /** What they do first, by its label, which their other actions here already count. */
     ready?: string[];
+    /** What the player asks of them that they have and cannot do now, with why. */
+    cannot?: string[];
     actions: ToldAction[];
   }>;
   /** How many actions a turn has, where that is more than one. */
@@ -352,7 +357,7 @@ function effects(
     const off = [...had].filter((id) => !has.has(id) && labels.has(id));
     const hits = attacks.filter((event) => event.outcome !== "miss").length;
     // A hit that did no harm was turned aside: by a Shield, a parry.
-    const turned = attacks.length === 1 && hits === 1 && !hurts.length;
+    const turned = attacks.length === 1 && hits === 1 && !hurts.length && !on.length;
 
     const kinds = [...new Set(hurts.flatMap((event) => event.pool?.kind ?? event.damageType ?? []))].join(" and ");
     const spent = events.flatMap((event) =>
@@ -834,6 +839,27 @@ export async function throwToldRound(input: {
         ),
       );
       const giving = (id: string) => !!one.actions.find((action) => action.id === id)?.gives;
+      // What is on them for longer still is not paid for again.
+      const onNow = (option: { id: string; kind: string; targets: { side: string } }) => {
+        const own = one.actions.find(({ id }) => id === option.id);
+        return (
+          option.targets.side === "self" &&
+          option.kind !== "attack" &&
+          !!own?.applies?.length &&
+          !own.heal &&
+          !giving(option.id) &&
+          own.applies.every(({ condition }) => {
+            const holder = before.combatants.find(({ id }) => id === one.id) ?? one;
+            const name = quoted(definition.sheet.live.conditions.find(({ id }) => id === condition)?.label ?? "");
+            const item = (input.passing?.get(one.name) ?? []).find((on) => name && passingLabel(on) === name);
+            const on = holder.tracked.find((entry) => entry.condition === condition);
+            // (what it says there outlasts what the fight was set up with)
+            return item
+              ? !/ for 1 round/u.test(item) && !item.endsWith(ATTACK_ENDS)
+              : !!on && (on.rounds === null || on.rounds > 1);
+          })
+        );
+      };
       // What the player says they get ready with, and can still act after, counts in what they do next: the war form was
       // paid for and the claws rolled without it.
       const ready: RulesetCombatOption[] = [];
@@ -853,6 +879,7 @@ export async function throwToldRound(input: {
           if (ready.length > 2) break;
           const names = [option.label, ...(briefly === option.id ? [option.label.split(": ")[0]!] : [])];
           if (!tellable(option) || option.id === DODGE || option.kind === "attack" || giving(option.id)) continue;
+          if (onNow(option)) continue;
           if (option.targets.side !== "self" || !names.some((name) => askedFor(wanted, name))) continue;
           const targetIds = option.targets.count ? [one.id] : [];
           const done = play(from, { actorId: one.id, optionId: option.id, targetIds }, `${one.id}:${option.id}:0`);
@@ -866,13 +893,32 @@ export async function throwToldRound(input: {
         ? []
         : [...ready, ...rulesetCombatOptions(definition, from, one.id).filter((option) => !isReady(option))]
             .map((option) => (option.id === DODGE ? { ...option, label: "Dodge" } : option))
-            .filter((option) => tellable(option) && !seen.has(key(option.label)) && !!seen.add(key(option.label)))
+            .filter(
+              (option) =>
+                tellable(option) && !onNow(option) && !seen.has(key(option.label)) && !!seen.add(key(option.label)),
+            )
             .map((option) => ({
               option,
               first: asked.includes(key(option.label)) ? -1 : saves.has(option.id) ? 0 : listedAt(option),
             }))
             .sort((a, b) => a.first - b.first)
             .map(({ option }) => option);
+      // The rest of what the player asks, without what they get ready with: "Razor Claws and claw it" asks for both.
+      const rest = ready.reduce((text, { label }) => text.replace(key(label), " "), wanted);
+      const bare = (label: string) => label.replace(/\s*\([^)]*\)/gu, "");
+      const wants = (label: string) => !!rest && (askedFor(rest, label) || askedFor(rest, bare(label)));
+      const namedFoes = foes.filter(({ name }) => {
+        const at = rest.indexOf(key(name));
+        return at >= 0 && !/^\d/u.test(rest.slice(at + name.length));
+      });
+      const cannot = down
+        ? []
+        : one.actions.flatMap((own) => {
+            if (seen.has(key(own.label)) || options.some(({ id }) => id === own.id) || !askedFor(rest, own.label))
+              return [];
+            const on = onNow({ id: own.id, kind: "ability", targets: own.targets });
+            return [`${own.label} (${on ? "it works already and goes on, at no cost" : "they lack what it takes"})`];
+          });
       const actions: ToldAction[] = [];
       const gives = giving;
       // Every attack of the action, and of the one more that something they have gives them.
@@ -969,6 +1015,17 @@ export async function throwToldRound(input: {
                         cards: [],
                       });
                   }
+                // (a healing that closes no wound was told as one)
+                if (side === "friend" && own?.heal)
+                  for (const id of targetIds)
+                    if (!did.has(id))
+                      at.set(id, {
+                        said: "heals nothing",
+                        harm: 0,
+                        sheet: [],
+                        cards: [],
+                        shown: { text: "heals nothing" },
+                      });
                 for (const [id, effect] of did) if (id !== one.id && targetIds.includes(id)) at.set(id, effect);
                 const self = did.get(one.id);
                 if (self && targetIds.includes(one.id)) {
@@ -1016,7 +1073,10 @@ export async function throwToldRound(input: {
                 ? { limited: option.id }
                 : {}),
               ...(price > 1 ? { price } : {}),
-              ...(wanted && !isReady(option) && askedFor(wanted, option.label) ? { asked: true as const } : {}),
+              ...(wanted && !isReady(option) && wants(option.label)
+                ? { asked: true as const, ...(namedFoes.length === 1 ? { askedAt: namedFoes[0]!.name } : {}) }
+                : {}),
+              ...(option.budget === "action" || option.budget === main?.id ? { main: true as const } : {}),
               ...(option.kind === "attack" ? { attack: true as const } : {}),
               ...(gives(option.id) ? { more: true as const } : {}),
               ...shotOf(own, cards.get(one.id)!.items),
@@ -1034,6 +1094,7 @@ export async function throwToldRound(input: {
         down,
         actions,
         ...(counted.length ? { ready: counted.map(({ label }) => label) } : {}),
+        ...(cannot.length ? { cannot } : {}),
       });
     }
   }
@@ -1394,7 +1455,7 @@ export function toldRoundText(round: ToldRound): string {
       " Everything on the list is at hand, its weapons too, whatever the inventory says." +
       " Write no [sheet: ...] command for what an [act: ...] costs, harms or heals: the Engine writes it.",
     ...round.party.map(
-      ({ name, down, actions, ready }) =>
+      ({ name, down, actions, ready, cannot }) =>
         `- ${name}${down ? " is down and does nothing." : ready ? ` (first ${ready.join(" and ")}, as the player wrote, which leaves them their action in this same reply; everything else here already counts it):` : ":"}${actions
           .map((one) => {
             const said = one.throws.map(({ at, self }, nth) => {
@@ -1422,7 +1483,9 @@ export function toldRoundText(round: ToldRound): string {
             ].filter(Boolean);
             return `\n  - ${one.label}${about.length ? ` (${about.join("; ")})` : ""}${said.some(Boolean) ? `: ${said.join("; ")}` : ""}${fells.length ? `. By itself enough to fell ${fells.map(({ name }) => name).join(", ")}` : ""}`;
           })
-          .join("")}`,
+          .join(
+            "",
+          )}${cannot?.length ? `\n  - The player asks for what ${name} cannot do now: ${cannot.join(", ")}. Tell that it does not happen, or goes on as it was, write no [act: ...] for it, and put nothing else in its place.` : ""}`,
     ),
     ...(round.party.length && round.party.every(({ down }) => down)
       ? [
@@ -1519,7 +1582,15 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
           .map((label) => `[act: who="${quoted(name)}" does="${quoted(label)}"] `)
       : [],
   );
-  const content = forgotten.join("") + reply;
+  // An attack the player asked for in so many words, of somebody the reply has do nothing, is made all the same.
+  const omitted = round.party.flatMap(({ id, name, down, actions, ready = [] }) => {
+    const asked = actions.find((one) => one.asked && one.attack && !ready.includes(one.label));
+    const acted = acts.some(({ who, what }) => who === id && !ready.some((label) => key(label) === what));
+    return asked && !down && !acted
+      ? [` [act: who="${quoted(name)}" does="${quoted(asked.label)}" at="${quoted(asked.askedAt ?? "")}"]`]
+      : [];
+  });
+  const content = forgotten.join("") + reply + omitted.join("");
   const left = new Map(round.foes.map((foe) => [foe.id, foe.value]));
   const standing = () =>
     round.foes.filter((foe) => (left.get(foe.id) ?? 0) > 0).sort((a, b) => left.get(a.id)! - left.get(b.id)!);
@@ -1569,6 +1640,7 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
   // commands than actions, which are then an attack each.
   const times = new Map<string, number>();
   const furthered = new Set<string>();
+  const mainsOf = new Map<string, string[]>();
   for (const [, body] of content.matchAll(ACT)) {
     const does = doing(body!);
     if (!does) continue;
@@ -1589,6 +1661,15 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     // (what somebody gets ready with does its work once, and is paid for once)
     const same = action.side === "self" && !action.more && !action.throws.some(({ at }) => at.get(who.id)?.harm);
     if (first > 0 && (same || who.ready?.includes(action.label))) return "";
+    // One action a turn, and one more where something gives it: a reply that told its round twice healed and paid twice.
+    if (!round.turns && action.main) {
+      const mains = mainsOf.get(who.id) ?? [];
+      const most = 1 + (furthered.has(who.id) ? 1 : 0);
+      const again = mains.includes(action.label);
+      if (again ? !action.attack && mains.length >= most : mains.length >= most && !action.asked) return "";
+      if (action.attack && first >= action.strikes * most) return "";
+      if (!again || !action.attack) mainsOf.set(who.id, [...mains, action.label]);
+    }
     const swings = times.get(count)! > (furthered.has(who.id) ? 2 : 1) ? 1 : action.strikes;
     made.set(counted, first + swings);
     const thrownAt = (nth: number) => action.throws[Math.min(nth, action.throws.length - 1)]!;
