@@ -1,6 +1,7 @@
 // Slash commands: which quick posts run as commands, the arguments of a targeted hide, and the completions offered,
 // including commands that need a capability package, and /as posting the composer's files as the character.
 import assert from "node:assert/strict";
+import "../fixtures/english-ui.js";
 import {
   getSlashCompletions,
   matchSlashCommand,
@@ -205,9 +206,8 @@ assert.doesNotMatch(macros.feedback ?? "", /^\{\{prompt\}\} - /m);
     { characterId: "raven", message: "Where are you?", private: false },
     { characterId: "mari", message: "Just us.", private: true },
   ]);
-  // Feedback goes through translateSlash, which gives back the key outside the app.
-  assert.equal((await dm("/dm Nobody hi")).feedback, "chat.slash.dm.notFound");
-  assert.equal((await dm("/dm Raven")).feedback, "chat.slash.dm.usage");
+  assert.equal((await dm("/dm Nobody hi")).feedback, 'No character named "Nobody" in this story.');
+  assert.equal((await dm("/dm Raven")).feedback, "Usage: /dm [private|group] [name] [message]");
   assert.equal(sent.length, 2, "nothing sent for a refused line");
   // Everyone in the linked chat: `group` skips the name lookup (a typo alone stays an error, above).
   await dm("/dm group Who wants to hang out?");
@@ -216,19 +216,19 @@ assert.doesNotMatch(macros.feedback ?? "", /^\{\{prompt\}\} - /m);
     { message: "Who wants to hang out?", private: false },
     { message: "Raven is late again", private: false },
   ]);
-  assert.equal((await dm("/dm group")).feedback, "chat.slash.dm.usage");
-  assert.equal((await dm("/dm private")).feedback, "chat.slash.dm.usage");
+  assert.equal((await dm("/dm group")).feedback, "Usage: /dm [private|group] [name] [message]");
+  assert.equal((await dm("/dm private")).feedback, "Usage: /dm [private|group] [name] [message]");
   // The old `to=` words are no longer read: they are just a name that doesn't exist.
-  assert.equal((await dm("/dm to=private Raven hi")).feedback, "chat.slash.dm.notFound");
+  assert.match((await dm("/dm to=private Raven hi")).feedback ?? "", /^No character named /u);
   // A failed send throws, so the composer gives the typed line back.
   const failing = { ...ctx, sendPersonaDm: async () => Promise.reject(new Error("offline")) } as SlashCommandContext;
   const failMatch = matchSlashCommand("/dm Raven hi", { mode: "roleplay" })!;
-  await assert.rejects(failMatch.command.execute(failMatch.args, failing), /chat\.slash\.dm\.failed/);
+  await assert.rejects(failMatch.command.execute(failMatch.args, failing), /The text couldn't be sent/);
   // Sent into an out-of-character chat, it leaves no card in the Roleplay, so the command says where it went (#11192).
   const outOfCharacter = { ...ctx, sendPersonaDm: async () => ({ outOfCharacter: true }) } as SlashCommandContext;
   const everyone = matchSlashCommand("/dm group hi all", { mode: "roleplay" })!;
   const result = await everyone.command.execute(everyone.args, outOfCharacter);
-  assert.equal(result.feedback, "chat.slash.dm.outOfCharacter");
+  assert.equal(result.feedback, "Sent to the linked chat, out of character.");
 }
 
 // /hide and /unhide also refresh the Roleplays whose "Text from" cards the server rewrote with the reply.

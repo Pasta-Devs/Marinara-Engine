@@ -230,7 +230,6 @@ import { readChatHelpMode } from "../../lib/chat-help-events";
 import { useStableCallback } from "../../hooks/use-stable-callback";
 import { Spinner } from "../ui/Spinner";
 import { COARSE_POINTER_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
-import { translate } from "../../localization/i18n";
 
 function compareMessagesByCursor(left: MessageWithSwipes, right: MessageWithSwipes): number {
   const createdAtCompare = left.createdAt.localeCompare(right.createdAt);
@@ -452,7 +451,7 @@ function toCharacterMapValue(char: CharacterRow): CharacterMapValue {
     const extensions = data.extensions && typeof data.extensions === "object" ? data.extensions : {};
     return {
       library: char.library,
-      name: data.name ?? translate("commandCenter.values.unknown"),
+      name: data.name ?? "Unknown",
       convoDisplayName: extensions.convoDisplayName || undefined,
       phoneticName: extensions.phoneticName || undefined,
       description: data.description ?? "",
@@ -473,7 +472,7 @@ function toCharacterMapValue(char: CharacterRow): CharacterMapValue {
   } catch {
     return {
       library: char.library,
-      name: translate("commandCenter.values.unknown"),
+      name: "Unknown",
       avatarUrl: char.avatarPath ?? null,
     };
   }
@@ -1489,7 +1488,7 @@ const LocalChatArea = memo(function LocalChatArea({
           },
         ];
       } catch {
-        return [{ id: c.id, name: translate("commandCenter.values.unknown") }];
+        return [{ id: c.id, name: "Unknown" }];
       }
     });
   }, [gameCards, isGameChat]);
@@ -1514,10 +1513,7 @@ const LocalChatArea = memo(function LocalChatArea({
             id: row.id,
             source: "character" as const,
             library: row.library,
-            name:
-              typeof data?.name === "string" && data.name.trim()
-                ? data.name
-                : translate("commandCenter.values.unknown"),
+            name: typeof data?.name === "string" && data.name.trim() ? data.name : "Unknown",
             convoDisplayName: typeof extensions.convoDisplayName === "string" ? extensions.convoDisplayName : undefined,
             phoneticName: typeof extensions.phoneticName === "string" ? extensions.phoneticName : undefined,
             description: typeof data?.description === "string" ? data.description : undefined,

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import "../fixtures/english-ui.js";
 import { readFileSync } from "node:fs";
 import { playbackErrorMessage } from "../../../packages/client/src/lib/local-music-playback.js";
 

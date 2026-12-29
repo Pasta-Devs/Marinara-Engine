@@ -1569,7 +1569,7 @@ const COMMANDS: SlashCommand[] = [
   {
     name: "html",
     description: "Make one in-world HTML artifact on the latest reply",
-    usage: "/html [what you want, e.g. a spellbook page]",
+    usage: "/html [what you want]",
     modes: ["roleplay"],
     local: true,
     async execute(args, ctx) {

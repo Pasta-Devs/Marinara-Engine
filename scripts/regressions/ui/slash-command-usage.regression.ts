@@ -338,7 +338,7 @@ const parameterized = [
   ).values(),
 ];
 // The commands before /dm keep their count; /dm (#10937) is checked on its own.
-assert.equal(parameterized.filter((command) => command.name !== "dm").length, 20);
+assert.equal(parameterized.filter((command) => command.name !== "dm").length, 21);
 assert.ok(parameterized.some((command) => command.name === "dm"));
 for (const command of parameterized) {
   assert.equal(english[`ui.chat.slash.usage.${command.name}`], command.usage);

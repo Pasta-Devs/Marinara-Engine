@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import { readFileSync } from "node:fs";
+import "./fixtures/english-ui.js";
 import { useDialogStore } from "../../packages/client/src/stores/dialog.store.js";
 import { resolveActiveDialog, showConfirmDialog } from "../../packages/client/src/lib/app-dialogs.js";
 import { i18n } from "../../packages/client/src/localization/i18n.js";
@@ -20,12 +20,6 @@ const { confirmAccountDelete, deleteAccountModels, loadAccountDeletionRows } =
   await import("../../packages/client/src/components/connections/ConnectionRow.js");
 hooks.deregister();
 
-// The Engine's own i18n instance, so the dialog helper's default button labels are the English texts too.
-i18n.addResourceBundle(
-  "en",
-  "translation",
-  JSON.parse(readFileSync(new URL("../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8")),
-);
 const originalGet = api.get;
 const originalDelete = api.delete;
 const deleted: string[] = [];

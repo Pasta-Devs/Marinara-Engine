@@ -89,9 +89,9 @@ function formatCallDuration(value: unknown, localize: TFunction): string | null 
   const minutes = Math.floor(seconds / 60);
   const remaining = seconds % 60;
   const parts: string[] = [];
-  if (minutes > 0) parts.push(localize("ui.chat.conversationmessage.callMinutes", { count: minutes }));
+  if (minutes > 0) parts.push(localize("errors.duration.minutes", { count: minutes }));
   if (remaining > 0 || minutes === 0) {
-    parts.push(localize("ui.chat.conversationmessage.callSeconds", { count: remaining }));
+    parts.push(localize("errors.duration.seconds", { count: remaining }));
   }
   return parts.join(" ");
 }

@@ -637,7 +637,7 @@ export function SpotifyMiniPlayer({
       volume: Math.max(0, Math.min(100, Math.round(volumeDraft))),
       deviceId: volumeDeviceId,
     });
-  }, [setVolume, volumeControlUnsupported, volumeDeviceId, volumeDraft]);
+  }, [localizeUi, setVolume, volumeControlUnsupported, volumeDeviceId, volumeDraft]);
 
   const toggleMute = useCallback(() => {
     if (volumeControlUnsupported) {
@@ -649,7 +649,7 @@ export function SpotifyMiniPlayer({
     if (currentVolume > 0) previousVolumeRef.current = currentVolume;
     setVolumeDraft(nextVolume);
     setVolume.mutate({ volume: nextVolume, deviceId: volumeDeviceId });
-  }, [setVolume, volumeControlUnsupported, volumeDeviceId, volumeDraft]);
+  }, [localizeUi, setVolume, volumeControlUnsupported, volumeDeviceId, volumeDraft]);
 
   const handleShufflePress = useCallback(
     (args: { shuffle: boolean; smartShuffle: boolean; deviceId?: string | null }) => {

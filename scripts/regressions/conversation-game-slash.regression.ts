@@ -1,14 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { i18n } from "../../packages/client/src/localization/i18n.js";
+import "./fixtures/english-ui.js";
 import { getSlashCompletions, matchSlashCommand } from "../../packages/client/src/lib/slash-commands.js";
 import { useConversationGamesStore } from "../../packages/client/src/stores/conversation-games.store.js";
-
-i18n.addResourceBundle(
-  "en",
-  "translation",
-  JSON.parse(readFileSync(new URL("../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8")),
-);
 
 const availability = {
   mode: "conversation" as const,

@@ -2074,7 +2074,7 @@ function RoleplaySetupWizard({
           ]
         : []),
     ];
-  }, [chat, chatCharIds, charName, charTitle, characters, personas]);
+  }, [chat, chatCharIds, charName, charTitle, characters, localizeUi, personas]);
 
   // Track whether the user has manually edited the chat name.
   // The Connection step's Name input flips this to true onBlur when the

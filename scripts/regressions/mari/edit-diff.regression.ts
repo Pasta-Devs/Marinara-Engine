@@ -3,22 +3,13 @@
 // exactly (so nothing is dropped or duplicated when highlighting), and field-change extraction must
 // find real edits (recursing into the nested `data` column) while skipping noise/unchanged keys.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { i18n } from "../../../packages/client/src/localization/i18n.js";
+import "../fixtures/english-ui.js";
 import { diffWords, type DiffSegment } from "../../../packages/client/src/lib/word-diff.js";
 import {
   computeFieldChanges,
   fieldLabel,
   resolveLorebookVectorStatus,
 } from "../../../packages/client/src/lib/mari-edit-diff.js";
-
-i18n.addResourceBundle(
-  "en",
-  "translation",
-  JSON.parse(
-    readFileSync(new URL("../../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
-  ),
-);
 
 const reconstruct = (segments: DiffSegment[], side: "added" | "removed") =>
   segments
@@ -41,18 +32,9 @@ for (const [before, after] of [
 
 // A single changed word yields isolated removed/added segments (tight highlighting), not a blob.
 const wordChange = diffWords("the quick brown fox", "the quick red fox");
-assert.ok(
-  wordChange.some((s) => s.type === "removed" && s.value.includes("brown")),
-  "removed word is isolated",
-);
-assert.ok(
-  wordChange.some((s) => s.type === "added" && s.value.includes("red")),
-  "added word is isolated",
-);
-assert.ok(
-  wordChange.some((s) => s.type === "equal" && s.value.includes("fox")),
-  "unchanged text is preserved",
-);
+assert.ok(wordChange.some((s) => s.type === "removed" && s.value.includes("brown")), "removed word is isolated");
+assert.ok(wordChange.some((s) => s.type === "added" && s.value.includes("red")), "added word is isolated");
+assert.ok(wordChange.some((s) => s.type === "equal" && s.value.includes("fox")), "unchanged text is preserved");
 
 assert.deepEqual(diffWords("same", "same"), [{ type: "equal", value: "same" }], "identical input is one equal segment");
 assert.deepEqual(diffWords("", ""), [], "two empty strings diff to nothing");
@@ -103,10 +85,7 @@ const inserted = computeFieldChanges({
   after: { id: "e2", name: "New entry", content: "body", keys: [] },
 });
 assert.ok(inserted.length > 0 && inserted.every((c) => c.kind === "added"), "insert fields are all added");
-assert.ok(
-  inserted.some((c) => c.label === "Name" && c.after === "New entry"),
-  "insert surfaces the name",
-);
+assert.ok(inserted.some((c) => c.label === "Name" && c.after === "New entry"), "insert surfaces the name");
 assert.ok(!inserted.some((c) => c.label === "Primary keys"), "an empty array field is not shown as a change");
 
 // Boolean-ish integer fields (memory enabled/persistent, stored as 0/1) render as on/off, not "0"/"1".
@@ -117,14 +96,8 @@ const memoryInsert = computeFieldChanges({
   before: null,
   after: { id: "m1", name: "Prefs", content: "body", enabled: 0, persistent: 1 },
 });
-assert.ok(
-  memoryInsert.some((c) => c.label === "Enabled" && c.after === "off"),
-  "enabled:0 renders as off",
-);
-assert.ok(
-  memoryInsert.some((c) => c.label === "Persistent" && c.after === "on"),
-  "persistent:1 renders as on",
-);
+assert.ok(memoryInsert.some((c) => c.label === "Enabled" && c.after === "off"), "enabled:0 renders as off");
+assert.ok(memoryInsert.some((c) => c.label === "Persistent" && c.after === "on"), "persistent:1 renders as on");
 
 // A lorebook entry setting outside the specialized layout (probability, timing, etc. — all
 // editable since #4791) is still surfaced by computeFieldChanges, so the Easy Viewer's catch-all
@@ -140,10 +113,7 @@ assert.ok(
   lorebookSetting.some((c) => c.label === "Probability" && c.before === "50" && c.after === "100"),
   "an unlisted lorebook setting (probability) is surfaced",
 );
-assert.ok(
-  lorebookSetting.some((c) => c.label === "Sticky" && c.after === "3"),
-  "a timing change is surfaced",
-);
+assert.ok(lorebookSetting.some((c) => c.label === "Sticky" && c.after === "3"), "a timing change is surfaced");
 
 // Easy Viewer must distinguish opt-out, completed embedding, and eligible-but-not-yet-embedded.
 // An explicit opt-out wins even if a stale embedding is still present.
@@ -175,11 +145,7 @@ assert.deepEqual(
 
 // The held card and the applied card name a field with the same label map, never its raw key.
 assert.equal(fieldLabel("first_mes"), "First message");
-assert.equal(
-  fieldLabel("first mes"),
-  "First message",
-  "a key typed with a space still gets its label, not 'First mes'",
-);
+assert.equal(fieldLabel("first mes"), "First message", "a key typed with a space still gets its label, not 'First mes'");
 assert.equal(fieldLabel("mes_example"), "Example messages");
 
 console.log("Mari Easy Viewer diff regressions passed.");
