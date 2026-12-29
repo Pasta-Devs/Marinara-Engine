@@ -124,7 +124,7 @@ const { calls, labels } = findTexts([
           <ToggleSetting label={t(\`features.\${name}.label\`)} help={t("switches.help")} />
           <QuickPersonaSwitcher label={t("menus.hide")} />
           <button>{t("cards.confirm")}</button>
-          <Button><Check /><span>{t("cards.ok")}</span></Button>
+          <Button><><Check /><span>{t("cards.ok")}</span></></Button>
           <IconButton label={t("cards.confirmIcon")} />
           <button>{busy ? t("cards.busy") : t("cards.yes")}</button>
           <p>{t("counts.chats", { count })} {t("counts.chats")} {t(\`counts.\${name}\`)} {t(\`gone.\${name}\`)}</p>

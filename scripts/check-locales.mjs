@@ -153,7 +153,7 @@ export function findTexts(sources) {
   const addText = (children) => {
     for (const child of children) {
       if (ts.isJsxExpression(child)) add("buttons", child);
-      else if (ts.isJsxElement(child)) addText(child.children);
+      else if (ts.isJsxElement(child) || ts.isJsxFragment(child)) addText(child.children);
     }
   };
   const visit = (file, node) => {
