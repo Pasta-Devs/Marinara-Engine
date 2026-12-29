@@ -10,6 +10,9 @@ import { ListGridSwitch } from "./ListGridSwitch";
 /** As many tiles as fit at about this width: two in a narrow sidebar, four in a wide one, more in a floating window. */
 const GRID_TILE_PX = 110;
 const libraryGridColumns = (width: number) => Math.max(2, Math.floor(width / GRID_TILE_PX));
+/** A folder's list is this much narrower than the sidebar's. It counts the same columns, so its tiles match. */
+const FOLDER_INDENT_PX = 22;
+const folderGridColumns = (width: number) => libraryGridColumns(width + FOLDER_INDENT_PX);
 
 /** A sidebar collection, as list rows or as grid tiles. In the grid, style each row with the classes below. */
 export function LibraryList({
@@ -22,29 +25,41 @@ export function LibraryList({
   return (
     <PanelVirtualList
       {...props}
-      columns={grid ? libraryGridColumns : listColumns}
+      columns={grid ? (listKey.includes(":folder:") ? folderGridColumns : libraryGridColumns) : listColumns}
       // Tiles and rows differ in height, so each view remembers its own measurements.
       listKey={grid ? `grid:${listKey}` : listKey}
       estimateSize={grid ? 130 : estimateSize}
+      gap={grid ? 8 : props.gap}
     />
   );
 }
 
 /** Turns a list row into a tile. Merge it after the row's own classes. */
-export const GRID_ROW_CLASS = "h-full min-h-0 flex-col items-stretch justify-start gap-1 p-1";
+export const GRID_ROW_CLASS =
+  "h-full min-h-0 min-w-0 flex-col items-stretch justify-start gap-1 overflow-hidden rounded-xl border border-[var(--border)] p-1.5";
+/** A corner badge on the picture, moved inside it so the tile's edge never cuts it or lets it reach a neighbour. */
+export const GRID_BADGE_CLASS = "right-1 top-1";
 /** The row's picture, filling the tile. Merge it after the picture's own classes. */
 export const GRID_ART_CLASS = "aspect-square h-auto w-full";
 /** The selection box, which sits on the picture in a tile. */
 export const GRID_CHECKBOX_CLASS = "absolute left-2 top-2 z-10";
 
-/** The two lines under a tile's picture. */
+/** The text under a tile's picture. It sizes with the tile (`cqw`), and a long name takes a second line. */
 export function GridCaption({ name, detail }: { name: string; detail?: string | null }) {
   return (
-    <span className="block w-full min-w-0">
-      <span data-grid-name className="block truncate text-[0.75rem] font-medium" title={name}>
+    <span className="block w-full min-w-0 [container-type:inline-size]">
+      <span
+        data-grid-name
+        className="line-clamp-2 break-words text-[clamp(0.6875rem,9cqw,0.875rem)] font-medium leading-tight"
+        title={name}
+      >
         {name}
       </span>
-      {detail && <span className="block truncate text-[0.625rem] text-[var(--muted-foreground)]">{detail}</span>}
+      {detail && (
+        <span className="block truncate text-[clamp(0.625rem,7.5cqw,0.75rem)] text-[var(--muted-foreground)]">
+          {detail}
+        </span>
+      )}
     </span>
   );
 }
