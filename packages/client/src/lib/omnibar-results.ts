@@ -53,7 +53,7 @@ import {
   localizeOmnibarSettingDescription,
   localizeOmnibarSettingTitle,
 } from "./omnibar-settings";
-import { settingsLocationPath } from "./settings-registry";
+import { settingsLocationPath, settingsSearchWords } from "./settings-registry";
 import { OMNIBAR_SETTINGS_TOGGLE_BINDINGS } from "./omnibar-settings-toggle-bindings";
 import type { ChatResourceDragKind } from "./chat-resource-drag";
 import { getSlashCompletions } from "./slash-commands";
@@ -334,7 +334,7 @@ export function buildOmnibarControlResults({
       // A named control outranks the section and tab rows that contain it.
       score: setting.controlId ? 165 : setting.sectionId ? 160 : 155,
       // A translated control title also stays searchable by its English name.
-      aliases: [...setting.aliases.map(localize), ...(setting.title === title ? [] : [setting.title])],
+      aliases: [...settingsSearchWords(setting.aliases, localize), ...(setting.title === title ? [] : [setting.title])],
       keywords: setting.keywords?.map(localize),
       target: {
         kind: "settings" as const,

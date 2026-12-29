@@ -107,7 +107,7 @@ A settings profile is a saved bundle of chat settings you can apply to other cha
 
 These buttons are in the title bar.
 
-- **Help** (the **?**) shows labels that explain the chat's controls. On a phone it closes Chat Settings first. To hide it, turn on **Settings → General → App Behavior → Hide chat Help button**.
+- **Help** (the **?**) shows labels that explain the chat's controls. On a phone it closes Chat Settings first. To hide it, turn off **Settings → General → App Behavior → Chat Help button**.
 - **Reset View** (the circular arrow) asks you to confirm, then restores this chat's starting layout. See [Each chat keeps its own layout](windows-and-layouts.md#each-chat-keeps-its-own-layout).
 - **Favorite layout** (the star) saves this arrangement for new chats. See [Choose a layout for new chats](windows-and-layouts.md#choose-a-layout-for-new-chats).
 - **Tracker Panel** (the die) turns the panel on or off in a Roleplay chat that uses agents or Advanced Memory. On a computer it opens beside the chat. On a phone or tablet, a movable button opens it. It also changes the Tracker Panel preference in **Settings → Appearance**.

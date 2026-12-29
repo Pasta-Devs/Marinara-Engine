@@ -10,14 +10,14 @@
  * - anything backed by the Android bridge (`android-status-bar`);
  * - controls labelled `Toggle` in the registry that are no boolean (`default-dialogue-color` is a
  *   color picker, `tracker-temperature-unit` a two-value enum);
- * - anything that deletes, spends money or changes security: `confirm-before-delete`, `debug-mode`,
- *   `include-private-notes-in-exports`, `include-reasoning-in-exports` and `image-prompt-review`
- *   open in Settings instead.
+ * - anything that spends money or changes security: `debug-mode`, `include-private-notes-in-exports`,
+ *   `include-reasoning-in-exports` and `image-prompt-review` open in Settings instead.
  *
  * `scripts/regressions/command-center.regression.ts` checks that every id here names an actual
  * `Toggle` control in `SETTINGS_SEARCHABLE_CONTROLS`.
  */
 import { useUIStore } from "../stores/ui.store";
+import { areSeasonalThemesOn } from "./seasonal-themes";
 import { QUICK_REPLIES_SETTINGS_CONTROL_ID } from "./settings-registry";
 
 type UIState = ReturnType<typeof useUIStore.getState>;
@@ -65,17 +65,19 @@ export const OMNIBAR_SETTINGS_TOGGLE_BINDINGS: Readonly<Record<string, OmnibarSe
     get: (state) => state.omnibarSuggestionsEnabled,
     set: (value) => useUIStore.getState().setOmnibarSuggestionsEnabled(value),
   },
+  // Saved as "hidden", shown as "Chat Help button": on means it is there.
   "hide-chat-help-button": {
-    get: (state) => state.chatHelpButtonHidden,
-    set: (value) => useUIStore.getState().setChatHelpButtonHidden(value),
+    get: (state) => !state.chatHelpButtonHidden,
+    set: (value) => useUIStore.getState().setChatHelpButtonHidden(!value),
   },
   achievements: {
     get: (state) => state.achievementsEnabled,
     set: (value) => useUIStore.getState().setAchievementsEnabled(value),
   },
+  // Saved as "disabled", shown as "Seasonal themes".
   "disable-seasonal-themes": {
-    get: (state) => state.seasonalThemesDisabled,
-    set: (value) => useUIStore.getState().setSeasonalThemesDisabled(value),
+    get: (state) => areSeasonalThemesOn(state),
+    set: (value) => useUIStore.getState().setSeasonalThemesDisabled(!value),
   },
   "mini-mari": {
     get: (state) => state.chibiProfessorMariEnabled,

@@ -173,6 +173,30 @@ assert.deepEqual(followHardwareAcceleration(early, false), {}, "a change made be
 assert.equal(savedReducedEffectsSetBy({ reduceAmbientEffects: true }, "app"), "person", "it is not the app's any more");
 assert.equal(savedReducedEffectsSetBy({ reduceAmbientEffects: false }, null), null, "nor is it before the first start");
 assert.equal(savedReducedEffectsSetBy({ reduceAmbientEffectsSetBy: "app" }, null), "app");
+// #11997: "Confirm before deleting" is gone. A saved or synced copy that still has its answer loads the settings around
+// it and drops the answer at the next save.
+{
+  const { merge, partialize } = useUIStore.persist.getOptions();
+  const old = { confirmBeforeDelete: false, messagesPerPage: 45 };
+  const loaded = merge!(structuredClone(old), useUIStore.getState());
+  assert.equal(loaded.messagesPerPage, 45);
+  assert.ok(!("confirmBeforeDelete" in (partialize(loaded) as object)), "a reload does not save it again");
+  assert.ok(!("confirmBeforeDelete" in pickSyncedSettings(loaded)), "nor does it reach the server or another device");
+  const synced = omitLocalOnlySettings(old);
+  assert.ok(!("confirmBeforeDelete" in pickSyncedSettings({ ...useUIStore.getState(), ...synced })));
+}
+// #11998: the switch in Search shows the saved "hidden" the other way round, as "Chat Help button".
+{
+  const { OMNIBAR_SETTINGS_TOGGLE_BINDINGS } =
+    await import("../../../packages/client/src/lib/omnibar-settings-toggle-bindings.js");
+  const helpButton = OMNIBAR_SETTINGS_TOGGLE_BINDINGS["hide-chat-help-button"]!;
+  assert.equal(helpButton.get(useUIStore.getState()), true, "the button shows by default");
+  helpButton.set(false);
+  assert.equal(useUIStore.getState().chatHelpButtonHidden, true, "off hides it");
+  assert.equal(helpButton.get(useUIStore.getState()), false);
+  helpButton.set(true);
+  assert.equal(useUIStore.getState().chatHelpButtonHidden, false);
+}
 const migrateUiSettings = useUIStore.persist.getOptions().migrate;
 assert.ok(migrateUiSettings, "The UI store must retain its persisted-state migration");
 const representativeTrackerSettings = {

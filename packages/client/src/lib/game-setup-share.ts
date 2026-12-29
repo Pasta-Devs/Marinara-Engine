@@ -1122,13 +1122,6 @@ export function buildGameSetupSummarySections(source: GameSetupShareSource): Gam
             : translate("chat.presence.schedule.offBadge"),
         },
         {
-          label: translate("ui.game.gamesetupwizard.storyboards"),
-          value:
-            config.gameStoryboardsEnabled === false
-              ? translate("chat.presence.schedule.offBadge")
-              : translate("ui.game.gameinput.on"),
-        },
-        {
           label: translate("ui.game.gamesetupsummary.imageConnection"),
           value: formatConnection(
             connections?.image,
@@ -1169,7 +1162,7 @@ export function buildGameSetupSummarySections(source: GameSetupShareSource): Gam
             connections?.video,
             config.videoConnectionId,
             labels?.connectionNames,
-            translate("ui.game.gamesetupsummary.none"),
+            translate("commandCenter.values.default"),
           ),
         },
         {

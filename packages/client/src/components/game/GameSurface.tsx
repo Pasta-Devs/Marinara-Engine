@@ -225,6 +225,8 @@ import {
   matchesAudioGenerationConnectionId,
   isConnectionFlagTrue,
 } from "../../lib/connection-filters";
+import type { ConnectionModelRow } from "../../lib/connection-groups";
+import { hasVideoModel } from "../../lib/connection-jobs";
 import { gameAssetFileUrl } from "../../lib/game-asset-urls";
 import { audioManager } from "../../lib/game-audio";
 import {
@@ -4613,10 +4615,10 @@ function GameSurfaceComponent({
   const storyboardImageGenerationEnabled =
     storyboardAgentActive && (gameImageGenerationEnabled || Boolean(storyboardAgentSettings.imageConnectionId));
   const gameSceneVideosEnabled = chatMeta.gameSceneVideosEnabled !== false;
+  // For the video buttons only: nothing here starts a clip by itself. A list that did not load leaves it to the server.
   const gameVideoGenerationEnabled =
     gameSceneVideosEnabled &&
-    typeof chatMeta.gameVideoConnectionId === "string" &&
-    chatMeta.gameVideoConnectionId.trim().length > 0;
+    (!connectionsList || hasVideoModel(chatMeta.gameVideoConnectionId, connectionsList as ConnectionModelRow[]));
   const gameImageAutoGenerationEnabled =
     gameImageGenerationEnabled && chatMeta.gameImageAutoGenerationEnabled !== false;
   const gameStoryboardBackgroundVisualEnabled = gameStoryboardViewerDisplayMode === "background";
@@ -7235,11 +7237,12 @@ function GameSurfaceComponent({
       onIllustrateWithAgent: handleIllustrateWithAgent,
       onGenerateStoryboard: handleGenerateTurnStoryboard,
       onViewStoryboard: showStoryboardViewerAction ? handleViewStoryboardFromGallery : undefined,
-      onGenerateVideo: () => handleGenerateSceneVideo(),
-      onAnimateImage: handleAnimateGalleryImage,
+      onGenerateVideo: gameSceneVideosEnabled ? () => handleGenerateSceneVideo() : undefined,
+      onAnimateImage: gameSceneVideosEnabled ? handleAnimateGalleryImage : undefined,
       onGenerateBackground: handleManualSceneBackground,
     }),
     [
+      gameSceneVideosEnabled,
       handleAnimateGalleryImage,
       handleGenerateSceneVideo,
       handleGenerateTurnStoryboard,

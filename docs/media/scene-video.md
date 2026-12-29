@@ -87,6 +87,8 @@ The finished clip plays inline under the latest reply, even when the picture cam
 
 ### In Game Mode
 
+Before you start: turn on **Enable Scene Videos** under **Chat Settings → Agents → Illustrator**. It is off in a new game, and the Gallery has no video buttons while it is off.
+
 1. Make sure at least one picture is under **Images**. Use **Illustrate** or upload one.
 2. Click **Video** in the action row at the top of the Gallery.
 3. If **Review image and video prompts** is on (**Settings → Images & Video → Overall Generations**), review or edit the prompt and click **Generate**. Canceling does not start a request.
@@ -152,7 +154,7 @@ Game Mode has a second place to make a scene video, **Game Assets**. Click its f
 2. Click **Generate video** ("Generate a scene video from the latest illustration").
 3. The newest clip plays there when ready.
 
-**Generate video** stays inactive until the game has both a video model and a scene illustration. If you click too early you may see "Choose a Video Generation connection in Game Settings first." (set a video model for the game) or "Generate a scene illustration before generating a scene video." If a clip fails, the panel shows "Scene video generation failed." Try again, and check your key if it keeps failing.
+**Generate video** shows when **Enable Scene Videos** is on. It stays inactive until there is a scene illustration and a video model, either the game's own or the default **Video** model. In the Gallery you may see "Choose a Video Generation connection in Game Settings first." (pick a video model for the game or set a default) or "Generate a scene illustration before generating a scene video." If a clip fails, the panel shows "Scene video generation failed." Try again, and check your key if it keeps failing.
 
 ## Choose a video model for a chat
 
@@ -182,7 +184,7 @@ The downloadable Storyboard Agent turns a scene into ordered keyframe pictures a
 
 ### "Choose a Video Generation connection"
 
-Your chat has no video model. Open **Chat Settings → Agents → Scene Videos** and pick one. If the list is empty, add one under **Connections**.
+Your chat has no video model and there is no default. Open **Chat Settings → Agents → Scene Videos** and pick one, or [set a default](#make-it-the-default-video-model). If the list is empty, add one under **Connections**.
 
 ### "Add or generate a gallery image before generating a scene video"
 

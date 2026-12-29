@@ -868,11 +868,8 @@ export function useChatAgents({
   const gameImageIncludeCharacterAppearance = metadata.gameImageIncludeCharacterAppearance !== false;
   const gameImageAutoGenerationEnabled = metadata.gameImageAutoGenerationEnabled !== false;
   const gameImageDynamicPromptEnabled = metadata.gameImageDynamicPromptEnabled === true;
-  const gameSceneVideosEnabled =
-    metadata.gameSceneVideosEnabled === true ||
-    (metadata.gameSceneVideosEnabled !== false &&
-      typeof metadata.gameVideoConnectionId === "string" &&
-      metadata.gameVideoConnectionId.trim().length > 0);
+  // New games save false; a game from before the switch has nothing saved and keeps its controls, as on the server.
+  const gameSceneVideosEnabled = metadata.gameSceneVideosEnabled !== false;
   const gameVideoPromptTemplates = useMemo(
     () => normalizeGameVideoPromptTemplates(metadata.gameVideoPromptTemplates),
     [metadata.gameVideoPromptTemplates],

@@ -124,7 +124,7 @@ Streaming shows the reply word by word instead of all at once. These settings ar
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| **Enable streaming** | On | Shows the reply as it is written. When off, the whole reply appears when the model finishes. |
+| **Stream responses** | On | Shows the reply as it is written. When off, the whole reply appears when the model finishes. |
 | **Streaming speed** | 50 | Slider from 1 to 100. Lower is a slower typewriter effect. It does not change how fast the model writes. |
 | **Trim incomplete sentences from the response** | Off | Removes an unfinished last sentence before the reply is saved. Complete replies and command-style endings stay as they are. |
 

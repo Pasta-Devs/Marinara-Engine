@@ -1312,7 +1312,6 @@ export interface UIState {
   chatSettingsExpandedSections: Record<string, boolean>;
   /** Chat Settings sections pinned to Quick Access, by section id, in the order they show. */
   chatSettingsQuickAccess: string[];
-  confirmBeforeDelete: boolean;
   /** When true, chat exports include saved thinking/reasoning metadata. */
   includeReasoningInExports: boolean;
   /** When true, chat exports include private message notes. */
@@ -1902,7 +1901,6 @@ export interface UIState {
   toggleChatSettingsQuickAccess: (id: string) => void;
   /** Swaps two pinned sections in Quick Access (a chip and the one beside it on screen). */
   swapChatSettingsQuickAccess: (id: string, otherId: string) => void;
-  setConfirmBeforeDelete: (v: boolean) => void;
   setIncludeReasoningInExports: (v: boolean) => void;
   setIncludePrivateNotesInExports: (v: boolean) => void;
   setMessagesPerPage: (n: number) => void;
@@ -2376,7 +2374,6 @@ export function pickSyncedSettings(state: UIState) {
     customQuickReplies: state.customQuickReplies,
     chatSettingsExpandedSections: state.chatSettingsExpandedSections,
     chatSettingsQuickAccess: state.chatSettingsQuickAccess,
-    confirmBeforeDelete: state.confirmBeforeDelete,
     includeReasoningInExports: state.includeReasoningInExports,
     includePrivateNotesInExports: state.includePrivateNotesInExports,
     messagesPerPage: state.messagesPerPage,
@@ -3041,7 +3038,6 @@ export function pickPersistedUIState(current: UIState) {
     customQuickReplies: state.customQuickReplies,
     chatSettingsExpandedSections: state.chatSettingsExpandedSections,
     chatSettingsQuickAccess: state.chatSettingsQuickAccess,
-    confirmBeforeDelete: state.confirmBeforeDelete,
     includeReasoningInExports: state.includeReasoningInExports,
     includePrivateNotesInExports: state.includePrivateNotesInExports,
     messagesPerPage: state.messagesPerPage,
@@ -3451,7 +3447,6 @@ export const useUIStore = create<UIState>()(
         customQuickReplies: [],
         chatSettingsExpandedSections: {},
         chatSettingsQuickAccess: [],
-        confirmBeforeDelete: true,
         includeReasoningInExports: false,
         includePrivateNotesInExports: false,
         messagesPerPage: 20,
@@ -4451,7 +4446,6 @@ export const useUIStore = create<UIState>()(
             [list[from], list[to]] = [list[to]!, list[from]!];
             return { chatSettingsQuickAccess: list };
           }),
-        setConfirmBeforeDelete: (v) => set({ confirmBeforeDelete: v }),
         setIncludeReasoningInExports: (v) => set({ includeReasoningInExports: v }),
         setIncludePrivateNotesInExports: (v) => set({ includePrivateNotesInExports: v }),
         setMessagesPerPage: (n) => set({ messagesPerPage: n }),

@@ -512,7 +512,7 @@ export function GameAgentsSection({
                   value={(metadata.gameVideoConnectionId as string) || null}
                   onChange={(connectionId) => updateMeta.mutate({ id: chat.id, gameVideoConnectionId: connectionId })}
                   kind="video"
-                  defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.selectVideoConnection")}
+                  defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.defaultVideoConnection")}
                   inherits="main"
                 />
               </label>

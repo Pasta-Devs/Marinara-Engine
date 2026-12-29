@@ -244,7 +244,7 @@ With seasonal themes on, Marinara switches Mari automatically each year using yo
 
 If you pick another Mari during an event, she stays until that event ends. For example, switching away from **Party Mari** still lets **After-Party Mari** take over at 4 AM. Your usual Mari returns after Halloween and again on January 4.
 
-To keep your usual Mari and skip the decorations, turn on **Disable seasonal Engine themes** in **Settings → Appearance**.
+To keep your usual Mari and skip the decorations, turn off **Seasonal themes** in **Settings → Appearance**.
 
 ### Skills
 

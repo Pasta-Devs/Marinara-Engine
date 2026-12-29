@@ -50,6 +50,7 @@ import { generationTargetMessageId, getCurrentInputSnapshot, useChatStore } from
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { readChatMetadata } from "../../lib/chat-wizard-defaults";
 import { useChatWindowLayout } from "../../hooks/use-chat-window-layout";
+import { connectionListQuery } from "../../hooks/use-connections";
 import { ChatSettingsBubble } from "./ChatSettingsBubble";
 import { ChatWindowWelcomeModal } from "../modals/ChatWindowWelcomeModal";
 import { useGameModeStore } from "../../stores/game-mode.store";
@@ -110,6 +111,8 @@ import {
   messageSpeakerId,
   NARRATOR_SPEAKER_NAME,
 } from "@marinara-engine/shared";
+import type { ConnectionModelRow } from "../../lib/connection-groups";
+import { hasVideoModel } from "../../lib/connection-jobs";
 import { resolveLiveConversationStatus } from "../../lib/conversation-presence-status";
 import { showsAsNarrator } from "../../lib/message-speaker";
 import { useUIStore } from "../../stores/ui.store";
@@ -1879,13 +1882,13 @@ const LocalChatArea = memo(function LocalChatArea({
   const handleGenerateRoleplaySceneVideo = useCallback(
     async (source?: { galleryImageId?: string }) => {
       if (!activeChatId || !chat || chatMode !== "roleplay") return;
-      if (roleplaySceneVideoGeneratingRef.current) return;
-      const sceneVideoConnectionId =
-        typeof chatMeta.sceneVideoConnectionId === "string" ? chatMeta.sceneVideoConnectionId.trim() : "";
-      if (!sceneVideoConnectionId) {
+      // A list that does not load leaves the answer to the server.
+      const connections = await queryClient.fetchQuery(connectionListQuery).catch(() => null);
+      if (connections && !hasVideoModel(chatMeta.sceneVideoConnectionId, connections as ConnectionModelRow[])) {
         toast.error(localizeUi("ui.chat.chatarea.chooseASceneVideoConnectionInChatSettingsFirst"));
         return;
       }
+      if (roleplaySceneVideoGeneratingRef.current) return;
 
       const galleryImageId = source?.galleryImageId?.trim();
       const payload: GenerateRoleplaySceneVideoPayload = {

@@ -158,7 +158,7 @@ export async function mediaRowFor(
     (row) =>
       row.provider === provider &&
       row.accountId === account.id &&
-      row.model === model &&
+      (row.model ?? "") === model &&
       (kind === "audio" ? row.audioSource === source : rowUsesMediaSource(row, source)),
   );
   // NanoGPT speaks through the "openai" source at its own address, with voices that differ per model (#11356).
@@ -188,7 +188,8 @@ export async function mediaRowFor(
         accountBaseUrl);
   const voice = borrowsSource ? undefined : AUDIO_SOURCE_OPTIONS.find((option) => option.id === source)?.defaultVoice;
   const created = (await createRow({
-    name: name ?? model,
+    // A media server's Model can run without an ID; it is named after its service then.
+    name: name ?? (model || sourceDef?.name || source),
     provider,
     apiKey: "",
     accountId: account.id,

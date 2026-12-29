@@ -10664,15 +10664,10 @@ test("chat Help can be hidden permanently from the overlay or App Behavior", asy
     const settingRow = page.locator("#settings-control-hide-chat-help-button");
     await expect(settingRow).toBeVisible();
     const settingToggle = settingRow.locator('[role="switch"]');
-    await expect(settingToggle).toBeChecked();
-    const rowBox = await settingRow.boundingBox();
-    const confirmBox = await page.locator("#settings-control-confirm-before-delete").boundingBox();
-    expect(rowBox).not.toBeNull();
-    expect(confirmBox).not.toBeNull();
-    expect(rowBox!.y).toBeGreaterThan(confirmBox!.y);
-
-    await settingRow.getByText("Hide chat Help button", { exact: true }).click();
     await expect(settingToggle).not.toBeChecked();
+
+    await settingRow.getByText("Chat Help button", { exact: true }).click();
+    await expect(settingToggle).toBeChecked();
     // Help lives beside the Chat Settings title (#7034); a phone's Settings panel covers the chat and its button.
     if (!mobile) {
       // Pressing the setting is a press outside Chat Settings, which closed the window.
@@ -10680,8 +10675,8 @@ test("chat Help can be hidden permanently from the overlay or App Behavior", asy
       await expect(settingsWindowHelp).toBeVisible();
     }
 
-    await settingRow.getByText("Hide chat Help button", { exact: true }).click();
-    await expect(settingToggle).toBeChecked();
+    await settingRow.getByText("Chat Help button", { exact: true }).click();
+    await expect(settingToggle).not.toBeChecked();
     await expect(settingsWindowHelp).toHaveCount(0);
   } finally {
     await request.delete(`/api/chats/${chat.id}`);
@@ -14953,7 +14948,7 @@ test("UI language selection downloads packs on demand and persists across reload
   await expect(page.getByText("Działanie aplikacji", { exact: true })).toBeVisible();
   await expect(page.getByPlaceholder("Szukaj w ustawieniach")).toBeVisible();
   await expect(page.getByRole("tab", { name: "Ogólne" })).toBeVisible();
-  await expect(page.getByText("Potwierdzaj przed usunięciem", { exact: true })).toBeVisible();
+  await expect(page.getByText("Przycisk pomocy czatu", { exact: true })).toBeVisible();
 
   expect(packs.downloads).toEqual(["pl"]);
   await page.getByRole("button", { name: "Refresh language pack", exact: true }).click();
@@ -14984,7 +14979,7 @@ test("UI language selection downloads packs on demand and persists across reload
   await expect(languageSelect).toHaveAttribute("data-value", "pl");
   await expect(page.getByText("Działanie aplikacji", { exact: true })).toBeVisible();
   await expect(page.getByPlaceholder("Szukaj w ustawieniach")).toBeVisible();
-  await expect(page.getByText("Potwierdzaj przed usunięciem", { exact: true })).toBeVisible();
+  await expect(page.getByText("Przycisk pomocy czatu", { exact: true })).toBeVisible();
 
   const translatedApplicationTitles = [
     { locale: "ar", direction: "rtl", title: "سلوك التطبيق" },
@@ -15040,7 +15035,7 @@ test("UI language selection downloads packs on demand and persists across reload
   // key must render in English when the selected locale has not translated it.
   await selectUILanguage(page, "es");
   await expect(page.getByRole("searchbox", { name: "Search all settings", exact: true })).toBeVisible();
-  await expect(page.getByText("Confirm before deleting", { exact: true })).toBeVisible();
+  await expect(page.getByText("Chat Help button", { exact: true })).toBeVisible();
 
   await selectUILanguage(page, "en");
   await expect(page.getByText("App Behavior", { exact: true })).toBeVisible();
