@@ -73,10 +73,12 @@ const labelKeys = findLabelKeys([
         <>
           <SettingsSwitch label={t("switches.hidden")} checked={on} />
           <ToggleRow label={t(on ? "switches.off" : "switches.good")} />
-          <button role="switch" aria-label={localizeUi("switches.byRole")} />
+          <button role={"switch"} aria-label={localizeUi("switches.byRole")} />
           <ToggleSetting label={t(\`features.\${name}.label\`)} help={t("switches.help")} />
           <QuickPersonaSwitcher label={t("menus.hide")} />
           <button>{t("cards.confirm")}</button>
+          <Button><Check /><span>{t("cards.ok")}</span></Button>
+          <IconButton label={t("cards.confirmIcon")} />
           <button>{busy ? t("cards.busy") : t("cards.yes")}</button>
         </>
       );
@@ -88,9 +90,12 @@ const labelKeys = findLabelKeys([
 const texts = {
   "ask.yes": "Yes",
   "cards.confirm": "Confirm",
+  "cards.confirmIcon": "Confirm",
+  "cards.ok": "OK!",
   "desktop.button.ok": "OK",
   "errors.save": "Failed to save the chat.",
   "features.calls.label": "Enable calls",
+  "progress.more": "...and more",
   "progress.saving": "Saving...",
   "switches.byRole": "Don’t send images",
   "switches.hidden": "Hide message timestamps",
@@ -105,6 +110,7 @@ const goodTexts = {
   "menus.hide": "Hide from the AI",
   "sliders.hide": "Hide after (seconds)",
   "switches.help": "Hide the help button.",
+  "progress.address": "See https://example.com/a...b for more.",
   "progress.code": 'Type [mask: show="..."] or https://...',
   "ask.delete": "Delete chat",
   "errors.good": "Couldn't save the chat. Check your connection and try again.",

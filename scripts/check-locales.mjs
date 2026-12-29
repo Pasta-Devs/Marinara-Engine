@@ -147,13 +147,24 @@ export function findLabelKeys(sources) {
     if (expression) for (const key of namedKeys(expression)) found[kind].add(key);
   };
   const valuesByName = (nodes, isNamed) =>
-    new Map(nodes.filter(isNamed).map((node) => [node.name.getText(), node.initializer]));
+    new Map(nodes.filter(isNamed).map((node) => [node.name.text, node.initializer]));
+  const isButton = (tagName) => /button$/iu.test(tagName.getText());
+  const addText = (children) => {
+    for (const child of children) {
+      if (ts.isJsxExpression(child)) add("buttons", child);
+      else if (ts.isJsxElement(child)) addText(child.children);
+    }
+  };
   const visit = (node) => {
     if (ts.isJsxOpeningLikeElement(node)) {
       const attributes = valuesByName(node.attributes.properties, ts.isJsxAttribute);
       // Switch, SettingsSwitch, ToggleSetting, AgentSettingsToggle and the like, but no QuickPersonaSwitcher.
-      if (/(?:Switch|Toggle)(?!er)/u.test(node.tagName.getText()) || attributes.get("role")?.text === "switch") {
-        for (const name of ["label", "aria-label", "ariaLabel"]) add("switches", attributes.get(name));
+      const isSwitch =
+        /(?:Switch|Toggle)(?!er)/u.test(node.tagName.getText()) ||
+        attributes.get("role")?.getText().includes('"switch"');
+      for (const name of ["label", "aria-label", "ariaLabel"]) {
+        if (isSwitch) add("switches", attributes.get(name));
+        if (isButton(node.tagName)) add("buttons", attributes.get(name));
       }
       add("confirms", attributes.get("confirmLabel"));
     } else if (ts.isObjectLiteralExpression(node)) {
@@ -161,8 +172,8 @@ export function findLabelKeys(sources) {
       // An on/off control in settings-registry.ts.
       if (properties.get("kind")?.text === "Toggle") add("switches", properties.get("labelKey"));
       add("confirms", properties.get("confirmLabel"));
-    } else if (ts.isJsxElement(node) && /button$/iu.test(node.openingElement.tagName.getText())) {
-      for (const child of node.children) if (ts.isJsxExpression(child)) add("buttons", child);
+    } else if (ts.isJsxElement(node) && isButton(node.openingElement.tagName)) {
+      addText(node.children);
     }
     ts.forEachChild(node, visit);
   };
@@ -193,8 +204,9 @@ export function checkWording(messages, labelKeys, listed) {
         'name the feature this switch turns on: "Message timestamps", not "Hide message timestamps" or "Enable message timestamps"',
       );
     }
-    // Three dots inside code or an address ("https://...", `text="..."`) are not an ellipsis.
-    if (/[\p{L}\p{N})}!?] ?\.{3}/u.test(text)) advice.push('write the one character "…" instead of three dots');
+    // Three dots inside code or an address ("https://...", `text="..."`, "[...]") are not an ellipsis.
+    if (/(?:^|[\p{L}\p{N})}!?] ?)\.{3}/u.test(text.replace(/\S+:\/\/\S+/gu, "")))
+      advice.push('write the one character "…" instead of three dots');
     if (/^Failed to\b/iu.test(text)) {
       advice.push(
         'start with "Couldn\'t" and say how to fix it: "Couldn\'t save the chat. Check your connection and try again."',
