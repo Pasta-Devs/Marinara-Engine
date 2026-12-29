@@ -11701,7 +11701,7 @@
   "ui.agents.tooleditor.allowedValueNotWhole": "“{{value}}” is not a whole number.",
   "ui.agents.tooleditor.allowedValues": "Allowed values",
   "ui.agents.tooleditor.allowedValuesHelp": "A call with any other value is refused, and the AI is told the allowed values so it can try again.",
-  "ui.agents.tooleditor.allowedValuesPlaceholder": "Add values, separated by commas…",
+  "ui.agents.tooleditor.allowedValuesPlaceholder": "Separate with commas…",
   "ui.agents.tooleditor.argsIsAnObjectWithTheParametersReturnA": "// args is an object with the parameters // Return a value or object const result = args.x + args.y; return { sum: result };",
   "ui.agents.tooleditor.array": "array",
   "ui.agents.tooleditor.boolean": "boolean",

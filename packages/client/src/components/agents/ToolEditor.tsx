@@ -184,7 +184,14 @@ export function ToolEditor() {
     const required: string[] = [];
     for (const p of localParams) {
       if (!p.name.trim()) continue;
-      properties[p.name] = { ...(p.raw ?? {}), type: p.type, description: p.description };
+      const property: Record<string, unknown> = { ...(p.raw ?? {}), type: p.type, description: p.description };
+      if (Array.isArray(property.enum)) {
+        // The server leaves out a tool whose enum is empty or has a value twice.
+        const values = new Set(property.enum.map((value) => JSON.stringify(value)));
+        if (values.size > 0) property.enum = [...values].map((value) => JSON.parse(value));
+        else delete property.enum;
+      }
+      properties[p.name] = property;
       if (p.required) required.push(p.name);
     }
     const { properties: _properties, required: _required, ...rootRest } = rawParamsSchema;
@@ -568,9 +575,8 @@ export function ToolEditor() {
                         type={param.type}
                         values={Array.isArray(param.raw?.enum) ? param.raw.enum : []}
                         onChange={(values) => {
-                          const { enum: _enum, ...rest } = param.raw ?? {};
                           const next = [...localParams];
-                          next[idx] = { ...param, raw: values.length > 0 ? { ...rest, enum: values } : rest };
+                          next[idx] = { ...next[idx], raw: { ...next[idx].raw, enum: values } };
                           setLocalParams(next);
                           markDirty();
                         }}
@@ -809,7 +815,7 @@ function AllowedValuesField({
   const { t: localizeUi } = useUiTranslation();
   const label = localizeUi("ui.agents.tooleditor.allowedValues");
   // A list with anything but text in it shows every value as JSON, so the text "5" and the number 5 look different.
-  const plainText = type === "string" && values.every((value) => typeof value === "string");
+  const plainText = type === "string" && values.every((value) => typeof value === "string" && value.trim());
   return (
     <div>
       <div className="mb-1 flex items-center gap-1 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -822,7 +828,7 @@ function AllowedValuesField({
         placeholder={localizeUi("ui.agents.tooleditor.allowedValuesPlaceholder")}
         keys={values.map((value) => JSON.stringify(value))}
         show={(key) => (plainText ? JSON.parse(key) : key)}
-        onChange={(keys) => onChange([...new Set(keys)].map((key) => JSON.parse(key)))}
+        onChange={(keys) => onChange(keys.map((key) => JSON.parse(key)))}
         append={(keys, input) => {
           // ponytail: a comma always separates values, as in the app's other chip fields; quote parsing would allow one.
           const entries = input
