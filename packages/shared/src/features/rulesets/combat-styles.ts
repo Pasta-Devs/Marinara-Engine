@@ -5,29 +5,35 @@
 // definition; a ruleset that names none allows every style.
 
 import type { RulesetDefinition } from "../../schemas/ruleset.schema.js";
-import { RULESET_GAME_COMBAT_STYLES, type GameCombatStyle } from "../../types/game.js";
+import { BUILT_IN_GAME_COMBAT_STYLES, type GameCombatStyle } from "../../types/game.js";
 import { recordOrNull } from "../../utils/json-record.js";
 
 /** The styles this ruleset allows, in its own order, or null when it allows every one. */
 export function rulesetCombatStyles(definition: RulesetDefinition | null | undefined): readonly string[] | null {
-  // No ruleset can play Choose Your Action yet, so one that names it is read without it.
-  const styles = definition?.combat?.styles?.filter((id) => id !== "cya");
-  return styles?.length ? styles : null;
+  // Choose Your Action needs the ruleset's own rules for it, and is played wherever they are.
+  const styles = definition?.combat?.styles?.filter((id) => id !== "cya" || definition.cya);
+  if (styles?.length) return definition?.cya && !styles.includes("cya") ? [...styles, "cya"] : styles;
+  // Rules for Choose Your Action and none for a battle screen: that is how it fights, or in the story alone.
+  return definition?.cya && !definition.combat ? ["cya", "narrated"] : null;
 }
 
 /** The styles to name when a game asks for one its ruleset can't play. */
 export function rulesetPlayedCombatStyles(definition: RulesetDefinition | null | undefined): readonly string[] {
-  return rulesetCombatStyles(definition) ?? RULESET_GAME_COMBAT_STYLES;
+  return (
+    rulesetCombatStyles(definition) ??
+    BUILT_IN_GAME_COMBAT_STYLES.filter((id) => id !== "cya" || gamePlaysCya(definition))
+  );
 }
 
-/** Where a game plays by Marinara's own rules (MRPG: Classic classes, no ruleset), which have Choose Your Action. */
+/** Where a game plays by Marinara's own rules (MRPG: Classic classes, no ruleset), which have Choose Your Action too. */
 export interface CyaPlayOptions {
   marinara?: boolean;
 }
 
-/** Whether Choose Your Action can be played here: only by Marinara's own rules (MRPG) for now. */
+/** Whether Choose Your Action can be played here: a ruleset brings its own rules for it (Capability API 1.881), or a game
+ *  with no ruleset plays by Marinara's (MRPG). */
 export function gamePlaysCya(definition: RulesetDefinition | null | undefined, options: CyaPlayOptions = {}): boolean {
-  return !definition && options.marinara === true;
+  return !!definition?.cya || (!definition && options.marinara === true);
 }
 
 /** Whether a saved game plays by Marinara's own rules: Classic classes and no ruleset. */
@@ -65,7 +71,7 @@ export function rulesetCombatStyle(
   if (!known) return styles[0]!;
   return (
     styles.find((id) => known.includes(id)) ??
-    styles.find((id) => (RULESET_GAME_COMBAT_STYLES as readonly string[]).includes(id)) ??
+    styles.find((id) => (BUILT_IN_GAME_COMBAT_STYLES as readonly string[]).includes(id)) ??
     styles[0]!
   );
 }

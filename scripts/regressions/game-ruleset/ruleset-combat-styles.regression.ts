@@ -4,7 +4,6 @@
 import assert from "node:assert/strict";
 import {
   BUILT_IN_GAME_COMBAT_STYLES,
-  RULESET_GAME_COMBAT_STYLES,
   gameCombatStyleInPlay,
   narratedFightOn,
   parseRulesetDefinition,
@@ -69,7 +68,7 @@ const findCombatStyles = (node: unknown): Record<string, unknown> | undefined =>
 };
 const publishedStyles = findCombatStyles(readPublishedRulesetSchema());
 assert.equal(publishedStyles?.uniqueItems, true);
-assert.deepEqual(publishedStyles?.contains, { enum: [...RULESET_GAME_COMBAT_STYLES] });
+assert.deepEqual(publishedStyles?.contains, { enum: [...BUILT_IN_GAME_COMBAT_STYLES] });
 
 // ── The helpers ──
 assert.equal(rulesetCombatStyles(open), null, "no list allows every style");

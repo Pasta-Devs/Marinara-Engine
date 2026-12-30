@@ -49,16 +49,17 @@ The Game Master changes a sheet with `[sheet: who="Name" op="…"]`. The operati
 
 ## A fight, end to end
 
-With **Combat preference** on **Narrated**, the Game Master tells the fight in the story and none of the code below runs. Any other fight is played in one of four styles, chosen by the ruleset and the game's **Combat preference**:
+With **Combat preference** on **Narrated**, the Game Master tells the fight in the story and none of the code below runs. Any other fight is played in one of the styles below, chosen by the ruleset and the game's **Combat preference**:
 
 | Ruleset | Style | Server |
 | --- | --- | --- |
 | None, on MRPG classes, with **Combat preference** on **Choose Your Action** | A turn-based fight without a board, on the MRPG numbers | `cya-session.service.ts` with `cya-marinara.service.ts` |
+| `cya` block, with **Combat preference** on **Choose Your Action** | The ruleset's own fight without a board: an action, an answer and the ruleset's dice | `cya-session.service.ts` with `cya-ruleset.service.ts` |
 | None, or no `battle`/`combat` block | Marinara's Classic or Tactical combat | `combat-director.service.ts` |
 | `battle` block | Marinara's combat, using the sheet's pools, slots and catalog skills; health is converted to a share of the maximum and written back | `combat-director.service.ts` with `combat-bridge.ts` |
 | `combat` block | The ruleset's own fight, on a board when `combat` gives a square's distance and the game is Tactical | `ruleset-combat-director.service.ts` |
 
-A Choose Your Action fight is not a director fight. `/api/game/cya` keeps it as one JSON state under the message that started it, with its own revision, and the shared loop in `features/cya-combat` is played through a provider (`features/cya-marinara`), so the loop itself knows no rules.
+A Choose Your Action fight is not a director fight. `/api/game/cya` keeps it as one JSON state under the message that started it, with its own revision, and the shared loop in `features/cya-combat` is played through a provider (`features/cya-marinara` or `features/cya-ruleset`), so the loop itself knows no rules. With a ruleset, what the fight changes on a sheet is written to the game state after each step.
 
 The other three share the director's ledger: one storage row per chat, one revision, a request-id guard and a per-chat queue. The ledger covers director-backed fights only. The older routes in `game.routes.ts`, `POST /game/combat/round` (which calls `resolveCombatRound` on the combatants it is sent), `/game/combat/tactical/start` and `/game/combat/tactical/action`, keep no ledger: the client holds the fight's state and sends it back with each call. In a ruleset fight the menu (`options.ts`) decides which choices are legal, the resolver applies a choice (`resolve.ts`), the dice come from the fight's seed and cursor, and everything a party member spends or loses is written through the sheet's own rules, so closing the tab mid-fight loses nothing. Opponents that have no authored stats are built from the ruleset's bestiary and encounter budget; the Game Master may play named opponents and bosses, choosing from the Engine's ranked suggestions.
 

@@ -145,6 +145,7 @@ export * from "./features/world/overused-names.js";
 export * from "./schemas/capability-package.schema.js";
 export * from "./schemas/gm-verb-table.schema.js";
 export * from "./schemas/ruleset.schema.js";
+export * from "./schemas/ruleset-cya.schema.js";
 export * from "./schemas/ruleset-check-rules.schema.js";
 export * from "./schemas/personal-extension.schema.js";
 export * from "./schemas/folder.schema.js";
@@ -371,6 +372,7 @@ export * from "./features/rulesets/material.js";
 export * from "./features/rulesets/sheet-builder.js";
 export * from "./features/ruleset-combat/index.js";
 export * from "./features/cya-combat/index.js";
+export * from "./features/cya-ruleset/index.js";
 export * from "./features/cya-marinara/index.js";
 
 export * from "./constants/request-timeouts.js";

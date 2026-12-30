@@ -5,11 +5,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LogOut, MessageCircle, Package, ScanEye, Sparkles, Swords, type LucideIcon } from "lucide-react";
 import type { CyaAction, CyaCommand, CyaMeter, CyaRoll, CyaView } from "@marinara-engine/shared";
+import { useRulesetStrings } from "../../hooks/use-capability-packages";
+import { createEmptyGameState } from "../../hooks/use-game-state-patcher";
 import { useCyaCommand, useCyaStart, type CyaFightView as Fight } from "../../hooks/use-cya-fight";
 import { ApiError } from "../../lib/api-client";
 import { useCyaText } from "../../lib/cya-text";
 import { formatNumber } from "../../lib/format";
+import { RulesetTextContext, rulesetTextLookup } from "../../lib/ruleset-text";
 import { cn } from "../../lib/utils";
+import { useGameStateStore } from "../../stores/game-state.store";
 import type { CombatSurfaceContext } from "./combat-styles";
 import {
   FightBar,
@@ -51,11 +55,18 @@ const fighterOf = (unit: Unit, pictures: Readonly<Record<string, string>>): CyaF
 
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** The fight, with the ruleset's own words in the player's language where it ships a translation. */
 export function CyaCombatUI({ ctx }: { ctx: CombatSurfaceContext }) {
+  const { i18n } = useTranslation();
+  const ruleset = ctx.chatMeta.gameRuleset as { id?: string; version?: number } | null | undefined;
+  const strings = useRulesetStrings(ruleset?.id, ruleset?.version, i18n.resolvedLanguage ?? i18n.language);
+  const text = useMemo(() => rulesetTextLookup(strings.data?.strings), [strings.data]);
   return (
-    <div className="gm-cya-frame">
-      <CyaFight ctx={ctx} />
-    </div>
+    <RulesetTextContext.Provider value={text}>
+      <div className="gm-cya-frame">
+        <CyaFight ctx={ctx} />
+      </div>
+    </RulesetTextContext.Provider>
   );
 }
 
@@ -71,13 +82,20 @@ function CyaFight({ ctx }: { ctx: CombatSurfaceContext }) {
   const last = fight?.log.at(-1)?.id ?? 0;
   const telling = told < last;
 
-  const show = useCallback((next: Fight, tell: boolean) => {
-    setFight((had) => {
-      if (tell && had) setBefore(had.units);
-      return next;
-    });
-    if (!tell || prefersReducedMotion()) setTold(next.log.at(-1)?.id ?? 0);
-  }, []);
+  const show = useCallback(
+    (next: Fight, tell: boolean) => {
+      // The sheets on the other screens stand as the fight left them.
+      const { current, setGameState } = useGameStateStore.getState();
+      if (next.lives && (!current || current.chatId === chatId))
+        setGameState({ ...(current ?? createEmptyGameState(chatId)), rulesetLive: next.lives });
+      setFight((had) => {
+        if (tell && had) setBefore(had.units);
+        return next;
+      });
+      if (!tell || prefersReducedMotion()) setTold(next.log.at(-1)?.id ?? 0);
+    },
+    [chatId],
+  );
 
   const refused = useCallback(
     (failed: Error) => setError(failed instanceof ApiError ? failed.message : t("game.cya.failed")),
@@ -462,6 +480,14 @@ function CyaDice({ roll, name, again }: { roll: CyaRoll; name: string; again?: b
       </b>
       {roll.short ? <em>{t("game.cya.notEnough")}</em> : roll.result ? <em>{text(roll.result)}</em> : null}
       {roll.note ? <small>{text(roll.note)}</small> : null}
+      {roll.why?.map((one, at) => (
+        <small key={at}>
+          {t(one.dice > 0 ? "game.cya.diceMore" : "game.cya.diceFewer", {
+            count: Math.abs(one.dice),
+            why: one.code ? t(`game.cya.why.${one.code}`) : text(one.label ?? ""),
+          })}
+        </small>
+      ))}
     </span>
   );
 }
@@ -565,12 +591,25 @@ function CyaMenu({ fight, busy, onSend }: { fight: Fight; busy: boolean; onSend:
     fight.units.find((unit) => unit.id === id)?.name ??
     text([...fight.zones, ...fight.openings].find((one) => one.id === id)?.label ?? id);
 
+  const why = (off?: string) => {
+    if (off === "cost") return t("game.cya.offCost");
+    if (off === "reach") return t("game.cya.offReach");
+    if (off === "empty") return t("game.cya.offEmpty");
+    if (off === "unhurt") return t("game.cya.offUnhurt");
+    if (off === "jammed") return t("game.cya.offJammed");
+    return off && text(off);
+  };
+
   const { asking, turn } = fight;
   if (asking) {
+    const values = Object.fromEntries(
+      Object.entries(asking.values ?? {}).map(([id, value]) => [id, typeof value === "string" ? text(value) : value]),
+    );
+    const code = asking.code?.startsWith("marinara.") ? undefined : asking.code;
     return (
       <FightMenu
         title={name(asking.unit)}
-        note={asking.text && text(asking.text)}
+        note={code ? t(`game.cya.ask.${keyOf(code)}`, values) : asking.text && text(asking.text)}
         commands={asking.options.map((option) => ({
           id: option.id,
           label:
@@ -579,7 +618,7 @@ function CyaMenu({ fight, busy, onSend }: { fight: Fight; busy: boolean; onSend:
               : option.label === "taken_out"
                 ? t("game.cya.takenOut")
                 : text(option.label),
-          detail: text(option.off ?? option.text ?? "") || undefined,
+          detail: why(option.off) || (option.text && text(option.text)) || undefined,
           note: [option.cost && text(option.cost), chanceOf(t, option.chance)].filter(Boolean).join(" · ") || undefined,
           disabled: busy || !!option.off,
           onPick: () =>
@@ -593,6 +632,7 @@ function CyaMenu({ fight, busy, onSend }: { fight: Fight; busy: boolean; onSend:
                 }),
         }))}
       >
+        {code && asking.text ? <p>{text(asking.text)}</p> : null}
         {asking.rolls?.map((roll, at) => (
           <CyaDice key={at} roll={roll} name={name(roll.who)} />
         ))}
@@ -688,7 +728,13 @@ function CyaMenu({ fight, busy, onSend }: { fight: Fight; busy: boolean; onSend:
         id: `with-${extra.id}`,
         label: t("game.cya.add", { extra: text(extra.label) }),
         wide: true,
-        detail: text(extra.off ?? extra.text ?? "") || undefined,
+        detail:
+          why(
+            extra.off ??
+              (extra.only && aimed.length && !aimed.some((id) => extra.only!.includes(id)) ? "unhurt" : undefined),
+          ) ||
+          (extra.text && text(extra.text)) ||
+          undefined,
         note:
           [counts.includes(extra.id) && t("game.cya.chosen"), extra.chance, extra.cost && text(extra.cost)]
             .filter(Boolean)
@@ -740,7 +786,7 @@ function CyaMenu({ fight, busy, onSend }: { fight: Fight; busy: boolean; onSend:
             ? [text(action.label), name(action.targets.ids[0]!)].join(": ")
             : text(action.label),
         icon: GROUPS.find((one) => one.id === action.group)!.icon,
-        detail: text(action.off ?? action.text ?? "") || undefined,
+        detail: why(action.off) || (action.text && text(action.text)) || undefined,
         note:
           [
             action.uses === "bonus" ? t("game.cya.bonus") : action.uses === "free" ? t("game.cya.free") : "",

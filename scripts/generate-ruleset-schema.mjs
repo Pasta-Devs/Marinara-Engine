@@ -9,7 +9,7 @@
 // JSON Schema can express of them. Each finds its nodes by their shape.
 import { readFile, writeFile } from "node:fs/promises";
 import {
-  RULESET_GAME_COMBAT_STYLES,
+  BUILT_IN_GAME_COMBAT_STYLES,
   RULESET_CHECK_SCOPED_EFFECTS,
   RULESET_COMBAT_CONDITION_EFFECTS,
   RULESET_CREATURE_PLAIN_NEEDS,
@@ -280,7 +280,7 @@ function checkedCombatStyles(node) {
   const styles = node.properties?.styles;
   if (node.properties?.distance && styles?.type === "array") {
     styles.uniqueItems = true;
-    styles.contains = { enum: [...RULESET_GAME_COMBAT_STYLES] };
+    styles.contains = { enum: [...BUILT_IN_GAME_COMBAT_STYLES] };
   }
 }
 

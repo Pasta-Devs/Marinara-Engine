@@ -23,10 +23,11 @@ import { askGameJson } from "./ask-game-json.service.js";
 import { CYA_NAMESPACE, CyaRefused, type CyaGame, type CyaRules, type CyaTable } from "./cya-rules.js";
 import { checkpointLoads } from "./checkpoint-loads.js";
 import { cyaMarinaraRules } from "./cya-marinara.service.js";
+import { cyaRulesetRules } from "./cya-ruleset.service.js";
 import { loadRulesetRegistry, resolveGameRuleset } from "./ruleset-registry.service.js";
 
 /** In order: the first that plays a game has it. */
-export const CYA_RULES: readonly CyaRules[] = [cyaMarinaraRules];
+export const CYA_RULES: readonly CyaRules[] = [cyaRulesetRules, cyaMarinaraRules];
 
 export interface CyaSessionView extends CyaView {
   /** The message that started it. */

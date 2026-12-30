@@ -115,6 +115,14 @@ export interface CyaRoll {
   dark?: number;
   /** What was bought or added, in words. */
   note?: string;
+  /** Where its extra or missing dice come from: the Engine's own reason (`game.cya.why.<code>`) or the rules' name. */
+  why?: CyaRollWhy[];
+}
+
+export interface CyaRollWhy {
+  code?: "near" | "crowded" | "crossfire" | "volley" | "size";
+  label?: string;
+  dice: number;
 }
 
 export interface CyaLogEntry {

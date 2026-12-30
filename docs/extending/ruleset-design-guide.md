@@ -10,7 +10,7 @@ A number in brackets after a key, such as (1.135), is the Capability API minor t
 
 Two terms are easy to mix up:
 
-- **Turn-based** and **Tactical** are _combat styles_: a menu battle with front and back rows, or a battle on a board. Any game, with or without a ruleset, plays one of them. In a ruleset file, the Turn-based style's id is `classic`. The third style, **Narrated**, has no battle screen: the Game Master narrates the fight. With a ruleset that has rules for fights (`combat`), Marinara still rolls the party's attacks from their sheets, chooses what each enemy does, and writes damage on the sheets.
+- **Turn-based**, **Tactical**, **Choose Your Action** and **Narrated** are _combat types_ (`combat.styles` in a ruleset file, where Turn-based has the id `classic`). A combat type decides how a fight is played: from a menu, on a board, as a few big choices, or in the story. Choose Your Action needs a ruleset with a `cya` block, or Marinara's own MRPG classes. [Choose the combat types for your ruleset](#choose-the-combat-types-for-your-ruleset) explains all four.
 - **Marinara's own rules** are what a game uses when it has no ruleset. A ruleset replaces them.
 
 ## Anatomy of a ruleset
@@ -60,13 +60,70 @@ The Game Master changes the sheet through sheet commands the Engine teaches it a
 
 ## Combat
 
-A ruleset takes part in fights at one of three depths. You can start shallow and go deeper later. Pick by how much your system's identity lives in its fights.
+Two decisions come first: which combat types your ruleset offers, and how deep its rules go into a fight.
+
+### Choose the combat types for your ruleset
+
+A game on your ruleset is played in one of four combat types. The player chooses one when they create the game, and you decide which ones they can choose from. Read this section before you write `combat.styles`, or give it to the agent that writes the ruleset for you.
+
+| Combat type | What the player does | Who applies your rules | Block it needs | Id |
+| --- | --- | --- | --- | --- |
+| **Turn-based** | Chooses actions from a menu, in turn order, with no board | The Engine, from your `combat` block | `combat` | `classic` |
+| **Tactical** | Moves fighters on a board of squares or hexes and chooses actions | The Engine, from your `combat` block | `combat` with `distance`, and movement on the sheet or creatures | `tactical` |
+| **Choose Your Action** | Chooses one action with real consequences, and the target may answer it | The Engine, from your `cya` block | `cya` | `cya` |
+| **Narrated** | Writes what their character does in the normal chat | The Game Master, helped by the sheet, your checks and the Engine's dice | None | `narrated` |
+
+**Turn-based** resolves every attack, save, cost and condition with your numbers but does not track where anyone stands.
+
+- **Choose it when** fights have turns or rounds, attacks and defenses are rolled, characters spend resources to do more, and distance is a rough idea such as "close" or "far". It also suits rules where everybody declares an action before anybody acts, and rules with named ranges instead of measured ones.
+- **Leave it out when** important abilities depend on exact positions. Areas, reach, flanking and movement have no effect without a board.
+
+**Tactical** adds a board to the same rules. The Engine measures movement, range, cover, areas and who is next to whom.
+
+- **Choose it when** your rules measure distances in feet, meters, squares or hexes, and many abilities push, surround, block, take cover or hit an area.
+- **Leave it out when** your rules never say how far somebody can move, or a fight should be over in a few rolls. A board makes a short fight long, and an ability with no use for position gives the player nothing to do on it.
+
+**Choose Your Action** treats a fight as a short series of important decisions. The player chooses an action and a target, sees the odds and the cost, and the target may dodge, fight back or take cover. One roll can settle a lot, and it can cost the winner something too.
+
+- **Choose it when** one roll covers a whole exchange, being hurt means marks, consequences or conditions more than a long health bar, players can concede, push their luck or pay to change a result, or enemies are dangers to overcome and may have no health at all. It suits horror, investigation and drama.
+- **Leave it out when** your fights are built on long lists of attacks, spells and per-turn resources. Turn-based shows those better.
+
+**Narrated** has no battle screen. The player writes, and the Game Master tells the fight in the story. If your ruleset has a `combat` block and a bestiary, the Engine still rolls the party's attacks from their sheets, chooses what each enemy does, writes the wounds and costs on the sheets, and counts the health of the enemies.
+
+- **Choose it when** fights are rare, quick or part of the scene, and a character does one or two clear things in a round. It also suits a ruleset that has no combat rules of its own. Offer it beside another type too, because some players want the story without a battle screen.
+- **Leave it out when** a turn is made of several small actions, characters often react outside their turn, a roll often buys a small bonus or penalty for somebody else's next roll, or distance decides what is possible. The Game Master tells one scene in each reply, so small steps, reactions and short-lived bonuses get lost, and there is no board to measure on.
+
+**Quick test.** Go through these questions in order. The first "yes" is your main combat type:
+
+1. Do most abilities stop making sense without a map? Use Tactical.
+2. Does a turn have several parts to spend, such as actions, points or spells? Use Turn-based, and add Tactical if your rules also measure distance.
+3. Does one roll decide a whole exchange, with a cost or consequence? Use Choose Your Action.
+4. Does your ruleset have no combat rules? Use Narrated.
+
+Then add every other type that your rules can play honestly. Limit your ruleset to one type only when the others would break or hide its rules, because each type you leave out is one fewer way for players to use your ruleset.
+
+**Write the limit.** List the ids in `combat.styles`. For example, a ruleset for fights without a board writes:
+
+```json
+"combat": { "styles": ["classic", "narrated"] }
+```
+
+- Without `styles`, a ruleset with a `combat` block offers Turn-based, Tactical and Narrated, and Choose Your Action if it also has a `cya` block. A Tactical game has no board if `combat` has no `distance`.
+- A ruleset with a `cya` block and no `combat` block offers Choose Your Action and Narrated. It needs no list.
+- A ruleset with both blocks always offers Choose Your Action, even if `styles` leaves it out. To leave it out, remove the `cya` block.
+
+[Which styles a game may play](ruleset-combat.md#positions-a-fight-on-a-board) has the exact rules, such as what happens to games saved on a type you leave out. The keys of a `cya` block are listed under [Capability API 1.881](../development/optional-agent-packages.md#capability-api-1881-a-rulesets-choose-your-action-fights). To check your choice, play the same fight in each type you list. If the player often has nothing useful to choose, or the Game Master has to correct the result, leave that type out.
+
+### Choose how deep your rules go
+
+A ruleset takes part in fights at one of four depths. You can start shallow and go deeper later. Pick by how much your system's identity lives in its fights.
 
 | Depth          | What you write                                                                        | What happens in a fight                                                                                                                                   | Good for                                                          |
 | -------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| None           | No `battle` or `combat` block                                                         | Marinara's own Turn-based or Tactical combat builds the fighters itself. The sheet is untouched                                                              | Narrative systems where fights are fiction (Fate, Blades, Trophy) |
+| None           | No `battle`, `combat` or `cya` block                                                  | Marinara's own Turn-based or Tactical combat builds the fighters itself. The sheet is untouched                                                              | Narrative systems where fights are fiction                        |
 | Lend the sheet | A `battle` block: health pool, optional energy pool, spell slots, up to 8 skill lists | Marinara's math and dice, but each health bar starts as full as the health on the sheet, and the result is written back                                  | Light systems that want consequences to stick                     |
 | Your own rules | A `combat` block                                                                      | Your dice resolve every attack, save and contest. Opponents come from your bestiary or threat scale, and every cost is written to the sheet as it happens | Crunchy tactical systems (5e, Pathfinder, Storyteller, Genesys)   |
+| Few, big rolls | A `cya` block                                                                         | One action at a time, an answer from its target, and your dice decide. Harm can be health, boxes, consequences or steps of a danger                       | Horror, investigation and drama                                   |
 
 **The `combat` block** configures one of three kinds built into the Engine: `attack-vs-defense` (dice against a defense number), `dice-pool` (your pools, counting successes) or `symbol-pool` (narrative dice with spends, 1.382). The essentials are `health` (a pool counted down, a wound track marked, or a plain track that fills up, 1.383), `defense`, `initiative`, `attackRoll` (for `attack-vs-defense` only; the other two refuse it), an action `economy`, and the lists that become `attacks` and `abilities`. A small block can be about 25 lines; the trimmed Ember Roads block in [Ruleset Combat](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) is a good template.
 

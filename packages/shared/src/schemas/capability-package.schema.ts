@@ -1846,7 +1846,9 @@ const capabilityPackageManifestBaseSchema = z
 // 1.880: a ruleset's checks move the sheet by themselves: `resolution.marks` (by what came of the roll), `resolution.buys`
 //        (dice, a bonus or a new roll paid from a track or a pool, `buy="id"` on the check), and a plain track's `atMax`
 //        and `atMin`. An older Engine refuses the keys, so a ruleset that has any declares 1.880. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 880 } as const);
+// 1.881: a ruleset's own rules for Choose Your Action (`cya`): how it fights without a board, one choice at a time. An older
+//        Engine refuses the key, so a ruleset that has it declares 1.881. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 881 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

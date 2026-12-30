@@ -23,6 +23,7 @@ import {
   rulesetBuysNamed,
   rulesetCheckBuys,
   rulesetCheckMarks,
+  rulesetDreadTaken,
   rulesetRollBoughtUp,
   recordOrEmpty,
   CHARACTER_NAME_PARTICLES,
@@ -2105,6 +2106,15 @@ function resolveRulesetCheckAndSheet(
     for (const buy of rulesetBuysNamed(definition, request.buy))
       if (buys.includes(buy) && buy.dice === undefined)
         marked.push(`${buy.label} kept: ${result.success ? "the roll made it without" : "it was not enough"}`);
+  // What was seen may be more than they can bear.
+  if (target?.type === "save" && target.id === definition.cya?.dread?.save) {
+    const lost = Math.max(0, ...fallen.map((one) => one.amount));
+    const taken = rulesetDreadTaken(definition, { build }, live, lost, rollDieSecurely);
+    if (taken) {
+      kept(key, taken.live);
+      marked.push(...taken.said);
+    }
+  }
   return {
     ...result,
     ...(bought.length ? { bought: bought.join("; ") } : {}),

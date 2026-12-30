@@ -16,7 +16,7 @@ A ruleset that uses its character sheet in Marinara's own battles keeps the comb
 
 ## Choose a battle system
 
-You choose between Turn-based, Tactical, Choose Your Action and Narrated with **Combat preference** on the setup wizard's **World** step. To change it later, open **Chat settings**, expand **Combat style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. Choose Your Action is offered only in a game on MRPG classes without a ruleset. In a Narrated battle, you write what your character does and the GM tells the fight. See [Choose Your Action battles](#choose-your-action-battles) and [Narrated battles](#narrated-battles).
+You choose between Turn-based, Tactical, Choose Your Action and Narrated with **Combat preference** on the setup wizard's **World** step. To change it later, open **Chat settings**, expand **Combat style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. Choose Your Action is offered in a game on MRPG classes without a ruleset, and in a game whose ruleset has rules for it. In a Narrated battle, you write what your character does and the GM tells the fight. See [Choose Your Action battles](#choose-your-action-battles) and [Narrated battles](#narrated-battles).
 
 ## Starting an encounter
 
@@ -92,7 +92,7 @@ A Choose Your Action battle has a battle screen but no board. On a character's t
 - **In a new game**, pick **Choose Your Action** under **Combat preference** on the wizard's **World** step.
 - **In a game you already play**, open **Chat settings**, expand **Combat style** and set **Battle system** to **Choose Your Action: pick each action, and the rules roll the dice**. The change applies from the next battle.
 
-Your party fights with the same classes, skills, stats and gear as in any other [MRPG battle](#battles-in-an-mrpg-game). These parts are different:
+In a game without a ruleset, your party fights with the same classes, skills, stats and gear as in any other [MRPG battle](#battles-in-an-mrpg-game). These parts are different:
 
 - **Dodge and brace.** Everybody can take a stance along with an attack. A dodge makes you harder to hit and costs stamina. Bracing lets every attack land but takes damage off it. Speed and Luck improve a dodge, and Defense and Resistance improve a brace.
 - **Openings.** The place can offer something to use, such as a lamp to knock over or cover to take. An enemy can have a weak spot, which **Read the foe** finds. After you have learned a kind of enemy's weak spot, you see it from the start the next time.
@@ -101,6 +101,19 @@ Your party fights with the same classes, skills, stats and gear as in any other 
 - **Items.** Potions, cures, bombs and other things in your bags that a fight has a use for are in the list too. Using one takes your action and leaves your bags at once.
 
 The fight is saved after every step, so you can reload the page or come back later. When you win, experience and loot go to your party's sheets and bags. However it ends, the GM continues the story from the result. As in every MRPG battle, everybody in your party who is still alive starts the next one with full health.
+
+### Choose Your Action with a ruleset
+
+With a ruleset, the ruleset decides which actions there are, what a target can answer with, and which dice are rolled. Your party fights with the numbers, weapons and powers on their character sheets. These parts depend on the ruleset:
+
+- **Answers.** When an enemy attacks you, you can be asked how you respond, such as a dodge or a counterattack.
+- **Paying for a result.** After a roll, you can be offered a way to change it, such as spending luck or accepting a cost.
+- **Harm.** Being hurt can mean lost health, marked boxes, lasting consequences or a condition. An enemy can also be a danger that you overcome in steps, with no health at all.
+- **Giving in.** Some rulesets let your party concede a fight on their own terms.
+
+Everything a character loses, spends or gains is written on their sheet at once. What comes back, and when, is decided by the ruleset's own rests and healing.
+
+### Choose Your Action in a multiplayer room
 
 In a multiplayer room, a game set to Choose Your Action plays its fights as Narrated battles.
 

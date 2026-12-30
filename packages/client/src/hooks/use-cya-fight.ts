@@ -1,6 +1,6 @@
 // React Query: the two requests a Choose Your Action fight makes, and whether its end was already told
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { CombatSummary, CyaCommand, CyaView, Message } from "@marinara-engine/shared";
+import type { CombatSummary, CyaCommand, CyaView, Message, RulesetLiveStates } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { parseMessageExtraRecord } from "../lib/chat-message-extra";
 import { invalidateChatRecords } from "../lib/chat-keys";
@@ -8,6 +8,8 @@ import { useUIStore } from "../stores/ui.store";
 
 export type CyaFightView = CyaView & {
   anchor: string;
+  /** The party's ruleset sheets as the fight leaves them. */
+  lives?: RulesetLiveStates;
   summary?: CombatSummary;
   earned?: string[];
 };
