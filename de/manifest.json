@@ -1,6 +1,6 @@
 {
   "language": "de",
-  "sourceCommit": "2180bf9171f879d772f8c934d7bfbcf77f9ca5c8",
+  "sourceCommit": "20606b2154e534f9a2b3ef40f14b1802e804bdfa",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -114,8 +114,8 @@
     },
     {
       "path": "appearance/fonts.md",
-      "sha256": "5c6e72aa6fcaa09a8b1872352cbf7473e74569e425d80ef77991a24e7e118659",
-      "bytes": 4167
+      "sha256": "9cb825cb213983975ad81dafad2fec3af7741caf918b5ec5162f6fb0f4f7cfcf",
+      "bytes": 4129
     },
     {
       "path": "characters/bot-browser.md",

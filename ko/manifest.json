@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "2180bf9171f879d772f8c934d7bfbcf77f9ca5c8",
+  "sourceCommit": "20606b2154e534f9a2b3ef40f14b1802e804bdfa",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -114,8 +114,8 @@
     },
     {
       "path": "appearance/fonts.md",
-      "sha256": "68e11a9c264d8e597670027f2bf411891c3df8e11087a928f4eb5c66e17b4bc1",
-      "bytes": 4585
+      "sha256": "5f310dbddd3444195692961555e0bf9b0d9ccb0ac24d5fb3a03aaaabffc42af0",
+      "bytes": 4475
     },
     {
       "path": "characters/bot-browser.md",
