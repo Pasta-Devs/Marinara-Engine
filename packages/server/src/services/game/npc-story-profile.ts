@@ -3,6 +3,7 @@
 // from or to save to the Journal.
 import { normalizeCharacterLookupName } from "@marinara-engine/shared";
 import type { ChatMessage } from "../llm/base-provider.js";
+import { userMessageWithTexts } from "../generation/prompt-texts.js";
 import { parseGameJsonish } from "./jsonish.js";
 
 export type NpcStoryProfile = { description: string; gender: string | null; pronouns: string | null };
@@ -27,7 +28,7 @@ export function buildNpcStoryProfileMessages(args: {
     .join("\n\n");
   return [
     { role: "system", content: system },
-    { role: "user", content: user },
+    userMessageWithTexts(user, [{ text: args.transcript, keepEnd: true }, args.setting?.trim()]),
   ];
 }
 

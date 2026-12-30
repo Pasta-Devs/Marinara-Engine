@@ -58,6 +58,7 @@ import {
   type MeshRigLayout,
 } from "./mesh-rig-layout.js";
 import type { AvatarGenerationOptions } from "./pngtuber-variants.js";
+import { userMessageWithTexts } from "../../generation/prompt-texts.js";
 
 /** A built mesh avatar that is not stored yet. */
 export interface MeshRigDraft {
@@ -148,7 +149,7 @@ export async function requestMeshRigLayout(args: {
   });
   const messages: ChatMessage[] = [
     { role: "system", content: VISION_SYSTEM_PROMPT },
-    { role: "user", content: prompt, images: [view.dataUrl] },
+    { ...userMessageWithTexts(prompt, [args.owner.appearance]), images: [view.dataUrl] },
   ];
   let errors: string[] = [];
   for (let attempt = 0; attempt < 2; attempt += 1) {

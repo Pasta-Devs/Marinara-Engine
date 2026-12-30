@@ -49,11 +49,11 @@ import {
   addChatPersonaIllustrationAssets,
   buildGameIllustratorAppearanceContextBlock,
   extractCharacterAppearanceText,
-  fitGameIllustratorAppearance,
 } from "../../../packages/server/src/services/game/game-illustration-assets.js";
 import { buildIllustrationNarrationSummaryMessages } from "../../../packages/server/src/services/game/game-image-prompts.js";
 import {
   buildStoryboardIllustratorMessages,
+  buildStoryboardRoleplayContextBlock,
   selectStoryboardAppearanceCharacterNames,
 } from "../../../packages/server/src/services/game/game-storyboards.js";
 import { type ChatMessage, fitMessagesToContext } from "../../../packages/server/src/services/llm/base-provider.js";
@@ -1746,7 +1746,11 @@ const cases: RegressionCase[] = [
       const game = await buildStoryboardIllustratorMessages({
         ...shared,
         meta: {
-          gameStoryboardPromptTemplates: template("planner", "Plan the shots.\nReturn JSON with keyframes."),
+          // A planner template of the player's own can hold the turn as well.
+          gameStoryboardPromptTemplates: template(
+            "planner",
+            "Plan the shots.\n${sourceSectionsBlock}\nReturn JSON with keyframes.",
+          ),
           gameStoryboardIllustrationPlannerTemplateIds: ["planner"],
           gameStoryboardIllustrationPromptTemplateId: "planner",
           gameWorldOverview: long,
@@ -1757,9 +1761,14 @@ const cases: RegressionCase[] = [
         sections: [{ index: 0, kind: "narration", content: long }],
         allowedCharacterNames: ["Mira"],
         maxVisibleCharacters: 1,
+        characterAppearanceContextBlock: appearanceBlock,
       });
       const roleplay = buildRoleplayStoryboardMessages({
         ...shared,
+        continuityContextBlock: buildStoryboardRoleplayContextBlock({
+          latestState: { presentCharacters: [{ name: "Mira", thoughts: long }] },
+        }),
+        characterAppearanceContextBlock: appearanceBlock,
         meta: {
           roleplayStoryboardEpisodeTemplates: template("episode", "Plan the episode."),
           roleplayStoryboardStyleTemplates: template("style", "Comic style."),
@@ -1783,8 +1792,8 @@ const cases: RegressionCase[] = [
         referenceImage: { base64: "cGl4ZWxz", mimeType: "image/png" },
       });
       const planners: Array<[name: string, times: number, messages: ChatMessage[]]> = [
-        ["Game", 2, game.messages],
-        ["Roleplay", 1, roleplay.messages],
+        ["Game", 4, game.messages],
+        ["Roleplay", 3, roleplay.messages],
         ["image-aware shot", 2, refinement],
       ];
       for (const [name, times, messages] of planners) {
@@ -1809,10 +1818,7 @@ const cases: RegressionCase[] = [
       });
       const [before, tasks] = summary[0]!.content.split(long);
       assert.ok(before && tasks, "the appearance arrives whole");
-      const fittedSummary = fitMessagesToContext(
-        fitGameIllustratorAppearance(summary, appearanceBlock, window),
-        window,
-      ).messages;
+      const fittedSummary = fitMessagesToContext(summary, window).messages;
       assert.ok(fittedSummary[0]!.content.startsWith(before));
       assert.ok(fittedSummary[0]!.content.endsWith(tasks));
     },

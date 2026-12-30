@@ -46,7 +46,7 @@ import {
 } from "../../../packages/server/src/services/generation/illustrator-background-generation.js";
 import { buildHtmlArtifactMessages } from "../../../packages/server/src/services/generation/html-artifact.js";
 import {
-  shortenTextForWindow,
+  systemMessageWithTexts,
   userMessageWithTexts,
 } from "../../../packages/server/src/services/generation/prompt-texts.js";
 import { type ChatMessage, fitMessagesToContext } from "../../../packages/server/src/services/llm/base-provider.js";
@@ -2352,12 +2352,22 @@ const cases: RegressionCase[] = [
       // A direction only a video provider's own limit shortens.
       assert.equal(resolveRoleplayVideoDirection(JSON.stringify({ narrationBeat: long }), null), long);
 
-      // A text inside a system prompt, or one whose newest part counts, is shortened before the fit gets to it.
-      const block = (text: string): ChatMessage[] => [{ role: "system", content: `BEFORE ${text} AFTER` }];
-      assert.deepEqual(shortenTextForWindow(block(long), long, { maxContext: 32_000 }), block(long));
-      const newest = shortenTextForWindow(block(long), long, { maxContext: 4_096, maxTokens: 4_096 }, true);
-      assert.match(newest[0]!.content, /^BEFORE [\s\S]*TEXT_END AFTER$/u);
-      assert.deepEqual(fitMessagesToContext(newest, { maxContext: 4_096, maxTokens: 1_024 }).messages, newest);
+      // A text inside a system prompt gives way too, in every place it stands, before the reply falls below a quarter
+      // of the window. Of a transcript the newest part stays.
+      const request = (keepEnd: boolean): ChatMessage[] => [
+        systemMessageWithTexts(`BEFORE ${long} BETWEEN ${long} AFTER`, [{ text: long, keepEnd }]),
+        { role: "user", content: "Generate the map." },
+      ];
+      const window = { maxContext: 4_096, maxTokens: 4_096 };
+      assert.equal(fitMessagesToContext(request(true), { ...window, maxContext: 64_000 }).trimmed, false);
+      const newest = fitMessagesToContext(request(true), window);
+      assert.match(newest.messages[0]!.content, /^BEFORE [\s\S]*TEXT_END BETWEEN [\s\S]*TEXT_END AFTER$/u);
+      assert.equal(newest.messages[1]!.content, "Generate the map.");
+      assert.equal(newest.maxTokens, Math.floor((newest.inputBudget! + newest.maxTokens!) / 4));
+      assert.match(fitMessagesToContext(request(false), window).messages[0]!.content, /^BEFORE The tide/u);
+      // Two long texts shrink to a common length: neither goes for the other.
+      const shares = newest.messages[0]!.content.split(" BETWEEN ").map((part) => part.length);
+      assert.ok(Math.abs(shares[0]! - shares[1]!) < 40, shares.join(" and "));
     },
   },
 ];

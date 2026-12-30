@@ -55,7 +55,7 @@ import {
 import { GAME_SCENE_VIDEO_GENERATION_TIMEOUT_MS } from "./game-generation-runtime.js";
 import { parseStoredJson } from "./jsonish.js";
 import { addGameIllustratorAppearanceGrounding } from "./game-illustration-assets.js";
-import { userMessageWithTexts } from "../generation/prompt-texts.js";
+import { systemMessageWithTexts, userMessageWithTexts } from "../generation/prompt-texts.js";
 
 type StoryboardGalleryAnimatePrompt = {
   prompt: string;
@@ -1004,10 +1004,17 @@ export async function buildStoryboardIllustratorMessages(args: {
   const promptTask = args.generateVideos
     ? "Create the animation-ready storyboard JSON now."
     : "Create the illustration storyboard JSON now.";
+  // A planner template can hold the turn as well, and the appearance lines stand in the system prompt.
+  const texts = [
+    ...args.sections.map((section) => escapeXmlAttribute(section.content)),
+    args.sourceNarration,
+    compactStoryboardText(args.meta.gameWorldOverview),
+    ...appearanceContextBlock.split("\n"),
+  ];
   return {
     systemPrompt,
     messages: [
-      { role: "system", content: systemPrompt },
+      systemMessageWithTexts(systemPrompt, texts),
       userMessageWithTexts(
         [
           gameContextBlock,
@@ -1029,12 +1036,7 @@ export async function buildStoryboardIllustratorMessages(args: {
               : "",
           ].join("\n"),
         ].join("\n\n"),
-        [
-          ...(args.sections.length > 0
-            ? args.sections.map((section) => escapeXmlAttribute(section.content))
-            : [args.sourceNarration]),
-          compactStoryboardText(args.meta.gameWorldOverview),
-        ],
+        texts,
       ),
     ],
   };

@@ -22,9 +22,10 @@ export interface ChatMessage {
   /**
    * Internal context-fitting hint: where other speakers' scoped replies sit in this message after strict formatting
    * merged them into the person's turn (start offset and current text), so fitting can shorten them and keep the
-   * person's own words whole. In an agent's prompt: where the chat text sits, since its last turn also holds the request.
+   * person's own words whole. In a prompt of its own (an agent, a one-off request): where its chat, story and card texts
+   * sit, in any message, so they give way before the instructions around them. `keepEnd`: the newest part stays.
    */
-  scopedParts?: Array<{ start: number; text: string }>;
+  scopedParts?: Array<{ start: number; text: string; keepEnd?: boolean }>;
   /**
    * Internal context-fitting hint: this user message holds the person's own turn, though formatting merged other
    * content into it (a post-history section or another speaker's reply) and it is no longer plain history.

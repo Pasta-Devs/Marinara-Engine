@@ -178,6 +178,10 @@ function sceneAnalyzerSegmentBeats(narration: string): string[] {
   return beats.length > 0 ? beats : fallback ? [fallback] : [];
 }
 
+function sceneAnalyzerNumberedBeats(narration: string): string[] {
+  return sceneAnalyzerSegmentBeats(narration).map((text, index) => `[${index}] ${text}`);
+}
+
 /** Build the user prompt with all choices inline in a JSON template. */
 export function buildSceneAnalyzerUserPrompt(
   narration: string,
@@ -204,9 +208,9 @@ export function buildSceneAnalyzerUserPrompt(
     parts.push(`<player_action>`, playerAction, `</player_action>`);
   }
 
-  const beats = sceneAnalyzerSegmentBeats(narration);
+  const beats = sceneAnalyzerNumberedBeats(narration);
   const maxSegmentIndex = Math.max(0, beats.length - 1);
-  parts.push(`<narration>`, ...beats.map((text, index) => `[${index}] ${text}`));
+  parts.push(`<narration>`, ...beats);
   parts.push(`</narration>`);
 
   // 2. Current state
@@ -418,7 +422,8 @@ export function buildSceneAnalyzerMessages(
   return [
     { role: "system", content: buildSceneAnalyzerSystemPrompt(ctx) },
     userMessageWithTexts(buildSceneAnalyzerUserPrompt(narration, playerAction, ctx), [
-      ...sceneAnalyzerSegmentBeats(narration),
+      // One text: on a small window beats in the middle go, and the others keep their numbers.
+      sceneAnalyzerNumberedBeats(narration).join("\n"),
       playerAction,
       compactPromptLabel(ctx.worldOverview),
       compactPromptLabel(ctx.setting),

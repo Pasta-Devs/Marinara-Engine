@@ -47,7 +47,6 @@ import {
   acquireGameAssetGenerationLock,
   resolveConnection,
   inheritsChatGenerationParameters,
-  resolveGameModelAccessPolicy,
   resolveStoredGameGenerationParameters,
   mergeStoredGenerationParameters,
   createGameMainProvider,
@@ -91,7 +90,6 @@ import {
   buildStoryboardCharacterContext,
   collectIllustrationCharacterAssets,
   buildGameIllustratorAppearanceContextBlock,
-  fitGameIllustratorAppearance,
   currentGameSessionNumber,
   formatIllustrationAssetDebug,
 } from "./game-illustration-assets.js";
@@ -522,14 +520,6 @@ export function createGameStoryboards(db: DB) {
             parameters,
             conn.provider,
           );
-          const plannerMessages = fitGameIllustratorAppearance(
-            illustratorMessages.messages,
-            storyboardAppearanceContextBlock,
-            {
-              maxContext: resolveGameModelAccessPolicy({ ...conn, parameters }).effectiveMaxContext,
-              maxTokens: plannerOptions.maxTokens,
-            },
-          );
           const parsedPlan = await completeStoryboardPlan({
             retryWithoutReasoning: shouldRetryStoryboardWithoutReasoning(
               { provider: conn.provider, baseUrl, treatAsLocalEndpoint: conn.treatAsLocalEndpoint },
@@ -541,7 +531,7 @@ export function createGameStoryboards(db: DB) {
                 logger.warn("[game/storyboard] Retrying unusable local planner output without reasoning");
               const result = await runGameChatComplete(
                 provider,
-                plannerMessages,
+                illustratorMessages.messages,
                 {
                   ...plannerOptions,
                   ...(withoutReasoning

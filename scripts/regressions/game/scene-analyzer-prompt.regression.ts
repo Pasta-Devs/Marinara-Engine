@@ -53,6 +53,12 @@ const fittedScene = fitMessagesToContext(sceneMessages, { maxContext: 8_192, max
 assert.deepEqual(fittedScene[0], sceneSystem, "a small window keeps the analyzer's task");
 assert.ok(fittedScene[1]!.content.length < sceneUser.content.length);
 assert.match(fittedScene[1]!.content, /\[99\] Narration: beat 99/u);
+assert.match(fittedScene[1]!.content, /\[0\] Narration: beat 0/u);
+assert.match(fittedScene[1]!.content, /CINEMATIC DIRECTIONS/u);
+// Beats in the middle go; every beat that is still there keeps the number the answer refers to.
+const keptBeats = [...fittedScene[1]!.content.matchAll(/^\[(\d+)\] Narration: beat (\d+)/gmu)];
+assert.ok(keptBeats.length < 100 && keptBeats.length > 2, `${keptBeats.length} beats stay`);
+assert.ok(keptBeats.every(([, index, beat]) => index === beat));
 assert.ok(
   fittedScene[1]!.content.endsWith(sceneUser.content.split(worldOverview)[1]!),
   "a small window keeps the steps and the JSON template after the story",

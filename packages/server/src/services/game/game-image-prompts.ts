@@ -26,8 +26,8 @@ import { type NpcStoryProfile, buildNpcStoryProfileMessages, parseNpcStoryProfil
 import { getGameDynamicImagePromptTimeoutMs } from "../../config/runtime-config.js";
 import { findCharAvatarFuzzy } from "./npc-avatar-utils.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
-import { addGameIllustratorAppearanceGrounding, fitGameIllustratorAppearance } from "./game-illustration-assets.js";
-import { shortenTextForWindow, userMessageWithTexts } from "../generation/prompt-texts.js";
+import { addGameIllustratorAppearanceGrounding } from "./game-illustration-assets.js";
+import { systemMessageWithTexts, userMessageWithTexts } from "../generation/prompt-texts.js";
 import {
   type StoredChatRecord,
   parseJSON,
@@ -37,7 +37,6 @@ import {
 } from "./game-chat-records.js";
 import {
   resolveConnection,
-  resolveGameModelAccessPolicy,
   resolveStoredGameGenerationParameters,
   inheritsChatGenerationParameters,
   createGameMainProvider,
@@ -269,11 +268,14 @@ export async function buildIllustrationNarrationSummaryMessages(args: {
   const appearanceContextBlock = args.characterAppearanceContextBlock?.trim() ?? "";
   const systemPrompt = addGameIllustratorAppearanceGrounding(summarizerPrompt, appearanceContextBlock);
 
+  const texts = [
+    completedTurnNarration,
+    compactIllustrationContext(args.worldOverview),
+    compactIllustrationContext(args.setting),
+    ...appearanceContextBlock.split("\n"),
+  ];
   return [
-    {
-      role: "system",
-      content: systemPrompt,
-    },
+    systemMessageWithTexts(systemPrompt, texts),
     userMessageWithTexts(
       [
         gameContextBlock,
@@ -288,11 +290,7 @@ export async function buildIllustrationNarrationSummaryMessages(args: {
       ]
         .filter(Boolean)
         .join("\n\n"),
-      [
-        completedTurnNarration,
-        compactIllustrationContext(args.worldOverview),
-        compactIllustrationContext(args.setting),
-      ],
+      texts,
     ),
   ];
 }
@@ -331,18 +329,7 @@ export async function summarizeIllustrationFromNarration(args: {
       }),
     });
     const provider = await createGameMainProvider(args.connections, conn, baseUrl);
-    const options = gameGenOptions(
-      conn.model ?? "",
-      {
-        stream: false,
-        maxTokens: 3000,
-        responseFormat: { type: "json_object" },
-        signal: args.signal,
-      },
-      parameters,
-      conn.provider,
-    );
-    const builtMessages = await buildIllustrationNarrationSummaryMessages({
+    const messages = await buildIllustrationNarrationSummaryMessages({
       promptOverridesStorage: args.promptOverridesStorage,
       illustration: args.illustration,
       narration,
@@ -358,10 +345,6 @@ export async function summarizeIllustrationFromNarration(args: {
         typeof args.meta.gameImagePromptInstructions === "string" ? args.meta.gameImagePromptInstructions : null,
       characterAppearanceContextBlock: args.characterAppearanceContextBlock,
     });
-    const messages = fitGameIllustratorAppearance(builtMessages, args.characterAppearanceContextBlock, {
-      maxContext: resolveGameModelAccessPolicy({ ...conn, parameters }).effectiveMaxContext,
-      maxTokens: options.maxTokens,
-    });
 
     args.debugLog?.(
       "[debug/game/illustration-summarizer] request model=%s narrationChars=%d promptChars=%d",
@@ -374,7 +357,17 @@ export async function summarizeIllustrationFromNarration(args: {
     const result = await runGameChatComplete(
       provider,
       messages,
-      options,
+      gameGenOptions(
+        conn.model ?? "",
+        {
+          stream: false,
+          maxTokens: 3000,
+          responseFormat: { type: "json_object" },
+          signal: args.signal,
+        },
+        parameters,
+        conn.provider,
+      ),
       "Game illustration narration summarizer",
       GAME_ILLUSTRATION_SUMMARY_TIMEOUT_MS,
     );
@@ -528,8 +521,15 @@ export async function buildDynamicGameImagePromptMessages(args: {
         ].join("\n"),
       ].join("\n\n")
     : directorPrompt;
+  const texts = [
+    latestTurnNarration,
+    sourcePrompt,
+    ...assetContextLines,
+    compactDynamicPromptLine(args.meta.gameWorldOverview),
+    compactDynamicPromptLine(args.setupConfig?.setting),
+  ];
   return [
-    { role: "system", content: systemPrompt },
+    systemMessageWithTexts(systemPrompt, texts),
     userMessageWithTexts(
       [
         gameContextBlock,
@@ -547,13 +547,7 @@ export async function buildDynamicGameImagePromptMessages(args: {
       ]
         .filter(Boolean)
         .join("\n\n"),
-      [
-        latestTurnNarration,
-        sourcePrompt,
-        ...assetContextLines,
-        compactDynamicPromptLine(args.meta.gameWorldOverview),
-        compactDynamicPromptLine(args.setupConfig?.setting),
-      ],
+      texts,
     ),
   ];
 }
@@ -660,30 +654,21 @@ export async function readNpcStoryProfiles(args: {
       }),
     });
     const provider = await createGameMainProvider(args.connections, conn, baseUrl);
-    const options = gameGenOptions(
-      conn.model ?? "",
-      { stream: false, maxTokens: 1400, signal: args.signal },
-      parameters,
-      conn.provider,
-    );
-    const messages = shortenTextForWindow(
-      buildNpcStoryProfileMessages({
-        names: args.names,
-        transcript,
-        setting: trimmedStringOrNull(args.setupConfig?.setting),
-      }),
+    const messages = buildNpcStoryProfileMessages({
+      names: args.names,
       transcript,
-      {
-        maxContext: resolveGameModelAccessPolicy({ ...conn, parameters }).effectiveMaxContext,
-        maxTokens: options.maxTokens,
-      },
-      true,
-    );
+      setting: trimmedStringOrNull(args.setupConfig?.setting),
+    });
     args.debugLog?.("[debug/game/npc-story-profile] prompt messages:\n%s", debugJson(messages));
     const result = await runGameChatComplete(
       provider,
       messages,
-      options,
+      gameGenOptions(
+        conn.model ?? "",
+        { stream: false, maxTokens: 1400, signal: args.signal },
+        parameters,
+        conn.provider,
+      ),
       "Game NPC story profile",
       getGameDynamicImagePromptTimeoutMs(),
       "imagePrompt",

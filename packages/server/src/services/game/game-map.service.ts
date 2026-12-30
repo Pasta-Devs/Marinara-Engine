@@ -65,7 +65,7 @@ import {
   worldWalkJoined,
 } from "@marinara-engine/shared";
 import { normalizeMapGenerationContext, buildMapGenerationPrompt } from "./map.service.js";
-import { shortenTextForWindow } from "../generation/prompt-texts.js";
+import { systemMessageWithTexts } from "../generation/prompt-texts.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import {
@@ -74,7 +74,6 @@ import {
   createResponseAbortTracker,
   runGameChatComplete,
   gameGenOptions,
-  resolveGameModelAccessPolicy,
   resolveStoredGameGenerationParameters,
 } from "./game-generation-runtime.js";
 import type { ChatMessage } from "../llm/base-provider.js";
@@ -118,11 +117,12 @@ export function createGameMaps(db: DB) {
     const { conn, baseUrl, defaultGenerationParameters } = await resolveConnection(connections, connectionId, chat);
     const provider = await createGameMainProvider(connections, conn, baseUrl);
 
-    const builtMessages: ChatMessage[] = [
-      {
-        role: "system",
-        content: buildMapGenerationPrompt(locationType, mapContext, gameWorldBattlefields(parseMeta(chat.metadata))),
-      },
+    const messages: ChatMessage[] = [
+      // The context stands before the rules: on a small window its oldest part gives way, not the rules.
+      systemMessageWithTexts(
+        buildMapGenerationPrompt(locationType, mapContext, gameWorldBattlefields(parseMeta(chat.metadata))),
+        [{ text: mapContext, keepEnd: true }],
+      ),
       { role: "user", content: "Generate the map." },
     ];
 
@@ -133,27 +133,20 @@ export function createGameMaps(db: DB) {
       "Game map generation",
       "chat",
     ).signal;
-    const parameters = resolveStoredGameGenerationParameters(parseMeta(chat.metadata), defaultGenerationParameters);
-    const options = gameGenOptions(
-      conn.model,
-      {
-        temperature: 0.6,
-        signal: mapAbortSignal,
-      },
-      parameters,
-      conn.provider,
+    const result = await runGameChatComplete(
+      provider,
+      messages,
+      gameGenOptions(
+        conn.model,
+        {
+          temperature: 0.6,
+          signal: mapAbortSignal,
+        },
+        resolveStoredGameGenerationParameters(parseMeta(chat.metadata), defaultGenerationParameters),
+        conn.provider,
+      ),
+      "Game map generation",
     );
-    // The context stands before the rules: on a small window its oldest part gives way, not the rules.
-    const messages = shortenTextForWindow(
-      builtMessages,
-      mapContext,
-      {
-        maxContext: resolveGameModelAccessPolicy({ ...conn, parameters }).effectiveMaxContext,
-        maxTokens: options.maxTokens,
-      },
-      true,
-    );
-    const result = await runGameChatComplete(provider, messages, options, "Game map generation");
     const mapExtraction = extractLeadingThinkingBlocks(result.content ?? "");
     const mapContent = mapExtraction.content;
     if (mapExtraction.thinking) {
