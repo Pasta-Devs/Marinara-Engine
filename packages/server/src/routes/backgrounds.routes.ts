@@ -45,7 +45,10 @@ import {
 import { loadImageGenerationUserSettings } from "../services/image/image-generation-settings.js";
 import { imageConnectionTakesReferencePicture } from "../services/image/image-generation.js";
 import { parseThumbnailWidth, resolveThumbPath } from "../services/image/image-thumbnail.js";
-import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
+import {
+  resolveImageConnectionFallback,
+  resolveReferenceImageConnection,
+} from "../services/generation/media-connection-fallback.js";
 import {
   BACKGROUND_TIME_VERSIONS,
   BACKGROUND_WEATHER_VERSIONS,
@@ -442,17 +445,19 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     }
     const mode = String(chat.mode ?? "");
     const connections = createConnectionsStorage(app.db);
-    const imgConn = await resolveSceneBackgroundImageConnection(
+    const chosen = await resolveSceneBackgroundImageConnection(
       connections,
       createAgentsStorage(app.db),
       mode,
       metadata,
     );
-    if (!imgConn) {
+    if (!chosen) {
       return reply.status(400).send({
         error: "Choose an image connection for the Illustrator agent, or mark one as the default image connection.",
       });
     }
+    // Every request here repaints the saved picture.
+    const imgConn = await resolveReferenceImageConnection(connections, chosen);
     if (
       !imageConnectionTakesReferencePicture({
         source: (imgConn as any).imageGenerationSource || imgConn.model || "",

@@ -30,7 +30,10 @@ import type { DB } from "../../../db/connection.js";
 import { logDebugOverride } from "../../../lib/logger.js";
 import { openMediaStore } from "../../../platform/media-store.js";
 import { isAllowedImageBuffer } from "../../../utils/security.js";
-import { resolveImageConnectionFallback } from "../../generation/media-connection-fallback.js";
+import {
+  resolveImageConnectionFallback,
+  resolveReferenceImageConnection,
+} from "../../generation/media-connection-fallback.js";
 import {
   resolveConnectionImageDefaults,
   resolveConnectionImageQuality,
@@ -308,21 +311,23 @@ export async function resolveAvatarImageConnection(
   requestedId: string | null | undefined,
 ): Promise<AvatarImageConnection> {
   const connections = createConnectionsStorage(db);
-  const conn = requestedId
+  const chosen = requestedId
     ? await connections.getWithKey(requestedId)
     : await connections.getDefaultForImageGeneration();
-  if (!conn) {
+  if (!chosen) {
     throw new AvatarGenerationError(
       400,
       "Choose an image generation connection, or mark one as the default image connection.",
     );
   }
-  if (conn.provider !== "image_generation") {
+  if (chosen.provider !== "image_generation") {
     throw new AvatarGenerationError(
       400,
       "That connection doesn't make pictures. Choose an image generation connection.",
     );
   }
+  // Every picture edits a sprite here, so the connection the chosen one names for references draws them all.
+  const conn = await resolveReferenceImageConnection(connections, chosen);
   return {
     conn,
     fallback: await resolveImageConnectionFallback(connections, conn.id),

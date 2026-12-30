@@ -10,7 +10,10 @@ import { parseJsonRecord } from "../utils/large-json.js";
 import { isAllowedImageBuffer } from "../utils/security.js";
 import { sendValidatedMediaFile, validateImageAssetFile } from "../utils/media-file-security.js";
 import { avatarImageService } from "../services/avatars/generation/generation-context.js";
-import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
+import {
+  resolveImageConnectionFallback,
+  resolveReferenceImageConnection,
+} from "../services/generation/media-connection-fallback.js";
 import { imageConnectionTakesReferencePicture } from "../services/image/image-generation.js";
 import { parseThumbnailWidth, resolveThumbPath } from "../services/image/image-thumbnail.js";
 import {
@@ -245,8 +248,10 @@ export async function avatarsRoutes(app: FastifyInstance) {
       };
       if (trackerSettings.useCardReferenceInPortraits === true) {
         const connections = createConnectionsStorage(app.db);
-        const connection = await connections.getWithKey(connectionId);
-        if (connection) {
+        const chosen = await connections.getWithKey(connectionId);
+        if (chosen) {
+          // The card's picture decides whether generateTrackerPortrait draws with this connection too.
+          const connection = await resolveReferenceImageConnection(connections, chosen);
           const service = avatarImageService(connection);
           const providerInfo = {
             ...service,

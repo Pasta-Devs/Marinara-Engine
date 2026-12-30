@@ -188,6 +188,18 @@ export function buildMariCharacterPromptRules(limit: number): string[] {
 }
 
 /** Read a prompt writer's characterPrompts field off its parsed JSON result. */
+/**
+ * How many captions to read from the writer's answer: what the connection that draws takes. One without native captions
+ * still gets those written for the other connection of the request, as generateImage adds them to its prompt.
+ */
+export function writtenCaptionLimit(
+  drawing: Parameters<typeof supportsNovelAiCharacterPrompts>[0],
+  ...others: Array<Parameters<typeof supportsNovelAiCharacterPrompts>[0]>
+): number {
+  const connection = [drawing, ...others].find(supportsNovelAiCharacterPrompts);
+  return connection ? resolveNovelAiCharacterPromptLimit(String(connection.model ?? "")) : 0;
+}
+
 export function readCharacterPrompts(
   data: Record<string, unknown>,
   characters: string[],

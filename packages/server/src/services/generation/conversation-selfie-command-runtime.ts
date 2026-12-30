@@ -52,7 +52,7 @@ import {
 } from "./illustrator-prompt-runtime.js";
 import { resolveIllustratorPromptDefaultConnectionId } from "./agent-resolution.js";
 import { NO_SELFIE_CONNECTION_ERROR, resolveConversationSelfieConnectionId } from "./conversation-selfie-connection.js";
-import { resolveImageConnectionFallback } from "./media-connection-fallback.js";
+import { resolveImageConnectionFallback, resolveReferenceImageConnection } from "./media-connection-fallback.js";
 import { resolveBaseUrl } from "./connection-base-url.js";
 import { readLorebookReferenceImages, type LorebookImageEntry } from "./lorebook-image-prompt.js";
 import {
@@ -364,8 +364,17 @@ async function generateSelfie(
     charName: string;
   },
 ): Promise<void> {
-  const imgConnFull = await args.connections.getWithKey(args.imgConnId);
-  if (!imgConnFull) throw new Error("Cannot decrypt image generation connection");
+  const chosenConnection = await args.connections.getWithKey(args.imgConnId);
+  if (!chosenConnection) throw new Error("Cannot decrypt image generation connection");
+  // A selfie with reference pictures is drawn by the connection the chosen one names for them (#12129).
+  const referenceConnection = await resolveReferenceImageConnection(args.connections, chosenConnection);
+  const selfieUseAvatarReferences = args.chatMeta.selfieUseAvatarReferences === true;
+  // With avatar references off, only the sheets of cards that send theirs go (#11975); none to an image model that
+  // takes no reference pictures.
+  const includeReferences: ReferencePictureInclusion =
+    imageConnectionTakesReferences(referenceConnection) && (selfieUseAvatarReferences || "sheets");
+  // The writer runs before the pictures are known: with avatar references on, it writes for the connection that takes them.
+  const writerConnection = selfieUseAvatarReferences && includeReferences ? referenceConnection : chosenConnection;
 
   const personaSubject = args.personaSubject ?? null;
   const extensions = parseRecord(args.charData?.extensions);
@@ -429,20 +438,20 @@ async function generateSelfie(
   ];
   const isGroupSelfie = companionNames.length > 0;
   const subjectsLabel = joinNamesNaturally([args.charName, ...companionNames]);
-  const imageDefaults = resolveConnectionImageDefaults(imgConnFull);
   const imageSettings = await loadImageGenerationUserSettings(args.db);
   const configuredStyleProfileId =
     readNestedString(args.chatMeta.gameSetupConfig, "imageStyleProfileId") ??
     (typeof args.chatMeta.imageStyleProfileId === "string" ? args.chatMeta.imageStyleProfileId : null);
-  const styleProfileId =
+  const styleProfileIdFor = (connection: typeof chosenConnection) =>
     (typeof configuredStyleProfileId === "string" && configuredStyleProfileId.trim()
       ? configuredStyleProfileId.trim()
       : undefined) ??
-    imageDefaults?.styleProfileId ??
+    resolveConnectionImageDefaults(connection)?.styleProfileId ??
     imageSettings.styleProfiles.defaultProfileId;
+  const writerStyleProfileId = styleProfileIdFor(writerConnection);
   // Style is fed to the prompt-building model as guidance so it shapes the
   // generated prompt, instead of being pasted verbatim into the image prompt.
-  const styleGuidance = resolveImageStyleGuidanceText(imageSettings.styleProfiles, styleProfileId);
+  const styleGuidance = resolveImageStyleGuidanceText(imageSettings.styleProfiles, writerStyleProfileId);
   const baseSelfieSystemPrompt = await resolveConversationSelfieSystemPrompt({
     promptOverridesStorage: createPromptOverridesStorage(args.db),
     chatPromptTemplate: selfiePromptTemplate,
@@ -459,7 +468,7 @@ async function generateSelfie(
     : baseSelfieSystemPrompt;
   const selfieSystemPromptWithImageInstructions = `${appendImagePromptInstructions(
     selfieSystemPrompt,
-    imgConnFull.imagePromptInstructions,
+    writerConnection.imagePromptInstructions,
   )}\n\n${SELFIE_CAPTION_INSTRUCTION}`;
   const recentConversation = sliceTextToLength(
     args.recentConversation?.trim() ?? "",
@@ -528,8 +537,8 @@ async function generateSelfie(
       ? ""
       : removeCopiedPromptGuidance(
           written.prompt,
-          [styleGuidance, imgConnFull.imagePromptInstructions, characterImageInstructions],
-          { promptMode: findImageStyleProfile(imageSettings.styleProfiles, styleProfileId).promptMode },
+          [styleGuidance, writerConnection.imagePromptInstructions, characterImageInstructions],
+          { promptMode: findImageStyleProfile(imageSettings.styleProfiles, writerStyleProfileId).promptMode },
         );
     if (!imagePrompt) {
       throw new Error(
@@ -540,16 +549,6 @@ async function generateSelfie(
     }
   }
 
-  const imageFallback = await resolveImageConnectionFallback(args.connections, imgConnFull.id);
-  const suppressReferencePromptLine = suppressesReferencePromptLine(
-    {
-      model: imgConnFull.model,
-      baseUrl: imgConnFull.baseUrl,
-      imageService: imgConnFull.imageService,
-      imageGenerationSource: imgConnFull.imageGenerationSource,
-    },
-    imageFallback,
-  );
   let finalSelfiePrompt = selfiePositivePrompt ? `${imagePrompt}, ${selfiePositivePrompt}` : imagePrompt;
   let selfieReferenceCharacterIds: string[] = [];
   let selfieReferencePersonaId: string | null = null;
@@ -564,12 +563,7 @@ async function generateSelfie(
   let selfieNegativeWithTags = selfieNegativePrompt;
   // Who the history note lists besides the sender: the named companions, or the cast a "group selfie" expanded to.
   let attachmentWithNames = companionNames;
-  const selfieUseAvatarReferences = args.chatMeta.selfieUseAvatarReferences === true;
   const selfieIncludeCharacterAppearance = args.chatMeta.selfieIncludeCharacterAppearance === true;
-  // With avatar references off, only the sheets of cards that send theirs go (#11975); none to an image model that
-  // takes no reference pictures.
-  const includeReferences: ReferencePictureInclusion =
-    imageConnectionTakesReferences(imgConnFull) && (selfieUseAvatarReferences || "sheets");
   // A named group is exactly who was named; otherwise a request for "everyone" asks for the whole cast.
   const castNames = isGroupSelfie
     ? [args.charName, ...companionNames]
@@ -616,7 +610,7 @@ async function generateSelfie(
       : {}),
     maxReferences: Math.max(6, requestedNames.length),
     includeReferenceImages: includeReferences,
-    includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
+    includeWardrobeExtras: imageConnectionTakesEntryPictures(referenceConnection),
     personaGallery: createPersonaGalleryStorage(args.db),
   });
   if (selfieUseAvatarReferences || selfieIncludeCharacterAppearance || referenceResolution.referenceImages.length > 0) {
@@ -657,15 +651,28 @@ async function generateSelfie(
   // Activated entries' pictures fill what the cap leaves, when the connection takes them (#9698); a NovelAI
   // reference budget drops the least useful first (#10227). The picture check below still compares against the
   // character reference only.
-  const selfieReferenceRoom = referencePictureRoom(imageDefaults);
+  const selfieReferenceRoom = referencePictureRoom(resolveConnectionImageDefaults(referenceConnection));
   const references = await assembleReferencePictures({
     location: null,
     cast: selfieCastPictures,
-    readLorebook: imageConnectionTakesEntryPictures(imgConnFull)
+    readLorebook: imageConnectionTakesEntryPictures(referenceConnection)
       ? async (room) => lorebookPictures(await readLorebookReferenceImages(args.lorebookImageEntries, room))
       : null,
     room: selfieReferenceRoom,
   });
+  const imgConnFull = references.images.length > 0 ? referenceConnection : chosenConnection;
+  const imageDefaults = resolveConnectionImageDefaults(imgConnFull);
+  const styleProfileId = styleProfileIdFor(imgConnFull);
+  const imageFallback = await resolveImageConnectionFallback(args.connections, imgConnFull.id);
+  const suppressReferencePromptLine = suppressesReferencePromptLine(
+    {
+      model: imgConnFull.model,
+      baseUrl: imgConnFull.baseUrl,
+      imageService: imgConnFull.imageService,
+      imageGenerationSource: imgConnFull.imageGenerationSource,
+    },
+    imageFallback,
+  );
   if (references.cast.length > 0) {
     if (references.castLine && !suppressReferencePromptLine) {
       finalSelfiePrompt += `\n\n${references.castLine}`;
@@ -702,7 +709,8 @@ async function generateSelfie(
     styleProfiles: imageSettings.styleProfiles,
     styleProfileId,
     imageDefaults,
-    omitProfileStyleText: true,
+    // The writer already used its connection's style; a drawing connection with another one adds its own.
+    omitProfileStyleText: styleProfileId === writerStyleProfileId,
     omitProfileSubjectTags: true,
   });
   // A reviewed prompt is sent exactly as the user left it.

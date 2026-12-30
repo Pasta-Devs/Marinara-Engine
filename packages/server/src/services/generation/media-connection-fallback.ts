@@ -79,7 +79,7 @@ export function drawsWithReferencePictures(connection: any): boolean {
  * Ask before the prompt is compiled: the drawing connection's model, defaults, style, fallback and name all apply.
  */
 export async function resolveReferenceImageConnection<
-  T extends { id: string; name?: string | null; imageReferenceConnectionId?: string | null },
+  T extends { id?: string | null; name?: string | null; imageReferenceConnectionId?: string | null },
 >(connections: { getWithKey(id: string): Promise<any | null> }, connection: T): Promise<T> {
   const targetId = connection.imageReferenceConnectionId?.trim();
   if (!targetId || targetId === connection.id) return connection;
