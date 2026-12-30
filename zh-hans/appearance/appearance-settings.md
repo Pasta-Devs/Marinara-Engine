@@ -154,6 +154,7 @@
 | **Maximum**(最大) | 34 px |
 
 - **Chat font size**(聊天字号) 是一个滑块，控制聊天消息正文的大小，范围从 12 px 到 72 px，默认 16 px。
+- **Chat picture size**(聊天图片大小) 决定 Conversation 和 Roleplay 消息中图片的显示大小：**Small**、**Medium**、**Large**（默认）或 **Full**，**Full** 会占满消息宽度，且不限高度。如果只想调整某个聊天，请把指针移到图片上（手机上点按消息），选择图片角落的 **Picture size**(图片大小) 按钮，再选一个大小。之后该聊天会保留自己的大小。由角色卡自行设定样式的图片保持卡片中的写法。
 - **Bold dialogue in quotes**(加粗引号内的对话) 默认开启，会加粗聊天消息中引号内的对白，例如 `"I missed you," she said.` 中引号内的文字。对白高亮色仍然生效。关闭它可保留对白颜色，但不加粗。
 - **Quote style**(引号样式) 选择如何统一消息框和 AI 回复中的直引号与弯引号。**Straight**(直引号) 是默认选项，保留普通引号。**Typographic**(排版引号) 会改为弯引号和弯撇号。与两个显示开关不同，它会改变输入和保存的文字。
 - **Convert LaTeX symbols**(转换 LaTeX 符号) 默认开启，将模型写出的 LaTeX 命令显示为普通符号：`\rightarrow`、`\neq`、`\times` 和 `\alpha` 分别显示为 `→`、`≠`、`×` 和 `α`。代码保持原样，已保存的消息保留原始文本。
