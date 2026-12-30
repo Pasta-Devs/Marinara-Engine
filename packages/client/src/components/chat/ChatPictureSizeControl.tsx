@@ -4,6 +4,7 @@ import { Popover } from "../ui/Popover";
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
 import type { ChatImage } from "../../hooks/use-gallery";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { CHAT_PICTURE_SIZES, CHAT_PICTURE_SIZE_LABEL_KEYS, resolveChatPictureSize } from "../../lib/chat-picture-size";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
@@ -117,7 +118,9 @@ export function ChatPictureSizeControl({
       if (!image) return;
       if (event.key === "Enter" && !image.closest("button, a")) {
         event.preventDefault(); // or the same press closes the viewer through its focused Close button
-        if (!selectingRef.current) view(image);
+        if (selectingRef.current)
+          image.click(); // selects the message
+        else view(image);
       }
       if (event.key === "Tab" && !event.shiftKey && buttonRef.current) {
         event.preventDefault();
@@ -241,7 +244,12 @@ export function ChatPictureSizeControl({
                         ? "bg-[var(--primary)] font-semibold text-[var(--primary-foreground)]"
                         : "hover:bg-[var(--accent)]",
                     )}
-                    onClick={() => updateMetadata.mutate({ id: chatId, pictureSize: option })}
+                    onClick={() =>
+                      updateMetadata.mutate(
+                        { id: chatId, pictureSize: option },
+                        { onError: () => toast.error(t("chat.pictureSize.saveFailed")) },
+                      )
+                    }
                   >
                     {t(CHAT_PICTURE_SIZE_LABEL_KEYS[option])}
                   </button>
