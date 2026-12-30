@@ -1294,7 +1294,7 @@ Names that were settled:
 - Shuffle シャッフル, Shuffle pool シャッフルプール; Decision model 判断モデル; account アカウント; provider プロバイダー
 - Archetypes: Blade 剣士, Channeler 元素使い, Guard 守護者, Herald 伝令官, Hexer 呪術師, Marksman 射手, Mender 癒し手, Scout 斥候
 - Stats, same word for the long and the short form: 筋力, 魔法, 技量, 速さ, 防御, 耐性, 運; Stamina スタミナ (ST stays); Pure 専修
-- Narrated ナレーション, Overworld (game style) オーバーワールド, Omnibar 検索バー, Lorebook Writer ロアブックへの書き込み, Lorebook Assistant ロアブックアシスタント, Inventory Tracker (labels) インベントリートラッカー, Date 日付
+- Narrated ナレーション, Overworld (game style) オーバーワールド, Omnibar オムニバー (since 2026-12-30), Lorebook Writer ロアブックへの書き込み, Lorebook Assistant ロアブックアシスタント, Inventory Tracker (labels) インベントリートラッカー, Date 日付
 - Counters: 個 for agents, ranges and dice, 件 for messages and entries, 冊 for lorebooks, 人 for characters, 枚 for images and cards, 体 for combat targets and opponents
 - The _other form is what the app also shows for 1, so 'all N' is written as すべての…({{count}}個), which reads right for 1 too
 
@@ -1309,3 +1309,8 @@ Places that a native reader should look at first:
 - game.combat.ruleset.target.promptRepeat_other: for exactly 1 target the hint about choosing the same target again is pointless, but the app shows this form for 1
 
 These are translation choices, not a native-reader review.
+
+## The omnibar by name (2026-12-30)
+
+- The app's search has a name of its own now: **オムニバー**, as `development/localization.md` already had it, in the interface texts and the guides (`onboarding.omnibar.*`, `home.browser.omnibar*`, `home/tutorial.md`, `home/welcome.md`). The first mention explains it: Marinaraの検索バー, or 検索機能 on phones and tablets, where there is no bar to click. The welcome guide adds the Latin word once: オムニバー(omnibar). The region of the UI Editor (`settings.appearance.uiStyles.regions.omnibar`) uses it too, instead of 検索バー.
+- *Pull down from the top bar* = トップバーから下に引く in the interface and 上部バーから下へ引き下ろす in the guides, as before; *an empty spot on the bar* = バーの何もないところ, as in `home/professor-mari.md`.

@@ -18,7 +18,11 @@ Jede Karte hat eine Schaltfläche zum Überspringen. Auf der ersten Karte heißt
 
 ## So funktioniert die Tour
 
-Die Tour zeigt immer nur eine Karte auf einmal. Jede Karte hat einen Titel, eine kurze Erklärung und Fortschrittspunkte. Ein Ring hebt die Schaltfläche hervor, die die Karte beschreibt. Der Ring pulsiert auf dem Computer und bleibt auf einem Touchscreen ruhig.
+Es gibt eine Version der Tour für Computer und eine für Handys und Tablets. Marinara wählt beim Start der Tour die passende für dein Gerät.
+
+Die Tour zeigt immer nur eine Karte auf einmal. Jede Karte hat einen Titel, eine kurze Erklärung und Fortschrittspunkte. Ein Ring hebt die Schaltfläche oder Leiste hervor, die die Karte beschreibt. Der Ring pulsiert auf dem Computer und bleibt auf einem Touchscreen ruhig.
+
+Auf der zweiten Karte geht es um die Suche. Solange die Karte offen ist, hängt die Suche halb heruntergezogen an der oberen Leiste der App, damit du siehst, wo du ziehen musst. In einem schmalen Fenster auf dem Computer nennt die Karte nur die Tasten dafür. Du kannst die Suche gleich öffnen. Wenn du sie schließt, bist du wieder bei der Karte.
 
 Manche Schritte öffnen außerdem gleich das passende Panel oder den passenden Tab für dich. Der Schritt **Connections** (Verbindungen) öffnet zum Beispiel das Panel **Connections**.
 
@@ -61,23 +65,25 @@ Steht auf der Karte **This step is on another screen.** (Dieser Schritt ist auf 
 
 ## Referenz: die 19 Schritte
 
+Das ist die Version für Computer. In der Version für Handys und Tablets fehlt Schritt 7, sie hat also 18 Schritte.
+
 | # | Kartentitel | Worum es geht |
 | --- | --- | --- |
 | 1 | **Welcome to Marinara Engine!** | Eine mittig platzierte Willkommenskarte. Professor Mari bietet dir eine kleine Führung an. |
-| 2 | **Chats** | Die Schaltfläche **Chats**, auf dem Computer die erste der Panel-Schaltflächen. Öffnet **Chats** in der Seitenleiste, in der auch die Panels der nächsten Schritte erscheinen. Die Karte erklärt außerdem, dass du die Seitenleiste auf dem Computer unter **Einstellungen → Erscheinungsbild** links andocken kannst. |
-| 3 | **Conversation mode** | Der Conversation-Tab mit der Beschriftung **CONVO**. |
-| 4 | **Roleplay mode** | Der Roleplay-Tab mit der Beschriftung **RP**. |
-| 5 | **Game mode** | Der Game-Tab mit der Beschriftung **GM**. |
-| 6 | **Floating windows** | Die Schaltfläche **Float Chats** (Chats schweben lassen) in der Kopfzeile von **Chats**, auf dem Computer. **Chats** und die Panels der nächsten Schritte können sich in eigenen Fenstern öffnen, die du verschieben, in der Größe ändern, an einem Bildschirmrand andocken oder zurück in die Seitenleiste bringen kannst. Auf dem Handy sagt die Karte, dass das auf dem Computer funktioniert. |
-| 7 | **Characters** | Die Panel-Schaltfläche **Characters** (Charaktere). Dort sind deine Charaktere. |
-| 8 | **Personas** | Die Panel-Schaltfläche **Personas**. Dort legst du fest, wer du im Chat bist. |
-| 9 | **Lorebooks** | Die Panel-Schaltfläche **Lorebooks**. Lorebooks enthalten zusätzliche Details zur Welt und zu den Charakteren. |
-| 10 | **Presets** | Die Panel-Schaltfläche **Presets**. Presets steuern, wie der Prompt aufgebaut wird. |
-| 11 | **Verbindungen** | Die Panel-Schaltfläche **Verbindungen**. Verbindungen sind das Erste, was du vor dem Chatten einrichtest. |
-| 12 | **Agents** | Die Panel-Schaltfläche **Agents** (Agenten). Die Karte verweist dich auf **Agent organizer** (Agentenverwaltung), um Agenten zu installieren. |
-| 13 | **Settings** | Die Panel-Schaltfläche **Settings**. Öffnet **Settings** auf dem Tab **General**. |
-| 14 | **Home: Your story hub** | Kehrt zu Home zurück. Auf Home setzt du einen Chat fort, startest einen neuen und ordnest Widgets an. |
-| 15 | **Ask me where things are** | Die Suchleiste oben auf Home. Auf dem Handy sagt dir die Karte, dass du von der oberen Leiste der App nach unten ziehst. |
+| 2 | **The omnibar finds everything** | Die Omnibar, die Suche von Marinara. Auf dem Computer zeigt die Karte die Suchleiste oben auf Home. Auf dem Handy oder Tablet zeigt sie die obere Leiste der App und sagt dir, dass du von dort nach unten ziehst. |
+| 3 | **Chats** | Die Schaltfläche **Chats**, auf dem Computer die erste der Panel-Schaltflächen. Öffnet **Chats** in der Seitenleiste, in der auch die Panels der nächsten Schritte erscheinen. In einem breiten Fenster auf dem Computer erklärt die Karte außerdem, dass du die Seitenleiste unter **Einstellungen → Erscheinungsbild** links andocken kannst. |
+| 4 | **Conversation mode** | Der Conversation-Tab mit der Beschriftung **CONVO**. |
+| 5 | **Roleplay mode** | Der Roleplay-Tab mit der Beschriftung **RP**. |
+| 6 | **Game mode** | Der Game-Tab mit der Beschriftung **GM**. |
+| 7 | **Floating windows** | Nur auf dem Computer. Die Schaltfläche **Float Chats** (Chats schweben lassen) in der Kopfzeile von **Chats**. **Chats** und die Panels der nächsten Schritte können sich in eigenen Fenstern öffnen, die du verschieben, in der Größe ändern, an einem Bildschirmrand andocken oder zurück in die Seitenleiste bringen kannst. |
+| 8 | **Characters** | Die Panel-Schaltfläche **Characters** (Charaktere). Dort sind deine Charaktere. |
+| 9 | **Personas** | Die Panel-Schaltfläche **Personas**. Dort legst du fest, wer du im Chat bist. |
+| 10 | **Lorebooks** | Die Panel-Schaltfläche **Lorebooks**. Lorebooks enthalten zusätzliche Details zur Welt und zu den Charakteren. |
+| 11 | **Presets** | Die Panel-Schaltfläche **Presets**. Presets steuern, wie der Prompt aufgebaut wird. |
+| 12 | **Verbindungen** | Die Panel-Schaltfläche **Verbindungen**. Verbindungen sind das Erste, was du vor dem Chatten einrichtest. |
+| 13 | **Agents** | Die Panel-Schaltfläche **Agents** (Agenten). Die Karte verweist dich auf **Agent organizer** (Agentenverwaltung), um Agenten zu installieren. |
+| 14 | **Settings** | Die Panel-Schaltfläche **Settings**. Öffnet **Settings** auf dem Tab **General**. |
+| 15 | **Home: Your story hub** | Kehrt zu Home zurück. Auf Home setzt du einen Chat fort, startest einen neuen und ordnest Widgets an. |
 | 16 | **Guides and Home controls** | Die Lesezeichen **Documentation** (Dokumentation), **Tutorial**, **FAQ** und **Widgets**. |
 | 17 | **Migrating from SillyTavern?** | Wieder die Schaltfläche **Settings**. Öffnet **Settings** auf dem Tab **Data**. |
 | 18 | **You're all set!** | Noch einmal die Panel-Schaltfläche **Connections**. |

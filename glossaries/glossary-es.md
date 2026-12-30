@@ -1171,3 +1171,9 @@ Places that a native reader should look at first:
 - game.combat.ruleset.note.actionsKept_one: a kept count for a single action cannot normally occur; the form only has to be grammatical.
 
 These are translation choices, not a native-reader review.
+
+## The omnibar in the first tutorial (2026-12-30)
+
+- The omnibar = **la omnibar** (f., like *la barra*), a name that stays. Its first mention explains it: *la barra de búsqueda de Marinara*, or *la búsqueda de Marinara* on phones and tablets, where there is no bar to click.
+- The new card title **The omnibar finds everything** is glossed (La omnibar lo encuentra todo), the same words as in the app.
+- *Pull down from the top bar* = *deslizar hacia abajo desde la barra superior* in the guides and *tirar hacia abajo* in the app's texts, as before; *an empty spot on the bar* = *un lugar vacío de la barra*, as in `home/professor-mari.md`.

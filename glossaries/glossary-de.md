@@ -1752,3 +1752,10 @@ Places that a native reader should look at first:
 - ui.connections.connectioneditor.tokensInAndOut: 'rein' and 'raus' are kept from the old wording and are casual.
 
 These are translation choices, not a native-reader review.
+
+## The omnibar in the first tutorial (2026-12-30)
+
+- The omnibar = **die Omnibar** (f., like *die Leiste*), a name that stays. Its first mention explains it: *die Suchleiste von Marinara*, or *die Suche von Marinara* on phones and tablets, where there is no bar to click.
+- The new card title **The omnibar finds everything** runs bare in the guide, like the other card titles. In the app it is *Die Omnibar findet alles*.
+- *Pull down from the top bar* = *von der oberen Leiste nach unten ziehen*; *an empty spot on the top bar* = *eine freie Stelle der oberen Leiste*, as in `home/professor-mari.md`.
+- `onboarding.finish.computerBody` follows the wording of `onboarding.finish.phoneBody`, not the stiffer `onboarding.finish.body`.

@@ -1462,7 +1462,7 @@ Names that were settled:
 - Date in the World State = तारीख
 - Shuffle pool = Shuffle पूल, Shuffle = Shuffle (रैंडम पूल is gone from the changed texts)
 - Decision model = डिसीजन मॉडल, Default agent provider = डिफ़ॉल्ट एजेंट प्रोवाइडर, Sound effects account = साउंड इफ़ेक्ट अकाउंट, GM model = GM मॉडल
-- Omnibar (region in the UI Editor) = Search विंडो, the name that the Search settings use
+- Omnibar (region in the UI Editor) = ओम्नीबार since 2026-12-30 (before: Search विंडो, the name that the Search settings use)
 - Overworld (game style) = ओवरवर्ल्ड, POV = नज़रिया, boolean chip on a preset variable = चालू/बंद, Lorebook Assistant = लोरबुक असिस्टेंट, folder icon Game = गेम
 - command = कमांड, feminine (1 कमांड इस्तेमाल की, 2 कमांड इस्तेमाल कीं)
 - turn = बारी / बारियाँ, square = खाना / खाने / खानों, target = निशाना / निशाने / निशानों, discovery = खोज / खोजें
@@ -1477,7 +1477,6 @@ Places that a native reader should look at first:
 - game.combat.marinara.stat.*: full Hindi words instead of three letters, because Hindi has no natural short forms. They looked short enough when I read the grid code, but I have not seen them on a screen. Check प्रतिरोध and रफ़्तार on a phone.
 - ui.game.gamecharactersheet.str: the Legacy sheet says ताकत for STR, the MRPG sheet now says शक्ति.
 - The Hindi guides (for example hi/game/combat.md) still write Stamina, Strength, Defense, Magic and Resistance in Latin, as the app did until now. They need a follow-up.
-- settings.appearance.uiStyles.regions.omnibar: Search विंडो is a free rendering, because no other Hindi text uses the word Omnibar.
 - game.style.overworld.title: ओवरवर्ल्ड follows its own description, but game.worldKit.setup.overworldLocked still writes 'Overworld गेम' and game.overworld.region says बाहरी दुनिया.
 - game.combat.preference.narrated: left as Narrated, because the glossary and four other texts name it so, although टर्न-बेस्ड and टैक्टिकल beside it are in Hindi script.
 - ui.selection.selectedCount_*: always masculine (1 चुना गया, 5 चुने गए), also when images or chats are selected, because the text does not know what is selected.
@@ -1494,3 +1493,7 @@ These are translation choices, not a native-reader review.
 - The **Undo** in the message after a card wand is glossed (पहले जैसा करें), the `ui/hi.json` string of its key `ui.cards.move.undo`. The other **Undo** buttons stay (वापस लें). `characters/personas.md` still glosses the same key as (वापस लें) in the paragraph about moving cards.
 - *Whole* (an item or a summary that is not cut) is **पूरा** (`हर सारांश पूरा जोड़ा जाता है`). *Labeled lines* are **लेबल वाली लाइनें**, and *bullet points* **बुलेट पॉइंट**.
 - *Too many sources* is **सोर्स बहुत ज़्यादा हैं**, not **बहुत बड़ा है**, because only the number of sources is limited now.
+
+## The omnibar by name (2026-12-30)
+
+- The app's search has a name of its own now: **ओम्नीबार**, masculine, in the interface texts and the guides (`onboarding.omnibar.*`, `home.browser.omnibar*`, `home/tutorial.md`, `home/welcome.md`). The first mention explains it: `यानी Marinara का सर्च बार`. The region of the UI Editor (`settings.appearance.uiStyles.regions.omnibar`) uses it too, instead of Search विंडो.

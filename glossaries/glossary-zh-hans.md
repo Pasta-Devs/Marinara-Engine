@@ -1409,3 +1409,9 @@ Places that a native reader should look at first:
 - game.ruleset.rules.situational: 将骰池调整 {{min}} 到 {{max}} 颗骰子 should be checked with a negative {{min}}
 
 These are translation choices, not a native-reader review.
+
+## The omnibar by name (2026-12-30)
+
+- The app's search has a name of its own now: **万能搜索栏**, in the interface texts and the guides (`onboarding.omnibar.*`, `home.browser.omnibar*`, `home/tutorial.md`, `home/welcome.md`). A transliteration would say nothing to a Chinese reader, and the 多功能框 of Chrome is hardly known. The first mention explains it: 也就是 Marinara 的搜索栏, or 搜索功能 on phones and tablets, where there is no bar to click. The welcome guide adds the Latin word once: 万能搜索栏（omnibar）. The region of the UI Editor (`settings.appearance.uiStyles.regions.omnibar`) uses it too, instead of 搜索栏, and `development/localization.md` keeps omnibar in Latin letters.
+- The new card title in `home/tutorial.md` is glossed, unlike its neighbours, so that the name in the app can be found from the guide: **The omnibar finds everything**(万能搜索栏，什么都能找到).
+- *Pull down from the top bar* = 从顶部栏向下拉 in the interface and 从顶栏往下拉 in the guides, as before; *an empty spot on the bar* = 顶部栏的空白处, as in `home/professor-mari.md`.

@@ -1354,7 +1354,7 @@ Names that were settled:
 - Shuffle pool = Shuffle 풀; Decision model 결정 모델; account 계정; provider 제공자
 - Archetypes: Blade 검사, Channeler 원소술사, Guard 수호자, Herald 전령, Hexer 주술사, Marksman 명사수 (as in game.combat.ai.role.marksman), Mender 치유사, Scout 정찰병
 - Stats, same word for the long and the short form: 힘, 마법, 기량, 속도, 방어, 저항, 행운; Stamina 스태미나; Pure 순수
-- Turn-Based 턴제, Overworld (game style) 월드 맵, Omnibar 검색창, Echo Chamber (panel title) 에코 챔버, Lorebook Assistant 로어북 어시스턴트
+- Turn-Based 턴제, Overworld (game style) 월드 맵, Omnibar 옴니바 (since 2026-12-30), Echo Chamber (panel title) 에코 챔버, Lorebook Assistant 로어북 어시스턴트
 - Counters: 개 as the default, 명 for persons and combat targets, 회 for charges, uses and requests, 칸 for squares, 자 for text characters, 곡 for tracks
 - critical success is 대성공 in game.ruleset.rules.highestCritical, like the texts around it (the old one said 치명적 성공)
 - 'All N' is written as 모든 …({{count}}개), which also reads right for 1
@@ -1365,10 +1365,14 @@ Places that a native reader should look at first:
 - game.combat.marinara.archetype.*: the class names in the engine data stay English and stand beside the Korean tree names
 - game.combat.marinara.card.statName.magic: 마법 and not 마력, because game.combat.director.mpCost calls MP 마력; ui.game.gamecombatui calls it 마나, so MP itself has two names
 - game.style.overworld.title: 월드 맵 is also the name of World map
-- settings.appearance.uiStyles.regions.omnibar: 검색창 is my choice; no other Korean text names the Omnibar
 - ui.lorebooks.contextfilters.triggerLorebookAssistant: 로어북 어시스턴트, while Marinara's helpers are sometimes 도우미
 - connections.defaults.featureOption.random (무작위 선택) and settings.features.weightedShuffle.label (가중치 셔플) still differ from the button Shuffle
 - 규칙 집합 and 룰셋 are both used for ruleset in older texts; I followed the wording of each place
 - Token spacing ({{tokens}}토큰 and {{tokens}} 토큰) is mixed in the older texts; I followed each old piece
 
 These are translation choices, not a native-reader review.
+
+## The omnibar by name (2026-12-30)
+
+- The app's search has a name of its own now: **옴니바**, as `development/localization.md` already had it, in the interface texts and the guides (`onboarding.omnibar.*`, `home.browser.omnibar*`, `home/tutorial.md`, `home/welcome.md`). The first mention explains it: Marinara의 검색창, or 검색 기능 on phones and tablets, where there is no bar to click. The welcome guide adds the Latin word once: 옴니바(omnibar). The region of the UI Editor (`settings.appearance.uiStyles.regions.omnibar`) uses it too, instead of 검색창.
+- *Pull down from the top bar* = 상단 바에서 아래로 당기다; *drag down from an empty spot on the bar* = 상단 바의 빈 곳에서 아래로 드래그하다 in the interface.
