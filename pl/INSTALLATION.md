@@ -53,7 +53,7 @@ http://127.0.0.1:7860
 
 ## Po instalacji
 
-Przeczytaj przewodnik [Pierwsze kroki z aplikacją Marinara Engine](home/welcome.md), żeby dodać połączenie, utworzyć lub zaimportować postać i rozpocząć czat. Jak później zaktualizować aplikację, opisuje dokument [Aktualizacja aplikacji Marinara Engine](UPGRADING.md).
+Przeczytaj przewodnik [Pierwsze kroki z aplikacją Marinara Engine](home/welcome.md), żeby dodać połączenie, utworzyć lub zaimportować postać i rozpocząć czat. Jak później zaktualizować aplikację, opisuje dokument [Aktualizacja aplikacji Marinara Engine](UPGRADING.md). Aby wypróbować wersję przedpremierową, taką jak **Staging/UAT** lub **ui/kolacheee**, zobacz [Kanały wydań](installation/release-channels.md).
 
 ## Powiązane przewodniki
 

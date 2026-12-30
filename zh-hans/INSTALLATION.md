@@ -53,7 +53,7 @@ http://127.0.0.1:7860
 
 ## 装好之后
 
-读一读 [Marinara Engine 入门](home/welcome.md)，添加连接，创建或导入角色，然后开始聊天。以后要更新，参见[升级 Marinara Engine](UPGRADING.md)。
+读一读 [Marinara Engine 入门](home/welcome.md)，添加连接，创建或导入角色，然后开始聊天。以后要更新，参见[升级 Marinara Engine](UPGRADING.md)。想试用 **Staging/UAT** 或 **ui/kolacheee** 这样的预发布版本，参见[发布通道](installation/release-channels.md)。
 
 ## 相关指南
 

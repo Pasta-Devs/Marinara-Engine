@@ -38,6 +38,8 @@ El instalador crea una copia de Git de la versión estable más reciente, así q
 
 Si Marinara ya se está ejecutando, el acceso directo la vuelve a abrir en tu navegador.
 
+<a id="install-from-source"></a>
+
 ## Instalar desde el código fuente
 
 Usa este método si prefieres ejecutar los comandos tú mismo, o si quieres la versión staging (de pruebas).

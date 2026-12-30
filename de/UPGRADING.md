@@ -223,7 +223,7 @@ Marinara kann bei GitHub nach einer neueren Version suchen. Manche Installatione
 - **Staging/UAT:** Vorab-Builds für Testende, die unfertig sein können. Bei dieser Wahl erscheint die Warnung „Staging builds are pre-release tester builds. Back up your app data before applying them.“
 - Weitere Vorabversions-Branches erscheinen hier ebenfalls, wenn das Marinara-Team sie aufnimmt, jeder mit einer eigenen Warnung. Die Liste ist `release-channels.json` im Repository. Container-Installationen zeigen nur Latest stable und Staging/UAT, weil es nur für diese beiden Images gibt.
 
-Die Desktop-App hat eine eigene Auswahl für **Release channel**. Siehe [Zu einem Vorabversions-Kanal wechseln](installation/desktop-app.md#switch-to-a-pre-release-channel).
+Die Desktop-App hat eine eigene Auswahl für **Release channel**. Siehe [Zu einem Vorabversions-Kanal wechseln](installation/desktop-app.md#switch-to-a-pre-release-channel). Alle Installationsarten, auch die Handy-Apps und Git-Befehle, stehen unter [Release-Kanäle](installation/release-channels.md).
 
 Wählst du in einem Browser auf dem Rechner des Servers einen anderen Kanal, heißt die Update-Schaltfläche **Switch to**, gefolgt vom Kanalnamen. Sie funktioniert selbst dann, wenn gewöhnliche Updates in der App abgeschaltet sind, und zeigt **Switching…**, solange der Wechsel läuft. Entfernte Geräte können das nur, wenn sie die Bedingungen für **Apply update** (Update einspielen) unten erfüllen.
 

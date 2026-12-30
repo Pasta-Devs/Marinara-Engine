@@ -53,7 +53,7 @@ http://127.0.0.1:7860
 
 ## インストールが終わったら
 
-接続の追加、キャラクターの作成やインポート、チャットの開始については、[Marinara Engineをはじめる](home/welcome.md)を読んでください。後からアップデートするには、[Marinara Engineのアップデート](UPGRADING.md)を参照してください。
+接続の追加、キャラクターの作成やインポート、チャットの開始については、[Marinara Engineをはじめる](home/welcome.md)を読んでください。後からアップデートするには、[Marinara Engineのアップデート](UPGRADING.md)を参照してください。**Staging/UAT** や **ui/kolacheee** などのプレリリース版を試すには、[リリースチャンネル](installation/release-channels.md)を参照してください。
 
 ## 関連ガイド
 

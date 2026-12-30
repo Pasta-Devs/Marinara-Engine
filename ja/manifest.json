@@ -1,6 +1,6 @@
 {
   "language": "ja",
-  "sourceCommit": "24be4c15671dbfcb20fd66750936fe08b33bdd4c",
+  "sourceCommit": "17568c75b8526077110f52b7e157449bfcc09c17",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -14,8 +14,8 @@
     },
     {
       "path": "INSTALLATION.md",
-      "sha256": "4fb554a693732dc69f33f9f1a6886ad4bc47507284495e4c103b200ebe396340",
-      "bytes": 6098
+      "sha256": "9b30cf76414696f5cd0436e7ac2e5291a7c4cd9fe975cca99877508c114d382d",
+      "bytes": 6276
     },
     {
       "path": "REMOTE_ACCESS.md",
@@ -29,8 +29,8 @@
     },
     {
       "path": "UPGRADING.md",
-      "sha256": "9bcbc1eab6142b9f84c5ac385c404a0fd9a2b8d5cdd4d19f0bd34256649cc834",
-      "bytes": 37960
+      "sha256": "64b8e350642e5b445f6b96b20ee55fc8a2e0bba12f51bb6754134fa278bf16cc",
+      "bytes": 38170
     },
     {
       "path": "agents/advanced-memory.md",
@@ -593,9 +593,14 @@
       "bytes": 9611
     },
     {
+      "path": "installation/release-channels.md",
+      "sha256": "4136cb398d9fff9d0ff97d8d7c87d8f5cad2dcf1da5e0dda12422b6ec165c1f0",
+      "bytes": 12393
+    },
+    {
       "path": "installation/windows.md",
-      "sha256": "0c885742e348d68ab05c74937313e90aa159b86f9a2a3cea798c48fabe200e1d",
-      "bytes": 11231
+      "sha256": "59750e040f1fa110ae23ba223ce05917f2c2a55e2ad5f691d648048a032405a7",
+      "bytes": 11265
     },
     {
       "path": "integrations/discord-mirror.md",
