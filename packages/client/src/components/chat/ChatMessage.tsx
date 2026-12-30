@@ -1,4 +1,5 @@
 import { useMessagePresetVariables } from "../../hooks/use-message-preset-variables";
+import { markChatPictures } from "../../lib/chat-picture-size";
 import { createPortal } from "react-dom";
 import {
   cn,
@@ -1683,8 +1684,11 @@ function renderContent(
     }),
   );
 
+  // Pictures the chat may size; an <img> the author styled or classed is left alone.
+  const sizable = markChatPictures(withImages);
+
   // Images from other sites are held in the final pass below, after the dialogue and Markdown steps.
-  const clean = sanitizeChatHtml(withImages, { allowStyle: true, remoteImages: "keep" });
+  const clean = sanitizeChatHtml(sizable, { allowStyle: true, remoteImages: "keep" });
 
   // Apply dialogue bolding inside sanitised HTML with per-speaker color support.
   const withDialogue = (() => {
@@ -3732,6 +3736,7 @@ export const ChatMessage = memo(function ChatMessage({
           })}
         >
           <ChatImagePreview
+            data-chat-picture={vnTarget ? undefined : true}
             src={att.url || att.data}
             alt={att.filename || att.name || t("ui.ui.spritegenerationmodal.image")}
             className={cn(
@@ -5709,6 +5714,7 @@ export const ChatMessage = memo(function ChatMessage({
                       })}
                     >
                       <ChatImagePreview
+                        data-chat-picture
                         src={att.url || att.data}
                         alt={att.filename || att.name || t("ui.ui.spritegenerationmodal.image")}
                         className="max-h-[70vh] max-w-full rounded-lg object-contain sm:max-h-[32rem]"

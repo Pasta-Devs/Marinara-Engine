@@ -5448,6 +5448,58 @@ strong {
   }
 }
 
+/* Chat picture size: ChatPictureSizeControl sets the attribute for the open chat. */
+[data-picture-size] {
+  --chat-picture-width: 100%;
+  --chat-picture-height: 70dvh;
+}
+@media (min-width: 640px) {
+  [data-picture-size] {
+    --chat-picture-width: 28rem;
+    --chat-picture-height: 32rem;
+  }
+}
+[data-picture-size="s"] {
+  --chat-picture-width: 14rem;
+  --chat-picture-height: 14rem;
+}
+[data-picture-size="m"] {
+  --chat-picture-width: 20rem;
+  --chat-picture-height: 22rem;
+}
+[data-picture-size="full"] {
+  --chat-picture-width: 100%;
+  --chat-picture-height: none;
+}
+/* Specificity stays at `.mari-message-content img`, so a card's own image rules still win. */
+:where([data-picture-size]) img:where([data-chat-picture]),
+:where([data-picture-size]) .mari-message-content img:where([data-chat-picture]) {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(100%, var(--chat-picture-width));
+  max-height: var(--chat-picture-height);
+  margin-inline: auto;
+  object-fit: contain;
+}
+/* Full fills the message, small pictures included. */
+:where([data-picture-size="full"]) .mari-message-content img:where([data-chat-picture]) {
+  width: 100%;
+}
+/* A Conversation bubble is as wide as its content, so it has to stretch too. */
+[data-picture-size="full"] .mari-message-bubble:has(img[data-chat-picture]) {
+  width: 100%;
+}
+/* Attached pictures sit in a shrink-to-fit button: cap the box, so it follows the message column. */
+[data-picture-size] button:has(img[data-chat-picture]),
+[data-picture-size] div.inline-block:has(> button img[data-chat-picture]) {
+  max-width: min(var(--chat-picture-width), 100%);
+}
+:where([data-picture-size]) button img:where([data-chat-picture]) {
+  max-width: 100%;
+  margin-inline: 0;
+}
+
 /* Image from another website waiting for "Load image" (lib/remote-image-policy.ts).
    Every rule is !important so message and card CSS cannot hide, resize or relabel it. */
 .mari-remote-image,
