@@ -621,11 +621,33 @@ console.log("game-marinara-items (facts) passed");
   const take = [{ op: "take" as const, name: hare, count: 1 }];
   const rope = [{ name: "Rope", nickname: marinaraItemName("charm-speed-1", scifi) }];
   assert.equal(marinaraOtherSettingGearOps(take, rope, scifiMeta), take, "never onto another stack's nickname");
+  const held = [{ id: "x", name: "Rope" }];
   const renamedFirst = [{ op: "rename" as const, id: "x", name: hare }, ...ops];
   assert.equal(
-    marinaraOtherSettingGearOps(renamedFirst, [], scifiMeta),
+    marinaraOtherSettingGearOps(renamedFirst, held, scifiMeta),
     renamedFirst,
     "a rename earlier in the change counts",
+  );
+  const renamedTwice = [
+    { op: "rename" as const, id: "x", name: hare },
+    { op: "rename" as const, id: "x", name: "Funny" },
+  ];
+  assert.equal(
+    marinaraOtherSettingGearOps([...renamedTwice, ...ops], held, scifiMeta)[2]!.name,
+    marinaraItemName("charm-speed-1", scifi),
+    "a later rename replaces the earlier nickname",
+  );
+  const renamedBack = [{ op: "rename" as const, id: "y", name: "Rope" }, ...ops];
+  assert.equal(
+    marinaraOtherSettingGearOps(renamedBack, [{ id: "y", name: "Rope", nickname: hare }], scifiMeta)[1]!.name,
+    marinaraItemName("charm-speed-1", scifi),
+    "a rename to the stack's own name clears its nickname",
+  );
+  const renamedMissing = [{ op: "rename" as const, id: "gone", name: hare }, ...ops];
+  assert.equal(
+    marinaraOtherSettingGearOps(renamedMissing, held, scifiMeta)[1]!.name,
+    marinaraItemName("charm-speed-1", scifi),
+    "a rename of a stack the inventory doesn't hold names nothing",
   );
   const plain = [{ name: hare }];
   assert.equal(marinaraOtherSettingGearOps(take, plain, scifiMeta), take, "a take finds a plain stack by its name");
