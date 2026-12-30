@@ -282,6 +282,7 @@ V5에서는 채팅 그림(Illustrator, 셀카, Regenerate)이 각 참조의 용�
 
 - **Regenerate image**는 그림을 그렸던 모델을 그대로 쓰거나, 그 화면에서 고른 모델을 씁니다.
 - **Edit image**와 **Inpaint image**는 그 화면에서 선택한 모델을 씁니다.
+- **Send avatar references**(아바타 참조 전송)가 꺼져 있으면 캐릭터 시트가 함께 전송되어 두 번째 모델이 그리더라도 프롬프트는 첫 번째 모델의 **Image prompting instructions**에 따라 작성됩니다.
 - 다운로드한 에이전트 중에는 그림을 직접 요청하는 것도 있습니다. 이런 그림은 모두 첫 번째 모델이 그립니다.
 - 두 번째 모델 자체의 **Connection for pictures with references** 설정은 무시됩니다.
 

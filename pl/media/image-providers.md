@@ -282,6 +282,7 @@ To ustawienie nie działa w kilku przypadkach:
 
 - **Regenerate image** zostaje przy modelu, który narysował obraz, albo używa modelu, który tam wybierzesz.
 - **Edit image** i **Inpaint image** używają modelu, który tam wybierzesz.
+- Gdy opcja **Send avatar references** (Wysyłaj referencje awatarów) jest wyłączona, prompt powstaje według **Image prompting instructions** pierwszego modelu, nawet jeśli dołączany jest arkusz postaci, a rysuje drugi model.
 - Niektórzy pobrani agenci zlecają obrazy bezpośrednio, więc wszystkie ich obrazy rysuje pierwszy model.
 - Ustawienie **Connection for pictures with references** w samym drugim modelu jest pomijane.
 

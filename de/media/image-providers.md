@@ -284,6 +284,7 @@ In diesen Fällen gilt die Einstellung nicht:
 
 - **Regenerate image** bleibt bei dem Modell, das das Bild gezeichnet hat, oder nutzt das Modell, das du dort auswählst.
 - **Edit image** und **Inpaint image** nutzen das Modell, das du dort auswählst.
+- Ist **Send avatar references** (Avatar-Referenzen senden) aus, wird der Prompt nach den **Image prompting instructions** des ersten Modells geschrieben, auch wenn ein Charakterbogen mitgeht und das andere Modell zeichnet.
 - Manche heruntergeladenen Agenten fordern ihre Bilder direkt an, deshalb zeichnet das erste Modell sie alle.
 - Was beim anderen Modell selbst unter **Connection for pictures with references** eingestellt ist, wird ignoriert.
 

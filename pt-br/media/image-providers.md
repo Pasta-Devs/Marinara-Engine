@@ -282,6 +282,7 @@ A configuração não vale nestes casos:
 
 - **Regenerate image** mantém o modelo que desenhou a imagem ou usa o que você escolher ali.
 - **Edit image** e **Inpaint image** usam o modelo que você selecionar ali.
+- Com **Send avatar references** (Enviar referências de avatar) desativado, o prompt é escrito com as **Image prompting instructions** do primeiro modelo, mesmo quando uma ficha de personagem vai junto e o outro modelo desenha.
 - Alguns agentes baixados pedem as imagens diretamente, então o primeiro modelo desenha todas elas.
 - A configuração **Connection for pictures with references** do outro modelo é ignorada.
 

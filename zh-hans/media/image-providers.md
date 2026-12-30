@@ -284,6 +284,7 @@ NovelAI 的精确参考图可以在 V4.5 和 V5 模型上使用，比如 `nai-di
 
 - **Regenerate image** 会沿用画出这张图片的模型，或者使用你在那里选择的模型。
 - **Edit image** 和 **Inpaint image** 使用你在那里选择的模型。
+- 关闭 **Send avatar references**(发送头像参考图)时，提示词按第一个模型的 **Image prompting instructions** 来写，即使同时发送了角色设定图、由另一个模型来画也是如此。
 - 有些下载的智能体会直接请求图片，这些图片全部由第一个模型来画。
 - 另一个模型自己的 **Connection for pictures with references** 会被忽略。
 

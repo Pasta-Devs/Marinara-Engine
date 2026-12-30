@@ -282,6 +282,7 @@ V5では、チャットの画像(Illustrator、自撮り写真、Regenerate)で�
 
 - **Regenerate image**は、画像を描いたモデルをそのまま使うか、そこで選んだモデルを使います。
 - **Edit image**と**Inpaint image**は、そこで選んだモデルを使います。
+- **Send avatar references**(アバターの参照を送信)がオフのときは、キャラクターシートが一緒に送られてもう一方のモデルが描く場合でも、プロンプトは最初のモデルの**Image prompting instructions**に沿って書かれます。
 - ダウンロードしたエージェントの中には、画像を直接依頼するものがあります。その画像は、すべて最初のモデルが描きます。
 - もう一方のモデル自身の**Connection for pictures with references**は無視されます。
 
