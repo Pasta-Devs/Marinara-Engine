@@ -2679,7 +2679,7 @@ function gearOnHit(
   const { random } = ctx;
   if (gear.onHit && effect.damage !== "magic" && random() < gear.onHit.chance) {
     const status = gear.onHit.status as MarinaraStatusId;
-    if (addStatus(target, { status, duration: gear.onHit.turns }, 0, actor.id, all, random))
+    if (addStatus(target, { status, duration: gear.onHit.turns }, gearDotTurns(actor, status), actor.id, all, random))
       ctx.events.push({ kind: "status", actorId: actor.id, targetId: target.id, status, notes: ["gear"] });
   }
   if (gear.stealOnHit && !target.stolenBy && random() < gear.stealOnHit) {
