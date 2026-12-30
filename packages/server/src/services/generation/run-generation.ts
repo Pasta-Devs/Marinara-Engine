@@ -11839,10 +11839,6 @@ export function createGenerationRunner(
                 },
               );
               turnSheetContext = sheetContext;
-              if (sheetContext && narratedSaves.length)
-                sheetContext.savesFailed = Object.fromEntries(
-                  narratedSaves.map((save) => [normalizeCharacterLookupName(save.name), save.failures]),
-                );
               if (sheetContext) {
                 // What the places the party has been in did to it (1.362), applied with the reply's own.
                 const thrown = toldRound && fullResponse.trim() ? writeToldRound(toldRound, fullResponse) : undefined;
@@ -11858,6 +11854,10 @@ export function createGenerationRunner(
                   sheetContext.engineTags = thrown.sheet.match(/\[sheet:[^\]]*\]/gu) ?? [];
                   contentReplaced = true;
                 }
+                if (narratedSaves.length)
+                  sheetContext.savesFailed = Object.fromEntries(
+                    narratedSaves.map((save) => [normalizeCharacterLookupName(save.name), save.failures]),
+                  );
                 const storySheet = fullResponse.trim()
                   ? [thrown?.sheet, (await turnStory())?.turn.sheet, ...narratedSaves.map((save) => save.sheet)]
                       .filter(Boolean)

@@ -41,6 +41,7 @@ export function gameBrokenTurn(
   turn: { thinkingLifted: boolean; finishReason?: string | null; toldFight?: boolean },
 ): GameBrokenTurn | null {
   const told = words(text);
+  if (!told && turn.toldFight && endsOnDice(text)) return "cut";
   if (!told) return turn.thinkingLifted && text.trim() ? "wordless" : null;
   // A note's writer may say who they are ("I am Claude, the archivist"): only the Game Master's own words are read.
   const spoken = words(text, false);

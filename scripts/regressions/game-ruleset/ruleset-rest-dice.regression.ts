@@ -268,20 +268,20 @@ assert.notEqual(getCapabilityPackageInstallIssue(manifest(334) as never, documen
 
 console.log("Rest dice: hit dice spent on a short rest heal, with the party's Song of Rest and the Teapot's +1.");
 
-// The whole party's rest and each one's dice, written as two commands, are one rest.
-{
-  const turn = applySheetCommandTags(
-    '[sheet: who="party" op="rest" rest="short"][sheet: who="Ada" op="rest" rest="short" dice="2"]',
-    {
-      definition,
-      cards: [
-        { name: "Ada", build: ada },
-        { name: "Pell", build: pell },
-      ],
-      live: { ada: hurt, pell: hurt },
-      roll,
-    } as never,
-  );
+// The whole party's rest and each one's dice, written as two commands, are one rest, whichever comes first.
+for (const [first, second] of [
+  ['[sheet: who="party" op="rest" rest="short"]', '[sheet: who="Ada" op="rest" rest="short" dice="2"]'],
+  ['[sheet: who="Ada" op="rest" rest="short" dice="2"]', '[sheet: who="party" op="rest" rest="short"]'],
+]) {
+  const turn = applySheetCommandTags(`${first}${second}`, {
+    definition,
+    cards: [
+      { name: "Ada", build: ada },
+      { name: "Pell", build: pell },
+    ],
+    live: { ada: hurt, pell: hurt },
+    roll,
+  } as never);
   assert.deepEqual(
     turn.outcomes.map((one) => one.reason ?? "ok"),
     turn.outcomes.map(() => "ok"),

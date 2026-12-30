@@ -88,7 +88,9 @@ assert.ok(
   JSON.stringify(applied.outcomes),
 );
 const gone = writeToldRound(round, `One runs. [foe_out: ${kind} 1]`);
-assert.equal(gone.sheet, round.foes[1]!.effects.flatMap(({ sheet }) => sheet).join(" "));
+// (without the first one's blows nobody falls to the second's)
+assert.equal(gone.sheet, round.foes[1]!.effects.flatMap(({ sheet, healed }) => healed?.sheet ?? sheet).join(" "));
+assert.ok(quiet.sheet.includes("Unconscious") && !gone.sheet.includes("Unconscious"));
 assert.ok(!gone.content.includes(`${kind} 1`) && gone.content.includes(`${kind} 2 (`));
 const all = writeToldRound(round, `Both run. [foe_out: ${kind} 1; ${kind} 2]`);
 assert.ok(all.over && all.content.includes("[state: exploration]") && all.sheet === "");
@@ -477,5 +479,39 @@ assert.ok(askedFor("ada casts ray of frost at it", "Ray of Frost"));
     assert.match(toldRoundText(after), free ? /1 is no longer / : /1 is still /u);
     assert.equal(writeToldRound(after, "They wait.").shown.lines[0]!.what, held.label);
   }
+}
+// ── The number in a foe's name counts, and a punctuated name is a name ──
+{
+  const [one, two] = swinging.foes.map(({ name }) => name);
+  const both = writeToldRound(swinging, `${sword(one!)} [foe_out: ${one}]`);
+  assert.equal(both.shown.foes.find(({ name }) => name === one)!.left, 0);
+  const down = structuredClone(swinging);
+  down.foes.find(({ name }) => name === one)!.value = 0;
+  const late = writeToldRound(down, sword(one!));
+  assert.equal(late.shown.lines[0]!.results[0]!.note, "alreadyDown");
+  assert.equal(late.shown.foes.find(({ name }) => name === two)!.left, down.foes[1]!.value);
+  const wanted = askedOfEach(
+    "Shaun O'Brien swings the sword.",
+    [
+      { id: "a", name: "Ada" },
+      { id: "b", name: "O'Brien" },
+    ],
+    "a",
+  );
+  assert.equal(wanted.get("a"), "");
+  assert.match(wanted.get("b")!, /sword/u);
+}
+// ── One archer's arrows taken out by the reply are not the other's ──
+{
+  const volley = structuredClone(shooting);
+  const bow = volley.party[0]!.actions.find(({ shoots }) => shoots)!;
+  volley.party[1]!.actions = [structuredClone(bow)];
+  const item = bow.shoots!.item;
+  const page = `[act: who="Ada" does="${bow.label}"] [act: who="Bo" does="${bow.label}"] [inventory: action="remove" item="${item}" count="99" who="Ada"]`;
+  const taken = [...writeToldRound(volley, page).content.matchAll(/action="remove"[^\]]*who="(\w+)"/gu)];
+  assert.deepEqual(
+    taken.map(([, who]) => who),
+    ["Ada", "Bo"],
+  );
 }
 console.log("narrated round: ok");

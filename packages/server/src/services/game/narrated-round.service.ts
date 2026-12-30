@@ -101,6 +101,8 @@ interface ToldBlow {
   answers?: ToldAnswer[];
   /** The same without any answer, for whoever has none left when it comes. */
   tired?: ToldBlow;
+  /** The same at one it fells, had they been healed enough before it to stay up. */
+  healed?: ToldBlow;
 }
 
 /** What somebody did in answer to a foe's move: a shield raised, a blow parried. */
@@ -569,7 +571,10 @@ function effects(
               heldText(
                 labels.get(id)!,
                 now.tracked.find(({ condition }) => condition === id),
-                now.dazed?.condition === id,
+                now.dazed?.condition === id ||
+                  !!definition.combat?.conditions
+                    ?.find(({ condition }) => condition === id)
+                    ?.effects?.includes("half-move-to-stand"),
                 againstOf(now.tracked.find(({ condition }) => condition === id)),
               ),
             ),
@@ -592,7 +597,7 @@ const heldText = (
   dazed = false,
   against?: string,
 ) =>
-  // (a daze costs one turn, the one it takes in this reply)
+  // (a daze costs one turn, the one it takes in this reply, and who was knocked down stands up in it)
   `${quoted(label).replace(/[,;=]/gu, " ")}${dazed ? " for 1 rounds" : entry?.rounds ? ` for ${entry.rounds} rounds` : ""}${entry?.saveEnds ? ` with a save each round${against ?? ""}` : ""}`;
 
 const HELD = /^(.+?)(?: for (\d+) rounds)?( with a save each round(?: \((.+) (\d+)\))?)?$/u;
@@ -800,6 +805,28 @@ function withoutConditions(
   };
 }
 
+/** The fight with one of the party at full health, where a pool on their sheet counts it. */
+function withFullHealth(
+  definition: RulesetDefinition,
+  encounter: RulesetEncounterState,
+  who: string,
+): RulesetEncounterState | null {
+  const health = definition.combat?.health;
+  const one = encounter.combatants.find(({ id }) => id === who);
+  if (!one?.sheet || !health || !("pool" in health)) return null;
+  const { value, max } = rulesetCombatHealth(definition, definition.combat!, one);
+  const { build, live, items } = one.sheet;
+  const op = { op: "restore" as const, pool: health.pool, amount: max - value };
+  const full = max > value ? applyRulesetSheetOp(definition, build, live, op, undefined, items) : null;
+  if (!full?.ok) return null;
+  return {
+    ...encounter,
+    combatants: encounter.combatants.map((each) =>
+      each === one ? { ...one, sheet: { ...one.sheet!, live: full.live } } : each,
+    ),
+  };
+}
+
 /** Whether an option is something the party does to somebody, which the list throws. */
 const tellable = (option: RulesetCombatOption) =>
   // ("block" is an action off a creature's stat block; dodging is told for what it does to the foes' attacks)
@@ -821,8 +848,12 @@ export function askedOfEach(
   const others = (sentence: string) => {
     const said = key(sentence).split(/[^\p{L}\p{N}]+/u);
     return party.filter((one) => {
-      const first = key(one.name).split(" ")[0]!;
-      return first.length > 1 && said.includes(first);
+      // (O'Brien and Jean-Luc are read as the sentence is)
+      const parts = key(one.name)
+        .split(" ")[0]!
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter(Boolean);
+      return parts.join("").length > 1 && parts.every((part) => said.includes(part));
     });
   };
   // "Edwin strikes. If a blow comes, he dodges": the friend the sentence before named, not the player's character.
@@ -1174,8 +1205,7 @@ export async function throwToldRound(input: {
                 ? Math.min(FOE_ACTS, Math.floor(turns / price))
                 : strikes > 1
                   ? Math.min(ATTACKS, strikes * again)
-                  : // (what gives another action may be used more than once)
-                    1 + again;
+                  : again;
           let start = origin;
           // What helps with one attack helps the first: a point of Willpower counted in both.
           const holder = origin.combatants.find(({ id }) => id === one.id) ?? one;
@@ -1250,8 +1280,10 @@ export async function throwToldRound(input: {
                   }
                 for (const [id, effect] of did) if (id !== one.id && targetIds.includes(id)) at.set(id, effect);
                 const self = did.get(one.id);
+                // (what somebody does to themselves names no target)
+                const mine = targetIds.includes(one.id) || (side === "self" && !targetIds.length);
                 const closes = !!self?.shown?.healed || !!self?.shown?.now?.length;
-                if (side !== "foe" && own?.heal && targetIds.includes(one.id) && !closes) {
+                if (side !== "foe" && own?.heal && mine && !closes) {
                   cost = self?.sheet ?? [];
                   at.set(one.id, {
                     said: "heals nothing",
@@ -1260,9 +1292,13 @@ export async function throwToldRound(input: {
                     cards: [],
                     shown: { note: "noHealing" },
                   });
-                } else if (self && targetIds.includes(one.id)) {
+                } else if (self && mine) {
                   const spent = self.sheet.filter((tag) => /op="(?:spend|note)"/u.test(tag));
-                  at.set(one.id, { ...self, sheet: self.sheet.filter((tag) => !spent.includes(tag)) });
+                  at.set(one.id, {
+                    ...self,
+                    said: self.said || at.get(one.id)?.said || "",
+                    sheet: self.sheet.filter((tag) => !spent.includes(tag)),
+                  });
                   cost = spent;
                 } else if (self) {
                   cost = self.sheet;
@@ -1587,6 +1623,27 @@ export async function throwToldRound(input: {
             return [];
           }
         });
+      // Whoever is healed first in the same reply may stay up: a Second Wind drunk before the blow still ended out cold.
+      const felled = at.length === 1 && cards.has(at[0]!) ? at[0]! : undefined;
+      const falls = felled && plain.lines[0]!.results.some(({ to, falls }) => falls && to === nameOf(felled));
+      let healed: ToldBlow | undefined;
+      const whole = falls ? withFullHealth(definition, now, felled) : null;
+      if (whole)
+        try {
+          const other = play(whole, choice, `${foe.id}:${act}`);
+          const hale = other && told(whole, other);
+          if (hale && !hale.lines[0]!.results.some(({ falls }) => falls)) {
+            healed = bare(whole, hale);
+            unless.push({
+              by: "",
+              who: `${nameOf(felled!)} is healed enough before it to stay up`,
+              said: hale.said,
+              blow: healed,
+            });
+          }
+        } catch (error) {
+          logger.debug(error, "[game/narrated] A foe's move could not be thrown at somebody healed first");
+        }
       const alike = new Map<string, string[]>();
       for (const one of unless.filter(({ said }) => said !== plain.said))
         alike.set(one.said, [...(alike.get(one.said) ?? []), one.who]);
@@ -1600,7 +1657,10 @@ export async function throwToldRound(input: {
       wrote.push({
         member: at[0] ?? foe.id,
         ...bare(now, plain),
-        ...(unless.length ? { unless: unless.map(({ by, blow }) => ({ by, ...blow })) } : {}),
+        ...(healed ? { healed } : {}),
+        ...(unless.some(({ by }) => by)
+          ? { unless: unless.filter(({ by }) => by).map(({ by, blow }) => ({ by, ...blow })) }
+          : {}),
       });
       now = done.encounter;
       if (now.order[now.turn] !== foe.id) break;
@@ -1811,9 +1871,15 @@ function named<T extends { name: string }>(said: string, among: readonly T[]): T
   if (exact) return exact;
   const asked = words(said).filter((word) => !["the", "a", "an"].includes(word));
   if (!asked.length) return undefined;
+  // (Orc 3 is not Orc 2, and Orc 1 who fell is not the next of them)
+  const number = /\d+$/u.exec(said.trim())?.[0];
+  const another = (name: string) => {
+    const own = /\d+$/u.exec(name.trim())?.[0];
+    return !!number && !!own && Number(own) !== Number(number);
+  };
   return (
     among.find((one) => asked.every((word) => words(one.name).includes(word))) ??
-    among.find((one) => words(toldFoeKind(one.name)).some((word) => asked.includes(word)))
+    among.find((one) => !another(one.name) && words(toldFoeKind(one.name)).some((word) => asked.includes(word)))
   );
 }
 
@@ -2034,7 +2100,12 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     const among: ReadonlyArray<{ id: string; name: string }> = action.side === "foe" ? standing() : round.party;
     const said = attribute(body, "at")
       .split(/[,;]| and /u)
-      .flatMap((name) => (name.trim() ? [named(name, among)] : []))
+      .flatMap((name) => {
+        if (!name.trim()) return [];
+        // (a blow at one who has fallen is at them, and not at the next)
+        const fell = action.side === "foe" && round.foes.find((foe) => key(foe.name) === key(name));
+        return [fell || named(name, among)];
+      })
       .flatMap((one) => (one ? [one.id] : []));
     // Help that names nobody goes to whoever it helps most.
     const helped = [...thrownAt(first).at].sort(([, a], [, b]) => a.harm - b.harm)[0];
@@ -2221,6 +2292,16 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
         }
         let blow: ToldBlow = one.unless?.find(({ by }) => did.has(by)) ?? one;
         const answers = blow.answers ?? [];
+        const hit = round.party.find(({ id }) => id === one.member);
+        const harmed = (by: ToldBlow) =>
+          sum(
+            (by.lines ?? []).flatMap(({ results }) =>
+              results.map(({ to, harm }) => (to === hit?.name ? (harm ?? 0) : 0)),
+            ),
+          );
+        const has = hit && wellness.get(hit.id);
+        if (blow.healed && has && has > harmed(blow.healed)) blow = blow.healed;
+        if (hit && has !== undefined) wellness.set(hit.id, Math.max(0, has - harmed(blow)));
         if (blow.tired && answers.some(({ by, uses }) => uses && busy.has(`${key(by)}/${uses}`))) blow = blow.tired;
         // What went up against a foe who fell before it could strike goes up against the next: a wizard's armor was five
         // higher for a Shield nobody saw cast.
@@ -2284,15 +2365,27 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     return tag;
   });
   // What was shot leaves the bag, unless the reply takes it out itself.
-  const removed = new Set(
-    [...written.matchAll(createInventoryTagRegex())].flatMap(([, body]) => {
-      const tag = parseInventoryTagBody(body ?? "");
-      return tag?.action === "remove" || tag?.action === "use" ? tag.items.map(key) : [];
-    }),
-  );
-  for (const { who, item, count, held: most } of shot.values())
-    if (!removed.has(key(item)))
-      written += `\n[inventory: action="remove" item="${item}" count="${Math.min(count, most)}" who="${quoted(who)}"]`;
+  const removed = new Map<string, number>();
+  for (const [, body] of written.matchAll(createInventoryTagRegex())) {
+    const tag = parseInventoryTagBody(body ?? "");
+    if (tag?.action !== "remove" && tag?.action !== "use") continue;
+    const whose = tag.who ? key(named(tag.who, round.party)?.name ?? tag.who) : "";
+    for (const item of tag.items) {
+      const from = `${whose}/${key(item)}`;
+      removed.set(from, (removed.get(from) ?? 0) + Math.max(1, tag.count ?? 1));
+    }
+  }
+  for (const { who, item, count, held: most } of shot.values()) {
+    const names = [`${key(who)}/${key(item)}`, `/${key(item)}`];
+    // (each arrow it took out is one of somebody's: what is left over counts for the next archer)
+    let short = Math.min(count, most);
+    for (const name of names) {
+      const taken = Math.min(short, removed.get(name) ?? 0);
+      short -= taken;
+      removed.set(name, (removed.get(name) ?? 0) - taken);
+    }
+    if (short > 0) written += `\n[inventory: action="remove" item="${item}" count="${short}" who="${quoted(who)}"]`;
+  }
   // Whoever the reply names as new joins the foes who still stand.
   const joined = [...written.matchAll(/\[foes:([^\]]*)\]/giu)]
     .flatMap(([, list]) => list!.split(";"))

@@ -67,7 +67,7 @@ const MOVES = 3;
 const THROWN = 4;
 
 export interface NarratedFight {
-  foes: Array<ToldFoe & { left: number; kind?: string; full?: number }>;
+  foes: Array<ToldFoe & { left: number; kind?: string; full?: number; from?: string }>;
   /** Pages of it told so far. */
   round: number;
   /** The last page. */
@@ -91,12 +91,21 @@ const saidKind = (name: string) =>
 
 const bare = (name: string) => name.replace(/\s*\([^)]*\)/gu, "").trim() || name;
 
+/** What only says how a foe fares or which of several it is: "the wounded crossbowman" is the crossbowman. */
+const PASSING_WORDS =
+  /^(?:the|an?|last|other|remaining|surviving|first|second|third|wounded|injured|hurt|bleeding|dying|limping|staggering|staggered|battered)$/u;
+const plainKey = (key: string) =>
+  key
+    .split(" ")
+    .filter((word) => !PASSING_WORDS.test(word))
+    .join(" ") || key;
+
 /** How many of each kind are told of. The last word says which kind: "the rotted knight" is "the knight" a page later. */
 function toldKinds(foes: readonly ToldFoe[]): Map<string, { name: string; count: number }> {
   const kinds = new Map<string, { name: string; count: number }>();
   for (const foe of foes) {
     const name = (foe.count ?? 1) > 1 ? toldFoeOne(bare(foe.name)) : bare(foe.name);
-    const kind = lastWord(name.toLowerCase());
+    const kind = lastWord(toldFoeOne(name).toLowerCase());
     const known = kinds.get(kind);
     kinds.set(kind, { name: known?.name ?? name, count: (known?.count ?? 0) + Math.max(1, foe.count ?? 1) });
   }
@@ -113,7 +122,7 @@ export function narratedFightNow(replies: readonly string[]): NarratedFight | nu
   const stood = new Map<string, number>();
   // What the story first called each of them, for the replies that name them alone.
   const called = new Map<string, string>();
-  // Each one's full health as first told, by name and by kind: a crossbowman with 11 had 32 a page later.
+  // Each one's full health as first told, whatever is said of how it fares: a crossbowman with 11 had 32 a page later.
   const full = new Map<string, number>();
   for (const reply of replies) {
     const state = [...reply.matchAll(/\[state:\s*(\w+)\]/giu)].at(-1)?.[1]?.toLowerCase();
@@ -139,21 +148,28 @@ export function narratedFightNow(replies: readonly string[]): NarratedFight | nu
         const key = nameKey(bare(name));
         const kind = saidKind(name);
         if (kind && !called.has(key)) called.set(key, kind);
-        const word = lastWord(key);
-        // (two of a kind on one page are two foes, each with its own)
-        const alone = now.filter((one) => lastWord(nameKey(bare(one.name))) === word).length === 1;
-        const said = (alone && full.get(word)) || saidFull(name);
+        const plain = plainKey(key);
+        // (two of a name on one page are two foes, each with its own)
+        const alone = now.filter((one) => plainKey(nameKey(bare(one.name))) === plain).length === 1;
+        const said = (alone && full.get(plain)) || saidFull(name);
         if (said && !full.has(key)) full.set(key, said);
-        if (said && !full.has(word)) full.set(word, said);
+        if (said && !full.has(plain)) full.set(plain, said);
         // ("Rusk (7 of 11, less your blow)" says a number; "Rusk (less your blow)" says none)
-        if (!UNSAID.test(name) || /\d/u.test(name)) stood.set(key, toldFoeLeft(name));
+        if (!UNSAID.test(name) || /\d/u.test(name)) {
+          stood.set(key, toldFoeLeft(name));
+          stood.set(plain, toldFoeLeft(name));
+        }
       }
     }
     page = reply;
   }
   if (!round || !foes.length) return null;
-  const left = (name: string) =>
-    UNSAID.test(name) && !/\d/u.test(name) ? (stood.get(nameKey(bare(name))) ?? 1) : toldFoeLeft(name);
+  const left = (name: string) => {
+    const key = nameKey(bare(name));
+    return UNSAID.test(name) && !/\d/u.test(name)
+      ? (stood.get(key) ?? stood.get(plainKey(key)) ?? 1)
+      : toldFoeLeft(name);
+  };
   return {
     foes: foes.map((foe) => {
       const kind = called.get(nameKey(bare(foe.name)));
@@ -590,9 +606,11 @@ function toldOneByOne(fight: NarratedFight): NarratedFight {
     const one = toldFoeOne(foe.name);
     const name = one.charAt(0).toUpperCase() + one.slice(1);
     return Array.from({ length: count }, () => {
-      const at = (taken.get(nameKey(name)) ?? 0) + 1;
+      let at = (taken.get(nameKey(name)) ?? 0) + 1;
+      // (two more orcs beside "Orc 1" are not Orc 1 again)
+      while (fight.foes.some((other) => nameKey(other.name) === nameKey(`${name} ${at}`))) at++;
       taken.set(nameKey(name), at);
-      return { ...foe, name: `${name} ${at}`, count: undefined };
+      return { ...foe, name: `${name} ${at}`, from: foe.name, count: undefined };
     });
   });
   return { ...fight, foes: foes.slice(0, TOLD_FOES_MAX) };
@@ -623,6 +641,9 @@ export async function narratedRound(
   if (!told) return null;
   const members = partyMembers(party);
   const held = toldFoesHeld(fight.page);
+  /** What the last page says is on a foe, by its own name or by that of the group it stood in. */
+  const heldBy = (foe: NarratedFight["foes"][number]) =>
+    held.get(nameKey(foe.name)) ?? (foe.from ? held.get(nameKey(foe.from)) : undefined) ?? [];
   const still = new Map<string, string[]>();
   const { encounter } = told;
   const shaken: ToldShaken[] = [];
@@ -646,7 +667,7 @@ export async function narratedRound(
   // What still holds a foe from the last reply: as long as it lasts, or until it may shake it off or get up.
   for (const { id, foe } of foes) {
     const one = encounter.combatants.find((unit) => unit.id === id);
-    for (const item of held.get(nameKey(foe.name)) ?? []) {
+    for (const item of heldBy(foe)) {
       if (toldMemory(item)) continue;
       const { label, rounds, saves } = heldRead(item);
       const condition =
@@ -663,8 +684,10 @@ export async function narratedRound(
   // And what everybody has used up in this fight so far.
   const memory = new Map<string, string[]>();
   for (const one of encounter.combatants) {
-    const name = foes.find(({ id }) => id === one.id)?.foe.name ?? members.find(({ id }) => id === one.id)?.name;
-    const items = (name ? (held.get(nameKey(name)) ?? []) : []).filter((item) => toldMemory(item));
+    const foe = foes.find(({ id }) => id === one.id)?.foe;
+    const name = members.find(({ id }) => id === one.id)?.name;
+    const on = foe ? heldBy(foe) : name ? held.get(nameKey(name)) : undefined;
+    const items = (on ?? []).filter((item) => toldMemory(item));
     for (const item of items) {
       const { what, id, count } = toldMemory(item)!;
       if (what === "used" && one.uses[id] !== undefined) one.uses[id] = Math.max(0, one.uses[id] - count);

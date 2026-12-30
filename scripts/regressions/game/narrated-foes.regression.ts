@@ -227,6 +227,19 @@ assert.match(narratedHarmText(definition), /op="damage" pool="Hit points" amount
     later.foes.map(({ full }) => full),
     [11, 20],
   );
+  // The hurt Rusk under a fuller name is no fresh foe, and a wolf is not measured by the dire wolf before it.
+  const renamed = narratedFightNow([
+    "[foes: Rusk (7 of 11); dire wolf (10 of 30)] [state: combat]",
+    "[foes: the wounded Rusk (less your blow); wolf (5 of 11)]",
+  ])!;
+  assert.deepEqual(
+    renamed.foes.map(({ left, full }) => [left, full]),
+    [
+      [7 / 11, 11],
+      [5 / 11, 11],
+    ],
+  );
+  assert.deepEqual(narratedFightNow(["[foes: bandits] [state: combat]", "[foes: 2 bandits]"])!.out, []);
 }
 // In a system of dice pools each blow of the party comes with what it does by the successes of its attack, with the foe's
 // soak off it.

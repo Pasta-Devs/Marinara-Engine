@@ -7289,12 +7289,20 @@ function GameSurfaceComponent({
     const status = await api
       .get<{ active: boolean }>(`/generate/status/${encodeURIComponent(chatId)}`)
       .catch(() => null);
-    if (status?.active) {
+    // (a server that cannot be asked may still be writing it, so nothing new is asked for)
+    if (!status || status.active) {
       toast.info(localizeUi("generation.stillFinishing"));
       return;
     }
-    await queryClient.refetchQueries({ queryKey: chatKeys.messages(chatId) }).catch(() => undefined);
+    const read = await queryClient
+      .refetchQueries({ queryKey: chatKeys.messages(chatId) }, { throwOnError: true })
+      .then(() => true)
+      .catch(() => false);
     if (activeChatIdRef.current !== chatId) return;
+    if (!read) {
+      toast.info(localizeUi("generation.stillFinishing"));
+      return;
+    }
     const newest = getShownCachedMessages(queryClient, chatId)
       .filter(isVisibleGameMessage)
       .reduce<Message | null>((last, one) => (last && last.createdAt > one.createdAt ? last : one), null);

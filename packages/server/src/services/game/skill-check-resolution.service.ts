@@ -1020,10 +1020,10 @@ export function rulesetStoryAttack(
     const { naturals } = definition.combat?.attackRoll ?? {};
     const own = definition.resolution;
     const [high, low] = [!!naturals && naturals.max !== "none", !!naturals && naturals.min !== "none"];
-    const check = high && low ? "both" : high ? "max-only" : low ? "min-only" : own.naturals.check;
+    const check = !naturals ? own.naturals.check : high && low ? "both" : high ? "max-only" : low ? "min-only" : "none";
     return {
       ruleset:
-        own.naturals.check !== "none" || check === "none"
+        check === own.naturals.check
           ? ruleset
           : {
               ...ruleset,
