@@ -1,6 +1,6 @@
 # Optional Agent and Capability Packages
 
-Status: implemented; first shipped in the v2.3.0 development cycle (issue #3612). The current Capability API is the `supportedCapabilityApi` constant in `packages/shared/src/schemas/capability-package.schema.ts` (1.878 when this line was checked). The version sections below are not in numeric order.
+Status: implemented; first shipped in the v2.3.0 development cycle (issue #3612). The current Capability API is the `supportedCapabilityApi` constant in `packages/shared/src/schemas/capability-package.schema.ts` (1.879 when this line was checked). The version sections below are not in numeric order.
 
 ## Objective
 
@@ -1070,6 +1070,13 @@ await api.registerRoutes(
 - `media: true` on a route of any other method makes `registerRoutes` throw.
 - A path the package first registered with `registerPrivilegedRoutes` in the same Engine run keeps the admin check until the Engine restarts, because Fastify keeps the hooks of a route's first registration.
 - A package does not need to declare 1.869. An Engine before 1.869 ignores `media` and keeps the admin check, so the file loads only where the package's other routes work.
+
+### Capability API 1.879: free hands, grips that end with distance, and a budget floor
+
+- A contest in `combat.contests` may need an item slot free (`freeSlot`). Without one free, the contest is not offered.
+- A condition that a contest applies may end once its holder is farther than a distance from the winner (`onWin.applies[].endsAway`).
+- An encounter budget may set `combat.threat.budget.floor`, the share of the budget a fight should be worth at least. Invented opponents are raised one tier at a time to reach it.
+- The keys require the version. An Engine before 1.879 refuses a ruleset that has them, so a ruleset that uses one declares 1.879. No permission.
 
 ### Capability API 1.877: a server file for phones
 

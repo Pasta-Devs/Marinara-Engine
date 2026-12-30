@@ -9,6 +9,7 @@
  *     bestiary creature and one kept (it came back) are counted and never moved, said in the
  *     fight's adjustments, and kept as fought for when one gets away.
  *   - The Game Master's blueprint brief names each tier's worth and the party's budget.
+ *   - A `floor` (1.879): a fight far under its budget raises its invented opponents, gated at 1.879.
  *
  * Laptop party B: four CR 3 winter wolves and an invented CR 8 against level 5, wiped.
  */
@@ -155,6 +156,23 @@ try {
   const stuck = rulesetBudgetedTiers(definition, [{ tier: "cr_5", kept: true }], 100, 4);
   assert.deepEqual(stuck.tiers, ["cr_5"]);
   assert.equal(stuck.worth.after, 1800);
+  // A floor (1.879): a fight under 0.7 of its budget raises invented opponents a rung at a time, the lowest
+  // first, never past the budget; one kept stays as it is.
+  const floored = parsed(doc((one) => (one.combat.threat.budget.floor = 0.7)));
+  const raised = rulesetBudgetedTiers(
+    floored,
+    [
+      { tier: "cr_1", kept: true },
+      { tier: "cr_1", kept: false },
+      { tier: "cr_1", kept: false },
+    ],
+    3000,
+    4,
+  );
+  assert.deepEqual(raised.tiers, ["cr_1", "cr_4", "cr_4"]);
+  assert.deepEqual(raised.worth, { before: 600, after: 2400 });
+  assert.equal(rulesetBudgetedTiers(floored, [{ tier: "cr_5", kept: false }], 1000, 4).tiers[0], "cr_3");
+  assert.equal(rulesetBudgetedTiers(definition, [{ tier: "cr_1", kept: false }], 3000, 4).tiers[0], "cr_1");
 
   // ── A fight over it ──
   const card = (name: string, level: number) => {
@@ -357,6 +375,9 @@ try {
     gate,
   );
   assert.doesNotMatch(issue(802, JSON.parse(text)) ?? "", gate);
+  const floorDoc = doc((one) => (one.combat.threat.budget.floor = 0.7));
+  assert.match(issue(878, floorDoc) ?? "", /threat\.budget\.floor.*1\.879/);
+  assert.equal(issue(879, floorDoc), null);
 
   // A bestiary creature far beyond the party sends lesser ones of its kind that fit, and stays out of
   // the fight (a CR 21 lich for a level 4 party).

@@ -1909,8 +1909,9 @@ export interface RulesetCombatModeLine {
 
 /** What a contest's result does, with the actor as the source: winning, or a critical success (1.862). */
 export interface RulesetCombatContestResult {
-  /** `value` (1.862) is the number a condition that holds one goes on at. */
-  applies?: Array<{ condition: string; rounds?: number; value?: number }>;
+  /** `value` (1.862) is the number a condition that holds one goes on at; `endsAway` (1.879) ends it once its
+   *  holder is farther than that from the winner. */
+  applies?: Array<{ condition: string; rounds?: number; value?: number; endsAway?: { beyond: number } }>;
   ends?: Array<{ condition: string; on: "actor" | "target" }>;
   /** How far the loser is pushed straight away, IN CELLS. Read only by a positioned fight. */
   push?: number;
@@ -1938,6 +1939,8 @@ export interface RulesetCombatContest extends RulesetCombatContestResult {
   attacker: string[];
   defender: string[];
   ties: "defender" | "attacker";
+  /** An item slot its user needs one free of (1.879). */
+  freeSlot?: { slot: string };
   /** Aimed only at whoever put this condition on the actor, and offered only while it holds. */
   from?: string;
   /** Offered only while that hold names an escape DC (1.175). */

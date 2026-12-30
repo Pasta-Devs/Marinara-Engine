@@ -659,6 +659,9 @@ function begin(
       // Riders where their mounts are, or off them (1.496).
       syncMounts(ctx);
       leaveWithCallers(ctx);
+      // A hold that ends with distance ends once the step has moved them apart, however it did (1.879): a
+      // shoved, pulled or teleported grappler's grip, or one taken from too far.
+      endsAway(ctx);
       for (const end of ctx.harmEndings.splice(0)) end();
       // What an alteration costs its user's health, once what it changed was cast (1.415).
       for (const one of ctx.backlash?.splice(0) ?? []) {
@@ -11208,10 +11211,16 @@ function resolveContest(
 }
 
 /** A condition a contest's result puts on (1.862: at its number, if it gives one). */
-function contestApplies(entry: { condition: string; rounds?: number; value?: number }): RulesetCombatApplies {
+function contestApplies(entry: {
+  condition: string;
+  rounds?: number;
+  value?: number;
+  endsAway?: { beyond: number };
+}): RulesetCombatApplies {
   return {
     condition: entry.condition,
     duration: entry.rounds !== undefined ? { rounds: entry.rounds } : "instant",
+    ...(entry.endsAway ? { endsAway: { ...entry.endsAway } } : {}),
     ...(entry.value !== undefined ? { value: entry.value } : {}),
   };
 }

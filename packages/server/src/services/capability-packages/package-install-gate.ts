@@ -9109,6 +9109,25 @@ function capabilityPackageInstallIssueFor(
   if (!declaresApi(874) && inRulesetOrCatalogs(carriesTargetsStepsEvery874)) {
     return 'A ruleset whose entry spaces out its extra targets ("targetsPerCostStepsEvery") requires schemaVersion 2 and capabilityApi 1.874 or newer';
   }
+  // Free hands, grips that end with distance and a budget floor, 1.879: strict keys only the ruleset writes.
+  const combat879 = plainRecord(plainRecord(ruleset)?.combat);
+  const contests879 = Array.isArray(combat879?.contests) ? combat879.contests : [];
+  if (
+    !declaresApi(879) &&
+    (plainRecord(plainRecord(combat879?.threat)?.budget)?.floor !== undefined ||
+      contests879.some((contest) => {
+        const one = plainRecord(contest);
+        return (
+          one?.freeSlot !== undefined ||
+          [one?.onWin, one?.onCriticalWin].some((result) => {
+            const applies = plainRecord(result)?.applies;
+            return Array.isArray(applies) && applies.some((entry) => plainRecord(entry)?.endsAway !== undefined);
+          })
+        );
+      }))
+  ) {
+    return 'A ruleset whose contest needs a free slot ("freeSlot") or applies a condition that ends with distance ("endsAway"), or whose encounter budget has a floor (threat.budget.floor), requires schemaVersion 2 and capabilityApi 1.879 or newer';
+  }
   // Narrated as the only built-in style a ruleset lists, 1.878: an older Engine knows only classic and tactical.
   const styles878 = plainRecord(plainRecord(ruleset)?.combat)?.styles;
   if (
