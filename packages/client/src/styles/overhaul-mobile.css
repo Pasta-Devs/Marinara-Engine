@@ -5326,6 +5326,10 @@
   border-radius: 1.375rem 1.375rem 0 0;
   background: var(--ovm-raised);
 }
+/* Its own grabber is drawn below, so the Modal's pull-to-close grabber would make a second one. */
+:root[data-overhaul="mobile"] .connection-picker-dialog > [aria-hidden="true"]:first-child {
+  display: none;
+}
 :root[data-overhaul="mobile"] .connection-picker-dialog::before {
   content: "";
   position: absolute;
