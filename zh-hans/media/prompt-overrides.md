@@ -50,7 +50,7 @@ Marinara 制作图片或视频片段时，会按模板为图像模型或视频�
 
 | 按钮 | 模板 |
 | --- | --- |
-| 头像 → **Generate with AI** | **Character avatar portrait** |
+| **Basics** → **Generate** | **Character avatar portrait** |
 | **Wardrobe**(衣橱) → 某件物品的 **Images**(图像) → **Generate with AI** | **Wardrobe outfit picture** |
 | **Character sheet**(角色设定图) → **Generate with AI**，或 **Gallery**(图库) → **Generate with AI** → **Character sheet**(角色设定图) | **Character reference sheet** |
 | **Gallery** → **Generate with AI** → **Background**(背景) | **Character gallery Background** |

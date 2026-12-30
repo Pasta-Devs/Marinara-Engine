@@ -50,7 +50,7 @@ Die Schaltflächen **Generate with AI** in den Editoren für Charaktere, Persona
 
 | Schaltfläche | Vorlage |
 | --- | --- |
-| Avatar → **Generate with AI** | **Character avatar portrait** |
+| **Basics** → **Generate** | **Character avatar portrait** |
 | **Wardrobe** (Garderobe) → **Images** (Bilder) eines Garderobenteils → **Generate with AI** | **Wardrobe outfit picture** |
 | **Character sheet** (Charakterbogen) → **Generate with AI**, oder **Gallery** (Galerie) → **Generate with AI** → **Character sheet** | **Character reference sheet** |
 | **Gallery** → **Generate with AI** → **Background** (Hintergrund) | **Character gallery Background** |

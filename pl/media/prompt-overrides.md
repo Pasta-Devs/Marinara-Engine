@@ -50,7 +50,7 @@ Każdy z przycisków **Generate with AI** w edytorach postaci, persony, garderob
 
 | Przycisk | Szablon |
 | --- | --- |
-| Avatar → **Generate with AI** | **Character avatar portrait** |
+| **Basics** → **Generate** | **Character avatar portrait** |
 | **Wardrobe** (garderoba) → **Images** (obrazy) elementu → **Generate with AI** | **Wardrobe outfit picture** |
 | **Character sheet** (arkusz postaci) → **Generate with AI** albo **Gallery** (galeria) → **Generate with AI** → **Character sheet** | **Character reference sheet** |
 | **Gallery** → **Generate with AI** → **Background** (tło) | **Character gallery Background** |

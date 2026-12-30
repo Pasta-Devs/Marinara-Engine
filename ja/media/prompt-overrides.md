@@ -50,7 +50,7 @@ Marinaraが画像や動画クリップを作るときは、テンプレートか
 
 | ボタン | テンプレート |
 | --- | --- |
-| アバター → **Generate with AI** | **Character avatar portrait** |
+| **Basics** → **Generate** | **Character avatar portrait** |
 | **Wardrobe**(ワードローブ) → アイテムの**Images**(画像) → **Generate with AI** | **Wardrobe outfit picture** |
 | **Character sheet**(キャラクターシート) → **Generate with AI**、または**Gallery**(ギャラリー) → **Generate with AI** → **Character sheet**(キャラクターシート) | **Character reference sheet** |
 | **Gallery** → **Generate with AI** → **Background**(背景) | **Character gallery Background** |

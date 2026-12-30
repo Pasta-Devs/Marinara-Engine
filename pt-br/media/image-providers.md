@@ -161,7 +161,7 @@ Quando um serviço devolve uma URL em vez dos dados da imagem, Marinara baixa as
 
 ## Editar uma imagem existente
 
-Abra uma imagem em uma galeria e escolha **Regenerate image** (gerar a imagem de novo). Para um avatar, escolha **Edit avatar** (editar avatar) no editor de um personagem ou de uma persona. Selecione um modelo de imagem e depois escolha **Edit image** (editar imagem). Os controles dependem do serviço selecionado:
+Abra uma imagem em uma galeria e escolha **Regenerate image** (gerar a imagem de novo). Para um avatar, clique em **Edit** (editar) na seção **Basics** do editor de um personagem ou de uma persona. Selecione um modelo de imagem e depois escolha **Edit image** (editar imagem). Os controles dependem do serviço selecionado:
 
 | Serviço | Edição da imagem inteira | Edição com máscara pintada |
 | --- | --- | --- |

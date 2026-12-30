@@ -163,7 +163,7 @@ Liefert ein Dienst statt der Bilddaten eine URL, lädt Marinara öffentliche CDN
 
 ## Ein vorhandenes Bild bearbeiten
 
-Öffne ein Bild in einer Galerie und wähl **Regenerate image** (Bild neu generieren). Für einen Avatar wählst du im Charakter- oder Persona-Editor **Edit avatar** (Avatar bearbeiten). Wähl ein Bildmodell und dann **Edit image** (Bild bearbeiten). Welche Steuerelemente erscheinen, hängt vom gewählten Dienst ab:
+Öffne ein Bild in einer Galerie und wähl **Regenerate image** (Bild neu generieren). Für einen Avatar klickst du im Charakter- oder Persona-Editor im Abschnitt **Basics** auf **Edit** (Bearbeiten). Wähl ein Bildmodell und dann **Edit image** (Bild bearbeiten). Welche Steuerelemente erscheinen, hängt vom gewählten Dienst ab:
 
 | Dienst | Bearbeitung des ganzen Bilds | Bearbeitung mit gemalter Maske |
 | --- | --- | --- |

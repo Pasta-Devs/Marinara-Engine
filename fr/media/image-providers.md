@@ -161,7 +161,7 @@ Quand un service renvoie une URL au lieu des données de l'image, Marinara tél�
 
 ## Modifier une image existante
 
-Ouvre une image dans une galerie et choisis **Regenerate image** (régénérer l'image). Pour un avatar, choisis **Edit avatar** (modifier l'avatar) dans l'éditeur d'un personnage ou d'un persona. Sélectionne un modèle d'image, puis choisis **Edit image** (modifier l'image). Les contrôles dépendent du service sélectionné :
+Ouvre une image dans une galerie et choisis **Regenerate image** (régénérer l'image). Pour un avatar, clique sur **Edit** (modifier) dans la section **Basics** de l'éditeur d'un personnage ou d'un persona. Sélectionne un modèle d'image, puis choisis **Edit image** (modifier l'image). Les contrôles dépendent du service sélectionné :
 
 | Service | Modification de toute l'image | Modification par masque peint |
 | --- | --- | --- |

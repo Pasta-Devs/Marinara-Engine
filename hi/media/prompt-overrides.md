@@ -50,7 +50,7 @@
 
 | बटन | टेम्पलेट |
 | --- | --- |
-| अवतार → **Generate with AI** | **Character avatar portrait** |
+| **Basics** → **Generate** | **Character avatar portrait** |
 | **Wardrobe** → किसी आइटम की **Images** (इमेज) → **Generate with AI** | **Wardrobe outfit picture** |
 | **Character sheet** (कैरेक्टर शीट) → **Generate with AI**, या **Gallery** (गैलरी) → **Generate with AI** → **Character sheet** | **Character reference sheet** |
 | **Gallery** → **Generate with AI** → **Background** (बैकग्राउंड) | **Character gallery Background** |
