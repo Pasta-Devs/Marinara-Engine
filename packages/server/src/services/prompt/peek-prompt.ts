@@ -871,7 +871,7 @@ export async function peekChatPrompt(
                   characterNames,
                   personaName,
                   typeof lastUserText === "string" ? lastUserText : "",
-                  1500,
+                  Number.POSITIVE_INFINITY,
                   resolveConversationTimeZone(chatMeta),
                   wrapFormat,
                 )

@@ -76,6 +76,7 @@ import { configuredPersonaStatBars } from "../../agents/persona-stat-bars.js";
 import { getCapabilityPromptContextPackageIds } from "../../capability-packages/capability-prompt-context.service.js";
 import { personaPromptFields, resolveChatUserIdentity } from "../../chat-user-identity.js";
 import { buildAwarenessBlock } from "../../conversation/awareness.service.js";
+import { linkedTextBudget } from "../../conversation/linked-text-budget.js";
 import { buildImpersonateInstruction } from "../../conversation/impersonate-prompt.js";
 import { characterNameLookup } from "../../conversation/roleplay-dm-thread.js";
 import { collectStoryTexts } from "../../conversation/story-texts.js";
@@ -1382,6 +1383,7 @@ export async function prepareDryRun(
   if (modePresetParameters) applyDryRunParameterOverrides(parameters, modelAccessPolicy, modePresetParameters);
   applyDryRunParameterOverrides(parameters, modelAccessPolicy, connectionParams);
   applyDryRunParameterOverrides(parameters, modelAccessPolicy, chatParams);
+  const promptWindow = { maxContext: parameters.effectiveMaxContext, maxTokens: parameters.maxTokens };
 
   if (!finalMessages.length) {
     // No (or skipped) preset: fall back to raw mapped messages without any agent/tool behavior.
@@ -1433,6 +1435,7 @@ export async function prepareDryRun(
       impersonate:
         impersonate || allChatMessages.find((message) => message.id === regenerateMessageId)?.role === "user",
       wrapFormat,
+      messageBudget: linkedTextBudget(finalMessages, promptWindow),
     });
     previewContextBlock = contextBlock;
     const awarenessBlock =
@@ -1449,7 +1452,7 @@ export async function prepareDryRun(
             ),
             personaName,
             userMessage,
-            1500,
+            linkedTextBudget(finalMessages, promptWindow),
             resolveConversationTimeZone(chatMeta),
             wrapFormat,
           )
@@ -1598,6 +1601,7 @@ export async function prepareDryRun(
     personaName,
     characterName: characterNameLookup(chars),
     regenerateMessageId: regenerateMessageId ?? null,
+    window: promptWindow,
   });
 
   // Optional injection: tracker context (read-only snapshot)

@@ -114,9 +114,6 @@ async function removeChatGalleryFolder(chatId: string): Promise<void> {
   if (gallery.existsSync(chatId)) await gallery.remove(chatId);
 }
 
-/** Total character budget for durable conversation notes per roleplay chat. Oldest pruned on insert. */
-export const CONVERSATION_NOTES_BUDGET_CHARS = 4000;
-
 export type MetadataPatch = Record<string, unknown>;
 export type MetadataUpdater = (current: MetadataPatch) => MetadataPatch | Promise<MetadataPatch>;
 
@@ -4727,7 +4724,7 @@ export function createChatsStorage(db: DB) {
 
     // Conversation Notes
 
-    /** Create a durable note from a conversation → its connected roleplay, then prune oldest past the char budget. */
+    /** Create a durable note from a conversation → its connected roleplay. It stays until the user clears it. */
     async createNote(sourceChatId: string, targetChatId: string, content: string, anchorMessageId?: string) {
       const id = newId();
       await db.insert(conversationNotes).values({
@@ -4738,27 +4735,6 @@ export function createChatsStorage(db: DB) {
         anchorMessageId: anchorMessageId ?? null,
         createdAt: now(),
       });
-
-      const all = await db
-        .select()
-        .from(conversationNotes)
-        .where(eq(conversationNotes.targetChatId, targetChatId))
-        .orderBy(desc(conversationNotes.createdAt), desc(conversationNotes.id));
-
-      const toDelete: string[] = [];
-      let total = 0;
-      for (let i = 0; i < all.length; i++) {
-        total += all[i]!.content.length;
-        // Always keep the newest note even if it alone exceeds the budget.
-        if (i > 0 && total > CONVERSATION_NOTES_BUDGET_CHARS) {
-          toDelete.push(all[i]!.id);
-        }
-      }
-      if (toDelete.length > 0) {
-        await db
-          .delete(conversationNotes)
-          .where(and(eq(conversationNotes.targetChatId, targetChatId), inArray(conversationNotes.id, toDelete)));
-      }
 
       return id;
     },

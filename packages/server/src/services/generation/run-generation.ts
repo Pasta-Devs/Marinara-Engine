@@ -816,6 +816,7 @@ import {
 import { appendConversationCustomAssetAdvertisements } from "../../routes/generate/conversation-custom-assets.js";
 import { injectConnectedConversationPromptBlocks } from "../../routes/generate/connected-conversation-injections.js";
 import { resolveConversationConnectedChatContext } from "../../routes/generate/conversation-connected-context.js";
+import { linkedTextBudget, resolvePromptWindow } from "../conversation/linked-text-budget.js";
 import { storyChatIdOf, storyLinkOf } from "../conversation/story-link.js";
 import { isAnsweredOnStoryTime } from "../conversation/story-time.js";
 import { carryStoryTexts } from "../conversation/story-texts.js";
@@ -3713,14 +3714,16 @@ export function createGenerationRunner(
         const { suppressModelParameters, connectionMaxContext } = modelAccessPolicy;
         let effectiveMaxContext = modelAccessPolicy.effectiveMaxContext;
 
+        const parameterLayers = [
+          resolvedPreset?.parameters ? parseStoredGenerationParameters(resolvedPreset.parameters) : null,
+          parseStoredGenerationParameters(conn.defaultParameters),
+          parseStoredGenerationParameters(chatMeta.chatParameters),
+        ];
+        const promptWindow = resolvePromptWindow({ policy: modelAccessPolicy, maxTokens, parameterLayers });
         const summaryHistoryBudgetTokens = resolveSummaryHistoryBudgetTokens({
           policy: modelAccessPolicy,
           baseMaxTokens: maxTokens,
-          parameterLayers: [
-            resolvedPreset?.parameters ? parseStoredGenerationParameters(resolvedPreset.parameters) : null,
-            parseStoredGenerationParameters(conn.defaultParameters),
-            parseStoredGenerationParameters(chatMeta.chatParameters),
-          ],
+          parameterLayers,
         });
         const summaryHistoryContext = buildRoleplaySummaryHistoryContext({
           allMessages: allChatMessages,
@@ -4967,6 +4970,10 @@ export function createGenerationRunner(
               agentsStore,
               impersonate: regenMsg?.role === "user",
               wrapFormat,
+              messageBudget: linkedTextBudget(
+                [{ role: "system", content: conversationSystemPrompt }, ...finalMessages],
+                promptWindow,
+              ),
             });
 
           conversationCommandsReminder = await buildConversationCommandsReminder({
@@ -5092,7 +5099,13 @@ export function createGenerationRunner(
               charNameMap,
               personaName,
               input.userMessage ?? "",
-              1500,
+              linkedTextBudget(
+                [
+                  { role: "system", content: `${conversationSystemPrompt}${connectedChatBlock ?? ""}` },
+                  ...finalMessages,
+                ],
+                promptWindow,
+              ),
               promptTimeZone,
               wrapFormat,
             );
@@ -5319,6 +5332,7 @@ export function createGenerationRunner(
           characterName: characterNameLookup(chars),
           inRoom: !!roomPolicy,
           regenerateMessageId: input.regenerateMessageId ?? null,
+          window: promptWindow,
         });
 
         const noodlePromptContext = getCapabilityService<{
@@ -10003,7 +10017,7 @@ export function createGenerationRunner(
                 new Map(charInfo.map((character) => [character.id, character.name])),
                 personaName,
                 input.userMessage ?? "",
-                1500,
+                linkedTextBudget(gameAwareMessagesForGen, promptWindow),
                 promptTimeZone,
                 wrapFormat,
               );

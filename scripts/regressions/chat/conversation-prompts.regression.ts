@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  estimateTextTokens,
   resolveMacros,
   type ChatMLMessage,
   DEFAULT_CONVERSATION_PROMPT,
@@ -30,6 +31,11 @@ import {
   formatAwarenessConversationBlock,
 } from "../../../packages/server/src/services/conversation/awareness.service.js";
 import { injectIdentityFallbackMessages } from "../../../packages/server/src/services/generation/character-prompt-context.js";
+import {
+  linkedTextBudget,
+  resolvePromptWindow,
+} from "../../../packages/server/src/services/conversation/linked-text-budget.js";
+import { resolveModelAccessPolicy } from "../../../packages/server/src/services/generation/model-access-policy.js";
 import { resolveConversationConnectedChatContext } from "../../../packages/server/src/routes/generate/conversation-connected-context.js";
 import { scopeIndividualGroupMessagesForTarget } from "../../../packages/server/src/services/generation/prompt-message-scope.js";
 import { resolveCharacterAdvancedPromptIds } from "../../../packages/server/src/services/prompt/macro-context.js";
@@ -588,6 +594,78 @@ const cases: RegressionCase[] = [
           assert.equal(game.connectedChatBlock.includes("### Status"), false);
         }
       }
+    },
+  },
+  {
+    name: "a linked chat's messages and events reach the Conversation whole, and the oldest give way on a small window",
+    async run() {
+      const long = (label: string) => `START-${label} ${"The gate creaks. ".repeat(200)}END-${label}`;
+      const state = { recentEvents: JSON.stringify([long("event")]), presentCharacters: "[]", personaStats: null };
+      const contextOf = (mode: "game" | "roleplay", messageBudget?: number) =>
+        resolveConversationConnectedChatContext({
+          repliesIndividually: false,
+          connectedChatId: "linked",
+          chatMeta: {},
+          personaName: "Mari",
+          chats: {
+            async getById() {
+              return { id: "linked", name: "Linked", mode, characterIds: "[]", metadata: {} };
+            },
+            async listMessages() {
+              return ["one", "two", "three"].map((label) => ({ role: "narrator", content: long(label), extra: {} }));
+            },
+          },
+          chars: { getById: async () => null },
+          gameStateStore: {
+            getLatestCommitted: async () => (mode === "game" ? state : null),
+            getLatest: async () => null,
+            getForGeneration: async () => null,
+            getRecent: async () => [],
+          },
+          agentsStore: {} as never,
+          wrapFormat: "xml",
+          messageBudget,
+        });
+      for (const mode of ["game", "roleplay"] as const) {
+        const whole = (await contextOf(mode)).connectedChatBlock!;
+        for (const label of ["one", "two", "three", ...(mode === "game" ? ["event"] : [])]) {
+          assert.ok(whole.includes(long(label)), `${mode}: ${label} is there from its start to its end`);
+        }
+        const room = estimateTextTokens(long("three"));
+        const newest = (await contextOf(mode, Math.ceil(room * 2.5))).connectedChatBlock!;
+        assert.ok(newest.includes(long("two")) && newest.includes(long("three")), `${mode}: the newest stay whole`);
+        assert.ok(!newest.includes("START-one") && !newest.includes("END-one"), `${mode}: the oldest is left out`);
+        const tiny = (await contextOf(mode, Math.ceil(room / 2))).connectedChatBlock!;
+        assert.match(tiny, /END-three/, `${mode}: the newest message is there by its end`);
+        assert.doesNotMatch(tiny, /START-three|END-two/);
+        assert.match(tiny, /<\/connected_(game|roleplay)>$/);
+      }
+    },
+  },
+  {
+    name: "text from another chat takes what the window has room for, never a fixed length",
+    run() {
+      const history = (count: number) =>
+        Array.from({ length: count }, () => ({
+          role: "user" as const,
+          content: "x".repeat(4000),
+          contextKind: "history" as const,
+        }));
+      assert.equal(linkedTextBudget(history(50), {}), Infinity, "an unknown window has no limit");
+      const roomy = linkedTextBudget(history(1), { maxContext: 100_000, maxTokens: 4000 });
+      assert.ok(roomy > 40_000 && roomy < 50_000, `half of the free room, got ${roomy}`);
+      const full = linkedTextBudget(history(500), { maxContext: 100_000, maxTokens: 4000 });
+      assert.ok(full > 20_000 && full < 25_000, `a chat that fills its window leaves a quarter, got ${full}`);
+      const policy = resolveModelAccessPolicy({ provider: "custom", model: "local", maxContext: 32_000 });
+      assert.deepEqual(
+        resolvePromptWindow({
+          policy,
+          maxTokens: 4096,
+          parameterLayers: [null, { maxContext: 8000 }, { maxTokens: 500 }],
+        }),
+        { maxContext: 8000, maxTokens: 500 },
+        "the user's own Context size and Max tokens count",
+      );
     },
   },
   {

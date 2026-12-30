@@ -24,7 +24,7 @@ function makeStore() {
     dm: { mode: "conversation", name: "Texts with Raven", connectedChatId: "rp", metadata: {} },
     game: { mode: "game", name: "Dungeon", connectedChatId: "dm", metadata: {} },
   };
-  const long = "x".repeat(400);
+  const long = `${"x".repeat(400)} END-OF-TEXT`;
   const messages = [
     { id: "c1", role: "user", characterId: null, content: "too old to show", extra: {} },
     { id: "c2", role: "assistant", characterId: "raven", content: "where are you", extra: {} },
@@ -91,7 +91,7 @@ const promptOf = () => [
   assert.match(block, /\[Raven\]: where are you/);
   assert.match(block, /\[Ylli\]: on my way, five minutes/);
   assert.match(block, /\[Raven\]: hurry up/);
-  assert.match(block, new RegExp(`\\[Raven\\]: ${"x".repeat(300)}…`), "a long text is cut at 300 characters");
+  assert.match(block, /\[Raven\]: x{400} END-OF-TEXT\n/, "a long text is there to its end");
   assert.ok(!block.includes("too old to show"), "only the last four texts up to the anchor");
   assert.ok(!block.includes("hidden from the model"));
   assert.ok(!block.includes("after the anchor"));
