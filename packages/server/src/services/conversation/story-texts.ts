@@ -25,7 +25,6 @@ import { storyLinkOf } from "./story-link.js";
 
 /** The newest messages one row carries, as many as the Conversation reads of its Roleplay. */
 export const STORY_TEXTS_MAX_MESSAGES = 20;
-export const STORY_TEXTS_MESSAGE_CHARS = 500;
 /** Roleplay metadata: per DM chat, when the last message already carried (or looked at) was written. */
 const CURSORS_KEY = "storyTextCursors";
 
@@ -172,7 +171,6 @@ export async function collectStoryTexts(args: {
     personaName ??= await args.personaName();
     const spoken: string[][] = [];
     for (const message of fresh) {
-      let room = STORY_TEXTS_MESSAGE_CHARS;
       const extra = parseExtra(message.extra) as Record<string, unknown>;
       const attachments = Array.isArray(extra.attachments) ? (extra.attachments as PromptAttachment[]) : undefined;
       const sender = readPersonaSnapshotName(extra) ?? personaName;
@@ -196,13 +194,7 @@ export async function collectStoryTexts(args: {
       const lines = events
         // What someone said; a card for something passed on is not a text.
         .filter((event) => event.speaker !== null)
-        // The limit is per message, also when several characters speak in it.
-        .flatMap((event) => {
-          if (room <= 0) return [];
-          const text = event.text.length > room ? `${event.text.slice(0, room)}…` : event.text;
-          room -= event.text.length;
-          return [formatChatEventLine({ ...event, text })];
-        });
+        .map((event) => formatChatEventLine(event));
       if (lines.length > 0) spoken.push(lines);
     }
     if (spoken.length === 0) continue;

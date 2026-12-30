@@ -1,5 +1,7 @@
 import type { ConversationStatusOverride } from "@marinara-engine/shared";
 
+import type { PromptPart } from "../llm/prompt-parts.js";
+
 export interface SmartGroupCandidatePromptData {
   id: string;
   name: string;
@@ -10,26 +12,26 @@ export interface SmartGroupCandidatePromptData {
   description?: string;
 }
 
+/** The candidates as pieces of one prompt. On a small window a card's texts give way, never an id or a name. */
 export function formatSmartGroupCandidates(
   candidates: SmartGroupCandidatePromptData[],
   useCandidateBlocks: boolean,
-): string {
-  return candidates
-    .map((candidate) => {
-      const fields = [
-        `id: ${candidate.id}`,
-        `name: ${candidate.name}`,
-        `talkativeness: ${candidate.talkativeness}%`,
-        candidate.status !== undefined ? `current status: ${candidate.status}` : null,
-        candidate.activity ? `current activity: ${candidate.activity}` : null,
-        candidate.personality ? `personality: ${candidate.personality}` : null,
-        candidate.description ? `description: ${candidate.description}` : null,
-      ].filter((field): field is string => field !== null);
-
-      if (useCandidateBlocks) return ["<candidate>", ...fields, "</candidate>"].join("\n");
-      return fields.map((field, index) => `${index === 0 ? "- " : "  "}${field}`).join("\n");
-    })
-    .join("\n\n");
+): PromptPart[] {
+  return candidates.flatMap((candidate, position): PromptPart[] => {
+    const fields: PromptPart[][] = [
+      [`id: ${candidate.id}`],
+      [`name: ${candidate.name}`],
+      [`talkativeness: ${candidate.talkativeness}%`],
+      ...(candidate.status !== undefined ? [[`current status: ${candidate.status}`]] : []),
+      ...(candidate.activity ? [[`current activity: ${candidate.activity}`]] : []),
+      ...(candidate.personality ? [["personality: ", { chatText: candidate.personality }]] : []),
+      ...(candidate.description ? [["description: ", { chatText: candidate.description }]] : []),
+    ];
+    const lines = useCandidateBlocks
+      ? [["<candidate>"], ...fields, ["</candidate>"]]
+      : fields.map((field, index) => [index === 0 ? "- " : "  ", ...field]);
+    return [position > 0 ? "\n\n" : "", ...lines.flatMap((line, index) => (index > 0 ? ["\n", ...line] : line))];
+  });
 }
 
 export function hasConversationSchedules(value: unknown): value is Record<string, any> {

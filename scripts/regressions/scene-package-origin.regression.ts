@@ -264,9 +264,8 @@ try {
   }
   unregisterLight();
 
-  // Half an emoji never reaches the planner or the stored scene context (#10849). Each length below puts a cut
-  // inside a pair: "Fan: " and the odd "!" put the 2000 and 3000 transcript tails on low halves, and the leading
-  // "!" puts the 8000 notes, 2000 extra instructions and 50 name heads on high halves.
+  // The planner and the stored scene context get the whole transcript and the whole notes. Half an emoji never
+  // reaches them (#10849): the leading "!" puts the 2000 extra instructions and 50 name heads on high halves.
   const halfEmoji = /[\uD800-\uDFFF\uFFFD]/u;
   const unregisterEmoji = registerCapabilitySceneOrigin("emoji-pkg", {
     getContext: async () => ({
@@ -277,6 +276,7 @@ try {
       notes: `!${"💖".repeat(4100)}`,
     }),
   });
+  const wholeOrigin = [`Fan: ${"💖".repeat(1600)}!`, `!${"💖".repeat(4100)}`];
   const emojiOrigin = { packageId: "emoji-pkg", originId: "hearts" };
   providerContent = JSON.stringify({ ...plan, name: undefined });
   const emojiPlan = await api("POST", "/api/scene/plan", {
@@ -286,7 +286,7 @@ try {
   });
   const plannerPrompt = requests.at(-1)!.messages.map((m) => m.content);
   for (const content of plannerPrompt) assert.ok(!halfEmoji.test(content), "The planner prompt has no half emoji");
-  assert.ok(plannerPrompt.join("\n").includes(`\n${"💖".repeat(999)}!`), "The planner still gets the transcript tail");
+  for (const text of wholeOrigin) assert.ok(plannerPrompt.join("\n").includes(text), "The planner gets it whole");
   assert.ok(!halfEmoji.test(emojiPlan.plan.name), "A name cut from the request keeps whole emoji");
   const emojiScene = await api("POST", "/api/scene/create", {
     packageOrigin: emojiOrigin,
@@ -295,9 +295,37 @@ try {
   });
   const emojiContext = (await api("GET", `/api/chats/${emojiScene.chatId}`)).metadata.sceneConversationContext;
   assert.ok(!halfEmoji.test(emojiContext), "The stored scene context has no half emoji");
-  assert.ok(emojiContext.endsWith(`\n${"💖".repeat(1499)}!`), "The stored context keeps the transcript tail");
+  for (const text of wholeOrigin) assert.ok(emojiContext.includes(text), "The stored context keeps it whole");
   await api("POST", "/api/scene/abandon", { sceneChatId: emojiScene.chatId });
   unregisterEmoji();
+
+  // On a window that cannot hold the transcript, its oldest part gives way: the planner keeps the newest message, the
+  // ids it may use and every rule for the answer.
+  const smallConn = await api("POST", "/api/connections", {
+    name: "Small window",
+    provider: "custom",
+    model: "fixture",
+    baseUrl: `${llm.origin}/v1`,
+    maxContext: 8192,
+  });
+  const unregisterLong = registerCapabilitySceneOrigin("long-pkg", {
+    getContext: async () => ({
+      characterIds: [creator.id],
+      personaId: persona.id,
+      connectionId: smallConn.id,
+      transcript: Array.from({ length: 20 }, (_, index) => ({
+        speaker: "Fan",
+        content: `Message ${index} begins. ${"The tide keeps coming in. ".repeat(80)}Message ${index} ends.`,
+      })),
+    }),
+  });
+  providerContent = JSON.stringify(plan);
+  await api("POST", "/api/scene/plan", { packageOrigin: { packageId: "long-pkg", originId: "x" }, prompt: "The tide" });
+  const [smallSystem, smallAsk] = requests.at(-1)!.messages.map((m) => m.content);
+  assert.ok(smallSystem!.includes(`"${creator.id}"`) && smallSystem!.includes("Recent conversation:"));
+  assert.ok(smallSystem!.includes("Message 19 ends.") && !smallSystem!.includes("Message 0 begins."));
+  assert.ok(smallAsk!.trimEnd().endsWith("- Only return the JSON object, no other text."));
+  unregisterLong();
 
   // A provider that never answers cannot hang a scene route.
   const unregisterSlow = registerCapabilitySceneOrigin("slow-pkg", {

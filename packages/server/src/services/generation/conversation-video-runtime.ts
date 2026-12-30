@@ -6,7 +6,6 @@ import {
   type GeneratedSceneVideo,
   type VideoReferenceImage,
   bytesToBase64,
-  sliceTextToLength,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
@@ -38,6 +37,7 @@ import {
 import { excerptIllustrationPromptForVideo, formatRecentVideoContext } from "../video/prompt-context.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import { normalizeAgentContextSize } from "../agents/agent-executor.js";
+import { userMessageFromParts, type PromptPart } from "../llm/prompt-parts.js";
 import { resolveSceneVideoPrompt } from "../video/scene-video-prompt-review.js";
 import { attachVideoToMessage, buildChatVideoAttachment } from "../video/chat-video-messages.js";
 import { formatVideoAppearanceDetails, videoInstructionsUseAppearance } from "../video/appearance-reference.js";
@@ -70,11 +70,7 @@ export interface ConversationVideoResult {
 }
 
 const VIDEO_PROMPT_WRITER_MAX_TOKENS = 8_192;
-const SELFIE_CONTEXT_MAX_CHARS = 2_000;
-const PICTURE_PROMPT_MAX_CHARS = 1_500;
 const UNCLOSED_THINKING_RE = /^<(?:think|thinking|reasoning)\b/iu;
-/** A character's own description longer than this is shortened before the writers see it. */
-export const VIDEO_CONTEXT_MAX_CHARS = 2_000;
 
 type PromptCharacter = Parameters<typeof handleConversationSelfieCommand>[0]["charInfo"][number];
 type ReadyFrame = {
@@ -142,8 +138,6 @@ export async function generateConversationVideo(args: {
 
   // Settings and pictures are checked first, so a request that can't work fails before any paid call.
   const plan = await planFirstFrame({ ...args, characterName, avatarPath: characterRow.avatarPath ?? null });
-  // Everything below (the writers, the selfie first frame, who the clip shows) reads the fitted description.
-  args = { ...args, context: await fitVideoContext(args, connections, debugOverrideEnabled) };
 
   // A clip the user asks for (/video, the Gallery's Video button) has no context of its own: it reads the recent
   // conversation instead, as much of it as Illustrator reads for a picture (its Agent budget). The video prompt and
@@ -159,12 +153,7 @@ export async function generateConversationVideo(args: {
             ? "User"
             : (names.get(typeof message.characterId === "string" ? message.characterId : "") ?? characterName),
       });
-  // The selfie writer takes a short context; the end of the conversation is the moment the clip shows.
-  const selfieContext =
-    args.context?.trim() ||
-    (recent
-      ? `The latest moment of this conversation:\n${sliceTextToLength(recent, SELFIE_CONTEXT_MAX_CHARS, true)}`
-      : "");
+  const selfieContext = args.context?.trim() || (recent ? `The latest moment of this conversation:\n${recent}` : "");
 
   let prompt = args.promptOverride?.trim() ?? "";
   if (!prompt) {
@@ -190,19 +179,19 @@ export async function generateConversationVideo(args: {
     // An animated picture is the clip's first frame, so the writer continues that picture instead of a new scene.
     const picture = plan.kind === "gallery" && plan.picturePrompt ? plan.picturePrompt : "";
     const ownContext = args.context?.trim() ?? "";
-    const parts = picture ? [`The clip starts from this picture:\n${picture}`] : [];
-    if (ownContext) parts.push(`Context for the video message: ${ownContext}`);
-    else if (recent) parts.push(`Recent conversation:\n${recent}`);
+    const parts: PromptPart[][] = picture ? [["The clip starts from this picture:\n", { chatText: picture }]] : [];
+    if (ownContext) parts.push(["Context for the video message: ", { chatText: ownContext }]);
+    else if (recent) parts.push(["Recent conversation:\n", { chatText: recent }]);
     if (picture) {
-      parts.push(
+      parts.push([
         `Write a short video message from ${characterName} that brings this picture to life, continuing from it.`,
-      );
+      ]);
     } else if (!ownContext) {
-      parts.push(
+      parts.push([
         recent
           ? `Write a short video message from ${characterName} that shows the latest moment of this conversation.`
           : `Write a short video message from ${characterName} that fits the current conversation.`,
-      );
+      ]);
     }
     // Attach card appearance for videos: everyone in the chat (and the persona) with their appearance details, for
     // the writer to build into the prompt in its format; nothing is pasted after it.
@@ -232,17 +221,19 @@ export async function generateConversationVideo(args: {
         maxReferences: 12,
       });
       const block = formatVideoAppearanceDetails(details.appearanceBlock);
-      if (block) parts.push(block);
+      if (block) parts.push([{ chatText: block }]);
     }
-    const request = parts.join("\n\n");
-    const user = appendGoverningVideoPromptInstructions(request, videoConn.videoPromptInstructions);
-    logDebugOverride(debugOverrideEnabled, "[debug/conversation/video] prompt-builder system:\n%s", system);
-    logDebugOverride(debugOverrideEnabled, "[debug/conversation/video] prompt-builder user:\n%s", user);
-    const result = await promptRuntime.provider.chatComplete(
+    const user = userMessageFromParts(
       [
-        { role: "system", content: withGoverningVideoFormat(system, videoConn.videoPromptInstructions) },
-        { role: "user", content: user },
+        ...parts.flatMap((part, index) => (index > 0 ? ["\n\n", ...part] : part)),
+        appendGoverningVideoPromptInstructions("", videoConn.videoPromptInstructions),
       ],
+      "",
+    );
+    logDebugOverride(debugOverrideEnabled, "[debug/conversation/video] prompt-builder system:\n%s", system);
+    logDebugOverride(debugOverrideEnabled, "[debug/conversation/video] prompt-builder user:\n%s", user.content);
+    const result = await promptRuntime.provider.chatComplete(
+      [{ role: "system", content: withGoverningVideoFormat(system, videoConn.videoPromptInstructions) }, user],
       {
         model: promptRuntime.model,
         ...(promptRuntime.suppressModelParameters
@@ -329,79 +320,6 @@ export async function generateConversationVideo(args: {
   return { video, characterName, firstFrame: firstFrame.kind };
 }
 
-/**
- * A description past VIDEO_CONTEXT_MAX_CHARS goes back to the Prompt model once to be shortened. When that fails or
- * still runs long, it is cut at the limit, so the clip is made either way.
- */
-async function fitVideoContext(
-  args: Parameters<typeof generateConversationVideo>[0],
-  connections: ReturnType<typeof createConnectionsStorage>,
-  debugOverrideEnabled: boolean,
-): Promise<string | null | undefined> {
-  const context = args.context?.trim();
-  if (!context || context.length <= VIDEO_CONTEXT_MAX_CHARS) return args.context;
-  try {
-    const promptRuntime = await resolveIllustratorPromptRuntime({
-      chatMetadata: args.chatMeta,
-      defaultConnection: args.promptConnection,
-      defaultConnectionId: await resolveIllustratorPromptDefaultConnectionId({
-        db: args.db,
-        chatConnectionId: args.promptConnectionId,
-      }),
-      connections,
-      resolveBaseUrl,
-    });
-    // ponytail: a fixed instruction, not a Prompt overrides entry; register one if users ask to edit it.
-    const system =
-      `Shorten this description of a short video message to under ${VIDEO_CONTEXT_MAX_CHARS} characters. ` +
-      "Keep who is in it, what they wear and do, the setting, the camera, and any spoken lines. " +
-      "Reply with the shortened description only.";
-    logDebugOverride(debugOverrideEnabled, "[debug/conversation/video] shorten-context system:\n%s", system);
-    logDebugOverride(debugOverrideEnabled, "[debug/conversation/video] shorten-context user:\n%s", context);
-    const result = await promptRuntime.provider.chatComplete(
-      [
-        { role: "system", content: system },
-        { role: "user", content: context },
-      ],
-      {
-        model: promptRuntime.model,
-        ...(promptRuntime.suppressModelParameters
-          ? {}
-          : { temperature: 0.3, maxTokens: VIDEO_PROMPT_WRITER_MAX_TOKENS, serviceTier: args.serviceTier ?? null }),
-        suppressModelParameters: promptRuntime.suppressModelParameters,
-        signal: args.signal,
-        enableCaching: promptRuntime.enableCaching,
-        anthropicExtendedCacheTtl: promptRuntime.anthropicExtendedCacheTtl,
-      },
-    );
-    const answer = extractLeadingThinkingBlocks(result.content ?? "").content.trim();
-    if (answer && !UNCLOSED_THINKING_RE.test(answer) && answer.length <= VIDEO_CONTEXT_MAX_CHARS) {
-      logDebugOverride(
-        debugOverrideEnabled,
-        "[debug/conversation/video] shortened a %d-character description to %d:\n%s",
-        context.length,
-        answer.length,
-        answer,
-      );
-      return answer;
-    }
-    logger.warn(
-      "[conversation/video] The prompt model did not shorten a %d-character video description; cutting it at %d",
-      context.length,
-      VIDEO_CONTEXT_MAX_CHARS,
-    );
-  } catch (err) {
-    if (args.signal?.aborted) throw err;
-    logger.warn(
-      err,
-      "[conversation/video] Could not shorten a %d-character video description; cutting it at %d",
-      context.length,
-      VIDEO_CONTEXT_MAX_CHARS,
-    );
-  }
-  return context.slice(0, VIDEO_CONTEXT_MAX_CHARS);
-}
-
 async function planFirstFrame(
   args: Parameters<typeof generateConversationVideo>[0] & { characterName: string; avatarPath: string | null },
 ): Promise<FirstFramePlan> {
@@ -414,7 +332,7 @@ async function planFirstFrame(
       image: await toVideoReferenceImage(bytesToBase64(await readFileBytes(path))),
       tag: `gallery:${image.id}`,
       path: `gallery/${image.filePath.replace(/\\/g, "/")}`,
-      picturePrompt: excerptIllustrationPromptForVideo(image.prompt, PICTURE_PROMPT_MAX_CHARS),
+      picturePrompt: excerptIllustrationPromptForVideo(image.prompt, Number.POSITIVE_INFINITY),
     };
   }
 

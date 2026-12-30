@@ -49,14 +49,6 @@ export type RoleplayEventContext = {
   chatInfo: (chatId: string) => Promise<ChatInfo | null>;
 };
 
-/** A message's share of the window; an embedded text adds its own share. */
-export const CHAT_EVENT_MESSAGE_CHARS = 500;
-export const CHAT_EVENT_TEXT_CHARS = 300;
-
-function clip(text: string, max: number): string {
-  return text.length > max ? `${text.slice(0, max)}…` : text;
-}
-
 /** A cached `ChatInfo` lookup over a chats store. */
 export function chatInfoLookup(getChat: (id: string) => Promise<{ name?: unknown; characterIds?: unknown } | null>) {
   const cache = new Map<string, Promise<ChatInfo | null>>();
@@ -118,7 +110,7 @@ export async function roleplayRowEvent(row: Row, ctx: RoleplayEventContext): Pro
     return {
       messageId,
       speaker: null,
-      text: `${dmReply.characterName} texted back ${persona}${where}: "${clip(text, CHAT_EVENT_MESSAGE_CHARS)}"`,
+      text: `${dmReply.characterName} texted back ${persona}${where}: "${text}"`,
     };
   }
 
@@ -138,7 +130,7 @@ export async function roleplayRowEvent(row: Row, ctx: RoleplayEventContext): Pro
     return {
       messageId,
       speaker: null,
-      text: `${persona} texted ${personaDm.characterName}${where}: "${clip(text, CHAT_EVENT_MESSAGE_CHARS)}"`,
+      text: `${persona} texted ${personaDm.characterName}${where}: "${text}"`,
     };
   }
 
@@ -162,24 +154,21 @@ export async function roleplayRowEvent(row: Row, ctx: RoleplayEventContext): Pro
     return {
       messageId,
       speaker: null,
-      text: `From ${ctx.personaName}'s texts with ${who}${where}: ${clip(content, CHAT_EVENT_MESSAGE_CHARS)}`,
+      text: `From ${ctx.personaName}'s texts with ${who}${where}: ${content}`,
     };
   }
 
   if (!readerMaySee(row, reader)) return null;
   if (row.role === "user") {
     const text = conversationPromptHistoryContent(row, "roleplay").trim();
-    return text ? { messageId, speaker: ctx.personaName, text: clip(text, CHAT_EVENT_MESSAGE_CHARS) } : null;
+    return text ? { messageId, speaker: ctx.personaName, text } : null;
   }
 
   // The narrator's reply, with the texts it sent embedded where they were sent, for the characters who sent them. A
   // text that went to the reader is its own message there. The influences the reply used are shown as their cards.
-  // Narration (documents included) and each text are clipped on their own, so nothing cuts the texts afterwards.
   const text = conversationPromptHistoryContent(row, "roleplay", {
     keepDm: (dm) => dm.chatId !== reader.chatId && tookPart(reader, [dm.characterId], [dm.characterName]),
     keepInfluence: () => false,
-    dmMaxChars: CHAT_EVENT_TEXT_CHARS,
-    narrationMaxChars: CHAT_EVENT_MESSAGE_CHARS,
   }).trim();
   if (!text) return null;
   const speakerId = messageSpeakerId(row);

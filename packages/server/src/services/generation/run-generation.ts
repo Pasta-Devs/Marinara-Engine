@@ -604,6 +604,7 @@ import {
 import { parsePresetParameters } from "../prompt/assembler.js";
 import { wrapContent } from "../prompt/format-engine.js";
 import { withLlmRequestTimeout, type ChatMessage, type ChatOptions, type LLMUsage } from "../llm/base-provider.js";
+import { userMessageFromParts } from "../llm/prompt-parts.js";
 import { MAX_RATE_LIMIT_RETRIES } from "../llm/rate-limit-aware-provider.js";
 import { executeToolCalls } from "../tools/tool-executor.js";
 import { createAgentPipeline, type ResolvedAgent, type AgentInjection } from "../agents/agent-pipeline.js";
@@ -816,6 +817,7 @@ import {
 import { appendConversationCustomAssetAdvertisements } from "../../routes/generate/conversation-custom-assets.js";
 import { injectConnectedConversationPromptBlocks } from "../../routes/generate/connected-conversation-injections.js";
 import { resolveConversationConnectedChatContext } from "../../routes/generate/conversation-connected-context.js";
+import { linkedTextBudget, newestLinesWithin } from "../conversation/prompt-window.js";
 import { storyChatIdOf, storyLinkOf } from "../conversation/story-link.js";
 import { isAnsweredOnStoryTime } from "../conversation/story-time.js";
 import { carryStoryTexts } from "../conversation/story-texts.js";
@@ -965,7 +967,11 @@ import {
   type BackgroundEffectTarget,
   type TrackerEffectTarget,
 } from "./agent-result-effects/index.js";
-import { resolveGenerationProviderRuntime, resolveReasoningMacroValue } from "./provider-generation-runtime.js";
+import {
+  resolveGenerationProviderRuntime,
+  resolvePromptWindow,
+  resolveReasoningMacroValue,
+} from "./provider-generation-runtime.js";
 import {
   applyContextMessageLimitWithPins,
   normalizeHistoryDropStep,
@@ -3713,6 +3719,12 @@ export function createGenerationRunner(
         const { suppressModelParameters, connectionMaxContext } = modelAccessPolicy;
         let effectiveMaxContext = modelAccessPolicy.effectiveMaxContext;
 
+        const promptWindow = resolvePromptWindow({
+          connection: conn,
+          chatMode,
+          chatParameters: chatMeta.chatParameters,
+          maxTokens,
+        });
         const summaryHistoryBudgetTokens = resolveSummaryHistoryBudgetTokens({
           policy: modelAccessPolicy,
           baseMaxTokens: maxTokens,
@@ -4967,6 +4979,10 @@ export function createGenerationRunner(
               agentsStore,
               impersonate: regenMsg?.role === "user",
               wrapFormat,
+              messageBudget: linkedTextBudget(
+                [{ role: "system", content: conversationSystemPrompt }, ...finalMessages],
+                promptWindow,
+              ),
             });
 
           conversationCommandsReminder = await buildConversationCommandsReminder({
@@ -5092,7 +5108,13 @@ export function createGenerationRunner(
               charNameMap,
               personaName,
               input.userMessage ?? "",
-              1500,
+              linkedTextBudget(
+                [
+                  { role: "system", content: `${conversationSystemPrompt}${connectedChatBlock ?? ""}` },
+                  ...finalMessages,
+                ],
+                promptWindow,
+              ),
               promptTimeZone,
               wrapFormat,
             );
@@ -5319,6 +5341,7 @@ export function createGenerationRunner(
           characterName: characterNameLookup(chars),
           inRoom: !!roomPolicy,
           regenerateMessageId: input.regenerateMessageId ?? null,
+          window: promptWindow,
         });
 
         const noodlePromptContext = getCapabilityService<{
@@ -5801,7 +5824,19 @@ export function createGenerationRunner(
         }
 
         if (isSceneChat) {
-          injectSceneContextMessages({ messages: finalMessages, chatMetadata: chatMeta, charInfo, personaName });
+          const before = typeof chatMeta.sceneConversationContext === "string" ? chatMeta.sceneConversationContext : "";
+          injectSceneContextMessages({
+            messages: finalMessages,
+            chatMetadata: {
+              ...chatMeta,
+              sceneConversationContext: newestLinesWithin(
+                before.split("\n\n"),
+                linkedTextBudget(finalMessages, promptWindow),
+              ).join("\n\n"),
+            },
+            charInfo,
+            personaName,
+          });
         }
 
         let canonicalGamePartyNames: string[] = [];
@@ -6075,7 +6110,10 @@ export function createGenerationRunner(
             },
             db,
             runtimeAgentSectionTokens,
-            { claimedLorebooks: claimedLorebookFallback(lorebookPromptScanResult, lorebookScopeExclusions) },
+            {
+              claimedLorebooks: claimedLorebookFallback(lorebookPromptScanResult, lorebookScopeExclusions),
+              window: promptWindow,
+            },
           );
           lorebookPromptScanResult = withRestoredLorebookEntries(
             lorebookPromptScanResult,
@@ -6635,7 +6673,7 @@ export function createGenerationRunner(
           insertStableGmInstructions(
             finalMessages,
             resolvePromptMacros(buildGmFormatReminder({ ...gmReminderArgs, part: "stable" })),
-            gameLoreAfterBlock,
+            gameLoreAfterBlock || capabilityPromptContext.eventBlock,
           );
           if (advancedMemoryEnabled)
             finalMessages.push(
@@ -6668,7 +6706,10 @@ export function createGenerationRunner(
             },
             db,
             runtimeAgentSectionTokens,
-            { claimedLorebooks: claimedLorebookFallback(lorebookPromptScanResult, lorebookScopeExclusions) },
+            {
+              claimedLorebooks: claimedLorebookFallback(lorebookPromptScanResult, lorebookScopeExclusions),
+              window: promptWindow,
+            },
           );
           // Restored lore is the turn's own from here: an Individual turn scopes it per responder, images go in.
           lorebookPromptScanResult = withRestoredLorebookEntries(
@@ -9533,20 +9574,18 @@ export function createGenerationRunner(
           if (generationSignal.aborted) return [];
           if (decided && decided.length > 0) return decided;
 
-          const recentTranscript = chatMessages
+          const recentTurns: string[] = chatMessages
             .filter((message: any) => message.role === "user" || message.role === "assistant")
             .slice(-5)
             .map((message: any) => {
               const speaker = resolveMessageSpeakerName(message);
-              // A turn's text and each of its whispers get 900 characters apiece, so a long whisper cannot crowd
-              // out what was said aloud.
-              const text = conversationPromptHistoryContent(message, chatMode);
-              const whispered = roleplayAgentText(text, message, agentWhisperNames, false, 900);
-              const content = stripConversationPromptTimestamps(whispered).replace(/\s+/g, " ").trim();
-              return `${speaker}: ${whispered === text ? content.slice(0, 900) : content}`;
-            })
-            .filter(Boolean)
-            .join("\n");
+              const text = roleplayAgentText(
+                conversationPromptHistoryContent(message, chatMode),
+                message,
+                agentWhisperNames,
+              );
+              return `${speaker}: ${stripConversationPromptTimestamps(text).replace(/\s+/g, " ").trim()}`;
+            });
 
           const candidates = formatSmartGroupCandidates(
             availableGroupCharacters.map((character) => {
@@ -9557,8 +9596,8 @@ export function createGenerationRunner(
                 talkativeness: presence?.talkativeness ?? Math.round(character.talkativeness * 100),
                 status: presence?.status,
                 activity: presence?.activity,
-                personality: character.personality?.slice(0, 500),
-                description: character.description?.slice(0, 500),
+                personality: character.personality,
+                description: character.description,
               };
             }),
             chatMode === "conversation",
@@ -9589,18 +9628,18 @@ export function createGenerationRunner(
                 `Return ONLY a valid JSON array of character IDs, such as ["character-id"]. No prose, no object wrapper, no markdown.`,
               ].join("\n"),
             },
-            {
-              role: "user",
-              content: [
-                `<persona>${personaName}</persona>`,
-                `<candidates>`,
-                candidates,
-                `</candidates>`,
-                `<recent_transcript>`,
-                recentTranscript || "No recent transcript.",
-                `</recent_transcript>`,
-              ].join("\n"),
-            },
+            userMessageFromParts(
+              [
+                `<persona>${personaName}</persona>\n<candidates>\n`,
+                ...candidates,
+                `\n</candidates>\n<recent_transcript>`,
+                ...(recentTurns.length > 0
+                  ? recentTurns.flatMap((turn) => ["\n", { chatText: turn }])
+                  : ["\nNo recent transcript."]),
+                `\n</recent_transcript>`,
+              ],
+              "",
+            ),
           ];
 
           try {
@@ -10003,7 +10042,7 @@ export function createGenerationRunner(
                 new Map(charInfo.map((character) => [character.id, character.name])),
                 personaName,
                 input.userMessage ?? "",
-                1500,
+                linkedTextBudget(gameAwareMessagesForGen, promptWindow),
                 promptTimeZone,
                 wrapFormat,
               );

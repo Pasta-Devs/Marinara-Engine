@@ -267,7 +267,7 @@ For activation questions and prompt and lorebook statements, the model gets the 
 - Macros in the statement are filled in first, so `{{char}}` arrives as the character's name.
 - When the messages do not fit the model's budget, older messages are dropped first.
 
-**Smart response order** also sends a roster: each candidate's name, status, activity, and talkativeness when known, plus up to 300 characters of personality or, if empty, description.
+**Smart response order** also sends a roster: each candidate's name, status, activity, and talkativeness when known, plus their personality or, if empty, description. When these texts do not fit the model's budget, every candidate gets an equal share of the room.
 
 **Automate active characters** also sends a roster: each character's name and up to 300 characters of description or, if empty, personality, cut to 100 characters or names alone when a big cast does not fit, plus the names the Character Tracker last saw. If names alone leave too little room for messages, Marinara does not ask the model and uses the Character Tracker instead. Replies in a Merged group are labeled "the narrator", since one reply speaks for every character.
 
