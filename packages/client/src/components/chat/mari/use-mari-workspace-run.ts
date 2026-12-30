@@ -189,6 +189,11 @@ export function useMariWorkspaceRun({
       let sawDone = false;
       // The server's first event says that it has the request, so from there the run is its own.
       let started = false;
+      // An older run of this chat says nothing about this message, so the page remembers the newest one it knows.
+      const thisRun = {
+        chatId: chat.id,
+        after: qc.getQueryData<MariWorkspaceStatus>(professorMariWorkspaceStatusKeys.all)?.latestRun?.startedAt ?? 0,
+      };
       // The tool call whose field glows; only its own end clears the glow.
       let workingToolId: string | null = null;
       // Her reasoning reaches the page ten times a second, and always before what follows it.
@@ -452,7 +457,7 @@ export function useMariWorkspaceRun({
           // disconnect: wait it out and let the caller reload what the server
           // saved (her reply, or the failure it recorded) instead of
           // ending the turn as if she had simply stopped.
-          const watched = started && !pageWasHiddenDuringStream ? chat.id : undefined;
+          const watched = started && !pageWasHiddenDuringStream ? thisRun : undefined;
           received = (await waitForWorkspaceRunToSettle(effectiveConnectionId, controller.signal, watched)) || received;
         }
       } catch (error) {
@@ -466,7 +471,7 @@ export function useMariWorkspaceRun({
         // continues and persists server-side. Wait for it to actually settle
         // before reporting success, so handleSubmit reloads the finished
         // reply and approvals rather than a half-written state.
-        const watched = passive ? undefined : chat.id;
+        const watched = passive ? undefined : thisRun;
         const settled = await waitForWorkspaceRunToSettle(effectiveConnectionId, controller.signal, watched);
         if (watched) controller.signal.throwIfAborted();
         if (watched && !settled) throw error;

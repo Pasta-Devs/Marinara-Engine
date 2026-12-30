@@ -16,6 +16,7 @@ import {
 import { replaceEqualDeep, useQueryClient } from "@tanstack/react-query";
 import {
   followProfessorMariWorkspaceStatus,
+  onProfessorMariStatusAnswer,
   professorMariWorkspaceStatusKeys,
 } from "../../hooks/use-professor-mari-workspace-status";
 import { useDismiss } from "../../hooks/use-dismiss";
@@ -1760,10 +1761,34 @@ export function HomeProfessorMariChat({
   useEffect(() => {
     if (!lostRun || !chatId || sending || serverRun?.chatId !== chatId || serverRun.outcome === "running") return;
     if (lostRun.latest?.startedAt === serverRun.startedAt && lostRun.latest.outcome !== "running") return;
-    setRecovery(null);
-    setWorkspaceTimeline([]);
-    void loadMessages(chatId, { restoreFocus: false }).catch(() => undefined);
-  }, [lostRun, chatId, sending, serverRun, loadMessages, setRecovery]);
+    let current = true;
+    let loading = false;
+    // The ref changes before `chatId` does when you open another thread, whose rows this must not stop.
+    const shouldApply = () => current && activeChatIdRef.current === chatId;
+    const takeSavedTurn = async () => {
+      if (loading) return;
+      loading = true;
+      try {
+        // Another reload of this thread stops this one, so it asks again until its rows are here.
+        while (shouldApply()) {
+          if (!(await loadMessages(chatId, { restoreFocus: false, shouldApply, timeoutMs: 30_000 }))) continue;
+          setRecovery(null);
+          setWorkspaceTimeline([]);
+          return;
+        }
+      } catch {
+        // The failure stays, and the server's next answer tries again.
+      } finally {
+        loading = false;
+      }
+    };
+    void takeSavedTurn();
+    const stop = onProfessorMariStatusAnswer(qc, () => void takeSavedTurn());
+    return () => {
+      current = false;
+      stop();
+    };
+  }, [lostRun, chatId, sending, serverRun, loadMessages, qc, setRecovery]);
   // A window that joined the run late gets no checkpoint event, so a Send now row leaving the list is its cue.
   const waitingSteerIds =
     workspaceStatus?.pendingMessagesChatId === chatId

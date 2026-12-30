@@ -32,12 +32,13 @@ const WORKSPACE_SETTLE_UNREACHABLE_MS = 30_000;
 // the fully persisted reply and approvals rather than a half-written state.
 export class MariWorkspaceRunError extends Error {}
 
-// `watchedChatId`: the stream of this chat's run broke while you looked at the page. A run that is already over
-// then counts too (a server that restarted no longer knows it), and a server that stays silent ends the wait.
+// `watched`: the stream of this chat's run broke while you looked at the page. Only a run that started after `after`,
+// the newest one the page knew before it sent, is this one. It counts too when it is already over. A server that
+// restarted no longer knows it, and a server that stays silent ends the wait.
 export async function waitForWorkspaceRunToSettle(
   connectionId: string | null,
   signal: AbortSignal,
-  watchedChatId?: string,
+  watched?: { chatId: string; after: number },
 ): Promise<boolean> {
   const query = connectionId ? `?connectionId=${encodeURIComponent(connectionId)}` : "";
   const startedAt = Date.now();
@@ -54,21 +55,23 @@ export async function waitForWorkspaceRunToSettle(
         signal: pollController.signal,
       });
       answeredAt = Date.now();
-      if (status.active) {
+      const run = status.latestRun;
+      const own = watched && run?.chatId === watched.chatId && run.startedAt > watched.after ? run : null;
+      if (watched ? own?.outcome === "running" : status.active) {
         sawActiveRun = true;
-      } else if (sawActiveRun) {
+      } else if (own || (sawActiveRun && (!watched || run))) {
         return true;
-      } else {
+      } else if (!status.active) {
         // The prompt route does storage work (connection resolution, message
         // persistence, history listing) BEFORE the run flips active, so one
         // early inactive reading is not proof the run never started — require
         // two, a poll apart, before concluding that.
         inactiveReadings += 1;
-        if (inactiveReadings >= 2) return Boolean(watchedChatId) && status.latestRun?.chatId === watchedChatId;
+        if (inactiveReadings >= 2) return false;
       }
     } catch {
       // The resumed tab may still be restoring network access; keep polling.
-      if (watchedChatId && Date.now() - answeredAt > WORKSPACE_SETTLE_UNREACHABLE_MS) return false;
+      if (watched && Date.now() - answeredAt > WORKSPACE_SETTLE_UNREACHABLE_MS) return false;
     } finally {
       window.clearTimeout(pollTimeout);
       signal.removeEventListener("abort", abortPoll);

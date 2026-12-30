@@ -21,18 +21,14 @@ import type {
   ProfessorMariEntryPoint,
   ProfessorMariQuickSource,
 } from "@marinara-engine/shared";
-import {
-  chatIdForMariSession,
-  LOCAL_SIDECAR_CONNECTION_ID,
-  matchOmnibarCapabilityAgentPackageIds,
-} from "@marinara-engine/shared";
+import { LOCAL_SIDECAR_CONNECTION_ID, matchOmnibarCapabilityAgentPackageIds } from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
 import { MARI_QUICK_CONNECTION, marisConnectionFor } from "../../lib/omnibar-aside-text";
 import { ChevronLeft, PanelBottom, PanelLeft, PictureInPicture2, Search, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { checkReply } from "../../lib/reply-checkup";
-import { isMariReviewWaiting, newestReview } from "../../lib/professor-mari-presentation";
+import { mariReviewToOpen } from "../../lib/professor-mari-presentation";
 import { useAgentConfigs } from "../../hooks/use-agents";
 import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
 import { chatKeys, useChats, useProfessorMariChats, useUpdateChat, useUpdateChatMetadata } from "../../hooks/use-chats";
@@ -1717,8 +1713,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   };
   const openProfessorMari = (
     selectedResult: OmnibarAskFocus = null,
-    // `reviewPending: true` opens on any pending review (the generic continue row, the
-    // completion action); a string targets that one review specifically (the per-approval row).
+    // `reviewPending: true` goes to the newest review that waits in her thread; a string to that one review.
     options: { reviewPending?: boolean | string; submitDraft?: boolean; arrival?: boolean } = {},
   ) => {
     // A scope prefix like "faq:" is omnibar search syntax, not part of the
@@ -1749,9 +1744,10 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   };
   /** Back to her current thread, or to the thread whose review waits on you: its card shows only there. */
   const resumeProfessorMari = () => {
-    const review = newestReview((mariWorkspaceStatus.data?.pendingApprovals ?? []).filter(isMariReviewWaiting));
-    if (review) setMariOpenChatId(chatIdForMariSession(review.sessionId));
-    openProfessorMari(null, { reviewPending: Boolean(review) });
+    const review = mariReviewToOpen(mariWorkspaceStatus.data?.pendingApprovals ?? []);
+    if (review) setMariOpenChatId(review.chatId);
+    // Named together with its thread, or her window looks for a card of the thread it leaves.
+    openProfessorMari(null, { reviewPending: review?.chatId ? review.id : Boolean(review) });
   };
   /**
    * One rule for every "take this to Mari" door: typed text that asks for something is sent.

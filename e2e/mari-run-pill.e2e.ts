@@ -420,7 +420,19 @@ test.describe("a turn that goes wrong late", () => {
           await page.route(`**${statusPath}*`, (route) => route.abort());
           await breakReply();
           await expect(retry).toBeVisible({ timeout: 60_000 });
+          // The server is back and says that she is done, but the thread cannot be read yet: the failure stays.
+          const thread = "**/api/chats/*/messages?*";
+          let refused = 0;
+          await page.route(thread, (route) => {
+            refused += 1;
+            return route.abort();
+          });
+          finish.resolve();
           await page.unroute(`**${statusPath}*`);
+          await expect.poll(() => refused, { timeout: 30_000 }).toBeGreaterThan(0);
+          await page.waitForTimeout(500);
+          await expect(retry).toBeVisible();
+          await page.unroute(thread);
         } else {
           const asked = page.waitForResponse((response) => response.url().includes(statusPath));
           await breakReply();
@@ -440,6 +452,81 @@ test.describe("a turn that goes wrong late", () => {
       }
     });
   }
+
+  test("Search opens the waiting card of another thread, with the keyboard and the mouse", async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(150_000);
+    const bookIds: string[] = [];
+    for (const name of ["Card behind Search", "Book of the second thread"])
+      bookIds.push(((await (await request.post("/api/lorebooks", { data: { name } })).json()) as { id: string }).id);
+    const { provider, url } = await startFixtureProvider([
+      round("I clear out the old book.", `mari lorebooks delete ${bookIds[0]} --cascade --apply`),
+      round("Have a look at the card."),
+      round("I describe the other book.", `mari lorebooks update ${bookIds[1]} --description Described --apply`),
+      round("The other book has its text."),
+    ]);
+    let connectionId = "";
+    try {
+      ({ connectionId } = await openMari(page, request, url));
+      await bootAndOpenMari(page);
+      const pane = mariPane(page);
+      const card = pane.locator('[data-needs-you="true"]');
+      const say = async (text: string) => {
+        await pane.locator("textarea:visible").fill(text);
+        await page.keyboard.press("Control+Enter");
+      };
+      await say("Clean up");
+      await expect(card).toBeVisible({ timeout: 30_000 });
+
+      // The second thread has a change of its own. It is saved and only offers Undo, so it does not wait.
+      const restarted = await request.post("/api/chats/internal/professor-mari/restart");
+      const secondId = ((await restarted.json()) as { id: string }).id;
+      await page.reload();
+      await bootAndOpenMari(page);
+      await say("Describe a book");
+      const second = pane.getByText("The other book has its text.");
+      await expect(second).toBeVisible({ timeout: 30_000 });
+      await expect(card).toHaveCount(0);
+      const { pendingApprovals } = (await (await request.get(statusPath)).json()) as { pendingApprovals: unknown[] };
+      expect(pendingApprovals).toHaveLength(2);
+
+      const row = page.locator('[data-component="GlobalOmnibar"] [data-command-center-result-row]').first();
+      const search = async () => {
+        await page.keyboard.press("Control+k");
+        await expect(row).toHaveAttribute("data-result-id", "ask-professor-mari");
+      };
+      const cardHasFocus = async () => {
+        await expect(pane.getByText("Have a look at the card.")).toBeVisible();
+        await expect.poll(() => card.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+      };
+      const pickSecond = async () => {
+        await page.locator('[data-component="GlobalOmnibar"]').getByRole("tab", { name: "Chats", exact: true }).click();
+        await pane.locator(`[data-professor-mari-chat-id="${secondId}"] button`).first().click();
+        await expect(second).toBeVisible();
+      };
+      await search();
+      await page.getByRole("searchbox", { name: "Search Marinara" }).press("Enter");
+      await cardHasFocus();
+
+      // Asked for while its thread is open: that is done at once, so the thread you pick next stays.
+      await search();
+      await row.click();
+      await cardHasFocus();
+      await pickSecond();
+      await page.waitForTimeout(1_500);
+      await expect(second).toBeVisible();
+
+      await search();
+      await row.click();
+      await cardHasFocus();
+    } finally {
+      for (const id of bookIds) await request.delete(`/api/lorebooks/${id}`).catch(() => undefined);
+      if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+      provider.close();
+    }
+  });
 
   test("Needs you opens the thread that holds the card", async ({ page, request }) => {
     test.setTimeout(120_000);

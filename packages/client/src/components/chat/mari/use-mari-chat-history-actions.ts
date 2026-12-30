@@ -123,8 +123,10 @@ export function useMariChatHistoryActions({
 
   useEffect(() => {
     const request = `${openChatId}:${openRequest}`;
-    if (isBusy || !openChatId || openChatId === chatId || requestedChatIdRef.current === request) return;
+    if (isBusy || !openChatId || requestedChatIdRef.current === request) return;
+    // Done even when that thread is open already, or it would come back once you pick another one.
     requestedChatIdRef.current = request;
+    if (openChatId === chatId) return;
     void handleSelectProfessorChat(openChatId).then((selected) => {
       if (!selected && requestedChatIdRef.current === request) requestedChatIdRef.current = null;
     });
