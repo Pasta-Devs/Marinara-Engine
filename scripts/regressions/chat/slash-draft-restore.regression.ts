@@ -263,6 +263,16 @@ for (const startsDraft of [false, true]) {
     });
     assert.equal(failedSelfie.restored, 1, "a selfie that failed with a toast gives its text back");
     assert.equal(failedSelfie.stored, "/selfie Raven at the beach");
+    // A picture or clip that was not made, which the run reports as `false` after its own notice.
+    for (const [line, overrides] of [
+      ["/illustrate the gate", { illustrate: async () => false }],
+      ["/video the gate", { roleplayVideo: async () => false }],
+    ] as const) {
+      const failed = await type(line, overrides);
+      assert.equal(failed.restored, 1, `${line}: a failed run gives its text back`);
+      assert.equal(failed.stored, line);
+      assert.equal(failed.result.feedback, undefined, `${line}: the run already said why`);
+    }
 
     // Answers, and commands that did their work.
     await cleared("/help", /Available commands/u);
@@ -278,6 +288,8 @@ for (const startsDraft of [false, true]) {
     await cleared("/dm Raven hi", /out of character/u);
     await cleared("/roll 2d6", null);
     await cleared("/illustrate the gate", null);
+    await cleared("/illustrate the gate", null, { illustrate: async () => true });
+    await cleared("/video the gate", null, { roleplayVideo: async () => true });
     await cleared("/selfie Raven at the beach", null, { ...conversation, selfie: () => {} });
 
     // What was typed while the command looked something up stays the draft, and another chat's draft is left alone.
@@ -298,6 +310,23 @@ for (const startsDraft of [false, true]) {
     });
     assert.equal(stored.get(CHAT), "a newer thought", "a refusal does not store its text over a newer one");
     assert.equal(stored.get("chat-2"), "for the other chat");
+
+    // A chat left and opened again while the command ran has a new box: it gets the text and why, once refused.
+    const shown: string[] = [];
+    const close = drafts.onGivenBack(CHAT, (text, why) => void shown.push(`${text} | ${why}`));
+    await refused("/unhide 9", /Message 9 does not exist/u);
+    assert.equal(shown.length, 1);
+    assert.match(shown[0]!, /^\/unhide 9 \| Message 9 does not exist/u);
+    await cleared("/help", /Available commands/u);
+    drafts.giveBack(CHAT, "/unhide 9");
+    assert.equal(shown.length, 1, "a success, or a newer draft, gives nothing back");
+    const closeNewer = drafts.onGivenBack(CHAT, (text) => void shown.push(`newer box: ${text}`));
+    close();
+    await refused("/unhide 9", /Message 9 does not exist/u);
+    assert.equal(shown[1], "newer box: /unhide 9", "an older box closing late leaves the newer one listening");
+    closeNewer();
+    await refused("/unhide 9", /Message 9 does not exist/u);
+    assert.equal(shown.length, 2, "a closed box gets nothing");
   } finally {
     globalThis.fetch = realFetch;
   }

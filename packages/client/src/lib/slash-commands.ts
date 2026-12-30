@@ -122,14 +122,14 @@ export interface SlashCommandContext {
   /**
    * Trigger the same image illustration action exposed in the chat Gallery. With a prompt template id, that
    * Illustrator option writes the prompt for this call and the prompt is its scene guidance. With character names,
-   * the writer depicts only those people.
+   * the writer depicts only those people. Resolves false when it made none, with a notice saying why.
    */
   illustrate?: (
     prompt?: string,
     messageRange?: [string, string],
     promptTemplateId?: string,
     characterNames?: string[],
-  ) => void | Promise<void>;
+  ) => void | Promise<boolean | void>;
   /** Open the prompt preview for the chat, as typing `{{prompt}}` does. */
   peekPrompt?: () => void;
   /** Make one in-world HTML artifact on the latest reply. */
@@ -142,8 +142,8 @@ export interface SlashCommandContext {
   persona?: { name: string } | null;
   /** Have a Conversation character send a video message, as the chat Gallery's Video button does. */
   video?: (characterId?: string) => void | Promise<void>;
-  /** Roleplay /video: a clip of the latest reply, or of the description. */
-  roleplayVideo?: (description?: string) => void | Promise<void>;
+  /** Roleplay /video: a clip of the latest reply, or of the description. False as for `illustrate`. */
+  roleplayVideo?: (description?: string) => void | Promise<boolean | void>;
   /** Active downloadable capability packages available to this composer. */
   availableCapabilityIds?: ReadonlySet<string>;
   /** Installed Conversation games that contribute manual slash launchers. */
@@ -1691,11 +1691,12 @@ const COMMANDS: SlashCommand[] = [
       }
       useGalleryStore.getState().setChatIllustrating(ctx.chatId, true);
       try {
-        await withSlashCommandTimeout(
+        const made = await withSlashCommandTimeout(
           Promise.resolve(ctx.illustrate(prompt || undefined, messageRange, promptTemplateId, characterNames)),
           ILLUSTRATE_SLASH_TIMEOUT_MS,
           translate("ui.chat.slash.illustrate.timedOut"),
         );
+        if (made === false) return refuse();
       } catch (error) {
         toast.error(error instanceof Error ? error.message : translate("ui.chat.chatgallery.imageGenerationFailed"));
         return refuse();
@@ -1795,11 +1796,12 @@ const COMMANDS: SlashCommand[] = [
         }
         useGalleryStore.getState().setChatGeneratingVideo(ctx.chatId, true);
         try {
-          await withSlashCommandTimeout(
+          const made = await withSlashCommandTimeout(
             Promise.resolve(ctx.roleplayVideo(args.trim() || undefined)),
             ILLUSTRATE_SLASH_TIMEOUT_MS,
             translate("ui.chat.slash.video.timedOut"),
           );
+          if (made === false) return refuse();
         } catch (error) {
           toast.error(error instanceof Error ? error.message : translate("ui.chat.slash.video.failed"));
           return refuse();

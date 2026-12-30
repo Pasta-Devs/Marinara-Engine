@@ -10,7 +10,7 @@ import type { ConversationSelfieRequest } from "../lib/selfie-command-args";
 
 export interface ChatGalleryActions {
   /** Manually trigger the Illustrator agent. */
-  onIllustrate?: () => void | Promise<void>;
+  onIllustrate?: () => void | Promise<boolean | void>;
   /** Manually trigger an active custom image-generation agent. */
   onIllustrateWithAgent?: (agentType: string) => void | Promise<void>;
   /** Generate an on-demand Conversation selfie. */

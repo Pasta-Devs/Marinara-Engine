@@ -143,9 +143,9 @@ interface ChatInputProps {
     messageRange?: [string, string],
     promptTemplateId?: string,
     characterNames?: string[],
-  ) => void | Promise<void>;
+  ) => void | Promise<boolean | void>;
   onHtml?: (prompt?: string) => void | Promise<void>;
-  onRoleplayVideo?: (description?: string) => void | Promise<void>;
+  onRoleplayVideo?: (description?: string) => void | Promise<boolean | void>;
   combatAgentEnabled?: boolean;
   onStartEncounter?: () => void;
   interactionsLocked?: boolean;
@@ -203,6 +203,7 @@ export const ChatInput = memo(function ChatInput({
     replaceAttachments,
     removeAttachment,
     restoreAttachmentsAfterFailedSend,
+    takeStashedFiles,
     addFiles,
     fileInputRef,
     handlePaste,
@@ -464,6 +465,20 @@ export const ChatInput = memo(function ChatInput({
       resizeChatInputTextarea(textareaRef.current);
     }
   }, [activeChatId, setInputDraft, clearInputDraft, syncInputState]);
+
+  // A command refused after the chat was left and opened again gives its text and files back to this new box.
+  useEffect(() => {
+    if (!activeChatId) return;
+    return submittedDrafts.onGivenBack(activeChatId, (text, why) => {
+      takeStashedFiles();
+      const el = textareaRef.current;
+      if (!el || el.value) return;
+      el.value = text;
+      syncInputState(text);
+      resizeChatInputTextarea(el);
+      if (why) setFeedback(why);
+    });
+  }, [activeChatId, syncInputState, takeStashedFiles]);
 
   // An impersonate draft writes into the box as it streams, and lands there when done. A finished draft is put in
   // once; after that the box is the user's to edit.

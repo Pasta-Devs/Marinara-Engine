@@ -192,6 +192,7 @@ export function ConversationInput({
     replaceAttachments,
     removeAttachment,
     restoreAttachmentsAfterFailedSend,
+    takeStashedFiles,
     addFiles,
     fileInputRef,
     handlePaste,
@@ -500,21 +501,20 @@ export function ConversationInput({
       if (submitted.replyTo && !useChatStore.getState().replyDrafts.has(submitted.chatId))
         useChatStore.getState().setReplyDraft(submitted.chatId, submitted.replyTo);
       const activeChatIdAfterFailure = useChatStore.getState().activeChatId;
-      const currentValue = textareaRef.current?.value ?? "";
-      const canRestoreVisibleDraft = activeChatIdAfterFailure === submitted.chatId && currentValue.length === 0;
-      if (canRestoreVisibleDraft && textareaRef.current) {
-        textareaRef.current.value = submitted.draft;
-        textareaRef.current.style.height = submitted.height;
+      const el = activeChatIdAfterFailure === submitted.chatId ? textareaRef.current : null;
+      const canRestoreVisibleDraft = el !== null && el.value.length === 0;
+      if (canRestoreVisibleDraft) {
+        el.value = submitted.draft;
+        el.style.height = submitted.height;
         syncInputState(submitted.draft);
         setCompletions(submitted.completions);
         setMentionQuery(submitted.mentionQuery);
         setMentionCompletions(submitted.mentionCompletions);
       }
       restoreAttachmentsAfterFailedSend(submitted.chatId, submitted.attachments);
-      // With another chat open, the stored draft is what was sent, nothing, or something typed since, which stays.
+      // Once the chat was left, the stored draft is what was sent, nothing, or something typed since, which stays.
       const canStoreDraft =
-        canRestoreVisibleDraft ||
-        (activeChatIdAfterFailure !== submitted.chatId && !useChatStore.getState().inputDrafts.has(submitted.chatId));
+        canRestoreVisibleDraft || (el === null && !useChatStore.getState().inputDrafts.has(submitted.chatId));
       if (submitted.draft && canStoreDraft) setInputDraft(submitted.chatId, submitted.draft);
     },
     [restoreAttachmentsAfterFailedSend, setInputDraft, syncInputState],
@@ -595,6 +595,20 @@ export function ConversationInput({
       }
     }
   }, [activeChatId, setInputDraft, clearInputDraft, syncInputState, replaceAttachments]);
+
+  // A command refused after the chat was left and opened again gives its text and files back to this new box.
+  useEffect(() => {
+    if (!activeChatId) return;
+    return submittedDrafts.onGivenBack(activeChatId, (text, why) => {
+      takeStashedFiles();
+      const el = textareaRef.current;
+      if (!el || el.value) return;
+      el.value = text;
+      syncInputState(text);
+      resizeChatInputTextarea(el);
+      if (why) setFeedback(why);
+    });
+  }, [activeChatId, syncInputState, takeStashedFiles]);
 
   // Save draft on unmount
   useEffect(() => {

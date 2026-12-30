@@ -7,6 +7,8 @@ export interface InputDraftStore {
   clear: (chatId: string) => void;
 }
 
+type GivenBackDraft = (text: string, why?: string) => void;
+
 /**
  * Slash commands still running, by chat: the text that was sent. The box clears on send, but the stored draft keeps
  * this text until the command succeeds, so a failed or lost run (a reload, or a mobile app killed in the background)
@@ -14,6 +16,7 @@ export interface InputDraftStore {
  */
 export function createSubmittedDraftHold(drafts: InputDraftStore) {
   const held = new Map<string, string>();
+  const openBoxes = new Map<string, GivenBackDraft>();
   return {
     hold(chatId: string, text: string) {
       if (!text.trim()) {
@@ -38,6 +41,17 @@ export function createSubmittedDraftHold(drafts: InputDraftStore) {
     shownDraft(chatId: string, storedDraft: string) {
       return held.get(chatId) === storedDraft ? "" : storedDraft;
     },
+    /** The box open on a chat listens here for text given back; returns how to stop. */
+    onGivenBack(chatId: string, show: GivenBackDraft) {
+      openBoxes.set(chatId, show);
+      return () => {
+        if (openBoxes.get(chatId) === show) openBoxes.delete(chatId);
+      };
+    },
+    /** Tells the box open on the chat, which may not be the one that sent the text, unless a newer draft took over. */
+    giveBack(chatId: string, text: string, why?: string) {
+      if (drafts.get(chatId) === text) openBoxes.get(chatId)?.(text, why);
+    },
   };
 }
 
@@ -56,7 +70,8 @@ export const submittedDrafts = createSubmittedDraftHold({
  * `restore` hands the text back (a throw is then rethrown). Only a success clears the stored draft.
  *
  * `restore` changes the box, which dismisses the command's feedback, so show the feedback after this returns. The
- * stored draft holds the text already, or what was typed since: `restore` leaves another chat's alone.
+ * stored draft holds the text already, or what was typed since: `restore` leaves another chat's alone. A chat that was
+ * left and opened again has a new box, which `restore` cannot reach, so the text then goes there with the feedback.
  */
 export async function runHeldSlashCommand(input: {
   drafts: SubmittedDraftHold;
@@ -85,9 +100,10 @@ export async function runHeldSlashCommand(input: {
         }
       : {}),
   };
-  const restore = () => {
+  const restore = (why?: string) => {
     drafts.release(chatId, text, false);
     input.restore();
+    drafts.giveBack(chatId, text, why);
   };
 
   drafts.hold(chatId, text);
@@ -98,7 +114,7 @@ export async function runHeldSlashCommand(input: {
     restore();
     throw error;
   }
-  if (generationSucceeded === false || result.restoreDraft) restore();
+  if (generationSucceeded === false || result.restoreDraft) restore(result.feedback);
   else drafts.release(chatId, text, true);
   return result;
 }

@@ -218,8 +218,17 @@ for (const mode of ["roleplay", "conversation"] as const) {
     request,
   }, info) => {
     // Nothing here asks the model: the refused lines never reach it, and /as posts what it is given.
-    const { chat, characters, cleanup } = await createFixture(request, "http://127.0.0.1:9/v1", ["Alice", "Bob"], mode);
+    const fixture = await createFixture(request, "http://127.0.0.1:9/v1", ["Alice", "Bob"], mode);
+    const { chat, characters, cleanup } = fixture;
+    const other = await createChat(request, {
+      name: "Elsewhere",
+      mode,
+      messages: [{ role: "user", content: "Another place." }],
+    });
+    fixture.resources.push(`/api/chats/${other.id}`);
     let releaseMessages = () => {};
+    let messagesHeld: Promise<void>;
+    const holdMessages = () => void (messagesHeld = new Promise<void>((resolve) => (releaseMessages = resolve)));
     try {
       await openChat(page, chat.id, {
         chatHelpSeenModes: ["roleplay", "conversation"],
@@ -278,15 +287,13 @@ for (const mode of ["roleplay", "conversation"] as const) {
       await input.getByRole("button", { name: "Send", exact: true }).click();
       await expect(why(/^Supported macros/u)).toBeVisible();
       await expect(composer).toHaveValue("");
-      const messagesHeld = new Promise<void>((resolve) => (releaseMessages = resolve));
-      await page.route(
-        (url) => url.pathname === `/api/chats/${chat.id}/messages` && !url.search,
-        async (route) => {
-          await messagesHeld;
-          await route.continue();
-        },
-      );
-      const lookup = page.waitForRequest((req) => new URL(req.url()).pathname === `/api/chats/${chat.id}/messages`);
+      const isLookup = (url: URL) => url.pathname === `/api/chats/${chat.id}/messages` && !url.search;
+      await page.route(isLookup, async (route) => {
+        await messagesHeld;
+        await route.continue();
+      });
+      holdMessages();
+      let lookup = page.waitForRequest((req) => isLookup(new URL(req.url())));
       await composer.fill("/unhide 99");
       await composer.press("Enter");
       await lookup;
@@ -295,6 +302,34 @@ for (const mode of ["roleplay", "conversation"] as const) {
       releaseMessages();
       await expect(why(/^Message 99 does not exist/u)).toBeVisible();
       await expect(composer).toHaveValue("A newer thought");
+
+      // Refused after the chat was left and opened again: text, file and reason come to the box that is open now.
+      const showChat = async (id: string, text: string) => {
+        await page.evaluate(async (chatId) => {
+          const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+          useChatStore.getState().setActiveChatId(chatId);
+        }, id);
+        await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
+      };
+      await input.locator('input[type="file"]').setInputFiles({
+        name: "map-note.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("North gate."),
+      });
+      await expect(file).toBeVisible();
+      holdMessages();
+      lookup = page.waitForRequest((req) => isLookup(new URL(req.url())));
+      await composer.fill("/unhide 98");
+      await composer.press("Enter");
+      await lookup;
+      await showChat(other.id, "Another place.");
+      await showChat(chat.id, "Begin the scene.");
+      await expect(composer).toHaveValue("");
+      await expect(file).toHaveCount(0);
+      releaseMessages();
+      await expect(why(/^Message 98 does not exist/u)).toBeVisible();
+      await expect(composer).toHaveValue("/unhide 98");
+      await expect(file).toHaveCount(1);
     } finally {
       releaseMessages();
       await cleanup();
@@ -360,6 +395,56 @@ test("Game gives a refused /illustrate and its file back (#12141)", async ({ pag
     await expect(page.getByText("map-note.txt", { exact: true })).toHaveCount(1);
   } finally {
     await request.delete(`/api/chats/${chat.id}`);
+  }
+});
+
+test("Game keeps what was typed after looking back when /illustrate then fails (#12141)", async ({ page, request }) => {
+  const chat = await createChat(request, {
+    name: "Failed illustration",
+    mode: "game",
+    metadata: {
+      ...activeGame("failed-illustration"),
+      gameImageAutoGenerationEnabled: false,
+      enableSpriteGeneration: true,
+      gameImageConnectionId: "e2e-image-connection",
+    },
+    messages: [
+      { role: "assistant", content: "Rain crosses the market square." },
+      { role: "assistant", content: "A bell rings twice." },
+    ],
+  });
+  let failIllustration = () => {};
+  const illustrationHeld = new Promise<void>((resolve) => (failIllustration = resolve));
+  try {
+    await page.route(/\/api\/game\/generate-assets(\?.*)?$/u, async (route) => {
+      await illustrationHeld;
+      await route.fulfill({ status: 500, json: { error: "Internal Server Error" } });
+    });
+    await openChat(page, chat.id, {
+      chatHelpSeenModes: ["game"],
+      gameInstantTextReveal: true,
+      gameMiddleMouseNav: true,
+      reviewImagePromptsBeforeSend: false,
+    });
+    const composer = page.locator("textarea[data-chat-composer]");
+    const started = page.waitForRequest(/\/api\/game\/generate-assets/u);
+    await composer.fill("/illustrate");
+    await page.getByRole("button", { name: "Send game turn", exact: true }).click();
+    await started;
+    await expect(composer).toHaveValue("");
+    // Looking back takes the message box away, and coming back builds a new one.
+    await page.evaluate(() => document.body.dispatchEvent(new WheelEvent("wheel", { deltaY: -120, bubbles: true })));
+    await expect(composer).toHaveCount(0);
+    await page.getByRole("button", { name: "Return to present", exact: true }).click();
+    await composer.fill("I follow the bell.");
+    failIllustration();
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "illustration" })).toBeVisible();
+    await expect(composer).toHaveValue("I follow the bell.");
+    await page.reload();
+    await expect(composer).toHaveValue("I follow the bell.");
+  } finally {
+    failIllustration();
+    await request.delete(`/api/chats/${chat.id}?force=true`);
   }
 });
 

@@ -1270,7 +1270,7 @@ const LocalChatArea = memo(function LocalChatArea({
           ...(promptTemplateId ? { agentPromptTemplateIds: { illustrator: promptTemplateId } } : {}),
           ...(prompt ? { illustratorRequest: prompt } : {}),
           ...castOptions,
-        }).then(() => undefined);
+        });
       }
       const resultData = { prompt, characters: [] };
       if (prompt && useUIStore.getState().reviewImagePromptsBeforeSend) {
@@ -1293,7 +1293,7 @@ const LocalChatArea = memo(function LocalChatArea({
         illustratorMessageRange: messageRange,
         ...(prompt ? { illustratorPromptReviewOverride: { prompt, subjectOnly: true, resultData } } : {}),
         ...castOptions,
-      }).then(() => undefined);
+      });
     },
     [activeChatId, localizeUi, retryAgents],
   );
@@ -2051,7 +2051,8 @@ const LocalChatArea = memo(function LocalChatArea({
               : {}),
           });
           if (drawn) await animateDrawnPicture(drawnGalleryImageId);
-          return;
+          // With prompt review on, "not drawn" can also mean the prompt waits in the review window.
+          return drawn || useUIStore.getState().reviewImagePromptsBeforeSend;
         }
         void queryClient.invalidateQueries({ queryKey: chatKeys.messages(activeChatId) });
         void queryClient.invalidateQueries({ queryKey: galleryKeys.sceneVideos(activeChatId) });
@@ -4739,7 +4740,7 @@ const LocalChatArea = memo(function LocalChatArea({
             onGenerateBackground={handleGenerateRoleplayBackground}
             // The Gallery's Video button makes a clip of the latest reply, like /video. The Gallery waits for it (its
             // busy state blocks a second click) and shows any error.
-            onGenerateVideo={() => handleRoleplayVideo()}
+            onGenerateVideo={async () => void (await handleRoleplayVideo())}
             onRoleplayVideo={handleRoleplayVideo}
             onAnimateImage={(image) => handleGenerateRoleplaySceneVideo({ galleryImageId: image.id })}
             onWizardFinish={(discarded) => {

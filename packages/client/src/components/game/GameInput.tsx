@@ -278,8 +278,9 @@ export function GameInput({
       setAttachments([]);
       if (inputRef.current) inputRef.current.style.height = "auto";
       inputRef.current?.focus();
-      // Refused or failed: what was sent comes back, unless something was typed since.
-      if ((await onIllustrate()) === false && revision === draftRevision.current) {
+      // Refused or failed: what was sent comes back, unless something was typed since, here or in the input that
+      // replaced this one (looking back at the log rebuilds it), whose text is stored.
+      if ((await onIllustrate()) === false && revision === draftRevision.current && !readGameInputDraft(storageKey)) {
         updateText(text);
         setAttachments((added) => [...attachments, ...added]);
       }
