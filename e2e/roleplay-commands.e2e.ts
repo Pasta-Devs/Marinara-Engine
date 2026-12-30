@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { createRequire } from "node:module";
 import { waitForPickerWindow } from "./character-picker.js";
+import { activeGame, createChat } from "./chat-fixture.js";
 import { chooseConnection } from "./connection-picker.js";
 import { showMessageActions } from "./message-actions.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
@@ -330,6 +331,37 @@ for (const mode of ["roleplay", "conversation"] as const) {
     }
   });
 }
+
+test("Game gives a refused /illustrate and its file back (#12141)", async ({ page, request }) => {
+  // No image connection is set up, so Game refuses to illustrate.
+  const chat = await createChat(request, {
+    name: "Refused illustration",
+    mode: "game",
+    metadata: activeGame("refused-illustration"),
+    messages: [{ role: "assistant", content: "Rain crosses the market square." }],
+  });
+  try {
+    await openChat(page, chat.id, { chatHelpSeenModes: ["game"], gameInstantTextReveal: true });
+    const composer = page.locator("textarea[data-chat-composer]");
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Attach files", exact: true }).click();
+    await (
+      await chooser
+    ).setFiles({
+      name: "map-note.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("North gate."),
+    });
+    await expect(page.getByText("map-note.txt", { exact: true })).toBeVisible();
+    await composer.fill("/illustrate");
+    await page.getByRole("button", { name: "Send game turn", exact: true }).click();
+    await expect(page.getByText("Enable Game Illustrator and choose an image connection first.")).toBeVisible();
+    await expect(composer).toHaveValue("/illustrate");
+    await expect(page.getByText("map-note.txt", { exact: true })).toHaveCount(1);
+  } finally {
+    await request.delete(`/api/chats/${chat.id}`);
+  }
+});
 
 test("Roleplay interruptions trim the latest message and restore its original safely", async ({
   page,
