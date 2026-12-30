@@ -32,6 +32,7 @@ import {
   type MarinaraTier,
 } from "./marinara-items.js";
 import { gameWorldKitFromMetadata, type WorldKit } from "../schemas/world-kit.schema.js";
+import { gameInventoryNameKey } from "../utils/game-inventory-stacks.js";
 import { worldKitArtFamily } from "./world/art-family.js";
 
 /** Where a game's items come from: its starter kit, else its own kit's art family, else its genre. */
@@ -331,7 +332,7 @@ export function marinaraOtherSettingGearOps<T extends { op: string }>(
 ): T[] {
   if (!marinaraGameUsesMrpgGear(metadata)) return ops;
   const place = marinaraGameItemPlace(metadata);
-  const key = (name: string | undefined) => (name ?? "").trim().toLowerCase();
+  const key = (name: string | undefined) => gameInventoryNameKey(name ?? "");
   // Each held stack's nickname as the change goes: a later rename replaces an earlier one.
   const nicknameOf = new Map<string, string>();
   const unkeyed: string[] = [];
