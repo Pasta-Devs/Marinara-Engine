@@ -1683,8 +1683,11 @@ function renderContent(
     }),
   );
 
+  // Pictures the chat may size; an author's own style on an <img> is left alone.
+  const sizable = withImages.replace(/<img\b(?![^>]*\sstyle\s*=)/gi, "<img data-chat-picture");
+
   // Images from other sites are held in the final pass below, after the dialogue and Markdown steps.
-  const clean = sanitizeChatHtml(withImages, { allowStyle: true, remoteImages: "keep" });
+  const clean = sanitizeChatHtml(sizable, { allowStyle: true, remoteImages: "keep" });
 
   // Apply dialogue bolding inside sanitised HTML with per-speaker color support.
   const withDialogue = (() => {
@@ -3732,6 +3735,7 @@ export const ChatMessage = memo(function ChatMessage({
           })}
         >
           <ChatImagePreview
+            data-chat-picture
             src={att.url || att.data}
             alt={att.filename || att.name || t("ui.ui.spritegenerationmodal.image")}
             className={cn(
@@ -5709,6 +5713,7 @@ export const ChatMessage = memo(function ChatMessage({
                       })}
                     >
                       <ChatImagePreview
+                        data-chat-picture
                         src={att.url || att.data}
                         alt={att.filename || att.name || t("ui.ui.spritegenerationmodal.image")}
                         className="max-h-[70vh] max-w-full rounded-lg object-contain sm:max-h-[32rem]"

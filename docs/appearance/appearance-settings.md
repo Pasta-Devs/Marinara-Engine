@@ -149,6 +149,7 @@ In **Text & scale**:
 | **Maximum** | 34 px |
 
 - **Chat font size** is a slider for chat message text, from 12 px to 72 px. The default is 16 px.
+- **Chat picture size** sets how large pictures appear in Conversation and Roleplay messages: **Small**, **Medium**, **Large** (the default) or **Full**, which fills the message width with no height limit. To size one chat on its own, point at a picture (on a phone, tap the message), select the **Picture size** button in its corner and choose a size. That chat then keeps its own size. A picture that a card styles itself stays as the card wrote it.
 - **Bold dialogue in quotes** (on by default) bolds quoted dialogue in chat messages, such as the words inside the quotation marks in `"I missed you," she said.` Dialogue highlight colors still apply. Turn it off to keep the dialogue color without the bold.
 - **Quote style** chooses how straight and curly quotation marks are unified in the message box and in AI replies. **Straight** (the default) keeps plain marks. **Typographic** rewrites them as curved quotation marks and apostrophes. Unlike the two display switches, it changes the text you type and save.
 - **Convert LaTeX symbols** (on by default) shows LaTeX commands that models write as normal symbols: `\rightarrow`, `\neq`, `\times` and `\alpha` show as `→`, `≠`, `×` and `α`. Code stays as it is, and saved messages keep their original text.

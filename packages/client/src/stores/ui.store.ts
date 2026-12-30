@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { ChatPictureSize } from "../lib/chat-picture-size";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { useModalSizesStore } from "./modal-sizes.store";
 import { generateClientId } from "../lib/utils";
@@ -1206,6 +1207,8 @@ export interface UIState {
   language: AppLanguage;
   /** Font size for chat messages (px) */
   chatFontSize: number;
+  /** Default picture size for chats without their own */
+  chatPictureSize: ChatPictureSize;
   /** Custom font family name (empty = default Inter) */
   fontFamily: string;
   chatWidgetPreset: ChatWidgetPreset;
@@ -1819,6 +1822,7 @@ export interface UIState {
   setFontSize: (size: FontSize) => void;
   setLanguage: (language: AppLanguage) => void;
   setChatFontSize: (size: number) => void;
+  setChatPictureSize: (size: ChatPictureSize) => void;
   setFontFamily: (family: string) => void;
   setChatWidgetPreset: (preset: ChatWidgetPreset) => void;
   setChatWidgetFont: (font: string) => void;
@@ -2940,6 +2944,7 @@ export function pickPersistedUIState(current: UIState) {
     fontSize: state.fontSize,
     language: state.language,
     chatFontSize: state.chatFontSize,
+    chatPictureSize: state.chatPictureSize,
     fontFamily: state.fontFamily,
     chatWidgetPreset: state.chatWidgetPreset,
     chatWidgetFont: state.chatWidgetFont,
@@ -3341,6 +3346,7 @@ export const useUIStore = create<UIState>()(
         fontSize: 17 as FontSize,
         language: DEFAULT_APP_LANGUAGE as AppLanguage,
         chatFontSize: 16,
+        chatPictureSize: "l" as ChatPictureSize,
         fontFamily: "",
         chatWidgetPreset: "default" as ChatWidgetPreset,
         chatWidgetFont: "",
@@ -4229,6 +4235,7 @@ export const useUIStore = create<UIState>()(
         setFontSize: (size) => set({ fontSize: size }),
         setLanguage: (language) => set({ language }),
         setChatFontSize: (size) => set({ chatFontSize: size }),
+        setChatPictureSize: (size) => set({ chatPictureSize: size }),
         setFontFamily: (family) => set({ fontFamily: family }),
         setChatWidgetPreset: (preset) =>
           set({
@@ -4548,6 +4555,7 @@ export const useUIStore = create<UIState>()(
             conversationBackgroundImageOpacity: DEFAULT_CONVERSATION_BACKGROUND_IMAGE_OPACITY,
             fontSize: 17 as FontSize,
             chatFontSize: 16,
+            chatPictureSize: "l" as ChatPictureSize,
             fontFamily: "",
             chatWidgetPreset: "default" as ChatWidgetPreset,
             chatWidgetFont: "",

@@ -5441,6 +5441,48 @@ strong {
   }
 }
 
+/* Chat picture size: ChatPictureSizeControl sets the attribute for the open chat. */
+[data-picture-size] {
+  --chat-picture-width: 100%;
+  --chat-picture-height: 70dvh;
+}
+@media (min-width: 640px) {
+  [data-picture-size] {
+    --chat-picture-width: 28rem;
+    --chat-picture-height: 32rem;
+  }
+}
+[data-picture-size="s"] {
+  --chat-picture-width: 14rem;
+  --chat-picture-height: 14rem;
+}
+[data-picture-size="m"] {
+  --chat-picture-width: 20rem;
+  --chat-picture-height: 22rem;
+}
+[data-picture-size="full"] {
+  --chat-picture-width: 100%;
+  --chat-picture-height: none;
+}
+[data-picture-size] img[data-chat-picture] {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(100%, var(--chat-picture-width));
+  max-height: var(--chat-picture-height);
+  margin-inline: auto;
+  object-fit: contain;
+}
+/* Full fills the message, small pictures included. */
+[data-picture-size="full"] .mari-message-content img[data-chat-picture] {
+  width: 100%;
+}
+/* Attached pictures sit in a shrink-to-fit button: a % cap there leaves the button wider than the picture. */
+[data-picture-size] button img[data-chat-picture] {
+  max-width: min(var(--chat-picture-width), 100vw - 7rem);
+  margin-inline: 0;
+}
+
 /* Image from another website waiting for "Load image" (lib/remote-image-policy.ts).
    Every rule is !important so message and card CSS cannot hide, resize or relabel it. */
 .mari-remote-image,

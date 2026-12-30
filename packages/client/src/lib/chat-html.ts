@@ -104,6 +104,7 @@ const CHAT_HTML_ALLOWED_ATTR = [
   "class",
   "color",
   "colspan",
+  "data-chat-picture",
   "data-spk",
   "decoding",
   "href",

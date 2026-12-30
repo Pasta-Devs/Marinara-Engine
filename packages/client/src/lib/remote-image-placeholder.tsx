@@ -56,7 +56,15 @@ export function MessageImage({ src, alt, className }: { src: string; alt: string
   const { t } = useTranslation();
   const open = useContext(MessageImageOpenContext);
   const image = (
-    <img src={src} alt={alt} className={className} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+    <img
+      data-chat-picture
+      src={src}
+      alt={alt}
+      className={className}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+    />
   );
   return (
     <RemoteImageGate src={src}>

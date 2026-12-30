@@ -433,6 +433,7 @@ export function MessageContent({
           title={localizeUi("ui.noodle.noodlepostcard.openImage")}
         >
           <img
+            data-chat-picture
             src={url}
             alt={localizeUi("ui.chat.messagecontent.gif")}
             className="max-h-48 max-w-full sm:max-w-xs rounded-lg"
@@ -588,6 +589,7 @@ export function ConversationMessageAttachments({
               title={localizeUi("ui.noodle.noodlepostcard.openImage")}
             >
               <ChatImagePreview
+                data-chat-picture
                 src={att.url || att.data}
                 alt={att.filename || att.name || localizeUi("ui.ui.spritegenerationmodal.image")}
                 className="max-h-[70vh] max-w-full rounded-lg object-contain sm:max-h-[32rem]"

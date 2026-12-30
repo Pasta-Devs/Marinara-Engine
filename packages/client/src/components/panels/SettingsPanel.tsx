@@ -31,6 +31,7 @@ import {
 import { UILanguageSetting } from "./settings/UILanguageSetting";
 import { LanguagePicker } from "../ui/LanguagePicker";
 import { Select } from "../ui/Select";
+import { CHAT_PICTURE_SIZES, CHAT_PICTURE_SIZE_LABEL_KEYS, resolveChatPictureSize } from "../../lib/chat-picture-size";
 import { Slider } from "../ui/Slider";
 import { Tabs } from "../ui/Tabs";
 import { MultiplayerSettings } from "../../features/multiplayer/MultiplayerSettings";
@@ -3314,6 +3315,8 @@ function AppearanceSettings() {
   const fontSize = useUIStore((s) => s.fontSize);
   const setFontSize = useUIStore((s) => s.setFontSize);
   const chatFontSize = useUIStore((s) => s.chatFontSize);
+  const chatPictureSize = useUIStore((s) => s.chatPictureSize);
+  const setChatPictureSize = useUIStore((s) => s.setChatPictureSize);
   const setChatFontSize = useUIStore((s) => s.setChatFontSize);
   const conversationMessageStyle = useUIStore((s) => s.conversationMessageStyle);
   const setConversationMessageStyle = useUIStore((s) => s.setConversationMessageStyle);
@@ -4061,6 +4064,22 @@ function AppearanceSettings() {
               }
             />
           </label>
+
+          <div id={getSettingsControlAnchorId("chat-picture-size")} className="flex scroll-mt-3 flex-col gap-1">
+            <span className="text-xs font-medium inline-flex items-center gap-1">
+              {localizeUi("chat.pictureSize.setting")} <HelpTooltip text={localizeUi("chat.pictureSize.help")} />
+            </span>
+            <Select
+              value={chatPictureSize}
+              options={CHAT_PICTURE_SIZES.map((value) => ({
+                value,
+                label: localizeUi(CHAT_PICTURE_SIZE_LABEL_KEYS[value]),
+              }))}
+              onChange={(value) => setChatPictureSize(resolveChatPictureSize(value, "l"))}
+              label={localizeUi("chat.pictureSize.setting")}
+              className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
+            />
+          </div>
 
           <SearchableSettingTarget controlId="chat-text-color">
             <ColorPicker
