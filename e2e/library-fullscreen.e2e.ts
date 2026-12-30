@@ -23,6 +23,13 @@ test("Full screen holds the same panel, edge to edge, and an editor closes it @d
     await expect(full.getByPlaceholder(search)).toHaveValue("Full screen card");
     // Edge to edge, once the dialog has grown in.
     await expect.poll(() => full.locator(".mari-modal-panel").boundingBox()).toMatchObject({ x: 0, y: 0 });
+    // A window narrowed to the phone layout mounts another sidebar slot; the panel stays in the full screen one.
+    const wide = page.viewportSize()!;
+    await page.setViewportSize({ width: 600, height: wide.height });
+    await expect(page.locator('[data-component="RightPanelMobile"]')).toBeAttached();
+    await expect(full.getByPlaceholder(search)).toHaveValue("Full screen card");
+    await page.setViewportSize(wide);
+
     await page.keyboard.press("Escape");
     await expect(full).toHaveCount(0);
     await expect(panel.getByPlaceholder(search)).toHaveValue("Full screen card");

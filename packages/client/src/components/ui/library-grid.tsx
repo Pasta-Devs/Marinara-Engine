@@ -141,7 +141,8 @@ export function LibraryFullscreenButton({ panel }: { panel: string }) {
       label={t("ui.libraryGrid.fullScreen")}
       size="small"
       data-library-fullscreen={kind}
-      className="mari-accent-animated shrink-0 p-1.5 active:scale-90"
+      // `!`: the unlayered small-button height beats plain utilities.
+      className="mari-accent-animated shrink-0 p-1.5 active:scale-90 [@media(pointer:coarse)]:h-11! [@media(pointer:coarse)]:w-11!"
     >
       <Maximize2 size="0.875rem" />
     </IconButton>

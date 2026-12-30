@@ -27,7 +27,7 @@ export function LibraryFullscreen() {
         // Characters scrolls inside itself; the other two scroll in this box, as they do in the sidebar.
         className="mari-right-panel-content mari-chrome-token-scope flex h-full min-h-0 flex-col [&>*]:min-h-0 [&>*]:flex-1"
       >
-        <PanelSlot id={kind} layout="medium" />
+        <PanelSlot id={kind} layout="medium" front />
       </div>
     </Modal>
   );
