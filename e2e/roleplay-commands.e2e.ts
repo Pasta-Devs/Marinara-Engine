@@ -9,6 +9,7 @@ import { chooseConnection } from "./connection-picker.js";
 import { showMessageActions } from "./message-actions.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
 import { chooseOption } from "./select-field.js";
+import { settled } from "./settle.js";
 import { ONE_THEME, prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 import { DEFAULT_MESSAGE_ACTION_PINS } from "../packages/client/src/lib/message-action-pins.js";
 import { TONE_ACCENT } from "../packages/client/src/components/dice/dice-tone.js";
@@ -208,6 +209,94 @@ for (const mode of ["roleplay", "conversation"] as const) {
       await expect(input.getByText("gate-key.txt", { exact: true })).toHaveCount(0);
     } finally {
       await request.delete(`/api/chats/${chat.id}`);
+    }
+  });
+
+  test(`A refused command gives its text and file back to correct in ${mode} (#12141)`, async ({
+    page,
+    request,
+  }, info) => {
+    // Nothing here asks the model: the refused lines never reach it, and /as posts what it is given.
+    const { chat, characters, cleanup } = await createFixture(request, "http://127.0.0.1:9/v1", ["Alice", "Bob"], mode);
+    let releaseMessages = () => {};
+    try {
+      await openChat(page, chat.id, {
+        chatHelpSeenModes: ["roleplay", "conversation"],
+        enterToSendRP: true,
+        enterToSendConvo: true,
+      });
+      const input = page.locator(".chat-input-container");
+      const composer = page.locator("textarea[data-chat-composer]");
+      const why = (text: RegExp) => input.getByRole("heading", { name: text });
+
+      // Manual Roleplay groups need a character to guide; Conversation refuses only a name it can't find.
+      const guided = `/guided ${mode === "roleplay" ? "" : "respond as Alise "}She hesitates before the door.`;
+      await composer.fill(guided);
+      await composer.press("Enter");
+      await expect(why(/^Usage: \/guided/u)).toBeVisible();
+      await expect(composer).toHaveValue(guided);
+      // It is the chat's draft again: a reload keeps it.
+      await page.reload();
+      await expect(composer).toHaveValue(guided);
+
+      await input.locator('input[type="file"]').setInputFiles({
+        name: "map-note.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("North gate."),
+      });
+      const file = input.getByText("map-note.txt", { exact: true });
+      await expect(file).toBeVisible();
+      await composer.fill("/as Alise Look at this map.");
+      await composer.press("Enter");
+      await expect(why(/"Alise" not found/u)).toBeVisible();
+      await expect(composer).toHaveValue("/as Alise Look at this map.");
+      await expect(file).toHaveCount(1);
+      await settled(why(/"Alise" not found/u));
+      await page.screenshot({ path: info.outputPath(`${mode}-refused.png`) });
+
+      await composer.fill("/as Alice Look at this map.");
+      await expect(why(/"Alise" not found/u)).toHaveCount(0);
+      await composer.press("Enter");
+      await expect
+        .poll(async () =>
+          ((await (await request.get(`/api/chats/${chat.id}/messages`)).json()) as any[])
+            .filter((message) => message.role === "assistant")
+            .map((message) => [
+              message.characterId,
+              message.content,
+              extra(message.extra).attachments?.map((attachment: { name: string }) => attachment.name),
+            ]),
+        )
+        .toEqual([[characters[0].id, "Look at this map.", ["map-note.txt"]]]);
+      await expect(composer).toHaveValue("");
+      await expect(file).toHaveCount(0);
+
+      // An answer leaves the box empty, and a refusal that takes a moment leaves alone what was typed since.
+      // The Send button: Enter would pick /macros from the list.
+      await composer.fill("/macros");
+      await input.getByRole("button", { name: "Send", exact: true }).click();
+      await expect(why(/^Supported macros/u)).toBeVisible();
+      await expect(composer).toHaveValue("");
+      const messagesHeld = new Promise<void>((resolve) => (releaseMessages = resolve));
+      await page.route(
+        (url) => url.pathname === `/api/chats/${chat.id}/messages` && !url.search,
+        async (route) => {
+          await messagesHeld;
+          await route.continue();
+        },
+      );
+      const lookup = page.waitForRequest((req) => new URL(req.url()).pathname === `/api/chats/${chat.id}/messages`);
+      await composer.fill("/unhide 99");
+      await composer.press("Enter");
+      await lookup;
+      await expect(composer).toHaveValue("");
+      await composer.fill("A newer thought");
+      releaseMessages();
+      await expect(why(/^Message 99 does not exist/u)).toBeVisible();
+      await expect(composer).toHaveValue("A newer thought");
+    } finally {
+      releaseMessages();
+      await cleanup();
     }
   });
 

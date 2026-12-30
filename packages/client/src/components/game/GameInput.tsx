@@ -64,8 +64,8 @@ interface GameInputProps {
   sendToken?: number;
   /** Called when a `sendToken` finds nothing the input can send (it was cleared, or the input is disabled). */
   onSendTokenUnsent?: () => void;
-  /** Trigger the same scene illustration action exposed in the Game Gallery. */
-  onIllustrate?: () => void | Promise<void>;
+  /** Trigger the same scene illustration action exposed in the Game Gallery. Resolves false when it made none. */
+  onIllustrate?: () => Promise<boolean | void>;
   spatialCapabilityEnabled?: boolean;
   /**
    * When set, the input renders in interrupt-commit mode. `risky` paints the bar red,
@@ -271,17 +271,21 @@ export function GameInput({
       trimmed.length > 0 || attachments.length > 0 || commitPendingMove || canSubmitSpatialMove || !!queuedDice;
     if (!hasTurnContent || disabled || rollingQueuedDice) return false;
 
+    const revision = draftRevision.current;
     if (isIllustrateSlashCommand(trimmed) && onIllustrate) {
       setText("");
       clearDraft();
       setAttachments([]);
       if (inputRef.current) inputRef.current.style.height = "auto";
       inputRef.current?.focus();
-      await onIllustrate();
+      // Refused or failed: what was sent comes back, unless something was typed since.
+      if ((await onIllustrate()) === false && revision === draftRevision.current) {
+        updateText(text);
+        setAttachments((added) => [...attachments, ...added]);
+      }
       return;
     }
 
-    const revision = draftRevision.current;
     let body = trimmed;
     if (commitPendingMove && pendingMoveLabel) {
       body = body ? `*moves to ${pendingMoveLabel}*\n${body}` : `*moves to ${pendingMoveLabel}*`;
