@@ -75,6 +75,7 @@ export function GroupChatSection({
   };
   const scenarioBox = (
     <MacroTextarea
+      compact
       title={localizeUi("ui.chat.chatsettingsdrawer.scenarioOverride")}
       ariaLabel={localizeUi("ui.chat.chatsettingsdrawer.scenarioOverride")}
       value={groupScenarioDraft}
@@ -83,7 +84,7 @@ export function GroupChatSection({
       onExpandedClose={saveScenario}
       placeholder={localizeUi("ui.chat.chatsettingsdrawer.scenarioOverrideHint")}
       rows={4}
-      className="mari-chrome-field min-h-[6rem] !rounded-md px-3 py-2 pr-8 text-xs leading-relaxed"
+      className="min-h-[6rem] pr-8"
     />
   );
 

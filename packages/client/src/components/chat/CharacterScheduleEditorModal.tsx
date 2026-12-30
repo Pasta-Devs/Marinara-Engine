@@ -48,6 +48,7 @@ import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { Select } from "../ui/Select";
 import { Slider } from "../ui/Slider";
 import { Spinner } from "../ui/Spinner";
+import { Input, Textarea } from "../ui/Input";
 import { pickFiles } from "../../lib/pick-files";
 import { translate } from "../../localization/i18n";
 
@@ -1183,7 +1184,7 @@ export function CharacterScheduleEditorModal({
       {/* Inert while saving: an edit made after the save snapshot would be lost when the editor closes. */}
       <div className="space-y-4" inert={saving} hidden={!!cascadeIds}>
         <div className="rounded-lg bg-[var(--secondary)] p-3 ring-1 ring-[var(--border)]">
-          <ConversationTimeZoneSelect compact />
+          <ConversationTimeZoneSelect />
         </div>
 
         <div className="rounded-xl bg-[var(--secondary)] p-4 ring-1 ring-[var(--border)]">
@@ -1283,10 +1284,10 @@ export function CharacterScheduleEditorModal({
           <div className="space-y-2">
             <label className="block text-sm font-medium">
               {localizeUi("schedule.repair.label")}
-              <textarea
+              <Textarea
                 value={repairDraft.text}
                 onChange={(event) => setRepairDraft({ ...repairDraft, text: event.target.value })}
-                className="mt-2 min-h-48 w-full resize-y rounded-md bg-[var(--secondary)] p-3 font-mono text-xs max-sm:text-[13px] ring-1 ring-[var(--border)]"
+                className="mt-2 min-h-48 w-full resize-y"
                 spellCheck={false}
               />
             </label>
@@ -1374,14 +1375,14 @@ export function CharacterScheduleEditorModal({
               <span className="font-medium">
                 {localizeUi("ui.chat.characterscheduleeditormodal.waitBeforeCheckingIn")}
               </span>
-              <input
+              <Input
                 type="number"
                 min={15}
                 max={360}
                 step={5}
                 value={draft.inactivityThresholdMinutes}
                 onChange={(event) => updateSetting("inactivityThresholdMinutes", event.target.value)}
-                className="w-full rounded-md bg-[var(--background)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
+                className="w-full"
               />
               <div className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                 {localizeUi(
@@ -1433,14 +1434,14 @@ export function CharacterScheduleEditorModal({
                   <span className="font-medium">
                     {localizeUi("ui.chat.characterscheduleeditormodal.dailySafetyLimit")}
                   </span>
-                  <input
+                  <Input
                     type="number"
                     min={1}
                     step={1}
                     value={draft.autonomousDailyCapOverride}
                     placeholder={localizeUi("ui.noodle.noodlehome.default")}
                     onChange={(event) => updateSetting("autonomousDailyCapOverride", event.target.value)}
-                    className="w-full rounded-md bg-[var(--secondary)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
+                    className="w-full"
                   />
                   <div className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                     {localizeUi("ui.chat.characterscheduleeditormodal.hardMaximumPerDayUsuallyLeaveThisOnDefault")}
@@ -1450,7 +1451,7 @@ export function CharacterScheduleEditorModal({
                   <span className="font-medium">
                     {localizeUi("ui.chat.characterscheduleeditormodal.delayWhileYouReAway")}
                   </span>
-                  <input
+                  <Input
                     type="number"
                     min={0}
                     max={120}
@@ -1458,7 +1459,7 @@ export function CharacterScheduleEditorModal({
                     value={draft.idleResponseDelayMinutes}
                     placeholder={localizeUi("ui.noodle.noodlehome.default")}
                     onChange={(event) => updateSetting("idleResponseDelayMinutes", event.target.value)}
-                    className="w-full rounded-md bg-[var(--secondary)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
+                    className="w-full"
                   />
                   <div className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                     {localizeUi("ui.chat.characterscheduleeditormodal.extraMinutesToWaitWhenYourPresenceIsAway")}
@@ -1468,7 +1469,7 @@ export function CharacterScheduleEditorModal({
                   <span className="font-medium">
                     {localizeUi("ui.chat.characterscheduleeditormodal.delayWhileYouReBusy")}
                   </span>
-                  <input
+                  <Input
                     type="number"
                     min={0}
                     max={120}
@@ -1476,7 +1477,7 @@ export function CharacterScheduleEditorModal({
                     value={draft.dndResponseDelayMinutes}
                     placeholder={localizeUi("ui.noodle.noodlehome.default")}
                     onChange={(event) => updateSetting("dndResponseDelayMinutes", event.target.value)}
-                    className="w-full rounded-md bg-[var(--secondary)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
+                    className="w-full"
                   />
                   <div className="text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                     {localizeUi("ui.chat.characterscheduleeditormodal.extraMinutesToWaitWhenYourPresenceIsBusy")}
@@ -1578,7 +1579,7 @@ export function CharacterScheduleEditorModal({
                 ]}
                 onChange={setWeekRequestMode}
                 disabled={generationBusy}
-                className="w-full rounded-md bg-[var(--background)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)] disabled:opacity-60"
+                className="mari-chrome-field w-full"
               />
             </div>
             <p className="text-xs max-sm:text-[13px] text-[var(--muted-foreground)]">
@@ -1589,13 +1590,13 @@ export function CharacterScheduleEditorModal({
                 <span className="mb-1.5 block font-medium">
                   {localizeUi("ui.chat.characterscheduleeditormodal.weekGuidance")}
                 </span>
-                <input
+                <Input
                   value={generationGuidance}
                   onChange={(event) => setGenerationGuidance(event.target.value)}
                   placeholder={localizeUi(
                     "ui.chat.characterscheduleeditormodal.exampleMakeWeekdaysMoreNocturnalKeepWeekendsSocial",
                   )}
-                  className="w-full rounded-md bg-[var(--background)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
+                  className="w-full"
                 />
               </label>
               <button
@@ -1672,14 +1673,14 @@ export function CharacterScheduleEditorModal({
                         {localizeUi("ui.noodle.noodlerpostcomposer.guide_bf073fa")} {day}
                       </span>
                       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-                        <input
+                        <Input
                           value={dayGuidance[day] ?? ""}
                           onChange={(event) => setDayGuidance((current) => ({ ...current, [day]: event.target.value }))}
                           placeholder={localizeUi(
                             "ui.chat.characterscheduleeditormodal.exampleMakeValue1MoreSocialAfterDinner",
                             { value1: day },
                           )}
-                          className="w-full rounded-md bg-[var(--background)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
+                          className="w-full"
                         />
                         <button
                           type="button"
@@ -1712,7 +1713,7 @@ export function CharacterScheduleEditorModal({
                             </div>
                             <div
                               ref={isStatusMenuOpen ? statusMenuRef : undefined}
-                              className="relative flex w-full min-w-0 items-stretch overflow-visible rounded-md bg-[var(--secondary)] ring-1 ring-[var(--border)] transition-colors hover:ring-[var(--border)]/80 focus-within:ring-[var(--primary)]/50"
+                              className="mari-chrome-field mari-chrome-field--compact relative flex w-full min-w-0 items-stretch p-0"
                             >
                               <button
                                 type="button"
@@ -1738,7 +1739,7 @@ export function CharacterScheduleEditorModal({
                                 aria-label={localizeUi("ui.chat.characterscheduleeditormodal.value1BlockTimeRange", {
                                   value1: day,
                                 })}
-                                className="min-h-[2.125rem] w-[7.75rem] shrink-0 border-r border-[var(--border)] bg-transparent px-2 py-1.5 font-mono text-xs max-sm:text-[13px] text-[var(--foreground)]/88 outline-none placeholder:text-[var(--muted-foreground)]/55 max-sm:w-[6.75rem]"
+                                className="w-[7.75rem] shrink-0 border-r border-[var(--border)] bg-transparent px-2 tabular-nums outline-none max-sm:w-[7.25rem]"
                               />
                               <input
                                 value={block.activity}
@@ -1747,7 +1748,7 @@ export function CharacterScheduleEditorModal({
                                 aria-label={localizeUi("ui.chat.characterscheduleeditormodal.value1BlockActivity", {
                                   value1: day,
                                 })}
-                                className="min-h-[2.125rem] w-full min-w-0 flex-1 bg-transparent px-2.5 py-1.5 text-xs max-sm:text-[13px] text-[var(--foreground)]/88 outline-none placeholder:text-[var(--muted-foreground)]/55"
+                                className="w-full min-w-0 flex-1 bg-transparent px-2.5 outline-none"
                               />
                               {isStatusMenuOpen && (
                                 <div

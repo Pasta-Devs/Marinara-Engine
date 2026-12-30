@@ -63,6 +63,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { ConnectionSelect } from "../../../components/connections/ConnectionSelect";
 import { Spinner } from "../../../components/ui/Spinner";
 import { Checkbox } from "../../../components/ui/Checkbox";
+import { Textarea } from "../../../components/ui/Input";
 import { formatNumber, formatShortDateTime } from "../../../lib/format";
 
 export interface AgentSuiteAgent {
@@ -331,7 +332,6 @@ function DataBlock({
 
       {mode === "json" ? (
         <StateJsonField
-          compact
           value={currentText}
           onChange={(text) => {
             setDraft(text);
@@ -347,7 +347,7 @@ function DataBlock({
           className="mt-2"
         />
       ) : (
-        <textarea
+        <Textarea
           ref={textareaRef}
           value={currentText}
           onChange={(event) => {
@@ -359,7 +359,7 @@ function DataBlock({
           disabled={disabled || busy}
           rows={Math.min(14, Math.max(3, currentText.split("\n").length))}
           spellCheck={false}
-          className="mt-2 w-full resize-y rounded-md border border-[var(--input)] bg-[var(--secondary)]/45 px-2 py-1.5 font-mono text-[0.625rem] max-sm:text-[13px] leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--ring)] focus:ring-1 focus:ring-[var(--ring)] disabled:opacity-60"
+          className="mt-2 w-full resize-y"
         />
       )}
 
@@ -381,13 +381,13 @@ function DataBlock({
                 })
               : localizeUi("ui.chat.datablock.noTextSelectedTheWholeBlockWillBeRewritten")}
           </p>
-          <textarea
+          <Textarea
             value={instruction}
             onChange={(event) => setInstruction(event.target.value)}
             rows={2}
             placeholder={localizeUi("ui.chat.datablock.howShouldThisTextChangeEGFixThe")}
             spellCheck={false}
-            className="w-full resize-y rounded-md border border-[var(--input)] bg-[var(--background)]/60 px-2 py-1.5 text-[0.625rem] max-sm:text-[13px] leading-relaxed text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)] focus:border-[var(--ring)] focus:ring-1 focus:ring-[var(--ring)]"
+            className="w-full resize-y"
           />
           <button
             type="button"
@@ -407,7 +407,6 @@ function DataBlock({
           {contextOpen && contextPicker}
           <div className="flex flex-wrap items-center gap-1.5">
             <ConnectionSelect
-              compact
               job={localizeUi("connections.picker.job.agents")}
               required
               value={rewriteConnectionId || null}
@@ -916,7 +915,7 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
               value={effectiveAgentId}
               options={agents.map((agent) => ({ value: agent.id, label: agent.name }))}
               onChange={selectAgent}
-              className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40 sm:hidden"
+              className="mari-chrome-field w-full sm:hidden"
             />
             <div className="hidden flex-col gap-1 sm:flex">
               {agents.map((agent) => (

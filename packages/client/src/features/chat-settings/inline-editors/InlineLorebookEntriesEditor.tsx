@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { BookOpen, FilePlus2, Search, X } from "lucide-react";
+import { BookOpen, FilePlus2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { LorebookEntry, LorebookFolder } from "@marinara-engine/shared";
 import { useCreateLorebookEntry, useLorebookEntries, useLorebookFolders } from "../../../hooks/use-lorebooks";
 import { LorebookEntryRow } from "../../../components/lorebooks/LorebookEntryRow";
 import { useUpdateChatLorebookEntry } from "../../../hooks/use-chats";
+import { SearchInput } from "../../../components/ui/SearchInput";
 
 interface RawCharacterRow {
   id: string;
@@ -129,22 +130,17 @@ export function InlineLorebookEntriesEditor({
       </div>
 
       <div className="mt-2 flex items-center gap-1.5">
-        <label className="relative min-w-0 flex-1">
-          <Search
-            size="0.6875rem"
-            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--marinara-chat-chrome-panel-muted)]"
-          />
-          <input
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setVisibleEntryCount(INITIAL_VISIBLE_ENTRY_COUNT);
-            }}
-            placeholder={t("chat.settings.inlineLorebook.search")}
-            aria-label={t("chat.settings.inlineLorebook.search")}
-            className="h-8 w-full rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-[var(--marinara-chat-chrome-input-bg)] pl-7 pr-2.5 text-xs outline-none placeholder:text-[var(--marinara-chat-chrome-panel-muted)]/60 focus:border-[var(--marinara-chat-chrome-input-border-focus)] focus:ring-1 focus:ring-[var(--marinara-chat-chrome-focus-ring)]"
-          />
-        </label>
+        <SearchInput
+          size="compact"
+          value={search}
+          onChange={(value) => {
+            setSearch(value);
+            setVisibleEntryCount(INITIAL_VISIBLE_ENTRY_COUNT);
+          }}
+          label={t("chat.settings.inlineLorebook.search")}
+          placeholder={t("chat.settings.inlineLorebook.search")}
+          className="flex-1"
+        />
         <button
           type="button"
           onClick={() => void handleCreateEntry()}

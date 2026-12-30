@@ -11471,7 +11471,8 @@ test("mobile roleplay quick preset editor keeps marker and metadata controls com
       await expect(control).toBeVisible();
       const controlBox = await control.boundingBox();
       expect(controlBox).not.toBeNull();
-      if (controlBox) expect(controlBox.height).toBeLessThanOrEqual(32);
+      // As tall as the inputs of the editor, no more.
+      if (controlBox) expect(controlBox.height).toBeLessThanOrEqual(40);
     }
     await expect
       .poll(() => quickEditor.evaluate((element) => element.scrollWidth <= element.clientWidth + 1))
@@ -18807,7 +18808,9 @@ test("Roleplay setup agent category headers never cover agent rows while scrolli
     await expect(page.getByRole("heading", { name: "Enable agents", exact: true })).toBeVisible();
 
     const searchInput = page.getByPlaceholder("Search agents", { exact: true });
-    const agentList = searchInput.locator("xpath=../following-sibling::div[1]");
+    const agentList = searchInput.locator(
+      "xpath=ancestor::div[contains(@class, 'mari-chrome-field')]/following-sibling::div[1]",
+    );
     const writerHeader = agentList.getByText("Writer agents", { exact: true }).locator("..");
     const firstWriterRow = agentList.getByRole("button", { name: /^Writer One\b/u });
     await expect(firstWriterRow).toBeVisible();

@@ -59,7 +59,7 @@ export function DirectorSettings({
                         narrativeDirectorSecretPlotRunInterval: value,
                       })
                     }
-                    className="w-24 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs tabular-nums text-[var(--foreground)] outline-none transition-colors focus:border-[var(--ring)] focus:ring-1 focus:ring-[var(--ring)]"
+                    className="mari-chrome-field mari-chrome-field--compact w-24 tabular-nums"
                   />
                   <span className="text-[0.625rem] text-[var(--muted-foreground)]">
                     {localizeUi("settings.units.messagesAfterField", { count: narrativeDirectorSecretPlotRunInterval })}

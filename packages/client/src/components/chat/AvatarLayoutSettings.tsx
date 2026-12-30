@@ -75,7 +75,7 @@ export function AvatarLayoutSettings({ chatId, layout }: { chatId: string; layou
           value={selected.ownerId}
           options={layout.avatars.map((avatar) => ({ value: avatar.ownerId, label: avatar.name }))}
           onChange={setSelectedOwnerId}
-          className="min-w-0 flex-1 rounded-md border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-[0.625rem] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/60"
+          className="mari-chrome-field mari-chrome-field--compact min-w-0 flex-1"
         />
       </div>
 

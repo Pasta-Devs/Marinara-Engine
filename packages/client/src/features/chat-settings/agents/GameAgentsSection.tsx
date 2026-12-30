@@ -412,6 +412,7 @@ export function GameAgentsSection({
                     )}
                   </span>
                   <MacroTextarea
+                    compact
                     value={campaignArtStyleDraft}
                     onChange={setCampaignArtStyleDraft}
                     onBlur={commitCampaignArtStyle}
@@ -421,7 +422,7 @@ export function GameAgentsSection({
                     placeholder={localizeUi("ui.chat.chatsettingsdrawer.leaveBlankToUseOnlyTheSelectedImageStyle")}
                     rows={3}
                     maxLength={500}
-                    className="mari-chrome-field min-h-[4.75rem] w-full !rounded-md px-2.5 py-2 pr-8 text-xs leading-relaxed"
+                    className="min-h-[4.75rem] pr-8"
                   />
                   <span className="text-[0.5625rem] leading-snug text-[var(--muted-foreground)]">
                     {localizeUi("ui.chat.chatsettingsdrawer.generatedDuringGameSetupEditOrClearItHere")}
@@ -433,6 +434,7 @@ export function GameAgentsSection({
                   {localizeUi("ui.chat.chatsettingsdrawer.sceneImageInstructions")}
                 </span>
                 <MacroTextarea
+                  compact
                   value={gameImagePromptInstructionsDraft}
                   onChange={setGameImagePromptInstructionsDraft}
                   onBlur={commitGameImagePromptInstructions}
@@ -442,7 +444,7 @@ export function GameAgentsSection({
                   placeholder={localizeUi("ui.chat.chatsettingsdrawer.eGDottoreSMaskCompletelyCoversHisEyes")}
                   rows={3}
                   maxLength={1200}
-                  className="mari-chrome-field min-h-[4.75rem] w-full !rounded-md px-2.5 py-2 pr-8 text-xs leading-relaxed"
+                  className="min-h-[4.75rem] pr-8"
                 />
               </label>
               <AgentSettingsToggle

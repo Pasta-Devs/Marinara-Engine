@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, List, ListFilter, Search, Shuffle, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, List, ListFilter, Shuffle, X } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Modal } from "../ui/Modal";
+import { SearchInput } from "../ui/SearchInput";
 import { useMessageSwipes } from "../../hooks/use-chats";
 import {
   GREETING_LIST_MIN,
@@ -264,49 +265,25 @@ export function SwipePicker({
               )}
             >
               {large && (
-                <div className="relative">
-                  <Search
-                    size="1rem"
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--marinara-chat-chrome-panel-muted)]"
-                  />
-                  <input
-                    ref={searchRef}
-                    type="search"
-                    role="combobox"
-                    aria-expanded="true"
-                    aria-controls={`greetings-${messageId}`}
-                    aria-activedescendant={visible[activeRow] ? optionId(visible[activeRow]!) : undefined}
-                    aria-label={localizeUi(
-                      greeting ? "ui.chat.swipepicker.searchLabel" : "ui.chat.swipepicker.searchLabelSwipes",
-                    )}
-                    placeholder={localizeUi("ui.chat.swipepicker.searchPlaceholder")}
-                    autoComplete="off"
-                    spellCheck={false}
-                    value={query}
-                    onChange={(event) => {
-                      setQuery(event.target.value);
-                      setActiveRow(0);
-                      listRef.current?.closest(".overflow-y-auto")?.scrollTo({ top: 0 });
-                      listRef.current?.parentElement?.scrollTo({ top: 0 });
-                    }}
-                    onKeyDown={onListKeyDown}
-                    className="h-10 w-full rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-[var(--marinara-chat-chrome-input-bg)] pr-9 pl-9 text-base text-[var(--marinara-chat-chrome-panel-text)] placeholder:text-[var(--marinara-chat-chrome-panel-muted)] focus:border-[var(--marinara-chat-chrome-input-border-focus)] focus:ring-2 focus:ring-[var(--marinara-chat-chrome-focus-ring)] focus:outline-none sm:h-9 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
-                  />
-                  {query && (
-                    <button
-                      type="button"
-                      aria-label={localizeUi("ui.chat.swipepicker.clearSearch")}
-                      onClick={() => {
-                        setQuery("");
-                        searchRef.current?.focus();
-                      }}
-                      className="absolute top-1/2 right-1 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-[var(--marinara-chat-chrome-panel-muted)] hover:bg-[var(--marinara-chat-message-action-bg-hover)]"
-                    >
-                      <X size="0.9rem" aria-hidden="true" />
-                    </button>
+                <SearchInput
+                  inputRef={searchRef}
+                  role="combobox"
+                  aria-expanded="true"
+                  aria-controls={`greetings-${messageId}`}
+                  aria-activedescendant={visible[activeRow] ? optionId(visible[activeRow]!) : undefined}
+                  label={localizeUi(
+                    greeting ? "ui.chat.swipepicker.searchLabel" : "ui.chat.swipepicker.searchLabelSwipes",
                   )}
-                </div>
+                  placeholder={localizeUi("ui.chat.swipepicker.searchPlaceholder")}
+                  value={query}
+                  onChange={(value) => {
+                    setQuery(value);
+                    setActiveRow(0);
+                    listRef.current?.closest(".overflow-y-auto")?.scrollTo({ top: 0 });
+                    listRef.current?.parentElement?.scrollTo({ top: 0 });
+                  }}
+                  onKeyDown={onListKeyDown}
+                />
               )}
               <div className="flex items-center gap-1.5 text-xs text-[var(--marinara-chat-chrome-panel-muted)]">
                 <span className="mr-auto tabular-nums" aria-live="polite">

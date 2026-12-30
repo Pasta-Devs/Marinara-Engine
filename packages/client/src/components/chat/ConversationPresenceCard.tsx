@@ -718,7 +718,7 @@ export function ConversationPresenceCard({
                       </div>
 
                       <div className="mt-2 text-xs">
-                        <div className="flex w-full min-w-0 items-stretch overflow-hidden rounded-md bg-[var(--background)] ring-1 ring-[var(--border)] transition-colors hover:ring-[var(--border)]/80 focus-within:ring-[var(--primary)]/50">
+                        <div className="mari-chrome-field mari-chrome-field--compact flex w-full min-w-0 items-stretch overflow-hidden p-0">
                           <div className="flex shrink-0 flex-col border-r border-[var(--border)]">
                             <button
                               ref={(node) => {
@@ -748,7 +748,7 @@ export function ConversationPresenceCard({
                             value={isEditing ? draftActivity : primaryText}
                             disabled={updateMeta.isPending}
                             rows={1}
-                            className="min-h-[2rem] max-h-28 w-full min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-2.5 py-1.5 text-[0.75rem] leading-5 text-[var(--foreground)]/88 outline-none placeholder:text-[var(--muted-foreground)]/55 disabled:opacity-60"
+                            className="max-h-28 min-h-[2rem] w-full min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-2.5 py-1.5 outline-none"
                             placeholder={localizeUi("ui.chat.conversationpresencecard.manualActivity")}
                             onFocus={() => {
                               beginEditing(character);

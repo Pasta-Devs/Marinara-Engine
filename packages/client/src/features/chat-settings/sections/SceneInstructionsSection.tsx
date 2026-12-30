@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Maximize2, Clapperboard } from "lucide-react";
 import { ExpandedTextarea } from "../../../components/ui/ExpandedTextarea";
+import { Textarea } from "../../../components/ui/Input";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
@@ -26,13 +27,14 @@ export function SceneInstructionsSection({ storedValue, onCommit }: SceneInstruc
       help={localizeUi("ui.chatSettings.sceneinstructionssection.theSystemPromptGeneratedForThisSceneYouCan")}
     >
       <div className="relative">
-        <textarea
+        <Textarea
+          compact
           value={value}
           onChange={(event) => setValue(event.target.value)}
           onBlur={commitIfChanged}
           placeholder={localizeUi("ui.chatSettings.sceneinstructionssection.sceneSystemPrompt")}
           rows={6}
-          className="w-full resize-y rounded-lg bg-[var(--secondary)] px-3 py-2 pr-8 text-xs leading-relaxed outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]/40"
+          className="w-full resize-y pr-8"
         />
         <button
           type="button"

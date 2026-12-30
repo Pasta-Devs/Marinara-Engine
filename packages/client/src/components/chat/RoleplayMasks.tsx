@@ -15,6 +15,7 @@ import { useChatStore } from "../../stores/chat.store";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { Modal } from "../ui/Modal";
 import { Popover } from "../ui/Popover";
+import { Textarea } from "../ui/Input";
 import type { MessageNoteSharing } from "./MessageMarks";
 
 const ACTION_CLASS =
@@ -191,14 +192,14 @@ function MaskCard({
       <label htmlFor={`${id}-truth`} className="block text-xs text-[var(--muted-foreground)]">
         {t("roleplay.commands.mask.truth")}
       </label>
-      <textarea
+      <Textarea
         id={`${id}-truth`}
         data-autofocus={focused || undefined}
         value={truth}
         rows={2}
         maxLength={4_000}
         onChange={(event) => setTruth(event.target.value)}
-        className="min-h-11 w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 leading-5 focus-visible:outline focus-visible:outline-[var(--primary)]"
+        className="w-full resize-y"
       />
       {others.length > 0 && (
         <fieldset className="min-w-0 space-y-1">

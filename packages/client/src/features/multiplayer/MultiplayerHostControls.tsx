@@ -8,9 +8,10 @@ import { characterKeys } from "../../hooks/use-characters";
 import { ChatSettingsSection } from "../chat-settings/ChatSettingsSection";
 import { copyToClipboard } from "../../lib/utils";
 import { showAlertDialog, showConfirmDialog } from "../../lib/app-dialogs";
-import { MULTIPLAYER_BUTTON_CLASS, MULTIPLAYER_INPUT_CLASS } from "./MultiplayerFields";
+import { MULTIPLAYER_BUTTON_CLASS } from "./MultiplayerFields";
 import { multiplayerGuestErrorLabelKey } from "./multiplayer-guest-labels";
 import { Checkbox } from "../../components/ui/Checkbox";
+import { Input } from "../../components/ui/Input";
 import { uiLocale } from "../../lib/format";
 
 export type MultiplayerGameStart = Extract<MultiplayerHostAction, { type: "startGame" }>;
@@ -343,7 +344,7 @@ export function MultiplayerHostControls({
         </label>
         <label className="block space-y-1 text-xs">
           <span>{t("multiplayer.host.generationLimit")}</span>
-          <input
+          <Input
             type="number"
             min={1}
             max={1000}
@@ -351,7 +352,7 @@ export function MultiplayerHostControls({
             value={limit}
             disabled={!canConfigure || action.isPending}
             onChange={(event) => setLimit(event.target.value)}
-            className={MULTIPLAYER_INPUT_CLASS}
+            className="w-full"
           />
         </label>
         <p className="text-xs text-[var(--muted-foreground)]">{t("multiplayer.host.configureHelp")}</p>

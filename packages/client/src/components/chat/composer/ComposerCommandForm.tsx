@@ -16,6 +16,7 @@ import { StoryInboxButton } from "../StoryPhoneScope";
 import { Modal } from "../../ui/Modal";
 import { PickRow } from "../../ui/PickerParts";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../../ui/neutral-surface-styles";
+import { Input, Textarea } from "../../ui/Input";
 import {
   buildComposerCommandLine,
   composerFormErrors,
@@ -45,9 +46,8 @@ import { NARROW_TOUCH_PHONE_QUERY, matchesMediaQuery } from "../../../hooks/use-
 /** What each form held when it closed without running, by chat, mode and command, until the app reloads. */
 const savedForms = new Map<string, ComposerFormValues>();
 
-// The forms' field styles, which ComposerPictureForm uses too.
+// The forms' text styles, which ComposerPictureForm uses too.
 export const COMPOSER_FORM_LABEL = "mb-1.5 block text-xs font-medium text-[var(--foreground)]";
-export const COMPOSER_FORM_FIELD = "mari-chrome-field min-h-10 w-full rounded-lg px-3 py-2 text-xs max-sm:text-base";
 export const COMPOSER_FORM_HINT =
   "mt-1 text-[0.6875rem] leading-snug text-[var(--muted-foreground)] max-sm:text-[13px]";
 // Errors take the theme's accent held steady: --destructive follows --primary, which Accent Pulse animates.
@@ -294,7 +294,7 @@ function ComposerCommandFormDialog({
                   ariaLabel={t("chat.input.forms.remind.hours")}
                   ariaDescribedBy={describedBy}
                   ariaInvalid={invalid}
-                  className={cn(COMPOSER_FORM_FIELD, "w-16 text-center tabular-nums")}
+                  className="mari-chrome-field w-16 text-center tabular-nums"
                 />
                 <span aria-hidden="true">{t("chat.input.forms.remind.hoursShort")}</span>
                 <DraftNumberInput
@@ -306,7 +306,7 @@ function ComposerCommandFormDialog({
                   ariaLabel={t("chat.input.forms.remind.minutes")}
                   ariaDescribedBy={describedBy}
                   ariaInvalid={invalid}
-                  className={cn(COMPOSER_FORM_FIELD, "w-16 text-center tabular-nums")}
+                  className="mari-chrome-field w-16 text-center tabular-nums"
                 />
                 <span aria-hidden="true">{t("chat.input.forms.remind.minutesShort")}</span>
               </div>
@@ -366,7 +366,7 @@ function ComposerCommandFormDialog({
               ariaLabel={t(spec.number!.labelKey)}
               ariaDescribedBy={describedBy}
               ariaInvalid={invalid}
-              className={cn(COMPOSER_FORM_FIELD, "w-28 text-center tabular-nums")}
+              className="mari-chrome-field w-28 text-center tabular-nums"
             />
           ),
           { hint: spec.number!.hintKey ? t(spec.number!.hintKey) : undefined },
@@ -468,7 +468,7 @@ function ComposerCommandFormDialog({
           t("chat.input.forms.roll.dice"),
           ({ id, describedBy }) => (
             <div className="space-y-2">
-              <input
+              <Input
                 id={id}
                 type="text"
                 value={values.dice}
@@ -477,7 +477,7 @@ function ComposerCommandFormDialog({
                 autoComplete="off"
                 spellCheck={false}
                 placeholder={DEFAULT_DICE}
-                className={cn(COMPOSER_FORM_FIELD, "font-mono")}
+                className="w-full font-mono"
               />
               <div className="flex flex-wrap gap-1.5">
                 {DICE_PRESETS.map((preset) => {
@@ -503,7 +503,7 @@ function ComposerCommandFormDialog({
         const text = spec.text!;
         const control = ({ id, describedBy, invalid }: FieldIds) =>
           text.multiline ? (
-            <textarea
+            <Textarea
               id={id}
               value={values.text}
               onChange={(event) => update({ text: event.target.value })}
@@ -516,10 +516,10 @@ function ComposerCommandFormDialog({
               aria-required={text.required || undefined}
               placeholder={t(text.placeholderKey)}
               rows={3}
-              className={cn(COMPOSER_FORM_FIELD, "resize-y leading-relaxed")}
+              className="w-full resize-y"
             />
           ) : (
-            <input
+            <Input
               id={id}
               type="text"
               value={values.text}
@@ -529,7 +529,7 @@ function ComposerCommandFormDialog({
               aria-required={text.required || undefined}
               placeholder={t(text.placeholderKey)}
               autoComplete="off"
-              className={COMPOSER_FORM_FIELD}
+              className="w-full"
             />
           );
         const quickButtons = [

@@ -18,6 +18,7 @@ import {
   type CustomEmojiSelectionPrefs,
 } from "@marinara-engine/shared";
 import { cn } from "../../lib/utils";
+import { Input } from "../ui/Input";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
 function clampMaxCount(value: number): number {
@@ -116,7 +117,8 @@ export function CustomEmojiSelectionSettings() {
       )}
       <label className="flex items-center justify-between gap-2 text-xs text-foreground/60">
         <span>{localizeUi("ui.chat.customemojiselectionsettings.maxOfferedEach")}</span>
-        <input
+        <Input
+          compact
           type="number"
           min={CUSTOM_EMOJI_SELECTION_MIN_COUNT}
           max={CUSTOM_EMOJI_SELECTION_MAX_COUNT}
@@ -127,7 +129,7 @@ export function CustomEmojiSelectionSettings() {
             setMaxCountDraft(next);
             savePrefs({ maxCount: next });
           }}
-          className="w-16 rounded bg-foreground/5 px-2 py-1 text-right text-foreground ring-1 ring-foreground/10 focus:outline-none focus:ring-[var(--primary)]"
+          className="w-16 text-right"
         />
       </label>
       <label className="mt-1.5 flex items-start gap-2 text-xs text-foreground/60">
@@ -187,7 +189,8 @@ export function CustomEmojiSelectionSettings() {
         {draftPrefs.visionMode === "recent" && (
           <label className="mb-1.5 flex items-center justify-between gap-2 text-xs text-foreground/60">
             <span>{localizeUi("ui.chat.customemojiselectionsettings.visionRecentCount")}</span>
-            <input
+            <Input
+              compact
               type="number"
               min={CUSTOM_EMOJI_VISION_RECENT_MIN}
               max={CUSTOM_EMOJI_VISION_RECENT_MAX}
@@ -202,14 +205,15 @@ export function CustomEmojiSelectionSettings() {
                 setRecentCountDraft(next);
                 savePrefs({ visionRecentCount: next });
               }}
-              className="w-16 rounded bg-foreground/5 px-2 py-1 text-right text-foreground ring-1 ring-foreground/10 focus:outline-none focus:ring-[var(--primary)]"
+              className="w-16 text-right"
             />
           </label>
         )}
         {draftPrefs.visionMode !== "off" && (
           <label className="flex items-center justify-between gap-2 text-xs text-foreground/60">
             <span>{localizeUi("ui.chat.customemojiselectionsettings.visionOfferedCount")}</span>
-            <input
+            <Input
+              compact
               type="number"
               min={0}
               max={CUSTOM_EMOJI_VISION_OFFERED_MAX}
@@ -220,7 +224,7 @@ export function CustomEmojiSelectionSettings() {
                 setOfferedCountDraft(next);
                 savePrefs({ visionOfferedCount: next });
               }}
-              className="w-16 rounded bg-foreground/5 px-2 py-1 text-right text-foreground ring-1 ring-foreground/10 focus:outline-none focus:ring-[var(--primary)]"
+              className="w-16 text-right"
             />
           </label>
         )}

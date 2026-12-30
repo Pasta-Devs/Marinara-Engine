@@ -4,11 +4,11 @@
 // data (multiplayer, card field alternatives, scene instructions, a connected chat) need their own tests.
 // A section added or removed on purpose updates its mode's list below. A renamed id is a real change: the id keys
 // each person's remembered open and popped-out state, so a rename resets it.
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { seedUIState } from "./ui-state-fixture.js";
 import { chatSettingsWindow, drawerToggle, openChatSettings } from "./chat-settings-tools.js";
-import { createChat as createApiChat, activeGame } from "./chat-fixture.js";
+import { createChat as createApiChat, activeGame, openChat } from "./chat-fixture.js";
 
 type ChatMode = "conversation" | "roleplay" | "game";
 
@@ -242,3 +242,60 @@ for (const mode of Object.keys(EXPECTED_SECTIONS) as ChatMode[]) {
     expect(pageErrors, `${mode}: no page errors`).toEqual([]);
   });
 }
+
+/**
+ * The fields in `scope` that do not look like the app's text field (`.mari-chrome-field`). Each one is compared with
+ * a plain field of the same kind and size beside it.
+ */
+const oddFields = (scope: Locator, size = "") =>
+  scope.evaluate((root, modifier) => {
+    const look = (field: Element) => {
+      const style = getComputedStyle(field);
+      return [
+        style.fontFamily,
+        style.fontSize,
+        style.lineHeight,
+        style.border,
+        style.borderRadius,
+        style.backgroundColor,
+      ].join(", ");
+    };
+    return [...root.querySelectorAll<HTMLInputElement>("input, textarea, [role='combobox']")]
+      .filter(
+        (field) =>
+          !field.matches("[type='checkbox'], [type='radio'], [type='range'], [type='file']") &&
+          field.getClientRects().length > 0 &&
+          !field.parentElement!.closest(".mari-chrome-field"),
+      )
+      .flatMap((field) => {
+        const model = document.createElement(field.tagName);
+        model.className = `mari-chrome-field ${modifier}`;
+        field.after(model);
+        const [actual, expected] = [look(field), look(model)];
+        model.remove();
+        const label = field.getAttribute("aria-label") || field.placeholder || field.value || field.textContent;
+        return actual === expected ? [] : [`${label}: ${actual} instead of ${expected}`];
+      });
+  }, size);
+
+test("the fields of Chat settings and the setup wizard share one look", async ({ page }) => {
+  await openChat(page, fixture.chats.roleplay!, { chatHelpSeenModes: ["roleplay"] });
+  const settings = await openChatSettings(page);
+  for (const id of ["impersonate", "roleplay-author-notes", "roleplay-ruleset", "translation"]) {
+    const drawer = settings.locator(`[data-drawer="${id}"]`);
+    const toggle = drawerToggle(drawer);
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+    await expect(drawer.locator(".mari-chrome-field").first()).toBeVisible();
+    await expect.poll(() => oddFields(drawer, "mari-chrome-field--compact"), { message: id }).toEqual([]);
+    await toggle.click();
+  }
+
+  await page.evaluate(async () => {
+    const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+    useChatStore.getState().setShouldOpenWizard(true);
+    useChatStore.getState().setShouldOpenSettings(true);
+  });
+  const wizard = page.locator('[data-component="ChatSetupWizard"]');
+  await expect(wizard.getByRole("textbox").first()).toBeVisible();
+  await expect.poll(() => oddFields(wizard)).toEqual([]);
+});

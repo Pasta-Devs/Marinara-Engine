@@ -11,6 +11,7 @@ import {
 } from "@marinara-engine/shared";
 import { generateClientId } from "../../lib/utils";
 import type { MultiplayerGuestLabels } from "./multiplayer-guest-labels";
+import { Input, Textarea } from "../../components/ui/Input";
 
 type ItemCommand = Extract<MultiplayerAction, { type: "game-item" }>["command"];
 type Change =
@@ -32,8 +33,6 @@ interface Props {
 
 const BUTTON =
   "inline-flex min-h-10 max-w-full shrink-0 items-center justify-center gap-1 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm font-medium hover:bg-[var(--accent)] aria-pressed:bg-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50";
-const FIELD =
-  "min-h-10 min-w-0 w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1.5 text-base text-[var(--foreground)] focus-visible:outline-[var(--ring)] disabled:opacity-60 sm:text-sm";
 
 /** Only the host's projection of this seat is editable. No card ID or item owner is sent. */
 export function MultiplayerGuestCharacter({
@@ -117,8 +116,8 @@ export function MultiplayerGuestCharacter({
             <fieldset disabled={locked} className="min-w-0 space-y-4">
               <label className="block space-y-1">
                 <span>{labels.sheetClass}</span>
-                <input
-                  className={FIELD}
+                <Input
+                  className="w-full min-w-0"
                   value={form.sheet.class}
                   maxLength={100}
                   readOnly={stale}
@@ -127,8 +126,8 @@ export function MultiplayerGuestCharacter({
               </label>
               <label className="block space-y-1">
                 <span>{labels.sheetDescription}</span>
-                <textarea
-                  className={FIELD}
+                <Textarea
+                  className="w-full min-w-0"
                   rows={4}
                   maxLength={1600}
                   readOnly={stale}
@@ -160,8 +159,8 @@ export function MultiplayerGuestCharacter({
                     </div>
                     {values.map((entry, index) => (
                       <div key={index} className="flex items-start gap-2">
-                        <textarea
-                          className={FIELD}
+                        <Textarea
+                          className="w-full min-w-0"
                           rows={2}
                           maxLength={140}
                           readOnly={stale}
@@ -325,8 +324,8 @@ function BagItem({
           </div>
         )}
         <div className="flex items-center gap-2">
-          <input
-            className={FIELD}
+          <Input
+            className="min-h-10 w-full min-w-0"
             aria-label={labels.bagName}
             maxLength={120}
             value={name}
@@ -345,13 +344,13 @@ function BagItem({
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex min-w-0 items-center gap-2">
               {labels.bagCount}
-              <input
+              <Input
                 type="number"
                 inputMode="numeric"
                 min={1}
                 max={item.quantity}
                 value={amount}
-                className={`${FIELD} !w-24 shrink-0`}
+                className="min-h-10 w-24 shrink-0"
                 onChange={(event) => setAmount(event.target.value)}
               />
             </label>
@@ -476,18 +475,18 @@ function BuildControls({
               options={field.choices.map((choice, i) => ({ value: String(i), label: choiceName(choice) }))}
             />
           ) : field.multiline ? (
-            <textarea
+            <Textarea
               aria-label={titleOf(field)}
-              className={FIELD}
+              className="w-full min-w-0"
               rows={4}
               maxLength={field.max}
               value={text}
               onChange={(event) => update(event.target.value)}
             />
           ) : (
-            <input
+            <Input
               aria-label={titleOf(field)}
-              className={FIELD}
+              className="min-h-10 w-full min-w-0"
               type={number ? "number" : "text"}
               step={number ? (field.integer ? 1 : "any") : undefined}
               min={field.min}

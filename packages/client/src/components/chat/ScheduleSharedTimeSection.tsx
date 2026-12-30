@@ -18,6 +18,7 @@ import { Select } from "../ui/Select";
 import { cn } from "../../lib/utils";
 import { Spinner } from "../ui/Spinner";
 import { Avatar } from "../ui/Avatar";
+import { Input } from "../ui/Input";
 import {
   getOutOfDateLinkPartners,
   resolveRosterScheduleLinks,
@@ -207,7 +208,7 @@ export function ScheduleSharedTimeSection({
                       value={link.kind}
                       options={kindOptions}
                       onChange={(kind) => updateLink(link.characterId, { kind: kind as ConversationScheduleLinkKind })}
-                      className="w-32 rounded-md bg-[var(--secondary)] px-2.5 py-1.5 max-sm:order-last max-sm:w-full outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
+                      className="mari-chrome-field w-32 max-sm:order-last max-sm:w-full"
                     />
                     <button
                       type="button"
@@ -276,12 +277,12 @@ export function ScheduleSharedTimeSection({
                   )}
                   <label className="block">
                     <span className="mb-1 block font-medium">{localizeUi("schedule.links.note")}</span>
-                    <input
+                    <Input
                       value={link.note ?? ""}
                       maxLength={MAX_SCHEDULE_LINK_NOTE_LENGTH}
                       onChange={(event) => updateLink(link.characterId, { note: event.target.value })}
                       placeholder={localizeUi("schedule.links.notePlaceholder")}
-                      className="w-full rounded-md bg-[var(--secondary)] px-3 py-2 outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]/50"
+                      className="w-full"
                     />
                   </label>
                 </li>

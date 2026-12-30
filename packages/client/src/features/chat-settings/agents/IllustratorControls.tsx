@@ -114,7 +114,7 @@ export function IllustratorImageStyleSelect({
           ...imageStyleProfiles.profiles.map((profile) => ({ value: profile.id, label: profile.name })),
         ]}
         onChange={(value) => updateMeta.mutate({ id: chat.id, imageStyleProfileId: value || null })}
-        className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50"
+        className="mari-chrome-field mari-chrome-field--compact w-full"
       />
       {description ? (
         <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">{description}</span>
@@ -144,7 +144,7 @@ export function IllustratorImagesPerGeneration({ chat, value }: { chat: Chat; va
             illustratorImagesPerGeneration: normalizeIllustratorImagesPerGeneration(next),
           })
         }
-        className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50"
+        className="mari-chrome-field mari-chrome-field--compact w-full"
       />
       <span className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
         {localizeUi("ui.chat.chatsettingsdrawer.generateThisManyVariantsForEachIllustrationOrSelfie")}
@@ -187,7 +187,7 @@ export function IllustratorRunIntervalField({
               // Leaving the field unchanged must not turn the agent default into a chat value.
               if (next !== value) updateMeta.mutate({ id: chat.id, [metadataKey]: next });
             }}
-            className="w-24 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs tabular-nums text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50"
+            className="mari-chrome-field mari-chrome-field--compact w-24 tabular-nums"
           />
           <span className="text-[0.625rem] text-[var(--muted-foreground)]">
             {localizeUi("settings.units.messagesAfterField", { count: value })}
@@ -328,7 +328,7 @@ export function IllustratorDecisionChecksSelect({ chat, state }: { chat: Chat; s
             illustratorDecisionTimeCheck: picked.includes("time"),
           });
         }}
-        className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50 disabled:opacity-60"
+        className="mari-chrome-field mari-chrome-field--compact w-full"
       />
     </div>
   );

@@ -11,6 +11,7 @@ import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { NEUTRAL_PANEL_SUBTITLE } from "../ui/neutral-surface-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { Input } from "../ui/Input";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { Spinner } from "../ui/Spinner";
 import { formatNumber } from "../../lib/format";
@@ -445,6 +446,7 @@ export function AuthorNotesPanel({ chatId, chatMeta }: { chatId: string; chatMet
         {localizeUi("ui.chat.authornotespanel.textHereIsInjectedIntoThePromptAtThe")}
       </p>
       <MacroTextarea
+        compact
         showTokenCount
         value={notes}
         tokenCountAlign="start"
@@ -461,7 +463,8 @@ export function AuthorNotesPanel({ chatId, chatMeta }: { chatId: string; chatMet
             <span className="shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
               {localizeUi("ui.chat.authornotespanel.injectionDepth")}
             </span>
-            <input
+            <Input
+              compact
               type="text"
               inputMode="numeric"
               value={depthStr}
@@ -471,11 +474,11 @@ export function AuthorNotesPanel({ chatId, chatMeta }: { chatId: string; chatMet
                 setDepthStr(String(nextDepth));
                 updateMeta.mutate({ id: chatId, authorNotes: notes, authorNotesDepth: nextDepth });
               }}
-              className="mari-chrome-field mari-chrome-field--compact w-14 !rounded-md px-2 py-0.5 text-center text-[0.625rem] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              className="w-14 text-center"
             />
           </div>
         }
-        className="mari-chrome-field !min-h-24 flex-auto !rounded-md px-2.5 py-2 text-xs leading-relaxed"
+        className="!min-h-24 flex-auto pr-8"
       />
 
       <p className="mt-1 text-[0.5625rem] text-[var(--muted-foreground)]/60">

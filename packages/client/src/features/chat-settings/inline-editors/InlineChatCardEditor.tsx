@@ -6,6 +6,7 @@ import { useCharacter, usePersona, useUpdateCharacter, useUpdatePersona } from "
 import { useQuoteFormatter } from "../../../hooks/use-quote-formatter";
 import { cn } from "../../../lib/utils";
 import { ExpandedTextarea } from "../../../components/ui/ExpandedTextarea";
+import { Textarea } from "../../../components/ui/Input";
 
 type InlineCardKind = "character" | "persona";
 type CardTextField = "description" | "personality" | "backstory" | "appearance" | "scenario" | "exampleDialogue";
@@ -132,14 +133,15 @@ function CompactCardTextarea({
           <Maximize2 size="0.6875rem" />
         </button>
       </span>
-      <textarea
+      <Textarea
+        compact
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}
         aria-label={label}
         rows={2}
         placeholder={placeholder}
-        className="w-full resize-y rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-[var(--marinara-chat-chrome-input-bg)] px-2.5 py-2 text-xs leading-relaxed text-[var(--marinara-chat-chrome-panel-text)] outline-none placeholder:text-[var(--marinara-chat-chrome-panel-muted)]/55 focus:border-[var(--marinara-chat-chrome-input-border-focus)] focus:ring-1 focus:ring-[var(--marinara-chat-chrome-focus-ring)]"
+        className="w-full resize-y"
       />
     </label>
   );

@@ -40,6 +40,7 @@ import { EmptySection } from "../../features/tracker-panel/components/controls/S
 import { TRACKER_TEXT_ROW } from "../../features/tracker-panel/lib/tracker-panel.constants";
 import { formatClockTime } from "../../lib/format";
 import { translate } from "../../localization/i18n";
+import { Textarea } from "../ui/Input";
 
 const TRACKER_ACTIVITY_OUTPUT_CLASS = cn(
   TRACKER_TEXT_ROW,
@@ -877,7 +878,8 @@ function AgentRunField({
 
       {editing && (
         <div className="mt-2 space-y-1.5">
-          <textarea
+          <Textarea
+            compact
             aria-label={label}
             value={draft}
             onChange={(event) => {
@@ -885,7 +887,7 @@ function AgentRunField({
               setError(null);
             }}
             spellCheck={false}
-            className="min-h-24 w-full resize-y rounded-md border border-[var(--input)] bg-[var(--secondary)]/45 px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)] focus:border-[var(--ring)] focus:ring-1 focus:ring-[var(--ring)]"
+            className={cn("min-h-24 w-full resize-y", mode === "json" && "font-mono")}
           />
           {error && (
             <div role="alert" className="text-[0.5625rem] text-[var(--destructive)]">

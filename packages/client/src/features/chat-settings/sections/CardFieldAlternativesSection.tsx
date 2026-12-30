@@ -133,7 +133,7 @@ export function CardFieldAlternativesSection({ chat, characters, personas }: Car
                         field: fieldLabels[field],
                         name: entity.name,
                       })}
-                      className="mari-preset-native-select min-w-0 flex-1 truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40"
+                      className="mari-chrome-field mari-chrome-field--compact min-w-0 flex-1"
                     />
                   </div>
                 );

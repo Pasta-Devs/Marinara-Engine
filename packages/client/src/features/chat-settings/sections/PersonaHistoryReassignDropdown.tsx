@@ -130,7 +130,7 @@ export function PersonaHistoryReassignDropdown({ chatId, targetName }: PersonaHi
                       label: `${identity.name} (${identity.count})`,
                     }))}
                     onChange={setSelectedSourceKey}
-                    className="w-full rounded border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs"
+                    className="mari-chrome-field mari-chrome-field--compact w-full"
                   />
                 </div>
               )}
