@@ -4,7 +4,12 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { isDeepStrictEqual } from "../platform/deep-equal.js";
-import { applyGameInventoryOps, gameInventoryOpsRequestSchema, rulesetLiveStateSchema } from "@marinara-engine/shared";
+import {
+  applyGameInventoryOps,
+  gameInventoryOpsRequestSchema,
+  marinaraOtherSettingGearStacks,
+  rulesetLiveStateSchema,
+} from "@marinara-engine/shared";
 import { commitGameInventoryChange, loadGameInventoryItemBook } from "../services/game/game-inventory.service.js";
 import { guardSoloGameWrite } from "../services/multiplayer/pending-game-reply.js";
 import {
@@ -110,7 +115,7 @@ export async function gameInventoryRoutes(app: FastifyInstance) {
     // The ruleset's items, read before the change so no catalog is read with the chat's queue held.
     const rules = await loadGameInventoryItemBook(app.db, { chatId }, "player");
     let stale: string[] | null = null;
-    const committed = await commitGameInventoryChange(app.db, chatId, (stacks) => {
+    const committed = await commitGameInventoryChange(app.db, chatId, (stacks, metadata) => {
       // The stacks the caller read, compared inside the queue: one changed since is not overwritten.
       if (expected) {
         const changed = Object.entries(expected)
@@ -126,6 +131,9 @@ export async function gameInventoryRoutes(app: FastifyInstance) {
       // The Engine's own dice, for an item that may break as a fight spends its last charge.
       const acquired = new Set<string>();
       const outcome = applyGameInventoryOps(stacks, ops, undefined, rules, rollDieSecurely, acquired);
+      // MRPG gear typed under another setting's name ("Hare Charm" in a sci-fi game) is stored by this
+      // game's name for it, so the party can equip it.
+      outcome.stacks = marinaraOtherSettingGearStacks(outcome.stacks, acquired, metadata);
       return { acquired, stacks: outcome.stacks, journal: outcome.journal, value: outcome.results };
     });
     if (!committed) return notFound(reply, "Chat not found");

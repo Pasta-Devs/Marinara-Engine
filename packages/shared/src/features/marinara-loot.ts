@@ -23,6 +23,7 @@ import {
   marinaraRollSteal,
   marinaraShopCatalog,
   marinaraStoryGearFor,
+  marinaraOtherSettingGear,
   marinaraTierForLevel,
   type MarinaraEquipment,
   type MarinaraFoeRank,
@@ -157,6 +158,8 @@ export interface MarinaraOwnedGear {
   name: string;
   count: number;
   slot: "weapon" | "armor" | "accessory";
+  /** The names the party gave its stacks of it, in bag order: shown beside the item's own name. */
+  nicknames: string[];
 }
 
 /**
@@ -165,7 +168,7 @@ export interface MarinaraOwnedGear {
  * own name.
  */
 export function marinaraOwnedGear(
-  stacks: ReadonlyArray<{ name: string; quantity: number }>,
+  stacks: ReadonlyArray<{ name: string; quantity: number; nickname?: string }>,
   place: MarinaraItemPlace,
 ): MarinaraOwnedGear[] {
   const byName = new Map<string, { id: string; slot: MarinaraOwnedGear["slot"] }>();
@@ -180,11 +183,15 @@ export function marinaraOwnedGear(
     const found = byName.get(stack.name.trim().toLowerCase());
     if (!found || stack.quantity <= 0) continue;
     const had = owned.get(found.id);
+    const nicknames = [...(had?.nicknames ?? [])];
+    const nickname = stack.nickname?.trim();
+    if (nickname && !nicknames.some((each) => each.toLowerCase() === nickname.toLowerCase())) nicknames.push(nickname);
     owned.set(found.id, {
       id: found.id,
       name: had?.name ?? stack.name,
       count: (had?.count ?? 0) + stack.quantity,
       slot: found.slot,
+      nicknames,
     });
   }
   return [...owned.values()];
@@ -292,6 +299,12 @@ export function marinaraStoryGearStacks<T extends { id: string; name: string; ni
   const next = stacks.map((stack) => {
     // Already an MRPG item (bought, looted, converted before and only given on): it stays as it is.
     if (!acquired.has(stack.id) || stack.item || marinaraItemIdByName(stack.name, place)) return stack;
+    // Another setting's name for an MRPG piece is that piece by this game's name, nothing to keep.
+    const renamed = marinaraOtherSettingGear(stack.name, place);
+    if (renamed) {
+      changed = true;
+      return { ...stack, name: renamed.name } as T;
+    }
     const told = (stack.nickname ?? stack.name).trim();
     const piece = marinaraStoryGearFor(told, tier, place) ?? marinaraStoryGearFor(stack.name, tier, place);
     if (!piece) return stack;
@@ -299,6 +312,29 @@ export function marinaraStoryGearStacks<T extends { id: string; name: string; ni
     const { nickname: _nickname, ...rest } = stack;
     const keep = told && told.toLowerCase() !== piece.name.toLowerCase();
     return { ...rest, name: piece.name, ...(keep ? { nickname: told } : {}) } as T;
+  });
+  return changed ? next : stacks;
+}
+
+/**
+ * Stacks added this change under another setting's name for an MRPG piece ("Hare Charm" in a sci-fi
+ * game), renamed to this game's name for it so the party can equip them. Any other stack, and every stack
+ * outside a game with MRPG gear, is left as it is.
+ */
+export function marinaraOtherSettingGearStacks<T extends { id: string; name: string; item?: string }>(
+  stacks: T[],
+  acquired: ReadonlySet<string>,
+  metadata: Record<string, unknown> | null | undefined,
+): T[] {
+  if (acquired.size === 0 || !marinaraGameUsesMrpgGear(metadata)) return stacks;
+  const place = marinaraGameItemPlace(metadata);
+  let changed = false;
+  const next = stacks.map((stack) => {
+    if (!acquired.has(stack.id) || stack.item) return stack;
+    const renamed = marinaraOtherSettingGear(stack.name, place);
+    if (!renamed) return stack;
+    changed = true;
+    return { ...stack, name: renamed.name };
   });
   return changed ? next : stacks;
 }
