@@ -2862,11 +2862,14 @@
       [type="radio"],
       .mari-editor-title-input,
       .mari-editor-subtitle-input,
+      .mari-chrome-field,
+      .mari-editor-field,
       :is(.mari-chrome-field, .mari-editor-field) *
     )
   ),
-.mari-editor-legacy-bridge textarea:where(:not(:is(.mari-chrome-field, .mari-editor-field) *)),
-.mari-editor-legacy-bridge select {
+.mari-editor-legacy-bridge
+  textarea:where(:not(.mari-chrome-field, .mari-editor-field, :is(.mari-chrome-field, .mari-editor-field) *)),
+.mari-editor-legacy-bridge select:where(:not(.mari-chrome-field, .mari-editor-field)) {
   border: 1px solid var(--marinara-chat-chrome-input-border);
   border-radius: 0.625rem;
   background: var(--marinara-chat-chrome-input-bg);
@@ -3039,11 +3042,14 @@
       [type="radio"],
       .mari-editor-title-input,
       .mari-editor-subtitle-input,
+      .mari-chrome-field,
+      .mari-editor-field,
       :is(.mari-chrome-field, .mari-editor-field) *
     ):focus
   ),
-.mari-editor-legacy-bridge textarea:where(:not(:is(.mari-chrome-field, .mari-editor-field) *):focus),
-.mari-editor-legacy-bridge select:where(:focus) {
+.mari-editor-legacy-bridge
+  textarea:where(:not(.mari-chrome-field, .mari-editor-field, :is(.mari-chrome-field, .mari-editor-field) *):focus),
+.mari-editor-legacy-bridge select:where(:not(.mari-chrome-field, .mari-editor-field):focus) {
   border-color: var(--marinara-chat-chrome-input-border-focus);
   box-shadow: 0 0 0 0.125rem var(--marinara-chat-chrome-focus-ring);
 }
