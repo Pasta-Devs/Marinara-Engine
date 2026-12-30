@@ -1510,7 +1510,9 @@ export class MultiplayerService {
   async guestAction(action: MultiplayerAction) {
     this.gate();
     const guest = this.guest;
-    if (!guest || guest.state.phase === "ended") throw new MultiplayerError("disconnected");
+    if (!guest) throw new MultiplayerError("disconnected");
+    // The poll may have heard why it ended before this action could ask.
+    if (guest.state.phase === "ended") throw new MultiplayerError(guest.state.error ?? "disconnected");
     const response = await requestMultiplayerPeer(
       guest.invitation,
       { version: 1, type: "action", roomId: guest.invitation.roomId, action },
