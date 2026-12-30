@@ -153,7 +153,7 @@ export function ReferenceImagesPanel({
                       disabled={busy}
                       onChange={(event) => onCaptionChange(image.path, event.target.value)}
                       placeholder={t("ui.lorebooks.expandeddrawer.imageCaptionPlaceholder")}
-                      className="mari-editor-field mt-1 w-full"
+                      className="mari-editor-field mt-1 w-full pointer-coarse:min-h-11"
                     />
                   </label>
                   {renderImageExtra && <div className="basis-full">{renderImageExtra(image)}</div>}

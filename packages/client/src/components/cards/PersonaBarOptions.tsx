@@ -17,7 +17,7 @@ import { ColorField } from "../ui/ColorPicker";
 import { Input, Textarea } from "../ui/Input";
 import { Select } from "../ui/Select";
 
-const FIELD_CLASS = "mari-chrome-field w-full min-w-0";
+const FIELD_CLASS = "mari-chrome-field w-full min-w-0 pointer-coarse:min-h-11";
 const LABEL_CLASS = "block space-y-1 text-[0.6875rem] font-medium text-[var(--muted-foreground)]";
 
 const BUTTON_CLASS =
@@ -73,7 +73,7 @@ function PersonaBarRangeFields({
             value={range.label}
             onChange={(event) => onChange({ label: event.target.value })}
             maxLength={PERSONA_STAT_RANGE_LABEL_MAX}
-            className="w-full min-w-0"
+            className="w-full min-w-0 pointer-coarse:min-h-11"
           />
         </label>
       </div>

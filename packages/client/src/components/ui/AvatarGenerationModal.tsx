@@ -500,7 +500,7 @@ export function AvatarGenerationModal({
                       value={galleryKind}
                       onChange={(next) => switchGalleryKind(next as GalleryCreateKind)}
                       disabled={generating || saving}
-                      className="mari-chrome-field w-full"
+                      className="mari-chrome-field w-full pointer-coarse:min-h-11"
                       options={GALLERY_CREATE_KINDS.map((kind) => ({
                         value: kind,
                         label: localizeUi(GALLERY_KIND_LABEL_KEY[kind]),
@@ -585,7 +585,7 @@ export function AvatarGenerationModal({
                       setStickerNames((prev) => ({ ...prev, [mode]: value }));
                     }}
                     disabled={generating || saving}
-                    className="w-full"
+                    className="w-full pointer-coarse:min-h-11"
                     placeholder={mode === "emoji-sheet" ? DEFAULT_EMOJI_NAMES : DEFAULT_STICKER_NAMES}
                   />
                 </label>
