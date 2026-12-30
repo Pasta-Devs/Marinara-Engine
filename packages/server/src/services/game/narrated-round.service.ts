@@ -2015,21 +2015,28 @@ export interface ToldRoundWritten {
 
 /** The reply with the round written into it: dice cards where the party acted, and the foes as they now stand. */
 export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten {
-  const further = { asked: new Set<string>(), paid: new Set<string>() };
-  const written = writeRound(round, told, further);
   // Whoever could not pay for the further action they asked for did not have it for what they did besides either.
-  return [...further.asked].every((id) => further.paid.has(id))
-    ? written
-    : writeRound(round, told, { ...further, asked: new Set() }, further.paid);
+  // Nor did whoever wrote it but never took it, lying down or aiming it at someone fallen: only what was paid for counts,
+  // so that nobody strikes twice for an ability that still stands unspent on their sheet.
+  // Told again without it, what somebody else paid with may be gone too: until everybody who gets one has paid.
+  let granted: ReadonlySet<string> = new Set(round.party.map(({ id }) => id));
+  for (;;) {
+    const asked = new Set<string>();
+    const paid = new Set<string>();
+    const written = writeRound(round, told, granted, asked, paid);
+    if ([...asked].every((id) => paid.has(id) || !granted.has(id))) return written;
+    granted = new Set([...paid].filter((id) => granted.has(id)));
+  }
 }
 
 function writeRound(
   round: ToldRound,
   told: string,
-  /** Who asks for a further action, and who gets it, filled in as it is written. */
-  further: { asked: Set<string>; paid: Set<string> },
-  /** Who gets one, where that is known already. */
-  granted?: ReadonlySet<string>,
+  /** Who gets a further action where they ask for one. */
+  granted: ReadonlySet<string>,
+  /** Who asked for one and who paid for it, filled in as the round is written. */
+  asked: Set<string>,
+  paid: Set<string>,
 ): ToldRoundWritten {
   // Some models write the command as brackets of its parts, which showed on the page and did nothing.
   let reply = told.replace(ACT_PARTS, (all, who: string, what: string, at: string | undefined) =>
@@ -2205,8 +2212,8 @@ function writeRound(
     const count = `${does.who.id}:${does.action.label}`;
     times.set(count, (times.get(count) ?? 0) + 1);
     if (does.action.more) {
-      further.asked.add(does.who.id);
-      if (!granted || granted.has(does.who.id)) furthered.add(does.who.id);
+      asked.add(does.who.id);
+      if (granted.has(does.who.id)) furthered.add(does.who.id);
     }
     if (does.action.main && !does.action.more && !does.action.strike)
       acting.set(does.who.id, (acting.get(does.who.id) ?? 0) + 1);
@@ -2341,7 +2348,7 @@ function writeRound(
         }
         break;
       }
-      if (action.more) further.paid.add(who.id);
+      if (action.more) paid.add(who.id);
       // (a later throw is made with less left in it already: what is taken comes off what it held at first)
       if (item && takes) drawn.set(from!, { ...item, from: had, by: gone + takes, who: who.name });
       // Whoever holds on to something new lets go of what they held on to before: a Bless went on beside a Hold Person.

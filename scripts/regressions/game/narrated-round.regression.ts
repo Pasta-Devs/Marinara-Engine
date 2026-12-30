@@ -659,6 +659,26 @@ try {
         });
         assert.equal(left(`${act("Recover")} ${act("Recover")} ${surge} ${four}`), 8);
         assert.equal(left(`${act("Recover")} ${act("Bolt", one!.name)} ${surge} ${four}`), 5);
+        // What only a further action nobody paid for gave back pays for nobody else's.
+        const [ada, bo] = [surging.party[0]!, structuredClone(surging.party[0]!)];
+        const lent = { ...effect, sheet: [back.replace("Ada", "Bo")] };
+        Object.assign(bo, { id: "bo", name: "Bo" });
+        for (const action of bo.actions)
+          for (const thrown of action.throws) thrown.own = thrown.own?.map((tag) => tag.replace("Ada", "Bo"));
+        ada.actions.push({
+          ...own("Lend", {}),
+          side: "friend",
+          main: true,
+          throws: [{ at: new Map([["bo", lent]]), own: [] }],
+        });
+        surging.party = [ada, bo];
+        surging.foes[0]!.value = surging.foes[0]!.max = 100;
+        const bos = (reply: string) => reply.replaceAll('who="Ada"', 'who="Bo"');
+        const bolt = act("Bolt", one!.name);
+        assert.equal(
+          left(`${bolt} ${bos(bolt)} ${hit} ${hit} ${hit} ${act("Lend", "Bo")} ${surge} ${bos(`${surge} ${four}`)}`),
+          100 - 8 * 3,
+        );
         // Later throws of one action are made with less in the item already, which counts once.
         const spare = structuredClone(quiet);
         const shots = [5, 4, 3].map((from) => ({ ...swing(1), item: { ...item, from, by: 1 } }));
