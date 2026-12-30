@@ -36,6 +36,11 @@ export const reasonKeys: Record<string, string> = {
   "unverified-summary-omitted": "chat.advancedMemory.reason.unverifiedSummaryOmitted",
   "scene-boundary-rollover": "chat.advancedMemory.reason.sceneBoundaryRollover",
   "open-scene-prefix-summary": "chat.advancedMemory.reason.openScenePrefixSummary",
+  "open-scene-prefix-excerpts": "chat.advancedMemory.reason.openScenePrefixExcerpts",
+  "constant-summary-excerpts-until-background-combine": "chat.advancedMemory.reason.constantSummaryExcerpts",
+  "reused-swipe-memory": "chat.advancedMemory.reason.reusedSwipeMemory",
+  // The one reason the server saves as a sentence.
+  "Optional recall omitted to fit the complete formatted request.": "chat.advancedMemory.reason.recallOmitted",
   "no-relevant-recall": "chat.advancedMemory.reason.noRelevantRecall",
   "no-recall-candidates": "chat.advancedMemory.reason.noRecallCandidates",
   "no-recall-budget": "chat.advancedMemory.reason.noRecallBudget",
@@ -359,16 +364,16 @@ export function AdvancedMemoryInspector({
           <div className="mt-2 space-y-2 text-[var(--muted-foreground)]">
             <p>
               {t("chat.advancedMemory.receiptBudget", {
+                count: receipt.estimatedTokensAfter,
                 before: receipt.estimatedTokensBefore,
                 after: receipt.estimatedTokensAfter,
                 budget: receipt.budgetTokens,
               })}
             </p>
             <p>
-              {t("chat.advancedMemory.receiptSources", {
-                scenes: receipt.recalledSceneIds.length,
-                messages: receipt.recalledMessageIds.length,
-              })}
+              {t("chat.advancedMemory.receiptScenes", { count: receipt.recalledSceneIds.length })}
+              {" · "}
+              {t("chat.advancedMemory.receiptSourceMessages", { count: receipt.recalledMessageIds.length })}
             </p>
             <p className="break-all">
               {t("chat.advancedMemory.boundary")}: {receipt.boundaryMessageId ?? t("chat.advancedMemory.none")}

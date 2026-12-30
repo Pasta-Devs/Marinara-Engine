@@ -1,6 +1,6 @@
 # Game Mode: MRPG Classes
 
-Every new game plays on **MRPG** (Marinara RPG) classes, including games made from an Experience. Each party member has a class, gains levels from the fights the party wins, and opens new classes as they grow. This page is the player's guide to them: choosing a class, what the stats mean, how levels and promotions work, and the character sheet.
+Every new game plays on **MRPG** (Marinara RPG) classes, including games made from an experience. Each party member has a class, gains levels from the fights the party wins, and opens new classes as they grow. This page is the player's guide to them: choosing a class, what the stats mean, how levels and promotions work, and the character sheet.
 
 Two kinds of game do not use MRPG classes:
 
@@ -101,12 +101,12 @@ A character uses only their active class's skills, plus up to four skills **carr
 
 ## The character sheet
 
-Open a party member's sheet from **Character Profiles**. It has four tabs:
+Open a party member's sheet from **Character profiles**. It has four tabs:
 
-- **Status**: level, experience, the active class, the stats including gear bonuses, and HP, MP and Stamina as a fight starts. **Row** sets whether they stand in the front or back row in Turn-Based battles; each class has a default.
+- **Status**: level, experience, the active class, the stats including gear bonuses, and HP, MP and Stamina as a fight starts. **Row** sets whether they stand in the front or back row in Turn-based battles; each class has a default.
 - **Classes**: the two trees and every class in them, with what is open, what each class needs, and the promotions.
 - **Skills**: the active class's skills and the carried ones, with their costs.
-- **Gear**: a **Weapon**, **Armour** and two **Accessory** slots, filled from what the party carries and the class can use. Each piece shows its stats before you equip it. A character with an empty weapon or armour slot fights with the class's standard item for their level.
+- **Gear**: a **Weapon**, **Armour** and two **Accessory** slots, filled from what the party carries and the class can use. Each piece shows its stats before you equip it. A character with an empty weapon or armour slot fights with the class's standard item for their level. When the story gives the party a weapon, armour or accessory whose name says what it is (for example "Rusty Longsword" or "Ring of Strength"), it becomes the matching MRPG piece at the party's tier and keeps its story name. To make another story item wearable, add the MRPG piece by its exact name in the Inventory and rename it.
 
 The weapon decides which stats an attack uses: a staff, wand or focus strikes with Magic against Resistance, and any other weapon with Strength against Defense.
 
@@ -122,7 +122,7 @@ Checks outside battle use the character's MRPG stats, the ones their active clas
 
 **Someone who joins a game in progress.** A companion who joins after the game began starts at the level the Game Master gives them. Most start low, and an experienced fighter may start near the party's level. The Game Master can also give a talented newcomer faster growth in some stats so they catch up, or give an already capable one better stats from the start. If the Game Master does not set a level, the newcomer starts at level 1.
 
-**Guests in a shared game.** Shared games are off unless the server owner turns on multiplayer. See [Multiplayer](../settings/multiplayer.md). Each guest builds their own character when they join the room: a name, a description, a **character concept** for the Game Master, and the same **Game Mode** picks a card has (starting tree, strong stats and weak stat). Choosing one of your personas fills these in from it. Use the concept to tell the Game Master who your character is and how you would like them to come into the story. The Game Master fits the character into the story and picks their sister tree.
+**Guests in a shared game.** Shared games are off unless the server owner turns on multiplayer. See [Multiplayer](../settings/multiplayer.md). Each guest builds their own character when they join the room: a name, a description, a **character concept** for the Game Master, and the same **Game mode** picks a card has (starting tree, strong stats and weak stat). Choosing one of your personas fills these in from it. Use the concept to tell the Game Master who your character is and how you would like them to come into the story. The Game Master fits the character into the story and picks their sister tree.
 
 - **A new game.** Everyone, host and guests, starts at level 1.
 - **A game in progress.** The Game Master also sets the guest's starting level, growth and stats, as for any newcomer.

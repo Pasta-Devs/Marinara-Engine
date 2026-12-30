@@ -77,6 +77,7 @@ import {
 import { Spinner } from "../ui/Spinner";
 import { PHONE_LAYOUT_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 import { uiLocale } from "../../lib/format";
+import { translate } from "../../localization/i18n";
 
 const ConversationAutonomousEffects = lazy(async () => {
   const module = await import("./ConversationAutonomousEffects");
@@ -140,8 +141,8 @@ function formatDaySeparator(dateStr: string, locale: string | undefined): string
   const msgDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   const diffDays = Math.floor((today.getTime() - msgDay.getTime()) / 86400000);
 
-  if (diffDays === 0) return "Today";
-  if (diffDays === 1) return "Yesterday";
+  if (diffDays === 0) return translate("chat.presence.schedule.today");
+  if (diffDays === 1) return translate("ui.chat.conversationview.yesterday");
   return date.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 }
 
@@ -543,25 +544,37 @@ export function ConversationView({
   const conversationMessageStyle = useUIStore((s) => s.conversationMessageStyle);
   const hasDraftInput = useChatStore((s) => s.hasCurrentInput);
   const isGroupConversation = chatCharIds.length > 1;
-  const liveTypingName = useMemo(() => {
-    if (isGroupConversation) return "Multiple people";
-    if (typingCharacterName) return typingCharacterName;
-    if (streamingCharacterId) return characterMap.get(streamingCharacterId)?.name ?? "Character";
-    if (chatCharIds.length === 1) return characterMap.get(chatCharIds[0]!)?.name ?? "Character";
-    if (characterNames.length > 0) return characterNames.join(", ");
-    return "Character";
-  }, [characterMap, characterNames, chatCharIds, isGroupConversation, streamingCharacterId, typingCharacterName]);
-  const liveTypingVerb =
-    isGroupConversation || liveTypingName.includes(",") || liveTypingName.includes(" & ") ? "are" : "is";
-  const liveTypingLabel = `${liveTypingName} ${liveTypingVerb} typing`;
-  const liveTypingText = `${liveTypingName} ${liveTypingVerb} typing...`;
-  const delayedDisplayName = useMemo(() => {
-    if (!delayedCharacterInfo) return "";
+  // The count comes from the people themselves: a name can hold a comma, and languages have more than two plural forms.
+  const { name: liveTypingName, count: liveTypingCount } = useMemo(() => {
+    const fallback = localizeUi("ui.chat.chatarea.characterFallback");
+    if (isGroupConversation)
+      return { name: localizeUi("ui.chat.conversationview.multiplePeople"), count: chatCharIds.length };
+    if (typingCharacterName) return { name: typingCharacterName, count: 1 };
+    if (streamingCharacterId) return { name: characterMap.get(streamingCharacterId)?.name ?? fallback, count: 1 };
+    if (chatCharIds.length === 1) return { name: characterMap.get(chatCharIds[0]!)?.name ?? fallback, count: 1 };
+    if (characterNames.length > 0) return { name: characterNames.join(", "), count: characterNames.length };
+    return { name: fallback, count: 1 };
+  }, [
+    characterMap,
+    characterNames,
+    chatCharIds,
+    isGroupConversation,
+    streamingCharacterId,
+    typingCharacterName,
+    localizeUi,
+  ]);
+  const liveTypingText = localizeUi("ui.chat.conversationview.typing", {
+    count: liveTypingCount,
+    name: liveTypingName,
+  });
+  const { name: delayedDisplayName, count: delayedCount } = useMemo(() => {
+    if (!delayedCharacterInfo) return { name: "", count: 1 };
     const ids = delayedCharacterInfo.characterIds ?? [];
     const namesFromIds = ids
       .map((id) => characterMap.get(id)?.name)
       .filter((name): name is string => typeof name === "string" && name.trim().length > 0);
-    if (namesFromIds.length > 0 && namesFromIds.length === ids.length) return namesFromIds.join(", ");
+    const joined = (names: string[]) => ({ name: names.join(", "), count: names.length });
+    if (namesFromIds.length > 0 && namesFromIds.length === ids.length) return joined(namesFromIds);
 
     const namesFromEvent = (delayedCharacterInfo.characterNames ?? []).filter(
       (name): name is string => typeof name === "string" && name.trim().length > 0,
@@ -570,16 +583,16 @@ export function ConversationView({
       const normalized = normalizeTextForMatch(name);
       return normalized !== "character" && normalized !== "characters";
     });
-    if (usefulEventNames.length > 0) return usefulEventNames.join(", ");
-    if (namesFromIds.length > 0) return namesFromIds.join(", ");
+    if (usefulEventNames.length > 0) return joined(usefulEventNames);
+    if (namesFromIds.length > 0) return joined(namesFromIds);
     const fallbackName = delayedCharacterInfo.name?.trim() ?? "";
     const normalizedFallbackName = normalizeTextForMatch(fallbackName);
     if (fallbackName && normalizedFallbackName !== "character" && normalizedFallbackName !== "characters") {
-      return fallbackName;
+      // use-generate joins the event's own names into this one, so they are the people it shows.
+      return { name: fallbackName, count: Math.max(1, namesFromEvent.length) };
     }
-    return "Character";
-  }, [characterMap, delayedCharacterInfo]);
-  const delayedDisplayVerb = delayedDisplayName.includes(",") || delayedDisplayName.includes(" & ") ? "are" : "is";
+    return { name: localizeUi("ui.chat.chatarea.characterFallback"), count: 1 };
+  }, [characterMap, delayedCharacterInfo, localizeUi]);
   // Single typer → tag the typing row so exclusive-mode card CSS can target it via
   // `[data-card-css="<id>"] .mari-typing-*`. Multiple/unknown typers stay untagged.
   const typingCardCssId = isGroupConversation
@@ -1522,13 +1535,13 @@ export function ConversationView({
             waiting
             title={
               delayedCharacterInfo.status === "dnd"
-                ? localizeUi("ui.chat.conversationview.value1Value2BusyTheyLlRespondWhenTheyRe", {
-                    value1: delayedDisplayName,
-                    value2: delayedDisplayVerb,
+                ? localizeUi("ui.chat.conversationview.busyRepliesLater", {
+                    count: delayedCount,
+                    name: delayedDisplayName,
                   })
-                : localizeUi("ui.chat.conversationview.value1Value2AwayTheyLlRespondInAMoment", {
-                    value1: delayedDisplayName,
-                    value2: delayedDisplayVerb,
+                : localizeUi("ui.chat.conversationview.awayRepliesSoon", {
+                    count: delayedCount,
+                    name: delayedDisplayName,
                   })
             }
             pending={!!delayedReplyNow.activeReply}
@@ -1559,7 +1572,7 @@ export function ConversationView({
             <PendingTypingDots
               className="mari-typing-dots gap-0.5"
               dotClassName="bg-[var(--text-secondary,currentColor)]"
-              label={liveTypingLabel}
+              label={liveTypingText}
               small
             />
             <span className="mari-typing-text italic">

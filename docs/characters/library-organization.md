@@ -6,15 +6,18 @@ The **Characters** panel is the sidebar list of every character you have created
 
 From the top of the panel you can:
 
-- Click **Download** to open the [Card Browser](bot-browser.md) and find characters on public sites.
-- Click **Open Library** to open a larger full-page grid of the same characters.
+- Click **Download** to open the [Card browser](bot-browser.md) and find characters on public sites.
 - Click **Add** to open the **Create character** window.
 - Click **Import / Export** to import character files or export several characters. See [Importing and Exporting Character Cards](import-export.md).
 - Click **More actions** (the **⋯** button beside the sort menu) and choose **Select characters** to turn on selection mode for bulk actions.
 
-The full library keeps your selected card, sort order and scroll position when you open a character for editing and come back.
-
 Each row shows the avatar, name, an optional title line, the creator and version, up to 3 tags, and a rough token estimate. A small star badge marks a favorite. Hover a row to see **Duplicate** and **Delete**. If you have many characters, click **Load more** at the bottom to load the next page.
+
+### Grid view
+
+The **List view** and **Grid view** buttons sit at the end of the **Characters** heading, above the list. Marinara remembers your choice for each panel.
+
+The grid shows a picture for each character, with more columns as the panel gets wider. Drag the **Picture size** slider under the heading to make the pictures smaller or larger, from 10% to 300%. Click a picture to see the card larger. From there, **Edit character** opens the editor and **Chat now** starts a chat.
 
 ### Float the Characters panel (computer)
 
@@ -32,7 +35,7 @@ Type in the search box at the top. The placeholder reads **Search characters/tag
 | `-vampire` | The same, for a one-word tag. You can drop the quotes. |
 | `mage -tag:"villain"` | Cards matching "mage", without the ones tagged "villain". |
 
-Ordinary phrase searches still work. The same search works in the full-page Character Library and for personas.
+Ordinary phrase searches still work. The same search works for personas.
 
 ## Sort
 
@@ -57,7 +60,7 @@ To set a manual order, drag a row up or down, or press <kbd>Alt</kbd>+<kbd>Up</k
 
 Folders group related characters, for example by story or series, so a long list is easier to scan. They are optional.
 
-1. Click **New Folder**, type a name and click **Create**.
+1. Click **New folder**, type a name and click **Create**.
 2. To rename it later, double-click or double-tap it, or select it and press <kbd>F2</kbd>. Type the new name and press <kbd>Enter</kbd>.
 3. Drag a character row onto the folder to put it inside. Once you have a folder, a helper line reads **Drag and drop characters to folders, double-click or double-tap to rename**.
 
@@ -122,7 +125,7 @@ The action bar has these buttons:
 
 - **Move** puts the selected characters into a folder.
 - **Tags** adds, removes or renames tags on all of them.
-- **Export** opens the **Export Character** window, where you pick a format. Marinara downloads one zip with one file per character, or just that character's file when only one is selected. See [Export many characters at once](import-export.md#export-many-characters-at-once).
+- **Export** opens the **Export character** window, where you pick a format. Marinara downloads one zip with one file per character, or just that character's file when only one is selected. See [Export many characters at once](import-export.md#export-many-characters-at-once).
 - **Delete** removes the selected characters. You are asked first: **Delete N characters?**
 
 In selection mode you can also drag the selected characters into a folder together. For file formats, see [Importing and Exporting Character Cards](import-export.md).

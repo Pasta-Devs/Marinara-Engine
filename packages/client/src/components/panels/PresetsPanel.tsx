@@ -32,6 +32,7 @@ import {
   useUpdateCustomTool,
   useDeleteCustomTool,
   useCustomToolCapabilities,
+  useCustomToolStats,
   useReorderCustomTools,
   useSetCustomToolsEnabled,
   type CustomToolCapabilities,
@@ -58,6 +59,7 @@ import { EmptyState } from "../ui/EmptyState";
 import {
   FileText,
   Trash2,
+  AlertCircle,
   Check,
   Copy,
   Code2,
@@ -478,12 +480,7 @@ export function PresetsPanel() {
           ? await api.download(`/prompts/${ids[0]}/export`, "preset.marinara.json")
           : await api.downloadPost("/prompts/export-bulk", { ids }, "marinara-presets.zip");
       if (saveStatus === "saved")
-        toast.success(
-          localizeUi("ui.panels.presetspanel.exportedValue1PresetValue2", {
-            value1: ids.length,
-            value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.success(localizeUi("ui.panels.presetspanel.exportedPresets", { count: ids.length }));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : localizeUi("ui.panels.presetspanel.failedToExportPresets"), {
         id: EXPORT_FAILED_TOAST_ID,
@@ -516,12 +513,7 @@ export function PresetsPanel() {
 
       void downloadJsonFile(createRegexScriptExport(scripts), "marinara-regexes.json").then((saveStatus) => {
         if (saveStatus === "saved")
-          toast.success(
-            localizeUi("ui.panels.presetspanel.exportedValue1RegexValue2", {
-              value1: scripts.length,
-              value2: scripts.length === 1 ? "" : localizeUi("ui.lorebooks.lorebookeditor.es"),
-            }),
-          );
+          toast.success(localizeUi("regex.library.exportedRegexes", { count: scripts.length }));
       });
     },
     [sortedRegexScripts, localizeUi],
@@ -604,6 +596,7 @@ export function PresetsPanel() {
               if (unsupportedPlacements.length > 0) {
                 warnings.push(
                   localizeUi("ui.panels.presetspanel.ignoredUnsupportedRegexPlacements", {
+                    count: unsupportedPlacements.length,
                     value1: index + 1,
                     value2: unsupportedPlacements.join(", "),
                   }),
@@ -628,7 +621,11 @@ export function PresetsPanel() {
               success: true,
               message:
                 failed.length > 0
-                  ? localizeUi("ui.panels.regexsection.importedWithSkipped", { imported, skipped: failed.length })
+                  ? localizeUi("ui.panels.regexsection.importedWithSkipped", {
+                      count: imported,
+                      imported,
+                      skipped: failed.length,
+                    })
                   : imported === 1
                     ? localizeUi("ui.modals.importcharactermodal.importedName", { name: lastName })
                     : localizeUi("ui.panels.regexsection.importedCount", { count: imported }),
@@ -685,12 +682,7 @@ export function PresetsPanel() {
         "marinara-functions.zip",
       ).then((saveStatus) => {
         if (saveStatus === "saved")
-          toast.success(
-            localizeUi("ui.panels.presetspanel.exportedValue1FunctionValue2", {
-              value1: tools.length,
-              value2: tools.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
-          );
+          toast.success(localizeUi("ui.panels.functionssection.exportedFunctions", { count: tools.length }));
       });
     },
     [customToolRows, localizeUi],
@@ -836,10 +828,7 @@ export function PresetsPanel() {
     const stockPreset = presets?.find(
       (preset) => selectedPresetIds.has(preset.id) && isStockMarinaraUniversalPreset(preset),
     );
-    const message = localizeUi("ui.panels.presetspanel.deleteValue1PresetValue2", {
-      value1: ids.length,
-      value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-    });
+    const message = localizeUi("ui.panels.presetspanel.deleteSelectedPresetsQuestion", { count: ids.length });
 
     if (
       !(await showConfirmDialog({
@@ -859,22 +848,12 @@ export function PresetsPanel() {
     const deletedCount = ids.length - failedIds.length;
 
     if (deletedCount > 0) {
-      toast.success(
-        localizeUi("ui.panels.presetspanel.deletedValue1PresetValue2", {
-          value1: deletedCount,
-          value2: deletedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.success(localizeUi("ui.panels.presetspanel.deletedPresets", { count: deletedCount }));
     }
 
     if (failedIds.length > 0) {
       setSelectedPresetIds(new Set(failedIds));
-      toast.error(
-        localizeUi("ui.panels.presetspanel.failedToDeleteValue1PresetValue2", {
-          value1: failedIds.length,
-          value2: failedIds.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.error(localizeUi("ui.panels.presetspanel.failedToDeletePresets", { count: failedIds.length }));
       return;
     }
 
@@ -1206,10 +1185,10 @@ export function PresetsPanel() {
                 {isStock && defaultBadge}
                 <span className="flex shrink-0 items-center gap-0.5">
                   {wrapFormat === "xml" ? <Code2 size="0.5625rem" /> : <Hash size="0.5625rem" />}
-                  {wrapFormat.toUpperCase()}
+                  {localizeUi(`ui.presets.overviewtab.wrapFormats.${wrapFormat}`)}
                 </span>
                 <span className="shrink-0">
-                  {sectionCount} {localizeUi("ui.presets.sectionstab.sections")}
+                  {localizeUi("ui.chat.peekpromptmodal.sectionCount", { count: sectionCount })}
                 </span>
                 <span
                   className="mari-chrome-text-muted flex shrink-0 items-center gap-1"
@@ -1541,7 +1520,7 @@ export function PresetsPanel() {
         {activeChat && !selectionMode && (
           <p className="px-1 text-[0.625rem] text-[var(--muted-foreground)]/60">
             {canAssignToActiveChat
-              ? localizeUi("ui.panels.presetspanel.clickAPresetToEditHoverUseToAssign")
+              ? localizeUi("ui.panels.presetspanel.clickToEditIconAddsToChat")
               : localizeUi("ui.panels.presetspanel.clickAPresetToEdit")}
           </p>
         )}
@@ -1597,7 +1576,7 @@ export function PresetsPanel() {
 
   return (
     <div className="flex min-h-full flex-col gap-2 p-3">
-      {/* One long button split by "|", the same height as the other panels' Download | Open Library. */}
+      {/* One long button split by "|", the same height as the other panels' Download. */}
       <SegmentedButtons
         groupLabel={localizeUi("navigation.topbar.presets")}
         buttons={(
@@ -2482,6 +2461,7 @@ function FunctionsSection({
   const [movingSelected, setMovingSelected] = useState(false);
   const [functionsImportOpen, setFunctionsImportOpen] = useState(false);
   const [functionsImportExportOpen, setFunctionsImportExportOpen] = useState(false);
+  const toolStats = useCustomToolStats(tabActive);
   const busy = deleting || setToolsEnabled.isPending || moveTools.isPending || movingSelected;
   const flat = showManualOrder || folders.length === 0;
   const query = search.trim().toLowerCase();
@@ -2658,6 +2638,10 @@ function FunctionsSection({
     const scriptUnavailable =
       tool.executionType === "script" && customToolCapabilities?.scriptExecutionEnabled === false;
     const parameterCount = getFunctionParameterCount(tool.parametersSchema);
+    const stats = toolStats?.find((entry) => entry.toolId === tool.id);
+    const failedCalls = stats?.failures
+      ? localizeUi("ui.panels.functionssection.failedCalls", { count: stats.calls, failed: stats.failures })
+      : null;
 
     return (
       <div
@@ -2747,12 +2731,21 @@ function FunctionsSection({
               {formatFunctionExecutionType(tool.executionType)}
             </span>
             <span className="shrink-0 rounded bg-[var(--secondary)] px-1 py-0.5 text-[0.5rem] text-[var(--muted-foreground)]">
-              {parameterCount} {localizeUi("ui.panels.functionssection.param")}
-              {parameterCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s")}
+              {localizeUi("ui.panels.functionssection.parameterCount", { count: parameterCount })}
             </span>
             {scriptUnavailable && (
               <span className="shrink-0 rounded bg-amber-500/10 px-1 py-0.5 text-[0.5rem] text-amber-400">
                 {localizeUi("ui.panels.functionssection.scriptDisabled")}
+              </span>
+            )}
+            {failedCalls && (
+              <span
+                role="img"
+                title={failedCalls}
+                aria-label={failedCalls}
+                className="shrink-0 text-[var(--destructive)]"
+              >
+                <AlertCircle size="0.6875rem" />
               </span>
             )}
           </div>
@@ -3122,9 +3115,9 @@ function FunctionsSection({
 }
 
 function formatFunctionExecutionType(executionType: string) {
-  if (executionType === "webhook") return "Webhook";
-  if (executionType === "script") return "Script";
-  return "Static";
+  if (executionType === "webhook") return translate("ui.panels.functionssection.webhook");
+  if (executionType === "script") return translate("ui.panels.functionssection.script");
+  return translate("ui.panels.functionssection.static");
 }
 
 function getFunctionParameterCount(parametersSchema: string) {

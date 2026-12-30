@@ -24,9 +24,9 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 
 const TRACKER_PANEL_SIZE_SEQUENCE: TrackerPanelSizeProfile[] = ["compact", "standard", "expanded"];
 const TRACKER_PANEL_SIZE_LABELS: Record<TrackerPanelSizeProfile, string> = {
-  compact: "Compact",
-  standard: "Standard",
-  expanded: "Expanded",
+  compact: "ui.panels.appearancesettings.trackerSizeCompact",
+  standard: "ui.panels.appearancesettings.trackerSizeStandard",
+  expanded: "ui.panels.appearancesettings.trackerSizeExpanded",
 };
 /** Package buttons in the header look like its own icon buttons, and stay lit while their window is open. */
 export const TRACKER_HEADER_PACKAGE_BUTTON_CLASS =
@@ -97,9 +97,12 @@ export function TrackerSidebarHeader({
       : toolbarFocusIndex;
   const sizeIndex = Math.max(0, TRACKER_PANEL_SIZE_SEQUENCE.indexOf(sizeProfile));
   const nextSizeProfile = TRACKER_PANEL_SIZE_SEQUENCE[(sizeIndex + 1) % TRACKER_PANEL_SIZE_SEQUENCE.length]!;
-  const sizeLabel = TRACKER_PANEL_SIZE_LABELS[sizeProfile];
-  const nextSizeLabel = TRACKER_PANEL_SIZE_LABELS[nextSizeProfile];
-  const sizeTitle = `Tracker panel size: ${sizeLabel}. Click for ${nextSizeLabel}.`;
+  const sizeLabel = localizeUi(TRACKER_PANEL_SIZE_LABELS[sizeProfile]);
+  const nextSizeLabel = localizeUi(TRACKER_PANEL_SIZE_LABELS[nextSizeProfile]);
+  const sizeTitle = localizeUi("ui.trackerPanel.trackersidebarheader.panelSize", {
+    size: sizeLabel,
+    next: nextSizeLabel,
+  });
   const gaugesSelected = statDisplayMode === "gauges";
   const statDisplayTitle = localizeUi(
     gaugesSelected

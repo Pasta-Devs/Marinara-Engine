@@ -13,6 +13,7 @@ assert.deepEqual(openRouterModalities(" KREA/krea-2-medium-turbo "), ["image"]);
 assert.deepEqual(openRouterModalities("bytedance-seed/seedream-4.5"), ["image"]);
 assert.deepEqual(openRouterModalities(" BYTEDANCE-SEED/SEEDREAM-4.5-20251203 "), ["image"]);
 assert.deepEqual(openRouterModalities("google/gemini-3.1-flash-image-preview"), ["image", "text"]);
+assert.deepEqual(openRouterModalities("google/gemini-nano-banana-3"), ["image", "text"]);
 assert.equal(usesOpenRouterImagesApi(" krea/krea-2-medium "), true);
 assert.equal(usesOpenRouterImagesApi("bytedance-seed/seedream-4.5"), true);
 assert.equal(usesOpenRouterImagesApi("BYTEDANCE-SEED/SEEDREAM-4.5-20251203"), true);

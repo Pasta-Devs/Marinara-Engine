@@ -352,7 +352,7 @@ export function createSceneSessions(db: DB) {
         await chats.remove(sceneChat.id);
         return new SceneRefusal(
           originUpdate ? 409 : 404,
-          originUpdate ? "This Conversation already has an active Scene" : "Origin chat not found",
+          originUpdate ? "This Conversation already has an active scene" : "Origin chat not found",
         );
       }
 
@@ -527,7 +527,7 @@ export function createSceneSessions(db: DB) {
           ``,
           sceneText,
           ``,
-          // The Scene Summary prompt saved in the End Scene window, or the built-in default.
+          // The Scene Summary prompt saved in the End scene window, or the built-in default.
           resolveSceneSummaryPrompt(summarySettings),
         ].join("\n"),
       },

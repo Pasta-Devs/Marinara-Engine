@@ -64,6 +64,8 @@ final class InterfaceFiles {
     }
 
     private final Context context;
+    /** The APK's own interface, or a release channel's bundle (ChannelBundles). */
+    private final EngineFiles source;
     private final String origin;
     /** The app's own address, made from its id, such as https://net.marinaraengine.app. */
     private final String app;
@@ -71,11 +73,12 @@ final class InterfaceFiles {
     private final Map<String, String> common = new HashMap<>();
 
     /** @param origin the interface's origin, InterfaceServer's */
-    InterfaceFiles(Context context, String origin) throws IOException {
+    InterfaceFiles(Context context, String origin, EngineFiles source) throws IOException {
         this.context = context;
+        this.source = source;
         this.origin = origin;
         app = "https://" + context.getPackageName();
-        try (InputStream in = context.getAssets().open(HEADERS)) {
+        try (InputStream in = source.open(HEADERS)) {
             ByteArrayOutputStream text = new ByteArrayOutputStream();
             byte[] buffer = new byte[4096];
             for (int read; (read = in.read(buffer)) != -1;) text.write(buffer, 0, read);
@@ -139,7 +142,7 @@ final class InterfaceFiles {
 
     private InputStream open(String name) {
         try {
-            return context.getAssets().open(FOLDER + name);
+            return source.open(FOLDER + name);
         } catch (IOException e) {
             return null;
         }

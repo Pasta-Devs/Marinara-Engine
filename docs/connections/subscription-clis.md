@@ -65,7 +65,7 @@ When it is off, Claude uses its own default for your account. See [Claude Code p
 
 ### Fast mode
 
-**Fast mode → Use Claude Code fast-mode routing** is off by default. Leave it off. It asks Claude Code for a faster model tier, but the app says current models no longer offer one, so turning it on does nothing useful and can add overhead. If you try to turn it on, a dialog titled **Turn on fast mode?** appears. Click **Keep it off**.
+**Fast mode → Use Claude Code fast-mode routing** is off by default. Leave it off. It asks Claude Code for quicker replies from the same model. Not every model has a fast mode, and it can cost extra on top of your plan. The replies do not get better. If you try to turn it on, a dialog titled **Turn on fast mode?** appears. Click **Keep it off**.
 
 ### Diagnose model routing
 
@@ -79,7 +79,7 @@ Use **Diagnose model routing** when you asked for a large model such as Opus but
 
 This service uses your ChatGPT account through the Codex CLI. Marinara reads the local Codex login file and refreshes the session when it can. Every request in a chat carries the same cache key, so the service can reuse the unchanged start of your prompt, which spends less of your plan.
 
-To set how long Codex thinks before it answers, open **Edit model**, turn on **Use custom defaults for this model**, and pick a **Reasoning Effort**. It starts at **Default**, which keeps Codex's own level for the model. A chat can pick its own level in **Advanced Parameters**. The level in a preset does not change it. A Codex model used as a fallback follows only its own level, and agents on the model use the model's level. The levels you see match the ones available for the model you chose.
+To set how long Codex thinks before it answers, open **Edit model**, turn on **Use custom defaults for this model**, and pick a **Reasoning effort**. It starts at **Default**, which keeps Codex's own level for the model. A chat can pick its own level in **Advanced parameters**. The level in a preset does not change it. A Codex model used as a fallback follows only its own level, and agents on the model use the model's level. The levels you see match the ones available for the model you chose.
 
 ## Grok CLI (Subscription)
 

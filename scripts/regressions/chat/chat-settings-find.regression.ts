@@ -1,6 +1,6 @@
-// #9955: Chat Settings search. It finds sections by their title or help, and the settings inside them (nested ones
+// #9955: Chat settings search. It finds sections by their title or help, and the settings inside them (nested ones
 // too) from the catalog, best match first, only for the sections the open chat shows. Every catalog key must exist
-// in the English catalog, or a result would show a raw key. The jump, Quick Access and the pin buttons are covered in
+// in the English catalog, or a result would show a raw key. The jump, Quick access and the pin buttons are covered in
 // e2e/chat-settings-find.e2e.ts.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -43,8 +43,8 @@ await runNamedCases([
       assert.ok(first);
       assert.equal(first.label, "Character recollections");
       assert.equal(first.sectionId, "roleplay-memory-recall");
-      assert.deepEqual(first.path, ["Memory Recall"]);
-      assert.equal(first.setting?.shownBy, "Advanced Memory Recall");
+      assert.deepEqual(first.path, ["Memory recall"]);
+      assert.equal(first.setting?.shownBy, "Advanced memory recall");
     },
   },
   {
@@ -79,7 +79,7 @@ await runNamedCases([
       const weather = searchChatSettings("weather versions", roleplaySections, localize, roleplay);
       assert.equal(weather[0]?.setting?.card, "illustrator");
       assert.deepEqual(weather[0]?.path, ["Agents", "Illustrator"]);
-      // Generated Selfies belongs to Conversation's agents, and Game's sequential tasks to Game's.
+      // Generated selfies belongs to Conversation's agents, and Game's sequential tasks to Game's.
       assert.deepEqual(searchChatSettings("generated selfies", roleplaySections, localize, roleplay), []);
       assert.deepEqual(searchChatSettings("one at a time", roleplaySections, localize, roleplay), []);
       assert.deepEqual(searchChatSettings("", roleplaySections, localize, roleplay), []);
@@ -88,21 +88,21 @@ await runNamedCases([
   {
     name: "a row for a section every mode has shows only in the modes that show it, and Lite drops what it never shows",
     run: () => {
-      const functionCalling = [{ id: "function-calling", title: "Function Calling" }];
+      const functionCalling = [{ id: "function-calling", title: "Function calling" }];
       const dice = (mode: "roleplay" | "game") =>
         searchChatSettings("dice", functionCalling, localize, { mode }).map((result) => result.label);
-      // Enable Tool Use is in every mode (its description mentions dice rolls); the dice switches are Game's.
-      assert.deepEqual(dice("roleplay"), ["Enable Tool Use"]);
+      // Enable tool use is in every mode (its description mentions dice rolls); the dice switches are Game's.
+      assert.deepEqual(dice("roleplay"), ["Enable tool use"]);
       assert.ok(dice("game").includes("Narrate dice outcomes immediately"), dice("game").join(", "));
       const memory = (mode: "conversation" | "game") =>
-        searchChatSettings("advanced memory", [{ id: `${mode}-memory-recall`, title: "Memory Recall" }], localize, {
+        searchChatSettings("advanced memory", [{ id: `${mode}-memory-recall`, title: "Memory recall" }], localize, {
           mode,
         }).map((result) => result.label);
       assert.deepEqual(memory("conversation"), []);
-      assert.ok(memory("game").includes("Advanced Memory Recall"));
-      // Character recollections is Roleplay's alone; Game's Memory Recall never shows it.
+      assert.ok(memory("game").includes("Advanced memory recall"));
+      // Character recollections is Roleplay's alone; Game's Memory recall never shows it.
       assert.deepEqual(memory("game").includes("Character recollections"), false);
-      const summaries = [{ id: "conversation-automatic-summarization", title: "Automatic Summarization" }];
+      const summaries = [{ id: "conversation-automatic-summarization", title: "Automatic summarization" }];
       const semantic = (lite: boolean) =>
         searchChatSettings("semantic", summaries, localize, { mode: "conversation", lite }).length;
       assert.equal(semantic(false), 1);
@@ -119,7 +119,7 @@ await runNamedCases([
   {
     name: "a Conversation's link settings are found under the names they have for the linked chat's mode",
     run: () => {
-      const connected = [{ id: "conversation-connected-chats", title: "Connected Chats" }];
+      const connected = [{ id: "conversation-connected-chats", title: "Connected chats" }];
       const find = (query: string, linkedGame: boolean) =>
         searchChatSettings(query, connected, localize, { mode: "conversation", linkedGame }).map(
           (result) => result.label,

@@ -37,9 +37,9 @@ const MODE_OPTIONS: Array<{
   label: string;
   icon: typeof Palette;
 }> = [
-  { mode: "default", label: "Default", icon: Palette },
-  { mode: "chat", label: "Chat colors", icon: MessageSquareText },
-  { mode: "custom", label: "Custom", icon: Sparkles },
+  { mode: "default", label: "ui.ui.trackercardcolorcontrols.modeDefault", icon: Palette },
+  { mode: "chat", label: "ui.ui.trackercardcolorcontrols.modeChat", icon: MessageSquareText },
+  { mode: "custom", label: "ui.ui.trackercardcolorcontrols.modeCustom", icon: Sparkles },
 ];
 
 const FINISH_OPTIONS: Array<{
@@ -49,11 +49,19 @@ const FINISH_OPTIONS: Array<{
 }> = [
   {
     key: "materialBrightness",
-    label: "Material",
-    title: "Brightness of neutral and Surface card material",
+    label: "ui.ui.trackercardcolorcontrols.material",
+    title: "ui.ui.trackercardcolorcontrols.materialTitle",
   },
-  { key: "glowIntensity", label: "Glow", title: "Light from edges, portrait, stats, and nameplate" },
-  { key: "contrastIntensity", label: "Contrast", title: "Text readability and neutral panel separation" },
+  {
+    key: "glowIntensity",
+    label: "ui.ui.trackercardcolorcontrols.glow",
+    title: "ui.ui.trackercardcolorcontrols.glowTitle",
+  },
+  {
+    key: "contrastIntensity",
+    label: "ui.ui.trackercardcolorcontrols.contrast",
+    title: "ui.ui.trackercardcolorcontrols.contrastTitle",
+  },
 ];
 
 const FINISH_PRESETS: Array<{
@@ -62,18 +70,18 @@ const FINISH_PRESETS: Array<{
   finish: TrackerCardFinish;
 }> = [
   {
-    label: "Soft",
-    title: "Brighter material with gentle glow and mild separation",
+    label: "ui.ui.trackercardcolorcontrols.presetSoft",
+    title: "ui.ui.trackercardcolorcontrols.presetSoftTitle",
     finish: { materialBrightness: 54, glowIntensity: 24, contrastIntensity: 58 },
   },
   {
-    label: "Crisp",
-    title: "Neutral material with clearer edges and medium glow",
+    label: "ui.ui.trackercardcolorcontrols.presetCrisp",
+    title: "ui.ui.trackercardcolorcontrols.presetCrispTitle",
     finish: { materialBrightness: 50, glowIntensity: 46, contrastIntensity: 64 },
   },
   {
-    label: "Vivid",
-    title: "Darker material with strong glow and high contrast",
+    label: "ui.ui.trackercardcolorcontrols.presetVivid",
+    title: "ui.ui.trackercardcolorcontrols.presetVividTitle",
     finish: { materialBrightness: 44, glowIntensity: 82, contrastIntensity: 86 },
   },
 ];
@@ -90,25 +98,25 @@ const PAINT_OPACITY_OPTIONS: Array<{
     key: "nameColorOpacity",
     enabledKey: "displayEnabled",
     colorKey: "nameColor",
-    emptyText: "No display color set",
-    label: "Display",
-    title: "Names, readable field tint, and identity emphasis",
+    emptyText: "ui.ui.trackercardcolorcontrols.displayEmpty",
+    label: "ui.ui.trackercardcolorcontrols.display",
+    title: "ui.ui.trackercardcolorcontrols.displayTitle",
   },
   {
     key: "dialogueColorOpacity",
     enabledKey: "accentEnabled",
     colorKey: "dialogueColor",
-    emptyText: "No accent color set",
-    label: "Accent",
-    title: "Borders, icons, highlights, buttons, and glow",
+    emptyText: "ui.ui.trackercardcolorcontrols.accentEmpty",
+    label: "ui.ui.trackercardcolorcontrols.accent",
+    title: "ui.ui.trackercardcolorcontrols.accentTitle",
   },
   {
     key: "boxColorOpacity",
     enabledKey: "surfaceEnabled",
     colorKey: "boxColor",
-    emptyText: "No surface color — neutral card",
-    label: "Surface",
-    title: "Card body, panels, shelves, and field material",
+    emptyText: "ui.ui.trackercardcolorcontrols.surfaceEmpty",
+    label: "ui.ui.trackercardcolorcontrols.surface",
+    title: "ui.ui.trackercardcolorcontrols.surfaceTitle",
   },
 ];
 
@@ -118,10 +126,30 @@ const PORTRAIT_STAGE_BACKGROUND_OPTIONS: Array<{
   icon: typeof Palette;
   title: string;
 }> = [
-  { value: "ambient", label: "Ambient", icon: Layers, title: "Balanced color wash" },
-  { value: "spotlight", label: "Spotlight", icon: Circle, title: "Focused center glow" },
-  { value: "soft", label: "Haze", icon: Image, title: "Diffused portrait glow" },
-  { value: "plain", label: "Plain", icon: Square, title: "Quiet neutral stage" },
+  {
+    value: "ambient",
+    label: "ui.ui.trackercardcolorcontrols.stageAmbient",
+    icon: Layers,
+    title: "ui.ui.trackercardcolorcontrols.stageAmbientTitle",
+  },
+  {
+    value: "spotlight",
+    label: "ui.ui.trackercardcolorcontrols.stageSpotlight",
+    icon: Circle,
+    title: "ui.ui.trackercardcolorcontrols.stageSpotlightTitle",
+  },
+  {
+    value: "soft",
+    label: "ui.ui.trackercardcolorcontrols.stageHaze",
+    icon: Image,
+    title: "ui.ui.trackercardcolorcontrols.stageHazeTitle",
+  },
+  {
+    value: "plain",
+    label: "ui.ui.trackercardcolorcontrols.stagePlain",
+    icon: Square,
+    title: "ui.ui.trackercardcolorcontrols.stagePlainTitle",
+  },
 ];
 
 function getDisplayStyle(value: string | null | undefined) {
@@ -223,10 +251,11 @@ export function TrackerCardColorControls({
   const portraitStageBackground = getTrackerCardPortraitStageBackground(config);
   const effectiveColors = getEffectiveColors(mode, config, chatColors);
   const [collapsed, setCollapsed] = useState(false);
-  const modeLabel = MODE_OPTIONS.find((option) => option.mode === mode)?.label ?? "Chat colors";
+  const modeLabel =
+    MODE_OPTIONS.find((option) => option.mode === mode)?.label ?? "ui.ui.trackercardcolorcontrols.modeChat";
   const portraitStageBackgroundLabel =
-    PORTRAIT_STAGE_BACKGROUND_OPTIONS.find((option) => option.value === portraitStageBackground)?.label ?? "Ambient";
-  const finishSummary = `${finish.materialBrightness}/${finish.glowIntensity}/${finish.contrastIntensity}`;
+    PORTRAIT_STAGE_BACKGROUND_OPTIONS.find((option) => option.value === portraitStageBackground)?.label ??
+    "ui.ui.trackercardcolorcontrols.stageAmbient";
   const paintOpacitySummary = getPaintOpacitySummary(paintOpacity, paintEnabled);
 
   const updateMode = (nextMode: TrackerCardColorMode) => {
@@ -279,7 +308,11 @@ export function TrackerCardColorControls({
         className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1 rounded-lg px-1 py-0.5 text-left transition-colors hover:bg-[var(--accent)]/20 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--primary)]/60"
       >
         <h4 className="min-w-0 truncate text-xs font-semibold text-[var(--foreground)]">
-          {entityLabel} {localizeUi("ui.characters.characterlibraryview.card")}
+          {localizeUi(
+            entityLabel === "Persona"
+              ? "ui.ui.trackercardcolorcontrols.personaCard"
+              : "ui.ui.trackercardcolorcontrols.characterCard",
+          )}
         </h4>
         <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
           <span
@@ -303,8 +336,13 @@ export function TrackerCardColorControls({
           />
         </div>
         <p className="col-span-2 text-[0.625rem] text-[var(--muted-foreground)]">
-          {modeLabel}, {portraitStageBackgroundLabel.toLowerCase()}{" "}
-          {localizeUi("ui.ui.trackercardcolorcontrols.stageFinishMGC")} {finishSummary}.
+          {localizeUi("ui.ui.trackercardcolorcontrols.colorsSummary", {
+            mode: localizeUi(modeLabel),
+            stage: localizeUi(portraitStageBackgroundLabel),
+            material: finish.materialBrightness,
+            glow: finish.glowIntensity,
+            contrast: finish.contrastIntensity,
+          })}
         </p>
       </button>
 
@@ -328,7 +366,7 @@ export function TrackerCardColorControls({
                       className="flex-auto"
                     >
                       {selected ? <Check size="0.75rem" /> : <Icon size="0.75rem" />}
-                      <span className="truncate">{option.label}</span>
+                      <span className="truncate">{localizeUi(option.label)}</span>
                     </SettingsButton>
                   );
                 })}
@@ -347,14 +385,14 @@ export function TrackerCardColorControls({
                   return (
                     <SettingsButton
                       key={option.value}
-                      title={option.title}
+                      title={localizeUi(option.title)}
                       onClick={() => updatePortraitStageBackground(option.value)}
                       disabled={disabled}
                       aria-pressed={selected}
                       className="flex-auto"
                     >
                       {selected ? <Check size="0.75rem" /> : <Icon size="0.75rem" />}
-                      <span className="truncate">{option.label}</span>
+                      <span className="truncate">{localizeUi(option.label)}</span>
                     </SettingsButton>
                   );
                 })}
@@ -377,13 +415,13 @@ export function TrackerCardColorControls({
                   return (
                     <SettingsButton
                       key={preset.label}
-                      title={preset.title}
+                      title={localizeUi(preset.title)}
                       onClick={() => updateFinishPreset(preset.finish)}
                       disabled={disabled}
                       aria-pressed={selected}
                       className="flex-auto"
                     >
-                      {preset.label}
+                      {localizeUi(preset.label)}
                     </SettingsButton>
                   );
                 })}
@@ -397,17 +435,17 @@ export function TrackerCardColorControls({
                   <label
                     key={option.key}
                     className="grid min-w-0 grid-cols-[3.45rem_minmax(0,1fr)_2rem] items-center gap-1.5 rounded-md bg-[var(--background)]/24 px-1.5 py-1 ring-1 ring-[var(--border)]/25"
-                    title={option.title}
+                    title={localizeUi(option.title)}
                   >
                     <span className="truncate text-[0.5625rem] font-semibold text-[var(--foreground)]/80">
-                      {option.label}
+                      {localizeUi(option.label)}
                     </span>
                     <Slider
                       aria-label={localizeUi("ui.ui.customemojitagbutton.value1Value2", {
-                        value1: option.label,
-                        value2: option.title,
+                        value1: localizeUi(option.label),
+                        value2: localizeUi(option.title),
                       })}
-                      title={option.title}
+                      title={localizeUi(option.title)}
                       min={0}
                       max={100}
                       value={value}
@@ -446,27 +484,29 @@ export function TrackerCardColorControls({
                       className="grid min-w-0 grid-cols-[minmax(5rem,auto)_minmax(0,1fr)_2.1rem] items-center gap-1 rounded-md bg-[var(--background)]/18 px-1 py-0.5"
                       title={
                         channelEnabled
-                          ? option.title
-                          : localizeUi("ui.ui.trackercardcolorcontrols.value1ChannelIsOff", { value1: option.label })
+                          ? localizeUi(option.title)
+                          : localizeUi("ui.ui.trackercardcolorcontrols.value1ChannelIsOff", {
+                              value1: localizeUi(option.label),
+                            })
                       }
                     >
                       <span className="flex min-w-0 items-center gap-1.5">
                         <span className="min-w-0 truncate text-[0.5625rem] text-[var(--muted-foreground)]">
-                          {option.label}
+                          {localizeUi(option.label)}
                         </span>
                         <ChannelToggle
                           checked={channelEnabled}
                           disabled={disabled}
-                          label={option.label}
+                          label={localizeUi(option.label)}
                           onChange={(checked) => updatePaintEnabled(option.enabledKey, checked)}
                         />
                       </span>
                       <Slider
                         aria-label={localizeUi("ui.ui.customemojitagbutton.value1Value2", {
-                          value1: option.label,
-                          value2: option.title,
+                          value1: localizeUi(option.label),
+                          value2: localizeUi(option.title),
                         })}
-                        title={option.title}
+                        title={localizeUi(option.title)}
                         min={0}
                         max={100}
                         value={sliderEnabled ? value : 0}
@@ -514,14 +554,14 @@ export function TrackerCardColorControls({
                         onChange={(color) => updateCustomColor(option.colorKey, color)}
                         gradient
                         compact
-                        label={option.label}
-                        emptyText={option.emptyText}
-                        helpText={option.title}
+                        label={localizeUi(option.label)}
+                        emptyText={localizeUi(option.emptyText)}
+                        helpText={localizeUi(option.title)}
                         headerAction={
                           <ChannelToggle
                             checked={channelEnabled}
                             disabled={disabled}
-                            label={option.label}
+                            label={localizeUi(option.label)}
                             onChange={(checked) => updatePaintEnabled(option.enabledKey, checked)}
                           />
                         }
@@ -529,7 +569,7 @@ export function TrackerCardColorControls({
                       <label className="grid min-w-0 gap-1">
                         <span className="flex min-w-0 items-center justify-between gap-2 text-[0.5625rem] text-[var(--muted-foreground)]">
                           <span className="min-w-0 truncate">
-                            {option.label} {localizeUi("ui.ui.trackercardcolorcontrols.strength")}
+                            {localizeUi(option.label)} {localizeUi("ui.ui.trackercardcolorcontrols.strength")}
                           </span>
                           <span className="shrink-0 font-mono tabular-nums">
                             {getChannelValueLabel(channelEnabled, hasCustomPaint, value)}
@@ -537,10 +577,10 @@ export function TrackerCardColorControls({
                         </span>
                         <Slider
                           aria-label={localizeUi("ui.ui.customemojitagbutton.value1Value2", {
-                            value1: option.label,
-                            value2: option.title,
+                            value1: localizeUi(option.label),
+                            value2: localizeUi(option.title),
                           })}
-                          title={option.title}
+                          title={localizeUi(option.title)}
                           min={0}
                           max={100}
                           value={sliderEnabled ? value : 0}

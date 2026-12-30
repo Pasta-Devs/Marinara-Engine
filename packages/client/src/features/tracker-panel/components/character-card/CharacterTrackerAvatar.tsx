@@ -31,7 +31,10 @@ export function CharacterTrackerAvatar({
   onToggleEmojiLock?: () => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
-  const characterName = visibleText(character.name, "character");
+  const characterName = visibleText(
+    character.name,
+    localizeUi("ui.trackerPanel.charactertrackercard.unnamedCharacter"),
+  );
   return (
     <div className={cn("relative shrink-0", avatarSize)}>
       <button

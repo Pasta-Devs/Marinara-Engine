@@ -181,8 +181,12 @@ The aim: work status is visible from the start, and a PR is ready for review as 
   - Write hints as whole sentences with a named subject. No dangling "it", "they", "one" or "ones" that the reader has to resolve.
   - Address the reader directly: "Leave blank to use the area's level.", not "Left empty, it is the level of the land around."
   - No inverted word order, proverb-like lines, or fragments joined by commas or colons.
-  - Labels are short nouns ("Vision range"). Buttons are a verb and a noun without "the" ("Delete map", not "Remove the map").
-  - Say what happens and when. Errors say what is wrong, then how to fix it. If a hint only repeats its label, drop it.
+  - Labels are short nouns ("Vision range"). A switch label names the feature, so that on means you get it ("Message timestamps"): never start it with "Disable", "Hide", "Don't" or "Enable".
+  - Buttons are a verb and a noun without "the" ("Delete map", not "Remove the map"), never a bare "OK", "Confirm" or "Yes" for an action.
+  - Say what happens and when. Errors say what is wrong, then how to fix it, and a failure starts with "Couldn't": "Couldn't save the chat. Check your connection and try again." If a hint only repeats its label, drop it.
+  - Write "…", not three dots.
+  - Use sentence case in every interface text, names of features included: "Reset to default", "Tracker panel", "Game mode". Names of people, products, agents and packages keep their capitals, and so do the modes Conversation, Roleplay and Game. Buttons quoted from other apps stay as they are there.
+  - `pnpm localization:check` fails on a new text with such a switch label, a bare "OK", "Confirm" or "Yes", "Failed to" at the start, or three dots. Where `.agents/skills/impeccable/reference/ux-writing.md` says something else, these rules win.
 - Some English is matched back to its `en.json` template: the fight notes in `packages/shared/src/features/ruleset-combat/notes.ts` (the server writes the English, the client parses it back) and the refusal fallbacks in `ruleset-combat-director.service.ts`. Change those together with the locale file. Leave prompt text the Game Master reads alone unless the task is about the prompt.
 - Community locale files are intentionally partial: update only translations the contributor can responsibly supply, and let missing keys fall back to English. Never touch every locale merely to copy English or satisfy key parity.
 - Do not translate model prompts or user-authored content, which are not UI copy.

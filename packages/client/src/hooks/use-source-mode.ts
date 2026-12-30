@@ -4,6 +4,7 @@ import type { SourceModeReply, SourceModeState } from "@marinara-engine/shared";
 import { api, ApiError } from "../lib/api-client";
 import { useAppIcon } from "../lib/app-icon";
 import { sourceModeKeys } from "../lib/query-keys";
+import { useAppChannel } from "./use-app-channel";
 import { useDesktopChannel } from "./use-desktop-channel";
 import { useServerIsDesktopApp } from "./use-update-channel";
 
@@ -54,13 +55,15 @@ export function useHiddenSettings(): ReadonlySet<string> {
   // The desktop app has release channels of its own once its shell says so (DesktopChannelSettings).
   const hasDesktopChannels = useDesktopChannel() !== undefined;
   const hasAppIcon = useAppIcon() !== "";
+  // A copy of the Android app from Google Play has none (PhoneChannelSettings draws nothing for it).
+  const storeInstall = useAppChannel()?.reason === "store_install";
   return useMemo(
     () =>
       new Set([
-        ...(serverIsDesktopApp && !hasDesktopChannels ? ["release-channel"] : []),
+        ...((serverIsDesktopApp && !hasDesktopChannels) || storeInstall ? ["release-channel"] : []),
         ...(hasSourceMode ? [] : ["source-mode"]),
         ...(hasAppIcon ? [] : ["app-icon"]),
       ]),
-    [serverIsDesktopApp, hasDesktopChannels, hasSourceMode, hasAppIcon],
+    [serverIsDesktopApp, hasDesktopChannels, storeInstall, hasSourceMode, hasAppIcon],
   );
 }

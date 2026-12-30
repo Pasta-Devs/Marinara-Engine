@@ -6,6 +6,7 @@ import {
   GENERATIVE_AUDIO_SOURCES,
   IMAGE_GENERATION_SOURCES,
   IMAGE_SOURCE_VENDOR,
+  imageServiceEnd,
   NATIVE_DECISION_SOURCES,
   VIDEO_GENERATION_SOURCES,
   isChatProvider,
@@ -27,9 +28,9 @@ export type ServiceId = APIProvider | DeviceService | MediaServiceId | HostedSer
 /** The experimental built-in decision model: its tile under "Other" opens its own installer. */
 export const DECISION_BUILTIN = "decision_builtin";
 /**
- * Online OpenAI-compatible services, set up as a custom address with the service's own key: LinkAPI (Marinara's
- * sponsor) and the free volunteer networks AI Horde and BeaverNet. `anonymousKey` fills the key field of a service
- * that also answers without an account.
+ * Online OpenAI-compatible services, set up as a custom address with the service's own key: LinkAPI and the free
+ * volunteer networks AI Horde and BeaverNet. `anonymousKey` fills the key field of a service that also answers
+ * without an account.
  */
 export type HostedServiceId = "linkapi" | "aihorde" | "beavernet";
 export type HostedService = {
@@ -199,11 +200,19 @@ export const isDecisionModel = (row: { decision?: true }) => !!row.decision;
  */
 export const NATIVE_DECISION_SOURCE: Partial<Record<ServiceId, DecisionSource>> = NATIVE_DECISION_SOURCES;
 /** Speech a chat service's own key buys, as the audio source that speaks to its address. */
-export const SPEECH_SOURCE: Partial<Record<APIProvider, string>> = { openai: "openai", xai: "xai", nanogpt: "openai" };
+export const SPEECH_SOURCE: Partial<Record<APIProvider, string>> = {
+  openai: "openai",
+  xai: "xai",
+  nanogpt: "openai",
+  openrouter: "openai",
+  mistral: "openai",
+};
 /** Jobs a chat service's Connection also does with its key: decision (chat with log-probabilities) and voice. */
 export const jobKindsOf = (service: ServiceId): Kind[] => [
   ...(speaksOpenAIChat(service) || NATIVE_DECISION_SOURCE[service] ? (["decision"] as const) : []),
-  ...(SPEECH_SOURCE[service as APIProvider] ? (["voice"] as const) : []),
+  // OpenAI switches its voice models off on January 6, 2027, so its own tile no longer offers Voice. An OpenAI
+  // Connection at another server's address still does, from the pickers.
+  ...(SPEECH_SOURCE[service as APIProvider] && service !== "openai" ? (["voice"] as const) : []),
 ];
 export const kindsOf = (service: ServiceId): Kind[] => {
   const media = mediaBackendOf(service);
@@ -255,7 +264,10 @@ const ALL_SERVICE_GROUPS: ServiceGroupDefinition[] = [
     services: [
       ...(["xai", "mistral", "cohere", "deepseek", "zai", "arli", "aihorde", "beavernet"] as const),
       "google_vertex",
-      ...MEDIA_BACKENDS.filter((backend) => !isSelfHosted(backend)).map((backend) => backend.id),
+      // An image service that ended, or is about to, stays in MEDIA_BACKENDS for the Connections that have it.
+      ...MEDIA_BACKENDS.filter((backend) => !isSelfHosted(backend) && !imageServiceEnd(backend.source, "")).map(
+        (backend) => backend.id,
+      ),
       "tts",
       "stt",
       DECISION_BUILTIN,

@@ -1,4 +1,5 @@
 import { isConcurrencyLimitError } from "./generation-parameter-errors";
+import { translate } from "../localization/i18n";
 
 export type IllustratorRetryTarget = "illustration" | "background";
 
@@ -30,38 +31,38 @@ function classifyAgentFailureReason(error: string | null | undefined): string | 
     (/\b(context|prompt|input)\b/.test(value) &&
       /\b(limit|length|window|too long|max(?:imum)? tokens?|tokens? limit)\b/.test(value))
   ) {
-    return "Context limit";
+    return translate("agents.failure.contextLimit");
   }
   if (/\b(timed?\s*out|timeout|etimedout|deadline|aborted|aborterror)\b/.test(value)) {
-    return "Timeout";
+    return translate("agents.failure.timeout");
   }
   if (/\b(refus(?:ed|al)|reject(?:ed|ion)|blocked|content policy|safety|moderation)\b/.test(value)) {
-    return "Rejection";
+    return translate("agents.failure.rejection");
   }
   if (/\b(unauthorized|forbidden|invalid api key|api key|401|403|permission|credential|auth)\b/.test(value)) {
-    return "Authentication";
+    return translate("agents.failure.authentication");
   }
   if (isConcurrencyLimitError(value)) {
-    return "Concurrency limit";
+    return translate("agents.failure.concurrencyLimit");
   }
   if (/\b(rate limit|too many requests|quota|429)\b/.test(value)) {
-    return "Rate limit";
+    return translate("agents.failure.rateLimit");
   }
   if (/\b(network|fetch failed|econn|enotfound|dns|socket|connection|connect)\b/.test(value)) {
-    return "Connection";
+    return translate("chat.settingsProfile.builder.slot.conn");
   }
   if (/\b(json|parse|schema|invalid response|malformed)\b/.test(value)) {
-    return "Invalid response";
+    return translate("agents.failure.invalidResponse");
   }
   if (/\btool\b/.test(value)) {
-    return "Tool error";
+    return translate("agents.failure.toolError");
   }
 
   return null;
 }
 
 export function toAgentFailure(raw: RawAgentFailure): AgentFailure {
-  const fallbackName = raw.agentType.trim() || "Agent";
+  const fallbackName = raw.agentType.trim() || translate("agents.failure.agent");
   const agentName = raw.agentName?.trim() || fallbackName;
   const error = raw.error?.trim() || null;
 
@@ -104,19 +105,19 @@ export function formatAgentFailureTitle(failure: AgentFailure): string {
 export function formatAgentFailureDetail(failure: AgentFailure): string {
   if (failure.reasonLabel && failure.error) return `${failure.reasonLabel}: ${failure.error}`;
   if (failure.reasonLabel) return failure.reasonLabel;
-  return failure.error ?? "No error details were provided.";
+  return failure.error ?? translate("agents.failure.noDetails");
 }
 
 export function formatAgentFailuresToast(failures: AgentFailure[]): string {
-  if (failures.length === 0) return "Agent retry failed.";
+  if (failures.length === 0) return translate("agents.failure.retryFailed");
 
   if (failures.length === 1) {
     const failure = failures[0]!;
     const detail = formatAgentFailureDetail(failure);
-    return `${failure.agentName} failed: ${detail}. Use Retry Failed Agents in the Agents menu to try again.`;
+    return translate("agents.failure.one", { name: failure.agentName, detail });
   }
 
   const visible = failures.slice(0, 3).map(formatAgentFailureTitle).join(", ");
-  const remaining = failures.length > 3 ? `, +${failures.length - 3} more` : "";
-  return `${failures.length} agents failed: ${visible}${remaining}. Use Retry Failed Agents in the Agents menu to try again.`;
+  const remaining = failures.length > 3 ? `, ${translate("ui.app.banner.more", { count: failures.length - 3 })}` : "";
+  return translate("agents.failure.many", { count: failures.length, names: `${visible}${remaining}` });
 }

@@ -51,7 +51,7 @@ If you remove an agent, its section goes away and your unlocks are kept. If you 
 ## Turn achievements on or off
 
 1. Open **Settings → General**.
-2. In the **App Behavior** section, turn the **Achievements** toggle on or off. It is on by default.
+2. In the **App behavior** section, turn the **Achievements** toggle on or off. It is on by default.
 
 - On: the bookmark and window are available, and a pop-up appears when something unlocks.
 - Off: the bookmark, widget and pop-ups are hidden. The app still records unlocks in the background, so nothing is lost when you turn it back on.

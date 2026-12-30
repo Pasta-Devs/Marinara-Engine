@@ -6,7 +6,7 @@ import { seedUIState } from "./ui-state-fixture.js";
 
 /**
  * A setting's art and music, on screen. A cyberpunk fight makes none of the bundled
- * fantasy sounds while a game without a setting kit still does, and the Game Assets panel names the
+ * fantasy sounds while a game without a setting kit still does, and the Game assets panel names the
  * open game's family.
  */
 
@@ -114,7 +114,7 @@ test("a cyberpunk fight makes none of the bundled fantasy sounds", async ({ page
   }
 });
 
-test("the Game Assets panel names the open game's setting family @desktop-only", async ({ page, request }) => {
+test("the Game assets panel names the open game's setting family @desktop-only", async ({ page, request }) => {
   test.setTimeout(120_000);
   const chatId = await classicFight(request, "space_opera");
   try {

@@ -25,7 +25,7 @@ A release can have two Android files, and they are separate apps.
 - `marinara-engine-android-app.apk` is the Android app. It runs Marinara on the phone by itself. Use this one.
 - `marinara-engine-android.apk` is the Termux APK, the earlier way. It opens a Marinara that runs in Termux, and it can set up Termux for you. See [Android installation with Termux](installation/android-termux.md).
 
-In the Termux APK, the launcher offers **Open in browser**, **Retry connection** and **Install / Start Marinara**. To change your choice later, use **Settings → General → App Behavior → Open Android launcher (app or browser)**. Older APKs sign in manually at `/android-login`.
+In the Termux APK, the launcher offers **Open in browser**, **Retry connection** and **Install / Start Marinara**. To change your choice later, use **Settings → General → App behavior → Open Android launcher (app or browser)**. Older APKs sign in manually at `/android-login`.
 
 ## Can I keep using the Windows installer, the start scripts or Termux?
 
@@ -45,13 +45,13 @@ See [Getting Started with Marinara Engine](home/welcome.md#choose-a-chat-mode) t
 
 ## How do I change the timezone used by Conversation schedules?
 
-Open a Conversation, then choose **Schedule timezone** in Chat Settings. **Use device** resets it to your device's timezone. It is one global setting for all Conversation chats and syncs to other devices on the same server. See [Conversation Mode: Getting Started](conversation/getting-started.md).
+Open a Conversation, then choose **Schedule timezone** in Chat settings. **Use device** resets it to your device's timezone. It is one global setting for all Conversation chats and syncs to other devices on the same server. See [Conversation Mode: Getting Started](conversation/getting-started.md).
 
 ## Does each Conversation chat have its own schedule?
 
-No. A schedule belongs to the character, so every Conversation chat with that character uses it. Edit it in **Character Editor → Convo → Weekly schedule**.
+No. A schedule belongs to the character, so every Conversation chat with that character uses it. Edit it in **Character editor → Convo → Weekly schedule**.
 
-To get instant replies in one chat, turn **Schedules** off in that chat's Chat Settings. A manual status override such as **dnd** still applies, and it belongs to the character in every chat. Use **clear** to remove it.
+To get instant replies in one chat, turn **Schedules** off in that chat's Chat settings. A manual status override such as **dnd** still applies, and it belongs to the character in every chat. Use **clear** to remove it.
 
 ## Do I need an API key to use Marinara?
 
@@ -69,29 +69,29 @@ Marinara is free. You pay what your AI service charges. Some options cost nothin
 
 ## Are my API keys safe?
 
-Yes. Every API key is encrypted with AES-256 before it is saved. Account and profile exports leave secret values out, so re-enter your keys after you use **Import Profile**, including on a full backup ZIP. A full backup ZIP holds the encrypted records and the key file that unlocks them, so keep it private. See [Backing Up and Restoring](data/backup-and-restore.md).
+Yes. Every API key is encrypted with AES-256 before it is saved. Account and profile exports leave secret values out, so re-enter your keys after you use **Import profile**, including on a full backup ZIP. A full backup ZIP holds the encrypted records and the key file that unlocks them, so keep it private. See [Backing Up and Restoring](data/backup-and-restore.md).
 
 ## What is a character card?
 
-A character card is the saved profile of an AI character: name, avatar, personality, backstory and greeting. You make cards in the **Character Editor** or import them from other apps. See [Creating and Editing Characters](characters/creating-and-editing-characters.md).
+A character card is the saved profile of an AI character: name, avatar, personality, backstory and greeting. You make cards in the **Character editor** or import them from other apps. See [Creating and Editing Characters](characters/creating-and-editing-characters.md).
 
 ## What is a lorebook, and how do I use one with several characters?
 
 A lorebook is a set of world facts. Each entry is added to the prompt only when its trigger words appear in the chat. You can:
 
-1. Fill in **Linked Characters** or **Linked Personas** in the lorebook editor. It then works in any chat with them.
-2. Open **Chat Settings → Lorebooks → Add Lorebook** to attach it to one chat.
+1. Fill in **Linked characters** or **Linked personas** in the lorebook editor. It then works in any chat with them.
+2. Open **Chat settings → Lorebooks → Add lorebook** to attach it to one chat.
 3. Limit single entries to certain characters.
 
 See [Lorebooks](lorebooks/overview.md).
 
 ## What is an agent?
 
-An agent is an optional AI helper that runs during a chat to do a focused job, such as tracking the scene or adding maps. Fresh installs have none. Open **Agents → Agent Organizer**, pick one and install it. Then turn it on per chat in **Chat Settings**. See [Agents](agents/agents-overview.md).
+An agent is an optional AI helper that runs during a chat to do a focused job, such as tracking the scene or adding maps. Fresh installs have none. Open **Agents → Agent organizer**, pick one and install it. Then turn it on per chat in **Chat settings**. See [Agents](agents/agents-overview.md).
 
 ## How do I set up Noodle?
 
-Noodle is a local, fictional social network for your characters. Install **Noodle** from **Agents → Agent Organizer**, restart Marinara when asked, then open **Home → Noodle**. See [Noodle: The In-App Social Timeline](agents/noodle.md).
+Noodle is a local, fictional social network for your characters. Install **Noodle** from **Agents → Agent organizer**, restart Marinara when asked, then open **Home → Noodle**. See [Noodle: The In-App Social Timeline](agents/noodle.md).
 
 ## Why does my character not reply?
 
@@ -99,15 +99,15 @@ Usually the chat has no account or model, the API key is wrong, or the account i
 
 ## Why doesn't my character remember earlier messages?
 
-Models can read only a limited amount of text at once, so old messages drop out of long chats. Two tools help. **Memory Recall** brings relevant older messages back, and summaries compress old messages into recaps. Both are in **Chat Settings**. For long Roleplay chats, use **Advanced Memory Recall** in **Chat Settings → Memory Recall**. See [Memory and Summaries](agents/memory.md).
+Models can read only a limited amount of text at once, so old messages drop out of long chats. Two tools help. **Memory recall** brings relevant older messages back, and summaries compress old messages into recaps. Both are in **Chat settings**. For long Roleplay chats, use **Advanced memory recall** in **Chat settings → Memory recall**. See [Memory and Summaries](agents/memory.md).
 
 ## How do I back up my data?
 
-Open **Settings → Data → Backup & Restore** and click **Download Backup**. This saves a `.zip` of your data and uploads. To restore, click **Import Profile (JSON/ZIP)** in the same topic. The same section can run a daily, weekly or monthly backup. See [Backing Up and Restoring](data/backup-and-restore.md).
+Open **Settings → Data → Backup & restore** and click **Download backup**. This saves a `.zip` of your data and uploads. To restore, click **Import profile (JSON/ZIP)** in the same topic. The same section can run a daily, weekly or monthly backup. See [Backing Up and Restoring](data/backup-and-restore.md).
 
 ## How do extensions work, and can I import third-party code?
 
-Only Professor Mari creates Personal Extension drafts by default. A draft starts off, and you approve its exact code before it runs. Third-party imports are hidden until the host sets `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env` and you accept the warning under **Settings → Advanced → Danger Zone**. When Marinara runs on your phone or tablet in the Android app or the iPhone and iPad app, extensions from other people do not run. Connect the app to a Marinara on a computer to use them. See [Personal Extensions](extending/personal-extensions.md).
+Only Professor Mari creates personal extension drafts by default. A draft starts off, and you approve its exact code before it runs. Third-party imports are hidden until the host sets `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env` and you accept the warning under **Settings → Advanced → Danger zone**. When Marinara runs on your phone or tablet in the Android app or the iPhone and iPad app, extensions from other people do not run. Connect the app to a Marinara on a computer to use them. See [Personal Extensions](extending/personal-extensions.md).
 
 ## Where is my data stored?
 
@@ -121,13 +121,13 @@ No. Updating keeps your characters, chats and settings. Make a backup first anyw
 
 Professor Mari is the built-in assistant on the Home screen. She explains the app and creates or edits characters, personas, lorebooks and presets when you ask. Each change shows a card with **Undo**. See [Professor Mari](home/professor-mari.md).
 
-## What is the Storyboard Agent, and how do I use it in Game Mode?
+## What is the Storyboard agent, and how do I use it in Game mode?
 
-It turns finished story text into images. Install **Storyboard** from **Agents → Agent Organizer**, then turn it on in the chat. See the [Storyboard Agent Guide](game/storyboard.md).
+It turns finished story text into images. Install **Storyboard** from **Agents → Agent organizer**, then turn it on in the chat. See the [Storyboard Agent Guide](game/storyboard.md).
 
 ## Can characters talk out loud in a call?
 
-Yes, in Conversation mode. Install **Calls** from **Agents → Agent Organizer**. You also need a model on the **Voice** job in **Connections**. See [Calls](conversation/calls.md) for the steps, including speech recognition for your microphone.
+Yes, in Conversation mode. Install **Calls** from **Agents → Agent organizer**. You also need a model on the **Voice** job in **Connections**. See [Calls](conversation/calls.md) for the steps, including speech recognition for your microphone.
 
 ## Can Marinara generate images?
 
@@ -135,7 +135,7 @@ Yes. Add an image generation account, such as **Pollinations** (no key needed) o
 
 ## How do I read the documentation inside the app?
 
-On the Home screen, click **Documentation** in the bookmarks. On a phone, open the bookmarks menu first. In the Home FAQ, you can also click **Open Documentation**.
+On the Home screen, click **Documentation** in the bookmarks. On a phone, open the bookmarks menu first. In the Home FAQ, you can also click **Open documentation**.
 
 ## Where do I get help or report a bug?
 

@@ -39,7 +39,7 @@ export const OrganizerContext = createContext<OrganizerActions | null>(null);
 
 export function useOrganizer(): OrganizerActions {
   const actions = useContext(OrganizerContext);
-  if (!actions) throw new Error("useOrganizer must be used inside the Agent Organizer");
+  if (!actions) throw new Error("useOrganizer must be used inside the Agent organizer");
   return actions;
 }
 

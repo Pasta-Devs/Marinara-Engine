@@ -13,9 +13,9 @@ If you are new to Noodle, read [Noodle: The In-App Social Timeline](noodle.md) f
 | Page | Sections |
 | --- | --- |
 | **General** | [Refresh](#refresh), [Translation](#translation) |
-| **Timeline** | [Activity](#activity), [Image Generation](#image-generation) |
-| **Participants** | [Invites](#invites), [Random users](#random-users) (**Ambient Profiles**), [Active Accounts](#active-accounts) |
-| **Advanced** | **Noodle Prompt**, [Image Understanding](#image-understanding), [Timeline Writing](#timeline-writing), [World / Lore](#world--lore), [Carryover](#carryover), [Reset Noodle](#reset-noodle) |
+| **Timeline** | [Activity](#activity), [Image generation](#image-generation) |
+| **Participants** | [Invites](#invites), [Random users](#random-users) (**Ambient profiles**), [Active accounts](#active-accounts) |
+| **Advanced** | **Noodle prompt**, [Image understanding](#image-understanding), [Timeline writing](#timeline-writing), [World / lore](#world--lore), [Carryover](#carryover), [Reset Noodle](#reset-noodle) |
 
 All Noodle settings are global. They apply to every persona and chat. Changes save as you make them. A full list of defaults is in [Settings and defaults](#settings-and-defaults).
 
@@ -36,15 +36,15 @@ Automatic refreshes run inside the server, so the Noodle page can be closed, but
 
 **Translate posts automatically** (default **off**) shows a translation under every post and comment your personas did not write, without clicking **Translate** on each. Noodle uses the translator defaults saved from a chat's **Translation** settings (**Save translator defaults**). Without saved defaults it uses Google Translate into English. See [Message Translation](../integrations/message-translation.md). Text already in the target language gets no extra copy, a translation you hide stays hidden, and turning the switch off stops translations still waiting.
 
-Translations are kept in this browser, whether automatic or made with **Translate**. They return after a refresh, leaving Noodle or reloading. Another device, or a browser with cleared data, translates again. **Reset Noodle Timeline** also forgets them.
+Translations are kept in this browser, whether automatic or made with **Translate**. They return after a refresh, leaving Noodle or reloading. Another device, or a browser with cleared data, translates again. **Reset Noodle timeline** also forgets them.
 
 ## Invites
 
 **Invites** chooses which characters can take part in a refresh.
 
 - **Professor Mari participates**: default **on**. Turn it off to hide her from account discovery and exclude her from new posts, replies, reactions, mentions, profile generation and chat carryover. Existing history stays, and turning it on again restores her account.
-- **Characters to Invite**: a search box that filters both the folder list and the character list.
-- **Add from Folder**: expands your character folders. Check one or more, then click the invite button at the bottom. Its label reads **Select folders to invite** when nothing is checked, **Selected folder characters are invited** when all are already invited, and **Invite N characters** when there are new ones.
+- **Characters to invite**: a search box that filters both the folder list and the character list.
+- **Add from folder**: expands your character folders. Check one or more, then click the invite button at the bottom. Its label reads **Select folders to invite** when nothing is checked, **Selected folder characters are invited** when all are already invited, and **Invite N characters** when there are new ones.
 - **Characters**: every character in your library. Each row has an invite or remove button and a status: **Invited**, **Included by folder** or **Not invited**.
 
 Inviting from a folder is a one-time bulk action, not a live sync. Characters you add to the folder later are not invited automatically.
@@ -55,11 +55,11 @@ Random users are six built-in ambient accounts that are not from your library: T
 
 Turn them on with the **Random users** row at the top of the **Characters** list in **Invites**. It is **off** by default and reads **Ambient fake profiles** when off and **Enabled** when on. When on, they can post, like, repost, reply and follow during a refresh. They can never be followed.
 
-**Ambient Profiles** on the **Participants** page lets you edit these identities or generate a different set. Rerolling keeps posts and relationships but removes profile images.
+**Ambient profiles** on the **Participants** page lets you edit these identities or generate a different set. Rerolling keeps posts and relationships but removes profile images.
 
-## Active Accounts
+## Active accounts
 
-**Active Accounts** sets how many eligible accounts take part in one refresh. Eligible accounts are your invited characters, folder-included characters and random users, if on. Your active persona is always eligible on top, and so is Professor Mari while she participates.
+**Active accounts** sets how many eligible accounts take part in one refresh. Eligible accounts are your invited characters, folder-included characters and random users, if on. Your active persona is always eligible on top, and so is Professor Mari while she participates.
 
 - **Active selection**, default **Random range**: **Random range**, **Exact count** or **All invited**.
 - **Random range** shows **Min active** (1 to 100, default 2) and **Max active** (1 to 100, default 5). Each refresh picks a count between them.
@@ -79,7 +79,7 @@ Each field caps what one refresh may create. Set a field to 0 to stop that kind 
 | **Reposts** | 4 | 0 to 100 |
 | **Likes** | 18 | 0 to 500 |
 
-## Image Generation
+## Image generation
 
 This section lets Noodle attach AI-made images to some posts. It needs an image model. See [Supported AI Providers](../connections/providers-reference.md) and [Image Generation Providers and Setup](../media/image-providers.md).
 
@@ -96,9 +96,9 @@ This section lets Noodle attach AI-made images to some posts. It needs an image 
 
 If it did not work: with image generation on but no usable image model, a refresh is blocked with "Choose an image generation connection for Noodle first." A failed image is retried once. If it fails again, the refresh goes on and publishes a clean text-only post.
 
-The template for these image prompts is **Noodle Post Image**. Edit it under **Settings → Images & Video → Prompt Overrides → Image prompt templates**. Your image instructions go into that template, and the result goes through your style profile. See [Prompt Overrides for Image and Video](../media/prompt-overrides.md) and [Image Style Profiles](../media/style-profiles.md). Professor Mari has no character card, so her image posts use her built-in avatar and reference art.
+The template for these image prompts is **Noodle post image**. Edit it under **Settings → Images & video → Prompt overrides → Image prompt templates**. Your image instructions go into that template, and the result goes through your style profile. See [Prompt Overrides for Image and Video](../media/prompt-overrides.md) and [Image Style Profiles](../media/style-profiles.md). Professor Mari has no character card, so her image posts use her built-in avatar and reference art.
 
-## Image Understanding
+## Image understanding
 
 This section decides how the timeline writer sees pictures already on the timeline.
 
@@ -108,7 +108,7 @@ This section decides how the timeline writer sees pictures already on the timeli
 
 Captioning still sends timeline images to the captioning model when **Show images to the writer** is off.
 
-## Timeline Writing
+## Timeline writing
 
 This section tunes the refresh writer's tone and memory.
 
@@ -117,11 +117,11 @@ This section tunes the refresh writer's tone and memory.
 
 ### Customize the writer's voice
 
-You can rewrite the writer's built-in tone and creative-freedom instructions under **Settings → Images & Video → Prompt Overrides → Image prompt templates → Noodle Timeline Voice & Tone**. The list is titled "Image," but it holds every customizable Noodle and Conversation text prompt. The default text there follows **Enhanced tone & continuity** until you save your own text, and then yours is used regardless.
+You can rewrite the writer's built-in tone and creative-freedom instructions under **Settings → Images & video → Prompt overrides → Image prompt templates → Noodle timeline voice & tone**. The list is titled "Image," but it holds every customizable Noodle and Conversation text prompt. The default text there follows **Enhanced tone & continuity** until you save your own text, and then yours is used regardless.
 
-This override covers voice and tone only. The rules that keep a refresh valid, such as which structured actions are allowed, are in the **Noodle Prompt** on the **Advanced** page.
+This override covers voice and tone only. The rules that keep a refresh valid, such as which structured actions are allowed, are in the **Noodle prompt** on the **Advanced** page.
 
-## World / Lore
+## World / lore
 
 **Lorebook context** (default **off**) lets a refresh use lorebook entries. When on, each refresh scans recent Noodle post and reply text, plus the active characters' profiles, for lorebook keyword matches. Matching entries are added as world context for the accounts in that refresh. Only lorebooks linked to an active character, or marked global, can activate. Activated content gets 400 tokens per active account, at least 1,500 and at most 8,192 per refresh.
 
@@ -139,7 +139,7 @@ Carryover pulls activity only for characters invited on Noodle, plus the chat's 
 
 This clears the timeline and keeps your accounts and settings.
 
-1. Click **Reset Noodle Timeline**.
+1. Click **Reset Noodle timeline**.
 2. Read the dialog: "This removes all posts, replies, likes, reposts, activity digests, and refresh records. Profiles, follows, invites, and settings stay."
 3. Click **Reset timeline** to confirm.
 
@@ -150,7 +150,7 @@ Only timeline content is deleted. Accounts, handles, bios, follows, invites and 
 Noodle and chats can share context in two directions. Turning one on does not turn on the other.
 
 - **Carryover to chats** (Noodle settings) sends Noodle activity into a chat. See [Carryover](#carryover).
-- **Allow Noodle references** is a per-chat toggle that sends chat activity into Noodle. Find it in the chat's own settings near **Connected Chats**. See [Chat Settings Overview](../chats/chat-settings.md). It is **off** by default. Its description reads "Timeline refreshes may include recent messages from this chat, with the chat name, mode, and participants stated in the prompt." If the chat also runs a [Conversation character schedule](../conversation/schedules.md), a character's current status and activity in that story, such as "currently dnd (At the office)", is included, scoped to that chat.
+- **Allow Noodle references** is a per-chat toggle that sends chat activity into Noodle. Find it in the chat's own settings near **Connected chats**. See [Chat Settings Overview](../chats/chat-settings.md). It is **off** by default. Its description reads "Timeline refreshes may include recent messages from this chat, with the chat name, mode, and participants stated in the prompt." If the chat also runs a [Conversation character schedule](../conversation/schedules.md), a character's current status and activity in that story, such as "currently dnd (At the office)", is included, scoped to that chat.
 
 Use either one alone, or both together.
 

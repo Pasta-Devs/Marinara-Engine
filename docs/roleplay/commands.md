@@ -4,7 +4,7 @@ Commands are actions a character can take on its own in a Roleplay chat. The cha
 
 ## Turn on a command
 
-1. Open **Chat Settings → Agents** and expand **Commands**.
+1. Open **Chat settings → Agents** and expand **Commands**.
 2. Turn on the **Commands** switch at the top. Every command inside starts off.
 3. Turn on the commands you want. A command that is greyed out shows what it still needs.
 
@@ -12,9 +12,9 @@ Commands are actions a character can take on its own in a Roleplay chat. The cha
 - **Combat**: add the Combat agent to this chat.
 - **Soundtrack**: add the Music DJ agent, and turn agents on.
 - **Whisper**: use a solo chat, or a group chat with **Individual** generation.
-- **Sound Cues**: nothing extra to play sounds from Game Assets. To generate new sounds, choose a Music & Sound Effects connection with sound effects on.
-- **Gallery Pictures**: pictures with a description in each character's Gallery. Up to 20 of the newest are offered, leaving out emojis and stickers. See [Describe pictures](../characters/galleries.md#describe-pictures).
-- **Documents**, **HTML Artifacts**, **Masks**, **Personal Notes**, **Reminders**, **Rolls**, **Direct Messages**, **Interruptions**: nothing extra.
+- **Sound cues**: nothing extra to play sounds from Game assets. To generate new sounds, choose a music & sound effects account with sound effects on.
+- **Gallery pictures**: pictures with a description in each character's Gallery. Up to 20 of the newest are offered, leaving out emojis and stickers. See [Describe pictures](../characters/galleries.md#describe-pictures).
+- **Documents**, **HTML artifacts**, **Masks**, **Personal notes**, **Reminders**, **Rolls**, **Direct messages**, **Interruptions**: nothing extra.
 
 **Rolls**, **Combat**, **Documents**, **Whisper** and **Masks** also ask who may use them: **All** characters, or only the **Narrator**. The narrator is the character you choose under **Narrator character**. The narrator can use narrator-only commands and read everyone's notes, reminders, whispers and masks.
 
@@ -26,34 +26,34 @@ Before you start: add the Illustrator agent to the chat and turn on **Illustrati
 
 A character can ask for an image with `[illustrate: subject="..." characters="..."]`. The image uses the chat's Illustrator settings and appears below the message.
 
-Turn on **Render in-line** to show each image inside the message, where the character wrote the command. Select an image to see its prompt, or use **X** to remove it. The setting applies to new images only. Images the Illustrator agent makes on its own, and the Visual Novel layout, do not change.
+Turn on **Render in-line** to show each image inside the message, where the character wrote the command. Select an image to see its prompt, or use **X** to remove it. The setting applies to new images only. Images the Illustrator agent makes on its own, and the visual novel layout, do not change.
 
 You can also make an illustration yourself with `/illustrate`. In Roleplay it needs the Illustrator agent.
 
 ## Sound cues
 
-Turn on **Sound Cues** to let a character play a short sound with `[sound: description="..."]`. Marinara first looks for a matching sound effect in [Game Assets](../game/game-assets.md): the starter sounds, your uploads and sounds generated before. Marinara searches the same way as in Game Mode: by the words in folder and file names, and by meaning when [Match assets by meaning](../game/game-assets.md#match-assets-by-meaning) is on.
+Turn on **Sound cues** to let a character play a short sound with `[sound: description="..."]`. Marinara first looks for a matching sound effect in [Game assets](../game/game-assets.md): the starter sounds, your uploads and sounds generated before. Marinara searches the same way as in Game mode: by the words in folder and file names, and by meaning when [Match assets by meaning](../game/game-assets.md#match-assets-by-meaning) is on.
 
 **Sound source** sets what happens when no sound matches:
 
 | Option                               | When no sound effect matches                                                                                                    |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Library, then generate** (default) | Marinara generates a new sound with the **Sound effects connection** and saves it in Game Assets, where later cues can find it. |
-| **Library only**                     | No sound plays. Marinara generates nothing, so you need no connection.                                                          |
+| **Library, then generate** (default) | Marinara generates a new sound with the **Sound effects account** and saves it in Game assets, where later cues can find it.    |
+| **Library only**                     | No sound plays. Marinara generates nothing, so you need no account.                                                             |
 
 If it did not work: with **Library only**, upload a sound whose file name says what it is, or turn on **Match assets by meaning**.
 
 ## Artifacts on demand
 
-Turn on **HTML Artifacts** to let the narrator make one in-world object, such as a spellbook page, a sign, a sketch on a letter or a terminal readout. The command is `[html: prompt="..."]`. It needs no agent. You can also ask for one yourself with `/html <what you want>`.
+Turn on **HTML artifacts** to let the narrator make one in-world object, such as a spellbook page, a sign, a sketch on a letter or a terminal readout. The command is `[html: prompt="..."]`. It needs no agent. You can also ask for one yourself with `/html <what you want>`.
 
-The artifact appears where the narrator placed the command, after the reply finishes. In the Visual Novel layout you see only a marker. A reply can make at most 3 artifacts, and each is a separate model request. The request uses the **Immersive HTML** agent's connection if it has one, then your default agent connection, then the chat's connection. That connection's **Parallel requests** setting (in the account editor) sets how many run at once. For a plain styled page, the built-in **Documents** kinds are free and instant.
+The artifact appears where the narrator placed the command, after the reply finishes. In the visual novel layout you see only a marker. A reply can make at most 3 artifacts, and each is a separate model request. The request uses the **Immersive HTML** agent's connection if it has one, then your default agent connection, then the chat's connection. That connection's **Parallel requests** setting (in the account editor) sets how many run at once. For a plain styled page, the built-in **Documents** kinds are free and instant.
 
 The narrator does not see the artifact's HTML. In later turns, the narrator sees a short plain-text version: the artifact's readable text and one line on how it looks. Open the "used html command" marker under the message to read or edit that text, or to delete the artifact, which also removes it from the narrator's memory. If making the artifact fails, the marker says why.
 
 ## Let characters start a fight
 
-Before you start: install **Combat** from **Agents → Agent Organizer**, add the **Combat** agent to this chat, and turn on the **Combat** command.
+Before you start: install **Combat** from **Agents → Agent organizer**, add the **Combat** agent to this chat, and turn on the **Combat** command.
 
 A character can then start a fight with `[combat]` when the scene turns to combat. The Combat agent then starts tracking an encounter based on the current scene. With this command on, the Combat agent does not run on every reply. It runs only after a `[combat]` command or while an encounter is already running.
 
@@ -83,7 +83,7 @@ Turn on **Masks** to let a character or the narrator hide something from you, su
 
 Who gets the truth in their prompt:
 
-- In a solo chat, or with **Merged (Narrator)** generation: the character or narrator who replies.
+- In a solo chat, or with **Merged (narrator)** generation: the character or narrator who replies.
 - With **Individual** generation: the character who wrote the mask, the narrator, and characters the mask names with `known="name, name"`. Marinara ignores a name it does not know, or one that fits two characters. Everyone else gets only the phrase.
 - Your persona gets only the phrase when you use **Impersonate**.
 
@@ -102,13 +102,13 @@ To read, change or remove a mask, also with **Hidden**:
 
 You can write a mask in your own message, or when you edit any message. When you edit a message that has a mask, keep its phrase in the text. If you delete or reword the phrase, the mask goes too.
 
-> **Note:** The truth can still reach you in other ways. A character may let it slip in a reply. Agents that read whispers, such as trackers and Lorebook Keeper, read masks too, and what they write may give the truth away. [Peek Prompt](../chats/peek-prompt.md) shows the whole prompt, with every truth in it.
+> **Note:** The truth can still reach you in other ways. A character may let it slip in a reply. Agents that read whispers, such as trackers and Lorebook Keeper, read masks too, and what they write may give the truth away. [Peek prompt](../chats/peek-prompt.md) shows the whole prompt, with every truth in it.
 
 Chat summaries and [Advanced Memory Recall](../agents/advanced-memory.md) read only the phrase. In a hosted multiplayer room, guests and agents get only the phrase too.
 
 ## Notes in a Merged group
 
-With **Merged (Narrator)** generation, one reply voices every character, so the narrator keeps all the notes and reminders:
+With **Merged (narrator)** generation, one reply voices every character, so the narrator keeps all the notes and reminders:
 
 - A note that names no character is the narrator's own, for story threads it wants to keep in mind. If you picked a **Narrator character**, it is that character's note.
 - The narrator can also keep a note for one character, such as their secrets or plans. In the prompt, the note is marked as known only to that character.
@@ -116,7 +116,7 @@ With **Merged (Narrator)** generation, one reply voices every character, so the 
 
 ## Your private notes
 
-Turn on **Personal Notes**, then write `[notes: content="your private note"]` in your own message. Only the narrator gets these notes, not other characters or shared agents. Use the message's command details to edit or delete one. If a character is disabled or removed from the group, the narrator stops receiving that character's notes. Turning the character back on restores them.
+Turn on **Personal notes**, then write `[notes: content="your private note"]` in your own message. Only the narrator gets these notes, not other characters or shared agents. Use the message's command details to edit or delete one. If a character is disabled or removed from the group, the narrator stops receiving that character's notes. Turning the character back on restores them.
 
 You can also keep a note on one message:
 
@@ -128,9 +128,9 @@ You can also keep a note on one message:
 
 ## Video clips
 
-Before you start: add the Illustrator agent to the chat and choose a video connection under Illustrator's **Scene Videos**.
+Before you start: add the Illustrator agent to the chat and choose a video connection under Illustrator's **Scene videos**.
 
-Turn on **Video clips** to let characters ask for a short clip of a key moment with `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]`. The model is told to prefer it over `[illustrate]` when the moment is about motion. The clip starts from the picture chosen in Illustrator's **First frame** setting (a new Illustrator picture, the character's avatar or sprite, or none). The clip plays in the reply when it is ready. Characters can ask for a clip only when the **Video Run Interval** allows it, and each clip counts toward **Max videos per reply** (**Settings → Images & Video → Video Generation**).
+Turn on **Video clips** to let characters ask for a short clip of a key moment with `[video: subject="the moment" motion="what moves and how the camera moves" characters="names"]`. The model is told to prefer it over `[illustrate]` when the moment is about motion. The clip starts from the picture chosen in Illustrator's **First frame** setting (a new Illustrator picture, the character's avatar or sprite, or none). The clip plays in the reply when it is ready. Characters can ask for a clip only when the **Video run interval** allows it, and each clip counts toward **Max videos per reply** (**Settings → Images & video → Video generation**).
 
 ## Character interruptions
 
@@ -144,4 +144,4 @@ To get the original back, open the reply's command information and choose **Rest
 - [Combat Encounters (Roleplay)](combat-encounters.md)
 - [Illustrator Agent](../media/illustrator-agent.md)
 - [Slash Commands Reference](../chats/slash-commands.md)
-- [Choose which Commands a character can use](../conversation/getting-started.md#choose-which-commands-a-character-can-use) (Conversation Mode)
+- [Choose which Commands a character can use](../conversation/getting-started.md#choose-which-commands-a-character-can-use) (Conversation mode)

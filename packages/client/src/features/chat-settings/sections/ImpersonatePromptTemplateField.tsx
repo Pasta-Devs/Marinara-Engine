@@ -63,6 +63,7 @@ export function ImpersonatePromptTemplateField() {
         title: localizeUi("ui.chatSettings.impersonatesection.discardUnsavedPromptChanges"),
         message: localizeUi("ui.chatSettings.impersonatesection.switchingTemplatesWillReplaceTheCurrentUnsavedPrompt"),
         confirmLabel: localizeUi("ui.chatSettings.impersonatesection.discardAndSwitch"),
+        tone: "destructive",
         cancelLabel: localizeUi("ui.chatSettings.impersonatesection.cancel"),
       });
       if (!confirmed) return;

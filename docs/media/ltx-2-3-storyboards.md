@@ -1,15 +1,15 @@
 # LTX 2.3 Storyboards in Game Mode
 
-This guide connects a local LTX 2.3 ComfyUI image-to-video workflow to Game Mode Storyboards, so each storyboard frame becomes a short video clip. It is an advanced setup for players with a local GPU and ComfyUI, and builds on [ComfyUI video workflows](comfyui.md#comfyui-video-workflows). Some players call this Story Mode. In Marinara the controls are labeled **Game Mode** and **Storyboards**.
+This guide connects a local LTX 2.3 ComfyUI image-to-video workflow to Game mode storyboards, so each storyboard frame becomes a short video clip. It is an advanced setup for players with a local GPU and ComfyUI, and builds on [ComfyUI video workflows](comfyui.md#comfyui-video-workflows). Some players call this Story Mode. In Marinara the controls are labeled **Game mode** and **Storyboards**.
 
-The setup was developed with **Krea 2** first-frame images and the **Z-Image Turbo Narrative** Image Style. Other image accounts should work if they accept descriptive natural-language scene prompts. The LTX video renders locally in ComfyUI. Whether the first-frame image is generated locally or by a hosted service depends on the image account you pick.
+The setup was developed with **Krea 2** first-frame images and the **Z-Image Turbo Narrative** image style. Other image accounts should work if they accept descriptive natural-language scene prompts. The LTX video renders locally in ComfyUI. Whether the first-frame image is generated locally or by a hosted service depends on the image account you pick.
 
 The finished path has these steps:
 
 1. The GM writes a narration turn.
 2. The Animation planner returns an `imagePrompt` and a `narrationBeat`.
 3. The `imagePrompt` goes to the image account and becomes the first-frame illustration.
-4. With **Image-aware shot planning** on (the default), the agent first fits the `narrationBeat` to the finished picture. It then goes through **Narration Passthrough** and becomes `%prompt%`.
+4. With **Image-aware shot planning** on (the default), the agent first fits the `narrationBeat` to the finished picture. It then goes through **Narration passthrough** and becomes `%prompt%`.
 5. The first frame and the prompt go to the ComfyUI LTX 2.3 workflow, which makes an MP4 clip.
 
 The illustration is the first frame of the clip. LTX gets both a starting picture and a prompt about what moves next. If it works, a clip appears in the Gallery's **Videos** tab.
@@ -22,7 +22,7 @@ You need:
 2. A GPU with enough VRAM (the memory on your graphics card). An 8 GB card can work for a first test at 480p with one keyframe.
 3. The editable `ltx-director-simple` workflow, or an equivalent LTX 2.3 image-to-video graph that completes in ComfyUI, and its `ltx-director-simple-api` API-format export.
 4. An image account in Marinara for the first-frame illustrations.
-5. The **Storyboard** agent, downloaded from **Agents → Agent Organizer** and turned on for the game under **Chat Settings → Agents**. See [Storyboard Agent Guide](../game/storyboard.md).
+5. The **Storyboard** agent, downloaded from **Agents → Agent organizer** and turned on for the game under **Chat settings → Agents**. See [Storyboard Agent Guide](../game/storyboard.md).
 
 The editable workflow and its API export are different files. Open `ltx-director-simple` in ComfyUI, install every custom node that ComfyUI Manager reports as missing, and test the graph there. Import `ltx-director-simple-api` into Marinara. After every node or model change, export the graph again in API format and replace the JSON on the Marinara video model. Do not paste the normal visual-editor workflow into Marinara.
 
@@ -91,11 +91,11 @@ Deleting a node and continuing to use an older export leaves references to a nod
 6. For the first low-VRAM test, choose a six-second default duration, **16:9** and 480p in **Video defaults**.
 7. Click **Save**.
 
-A text-only connection test cannot exercise `%reference_image_name%`. Test image-to-video from a Gallery image or a Storyboard after saving.
+A text-only connection test cannot exercise `%reference_image_name%`. Test image-to-video from a Gallery image or a storyboard after saving.
 
-## Set up the Game Mode chat
+## Set up the Game mode chat
 
-Open the Game Mode chat, then **Chat Settings → Agents**. Turn on **Enable Agents**, **Enable Storyboards** and, on the **Illustrator** card, **Enable Scene Videos** first. The wizard's Storyboard Optimized presentation does not turn on the agent.
+Open the Game mode chat, then **Chat settings → Agents**. Turn on **Enable agents**, **Enable storyboards** and, on the **Illustrator** card, **Enable scene videos** first. The wizard's Storyboard optimized presentation does not turn on the agent.
 
 ### Illustrator
 
@@ -103,47 +103,47 @@ Open the Game Mode chat, then **Chat Settings → Agents**. Turn on **Enable Age
 | --- | --- |
 | **Game Illustrator** | On |
 | **Image model** | **Krea 2** |
-| **Image Style** | **Z-Image Turbo Narrative** |
-| **Use Campaign Art Style** | Off |
-| **Attach Card Appearance** | Off |
-| **Send Avatar References** | Off for this tested workflow |
+| **Image style** | **Z-Image Turbo Narrative** |
+| **Use campaign art style** | Off |
+| **Attach card appearance** | Off |
+| **Send avatar references** | Off for this tested workflow |
 
-The Animation planner already receives the turn's character-appearance context, so **Attach Card Appearance** stays off to avoid adding it twice. **Storyboard First Frame** also avoids repeating campaign art direction around the planner's finished first-frame scene.
+The Animation planner already receives the turn's character-appearance context, so **Attach card appearance** stays off to avoid adding it twice. **Storyboard first frame** also avoids repeating campaign art direction around the planner's finished first-frame scene.
 
-**Send Avatar References** controls reference images sent to the first-frame image service. It does not control LTX's first-frame input: LTX receives the finished illustration through `%reference_image_name%`. Turn avatar references on only after you confirm your image account supports them and they help.
+**Send avatar references** controls reference images sent to the first-frame image service. It does not control LTX's first-frame input: LTX receives the finished illustration through `%reference_image_name%`. Turn avatar references on only after you confirm your image account supports them and they help.
 
 The first frame strongly affects animation quality. It should show the exact moment before the planned movement, with the subject, route, hands, door, prop or target clearly visible.
 
-### Scene Videos
+### Scene videos
 
 | Setting | Recommended value |
 | --- | --- |
 | **Video model** | The LTX 2.3 ComfyUI account you created |
-| **Game Video Prompt** | **Narration Passthrough** |
+| **Game video prompt** | **Narration passthrough** |
 
-**Game Video Prompt** controls manual Gallery and Game Assets animations. Storyboard clips can use their own prompt without changing those.
+**Game video prompt** controls manual Gallery and Game assets animations. Storyboard clips can use their own prompt without changing those.
 
 ### Storyboards
 
 | Setting | Recommended starting value |
 | --- | --- |
-| **Automatic Storyboard Illustrations** | On |
-| **Automatic Storyboard Animations** | On |
+| **Automatic storyboard illustrations** | On |
+| **Automatic storyboard animations** | On |
 | **Use NovelAI character prompts** | Off |
-| **Keyframes per Turn** | 3 normally. Start with 1 for the first 8 GB VRAM test. |
-| **Animation Clip Duration** | 5 seconds |
-| **Viewer Display** | **Floating viewer** while testing |
-| **Still planner** | **Still Keyframes** (the fallback for turns without video) |
-| **Animation planner** | **LTX Simple Image-to-Video** |
-| **Use Storyboard Template** | On |
-| **Storyboard Illustration Prompt** | **Storyboard First Frame** |
-| **Storyboard Video Prompt** | **Narration Passthrough** |
+| **Keyframes per turn** | 3 normally. Start with 1 for the first 8 GB VRAM test. |
+| **Animation clip duration** | 5 seconds |
+| **Viewer display** | **Floating viewer** while testing |
+| **Still planner** | **Still keyframes** (the fallback for turns without video) |
+| **Animation planner** | **LTX simple image-to-video** |
+| **Use storyboard template** | On |
+| **Storyboard illustration prompt** | **Storyboard first frame** |
+| **Storyboard video prompt** | **Narration passthrough** |
 
-- **LTX Simple Image-to-Video** is the recommended planner. It plans one animation-ready first frame and one direct 4 to 8 sentence motion prompt, with one main action, one camera behavior, restrained motion around it and relevant audio or brief dialogue.
-- **LTX Director Storyboard** is an advanced option with more detailed, duration-aware direction and continuity rules. Try it once the simple path is stable, or when a longer clip needs more connected phases. Both send their prompt through `%prompt%` in the same way.
-- With animations on, **LTX Simple Image-to-Video** writes both outputs: an `imagePrompt` for Krea and a `narrationBeat` for LTX. **Still Keyframes** is used only for turns without videos.
-- **Storyboard First Frame** sends the planner's full natural-language first-frame scene to Krea without a keyframe title, prompt labels, repeated appearance notes or campaign art direction. Keep **Use Storyboard Template** on so it applies.
-- **Narration Passthrough** sends the planner's finished `narrationBeat` as the video prompt without adding another scene recap.
+- **LTX simple image-to-video** is the recommended planner. It plans one animation-ready first frame and one direct 4 to 8 sentence motion prompt, with one main action, one camera behavior, restrained motion around it and relevant audio or brief dialogue.
+- **LTX Director storyboard** is an advanced option with more detailed, duration-aware direction and continuity rules. Try it once the simple path is stable, or when a longer clip needs more connected phases. Both send their prompt through `%prompt%` in the same way.
+- With animations on, **LTX simple image-to-video** writes both outputs: an `imagePrompt` for Krea and a `narrationBeat` for LTX. **Still keyframes** is used only for turns without videos.
+- **Storyboard first frame** sends the planner's full natural-language first-frame scene to Krea without a keyframe title, prompt labels, repeated appearance notes or campaign art direction. Keep **Use storyboard template** on so it applies.
+- **Narration passthrough** sends the planner's finished `narrationBeat` as the video prompt without adding another scene recap.
 
 Each keyframe makes one Krea image job and one local LTX video job, so three keyframes launch three image renders and three video renders.
 
@@ -151,21 +151,21 @@ Each keyframe makes one Krea image job and one local LTX video job, so three key
 
 Use a completed GM turn with one obvious visual action, such as opening a door, looking toward a sound or saying one short line.
 
-1. For the quickest low-VRAM check, set **Keyframes per Turn** to 1 and leave **Animation Clip Duration** at 5 seconds.
-2. Turn both automatic Storyboard settings on after the GM turn is complete.
-3. Open **Chat Settings → Gallery** and select **Create storyboard**. This starts the full illustration-and-animation path without waiting for another turn.
+1. For the quickest low-VRAM check, set **Keyframes per turn** to 1 and leave **Animation clip duration** at 5 seconds.
+2. Turn both automatic storyboard settings on after the GM turn is complete.
+3. Open **Chat settings → Gallery** and select **Create storyboard**. This starts the full illustration-and-animation path without waiting for another turn.
 4. If prompt review is on, check the first-frame prompt before you submit it.
 5. Check that the first frame is a physically useful starting pose.
 6. Wait for the first-frame render, then the ComfyUI clip.
-7. When the manual path works, set **Keyframes per Turn** back to 3 and leave both automatic settings on.
+7. When the manual path works, set **Keyframes per turn** back to 3 and leave both automatic settings on.
 
-Use **Floating viewer** during setup so you can inspect each image and clip. Switch to **Game background** later if you want Storyboard media in the Game scene.
+Use **Floating viewer** during setup so you can inspect each image and clip. Switch to **Game background** later if you want storyboard media in the Game scene.
 
 If it did not work, see [Troubleshooting](#troubleshooting).
 
 ## How the prompt handoff works
 
-For each keyframe, the Animation planner returns `imagePrompt` (only the visible first frame at time T=0) and `narrationBeat` (the full LTX prompt for what happens next). **Storyboard First Frame** formats `imagePrompt` and sends it to Krea 2. When the image exists, **Narration Passthrough** resolves to `narrationBeat`. Marinara puts it in the video request's `prompt` field, replaces `%prompt%` in the ComfyUI workflow, uploads the first frame and replaces `%reference_image_name%` with its ComfyUI filename. You do not need two local prompt segments. A single global prompt is the normal path.
+For each keyframe, the Animation planner returns `imagePrompt` (only the visible first frame at time T=0) and `narrationBeat` (the full LTX prompt for what happens next). **Storyboard first frame** formats `imagePrompt` and sends it to Krea 2. When the image exists, **Narration passthrough** resolves to `narrationBeat`. Marinara puts it in the video request's `prompt` field, replaces `%prompt%` in the ComfyUI workflow, uploads the first frame and replaces `%reference_image_name%` with its ComfyUI filename. You do not need two local prompt segments. A single global prompt is the normal path.
 
 ## Write a good LTX prompt
 
@@ -193,7 +193,7 @@ The API workflow does not match the installed graph. Look for a deleted node, a 
 
 ### Images are created but videos are not
 
-Check **Automatic Storyboard Animations** and the Game Mode **Video model**. Animations need both the first-frame illustration and a selected video account.
+Check **Automatic storyboard animations** and the Game mode **Video model**. Animations need both the first-frame illustration and a selected video account.
 
 ### LTX receives no starting image
 
@@ -201,7 +201,7 @@ Confirm `%reference_image_name%` appears in the saved API workflow and feeds the
 
 ### The clip morphs, changes characters or becomes chaotic
 
-Go back to **LTX Simple Image-to-Video**, use one keyframe and test a turn with one action. A short clip cannot turn one image into several places, poses and outcomes without distortion. Check the first frame too. A confusing starting pose is harder to animate.
+Go back to **LTX simple image-to-video**, use one keyframe and test a turn with one action. A short clip cannot turn one image into several places, poses and outcomes without distortion. Check the first frame too. A confusing starting pose is harder to animate.
 
 ### Every generation looks too similar
 

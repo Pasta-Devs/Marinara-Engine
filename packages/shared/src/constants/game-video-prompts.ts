@@ -78,28 +78,28 @@ export const LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE = "${narrationSummary}";
 export const GAME_VIDEO_BUILT_IN_PROMPT_TEMPLATES: AgentPromptTemplateOption[] = [
   {
     id: GAME_VIDEO_PROMPT_TEMPLATE_ID,
-    name: "Cinematic Scene Video",
+    name: "Cinematic scene video",
     description:
-      "Default Game Mode video prompt for animating a saved scene or storyboard keyframe from its first-frame image.",
+      "Default Game mode video prompt for animating a saved scene or storyboard keyframe from its first-frame image.",
     promptTemplate: GAME_VIDEO_PROMPT_TEMPLATE,
   },
   {
     id: ANIME_GAME_VIDEO_PROMPT_TEMPLATE_ID,
-    name: "Anime Game Video",
+    name: "Anime Game video",
     description:
       "Animates a generated first frame as a continuous anime shot while preserving characters and composition.",
     promptTemplate: ANIME_GAME_VIDEO_PROMPT_TEMPLATE,
   },
   {
     id: COMIC_PAGE_GAME_VIDEO_PROMPT_TEMPLATE_ID,
-    name: "Comic Page Video",
+    name: "Comic page video",
     description:
       "Interprets comic or manga panels as duration-aware ordered animation beats without changing ordinary scene videos.",
     promptTemplate: COMIC_PAGE_GAME_VIDEO_PROMPT_TEMPLATE,
   },
   {
     id: LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE_ID,
-    name: "Narration Passthrough",
+    name: "Narration passthrough",
     description:
       "Passes the Storyboard's current motion direction through the universal video prompt contract without another planning call.",
     promptTemplate: LTX_DIRECTOR_GAME_VIDEO_PROMPT_TEMPLATE,

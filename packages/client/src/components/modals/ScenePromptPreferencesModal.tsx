@@ -23,15 +23,15 @@ interface ScenePromptPreferencesModalProps {
 }
 
 const POV_OPTIONS: Array<{ id: ScenePromptPov; label: string }> = [
-  { id: "first_person", label: "First Person" },
-  { id: "second_person", label: "Second Person" },
-  { id: "third_person", label: "Third Person" },
+  { id: "first_person", label: "ui.chat.narrativeselect.firstPerson" },
+  { id: "second_person", label: "ui.chat.narrativeselect.secondPerson" },
+  { id: "third_person", label: "ui.chat.narrativeselect.thirdPerson" },
 ];
 
 const TENSE_OPTIONS: Array<{ id: ScenePromptTense; label: string }> = [
-  { id: "past", label: "Past" },
-  { id: "present", label: "Present" },
-  { id: "future", label: "Future" },
+  { id: "past", label: "ui.modals.scenepromptpreferencesmodal.past" },
+  { id: "present", label: "ui.modals.scenepromptpreferencesmodal.present" },
+  { id: "future", label: "ui.modals.scenepromptpreferencesmodal.future" },
 ];
 
 export function ScenePromptPreferencesModal({
@@ -283,7 +283,7 @@ export function ScenePromptPreferencesModal({
             <OptionButton
               key={option.id}
               active={pov === option.id}
-              label={option.label}
+              label={localizeUi(option.label)}
               onClick={() => setPov(option.id)}
             />
           ))}
@@ -294,7 +294,7 @@ export function ScenePromptPreferencesModal({
             <OptionButton
               key={option.id}
               active={tense === option.id}
-              label={option.label}
+              label={localizeUi(option.label)}
               onClick={() => setTense(option.id)}
             />
           ))}

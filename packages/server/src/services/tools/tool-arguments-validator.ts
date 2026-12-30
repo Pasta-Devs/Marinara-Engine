@@ -31,6 +31,8 @@ export function createToolArgumentsValidator(
       .filter((error) => error.keyword === "enum")
       .map((error) => (error.params as { allowedValues?: unknown[] }).allowedValues)
       .find((values): values is unknown[] => Array.isArray(values) && values.length > 0);
-    return allowed ? `${text} (${allowed.join(", ")})` : text;
+    return allowed
+      ? `${text} (${allowed.map((value) => (typeof value === "string" ? value : JSON.stringify(value))).join(", ")})`
+      : text;
   };
 }

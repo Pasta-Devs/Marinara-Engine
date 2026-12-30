@@ -32,7 +32,7 @@ type ReleaseAnnouncement = {
   notOnPhone?: boolean;
 };
 
-type ReleaseCopy = string | { key: string };
+type ReleaseCopy = { key: string };
 
 function localizedCopy(key: string): ReleaseCopy {
   return { key };
@@ -280,8 +280,8 @@ const RELEASE_ANNOUNCEMENTS: Record<string, ReleaseAnnouncement> = {
 };
 
 const FALLBACK_ANNOUNCEMENT: ReleaseAnnouncement = {
-  headline: "Marinara Engine has been updated.",
-  intro: "Marinara Engine has been updated! Read the release notes for everything included in this version.",
+  headline: localizedCopy("ui.modals.whatsnewmodal.fallback.headline"),
+  intro: localizedCopy("ui.modals.whatsnewmodal.fallback.intro"),
 };
 
 export function rememberAnnouncementWasShown() {
@@ -308,7 +308,7 @@ export function WhatsNewModal({
   const written = RELEASE_ANNOUNCEMENTS[APP_VERSION];
   const announcement = written && !(RUNS_ON_PHONE && written.notOnPhone) ? written : FALLBACK_ANNOUNCEMENT;
   const releaseUrl = `${RELEASES_URL}/tag/v${encodeURIComponent(APP_VERSION)}`;
-  const releaseCopy = (copy: ReleaseCopy) => (typeof copy === "string" ? copy : localizeUi(copy.key));
+  const releaseCopy = (copy: ReleaseCopy) => localizeUi(copy.key);
 
   useEffect(() => {
     if (!presentationAllowed || !hasCompletedOnboarding) return;

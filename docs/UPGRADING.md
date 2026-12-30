@@ -23,8 +23,8 @@ Make a backup before any large jump, and always before you might go back to an o
 
 1. Open **Settings**.
 2. Go to the **Data** tab.
-3. Find the **Backup & Restore** section.
-4. Click **Download Backup**.
+3. Find the **Backup & restore** section.
+4. Click **Download backup**.
 5. Save the `.zip` file somewhere safe.
 
 The button shows **Creating backup…** while it works. When it finishes, your browser saves a `.zip` of your data. For restoring, see [Backing Up and Restoring Marinara](data/backup-and-restore.md).
@@ -62,7 +62,7 @@ The launcher updates Marinara when you start it.
 
 The launcher fetches the latest code, reinstalls what changed, rebuilds and starts the new version. If you changed the code yourself, it sets your changes aside and puts them back after the update. If it cannot, it keeps your current version and prints a note. It copies your data before it updates, and it skips an update that would install a version too old to read your data (see [Downgrading to an older version](#downgrading-to-an-older-version)). The copy leaves out your automatic backups (the `marinara-automatic-backup` zip files in the `backups/` folder inside the data folder). Other backups in that folder are still copied.
 
-To skip the update once, run `start.bat --skip-update`. To keep your installed version across launches, set `AUTO_UPDATE_ENABLED=false` in the project `.env`. This turns off only automatic updates. Manual commands and **Settings → Advanced → Server & Updates → Check for Updates** still work.
+To skip the update once, run `start.bat --skip-update`. To keep your installed version across launches, set `AUTO_UPDATE_ENABLED=false` in the project `.env`. This turns off only automatic updates. Manual commands and **Settings → Advanced → Server & updates → Check for updates** still work.
 
 If the launcher says Node.js is too old, install Node.js 24 LTS (Long Term Support, the recommended stable release), then start Marinara again. You can also download the newest installer from the GitHub Releases page and run it.
 
@@ -164,8 +164,8 @@ The apps copy your data. Your existing install stays as it is, so you can go bac
 An install on version 3.0 keeps working, but it gets no later versions.
 
 - The launcher prints a notice in the terminal at each start. It says where to get the app and links to this section.
-- In Marinara, the owner sees the **Marinara Engine is an app now** banner and can dismiss it. **Settings → Advanced → Server & Updates** keeps links to the app and to this section.
-- When a newer version no longer has your launcher, the launcher does not update. It starts the version you have. **Check for Updates** still shows the newer version, but it says "No further updates for this way of installing" in place of **Apply Update**.
+- In Marinara, the owner sees the **Marinara Engine is an app now** banner and can dismiss it. **Settings → Advanced → Server & updates** keeps links to the app and to this section.
+- When a newer version no longer has your launcher, the launcher does not update. It starts the version you have. **Check for updates** still shows the newer version, but it says "No further updates for this way of installing" in place of **Apply update**.
 
 ### From the Windows installer or a launcher to the desktop app
 
@@ -201,25 +201,25 @@ Marinara can check GitHub for a newer version. Some installs can also apply the 
 
 1. Open **Settings**.
 2. Go to the **Advanced** tab.
-3. Find the **Server & Updates** topic.
+3. Find the **Server & updates** topic.
 
 ### Pick a release channel
 
-**Release Channel** sets which builds you follow.
+**Release channel** sets which builds you follow.
 
-- **Latest Stable:** tagged `vX.Y.Z` releases. This is the normal choice.
+- **Latest stable:** tagged `vX.Y.Z` releases. This is the normal choice.
 - **Staging/UAT:** pre-release tester builds, which may be unfinished. Choosing it shows the warning "Staging builds are pre-release tester builds. Back up your app data before applying them."
-- Other pre-release branches show up here too when the Marinara team lists them, each with its own warning. The list is `release-channels.json` in the repository. Container installs show only Latest Stable and Staging/UAT, because only those two have images.
+- Other pre-release branches show up here too when the Marinara team lists them, each with its own warning. The list is `release-channels.json` in the repository. Container installs show only Latest stable and Staging/UAT, because only those two have images.
 
-The desktop app has its own **Release Channel** picker. See [Switch to a pre-release channel](installation/desktop-app.md#switch-to-a-pre-release-channel).
+The desktop app has its own **Release channel** picker. See [Switch to a pre-release channel](installation/desktop-app.md#switch-to-a-pre-release-channel).
 
-When you pick a different channel in a browser on the server's own computer, the update button reads **Switch to** followed by the channel name. It works even when ordinary in-app updates are off, and shows **Switching…** while it runs. Remote devices cannot do this unless they meet the **Apply Update** conditions below.
+When you pick a different channel in a browser on the server's own computer, the update button reads **Switch to** followed by the channel name. It works even when ordinary in-app updates are off, and shows **Switching…** while it runs. Remote devices cannot do this unless they meet the **Apply update** conditions below.
 
-### Check for Updates
+### Check for updates
 
-Click **Check for Updates**. The button shows **Checking…** while it works. Below it you see your **Release** version, your **Build** commit code and, when known, your **Branch**.
+Click **Check for updates**. The button shows **Checking…** while it works. Below it you see your **Release** version, your **Build** commit code and, when known, your **Branch**.
 
-- If you are current, a green row says "You're on the latest" with your version.
+- If you are current, a green row says "You're up to date on" with your release channel and version.
 - If a newer release exists, a card shows "vX.Y.Z available" with a **Release notes** link.
 - If a git copy is behind, the card shows "N commits behind". A commit is one saved change in the code, so the count can include unreleased work.
 
@@ -227,9 +227,9 @@ The release check is cached for about 15 minutes and the commit count for about 
 
 If the check fails, you see "Could not check for updates. Try again later." This usually means a network or GitHub problem.
 
-### Apply Update
+### Apply update
 
-**Apply Update** updates a git copy from the browser. It appears only when all of these are true:
+**Apply update** updates a git copy from the browser. It appears only when all of these are true:
 
 - The install is a git copy. Containers and other installs cannot apply this way.
 - The branch is `main`, `master`, `staging` or a branch of a listed release channel, or a detached checkout. A copy on any other branch counts as a development checkout and Marinara refuses.
@@ -247,11 +247,11 @@ Applying from another device is off by default. It needs all three of these:
 
 - `UPDATES_ALLOW_REMOTE_APPLY=true` in the server `.env`.
 - `ADMIN_SECRET` set in the server `.env`. This is a second password for risky actions.
-- The same secret saved on your device in **Settings → Advanced → Server & Updates → Admin Access**.
+- The same secret saved on your device in **Settings → Advanced → Server & updates → Admin access**.
 
-Click **Apply Update**. The button shows **Updating…** while the server fetches the code, reinstalls, rebuilds and shuts down. Then you see "Update applied successfully. Please relaunch the app to use the new version." Start Marinara again to finish.
+Click **Apply update**. The button shows **Updating…** while the server fetches the code, reinstalls, rebuilds and shuts down. Then you see "Update applied successfully. Please relaunch the app to use the new version." Start Marinara again to finish.
 
-If it did not work: when **Apply Update** is missing, Marinara shows why.
+If it did not work: when **Apply update** is missing, Marinara shows why.
 
 - Container installs show the image tag and the command `docker compose pull && docker compose up -d` to run on the host.
 - Git copies with apply turned off show a manual command you can copy.
@@ -260,7 +260,7 @@ If it did not work: when **Apply Update** is missing, Marinara shows why.
 
 ## Refresh the app in your browser
 
-**Refresh App** is in the same **Server & Updates** topic. It does not update the server. It removes the service worker (a small script your browser uses to show notifications) and anything an older version of Marinara stored for the app, then loads the current version of the page. Your chats and settings stay.
+**Refresh app** is in the same **Server & updates** topic. It does not update the server. It removes the service worker (a small script your browser uses to show notifications) and anything an older version of Marinara stored for the app, then loads the current version of the page. Your chats and settings stay.
 
 Use it when the app looks old or blank after the server already updated. The button shows **Refreshing…** while it works.
 
@@ -270,9 +270,9 @@ Upgrading replaces the app code, not your data folder or the `marinara-data` vol
 
 - **Age and terms of use.** An install that has not asked yet asks once after the update whether you are 18 or older, and shows the terms of use. See [Confirm your age and accept the terms](home/welcome.md#confirm-your-age-and-accept-the-terms). Until you answer, only the app's page waits. The server keeps running, with its automatic updates and the connections of multiplayer guests.
 - **Optional packages.** When you upgrade from a version that bundled first-party agents, maps, calls or Conversation games, the first start downloads their matching optional packages. Your selections, settings and history stay. Keep the server online for that first start. If the download source cannot be reached, Marinara tries again on the next start and does not delete anything.
-- **Guide language.** If you use a downloaded documentation language (**Settings → General → Documentation Language**), the first start after an update refreshes it. If it cannot be reached, Marinara keeps your installed pack, shows missing guides in English and tries again on the next start.
-- **Music & Sound Effects accounts.** When you upgrade from a version without this account type, each Audio account with generation turned on gains a separate Music & Sound Effects account. Older standalone ElevenLabs Game settings can create their own, so you may see more than one. Speech accounts and voice assignments stay unchanged, and saved Game account IDs do not change. Generation works only when the matching migrated account is available and has the music or sound-effect option on. Otherwise pick another suitable account. Removing a migrated account does not recreate it on restart. Endpoints restored from a profile stay unavailable until you review and save them locally.
-- **Connected chats.** Links made before the **Out of character** / **Part of the story** choice keep working. They count as part of the story if **Time together** or **Allow character DMs** was on, and as out of character if not. See [Connected Chats](chats/connected-chats.md).
+- **Guide language.** If you use a downloaded documentation language (**Settings → General → Documentation language**), the first start after an update refreshes it. If it cannot be reached, Marinara keeps your installed pack, shows missing guides in English and tries again on the next start.
+- **Music & sound effects accounts.** When you upgrade from a version without this account type, each audio account with generation turned on gains a separate music & sound effects account. Older standalone ElevenLabs Game settings can create their own, so you may see more than one. Speech accounts and voice assignments stay unchanged, and saved Game account IDs do not change. Generation works only when the matching migrated account is available and has the music or sound-effect option on. Otherwise pick another suitable account. Removing a migrated account does not recreate it on restart. Endpoints restored from a profile stay unavailable until you review and save them locally.
+- **Connected chats.** Links made before the **Out of character** / **Part of the story** choice keep working. They count as part of the story if **Time together** or **Allow character DMs** was on, and as out of character if not. See [Connected chats](chats/connected-chats.md).
 - **Interface language.** UI language packs are a separate, manual download. On the first upgrade from bundled translations, the interface returns to English. Choose your language again in **Settings → General → Language**. Later updates keep downloaded packs. Use **Refresh language pack** for new translations. Missing translations show English.
 
 <a id="updating-from-250"></a>
@@ -284,7 +284,7 @@ The update steps are the same for a server that other devices or people use. Aft
 - **A reverse proxy or tunnel on the same computer.** Visitors that nginx, Caddy, Cloudflare Tunnel, Tailscale Serve or ngrok forward to Marinara count as remote. Without a login they see the setup page, and backups and other protected actions need the admin secret. See [Reverse proxies and tunnels on the same computer](REMOTE_ACCESS.md#reverse-proxies-and-tunnels-on-the-same-computer).
 - **Tailscale login bypass.** Direct connections to this computer's Tailscale address still skip the login. Other connections from `100.64.0.0/10` no longer skip it, and Tailscale Serve and Funnel visitors need a login. See [Tailscale and Docker bypass](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
 - **Docker with a password or an allowlist.** With a login set (an app login or Basic Auth), the browser on the host computer is asked for it too. The same happens with `TRUSTED_AUTH_PROXY`, unless the proxy is the one that connects. With only `IP_ALLOWLIST` set, the host browser is refused unless you list the container's gateway, so use a login. See [Tailscale and Docker bypass](REMOTE_ACCESS.md#tailscale-and-docker-bypass).
-- **Chats and profiles moved to another install.** A chat log, settings profile or full profile no longer carries its **Discord Mirror**, **DeepLX URL**, **DeepL API Key** or **Intiface URL** to a different install. Enter them again there. Your own profiles, and a full profile restored on the same install, keep them.
+- **Chats and profiles moved to another install.** A chat log, settings profile or full profile no longer carries its **Discord mirror**, **DeepLX URL**, **DeepL API key** or **Intiface URL** to a different install. Enter them again there. Your own profiles, and a full profile restored on the same install, keep them.
 - **Locked out after updating?** See [Locked out after updating](REMOTE_ACCESS.md#locked-out-after-updating).
 
 ## Downgrading to an older version
@@ -314,7 +314,7 @@ To return to exactly where you were, make a backup before you update. See [Back 
 Most failures come from an old Node.js, a partial download or a stale browser cache.
 
 - If the launcher says Node.js is too old, install Node.js 24 LTS and start again.
-- If the app looks broken after the server updated, click **Refresh App**.
+- If the app looks broken after the server updated, click **Refresh app**.
 - If a git copy cannot update cleanly, use the [manual update](#manual-update-git-copy-no-launcher) commands.
 
 For error messages and fixes, see [Troubleshooting Marinara Engine](TROUBLESHOOTING.md).

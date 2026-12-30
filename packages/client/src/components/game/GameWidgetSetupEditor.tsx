@@ -76,11 +76,19 @@ function isHudWidgetType(value: unknown): value is HudWidgetType {
   );
 }
 
-function formatWidgetTypeLabel(type: HudWidgetType) {
-  return type
-    .split("_")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
+const WIDGET_TYPE_LABEL_KEYS: Record<HudWidgetType, string> = {
+  progress_bar: "ui.game.gamewidgetsetupeditor.type.progressBar",
+  gauge: "ui.game.gamewidgetsetupeditor.type.gauge",
+  relationship_meter: "ui.game.gamewidgetsetupeditor.type.relationshipMeter",
+  counter: "ui.game.gamewidgetsetupeditor.type.counter",
+  stat_block: "ui.game.gamewidgetsetupeditor.type.statBlock",
+  list: "ui.game.gamewidgetsetupeditor.type.list",
+  inventory_grid: "ui.game.gamewidgetsetupeditor.type.inventoryGrid",
+  timer: "ui.game.gamewidgetsetupeditor.type.timer",
+};
+
+export function formatWidgetTypeLabel(type: HudWidgetType) {
+  return translate(WIDGET_TYPE_LABEL_KEYS[type]);
 }
 
 function slugifyWidgetId(value: string) {
@@ -122,9 +130,9 @@ function nextStatBlockName(stats: readonly { name?: unknown }[]) {
       .filter(Boolean),
   );
   let index = stats.length + 1;
-  let candidate = `Stat ${index}`;
+  let candidate = translate("ui.game.gamewidgetsetupeditor.statNumber", { number: index });
   while (used.has(candidate.toLowerCase())) {
-    candidate = `Stat ${++index}`;
+    candidate = translate("ui.game.gamewidgetsetupeditor.statNumber", { number: ++index });
   }
   return candidate;
 }
@@ -175,7 +183,14 @@ function defaultWidgetConfig(type: HudWidgetType): HudWidgetConfig {
     case "counter":
       return { count: 0 };
     case "stat_block":
-      return { stats: [{ name: "Status", value: "Stable" }] };
+      return {
+        stats: [
+          {
+            name: translate("ui.game.gamewidgetsetupeditor.defaultStatName"),
+            value: translate("ui.game.gamewidgetsetupeditor.defaultStatValue"),
+          },
+        ],
+      };
     case "list":
       return { items: [] };
     case "inventory_grid":
@@ -251,7 +266,7 @@ function normalizeConfig(
 export function createDefaultGameHudWidget(type: HudWidgetType, widgets: readonly HudWidget[]): HudWidget {
   const label = formatWidgetTypeLabel(type);
   return {
-    id: nextWidgetId(label, widgets),
+    id: nextWidgetId(type, widgets),
     type,
     label,
     icon: DEFAULT_ICONS[type],
@@ -337,7 +352,7 @@ async function importGameHudWidgetsFromFile(file: File) {
   const parsed = JSON.parse(text) as unknown;
   const widgets = normalizeGameHudWidgets(getImportedWidgetSource(parsed));
   if (widgets.length === 0) {
-    throw new Error("No valid game widgets were found in that file.");
+    throw new Error(translate("ui.game.gamewidgetsetupeditor.noValidGameWidgetsWereFoundInThat"));
   }
   return widgets;
 }
@@ -471,7 +486,7 @@ export function GameWidgetSetupEditor({
       {
         ...widget,
         id: nextWidgetId(`${label} copy`, normalizedWidgets),
-        label: `${label} copy`,
+        label: localizeUi("ui.game.gamewidgetsetupeditor.copyLabel", { label }),
         config: structuredClone(widget.config),
       },
     ]);

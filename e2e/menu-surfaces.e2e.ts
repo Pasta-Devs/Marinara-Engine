@@ -79,9 +79,9 @@ const MENUS: Menu[] = [
     },
   },
   {
-    name: "a list in Chat Settings",
+    name: "a list in Chat settings",
     open: async (page) => {
-      // A click outside closes Chat Settings, so the menus before this one may have shut it.
+      // A click outside closes Chat settings, so the menus before this one may have shut it.
       const settings = await openChatSettings(page);
       await settings.getByRole("combobox").filter({ visible: true }).first().click();
       const picker = page.locator("body > [role='dialog'][data-chat-floating-panel]");
@@ -210,11 +210,11 @@ test.describe("menu surfaces", () => {
         await page.getByRole("button", { name: "Attach and more", exact: true }).click();
         return page.locator('[data-component="ComposerMenu.Sheet"] .mari-modal-panel');
       },
-      "Quick Switcher": async (page: Page) => {
-        await page.getByTitle("Quick Switcher", { exact: true }).click();
+      "Quick switcher": async (page: Page) => {
+        await page.getByTitle("Quick switcher", { exact: true }).click();
         return page.locator(".mari-modal-panel").filter({ has: page.locator("[data-quick-switcher-mobile-menu]") });
       },
-      "a list in Chat Settings": async (page: Page) => {
+      "a list in Chat settings": async (page: Page) => {
         const settings = await openChatSettings(page);
         await settings.getByRole("button", { name: "Profile", exact: true }).click();
         return page.locator(".mari-modal-panel").filter({ has: page.locator("[data-pick-row]") });
@@ -237,15 +237,15 @@ test.describe("menu surfaces", () => {
           const actual = await surface(sheet);
           // iOS draws no blur inside a Modal, so every sheet is solid there.
           const ios = await page.evaluate(() => document.documentElement.hasAttribute("data-mari-ios-webkit"));
-          if (ios || name === "Quick Switcher") {
-            // Quick Switcher is solid like the model chooser on a wide screen (#8833). Same paint, on the opaque page.
+          if (ios || name === "Quick switcher") {
+            // Quick switcher is solid like the model chooser on a wide screen (#8833). Same paint, on the opaque page.
             expect(actual.color, "the bottom layer is opaque").toMatch(/^rgb\(/u);
             expect(actual.image).toContain(image === "none" ? color : image);
             if (ios) expect(actual.blur).toBe("none");
             else await useWidgetColors(page);
           }
           // With the chat's widget colors on, and no widget color set, the theme paints the sheet as it paints a menu.
-          if (!ios && (name !== "Quick Switcher" || look.startsWith("a theme")))
+          if (!ios && (name !== "Quick switcher" || look.startsWith("a theme")))
             await expect.poll(() => surface(sheet)).toMatchObject({ color, image, blur });
           // Buttons and fields in the sheet wear the chat panels' neutral tones, as in the popover, not the app's own.
           const tones = await sheet.evaluate((element) => {
@@ -367,7 +367,7 @@ test.describe("menu surfaces", () => {
       expect(await surface(await openChatSettings(page))).toEqual(before);
     });
 
-    test("the UI Editor's menus part reaches every menu", async ({ page }) => {
+    test("the UI editor's menus part reaches every menu", async ({ page }) => {
       await openWithWindow(page, chatId, "dark");
       await page.evaluate(async () => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
@@ -417,7 +417,7 @@ test.describe("menu surfaces", () => {
       });
     }
 
-    test("the accent tint follows RGB Mode, a theme can set its color, and the UI Editor replaces it", async ({
+    test("the accent tint follows RGB mode, a theme can set its color, and the UI editor replaces it", async ({
       page,
     }) => {
       await openChat(page, chatId, { theme: "dark", appAccentPulseMode: false, chatSettingsMoveTipDismissed: true });
@@ -444,7 +444,7 @@ test.describe("menu surfaces", () => {
       await expect.poll(() => menuLook(page)).toMatchObject({ color: "rgb(4, 5, 6)", image: "none" });
     });
 
-    test("the arrow of the Chat Settings tip has the tip's background, tinted or set in the UI Editor", async ({
+    test("the arrow of the Chat settings tip has the tip's background, tinted or set in the UI editor", async ({
       page,
     }) => {
       await openChat(page, chatId, { theme: "dark", appAccentPulseMode: false, chatSettingsMoveTipDismissed: false });
@@ -562,7 +562,7 @@ test.describe("menu surfaces", () => {
       await expect(idle).toBeChecked();
       await expect(idle).toBeFocused();
       await page.keyboard.press("ArrowDown");
-      await expect(rows.filter({ hasText: "Do Not Disturb" })).toBeFocused();
+      await expect(rows.filter({ hasText: "Do not disturb" })).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(rows).toHaveCount(0);
       await expect(open).toBeFocused();

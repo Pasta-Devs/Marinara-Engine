@@ -1,11 +1,13 @@
 // Atlas Cloud image and video generation: the API URL, request bodies, prediction responses and the model lists.
 import assert from "node:assert/strict";
 import {
+  atlasCloudImageModelTakesReference,
   buildAtlasCloudImageRequest,
   buildAtlasCloudUrl,
   buildAtlasCloudVideoRequest,
   parseAtlasCloudPrediction,
 } from "../../../packages/server/src/services/media/atlas-cloud.js";
+import { parseAtlasCloudModelSchema } from "../../../packages/server/src/services/media/atlas-cloud-video-schema.js";
 import {
   ATLAS_CLOUD_IMAGE_MODELS,
   ATLAS_CLOUD_VIDEO_MODELS,
@@ -52,7 +54,7 @@ assert.deepEqual(
     prompt: "add blue light",
     width: 1024,
     height: 768,
-    referenceImageDataUrl: "data:image/png;base64,atlas-reference",
+    referenceImages: ["data:image/png;base64,atlas-reference"],
   }),
   {
     model: "black-forest-labs/flux-kontext-pro/image-to-image",
@@ -61,6 +63,61 @@ assert.deepEqual(
     image: "data:image/png;base64,atlas-reference",
   },
 );
+// The model's own schema says which shapes and sizes it takes, and which field carries the pictures.
+const pictureSchema = (required: string[], properties: Record<string, unknown>) =>
+  parseAtlasCloudModelSchema({ components: { schemas: { Input: { required, properties } } } });
+const pictures = Array.from({ length: 12 }, (_, index) => `data:image/png;base64,picture-${index}`);
+const shapes = { type: "string", enum: ["auto", "21:9", "16:9", "1:1", "9:16"] };
+assert.deepEqual(
+  buildAtlasCloudImageRequest(
+    {
+      model: "black-forest-labs/flux-3.1/edit",
+      prompt: "add rain",
+      width: 1920,
+      height: 1080,
+      referenceImages: pictures,
+    },
+    pictureSchema(["model", "prompt", "reference_images"], {
+      prompt: { type: "string" },
+      reference_images: { type: "array", minItems: 1, maxItems: 10 },
+      aspect_ratio: shapes,
+      resolution: { type: "string", enum: ["1k", "2k", "4k"] },
+    }),
+  ),
+  {
+    model: "black-forest-labs/flux-3.1/edit",
+    prompt: "add rain",
+    aspect_ratio: "16:9",
+    resolution: "2k",
+    reference_images: pictures.slice(0, 10),
+  },
+);
+assert.deepEqual(
+  buildAtlasCloudImageRequest(
+    { model: "tencent/vega-image-1.5-pro/edit", prompt: "add rain", referenceImages: pictures },
+    pictureSchema(["model", "prompt", "image"], { image: { type: "string" }, images: { type: "array" } }),
+  ),
+  { model: "tencent/vega-image-1.5-pro/edit", prompt: "add rain", image: pictures[0] },
+  "the picture field a model requires is filled first",
+);
+const banana = { model: "google/nano-banana-3/text-to-image", prompt: "marinara", width: 3840, height: 2160 };
+assert.deepEqual(
+  buildAtlasCloudImageRequest(
+    { ...banana, referenceImages: pictures },
+    pictureSchema(["model", "prompt"], {
+      prompt: { type: "string" },
+      aspect_ratio: shapes,
+      resolution: { type: "string", enum: ["1k", "2k", "4k", "8k"] },
+    }),
+  ),
+  { model: banana.model, prompt: "marinara", aspect_ratio: "16:9", resolution: "4k" },
+);
+// Without a readable schema the names known here still give the right shape and size.
+assert.equal(buildAtlasCloudImageRequest(banana).resolution, "4k");
+assert.equal(atlasCloudImageModelTakesReference("google/nano-banana-3/edit"), true);
+assert.equal(atlasCloudImageModelTakesReference("google/nano-banana-2.1-developer/edit"), true);
+assert.equal(atlasCloudImageModelTakesReference("google/nano-banana-3/reference-to-image"), true);
+assert.equal(atlasCloudImageModelTakesReference(banana.model), false);
 assert.deepEqual(
   buildAtlasCloudVideoRequest({
     model: "google/veo3.1/image-to-video",

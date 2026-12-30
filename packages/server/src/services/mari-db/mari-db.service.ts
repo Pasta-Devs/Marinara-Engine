@@ -408,7 +408,8 @@ const LOREBOOK_TEST_SCAN_FIXES: Record<LorebookTestBlockReason, string> = {
 
 /** `chat.diagnose`: the one fix Mari offers for a finding, so her every-round prompt need not map them. */
 const REPLY_CHECKUP_FIXES: Partial<Record<ReplyCheckupCode, string>> = {
-  cut_off: "Offer to raise Max Output Tokens: a reviewed `preset.update` of `parameters.maxTokens`.",
+  cut_off:
+    "Point to Max Output Tokens in Chat Settings -> Advanced Parameters. A lower Max output tokens override on the connection still caps it.",
   card_large: "Offer to shorten the card: a reviewed `character.update`.",
   lore_budget_skipped: "Offer to move the entry earlier: a reviewed `lorebook.updateEntry` of its `order`.",
 };
@@ -500,6 +501,7 @@ const JSON_COLUMNS: Record<string, readonly string[]> = {
   agent_runs: ["resultData"],
   agent_memory: ["value"],
   custom_tools: ["parametersSchema"],
+  custom_tool_stats: ["recentFailures"],
   installed_extensions: ["capabilities", "revisions"],
   game_state_snapshots: [
     "presentCharacters",
@@ -7862,7 +7864,7 @@ export class MariDbService {
         table: "custom_tools",
         id,
         message: customToolScriptsOffMessage(
-          "Script custom tools require CUSTOM_TOOL_SCRIPT_ENABLED=true and a server restart",
+          "Script custom tools require CUSTOM_TOOL_SCRIPT_ENABLED=true in the server's .env, which needs no restart",
         ),
       });
     }
@@ -9459,9 +9461,10 @@ export class MariDbService {
         parameters && typeof parameters === "object" && !Array.isArray(parameters)
           ? ((parameters as Row).enabledParameters as Record<string, boolean> | undefined)
           : undefined;
-      const sends = GENERATION_PARAMETER_SEND_KEYS.filter((key) => enabledParameters?.[key] !== false).map(
-        (key) => GENERATION_PARAMETER_LABELS[key],
-      );
+      // A preset's token limit is never sent, see withoutPresetTokenLimits.
+      const sends = GENERATION_PARAMETER_SEND_KEYS.filter(
+        (key) => key !== "maxTokens" && enabledParameters?.[key] !== false,
+      ).map((key) => GENERATION_PARAMETER_LABELS[key]);
       preset = { name: found.preset.name, sends };
     }
 

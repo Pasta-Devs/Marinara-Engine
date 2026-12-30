@@ -28,10 +28,10 @@ ComfyUI itself has no login. When a proxy in front of it asks for a token or ext
 
 1. If the proxy checks a token, open **Connections**, edit the ComfyUI account and enter the token under **API key**. Marinara sends it as an `Authorization: Bearer` header. A value that already carries a scheme, such as `Basic ...`, is sent as-is.
 2. Save the account.
-3. If the proxy needs extra non-secret headers, open the image or video model and expand **Local image defaults** or **Video defaults**. Enter a JSON object under **Custom Request Headers**.
+3. If the proxy needs extra non-secret headers, open the image or video model and expand **Local image defaults** or **Video defaults**. Enter a JSON object under **Custom request headers**.
 4. Save the model and choose **Test image** or **Test video**. A 401 or 403 means the proxy rejected the credentials.
 
-> **Warning:** Never paste secrets into **Custom Request Headers**. Use **API key** for secrets. Account exports leave the key out.
+> **Warning:** Never paste secrets into **Custom request headers**. Use **API key** for secrets. Account exports leave the key out.
 
 ## Build and export a workflow
 
@@ -155,7 +155,7 @@ For a standard ComfyUI **LoadImage** node, use a filename placeholder:
 
 Marinara uploads the reference to ComfyUI's input directory and replaces the placeholder with the filename returned by ComfyUI. `%reference_image_name%` means the first image. Workflows with several reference inputs can use `%reference_image_name_01%` through `%reference_image_name_04%`.
 
-If the workflow always requires an image input, turn on the 1x1 placeholder upload option in **Local image defaults**. Marinara then supplies a tiny placeholder image when the request has no real reference.
+If the workflow always requires an image input, turn on **Upload a tiny placeholder when no reference image is provided** in **Local image defaults**. Marinara then sends a tiny image when the request has no real reference.
 
 ### Raw base64 image data
 
@@ -181,7 +181,7 @@ This can give more consistent results than one generic workflow, but each image 
 | The job completes but Marinara receives no image | Add a connected **SaveImage** output and test the workflow directly in ComfyUI again.                                                                                                                                         |
 | A reference-image node fails                     | For a normal local **LoadImage** node, use a `%reference_image_name...%` placeholder. Use raw base64 only with a node designed for it, and confirm that the Marinara feature actually supplied a reference.                   |
 | A remote/LAN ComfyUI URL is not reachable        | Make ComfyUI listen on the network interface and check the host firewall. Do not expose an unauthenticated ComfyUI server to the public internet.                                                                             |
-| ComfyUI answers 401 or 403                       | The proxy in front of ComfyUI rejected the request. Enter its credential in **API key** and any extra headers under **Custom Request Headers**, then run **Test image** again. See [Use an authenticated proxy](#use-an-authenticated-proxy). |
+| ComfyUI answers 401 or 403                       | The proxy in front of ComfyUI rejected the request. Enter its credential in **API key** and any extra headers under **Custom request headers**, then run **Test image** again. See [Use an authenticated proxy](#use-an-authenticated-proxy). |
 | Error: `Outbound response exceeded N bytes`      | The response exceeded the in-memory limit (30 MiB by default). Embedded workflow or reference-image metadata can cause this. Turn off metadata in ComfyUI, or raise `IMAGE_GEN_MAX_RESPONSE_BYTES` in Marinara's `.env` and restart Marinara.                 |
 | A long image generation times out                | Raise **ComfyUI workflows** in **Settings → Advanced → Request timeouts** and restart Marinara. The value is measured in seconds and defaults to 2400.                                                                        |
 | A long video generation times out                | Raise **Video generation** in **Settings → Advanced → Request timeouts** and restart Marinara. The value is measured in seconds and defaults to 1800 (30 minutes).                                                            |

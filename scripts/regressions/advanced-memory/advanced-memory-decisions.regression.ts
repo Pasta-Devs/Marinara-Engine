@@ -155,7 +155,7 @@ try {
     retrieveMinMessages: 1,
     retrieveMaxMessages: 1,
   });
-  await assert.rejects(memory.updateSettings(chat.id, { decisionConnectionId: helper.id }), /Decision connection/);
+  await assert.rejects(memory.updateSettings(chat.id, { decisionConnectionId: helper.id }), /decision connection/);
   await chats.createMessagesBatch(chat.id, [
     { role: "user", content: "PRIVATE_SECRET", extra: { hiddenFromAICharacterIds: ["reader"] } },
     {

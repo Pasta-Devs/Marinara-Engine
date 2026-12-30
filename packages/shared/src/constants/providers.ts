@@ -100,7 +100,7 @@ export function localAuthProviderBaseUrl(provider: string | null | undefined): s
 export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
   audio_generation: {
     id: "audio_generation",
-    name: "Music & Sound Effects",
+    name: "Music & sound effects",
     defaultBaseUrl: "https://api.elevenlabs.io",
     modelsEndpoint: "",
     supportsStreaming: false,
@@ -319,7 +319,7 @@ export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
   },
   image_generation: {
     id: "image_generation",
-    name: "Image Generation",
+    name: "Image generation",
     defaultBaseUrl: "",
     modelsEndpoint: "",
     supportsStreaming: false,
@@ -328,7 +328,7 @@ export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
   },
   video_generation: {
     id: "video_generation",
-    name: "Video Generation",
+    name: "Video generation",
     defaultBaseUrl: "https://generativelanguage.googleapis.com/v1beta",
     modelsEndpoint: "",
     supportsStreaming: false,

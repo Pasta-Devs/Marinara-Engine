@@ -248,7 +248,7 @@ export function trackerDeleteReloads(chatId: string) {
 }
 
 /**
- * The server drops deleted turns' tracker snapshots, but the HUD and Tracker Panel keep the loaded state for the
+ * The server drops deleted turns' tracker snapshots, but the HUD and Tracker panel keep the loaded state for the
  * open chat and do not fetch again. Reload it so they fall back to the latest remaining turn (#10384). Like a swipe
  * delete, tracker edits wait and pending ones are sent first, so the reload cannot revert an edit.
  */
@@ -271,7 +271,7 @@ async function reloadShownGameState(chatId: string) {
     const gameState = await api.get<GameState | null>(`/chats/${chatId}/game-state`);
     if (stillShown()) useGameStateStore.getState().setGameState(gameState ?? null);
   } catch {
-    // Show nothing rather than the deleted turn: the HUD and Tracker Panel load the chat again when reopened.
+    // Show nothing rather than the deleted turn: the HUD and Tracker panel load the chat again when reopened.
     if (stillShown()) useGameStateStore.getState().setGameState(null);
   } finally {
     if (isLatest()) useGameStateStore.getState().clearRefreshingChat(chatId);
@@ -796,7 +796,7 @@ export function useChatMemories(chatId: string | null, enabled = true) {
     queryKey: chatKeys.memories(chatId ?? ""),
     queryFn: () => api.get<ChatMemoryChunk[]>(`/chats/${chatId}/memories`),
     enabled: !!chatId && enabled,
-    // The server adds memories in the background after a reply and when Memory Recall is turned on.
+    // The server adds memories in the background after a reply and when Memory recall is turned on.
     staleTime: 0,
   });
 }
@@ -833,7 +833,7 @@ export function useChatMemoryEmbeddingSource(chatId: string | null, enabled = tr
 
 /**
  * True when nothing can embed this chat's memories because this device can't run Marinara's own search and no
- * embedding model is chosen: Memory Recall then saves and finds nothing.
+ * embedding model is chosen: Memory recall then saves and finds nothing.
  */
 export function useMemoryRecallCannotRun(chatId: string | null, enabled = true): boolean {
   const smallModelsRun = useSmallModelsRun();
@@ -1187,7 +1187,7 @@ export function useCreateChat() {
         .catch(() => undefined);
     },
     onError: (error) => {
-      toast.error(chatMutationErrorMessage(error, "Couldn't create the conversation. Please try again."));
+      toast.error(chatMutationErrorMessage(error, translate("chat.actions.createFailed")));
     },
   });
 }
@@ -1259,7 +1259,7 @@ export function useDeleteChat() {
           qc.removeQueries({ queryKey: chatKeys.group(previousGroup.groupId), exact: true });
         }
       }
-      toast.error("Couldn't delete the conversation. It has been restored.");
+      toast.error(translate("chat.actions.deleteFailed"));
     },
     onSettled: (_data, error, input, context) => {
       const id = getDeleteChatId(input);
@@ -1784,7 +1784,7 @@ export function useRollingSummaryBackfill() {
       } catch {
         if (!isCurrentRun()) return;
         useRollingBackfillStore.getState().stopBackfill();
-        toast.error("Could not start backfill: failed to load messages.");
+        toast.error(translate("chat.actions.backfillLoadFailed"));
         return;
       }
       if (!isCurrentRun()) return;
@@ -1837,7 +1837,7 @@ export function useRollingSummaryBackfill() {
 
       if (batches.length === 0) {
         useRollingBackfillStore.getState().stopBackfill();
-        toast.info("Everything is already summarized.");
+        toast.info(translate("chat.actions.backfillNothingLeft"));
         return;
       }
 
@@ -1851,7 +1851,7 @@ export function useRollingSummaryBackfill() {
 
       console.warn(
         `[Backfill] Starting — ${batches.length} batch(es) covering ${totalMessageCount} messages` +
-          (debugMode ? "" : " (enable Advanced > Debug Mode for per-batch logs)"),
+          (debugMode ? "" : " (enable Advanced > Debug mode for per-batch logs)"),
       );
 
       let failedBatches = 0;
@@ -1914,7 +1914,7 @@ export function useRollingSummaryBackfill() {
           console.warn(
             `[Backfill] Done — ${batches.length - failedBatches}/${batches.length} batch(es) succeeded, ${failedBatches} failed`,
           );
-          toast.error(`Backfill finished with ${failedBatches} failed batch(es).`);
+          toast.error(translate("chat.actions.backfillFinishedWithFailures", { count: failedBatches }));
         } else {
           console.warn(`[Backfill] Done — ${batches.length} batch(es) completed`);
         }
@@ -2430,9 +2430,14 @@ export function useExportChat() {
       );
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? `Export failed: ${error.message}` : "Export failed.", {
-        id: EXPORT_FAILED_TOAST_ID,
-      });
+      toast.error(
+        error instanceof Error
+          ? translate("chat.actions.exportFailedReason", { reason: error.message })
+          : translate("chat.actions.exportFailed"),
+        {
+          id: EXPORT_FAILED_TOAST_ID,
+        },
+      );
     },
   });
 }

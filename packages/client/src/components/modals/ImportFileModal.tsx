@@ -185,9 +185,13 @@ export function ImportFileModal({
               ) : (
                 <XCircle size="0.875rem" className="shrink-0 text-[var(--warning)]" />
               )}
-              {results.filter((result) => result.success).length}{" "}
-              {localizeUi("ui.modals.importcharactermodal.succeeded")}{" "}
-              {results.filter((result) => !result.success).length} {localizeUi("ui.modals.importcharactermodal.failed")}
+              {localizeUi("ui.modals.importcharactermodal.succeededCount", {
+                count: results.filter((result) => result.success).length,
+              })}
+              {", "}
+              {localizeUi("ui.modals.importcharactermodal.failedCount", {
+                count: results.filter((result) => !result.success).length,
+              })}
             </div>
             <div className="max-h-52 overflow-y-auto rounded-lg border border-[var(--border)]">
               {results.map((result, index) => (

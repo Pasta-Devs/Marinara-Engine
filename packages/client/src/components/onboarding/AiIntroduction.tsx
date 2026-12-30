@@ -41,9 +41,10 @@ import {
   visibleBox,
   windowAround,
 } from "../../lib/ai-introduction-page";
-import { keepInStage, placeIntroductionCard, type Box } from "../../lib/ai-introduction-placement";
+import { keepInStage, overlap, placeIntroductionCard, type Box } from "../../lib/ai-introduction-placement";
 import { readIntroduction, type IntroductionState } from "../../lib/ai-introduction-state";
 import { requestCloseAllSurfaces } from "../../lib/back-layers";
+import { isTypingTarget } from "../../lib/keyboard-shortcuts";
 import { MARI_ASSET_TIER, mariImgLoading, type MariPose } from "../../lib/mari-work-animations";
 import { cn } from "../../lib/utils";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
@@ -306,7 +307,7 @@ interface PageView {
   cardWidth: number;
   /** The on-screen keyboard is up on a phone or tablet. */
   typing: boolean;
-  /** Leave room for the caret in a multiline field or when the card would cover the field. */
+  /** Out of the way while typing: always in a multiline field, else where the card would cover the field or its button. */
   hidden: boolean;
 }
 
@@ -369,6 +370,8 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
   const shownRef = useRef(new WeakSet<HTMLElement>());
   const stillRef = useRef(0);
   const openingSince = useRef<number | null>(null);
+  /** The field a phone was turned in while typing. The keyboard stays, but in a browser AppShell takes it for closed. */
+  const turnedIn = useRef<Element | null>(null);
   /** Whether to look again in the next frame: something moved lately. */
   const measure = useCallback((): boolean => {
     const { card, state, snapshot } = latest.current;
@@ -379,20 +382,20 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
       failed: isOnPage(card.fails),
     };
     const phone = getPhoneLayout();
-    const typing = document.documentElement.hasAttribute("data-mari-software-keyboard-open");
+    const { activeElement } = document;
+    const typing =
+      document.documentElement.hasAttribute("data-mari-software-keyboard-open") ||
+      (!!activeElement && activeElement === turnedIn.current);
     const stage = getStage(phone !== null, !!card.targets, typing, element?.parentElement);
-    const line =
-      typing && document.activeElement instanceof HTMLInputElement
-        ? document.activeElement.getBoundingClientRect()
-        : null;
+    const line = typing && activeElement instanceof HTMLInputElement ? visibleBox(activeElement) : null;
     const size = { width: element?.offsetWidth ?? 0, height: element?.offsetHeight ?? 0 };
     let found = findTarget(card, state, { ...snapshot, ...page }, element);
     // The editor keeps the caret in view while typing. A ring around a clipped textarea can point above it.
     // A chat's composer often still has the focus when the reply fails, and the card at the top leaves its caret free.
     const editingMultiline =
       typing &&
-      document.activeElement instanceof HTMLTextAreaElement &&
-      !(found?.target.press && document.activeElement.dataset.chatComposer);
+      activeElement instanceof HTMLTextAreaElement &&
+      !(found?.target.press && activeElement.dataset.chatComposer);
     const away =
       !!card.place && (!found || !!found.target.away || (!!found.target.first && !isIntroductionPanel(card.place)));
     openingSince.current = away ? (openingSince.current ?? performance.now()) : null;
@@ -417,6 +420,16 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
           return box ? [box] : [];
         })
       : [];
+    // While typing the card stands above the field where there is room: the button to press next is below, and the card
+    // would have to change sides with the first letter.
+    const spot = typing
+      ? line
+        ? placeIntroductionCard(stage, size, line, { ...line, height: stage.top + stage.height - line.top }, true)
+        : { left: stage.left, top: stage.top }
+      : opening && lastView.current.card
+        ? keepInStage(stage, size, lastView.current.spot)
+        : placeIntroductionCard(stage, size, own, around && own !== around ? around : null, phone === "upright");
+    const covers = (box: Box | null) => !!box && overlap({ ...spot, ...size }, box) > 0;
     const next: PageView = {
       ...page,
       card: card.id,
@@ -425,18 +438,14 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
       opening,
       behindDialog: !found && isBehindDialog(),
       rings: own && !editingMultiline ? [own, ...others] : [],
-      // With the keyboard up the card keeps off a field of one line, and off the button.
-      spot: typing
-        ? line
-          ? placeIntroductionCard(stage, size, line, own, true)
-          : { left: stage.left, top: stage.top }
-        : opening && lastView.current.card
-          ? keepInStage(stage, size, lastView.current.spot)
-          : placeIntroductionCard(stage, size, own, around && own !== around ? around : null, phone === "upright"),
+      spot,
       stage,
       cardWidth: size.width,
       typing,
-      hidden: editingMultiline || (typing && stage.height - size.height < TYPING_ROOM),
+      hidden:
+        editingMultiline ||
+        (typing && stage.height - size.height < TYPING_ROOM) ||
+        (!!line && (covers(line) || (own !== around && covers(own)))),
     };
     targetRef.current = !next.hidden && found && !found.outOfView && !found.target.quiet ? found.element : null;
     const changed =
@@ -462,29 +471,28 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
       if (measure()) frame = requestAnimationFrame(follow);
       else timer = window.setTimeout(follow, STILL_CHECK_MS);
     };
-    follow();
-    return () => {
+    const stop = () => {
       cancelAnimationFrame(frame);
       window.clearTimeout(timer);
     };
-  }, [measure, snapshot, state]);
-
-  // The keyboard came up over the field: it starts right under the card, which moves to the top of the screen.
-  useEffect(() => {
-    const makeRoom = () => {
-      requestAnimationFrame(() => {
-        measure();
-        const field = targetRef.current;
-        const element = cardRef.current;
-        const { typing, hidden } = lastView.current;
-        if (!typing || hidden || !field || !element || field !== document.activeElement) return;
-        const bottom = element.getBoundingClientRect().bottom + 16;
-        if (field.getBoundingClientRect().top < bottom) bringIntoView(field, bottom);
-      });
+    // The app scrolls the field clear of a keyboard that came up (use-keep-focused-field-above-keyboard.ts).
+    const wake = () => {
+      stop();
+      stillRef.current = 0;
+      frame = requestAnimationFrame(follow);
     };
-    window.addEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, makeRoom);
-    return () => window.removeEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, makeRoom);
-  }, [measure]);
+    const noteTurn = () => {
+      if (lastView.current.typing && isTypingTarget(document.activeElement)) turnedIn.current = document.activeElement;
+    };
+    follow();
+    window.addEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, wake);
+    window.addEventListener("orientationchange", noteTurn);
+    return () => {
+      stop();
+      window.removeEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, wake);
+      window.removeEventListener("orientationchange", noteTurn);
+    };
+  }, [measure, snapshot, state]);
 
   // A card about a screen opens it, as the tour's do. Not over changes that are not saved.
   useEffect(() => {

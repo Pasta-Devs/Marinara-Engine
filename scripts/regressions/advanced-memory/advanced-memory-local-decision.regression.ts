@@ -206,7 +206,7 @@ try {
   assert((await memory.prepare(input)).receipt.reasons.includes("decision-recall-fallback"));
 
   // Saved Decision connections are still checked as before.
-  await assert.rejects(memory.updateSettings(chat.id, { decisionConnectionId: helper.id }), /Decision connection/);
+  await assert.rejects(memory.updateSettings(chat.id, { decisionConnectionId: helper.id }), /decision connection/);
 } finally {
   sidecarModelService.getStatus = originalStatus;
   sidecarProcessService.ensureReady = originalEnsureReady;

@@ -220,6 +220,7 @@ const SHARDED_TABLES = [
   "agent_runs",
   "agent_memory",
   "custom_tools",
+  "custom_tool_stats",
   "game_state_snapshots",
   "spatial_context_snapshots",
   "capability_documents",
@@ -263,6 +264,7 @@ const SHARDED_TABLES = [
 ];
 const PRIMARY_KEY_COLUMNS = {
   lorebook_entry_activation_stats: "entryId",
+  custom_tool_stats: "toolId",
   app_settings: "key",
   prompt_overrides: "key",
 };

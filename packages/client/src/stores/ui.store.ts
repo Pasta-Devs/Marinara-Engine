@@ -131,6 +131,8 @@ export const CHARACTER_LIBRARY_SORT_OPTIONS = [
 export type CharacterLibrarySort = (typeof CHARACTER_LIBRARY_SORT_OPTIONS)[number];
 export type ConnectionsPanelTab = "accounts" | "jobs" | "builtin";
 export type CardLibraryKind = "characters" | "personas" | "lorebooks";
+/** The picture size in a library's grid, in percent. */
+export const LIBRARY_GRID_SIZE = { min: 10, max: 300, step: 10, default: 100 } as const;
 export type BotBrowserKind = "cards" | "lorebooks";
 /** A Card Browser card to open: `source` is the provider id ("chub"), `id` its card id there, `name` for a search. */
 export type BotBrowserCardLookup = { source: string; id: string; name: string };
@@ -608,6 +610,14 @@ function normalizePanelStringArray(value: unknown) {
 
 function normalizeScrollTop(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
+}
+
+function normalizeLibraryGridSizes(value: unknown): Partial<Record<CardLibraryKind, number>> {
+  const saved = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+  const { min, max, step, default: standard } = LIBRARY_GRID_SIZE;
+  const size = (raw: unknown) =>
+    typeof raw === "number" && raw >= min && raw <= max ? Math.round(raw / step) * step : standard;
+  return { characters: size(saved.characters), personas: size(saved.personas), lorebooks: size(saved.lorebooks) };
 }
 
 let mobileShellQuery: MediaQueryList | null = null;
@@ -1129,10 +1139,6 @@ export interface UIState {
   noodleSelectedPersonaId: string | null;
   /** Last stable surface viewed inside Noodle or NoodleR, persisted per browser. */
   noodleNavigation: NoodleNavigationState;
-  /** When true, the main area shows the full-page character library */
-  characterLibraryOpen: boolean;
-  /** Which resource collection the shared full-page card library displays */
-  cardLibraryKind: CardLibraryKind;
   /** When true, the main area shows the full-page downloadable agent catalog */
   agentCatalogOpen: boolean;
   /**
@@ -1140,20 +1146,8 @@ export interface UIState {
    * the catalog while it is mounted, so Back from an agent's Settings returns to the page that was being viewed.
    */
   agentCatalogInitialPackageId: string | null;
-  /** Last selected character card inside the full-page character library */
-  characterLibrarySelectedId: string | null;
-  /** Optional card to reveal when opening from a library shortcut; not persisted. */
-  characterLibraryInitialId: string | null;
-  /** Last selected persona card inside the full-page card library */
-  personaLibrarySelectedId: string | null;
-  /** Last selected lorebook inside the full-page card library */
-  lorebookLibrarySelectedId: string | null;
   /** Last selected sort order for character lists and the full-page character library */
   characterLibrarySort: CharacterLibrarySort;
-  /** Last selected sort order for the full-page persona library */
-  personaLibrarySort: LibrarySort;
-  /** Last selected sort order for the full-page lorebook library */
-  lorebookLibrarySort: LibrarySort;
   /** Search text for the compact Characters panel */
   characterPanelSearch: string;
   /** Included tag filters for the compact Characters panel */
@@ -1168,12 +1162,10 @@ export interface UIState {
   characterPanelFavoriteFilter: CharacterPanelFavoriteFilter;
   /** Last scroll offset for the compact Characters panel */
   characterPanelScrollTop: number;
-  /** Last scroll offset for the full-page Character Library list */
-  characterLibraryScrollTop: number;
-  /** Last scroll offset for the full-page Persona Library list */
-  personaLibraryScrollTop: number;
-  /** Last scroll offset for the full-page Lorebook Library list */
-  lorebookLibraryScrollTop: number;
+  /** Which sidebar libraries show their items as a grid; a missing kind shows the list. */
+  libraryGridView: Partial<Record<CardLibraryKind, boolean>>;
+  /** Each grid's picture size (LIBRARY_GRID_SIZE). It depends on the screen, so it stays on this device. */
+  libraryGridSize: Partial<Record<CardLibraryKind, number>>;
   /** Selected category for the compact Lorebooks panel */
   lorebookPanelCategory: LorebookPanelCategory;
   /** Search text for the compact Lorebooks panel */
@@ -1731,12 +1723,7 @@ export interface UIState {
   setDefaultRoleplayBackground: (url: string) => void;
   setChatBackgroundBlur: (v: number) => void;
   setConversationBackgroundImageOpacity: (v: number) => void;
-  setCharacterLibrarySelectedId: (id: string | null) => void;
-  setPersonaLibrarySelectedId: (id: string | null) => void;
-  setLorebookLibrarySelectedId: (id: string | null) => void;
   setCharacterLibrarySort: (sort: CharacterLibrarySort) => void;
-  setPersonaLibrarySort: (sort: LibrarySort) => void;
-  setLorebookLibrarySort: (sort: LibrarySort) => void;
   setCharacterPanelSearch: (search: string) => void;
   setCharacterPanelIncludedTags: (tags: string[]) => void;
   setCharacterPanelExcludedTags: (tags: string[]) => void;
@@ -1744,9 +1731,8 @@ export interface UIState {
   setCharacterPanelTagsExpanded: (expanded: boolean) => void;
   setCharacterPanelFavoriteFilter: (filter: CharacterPanelFavoriteFilter) => void;
   setCharacterPanelScrollTop: (scrollTop: number) => void;
-  setCharacterLibraryScrollTop: (scrollTop: number) => void;
-  setPersonaLibraryScrollTop: (scrollTop: number) => void;
-  setLorebookLibraryScrollTop: (scrollTop: number) => void;
+  toggleLibraryGridView: (kind: CardLibraryKind) => void;
+  setLibraryGridSize: (kind: CardLibraryKind, size: number) => void;
   setLorebookPanelCategory: (category: LorebookPanelCategory) => void;
   setLorebookPanelSearch: (search: string) => void;
   setLorebookPanelSort: (sort: LorebookPanelSort) => void;
@@ -1759,10 +1745,7 @@ export interface UIState {
   setPresetPanelSort: (sort: LibrarySort) => void;
   setAgentPanelSort: (sort: ResourcePanelSort) => void;
   setLibraryManualOrder: (kind: string, order: { active: boolean; ids: string[] }) => void;
-  openCharacterDetail: (
-    id: string,
-    options?: { preserveCharacterLibrary?: boolean; initialTab?: string; revealField?: string },
-  ) => void;
+  openCharacterDetail: (id: string, options?: { initialTab?: string; revealField?: string }) => void;
   closeCharacterDetail: () => void;
   openLorebookDetail: (id: string, options?: { initialTab?: string; entryId?: string; field?: string }) => void;
   closeLorebookDetail: () => void;
@@ -1777,7 +1760,7 @@ export interface UIState {
   closeAgentDetail: () => void;
   openToolDetail: (id: string) => void;
   closeToolDetail: () => void;
-  openPersonaDetail: (id: string, options?: { preservePersonaLibrary?: boolean; initialTab?: string }) => void;
+  openPersonaDetail: (id: string, options?: { initialTab?: string }) => void;
   closePersonaDetail: () => void;
   /**
    * The open card editor follows the card's library (#10015): a card filed in the other library swaps to that
@@ -1797,10 +1780,6 @@ export interface UIState {
   openSpatialMapDraftReview: (review: PendingSpatialMapDraftReview) => void;
   clearPendingSpatialMapDraftReview: () => void;
   closeSpatialMapDetail: () => void;
-  openCharacterLibrary: (characterId?: string) => void;
-  openPersonaLibrary: () => void;
-  openLorebookLibrary: () => void;
-  closeCharacterLibrary: () => void;
   openAgentCatalog: (packageId?: string) => void;
   closeAgentCatalog: () => void;
   setAgentCatalogPage: (packageId: string | null) => void;
@@ -2067,7 +2046,6 @@ const MAIN_SURFACE_KEYS = [
   "presetDetailId",
   "profileDetailId",
   "characterDetailId",
-  "characterLibraryOpen",
   "agentCatalogOpen",
   "lorebookDetailId",
   "spatialMapDetailChatId",
@@ -2089,7 +2067,6 @@ const CLOSED_MAIN_SURFACE = {
   presetDetailId: null,
   profileDetailId: null,
   characterDetailId: null,
-  characterLibraryOpen: false,
   agentCatalogOpen: false,
   lorebookDetailId: null,
   spatialMapDetailChatId: null,
@@ -2104,14 +2081,11 @@ const CLOSED_MAIN_SURFACE = {
  * What returning to a surface needs; one-shot fields (`*InitialTab`, reveal targets) are consumed on mount. The map's
  * pending draft review is not: it stays set until applied or skipped, so it returns with the map.
  */
-type MainSurfaceSnapshot = Pick<
-  UIState,
-  MainSurfaceKey | "cardLibraryKind" | "detailReturnRightPanel" | "pendingSpatialMapDraftReview"
->;
+type MainSurfaceSnapshot = Pick<UIState, MainSurfaceKey | "detailReturnRightPanel" | "pendingSpatialMapDraftReview">;
 
 const MAIN_SURFACE_HISTORY_LIMIT = 10;
 
-type MainSurfaceFields = Pick<UIState, MainSurfaceKey | "cardLibraryKind">;
+type MainSurfaceFields = Pick<UIState, MainSurfaceKey>;
 
 function mainSurfaceKind(state: MainSurfaceFields): MainSurfaceKey | null {
   return MAIN_SURFACE_KEYS.find((key) => !!state[key]) ?? null;
@@ -2145,16 +2119,15 @@ export function isEditorFloating(state: MainSurfaceFields & Pick<UIState, "edito
   return !overlayShell && state.editorFloat.presentation === "float" && isFloatableEditorOpen(state);
 }
 
-/** Identifies the open surface; the two card libraries are distinct surfaces. */
+/** Identifies the open surface. */
 function mainSurfaceKey(state: MainSurfaceFields): string | null {
   const kind = mainSurfaceKind(state);
   if (!kind) return null;
-  return kind === "characterLibraryOpen" ? `${kind}:${state.cardLibraryKind}` : `${kind}:${String(state[kind])}`;
+  return `${kind}:${String(state[kind])}`;
 }
 
 function snapshotMainSurface(state: UIState): MainSurfaceSnapshot {
   const snapshot = {
-    cardLibraryKind: state.cardLibraryKind,
     detailReturnRightPanel: state.detailReturnRightPanel,
     pendingSpatialMapDraftReview: state.pendingSpatialMapDraftReview,
   } as MainSurfaceSnapshot;
@@ -2174,7 +2147,7 @@ function snapshotMainSurface(state: UIState): MainSurfaceSnapshot {
  */
 function enterMainSurface(s: UIState, target: Partial<UIState>): Partial<UIState> {
   const next = { ...CLOSED_MAIN_SURFACE, ...target };
-  const nextFields = { ...next, cardLibraryKind: next.cardLibraryKind ?? s.cardLibraryKind } as MainSurfaceFields;
+  const nextFields = next as MainSurfaceFields;
   const currentKey = mainSurfaceKey(s);
   const targetKey = mainSurfaceKey(nextFields);
   if (!currentKey) return { ...next, mainSurfaceHistory: [] };
@@ -2204,8 +2177,7 @@ function leaveMainSurface(s: UIState, own: Partial<UIState>): Partial<UIState> {
 }
 
 /** Where the Back button of the open surface lands; `null` means the chat (or Home), which the caller resolves. */
-export type BackDestination =
-  { surface: MainSurfaceKey; cardLibraryKind: CardLibraryKind } | { panel: Panel } | { chatSettings: true } | null;
+export type BackDestination = { surface: MainSurfaceKey } | { panel: Panel } | { chatSettings: true } | null;
 
 /**
  * Names the destination `closeTopMainSurface` reaches from `state`, mirroring `leaveMainSurface` and the close that
@@ -2214,12 +2186,12 @@ export type BackDestination =
 export function selectBackDestination(state: UIState): BackDestination {
   if (state.regexDetailId && state.regexDetailReturn) {
     const ret = state.regexDetailReturn;
-    return { surface: "presetId" in ret ? "presetDetailId" : "characterDetailId", cardLibraryKind: "characters" };
+    return { surface: "presetId" in ret ? "presetDetailId" : "characterDetailId" };
   }
   const top = state.mainSurfaceHistory[state.mainSurfaceHistory.length - 1];
   if (top) {
     const surface = mainSurfaceKind(top);
-    if (surface) return { surface, cardLibraryKind: top.cardLibraryKind };
+    if (surface) return { surface };
   }
   if (state.detailReturnRightPanel) return { panel: state.detailReturnRightPanel };
   return state.chatSettingsReturn ? { chatSettings: true } : null;
@@ -2274,6 +2246,7 @@ export function shownMariAppearancePack(state: UIState, playHours: number | null
 export function pickSyncedSettings(state: UIState) {
   return {
     libraryManualOrders: state.libraryManualOrders,
+    libraryGridView: state.libraryGridView,
     showHomeBrowserAddressBar: state.showHomeBrowserAddressBar,
     compactAppHeader: state.compactAppHeader,
     fullWidthTopBar: state.fullWidthTopBar,
@@ -2630,7 +2603,7 @@ function markAsideSidebarChange(state: UIState, patch: Partial<UIState>): Partia
 
 /** #10122: the editor a panel stepped aside for has closed (Back past it, or no editor left). */
 export function selectPanelAsideDone(
-  state: Pick<UIState, "panelAside" | "mainSurfaceHistory" | MainSurfaceKey | "cardLibraryKind">,
+  state: Pick<UIState, "panelAside" | "mainSurfaceHistory" | MainSurfaceKey>,
 ): boolean {
   const aside = state.panelAside;
   return !!aside && (!mainSurfaceKind(state) || state.mainSurfaceHistory.length < aside.depth);
@@ -2740,7 +2713,6 @@ export function selectIsHomeSurfaceVisible(
     | "regexDetailId"
     | "botBrowserOpen"
     | "gameAssetsBrowserOpen"
-    | "characterLibraryOpen"
     | "agentCatalogOpen"
     | "noodleOpen"
     | "spatialMapDetailChatId"
@@ -2763,7 +2735,6 @@ export function selectIsHomeSurfaceVisible(
     !state.regexDetailId &&
     !state.botBrowserOpen &&
     !state.gameAssetsBrowserOpen &&
-    !state.characterLibraryOpen &&
     !state.agentCatalogOpen &&
     !state.noodleOpen &&
     !state.spatialMapDetailChatId
@@ -2896,18 +2867,8 @@ export function pickPersistedUIState(current: UIState) {
     noodleOpen: state.noodleOpen,
     noodleSelectedPersonaId: state.noodleSelectedPersonaId,
     noodleNavigation: state.noodleNavigation,
-    characterLibraryOpen: state.characterLibraryOpen,
-    cardLibraryKind: state.cardLibraryKind,
     agentCatalogOpen: state.agentCatalogOpen,
-    characterLibrarySelectedId: state.characterLibrarySelectedId,
-    personaLibrarySelectedId: state.personaLibrarySelectedId,
-    lorebookLibrarySelectedId: state.lorebookLibrarySelectedId,
     characterLibrarySort: state.characterLibrarySort,
-    personaLibrarySort: state.personaLibrarySort,
-    lorebookLibrarySort: state.lorebookLibrarySort,
-    characterLibraryScrollTop: state.characterLibraryScrollTop,
-    personaLibraryScrollTop: state.personaLibraryScrollTop,
-    lorebookLibraryScrollTop: state.lorebookLibraryScrollTop,
     lorebookPanelCategory: state.lorebookPanelCategory,
     lorebookPanelSearch: state.lorebookPanelSearch,
     lorebookPanelSort: state.lorebookPanelSort,
@@ -2920,6 +2881,8 @@ export function pickPersistedUIState(current: UIState) {
     presetPanelSort: state.presetPanelSort,
     agentPanelSort: state.agentPanelSort,
     libraryManualOrders: state.libraryManualOrders,
+    libraryGridView: state.libraryGridView,
+    libraryGridSize: state.libraryGridSize,
     trackerPanelEnabled: state.trackerPanelEnabled,
     trackerPanelOpen: state.trackerPanelOpen,
     trackerPanelOpenByChatId: state.trackerPanelOpenByChatId,
@@ -3340,17 +3303,9 @@ export const useUIStore = create<UIState>()(
         noodleOpen: false,
         noodleSelectedPersonaId: null,
         noodleNavigation: { mode: "public", view: "home" },
-        characterLibraryOpen: false,
-        cardLibraryKind: "characters" as CardLibraryKind,
         agentCatalogOpen: false,
         agentCatalogInitialPackageId: null,
-        characterLibrarySelectedId: null,
-        characterLibraryInitialId: null,
-        personaLibrarySelectedId: null,
-        lorebookLibrarySelectedId: null,
         characterLibrarySort: "name-asc" as CharacterLibrarySort,
-        personaLibrarySort: "name-asc" as LibrarySort,
-        lorebookLibrarySort: "name-asc" as LibrarySort,
         characterPanelSearch: "",
         characterPanelIncludedTags: [],
         characterPanelExcludedTags: [],
@@ -3358,9 +3313,8 @@ export const useUIStore = create<UIState>()(
         characterPanelTagsExpanded: false,
         characterPanelFavoriteFilter: "all" as CharacterPanelFavoriteFilter,
         characterPanelScrollTop: 0,
-        characterLibraryScrollTop: 0,
-        personaLibraryScrollTop: 0,
-        lorebookLibraryScrollTop: 0,
+        libraryGridView: {},
+        libraryGridSize: {},
         lorebookPanelCategory: "all" as LorebookPanelCategory,
         lorebookPanelSearch: "",
         lorebookPanelSort: "name-asc" as LorebookPanelSort,
@@ -3988,12 +3942,7 @@ export const useUIStore = create<UIState>()(
         setChatBackgroundBlur: (v) => set({ chatBackgroundBlur: Math.max(0, Math.min(24, Math.round(v))) }),
         setConversationBackgroundImageOpacity: (v) =>
           set({ conversationBackgroundImageOpacity: normalizeConversationBackgroundImageOpacity(v) }),
-        setCharacterLibrarySelectedId: (id) => set({ characterLibrarySelectedId: id }),
-        setPersonaLibrarySelectedId: (id) => set({ personaLibrarySelectedId: id }),
-        setLorebookLibrarySelectedId: (id) => set({ lorebookLibrarySelectedId: id }),
         setCharacterLibrarySort: (sort) => set({ characterLibrarySort: normalizeCharacterLibrarySort(sort) }),
-        setPersonaLibrarySort: (sort) => set({ personaLibrarySort: normalizeLibrarySort(sort) }),
-        setLorebookLibrarySort: (sort) => set({ lorebookLibrarySort: normalizeLibrarySort(sort) }),
         setCharacterPanelSearch: (search) => set({ characterPanelSearch: stringOrEmpty(search) }),
         setCharacterPanelIncludedTags: (tags) => set({ characterPanelIncludedTags: normalizePanelStringArray(tags) }),
         setCharacterPanelExcludedTags: (tags) => set({ characterPanelExcludedTags: normalizePanelStringArray(tags) }),
@@ -4002,9 +3951,10 @@ export const useUIStore = create<UIState>()(
         setCharacterPanelFavoriteFilter: (filter) =>
           set({ characterPanelFavoriteFilter: normalizeCharacterPanelFavoriteFilter(filter) }),
         setCharacterPanelScrollTop: (scrollTop) => set({ characterPanelScrollTop: normalizeScrollTop(scrollTop) }),
-        setCharacterLibraryScrollTop: (scrollTop) => set({ characterLibraryScrollTop: normalizeScrollTop(scrollTop) }),
-        setPersonaLibraryScrollTop: (scrollTop) => set({ personaLibraryScrollTop: normalizeScrollTop(scrollTop) }),
-        setLorebookLibraryScrollTop: (scrollTop) => set({ lorebookLibraryScrollTop: normalizeScrollTop(scrollTop) }),
+        toggleLibraryGridView: (kind) =>
+          set((s) => ({ libraryGridView: { ...s.libraryGridView, [kind]: !s.libraryGridView[kind] } })),
+        setLibraryGridSize: (kind, size) =>
+          set((s) => ({ libraryGridSize: normalizeLibraryGridSizes({ ...s.libraryGridSize, [kind]: size }) })),
         setLorebookPanelCategory: (category) =>
           set({ lorebookPanelCategory: normalizeLorebookPanelCategory(category) }),
         setLorebookPanelSearch: (search) => set({ lorebookPanelSearch: stringOrEmpty(search) }),
@@ -4021,21 +3971,13 @@ export const useUIStore = create<UIState>()(
         setLibraryManualOrder: (kind, order) =>
           set((state) => ({ libraryManualOrders: { ...state.libraryManualOrders, [kind]: order } })),
         openCharacterDetail: (id, options) =>
-          set((s) => {
-            const preserveCharacterLibrary =
-              options?.preserveCharacterLibrary ?? (s.characterLibraryOpen && s.cardLibraryKind === "characters");
-            return {
-              ...enterMainSurface(s, {
-                characterDetailId: id,
-                characterLibraryOpen: preserveCharacterLibrary ? s.characterLibraryOpen : false,
-              }),
-              characterDetailInitialTab: options?.initialTab ?? null,
-              // In the same patch as the navigation, so a refused editor leave drops it too.
-              mariRevealField: options?.revealField ? { entityId: id, path: options.revealField } : null,
-              characterLibrarySelectedId: preserveCharacterLibrary ? id : s.characterLibrarySelectedId,
-              ...getMobileDetailReturnState(s),
-            };
-          }),
+          set((s) => ({
+            ...enterMainSurface(s, { characterDetailId: id }),
+            characterDetailInitialTab: options?.initialTab ?? null,
+            // In the same patch as the navigation, so a refused editor leave drops it too.
+            mariRevealField: options?.revealField ? { entityId: id, path: options.revealField } : null,
+            ...getMobileDetailReturnState(s),
+          })),
         closeCharacterDetail: () => set((s) => leaveMainSurface(s, { characterDetailId: null })),
         setLorebookLinkClipboard: (links) => set({ lorebookLinkClipboard: links }),
         openLorebookDetail: (id, options) =>
@@ -4080,39 +4022,28 @@ export const useUIStore = create<UIState>()(
           })),
         closeToolDetail: () => set((s) => leaveMainSurface(s, { toolDetailId: null })),
         openPersonaDetail: (id, options) =>
-          set((s) => {
-            const preservePersonaLibrary =
-              options?.preservePersonaLibrary ?? (s.characterLibraryOpen && s.cardLibraryKind === "personas");
-            return {
-              ...enterMainSurface(s, {
-                personaDetailId: id,
-                characterLibraryOpen: preservePersonaLibrary ? s.characterLibraryOpen : false,
-              }),
-              personaDetailInitialTab: options?.initialTab ?? null,
-              personaLibrarySelectedId: preservePersonaLibrary ? id : s.personaLibrarySelectedId,
-              ...getMobileDetailReturnState(s),
-            };
-          }),
+          set((s) => ({
+            ...enterMainSurface(s, { personaDetailId: id }),
+            personaDetailInitialTab: options?.initialTab ?? null,
+            ...getMobileDetailReturnState(s),
+          })),
         closePersonaDetail: () => set((s) => leaveMainSurface(s, { personaDetailId: null })),
         routeCardEditorToLibrary: (id, library) =>
           set((s) => {
             const open = library === "persona" ? s.characterDetailId : s.personaDetailId;
             if (open !== id) return {};
-            const libraryFollows = s.characterLibraryOpen;
             return library === "persona"
               ? {
                   characterDetailId: null,
                   characterDetailInitialTab: null,
                   personaDetailId: id,
                   personaDetailInitialTab: null,
-                  ...(libraryFollows ? { cardLibraryKind: "personas" as const, personaLibrarySelectedId: id } : {}),
                 }
               : {
                   personaDetailId: null,
                   personaDetailInitialTab: null,
                   characterDetailId: id,
                   characterDetailInitialTab: null,
-                  ...(libraryFollows ? { cardLibraryKind: "characters" as const, characterLibrarySelectedId: id } : {}),
                 };
           }),
         openRegexDetail: (id, options) =>
@@ -4157,28 +4088,6 @@ export const useUIStore = create<UIState>()(
         clearPendingSpatialMapDraftReview: () => set({ pendingSpatialMapDraftReview: null }),
         closeSpatialMapDetail: () =>
           set((s) => leaveMainSurface(s, { spatialMapDetailChatId: null, pendingSpatialMapDraftReview: null })),
-        openCharacterLibrary: (characterId) =>
-          set((state) => ({
-            ...enterMainSurface(state, { characterLibraryOpen: true, cardLibraryKind: "characters" }),
-            characterLibraryInitialId: characterId ?? null,
-            characterLibrarySelectedId: characterId ?? state.characterLibrarySelectedId,
-            editorDirty: false,
-            ...getMobileDetailReturnState(state),
-          })),
-        openPersonaLibrary: () =>
-          set((state) => ({
-            ...enterMainSurface(state, { characterLibraryOpen: true, cardLibraryKind: "personas" }),
-            editorDirty: false,
-            ...getMobileDetailReturnState(state),
-          })),
-        openLorebookLibrary: () =>
-          set((state) => ({
-            ...enterMainSurface(state, { characterLibraryOpen: true, cardLibraryKind: "lorebooks" }),
-            editorDirty: false,
-            ...getMobileDetailReturnState(state),
-          })),
-        closeCharacterLibrary: () =>
-          set((s) => leaveMainSurface(s, { characterLibraryOpen: false, characterLibraryInitialId: null })),
         openAgentCatalog: (packageId) =>
           set((state) => ({
             ...enterMainSurface(state, { agentCatalogOpen: true }),
@@ -4190,7 +4099,7 @@ export const useUIStore = create<UIState>()(
           set((s) => leaveMainSurface(s, { agentCatalogOpen: false, agentCatalogInitialPackageId: null })),
         setAgentCatalogPage: (agentCatalogInitialPackageId) => set({ agentCatalogInitialPackageId }),
         // ponytail: the kind is not part of the surface history, so the two browsers replace each other like two
-        // editors of one kind do, and Back to a browser shows the kind opened last. Upgrade path: key it like cardLibraryKind.
+        // editors of one kind do, and Back to a browser shows the kind opened last. Upgrade path: key the history by kind.
         openBotBrowser: () => {
           if (RUNS_ON_PHONE) return explainBrowserUnavailable("cards");
           set((s) => ({
@@ -4243,11 +4152,10 @@ export const useUIStore = create<UIState>()(
         revealChat: () => {
           if (!isEditorFloating(get(), isMobileShellViewport())) return get().closeAllDetails();
           // Where the editor would go back to goes too: the regex editor's own return (to the character or preset
-          // that opened it) and a full-page library kept beside a card editor, so closing it shows this chat.
+          // that opened it), so closing it shows this chat.
           // A library stepped aside stays aside until the editor that stays closes: with the history gone, its depth
           // would read as already closed and bring the library back over the chat.
           set((s) => ({
-            characterLibraryOpen: false,
             mainSurfaceHistory: [],
             detailReturnRightPanel: null,
             chatSettingsReturn: null,
@@ -4266,7 +4174,6 @@ export const useUIStore = create<UIState>()(
             presetDetailId: actions.closePresetDetail,
             profileDetailId: actions.closeProfileDetail,
             characterDetailId: actions.closeCharacterDetail,
-            characterLibraryOpen: actions.closeCharacterLibrary,
             agentCatalogOpen: actions.closeAgentCatalog,
             lorebookDetailId: actions.closeLorebookDetail,
             spatialMapDetailChatId: actions.closeSpatialMapDetail,
@@ -4579,6 +4486,8 @@ export const useUIStore = create<UIState>()(
           );
           set({
             sidebarSide: "right" as SidebarSide,
+            sidebarWidth: 320,
+            rightPanelWidth: 320,
             compactAppHeader: false,
             fullWidthTopBar: false,
             chatSettingsInTopBar: false,
@@ -4677,6 +4586,16 @@ export const useUIStore = create<UIState>()(
             visualTheme: "default" as VisualTheme,
             convoGradient: DEFAULT_CONVO_GRADIENT,
             weatherEffects: true,
+            // Both, as the switch does: a holiday turned off in its greeting also reads as off.
+            seasonalThemesDisabled: false,
+            seasonalThemeOffYears: {},
+            boldDialogue: true,
+            disableInlineNameGradients: false,
+            quoteFormat: "straight" as QuoteFormat,
+            convertLatexSymbols: true,
+            gameInstantTextReveal: false,
+            gameTextSpeed: 50,
+            gameAutoPlayDelay: 3000,
           });
           for (const id of openFloats) get().setPanelPresentation(id, "sidebar");
         },
@@ -5300,13 +5219,7 @@ export const useUIStore = create<UIState>()(
         }
         delete persisted.appAccentColorBeforeRgbMode;
         persisted.characterLibrarySort = normalizeCharacterLibrarySort(persisted.characterLibrarySort);
-        persisted.cardLibraryKind =
-          persisted.cardLibraryKind === "personas" || persisted.cardLibraryKind === "lorebooks"
-            ? persisted.cardLibraryKind
-            : "characters";
         persisted.botBrowserKind = persisted.botBrowserKind === "lorebooks" ? "lorebooks" : "cards";
-        persisted.personaLibrarySort = normalizeLibrarySort(persisted.personaLibrarySort);
-        persisted.lorebookLibrarySort = normalizeLibrarySort(persisted.lorebookLibrarySort);
         persisted.characterPanelSearch = stringOrEmpty(persisted.characterPanelSearch);
         persisted.characterPanelIncludedTags = normalizePanelStringArray(persisted.characterPanelIncludedTags);
         persisted.characterPanelExcludedTags = normalizePanelStringArray(persisted.characterPanelExcludedTags);
@@ -5316,9 +5229,6 @@ export const useUIStore = create<UIState>()(
           persisted.characterPanelFavoriteFilter,
         );
         persisted.characterPanelScrollTop = normalizeScrollTop(persisted.characterPanelScrollTop);
-        persisted.characterLibraryScrollTop = normalizeScrollTop(persisted.characterLibraryScrollTop);
-        persisted.personaLibraryScrollTop = normalizeScrollTop(persisted.personaLibraryScrollTop);
-        persisted.lorebookLibraryScrollTop = normalizeScrollTop(persisted.lorebookLibraryScrollTop);
         persisted.lorebookPanelCategory = normalizeLorebookPanelCategory(persisted.lorebookPanelCategory);
         persisted.lorebookPanelSearch = stringOrEmpty(persisted.lorebookPanelSearch);
         persisted.lorebookPanelSort = normalizeLorebookPanelSort(persisted.lorebookPanelSort);
@@ -5531,6 +5441,7 @@ export const useUIStore = create<UIState>()(
           ...persisted,
           firstStartLanguage: readFirstStartLanguage(persistedState as object | null | undefined),
           characterPanelTagMode: persisted.characterPanelTagMode === "any" ? "any" : "all",
+          libraryGridSize: normalizeLibraryGridSizes(persisted.libraryGridSize),
           lorebookPanelActiveTag: legacyLorebookTag,
           lorebookPanelIncludedTags:
             hydratedLorebookIncluded.length > 0

@@ -56,10 +56,10 @@ export function AgentWriteApprovalModal({ open, onClose }: Props) {
   const placeholder = useMemo(
     () =>
       entry?.kind === "lorebook_update"
-        ? "### Entry name\nKeys: key, alias\nTag: optional\n\nLorebook content..."
+        ? localizeUi("ui.modals.agentwriteapprovalmodal.lorebookPlaceholder")
         : entry?.kind === "character_card_create"
           ? localizeUi("ui.modals.agentwriteapprovalmodal.characterCardJsonPlaceholder")
-          : "Summary text...",
+          : localizeUi("ui.modals.agentwriteapprovalmodal.summaryPlaceholder"),
     [entry?.kind, localizeUi],
   );
 
@@ -119,7 +119,11 @@ export function AgentWriteApprovalModal({ open, onClose }: Props) {
       toast.success(localizeUi("ui.modals.agentwriteapprovalmodal.value1UpdateCommitted", { value1: kindLabel }));
       closeAndAdvance();
     } catch (err) {
-      setError(err instanceof Error ? err.message : `Could not commit ${kindLabel.toLowerCase()} update`);
+      setError(
+        err instanceof Error
+          ? err.message
+          : localizeUi("ui.modals.agentwriteapprovalmodal.commitFailed", { kind: kindLabel }),
+      );
     } finally {
       setBusyAction(null);
     }
@@ -137,12 +141,14 @@ export function AgentWriteApprovalModal({ open, onClose }: Props) {
     try {
       const didRegenerate = await retryAgents(entry.chatId, [entry.agentType]);
       if (!didRegenerate) {
-        setError("Could not regenerate proposal");
+        setError(localizeUi("ui.modals.agentwriteapprovalmodal.couldNotRegenerateProposal"));
         return;
       }
       closeAndAdvance();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not regenerate proposal");
+      setError(
+        err instanceof Error ? err.message : localizeUi("ui.modals.agentwriteapprovalmodal.couldNotRegenerateProposal"),
+      );
     } finally {
       setBusyAction(null);
     }

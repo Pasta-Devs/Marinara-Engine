@@ -245,11 +245,11 @@ export function ConversationSoundSetting() {
           : localizeUi("settings.notifications.thisApp.helpOtherDevice");
   const browserNotificationHelp =
     browserPermission === "insecure"
-      ? "Browser notifications require HTTPS or localhost."
+      ? localizeUi("ui.panels.conversationsoundsetting.browserNeedsHttps")
       : browserPermission === "denied"
-        ? "Browser notifications are blocked. Reset this site's notification permission, then try again."
+        ? localizeUi("ui.panels.conversationsoundsetting.browserNotificationsAreBlockedResetThisSiteSNotification")
         : browserPermission === "unsupported"
-          ? "Browser notifications are not available in this environment."
+          ? localizeUi("ui.panels.conversationsoundsetting.browserNotificationsAreNotAvailableInThisEnvironment")
           : undefined;
 
   useEffect(() => {
@@ -451,7 +451,7 @@ export function ConversationSoundSetting() {
                       handleBrowserNotificationToggle(
                         enabled,
                         setConversationBrowserNotifications,
-                        "Browser notifications enabled for autonomous messages.",
+                        localizeUi("ui.panels.conversationsoundsetting.browserOnForAutonomousMessages"),
                       )
                     }
                     className="min-h-11 justify-center p-0"
@@ -490,7 +490,7 @@ export function ConversationSoundSetting() {
                       handleBrowserNotificationToggle(
                         enabled,
                         setGenerationBrowserNotifications,
-                        "Browser notifications enabled for generation completions.",
+                        localizeUi("ui.panels.conversationsoundsetting.browserOnForGenerations"),
                       )
                     }
                     className="min-h-11 justify-center p-0"

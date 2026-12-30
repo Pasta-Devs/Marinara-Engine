@@ -6,6 +6,7 @@ import {
   MODEL_LISTS,
   PROVIDERS,
   isChatProvider,
+  isEndingOpenAiTtsModel,
   isLocalAuthProvider,
   withKeyTail,
   type APIProvider,
@@ -629,7 +630,7 @@ export function CreateConnectionModalContent({
             accountId: current.accountId,
             ...firstRowSource,
           })) as { id?: string };
-          if (!recreated.id) throw new Error("Could not restore the account model");
+          if (!recreated.id) throw new Error(t("connections.add.couldNotRestoreTheAccountModel"));
           current = {
             ...current,
             connectionId: recreated.id,
@@ -682,7 +683,7 @@ export function CreateConnectionModalContent({
                 ? {
                     provider: JOB_PROVIDER.voice,
                     audioSource: source,
-                    ...(preset
+                    ...(preset && !isEndingOpenAiTtsModel(current.accountBaseUrl ?? "", preset.defaultModel)
                       ? {
                           model: preset.defaultModel,
                           ...(preset.defaultVoice ? { audioVoice: preset.defaultVoice } : {}),

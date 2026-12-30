@@ -2,11 +2,11 @@
 
 The **Built-in model** is a small AI model that Marinara downloads and runs on your own computer. It needs no API key and no online account, and nothing leaves your computer.
 
-It is small, so it suits background helper work: tracker agents (helpers that keep track of story details), Game Mode scene effects, lorebook embeddings, and decision checks. It is too weak for good roleplay or Professor Mari edits. For those, use a stronger account. See [Connecting to an AI Provider](connecting-to-a-provider.md).
+It is small, so it suits background helper work: tracker agents (helpers that keep track of story details), Game mode scene effects, lorebook embeddings, and decision checks. It is too weak for good roleplay or Professor Mari edits. For those, use a stronger account. See [Connecting to an AI Provider](connecting-to-a-provider.md).
 
 You find it on the **Built-in** tab of the **Connections** panel, under **On this device**, together with the other models Marinara can run there: the **Built-in decision model**, the **Built-in model (embeddings)**, a built-in voice and the dictation model. If the **Built-in model** is missing there, you have a "Lite" install, a slimmed-down build without the local runtime.
 
-## Download the Built-in model
+## Download the built-in model
 
 Before you start, make sure you have free disk space and memory (RAM) for the model. The sizes are in the table below.
 
@@ -47,7 +47,7 @@ Apple Silicon shows two MLX presets instead:
 | 8-bit MLX (Best Quality)    | 5.5 GB   | 7.0 GB            |
 | 4-bit MLX (Smaller, Faster) | 3.4 GB   | 4.5 GB            |
 
-Marinara keeps one Built-in model on disk at a time. Choosing another model replaces the first one. To switch later, open the model's page, click **Runtime settings**, and click **Change model** in the **Built-in model** window. On the model's page, the buttons next to **Model** (**Q8** and **Q4**, with their sizes) switch between the presets and ask you to confirm the download size first.
+Marinara keeps one built-in model on disk at a time. Choosing another model replaces the first one. To switch later, open the model's page, click **Runtime settings**, and click **Change model** in the **Built-in model** window. On the model's page, the buttons next to **Model** (**Q8** and **Q4**, with their sizes) switch between the presets and ask you to confirm the download size first.
 
 ### Use your own model
 
@@ -60,33 +60,33 @@ Under **Your own model** you can use a GGUF model from Hugging Face (a public mo
 
 On Apple Silicon, **Find files** reads **Validate repo**, and the repository must be MLX-native. A GGUF file on the server still works there and uses llama.cpp instead of MLX.
 
-## Use the Built-in model for helper jobs
+## Use the built-in model for helper jobs
 
 Click **Built-in model** on the **Built-in** tab after it is downloaded. Its page shows its state, memory use, and **Used by**, and has these controls:
 
 | Control                                           | What it does                                                                                         |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | **Use for tracker agents (roleplay)**             | Runs the model for tracker agents. Off by default.                                                   |
-| **Use for game scene analysis**                   | Runs it for Game Mode scene effects such as backgrounds, music, and weather. On by default.          |
+| **Use for game scene analysis**                   | Runs it for Game mode scene effects such as backgrounds, music, and weather. On by default.          |
 | **Use the built-in model for all tracker agents** | Points every built-in tracker agent at this model. It does not turn the agents on.                   |
 
 If both switches are off, the model does not start on its own. The model starts when you turn on either switch, or when a chat or job uses it. When nothing has used it for 15 minutes, Marinara unloads it until something needs it again. **When unused** on the page changes that time. See [Memory Recall and Chat Summaries](../agents/memory.md) for enabling agents.
 
-In Game Mode setup, **Scene effects model** can use the Built-in model. See [Game Mode: Getting Started](../game/getting-started.md).
+In Game mode setup, **Scene effects model** can use the built-in model. See [Game Mode: Getting Started](../game/getting-started.md).
 
 ### Lorebook embeddings
 
-Embeddings are numbers that let a lorebook or Memory Recall search by meaning. For them, use the separate **Built-in model (embeddings)**. See [Use the built-in embedding model](#use-the-built-in-embedding-model).
+Embeddings are numbers that let a lorebook or memory recall search by meaning. For them, use the separate **Built-in model (embeddings)**. See [Use the built-in embedding model](#use-the-built-in-embedding-model).
 
-The Built-in model itself can also make embeddings. In the lorebook's **Semantic search (embeddings)** panel, pick **Built-in model** as the source. Set **Embedding endpoint** to **Mean** in its runtime settings, and turn on **Use for tracker agents (roleplay)** or **Use for game scene analysis** first, or the request fails. This path needs the GGUF runtime, so it does not work on Apple Silicon MLX. See [Semantic Search for Lorebooks](../lorebooks/semantic-search.md).
+The built-in model itself can also make embeddings. In the lorebook's **Semantic search (embeddings)** panel, pick **Built-in model** as the source. Set **Embedding endpoint** to **Mean** in its runtime settings, and turn on **Use for tracker agents (roleplay)** or **Use for game scene analysis** first, or the request fails. This path needs the GGUF runtime, so it does not work on Apple Silicon MLX. See [Semantic Search for Lorebooks](../lorebooks/semantic-search.md).
 
 ### Decision model
 
-You can also pick the Built-in model as your Decision model. See [Use the Built-in model](decision-models.md#use-the-built-in-model). For a purpose-built decision model that runs beside it, see [Install the Built-in decision model](#install-the-built-in-decision-model).
+You can also pick the built-in model as your decision model. See [Use the built-in model](decision-models.md#use-the-built-in-model). For a purpose-built decision model that runs beside it, see [Install the Built-in decision model](#install-the-built-in-decision-model).
 
 ### Chat model
 
-To chat with the Built-in model:
+To chat with the built-in model:
 
 1. Open a Conversation or Roleplay chat and click the model button in the chat input (the link icon).
 2. In **Model for this chat**, pick **Built-in model**. It is at the bottom of the list. If the model is not downloaded yet, picking it opens its setup.
@@ -94,7 +94,7 @@ To chat with the Built-in model:
 
 ## Use the built-in embedding model
 
-The **Built-in model (embeddings)** is a separate embedding model that Marinara runs on your own computer, with no account. It powers lorebook semantic search and Memory Recall. It runs on the llama.cpp program the Built-in model installs, so download the Built-in model first.
+The **Built-in model (embeddings)** is a separate embedding model that Marinara runs on your own computer, with no account. It powers lorebook semantic search and memory recall. It runs on the llama.cpp program the built-in model installs, so download the built-in model first.
 
 1. Click **Connections** in the top bar, then click the **Built-in** tab.
 2. Click **Built-in model**, then scroll to **Built-in model (embeddings)**.
@@ -116,7 +116,7 @@ Switching models is safe: Marinara never mixes vectors from two models. Vectoriz
 
 ## Install the Built-in decision model
 
-The **Built-in decision model** is a purpose-built decision model that Marinara downloads and runs on your computer, beside the Built-in model. Nothing leaves your computer. The decision model needs memory in addition to what your chat model uses. To choose which one to install, see [Which built-in decision model](decision-models.md#which-built-in-decision-model).
+The **Built-in decision model** is a purpose-built decision model that Marinara downloads and runs on your computer, beside the built-in model. Nothing leaves your computer. The decision model needs memory in addition to what your chat model uses. To choose which one to install, see [Which built-in decision model](decision-models.md#which-built-in-decision-model).
 
 1. Click **Connections** in the top bar, then click the **Built-in** tab.
 2. Click **Built-in model**, then scroll to **Built-in model (decisions)**. On a Lite install, the decision model has this page to itself.
@@ -181,21 +181,21 @@ Some settings differ by system:
 
 - **Runtime target** on Windows and Linux (x64) offers Auto detect, NVIDIA GPU, AMD GPU, Intel GPU, Vulkan GPU, CPU only, and System llama-server. Other systems offer fewer choices.
 - On Apple Silicon, MLX chooses the accelerator for you. **Runtime target** and **GPU offload** show only a note, and **KV cache type**, **Native tool calls**, **Embedding endpoint**, and **Physical batch size** do not show.
-- **Max response tokens** does not limit Game Mode scene analysis, which has its own cap.
+- **Max response tokens** does not limit Game mode scene analysis, which has its own cap.
 - **Diagnostics** in **Expert** shows the runtime build, the detected graphics card, and the last launch command.
 
 ### Allow runtime installs
 
 Installing or reinstalling the runtime is a protected action. Windows one-click installs allow it for you. On macOS, Linux, and Docker, do one of these, then try again:
 
-- Enter the admin secret in **Settings → Advanced → Server & Updates → Admin Access**. The admin secret is a second password for risky actions. You make it in **Admin Access** on the server's own computer, or set it as `ADMIN_SECRET` in the server's `.env` file. See [Admin Access](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
+- Enter the admin secret in **Settings → Advanced → Server & updates → Admin access**. The admin secret is a second password for risky actions. You make it in **Admin access** on the server's own computer, or set it as `ADMIN_SECRET` in the server's `.env` file. See [Admin access](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
 - Add `SIDECAR_RUNTIME_INSTALL_ENABLED=true` to the server `.env` file, then restart Marinara. The `.env` file is a text file in the Marinara folder. See [Edit the .env file](../CONFIGURATION.md#edit-the-env-file).
 
 Marinara downloads only the llama.cpp, MLX, and uv versions approved for your release, and checks each file's size and SHA-256 checksum before it runs anything.
 
 ## Local speech model
 
-The **Local speech model** (**Built-in model (dictation)** on the **Built-in** tab) turns your voice into text on your own computer for Conversation calls. It is a Whisper model, a speech-to-text model. It needs the **Calls** agent package, which you install in **Agents → Agent Organizer**.
+The **Local speech model** (**Built-in model (dictation)** on the **Built-in** tab) turns your voice into text on your own computer for Conversation calls. It is a Whisper model, a speech-to-text model. It needs the **Calls** agent package, which you install in **Agents → Agent organizer**.
 
 1. Click **Connections** in the top bar, then click the **Built-in** tab.
 2. Click **Built-in model (dictation)**.
@@ -220,7 +220,7 @@ Your audio stays on your computer. Only the text goes to your chat model. To use
 | **Local runtime failed to start.** The window shows the error and a log file path. The model's page shows **Local runtime unavailable**. | Click **Retry startup**. If that fails, click **Reinstall runtime**, or pick a different **Runtime target**. **Continue without local AI** turns off the helper switches and keeps Marinara working without the model. |
 | The runtime download reports a size or SHA-256 mismatch.                                                                         | Marinara discarded the file. Update Marinara and try again. If it still fails, do not open the file yourself. Report the runtime target and the error.                                                                 |
 | Lorebook search says the local model is not enabled.                                                                             | Turn on **Use for tracker agents (roleplay)** or **Use for game scene analysis**, then vectorize again.                                                                                                                |
-| A Game Mode banner says **Local scene helper failed to start**.                                                                  | Click **Open Local AI Model** in the banner to retry, switch models, or turn off local scene analysis.                                                                                                                 |
+| A Game mode banner says **Local scene helper failed to start**.                                                                  | Click **Open Built-in model** in the banner to retry, switch models, or turn off local scene analysis.                                                                                                                 |
 
 For more help, see [Troubleshooting Marinara Engine](../TROUBLESHOOTING.md).
 

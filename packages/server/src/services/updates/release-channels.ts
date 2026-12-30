@@ -99,6 +99,8 @@ export type ParsedReleaseChannels = {
   channels: ReleaseChannelEntry[];
   /** Why entries were left out, for the log. The page never sees these. */
   problems: string[];
+  /** The file could not be read as a list at all, so it says nothing about which channels there are. */
+  unreadable?: true;
 };
 
 /**
@@ -115,7 +117,7 @@ export function parseReleaseChannels(raw: unknown, appVersion?: string): ParsedR
       : null;
   if (!entries) {
     problems.push("the file has no channels list");
-    return { channels: builtIns, problems };
+    return { channels: builtIns, problems, unreadable: true };
   }
 
   const seenIds = new Set<string>();
@@ -198,12 +200,12 @@ export function parseReleaseChannels(raw: unknown, appVersion?: string): ParsedR
 /** Reads the list from its text, as fetched or as read from the install's own copy. */
 export function parseReleaseChannelsText(text: string, appVersion?: string): ParsedReleaseChannels {
   if (text.length > RELEASE_CHANNELS_MAX_BYTES) {
-    return { channels: parseReleaseChannels(null).channels, problems: ["the file is too large"] };
+    return { channels: parseReleaseChannels(null).channels, problems: ["the file is too large"], unreadable: true };
   }
   try {
     return parseReleaseChannels(JSON.parse(text) as unknown, appVersion);
   } catch {
-    return { channels: parseReleaseChannels(null).channels, problems: ["the file is not JSON"] };
+    return { channels: parseReleaseChannels(null).channels, problems: ["the file is not JSON"], unreadable: true };
   }
 }
 

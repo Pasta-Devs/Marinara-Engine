@@ -7,6 +7,7 @@ import {
   type KnownModel,
   type ModelCatalogPricing,
   type ModelParameterCapabilities,
+  type VideoModelLimits,
 } from "@marinara-engine/shared";
 
 /** A model as a provider's model list reports it (see GET /connections/:id/models). */
@@ -20,6 +21,9 @@ export type RemoteConnectionModel = {
   subscriptionIncluded?: boolean;
   /** NanoGPT: input tokens charged per token of subscription quota (2 = 2x). */
   inputTokenMultiplier?: number;
+  /** AI Horde: how many volunteers run the model now, and the work waiting for them. */
+  workers?: number;
+  queued?: number;
   /** The cost badge the server worked out; left out when unknown. */
   cost?: Exclude<ConnectionModelCost, null>;
   /** USD per million tokens, when the provider lists prices. */
@@ -31,6 +35,8 @@ export type RemoteConnectionModel = {
   inputModalities?: string[];
   /** What the model produces, when the provider reports it. */
   outputModalities?: string[];
+  /** The lengths and sizes a video model takes, when the provider lists them. */
+  videoLimits?: VideoModelLimits;
 };
 
 export type ConnectionModelOption = {
@@ -125,6 +131,24 @@ export function mergeConnectionModelOptions(
     options.push({ ...model, subscriptionIncluded: undefined, inputTokenMultiplier: undefined, isRemote: false });
   }
   return options;
+}
+
+/** The parameters in a model's name, in billions: 31 in "gemma-4-31B-it", 35 in "Qwen4-35B-A3B", 7 in "Mixtral-8x7B". */
+const MODEL_SIZE = /(?:^|[^a-z\d.]|\dx)(\d+(?:\.\d+)?)b(?![a-z\d])/i;
+
+/**
+ * The model a new AI Horde account starts on. Volunteers run the models, so the list changes by the hour and often
+ * starts with tiny ones that answer nonsense. This takes the model most of them run, then the one with the shorter
+ * queue, among those of 7B and more that can take what AI Horde always serves without an account: 4,096 tokens of
+ * prompt and 512 of reply. Undefined for every other list.
+ */
+export function busiestVolunteerModel<T extends RemoteConnectionModel>(models: readonly T[]): T | undefined {
+  return models
+    .filter(
+      ({ id, workers, context = 0, maxOutput = 0 }) =>
+        workers && Number(MODEL_SIZE.exec(id)?.[1]) >= 7 && context >= 4096 + 512 && maxOutput >= 512,
+    )
+    .sort((a, b) => b.workers! - a.workers! || (a.queued ?? 0) - (b.queued ?? 0))[0];
 }
 
 /** Models whose ID or name contains the search text, ignoring case; prefix matches first. */

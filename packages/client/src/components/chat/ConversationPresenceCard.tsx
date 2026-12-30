@@ -44,7 +44,7 @@ import {
 } from "../ui/neutral-surface-styles";
 import { ConversationPresenceScheduleSection } from "./ConversationPresenceScheduleSection";
 import { formatRelativeContact } from "../../lib/relative-time";
-import { statusDotClass, statusLabel } from "../../lib/conversation-presence-status";
+import { statusDotClass, statusLabelKey } from "../../lib/conversation-presence-status";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 
@@ -64,10 +64,10 @@ type ConversationPresenceCardProps = {
 };
 
 const STATUS_OPTIONS: Array<{ status: ConversationPresenceStatus; label: string }> = [
-  { status: "online", label: "Online" },
-  { status: "idle", label: "Away" },
-  { status: "dnd", label: "Busy" },
-  { status: "offline", label: "Offline" },
+  { status: "online", label: "chat.presence.status.online" },
+  { status: "idle", label: "chat.presence.status.away" },
+  { status: "dnd", label: "chat.presence.status.busy" },
+  { status: "offline", label: "chat.presence.status.offline" },
 ];
 
 function asStatus(value: unknown): ConversationPresenceStatus {
@@ -359,7 +359,7 @@ export function ConversationPresenceCard({
       : localizeUi("chat.presence.storyTime.title")
     : null;
   const title = [
-    characters.map((c) => `${c.name}: ${c.activity || statusLabel(c.status)}`).join(", "),
+    characters.map((c) => `${c.name}: ${c.activity || localizeUi(statusLabelKey(c.status))}`).join(", "),
     ...(storyTimeLabel ? [storyTimeLabel] : []),
   ].join("\n");
 
@@ -513,7 +513,7 @@ export function ConversationPresenceCard({
                 {characters[0].name}
               </span>
               <span className="block w-full truncate text-[0.5625rem] text-[var(--foreground)]/50">
-                {characters[0].activity || statusLabel(characters[0].status)}
+                {characters[0].activity || localizeUi(statusLabelKey(characters[0].status))}
               </span>
             </div>
           </>
@@ -653,7 +653,7 @@ export function ConversationPresenceCard({
                 const activity = character.override?.activity ?? character.activity;
                 const isManual = !!character.override;
                 const isEditing = editingCharacterId === character.id;
-                const primaryText = activity || statusLabel(character.status);
+                const primaryText = activity || localizeUi(statusLabelKey(character.status));
                 const isStatusMenuOpen = statusMenuCharacterId === character.id;
                 const lastContact =
                   statusesQuery.data?.statuses[character.id]?.lastContact ?? lastContactByCharacterId[character.id];
@@ -834,7 +834,7 @@ export function ConversationPresenceCard({
                             )}
                           >
                             <span className={cn("h-2 w-2 shrink-0 rounded-full", statusDotClass(option.status))} />
-                            <span>{option.label}</span>
+                            <span>{localizeUi(option.label)}</span>
                           </button>
                         );
                       })}

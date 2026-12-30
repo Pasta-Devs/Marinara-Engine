@@ -11,7 +11,6 @@ const roleplayHud = readSource("packages/client/src/components/chat/RoleplayHUD.
 const roleplayPanels = readSource("packages/client/src/components/chat/RoleplayHUDPanels.tsx");
 const chatHelp = readSource("packages/client/src/components/chat/ChatHelpOverlay.tsx");
 const chatSidebar = readSource("packages/client/src/components/layout/ChatSidebar.tsx");
-const cardLibrary = readSource("packages/client/src/components/characters/CardLibraryPreview.tsx");
 const agentPage = readSource("packages/client/src/components/agents/organizer/AgentPage.tsx");
 const agentSettingsControls = readSource("packages/client/src/components/chat/AgentSettingsControls.tsx");
 const inventoryPanel = readSource(
@@ -127,11 +126,6 @@ assert.doesNotMatch(
   chatSidebar,
   /mari-chrome-muted-badge mari-chrome-tag/u,
   "chat branch badges must use the exact shared character-tag badge",
-);
-assert.match(
-  cardLibrary,
-  /card\.tags\.slice\(0, 2\)\.map[\s\S]*mari-chrome-tag/u,
-  "character and persona library tags must use the shared compact tag shape",
 );
 assert.match(
   agentPage,

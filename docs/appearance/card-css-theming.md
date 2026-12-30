@@ -1,6 +1,6 @@
 # Card CSS Theming Guide
 
-Card CSS gives a character or persona card its own look in chat. You embed CSS in the card's **Creator Notes**, and Marinara applies it to that character's messages. It can only style the chat, never the rest of the app. This guide is for card creators.
+Card CSS gives a character or persona card its own look in chat. You embed CSS in the card's **Creator notes**, and Marinara applies it to that character's messages. It can only style the chat, never the rest of the app. This guide is for card creators.
 
 ## Before you start
 
@@ -8,7 +8,7 @@ Terms used in this guide:
 
 - **CSS** controls colors, fonts, borders and spacing.
 - **Card CSS** is CSS embedded in a card. It themes that card's messages.
-- **Card Theming** is the per-chat control that turns Card CSS on. It is in **Chat Settings → Characters** (**Party** in Game).
+- **Card theming** is the per-chat control that turns Card CSS on. It is in **Chat settings → Characters** (**Party** in Game).
 - A **selector** is the part of a CSS rule that picks which elements to style. A space between two selectors means "inside", so `.a .b` matches a `.b` inside an `.a`.
 - A **layout** is how messages are arranged. Conversation has **Linear** rows and **Bubbles**.
 
@@ -37,15 +37,15 @@ Here is a starter block to paste in step 2:
 
 You add CSS to the card, then turn it on in the chat.
 
-1. Open the character in the Character Editor and find **Creator Notes**. Personas have the same field in the Persona Editor.
-2. Paste the starter block into **Creator Notes** and save the card.
+1. Open the character in the character editor and find **Creator notes**. Personas have the same field in the persona editor.
+2. Paste the starter block into **Creator notes** and save the card.
 3. Open a chat with that character.
-4. Open **Chat Settings**, then **Characters** (**Party** in Game).
-5. Choose **Exclusive** or **Chat** under **Card Theming**. It starts on **Disabled**.
+4. Open **Chat settings**, then **Characters** (**Party** in Game).
+5. Choose **Exclusive** or **Chat** under **Card theming**. It starts on **Disabled**.
 
 The character's messages change right away.
 
-If it did not work: the **Disabled**, **Exclusive** and **Chat** buttons appear only when an active character in the chat has CSS in its **Creator Notes**. Persona CSS alone does not show them, so a persona's theme also needs one character in the chat with a `<style>` block. Check that your `<style>` block saved.
+If it did not work: the **Disabled**, **Exclusive** and **Chat** buttons appear only when an active character in the chat has CSS in its **Creator notes**. Persona CSS alone does not show them, so a persona's theme also needs one character in the chat with a `<style>` block. Check that your `<style>` block saved.
 
 The name glows pink and the text turns soft pink in every layout. The bubble rule adds a purple gradient with a pink border. `.mari-message-bubble` exists only in the **Bubbles** layout and in roleplay, so in the default **Linear** conversation layout the bubble rule does nothing.
 
@@ -57,11 +57,11 @@ For a very visible test, use this rule. It targets the message text, which exist
 }
 ```
 
-## How Card Theming works
+## How card theming works
 
-When a character with CSS in **Creator Notes** is active, Marinara reads every `<style>` block, removes anything dangerous (see [What you cannot style](#what-you-cannot-style)), scopes the CSS so it can only reach the chat, and injects it so its selectors override the app's own message styling.
+When a character with CSS in **Creator notes** is active, Marinara reads every `<style>` block, removes anything dangerous (see [What you cannot style](#what-you-cannot-style)), scopes the CSS so it can only reach the chat, and injects it so its selectors override the app's own message styling.
 
-You pick how it applies per chat in **Chat Settings → Characters** (**Party** in Game).
+You pick how it applies per chat in **Chat settings → Characters** (**Party** in Game).
 
 | Mode | What it does |
 | --- | --- |
@@ -140,7 +140,7 @@ Roleplay and Conversation share the same structure. Stick to the `mari-*` classe
 | `[data-card-css] p`, `[data-card-css] span` | Paragraphs and inline spans inside the text. |
 | `[data-grouped]` | Continuation messages from the same character. Conversation only. Use `[data-card-css]:not([data-grouped])` for the first message in a group. |
 
-To change the layout, open **Settings → Appearance → Conversation Presentation → Chat Layout**. In **Linear**, style `.mari-message-content` (the text) and `[data-card-css]` (the row), since there is no bubble.
+To change the layout, open **Settings → Appearance → Conversation presentation → Chat layout**. In **Linear**, style `.mari-message-content` (the text) and `[data-card-css]` (the row), since there is no bubble.
 
 A styled bubble:
 
@@ -162,7 +162,7 @@ A styled bubble:
 
 ### Typing indicator
 
-In the Conversation **Linear** layout, a "(name) is typing..." row shows while a character writes.
+In the Conversation **Linear** layout, a "(name) is typing…" row shows while a character writes.
 
 | Selector | What it targets |
 | --- | --- |
@@ -196,7 +196,7 @@ The avatar is a circle by default. The example targets the clickable avatar butt
 }
 ```
 
-### About Me profile popout (Conversation only)
+### About me profile popout (Conversation only)
 
 Clicking an avatar in Conversation mode opens a profile popout with the "about me". Character cards and personas can theme their own popout. It does not exist in roleplay or game, so wrap these rules in `@chat-mode conversation` if you also ship other modes.
 
@@ -211,7 +211,7 @@ The popout card is the scope element. Target it with `[data-card-css].mari-about
 | `[data-card-css] .mari-about-me-name` | The display name heading. |
 | `[data-card-css] .mari-about-me-handle` | The secondary @name line, shown when a Convo display name differs. |
 | `[data-card-css] .mari-about-me-presence` | The status or activity line (characters only). |
-| `[data-card-css] .mari-about-me-box` | The About Me container box. |
+| `[data-card-css] .mari-about-me-box` | The About me container box. |
 | `[data-card-css] .mari-about-me-label` | The "ABOUT ME" caption. |
 | `[data-card-css] .mari-about-me-badge` | The Default or Chat-specific pill. |
 | `[data-card-css] .mari-about-me-text` | The about-me body text. |
@@ -270,7 +270,7 @@ For a custom font, embed it with a base64 `data:` URI, or use a system font stac
 
 ## Showcase: Eldritch Grimoire
 
-This example touches the main hooks in every mode: glowing names, themed serif text, a ringed avatar, an animated roleplay bubble with a corner rune, a Conversation bubble, an eerie typing indicator and the game surface. Paste it into **Creator Notes**, then choose a Card Theming mode in **Chat Settings → Characters** (**Party** in Game). Set **Chat** for the game surface. Swap the colors, the `content` glyph and the fonts to make it your own.
+This example touches the main hooks in every mode: glowing names, themed serif text, a ringed avatar, an animated roleplay bubble with a corner rune, a Conversation bubble, an eerie typing indicator and the game surface. Paste it into **Creator notes**, then choose a card theming mode in **Chat settings → Characters** (**Party** in Game). Set **Chat** for the game surface. Swap the colors, the `content` glyph and the fonts to make it your own.
 
 ```html
 <style>

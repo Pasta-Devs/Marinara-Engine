@@ -93,7 +93,7 @@ export function trackerSlicePatchError(
 }
 
 export type AgentSuiteTrackerSlice = {
-  label: string;
+  labelKey: string;
   /** Locale key, shared with the State Editor's section of the same data. */
   descriptionKey: string;
   getValue: (gameState: GameState) => unknown;
@@ -143,7 +143,7 @@ function personaTrackerValue(gameState: GameState) {
 /** Per-tracker-agent slice of the latest game-state snapshot. */
 export const AGENT_SUITE_TRACKER_SLICES: Record<string, AgentSuiteTrackerSlice> = {
   "world-state": {
-    label: "Scene",
+    labelKey: "ui.stateEditor.gameState.sections.worldState.label",
     descriptionKey: "ui.stateEditor.gameState.sections.worldState.description",
     getValue: (gameState) => ({
       date: gameState.date,
@@ -174,7 +174,7 @@ export const AGENT_SUITE_TRACKER_SLICES: Record<string, AgentSuiteTrackerSlice> 
     },
   },
   "character-tracker": {
-    label: "Present Characters",
+    labelKey: "ui.stateEditor.gameState.sections.characterTracker.label",
     descriptionKey: "ui.stateEditor.gameState.sections.characterTracker.description",
     getValue: (gameState) => gameState.presentCharacters ?? [],
     buildPatch: (_gameState, parsed) =>
@@ -183,7 +183,7 @@ export const AGENT_SUITE_TRACKER_SLICES: Record<string, AgentSuiteTrackerSlice> 
         : { error: { code: "notArray", field: "presentCharacters" } },
   },
   "persona-stats": {
-    label: "Persona Stats",
+    labelKey: "ui.stateEditor.gameState.sections.personaStats.label",
     descriptionKey: "ui.stateEditor.gameState.sections.personaStats.description",
     getValue: personaTrackerValue,
     buildPatch: (gameState, parsed) => {
@@ -219,7 +219,7 @@ export const AGENT_SUITE_TRACKER_SLICES: Record<string, AgentSuiteTrackerSlice> 
     },
   },
   "custom-tracker": {
-    label: "Custom Tracker Fields",
+    labelKey: "ui.stateEditor.gameState.sections.customTracker.label",
     descriptionKey: "ui.stateEditor.gameState.sections.customTracker.description",
     getValue: (gameState) => gameState.playerStats?.customTrackerFields ?? [],
     buildPatch: (gameState, parsed) =>
@@ -233,7 +233,7 @@ export const AGENT_SUITE_TRACKER_SLICES: Record<string, AgentSuiteTrackerSlice> 
         : { error: { code: "notArray", field: "customTrackerFields" } },
   },
   "inventory-tracker": {
-    label: "Inventory Tracker",
+    labelKey: "ui.stateEditor.gameState.sections.inventoryTracker.label",
     descriptionKey: "ui.stateEditor.gameState.sections.inventoryTracker.description",
     getValue: (gameState) => ({
       currencies: gameState.playerStats?.inventoryTrackerCurrencies ?? [],
@@ -274,7 +274,7 @@ export const AGENT_SUITE_TRACKER_SLICES: Record<string, AgentSuiteTrackerSlice> 
     },
   },
   quest: {
-    label: "Active Quests",
+    labelKey: "ui.stateEditor.gameState.sections.quest.label",
     descriptionKey: "ui.stateEditor.gameState.sections.quest.description",
     getValue: (gameState) => gameState.playerStats?.activeQuests ?? [],
     buildPatch: (gameState, parsed) =>

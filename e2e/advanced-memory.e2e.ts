@@ -98,14 +98,14 @@ async function openChat(page: Page, chatId: string, openSettings = true) {
   if (openSettings) await openChatSettings(page);
 }
 
-test("Memory Recall switches modes in both directions and preserves the choice after reload @desktop-only", async ({
+test("Memory recall switches modes in both directions and preserves the choice after reload @desktop-only", async ({
   page,
   request,
 }) => {
   const fixture = await createFixture(request);
   const section = page.locator('[data-chat-settings-section="roleplay-memory-recall"]');
-  const normal = section.getByRole("switch", { name: /^Enable Memory Recall/ });
-  const advanced = section.getByRole("switch", { name: /^Advanced Memory Recall/ });
+  const normal = section.getByRole("switch", { name: /^Enable memory recall/ });
+  const advanced = section.getByRole("switch", { name: /^Advanced memory recall/ });
   const readMetadata = async () => {
     const response = await request.get(`/api/chats/${fixture.chat.id}`);
     expect(response.ok()).toBeTruthy();
@@ -121,10 +121,10 @@ test("Memory Recall switches modes in both directions and preserves the choice a
       (await request.patch(`/api/chats/${fixture.chat.id}/metadata`, { data: { enableMemoryRecall: true } })).ok(),
     ).toBeTruthy();
     await openChat(page, fixture.chat.id);
-    await section.getByRole("button", { name: "Memory Recall", exact: true }).click();
+    await section.getByRole("button", { name: "Memory recall", exact: true }).click();
     await expect(normal).toBeChecked();
     await expect(advanced).not.toBeChecked();
-    await section.getByText("Advanced Memory Recall", { exact: true }).click();
+    await section.getByText("Advanced memory recall", { exact: true }).click();
     await expect(advanced).toBeChecked();
     await expect(normal).not.toBeChecked();
     await expect.poll(async () => (await readMetadata()).enableMemoryRecall).toBe(false);
@@ -144,7 +144,7 @@ test("Memory Recall switches modes in both directions and preserves the choice a
       if (failBasicSave) return route.fulfill({ status: 500, json: { error: "Synthetic metadata save failure" } });
       return route.continue();
     });
-    await section.getByText("Enable Memory Recall", { exact: true }).click();
+    await section.getByText("Enable memory recall", { exact: true }).click();
     await expect(normal).toBeChecked();
     await expect(advanced).not.toBeChecked();
     await expect.poll(() => releaseBasicSave !== undefined).toBe(true);
@@ -157,7 +157,7 @@ test("Memory Recall switches modes in both directions and preserves the choice a
 
     failBasicSave = false;
     failStatus = false;
-    await section.getByText("Enable Memory Recall", { exact: true }).click();
+    await section.getByText("Enable memory recall", { exact: true }).click();
     await expect(normal).toBeChecked();
     await expect(advanced).not.toBeChecked();
     await expect.poll(() => releaseBasicSave !== undefined).toBe(true);
@@ -166,14 +166,14 @@ test("Memory Recall switches modes in both directions and preserves the choice a
     await page.reload();
     await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
     await openChatSettings(page);
-    if (!(await normal.isVisible())) await section.getByRole("button", { name: "Memory Recall", exact: true }).click();
+    if (!(await normal.isVisible())) await section.getByRole("button", { name: "Memory recall", exact: true }).click();
     await expect(normal).toBeChecked();
     await expect(advanced).not.toBeChecked();
 
-    await section.getByText("Advanced Memory Recall", { exact: true }).click();
+    await section.getByText("Advanced memory recall", { exact: true }).click();
     await expect(advanced).toBeChecked();
     await expect(normal).not.toBeChecked();
-    await section.getByText("Advanced Memory Recall", { exact: true }).click();
+    await section.getByText("Advanced memory recall", { exact: true }).click();
     await expect(advanced).not.toBeChecked();
     await expect(normal).not.toBeChecked();
     const transcript = await request.get(`/api/chats/${fixture.chat.id}/messages`);
@@ -215,18 +215,18 @@ for (const state of ["running", "status unavailable"] as const) {
       });
       await openChat(page, fixture.chat.id);
       const section = page.locator('[data-chat-settings-section="roleplay-memory-recall"]');
-      await section.getByRole("button", { name: "Memory Recall", exact: true }).click();
+      await section.getByRole("button", { name: "Memory recall", exact: true }).click();
       const settings = section.locator('[data-component="AdvancedMemorySettings"]');
-      const toggle = settings.getByRole("switch", { name: /^Advanced Memory Recall/ });
+      const toggle = settings.getByRole("switch", { name: /^Advanced memory recall/ });
       if (state === "running")
         await expect(settings.getByRole("button", { name: "Pause processing", exact: true })).toBeEnabled();
       else await expect(settings.getByRole("alert")).toContainText("Synthetic status failure");
       await expect(toggle).toBeChecked();
-      await settings.getByText("Advanced Memory Recall", { exact: true }).scrollIntoViewIfNeeded();
+      await settings.getByText("Advanced memory recall", { exact: true }).scrollIntoViewIfNeeded();
       await page.screenshot({ path: info.outputPath(`memory-recovery-${state}-enabled.png`), animations: "disabled" });
       await expect(toggle).toBeEnabled();
-      await expect(section.getByRole("switch", { name: /^Enable Memory Recall/ })).not.toBeChecked();
-      await settings.getByText("Advanced Memory Recall", { exact: true }).click();
+      await expect(section.getByRole("switch", { name: /^Enable memory recall/ })).not.toBeChecked();
+      await settings.getByText("Advanced memory recall", { exact: true }).click();
       await expect(toggle).not.toBeChecked();
       await expect
         .poll(async () => ((await (await request.get(endpoint)).json()) as AdvancedMemoryStatus).settings.enabled)
@@ -308,7 +308,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
         expect(response.request().postDataJSON()).toEqual({ messageId: fixture.lastMessage.id });
         expect(response.ok()).toBeTruthy();
         expect(await response.json()).toMatchObject({ exact: true, source: "cached", messages: cachedPrompt });
-        await expect(page.getByText("Exact Text Model Request", { exact: true })).toBeVisible();
+        await expect(page.getByText("Exact text model request", { exact: true })).toBeVisible();
         if (attempt) await captureThemes(page, info, `${mode}-saved-message-prompt`);
         const close = page.getByRole("button", { name: "Close assembled prompt", exact: true });
         if (mobile) await close.tap();
@@ -321,7 +321,7 @@ for (const mode of ["roleplay", "conversation"] as const) {
   });
 }
 
-test("preset editor offers one combined Recalled Scenes marker and reads the legacy alias @desktop-only", async ({
+test("preset editor offers one combined Recalled scenes marker and reads the legacy alias @desktop-only", async ({
   page,
   request,
 }, info) => {
@@ -351,18 +351,18 @@ test("preset editor offers one combined Recalled Scenes marker and reads the leg
     const editor = page.locator(".mari-editor-shell");
     await expect(editor.locator(".mari-editor-title-input")).toBeVisible();
     await openEditorSection(page, "Sections");
-    await expect(editor.getByText("Recalled Scenes", { exact: true })).toBeVisible();
+    await expect(editor.getByText("Recalled scenes", { exact: true })).toBeVisible();
     await expect(editor.getByText("Recalled Messages", { exact: true })).toHaveCount(0);
     const toolbar = editor.locator(".mari-editor-toolbar");
-    await toolbar.getByRole("button", { name: "Add Section", exact: true }).click();
-    const addSection = page.getByRole("dialog", { name: "Add Section", exact: true });
-    const recalled = addSection.locator('[data-pick-row][title="Recalled Scenes"]');
+    await toolbar.getByRole("button", { name: "Add section", exact: true }).click();
+    const addSection = page.getByRole("dialog", { name: "Add section", exact: true });
+    const recalled = addSection.locator('[data-pick-row][title="Recalled scenes"]');
     await expect(recalled).toHaveCount(1);
     // The old Recalled Messages marker is the same section, so the list counts it as placed.
     await expect(recalled).toContainText("In preset");
-    await expect(addSection.locator('[data-pick-row][title="Recalled Messages"]')).toHaveCount(0);
+    await expect(addSection.locator('[data-pick-row][title="Recalled messages"]')).toHaveCount(0);
     const toggle = editor.locator("[data-preset-section-toggle]");
-    await expect(toggle.and(editor.getByRole("button", { name: "Recalled Scenes", exact: true }))).toHaveCount(1);
+    await expect(toggle.and(editor.getByRole("button", { name: "Recalled scenes", exact: true }))).toHaveCount(1);
     await expect(editor.getByRole("button", { name: "Recalled Messages", exact: true })).toHaveCount(0);
     await captureThemes(page, info, "combined-memory-marker", recalled.locator(".."));
     await recalled.click();
@@ -407,10 +407,10 @@ test("Advanced Memory shared cutoffs can be removed with the existing All flag @
     await page.reload();
     await expect(marker).toHaveCount(1);
     await expect(page.locator(`[data-message-id="${fixture.firstMessage.id}"]`).locator(marker)).toBeVisible();
-    await expect(marker).toContainText("New Start: All");
+    await expect(marker).toContainText("New start: All");
     await expect(marker).toHaveAttribute(
       "title",
-      "Advanced Memory starts context here for all characters. Uncheck All in the flag menu to undo this cutoff.",
+      "Advanced memory starts context here for all characters. Uncheck All in the flag menu to undo this cutoff.",
     );
     await captureThemes(page, info, "automatic-cutoff-shared");
     await page.getByText("Keep the laboratory promise.", { exact: true }).click();
@@ -560,7 +560,7 @@ test("Advanced Memory scene timeframes save independently, survive reloads and c
     );
     await save.click();
     await expect(
-      page.getByText("Advanced Memory: Timeframe save failed; please retry.", { exact: true }),
+      page.getByText("Advanced memory: Timeframe save failed; please retry.", { exact: true }),
     ).toBeVisible();
     await expect(timeframe).toHaveValue("  Day 2, dawn — after the storm  ");
     await expect(save).toBeEnabled();
@@ -631,7 +631,7 @@ test("Advanced Memory scene timeframes save independently, survive reloads and c
   }
 });
 
-test("Advanced Memory stays in Chat Settings with confirmed knowledge, resumable progress and editable scenes", async ({
+test("Advanced Memory stays in Chat settings with confirmed knowledge, resumable progress and editable scenes", async ({
   page,
   request,
 }, info) => {
@@ -780,9 +780,9 @@ test("Advanced Memory stays in Chat Settings with confirmed knowledge, resumable
     await expect(memoryHeader).toHaveAttribute("aria-expanded", "false");
     await expect(settings).toHaveCount(0);
     await memoryHeader.click();
-    const advancedToggle = settings.getByRole("switch", { name: /^Advanced Memory Recall/ });
+    const advancedToggle = settings.getByRole("switch", { name: /^Advanced memory recall/ });
     await expect(advancedToggle).not.toBeChecked();
-    await settings.getByText("Advanced Memory Recall", { exact: true }).click();
+    await settings.getByText("Advanced memory recall", { exact: true }).click();
     await expect(advancedToggle).toBeChecked();
     await expect(settings.getByLabel("Maximum allowed context before compression (tokens)")).toHaveValue("65000");
     await expect(settings.getByLabel("Minimum messages per excerpt")).toHaveValue("3");
@@ -910,7 +910,7 @@ test("Advanced Memory stays in Chat Settings with confirmed knowledge, resumable
     await expect(progress.getByRole("progressbar")).toHaveAttribute("value", "1");
     await expect(progress).toContainText("1 of 4 work units completed");
     await captureThemes(page, info, "advanced-memory-paused");
-    await drawer.getByRole("button", { name: "Close chat settings", exact: true }).click();
+    await drawer.getByRole("button", { name: "Close Chat settings", exact: true }).click();
     await expect(drawer).toBeHidden();
     await openChatSettings(page);
     await expect(progress).toContainText("Memory processing paused");
@@ -982,10 +982,10 @@ test("Advanced Memory stays in Chat Settings with confirmed knowledge, resumable
     await drawer.getByRole("button", { name: "Access memories for this chat", exact: true }).click();
     const inspector = drawer.locator('[data-component="AdvancedMemoryInspector"]');
     await expect(inspector).toBeVisible();
-    await expect(page.getByRole("dialog", { name: "Memories for This Chat", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Memories for this chat", exact: true })).toHaveCount(0);
     await expect(drawer.getByText("memory chunks", { exact: true })).toHaveCount(0);
     await expect(drawer.getByText(/No recall memories have been created for this chat/)).toHaveCount(0);
-    await expect(drawer.getByRole("button", { name: "Re-vectorize All Memories", exact: true })).toHaveCount(0);
+    await expect(drawer.getByRole("button", { name: "Re-vectorize all memories", exact: true })).toHaveCount(0);
     status.records.push(
       {
         ...status.records[0]!,
@@ -1163,7 +1163,7 @@ test("Advanced Memory stays in Chat Settings with confirmed knowledge, resumable
     await waitForPickerWindow(deleteSceneDialog);
     await deleteSceneDialog.getByRole("button", { name: "Delete summary", exact: true }).click();
     await expect(
-      page.getByText("Advanced Memory: Scene deletion failed; please retry.", { exact: true }),
+      page.getByText("Advanced memory: Scene deletion failed; please retry.", { exact: true }),
     ).toBeVisible();
     await expect(deleteSceneButton).toBeEnabled();
     status.job = { ...status.job, status: "running", blocking: false, stage: "summarizing" };
@@ -1213,25 +1213,25 @@ test("Advanced Memory stays in Chat Settings with confirmed knowledge, resumable
     await resetDialog.getByRole("button", { name: "Delete all memories", exact: true }).click();
     await expect.poll(() => resetRequests).toBe(1);
     await expect(inspector).toContainText(
-      "Prepared scene summaries appear here. Constant summaries are in Chat Summaries.",
+      "Prepared scene summaries appear here. Constant summaries are in Chat summaries.",
     );
     await expect(settings.getByRole("button", { name: "Prepare existing history", exact: true })).toBeVisible();
     await settings.getByRole("button", { name: "Review character knowledge", exact: true }).click();
     await expect(confirmation).toBeVisible();
-    await settings.getByText("Advanced Memory Recall", { exact: true }).click();
+    await settings.getByText("Advanced memory recall", { exact: true }).click();
     await expect(advancedToggle).not.toBeChecked();
     await expect(confirmation).toHaveCount(0);
     await expect(settings.getByLabel("Maximum allowed context before compression (tokens)")).toHaveCount(0);
     await expect(inspector).toHaveCount(0);
-    await expect(drawer.getByRole("switch", { name: /^Enable Memory Recall/ })).not.toBeChecked();
+    await expect(drawer.getByRole("switch", { name: /^Enable memory recall/ })).not.toBeChecked();
     await drawer.getByRole("button", { name: "Access memories for this chat", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "Memories for This Chat", exact: true })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Memories for this chat", exact: true })).toBeVisible();
   } finally {
     await fixture.cleanup();
   }
 });
 
-test("Advanced Recall background activity appears without ordinary agents @desktop-only", async ({
+test("Advanced recall background activity appears without ordinary agents @desktop-only", async ({
   page,
   request,
 }, info) => {
@@ -1265,11 +1265,11 @@ test("Advanced Recall background activity appears without ordinary agents @deskt
   });
   try {
     await openChat(page, fixture.chat.id, false);
-    // Agent activity is a Chat Settings section below Agents.
+    // Agent activity is a Chat settings section below Agents.
     const activity = (await openChatSettingsTool(page, "agent-activity")).locator(
       '[data-component="AdvancedRecallActivity"]',
     );
-    await expect(activity).toContainText("Advanced Recall");
+    await expect(activity).toContainText("Advanced recall");
     await expect(activity).toContainText("Summarizing scenes");
     await expect(activity.getByRole("progressbar")).toHaveAttribute("value", "1");
     await captureThemes(page, info, "advanced-recall-agents-menu", activity.locator(".."));
@@ -1387,7 +1387,7 @@ for (const work of ["scene-check", "summary"] as const)
         if (response.url().endsWith(`/chats/${fixture.chat.id}/advanced-memory`)) polls++;
       });
       await openChat(page, fixture.chat.id, false);
-      // Agent activity, the Chat Settings section below Agents, shows Advanced Recall progress.
+      // Agent activity, the Chat settings section below Agents, shows Advanced recall progress.
       const activitySection = await openChatSettingsTool(page, "agent-activity");
       const activity = activitySection.locator('[data-component="AdvancedRecallActivity"]');
       // The baseline waits for every reader of the status: the Agent activity section can mount after the first
@@ -1404,7 +1404,7 @@ for (const work of ["scene-check", "summary"] as const)
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.setState({ enableStreaming: true, streamingSpeed: 100 });
       });
-      // On phones the Chat Settings sheet covers the send button, so close it like a user would.
+      // On phones the Chat settings sheet covers the send button, so close it like a user would.
       await closeChatSettings(page);
       await page.locator("textarea[data-chat-composer]").fill("Open the notebook.");
       await page.locator("button.mari-chat-send-btn").click();
@@ -1422,11 +1422,11 @@ for (const work of ["scene-check", "summary"] as const)
       await expect(page.getByText(firstChunk + lastChunk, { exact: true })).toBeVisible();
       await expect(page.locator("button.mari-chat-send-btn .lucide-send")).toBeVisible();
       await expect.poll(() => !!pendingMemory).toBe(true);
-      // Reopen Chat Settings to follow the memory work after the reply.
+      // Reopen Chat settings to follow the memory work after the reply.
       await openChatSettingsTool(page, "agent-activity");
       await expect(activity).toContainText(work === "scene-check" ? "Finding scene boundaries" : "Updating continuity");
       const sceneCheckRun = page.locator('[data-agent-activity="advanced-recall"]');
-      await expect(sceneCheckRun).toContainText("Advanced Recall");
+      await expect(sceneCheckRun).toContainText("Advanced recall");
       await captureThemes(page, info, `live-${work}-activity`, activity.locator(".."));
       const activePolls = polls;
       await expect.poll(() => polls).toBeGreaterThan(activePolls);
@@ -1550,7 +1550,7 @@ test("Advanced Memory keeps routine normal and guided replies quiet while preser
   try {
     await openChat(page, fixture.chat.id);
     const drawer = page.locator(".mari-chat-settings-drawer");
-    await drawer.getByRole("button", { name: "Close chat settings", exact: true }).click();
+    await drawer.getByRole("button", { name: "Close Chat settings", exact: true }).click();
     const composer = page.locator("textarea[data-chat-composer]");
     for (const [index, current] of cases.entries()) {
       await composer.fill(current.text);
@@ -1568,12 +1568,12 @@ test("Advanced Memory keeps routine normal and guided replies quiet while preser
           );
           await page.locator("[data-sonner-toast]").getByRole("button", { name: "Review memory", exact: true }).click();
         }
-        await drawer.getByRole("button", { name: "Close chat settings", exact: true }).click();
+        await drawer.getByRole("button", { name: "Close Chat settings", exact: true }).click();
       } else {
         await expect(drawer).toBeHidden();
       }
       if (current.job.status === "error" && current.job.blocking === false) {
-        const notice = page.locator("[data-sonner-toast]").filter({ hasText: "Advanced Memory stopped." });
+        const notice = page.locator("[data-sonner-toast]").filter({ hasText: "Advanced memory stopped." });
         await expect(notice).toHaveCount(1);
         await page.evaluate(async (chatId) => {
           const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
@@ -1600,18 +1600,18 @@ test("Advanced Memory keeps routine normal and guided replies quiet while preser
         await expect(drawer.locator('[data-component="AdvancedMemoryProgress"]')).toContainText(
           "Synthetic memory preparation failed",
         );
-        await drawer.getByRole("button", { name: "Close chat settings", exact: true }).click();
+        await drawer.getByRole("button", { name: "Close Chat settings", exact: true }).click();
       }
       if (index === 1) {
         // Quiet progress remains available through the normal settings action.
-        await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+        await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
         const section = drawer.locator('[data-chat-settings-section="roleplay-memory-recall"]');
         const header = drawerToggle(section);
         if ((await header.getAttribute("aria-expanded")) !== "true") await header.click();
         const progress = section.locator('[data-component="AdvancedMemoryProgress"]');
         await expect(progress).toContainText("Updating continuity");
         await expect(progress.getByRole("progressbar")).toHaveAttribute("value", "1");
-        await drawer.getByRole("button", { name: "Close chat settings", exact: true }).click();
+        await drawer.getByRole("button", { name: "Close Chat settings", exact: true }).click();
       }
     }
   } finally {
@@ -1768,19 +1768,19 @@ test("Advanced Memory Decision connection is optional and persists for its chat 
     ).toBeTruthy();
     await openChat(page, fixture.chat.id);
     let settings = await openMemory();
-    await expect(settings.getByText("Advanced Memory Recall", { exact: true })).toBeVisible();
-    const toggle = settings.getByRole("switch", { name: /^Use Decision model/ });
+    await expect(settings.getByText("Advanced memory recall", { exact: true })).toBeVisible();
+    const toggle = settings.getByRole("switch", { name: /^Use decision model/ });
     await expect(toggle).not.toBeChecked();
-    const decisionField = () => settings.getByRole("button", { name: /^Memory Decision connection/ });
+    const decisionField = () => settings.getByRole("button", { name: /^Memory decision model/ });
     await expect(decisionField()).toHaveCount(0);
     await captureThemes(page, info, "memory-decision-off");
-    await settings.getByText("Use Decision model", { exact: true }).click();
+    await settings.getByText("Use decision model", { exact: true }).click();
     const picker = decisionField();
     await expect(picker).toBeEnabled();
     await expect(picker).toHaveAttribute("data-connection-value", "");
-    await expect(settings.getByText(/Choose a usable Decision connection/)).toBeVisible();
+    await expect(settings.getByText(/Choose a usable decision model/)).toBeVisible();
     await picker.click();
-    const pickerWindow = page.getByRole("dialog", { name: "Model for Memory Decision connection", exact: true });
+    const pickerWindow = page.getByRole("dialog", { name: "Model for Memory decision", exact: true });
     await expect(pickerWindow).toBeVisible();
     await pickerWindow
       .locator(`[data-switcher-extra="${connection.id}"], [data-switcher-entry="${connection.id}"]`)
@@ -1788,19 +1788,19 @@ test("Advanced Memory Decision connection is optional and persists for its chat 
       .click();
     await expect(pickerWindow).toHaveCount(0);
     await expect.poll(async () => (await status()).settings.decisionConnectionId).toBe(connection.id);
-    await expect(settings.getByText(/Choose a usable Decision connection/)).toHaveCount(0);
+    await expect(settings.getByText(/Choose a usable decision model/)).toHaveCount(0);
     await captureThemes(page, info, "memory-decision-on");
     await page.reload();
     await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
     settings = await openMemory();
-    await expect(settings.getByRole("switch", { name: /^Use Decision model/ })).toBeChecked();
+    await expect(settings.getByRole("switch", { name: /^Use decision model/ })).toBeChecked();
     await expect(decisionField()).toHaveAttribute("data-connection-value", connection.id);
     expect((await request.delete(`/api/connections/${connection.id}`)).ok()).toBeTruthy();
     await page.reload();
     await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
     settings = await openMemory();
-    await expect(settings.getByText(/Choose a usable Decision connection/)).toBeVisible();
-    await settings.getByText("Use Decision model", { exact: true }).click();
+    await expect(settings.getByText(/Choose a usable decision model/)).toBeVisible();
+    await settings.getByText("Use decision model", { exact: true }).click();
     await expect.poll(async () => (await status()).settings.decisionEnabled).toBe(false);
     await expect(decisionField()).toHaveCount(0);
   } finally {
@@ -1857,12 +1857,12 @@ test("Advanced Memory offers automatic message visibility only in individual gro
     await page.reload();
     await expect(page.locator("textarea[data-chat-composer]")).toBeVisible();
     settings = await openMemory();
-    await expect(settings.getByText("Advanced Memory Recall", { exact: true })).toBeVisible();
+    await expect(settings.getByText("Advanced memory recall", { exact: true })).toBeVisible();
     await expect(settings.getByRole("switch", { name: toggleName })).toHaveCount(0);
 
     await openChat(page, solo.id, false);
     settings = await openMemory();
-    await expect(settings.getByText("Advanced Memory Recall", { exact: true })).toBeVisible();
+    await expect(settings.getByText("Advanced memory recall", { exact: true })).toBeVisible();
     await expect(settings.getByRole("switch", { name: toggleName })).toHaveCount(0);
   } finally {
     await request.delete(`/api/chats/${solo.id}?force=true`);
@@ -1975,7 +1975,7 @@ test("Character recollections switch saves for its chat and recollections are ed
     const openSettings = async (notice?: string) => {
       await openChat(page, fixture.chat.id, !notice);
       if (notice) {
-        // On a phone this notice covers the Chat Settings button.
+        // On a phone this notice covers the Chat settings button.
         const toast = page.locator("[data-sonner-toast]").filter({ hasText: notice });
         await toast.getByRole("button", { name: "Close toast", exact: true }).click();
         await openChatSettings(page);
@@ -2049,7 +2049,7 @@ test("Character recollections switch saves for its chat and recollections are ed
     ).toBeTruthy();
     await expect.poll(async () => (await dottore())?.embeddingStatus).toBe("stale");
     // The hidden message also asks for a check of the scene's summary.
-    await openSettings("Advanced Memory found a problem in 1 scene.");
+    await openSettings("Advanced memory found a problem in 1 scene.");
     const review = await openScene();
     await expect(
       review.getByText(
@@ -2226,10 +2226,10 @@ test("Advanced Memory problems show a dot and one notice, Fix repairs them and l
     await openChat(page, fixture.chat.id, false);
     const bubble = page.locator("[data-chat-settings-button]");
     await expect(bubble.locator("[data-advanced-memory-attention]")).toBeVisible();
-    await expect(bubble).toHaveAccessibleDescription(/Advanced Memory needs attention/);
+    await expect(bubble).toHaveAccessibleDescription(/Advanced memory needs attention/);
     const notice = page
       .locator("[data-sonner-toast]")
-      .filter({ hasText: "Advanced Memory found problems in 3 scenes." });
+      .filter({ hasText: "Advanced memory found problems in 3 scenes." });
     await expect(notice).toHaveCount(1);
     await captureThemes(page, info, "memory-fix-notice");
 
@@ -2241,25 +2241,25 @@ test("Advanced Memory problems show a dot and one notice, Fix repairs them and l
     await page.waitForTimeout(1500);
     await expect(page.locator("[data-sonner-toast]").filter({ hasText: "found problems" })).toHaveCount(0);
 
-    // Chat Settings lists the same problems with a Fix button and the scenes only the user can settle.
+    // Chat settings lists the same problems with a Fix button and the scenes only the user can settle.
     const drawer = page.locator(".mari-chat-settings-drawer");
     const fix = drawer.locator('[data-component="AdvancedMemoryFix"]');
     await openChatSettings(page);
     await drawerToggle(drawer.locator('[data-chat-settings-section="roleplay-memory-recall"]')).click();
     await expect(fix.getByRole("status")).toContainText("2 scenes need fixing.");
     await expect(fix.getByRole("status")).toContainText("1 scene needs your review:");
-    await expect(fix.getByRole("button", { name: "Open Scene #2", exact: true })).toBeVisible();
+    await expect(fix.getByRole("button", { name: "Open scene #2", exact: true })).toBeVisible();
     await expect(fix.getByRole("button", { name: "Fix", exact: true })).toBeEnabled();
     await expect(drawer.getByText("couldn't confirm who was in some scenes")).toHaveCount(0);
     await fix.scrollIntoViewIfNeeded();
     await captureThemes(page, info, "memory-fix-box", fix);
     await closeChatSettings(page);
 
-    // A new problem scene is announced once more, and its Fix button starts the repair in Chat Settings.
+    // A new problem scene is announced once more, and its Fix button starts the repair in Chat settings.
     status.unpreparedScenes = [...status.unpreparedScenes!, { sceneId: "scene-four", startIndex: 31, endIndex: 40 }];
     await page.reload();
     await expect(
-      page.locator("[data-sonner-toast]").filter({ hasText: "Advanced Memory found problems in 4 scenes." }),
+      page.locator("[data-sonner-toast]").filter({ hasText: "Advanced memory found problems in 4 scenes." }),
     ).toHaveCount(1);
     status.unpreparedScenes = status.unpreparedScenes.slice(0, 1);
     await page.locator("[data-sonner-toast]").getByRole("button", { name: "Fix", exact: true }).click();
@@ -2268,7 +2268,7 @@ test("Advanced Memory problems show a dot and one notice, Fix repairs them and l
     await expect(progress).toContainText("Summarizing scenes");
     await expect(progress.getByRole("button", { name: "Pause processing", exact: true })).toBeVisible();
 
-    // Closing Chat Settings mid-run still reports the result once.
+    // Closing Chat settings mid-run still reports the result once.
     await closeChatSettings(page);
     status.job = {
       id: "fix-job",
@@ -2286,28 +2286,28 @@ test("Advanced Memory problems show a dot and one notice, Fix repairs them and l
     ];
     status.unpreparedScenes = [];
     status.warnings = [];
-    const done = page.locator("[data-sonner-toast]").filter({ hasText: "Advanced Memory fixed 2 scenes." });
+    const done = page.locator("[data-sonner-toast]").filter({ hasText: "Advanced memory fixed 2 scenes." });
     await expect(done).toContainText("1 scene still needs your review.");
     await done.getByRole("button", { name: "Show", exact: true }).click();
 
     await expect(fix.getByRole("status")).toContainText("Fixed 2 scenes:");
     await expect(fix.getByRole("status")).toContainText("1 scene needs your review:");
     await expect(fix.getByRole("button", { name: "Fix", exact: true })).toHaveCount(0);
-    await expect(fix.getByRole("button", { name: /^Open Scene #/ })).toHaveText(["#1", "#3", "#2"]);
+    await expect(fix.getByRole("button", { name: /^Open scene #/ })).toHaveText(["#1", "#3", "#2"]);
     await expect(
       drawer.getByRole("button", { name: "Access memories for this chat", exact: true }),
     ).toHaveAccessibleDescription("Some scenes need attention.");
     await fix.scrollIntoViewIfNeeded();
     await captureThemes(page, info, "memory-fix-result", fix);
 
-    await fix.getByRole("button", { name: "Open Scene #3", exact: true }).click();
+    await fix.getByRole("button", { name: "Open scene #3", exact: true }).click();
     const inspector = drawer.locator('[data-component="AdvancedMemoryInspector"]');
     const heading = inspector.getByRole("heading", { name: "Scene #3", exact: true });
     await expect(heading).toBeFocused();
     await expect(inspector.getByRole("textbox", { name: "Summary text", exact: true })).toHaveValue(
       "The prepared scene-three recap.",
     );
-    await fix.getByRole("button", { name: "Open Scene #2", exact: true }).click();
+    await fix.getByRole("button", { name: "Open scene #2", exact: true }).click();
     await expect(inspector.getByRole("heading", { name: "Scene #2", exact: true })).toBeFocused();
     await expect(inspector).toContainText("Check the source messages, the summary, and which characters know it");
     expect(fixRequests).toHaveLength(1);

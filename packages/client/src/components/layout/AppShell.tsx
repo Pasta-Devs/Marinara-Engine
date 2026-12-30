@@ -60,6 +60,7 @@ import { floatDockInsets, floatDockOrder, type FloatDocks } from "../../lib/snap
 import { MARI_DOCK_ID } from "../../lib/mari-float-layout";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { openGlobalSearch } from "../../lib/chat-insights";
+import { isInPhoneApp } from "../../lib/phone-app";
 import { requestChatSummaryOpen } from "../../lib/chat-floating-ui-events";
 import { resolveTrackerPanelContentScale, resolveTrackerPanelDesktopWidth } from "../../lib/tracker-panel-layout";
 import {
@@ -98,9 +99,6 @@ import { REDUCED_MOTION_QUERY, matchesMediaQuery } from "../../hooks/use-match-m
 const ChatArea = preloadedLazy(() => import("../chat/ChatArea").then((module) => module.ChatArea));
 const CardEditorScreen = preloadedLazy(() =>
   import("../cards/CardEditorScreen").then((module) => module.CardEditorScreen),
-);
-const CharacterLibraryView = preloadedLazy(() =>
-  import("../characters/CharacterLibraryView").then((module) => module.CharacterLibraryView),
 );
 const AgentCatalogView = preloadedLazy(() =>
   import("../agents/AgentCatalogView").then((module) => module.AgentCatalogView),
@@ -433,6 +431,8 @@ export function AppShell({
     // step by step, which moved the chat behind in 5-8 jumps.
     let keyboardDismissed = false;
     let dismissTimer = 0;
+    // Set once an iPhone or iPad is turned with its keyboard up, until no text field has the focus any more.
+    let turnedWhileTyping = false;
     const supportsVirtualKeyboard = navigator.maxTouchPoints > 0 || matchesMediaQuery("(any-pointer: coarse)");
     const isIosWebKit = isIosWebKitBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
     // An iPhone Home Screen app: no browser toolbars, so the layout viewport is the whole screen the app may use.
@@ -440,6 +440,8 @@ export function AppShell({
       isIosWebKit &&
       (matchesMediaQuery("(display-mode: standalone)") ||
         (navigator as Navigator & { standalone?: boolean }).standalone === true);
+    // That app and the iPhone app have the window to themselves. Safari's outerHeight has its toolbars in it.
+    const ownsIosWindow = isIosHomeScreenApp || (isIosWebKit && isInPhoneApp());
     root.toggleAttribute("data-mari-ios-webkit", isIosWebKit);
     const updateVisualViewportGeometry = () => {
       if (frame) cancelAnimationFrame(frame);
@@ -479,6 +481,10 @@ export function AppShell({
         }
         previousLayoutHeight = currentLayoutHeight;
         largestViewportHeight = Math.max(largestViewportHeight, unzoomedHeight);
+        // The keyboard stays up through a turn, and iOS 27 leaves it out of innerHeight and clientHeight too. Only
+        // outerHeight, the whole window, still tells the keyboard from a lower screen.
+        turnedWhileTyping &&= isTypingTarget(deepActiveElement());
+        if (turnedWhileTyping) largestViewportHeight = window.outerHeight;
         const keyboardReported = supportsVirtualKeyboard && largestViewportHeight - unzoomedHeight >= 80;
         // Stays set until the keyboard is fully down, so its last steps do not move the app either.
         if (largestViewportHeight - unzoomedHeight < 2 || isTypingTarget(deepActiveElement())) {
@@ -545,6 +551,7 @@ export function AppShell({
     const refreshAfterOrientationChange = () => {
       orientationTimers.forEach((timer) => window.clearTimeout(timer));
       orientationTimers = [];
+      turnedWhileTyping ||= ownsIosWindow && root.hasAttribute("data-mari-software-keyboard-open");
       const resetViewportBaseline = () => {
         // A shorter landscape viewport is not necessarily a software keyboard.
         // Re-establish the baseline while browser chrome and safe areas settle.
@@ -756,7 +763,6 @@ export function AppShell({
     const preload = () => {
       for (const view of [
         CardEditorScreen,
-        CharacterLibraryView,
         LorebookEditor,
         PresetEditor,
         ProfileEditor,
@@ -901,8 +907,6 @@ export function AppShell({
   }, [debouncedCheckOverflow]);
 
   const characterDetailId = useUIStore((s) => s.characterDetailId);
-  const characterLibraryOpen = useUIStore((s) => s.characterLibraryOpen);
-  const cardLibraryKind = useUIStore((s) => s.cardLibraryKind);
   const agentCatalogOpen = useUIStore((s) => s.agentCatalogOpen);
   const lorebookDetailId = useUIStore((s) => s.lorebookDetailId);
   const presetDetailId = useUIStore((s) => s.presetDetailId);
@@ -1151,8 +1155,6 @@ export function AppShell({
     <ProfileEditor />
   ) : characterDetailId ? (
     <CardEditorScreen key={`character:${characterDetailId}`} library="character" id={characterDetailId} />
-  ) : characterLibraryOpen ? (
-    <CharacterLibraryView key={cardLibraryKind} />
   ) : agentCatalogOpen ? (
     <AgentCatalogView />
   ) : lorebookDetailId ? (

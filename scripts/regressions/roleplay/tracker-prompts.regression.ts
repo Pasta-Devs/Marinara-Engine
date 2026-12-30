@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import "../fixtures/english-ui.js";
 import { readFileSync } from "node:fs";
 import {
   resolvePersonaStatsFieldSettings,
@@ -1212,7 +1213,7 @@ const cases: RegressionCase[] = [
       );
 
       assert.equal(resolveCharacterCustomFieldName("  ", "Goal"), "Goal");
-      assert.equal(makeUniqueCharacterCustomFieldName({ "New Field": "", "new   field 2": "" }), "New Field 3");
+      assert.equal(makeUniqueCharacterCustomFieldName({ "New Field": "", "new   field 2": "" }), "New field 3");
 
       const promptBlock = buildCommittedTrackerContextBlock({
         chatEnableAgents: true,

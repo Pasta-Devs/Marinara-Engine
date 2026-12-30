@@ -137,8 +137,8 @@ export function createLoosePersonalExtensionEntries(
     return [
       inlineEntry(
         {
-          name: fallbackName || "Personal Extension",
-          description: "Server Personal Extension imported from local files",
+          name: fallbackName || "Personal extension",
+          description: "Server personal extension imported from local files",
           runtime: "server",
           capabilities: [],
           serverJs,
@@ -159,8 +159,8 @@ export function createLoosePersonalExtensionEntries(
   return [
     inlineEntry(
       {
-        name: fallbackName || "Personal Extension",
-        description: "Browser Personal Extension imported from local files",
+        name: fallbackName || "Personal extension",
+        description: "Browser personal extension imported from local files",
         runtime: "client",
         capabilities: [],
         css: css || null,
@@ -184,7 +184,7 @@ export function personalExtensionEntryFromSourceFile(
     return inlineEntry(
       {
         name,
-        description: "Server Personal Extension imported from a local file",
+        description: "Server personal extension imported from a local file",
         runtime: "server",
         capabilities: [],
         serverJs: source,
@@ -197,7 +197,7 @@ export function personalExtensionEntryFromSourceFile(
     return inlineEntry(
       {
         name,
-        description: "Browser Personal Extension imported from a local file",
+        description: "Browser personal extension imported from a local file",
         runtime: "client",
         capabilities: [],
         js: source,
@@ -210,7 +210,7 @@ export function personalExtensionEntryFromSourceFile(
     return inlineEntry(
       {
         name,
-        description: "CSS Personal Extension imported from a local file",
+        description: "CSS personal extension imported from a local file",
         runtime: "client",
         capabilities: [],
         css: source,

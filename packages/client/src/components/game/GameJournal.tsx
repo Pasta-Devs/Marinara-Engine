@@ -117,14 +117,14 @@ interface GameJournalProps {
 
 type TabId = "all" | "npcs" | "locations" | "inventory" | "library" | "notes" | "world";
 
-const TABS: Array<{ id: TabId; label: string; labelKey?: string; icon: typeof ScrollText }> = [
-  { id: "all", label: "Timeline", icon: ScrollText },
-  { id: "npcs", label: "NPCs", icon: Users },
-  { id: "locations", label: "Map", icon: MapPin },
-  { id: "inventory", label: "Items", icon: Package },
-  { id: "library", label: "Library", icon: BookOpen },
-  { id: "notes", label: "Notes", icon: PenLine },
-  { id: "world", label: "World", labelKey: "ui.game.gamejournal.world", icon: Globe2 },
+const TABS: Array<{ id: TabId; labelKey: string; icon: typeof ScrollText }> = [
+  { id: "all", labelKey: "ui.game.gamejournal.tabTimeline", icon: ScrollText },
+  { id: "npcs", labelKey: "ui.game.gamejournal.tabNpcs", icon: Users },
+  { id: "locations", labelKey: "ui.game.gamejournal.tabMap", icon: MapPin },
+  { id: "inventory", labelKey: "ui.game.gamejournal.tabItems", icon: Package },
+  { id: "library", labelKey: "ui.game.gamejournal.tabLibrary", icon: BookOpen },
+  { id: "notes", labelKey: "ui.game.gamejournal.tabNotes", icon: PenLine },
+  { id: "world", labelKey: "ui.game.gamejournal.world", icon: Globe2 },
 ];
 
 const TYPE_ICONS: Record<string, typeof ScrollText> = {
@@ -471,7 +471,7 @@ export function GameJournal({
                 )}
               >
                 <Icon size={12} />
-                {tab.labelKey ? localizeUi(tab.labelKey) : tab.label}
+                {localizeUi(tab.labelKey)}
               </button>
             );
           })}
@@ -699,13 +699,13 @@ function TimelineView({
 
 // Thresholds must match getReputationTier in packages/server/src/services/game/reputation.service.ts
 function reputationLabel(rep: number): { text: string; color: string } {
-  if (rep >= 80) return { text: "Devoted", color: "text-emerald-300" };
-  if (rep >= 50) return { text: "Allied", color: "text-emerald-400" };
-  if (rep >= 20) return { text: "Friendly", color: "text-green-400" };
-  if (rep >= -20) return { text: "Neutral", color: "text-gray-400" };
-  if (rep >= -50) return { text: "Unfriendly", color: "text-amber-400" };
-  if (rep >= -80) return { text: "Hostile", color: "text-orange-400" };
-  return { text: "Enemy", color: "text-red-400" };
+  if (rep >= 80) return { text: translate("ui.game.gamejournal.reputationDevoted"), color: "text-emerald-300" };
+  if (rep >= 50) return { text: translate("ui.game.gamejournal.reputationAllied"), color: "text-emerald-400" };
+  if (rep >= 20) return { text: translate("ui.game.gamejournal.reputationFriendly"), color: "text-green-400" };
+  if (rep >= -20) return { text: translate("ui.game.gamejournal.reputationNeutral"), color: "text-gray-400" };
+  if (rep >= -50) return { text: translate("ui.game.gamejournal.reputationUnfriendly"), color: "text-amber-400" };
+  if (rep >= -80) return { text: translate("ui.game.gamejournal.reputationHostile"), color: "text-orange-400" };
+  return { text: translate("ui.game.gamejournal.reputationEnemy"), color: "text-red-400" };
 }
 
 function NpcsView({
@@ -1046,7 +1046,9 @@ function WorldView({ chatId, turnKey }: { chatId: string; turnKey: string | null
                   <span>
                     {each.ago <= 0
                       ? localizeUi("ui.game.worldview.newsToday")
-                      : localizeUi("ui.game.worldview.newsAgo", { count: each.ago, day: each.day, days: each.days })}
+                      : each.day === "day"
+                        ? localizeUi("ui.game.worldview.newsDaysAgo", { count: each.ago })
+                        : localizeUi("ui.game.worldview.newsAgo", { count: each.ago, day: each.day, days: each.days })}
                   </span>
                   {each.rumour ? <span className="italic">{localizeUi("ui.game.worldview.rumour")}</span> : null}
                 </div>

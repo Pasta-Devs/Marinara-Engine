@@ -75,7 +75,11 @@ export function FileEditorModal({ node, onClose, initialMode = "edit" }: FileEdi
   const handleRequestClose = useCallback(async () => {
     if (isDirty) {
       const discard = await showConfirmDialog({
+        title: localizeUi("ui.stateEditor.discard.title"),
         message: localizeUi("ui.gameAssets.fileeditormodal.youHaveUnsavedChangesDiscardThem"),
+        confirmLabel: localizeUi("editor.saveState.revertConfirm.confirm"),
+        cancelLabel: localizeUi("ui.stateEditor.discard.cancel"),
+        tone: "destructive",
       });
       if (!discard) return;
     }
@@ -156,7 +160,10 @@ export function FileEditorModal({ node, onClose, initialMode = "edit" }: FileEdi
       footer={
         <div className="flex w-full items-center justify-between gap-2">
           <span className="text-xs text-[var(--muted-foreground)]">
-            {formatNumber(content.length)} {localizeUi("ui.panels.promptoverrideseditorbody.chars")}
+            {localizeUi("ui.ui.imagepromptreviewmodal.length", {
+              count: content.length,
+              length: formatNumber(content.length),
+            })}
           </span>
           <div className="flex items-center gap-2">
             <button

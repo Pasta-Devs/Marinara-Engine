@@ -931,8 +931,8 @@ async function loadStoryboardIllustratorSystemPrompt(args: {
   if (!selectedTemplate?.promptTemplate.trim()) {
     throw new Error(
       args.generateVideos
-        ? "The Storyboard Agent has no animation planner prompt configured."
-        : "The Storyboard Agent has no illustration planner prompt configured.",
+        ? "The Storyboard agent has no animation planner prompt configured."
+        : "The Storyboard agent has no illustration planner prompt configured.",
     );
   }
   return renderTemplate(selectedTemplate.promptTemplate, args.ctx, [...GAME_STORYBOARD_PROMPT_TEMPLATE_VARIABLES]);

@@ -61,10 +61,18 @@ import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
 import { LibraryFolderHeader } from "../ui/LibraryFolderHeader";
+import {
+  GRID_ART_CLASS,
+  GRID_CHECKBOX_CLASS,
+  GRID_ROW_CLASS,
+  GridCaption,
+  LibrarySectionHeader,
+  LibraryList,
+  pictureOnlyCard,
+} from "../ui/library-grid";
+import { CardPreviewModal } from "../characters/CardPreviewModal";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { PanelLoadMoreBar } from "./PanelLoadMoreBar";
-import { PanelVirtualList } from "./PanelVirtualList";
-import { usePanelListColumns } from "../layout/panel-layout";
 import { PanelListSkeleton } from "../ui/PanelStates";
 import { EmptyState } from "../ui/EmptyState";
 import {
@@ -82,7 +90,7 @@ import {
   isTokenSort,
   type Persona,
 } from "@marinara-engine/shared";
-import { avatarPreviewSrc } from "../../lib/avatar-preview";
+import { avatarSrcFor } from "../../lib/avatar-preview";
 import { readBlobAsDataUrl } from "../../lib/read-file";
 import { COARSE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { Button } from "../ui/Button";
@@ -123,7 +131,6 @@ function getPersonaPreviewMetadata(p: Persona): string | null {
 
 export function PersonasPanel() {
   // #10024: a wide floating window lays the rows out in columns.
-  const listColumns = usePanelListColumns();
   const manualOrder = useLibraryOrder("persona");
   const { active: manualOrderActive, orderItems: orderLibraryItems } = manualOrder;
   const { t: localizeUi } = useUiTranslation();
@@ -140,7 +147,10 @@ export function PersonasPanel() {
     "personas",
     useUIStore((s) => s.openPersonaDetail),
   );
-  const openPersonaLibrary = useUIStore((s) => s.openPersonaLibrary);
+  const grid = useUIStore((s) => !!s.libraryGridView.personas);
+  const [preview, setPreview] = useState<{ id: string; name: string } | null>(null);
+  /** A tap on a card: the grid previews it, the list opens its editor. */
+  const openCard = (id: string, name: string) => (grid ? setPreview({ id, name }) : openPersonaDetail(id));
   const openBotBrowser = useUIStore((s) => s.openBotBrowser);
   const openModal = useUIStore((s) => s.openModal);
 
@@ -737,12 +747,7 @@ export function PersonasPanel() {
           saveStatus = await api.downloadPost("/characters/personas/export-bulk", { ids, format }, fallbackName);
         }
         if (saveStatus === "saved")
-          toast.success(
-            localizeUi("ui.panels.personaspanel.exportedValue1PersonaValue2", {
-              value1: ids.length,
-              value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
-          );
+          toast.success(localizeUi("ui.panels.personaspanel.exportedPersonas", { count: ids.length }));
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : localizeUi("ui.panels.personaspanel.failedToExportPersonas"),
@@ -762,10 +767,7 @@ export function PersonasPanel() {
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.panels.personaspanel.deletePersonas"),
-        message: localizeUi("ui.panels.personaspanel.deleteValue1PersonaValue2ThisCannotBeUndone", {
-          value1: ids.length,
-          value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
+        message: localizeUi("ui.panels.personaspanel.deleteSelectedPersonasQuestion", { count: ids.length }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
         tone: "destructive",
       }))
@@ -778,22 +780,12 @@ export function PersonasPanel() {
     const deletedCount = ids.length - failedIds.length;
 
     if (deletedCount > 0) {
-      toast.success(
-        localizeUi("ui.panels.personaspanel.deletedValue1PersonaValue2", {
-          value1: deletedCount,
-          value2: deletedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.success(localizeUi("ui.panels.personaspanel.deletedPersonas", { count: deletedCount }));
     }
 
     if (failedIds.length > 0) {
       setSelectedPersonaIds(new Set(failedIds));
-      toast.error(
-        localizeUi("ui.panels.personaspanel.failedToDeleteValue1PersonaValue2", {
-          value1: failedIds.length,
-          value2: failedIds.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.error(localizeUi("ui.panels.personaspanel.failedToDeletePersonas", { count: failedIds.length }));
       return;
     }
 
@@ -858,19 +850,23 @@ export function PersonasPanel() {
               </p>
             )
           ) : (
-            <PanelVirtualList
-              columns={listColumns}
+            <LibraryList
+              grid={grid}
               listKey={`personas:folder:${group.id}`}
               count={renderableMemberIds.length}
               getItemKey={(index) => renderableMemberIds[index]!}
               estimateSize={56}
               gap={2}
               pinnedIndex={draggedPersonaId ? renderableMemberIds.indexOf(draggedPersonaId) : -1}
-              renderRow={(index) => {
+              renderRow={(index, tiles) => {
                 const pid = renderableMemberIds[index]!;
                 const p = personaMap.get(pid)!;
                 const isBulkSelected = selectedPersonaIds.has(pid);
                 const personaMetadata = getPersonaPreviewMetadata(p);
+                const small = pictureOnlyCard(tiles, {
+                  name: p.name,
+                  selected: selectionMode ? isBulkSelected : undefined,
+                });
                 return (
                   <div
                     data-touch-drag-card="persona"
@@ -895,12 +891,12 @@ export function PersonasPanel() {
                         toggleSelection(pid);
                         return;
                       }
-                      openPersonaDetail(pid);
+                      openCard(pid, p.name);
                     }}
                     onKeyDown={(event) =>
                       activateRowFromKey(event, () => {
                         if (selectionMode) toggleSelection(pid);
-                        else openPersonaDetail(pid);
+                        else openCard(pid, p.name);
                       })
                     }
                     draggable={nativePersonaDragEnabled}
@@ -938,9 +934,12 @@ export function PersonasPanel() {
                         isBulkSelected &&
                         "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
                       draggedPersonaId === pid && "opacity-50",
+                      grid && GRID_ROW_CLASS,
+                      small?.className,
                     )}
+                    {...small?.props}
                   >
-                    {selectionMode && (
+                    {selectionMode && !small && (
                       <button
                         type="button"
                         onClick={(e) => {
@@ -949,6 +948,7 @@ export function PersonasPanel() {
                         }}
                         className={cn(
                           "flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors",
+                          grid && GRID_CHECKBOX_CLASS,
                           isBulkSelected
                             ? "border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] text-[var(--marinara-chat-chrome-button-text-active)]"
                             : "border-[var(--muted-foreground)]/40 bg-[var(--secondary)] text-transparent",
@@ -963,10 +963,15 @@ export function PersonasPanel() {
                       </button>
                     )}
 
-                    <div className="mari-avatar-placeholder mari-avatar-placeholder--persona relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg">
+                    <div
+                      className={cn(
+                        "mari-avatar-placeholder mari-avatar-placeholder--persona relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg",
+                        grid && GRID_ART_CLASS,
+                      )}
+                    >
                       {p.avatarPath ? (
                         <AvatarImage
-                          src={avatarPreviewSrc(p.avatarPath)}
+                          src={avatarSrcFor(p.avatarPath, p.avatarCrop ?? null, tiles?.sharpPx)}
                           alt=""
                           iconSize="0.625rem"
                           className="h-full w-full rounded-lg object-cover"
@@ -976,35 +981,39 @@ export function PersonasPanel() {
                         <User size="0.625rem" />
                       )}
                     </div>
-                    <div
-                      className={cn(
-                        "min-w-0 flex-1",
-                        !selectionMode && "pr-0 max-md:pr-14 [@media(pointer:coarse)]:pr-14",
-                      )}
-                    >
-                      <div className="truncate text-[0.75rem] font-medium">{p.name}</div>
-                      {p.comment && (
-                        <div className="truncate text-[0.5625rem] italic text-[var(--muted-foreground)]">
-                          {p.comment}
-                        </div>
-                      )}
-                      {personaMetadata && (
-                        <div className="truncate text-[0.5625rem] text-[var(--muted-foreground)]">
-                          {personaMetadata}
-                        </div>
-                      )}
+                    {small ? null : grid ? (
+                      <GridCaption name={p.name} detail={formatEstimatedTokens(estimatePersonaTokens(p), localizeUi)} />
+                    ) : (
                       <div
-                        className="mari-chrome-text-muted flex items-center gap-1 text-[0.5625rem]"
-                        title={localizeUi("ui.panels.personaspanel.tokenEstimateHint")}
+                        className={cn(
+                          "min-w-0 flex-1",
+                          !selectionMode && "pr-0 max-md:pr-14 [@media(pointer:coarse)]:pr-14",
+                        )}
                       >
-                        <Hash size="0.5rem" />
-                        {formatEstimatedTokens(estimatePersonaTokens(p), localizeUi)}
+                        <div className="truncate text-[0.75rem] font-medium">{p.name}</div>
+                        {p.comment && (
+                          <div className="truncate text-[0.5625rem] italic text-[var(--muted-foreground)]">
+                            {p.comment}
+                          </div>
+                        )}
+                        {personaMetadata && (
+                          <div className="truncate text-[0.5625rem] text-[var(--muted-foreground)]">
+                            {personaMetadata}
+                          </div>
+                        )}
+                        <div
+                          className="mari-chrome-text-muted flex items-center gap-1 text-[0.5625rem]"
+                          title={localizeUi("ui.panels.personaspanel.tokenEstimateHint")}
+                        >
+                          <Hash size="0.5rem" />
+                          {formatEstimatedTokens(estimatePersonaTokens(p), localizeUi)}
+                        </div>
+                        <div className="truncate text-[0.625rem] text-[var(--muted-foreground)]">
+                          {p.description || localizeUi("ui.panels.agentcard.noDescription")}
+                        </div>
                       </div>
-                      <div className="truncate text-[0.625rem] text-[var(--muted-foreground)]">
-                        {p.description || "No description"}
-                      </div>
-                    </div>
-                    {!selectionMode && (
+                    )}
+                    {!selectionMode && !grid && (
                       <div className="pointer-events-none absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] p-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover/member:opacity-100 [@media(pointer:fine)]:group-focus-within/member:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover/member:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within/member:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto">
                         <ChatResourceActionButton
                           payload={{ version: 1, kind: "persona", ids: [pid], label: p.name }}
@@ -1043,12 +1052,6 @@ export function PersonasPanel() {
             icon: Bot,
             onClick: openBotBrowser,
             disabledReason: browserUnavailable("cards"),
-          },
-          openLibrary: {
-            label: localizeUi("ui.panels.resourceLibraryLauncher.openLibrary"),
-            title: localizeUi("ui.panels.personaspanel.openPersonasLibrary"),
-            icon: VenetianMask,
-            onClick: openPersonaLibrary,
           },
           dataComponent: "PersonaLibraryActions",
         }}
@@ -1135,6 +1138,14 @@ export function PersonasPanel() {
 
       <div className="flex flex-col gap-0.5">{groupTree.roots.map(renderFolder)}</div>
 
+      <LibrarySectionHeader
+        kind="personas"
+        icon={VenetianMask}
+        label={localizeUi("navigation.topbar.personas")}
+        count={`${visibleRootPersonas.length}${!clientOnlyPersonaFilterActive && personaPages.hasNextPage ? "+" : ""}`}
+        selected={selectionMode ? selectedPersonaIds.size : undefined}
+      />
+
       {isLoading && <PanelListSkeleton rows={2} rowClassName="h-16 rounded-xl" />}
 
       {!isLoading && list.length === 0 && (
@@ -1163,8 +1174,8 @@ export function PersonasPanel() {
         </div>
       )}
 
-      <PanelVirtualList
-        columns={listColumns}
+      <LibraryList
+        grid={grid}
         listKey="personas:root"
         count={visibleRootPersonas.length}
         getItemKey={(index) => visibleRootPersonas[index]!.id}
@@ -1182,10 +1193,14 @@ export function PersonasPanel() {
               }
         }
         className="min-h-8 rounded-xl transition-colors"
-        renderRow={(index) => {
+        renderRow={(index, tiles) => {
           const persona = visibleRootPersonas[index]!;
           const isBulkSelected = selectedPersonaIds.has(persona.id);
           const personaMetadata = getPersonaPreviewMetadata(persona);
+          const small = pictureOnlyCard(tiles, {
+            name: persona.name,
+            selected: selectionMode ? isBulkSelected : undefined,
+          });
 
           return (
             <div
@@ -1222,19 +1237,22 @@ export function PersonasPanel() {
                   "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
                 draggedPersonaId === persona.id && "opacity-50",
                 touchSafePersonaDragMode && "select-none",
+                grid && GRID_ROW_CLASS,
+                small?.className,
               )}
+              {...small?.props}
               onClick={() => {
                 if (suppressPersonaClickRef.current) return;
                 if (selectionMode) {
                   toggleSelection(persona.id);
                 } else {
-                  openPersonaDetail(persona.id);
+                  openCard(persona.id, persona.name);
                 }
               }}
               onKeyDown={(event) =>
                 activateRowFromKey(event, () => {
                   if (selectionMode) toggleSelection(persona.id);
-                  else openPersonaDetail(persona.id);
+                  else openCard(persona.id, persona.name);
                 })
               }
               role="button"
@@ -1266,7 +1284,7 @@ export function PersonasPanel() {
                 clearActiveChatResourceDrag();
               }}
             >
-              {selectionMode && (
+              {selectionMode && !small && (
                 <button
                   type="button"
                   onClick={(e) => {
@@ -1275,6 +1293,7 @@ export function PersonasPanel() {
                   }}
                   className={cn(
                     "flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors",
+                    grid && GRID_CHECKBOX_CLASS,
                     isBulkSelected
                       ? "border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-button-bg-active)] text-[var(--marinara-chat-chrome-button-text-active)]"
                       : "border-[var(--muted-foreground)]/40 bg-[var(--secondary)] text-transparent",
@@ -1291,7 +1310,12 @@ export function PersonasPanel() {
 
               <button
                 onClick={(e) => handleAvatarClick(e, persona.id)}
-                className="mari-avatar-placeholder mari-avatar-placeholder--persona relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm group/avatar"
+                className={cn(
+                  "mari-avatar-placeholder mari-avatar-placeholder--persona relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm group/avatar",
+                  grid && GRID_ART_CLASS,
+                  grid && "pointer-events-none",
+                )}
+                tabIndex={grid ? -1 : undefined}
                 title={localizeUi("ui.panels.personaspanel.changeAvatar")}
               >
                 {/* Inner clip wrapper — needed because new-format avatarCrop renders the
@@ -1303,7 +1327,7 @@ export function PersonasPanel() {
                 <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-xl">
                   {persona.avatarPath ? (
                     <AvatarImage
-                      src={avatarPreviewSrc(persona.avatarPath)}
+                      src={avatarSrcFor(persona.avatarPath, persona.avatarCrop ?? null, tiles?.sharpPx)}
                       alt=""
                       iconSize="1rem"
                       loading="lazy"
@@ -1320,31 +1344,38 @@ export function PersonasPanel() {
               </button>
 
               {/* Info */}
-              <div
-                className={cn("min-w-0 flex-1", !selectionMode && "pr-0 max-md:pr-32 [@media(pointer:coarse)]:pr-32")}
-              >
-                <div className="w-fit max-w-full truncate text-sm font-medium">{persona.name}</div>
-                {persona.comment && (
-                  <div className="truncate text-[0.625rem] italic text-[var(--muted-foreground)]">
-                    {persona.comment}
-                  </div>
-                )}
-                {personaMetadata && (
-                  <div className="truncate text-[0.625rem] text-[var(--muted-foreground)]">{personaMetadata}</div>
-                )}
+              {small ? null : grid ? (
+                <GridCaption
+                  name={persona.name}
+                  detail={formatEstimatedTokens(estimatePersonaTokens(persona), localizeUi)}
+                />
+              ) : (
                 <div
-                  className="mari-chrome-text-muted flex items-center gap-1 text-[0.625rem]"
-                  title={localizeUi("ui.panels.personaspanel.tokenEstimateHint")}
+                  className={cn("min-w-0 flex-1", !selectionMode && "pr-0 max-md:pr-32 [@media(pointer:coarse)]:pr-32")}
                 >
-                  <Hash size="0.5625rem" />
-                  {formatEstimatedTokens(estimatePersonaTokens(persona), localizeUi)}
+                  <div className="w-fit max-w-full truncate text-sm font-medium">{persona.name}</div>
+                  {persona.comment && (
+                    <div className="truncate text-[0.625rem] italic text-[var(--muted-foreground)]">
+                      {persona.comment}
+                    </div>
+                  )}
+                  {personaMetadata && (
+                    <div className="truncate text-[0.625rem] text-[var(--muted-foreground)]">{personaMetadata}</div>
+                  )}
+                  <div
+                    className="mari-chrome-text-muted flex items-center gap-1 text-[0.625rem]"
+                    title={localizeUi("ui.panels.personaspanel.tokenEstimateHint")}
+                  >
+                    <Hash size="0.5625rem" />
+                    {formatEstimatedTokens(estimatePersonaTokens(persona), localizeUi)}
+                  </div>
+                  <div className="truncate text-[0.6875rem] text-[var(--muted-foreground)]">
+                    {persona.description || localizeUi("ui.panels.agentcard.noDescription")}
+                  </div>
                 </div>
-                <div className="truncate text-[0.6875rem] text-[var(--muted-foreground)]">
-                  {persona.description || "No description"}
-                </div>
-              </div>
+              )}
 
-              {!selectionMode && (
+              {!selectionMode && !grid && (
                 <div className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 flex shrink-0 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] px-1 py-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover:opacity-100 [@media(pointer:fine)]:group-focus-within:opacity-100 max-md:opacity-100 [@media(pointer:coarse)]:opacity-100 group-hover:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto">
                   <ChatResourceActionButton
                     payload={{ version: 1, kind: "persona", ids: [persona.id], label: persona.name }}
@@ -1406,6 +1437,16 @@ export function PersonasPanel() {
             ? localizeUi("ui.characters.characterlibraryview.loading")
             : localizeUi("ui.panels.characterspanel.loadMoreValue1Loaded", { value1: personas.length })}
         </PanelLoadMoreBar>
+      )}
+
+      {preview && (
+        <CardPreviewModal
+          target={{ kind: "personas", id: preview.id }}
+          name={preview.name}
+          onClose={() => setPreview(null)}
+          onEdit={() => openPersonaDetail(preview.id)}
+          onMore={(x, y) => personaContextMenu.openAt(x, y, preview)}
+        />
       )}
 
       {selectionMode && (
@@ -1479,6 +1520,7 @@ export function PersonasPanel() {
       />
       {personaContextMenu.menu && (
         <ContextMenu
+          autoFocus={personaContextMenu.menu.explicit}
           x={personaContextMenu.menu.x}
           y={personaContextMenu.menu.y}
           targetDocument={personaContextMenu.menu.targetDocument}

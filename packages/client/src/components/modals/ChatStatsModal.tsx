@@ -123,11 +123,14 @@ function ChatStatsBody({ stats, onJump }: { stats: ChatStats; onJump: (messageNu
               <div className="flex min-w-0 items-baseline gap-2 text-xs">
                 <span className="truncate font-medium text-[var(--foreground)]">{speaker.name}</span>
                 <span className="ml-auto shrink-0 tabular-nums text-[var(--muted-foreground)]">
-                  {t("chatInsights.stats.speakerLine", {
-                    words: formatNumber(speaker.words),
-                    messages: formatNumber(speaker.messages),
-                    average: formatNumber(speaker.averageWords),
-                  })}
+                  {[
+                    t("chatInsights.stats.wordsValue", { count: speaker.words, value: formatNumber(speaker.words) }),
+                    t("chatInsights.stats.speakerMessages", {
+                      count: speaker.messages,
+                      value: formatNumber(speaker.messages),
+                    }),
+                    t("chatInsights.stats.speakerAverage", { value: formatNumber(speaker.averageWords) }),
+                  ].join(" · ")}
                 </span>
               </div>
               <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[var(--foreground)]/8">

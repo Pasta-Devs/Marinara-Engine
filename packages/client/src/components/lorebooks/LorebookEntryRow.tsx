@@ -164,9 +164,9 @@ function statusToFlags(status: EntryStatus): { constant: boolean; selective: boo
 }
 
 const STATUS_LABEL: Record<EntryStatus, string> = {
-  constant: "Constant",
-  selective: "Selective",
-  normal: "Normal",
+  constant: "lorebook.editor.scanTest.why.constant",
+  selective: "ui.chat.mariediteasyviewer.modeSelective",
+  normal: "ui.lorebooks.lorebookentryrow.statusNormal",
 };
 
 const STATUS_DOT_COLOR: Record<EntryStatus, string> = {
@@ -183,16 +183,16 @@ function isHeaderInlineControlTarget(target: EventTarget | null) {
 }
 
 const SELECTIVE_LOGIC_OPTIONS: Array<{ value: SelectiveLogic; label: string }> = [
-  { value: "and", label: "AND Any" },
-  { value: "and_all", label: "AND All" },
-  { value: "not", label: "NOT Any" },
-  { value: "not_all", label: "NOT All" },
+  { value: "and", label: "ui.lorebooks.lorebookentryrow.logicAndAny" },
+  { value: "and_all", label: "ui.lorebooks.lorebookentryrow.logicAndAll" },
+  { value: "not", label: "ui.lorebooks.lorebookentryrow.logicNotAny" },
+  { value: "not_all", label: "ui.lorebooks.lorebookentryrow.logicNotAll" },
 ];
 
 const STATUS_GUIDE: Array<{ status: EntryStatus; description: string }> = [
-  { status: "normal", description: "Triggers when primary keys match the scanned text." },
-  { status: "constant", description: "Injects every time this lorebook is active." },
-  { status: "selective", description: "Primary keys must match with the secondary-key logic." },
+  { status: "normal", description: "ui.lorebooks.lorebookentryrow.statusNormalDescription" },
+  { status: "constant", description: "ui.lorebooks.lorebookentryrow.statusConstantDescription" },
+  { status: "selective", description: "ui.lorebooks.lorebookentryrow.statusSelectiveDescription" },
 ];
 
 const ENTRY_AUTOSAVE_DELAY_MS = 850;
@@ -209,13 +209,13 @@ const FILTER_MODE_LABEL_KEY: Record<LorebookFilterMode, string> = {
 };
 
 const MATCHING_SOURCE_OPTIONS: Array<{ value: LorebookMatchingSource; label: string }> = [
-  { value: "character_name", label: "Character name" },
-  { value: "character_description", label: "Character description" },
-  { value: "character_personality", label: "Personality" },
-  { value: "character_scenario", label: "Scenario" },
-  { value: "character_tags", label: "Character tags" },
-  { value: "persona_description", label: "Persona description" },
-  { value: "persona_tags", label: "Persona tags" },
+  { value: "character_name", label: "ui.lorebooks.lorebookentryrow.sourceCharacterName" },
+  { value: "character_description", label: "ui.lorebooks.lorebookentryrow.sourceCharacterDescription" },
+  { value: "character_personality", label: "chat.settings.inlineEditor.fields.personality" },
+  { value: "character_scenario", label: "chat.settings.inlineEditor.fields.scenario" },
+  { value: "character_tags", label: "ui.lorebooks.lorebookentryrow.sourceCharacterTags" },
+  { value: "persona_description", label: "ui.lorebooks.lorebookentryrow.sourcePersonaDescription" },
+  { value: "persona_tags", label: "ui.lorebooks.lorebookentryrow.sourcePersonaTags" },
 ];
 
 // The triggers the server sends (lorebook-generation-runtime.ts, prepare-dry-run.ts, lorebooks.routes.ts test
@@ -247,6 +247,23 @@ const PACKAGE_GENERATION_TRIGGER_OPTIONS: Array<{ value: string; key: string; pa
 const RETIRED_GENERATION_TRIGGER_OPTIONS: Array<{ value: string; key: string }> = [
   { value: "lorebook_assistant", key: "LorebookAssistant" },
 ];
+
+/** Width of the token column, for six digits and their separator in any app font; the folder rows' counts use it too. */
+export const TOKEN_COLUMN = "min-w-[calc(7ch+1.1875rem)] justify-end px-1 text-[0.625rem]";
+
+// What fits beside the names, by the width of the entries list (not of one row, so rows in folders switch with the
+// rest). Too narrow for the controls: the quick controls button, as on a phone. Too narrow for controls and tokens
+// together: the controls. The Folder column moves both points up.
+const ROW_COLUMNS = {
+  controls: "@min-[40rem]/entries:flex",
+  quickControls: "@min-[40rem]/entries:hidden",
+  tokens: "@min-[30rem]/entries:inline-flex @min-[40rem]/entries:hidden @min-[45rem]/entries:inline-flex",
+};
+const ROW_COLUMNS_WITH_FOLDER = {
+  controls: "@min-[48rem]/entries:flex",
+  quickControls: "@min-[48rem]/entries:hidden",
+  tokens: "@min-[30rem]/entries:inline-flex @min-[48rem]/entries:hidden @min-[53rem]/entries:inline-flex",
+};
 
 /** Field look of the filter pickers' triggers, matching the drawer's other fields. */
 const FILTER_PICKER_TRIGGER = "mari-editor-field min-h-9 w-full px-2.5 py-1.5 text-xs max-md:min-h-11";
@@ -561,14 +578,19 @@ export function LorebookEntryRow({
   );
 
   const showDepthInput = localPosition === 2;
+  const columns = folders.length > 0 ? ROW_COLUMNS_WITH_FOLDER : ROW_COLUMNS;
   const isVectorExcluded = entry.excludeFromVectorization === true;
   const isVectorized = Array.isArray(entry.embedding) && entry.embedding.length > 0;
-  const vectorStatusLabel = isVectorExcluded ? "Vector excluded" : isVectorized ? "Vectorized" : "Not vectorized";
-  const vectorStatusTitle = isVectorExcluded
-    ? "This entry is excluded from vectorization"
+  const vectorStatusLabel = isVectorExcluded
+    ? localizeUi("ui.chat.mariediteasyviewer.vectorExcluded")
     : isVectorized
-      ? "This entry has been vectorized"
-      : "This entry has not been vectorized yet";
+      ? localizeUi("ui.chat.mariediteasyviewer.vectorized")
+      : localizeUi("ui.chat.mariediteasyviewer.notVectorized");
+  const vectorStatusTitle = isVectorExcluded
+    ? localizeUi("ui.lorebooks.lorebookentryrow.thisEntryIsExcludedFromVectorization")
+    : isVectorized
+      ? localizeUi("ui.lorebooks.lorebookentryrow.thisEntryHasBeenVectorized")
+      : localizeUi("ui.lorebooks.lorebookentryrow.thisEntryHasNotBeenVectorizedYet");
 
   return (
     <div
@@ -755,7 +777,7 @@ export function LorebookEntryRow({
             showStatusMenu && "bg-[var(--accent)]",
           )}
           aria-label={localizeUi("ui.lorebooks.lorebookentryrow.entryTypeValue1ChooseEntryType", {
-            value1: STATUS_LABEL[localStatus],
+            value1: localizeUi(STATUS_LABEL[localStatus]),
           })}
           aria-haspopup="menu"
           aria-expanded={showStatusMenu}
@@ -798,9 +820,11 @@ export function LorebookEntryRow({
                   >
                     <span className={cn("mt-1 h-2 w-2 shrink-0 rounded-full", STATUS_DOT_COLOR[status])} />
                     <span className="min-w-0">
-                      <span className="block text-[0.6875rem] font-semibold leading-tight">{STATUS_LABEL[status]}</span>
+                      <span className="block text-[0.6875rem] font-semibold leading-tight">
+                        {localizeUi(STATUS_LABEL[status])}
+                      </span>
                       <span className="mt-0.5 block text-[0.625rem] leading-snug text-[var(--marinara-editor-muted)]">
-                        {description}
+                        {localizeUi(description)}
                       </span>
                     </span>
                   </button>
@@ -809,85 +833,115 @@ export function LorebookEntryRow({
             </div>,
             document.body,
           )}
-        {previewMatch && (
-          <span
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.625rem] font-medium ring-1",
-              previewMatch === "matched"
-                ? "bg-emerald-400/12 text-emerald-300 ring-emerald-400/30"
-                : "mari-editor-chip mari-editor-chip--accent",
-            )}
-            title={
-              previewMatch === "matched"
-                ? localizeUi("ui.lorebooks.lorebookentryrow.thisEntrySKeysMatchTheKeywordTestText")
-                : localizeUi("ui.lorebooks.lorebookentryrow.thisEntryIsConstantAndWouldActivateRegardlessOf")
-            }
-          >
-            <Sparkles size="0.625rem" />
-            {previewMatch === "matched"
-              ? localizeUi("ui.lorebooks.lorebookentryrow.wouldActivate")
-              : localizeUi("ui.lorebooks.lorebookentryrow.alwaysActive")}
-          </span>
-        )}
+        {/* The name field. The marks only some entries have stand inside its box, at the end, so the box keeps the same
+            edges in every row. */}
         <div
-          className="min-w-0 flex-1 sm:min-w-[7rem]"
+          className={cn(
+            "@container flex min-h-7 min-w-0 flex-1 items-center gap-1 sm:min-h-6",
+            // Chat settings' compact rows have no box around the name.
+            !compact && "mari-editor-field pr-0.5",
+          )}
           data-mari-field={`entries.${entry.id}.name`}
-          onClick={(e) => e.stopPropagation()}
         >
-          <MariFieldReview field={`entries.${entry.id}.name`}>
-            <input
-              value={localName}
-              onChange={(e) => setLocalName(e.target.value)}
-              onBlur={handleNameCommit}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  (e.currentTarget as HTMLInputElement).blur();
+          <div className="peer min-w-[3rem] flex-1" onClick={(e) => e.stopPropagation()}>
+            <MariFieldReview field={`entries.${entry.id}.name`}>
+              <input
+                value={localName}
+                onChange={(e) => setLocalName(e.target.value)}
+                onBlur={handleNameCommit}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    (e.currentTarget as HTMLInputElement).blur();
+                  }
+                }}
+                placeholder={localizeUi("ui.lorebooks.lorebookentryrow.untitledEntry")}
+                className={cn(
+                  "block w-full truncate bg-transparent px-1 text-sm font-medium outline-none",
+                  compact
+                    ? "rounded transition-colors hover:bg-[var(--accent)]/40 focus:bg-[var(--accent)]/40 focus:ring-1 focus:ring-[var(--ring)]"
+                    : "mari-editor-chipbox-input",
+                )}
+              />
+            </MariFieldReview>
+          </div>
+          {/* In a narrow box, marks that do not fit beside the name wrap out of sight, the last one first (the keyword
+              test's chip repeats the accent at the row's left edge). They all make room while the user edits the name or
+              reviews Professor Mari's. */}
+          <div className="flex h-6 min-w-0 flex-wrap justify-end gap-1 overflow-hidden sm:h-5 @max-[16rem]:peer-focus-within:hidden @max-[16rem]:peer-has-[[class*=mari-field-review]]:hidden">
+            {mapBacklinks.length > 0 && (
+              <button
+                type="button"
+                className="inline-flex h-full shrink-0 items-center gap-1 rounded-md bg-sky-400/10 px-1.5 text-[0.625rem] font-medium text-sky-300 ring-1 ring-inset ring-sky-400/20 hover:bg-sky-400/15 focus-visible:-outline-offset-2 @max-[16rem]:px-1"
+                title={localizeUi("ui.lorebooks.lorebookentryrow.usedByValue1", {
+                  value1: mapBacklinks.map((backlink) => backlink.locationName).join(", "),
+                })}
+                aria-label={localizeUi("ui.lorebooks.lorebookentryrow.openHierarchicalMapUsedByValue1", {
+                  value1: mapBacklinks.map((backlink) => backlink.locationName).join(", "),
+                })}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  useUIStore.getState().openSpatialMapDetail(mapBacklinks[0]!.chatId);
+                }}
+              >
+                <MapPin size="0.6875rem" />
+                <span className="@max-[22rem]:sr-only">{localizeUi("ui.lorebooks.lorebookentryrow.usedBy")}</span>
+                {mapBacklinks.length}
+              </button>
+            )}
+            {/* Lock badge (display-only on the row; toggled inside the drawer) */}
+            {entry.locked && (
+              <span
+                className="mari-editor-chip mari-editor-chip--accent aspect-square h-full shrink-0 justify-center rounded-md p-0"
+                title={localizeUi("ui.lorebooks.lorebookentryrow.lockedEntry")}
+                aria-label={localizeUi("ui.lorebooks.lorebookentryrow.lockedEntry")}
+              >
+                <Lock size="0.75rem" />
+              </span>
+            )}
+            {activationStat && activationStat.count > 0 && (
+              <span
+                className="flex h-full shrink-0 items-center rounded px-1 text-[0.625rem] tabular-nums text-[var(--muted-foreground)]"
+                title={localizeUi("lorebook.editor.stats.firedTitle", {
+                  count: activationStat.count,
+                  date: activationStat.lastActivatedAt
+                    ? new Date(activationStat.lastActivatedAt).toLocaleString(uiLocale())
+                    : "",
+                })}
+                aria-label={localizeUi("lorebook.editor.stats.firedTitle", {
+                  count: activationStat.count,
+                  date: activationStat.lastActivatedAt
+                    ? new Date(activationStat.lastActivatedAt).toLocaleString(uiLocale())
+                    : "",
+                })}
+              >
+                {localizeUi("lorebook.editor.stats.firedShort", { count: activationStat.count })}
+              </span>
+            )}
+            {previewMatch && (
+              <span
+                className={cn(
+                  "inline-flex h-full shrink-0 items-center gap-1 rounded-full px-1.5 text-[0.625rem] font-medium ring-1 ring-inset",
+                  previewMatch === "matched"
+                    ? "bg-emerald-400/12 text-emerald-300 ring-emerald-400/30"
+                    : "mari-editor-chip mari-editor-chip--accent",
+                )}
+                title={
+                  previewMatch === "matched"
+                    ? localizeUi("ui.lorebooks.lorebookentryrow.thisEntrySKeysMatchTheKeywordTestText")
+                    : localizeUi("ui.lorebooks.lorebookentryrow.thisEntryIsConstantAndWouldActivateRegardlessOf")
                 }
-              }}
-              placeholder={localizeUi("ui.lorebooks.lorebookentryrow.untitledEntry")}
-              className="w-full truncate rounded bg-transparent px-1 text-sm font-medium outline-none transition-colors hover:bg-[var(--accent)]/40 focus:bg-[var(--accent)]/40 focus:ring-1 focus:ring-[var(--ring)]"
-            />
-          </MariFieldReview>
+              >
+                <Sparkles size="0.625rem" />
+                <span className="@max-[16rem]:sr-only">
+                  {previewMatch === "matched"
+                    ? localizeUi("ui.lorebooks.lorebookentryrow.wouldActivate")
+                    : localizeUi("ui.lorebooks.lorebookentryrow.alwaysActive")}
+                </span>
+              </span>
+            )}
+          </div>
         </div>
-
-        {activationStat && activationStat.count > 0 && (
-          <span
-            className="shrink-0 rounded px-1 text-[0.625rem] tabular-nums text-[var(--muted-foreground)]"
-            title={localizeUi("lorebook.editor.stats.firedTitle", {
-              count: activationStat.count,
-              date: activationStat.lastActivatedAt
-                ? new Date(activationStat.lastActivatedAt).toLocaleString(uiLocale())
-                : "",
-            })}
-            aria-label={localizeUi("lorebook.editor.stats.firedTitle", {
-              count: activationStat.count,
-              date: activationStat.lastActivatedAt
-                ? new Date(activationStat.lastActivatedAt).toLocaleString(uiLocale())
-                : "",
-            })}
-          >
-            {localizeUi("lorebook.editor.stats.firedShort", { count: activationStat.count })}
-          </span>
-        )}
-        {mapBacklinks.length > 0 && (
-          <button
-            type="button"
-            className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-md bg-sky-400/10 px-1.5 text-[0.625rem] font-medium text-sky-300 ring-1 ring-sky-400/20 hover:bg-sky-400/15"
-            title={localizeUi("ui.lorebooks.lorebookentryrow.usedByValue1", {
-              value1: mapBacklinks.map((backlink) => backlink.locationName).join(", "),
-            })}
-            aria-label={localizeUi("ui.lorebooks.lorebookentryrow.openHierarchicalMapUsedByValue1", {
-              value1: mapBacklinks.map((backlink) => backlink.locationName).join(", "),
-            })}
-            onClick={(event) => {
-              event.stopPropagation();
-              useUIStore.getState().openSpatialMapDetail(mapBacklinks[0]!.chatId);
-            }}
-          >
-            <MapPin size="0.6875rem" /> {localizeUi("ui.lorebooks.lorebookentryrow.usedBy")} {mapBacklinks.length}
-          </button>
-        )}
 
         <button
           type="button"
@@ -926,7 +980,7 @@ export function LorebookEntryRow({
 
         <div
           ref={mobileControlsRef}
-          className={cn("relative shrink-0", !compact && "md:hidden")}
+          className={cn("relative shrink-0", !compact && columns.quickControls)}
           onClick={(e) => e.stopPropagation()}
         >
           <button
@@ -1010,62 +1064,56 @@ export function LorebookEntryRow({
                   label={localizeUi("ui.lorebooks.lorebookentryrow.folder")}
                   value={entry.folderId ?? ""}
                   onChange={(v) => patch({ folderId: v === "" ? null : v })}
-                  options={[{ value: "", label: "(none)" }, ...folders.map((f) => ({ value: f.id, label: f.name }))]}
+                  options={[
+                    { value: "", label: localizeUi("ui.lorebooks.lorebookentryrow.noFolder") },
+                    ...folders.map((f) => ({ value: f.id, label: f.name })),
+                  ]}
                 />
               )}
             </div>
           )}
         </div>
 
-        {/* Lock badge (display-only on the row; toggled inside the drawer) */}
-        {entry.locked && (
-          <span
-            className="mari-editor-chip mari-editor-chip--accent h-6 w-6 shrink-0 justify-center rounded-md p-0"
-            title={localizeUi("ui.lorebooks.lorebookentryrow.lockedEntry")}
-            aria-label={localizeUi("ui.lorebooks.lorebookentryrow.lockedEntry")}
-          >
-            <Lock size="0.75rem" />
-          </span>
-        )}
-
         {/* Inline editable controls cluster */}
-        {/* Hidden on very narrow viewports to keep the row from overflowing.
-            Users on mobile can expand the drawer to access them. */}
+        {/* Hidden where the list has no room for them; the quick controls button above opens them there. */}
         <div
-          className={cn("hidden shrink-0 items-center gap-0.5", !compact && "md:flex")}
+          className={cn("hidden shrink-0 items-center gap-0.5", !compact && columns.controls)}
           onClick={(e) => e.stopPropagation()}
         >
-          <CompactSelect
-            label={localizeUi("ui.lorebooks.lorebookentryrow.position")}
-            value={String(localPosition)}
-            onChange={(v) => {
-              const n = Number(v) as LorebookEntry["position"];
-              setLocalPosition(n);
-              patch({ position: n });
-            }}
-            title={localizeUi("ui.lorebooks.lorebookentryrow.positionInThePromptBeforeCharacterAfterCharacterOr")}
-            options={[
-              { value: "0", label: localizeUi("ui.lorebooks.lorebookentryrow.beforeCompact") },
-              { value: "1", label: localizeUi("ui.lorebooks.lorebookentryrow.afterCompact") },
-              { value: "2", label: localizeUi("ui.lorebooks.lorebookentryrow.depthCompact") },
-              { value: "7", label: localizeUi("ui.lorebooks.lorebookentryrow.outlet") },
-            ]}
-            className="w-[4.75rem]"
-          />
-          {showDepthInput && (
-            <CompactNumber
-              value={localDepth}
-              onCommit={(n) => {
-                setLocalDepth(n);
-                patch({ depth: n });
+          {/* One cell for position and depth, so the depth field does not move the columns after it. */}
+          <div className="flex w-[8.125rem] gap-0.5">
+            <CompactSelect
+              label={localizeUi("ui.lorebooks.lorebookentryrow.position")}
+              value={String(localPosition)}
+              onChange={(v) => {
+                const n = Number(v) as LorebookEntry["position"];
+                setLocalPosition(n);
+                patch({ position: n });
               }}
-              title={localizeUi("ui.lorebooks.lorebookentryrow.depthMessagesBackFromTheLatestWhereThisEntry")}
-              ariaLabel="Depth"
-              prefix="d"
-              min={0}
-              max={9999}
+              title={localizeUi("ui.lorebooks.lorebookentryrow.positionInThePromptBeforeCharacterAfterCharacterOr")}
+              options={[
+                { value: "0", label: localizeUi("ui.lorebooks.lorebookentryrow.beforeCompact") },
+                { value: "1", label: localizeUi("ui.lorebooks.lorebookentryrow.afterCompact") },
+                { value: "2", label: localizeUi("ui.lorebooks.lorebookentryrow.depthCompact") },
+                { value: "7", label: localizeUi("ui.lorebooks.lorebookentryrow.outlet") },
+              ]}
+              className="flex-1"
             />
-          )}
+            {showDepthInput && (
+              <CompactNumber
+                value={localDepth}
+                onCommit={(n) => {
+                  setLocalDepth(n);
+                  patch({ depth: n });
+                }}
+                title={localizeUi("ui.lorebooks.lorebookentryrow.depthMessagesBackFromTheLatestWhereThisEntry")}
+                ariaLabel={localizeUi("ui.lorebooks.lorebookentryrow.depth")}
+                prefix="d"
+                min={0}
+                max={9999}
+              />
+            )}
+          </div>
           <CompactNumber
             value={localOrder}
             onCommit={(n) => {
@@ -1073,7 +1121,7 @@ export function LorebookEntryRow({
               patch({ order: n });
             }}
             title={localizeUi("ui.lorebooks.lorebookentryrow.insertionOrderWhenMultipleEntriesActivateLowerEarlierIn")}
-            ariaLabel="Order"
+            ariaLabel={localizeUi("ui.lorebooks.lorebookentryrow.order")}
             prefix="ord"
           />
           <CompactNumber
@@ -1086,7 +1134,7 @@ export function LorebookEntryRow({
               patch({ probability: clamped === 100 ? null : clamped });
             }}
             title={localizeUi("ui.lorebooks.lorebookentryrow.triggerProbability0100100AlwaysFiresWhenKeys")}
-            ariaLabel="Trigger probability"
+            ariaLabel={localizeUi("ui.lorebooks.lorebookentryrow.triggerProbability")}
             prefix="p"
             suffix="%"
             min={0}
@@ -1098,8 +1146,11 @@ export function LorebookEntryRow({
               value={entry.folderId ?? ""}
               onChange={(v) => patch({ folderId: v === "" ? null : v })}
               title={localizeUi("ui.lorebooks.lorebookentryrow.moveThisEntryToADifferentFolderNoneRoot")}
-              options={[{ value: "", label: "(none)" }, ...folders.map((f) => ({ value: f.id, label: f.name }))]}
-              className="w-[5.5rem] sm:w-[6.25rem]"
+              options={[
+                { value: "", label: localizeUi("ui.lorebooks.lorebookentryrow.noFolder") },
+                ...folders.map((f) => ({ value: f.id, label: f.name })),
+              ]}
+              className="w-[6.25rem]"
             />
           )}
         </div>
@@ -1107,11 +1158,13 @@ export function LorebookEntryRow({
         <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
           <span
             className={cn(
-              "hidden items-center gap-0.5 rounded px-1 py-0.5 text-[0.625rem] text-[var(--muted-foreground)]",
-              !compact && "lg:inline-flex",
+              "hidden items-center gap-0.5 py-0.5 tabular-nums text-[var(--muted-foreground)]",
+              TOKEN_COLUMN,
+              !compact && columns.tokens,
             )}
-            title={localizeUi("ui.lorebooks.lorebookentryrow.value1TokensEstimated", {
-              value1: formatNumber(estimateTextTokens(entry.content)),
+            title={localizeUi("ui.lorebooks.lorebookentryrow.estimatedTokens", {
+              count: estimateTextTokens(entry.content),
+              tokens: formatNumber(estimateTextTokens(entry.content)),
             })}
           >
             <Hash size="0.5625rem" />
@@ -1799,7 +1852,7 @@ function ExpandedDrawer({
         <FieldGroup
           label={localizeUi("ui.lorebooks.expandeddrawer.secondaryKeys")}
           icon={Key}
-          help={localizeUi("ui.lorebooks.expandeddrawer.additionalKeywordsUsedWithSillytavernStyleSelectiveLogicAny")}
+          help={localizeUi("ui.lorebooks.expandeddrawer.secondaryKeysHelp")}
           mariField={`entries.${entry.id}.secondaryKeys`}
         >
           <KeysEditor keys={form.secondaryKeys ?? []} onChange={(keys) => update({ secondaryKeys: keys })} />
@@ -1818,7 +1871,7 @@ function ExpandedDrawer({
                     : "text-[var(--muted-foreground)] hover:bg-[var(--marinara-editor-control-bg-hover)]",
                 )}
               >
-                {option.label}
+                {localizeUi(option.label)}
               </button>
             ))}
           </div>
@@ -2012,10 +2065,10 @@ function ExpandedDrawer({
               </p>
             </div>
             <FilterPills
-              values={MATCHING_SOURCE_OPTIONS}
+              values={MATCHING_SOURCE_OPTIONS.map((option) => ({ ...option, label: localizeUi(option.label) }))}
               selected={form.additionalMatchingSources ?? []}
               onChange={(next) => update({ additionalMatchingSources: next as LorebookMatchingSource[] })}
-              emptyLabel="No sources available."
+              emptyLabel={localizeUi("ui.lorebooks.lorebookentryrow.noSourcesAvailable")}
             />
           </div>
         </div>
@@ -2073,8 +2126,11 @@ function ExpandedDrawer({
           }
         />
         <p className="mt-1 flex items-center gap-1 text-[0.625rem] text-[var(--muted-foreground)]">
-          <Hash size="0.5625rem" />~{formatNumber(estimateTextTokens(form.content ?? ""))}{" "}
-          {localizeUi("ui.lorebooks.expandeddrawer.tokens")}
+          <Hash size="0.5625rem" />
+          {localizeUi("ui.tokens.estimate", {
+            count: estimateTextTokens(form.content ?? ""),
+            tokens: formatNumber(estimateTextTokens(form.content ?? "")),
+          })}
         </p>
       </FieldGroup>
 
@@ -2094,19 +2150,19 @@ function ExpandedDrawer({
           label={localizeUi("ui.lorebooks.expandeddrawer.locked")}
           value={form.locked ?? false}
           onChange={(v) => update({ locked: v })}
-          tooltip="Prevents the Lorebook Keeper agent from modifying this entry."
+          tooltip={localizeUi("ui.lorebooks.lorebookentryrow.lockedTooltip")}
         />
         <ToggleButton
           label={localizeUi("ui.lorebooks.expandeddrawer.recursion")}
           value={!(form.preventRecursion ?? true)}
           onChange={(v) => update({ preventRecursion: !v })}
-          tooltip="When enabled, this entry's content can trigger additional entries during recursive scanning. Keep this off unless this entry should chain lore."
+          tooltip={localizeUi("ui.lorebooks.lorebookentryrow.recursionTooltip")}
         />
         <ToggleButton
           label={localizeUi("ui.lorebooks.expandeddrawer.noVector")}
           value={form.excludeFromVectorization ?? false}
           onChange={(v) => update({ excludeFromVectorization: v })}
-          tooltip="When enabled, bulk vectorization skips this entry and removes any stored embedding."
+          tooltip={localizeUi("ui.lorebooks.lorebookentryrow.noVectorTooltip")}
         />
       </div>
 

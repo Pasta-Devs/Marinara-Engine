@@ -95,7 +95,7 @@ const ARABIC = {
   // The word that means Cancel to some systems, then marks that a page or a script would read as its own.
   "desktop.move.moving": "cancel",
   "desktop.move.movingNote": "لا يتغير المجلد القديم. &lt;img src=x&gt; ${1} & \" '",
-  "desktop.copy.progress": 'تم نسخ {{copied}} من {{size}} ({{files}} من {{allFiles}} ملف) "); window.hacked = 1; ("',
+  "desktop.copy.copiedSoFar": 'تم نسخ {{copied}} من {{size}} ({{files}} من {{allFiles}} ملف) "); window.hacked = 1; ("',
   "desktop.dataFolder.gone": "لا يستطيع Marinara Engine العثور على مجلد بياناته",
   "desktop.dataFolder.goneDetail":
     "يحفظ التطبيق بياناته في {{folder}}. {{problem}} إذا كان المجلد على قرص غير متصل، فوصّله ثم اختر «إعادة المحاولة».",
@@ -230,7 +230,7 @@ const pageRendered = () =>
   );
 
 /**
- * Chooses a language where a person does: Settings, App Behavior. Its pack is installed, so nothing is downloaded.
+ * Chooses a language where a person does: Settings, App behavior. Its pack is installed, so nothing is downloaded.
  * Waits until the server has the choice too, which the next start's page takes from it.
  * @param {string} code
  * @param {string} name the language's own name, as the list shows it

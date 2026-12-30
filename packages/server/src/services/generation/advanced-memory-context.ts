@@ -95,7 +95,7 @@ export async function prepareAdvancedMemoryContext(
   let budgetTokens = fixedBudget.inputBudget - fixedBudget.estimatedTokens;
   if (budgetTokens <= 0) {
     throw new Error(
-      "Advanced Memory: fixed instructions, tools, attachments and reply space already fill the context cap. Reduce those inputs or increase the cap.",
+      "Advanced memory: fixed instructions, tools, attachments and reply space already fill the context cap. Reduce those inputs or increase the cap.",
     );
   }
   let prepared: PreparedAdvancedMemory | undefined;
@@ -202,6 +202,6 @@ export async function prepareAdvancedMemoryContext(
     prepared = undefined;
   }
   throw new Error(
-    "Advanced Memory: the remaining scene or required input cannot fit the context cap. Increase the cap or reduce attachments, fixed instructions or reply space.",
+    "Advanced memory: the remaining scene or required input cannot fit the context cap. Increase the cap or reduce attachments, fixed instructions or reply space.",
   );
 }

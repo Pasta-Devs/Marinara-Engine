@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { syncBuiltinESMExports } from "node:module";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import { APP_VERSION } from "../../../packages/shared/src/constants/defaults.js";
@@ -10,8 +12,13 @@ import { updatesRoutes } from "../../../packages/server/src/routes/updates.route
 import {
   findUpdateChannel,
   getUpdateChannels,
+  isDelistedCheckout,
+  moveCheckoutToUpdateTarget,
   refreshUpdateChannels,
+  rememberFollowedBranch,
+  UPDATE_CHANNELS,
 } from "../../../packages/server/src/platform/update-checkout.js";
+import { getApplyAvailability } from "../../../packages/server/src/services/updates/update-check.js";
 import {
   RELEASE_CHANNELS_URL,
   isSafeBranchName,
@@ -327,6 +334,54 @@ try {
     );
   } finally {
     globalThis.fetch = originalFetch;
+  }
+}
+
+// A checkout that followed a listed channel, which the list then dropped, may still move to a listed channel; a branch
+// that was never listed stays a development checkout.
+{
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "marinara-delisted-"));
+  // The person's own git settings (commit signing, say) stay out of the fixture and of the code under test.
+  const globalConfig = process.env.GIT_CONFIG_GLOBAL;
+  const emptyConfig = `${repo}.gitconfig`;
+  fs.writeFileSync(emptyConfig, "");
+  process.env.GIT_CONFIG_GLOBAL = emptyConfig;
+  execFileSync("git", ["init", "--quiet", repo]);
+  const listing = (channels: object[]) => async () => new Response(JSON.stringify({ channels }));
+  const playtest = { id: "playtest", branch: "playtest/branch", label: "Playtest", docker: false };
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
+  try {
+    git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "--quiet", "--allow-empty", "-m", "one");
+    git("checkout", "--quiet", "-b", "playtest/branch");
+    globalThis.fetch = listing([playtest]);
+    await refreshUpdateChannels(Date.now() + 3 * 60 * 60_000);
+    assert.equal(await rememberFollowedBranch(repo), true, "the listed branch the checkout is on is remembered");
+    assert.equal(await isDelistedCheckout(repo, "playtest/branch"), false, "a listed branch is a channel");
+    assert.equal(await isDelistedCheckout(repo, "feat/thing"), false);
+    // A list that cannot be read drops nothing.
+    globalThis.fetch = async () => new Response("not json");
+    await refreshUpdateChannels(Date.now() + 3.5 * 60 * 60_000);
+    assert.equal(await isDelistedCheckout(repo, "playtest/branch"), false, "an unreadable list removes no channel");
+    globalThis.fetch = listing([]);
+    await refreshUpdateChannels(Date.now() + 4 * 60 * 60_000);
+    assert.equal(await isDelistedCheckout(repo, "playtest/branch"), true, "the branch it followed was dropped");
+    assert.equal(await isDelistedCheckout(repo, "feat/thing"), false, "a branch it never followed");
+    for (const branch of ["main", "staging", null]) assert.equal(await isDelistedCheckout(repo, branch), false);
+    const delisted = getApplyAvailability("git", "linux", undefined, true, "playtest/branch", true);
+    assert.notEqual(delisted.applyUnavailableReason, "dev-branch");
+    const developing = getApplyAvailability("git", "linux", undefined, true, "feat/thing", false);
+    assert.equal(developing.applyUnavailableReason, "dev-branch");
+    // Moving to Latest Stable at the commit the dropped branch is on leaves that branch all the same.
+    const head = git("rev-parse", "HEAD");
+    await moveCheckoutToUpdateTarget(repo, UPDATE_CHANNELS.stable, "playtest/branch", head, head);
+    assert.equal(git("branch", "--show-current"), "", "the checkout follows no dropped branch");
+    assert.equal(git("rev-parse", "HEAD"), head);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (globalConfig === undefined) delete process.env.GIT_CONFIG_GLOBAL;
+    else process.env.GIT_CONFIG_GLOBAL = globalConfig;
+    fs.rmSync(repo, { recursive: true, force: true });
+    fs.rmSync(emptyConfig, { force: true });
   }
 }
 

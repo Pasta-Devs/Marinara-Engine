@@ -678,20 +678,14 @@ export function BackgroundPicker({
           void refreshGameAssetManifest().catch(() => undefined);
           onSelect(successfulUploads[successfulUploads.length - 1]!.url);
           toast.success(
-            localizeUi("ui.panels.backgroundpicker.importedValue1BackgroundValue2", {
-              value1: successfulUploads.length,
-              value2: successfulUploads.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
+            localizeUi("ui.panels.backgroundpicker.importedBackgrounds", { count: successfulUploads.length }),
           );
         }
         if (failed > 0) {
           const rejected = uploads.find((result) => result.status === "rejected");
           toastError(
             rejected?.status === "rejected" ? rejected.reason : null,
-            localizeUi("ui.panels.backgroundpicker.value1BackgroundImportValue2Failed", {
-              value1: failed,
-              value2: failed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
+            localizeUi("ui.panels.backgroundpicker.backgroundImportsFailed", { count: failed }),
           );
         }
       } catch {
@@ -767,17 +761,17 @@ export function BackgroundPicker({
   const handleDeleteFolder = useCallback(
     async (folder: BackgroundLibraryFolder, itemCount: number) => {
       const confirmed = await confirmNonEmptyFolderDelete(itemCount, {
-        title: "Delete Background Folder",
+        title: localizeUi("settings.backgroundPicker.deleteFolderTitle"),
         message:
           itemCount > 0
-            ? `Delete “${folder.name}”? Its ${itemCount} background${itemCount === 1 ? "" : "s"} will return to the unfiled list.`
-            : `Delete “${folder.name}”?`,
-        confirmLabel: "Delete Folder",
+            ? localizeUi("settings.backgroundPicker.deleteFolderWithContents", { name: folder.name, count: itemCount })
+            : localizeUi("settings.backgroundPicker.deleteFolder", { name: folder.name }),
+        confirmLabel: localizeUi("settings.backgroundPicker.deleteFolderButton"),
         tone: "destructive",
       });
       if (confirmed) deleteFolder.mutate(folder.id);
     },
-    [deleteFolder],
+    [deleteFolder, localizeUi],
   );
 
   const assignBackground = useCallback(
@@ -1725,8 +1719,10 @@ export function BackgroundPicker({
               <div className="flex min-h-7 flex-wrap items-center justify-between gap-2 text-[0.625rem] max-sm:!text-[13px] text-[var(--muted-foreground)]">
                 <span className="flex flex-wrap items-center gap-2">
                   <span>
-                    {visibleBackgrounds.length} {localizeUi("ui.noodle.noodlehome.of")} {backgrounds.length}{" "}
-                    {localizeUi("ui.panels.backgroundpicker.backgrounds")}
+                    {localizeUi("ui.panels.backgroundpicker.shownBackgrounds", {
+                      shown: visibleBackgrounds.length,
+                      count: backgrounds.length,
+                    })}
                   </span>
                   {hasVersions && (
                     <SettingsButton

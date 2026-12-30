@@ -201,7 +201,7 @@ export function BotBrowserPanel() {
         (() => {
           const items: ContextMenuItem[] = [
             {
-              label: "Quick Start Roleplay",
+              label: localizeUi("ui.panels.botbrowserpanel.quickStartRoleplay"),
               icon: <ChatModeIcon mode="roleplay" size="0.75rem" />,
               onSelect: async () => {
                 try {
@@ -220,7 +220,7 @@ export function BotBrowserPanel() {
               },
             },
             {
-              label: "Quick Start Conversation",
+              label: localizeUi("ui.panels.botbrowserpanel.quickStartConversation"),
               icon: <ChatModeIcon mode="conversation" size="0.75rem" />,
               onSelect: () =>
                 startChatFromCharacter({

@@ -11,7 +11,7 @@ export class GlobalGalleryCapabilityReferenceUnavailableError extends Error {
   readonly imageIds: string[];
 
   constructor(imageIds: string[]) {
-    super("One or more new Global Gallery references are unavailable.");
+    super("One or more new global gallery references are unavailable.");
     this.name = "GlobalGalleryCapabilityReferenceUnavailableError";
     this.imageIds = imageIds;
   }
@@ -64,7 +64,7 @@ function collectReferenceImageIds(value: unknown): Set<string> {
   let scanned = 0;
   const enqueue = (nested: unknown) => {
     if (scanned + pending.length >= MAX_SCANNED_VALUES) {
-      throw new Error("Capability record exceeds the Global Gallery reference scan limit.");
+      throw new Error("Capability record exceeds the global gallery reference scan limit.");
     }
     pending.push(nested);
   };
@@ -72,7 +72,7 @@ function collectReferenceImageIds(value: unknown): Set<string> {
     const current = pending.pop();
     scanned += 1;
     if (scanned > MAX_SCANNED_VALUES) {
-      throw new Error("Capability record exceeds the Global Gallery reference scan limit.");
+      throw new Error("Capability record exceeds the global gallery reference scan limit.");
     }
     if (typeof current === "string") {
       if (current.startsWith(GLOBAL_GALLERY_REFERENCE_PREFIX)) {

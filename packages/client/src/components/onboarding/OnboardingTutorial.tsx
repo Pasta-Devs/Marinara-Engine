@@ -96,7 +96,7 @@ const STEPS: TourStep[] = [
   {
     target: "sidebar-toggle",
     title: "Chats",
-    body: "Let's start with Chats. This is where your Conversations, Roleplays, and Games live. You can create new chats, switch between them, and manage them here. Chats and the panels I'll show you next all open in the same sidebar, and on a computer you can dock it on the left in Settings, under Appearance.",
+    body: "Let's start with Chats. This is where your conversations, roleplays, and games live. You can create new chats, switch between them, and manage them here. Chats and the panels I'll show you next all open in the same sidebar, and on a computer you can dock it on the left in Settings, under Appearance.",
     // Once, on the first step whose button is in the menu: where the menu is.
     phoneBodyKey: "onboarding.chats.phoneBody",
     side: "bottom",
@@ -105,7 +105,7 @@ const STEPS: TourStep[] = [
   },
   {
     target: "chat-mode-conversation",
-    title: "Conversation Mode",
+    title: "Conversation mode",
     body: "Conversation mode is like chatting via DMs or groups on Discord. Use it for general texting with your characters. Mind that they have their lives, can trade selfies with you and even message you on their own!",
     side: "right",
     chatMode: "conversation",
@@ -113,7 +113,7 @@ const STEPS: TourStep[] = [
   },
   {
     target: "chat-mode-roleplay",
-    title: "Roleplay Mode",
+    title: "Roleplay mode",
     body: "Roleplay mode is for roleplaying scenes and immersive stories. It supports richer narration, lorebooks, agents, long-time memory systems, author's notes, trackers, and co-writing controls.",
     side: "right",
     chatMode: "roleplay",
@@ -121,7 +121,7 @@ const STEPS: TourStep[] = [
   },
   {
     target: "chat-mode-game",
-    title: "Game Mode",
+    title: "Game mode",
     body: "Game mode turns the chat into a cinematic RPG-style adventure with an AI Game Master. Sit back and enjoy the game, having party members, goals, maps, dice rolls, session history, journals, combat, and custom HUD widgets.",
     side: "right",
     chatMode: "game",
@@ -172,7 +172,7 @@ const STEPS: TourStep[] = [
   {
     target: "panel-connections",
     title: "Connections",
-    body: "Connections are the first thing to set up before chatting. Add your provider, model, endpoint, and API key here, so you can chat with your AI.",
+    bodyKey: "onboarding.connections.body",
     side: "bottom",
     openPanel: "connections",
     sprite: { pose: "point-up", flip: true },
@@ -182,7 +182,7 @@ const STEPS: TourStep[] = [
     title: "Agents",
     // Calls, maps and most chat games are agents with code of their own for the Engine, which a phone cannot run.
     bodyKey: RUNS_ON_PHONE ? "onboarding.agents.phoneBody" : undefined,
-    body: "Agents add optional features without making the base app heavy. Open the Agent Organizer here to browse and install image and video generation, trackers, writers, maps, audio and video calls, and various chat games, then enable the ones you want for each chat. You can update or uninstall them from the same catalog.",
+    body: "Agents add optional features without making the base app heavy. Open the Agent organizer here to browse and install image and video generation, trackers, writers, maps, audio and video calls, and various chat games, then enable the ones you want for each chat. You can update or uninstall them from the same catalog.",
     side: "bottom",
     openPanel: "agents",
     sprite: { pose: "point-up", flip: true },
@@ -226,7 +226,7 @@ const STEPS: TourStep[] = [
   {
     target: "panel-settings",
     title: "Migrating from SillyTavern?",
-    body: "If you have characters, chats, or presets from SillyTavern, open Settings and use the Import tab. I can bring those files in so you do not have to rebuild your library by hand.",
+    bodyKey: "onboarding.migration.body",
     side: "bottom",
     openPanel: "settings",
     settingsTab: "import",
@@ -243,7 +243,7 @@ const STEPS: TourStep[] = [
   },
   {
     target: "home-documentation",
-    title: "One Last Thing: Guide Language",
+    title: "One last thing: Guide language",
     body: "The highlighted Documentation button on Home opens Marinara's built-in guides. Pick a language below, and I'll use it whenever you open them. You can change this anytime in Settings under General. Guides that are not translated yet will show in English.",
     phoneBodyKey: "onboarding.docsLanguage.phoneBody",
     side: "top",
@@ -770,7 +770,7 @@ function TourCardContent({
 
       <div className="flex items-center justify-between gap-2">
         <button onClick={onSkip} className={TUTORIAL_SECONDARY_BUTTON_CLASS}>
-          {localize(step === 0 ? "Skip Tutorial" : "Skip")}
+          {localize(step === 0 ? "Skip tutorial" : "Skip")}
         </button>
         <div className="flex items-center gap-2">
           {step > 0 && (
@@ -779,7 +779,7 @@ function TourCardContent({
             </button>
           )}
           <button ref={nextRef} onClick={onNext} className={TUTORIAL_PRIMARY_BUTTON_CLASS}>
-            {localize(isLast ? "Get Started" : "Next")}
+            {localize(isLast ? "Get started" : "Next")}
             {!isLast && <ChevronRight size="0.75rem" />}
           </button>
         </div>
@@ -867,7 +867,7 @@ function OnboardingTutorialInner() {
   useDialogFocusScope(!modal, cardRef, undefined, undefined, "[data-chat-floating-panel]", undefined, !bookmarksOpen);
 
   /**
-   * Commit the picked docs language when the tour completes via "Get Started".
+   * Commit the picked docs language when the tour completes via "Get started".
    * Fire-and-forget: finishing onboarding must never block on the server, and a
    * failure only means the user stays on English (fixable later in Settings).
    */
@@ -881,7 +881,7 @@ function OnboardingTutorialInner() {
       toast.info(localizeUi("settings.application.docsLanguage.downloadingLanguage", { language: label }));
     }
     // Plain promise, not a React Query mutation: the tutorial unmounts right
-    // after "Get Started", and v5 drops mutate() callbacks on unmount — these
+    // after "Get started", and v5 drops mutate() callbacks on unmount — these
     // handlers (and the global sonner toasts) must outlive the component.
     api
       .put<DocsLanguageStatus>("/docs/language", { language: effectiveDocsLanguagePick })
@@ -994,7 +994,7 @@ function OnboardingTutorialInner() {
   }, [updateRect]);
 
   const finish = useCallback(() => {
-    // A new user has just met this release in the tour, so What's New must not open right after it.
+    // A new user has just met this release in the tour, so What's new must not open right after it.
     rememberAnnouncementWasShown();
     setCompleted(true);
     trackAchievement.mutate("tutorial_completed");
@@ -1011,7 +1011,7 @@ function OnboardingTutorialInner() {
     [finish],
   );
 
-  // "Get Started" on the final step commits the docs-language pick; Skip never does.
+  // "Get started" on the final step commits the docs-language pick; Skip never does.
   const next = useCallback(() => {
     if (isLast) {
       commitDocsLanguage();

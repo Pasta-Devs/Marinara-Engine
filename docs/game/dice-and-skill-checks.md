@@ -1,6 +1,6 @@
 # Game Mode: Dice and Skill Checks
 
-Use the dice button to roll dice for the Game Master (GM) in Game Mode. This guide also shows how the GM runs a skill check against a Difficulty Class (DC), the number a roll must reach or beat.
+Use the dice button to roll dice for the Game Master (GM) in Game mode. This guide also shows how the GM runs a skill check against a Difficulty Class (DC), the number a roll must reach or beat.
 
 ## Roll dice
 
@@ -118,7 +118,7 @@ In a game on a ruleset, such as 5e (SRD 5.1), checks use the ruleset's own dice,
 
 ### How a rolled turn is narrated
 
-When the GM calls for a check in text, Marinara resolves the dice and has three ways to finish the outcome. All three are in **Chat Settings → Function Calling**.
+When the GM calls for a check in text, Marinara resolves the dice and has three ways to finish the outcome. All three are in **Chat settings → Function calling**.
 
 | Setting | Default | What happens |
 | --- | --- | --- |
@@ -144,7 +144,7 @@ If the GM writes a check in none of these forms, Marinara handles it like the th
 
 - **Narrate dice outcomes immediately** is not used while this is on. It stays visible but disabled, and its stored value is kept for when you turn this off.
 - Existing turns do not change. The switch affects only turns generated after you turn it on.
-- A turn can still cost more than one request in two cases: **Enable Tool Use** is on and the dice tool is in your tool list (a tool call costs a full extra round), or a **Game tool provider** other than **Same as narrator** is set (it always makes a planning request).
+- A turn can still cost more than one request in two cases: **Enable tool use** is on and the dice tool is in your tool list (a tool call costs a full extra round), or a **Game tool provider** other than **Same as narrator** is set (it always makes a planning request).
 - When something cannot be rolled, a short notice replaces the number, never a made-up value. **Logs** says what was left out.
 - While the turn is written, placeholders and branch blocks are held back from the streaming text, so you never watch a number change.
 

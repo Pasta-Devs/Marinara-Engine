@@ -13,7 +13,7 @@ Sections on this page:
 - [Weapons in a fight](#weapons-in-a-fight)
 - [Armor and worn effects in a fight](#armor-and-worn-effects-in-a-fight)
 - [Using items in a fight](#using-items-in-a-fight)
-- [Items in Turn-Based and Tactical battles](#items-in-turn-based-and-tactical-battles)
+- [Items in Turn-based and Tactical battles](#items-in-turn-based-and-tactical-battles)
 - [Loot](#loot)
 - [Gathering and recipes](#gathering-and-recipes)
 - [Supplies](#supplies)
@@ -101,7 +101,7 @@ The block goes in `items` at the top level of the file. This is the Ember Roads 
   - Coins are the party's money and are carried in bags like any item (see Money, below).
 - `rarityCaps`: optional, one per rarity at most. The most an item the Game Master invents may give at that rarity: the largest value of each number stat named in `stats`, inside that stat's own range, and a whole number for a stat that takes whole numbers, and `bonus` (Capability API 1.53), the largest flat bonus one of its worn or carried modifiers may add. At a rarity with a `bonus`, dice bonuses are removed, because dice cannot be capped to a number. Penalties are never capped. The caps apply to invented items only, and items listed in your catalogs are never capped.
 - `propose`: `true` by default. `false` forbids the Game Master to invent items of your ruleset.
-- `native`: `true` by default. `false` turns off Game Mode's own items, which have no type, in your ruleset's games (see **What reads items**). The Game Master can still invent items, written in your ruleset's words.
+- `native`: `true` by default. `false` turns off Game mode's own items, which have no type, in your ruleset's games (see **What reads items**). The Game Master can still invent items, written in your ruleset's words.
 - `freeform`: how an item that the player types in is handled. `"plain"` (the default) keeps it as an item with no rules. `"refuse"` allows only items of your ruleset.
 - `lootTables` (Capability API 1.63): optional, up to 24. The tables for what creatures drop after a won fight and what the Game Master's `[loot:]` drops (see Loot, below).
 - `gathering` (Capability API 1.870): optional, up to 40. Which loot table a gathering spot on the world map rolls (see Gathering and recipes, below).
@@ -138,7 +138,7 @@ Each entry has an `item` instead of `rows` or a `creature`:
 - `category` is required. `rarity` and `tags` are optional, and all three name the block's own ids. An item can only have a rarity when the block declares some.
 - `stats`: values for the block's stats. Each one is a value its stat could hold.
 - `slots`: how many of each slot the item takes, never more than a character has.
-- `stack`: the most one stack holds, from 1 to 999,999. Without it, a stack holds as many as any Game Mode stack. An item that holds `charges` is one to a stack.
+- `stack`: the most one stack holds, from 1 to 999,999. Without it, a stack holds as many as any Game mode stack. An item that holds `charges` is one to a stack.
 - `cost`: a whole `amount` of one coin, named by its `unit` id. The picker shows it, and the Game Master sees it beside the item (see Money, below).
 - `sold` (Capability API 1.65): `{ "place": "city" }` is the smallest of your market's places that sells the item, and it overrides any market rule. From 1.69, `sold` may also (or instead) set how many a place keeps in stock per day (`"limited": 2` or `"limited": "1d3"`) (see Markets, below).
 - `service` (Capability API 1.65): `true` for lodging, passage, a blessing: bought like an item and never carried. Buying it only pays; nothing else puts one in a bag (an add of one is refused as `service`), and the picker leaves services out. A service has a `cost` and no keys for carrying or using it (`slots`, `stack`, `binds`, `worn`, `carried`, `requires`, `attack`, `use`, `charges`).
@@ -153,13 +153,13 @@ An item has no `mechanics`: what it does is written in its `item` block.
 
 ## What reads items
 
-Everything above is checked when the ruleset is imported, and your catalogs of items ship with it. In a game, Game Mode's inventory reads them:
+Everything above is checked when the ruleset is imported, and your catalogs of items ship with it. In a game, Game mode's inventory reads them:
 
 - **Your items are in the bag.** A stack can be one of your items, and it stays that item even if the player renames it. The inventory's **From the ruleset** button opens a picker of every item your catalogs list, with the catalog's search and filters, and a layer that hides an entry hides it there too.
 - **Names find your items.** A name the player types, or one the Game Master writes in `[inventory: action="add"]`, that is the `label` of one of your items, in any case, adds that item. When two items share a label, the one your catalogs list first is the one a name finds.
 - **`stack`** is kept: adding, setting, merging or giving past it fills the stack and starts a new one.
 - **`freeform: "refuse"`** leaves the player only your items: the picker, and names that are your items.
-- **`native: false`** limits the Game Master to your items and the ones it invents. Any other name is refused (`not-ruleset-item`), although more of an item the party already has can still be added, and the Game Master's instructions say so. A fight does not ask a model what the inventory's items do, so only your items work in a fight: in a ruleset fight your held weapons and your items' uses (see Weapons in a fight, below), and in a Turn-Based or Tactical battle your items with a `use` (see Items in Turn-Based and Tactical battles, below). What the player types in still follows `freeform`, and what the party carried comes back in a new session either way.
+- **`native: false`** limits the Game Master to your items and the ones it invents. Any other name is refused (`not-ruleset-item`), although more of an item the party already has can still be added, and the Game Master's instructions say so. A fight does not ask a model what the inventory's items do, so only your items work in a fight: in a ruleset fight your held weapons and your items' uses (see Weapons in a fight, below), and in a Turn-based or Tactical battle your items with a `use` (see Items in Turn-based and Tactical battles, below). What the player types in still follows `freeform`, and what the party carried comes back in a new session either way.
 - **What an item is** shows on the selected stack: its category, rarity and tags by their labels, the stats it gives, its summary and how many one stack holds. The picker also shows its `cost`. The Game Master sees each of your items it holds with its category, rarity, tags and the stats you left `promptVisible`, such as `Hand axe [Weapon, Common, Thrown; Damage 1d6, Reach close]`.
 
 - **`slots`**: an item that takes slots can be equipped by whoever carries it, while they have those slots free, and when an item from a larger stack is worn, it moves into its own stack. The inventory shows each slot in use per character.
@@ -172,7 +172,7 @@ Everything above is checked when the ruleset is imported, and your catalogs of i
 - **What a weapon does** shows the same way ("Attack (Action): Brawn to hit, 1d6 + Brawn cut damage"), and a fight offers it while it is held (see Weapons in a fight, below).
 - **What using an item does** shows the same way ("Use (Action): heals 1d4 + 1, range 0 paces, used up"), with the charges it has left. A fight offers it, and so do the inventory's **Use** button and the Game Master's `[inventory: action="use"]` (see Using items in a fight and Using items outside a fight, below).
 
-In a Turn-Based or Tactical battle, each of your items with a `use` does what it says there, and one without is not offered (see Items in Turn-Based and Tactical battles, below). Whatever `native` says, the sheet can read your items (below), a held weapon can be used to attack in a ruleset fight, with ammunition taken from the bag, what an item does while worn or carried counts in a ruleset fight (see Armor and worn effects in a fight, below), and an item with a `use` is used by its own rules, in a fight and outside one (see Using items in a fight and Using items outside a fight, below), and your `currencies` are the party's money (see Money, below).
+In a Turn-based or Tactical battle, each of your items with a `use` does what it says there, and one without is not offered (see Items in Turn-based and Tactical battles, below). Whatever `native` says, the sheet can read your items (below), a held weapon can be used to attack in a ruleset fight, with ammunition taken from the bag, what an item does while worn or carried counts in a ruleset fight (see Armor and worn effects in a fight, below), and an item with a `use` is used by its own rules, in a fight and outside one (see Using items in a fight and Using items outside a fight, below), and your `currencies` are the party's money (see Money, below).
 
 ## Items on the sheet
 
@@ -425,9 +425,9 @@ An item may be used in a fight (Capability API 1.59), for example a poultice, a 
 
 What a fight uses up and the charges it leaves are written to the inventory as each step is taken, as a weapon's shots are, and the journal says what was used. The fight log says each use ("Poultice: 1 of 2 left.", "Dawn bell: 2 of 3 left."). A party member that the Engine plays uses a heal only on someone who is hurt, and nobody uses an item to strike at somebody walking away. The item's details and the Game Master's line say what using it does: "Use (Action): heals 1d4 + 1, range 0 paces, used up" and `use (Act): Steel 7 save negates it, Rattled, 1 of 3 charges`, and the details show the charges left. An item the Game Master invents `like=` one of yours is used as that one is, charges and all.
 
-## Items in Turn-Based and Tactical battles
+## Items in Turn-based and Tactical battles
 
-A ruleset that does not resolve its own fights uses Game Mode's Turn-Based and Tactical battles, where a model is asked at the start of a fight what the inventory's items do. The model does not guess for your items: each item with a `use` does what its `use` says, with the Engine's own numbers. The model is only asked about items that are not yours (and about none with `native: false`).
+A ruleset that does not resolve its own fights uses Game mode's Turn-based and Tactical battles, where a model is asked at the start of a fight what the inventory's items do. The model does not guess for your items: each item with a `use` does what its `use` says, with the Engine's own numbers. The model is only asked about items that are not yours (and about none with `native: false`).
 
 - A `heal` heals and an `attack` harms by a share of the target's maximum health, from the average of its `amount`: an average of 7, a basic weapon's `1d8+3`, is a little over a fifth of it, never less than a twentieth and at most all of it. The combat bridge reads a catalog entry's numbers on the same scale. The `damageType` is the element.
 - The first condition in `applies` goes on as a status by its own name, for its `rounds` (2 without them), and a `buff` or `debuff` is that status alone, which raises or lowers defense in the same way as the Engine's own statuses.
@@ -443,7 +443,7 @@ The Engine calculates each item's effect itself, so data sent by the screen neve
 
 ## Loot
 
-A won fight drops loot in every Game Mode game, once, into the party's bags (a **Narrated** battle drops none). Without a ruleset it comes from Game Mode's own tables (more and rarer on a harder game), and so it does in a ruleset that declares no loot tables and leaves `native` on. A ruleset that declares loot tables drops its own items instead, and one with `native: false` and no tables drops nothing.
+A won fight drops loot in every Game mode game, once, into the party's bags (a **Narrated** battle drops none). Without a ruleset it comes from Game mode's own tables (more and rarer on a harder game), and so it does in a ruleset that declares no loot tables and leaves `native` on. A ruleset that declares loot tables drops its own items instead, and one with `native: false` and no tables drops nothing.
 
 `lootTables` in the `items` block (Capability API 1.63) lists them, as Gravewatch's grave goods do:
 
@@ -472,7 +472,7 @@ A won fight drops loot in every Game Mode game, once, into the party's bags (a *
 
 ## Gathering and recipes
 
-Game Mode's world map is getting gathering spots (herbs, ore, timber, salvage and fishing spots) and a way for the party to make things at a camp out on the land or at a town's workshop, without asking the model for each action. That is planned, separate work: Capability API 1.870 adds the declarations it will read, `gathering` and `recipes` in the `items` block, so your ruleset's games can use your own items there. Until the world map reads them, they are checked on import and nothing else uses them:
+Game mode's world map is getting gathering spots (herbs, ore, timber, salvage and fishing spots) and a way for the party to make things at a camp out on the land or at a town's workshop, without asking the model for each action. That is planned, separate work: Capability API 1.870 adds the declarations it will read, `gathering` and `recipes` in the `items` block, so your ruleset's games can use your own items there. Until the world map reads them, they are checked on import and nothing else uses them:
 
 ```json
 "gathering": [
@@ -491,7 +491,7 @@ Game Mode's world map is getting gathering spots (herbs, ore, timber, salvage an
 ]
 ```
 
-- A gathering line names one of your `lootTables`, the lands it applies to with `habitats` (the world map's land names: `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, the same names a creature's `habitats` use), and optionally the kinds of spot with `kinds` (`herb`, `ore`, `timber`, `salvage`, `fish`). Once the world map reads them, a spot will use the first line that fits it and roll that table, so weights, counts and dice will work as they do for loot. A spot that no line fits will give Game Mode's own plain items.
+- A gathering line names one of your `lootTables`, the lands it applies to with `habitats` (the world map's land names: `grassland`, `forest`, `desert`, `snow`, `swamp`, `mountain`, `coast`, `ruins`, `underground`, `urban`, the same names a creature's `habitats` use), and optionally the kinds of spot with `kinds` (`herb`, `ore`, `timber`, `salvage`, `fish`). Once the world map reads them, a spot will use the first line that fits it and roll that table, so weights, counts and dice will work as they do for loot. A spot that no line fits will give Game mode's own plain items.
 - A recipe has an `id`, an optional `label`, a `station` (`camp` or `workshop`), up to six `inputs` and one `output`, each one of your items as `<catalog>/<entry>` with a `count` (1 by default), and optionally the game `minutes` it takes.
 - What a gathered or made thing does is its item's own `use` (see Using items outside a fight). A raw root that sickens whoever eats it and the tonic brewed from it that warms and heals are two items: the root's `use` harms or puts on a condition, the tonic's heals.
 
@@ -499,7 +499,7 @@ The Engine refuses a line whose table you do not declare, a recipe item your cat
 
 ## Supplies
 
-Some games make the party keep track of rations, torches and fodder. Capability API 1.873 adds `supplies` to the `items` block: which of your items the party uses up out on the land, how fast, and what running out does. Like gathering and recipes, they are for Game Mode's world map, which is planned, separate work. Until it reads them, they are checked on import and nothing else uses them:
+Some games make the party keep track of rations, torches and fodder. Capability API 1.873 adds `supplies` to the `items` block: which of your items the party uses up out on the land, how fast, and what running out does. Like gathering and recipes, they are for Game mode's world map, which is planned, separate work. Until it reads them, they are checked on import and nothing else uses them:
 
 ```json
 "supplies": [
@@ -676,7 +676,7 @@ Capability API 1.79 lets an item be risky or a fake, and a seller be dishonest.
 - **A fake in the bag** shows as the item it passes for everywhere the player looks (the bag, the journal, notifications, fights), and keeps what it truly is. The Game Master's inventory block marks it `(FAKE: really <name>)` and asks it to keep calling it by the name it is shown by.
 - **Found out**: `[inventory: action="reveal" item="Bag of Holding" who="Ada"]`, binding it (attuning shows a curse), using it (what it truly does happens; when that is nothing the rules work out, the Game Master tells it), or selling it to an honest buyer, who says what it truly is and pays what that is worth (its own `cost`), or refuses where it has none. A dishonest buyer takes a fake as what it seems. From then on it is its true item.
 - **Worn or carried**: a fake does what it truly does on the character's sheet (its `worn` or `carried` effects and its stats). The first inventory change after which the sheet shows a number, or what a check adds, that the item it passes for would not, finds it out, and the journal and the screen say what it was. A difference only a fight reads (a resistance) does not, and neither does a change to the sheet alone until the next inventory change. In a fight, a worn fake weapon still attacks as the weapon it passes for.
-- Under single-player trust, Peek Prompt shows the Game Master's view, truth included.
+- Under single-player trust, Peek prompt shows the Game Master's view, truth included.
 
 ### Spotting fakes
 

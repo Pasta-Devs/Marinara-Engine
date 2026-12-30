@@ -302,7 +302,7 @@ for (const mode of MODES) {
       await openMenu(page);
       await row(page, "Help").click();
       await expect(menu(page)).toHaveCount(0);
-      await expect(page.getByRole("heading", { name: /Available Commands/ })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /Available commands/ })).toBeVisible();
       await expect(composer(page)).toHaveValue("hello there");
     });
 
@@ -399,9 +399,9 @@ for (const mode of MODES) {
       await composer(page).fill("keep this");
       await openMenu(page);
       await row(page, "Peek prompt").click();
-      const viewer = page.getByRole("dialog", { name: "Assembled Prompt", exact: true });
+      const viewer = page.getByRole("dialog", { name: "Assembled prompt", exact: true });
       await expect(viewer).toBeVisible();
-      await expect(viewer.getByText("Live Preview", { exact: true })).toBeVisible();
+      await expect(viewer.getByText("Live preview", { exact: true })).toBeVisible();
       await expect(composer(page)).toHaveValue("keep this");
     });
 

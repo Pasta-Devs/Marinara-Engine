@@ -13,8 +13,9 @@ export const executeCustomToolScript: typeof Platform.executeCustomToolScript = 
   args,
   hiddenContext,
   timeoutMs,
+  onConsole,
 ) =>
-  runScriptWorker(scriptBody, args, hiddenContext, timeoutMs, (input, { answered, failed }) => {
+  runScriptWorker(scriptBody, args, hiddenContext, timeoutMs, onConsole, (input, { answered, failed }) => {
     const worker = startScriptWorker();
     worker.onmessage = ({ data }) => answered(data);
     worker.onerror = (event) => {

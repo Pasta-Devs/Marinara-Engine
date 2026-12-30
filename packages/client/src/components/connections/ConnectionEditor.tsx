@@ -68,11 +68,7 @@ import { gameAssetFileUrl } from "../../lib/game-asset-urls";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
 import { prepareImageAttachment } from "../../lib/chat-attachment-images";
-import {
-  CONNECTION_EXPORT_WARNING,
-  createConnectionExportEnvelope,
-  type ConnectionTransferRow,
-} from "../../lib/connection-transfer";
+import { createConnectionExportEnvelope, type ConnectionTransferRow } from "../../lib/connection-transfer";
 import { mergeConnectionModelOptions, normalizeGrokCliEditorModel } from "../../lib/connection-model-selection";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
 import { decisionConnectionTestMessage } from "../../lib/decision-test-message";
@@ -87,6 +83,7 @@ import { groupModelsByAccount } from "../../lib/connection-groups";
 import { BrandMark, ProviderIcon } from "./ProviderIcon";
 import { useBuiltinEmbeddingOption } from "./BuiltinEmbeddingDetail";
 import { SubscriptionUsageWidget } from "./SubscriptionUsageWidget";
+import { ImageServiceEndLine } from "./AccessCheck";
 import { ClaudeCodeNotice } from "./ClaudeCodeNotice";
 import { priceBadge } from "./CostBadge";
 import { ProviderPermissionLines } from "./ProviderPermission";
@@ -116,6 +113,7 @@ import {
   ZAI_IMAGE_MODELS,
   SPICYAPI_IMAGE_MODELS,
   VIDEO_GENERATION_SOURCES,
+  imageServiceEnd,
   inferImageSource,
   imageConnectionMakesTransparentPicture,
   isOpenAIGptImageModel,
@@ -138,10 +136,15 @@ import {
   SD_WEBUI_SCHEDULER_OPTIONS,
   createDefaultImageGenerationProfile,
   createDefaultVideoGenerationProfile,
+  DEFAULT_GOOGLE_VIDEO_MODEL,
+  fitVideoDuration,
+  fitResolution,
   getOpenRouterVideoModelLimits,
   resolveOpenRouterVideoModelDefaults,
   imageSourceToDefaultsService,
   AUDIO_SOURCE_OPTIONS,
+  currentElevenLabsAudioModel,
+  isEndingOpenAiTtsModel,
   normalizeImageGenerationProfile,
   normalizeVideoGenerationProfile,
   sanitizeImageGenerationProfile,
@@ -150,6 +153,7 @@ import {
   MAX_IMAGE_PROMPT_INSTRUCTIONS_LENGTH,
   normalizeImagePromptInstructions,
   normalizeVideoPromptInstructions,
+  VIDEO_RESOLUTIONS,
   parseConnectionImageCaptioningDefaults,
   type APIProvider,
   type GenerativeAudioSource,
@@ -162,6 +166,7 @@ import {
   type ImageStyleProfileSettings,
   type VideoDefaultsService,
   type VideoGenerationDefaultsProfile,
+  type VideoModelLimits,
   type VideoReferenceUploadExpiry,
   type VideoResolution,
 } from "@marinara-engine/shared";
@@ -174,6 +179,7 @@ import { Input, Textarea } from "../ui/Input";
 import { pickFiles } from "../../lib/pick-files";
 import { formatNumber } from "../../lib/format";
 import { videoPreview } from "../../lib/video-preview";
+import { translate } from "../../localization/i18n";
 
 /** Links where users can obtain API keys for each provider */
 const DEFAULT_CACHING_AT_DEPTH = 5;
@@ -182,20 +188,14 @@ const DEFAULT_MAX_PARALLEL_JOBS = 1;
 const MAX_PARALLEL_JOBS = 16;
 const GROK_CLI_DEFAULT_CONTEXT_TOKENS = 32_000;
 const DEFAULT_VIDEO_MODELS: Record<VideoDefaultsService, string> = {
-  gemini_omni: "gemini-omni-flash-preview",
-  google_veo: "veo-3.1-generate-preview",
+  gemini_omni: DEFAULT_GOOGLE_VIDEO_MODEL,
+  google_veo: DEFAULT_GOOGLE_VIDEO_MODEL,
   xai: "grok-imagine-video-1.5",
   openrouter: "google/veo-3.1",
   atlas: "google/veo3.1/text-to-video",
   seedance: "seedance-2-0",
   comfyui: "",
 };
-const VIDEO_RESOLUTION_OPTIONS: Array<{ value: VideoResolution; label: string }> = [
-  { value: "480p", label: "480p" },
-  { value: "720p", label: "720p" },
-  { value: "768p", label: "768p" },
-  { value: "1080p", label: "1080p" },
-];
 const VIDEO_REFERENCE_UPLOAD_EXPIRY_OPTIONS: Array<{ value: VideoReferenceUploadExpiry; label: string }> = [
   { value: "1h", label: "1 hour" },
   { value: "12h", label: "12 hours" },
@@ -300,7 +300,7 @@ function normalizeEndpointUrlInput(raw: string, label: string): { value: string;
   try {
     new URL(value);
   } catch {
-    return { value: trimmed, error: `${label} must be a valid URL, like http://localhost:11434/v1.` };
+    return { value: trimmed, error: translate("ui.connections.connectioneditor.urlInvalid", { label }) };
   }
   return { value, error: null };
 }
@@ -880,7 +880,10 @@ export function ConnectionEditor({
         }
       }
       const lineNum = charPos !== null ? wf.slice(0, charPos).split("\n").length : null;
-      const labelMsg = lineNum !== null ? `Invalid JSON on line ${lineNum}` : "Invalid JSON";
+      const labelMsg =
+        lineNum !== null
+          ? t("ui.connections.connectioneditor.invalidJsonOnLine", { lineNum })
+          : t("ui.stateEditor.sections.invalid");
       const label = labelMsg + ": " + msg.split("\n")[0];
       return { parseError: true as const, label, charPos };
     }
@@ -924,7 +927,7 @@ export function ConnectionEditor({
       return !wf.includes(token);
     });
     return { parseError: false as const, missing };
-  }, [localBaseUrl, localComfyuiWorkflow, localModel, localProvider, localVideoGenerationSource, localVideoService]);
+  }, [localBaseUrl, localComfyuiWorkflow, localModel, localProvider, localVideoGenerationSource, localVideoService, t]);
 
   const effectiveImageGenerationSource = useMemo(() => {
     if (localProvider !== "image_generation") return "";
@@ -967,8 +970,11 @@ export function ConnectionEditor({
   const imageLocked = !!(savedRow?.imageGenerationSource || savedRow?.imageService);
   const videoLocked = !!(savedRow?.videoGenerationSource || savedRow?.videoService);
   // A phone has no program to sign a plan in with, so those providers are offered only where one is already saved.
+  // The same goes for a service that ended or is about to.
   const imageSources = IMAGE_GENERATION_SOURCES.filter(
-    (src) => src.id === selectedImageService || (!imageLocked && !(RUNS_ON_PHONE && src.id === "codex_chatgpt")),
+    (src) =>
+      src.id === selectedImageService ||
+      (!imageLocked && !imageServiceEnd(src.id, "") && !(RUNS_ON_PHONE && src.id === "codex_chatgpt")),
   );
   const providerChoices = (Object.keys(PROVIDERS) as APIProvider[]).filter(
     (key) => key === localProvider || !(RUNS_ON_PHONE && isLocalAuthConnectionProvider(key)),
@@ -995,7 +1001,7 @@ export function ConnectionEditor({
     localProvider === "image_generation" && selectedImageService === "arli"
       ? { label: t("connections.mediaSources.arli.apiKeyLink"), url: "https://www.arliai.com/docs/api?lang=en" }
       : localProvider === "image_generation" && selectedImageService === "venice"
-        ? { label: "Get your Venice API key", url: "https://venice.ai/settings/api" }
+        ? { label: t("ui.connections.connectioneditor.veniceApiKeyLink"), url: "https://venice.ai/settings/api" }
         : localProvider === "image_generation" && selectedImageService === "zai"
           ? { label: t("connections.mediaSources.zai.apiKeyLink"), url: "https://z.ai/manage-apikey/apikey-list" }
           : localProvider === "image_generation" && selectedImageService === "fal"
@@ -1011,7 +1017,10 @@ export function ConnectionEditor({
                 : localProvider === "video_generation" && selectedVideoDefaultsService === "openrouter"
                   ? keyLink(selectedVideoProvider === "nanogpt" ? "nanogpt" : "openrouter")
                   : localProvider === "video_generation" && selectedVideoDefaultsService === "seedance"
-                    ? { label: "Open Seedance API docs", url: "https://seedance2.ai/api-docs" }
+                    ? {
+                        label: t("ui.connections.connectioneditor.seedanceApiKeyLink"),
+                        url: "https://seedance2.ai/api-docs",
+                      }
                     : localProvider === "video_generation" &&
                         (selectedVideoProvider === "comfyui" || selectedVideoProvider === "swarmui")
                       ? undefined
@@ -1054,29 +1063,25 @@ export function ConnectionEditor({
       return;
     }
     setLocalVideoDefaults((current) => {
-      const next = current
+      return current
         ? sanitizeVideoGenerationProfile({ ...current, service: selectedVideoDefaultsService })
         : createDefaultVideoGenerationProfile(selectedVideoDefaultsService);
-      if (selectedVideoDefaultsService === "openrouter") {
-        next.openrouter = resolveOpenRouterVideoModelDefaults(
-          effectiveVideoGenerationSource === "nanogpt" ? "" : localModel,
-          next.openrouter,
-        );
-      }
-      return next;
     });
-  }, [localProvider, selectedVideoDefaultsService, effectiveVideoGenerationSource, localModel]);
+  }, [localProvider, selectedVideoDefaultsService]);
 
   const providerModels = useMemo(() => {
     if (localProvider === "audio_generation")
       return localAudioGenerationSource === "elevenlabs"
         ? [{ id: "music_v2_5", name: t("connections.audioGeneration.elevenMusicV25"), context: 0, maxOutput: 0 }]
         : [];
-    if (localProvider === "video_generation" && selectedVideoProvider === "nanogpt") return [];
+    if (localProvider === "audio")
+      return MODEL_LISTS.audio.filter((model) => !isEndingOpenAiTtsModel(localBaseUrl, model.id));
+    // Their own lists are read live; OpenRouter's falls back to the built-in one on the server.
+    if (localProvider === "video_generation" && ["nanogpt", "openrouter"].includes(selectedVideoProvider)) return [];
     if (localProvider === "image_generation" && selectedImageService === "novelai")
       return (MODEL_LISTS[localProvider] ?? []).filter((m) => m.id.startsWith("nai-"));
     return MODEL_LISTS[localProvider] ?? [];
-  }, [localProvider, localAudioGenerationSource, selectedVideoProvider, selectedImageService, t]);
+  }, [localProvider, localAudioGenerationSource, localBaseUrl, selectedVideoProvider, selectedImageService, t]);
 
   // Merge known models with remote models (remote first, deduped)
   const allModels = useMemo(
@@ -1376,7 +1381,7 @@ export function ConnectionEditor({
       setSavedFlash(true);
       setTimeout(() => setSavedFlash(false), 1500);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to save connection";
+      const message = err instanceof Error ? err.message : t("ui.connections.connectioneditor.failedToSaveConnection");
       // Its error belongs to its own connection, not one picked while it saved.
       // An editor given its connectionId does not follow that pick, so its error is always its own.
       if (connectionId !== undefined || useUIStore.getState().connectionDetailId === connectionDetailId) {
@@ -1480,9 +1485,9 @@ export function ConnectionEditor({
     if (!conn) return;
     const confirmed = await showConfirmDialog({
       title: localizeUi("ui.connections.connectioneditor.exportConnectionData"),
-      message: CONNECTION_EXPORT_WARNING,
+      message: localizeUi("connections.export.warning"),
       confirmLabel: localizeUi("ui.characters.spritestab.export"),
-      cancelLabel: "Close",
+      cancelLabel: localizeUi("common.close"),
     });
     if (!confirmed) return;
 
@@ -1715,7 +1720,11 @@ export function ConnectionEditor({
       },
       onError: (err) => {
         if (testScopeRef.current !== requestScope) return;
-        setTestResult({ success: false, message: err instanceof Error ? err.message : "Failed", latencyMs: 0 });
+        setTestResult({
+          success: false,
+          message: err instanceof Error ? err.message : t("ui.connections.connectioneditor.testFailed"),
+          latencyMs: 0,
+        });
       },
     });
   }, [connectionDetailId, dirty, handleSave, testConnection, selectedImageService, localProvider, t]);
@@ -1741,12 +1750,12 @@ export function ConnectionEditor({
         if (testScopeRef.current !== requestScope) return;
         setEmbeddingTestResult({
           success: false,
-          message: err instanceof Error ? err.message : "Failed",
+          message: err instanceof Error ? err.message : t("ui.connections.connectioneditor.testFailed"),
           latencyMs: 0,
         });
       },
     });
-  }, [connectionDetailId, dirty, handleSave, testEmbedding]);
+  }, [connectionDetailId, dirty, handleSave, testEmbedding, t]);
 
   const handleTestMessage = useCallback(async () => {
     if (!connectionDetailId) return;
@@ -1781,6 +1790,7 @@ export function ConnectionEditor({
             ...(data.errorCode === "TIMEOUT"
               ? {
                   error: localizeUi("ui.connections.connectioneditor.testMessageTimedOut", {
+                    count: Math.round((data.timeoutMs ?? 0) / 1000),
                     seconds: Math.round((data.timeoutMs ?? 0) / 1000),
                   }),
                 }
@@ -1795,12 +1805,12 @@ export function ConnectionEditor({
             success: false,
             response: "",
             latencyMs: 0,
-            error: err instanceof Error ? err.message : "Failed",
+            error: err instanceof Error ? err.message : t("ui.connections.connectioneditor.testFailed"),
           });
         },
       },
     );
-  }, [connectionDetailId, dirty, handleSave, testMessage, localizeUi]);
+  }, [connectionDetailId, dirty, handleSave, testMessage, localizeUi, t]);
   const cancelTestMessage = useCallback(() => {
     testMessageControllerRef.current?.abort();
     testMessageControllerRef.current = null;
@@ -1834,12 +1844,12 @@ export function ConnectionEditor({
           billedDifferent: false,
           fastModeState: null,
           response: "",
-          errors: [err instanceof Error ? err.message : "Failed"],
+          errors: [err instanceof Error ? err.message : t("ui.connections.connectioneditor.testFailed")],
           latencyMs: 0,
         });
       },
     });
-  }, [connectionDetailId, dirty, handleSave, diagnoseClaudeSubscription, localModel]);
+  }, [connectionDetailId, dirty, handleSave, diagnoseClaudeSubscription, localModel, t]);
 
   const handleTestImage = useCallback(async () => {
     if (!connectionDetailId) return;
@@ -1875,11 +1885,11 @@ export function ConnectionEditor({
           mimeType: null,
           latencyMs: 0,
           prompt: "",
-          error: err instanceof Error ? err.message : "Failed",
+          error: err instanceof Error ? err.message : t("ui.connections.connectioneditor.testFailed"),
         });
       },
     });
-  }, [connectionDetailId, dirty, handleSave, testImageGeneration]);
+  }, [connectionDetailId, dirty, handleSave, testImageGeneration, t]);
 
   const handleTestVideo = useCallback(async () => {
     if (!connectionDetailId) return;
@@ -1915,11 +1925,11 @@ export function ConnectionEditor({
           mimeType: null,
           latencyMs: 0,
           prompt: "",
-          error: err instanceof Error ? err.message : "Failed",
+          error: err instanceof Error ? err.message : t("ui.connections.connectioneditor.testFailed"),
         });
       },
     });
-  }, [connectionDetailId, dirty, handleSave, testVideoGeneration]);
+  }, [connectionDetailId, dirty, handleSave, testVideoGeneration, t]);
 
   const handleTestMusic = useCallback(async () => {
     if (!connectionDetailId || !localAudioMusic || audioTestControllerRef.current) return;
@@ -2382,8 +2392,10 @@ export function ConnectionEditor({
                             <span key={u.model}>
                               {u.model}{" "}
                               <span className="text-[var(--muted-foreground)]">
-                                {localizeUi("ui.connections.connectioneditor.in")} {u.inputTokens}
-                                {localizeUi("ui.connections.connectioneditor.out_bd05dcc")} {u.outputTokens})
+                                {localizeUi("ui.connections.connectioneditor.tokensInAndOut", {
+                                  input: u.inputTokens,
+                                  output: u.outputTokens,
+                                })}
                               </span>
                             </span>
                           ))}
@@ -2396,8 +2408,11 @@ export function ConnectionEditor({
                           </span>
                           {secondary.map((u) => (
                             <span key={u.model} className="text-[var(--muted-foreground)]">
-                              {u.model} {localizeUi("ui.connections.connectioneditor.in")} {u.inputTokens}
-                              {localizeUi("ui.connections.connectioneditor.out_bd05dcc")} {u.outputTokens})
+                              {u.model}{" "}
+                              {localizeUi("ui.connections.connectioneditor.tokensInAndOut", {
+                                input: u.inputTokens,
+                                output: u.outputTokens,
+                              })}
                             </span>
                           ))}
                         </span>
@@ -2760,6 +2775,7 @@ export function ConnectionEditor({
               >
                 {embeddingTestResult.success && embeddingTestResult.dimensions
                   ? t("connections.embeddingTest.dimensions", {
+                      count: embeddingTestResult.dimensions,
                       dimensions: embeddingTestResult.dimensions,
                     })
                   : embeddingTestResult.message}
@@ -3123,6 +3139,10 @@ export function ConnectionEditor({
                 ))}
               </div>
             </FieldGroup>
+          )}
+
+          {localProvider === "image_generation" && (
+            <ImageServiceEndLine source={selectedImageService} baseUrl={localBaseUrl} />
           )}
 
           {/* Claude (Subscription) — prerequisites notice */}
@@ -3635,11 +3655,12 @@ export function ConnectionEditor({
                       const next = GENERATIVE_AUDIO_DEFAULTS[source];
                       if (!before.baseUrl || !localBaseUrl || localBaseUrl === before.baseUrl)
                         setLocalBaseUrl(next.baseUrl);
-                      if (!before.model || !localModel || localModel === before.model) setLocalModel(next.model);
+                      if (!before.model || !localModel || currentElevenLabsAudioModel(localModel) === before.model)
+                        setLocalModel(next.model);
                       if (
                         !before.soundEffectsModel ||
                         !localAudioSoundEffectsModel ||
-                        localAudioSoundEffectsModel === before.soundEffectsModel
+                        currentElevenLabsAudioModel(localAudioSoundEffectsModel) === before.soundEffectsModel
                       )
                         setLocalAudioSoundEffectsModel(next.soundEffectsModel);
                       setLocalAudioGenerationSource(source);
@@ -4091,6 +4112,10 @@ export function ConnectionEditor({
               value={localVideoDefaults}
               source={selectedVideoProvider}
               model={localModel}
+              listedLimits={
+                remoteModels.find((entry) => entry.id === (localModel.trim() || DEFAULT_VIDEO_MODELS.openrouter))
+                  ?.videoLimits
+              }
               remoteLoras={remoteLoras}
               expanded={videoDefaultsExpanded}
               onExpandedChange={setVideoDefaultsExpanded}
@@ -4099,12 +4124,7 @@ export function ConnectionEditor({
                 markDirty();
               }}
               onReset={() => {
-                // Reset keeps the picked OpenRouter model's own defaults, as the model-change effect above does.
-                const defaults = createDefaultVideoGenerationProfile(selectedVideoDefaultsService);
-                if (selectedVideoDefaultsService === "openrouter" && effectiveVideoGenerationSource !== "nanogpt") {
-                  defaults.openrouter = resolveOpenRouterVideoModelDefaults(localModel, defaults.openrouter);
-                }
-                setLocalVideoDefaults(defaults);
+                setLocalVideoDefaults(createDefaultVideoGenerationProfile(selectedVideoDefaultsService));
                 markDirty();
               }}
             />
@@ -4126,7 +4146,10 @@ export function ConnectionEditor({
                   className="mari-chrome-field h-11 w-40 px-3 text-xs md:h-9"
                 />
                 <span className="text-xs text-[var(--muted-foreground)]">
-                  {formatContext(localMaxContext)} {localizeUi("ui.connections.connectioneditor.tokens")}
+                  {localizeUi("ui.connections.connectioneditor.contextTokens", {
+                    count: localMaxContext,
+                    tokens: formatContext(localMaxContext),
+                  })}
                 </span>
               </div>
             </FieldGroup>
@@ -4148,8 +4171,9 @@ export function ConnectionEditor({
                 />
                 {localMaxTokensOverride ? (
                   <span className="text-xs text-[var(--muted-foreground)]">
-                    {localizeUi("ui.connections.connectioneditor.value1TokensMax", {
-                      value1: formatNumber(localMaxTokensOverride),
+                    {localizeUi("ui.connections.connectioneditor.tokensMax", {
+                      count: localMaxTokensOverride,
+                      tokens: formatNumber(localMaxTokensOverride),
                     })}
                   </span>
                 ) : null}
@@ -4368,34 +4392,21 @@ export function ConnectionEditor({
                   </span>
                 }
                 description={
-                  <>
-                    <span className="mt-0.5 block text-[var(--muted-foreground)]">
-                      <strong className="text-amber-400">
-                        {localizeUi("ui.connections.connectioneditor.mostUsersShouldLeaveThisOff")}
-                      </strong>{" "}
-                      {localizeUi("ui.connections.connectioneditor.fastModeIsEffectivelyADeadFeatureTodayClaude")}
-                    </span>
-                    <span className="mt-1.5 flex items-start gap-1 text-[var(--muted-foreground)]">
-                      <AlertCircle size="0.625rem" className="mt-px shrink-0 text-amber-400" />
-                      <span>
-                        <strong className="text-amber-400">
-                          {localizeUi("ui.connections.connectioneditor.doesnTWorkOnClaudeOpus47Yet")}
-                        </strong>{" "}
-                        {localizeUi("ui.connections.connectioneditor.thereIsNoFasterOpus47VariantFor")}
-                      </span>
-                    </span>
-                  </>
+                  <span className="mt-0.5 block text-[var(--muted-foreground)]">
+                    <strong className="text-amber-400">
+                      {localizeUi("ui.connections.connectioneditor.mostUsersShouldLeaveThisOff")}
+                    </strong>{" "}
+                    {localizeUi("ui.connections.connectioneditor.fastModeHelp")}
+                  </span>
                 }
                 checked={localClaudeFastMode}
                 onChange={async (next) => {
                   if (next) {
                     const confirmed = await showConfirmDialog({
                       title: localizeUi("ui.connections.connectioneditor.youDonTWantThisSettingOn"),
-                      message: localizeUi(
-                        "ui.connections.connectioneditor.fastModeIsEffectivelyADeadFeatureTodayClaude_41c07ae",
-                      ),
+                      message: localizeUi("ui.connections.connectioneditor.fastModeConfirm"),
                       confirmLabel: localizeUi("ui.connections.connectioneditor.enableAnyway"),
-                      cancelLabel: "Keep it off",
+                      cancelLabel: localizeUi("ui.connections.connectioneditor.keepItOff"),
                       tone: "destructive",
                     });
                     if (!confirmed) return;
@@ -4433,11 +4444,7 @@ export function ConnectionEditor({
                       className="mari-chrome-field h-11 w-24 px-3 text-xs md:h-9"
                     />
                     <span className="text-xs text-[var(--muted-foreground)]">
-                      {localMaxParallelJobs === 1
-                        ? localizeUi("ui.connections.connectioneditor.oneAgentJobAtATime")
-                        : localizeUi("ui.connections.connectioneditor.value1AgentJobs", {
-                            value1: localMaxParallelJobs,
-                          })}
+                      {localizeUi("ui.connections.connectioneditor.parallelAgentJobs", { count: localMaxParallelJobs })}
                     </span>
                   </div>
                 </FieldGroup>
@@ -4463,8 +4470,8 @@ export function ConnectionEditor({
                     />
                     {localMaxRequestsPerMinute !== null && (
                       <span className="text-xs text-[var(--muted-foreground)]">
-                        {localizeUi("ui.connections.connectioneditor.value1RequestsPerMinute", {
-                          value1: localMaxRequestsPerMinute,
+                        {localizeUi("ui.connections.connectioneditor.requestsPerMinute", {
+                          count: localMaxRequestsPerMinute,
                         })}
                       </span>
                     )}
@@ -5155,9 +5162,10 @@ function TextSetting({
 }
 
 function VideoGenerationDefaultsPanel({
-  value,
+  value: saved,
   source,
   model,
+  listedLimits,
   remoteLoras,
   expanded,
   onExpandedChange,
@@ -5168,6 +5176,8 @@ function VideoGenerationDefaultsPanel({
   source: string;
   /** The connection's model field; Atlas Cloud options are stored per model. */
   model: string;
+  /** What OpenRouter's own list says the model takes. */
+  listedLimits: VideoModelLimits | undefined;
   remoteLoras: RemoteConnectionModel[];
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
@@ -5178,15 +5188,35 @@ function VideoGenerationDefaultsPanel({
   const { t } = useTranslation();
   const isNanoGpt = source === "nanogpt";
   const service =
-    value.service === "xai" ||
-    value.service === "openrouter" ||
-    value.service === "atlas" ||
-    value.service === "seedance" ||
-    value.service === "comfyui" ||
-    value.service === "google_veo"
-      ? value.service
+    saved.service === "xai" ||
+    saved.service === "openrouter" ||
+    saved.service === "atlas" ||
+    saved.service === "seedance" ||
+    saved.service === "comfyui" ||
+    saved.service === "google_veo"
+      ? saved.service
       : "gemini_omni";
-  const openRouterLimits = service === "openrouter" && !isNanoGpt ? getOpenRouterVideoModelLimits(model) : null;
+  const openRouterLimits =
+    service === "openrouter" && !isNanoGpt ? (listedLimits ?? getOpenRouterVideoModelLimits(model)) : null;
+  // Shows what the model makes of the saved values, as the server does. They stay as they are until one is changed.
+  const value =
+    service === "openrouter"
+      ? { ...saved, openrouter: resolveOpenRouterVideoModelDefaults(model, saved.openrouter, openRouterLimits) }
+      : saved;
+  const resolutionOptions = VIDEO_RESOLUTIONS.filter(
+    (name) =>
+      (service !== "google_veo" || name !== "480p") &&
+      (service !== "comfyui" || name !== "1080p") &&
+      (openRouterLimits ? openRouterLimits.resolutions.includes(name) : name !== "768p"),
+  ).map((name) => ({ value: name as string, label: name as string }));
+  // A model that only makes another size, such as 2K, shows that one.
+  if (openRouterLimits && resolutionOptions.length === 0) {
+    const chosen = value.openrouter.resolution;
+    resolutionOptions.push({
+      value: chosen,
+      label: fitResolution(chosen, openRouterLimits.resolutions) ?? chosen,
+    });
+  }
   const summary =
     service === "xai"
       ? `${value.xai.durationSeconds}s, ${value.xai.aspectRatio}, ${value.xai.resolution}`
@@ -5199,8 +5229,13 @@ function VideoGenerationDefaultsPanel({
             : service === "seedance"
               ? `${value.seedance.durationSeconds}s, ${value.seedance.aspectRatio}, ${value.seedance.resolution}`
               : service === "comfyui"
-                ? `${value.comfyui.durationSeconds}s, ${value.comfyui.fps} FPS, ${value.comfyui.aspectRatio}, ${value.comfyui.resolution}`
-                : `${value.geminiOmni.durationSeconds}s, ${value.geminiOmni.aspectRatio}`;
+                ? t("ui.connections.connectioneditor.videoComfyuiSummary", {
+                    durationSeconds: value.comfyui.durationSeconds,
+                    fps: value.comfyui.fps,
+                    aspectRatio: value.comfyui.aspectRatio,
+                    resolution: value.comfyui.resolution,
+                  })
+                : `${value.geminiOmni.durationSeconds}s, ${value.geminiOmni.aspectRatio}, ${value.geminiOmni.resolution}`;
   const serviceLabel =
     service === "xai"
       ? "xAI Imagine"
@@ -5333,14 +5368,9 @@ function VideoGenerationDefaultsPanel({
                                 ? value.comfyui.durationSeconds
                                 : value.openrouter.durationSeconds
                     }
-                    min={
-                      openRouterLimits?.minDurationSeconds ??
-                      (service === "google_veo" || service === "seedance" ? 4 : 1)
-                    }
-                    max={
-                      openRouterLimits?.maxDurationSeconds ??
-                      (service === "xai" || service === "seedance" ? 15 : service === "google_veo" ? 8 : 60)
-                    }
+                    min={service === "google_veo" || service === "seedance" ? 4 : 1}
+                    max={service === "xai" || service === "seedance" ? 15 : service === "google_veo" ? 8 : 60}
+                    allowed={openRouterLimits?.durations}
                     onCommit={(durationSeconds) => {
                       if (service === "xai") updateXai({ durationSeconds });
                       else if (service === "google_veo") {
@@ -5427,13 +5457,7 @@ function VideoGenerationDefaultsPanel({
                         else updateOpenRouter({ resolution });
                       }}
                       className="mari-chrome-field mt-1 h-11 w-full px-3 text-xs md:h-9"
-                      options={VIDEO_RESOLUTION_OPTIONS.filter(
-                        (option) =>
-                          (service !== "google_veo" || option.value !== "480p") &&
-                          (service !== "comfyui" || option.value !== "1080p") &&
-                          (option.value !== "768p" || !!openRouterLimits?.resolutions.includes("768p")) &&
-                          (!openRouterLimits || openRouterLimits.resolutions.includes(option.value)),
-                      )}
+                      options={resolutionOptions}
                     />
                   </div>
                 </div>
@@ -5483,12 +5507,12 @@ function VideoGenerationDefaultsPanel({
                 </p>
               </>
             ) : (
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid gap-2 sm:grid-cols-3">
                 <NumberSetting
                   label={localizeUi("ui.connections.videogenerationdefaultspanel.targetDurationSeconds")}
                   value={value.geminiOmni.durationSeconds}
-                  min={1}
-                  max={60}
+                  min={3}
+                  max={15}
                   onCommit={(durationSeconds) => updateGeminiOmni({ durationSeconds })}
                 />
                 <div className="block">
@@ -5503,6 +5527,21 @@ function VideoGenerationDefaultsPanel({
                     options={[
                       { value: "16:9", label: "16:9" },
                       { value: "9:16", label: "9:16" },
+                    ]}
+                  />
+                </div>
+                <div className="block">
+                  <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
+                    {localizeUi("ui.connections.videogenerationdefaultspanel.resolution")}
+                  </span>
+                  <Select
+                    label={localizeUi("ui.connections.videogenerationdefaultspanel.resolution")}
+                    value={value.geminiOmni.resolution}
+                    onChange={(next) => updateGeminiOmni({ resolution: next === "1080p" ? "1080p" : "720p" })}
+                    className="mari-chrome-field mt-1 h-11 w-full px-3 text-xs md:h-9"
+                    options={[
+                      { value: "720p", label: "720p" },
+                      { value: "1080p", label: "1080p" },
                     ]}
                   />
                 </div>
@@ -5669,8 +5708,9 @@ function ChoiceSetting({
 function NumberSetting({
   label,
   value,
-  min,
-  max,
+  min: lowest,
+  max: highest,
+  allowed = [],
   integer = true,
   placeholder,
   onClear,
@@ -5681,6 +5721,8 @@ function NumberSetting({
   value: number | null;
   min: number;
   max: number;
+  /** The only values there are, smallest first, instead of all from `min` to `max`. */
+  allowed?: readonly number[];
   integer?: boolean;
   placeholder?: string;
   /** Given, an emptied field is committed as unset rather than reset. */
@@ -5688,6 +5730,8 @@ function NumberSetting({
   onCommit: (value: number) => void;
 }) {
   const shown = value === null ? "" : String(value);
+  const min = allowed[0] ?? lowest;
+  const max = allowed[allowed.length - 1] ?? highest;
   const [draft, setDraft] = useState(shown);
 
   useEffect(() => {
@@ -5704,7 +5748,7 @@ function NumberSetting({
       setDraft(shown);
       return;
     }
-    const clamped = Math.min(max, Math.max(min, integer ? Math.trunc(parsed) : parsed));
+    const clamped = fitVideoDuration(Math.min(max, Math.max(min, integer ? Math.trunc(parsed) : parsed)), allowed);
     setDraft(String(clamped));
     onCommit(clamped);
   };

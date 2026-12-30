@@ -1,5 +1,6 @@
 import { toastError } from "./error-text";
 import { saveBlobToDevice } from "./file-download";
+import { translate } from "../localization/i18n";
 
 export type DownloadableSprite = {
   url: string;
@@ -12,11 +13,11 @@ export async function downloadSpriteFile(sprite: DownloadableSprite): Promise<vo
   try {
     const response = await fetch(sprite.url);
     if (!response.ok) {
-      throw new Error(`Failed to download ${sprite.expression}`);
+      throw new Error(translate("ui.sprites.downloadFailedNamed", { name: sprite.expression }));
     }
 
     await saveBlobToDevice(await response.blob(), sprite.filename || `${sprite.expression}.png`);
   } catch (error) {
-    toastError(error, "Failed to download sprite.");
+    toastError(error, translate("ui.sprites.downloadFailed"));
   }
 }

@@ -13,6 +13,7 @@ import {
   marinaraCanEquip,
   marinaraGearBonus,
   marinaraItem,
+  marinaraItemIdByName,
   marinaraItemInPlace,
   marinaraItemName,
   marinaraItemPlace,
@@ -21,11 +22,13 @@ import {
   marinaraRollLoot,
   marinaraRollSteal,
   marinaraShopCatalog,
+  marinaraStoryGearFor,
   marinaraTierForLevel,
   type MarinaraEquipment,
   type MarinaraFoeRank,
   type MarinaraItemPlace,
   type MarinaraItemSetting,
+  type MarinaraTier,
 } from "./marinara-items.js";
 import { gameWorldKitFromMetadata, type WorldKit } from "../schemas/world-kit.schema.js";
 import { worldKitArtFamily } from "./world/art-family.js";
@@ -254,16 +257,57 @@ export function marinaraEquipmentForClass(
  * place that sells it (a hamlet the kit's first size, a town its second, a city its last). Every other
  * game's kit is returned as it is, so its market is unchanged. A kit with no money has no market.
  */
-export function marinaraGameWorldKit(metadata: Record<string, unknown> | null | undefined): WorldKit | null {
-  const kit = gameWorldKitFromMetadata(metadata);
-  const setup = (metadata?.gameSetupConfig ?? undefined) as { marinaraClasses?: unknown } | undefined;
-  if (!kit?.money || setup?.marinaraClasses !== true || metadata?.gameRuleset != null) return kit;
+/** The tier of a game's MRPG party: of its members' average level, as its shops stock and story gear
+ *  comes at. */
+export function marinaraGamePartyTier(metadata: Record<string, unknown> | null | undefined): MarinaraTier {
   const cards = Array.isArray(metadata?.gameCharacterCards) ? (metadata!.gameCharacterCards as unknown[]) : [];
   const levels = cards.flatMap((card) => {
     const level = (card as { marinara?: { level?: unknown } } | null)?.marinara?.level;
     return typeof level === "number" && Number.isFinite(level) && level >= 1 ? [level] : [];
   });
-  const level = levels.length ? levels.reduce((sum, value) => sum + value, 0) / levels.length : 1;
+  return marinaraTierForLevel(levels.length ? levels.reduce((sum, value) => sum + value, 0) / levels.length : 1);
+}
+
+/** Whether a game plays on MRPG classes with no ruleset, where gear is the MRPG item tables'. */
+export function marinaraGameUsesMrpgGear(metadata: Record<string, unknown> | null | undefined): boolean {
+  const setup = (metadata?.gameSetupConfig ?? undefined) as { marinaraClasses?: unknown } | undefined;
+  return setup?.marinaraClasses === true && metadata?.gameRuleset == null;
+}
+
+/**
+ * The stacks after the story's new gear became MRPG items: each plain stack in `acquired` whose name
+ * clearly names a weapon, armour piece or accessory (`marinaraStoryGearFor`) takes that item's name at
+ * the party's tier and keeps the story name as its nickname, so the Gear tab can equip it. The same
+ * array when nothing changed, and always for a game that is not on MRPG gear.
+ */
+export function marinaraStoryGearStacks<T extends { id: string; name: string; nickname?: string; item?: string }>(
+  stacks: T[],
+  acquired: ReadonlySet<string>,
+  metadata: Record<string, unknown> | null | undefined,
+): T[] {
+  if (acquired.size === 0 || !marinaraGameUsesMrpgGear(metadata)) return stacks;
+  const place = marinaraGameItemPlace(metadata);
+  const tier = marinaraGamePartyTier(metadata);
+  let changed = false;
+  const next = stacks.map((stack) => {
+    // Already an MRPG item (bought, looted, converted before and only given on): it stays as it is.
+    if (!acquired.has(stack.id) || stack.item || marinaraItemIdByName(stack.name, place)) return stack;
+    const told = (stack.nickname ?? stack.name).trim();
+    const piece = marinaraStoryGearFor(told, tier, place) ?? marinaraStoryGearFor(stack.name, tier, place);
+    if (!piece) return stack;
+    changed = true;
+    const { nickname: _nickname, ...rest } = stack;
+    const keep = told && told.toLowerCase() !== piece.name.toLowerCase();
+    return { ...rest, name: piece.name, ...(keep ? { nickname: told } : {}) } as T;
+  });
+  return changed ? next : stacks;
+}
+
+export function marinaraGameWorldKit(metadata: Record<string, unknown> | null | undefined): WorldKit | null {
+  const kit = gameWorldKitFromMetadata(metadata);
+  const setup = (metadata?.gameSetupConfig ?? undefined) as { marinaraClasses?: unknown } | undefined;
+  if (!kit?.money || setup?.marinaraClasses !== true || metadata?.gameRuleset != null) return kit;
+  const cards = Array.isArray(metadata?.gameCharacterCards) ? (metadata!.gameCharacterCards as unknown[]) : [];
   const wearers = cards.flatMap((card) => {
     const classId = (card as { marinara?: { activeClass?: unknown } } | null)?.marinara?.activeClass;
     return typeof classId === "string" ? [classId] : [];
@@ -272,7 +316,7 @@ export function marinaraGameWorldKit(metadata: Record<string, unknown> | null | 
   const last = Math.max(0, kit.sizes.length - 1);
   const from = { small: 0, town: Math.min(1, last), city: last } as const;
   const taken = new Set((kit.shop ?? []).map((thing) => thing.name.trim().toLowerCase()));
-  const wares = marinaraShopCatalog(marinaraTierForLevel(level), place, wearers).flatMap(({ id, size }) => {
+  const wares = marinaraShopCatalog(marinaraGamePartyTier(metadata), place, wearers).flatMap(({ id, size }) => {
     const marks = marinaraItemPrice(id);
     const name = marinaraItemName(id, place);
     if (marks === null || taken.has(name.toLowerCase())) return [];

@@ -658,7 +658,7 @@ export function RulesetCombatMenu({
                     `border-violet-300/30 bg-violet-500/10 ${ink.body} hover:bg-violet-500/20`,
                   )}
                 >
-                  {t("game.combat.ruleset.store.into", { place: place.label, room: place.room })}
+                  {t("game.combat.ruleset.store.into", { count: place.room, place: place.label, room: place.room })}
                 </button>
               );
             })}
@@ -1635,7 +1635,7 @@ export function RulesetCombatMenu({
                 onClick={() => send(option, step.targets, step.payWith, step.style, step.mode)}
                 className={cn(buttonClass, `border-[var(--primary)]/50 bg-[var(--primary)]/20 ${ink.strong}`)}
               >
-                {t("game.combat.ruleset.target.confirm", { count: step.targets.length })}
+                {t("game.combat.ruleset.target.useOn", { count: step.targets.length })}
               </button>
             )}
             <BackButton ink={ink} onClick={closeStep} label={t("game.combat.ruleset.target.back")} />

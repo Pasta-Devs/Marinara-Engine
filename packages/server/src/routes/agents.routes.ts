@@ -231,17 +231,17 @@ export async function agentsRoutes(app: FastifyInstance) {
   });
 
   app.patch("/import-policy", async (req, reply) => {
-    if (!requirePrivilegedAccess(req, reply, { feature: "Custom Agent imports" })) return;
+    if (!requirePrivilegedAccess(req, reply, { feature: "Custom agent imports" })) return;
     const { enabled } = customAgentImportPolicyUpdateSchema.parse(req.body);
     return setCustomAgentImportsEnabled(app.db, enabled);
   });
 
   app.post("/import", async (req, reply) => {
-    if (!requirePrivilegedAccess(req, reply, { feature: "Custom Agent import" })) return;
+    if (!requirePrivilegedAccess(req, reply, { feature: "Custom agent import" })) return;
     if (!(await getCustomAgentImportPolicy(app.db)).enabled) {
       return reply.status(403).send({
-        error: "Custom Agent imports are disabled",
-        message: "Enable Agent imports in Advanced Settings → Danger Zone first.",
+        error: "Custom agent imports are disabled",
+        message: "Enable agent imports in Advanced settings → Danger zone first.",
       });
     }
     try {
@@ -249,7 +249,7 @@ export async function agentsRoutes(app: FastifyInstance) {
       return storage.create(buildImportedAgentInput(input));
     } catch (error) {
       return reply.status(400).send({
-        error: error instanceof Error ? error.message : "Invalid Agent import",
+        error: error instanceof Error ? error.message : "Invalid agent import",
       });
     }
   });
@@ -594,7 +594,7 @@ export async function agentsRoutes(app: FastifyInstance) {
     } catch (err) {
       if (err instanceof z.ZodError) {
         return reply.status(400).send({
-          error: "Invalid Secret Plot memory patch",
+          error: "Invalid secret plot memory patch",
           issues: err.issues,
         });
       }
@@ -616,7 +616,7 @@ export async function agentsRoutes(app: FastifyInstance) {
 
   /**
    * POST /api/agents/suite/rewrite
-   * Agent Suite AI-assisted edit: rewrite a fragment of stored agent data
+   * Agent suite AI-assisted edit: rewrite a fragment of stored agent data
    * with the user's instruction via a chosen connection. One-shot, non-streaming.
    */
   app.post("/suite/rewrite", async (req) => {

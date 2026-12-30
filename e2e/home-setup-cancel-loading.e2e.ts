@@ -34,7 +34,7 @@ async function launch(page: Page, mode: "conversation" | "roleplay" | "game") {
   const wizard = page.locator(`[data-component="${mode === "game" ? "GameSetupWizard" : "ChatSetupWizard"}"]`);
   await expect(wizard).toBeVisible();
   // The game wizard is a dialog, so a sheet on a phone. The chat wizard is a card in the page.
-  if (mode === "game") await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
+  if (mode === "game") await waitForPickerWindow(page.getByRole("dialog", { name: "New game", exact: true }));
   return { chat, wizard };
 }
 
@@ -79,15 +79,15 @@ test("Home cancel and Skip discard only the untouched new chat in every mode", a
       const { chat, wizard } = await launch(page, mode);
       await wizard.getByRole("button", { name: "Next", exact: true }).click();
       await expect(
-        wizard.getByRole("heading", { name: mode === "conversation" ? "Prompt Preset" : "Pick a Preset", exact: true }),
+        wizard.getByRole("heading", { name: mode === "conversation" ? "Prompt preset" : "Pick a preset", exact: true }),
       ).toBeVisible();
       await wizard.getByRole("button", { name: "Next", exact: true }).click();
       if (mode === "roleplay") {
-        const choices = page.getByRole("dialog", { name: "Configure Preset Variables" });
+        const choices = page.getByRole("dialog", { name: "Configure preset variables" });
         await waitForPickerWindow(choices);
-        await choices.getByRole("button", { name: "Close Configure Preset Variables", exact: true }).click();
+        await choices.getByRole("button", { name: "Close Configure preset variables", exact: true }).click();
       }
-      await expect(wizard.getByRole("heading", { name: "Persona & Characters", exact: true })).toBeVisible();
+      await expect(wizard.getByRole("heading", { name: "Persona & characters", exact: true })).toBeVisible();
       // The character search moved into the CharacterSelect window (#8763); browsing it still picks nothing.
       await wizard.getByRole("button", { name: "Choose a character", exact: true }).click();
       const picker = page.getByRole("dialog", { name: "Characters", exact: true });
@@ -110,7 +110,7 @@ test("Home cancel and Skip discard only the untouched new chat in every mode", a
     const secondCreated = page.waitForResponse(
       (response) => response.request().method() === "POST" && /\/api\/chats\/?$/.test(new URL(response.url()).pathname),
     );
-    await sidebar.getByRole("button", { name: "New Roleplay", exact: true }).click();
+    await sidebar.getByRole("button", { name: "New roleplay", exact: true }).click();
     const secondDraft = (await (await secondCreated).json()) as { id: string };
     await expect.poll(async () => (await page.request.get(`/api/chats/${firstDraft.chat.id}`)).status()).toBe(404);
     expect((await page.request.get(`/api/chats/${secondDraft.id}`)).ok()).toBeTruthy();
@@ -123,7 +123,7 @@ test("Home cancel and Skip discard only the untouched new chat in every mode", a
     }, existingGame.id);
     const existingWizard = page.locator('[data-component="GameSetupWizard"]');
     await expect(existingWizard).toBeVisible();
-    await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
+    await waitForPickerWindow(page.getByRole("dialog", { name: "New game", exact: true }));
     await existingWizard.getByRole("button", { name: "Close setup", exact: true }).click();
     await expect(existingWizard).toHaveCount(0);
     expect((await page.request.get(`/api/chats/${existingGame.id}`)).ok()).toBeTruthy();
@@ -131,10 +131,10 @@ test("Home cancel and Skip discard only the untouched new chat in every mode", a
     const created = page.waitForResponse(
       (response) => response.request().method() === "POST" && /\/api\/chats\/?$/.test(new URL(response.url()).pathname),
     );
-    await sidebar.getByRole("button", { name: "New Game", exact: true }).click();
+    await sidebar.getByRole("button", { name: "New game", exact: true }).click();
     const sidebarChat = (await (await created).json()) as { id: string };
     await expect(existingWizard).toBeVisible();
-    await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
+    await waitForPickerWindow(page.getByRole("dialog", { name: "New game", exact: true }));
     await existingWizard.getByRole("button", { name: "Close setup", exact: true }).click();
     await expect.poll(async () => (await page.request.get(`/api/chats/${sidebarChat.id}`)).status()).toBe(404);
   } finally {
@@ -158,7 +158,7 @@ test("Connections hand-offs leave untouched setup chats eligible for cleanup @de
         queryClient.setQueryData(["connections", "list"], []);
       });
       // #8456 renamed the shortcut and made it open the Add account window over the chat.
-      await wizard.getByRole("button", { name: "Set Up a Provider", exact: true }).click();
+      await wizard.getByRole("button", { name: "Set up a provider", exact: true }).click();
       await expect(wizard).toHaveCount(0);
       const addAccount = page.getByRole("dialog", { name: "Add account", exact: true });
       await addAccount.getByRole("button", { name: "Close Add account", exact: true }).click();
@@ -186,8 +186,8 @@ test("Download Agents hand-off leaves an untouched setup chat eligible for clean
     chatId = chat.id;
     for (let step = 0; step < 3; step += 1) await wizard.getByRole("button", { name: "Next", exact: true }).click();
     await expect(wizard.getByRole("heading", { name: "Automation", exact: true })).toBeVisible();
-    // #8494 turned Download Agents into the Agent Organizer.
-    await wizard.getByRole("button", { name: "Agent Organizer", exact: true }).click();
+    // #8494 turned Download Agents into the Agent organizer.
+    await wizard.getByRole("button", { name: "Agent organizer", exact: true }).click();
     await expect(wizard).toHaveCount(0);
     await page.getByRole("button", { name: "Home", exact: true }).click();
     await expect.poll(async () => (await page.request.get(`/api/chats/${chatId}`)).status()).toBe(404);
@@ -756,11 +756,11 @@ for (const scheduled of [false, true]) {
       await page.goto("/");
       const { chat, wizard } = await launch(page, "conversation");
       chatId = chat.id;
-      for (const heading of ["Prompt Preset", "Persona & Characters", "Automation"]) {
+      for (const heading of ["Prompt preset", "Persona & characters", "Automation"]) {
         await wizard.getByRole("button", { name: "Next", exact: true }).click();
         await expect(wizard.getByRole("heading", { name: heading, exact: true })).toBeVisible();
       }
-      await wizard.getByRole("button", { name: "Start Chatting", exact: true }).click();
+      await wizard.getByRole("button", { name: "Start chatting", exact: true }).click();
       await expect(wizard).toHaveCount(0);
       await closeChatSettings(page);
       const detail = await page.request.get(`/api/chats/${chatId}`);
@@ -787,7 +787,7 @@ for (const scheduled of [false, true]) {
   });
 }
 
-test("successful participant-free Roleplay Apply & Start retires setup before navigation @desktop-only", async ({
+test("successful participant-free Roleplay Apply & start retires setup before navigation @desktop-only", async ({
   page,
 }) => {
   const connection = await seedConnection(page);
@@ -800,8 +800,8 @@ test("successful participant-free Roleplay Apply & Start retires setup before na
     await page.goto("/");
     const { chat, wizard } = await launch(page, "roleplay");
     chatId = chat.id;
-    await wizard.getByRole("button", { name: /^(Use a Profile|Profile)$/ }).click();
-    await wizard.getByRole("button", { name: "Apply & Start", exact: true }).click();
+    await wizard.getByRole("button", { name: /^(Use a profile|Profile)$/ }).click();
+    await wizard.getByRole("button", { name: "Apply & start", exact: true }).click();
     await expect(wizard).toHaveCount(0);
     await closeChatSettings(page);
     await page.getByRole("button", { name: "Home", exact: true }).click();
@@ -835,14 +835,14 @@ test("failed participant-free Roleplay profile application preserves empty-draft
     await page.goto("/");
     const { chat, wizard } = await launch(page, "roleplay");
     chatId = chat.id;
-    await wizard.getByRole("button", { name: /^(Use a Profile|Profile)$/ }).click();
+    await wizard.getByRole("button", { name: /^(Use a profile|Profile)$/ }).click();
     await page.route("**/api/chat-presets/*/apply/*", (route) =>
       route.fulfill({ status: 503, json: { error: "Fixture failure" } }),
     );
     const failed = page.waitForResponse(
       (response) => response.request().method() === "POST" && response.url().includes(`/apply/${chatId}`),
     );
-    await wizard.getByRole("button", { name: "Apply & Start", exact: true }).click();
+    await wizard.getByRole("button", { name: "Apply & start", exact: true }).click();
     expect((await failed).status()).toBe(503);
     await expect(wizard).toHaveCount(0);
     await closeChatSettings(page);
@@ -901,7 +901,7 @@ test("successful participant-free Roleplay Start keeps an automatically configur
         }, chatId),
       )
       .toBeNull();
-    for (const heading of ["Pick a Preset", "Persona & Characters", "Attach Lorebooks", "Enable Agents"]) {
+    for (const heading of ["Pick a preset", "Persona & characters", "Attach lorebooks", "Enable agents"]) {
       await wizard.getByRole("button", { name: "Next", exact: true }).click();
       await expect(wizard.getByRole("heading", { name: heading, exact: true })).toBeVisible();
     }

@@ -228,6 +228,7 @@ export function RulesetTurnOrder({
             // only on the classic status list).
             combatant.legendary
               ? t("game.combat.ruleset.status.legendary", {
+                  count: combatant.legendary.max,
                   points: combatant.legendary.points,
                   max: combatant.legendary.max,
                 })

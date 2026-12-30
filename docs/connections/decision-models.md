@@ -4,7 +4,7 @@ A decision model is a small model that answers short questions about your chat f
 
 Marinara uses the decision model's answers to decide what to do, and never posts them in the chat. See [What a decision model can answer](#what-a-decision-model-can-answer) for the kinds of questions and examples.
 
-Our advice: leave it on **None** if you are unsure. If you want decisions, use the Built-in model you may already have, or a chat model on a server you already run. Both cost nothing extra.
+Our advice: leave it on **None** if you are unsure. If you want decisions, use the built-in model you may already have, or a chat model on a server you already run. Both cost nothing extra.
 
 ## Choose a decision model
 
@@ -18,7 +18,7 @@ Before you start, see [Which one to pick](#which-one-to-pick).
    - Your accounts are under them: hosted, or a chat model on a server you already run. Marinara tests an account's model when you pick it from that account's list, and uses it only if it passes.
 
    Click an account on the left to browse its models. A NanoGPT, OpenRouter, or Google Gemini account lists its own decision models first, under **Decision models**, and its chat models below them, under **Chat models**. A Google Gemini account lists only its decision models, since its chat models cannot answer decisions. A decision model you picked earlier shows above **Starred**, with its account's name under it. Marinara does not test it again when you pick it there.
-4. To test it, click the sliders icon (**Decision settings**) on the row and click **Test**. That button shows for the Built-in model entries. For a decision model from an account, open **Edit model** on it and click **Test provider**.
+4. To test it, click the sliders icon (**Decision settings**) on the row and click **Test**. That button shows for the built-in model entries. For a decision model from an account, open **Edit model** on it and click **Test provider**.
 
 A passing test shows the probability of yes and how long the answer took. For a model on your computer it also says whether log-probabilities were available and whether the model answers directly. Log-probabilities are the model's confidence numbers for each word it could write. The test sends a fixed sample, not your chat.
 
@@ -28,7 +28,7 @@ Models that cannot answer right now are not in the list. Choosing **None** turns
 
 ### Which one to pick
 
-- **A model you already run in the Built-in model.** Costs nothing extra. Best for most people who use the Built-in model.
+- **A model you already run in the built-in model.** Costs nothing extra. Best for most people who use the built-in model.
 - **A chat model on your own server** (Ollama, LM Studio, llama.cpp, or another OpenAI-compatible server). Costs nothing extra. Good when your model runs outside Marinara, so it is not loaded twice.
 - **A hosted decision model** (TypeSafe, OpenRouter, NanoGPT, or Google Gemini). Billed per request, and one turn can make several. A NanoGPT subscription includes some decision models, and OpenRouter lists some free ones. Good for phones and computers that run no local model.
 - **The Built-in decision model.** A purpose-built decision model that Marinara downloads and runs beside your chat model, with its own disk space and memory. Most of them run on almost any computer, some on the processor alone. The only choice that can look at pictures and clips. See [Let Marinara install a decision model](#let-marinara-install-a-decision-model).
@@ -37,13 +37,13 @@ If you already run a local model, try it first, and test turns from your own cha
 
 Jev and Open-Jev are different models. Jev is TypeSafe's hosted model, available directly or through OpenRouter. [Open-Jev](https://huggingface.co/ZefanCai/Open-Jev-2B) is a separately published model built on Qwen, which Marinara can run locally. The Open-Jev tests do not measure hosted Jev.
 
-On Android (Termux), only JevK5 and Liquid d1 are offered as the **Built-in decision model**, and a phone's processor can be too slow for them. A hosted account is the practical choice, for example Jev through OpenRouter. See [Set up a Decision account](#set-up-a-decision-account).
+On Android (Termux), only JevK5 and Liquid d1 are offered as the **Built-in decision model**, and a phone's processor can be too slow for them. A hosted account is the practical choice, for example Jev through OpenRouter. See [Set up a decision account](#set-up-a-decision-account).
 
-Write presets, cards, and agents for "a decision model", never "requires Jev". A statement that asks for pictures still works with a model that reads only text: it gets the text alone. They use the same statement syntax with any model, but models can give different answers. When you import content that uses decisions, including custom agents and Agent Organizer installs, Marinara shows a notice that links here. Restoring a whole profile ZIP does not show it.
+Write presets, cards, and agents for "a decision model", never "requires Jev". A statement that asks for pictures still works with a model that reads only text: it gets the text alone. They use the same statement syntax with any model, but models can give different answers. When you import content that uses decisions, including custom agents and Agent organizer installs, Marinara shows a notice that links here. Restoring a whole profile ZIP does not show it.
 
-## Use the Built-in model
+## Use the built-in model
 
-If you have the Built-in model downloaded, you can use it for decisions with no account and no cost. See [Built-in Model Setup](local-model.md).
+If you have the built-in model downloaded, you can use it for decisions with no account and no cost. See [Built-in Model Setup](local-model.md).
 
 1. Click **Decision** on the **Jobs** tab.
 2. Pick **Built-in model** (or **Built-in model (utility)** if you have one).
@@ -70,7 +70,7 @@ If your chat model runs in Ollama, LM Studio, llama.cpp, or another OpenAI-compa
 1. Click **Decision** on the **Jobs** tab. The picker lists the models of every account, including your chat model. Click it. Or click **⋯** on the model, choose **Use for…** → **Decision**, then click **Test decision** and **Done**.
 2. Marinara tests the model and uses it only if the server returns log-probabilities. If it does not, the row says **No log-probabilities** or shows the error, and nothing changes.
 
-Marinara asks this model the same way it asks the Built-in model: one yes-or-no word per statement. Statements are sent one at a time, because Marinara cannot know how many requests your server handles at once. **Thinking** is always **Auto** for an account. A server on another computer needs `PROVIDER_LOCAL_URLS_ENABLED`. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md).
+Marinara asks this model the same way it asks the built-in model: one yes-or-no word per statement. Statements are sent one at a time, because Marinara cannot know how many requests your server handles at once. **Thinking** is always **Auto** for an account. A server on another computer needs `PROVIDER_LOCAL_URLS_ENABLED`. See [Connecting a Local or Self-Hosted Model](local-self-hosted.md).
 
 ## Let Marinara install a decision model
 
@@ -84,7 +84,7 @@ To download and turn one on, see [Install the Built-in decision model](local-mod
 
 | Model | Download | Reads | Languages | Runs on |
 | --- | --- | --- | --- | --- |
-| **JevK5 4B** | About 2.7 GB | Text | English | Almost any computer: NVIDIA, AMD, Intel or Apple graphics, or the processor alone. Uses the same runtime as the Built-in model. |
+| **JevK5 4B** | About 2.7 GB | Text | English | Almost any computer: NVIDIA, AMD, Intel or Apple graphics, or the processor alone. Uses the same runtime as the built-in model. |
 | **JevK5 2B** | About 2 GB | Text | English | Same as 4B. Faster on a processor or a small graphics card, a little less accurate. |
 | **Liquid d1 3B** | About 2.3 GB | Text, pictures | 16, including Japanese, Chinese, Korean, German, Spanish and Russian | Almost any computer. The pick for chats that are not in English. Free for people and for companies under $10 million a year in revenue. |
 | **Valen-Decision 1.5 4B** | About 5.8 GB | Text, pictures | 8 checked | Linux on a 64-bit Intel or AMD processor, on the processor only. |
@@ -96,9 +96,9 @@ To download and turn one on, see [Install the Built-in decision model](local-mod
 
 On 20 roleplay turns in 8 languages, JevK5 4B, Liquid d1 and Valen-Decision 1.5 4B answered all 20 correctly. Pick Liquid d1 if you are unsure, or Valen's full release if you want clips read.
 
-## Set up a Decision account
+## Set up a decision account
 
-A hosted Decision account sends the selected recent messages and statements to the service and can cost money. Smart response order also sends a [character roster](#what-the-model-sees).
+A hosted decision account sends the selected recent messages and statements to the service and can cost money. Smart response order also sends a [character roster](#what-the-model-sees).
 
 1. Click **Connections** in the top bar, then click **Add**.
 2. Click **Decision** in the type chips, then click **TypeSafe** or **Own decision server**. For NanoGPT, see [Through NanoGPT](#through-nanogpt). For OpenRouter or Google Gemini, see [Through OpenRouter or Google Gemini](#through-openrouter-or-google-gemini).
@@ -118,7 +118,7 @@ A decision model has these fields. Click the model in the panel to open **Edit m
 | **API key source** | **Enter a separate key (optional for local servers)** or **Use key from …** another account. Linked keys follow later key changes. A custom System One or OpenAI-compatible model can borrow a custom chat account's key only when both addresses have the same scheme, host, and port. |
 | **Recent-message token budget** | How many estimated tokens of chat to send. 1 to 30,000. Default 30,000 for TypeSafe, OpenRouter, NanoGPT, and Google Gemini, and 3,500 for custom servers. A decision model from a NanoGPT, OpenRouter, or Google Gemini account with a smaller input limit gets three quarters of it instead. Marinara drops older messages first, then trims the oldest part of the newest message. A rejected or over-budget request gives no answer. |
 | **Time limit (seconds)** | How long to wait for each statement during chats. 0.5 to 30. Default 1.5, or 4 for NanoGPT and for an OpenAI-compatible chat model. See [Time limits](#time-limits). |
-| **Custom Request Headers** | Extra headers sent with every decision request, as a JSON object, for example `{"x-billing-mode": "paygo"}`. Not for keys: authentication headers are rejected. |
+| **Custom request headers** | Extra headers sent with every decision request, as a JSON object, for example `{"x-billing-mode": "paygo"}`. Not for keys: authentication headers are rejected. |
 
 TypeSafe sends to `https://api.typesafe.ai`. You can replace its **Base URL** with another server that runs TypeSafe's API, without `/v1/systemone`. It still needs your TypeSafe key, which goes to that server. **Custom System One endpoint** accepts a System One server you run, such as Open-Jev or [Strands decider](#run-strands-decider-yourself). Enter its address without `/v1/systemone`. A chat model server such as Ollama does not speak System One. For it, see [On a server you already run](#on-a-server-you-already-run).
 
@@ -132,7 +132,7 @@ NanoGPT lists its own decision models, such as Jev Latest, and answers them at i
 
 Decision models are left out of every chat model list, since they cannot chat.
 
-By default, NanoGPT decides whether a request uses your subscription or your balance. To always use the balance, open **Edit model** on the decision model and enter `{"x-billing-mode": "paygo"}` in **Custom Request Headers**.
+By default, NanoGPT decides whether a request uses your subscription or your balance. To always use the balance, open **Edit model** on the decision model and enter `{"x-billing-mode": "paygo"}` in **Custom request headers**.
 
 ### Through OpenRouter or Google Gemini
 
@@ -150,16 +150,16 @@ A standalone **OpenRouter** decision account made in **Add** keeps working. It a
 
 Some hosted services answer slower than 1.5 seconds at times, which makes decisions look randomly broken. Test a few times and set the limit above the slowest answer. Statements asked before the reply, such as a preset's decisions or an activation question for an agent that runs before the reply, can hold up the reply for up to that long each.
 
-Deleting an account whose key is used for decisions shows a warning. The Decision account then needs relinking, and until then decisions give no answer. Imported connection files never contain API keys or borrowed account links, so restore them by hand.
+Deleting an account whose key is used for decisions shows a warning. The decision account then needs relinking, and until then decisions give no answer. Imported connection files never contain API keys or borrowed account links, so restore them by hand.
 
 ## Where Marinara uses it
 
-- [Activation questions](../agents/custom-agents.md#activation-questions) decide whether a custom agent runs. Without an answer: the question does not stop the agent from running. Keywords and **Trigger Cadence** still apply.
+- [Activation questions](../agents/custom-agents.md#activation-questions) decide whether a custom agent runs. Without an answer: the question does not stop the agent from running. Keywords and **Trigger cadence** still apply.
 - [Prompt statements](../prompts/conditional-prompts.md#asking-the-decision-model) choose text when a chat or agent prompt is built. Without an answer: the decision reads as no, so a decision block uses its `{{else}}` branch if there is one.
 - [Lorebook Decision fields](../lorebooks/entries.md#decision-activation) check Require or Trigger during the lorebook scan. Without an answer: a Require entry cannot newly activate, and the Trigger statement does not activate an entry. An entry that **Sticky** is already keeping active stays active, and a Trigger entry can still activate by its keys.
 - [Smart response order](../chats/group-chats.md#response-order-individual-only) scores who speaks next in a group chat, if turned on. Without an answer: smart order makes its usual AI call.
 - [Automate active characters](../chats/group-chats.md#automate-active-characters-merged-only) asks who is in the scene before each reply in a Merged Roleplay group, if set to **Decision model**. Without an answer: if no character gets an answer, Marinara uses the Character Tracker's last scene, or keeps the current list.
-- [Advanced Memory Recall](../agents/advanced-memory.md#optional-decision-model) can use its own decision model for Roleplay scene boundaries and memory selection. Turn on **Use Decision model** in that chat's Advanced Memory settings. Without an answer: failed decisions fall back to ordinary recall or scene checks. Summaries still use the Helper model.
+- [Advanced Memory Recall](../agents/advanced-memory.md#optional-decision-model) can use its own decision model for Roleplay scene boundaries and memory selection. Turn on **Use decision model** in that chat's advanced memory settings. Without an answer: failed decisions fall back to ordinary recall or scene checks. Summaries still use the helper model.
 
 - [Features that look at pictures](#features-that-look-at-pictures) check new pictures, skip repeats, reuse backgrounds and flag sprite faces, if turned on. They need a decision model that reads pictures.
 
@@ -171,11 +171,11 @@ These need a built-in decision model that reads pictures (Liquid d1, Valen or Wi
 
 | Feature | Where | What it does |
 | --- | --- | --- |
-| **Picture check** | **Chat Settings → Agents → Illustrator** | Looks at each new Illustrator picture and selfie, and checks that it shows what was asked. A selfie is also compared with the character's avatar. **Make another if it doesn't match** draws once more after a miss. **Always make two, keep the better** draws two and keeps the one that matches better. Each extra picture costs another image generation. |
+| **Picture check** | **Chat settings → Agents → Illustrator** | Looks at each new Illustrator picture and selfie, and checks that it shows what was asked. A selfie is also compared with the character's avatar. **Make another if it doesn't match** draws once more after a miss. **Always make two, keep the better** draws two and keeps the one that matches better. Each extra picture costs another image generation. |
 | **Also check** | Under **Picture check** | Your own checks, one per line, up to 6, such as `Kaelen has short red hair`. Start a line with `not:` for something the picture must not show, such as `not: The picture has writing or a watermark`. |
 | **Skip a picture the newest one already shows** | Illustrator card | Before drawing, compares the newest picture in the chat with what is about to be drawn, and skips it when it would show the same scene again. Pictures you ask for are always made. |
 | **Reuse a library background that looks like the place** | Illustrator card | When no background in your library is named for a new place, looks at up to 4 that share words with it and shows one that matches, instead of painting a new one. See [Check pictures with a decision model](../media/illustrator-agent.md#check-pictures-with-a-decision-model). |
-| **Flag faces that don't match their expression** | **Generate Sprites** window, expressions only | Looks at each face after it is drawn and marks any that may not show its expression, so you can untick or redraw it. See [Generate sprites with AI](../characters/sprites.md#generate-sprites-with-ai). |
+| **Flag faces that don't match their expression** | **Generate sprites** window, expressions only | Looks at each face after it is drawn and marks any that may not show its expression, so you can untick or redraw it. See [Generate sprites with AI](../characters/sprites.md#generate-sprites-with-ai). |
 
 A check that cannot run, because the model is off, slow or fails, counts as a pass: the picture is kept as it was made.
 
@@ -212,7 +212,7 @@ Other lists that work well: the kind of scene (`combat`, `dialogue`, `exploratio
 
 ### A score
 
-Some features use the number itself instead of a yes or no. [Smart response order](../chats/group-chats.md#response-order-individual-only) scores how likely each character is to speak next and picks the highest. [Advanced Memory](../agents/advanced-memory.md#optional-decision-model) scores how relevant each past scene is. Peek Prompt's **Test decisions** shows the score of every statement, which helps you choose a threshold. See [Testing decision statements](../chats/peek-prompt.md#testing-decision-statements).
+Some features use the number itself instead of a yes or no. [Smart response order](../chats/group-chats.md#response-order-individual-only) scores how likely each character is to speak next and picks the highest. [Advanced memory](../agents/advanced-memory.md#optional-decision-model) scores how relevant each past scene is. Peek prompt's **Test decisions** shows the score of every statement, which helps you choose a threshold. See [Testing decision statements](../chats/peek-prompt.md#testing-decision-statements).
 
 ### Pictures and clips
 
@@ -243,7 +243,7 @@ Any model can answer wrongly, and correct yes answers can sit close to the thres
 ## Troubleshooting
 
 - **The test fails.** The message says why: the key was rejected, the service is limiting requests, the built-in model is not running, the decision model is not installed, the model did not answer yes or no, or it ran out of time.
-- **An account shows no Decision models in the picker.** Its saved model list is older than its decision models. Click the refresh button next to the account's name in the picker.
+- **An account shows no decision models in the picker.** Its saved model list is older than its decision models. Click the refresh button next to the account's name in the picker.
 - **The server has no such endpoint.** The Decision source does not match the server. **Custom System One endpoint** is only for System One servers such as Open-Jev. Connect Ollama, LM Studio, and other chat model servers as usual, then see [On a server you already run](#on-a-server-you-already-run).
 - **The answer was over the time limit, or decisions work only some of the time.** The service is slower than the **Time limit** at times. Test a few times and raise the limit above the slowest answer.
 - **An agent with an activation question runs every turn.** No decision model is set or it is not answering, so the agent runs as if it had no question. Run a test.
@@ -254,14 +254,14 @@ Any model can answer wrongly, and correct yes answers can sit close to the thres
 - **A model says it cannot run here.** The reason under the list names what is missing, such as a processor feature, a graphics card generation or a library. Pick another model; Liquid d1 and JevK5 run on almost any computer.
 - **Automate active characters follows the Character Tracker.** The model did not answer for every character, it thinks first and **Also gate agents that run before the reply** is off, or the cast is too big for the model's input even by name.
 
-To see decision scores and outputs during generation, turn on Debug Mode or set the log level to debug. See [Logging levels](../CONFIGURATION.md#logging-levels). To test your own statements without generating a reply, open **Peek Prompt → Decision diagnostics → Test decisions**. Explicit tests call the selected model and can cost money on a hosted service. See [Testing decision statements](../chats/peek-prompt.md#testing-decision-statements).
+To see decision scores and outputs during generation, turn on Debug mode or set the log level to debug. See [Logging levels](../CONFIGURATION.md#logging-levels). To test your own statements without generating a reply, open **Peek prompt → Decision diagnostics → Test decisions**. Explicit tests call the selected model and can cost money on a hosted service. See [Testing decision statements](../chats/peek-prompt.md#testing-decision-statements).
 
 ## What the model sees
 
 For activation questions and prompt and lorebook statements, the model gets the statement and the recent messages as saved in the chat. It does not get your preset, character card, persona, lorebook entries (Constant ones too), summaries, or agent output. Text placed between messages, such as an entry set to **@ Depth**, is left out too. A statement that depends on one of those must state the fact itself.
 
 - Prompt and lorebook statements, Smart response order, and Automate active characters read the last 5 messages. This number is fixed.
-- Activation questions read the agent's **Scan Depth**, 5 by default.
+- Activation questions read the agent's **Scan depth**, 5 by default.
 - Each message carries its speaker's name. Messages hidden from the AI are left out.
 - A check that runs after the reply, such as a post-processing agent's question, also sees the reply that was written.
 - Macros in the statement are filled in first, so `{{char}}` arrives as the character's name.
@@ -273,7 +273,7 @@ For activation questions and prompt and lorebook statements, the model gets the 
 
 A hosted decision service receives these rosters as well as the messages.
 
-**Advanced Memory** uses its own per-chat decision model and not the last-5 rule. Scene checks read the relevant transcript window. Recall sends recent conversation text and up to 24 shortlisted archived recaps (more if **Maximum recalled scenes** is higher), then original messages from the scenes the model chose, after character access checks. Hosted services receive these texts, sometimes in several batches. Each recall pass normally gets 10 to 25 seconds, sized to the model's speed. Both passes share 40 seconds per reply, so a pass can get less than 10 seconds. Memories with no answer in time fall back to ordinary recall. See [Optional Decision model](../agents/advanced-memory.md#optional-decision-model).
+**Advanced memory** uses its own per-chat decision model and not the last-5 rule. Scene checks read the relevant transcript window. Recall sends recent conversation text and up to 24 shortlisted archived recaps (more if **Maximum recalled scenes** is higher), then original messages from the scenes the model chose, after character access checks. Hosted services receive these texts, sometimes in several batches. Each recall pass normally gets 10 to 25 seconds, sized to the model's speed. Both passes share 40 seconds per reply, so a pass can get less than 10 seconds. Memories with no answer in time fall back to ordinary recall. See [Optional decision model](../agents/advanced-memory.md#optional-decision-model).
 
 ## Thresholds
 
@@ -303,9 +303,9 @@ Decision requests stop when you cancel a generation.
 
 These settings are in **Decision settings**, behind the sliders icon:
 
-- **Also use it to pick who speaks in Smart response order** is off by default. See [Group Chats](../chats/group-chats.md#response-order-individual-only).
+- **Also use it to pick who speaks when Response order is Smart** is off by default. See [Group chats](../chats/group-chats.md#response-order-individual-only).
 - **Decision statements per turn** limits prompt and lorebook statement planning. Default 32, up to 255. The allowance applies at several stages and is not a single cap on all requests or spending in a turn. Agent activation questions and Smart response order are separate. See [Limits and cost](../prompts/conditional-prompts.md#limits-and-cost).
-- **Also gate agents that run before the reply** and **Thinking** show for the Built-in model entries that can think. The **Built-in decision model** never reasons, so it has neither.
+- **Also gate agents that run before the reply** and **Thinking** show for the built-in model entries that can think. The **Built-in decision model** never reasons, so it has neither.
 
 ## Run Strands decider yourself
 
@@ -329,6 +329,6 @@ Its probabilities are calibrated, so the default 0.5 threshold suits it, unlike 
 
 - [Creating Custom Agents](../agents/custom-agents.md)
 - [Conditional Prompts](../prompts/conditional-prompts.md)
-- [Group Chats](../chats/group-chats.md)
+- [Group chats](../chats/group-chats.md)
 - [Built-in Model Setup](local-model.md)
 - [Connecting to an AI Provider](connecting-to-a-provider.md)

@@ -858,7 +858,7 @@ export function StoryboardAgentSettingsPanel({
                     {localizeUi("ui.agents.storyboard.roleplayRunInterval")}
                   </span>
                   <span className="mt-0.5 block text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
-                    {localizeUi("ui.agents.storyboard.roleplayRunIntervalDescription")}
+                    {localizeUi("ui.agents.storyboard.roleplayRunIntervalHelp")}
                   </span>
                 </span>
                 <DraftNumberInput

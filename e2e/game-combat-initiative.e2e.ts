@@ -190,7 +190,7 @@ for (const turnOrder of ["initiative", "side"] as const) {
       }
       await page.screenshot({ path: testInfo.outputPath("tactical-toolbar-clear.png"), animations: "disabled" });
       if (turnOrder === "side") {
-        await expect(battle.getByText("Player Phase")).toBeVisible({ timeout: 40_000 });
+        await expect(battle.getByText("Player phase")).toBeVisible({ timeout: 40_000 });
         await expect(order).toHaveCount(0);
         // In a window nobody uses the board holds still, and the range and the scout who can act still stand out.
         const loops = () =>

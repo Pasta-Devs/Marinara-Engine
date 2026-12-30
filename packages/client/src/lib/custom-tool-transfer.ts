@@ -297,7 +297,8 @@ export async function importCustomToolEntries(
       if (prepared.review) reviews.push(prepared.review);
     } catch (error) {
       const { name } = prepared.config;
-      const reason = error instanceof Error ? error.message : `Failed to import ${name}`;
+      const reason =
+        error instanceof Error ? error.message : translate("ui.panels.functionssection.importFailed", { name });
       failed.push(translate("ui.panels.regexsection.importEntryFailed", { number, name, error: reason }));
     }
   }

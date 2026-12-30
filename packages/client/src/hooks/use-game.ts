@@ -54,6 +54,7 @@ import type {
   WorldWalk,
 } from "@marinara-engine/shared";
 import { isJsonRecord } from "@marinara-engine/shared";
+import { translate } from "../localization/i18n";
 
 // Query Keys
 
@@ -251,12 +252,7 @@ export function useCreateGame() {
           ? err.payload.code
           : null;
       const layerRefusal = code ? RULESET_LAYER_REFUSAL_KEYS[code] : undefined;
-      toast.error(
-        layerRefusal
-          ? t(layerRefusal)
-          : err.message || "Failed to create game. Check the selected connection and try again.",
-        { duration: 10000 },
-      );
+      toast.error(layerRefusal ? t(layerRefusal) : err.message || t("game.session.createFailed"), { duration: 10000 });
     },
   });
 }
@@ -328,10 +324,10 @@ export function useGameSetup() {
       }
       console.error("[gameSetup] Error:", err);
       if (isJsonRepairApiError(err)) {
-        toast.info("The model response needs a quick JSON repair before it can be applied.", { duration: 8000 });
+        toast.info(t("game.session.jsonNeedsRepair"), { duration: 8000 });
         return;
       }
-      toast.error(err.message || "Game setup failed. Try again or use a different model.", { duration: 10000 });
+      toast.error(err.message || t("game.session.setupFailed"), { duration: 10000 });
     },
   });
   const cancel = useCallback(() => {
@@ -388,7 +384,7 @@ export function useStartSession() {
     mutationFn: (data: { gameId: string; sourceChatId?: string; connectionId?: string }) =>
       postGameStream<StartSessionResponse>("/game/session/start", data, t("game.request.connectionClosed")),
     onMutate: (variables) => {
-      toast.loading("Starting the next session and generating recap...", {
+      toast.loading(t("game.session.starting"), {
         id: `game-session-start:${variables.gameId}`,
       });
     },
@@ -410,7 +406,7 @@ export function useStartSession() {
         chatStore.setActiveChatId(sessionChat.id);
         chatStore.setActiveChat(sessionChat);
       }
-      toast.success(`Session ${res.sessionNumber} is ready.`, {
+      toast.success(t("game.session.ready", { number: res.sessionNumber }), {
         id: `game-session-start:${variables.gameId}`,
       });
       qc.invalidateQueries({ queryKey: chatKeys.list() });
@@ -419,7 +415,7 @@ export function useStartSession() {
     },
     onError: (err, variables) => {
       console.error("[startSession] Error:", err);
-      toast.error(err.message || "Failed to start the next session.", {
+      toast.error(err.message || t("game.session.startFailed"), {
         id: `game-session-start:${variables.gameId}`,
       });
     },
@@ -439,13 +435,13 @@ export function useConcludeSession() {
       ),
     onMutate: (variables) => {
       console.info("[game/session/conclude] Starting conclude request", variables);
-      toast.loading("Ending session and generating summary...", {
+      toast.loading(t("game.session.ending"), {
         id: `game-session-conclude:${variables.chatId}`,
       });
     },
     onSuccess: (_, variables) => {
       console.info("[game/session/conclude] Conclude request completed", variables);
-      toast.success("Session concluded.", {
+      toast.success(t("game.session.concluded"), {
         id: `game-session-conclude:${variables.chatId}`,
       });
       qc.invalidateQueries({ queryKey: chatKeys.detail(variables.chatId) });
@@ -462,13 +458,13 @@ export function useConcludeSession() {
     onError: (err, variables) => {
       console.error("[game/session/conclude] Error:", err);
       if (isJsonRepairApiError(err)) {
-        toast.info("Review the generated session JSON before applying it.", {
+        toast.info(t("game.session.reviewSummaryJson"), {
           id: `game-session-conclude:${variables.chatId}`,
           duration: 8000,
         });
         return;
       }
-      toast.error(err.message || "Failed to end session.", {
+      toast.error(err.message || t("game.session.endFailed"), {
         id: `game-session-conclude:${variables.chatId}`,
       });
     },
@@ -487,12 +483,12 @@ export function useRegenerateSessionConclusion() {
         t("game.request.connectionClosed"),
       ),
     onMutate: (variables) => {
-      toast.loading(`Regenerating session ${variables.sessionNumber} conclusion...`, {
+      toast.loading(t("game.session.regeneratingConclusion", { number: variables.sessionNumber }), {
         id: `game-session-regenerate:${variables.chatId}:${variables.sessionNumber}`,
       });
     },
     onSuccess: (_, variables) => {
-      toast.success(`Session ${variables.sessionNumber} conclusion regenerated.`, {
+      toast.success(t("game.session.conclusionRegenerated", { number: variables.sessionNumber }), {
         id: `game-session-regenerate:${variables.chatId}:${variables.sessionNumber}`,
       });
       qc.invalidateQueries({ queryKey: chatKeys.detail(variables.chatId) });
@@ -501,13 +497,13 @@ export function useRegenerateSessionConclusion() {
     onError: (err, variables) => {
       console.error("[game/session/regenerate-conclusion] Error:", err);
       if (isJsonRepairApiError(err)) {
-        toast.info("Review the regenerated session JSON before applying it.", {
+        toast.info(t("game.session.reviewConclusionJson"), {
           id: `game-session-regenerate:${variables.chatId}:${variables.sessionNumber}`,
           duration: 8000,
         });
         return;
       }
-      toast.error(err.message || "Failed to regenerate session conclusion.", {
+      toast.error(err.message || t("game.session.regenerateConclusionFailed"), {
         id: `game-session-regenerate:${variables.chatId}:${variables.sessionNumber}`,
       });
     },
@@ -526,12 +522,12 @@ export function useRegenerateSessionLorebook() {
         t("game.request.connectionClosed"),
       ),
     onMutate: (variables) => {
-      toast.loading(`Regenerating session ${variables.sessionNumber} lorebook...`, {
+      toast.loading(t("game.session.regeneratingLorebook", { number: variables.sessionNumber }), {
         id: `game-session-lorebook:${variables.chatId}:${variables.sessionNumber}`,
       });
     },
     onSuccess: (result, variables) => {
-      toast.success(`Lorebook updated with ${result.entryCount} entr${result.entryCount === 1 ? "y" : "ies"}.`, {
+      toast.success(t("game.session.lorebookUpdated", { count: result.entryCount }), {
         id: `game-session-lorebook:${variables.chatId}:${variables.sessionNumber}`,
       });
       qc.invalidateQueries({ queryKey: chatKeys.detail(variables.chatId) });
@@ -543,12 +539,12 @@ export function useRegenerateSessionLorebook() {
     onError: (err, variables) => {
       console.error("[game/session/regenerate-lorebook] Error:", err);
       if (isJsonRepairApiError(err)) {
-        toast.info("Review the generated lorebook JSON before applying it.", {
+        toast.info(t("game.session.reviewLorebookJson"), {
           id: `game-session-lorebook:${variables.chatId}:${variables.sessionNumber}`,
         });
         return;
       }
-      toast.error(err.message || "Failed to regenerate session lorebook.", {
+      toast.error(err.message || t("game.session.regenerateLorebookFailed"), {
         id: `game-session-lorebook:${variables.chatId}:${variables.sessionNumber}`,
       });
       qc.invalidateQueries({ queryKey: chatKeys.detail(variables.chatId) });
@@ -568,7 +564,7 @@ export function useUpdateCampaignProgression() {
         t("game.request.connectionClosed"),
       ),
     onMutate: (variables) => {
-      toast.loading(`Updating plot arcs from session ${variables.sessionNumber}...`, {
+      toast.loading(t("game.session.updatingPlotArcs", { number: variables.sessionNumber }), {
         id: `game-campaign-progression:${variables.chatId}:${variables.sessionNumber}`,
       });
       return { metadataVersion: captureChatMetadataVersion(variables.chatId) };
@@ -577,7 +573,7 @@ export function useUpdateCampaignProgression() {
       const guardedChat = guardServerChatSnapshot(qc, res.sessionChat, context?.metadataVersion ?? 0);
       qc.setQueryData(chatKeys.detail(res.sessionChat.id), guardedChat);
       syncActiveChatIfCurrent(guardedChat);
-      toast.success(`Plot arcs updated from session ${variables.sessionNumber}.`, {
+      toast.success(t("game.session.plotArcsUpdated", { number: variables.sessionNumber }), {
         id: `game-campaign-progression:${variables.chatId}:${variables.sessionNumber}`,
       });
       qc.invalidateQueries({ queryKey: chatKeys.detail(res.sessionChat.id) });
@@ -587,13 +583,13 @@ export function useUpdateCampaignProgression() {
     onError: (err, variables) => {
       console.error("[game/session/update-campaign-progression] Error:", err);
       if (isJsonRepairApiError(err)) {
-        toast.info("Review the generated plot JSON before applying it.", {
+        toast.info(t("game.session.reviewPlotJson"), {
           id: `game-campaign-progression:${variables.chatId}:${variables.sessionNumber}`,
           duration: 8000,
         });
         return;
       }
-      toast.error(err.message || "Failed to update plot arcs.", {
+      toast.error(err.message || t("game.session.updatePlotArcsFailed"), {
         id: `game-campaign-progression:${variables.chatId}:${variables.sessionNumber}`,
       });
     },
@@ -622,14 +618,14 @@ export function useRecruitPartyMember() {
       qc.invalidateQueries({ queryKey: chatKeys.detail(variables.chatId) });
       qc.invalidateQueries({ queryKey: chatKeys.list() });
       if (res.added) {
-        toast.success(`${res.characterName} joined the party.`);
+        toast.success(translate("game.party.joined", { name: res.characterName }));
       } else if (res.cardCreated) {
-        toast.success(`${res.characterName}'s party card was created.`);
+        toast.success(translate("game.party.cardCreated", { name: res.characterName }));
       }
     },
     onError: (err) => {
       console.error("[recruitPartyMember] Error:", err);
-      toast.error(err.message || "Failed to recruit party member.");
+      toast.error(err.message || translate("game.party.recruitFailed"));
     },
   });
 }
@@ -669,12 +665,12 @@ export function useRemovePartyMember() {
       qc.invalidateQueries({ queryKey: chatKeys.detail(variables.chatId) });
       qc.invalidateQueries({ queryKey: chatKeys.list() });
       if (res.removed) {
-        toast.success(`${res.characterName} left the party.`);
+        toast.success(translate("game.party.left", { name: res.characterName }));
       }
     },
     onError: (err) => {
       console.error("[removePartyMember] Error:", err);
-      toast.error(err.message || "Failed to remove party member.");
+      toast.error(err.message || translate("game.party.removeFailed"));
     },
   });
 }

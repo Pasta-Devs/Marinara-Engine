@@ -131,7 +131,7 @@ for (const authoredSummary of [true, false]) {
       );
       await page
         .locator('[data-component="BotBrowserImportDialog"]')
-        .getByRole("button", { name: /Import as Persona/u })
+        .getByRole("button", { name: /Import as persona/u })
         .click();
       const response = await responsePromise;
       expect(response.ok(), await response.text()).toBeTruthy();
@@ -181,7 +181,7 @@ test("import as Persona with Existing only keeps the tags a character or persona
     );
     await page
       .locator('[data-component="BotBrowserImportDialog"]')
-      .getByRole("button", { name: /Import as Persona/u })
+      .getByRole("button", { name: /Import as persona/u })
       .click();
     const response = await responsePromise;
     expect(response.ok(), await response.text()).toBeTruthy();
@@ -273,9 +273,9 @@ for (const action of ["Import", "Download as PNG"] as const) {
         await button.click();
         const dialog = page.locator('[data-component="BotBrowserImportDialog"]');
         await expect(dialog).toBeVisible();
-        await waitForPickerWindow(page.getByRole("dialog", { name: "Import Card", exact: true }));
-        await dialog.getByRole("button", { name: /Import as Character/u }).click();
-        await expect(page.getByRole("dialog", { name: "Import Card", exact: true })).toBeHidden();
+        await waitForPickerWindow(page.getByRole("dialog", { name: "Import card", exact: true }));
+        await dialog.getByRole("button", { name: /Import as character/u }).click();
+        await expect(page.getByRole("dialog", { name: "Import card", exact: true })).toBeHidden();
         expect(imports).toBe(attempt + 1);
       } else {
         const downloadPromise = page.waitForEvent("download");
@@ -377,13 +377,13 @@ test("CharacterTavern explains it is unavailable without contacting the site", a
     "https://character-tavern.com",
   );
   await expect(browser.getByPlaceholder("Search characters")).toHaveCount(0);
-  await expect(browser.getByRole("button", { name: "Log In" })).toHaveCount(0);
+  await expect(browser.getByRole("button", { name: "Log in" })).toHaveCount(0);
   await expect(header).not.toContainText("Browsing CharacterTavern");
   const screenshot = testInfo.outputPath("chartavern-unavailable.png");
   await page.screenshot({ path: screenshot });
   await testInfo.attach("chartavern-unavailable", { path: screenshot, contentType: "image/png" });
 
-  await notice.getByRole("button", { name: "Import Character" }).click();
+  await notice.getByRole("button", { name: "Import character" }).click();
   const importDialog = page.getByRole("dialog", { name: "Import character", exact: true });
   await expect(importDialog).toBeVisible();
   await page.keyboard.press("Escape");

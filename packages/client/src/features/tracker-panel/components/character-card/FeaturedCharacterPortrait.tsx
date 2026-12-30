@@ -92,7 +92,10 @@ export function FeaturedCharacterPortrait({
       clamp(Math.round(nextFocusY), 0, portraitFocusYMax),
       Math.round(clamp(nextZoom, TRACKER_PORTRAIT_MIN_ZOOM, TRACKER_PORTRAIT_MAX_ZOOM) * 100) / 100,
     );
-  const characterName = visibleText(character.name, "character");
+  const characterName = visibleText(
+    character.name,
+    localizeUi("ui.trackerPanel.charactertrackercard.unnamedCharacter"),
+  );
   const generatePortrait = (mode: "look" | "outfit") => {
     if (!onGeneratePortrait || generating) return;
     setGenerating(mode);
@@ -131,7 +134,11 @@ export function FeaturedCharacterPortrait({
 
   return (
     <TrackerPortraitStage
-      accessibleLabel={media ? `${characterName} portrait` : `${characterName} portrait placeholder`}
+      accessibleLabel={
+        media
+          ? localizeUi("ui.trackerPanel.charactertrackercard.portrait", { name: characterName })
+          : localizeUi("ui.trackerPanel.charactertrackercard.portraitPlaceholder", { name: characterName })
+      }
       media={media}
       mediaKind={mediaKind}
       outsideSide={outsideSide}
@@ -141,9 +148,13 @@ export function FeaturedCharacterPortrait({
       uploadAction={
         canEditPortrait && onUploadAvatar
           ? {
-              ariaLabel: media ? `Change ${characterName} tracker art` : `Upload ${characterName} tracker art`,
+              ariaLabel: media
+                ? localizeUi("ui.trackerPanel.charactertrackercard.changeArtOf", { name: characterName })
+                : localizeUi("ui.trackerPanel.charactertrackercard.uploadArtOf", { name: characterName }),
               onClick: onUploadAvatar,
-              title: media ? "Change tracker art" : "Upload tracker art",
+              title: media
+                ? localizeUi("ui.trackerPanel.charactertrackercard.changeArt")
+                : localizeUi("ui.trackerPanel.charactertrackercard.uploadArt"),
             }
           : undefined
       }

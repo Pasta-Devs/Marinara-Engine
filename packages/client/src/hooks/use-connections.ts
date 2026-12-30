@@ -8,6 +8,7 @@ import {
   modelReadsImages,
   MAX_PINNED_MODELS,
   parsePinnedModels,
+  REASONING_LIST_PROVIDERS,
   type ClaudeCodeStatus,
   type ConnectionBilling,
   type GenerationParameterKey,
@@ -454,7 +455,7 @@ export function useTestConnection(accountId?: string) {
     onError: (error, input) => {
       if (askAfterPermissionRefusal(error)) return;
       recordTest(input, error instanceof Error ? error.message : String(error));
-      recordConnectionFailure(testId(input), "Test connection", error);
+      recordConnectionFailure(testId(input), translate("connections.actions.test"), error);
     },
     // A failed check still answers 200 with `success: false`.
     onSuccess: (result, input) => {
@@ -464,7 +465,7 @@ export function useTestConnection(accountId?: string) {
         !result.success && result.errorCode === "AUTH_REJECTED" ? result.errorCode : null,
       );
       if (result.success) useUIStore.getState().setLastAppError(null);
-      else recordConnectionFailure(testId(input), "Test connection", result.message);
+      else recordConnectionFailure(testId(input), translate("connections.actions.test"), result.message);
     },
   });
 }
@@ -484,20 +485,21 @@ export function useTestMessage() {
       }>(`/connections/${id}/test-message`, { debugMode: useUIStore.getState().debugMode }, { signal }),
     onError: (error, { id, signal }) => {
       if (signal?.aborted || askAfterPermissionRefusal(error)) return;
-      recordConnectionFailure(id, "Send test message", error);
+      recordConnectionFailure(id, translate("ui.connections.connectioneditor.sendTestMessage"), error);
     },
     onSuccess: (result, { id }) =>
       result.success
         ? useUIStore.getState().setLastAppError(null)
         : recordConnectionFailure(
             id,
-            "Send test message",
+            translate("ui.connections.connectioneditor.sendTestMessage"),
             // The timeout is said in the app's language, as the editor says it.
             result.errorCode === "TIMEOUT"
               ? translate("ui.connections.connectioneditor.testMessageTimedOut", {
+                  count: Math.round((result.timeoutMs ?? 0) / 1000),
                   seconds: Math.round((result.timeoutMs ?? 0) / 1000),
                 })
-              : (result.error ?? "Unknown error"),
+              : (result.error ?? translate("connections.actions.unknownError")),
           ),
   });
 }
@@ -869,20 +871,18 @@ export function useSetConnectionModelPinned() {
   });
 }
 
-/** Providers whose model list reports what each model accepts. Other providers get no background fetch. */
-const LIVE_CAPABILITY_PROVIDERS = new Set(["openrouter"]);
-
 /**
  * The selected model's live capabilities, for the parameter panel. Reads the connection's model list (the one saved
- * on the connection, fetched once when there is none) and only for providers that report capabilities. Returns null
- * while loading, on failure, or when the provider reports nothing, and the panel then falls back to its built-in rules.
+ * on the connection, fetched once when there is none), and only for providers whose list reports what each model accepts:
+ * other providers get no background fetch. Returns null while loading, on failure, or when the provider reports nothing,
+ * and the panel then falls back to its built-in rules.
  */
 export function useModelParameterCapabilities(
   connection: { id?: string | null; provider?: string | null; model?: string | null } | null | undefined,
 ): ModelParameterCapabilities | null {
   const id = connection?.id ?? "";
   const provider = connection?.provider ?? "";
-  const enabled = !!id && id !== "random" && LIVE_CAPABILITY_PROVIDERS.has(provider);
+  const enabled = !!id && id !== "random" && REASONING_LIST_PROVIDERS.has(provider);
   const { data } = useConnectionModels(id, enabled);
   const refused = useRefusedParameters(connection);
   const listed =

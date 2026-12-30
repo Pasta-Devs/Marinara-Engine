@@ -39,6 +39,8 @@ test.describe("Marinara accent defaults", () => {
       // A load, a reload, a screenshot and a dozen clicks: each click waits 2-4 s for a stable frame on CI
       // WebKit, so the steps alone took 50-66 s there (runs 42053259370, 42060999461, 42073643163; 13-15 s on a Mac).
       test.setTimeout(120_000);
+      // The reset turns the seasonal themes back on, so this needs a day without one.
+      await page.clock.install({ time: new Date(2027, 5, 15, 12) });
       await seedUIState(
         page,
         {
@@ -76,7 +78,7 @@ test.describe("Marinara accent defaults", () => {
         body: await page.screenshot(),
         contentType: "image/png",
       });
-      await picker.getByRole("button", { name: "Default Marinara Gradient", exact: true }).click();
+      await picker.getByRole("button", { name: "Default Marinara gradient", exact: true }).click();
       for (const [index, color] of ["#ec4b97", "#f29744", "#36cdde"].entries()) {
         await expect(picker.getByRole("textbox", { name: `Edit color stop ${index + 1}`, exact: true })).toHaveValue(
           color,
@@ -85,7 +87,7 @@ test.describe("Marinara accent defaults", () => {
       // The ready-made colours and gradients sit in the picker's Colors tab, beside Custom.
       const showPalette = () => picker.getByRole("button", { name: "Colors", exact: true }).click();
       await showPalette();
-      await expect(picker.getByRole("button", { name: "Marinara Gradient", exact: true })).toBeVisible();
+      await expect(picker.getByRole("button", { name: "Marinara gradient", exact: true })).toBeVisible();
 
       // Exercise the actual picker and switch, then preserve both explicit choices through reload.
       await picker.getByRole("button", { name: "Solid", exact: true }).click();
@@ -104,15 +106,15 @@ test.describe("Marinara accent defaults", () => {
       // Persisted panel state already reopens Appearance after reload.
       await expect(pulse).toBeChecked({ checked: true });
       await picker.getByRole("button", { name: "Reset to default", exact: true }).click();
-      await expect(picker.getByRole("button", { name: "Default Marinara Gradient", exact: true })).toBeVisible();
+      await expect(picker.getByRole("button", { name: "Default Marinara gradient", exact: true })).toBeVisible();
       await expect(pulse).toBeChecked({ checked: true });
-      await picker.getByRole("button", { name: "Default Marinara Gradient", exact: true }).click();
+      await picker.getByRole("button", { name: "Default Marinara gradient", exact: true }).click();
       await showPalette();
       await picker.getByRole("button", { name: "Gay RGB rainbow", exact: true }).click();
-      await picker.getByRole("button", { name: "Marinara Gradient", exact: true }).click();
+      await picker.getByRole("button", { name: "Marinara gradient", exact: true }).click();
       // Choosing the default preset restores the existing "follow default" sentinel.
       await expect.poll(async () => (await readAccentPreferences(page)).color).toBe("");
-      await page.getByRole("button", { name: "Reset Appearance", exact: true }).click();
+      await page.getByRole("button", { name: "Reset appearance", exact: true }).click();
       await expect
         .poll(() => readAccentPreferences(page))
         .toEqual({

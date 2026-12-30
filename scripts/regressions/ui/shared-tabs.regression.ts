@@ -1,4 +1,4 @@
-// The shared pill Tabs read as one button split into cells, like Download | Open Library: only the outer corners are
+// The shared pill Tabs read as one button split into cells, like a segmented row: only the outer corners are
 // round, and a grid of rows (Settings' 2 × 3 categories) has a line between its cells and one between its rows, and
 // none on a row's outer edge. The Chats mode tabs put the icon before the label, on one line, as that row does.
 import assert from "node:assert/strict";

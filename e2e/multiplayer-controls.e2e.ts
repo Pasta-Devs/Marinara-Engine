@@ -358,21 +358,21 @@ test("host sheet drafts keep their original roster across guest edits and wait f
     roomId: "room_123456",
     expected: { gameCharacterCards: [{ class: "Scout " + revision }] },
   });
-  await button("Show Spoilers").click();
-  await button("Edit Spoilers").click();
-  await page.getByLabel("World Overview").fill("Host draft");
+  await button("Show spoilers").click();
+  await button("Edit spoilers").click();
+  await page.getByLabel("World overview").fill("Host draft");
   await poll(2);
-  await button("Hide Spoilers").click();
-  await button("Show Spoilers").click();
-  await button("Save Spoilers").click();
+  await button("Hide spoilers").click();
+  await button("Show spoilers").click();
+  await button("Save spoilers").click();
   await expect.poll(attempt).toMatchObject({
     revision: 2,
     base: base(1),
     value: { worldOverview: "Host draft", characterCards: [{ class: "Scout 1" }] },
   });
   await button("Cancel").click();
-  await button("Edit Spoilers").click();
-  await button("Save Spoilers").click();
+  await button("Edit spoilers").click();
+  await button("Save spoilers").click();
   await expect.poll(attempt).toMatchObject({ base: base(2), value: { characterCards: [{ class: "Scout 2" }] } });
 
   await button("Edit card").click();
@@ -694,7 +694,7 @@ test("multiplayer stays inaccessible without the environment gate and native gue
   await page.addInitScript(() => Object.assign(window, { MarinaraAndroidNative: {} }));
   await mountControls(page, info, "settings");
   await expect(page.getByRole("button", { name: "Join session", exact: true })).toBeDisabled();
-  await expect(page.getByText("The native Android app cannot join yet.", { exact: false })).toBeVisible();
+  await expect(page.getByText("The Termux APK can't join a session.", { exact: false })).toBeVisible();
 });
 
 for (const disabledGate of ["environment", "settings"] as const) {
@@ -1414,7 +1414,7 @@ test("stopped rooms remain escapable when multiplayer endpoints are disabled", a
   await expect(page.locator("#fixture")).toHaveAttribute("data-active-chat", "none");
   await page.addInitScript(() => Object.assign(window, { MarinaraAndroidNative: {} }));
   await mountControls(page, info, "guest");
-  await expect(page.getByText("The native Android app cannot join yet.", { exact: false })).toBeVisible();
+  await expect(page.getByText("The Termux APK can't join a session.", { exact: false })).toBeVisible();
   const pageErrors: Error[] = [];
   page.on("pageerror", (error) => pageErrors.push(error));
   await page.getByRole("button", { name: "Leave", exact: true }).last().click();
@@ -2191,7 +2191,7 @@ test("the host plays and passes on the Game screen as the party advances togethe
     snapshot.game.state = "exploration";
     snapshot.revision++;
     await game.click();
-    await expect(page.getByRole("button", { name: "New Session", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "New session", exact: true })).toBeVisible();
     const second = await request.post("/api/chats", {
       data: { name: "Moonlit Harbor — Session 2", mode: "game", characterIds: [] },
     });
@@ -2228,7 +2228,7 @@ test("the host plays and passes on the Game screen as the party advances togethe
         if (room.chatId === next.id) await waiting;
         await route.fulfill({ json: room });
       });
-      await page.getByRole("button", { name: "New Session", exact: true }).click();
+      await page.getByRole("button", { name: "New session", exact: true }).click();
       try {
         await expect.poll(() => page.evaluate(() => localStorage.getItem("marinara-active-chat-id"))).toBe(next.id);
       } finally {

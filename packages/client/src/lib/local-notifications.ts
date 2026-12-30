@@ -1,4 +1,5 @@
 import { getAndroidBridgeToken } from "./android-bridge";
+import { translate } from "../localization/i18n";
 
 export type LocalNotificationPermission = NotificationPermission | "insecure" | "unsupported";
 export type NativeNotificationPermission = "default" | "denied" | "granted" | "unsupported";
@@ -101,8 +102,11 @@ function isAppFocusedForNotifications(): boolean {
 function resolveMessageNotificationTitle(title?: string, characterName?: string | null): string {
   const explicitTitle = typeof title === "string" ? title.trim() : "";
   if (explicitTitle) return explicitTitle.slice(0, 100);
-  const name = typeof characterName === "string" && characterName.trim() ? characterName.trim() : "Character";
-  return `New message from ${name.slice(0, 80)}`;
+  const name =
+    typeof characterName === "string" && characterName.trim()
+      ? characterName.trim()
+      : translate("notifications.message.character");
+  return translate("notifications.message.title", { name: name.slice(0, 80) });
 }
 
 export async function showLocalMessageNotification({
@@ -118,7 +122,7 @@ export async function showLocalMessageNotification({
 
   const notificationTitle = resolveMessageNotificationTitle(title, characterName);
   const options = {
-    body: "Open Marinara to read it.",
+    body: translate("notifications.message.body"),
     icon: "/icon-192.png",
     tag,
     // Each completed reply should alert, even when replacing this chat's notification.
@@ -167,7 +171,8 @@ export function showNativeMessageNotification({
   const notificationTitle = resolveMessageNotificationTitle(title, characterName);
   const notificationTag = tag ?? "message";
   const token = getAndroidBridgeToken();
-  if (token) bridge.showNotification(token, notificationTitle, "Open Marinara to read it.", notificationTag);
-  else bridge.showNotification(notificationTitle, "Open Marinara to read it.", notificationTag);
+  if (token)
+    bridge.showNotification(token, notificationTitle, translate("notifications.message.body"), notificationTag);
+  else bridge.showNotification(notificationTitle, translate("notifications.message.body"), notificationTag);
   return true;
 }

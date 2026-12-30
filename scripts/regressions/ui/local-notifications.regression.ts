@@ -142,7 +142,7 @@ try {
 }
 console.info("Local notification focus and permission checks passed.");
 
-// The System Notifications table: a browser and the Termux APK see what they always did, and the phone apps (#11677) one
+// The System notifications table: a browser and the Termux APK see what they always did, and the phone apps (#11677) one
 // column of their own, without what only a browser's notifications need.
 const requireClient = createRequire(new URL("../../../packages/client/package.json", import.meta.url));
 const React = requireClient("react");
@@ -156,7 +156,9 @@ const define = (name: string, value: unknown) =>
 // The list that Search uses is made as the client starts: in the app, here.
 define("window", page);
 define("navigator", { userAgent: "Mozilla/5.0 (Linux; Android 17) MarinaraEngineApp" });
-const { SETTINGS_SEARCHABLE_CONTROLS } = await import("../../../packages/client/src/lib/settings-registry.js");
+// Its own copy: the notifications above already loaded one, before there was an app.
+const { SETTINGS_SEARCHABLE_CONTROLS } =
+  (await import("../../../packages/client/src/lib/settings-registry.js?in-the-app")) as typeof import("../../../packages/client/src/lib/settings-registry.js");
 Reflect.deleteProperty(globalThis, "window");
 // tsx compiles the client's JSX to React.createElement here.
 define("React", React);
@@ -221,7 +223,7 @@ assert.deepEqual(
 );
 const appTable = {
   heads: ["Notify me about", "This app"],
-  switches: ["Automatic Reply Notifications", "Generation Completion Notifications"],
+  switches: ["Automatic reply notifications", "Generation completion notifications"],
 };
 for (const phone of ["(iPhone; CPU iPhone OS 27_3 like Mac OS X)", "(Linux; Android 17)"]) {
   const app = `Mozilla/5.0 ${phone} MarinaraEngineApp`;
@@ -237,7 +239,7 @@ const found = SETTINGS_SEARCHABLE_CONTROLS.filter(
 );
 assert.deepEqual(
   found.map(({ label }) => label),
-  ["Automatic Reply Notifications", "Push notifications", "Generation Completion Notifications"],
+  ["Automatic reply notifications", "Push notifications", "Generation completion notifications"],
   "Search in the app",
 );
-console.info("System Notifications settings passed in a browser, the Termux APK and the phone apps.");
+console.info("System notifications settings passed in a browser, the Termux APK and the phone apps.");

@@ -118,8 +118,9 @@ export function MariSeesPanel({
                   <span>{selected.kind}</span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    {localizeUi("ui.chat.homeprofessormarichat.attachedTokenEstimate", {
-                      count: formatCompactTokenCount(selected.tokenEstimate),
+                    {localizeUi("ui.tokens.estimate", {
+                      count: selected.tokenEstimate,
+                      tokens: formatCompactTokenCount(selected.tokenEstimate),
                     })}
                   </span>
                 </div>
@@ -139,7 +140,7 @@ export function MariSeesPanel({
                     renderSeesRow({
                       key: facet.kind,
                       Icon: facetIcon(facet),
-                      title: facet.text,
+                      title: facet.textKey ? localizeUi(facet.textKey, { defaultValue: facet.text }) : facet.text,
                       meta: localizeUi(
                         professorMariFacetSendsContentLater(facet.kind)
                           ? "ui.chat.homeprofessormarichat.awareOfNameOnly"
@@ -190,8 +191,9 @@ export function MariSeesPanel({
                     <span className="mari-edit__text">
                       <span className="mari-edit__title">{item.label}</span>
                       <span className="mari-edit__meta">
-                        {localizeUi("ui.chat.homeprofessormarichat.attachedTokenEstimate", {
-                          count: formatCompactTokenCount(item.tokenEstimate),
+                        {localizeUi("ui.tokens.estimate", {
+                          count: item.tokenEstimate,
+                          tokens: formatCompactTokenCount(item.tokenEstimate),
                         })}
                       </span>
                     </span>
@@ -224,6 +226,7 @@ export function MariSeesPanel({
                   meta:
                     showContextUsage && contextBudget
                       ? localizeUi("ui.chat.homeprofessormarichat.awareOfContextUse", {
+                          count: contextBudget.maxTokens,
                           used: formatCompactTokenCount(contextBudget.usedTokens),
                           maximum: formatCompactTokenCount(contextBudget.maxTokens),
                         })

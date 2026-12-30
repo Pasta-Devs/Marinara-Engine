@@ -169,7 +169,7 @@ try {
   await chats.remove(cachedExtrasChat.id);
   await assert.rejects(
     cachedExtrasMemory.status(cachedExtrasChat.id),
-    /Advanced Memory is available only for Roleplay and Game chats/,
+    /Advanced memory is available only for Roleplay and Game chats/,
     "a deleted chat clears its parsed-extra cache before context rejects it",
   );
   // The route services live for the whole process, so only the four chats read most recently keep parsed extras;

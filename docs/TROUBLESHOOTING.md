@@ -9,7 +9,7 @@ Find your symptom, then follow the fix. Most problems go away after you restart 
 ## First things to try
 
 1. Hard refresh the page: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> on Windows or Linux, <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> on a Mac.
-2. Look at the server console (the terminal window that runs Marinara) for red error lines. They usually name the real problem. If the server runs somewhere else (a NAS, a VPS, Docker), open **Settings → Advanced → Open Console** to read the same lines in the app. The desktop app has no console window. It writes the lines to `logs/server.log` in its [data folder](installation/desktop-app.md#find-your-data-and-settings).
+2. Look at the server console (the terminal window that runs Marinara) for red error lines. They usually name the real problem. If the server runs somewhere else (a NAS, a VPS, Docker), open **Settings → Advanced → Open console** to read the same lines in the app. The desktop app has no console window. It writes the lines to `logs/server.log` in its [data folder](installation/desktop-app.md#find-your-data-and-settings).
 3. To ask for help, turn on **Debug mode** first. See [Get more help](#get-more-help).
 
 ## My character does not reply
@@ -17,7 +17,7 @@ Find your symptom, then follow the fix. Most problems go away after you restart 
 Check these in order.
 
 1. Look for a toast (a short message at the top of the screen). It usually names the problem. See [Connection and generation errors](#connection-and-generation-errors).
-2. Check the chat has an account and a model: open **Chat Settings** and look at the connection. With none, add an account in **Connections**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
+2. Check the chat has an account and a model: open **Chat settings** and look at the connection. With none, add an account in **Connections**. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).
 3. Check the API key is correct and the account has credit. A wrong key or an empty balance is a common cause.
 4. Check the model name and, for a local server such as Ollama or LM Studio, that the server is running.
 5. Send your message again, or pick a different model.
@@ -41,8 +41,8 @@ More causes:
 - **Too many wrong passwords.** Wait 15 minutes, then sign in. Forgot the password? Run `node scripts/reset-login.mjs` in the Marinara folder on the computer that runs Marinara. In Docker, run `docker exec <container> node scripts/reset-login.mjs`. Restarting the server also lets it try again.
 - **Untrusted request host.** For a public or reverse-proxy domain, add its exact hostname to `TRUSTED_HOSTS` in `.env`. Direct IP addresses stay accepted.
 - **Asked to sign in on a local name.** A device in `IP_ALLOWLIST`, on Tailscale or let in by a [private-network bypass](REMOTE_ACCESS.md#private-network-bypass-reference) flag skips the password only when it opens Marinara by an IP address, this computer's own name or a name in `TRUSTED_HOSTS`. Other `.local`, `.home.arpa` and single-label names need the login. Open Marinara by its IP address, or add the name to `TRUSTED_HOSTS` in `.env`. In Docker, add the LAN name you use. The server log names the device and the name.
-- **Too many wrong admin secrets.** After 10 different wrong admin secrets in 15 minutes, risky actions from that device fail with **429 Too Many Requests**. Wait 15 minutes, or restart the server, then enter the right secret in **Admin Access**.
-- **Risky actions blocked** (backups, clearing data, updates) from that device. Make an admin secret on the server's own computer and save it on the other device. See [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions).
+- **Too many wrong admin secrets.** After 10 different wrong admin secrets in 15 minutes, risky actions from that device fail with **429 Too Many Requests**. Wait 15 minutes, or restart the server, then enter the right secret in **Admin access**.
+- **Risky actions blocked** (backups, clearing data, updates) from that device. Make an admin secret on the server's own computer and save it on the other device. See [Admin access](REMOTE_ACCESS.md#admin-access-and-privileged-actions).
 - <a id="installing-as-a-pwa-on-android-chrome-fails-behind-a-login"></a>**Android Chrome will not install Marinara as an app behind a login.** Use an HTTPS address, sign in, and reload after updating Marinara. The app requests its manifest with credentials, so the login can stay on. If installation is still unavailable, check that your proxy serves `/manifest.json` as JSON, not a login page or an error.
 
 See [Remote Access](REMOTE_ACCESS.md) and the [FAQ](FAQ.md). If you were locked out after an update, see [Locked out after updating](REMOTE_ACCESS.md#locked-out-after-updating).
@@ -64,11 +64,11 @@ Generation errors show as a toast at the top of the screen. It names the reason 
 | Message or symptom                                                                                    | Fix                                                                                                                                                                                                                                                                                                                           |
 | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **No API connection configured for this chat**                                                        | The chat has no account. Add one in **Connections**, then pick it for the chat. See [Connecting to an AI Provider](connections/connecting-to-a-provider.md).                                                                                                                                                                  |
-| The model does not accept a parameter                                                                 | Open **Chat Settings → Advanced Parameters** and turn off the switch next to the parameter the toast names.                                                                                                                                                                                                                   |
+| The model does not accept a parameter                                                                 | Open **Chat settings → Advanced parameters** and turn off the switch next to the parameter the toast names.                                                                                                                                                                                                                   |
 | The model says a parameter is required                                                                | Turn that parameter's switch on.                                                                                                                                                                                                                                                                                              |
-| **This model's chat template needs user and assistant messages to take turns**                        | Some local models, such as Mistral-based models on llama.cpp, need alternating messages. Marinara merges back-to-back messages and retries once. If it persists, set **Post-Processing Messages** to **Single User Message** in **Chat Settings → Advanced Parameters**, or serve the model with a less strict chat template. |
+| **This model's chat template needs user and assistant messages to take turns**                        | Some local models, such as Mistral-based models on llama.cpp, need alternating messages. Marinara merges back-to-back messages and retries once. If it persists, set **Post-processing messages** to **Single user message** in **Chat settings → Advanced parameters**, or serve the model with a less strict chat template. |
 | **The AI returned an empty response. Try sending your message again.**                                | Send again. If it repeats, try another model or account.                                                                                                                                                                                                                                                                      |
-| **The model declined this request**                                                                   | The model refused to write this reply. In Game Mode, see [The model declines a turn](game/getting-started.md#the-model-declines-a-turn). Elsewhere, retry, then try another model, preset or character card.                                                                                                                  |
+| **The model declined this request**                                                                   | The model refused to write this reply. In Game mode, see [The model declines a turn](game/getting-started.md#the-model-declines-a-turn). Elsewhere, retry, then try another model, preset or character card.                                                                                                                  |
 | **A generation is already in progress for this chat**                                                 | A reply is still streaming. Wait, or click **Stop**, then try again.                                                                                                                                                                                                                                                          |
 | **No connections are marked for the random pool**                                                     | The chat uses **Shuffle**, but no model is in the pool. Choose **Add to Shuffle** in a model's **⋯** menu, or pick a model for the chat. See [Shuffle](connections/organizing-connections.md#shuffle).                                                                                                                        |
 | Every message fails with a network error, and your computer reaches the internet only through a proxy | Tell Marinara about the proxy. See [Outbound HTTP proxy](CONFIGURATION.md#outbound-http-proxy).                                                                                                                                                                                                                               |
@@ -86,9 +86,9 @@ Problems right after an update, in plain words first:
 The server runs but the browser shows a blank page, or the app looks old after an update. The browser holds a cached copy of the web app.
 
 1. Hard refresh.
-2. If that does not help, open **Settings → Advanced → Server & Updates** and click **Refresh App**.
+2. If that does not help, open **Settings → Advanced → Server & updates** and click **Refresh app**.
 
-**Refresh App** reloads the current version of the page and keeps your data. See [Refresh the app in your browser](UPGRADING.md#refresh-the-app-in-your-browser).
+**Refresh app** reloads the current version of the page and keeps your data. See [Refresh the app in your browser](UPGRADING.md#refresh-the-app-in-your-browser).
 
 ### Blank page or JavaScript served as HTML after an update
 
@@ -137,7 +137,7 @@ docker compose run --rm marinara node scripts/protect-launcher-data.mjs unshard
 
 The build stops and says `The client type-check needs about 2.5 GiB of Node.js heap`. The limit in your `NODE_OPTIONS` is too small, and the build keeps a limit you set. Raise `--max-old-space-size` to 2560 or more. If `NODE_OPTIONS` has `--max-old-space-size-percentage`, raise that instead, because it overrides the other. Or remove both options. Then run the launcher again. Your data is not touched.
 
-### Restart Server does not return
+### Restart server does not return
 
 Start Marinara with `start.bat`, `start-local.bat`, `start.sh`, `start-termux.sh` or `pnpm start`. These keep the server attached to its launcher and start a replacement after the old process exits. In-app restart closes lingering connections after four seconds and forces exit after eight. A forced exit can interrupt pending writes. Direct `node` runs and development watchers are not replaced: stop and restart them yourself. In Docker, the official image starts the new server in the same container. On Windows, press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the launcher console and wait for **Shutdown complete** before you close it.
 
@@ -177,54 +177,54 @@ Then run `./start.sh` again. For a manual install, run `pnpm install`.
 
 The **Built-in model** runs on your computer with no API key. Some error messages call it the sidecar. For setup, see [Built-in model setup](connections/local-model.md).
 
-- **Sidecar runtime install is disabled.** On your own computer, set `SIDECAR_RUNTIME_INSTALL_ENABLED=true` in `.env`. From another device, save your admin secret in **Settings → Advanced → Server & Updates → Admin Access** first.
+- **Sidecar runtime install is disabled.** On your own computer, set `SIDECAR_RUNTIME_INSTALL_ENABLED=true` in `.env`. From another device, save your admin secret in **Settings → Advanced → Server & updates → Admin access** first.
 - **Model download or setup fails from another device** (a network address or Docker). It may need the admin secret too. On your own computer it does not.
 - **Size or SHA-256 mismatch** from a bundled llama.cpp, MLX or uv file. Marinara rejected the file before using it. Update or reinstall Marinara and retry. Do not unpack, edit or bypass the file.
 
 ## Memory and summaries
 
-### Memory Recall does not recall anything
+### Memory recall does not recall anything
 
-**Memory Recall** searches earlier messages that no longer fit in the prompt and adds the most relevant ones back. While the whole chat fits in the context window, it adds nothing. See [What Memory Recall adds](agents/memory.md#what-memory-recall-adds).
+**Memory recall** searches earlier messages that no longer fit in the prompt and adds the most relevant ones back. While the whole chat fits in the context window, it adds nothing. See [What memory recall adds](agents/memory.md#what-memory-recall-adds).
 
-1. Open **Chat Settings → Memory Recall** and confirm **Enable Memory Recall** is on.
-2. Open **Access memories for this chat**. In **Memories for This Chat**, look at each chunk's status.
+1. Open **Chat settings → Memory recall** and confirm **Enable memory recall** is on.
+2. Open **Access memories for this chat**. In **Memories for this chat**, look at each chunk's status.
 3. **Waiting for vector** means the memory is still being processed. Wait, then chat again.
 4. **Embedding unavailable** means no embedding source works. Set up an embedding account, or let the built-in model load. To use one source for every chat, pick it on the **Embeddings** job on the **Jobs** tab in **Connections**.
 
 A memory needs at least 5 new messages before it is created. Recall shows only memories that closely match your new message, so it can return nothing even when memories exist.
 
-### Advanced Memory says scenes need attention
+### Advanced memory says scenes need attention
 
-A steady dot on the **Chat Settings** button, or a notice that Advanced Memory found problems, means some scene memories are unclear, out of date or missing.
+A steady dot on the **Chat settings** button, or a notice that advanced memory found problems, means some scene memories are unclear, out of date or missing.
 
-1. Open **Chat Settings → Memory Recall**, or click **Fix** in the notice.
-2. Click **Fix**. It repairs every scene it can with the Helper model and never changes summaries you edited.
+1. Open **Chat settings → Memory recall**, or click **Fix** in the notice.
+2. Click **Fix**. It repairs every scene it can with the helper model and never changes summaries you edited.
 3. Select each scene number under **need your review**, check its text and characters in **Access memories for this chat**, and click **Save correction**.
 
-If **Fix** stops with an error, check the Helper model's account, then click **Resume processing** or **Fix** again. See [Fixing memory problems](agents/advanced-memory.md#fixing-memory-problems).
+If **Fix** stops with an error, check the helper model's account, then click **Resume processing** or **Fix** again. See [Fixing memory problems](agents/advanced-memory.md#fixing-memory-problems).
 
 ### Summaries are not generating
 
 Summaries need a working text account.
 
-- Roleplay: open **Chat Settings → Chat Summary**, confirm an account is set, and use **Backfill Summary** to catch up an older chat.
-- Conversation: open **Automatic Summarization** and use **Backfill** to retry failed days.
+- Roleplay: open **Chat settings → Chat summary**, confirm an account is set, and use **Backfill summary** to catch up an older chat.
+- Conversation: open **Automatic summarization** and use **Backfill** to retry failed days.
 - If your chat requires agent write approval, an AI summary waits for your review.
 - A summary that keeps failing, for example from a bad API key, is retried later. Fix the account, then use **Backfill**.
 
 ## Downloadable agent problems
 
-- **Agent Organizer can’t reach the catalog.** Installed agents keep working offline. Check that the computer running the server can reach the [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) catalog at `raw.githubusercontent.com` over HTTPS. Once the connection is back, click **Try again** or choose **Refresh catalog**.
+- **Agent organizer can’t reach the catalog.** Installed agents keep working offline. Check that the computer running the server can reach the [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) catalog at `raw.githubusercontent.com` over HTTPS. Once the connection is back, click **Try again** or choose **Refresh catalog**.
 - **An installed map or call does not appear.** Close Marinara completely and start it again. These packages stay in **Restart required** until the next start. Conversation games activate at once. If installation failed, refresh the catalog and check that the game shows as ready. Adding a game under a chat's **Commands** settings is only needed so characters can start it themselves, not for its manual slash command.
 - **First package migration cannot finish.** Do not delete `data/capability-packages` or your chat data. Marinara retries on the next start, and your chat selections stay stored.
 - **Large `data/capability-runtime-snapshots` or `data/capability-packages/versions`.** No cleanup needed. Marinara removes old copies at start and keeps the current and previous version of each agent.
 - **A package download is rejected.** The checksum, file list, Marinara version range or archive paths do not match the official catalog. Update Marinara, refresh the catalog and retry. Do not extract an artifact into the data folder by hand.
-- **Updates.** Agent updates never apply at startup. Marinara asks first. **Not now** keeps the installed version, and **Update** stays in **Agents → Agent Organizer**. A failed update leaves the installed version in place. A server runtime that fails its startup check rolls back.
+- **Updates.** Agent updates never apply at startup. Marinara asks first. **Not now** keeps the installed version, and **Update** stays in **Agents → Agent organizer**. A failed update leaves the installed version in place. A server runtime that fails its startup check rolls back.
 
-## Card Browser problems
+## Card browser problems
 
-The **Card Browser** searches public character sites. Open it with the **Download** button at the top of the **Characters** or **Personas** panel.
+The **Card browser** searches public character sites. Open it with the **Download** button at the top of the **Characters** or **Personas** panel.
 
 - **JannyAI shows a Cloudflare block.** Visit the JannyAI site once in the same browser to clear the challenge, then retry.
 - **Pygmalion login stops after a restart.** Expected. That login lives only in server memory. Open the login window and paste your token again.
@@ -240,38 +240,38 @@ Generated sprites normally use native transparency or a flat background that Mar
 pnpm backgroundremover:install
 ```
 
-Then restart Marinara and click **Reapply Cleanup** in the sprite generation window. Marinara tries the built-in cleanup first and uses the AI model only when the border does not look uniform. If the install fails:
+Then restart Marinara and click **Reapply cleanup** in the sprite generation window. Marinara tries the built-in cleanup first and uses the AI model only when the border does not look uniform. If the install fails:
 
 - Confirm Python 3.9 to 3.11 is installed. Newer versions can force slow native builds.
 - Run `pnpm backgroundremover:reinstall`.
 - To skip the AI fallback while you troubleshoot, set `SPRITE_BACKGROUND_REMOVAL_ENGINE=builtin` in `.env`.
 
-### Game Mode or Roleplay storyboards do not appear
+### Game mode or Roleplay storyboards do not appear
 
 Storyboards turn finished narration into keyframe images and optional clips. See the [Storyboard Agent Guide](game/storyboard.md) and [Game Mode: Getting Started](game/getting-started.md).
 
-- Install **Storyboard** from **Agents → Agent Organizer**, then turn on **Enable Agents** and **Enable Storyboards** for the chat.
+- Install **Storyboard** from **Agents → Agent organizer**, then turn on **Enable agents** and **Enable storyboards** for the chat.
 - Keyframes need an image account. Clips also need a video account.
-- Game, automatic: open **Chat Settings → Agents → Storyboards** and confirm **Automatic Storyboard Illustrations** is on. Turn on **Automatic Storyboard Animations** for clips.
-- Manual scene video: open **Chat Settings → Gallery**, generate or upload an image, then use **Video** or **Animate illustration**. Check the **Videos** tab.
-- Roleplay: add the **Storyboard** agent to the chat. Choose **Still images** or **Animations**, set **Messages per episode** and pick the image account. **Manual only** runs from **Create storyboard** in the **Gallery** section of **Chat Settings**.
+- Game, automatic: open **Chat settings → Agents → Storyboards** and confirm **Automatic storyboard illustrations** is on. Turn on **Automatic storyboard animations** for clips.
+- Manual scene video: open **Chat settings → Gallery**, generate or upload an image, then use **Video** or **Animate illustration**. Check the **Videos** tab.
+- Roleplay: add the **Storyboard** agent to the chat. Choose **Still images** or **Animations**, set **Messages per episode** and pick the image account. **Manual only** runs from **Create storyboard** in the **Gallery** section of **Chat settings**.
 - If a custom prompt works better with all characters combined, turn off **Use NovelAI character prompts**.
 - Slow services can time out. Raise `IMAGE_GEN_TIMEOUT_MS` or `VIDEO_GEN_TIMEOUT_MS` in `.env`, then restart Marinara.
 - If you see `Outbound response exceeded 31457280 bytes`, the image service response exceeded the default 30 MiB limit for responses Marinara reads into memory. ComfyUI can reach this limit when it embeds the workflow or reference images in the file. Turn off metadata in ComfyUI, or raise `IMAGE_GEN_MAX_RESPONSE_BYTES` in `.env` and restart Marinara. See [Timeouts and image response limits](CONFIGURATION.md#timeouts) for the separate limits on 4K images streamed from the native Gemini API.
 
-### Game Mode world generation shows a JSON error
+### Game mode world generation shows a JSON error
 
-If the model returns broken JSON (structured text), Marinara opens a window such as **Repair Game Setup JSON** instead of discarding the turn.
+If the model returns broken JSON (structured text), Marinara opens a window such as **Repair game setup JSON** instead of discarding the turn.
 
 1. Fix the brackets, commas or fields in the editor. The banner reads **JSON is valid.** when the text parses.
 2. Click **Format** to tidy the layout.
-3. Click **Apply Repaired JSON** to use it without regenerating the response.
+3. Click **Apply repaired JSON** to use it without regenerating the response.
 
 ## Voice, calls and TTS
 
 - **Characters do not speak in a call.** The **Voice** job has no model. Open the **Jobs** tab in **Connections**, click **Voice** and pick a voice model. Then click the sliders icon beside it and pick a voice. A character with no voice shows as text only.
 - **Speech stops with "No audio after N s".** Your voice server is slower than Marinara waits, which is common for a local server on a laptop. `N` is your current timeout. Raise **Request timeout (seconds)** under **More** in **Voice settings** (the sliders icon beside **Voice** on the **Jobs** tab), or in the **Edit model** window of the audio model the message names. See [Request timeout](media/tts-setup.md#request-timeout).
-- **The microphone does not work.** Install **Calls** from **Agents → Agent Organizer**. Then open **Connections**, find **Local speech model** in the **On this device** card, choose a Whisper model and click **Download Whisper**. Firefox needs this because it has no browser speech recognition. Uninstalling Calls deletes its Whisper models. You can also use your own server: see [Use your own speech-to-text server](conversation/calls.md#use-your-own-speech-to-text-server).
+- **The microphone does not work.** Install **Calls** from **Agents → Agent organizer**. Then open **Connections**, find **Local speech model** in the **On this device** card, choose a Whisper model and click **Download Whisper**. Firefox needs this because it has no browser speech recognition. Uninstalling Calls deletes its Whisper models. You can also use your own server: see [Use your own speech-to-text server](conversation/calls.md#use-your-own-speech-to-text-server).
 - **"This device can't run the local model for this."** Android and Macs with an Intel processor cannot run Marinara's small models: its own search, the built-in voices, the local speech model and the avatar mood reader. The message says what to use instead, such as [your own speech-to-text server](conversation/calls.md#use-your-own-speech-to-text-server). A Lite build leaves these models out, so there the message says that they need a full install.
 
 ### Music DJ Spotify login fails on a remote or network install
@@ -289,7 +289,7 @@ The cleanest fix is to serve Marinara over HTTPS.
 
 ### Conversation schedules or Noodle use the wrong timezone, or show `Etc/Unknown`
 
-For Conversation schedules, choose **Schedule timezone** in Conversation Chat Settings or a character's schedule editor. **Use device** resets it.
+For Conversation schedules, choose **Schedule timezone** in Conversation chat settings or a character's schedule editor. **Use device** resets it.
 
 For Noodle or other server jobs, remove any blank `TZ=` line from `.env` and restart Marinara so it uses the host timezone. To set one, use an IANA name such as `TZ=Europe/Warsaw`.
 
@@ -318,7 +318,7 @@ Marinara keeps your data only in its data folder, and a SillyTavern folder impor
 
 ### Backup or Export returns 403
 
-Same-computer sessions can back up without an admin secret. Requests from another device, a network address, Docker, or a proxy or tunnel on the same computer need one. Make it in **Settings → Advanced → Server & Updates → Admin Access** on the server's own computer, or set `ADMIN_SECRET` on the server, then save the same value in **Admin Access** on the other device. To make loopback require it too, set `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`. If `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`, forwarded visitors get the local bypass. Keep it on for a public proxy or tunnel.
+Same-computer sessions can back up without an admin secret. Requests from another device, a network address, Docker, or a proxy or tunnel on the same computer need one. Make it in **Settings → Advanced → Server & updates → Admin access** on the server's own computer, or set `ADMIN_SECRET` on the server, then save the same value in **Admin access** on the other device. To make loopback require it too, set `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK=true`. If `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`, forwarded visitors get the local bypass. Keep it on for a public proxy or tunnel.
 
 ### Import says the file is not a readable ZIP archive
 
@@ -357,7 +357,7 @@ These are about the [Android app](installation/android-app.md), `marinara-engine
 | **This phone does not trust the Engine's certificate.**                                                          | Use a certificate from a trusted authority, or an `http://` address on your home network.                                             |
 | A reply breaks off when you leave the app                                                                        | See [Leave the app during a reply](installation/android-app.md#leave-the-app-during-a-reply).                                         |
 | Google's sign-in page refuses to open when you sign in through a login proxy                                     | Google shows that page only in a browser. Choose another way to sign in, or use Marinara's own login.                                 |
-| A JSON file is too large to import                                                                               | In the Marinara it came from, use **Download Backup**, then import that ZIP file.                                                     |
+| A JSON file is too large to import                                                                               | In the Marinara it came from, use **Download backup**, then import that ZIP file.                                                     |
 | `Import failed: ENOSPC: no space left on device`                                                                 | The import needs about twice the file's size in free space. Free some space, then import again.                                       |
 
 ## iPhone and iPad app problems
@@ -377,8 +377,8 @@ These are about the [iPhone and iPad app](installation/iphone-app.md). If you op
 | A reply breaks off when you leave the app | See [Leave the app during a reply](installation/iphone-app.md#leave-the-app-during-a-reply). |
 | Google's sign-in page refuses to open when you sign in through a login proxy | Google shows that page only in a browser. Choose another way to sign in, or use Marinara's own login. |
 | **Some API keys are needed again** | The data came from another device without the key that unlocks your API keys. Enter each key again in **Connections**. |
-| An agent shows "Not downloaded on this device. Get it again to use it." | Download the agent again in **Agent Organizer**. Its data is still there. |
-| A JSON file is too large to import | In the Marinara it came from, use **Download Backup**, then import that ZIP file. |
+| An agent shows "Not downloaded on this device. Get it again to use it." | Download the agent again in **Agent organizer**. Its data is still there. |
+| A JSON file is too large to import | In the Marinara it came from, use **Download backup**, then import that ZIP file. |
 | `Import failed: ENOSPC: no space left on device` | The import needs more free space than the size of the file. Free some space, then import again. |
 
 <a id="android-problems"></a>
@@ -408,7 +408,7 @@ APK-managed Termux installs protect localhost with a private per-install secret,
 
 An error naming origin `null` means an older APK and server pair. Editing `.env` cannot fix it. Update the APK and Marinara.
 
-To open a browser on the same phone, tap **Open in browser** on the Android launcher, then **Retry connection**. Reopen it this way after a server restart or an expired session. To return to the launcher, use **Settings → General → App Behavior → Open Android launcher (app or browser)**.
+To open a browser on the same phone, tap **Open in browser** on the Android launcher, then **Retry connection**. Reopen it this way after a server restart or an expired session. To return to the launcher, use **Settings → General → App behavior → Open Android launcher (app or browser)**.
 
 Older APKs sign in at `/android-login` with the value from `cat ~/.marinara-engine/android-secret`. A browser link works once and expires after one minute, so open a new one from the launcher.
 
@@ -470,7 +470,7 @@ In Android settings, allow Termux to run in the background and remove its batter
 
 ### Marinara stops responding until Termux is in the foreground
 
-Chats hang at "Opening chat...", the app reports **Server unreachable**, the Support Diagnostics copy shows **Unreachable (request timed out)** for the server fields, and everything recovers the moment you open Termux. Android's cached-app freezer suspended the Termux process. The phone accepts the connection, but the frozen server never answers. A wake lock does not prevent this. The session log shows a gap in timestamps over the frozen time, not an error.
+Chats hang at "Opening chat...", the app reports **Server unreachable**, the support diagnostics copy shows **Unreachable (request timed out)** for the server fields, and everything recovers the moment you open Termux. Android's cached-app freezer suspended the Termux process. The phone accepts the connection, but the frozen server never answers. A wake lock does not prevent this. The session log shows a gap in timestamps over the frozen time, not an error.
 
 Exempt Termux from battery optimization, allow background activity, lock Termux in the recents screen if your phone supports it, and keep its notification visible. If freezes continue, keep Termux in the foreground or the screen on while you use Marinara.
 
@@ -499,7 +499,7 @@ pnpm store prune
 
 ## Docker problems
 
-If a Server Extension says no supported sandbox is available in a container, see [A Server Extension says no supported sandbox is available](#a-server-extension-says-no-supported-sandbox-is-available).
+If a server extension says no supported sandbox is available in a container, see [A server extension says no supported sandbox is available](#a-server-extension-says-no-supported-sandbox-is-available).
 
 ### Container permission denied on a volume mount
 
@@ -513,30 +513,30 @@ If the lite image restarts whenever it sends an AI request on a Raspberry Pi 4 o
 
 ## Extension problems
 
-### External Extensions is missing from Addons
+### External extensions is missing from Addons
 
 The section stays hidden until you turn on both settings below.
 
 1. Set `ENABLE_EXTERNAL_EXTENSIONS=true` in the host's `.env`.
-2. Wait a moment, then open **Settings → Advanced → Danger Zone**, scroll below the data-deletion controls and turn on **Allow third-party extension imports**.
+2. Wait a moment, then open **Settings → Advanced → Danger zone**, scroll below the data-deletion controls and turn on **Allow third-party extension imports**.
 
 If the switch is disabled, the host flag is still false or the app has not seen the change. Confirm you edited the active `.env` described in [Server Configuration](CONFIGURATION.md). On Docker it is normally `/app/data/.env`.
 
-When Marinara runs on your phone or tablet in the [Android app](installation/android-app.md) or the [iPhone and iPad app](installation/iphone-app.md), the switch always stays disabled, and **External Extensions** shows a message in place of the import buttons. To use extensions from other people, open **Settings → Advanced → Engine in This App**, tap **Connect to another device** and connect to a Marinara on a computer.
+When Marinara runs on your phone or tablet in the [Android app](installation/android-app.md) or the [iPhone and iPad app](installation/iphone-app.md), the switch always stays disabled, and **External extensions** shows a message in place of the import buttons. To use extensions from other people, open **Settings → Advanced → Engine in this app**, tap **Connect to another device** and connect to a Marinara on a computer.
 
 While either setting is off, external extension records do not appear and cannot run. Turning the settings on again does not turn the extensions back on.
 
 ### An imported browser extension appears but does not work
 
-Open it in **Settings → Addons → External Extensions** and read **Requested access**. Older `marinara.extension` v1 packages with no capabilities declaration show **Full page access**. Approve only the exact hash you inspected and trust.
+Open it in **Settings → Addons → External extensions** and read **Requested access**. Older `marinara.extension` v1 packages with no capabilities declaration show **Full page access**. Approve only the exact hash you inspected and trust.
 
 A package exported again with an empty capabilities list is treated as a safe sandbox extension, and code that needs the page's DOM will not work. Add `full_page_access` to its manifest only if you accept that the code gets the whole page, browser storage, network APIs and your session.
 
 After you disable a full page extension, reload Marinara if a toolbar item, overlay or listener remains. Cleanup is best effort, because page code can cause side effects Marinara does not track.
 
-### A Server Extension says no supported sandbox is available
+### A server extension says no supported sandbox is available
 
-Server Extensions and Professor Mari's raw shell commands run only with macOS Seatbelt or Linux Bubblewrap. On a native Linux host, install `bwrap` and restart Marinara. The official Docker image includes Bubblewrap, but the default container cannot create its nested namespaces, so Marinara keeps these features off.
+Server extensions and Professor Mari's raw shell commands run only with macOS Seatbelt or Linux Bubblewrap. On a native Linux host, install `bwrap` and restart Marinara. The official Docker image includes Bubblewrap, but the default container cannot create its nested namespaces, so Marinara keeps these features off.
 
 If you accept broader container privileges, save this as `docker-compose.override.yml` next to `docker-compose.yml`, then recreate the container:
 
@@ -555,7 +555,7 @@ services:
 
 Docker's default seccomp profile adapts to added capabilities, so you should not need `seccomp=unconfined` on current Docker.
 
-Windows, Android and other unsupported hosts refuse Server Extension execution. Browser Extensions still run in their sandbox.
+Windows, Android and other unsupported hosts refuse server extension execution. Browser extensions still run in their sandbox.
 
 ## Multiplayer connection or turn problems
 
@@ -578,7 +578,7 @@ When you report a connection error, include the mode, platform, visible error an
 
 ## Get more help
 
-1. Open **Settings → Advanced → Debug & Support** and turn on **Debug mode**. It logs the prompt and response to the server console.
+1. Open **Settings → Advanced → Debug & support** and turn on **Debug mode**. It logs the prompt and response to the server console.
 2. Note your operating system, Node.js version and the full error text from the console.
 3. Remove API keys, access tokens, admin secrets and private chat content before you share anything.
 

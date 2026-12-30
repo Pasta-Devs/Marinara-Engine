@@ -18,7 +18,7 @@ const scenarios = [
     recentLabel: "Recent weeks",
     olderLabel: "Older weeks",
     switchLabel: "Semantic summary retrieval",
-    // Chat Settings rows use the shared Switch; the Roleplay summary popover keeps its checkbox.
+    // Chat settings rows use the shared Switch; the Roleplay summary popover keeps its checkbox.
     switchRole: "switch",
   },
 ] as const;
@@ -51,11 +51,11 @@ for (const scenario of scenarios) {
     const openControlsSurface = async () => {
       if (scenario.mode === "roleplay") {
         const panel = await openChatSettingsTool(page, "chat-summary");
-        await expect(panel).toContainText("Automatic Summaries");
+        await expect(panel).toContainText("Automatic summaries");
         return panel;
       }
 
-      await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+      await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
       const drawer = page.locator(".mari-chat-settings-drawer");
       await expect(drawer).toBeVisible();
       const section = drawer.locator('[data-chat-settings-section="conversation-automatic-summarization"]');

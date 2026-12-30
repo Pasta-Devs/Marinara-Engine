@@ -287,7 +287,7 @@ final class ThisPhoneTests: QCTestCase {
 
     /// Makes a folder for characters, as something small that the phone's Engine keeps.
     private func makeFolder() throws {
-        let newFolder = app.webViews.buttons["New Folder"].firstMatch
+        let newFolder = app.webViews.buttons["New folder"].firstMatch
         try openCharacters(until: newFolder)
         let name = app.webViews.textFields
             .matching(NSPredicate(format: "placeholderValue == %@ OR label == %@", "Folder name", "Folder name")).firstMatch
@@ -336,7 +336,7 @@ final class ThisPhoneTests: QCTestCase {
         // A first visit closes the chat and asks about the introduction.
         try waitFor("the end of the tutorial") {
             try js(
-                "[...document.querySelectorAll('button')].find((one) => ['Skip Tutorial', 'No'].includes(one.innerText.trim()))"
+                "[...document.querySelectorAll('button')].find((one) => ['Skip tutorial', 'No'].includes(one.innerText.trim()))"
                     + "?.click(); const state = JSON.parse(localStorage.getItem('marinara-engine-ui'))?.state; "
                     + "return state?.hasCompletedOnboarding === true && state.aiIntroduction?.status !== 'new'"
             ) as? Bool == true
@@ -367,9 +367,10 @@ final class ThisPhoneTests: QCTestCase {
             }
         }
         try waitFor("the link, with no welcome over it", timeout: 30) {
-            try js(
+            try uncover()
+            return try js(
                 "const welcome = [...document.querySelectorAll('button')].find((one) => one.getClientRects().length && "
-                    + "['Skip Tutorial', 'No', 'Got it', 'Keep it'].includes(one.innerText.trim())); if (welcome) return void welcome.click(); "
+                    + "['Skip tutorial', 'No'].includes(one.innerText.trim())); if (welcome) return void welcome.click(); "
                     + "const link = document.querySelector('a[href=\(quote(change))]'); link?.scrollIntoView({ block: 'center' }); "
                     + "return link?.innerText.trim()"
             ) as? String == link
@@ -380,11 +381,13 @@ final class ThisPhoneTests: QCTestCase {
     /// Opens Settings, Appearance up to the icons, and answers the name of the marked one.
     private func openIcons() throws -> String? {
         try waitFor("the icons", timeout: 60) {
-            try js(
+            // The chat's help can open just before Settings does and then lies over it.
+            try uncover()
+            return try js(
                 "const name = (one) => (one.getAttribute('aria-label') || one.innerText).trim(); const click = (what, names) => "
                     + "{ const one = [...document.querySelectorAll(what)].find((one) => one.getClientRects().length && "
                     + "names.includes(name(one))); one?.click(); return !!one }; "
-                    + "if (click('button', ['Skip Tutorial', 'No', 'Got it', 'Keep it'])) return false; "
+                    + "if (click('button', ['Skip tutorial', 'No'])) return false; "
                     + "const icons = document.querySelector('#settings-control-app-icon'); "
                     + "if (icons?.getClientRects().length) { icons.scrollIntoView({ block: 'center' }); return true } "
                     + "const topic = document.querySelector('#settings-topic-app-style'); topic?.click(); "

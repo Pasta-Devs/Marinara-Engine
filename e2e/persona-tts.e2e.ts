@@ -71,7 +71,7 @@ test("personas share the existing voice selector and assignment shape @desktop-o
     await card.getByRole("combobox", { name: "Select character or persona", exact: true }).click();
     const choices = page.getByRole("dialog", { name: "Select character or persona", exact: true });
     await expect(choices.locator(`[data-pick-row][title="${name}"]`)).toBeVisible();
-    await choices.locator(`[data-pick-row][title="${name} (Persona)"]`).click();
+    await choices.locator(`[data-pick-row][title="${name} (persona)"]`).click();
     releaseRefetch();
     const voice = card.getByTestId(`tts-custom-voice-input-character-${persona.id}`);
     await voice.fill("persona-voice");
@@ -94,6 +94,87 @@ test("personas share the existing voice selector and assignment shape @desktop-o
     await request.delete(`/api/characters/personas/${persona.id}`);
     await request.delete(`/api/characters/${character.id}`);
   }
+});
+
+// People's own cloned and designed voices often have no gender label. They must be offered beside the labelled ones.
+test("random NPCs can use voices with and without a gender label", async ({ page, request }) => {
+  const original = await (await request.get("/api/tts/config")).json();
+  let config = {
+    ...original,
+    enabled: true,
+    source: "elevenlabs",
+    connectionId: "",
+    voice: "gone-voice",
+    npcDefaultVoicesEnabled: false,
+    npcDefaultMaleVoices: [] as string[],
+    npcDefaultFemaleVoices: [] as string[],
+  };
+  const voiceOptions = [
+    { id: "wizard", name: "My wizard", category: "cloned", labels: null },
+    // His label counts, not the girl in his description.
+    {
+      id: "guard",
+      name: "Guard",
+      category: "professional",
+      description: "Keeps a girl safe",
+      labels: { gender: "male" },
+    },
+    { id: "robot", name: "Robot", category: "generated", labels: { gender: "neutral" } },
+    { id: "queen", name: "Queen", category: "professional", labels: { gender: "female" } },
+  ];
+  await page.route("**/api/tts/config", async (route) => {
+    if (route.request().method() === "PUT") config = { ...config, ...route.request().postDataJSON() };
+    await route.fulfill({ json: config });
+  });
+  await page.route("**/api/tts/voices", (route) =>
+    route.fulfill({
+      json: { voices: voiceOptions.map(({ id }) => id), voiceOptions, fromProvider: true, source: "elevenlabs" },
+    }),
+  );
+  await preparePage(page);
+  await page.goto("/");
+  await openJobSettings(page, "voice");
+  const card = ttsConfigCard(page);
+  const npcVoices = card.getByRole("checkbox", { name: "Choose voices for random NPCs", exact: true });
+  const male = card.getByRole("group", { name: "Voices for male NPCs", exact: true });
+  const female = card.getByRole("group", { name: "Voices for female NPCs", exact: true });
+  const ticks = () => [config.npcDefaultVoicesEnabled, config.npcDefaultMaleVoices, config.npcDefaultFemaleVoices];
+
+  // Only the voices of a known gender are ticked by themselves. The others come after them; the shared voice, which the
+  // account no longer has, is not offered.
+  await npcVoices.check();
+  await expect.poll(ticks).toEqual([true, ["guard"], ["queen"]]);
+  await expect(male.locator("label")).toHaveText(["Guard (guard)", "My wizard (wizard)", "Robot (robot)"]);
+  await expect(female.locator("label")).toHaveText(["Queen (queen)", "My wizard (wizard)", "Robot (robot)"]);
+
+  // The person's own choice, the same unlabelled voice in both lists, is saved and outlasts turning the switch off.
+  await male.getByRole("checkbox", { name: "Guard (guard)" }).uncheck();
+  await male.getByRole("checkbox", { name: "My wizard (wizard)" }).check();
+  await female.getByRole("checkbox", { name: "Queen (queen)" }).uncheck();
+  await female.getByRole("checkbox", { name: "My wizard (wizard)" }).check();
+  await expect.poll(ticks).toEqual([true, ["wizard"], ["wizard"]]);
+  await npcVoices.uncheck();
+  await expect.poll(ticks).toEqual([false, ["wizard"], ["wizard"]]);
+  await npcVoices.check();
+  await expect.poll(ticks).toEqual([true, ["wizard"], ["wizard"]]);
+
+  // Ticks saved earlier stay, for a voice of the other gender and for one the account no longer has, and can be removed.
+  config = { ...config, npcDefaultMaleVoices: ["queen", "gone-npc"] };
+  await page.reload();
+  await openJobSettings(page, "voice");
+  const gone = "gone-npc (saved; not in current voice list)";
+  await expect(male.locator("label")).toHaveText([
+    "Guard (guard)",
+    "Queen (queen)",
+    "My wizard (wizard)",
+    "Robot (robot)",
+    gone,
+  ]);
+  await expect(male.getByRole("checkbox", { name: "Queen (queen)" })).toBeChecked();
+  // Its row goes with the tick, so there is no box left for uncheck() to confirm.
+  await male.getByRole("checkbox", { name: gone }).click();
+  await expect.poll(ticks).toEqual([true, ["queen"], ["wizard"]]);
+  await expect(male.locator("label")).toHaveCount(4);
 });
 
 for (const mode of ["conversation", "roleplay", "game"] as const) {

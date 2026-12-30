@@ -156,6 +156,8 @@ final class CoreView {
     /** Whether the channels carry bytes as ArrayBuffers (WEB_MESSAGE_ARRAY_BUFFER), or as base64 text. */
     final boolean buffers;
     private final Context context;
+    /** The APK's own core page, or a release channel's bundle (ChannelBundles). */
+    final EngineFiles source;
     private final Owner owner;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final DeviceFilesPlugin files;
@@ -207,16 +209,26 @@ final class CoreView {
      * @param text    everything in base64 text over the listeners, as in a web view without WEB_MESSAGE_ARRAY_BUFFER, and
      *                no sockets (the checks force it)
      * @param listener hears the core's state
+     * @param source   where the page comes from: the APK's assets or a channel's bundle
      */
-    CoreView(Context context, View above, String page, boolean text, CoreRelay.StateListener listener, Owner owner) {
+    CoreView(
+        Context context,
+        View above,
+        String page,
+        boolean text,
+        CoreRelay.StateListener listener,
+        Owner owner,
+        EngineFiles source
+    ) {
         this.context = context;
+        this.source = source;
         this.owner = owner;
         this.debuggable = (context.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         buffers = !text && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_ARRAY_BUFFER);
         relay = new CoreRelay(ORIGIN, buffers, listener);
         files = new DeviceFilesPlugin(context, this::invite);
         http = new HostHttpPlugin(context, owner::askForLocalNetwork);
-        written = pagePolicy(context);
+        written = pagePolicy(source);
         sockets = !text && CoreEntry.sockets() && written != null && written.contains(CONNECTIONS) ? openSockets() : null;
         policy = sockets == null ? written : written.replace(CONNECTIONS, CONNECTIONS + " ws://" + CoreSockets.HOST + ":" + sockets.port);
         webView = make(above);
@@ -413,7 +425,7 @@ final class CoreView {
         return view;
     }
 
-    /** Serves assets/core/ at ORIGIN and nothing else; no navigation. */
+    /** Serves assets/core/, or a channel bundle's core/, at ORIGIN and nothing else; no navigation. */
     private final class Client extends WebViewClient {
 
         @Override
@@ -431,7 +443,7 @@ final class CoreView {
             if (path == null) return refused(404);
             InputStream in;
             try {
-                in = context.getAssets().open(ASSETS + path);
+                in = source.open(ASSETS + path);
             } catch (IOException e) {
                 return refused(404);
             }
@@ -462,8 +474,8 @@ final class CoreView {
     }
 
     /** The content security policy index.html sets in its meta element, or null when it sets none or cannot be read. */
-    static String pagePolicy(Context context) {
-        try (InputStream in = context.getAssets().open(ASSETS + PAGE)) {
+    static String pagePolicy(EngineFiles source) {
+        try (InputStream in = source.open(ASSETS + PAGE)) {
             Matcher found = POLICY.matcher(textOf(in));
             return found.find() ? found.group(1) : null;
         } catch (IOException e) {

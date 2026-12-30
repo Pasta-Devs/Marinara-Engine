@@ -1,6 +1,6 @@
 # Character Schedules and Autonomous Messaging
 
-Autonomous messages are messages a character sends you first, after you have been quiet for a while. A schedule is a character's weekly plan that makes it seem awake, busy or asleep at different times. Both work only in Conversation Mode.
+Autonomous messages are messages a character sends you first, after you have been quiet for a while. A schedule is a character's weekly plan that makes it seem awake, busy or asleep at different times. Both work only in Conversation mode.
 
 Schedules are optional. With schedules off, characters still reach out based on their talkativeness (how often a character starts a conversation) and your presence.
 
@@ -10,15 +10,15 @@ If you only want a schedule, go to [Turn on schedules](#turn-on-schedules).
 
 Before you start: open a Conversation chat. New chats start with this on (see [Conversation Mode: Getting Started](getting-started.md)).
 
-1. Open **Chat Settings** in the chat.
-2. Find the **Autonomous Messaging** section.
-3. Turn on **Autonomous Messages**.
+1. Open **Chat settings** in the chat.
+2. Find the **Autonomous messaging** section.
+3. Turn on **Autonomous messages**.
 
-If it did not work: characters stay silent while your presence is **Do Not Disturb** (see [Your presence status](getting-started.md#your-presence-status)).
+If it did not work: characters stay silent while your presence is **Do not disturb** (see [Your presence status](getting-started.md#your-presence-status)).
 
 ### Set the check-in limit
 
-In **Chat Settings → Autonomous Messaging**, **Chat Check-In Cap** limits how many check-ins characters may send per day in this chat.
+In **Chat settings → Autonomous messaging**, **Chat check-in cap** limits how many check-ins characters may send per day in this chat.
 
 - **Default chat ceiling (talkativeness-based)** sets the limit from each character's talkativeness (table below).
 - **Numeric value** shows a number field. Enter any whole number of 1 or more. High numbers can mean many model requests and notifications.
@@ -39,7 +39,7 @@ A character can also have its own **Daily safety limit** (set in its schedule). 
 
 ## Turn on schedules
 
-1. In **Chat Settings → Autonomous Messaging**, turn on **Schedules**. (In the new-chat wizard the same option is called **Generate Schedules**.) Existing schedules appear right away.
+1. In **Chat settings → Autonomous messaging**, turn on **Schedules**. (In the new-chat wizard the same option is called **Generate schedules**.) Existing schedules appear right away.
 2. Pick your time zone in the field below it.
 3. Click **Generate** to make schedules for characters that have none. The button reads **Regenerate** once schedules exist.
 4. Wait for it to finish. An **Edit schedules** list then appears with one row per character. A row says how many days are filled (for example **3 days scheduled**) or **Create schedule**. The list shows only once schedules exist.
@@ -47,13 +47,13 @@ A character can also have its own **Daily safety limit** (set in its schedule). 
 
 A schedule belongs to the character and is used in every Conversation chat. Turning **Schedules** off in a chat keeps it off there and keeps the schedule.
 
-Every schedule request uses the model of the **Schedules** job in **Connections → Jobs**. While that job has no model, it uses the chat's model, or Main when no chat is open. The job's **If it fails** model answers once when the first one returns an error. The **Character Schedule Manager** and the schedule editor each have a **Generation model** list that overrides the job for that window only; it is not saved. Renewals and the other places that generate schedules use the job.
+Every schedule request uses the model of the **Schedules** job in **Connections → Jobs**. While that job has no model, it uses the chat's model, or Main when no chat is open. The job's **If it fails** model answers once when the first one returns an error. The **Character schedule manager** and the schedule editor each have a **Generation model** list that overrides the job for that window only; it is not saved. Renewals and the other places that generate schedules use the job.
 
-Automatic weekly renewal is off unless you turn on **Renew weekly** for that character in the **Character Schedule Manager**. Open it with the calendar button at the bottom of **Chats** on the **CONVO** tab, next to the status box.
+Automatic weekly renewal is off unless you turn on **Renew weekly** for that character in the **Character schedule manager**. Open it with the calendar button at the bottom of **Chats** on the **CONVO** tab, next to the status box.
 
 Marinara tries a renewal once for each chat each time the app page loads. If it fails, it does not try again until you reload the page. Click **Generate** to try again.
 
-**Schedule generation preferences**, below the time zone in **Chat Settings → Autonomous Messaging**, holds free-text guidance for how schedules are written. It applies to every Conversation chat the next time schedules are generated. Example:
+**Schedule generation preferences**, below the time zone in **Chat settings → Autonomous messaging**, holds free-text guidance for how schedules are written. It applies to every Conversation chat the next time schedules are generated. Example:
 
 ```text
 Make everyone go to sleep before midnight. I work 9-5 on weekdays.
@@ -99,22 +99,22 @@ Link characters who share their days, such as roommates, a squad or a couple. **
 
 Each pair of characters has one link. Both characters' editors show it, each from that character's point of view (**Follows** on one side is **Leads** on the other), and you can change or remove it from either one. If **Follows** links form a loop through three or more characters (A follows B, B follows C and C follows A), each directly linked pair plans around each other, as with **Together**.
 
-When you generate schedules for several characters at once, with **Generate** in **Chat Settings** or in the **Character Schedule Manager**, linked characters are planned as a group:
+When you generate schedules for several characters at once, with **Generate** in **Chat settings** or in the **Character schedule manager**, linked characters are planned as a group:
 
-1. **Schedule AI** first decides what each linked group does together, such as team training or dinner, with one time for everyone in it. The **Character Schedule Manager** shows **Planning shared time** on the rows meanwhile.
+1. **Schedule AI** first decides what each linked group does together, such as team training or dinner, with one time for everyone in it. The **Character schedule manager** shows **Planning shared time** on the rows meanwhile.
 2. Each character's week is then drafted around those plans. Characters that others follow are drafted first, and their followers are planned around the new schedules.
 
 The group plans in a schedule are listed in its editor under **Shared time**, after **Planned with the group**. They are read-only; generate the group again to change them.
 
-The **Weekly schedule** card in the **Character Editor** (**Conversation** section) names the linked characters under the summary, after **Shared time with**. The rows under **Edit schedules** in **Chat Settings** and in the **Character Schedule Manager** name them too.
+The **Weekly schedule** card in the **Character editor** (**Conversation** section) names the linked characters under the summary, after **Shared time with**. The rows under **Edit schedules** in **Chat settings** and in the **Character schedule manager** name them too.
 
 #### Out of date schedules
 
 A schedule remembers the linked schedules it was planned around. When one of those changes later, the schedule is marked **Out of date**, with the name of the character whose schedule changed:
 
-- a badge on its row in the **Character Schedule Manager**, which can also **Select out of date** to regenerate them together,
+- a badge on its row in the **Character schedule manager**, which can also **Select out of date** to regenerate them together,
 - a line on that character's row under **Shared time** in the editor,
-- a line on the **Weekly schedule** card in the **Character Editor**.
+- a line on the **Weekly schedule** card in the **Character editor**.
 
 Adding a link after the schedule was drafted, or linking a character with no schedule, doesn't mark anything as out of date.
 
@@ -168,13 +168,13 @@ Click **Get reply now** to have the character answer anyway. They answer as if t
 
 With autonomous messages on, the card adds "they'll reply when they're back": the character then answers automatically when their schedule says they are back. With autonomous messages off, nobody answers until you click **Get reply now** or send another message once they are back.
 
-When a character is **Busy** or **Away**, the same card says they'll respond when they're back, and **Get reply now** ends the wait. Choosing a character in the **Trigger Response** picker works the same way: they answer at once, even when they are **Offline**.
+When a character is **Busy** or **Away**, the same card says they'll respond when they're back, and **Get reply now** ends the wait. Choosing a character in the **Trigger response** picker works the same way: they answer at once, even when they are **Offline**.
 
 A character who is inside a running scene can't answer, even with **Get reply now**.
 
 ## Set a status with /status
 
-`/status` sets or clears a temporary status for a character without changing its saved schedule. It works only in Conversation Mode. The status belongs to the character, so it applies in every chat that character is in.
+`/status` sets or clears a temporary status for a character without changing its saved schedule. It works only in Conversation mode. The status belongs to the character, so it applies in every chat that character is in.
 
 Type one of these in the message box:
 
@@ -195,7 +195,7 @@ A status you set stays until you clear it, and a character cannot replace it.
 
 ## Let characters change their own status
 
-With **Schedule Updates** on in **Chat Settings → Agents → Commands**, a character can set its own temporary status and activity. For example, if you ask it to focus for an hour, it can switch to **Busy** with the activity "Studying".
+With **Schedule updates** on in **Chat settings → Agents → Commands**, a character can set its own temporary status and activity. For example, if you ask it to focus for an hour, it can switch to **Busy** with the activity "Studying".
 
 - The change lasts as long as the character says, or one hour if it does not say. The longest is seven days.
 - When time is up, the character returns to its schedule, or **Online** if it has none.
@@ -213,14 +213,14 @@ With **Schedule Updates** on in **Chat Settings → Agents → Commands**, a cha
 | Your reply | The count resets. |
 | Several characters ready | The one with the highest talkativeness and best timing goes first. A character that is **Online** ranks higher. |
 
-In a group chat where each character answers in its own reply (see [Group Chats](../chats/group-chats.md)), the characters share one daily limit and one check-in timing. After any character checks in, the next check-in from anyone waits like a follow-up. Any character whose own wait has passed can send it, and the one with the fewest check-ins that day goes first. After a long absence, only one character checks in.
+In a group chat where each character answers in its own reply (see [Group chats](../chats/group-chats.md)), the characters share one daily limit and one check-in timing. After any character checks in, the next check-in from anyone waits like a follow-up. Any character whose own wait has passed can send it, and the one with the fewest check-ins that day goes first. After a long absence, only one character checks in.
 
 ## Let group characters talk to each other
 
-Turn on **Character Exchanges** in **Chat Settings → Autonomous Messaging** to let the characters talk to each other, not only to you. It is off by default and appears only in a group chat. It works with or without character schedules.
+Turn on **Character exchanges** in **Chat settings → Autonomous messaging** to let the characters talk to each other, not only to you. It is off by default and appears only in a group chat. It works with or without character schedules.
 
-- **After your message.** In an **Individual** chat, once the characters have answered you, another character answers the last one after a short pause. The more talkative a character is, the more likely they are to answer. Up to two more replies may follow, each depending on the talkativeness of the character who answers. Sending a new message or pressing **Stop** ends it. This works with **Autonomous Messages** on or off, runs only in the chat you have open, and doesn't count toward the daily message limit. In a **Grouped** chat, the characters already talk to each other inside the one reply.
-- **On their own.** Only while **Autonomous Messages** is on too. Once the chat has been quiet for a character's check-in wait, that character may start a conversation with the others. More talkative characters start more often. A character who is offline, busy, paused in the group or in a scene doesn't take part. The characters start talking only after you have written in the chat at least once.
+- **After your message.** In an **Individual** chat, once the characters have answered you, another character answers the last one after a short pause. The more talkative a character is, the more likely they are to answer. Up to two more replies may follow, each depending on the talkativeness of the character who answers. Sending a new message or pressing **Stop** ends it. This works with **Autonomous messages** on or off, runs only in the chat you have open, and doesn't count toward the daily message limit. In a **Grouped** chat, the characters already talk to each other inside the one reply.
+- **On their own.** Only while **Autonomous messages** is on too. Once the chat has been quiet for a character's check-in wait, that character may start a conversation with the others. More talkative characters start more often. A character who is offline, busy, paused in the group or in a scene doesn't take part. The characters start talking only after you have written in the chat at least once.
 - **How replies are written.** In a **Grouped** chat, the opening character and the others talk in one reply. In an **Individual** chat, the others answer one at a time, up to three replies per exchange. After a check-in, the others can still answer it the same way.
 - **When it pauses.** After two exchanges you haven't seen, the characters wait until you open the chat. After six exchanges since your last message, they wait until you write something, whether you read them or not. Each exchange without a reply from you also makes the next one wait a little longer.
 - **Limits.** Exchanges that start on their own, and replies to a check-in, share the daily message limit of autonomous messages. In an **Individual** group, exchanges and `@mention` replies never use the group's last check-in of the day.

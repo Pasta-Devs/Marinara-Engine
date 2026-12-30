@@ -97,8 +97,8 @@ export function CharactersSection({
     const isInactive = inactiveCharacterIds.includes(charId);
     if (!isInactive && activeCharacterIds.length <= 1) {
       void showAlertDialog({
-        title: "Keep one character active",
-        message: "At least one character needs to stay active so the chat has someone to respond.",
+        title: t("ui.chat.chatsettingsdrawer.keepOneCharacterActive"),
+        message: t("ui.chat.chatsettingsdrawer.keepOneCharacterActiveMessage"),
       });
       return;
     }

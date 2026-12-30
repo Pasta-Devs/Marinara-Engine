@@ -2026,11 +2026,13 @@ export function ChatSettingsDrawer({
           {/* Card field alternatives — hidden when no card in this chat has any */}
           <CardFieldAlternativesSection chat={chat} characters={characters} personas={personas} />
 
-          {/* Every existing and new multi-character chat gets this section. Missing mode metadata means Grouped. */}
+          {/* Every existing and new multi-character chat gets this section. Missing mode metadata means Grouped.
+              A Roleplay chat with one character gets its scenario override alone (#12052). */}
           <GroupChatSection
             key={`group-chat:${chat.id}`}
             sectionId={`${chatMode}-group-chat`}
-            visible={chatCharIds.length > 1 && modeSettingsSurfaces.showGroupChatControls}
+            visible={chatCharIds.length > 0 && modeSettingsSurfaces.showGroupChatControls}
+            isGroup={chatCharIds.length > 1}
             chat={chat}
             metadata={metadata}
             isConversation={isConversation}
@@ -2104,7 +2106,8 @@ export function ChatSettingsDrawer({
                     entryStateOverrides={metadata.entryStateOverrides}
                     lorebookId={inlineResourceEditor.id}
                     lorebookName={
-                      activeLorebooks.find((lorebook) => lorebook.id === inlineResourceEditor.id)?.name ?? "Lorebook"
+                      activeLorebooks.find((lorebook) => lorebook.id === inlineResourceEditor.id)?.name ??
+                      localizeUi("omnibar.categories.lorebook")
                     }
                     characterRows={characters}
                     onClose={() => setInlineResourceEditor(null)}
