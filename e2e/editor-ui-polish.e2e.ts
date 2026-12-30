@@ -769,11 +769,15 @@ test("every field in the editors looks like First message", async ({ page, reque
     const firstMessage = editor.getByPlaceholder("What is the character's first message when a new chat starts?");
     await expect(firstMessage).toBeVisible();
     const model = (await fieldLooks(firstMessage.locator("xpath=..")))[0]![1];
-    /** What makes the fields in `scope` look different from First message. */
+    /** What makes the fields in `scope` look different from First message. Custom parameters are code (JSON). */
     const differences = async (scope: Locator) =>
       (await fieldLooks(scope)).flatMap(([label, look]) =>
         Object.entries(look)
-          .filter(([name, value]) => value !== model[name])
+          .filter(([name, value]) =>
+            label === "Custom parameters" && name === "fontFamily"
+              ? !value.startsWith("ui-monospace,")
+              : value !== model[name],
+          )
           .map(([name, value]) => `${label}: ${name} is ${value}, not ${model[name]}`),
       );
     /** Opens `section`, waits for one of its fields and compares every field in `scope` with First message. */
@@ -816,7 +820,12 @@ test("every field in the editors looks like First message", async ({ page, reque
     );
 
     editor = await open(page, "agent", agent);
-    await expectSameLook("Prompt", editor.locator('[data-mari-field="promptTemplate"] textarea'));
+    const prompt = editor.locator('[data-mari-field="promptTemplate"] textarea');
+    await expectSameLook("Prompt", prompt);
+    // A custom theme's editor text color reaches the fields.
+    const theme = await page.addStyleTag({ content: ":root { --marinara-editor-text: rgb(1, 2, 3); }" });
+    await expect(prompt).toHaveCSS("color", "rgb(1, 2, 3)");
+    await theme.evaluate((style) => style.parentNode?.removeChild(style));
 
     // Regular expressions are code: only the font of their fields differs.
     editor = await open(page, "regex", regex);

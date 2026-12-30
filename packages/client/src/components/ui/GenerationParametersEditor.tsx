@@ -1004,7 +1004,7 @@ export function CustomParametersInput({
         title={label}
         ariaLabel={label}
         compact={compact}
-        className={PARAM_TEXTAREA_CLASS}
+        className={cn(PARAM_TEXTAREA_CLASS, "font-mono")}
         placeholder={
           focused
             ? ""

@@ -1967,11 +1967,12 @@
   --message-selection-bg: color-mix(in srgb, var(--marinara-app-accent-static) 10%, transparent);
 }
 
-/* Accent Pulse animates --primary, and --destructive defaults to it. Delete buttons hold the
-   steady accent instead, like the editor shells in 4c.
+/* Accent Pulse animates --primary, and --destructive defaults to it. Delete buttons and the error border of a
+   field hold the steady accent instead, like the editor shells in 4c.
    ponytail: a theme that sets its own --destructive shows the steady accent while Accent Pulse
    runs; a dedicated --marinara-danger-* theme hook is the upgrade path. The server console's error lines hold it too. */
 [data-marinara-accent-animation] .mari-chrome-control--danger,
+[data-marinara-accent-animation] :is(.mari-chrome-field, .mari-editor-field),
 [data-marinara-accent-animation] .mari-server-console {
   --destructive: var(--marinara-app-accent-static);
 }
@@ -2873,7 +2874,7 @@
   border: 1px solid var(--marinara-chat-chrome-input-border);
   border-radius: 0.625rem;
   background: var(--marinara-chat-chrome-input-bg);
-  color: var(--marinara-chat-chrome-panel-title);
+  color: var(--mari-field-text, var(--marinara-chat-chrome-panel-title));
   outline: none;
   transition:
     border-color 150ms ease,
@@ -2885,7 +2886,7 @@
 .mari-editor-field::placeholder,
 .mari-editor-legacy-bridge input::placeholder,
 .mari-editor-legacy-bridge textarea::placeholder {
-  color: var(--marinara-chat-chrome-panel-muted);
+  color: var(--mari-field-muted, var(--marinara-chat-chrome-panel-muted));
 }
 
 .mari-chrome-field:disabled,
@@ -3051,7 +3052,7 @@
   textarea:where(:not(.mari-chrome-field, .mari-editor-field, :is(.mari-chrome-field, .mari-editor-field) *):focus),
 .mari-editor-legacy-bridge select:where(:not(.mari-chrome-field, .mari-editor-field):focus) {
   border-color: var(--marinara-chat-chrome-input-border-focus);
-  box-shadow: 0 0 0 0.125rem var(--marinara-chat-chrome-focus-ring);
+  box-shadow: 0 0 0 0.125rem var(--mari-field-focus-ring, var(--marinara-chat-chrome-focus-ring));
 }
 
 :is(.mari-chrome-field, .mari-editor-field)[aria-invalid="true"] {
@@ -3433,6 +3434,9 @@ html[data-marinara-accent-animation] *::after {
   /* Fields in an editor use the editor's colors. */
   --marinara-chat-chrome-input-bg: var(--marinara-editor-control-bg);
   --marinara-chat-chrome-input-border: var(--marinara-editor-border);
+  --mari-field-text: var(--marinara-editor-text);
+  --mari-field-muted: var(--marinara-editor-muted);
+  --mari-field-focus-ring: var(--marinara-editor-focus-ring);
 
   background: var(--marinara-editor-bg);
   color: var(--marinara-editor-text);

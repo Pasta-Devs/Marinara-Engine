@@ -804,7 +804,7 @@ function WardrobeItemImages({
             type="button"
             disabled={busy || full}
             onClick={() => setPicture({ ...wardrobePicturePrompt(card, item), avatarUrl: card.avatarUrl })}
-            className="mari-editor-action"
+            className="mari-editor-action pointer-coarse:!min-h-11"
           >
             <Wand2 size={16} aria-hidden="true" />
             {t("editor.avatar.generate")}
