@@ -4,7 +4,7 @@
 
 이런 전투는 직접 시작하지 않습니다. 다른 게임과 마찬가지로 이야기에 필요할 때 게임 마스터(GM)가 전투를 시작합니다. Marinara는 파티의 시트와 규칙 집합의 생물, 또는 GM이 규칙 집합의 용어로 설명하는 상대를 바탕으로 전투를 구성합니다.
 
-> **참고:** **Combat preference**(전투 방식 설정)가 **Narrated**(서술)이면 규칙 집합의 전투가 시작되지 않습니다. 대신 GM이 이야기 속에서 전투를 서술합니다. [Narrated 전투](combat.md#narrated-battles)를 참고하세요.
+> **참고:** **Combat preference**(전투 방식 설정)가 **Narrated**(서술)이면 규칙 집합의 전투가 시작되지 않습니다. 대신 GM이 이야기 속에서 전투를 서술하고, Marinara가 캐릭터 시트를 바탕으로 공격을 굴립니다. [Narrated 전투](combat.md#narrated-battles)를 참고하세요.
 
 ## 전투 화면
 

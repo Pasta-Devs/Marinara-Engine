@@ -18,7 +18,7 @@ Un ensemble de règles qui utilise sa fiche de personnage dans les batailles pro
 
 ## Choisir un système de combat
 
-Tu choisis entre Turn-based, Tactical et Narrated avec **Préférence de combat**, à l'étape **Monde** de l'assistant de configuration. Pour changer plus tard, ouvre **Réglages du chat**, développe **Style de combat** et choisis un **Système de combat**. Un ensemble de règles qui gère ses propres combats peut limiter les choix. Dans une bataille Narrated, le GM décide de tout. Voir [Batailles Narrated](#narrated-battles).
+Tu choisis entre Turn-based, Tactical et Narrated avec **Préférence de combat**, à l'étape **Monde** de l'assistant de configuration. Pour changer plus tard, ouvre **Réglages du chat**, développe **Style de combat** et choisis un **Système de combat**. Un ensemble de règles qui gère ses propres combats peut limiter les choix. Dans une bataille Narrated, tu écris ce que fait ton personnage et le GM raconte le combat. Voir [Batailles Narrated](#narrated-battles).
 
 ## Le début d'une rencontre
 
@@ -98,12 +98,23 @@ Choisis **Narrated** (raconté) pour vivre un combat en l'écrivant au lieu de l
 
 Une bataille Narrated laisse de côté tout ce qui appartient à l'écran de combat :
 
-- **Les nombres.** Il n'y a ni barres de vie, ni menu d'actions, ni plateau, ni journal de combat, et Marinara ne lance aucun dé pour le combat.
+- **L'écran.** Il n'y a ni barres de vie, ni menu d'actions, ni plateau, ni journal de combat.
 - **Battle narration** (narration des combats) et **Turn order** (ordre des tours). Ces deux réglages sont masqués tant que Narrated est choisi.
 - **Les récompenses.** Marinara ne donne ni butin ni expérience : les personnages dotés de classes MRPG ne gagnent donc pas de niveau avec ces combats. Le GM peut toujours donner des objets dans l'histoire.
-- **Les combats propres à un ensemble de règles.** Un ensemble de règles qui résout ses propres combats les laisse au GM. Ses fiches et ses tests fonctionnent comme avant.
 
 Si la musique de combat continue après un combat, le GM ne l'a pas encore terminé. Écris ce qui y met fin, par exemple "Le dernier bandit s'enfuit, et nous reprenons notre souffle."
+
+### Batailles Narrated avec un ensemble de règles
+
+Si la partie utilise un ensemble de règles qui prévoit des règles de combat, le GM raconte toujours le combat, et Marinara fait les calculs sur lesquels le GM risque de se tromper :
+
+- **Le premier message.** Le message qui déclenche le combat nomme les ennemis. Marinara associe chacun à une créature du bestiaire de l'ensemble de règles. Un ennemi auquel aucune créature ne correspond combat avec des valeurs adaptées au niveau de ton équipe.
+- **Chaque round.** À partir du deuxième message, Marinara choisit ce que fait chaque ennemi et effectue les jets de chaque attaque, sort et sauvegarde avant que le GM écrive. Le GM raconte ensuite l'histoire à partir de ces résultats.
+- **Les attaques.** Le message affiche une carte de dés pour chaque attaque ou sort de ton équipe, avec le jet, le seuil à atteindre et les dégâts. Quand un ennemi blesse un personnage, le message indique le résultat du jet de l'ennemi.
+- **La santé, les ressources et les états.** Marinara inscrit les blessures, les ressources dépensées, les munitions utilisées et les états sur les fiches de personnage. Il tient aussi le compte de la santé de chaque ennemi.
+- **L'agonie.** Si l'ensemble de règles prévoit des sauvegardes contre la mort, Marinara les lance pour un personnage qui n'a plus de points de vie, une par réponse.
+
+Le GM décide quelles actions de tes personnages l'histoire retient : un personnage peut donc faire quelque chose que tu n'avais pas prévu. Si une valeur sur une fiche semble erronée, corrige-la sur la fiche. Si tu veux choisir chaque action toi-même, joue des batailles **Turn-Based** ou **Tactique**.
 
 <a id="battles-in-an-mrpg-game"></a>
 

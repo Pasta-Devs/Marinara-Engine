@@ -18,7 +18,7 @@ Zestaw zasad, który używa swojego arkusza postaci we własnych bitwach aplikac
 
 ## Wybór systemu walki
 
-Między Turn-based, Tactical i Narrated wybierasz w polu **Combat preference** (preferowany rodzaj walki) w kroku **World** (świat) kreatora konfiguracji. Aby zmienić wybór później, otwórz **Chat settings** (ustawienia czatu), rozwiń sekcję **Combat style** (styl walki) i wybierz **Battle system** (system walki). Zestaw zasad, który prowadzi własne walki, może ograniczyć dostępne opcje. W walce Narrated o wszystkim decyduje GM. Zobacz [Walki Narrated](#narrated-battles).
+Między Turn-based, Tactical i Narrated wybierasz w polu **Combat preference** (preferowany rodzaj walki) w kroku **World** (świat) kreatora konfiguracji. Aby zmienić wybór później, otwórz **Chat settings** (ustawienia czatu), rozwiń sekcję **Combat style** (styl walki) i wybierz **Battle system** (system walki). Zestaw zasad, który prowadzi własne walki, może ograniczyć dostępne opcje. W walce Narrated piszesz, co robi twoja postać, a GM opowiada przebieg walki. Zobacz [Walki Narrated](#narrated-battles).
 
 ## Początek starcia
 
@@ -100,12 +100,23 @@ Wybierz **Narrated** (walka opowiadana), aby przejść przez walkę, pisząc, za
 
 Walka Narrated pomija wszystko, co należy do ekranu bitwy:
 
-- **Liczby.** Nie ma pasków zdrowia, menu akcji, planszy ani dziennika walki, a Marinara nie wykonuje dla tej walki żadnych rzutów.
+- **Ekran.** Nie ma pasków zdrowia, menu akcji, planszy ani dziennika walki.
 - **Battle narration** (narracja bitwy) i **Turn order** (kolejność tur). Oba ustawienia są ukryte, gdy wybrany jest styl Narrated.
 - **Nagrody.** Marinara nie daje łupów ani doświadczenia, więc postacie z klasami MRPG nie zdobywają w tych walkach poziomów. GM nadal może dawać przedmioty w fabule.
-- **Własne walki zestawu zasad.** Jeśli zestaw zasad rozstrzyga własne walki, zamiast niego rozstrzyga je GM. Arkusze i testy zestawu zasad działają jak wcześniej.
 
 Jeśli muzyka bitewna gra dalej po walce, GM jeszcze nie zakończył walki. Napisz, co kończy walkę, na przykład: "Ostatni bandyta ucieka, a my łapiemy oddech".
+
+### Walki opisywane z zestawem zasad
+
+Jeśli gra korzysta z zestawu zasad z regułami walki, GM nadal opowiada jej przebieg, a Marinara wykonuje obliczenia, w których GM łatwo może się pomylić:
+
+- **Pierwsza wiadomość.** Wiadomość rozpoczynająca walkę wymienia wrogów. Marinara dopasowuje każdego do stworzenia z bestiariusza zestawu zasad. Wróg, dla którego w zestawie zasad nie ma stworzenia, walczy ze statystykami odpowiednimi dla poziomu twojej drużyny.
+- **Każda runda.** Od drugiej wiadomości Marinara wybiera działania każdego wroga i wykonuje rzuty dla każdego ataku, zaklęcia i rzutu obronnego, zanim GM zacznie pisać. GM opowiada potem historię na podstawie tych wyników.
+- **Ataki.** Wiadomość pokazuje kartę rzutu dla każdego ataku lub zaklęcia twojej drużyny, z wynikiem rzutu, liczbą do pokonania i obrażeniami. Gdy wróg rani postać, wiadomość podaje wynik jego rzutu.
+- **Zdrowie, zasoby i stany.** Marinara zapisuje rany, wydane zasoby, zużytą amunicję i stany w arkuszach postaci. Śledzi też zdrowie każdego wroga.
+- **Umieranie.** Jeśli zestaw zasad przewiduje rzuty przeciw śmierci, Marinara wykonuje je dla postaci, której nie zostały żadne punkty życia, po jednym w każdej odpowiedzi.
+
+GM decyduje, które działania twoich postaci trafiają do opowieści, więc postać może zrobić coś nieoczekiwanego. Jeśli liczba w arkuszu wygląda na błędną, popraw ją w arkuszu. Jeśli chcesz samodzielnie wybierać każdą akcję, wybierz system walki **Turowy** lub **Taktyczny**.
 
 <a id="battles-in-an-mrpg-game"></a>
 

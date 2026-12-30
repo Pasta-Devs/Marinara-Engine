@@ -18,7 +18,7 @@ Um conjunto de regras que usa a própria ficha nas batalhas do Marinara mantém 
 
 ## Escolher um sistema de batalha
 
-Você escolhe entre Turn-based, Tactical e Narrated em **Combat preference** (preferência de combate), na etapa **World** (mundo) do assistente de configuração. Para mudar depois, abra **Chat settings** (configurações do chat), expanda **Combat style** (estilo de combate) e escolha um **Battle system**. Um conjunto de regras que conduz as próprias lutas pode limitar as opções. Em uma batalha Narrated, o GM decide tudo. Veja [Batalhas Narrated](#narrated-battles).
+Você escolhe entre Turn-based, Tactical e Narrated em **Combat preference** (preferência de combate), na etapa **World** (mundo) do assistente de configuração. Para mudar depois, abra **Chat settings** (configurações do chat), expanda **Combat style** (estilo de combate) e escolha um **Battle system**. Um conjunto de regras que conduz as próprias lutas pode limitar as opções. Em uma batalha Narrated, você escreve o que o seu personagem faz e o GM narra a luta. Veja [Batalhas Narrated](#narrated-battles).
 
 ## Começar um encontro
 
@@ -98,12 +98,23 @@ Escolha **Narrated** (narrado) para passar por uma luta escrevendo, em vez de jo
 
 Uma batalha Narrated deixa de fora tudo o que pertence à tela de batalha:
 
-- **Números.** Não há barras de vida, menu de ações, tabuleiro nem registro de combate, e Marinara não rola nenhum dado para a luta.
+- **A tela.** Não há barras de vida, menu de ações, tabuleiro nem registro de combate.
 - **Battle narration** (narração da batalha) e **Turn order** (ordem dos turnos). As duas configurações ficam ocultas enquanto Narrated está escolhido.
 - **Recompensas.** Marinara não solta loot nem concede experiência, então personagens com classes MRPG não sobem de nível com essas lutas. O GM ainda pode dar itens na história.
-- **As lutas próprias de um conjunto de regras.** Se o conjunto de regras resolve as próprias lutas, é o GM que decide essas lutas. As fichas e os testes dele funcionam como antes.
 
 Se a música de batalha continuar tocando depois de uma luta, o GM ainda não terminou a luta. Escreva o que termina a luta, por exemplo: "O último bandido foge, e nós recuperamos o fôlego".
+
+### Batalhas narradas com um conjunto de regras
+
+Se a partida usa um conjunto de regras com regras de combate, o GM continua narrando a luta, e Marinara faz as contas que o GM provavelmente erraria:
+
+- **A primeira mensagem.** A mensagem que começa a luta nomeia os inimigos. Marinara associa cada um a uma criatura do bestiário do conjunto de regras. Um inimigo para o qual o conjunto de regras não tem uma criatura luta com números adequados ao nível da sua equipe.
+- **Cada rodada.** A partir da segunda mensagem, Marinara escolhe o que cada inimigo faz e rola cada ataque, magia e teste de resistência antes de o GM escrever. O GM então narra a história com esses resultados.
+- **Ataques.** A mensagem mostra um cartão de dados para cada ataque ou magia da sua equipe, com a rolagem, o número a superar e o dano. Quando um inimigo fere um personagem, a mensagem informa o que o inimigo rolou.
+- **Saúde, recursos e condições.** Marinara registra ferimentos, recursos gastos, munição usada e condições nas fichas dos personagens. Também acompanha a saúde de cada inimigo.
+- **Morte.** Se o conjunto de regras tem testes de resistência contra a morte, Marinara os rola para um personagem sem pontos de vida, um em cada resposta.
+
+O GM decide quais ações dos seus personagens a história usa, então um personagem pode fazer algo que você não esperava. Se um número em uma ficha parecer errado, corrija-o na ficha. Se quiser escolher cada ação por conta própria, jogue com o sistema **Por turnos** ou **Tático**.
 
 <a id="battles-in-an-mrpg-game"></a>
 
