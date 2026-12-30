@@ -184,7 +184,7 @@ export function GenerationReplayDetailsModal({
   open: boolean;
   replay: GenerationReplay | null;
   /** The message whose active swipe holds this replay; without it the window is read-only. */
-  message?: Pick<Message, "id" | "chatId" | "activeSwipeIndex" | "role" | "characterId" | "extra"> | null;
+  message?: (Pick<Message, "id" | "chatId" | "activeSwipeIndex" | "role" | "characterId"> & { extra?: unknown }) | null;
   /** The chat's characters: in a group, the copied /guided names the one whose reply this is. */
   guideTargets?: readonly FormCharacter[];
   onClose: () => void;

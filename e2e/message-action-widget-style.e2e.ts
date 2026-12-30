@@ -84,7 +84,7 @@ async function createFixture(request: APIRequestContext) {
       expect(message.ok()).toBeTruthy();
       chat.messageId = ((await message.json()) as { id: string }).id;
     }
-    return { chats, remove };
+    return { chats, characters, remove };
   } catch (error) {
     await remove();
     throw error;
@@ -483,3 +483,60 @@ for (const [preset, theme] of [
     }
   });
 }
+
+test("Copy /guided names the character whose reply it is in a group chat @desktop-only", async ({
+  page,
+  request,
+  context,
+}) => {
+  const fixture = await createFixture(request);
+  try {
+    // Saved while the chat was Merged: under its first character, with only the parts naming the others.
+    const conversation = fixture.chats.find((chat) => chat.mode === "conversation")!;
+    const shared = await request.post(`/api/chats/${conversation.id}/messages`, {
+      data: {
+        role: "assistant",
+        characterId: fixture.characters[0],
+        content: '<speaker="Companion">We should turn back.</speaker>',
+        extra: { generationReplay: { generationGuide: "They argue.", generationGuideSource: "narrator" } },
+      },
+    });
+    expect(shared.ok()).toBeTruthy();
+    const sharedId = ((await shared.json()) as { id: string }).id;
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      sidebarOpen: false,
+      rightPanelOpen: false,
+      chatHelpSeenModes: ["conversation", "roleplay", "game"],
+      conversationMessageStyle: "classic",
+    });
+    await page.addInitScript((version) => {
+      localStorage.setItem("marinara:whats-new:seen-version", version);
+    }, APP_VERSION);
+    await page.goto("/");
+    for (const [chat, messageId, copied] of [
+      ...fixture.chats.map(
+        (chat) => [chat, chat.messageId, '/guided respond as "Guide" Let the lantern flicker.'] as const,
+      ),
+      [conversation, sharedId, "/guided They argue."] as const,
+    ]) {
+      await page.evaluate(async (id) => {
+        const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+        useChatStore.getState().setActiveChatId(id);
+      }, chat.id);
+      const row = page.locator(`[data-message-id="${messageId}"]`);
+      await row.scrollIntoViewIfNeeded();
+      await row.hover();
+      await row.getByRole("button", { name: "Stored guidance", exact: true }).click();
+      const guidance = page.getByRole("dialog", { name: "Stored guidance", exact: true });
+      await guidance.getByRole("button", { name: "Copy as /guided command", exact: true }).click();
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(copied);
+      await page.keyboard.press("Escape");
+      await expect(guidance).toBeHidden();
+    }
+  } finally {
+    await fixture.remove();
+  }
+});
