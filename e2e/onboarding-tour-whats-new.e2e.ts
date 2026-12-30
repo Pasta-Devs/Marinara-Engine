@@ -317,7 +317,7 @@ test("the search card shows search half pulled down, and search opens over it an
   );
   // Professor Mari's card on Home names the way to search that this device has.
   await expect(page.locator("[data-home-professor-description]")).toContainText(
-    phone ? /pull down from the top bar/i : /\+K/,
+    phone ? /pull down from the left side of the top bar/i : /\+K/,
   );
   const sizes = phone
     ? [
