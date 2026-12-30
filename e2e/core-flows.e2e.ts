@@ -13819,15 +13819,21 @@ test("Professor Mari introduces Characters and Personas in topbar order without 
   await expect(page.getByRole("heading", { name: "Welcome to Marinara Engine!", exact: true })).toBeVisible();
 
   const next = page.getByRole("button", { name: "Next", exact: true });
-  // The tour opens with Chats, its three modes and floating windows, then the topbar panels (#9492, #10224).
-  for (const title of ["Chats", "Conversation mode", "Roleplay mode", "Game mode", "Floating windows"]) {
+  // The tour opens with search, Chats and its three modes, then the topbar panels (#9492, #10224).
+  for (const title of [
+    "The omnibar finds everything",
+    "Chats",
+    "Conversation mode",
+    "Roleplay mode",
+    "Game mode",
+    // A phone or tablet has no floating windows, and no card about them.
+    ...(testInfo.project.name.includes("mobile") ? [] : ["Floating windows"]),
+  ]) {
     await next.click();
     await expect(page.locator("h3").filter({ hasText: new RegExp(`^${title}$`) })).toBeVisible();
   }
-  // On a computer it points at Chats' Float button; a phone has none, so it says where floating is.
-  if (testInfo.project.name.includes("mobile")) {
-    await expect(page.locator('[data-component="OnboardingTutorial.Card"]')).toContainText("On a phone or tablet");
-  } else {
+  // On a computer it points at Chats' Float button.
+  if (!testInfo.project.name.includes("mobile")) {
     await expect(
       page.locator('[data-component="OnboardingTutorial.Spotlight"][data-tour-target="sidebar-float"]'),
     ).toBeVisible();
@@ -13906,6 +13912,7 @@ for (const sidebarSide of ["right", "left"] as const) {
       await card.getByRole("button", { name: "Next", exact: true }).click();
       await expect(card).toHaveAccessibleName(title);
     };
+    await nextTo("The omnibar finds everything");
     await nextTo("Chats");
     await expect.poll(() => tourHighlightProblem(page, ["topbar-more"])).toBe("");
     await expect(card).toContainText("Tap it to open Chats, Characters, Personas, Lorebooks, Presets");
@@ -13926,8 +13933,6 @@ for (const sidebarSide of ["right", "left"] as const) {
     await page.setViewportSize(upright);
     await expect.poll(() => tourHighlightProblem(page, ["chat-mode-roleplay"])).toBe("");
     await nextTo("Game mode");
-    await nextTo("Floating windows");
-    await expect(page.locator('[data-component="OnboardingTutorial.Spotlight"]')).toHaveCount(0);
 
     // The panels open under the card, and the highlight stays on the button without explaining it again.
     await nextTo("Characters");
@@ -13956,7 +13961,6 @@ for (const sidebarSide of ["right", "left"] as const) {
     await page.setViewportSize(upright);
 
     // The bookmarks are behind their button on a phone, so that is what the two steps about them show.
-    await nextTo("Ask me where things are");
     await nextTo("Guides and Home controls");
     await expect.poll(() => tourHighlightProblem(page, ["home-bookmarks"])).toBe("");
     await expect(page.locator('[data-tour="home-bookmarks"]')).toHaveAccessibleName("Open bookmarks");
@@ -14074,7 +14078,18 @@ test("Professor Mari replaces the Noodle tour with highlighted Home guidance", a
   await expect(page.getByRole("heading", { name: "Welcome to Marinara Engine!", exact: true })).toBeVisible();
 
   const next = page.getByRole("button", { name: "Next", exact: true });
-  // Chats, its three modes and floating windows come first since the one sidebar (#9492, #10224).
+  // Search is the first thing the tour shows, on Home's search bar.
+  await next.click();
+  await expect(page.locator("h3").filter({ hasText: /^The omnibar finds everything$/ })).toBeVisible();
+  const addressTarget = page.locator('[data-tour="home-address"]');
+  await expect(addressTarget).toBeVisible({ timeout: 6_000 });
+  await expect(
+    page.locator('[data-component="OnboardingTutorial.Spotlight"][data-tour-target="home-address"]'),
+  ).toBeVisible();
+  await expect(page.locator('[data-component="OnboardingTutorial.Spotlight"]')).toHaveCount(1);
+  await expect(page.locator('[data-component="OnboardingTutorial.Card"]')).toBeVisible();
+
+  // Chats, its three modes and floating windows come before the other panels since the one sidebar (#9492, #10224).
   const stepsBeforeHome = [
     "Chats",
     "Conversation mode",
@@ -14098,16 +14113,6 @@ test("Professor Mari replaces the Noodle tour with highlighted Home guidance", a
   await expect(
     page.locator('[data-component="OnboardingTutorial.Spotlight"][data-tour-target="home-hub"]'),
   ).toBeVisible();
-
-  await next.click();
-  await expect(page.locator("h3").filter({ hasText: /^Ask me where things are$/ })).toBeVisible();
-  const addressTarget = page.locator('[data-tour="home-address"]');
-  await expect(addressTarget).toBeVisible({ timeout: 6_000 });
-  await expect(
-    page.locator('[data-component="OnboardingTutorial.Spotlight"][data-tour-target="home-address"]'),
-  ).toBeVisible();
-  await expect(page.locator('[data-component="OnboardingTutorial.Spotlight"]')).toHaveCount(1);
-  await expect(page.locator('[data-component="OnboardingTutorial.Card"]')).toBeVisible();
 
   await next.click();
   await expect(page.locator("h3").filter({ hasText: /^Guides and Home controls$/ })).toBeVisible();

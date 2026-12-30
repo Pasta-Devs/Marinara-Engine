@@ -79,6 +79,17 @@
   pointer-events: none;
 }
 
+/* A held pull (the tutorial's search card) hangs over the page, under the bar's menu and every window. The card and its
+   highlight keep clear of it, so it does not matter which of them is on top. */
+.mari-pull-overlay[data-held] {
+  z-index: calc(var(--mari-layer-shell-overlay) - 1);
+}
+
+/* It neither arms nor changes sides, so its label needs no room for the other words. */
+.mari-pull-overlay[data-held] :is([data-part="armed"], .mari-pull-tag-side + .mari-pull-tag-side) {
+  display: none;
+}
+
 /* #10240: the close in reverse. The circle waits hidden, then shows as her window folds into it (the pull hook
    follows the fold). */
 .mari-pull-overlay[data-retract="hold"] {

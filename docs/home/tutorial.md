@@ -18,7 +18,11 @@ Every card has a skip button. On the first card it reads **Skip tutorial**. On l
 
 ## How the tour works
 
-The tour shows one card at a time. Each card has a title, a short explanation and progress dots. A ring highlights the button that the card describes. The ring pulses on a computer and stays still on a touch screen.
+The tour has one version for computers and one for phones and tablets. Marinara picks the version for your device when the tour starts.
+
+The tour shows one card at a time. Each card has a title, a short explanation and progress dots. A ring highlights the button or bar that the card describes. The ring pulses on a computer and stays still on a touch screen.
+
+The second card is about search. While it is open, search hangs half pulled down from the top bar of the app, so you see where to pull. In a narrow window on a computer, the card shows only the keys to press. You can open search right away. When you close it, you are back on the card.
 
 Some steps also open the matching panel or tab for you. For example, the **Connections** step opens the **Connections** panel.
 
@@ -59,23 +63,25 @@ If the card says **This step is on another screen.**, click **Take me there** to
 
 ## Reference: the 19 steps
 
+This is the version for computers. The version for phones and tablets leaves out step 7, so it has 18 steps.
+
 | # | Card title | What it covers |
 | --- | --- | --- |
 | 1 | **Welcome to Marinara Engine!** | A centered welcome card. Professor Mari offers to show you around. |
-| 2 | **Chats** | The **Chats** button, the first of the panel buttons on a computer. Opens **Chats** in the sidebar, where the panels in the next steps open too. The card also says that on a computer you can dock the sidebar on the left in **Settings → Appearance**. |
-| 3 | **Conversation mode** | The conversation tab, labeled **CONVO**. |
-| 4 | **Roleplay mode** | The roleplay tab, labeled **RP**. |
-| 5 | **Game mode** | The game tab, labeled **GM**. |
-| 6 | **Floating windows** | The **Float Chats** button in the **Chats** header, on a computer. **Chats** and the panels in the next steps can open in their own windows, which you can move, resize, dock at a screen edge or put back in the sidebar. On a phone, the card says this works on a computer. |
-| 7 | **Characters** | The **Characters** panel button, where your characters are. |
-| 8 | **Personas** | The **Personas** panel button, where you define who you are in a chat. |
-| 9 | **Lorebooks** | The **Lorebooks** panel button, which holds extra world and character details. |
-| 10 | **Presets** | The **Presets** panel button, which controls how the prompt is built. |
-| 11 | **Connections** | The **Connections** panel button. Connections are the first thing to set up before chatting. |
-| 12 | **Agents** | The **Agents** panel button. The card points you to **Agent organizer** to install agents. |
-| 13 | **Settings** | The **Settings** panel button. Opens **Settings** on the **General** tab. |
-| 14 | **Home: Your story hub** | Goes back to Home. Home is where you continue a chat, start a new one and arrange widgets. |
-| 15 | **Ask me where things are** | The search bar at the top of Home. On a phone, the card tells you to pull down from the top bar of the app. |
+| 2 | **The omnibar finds everything** | The omnibar, Marinara's search. On a computer, the card shows the search bar at the top of Home. On a phone or tablet, it shows the top bar of the app and tells you to pull down from there. |
+| 3 | **Chats** | The **Chats** button, the first of the panel buttons on a computer. Opens **Chats** in the sidebar, where the panels in the next steps open too. In a wide window on a computer, the card also says that you can dock the sidebar on the left in **Settings → Appearance**. |
+| 4 | **Conversation mode** | The conversation tab, labeled **CONVO**. |
+| 5 | **Roleplay mode** | The roleplay tab, labeled **RP**. |
+| 6 | **Game mode** | The game tab, labeled **GM**. |
+| 7 | **Floating windows** | Only on a computer. The **Float Chats** button in the **Chats** header. **Chats** and the panels in the next steps can open in their own windows, which you can move, resize, dock at a screen edge or put back in the sidebar. |
+| 8 | **Characters** | The **Characters** panel button, where your characters are. |
+| 9 | **Personas** | The **Personas** panel button, where you define who you are in a chat. |
+| 10 | **Lorebooks** | The **Lorebooks** panel button, which holds extra world and character details. |
+| 11 | **Presets** | The **Presets** panel button, which controls how the prompt is built. |
+| 12 | **Connections** | The **Connections** panel button. Connections are the first thing to set up before chatting. |
+| 13 | **Agents** | The **Agents** panel button. The card points you to **Agent organizer** to install agents. |
+| 14 | **Settings** | The **Settings** panel button. Opens **Settings** on the **General** tab. |
+| 15 | **Home: Your story hub** | Goes back to Home. Home is where you continue a chat, start a new one and arrange widgets. |
 | 16 | **Guides and Home controls** | The **Documentation**, **Tutorial**, **FAQ** and **Widgets** bookmarks. |
 | 17 | **Migrating from SillyTavern?** | The **Settings** button again. Opens **Settings** on the **Data** tab. |
 | 18 | **You're all set!** | The **Connections** panel button once more. |

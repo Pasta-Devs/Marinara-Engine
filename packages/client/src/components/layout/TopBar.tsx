@@ -544,6 +544,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     <header
       ref={headerRef}
       data-component="TopBar"
+      data-tour="topbar"
       data-sidebar-side={sidebarOnLeft ? "left" : undefined}
       {...(portaledBarControls ? { [pull.zoneAttribute]: "" } : pull.handlers)}
       data-compact-app-header={compactAppHeader ? "" : undefined}
