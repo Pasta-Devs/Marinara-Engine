@@ -735,6 +735,7 @@ export function OmnibarSettingsSheet({
               </span>
             </label>
             <ConnectionSelect
+              compact
               job={t("connections.picker.job.search")}
               id={connectionSelectId}
               // A phone has no local model to fall back to, so nothing is chosen until the user picks one.

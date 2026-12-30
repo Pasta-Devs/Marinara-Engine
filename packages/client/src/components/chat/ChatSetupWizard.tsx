@@ -454,6 +454,7 @@ function PersonaPicker({
         </div>
       )}
       <CharacterSelect
+        compact
         kind="persona"
         allowNone
         nonePicked={templateValue ? false : undefined}
@@ -1318,6 +1319,7 @@ function ConversationQuickSetup({
       <div className="space-y-1.5">
         <label className={WIZARD_FIELD_LABEL}>{localizeUi("ui.chat.conversationquicksetup.connection")}</label>
         <ConnectionSelect
+          compact
           job={localizeUi("connections.picker.job.thisChat")}
           value={selectedConnectionId || null}
           aria-label={localizeUi("ui.chat.conversationquicksetup.connection")}
@@ -1479,6 +1481,7 @@ function ConversationQuickSetup({
         </label>
 
         <CharacterSelect
+          compact
           kind="character"
           multiple
           value={chatCharIds}
@@ -2525,6 +2528,7 @@ function RoleplaySetupWizard({
             {localizeUi("ui.chat.conversationquicksetup.connection")}
           </label>
           <ConnectionSelect
+            compact
             job={localizeUi("connections.picker.job.thisChat")}
             id={roleplayConnectionSelectId}
             value={chat.connectionId || null}
@@ -2617,6 +2621,7 @@ function RoleplaySetupWizard({
     return (
       <div className="space-y-2">
         <CharacterSelect
+          compact
           kind="character"
           multiple
           value={chatCharIds}

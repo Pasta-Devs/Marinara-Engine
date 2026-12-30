@@ -101,6 +101,7 @@ export function CustomEmojiSelectionSettings() {
       {draftPrefs.mode === "tool-call" && (
         <div className="mb-2">
           <ConnectionSelect
+            compact
             job={localizeUi("connections.picker.job.emoji")}
             value={draftPrefs.toolConnectionId ?? null}
             onChange={(toolConnectionId) => savePrefs({ toolConnectionId })}

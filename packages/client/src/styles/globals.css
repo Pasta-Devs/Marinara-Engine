@@ -2901,6 +2901,7 @@
     font-size: 0.875rem;
     font-weight: 400;
     line-height: 1.625;
+    text-overflow: ellipsis; /* a long placeholder on one line */
   }
 
   /* `.mari-message-content` is the field's rendered preview. */
@@ -3039,10 +3040,10 @@
       .mari-editor-title-input,
       .mari-editor-subtitle-input,
       :is(.mari-chrome-field, .mari-editor-field) *
-    )
-  ):focus,
-.mari-editor-legacy-bridge textarea:where(:not(:is(.mari-chrome-field, .mari-editor-field) *)):focus,
-.mari-editor-legacy-bridge select:focus {
+    ):focus
+  ),
+.mari-editor-legacy-bridge textarea:where(:not(:is(.mari-chrome-field, .mari-editor-field) *):focus),
+.mari-editor-legacy-bridge select:where(:focus) {
   border-color: var(--marinara-chat-chrome-input-border-focus);
   box-shadow: 0 0 0 0.125rem var(--marinara-chat-chrome-focus-ring);
 }

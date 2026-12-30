@@ -132,7 +132,7 @@ export function KeysEditor({
           aria-label={label}
           aria-invalid={refused ? true : undefined}
           aria-describedby={refused ? refusedId : undefined}
-          className={cn("mari-editor-field min-w-0 flex-1 text-ellipsis", compact && "mari-chrome-field--compact")}
+          className={cn("mari-editor-field min-w-0 flex-1", compact && "mari-chrome-field--compact")}
           placeholder={placeholder ?? localizeUi("ui.lorebooks.keyseditor.typeKeywordsSeparatedByCommasThenPressEnter")}
         />
         <button
@@ -170,10 +170,8 @@ export function ToggleButton({
       onChange={onChange}
       title={tooltip}
       className={cn(
-        "w-full justify-between rounded-lg px-2.5 py-2 text-xs font-medium ring-1",
-        value
-          ? "mari-chrome-accent-surface mari-accent-animated"
-          : "mari-editor-field text-[var(--marinara-editor-muted)]",
+        "mari-editor-field w-full justify-between font-medium",
+        value && "mari-chrome-accent-surface mari-accent-animated",
       )}
       labelClassName="text-xs"
       labelPosition="start"

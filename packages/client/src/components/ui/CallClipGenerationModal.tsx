@@ -150,7 +150,6 @@ export function CallClipGenerationModal({
                 ? undefined
                 : localizeUi("ui.ui.callclipgenerationmodal.noVideoGenerationConnections")
             }
-            className="rounded-lg px-3 py-2 text-sm font-medium max-sm:min-h-11 max-sm:text-[13px]"
           />
         </label>
 

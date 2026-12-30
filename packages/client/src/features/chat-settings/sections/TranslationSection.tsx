@@ -161,6 +161,7 @@ export function TranslationSection({ chatId, metadata, onMetadataChange }: Trans
                 />
               </label>
               <ConnectionSelect
+                compact
                 job={localizeUi("connections.picker.job.translation")}
                 aria-label={localizeUi("ui.chatSettings.connectionsection.connection")}
                 scope="chat"

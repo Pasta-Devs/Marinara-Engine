@@ -185,7 +185,7 @@ function BrandGrid({ selected, onPick }: { selected: string | null; onPick: (key
     <>
       <SearchInput
         autoFocus
-        className="mb-2"
+        className="mari-chrome-field--compact mb-2"
         value={query}
         onChange={setQuery}
         label={t("connections.picture.searchLogos")}

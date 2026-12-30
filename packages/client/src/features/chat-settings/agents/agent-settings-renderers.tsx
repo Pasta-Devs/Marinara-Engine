@@ -721,6 +721,7 @@ export function createAgentSettingsRenderers(agents: ChatAgents, drawer: AgentSe
                       {localizeUi("ui.chat.chatsettingsdrawer.imageConnection")}
                     </span>
                     <ConnectionSelect
+                      compact
                       job={t("connections.picker.job.images")}
                       aria-label={localizeUi("ui.chat.chatsettingsdrawer.imageConnection")}
                       value={agentImageConnectionId || null}

@@ -147,6 +147,7 @@ export function ConversationAgentsSection({
                         {localizeUi("ui.chat.chatsettingsdrawer.selfieConnection")}
                       </span>
                       <ConnectionSelect
+                        compact
                         job={t("connections.picker.job.selfies")}
                         value={selfieConnectionId || null}
                         onChange={(connectionId) =>
@@ -241,6 +242,7 @@ export function ConversationAgentsSection({
                       {localizeUi("ui.chat.chatsettingsdrawer.videoConnection")}
                     </span>
                     <ConnectionSelect
+                      compact
                       job={t("connections.picker.job.video")}
                       value={(metadata.sceneVideoConnectionId as string) || null}
                       onChange={(connectionId) =>

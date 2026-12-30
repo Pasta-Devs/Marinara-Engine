@@ -527,7 +527,7 @@ export function ToolEditor() {
                           markDirty();
                         }}
                         placeholder={localizeUi("ui.agents.tooleditor.paramName")}
-                        className="w-40"
+                        className="w-32 sm:w-40"
                       />
                       <Select
                         label={localizeUi("ui.agents.tooleditor.paramType")}

@@ -521,7 +521,6 @@ export function AvatarGenerationModal({
                     kind="image"
                     value={effectiveConnectionId}
                     onChange={setConnectionId}
-                    className="rounded-lg px-3 py-2 text-xs max-sm:min-h-11 max-sm:text-[13px]"
                   />
                 )}
               </label>

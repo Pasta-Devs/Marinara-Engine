@@ -111,6 +111,7 @@ export function ImpersonateSection({ presets }: ImpersonateSectionProps) {
                 />
               </div>
               <ConnectionSelect
+                compact
                 job={localizeUi("connections.picker.job.impersonate")}
                 value={connectionId || null}
                 onChange={setConnectionId}

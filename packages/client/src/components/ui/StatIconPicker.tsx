@@ -161,6 +161,7 @@ export function StatIconPicker({
         >
           <div className="border-b border-[var(--border)] p-2">
             <SearchInput
+              className="mari-chrome-field--compact"
               inputRef={searchRef}
               value={search}
               onChange={(value) => {

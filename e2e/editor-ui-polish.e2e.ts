@@ -5,7 +5,7 @@ import { prepareApp } from "./ui-state-fixture.js";
 import { chooseFiles } from "./file-chooser.js";
 
 const ACCENT = "#36cdde";
-type Kind = "character" | "persona" | "lorebook" | "preset" | "connection" | "agent";
+type Kind = "character" | "persona" | "lorebook" | "preset" | "connection" | "agent" | "regex";
 const paths: Record<Kind, string> = {
   character: "/api/characters",
   persona: "/api/characters/personas",
@@ -13,6 +13,7 @@ const paths: Record<Kind, string> = {
   preset: "/api/prompts",
   connection: "/api/connections",
   agent: "/api/agents",
+  regex: "/api/regex-scripts",
 };
 
 async function prepare(page: Page) {
@@ -47,6 +48,7 @@ async function open(page: Page, kind: Kind, id: string) {
       else if (kind === "lorebook") state.openLorebookDetail(id);
       else if (kind === "preset") state.openPresetDetail(id);
       else if (kind === "connection") state.openConnectionDetail(id);
+      else if (kind === "regex") state.openRegexDetail(id);
       else state.openAgentDetail(id);
     },
     { kind, id },
@@ -740,6 +742,26 @@ test("every field in the editors looks like First message", async ({ page, reque
       const response = await request.post(`${paths.preset}/${preset}/${path}`, { data });
       expect(response.ok(), await response.text()).toBeTruthy();
     }
+    const lorebook = await create(request, "lorebook", { name: "Field look lorebook" });
+    entries.push(["lorebook", lorebook]);
+    const entry = await request.post(`${paths.lorebook}/${lorebook}/entries`, {
+      data: { lorebookId: lorebook, name: "Field look entry", content: "Hello.", keys: ["hello"] },
+    });
+    expect(entry.ok(), await entry.text()).toBeTruthy();
+    const agent = await create(request, "agent", {
+      name: "Field look agent",
+      type: "field-look-fixture",
+      phase: "pre_generation",
+      promptTemplate: "Fixture.",
+    });
+    entries.push(["agent", agent]);
+    const regex = await create(request, "regex", {
+      name: "Field look regex",
+      findRegex: "foo",
+      replaceString: "bar",
+      placement: ["ai_output"],
+    });
+    entries.push(["regex", regex]);
     await prepare(page);
 
     let editor = await open(page, "character", character);
@@ -747,19 +769,18 @@ test("every field in the editors looks like First message", async ({ page, reque
     const firstMessage = editor.getByPlaceholder("What is the character's first message when a new chat starts?");
     await expect(firstMessage).toBeVisible();
     const model = (await fieldLooks(firstMessage.locator("xpath=..")))[0]![1];
-    /** Opens `section`, waits for one of its fields and compares every field the editor shows with First message. */
-    const expectSameLook = async (section: string, field: Locator) => {
+    /** What makes the fields in `scope` look different from First message. */
+    const differences = async (scope: Locator) =>
+      (await fieldLooks(scope)).flatMap(([label, look]) =>
+        Object.entries(look)
+          .filter(([name, value]) => value !== model[name])
+          .map(([name, value]) => `${label}: ${name} is ${value}, not ${model[name]}`),
+      );
+    /** Opens `section`, waits for one of its fields and compares every field in `scope` with First message. */
+    const expectSameLook = async (section: string, field: Locator, scope = editor) => {
       await openEditorSection(page, section);
       await expect(field).toBeVisible();
-      await expect
-        .poll(async () =>
-          (await fieldLooks(editor)).flatMap(([label, look]) =>
-            Object.entries(look)
-              .filter(([name, value]) => value !== model[name])
-              .map(([name, value]) => `${label}: ${name} is ${value}, not ${model[name]}`),
-          ),
-        )
-        .toEqual([]);
+      await expect.poll(() => differences(scope)).toEqual([]);
     };
     await expectSameLook(
       "Greetings & dialogue",
@@ -777,6 +798,51 @@ test("every field in the editors looks like First message", async ({ page, reque
       "Prompts",
       editor.getByPlaceholder("Leave empty to use Marinara's built-in conversation prompt."),
     );
+
+    editor = await open(page, "lorebook", lorebook);
+    await expectSameLook(
+      "Overview",
+      editor.locator('[data-mari-field="description"] textarea'),
+      editor.locator('[data-editor-section="overview"]'),
+    );
+    await openEditorSection(page, "Entries");
+    await editor.getByRole("button", { name: "Expand entry", exact: true }).click();
+    // The open entry's own fields; the row above them holds small cells.
+    const entryFields = editor.locator("[data-lorebook-entry-row-id] > :last-child");
+    await expectSameLook(
+      "Entries",
+      entryFields.getByPlaceholder("The content that will be injected", { exact: false }),
+      entryFields,
+    );
+
+    editor = await open(page, "agent", agent);
+    await expectSameLook("Prompt", editor.locator('[data-mari-field="promptTemplate"] textarea'));
+
+    // Regular expressions are code: only the font of their fields differs.
+    editor = await open(page, "regex", regex);
+    const pattern = editor.getByPlaceholder("e.g. \\*", { exact: false });
+    await expect(pattern).toHaveValue("foo");
+    const codeFont = await pattern.evaluate((field) => getComputedStyle(field).fontFamily);
+    expect(codeFont).toMatch(/^ui-monospace,/u);
+    for (const field of [pattern, editor.getByPlaceholder("Paste sample text to test", { exact: false })])
+      await expect
+        .poll(async () => (await differences(field.locator("xpath=.."))).map((line) => line.split(": ").pop()))
+        .toEqual([`fontFamily is ${codeFont}, not ${model.fontFamily}`]);
+    // A pattern that does not work has a red border, also while the cursor is in it.
+    await pattern.fill("(");
+    await expect(pattern).toBeFocused();
+    await expect
+      .poll(() =>
+        pattern.evaluate((field) => {
+          const red = document.createElement("span");
+          red.style.color = "var(--destructive)";
+          field.after(red);
+          const matches = getComputedStyle(field).borderTopColor === getComputedStyle(red).color;
+          red.remove();
+          return matches;
+        }),
+      )
+      .toBe(true);
   } finally {
     for (const [kind, id] of entries) await request.delete(`${paths[kind]}/${id}`);
   }

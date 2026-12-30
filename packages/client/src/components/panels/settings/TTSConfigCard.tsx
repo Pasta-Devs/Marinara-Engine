@@ -1674,6 +1674,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
           {narratorVoiceEnabled && (
             <FieldRow label={localizeUi("tts.narratorSource.label")} help={localizeUi("tts.narratorSource.help")}>
               <ConnectionSelect
+                compact
                 kind="audio"
                 job={localizeUi("connections.picker.job.narration")}
                 value={narratorSource || null}
@@ -1910,6 +1911,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
               help={localizeUi("ui.panels.ttsconfigcard.speakerExtractorConnectionHelp")}
             >
               <ConnectionSelect
+                compact
                 job={localizeUi("connections.picker.job.speakerDetection")}
                 value={roleplaySpeakerExtractorConnectionId || null}
                 onChange={(id) => {

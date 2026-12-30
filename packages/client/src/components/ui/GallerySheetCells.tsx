@@ -363,12 +363,13 @@ export function GallerySheetCells({
                 </button>
               </div>
               <Input
+                compact
                 type="text"
                 value={cell.name}
                 onChange={(event) => state.update(index, { name: event.target.value })}
                 disabled={disabled}
                 aria-label={localizeUi("ui.ui.gallerysheetcells.name")}
-                className="h-7 w-full rounded-md px-1.5 py-0 text-center text-[0.6875rem] max-sm:min-h-9 max-sm:text-base"
+                className="w-full text-center max-sm:min-h-9"
               />
             </li>
           ))}

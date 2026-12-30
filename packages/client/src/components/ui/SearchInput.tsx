@@ -31,7 +31,8 @@ export function SearchInput({
   label: string;
   inputRef?: RefObject<HTMLInputElement | null>;
   className?: string;
-  /** `compact` for dense toolbars and side panes. */
+  /** `compact` for dense toolbars and side panes: small text in a lower box. For small text alone, pass the class
+      `mari-chrome-field--compact`. */
   size?: "default" | "compact";
   /** Shown as "4 found" / "None found" while there is text. */
   resultCount?: number;
@@ -72,7 +73,9 @@ export function SearchInput({
     <div
       className={cn(
         "mari-chrome-field group flex min-w-0 items-center p-0 text-foreground/55",
-        compact ? "min-h-9 md:min-h-8" : "min-h-11 md:min-h-9 [@media(pointer:coarse)]:min-h-11",
+        compact
+          ? "mari-chrome-field--compact min-h-9 md:min-h-8"
+          : "min-h-11 md:min-h-9 [@media(pointer:coarse)]:min-h-11",
         className,
       )}
     >
@@ -104,7 +107,7 @@ export function SearchInput({
             event.stopPropagation();
             onChange("");
           }}
-          className="min-w-0 flex-1 bg-transparent py-1.5 text-base text-foreground outline-none placeholder:text-foreground/40 md:text-xs [&::-webkit-search-cancel-button]:hidden"
+          className="min-w-0 flex-1 bg-transparent py-1.5 text-foreground outline-none placeholder:text-foreground/40 [&::-webkit-search-cancel-button]:hidden"
         />
       </label>
       {slashShortcut && !value && (

@@ -2808,6 +2808,7 @@ export function ChatSummaryPanel({
             </div>
             <fieldset disabled={updateMeta.isPending} className="min-w-0">
               <ConnectionSelect
+                compact
                 job={localizeUi("connections.picker.job.summary")}
                 value={selectedSummaryConnectionId || null}
                 onChange={handleSummaryConnectionChange}

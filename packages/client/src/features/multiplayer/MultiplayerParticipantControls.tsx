@@ -81,6 +81,7 @@ export function MultiplayerParticipantControls({
         {t(host ? "multiplayer.character.add" : "multiplayer.character.propose")}
       </h2>
       <CharacterSelect
+        compact
         kind="character"
         variant="picker"
         aria-label={t("multiplayer.character.choose")}

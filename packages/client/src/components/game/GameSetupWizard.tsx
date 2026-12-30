@@ -2852,7 +2852,13 @@ export function GameSetupWizard({
                         <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                           {localizeUi("ui.game.gamesetupwizard.gmCharacter")}
                         </label>
-                        <CharacterSelect kind="character" allowNone value={gmCharacterId} onChange={setGmCharacterId} />
+                        <CharacterSelect
+                          compact
+                          kind="character"
+                          allowNone
+                          value={gmCharacterId}
+                          onChange={setGmCharacterId}
+                        />
                       </div>
                     )}
 
@@ -2891,6 +2897,7 @@ export function GameSetupWizard({
                         </button>
                       </div>
                       <CharacterSelect
+                        compact
                         kind="character"
                         multiple
                         value={partyCharacterIds}
@@ -2944,6 +2951,7 @@ export function GameSetupWizard({
                           {localizeUi("ui.game.gamesetupwizard.playerSPersona")}
                         </label>
                         <CharacterSelect
+                          compact
                           kind="persona"
                           allowNone
                           withCharacters={false}
@@ -3282,6 +3290,7 @@ export function GameSetupWizard({
                                   {localizeUi("ui.agents.agenteditor.imageGenerationConnection")}
                                 </label>
                                 <ConnectionSelect
+                                  compact
                                   job={localizeUi("connections.picker.job.gameImages")}
                                   kind="image"
                                   value={imageConnectionId}
@@ -3321,6 +3330,7 @@ export function GameSetupWizard({
                                     {localizeUi("ui.game.gamesetupwizard.videoGenerationConnection")}
                                   </label>
                                   <ConnectionSelect
+                                    compact
                                     job={localizeUi("connections.picker.job.gameVideo")}
                                     kind="video"
                                     value={videoConnectionId}
