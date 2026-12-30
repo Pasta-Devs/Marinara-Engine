@@ -98,13 +98,16 @@ export async function saveRunStart(
   if (!saved) throw new Error("The Professor Mari message no longer exists.");
 }
 
-export function createAssistantMessage(chatStorage: ChatStorage, chatId: string, content: string) {
-  return chatStorage.createMessage({
-    chatId,
-    role: "assistant",
-    characterId: PROFESSOR_MARI_ID,
-    content,
-  });
+export function createAssistantMessage(chatStorage: ChatStorage, chatId: string, content: string, createdAt?: string) {
+  return chatStorage.createMessage(
+    {
+      chatId,
+      role: "assistant",
+      characterId: PROFESSOR_MARI_ID,
+      content,
+    },
+    createdAt ? { createdAt } : undefined,
+  );
 }
 
 export type AssistantRunRecord = {

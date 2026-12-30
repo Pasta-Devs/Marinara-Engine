@@ -133,6 +133,7 @@ import {
   withoutProfessorMariContextFacet,
   resolveProfessorMariPresentationState,
   countBlockingReviews,
+  mariReviewToOpen,
 } from "../../packages/client/src/lib/professor-mari-presentation.js";
 import {
   formatDocumentationGroundingExcerpts,
@@ -4444,7 +4445,6 @@ function faqEntry(id: string, question: string, answer: string, bullets: string[
   for (const file of [
     "packages/client/src/hooks/use-mari-presence.ts",
     "packages/client/src/components/layout/omnibar/use-omnibar-empty-state.ts",
-    "packages/client/src/components/layout/GlobalOmnibar.tsx",
     "packages/client/src/lib/omnibar-results.ts",
   ]) {
     assert.match(
@@ -4453,6 +4453,25 @@ function faqEntry(id: string, question: string, answer: string, bullets: string[
       `UX-04: ${file} counts only the reviews that wait on the user`,
     );
   }
+  // "Needs you" and Search's Continue row go to the newest review that waits, in the thread that owns it (#12184).
+  const review = (id: string, minute: number, chatId: string, kind = "approval") => ({
+    id,
+    kind,
+    requestedAt: `2026-01-01T00:0${minute}:00.000Z`,
+    sessionId: `professor-mari-workspace:${chatId}`,
+  });
+  const applied = review("applied", 5, "thread-c", "applied_review");
+  assert.deepEqual(
+    mariReviewToOpen([review("new", 4, "thread-b"), applied, review("old", 1, "thread-a")]),
+    { id: "new", chatId: "thread-b" },
+    "UX-04: the newest waiting review and its own thread, wherever the server lists it",
+  );
+  assert.deepEqual(
+    mariReviewToOpen([{ ...review("free", 2, "thread-a"), sessionId: "professor-mari-workspace" }]),
+    { id: "free", chatId: null },
+    "UX-04: a review that no thread owns shows in every thread",
+  );
+  assert.equal(mariReviewToOpen([applied]), undefined, "UX-04: an applied change opens nothing");
 }
 
 {

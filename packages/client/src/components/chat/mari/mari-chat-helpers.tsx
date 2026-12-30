@@ -24,17 +24,26 @@ export const PROFESSOR_MARI_ERROR_TOAST_DURATION_MS = 120_000;
 const WORKSPACE_SETTLE_POLL_MS = 1_500;
 const WORKSPACE_SETTLE_MAX_WAIT_MS = 30 * 60_000;
 const WORKSPACE_SETTLE_REQUEST_TIMEOUT_MS = 10_000;
+const WORKSPACE_SETTLE_UNREACHABLE_MS = 30_000;
 
-// After the SSE stream detaches on tab resume, the run keeps going server-side.
-// Poll the workspace status until it is no longer active so the caller reloads
-// the fully persisted reply and approvals rather than a half-written state.
 export class MariWorkspaceRunError extends Error {}
 
-export async function waitForWorkspaceRunToSettle(connectionId: string | null, signal: AbortSignal): Promise<boolean> {
+// After the SSE stream breaks or detaches on tab resume, the run keeps going server-side.
+// Poll the workspace status until this request is over so the caller reloads
+// the fully persisted reply and approvals rather than a half-written state.
+// False when the server does not know the request (it restarted, or never took the message).
+// A server that stays silent ends the wait too, unless the page was hidden: that one may still wake up.
+export async function waitForWorkspaceRunToSettle(
+  connectionId: string | null,
+  signal: AbortSignal,
+  requestId: string,
+  pageWasHidden: boolean,
+): Promise<boolean> {
   const query = connectionId ? `?connectionId=${encodeURIComponent(connectionId)}` : "";
   const startedAt = Date.now();
-  let sawActiveRun = false;
-  let inactiveReadings = 0;
+  let sawOpenRequest = false;
+  let unknownReadings = 0;
+  let answeredAt = startedAt;
   while (!signal.aborted && Date.now() - startedAt < WORKSPACE_SETTLE_MAX_WAIT_MS) {
     const pollController = new AbortController();
     const abortPoll = () => pollController.abort();
@@ -44,25 +53,27 @@ export async function waitForWorkspaceRunToSettle(connectionId: string | null, s
       const status = await api.get<MariWorkspaceStatus>(`/professor-mari/workspace/status${query}`, {
         signal: pollController.signal,
       });
-      if (status.active) {
-        sawActiveRun = true;
-      } else if (sawActiveRun) {
-        return true;
+      answeredAt = Date.now();
+      const request = status.requests?.find((entry) => entry.id === requestId);
+      if (request?.over) return true;
+      if (request) {
+        sawOpenRequest = true;
+        unknownReadings = 0;
       } else {
-        // The prompt route does storage work (connection resolution, message
-        // persistence, history listing) BEFORE the run flips active, so one
-        // early inactive reading is not proof the run never started — require
-        // two, a poll apart, before concluding that.
-        inactiveReadings += 1;
-        if (inactiveReadings >= 2) return false;
+        // The prompt route reads the queue before it takes the message, so one
+        // early reading without it is not proof that it never will — require
+        // two in a row, a poll apart, before concluding that.
+        unknownReadings += 1;
+        if (unknownReadings >= 2) return false;
       }
     } catch {
       // The resumed tab may still be restoring network access; keep polling.
+      if (!pageWasHidden && Date.now() - answeredAt > WORKSPACE_SETTLE_UNREACHABLE_MS) return false;
     } finally {
       window.clearTimeout(pollTimeout);
       signal.removeEventListener("abort", abortPoll);
     }
-    if (signal.aborted) return sawActiveRun;
+    if (signal.aborted) return sawOpenRequest;
     await new Promise<void>((resolve) => {
       // Drop the abort listener on a normal wake-up too, or each poll leaves one behind on the run's signal.
       const onAbort = () => {
@@ -76,7 +87,7 @@ export async function waitForWorkspaceRunToSettle(connectionId: string | null, s
       signal.addEventListener("abort", onAbort, { once: true });
     });
   }
-  return sawActiveRun;
+  return sawOpenRequest;
 }
 // One glyph per Permissions Mode, so the bar reads like an agent's mode switch at a glance.
 export const MARI_PERMISSIONS_MODE_ICONS: Record<MariPermissionsMode, LucideIcon> = {
@@ -474,6 +485,8 @@ export type ProfessorMariRecovery = {
   detail?: string;
   /** The optimistic bubble of the failed message, replaced when you retry. */
   localMessageId?: string;
+  /** Only the page lost her: the server never said that this request failed, so how it ends there decides. */
+  lostRequestId?: string;
   /** The server never saved the message, so it went back to the composer: Retry sends the composer. */
   inComposer?: boolean;
   /** The server put this queued message back in the queue, so a retry takes it from there. */

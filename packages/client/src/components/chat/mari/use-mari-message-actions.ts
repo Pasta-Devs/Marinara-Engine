@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { api } from "../../../lib/api-client";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { describeProfessorMariError } from "../../../lib/professor-mari-errors";
+import { generateClientId } from "../../../lib/utils";
 import { shownMariAppearancePack, useUIStore } from "../../../stores/ui.store";
 import {
   ProfessorMariRecovery,
@@ -44,6 +45,7 @@ type MariMessageActionsInput = {
       | "replacement"
       | "pendingMessageId"
       | "savedUserMessageId"
+      | "lostRequestId"
     >,
     runChatId?: string | null,
   ) => void;
@@ -72,6 +74,7 @@ type MariMessageActionsInput = {
   refreshAfterWorkspaceRun: (completedChatId: string, runId: number) => Promise<void>;
   regenerationInFlightRef: RefObject<boolean>;
   sendWorkspaceMessage: (
+    requestId: string,
     chat: Pick<Chat, "id">,
     text: string,
     mariPresetId: string,
@@ -228,6 +231,7 @@ export function useMariMessageActions({
         mariPresetId: submittedPreset,
         replacement,
       });
+      const requestId = generateClientId();
       regenerationInFlightRef.current = true;
       setSending(true);
       try {
@@ -248,6 +252,7 @@ export function useMariMessageActions({
         messageLoadAbortRef.current?.abort();
         setMessages((current) => current.filter((message) => message.id !== messageId));
         const { received, runId, hiddenDuringStream } = await sendWorkspaceMessage(
+          requestId,
           { id: chatId },
           userMessage.content,
           submittedPreset,
@@ -264,7 +269,7 @@ export function useMariMessageActions({
         void refreshAfterWorkspaceRun(chatId, runId);
       } catch (error) {
         void loadMessages(chatId).catch(() => undefined);
-        failRun(error, attempt.current);
+        failRun(error, { ...attempt.current, lostRequestId: requestId });
       } finally {
         regenerationInFlightRef.current = false;
         setSending(false);
@@ -309,6 +314,7 @@ export function useMariMessageActions({
         text: content,
         mariPresetId: submittedPreset,
       });
+      const requestId = generateClientId();
       regenerationInFlightRef.current = true;
       setSending(true);
       try {
@@ -355,6 +361,7 @@ export function useMariMessageActions({
         const replacement = { userMessageId: userMessage.id, editRevision, replyIds: [...laterIds] };
         attempt.current.replacement = replacement;
         const { received, runId, hiddenDuringStream } = await sendWorkspaceMessage(
+          requestId,
           { id: chatId },
           content,
           submittedPreset,
@@ -369,7 +376,7 @@ export function useMariMessageActions({
         void refreshAfterWorkspaceRun(chatId, runId);
       } catch (error) {
         void loadMessages(chatId).catch(() => undefined);
-        failRun(error, attempt.current);
+        failRun(error, { ...attempt.current, lostRequestId: requestId });
       } finally {
         regenerationInFlightRef.current = false;
         setSending(false);

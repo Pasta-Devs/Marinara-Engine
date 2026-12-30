@@ -51,6 +51,8 @@ export type MariReplyReplacement = z.infer<typeof mariReplacementSchema>;
 export const professorMariPromptSchema = z.object({
   chatId: z.string().min(1),
   message: z.string().min(1),
+  // The page's own name for this request: /status says with it whether the request is over.
+  requestId: z.string().min(1).max(100).optional(),
   connectionId: z.string().optional().nullable(),
   debugMode: z.boolean().optional().default(false),
   existingUserMessageId: z.string().min(1).optional(),

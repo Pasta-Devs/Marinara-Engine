@@ -28,7 +28,7 @@ import { ChevronLeft, PanelBottom, PanelLeft, PictureInPicture2, Search, X } fro
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { checkReply } from "../../lib/reply-checkup";
-import { countBlockingReviews } from "../../lib/professor-mari-presentation";
+import { mariReviewToOpen } from "../../lib/professor-mari-presentation";
 import { useAgentConfigs } from "../../hooks/use-agents";
 import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
 import { chatKeys, useChats, useProfessorMariChats, useUpdateChat, useUpdateChatMetadata } from "../../hooks/use-chats";
@@ -1313,9 +1313,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     // screen's context, exactly like ⌘K's own Ask Mari with an empty query. A left-over query is not sent along.
     // The top-bar pill resumes her current thread like the omnibar's continue row: no routing, reviews in view.
     if (request.resume) {
-      openProfessorMari(null, {
-        reviewPending: countBlockingReviews(mariWorkspaceStatus.data?.pendingApprovals ?? []) > 0,
-      });
+      resumeProfessorMari();
       return;
     }
     if (!request.context && !request.draft) {
@@ -1431,9 +1429,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     if (result.id === "ask-professor-mari") {
       if (result.group === "continue") {
         // The continue row resumes existing work, so there is nothing to submit.
-        openProfessorMari(null, {
-          reviewPending: countBlockingReviews(mariWorkspaceStatus.data?.pendingApprovals ?? []) > 0,
-        });
+        resumeProfessorMari();
       } else if (asideSettled) {
         // The answer grew inside this row, so continuing carries it along. A streaming answer is not carried.
         escalateAside();
@@ -1717,8 +1713,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   };
   const openProfessorMari = (
     selectedResult: OmnibarAskFocus = null,
-    // `reviewPending: true` opens on any pending review (the generic continue row, the
-    // completion action); a string targets that one review specifically (the per-approval row).
+    // `reviewPending: true` goes to the newest review that waits in her thread; a string to that one review.
     options: { reviewPending?: boolean | string; submitDraft?: boolean; arrival?: boolean } = {},
   ) => {
     // A scope prefix like "faq:" is omnibar search syntax, not part of the
@@ -1746,6 +1741,13 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     }
     // A Fix pick that sends nothing is a door too, so it lands in this screen's thread like ⌘J.
     if (options.arrival || (fix && !options.submitDraft)) setMariArrivalAppendRequest((current) => current + 1);
+  };
+  /** Back to her current thread, or to the thread whose review waits on you: its card shows only there. */
+  const resumeProfessorMari = () => {
+    const review = mariReviewToOpen(mariWorkspaceStatus.data?.pendingApprovals ?? []);
+    if (review) setMariOpenChatId(review.chatId);
+    // Named together with its thread, or her window looks for a card of the thread it leaves.
+    openProfessorMari(null, { reviewPending: review?.chatId ? review.id : Boolean(review) });
   };
   /**
    * One rule for every "take this to Mari" door: typed text that asks for something is sent.
