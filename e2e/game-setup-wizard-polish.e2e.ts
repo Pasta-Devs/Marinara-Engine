@@ -299,3 +299,104 @@ test("Start game starts the game, and the starting widgets sheet is optional", a
     await request.delete(`/api/chats/${chat.id}`);
   }
 });
+
+/** A field's text and box, next to those of a plain field with only the shared class. */
+async function expectSharedLook(field: Locator, size: "regular" | "compact") {
+  const [own, shared] = await field.evaluate((element, size) => {
+    const look = (each: Element) => {
+      const style = getComputedStyle(each);
+      return {
+        font: style.fontFamily,
+        fontSize: style.fontSize,
+        lineHeight: style.lineHeight,
+        radius: style.borderRadius,
+        border: `${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor}`,
+        background: style.backgroundColor,
+        // Rows of small fields line up with their buttons, and longer text sets its own height.
+        height: each.tagName === "INPUT" && size === "regular" ? each.getBoundingClientRect().height : null,
+      };
+    };
+    const plain = document.createElement(element.tagName);
+    plain.className = size === "compact" ? "mari-chrome-field mari-chrome-field--compact" : "mari-chrome-field";
+    element.after(plain);
+    const looks = [look(element), look(plain)];
+    plain.remove();
+    return looks;
+  }, size);
+  expect(own).toEqual(shared);
+}
+
+/** Replaces what `mountForm` mounted before with one game form on its own, over the page. */
+async function mountForm(page: Page, component: string, props: Record<string, unknown>): Promise<Locator> {
+  await page.evaluate(
+    async ({ component, props }) => {
+      const module = await import(`/src/components/game/${component}.tsx`);
+      const dependencyUrl = window.__viteFixtureDependencyUrl;
+      const { default: React } = await import(dependencyUrl("react"));
+      const { default: ReactDOM } = await import(dependencyUrl("react-dom_client"));
+      const { QueryClient, QueryClientProvider } = await import(dependencyUrl("@tanstack_react-query"));
+      document.getElementById("game-form")?.remove();
+      const container = document.createElement("div");
+      container.id = "game-form";
+      container.style.cssText = "position:fixed;inset:0;z-index:9999;overflow:auto;background:var(--background)";
+      document.body.append(container);
+      const noop = () => {};
+      ReactDOM.createRoot(container).render(
+        React.createElement(
+          QueryClientProvider,
+          { client: new QueryClient() },
+          React.createElement(module[component], { onChange: noop, onClose: noop, onSave: noop, ...props }),
+        ),
+      );
+    },
+    { component, props },
+  );
+  return page.locator("#game-form");
+}
+
+test("the fields of game forms share one look", async ({ page }, testInfo) => {
+  const wizard = await mountWizard(page, testInfo, Promise.resolve());
+  await expectSharedLook(wizard.getByPlaceholder("Name your adventure..."), "regular");
+  await expectSharedLook(wizard.locator("[data-connection-value]").first(), "regular");
+  await stepTo(wizard, "World");
+  await expectSharedLook(wizard.getByPlaceholder("Add custom genre…"), "regular");
+  await wizard.getByText("Edit rating guidelines", { exact: true }).click();
+  await expectSharedLook(wizard.getByRole("textbox", { name: "Edit rating guidelines", exact: true }), "regular");
+  await stepTo(wizard, "Goals");
+  await expectSharedLook(wizard.getByPlaceholder("What do you want to achieve?"), "regular");
+
+  const sheet = await mountForm(page, "GameCharacterSheet", {
+    card: {
+      title: "Ada",
+      gameCard: {
+        shortDescription: "Keeps the marsh road.",
+        class: "Warden",
+        abilities: [],
+        strengths: [],
+        weaknesses: [],
+        extra: {},
+        rpgStats: { attributes: [{ name: "STR", value: 12 }], hp: { value: 20, max: 24 } },
+      },
+    },
+  });
+  await sheet.getByRole("button", { name: "Edit card", exact: true }).click();
+  await expectSharedLook(sheet.getByPlaceholder("Class or role"), "regular");
+  await expectSharedLook(sheet.locator("textarea").first(), "regular");
+  await expectSharedLook(sheet.locator('input[type="number"], input[inputmode="numeric"]').first(), "regular");
+
+  const widgets = await mountForm(page, "GameWidgetSetupEditor", {
+    widgets: [
+      {
+        id: "health",
+        type: "gauge",
+        label: "Party health",
+        icon: "♥",
+        position: "hud_left",
+        config: { value: 20, max: 100 },
+      },
+    ],
+  });
+  await expectSharedLook(widgets.getByLabel("Label", { exact: true }), "compact");
+  await expectSharedLook(widgets.getByRole("combobox", { name: "Side", exact: true }), "compact");
+  await expectSharedLook(widgets.getByLabel("Max", { exact: true }), "compact");
+});

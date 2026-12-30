@@ -1759,6 +1759,7 @@ const StoryboardBackgroundControls = lazy(async () => {
 });
 
 import { Modal } from "../ui/Modal";
+import { Textarea } from "../ui/Input";
 import type {
   Chat,
   SessionSummary,
@@ -15670,13 +15671,13 @@ function GameSurfaceComponent({
                 <span className="text-xs font-medium text-[var(--foreground)]">
                   {localizeUi("ui.game.gamesurfacecomponent.whatDoYouWantToHappenInTheNext")}
                 </span>
-                <textarea
+                <Textarea
                   value={nextSessionRequest}
                   onChange={(event) => setNextSessionRequest(event.target.value)}
                   rows={4}
                   maxLength={5000}
                   placeholder={localizeUi("ui.game.gamesurfacecomponent.leaveEmptyToLetTheGmSteerNaturally")}
-                  className="resize-none rounded-lg border border-zinc-700/80 bg-zinc-950/80 px-3 py-2 text-sm leading-relaxed text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)]/70 focus:border-zinc-400/60 max-sm:text-base"
+                  className="resize-none"
                 />
               </label>
             )}

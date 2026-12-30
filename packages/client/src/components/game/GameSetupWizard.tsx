@@ -32,7 +32,6 @@ import {
   Wand2,
   ArrowRight,
   ArrowLeft,
-  Search,
   Plus,
   X,
   Sparkles,
@@ -176,6 +175,8 @@ import { restoredRulesetLayers, rulesetLayerOptions, toggleRulesetLayer } from "
 import { Modal } from "../ui/Modal";
 import { Spinner } from "../ui/Spinner";
 import { Checkbox } from "../ui/Checkbox";
+import { Input, Textarea } from "../ui/Input";
+import { SearchInput } from "../ui/SearchInput";
 import { Select } from "../ui/Select";
 import { folderMoveOptions, withFolderDescendants } from "../../lib/folder-tree";
 import { spotifyKeys } from "../../lib/query-keys";
@@ -2141,12 +2142,12 @@ export function GameSetupWizard({
 
                     <div>
                       <label className={GAME_SETUP_FIELD_LABEL}>{localizeUi("ui.game.gamesetupwizard.gameName")}</label>
-                      <input
+                      <Input
                         type="text"
                         value={gameName}
                         onChange={(e) => setGameName(e.target.value)}
                         placeholder={localizeUi("ui.game.gamesetupwizard.nameYourAdventure")}
-                        className={GAME_SETUP_INPUT_CLASS}
+                        className="w-full"
                       />
                     </div>
 
@@ -2163,7 +2164,6 @@ export function GameSetupWizard({
                         value={gmConnectionId}
                         onChange={setGmConnectionId}
                         defaultLabel={localizeUi("ui.game.gamesetupwizard.selectAConnection")}
-                        className={GAME_SETUP_INPUT_CLASS}
                       />
                       <p className="mt-2 rounded-lg border border-[var(--primary)]/35 bg-[var(--primary)]/10 px-3 py-2 text-[0.6875rem] leading-relaxed text-[var(--primary)]">
                         {localizeUi("ui.game.gamesetupwizard.useAStrongModelForTheInitialWorldGeneration")}
@@ -2235,7 +2235,6 @@ export function GameSetupWizard({
                         }}
                         defaultLabel={localizeUi("ui.game.gamesetupwizard.skipUseInlineTagsFromGm")}
                         includeLocalSidecar={sidecarAvailable}
-                        className={GAME_SETUP_INPUT_CLASS}
                       />
                       <p className="mt-1 text-[0.575rem] text-[var(--muted-foreground)]">
                         {localizeUi(
@@ -2293,13 +2292,13 @@ export function GameSetupWizard({
                         selected={(value) => genres.includes(value)}
                       />
                       <div className="mt-2 flex items-center gap-1.5">
-                        <input
+                        <Input
                           type="text"
                           value={customGenre}
                           onChange={(e) => setCustomGenre(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && addCustomGenre()}
                           placeholder={localizeUi("ui.game.gamesetupwizard.addCustomGenre")}
-                          className="flex-1 rounded-lg bg-[var(--secondary)] px-3 py-1.5 text-xs text-[var(--foreground)] outline-none ring-1 ring-transparent transition-all placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40"
+                          className="min-w-0 flex-1"
                         />
                         <button
                           onClick={addCustomGenre}
@@ -2315,12 +2314,12 @@ export function GameSetupWizard({
                       <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                         {localizeUi("ui.game.gamesetupwizard.setting")}
                       </label>
-                      <input
+                      <Input
                         type="text"
                         value={setting}
                         onChange={(e) => setSetting(e.target.value)}
                         placeholder={localizeUi("ui.game.gamesetupwizard.describeYourWorld")}
-                        className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-transparent transition-all placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40"
+                        className="w-full"
                       />
                       <div className="mt-1.5 flex flex-wrap gap-1">
                         {settingSuggestions.map((s) => (
@@ -2388,13 +2387,13 @@ export function GameSetupWizard({
                         selected={(value) => tones.includes(value)}
                       />
                       <div className="mt-2 flex items-center gap-1.5">
-                        <input
+                        <Input
                           type="text"
                           value={customTone}
                           onChange={(e) => setCustomTone(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && addCustomTone()}
                           placeholder={localizeUi("ui.game.gamesetupwizard.addCustomTone")}
-                          className="flex-1 rounded-lg bg-[var(--secondary)] px-3 py-1.5 text-xs text-[var(--foreground)] outline-none ring-1 ring-transparent transition-all placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40"
+                          className="min-w-0 flex-1"
                         />
                         <button
                           onClick={addCustomTone}
@@ -2694,7 +2693,7 @@ export function GameSetupWizard({
                         <summary className="cursor-pointer text-[0.625rem] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
                           {localizeUi("ui.game.gamesetupwizard.editRatingGuidelines")}
                         </summary>
-                        <textarea
+                        <Textarea
                           value={ratingGuidelinesDraft ?? defaultGameRatingGuidelines(rating, ratingOptions)}
                           onChange={(e) =>
                             // Text that matches the built-in guidelines stays unset, so it keeps
@@ -2709,7 +2708,7 @@ export function GameSetupWizard({
                           maxLength={GAME_RATING_GUIDELINES_MAX_CHARS}
                           rows={7}
                           spellCheck={false}
-                          className="mt-1.5 w-full resize-y rounded-lg bg-[var(--secondary)] px-3 py-2 font-mono text-[0.6875rem] leading-relaxed text-[var(--foreground)] outline-none ring-1 ring-transparent transition-all focus:ring-[var(--primary)]/40"
+                          className="mt-1.5 w-full"
                         />
                         <div className="mt-1 flex items-center justify-between gap-2">
                           <span className="text-[0.575rem] text-[var(--muted-foreground)]">
@@ -2750,11 +2749,11 @@ export function GameSetupWizard({
                       {autoTranslate && (
                         <label className="mb-3 flex flex-col gap-1.5 text-xs">
                           {localizeUi("ui.chatSettings.translationsection.myLanguage")}
-                          <input
+                          <Input
                             value={translationLanguage}
                             onChange={(event) => setTranslationLanguage(event.target.value)}
                             maxLength={100}
-                            className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 ring-1 ring-[var(--border)]"
+                            className="w-full"
                           />
                           <span className="text-[var(--muted-foreground)]">
                             {localizeUi("game.setup.translation.help")}
@@ -2764,12 +2763,12 @@ export function GameSetupWizard({
                       <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                         {localizeUi("settings.application.language.label")}
                       </label>
-                      <input
+                      <Input
                         type="text"
                         value={language}
                         onChange={(e) => setLanguage(e.target.value)}
                         placeholder={localizeUi("ui.game.gamesetupwizard.english")}
-                        className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-transparent transition-all placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40"
+                        className="w-full"
                       />
                       <div className="mt-1.5 flex flex-wrap gap-1">
                         {GAME_LANGUAGE_OPTIONS.map((option) => (
@@ -2852,13 +2851,7 @@ export function GameSetupWizard({
                         <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                           {localizeUi("ui.game.gamesetupwizard.gmCharacter")}
                         </label>
-                        <CharacterSelect
-                          compact
-                          kind="character"
-                          allowNone
-                          value={gmCharacterId}
-                          onChange={setGmCharacterId}
-                        />
+                        <CharacterSelect kind="character" allowNone value={gmCharacterId} onChange={setGmCharacterId} />
                       </div>
                     )}
 
@@ -2897,7 +2890,6 @@ export function GameSetupWizard({
                         </button>
                       </div>
                       <CharacterSelect
-                        compact
                         kind="character"
                         multiple
                         value={partyCharacterIds}
@@ -2905,41 +2897,37 @@ export function GameSetupWizard({
                         exclude={gmCharacterId ? [gmCharacterId] : undefined}
                       />
                       {characterFolders.length > 0 && (
-                        <div className="mt-1.5 overflow-hidden rounded-lg bg-[var(--card)] ring-1 ring-[var(--border)]">
-                          <div className="flex items-center gap-2 px-3 py-2 focus-within:ring-1 focus-within:ring-inset focus-within:ring-[var(--primary)]/40">
-                            <FolderOpen size="0.75rem" className="shrink-0 text-[var(--muted-foreground)]" />
-                            <Select
-                              label={localizeUi("ui.game.gamesetupwizard.addPartyMembersFromFolder")}
-                              value={partyFolderId || null}
-                              placeholder={localizeUi("ui.noodle.noodlehome.addFromFolder")}
-                              onChange={(next) => setPartyFolderId(next)}
-                              className="min-w-0 flex-1 bg-transparent text-xs text-[var(--foreground)] outline-none"
-                              options={characterFolderChoices.map((folder) => {
-                                const newCount = folder.characterIds.filter(
-                                  (id) =>
-                                    validCharacterIds.has(id) &&
-                                    id !== gmCharacterId &&
-                                    !partyCharacterIds.includes(id),
-                                ).length;
-                                return {
-                                  value: folder.id,
-                                  label: `${folder.name} (${
-                                    newCount > 0
-                                      ? localizeUi("ui.game.gamesetupwizard.value1New", { value1: newCount })
-                                      : localizeUi("ui.game.gamesetupwizard.allAdded")
-                                  })`,
-                                };
-                              })}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => addPartyMembersFromFolder(partyFolderId)}
-                              disabled={!partyFolderId}
-                              className="rounded-lg bg-[var(--primary)]/15 px-2.5 py-1 text-[0.625rem] font-medium text-[var(--primary)] transition-colors hover:bg-[var(--primary)]/25 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              {localizeUi("ui.characters.metadatatab.add")}
-                            </button>
-                          </div>
+                        <div className="mt-1.5 flex items-center gap-2">
+                          <FolderOpen size="0.75rem" className="shrink-0 text-[var(--muted-foreground)]" />
+                          <Select
+                            label={localizeUi("ui.game.gamesetupwizard.addPartyMembersFromFolder")}
+                            value={partyFolderId || null}
+                            placeholder={localizeUi("ui.noodle.noodlehome.addFromFolder")}
+                            onChange={(next) => setPartyFolderId(next)}
+                            className="mari-chrome-field min-w-0 flex-1"
+                            options={characterFolderChoices.map((folder) => {
+                              const newCount = folder.characterIds.filter(
+                                (id) =>
+                                  validCharacterIds.has(id) && id !== gmCharacterId && !partyCharacterIds.includes(id),
+                              ).length;
+                              return {
+                                value: folder.id,
+                                label: `${folder.name} (${
+                                  newCount > 0
+                                    ? localizeUi("ui.game.gamesetupwizard.value1New", { value1: newCount })
+                                    : localizeUi("ui.game.gamesetupwizard.allAdded")
+                                })`,
+                              };
+                            })}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => addPartyMembersFromFolder(partyFolderId)}
+                            disabled={!partyFolderId}
+                            className="rounded-lg bg-[var(--primary)]/15 px-2.5 py-1 text-[0.625rem] font-medium text-[var(--primary)] transition-colors hover:bg-[var(--primary)]/25 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {localizeUi("ui.characters.metadatatab.add")}
+                          </button>
                         </div>
                       )}
                     </div>
@@ -2951,7 +2939,6 @@ export function GameSetupWizard({
                           {localizeUi("ui.game.gamesetupwizard.playerSPersona")}
                         </label>
                         <CharacterSelect
-                          compact
                           kind="persona"
                           allowNone
                           withCharacters={false}
@@ -3120,7 +3107,7 @@ export function GameSetupWizard({
                                         setGameSpotifyArtist("");
                                       }
                                     }}
-                                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)]"
+                                    className="mari-chrome-field w-full"
                                     options={SPOTIFY_SOURCE_OPTIONS.map((option) => ({
                                       value: option.id,
                                       label: localizeUi(option.labelKey),
@@ -3151,7 +3138,7 @@ export function GameSetupWizard({
                                           setGameSpotifyPlaylistId(next);
                                           setGameSpotifyPlaylistName(playlist?.name ?? "");
                                         }}
-                                        className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)]"
+                                        className="mari-chrome-field w-full"
                                         options={[
                                           { value: "", label: localizeUi("ui.game.gamesetupwizard.choosePlaylist") },
                                           // A saved playlist outside the fetched page still shows as the pick.
@@ -3178,7 +3165,7 @@ export function GameSetupWizard({
                                         ]}
                                       />
                                     ) : (
-                                      <input
+                                      <Input
                                         aria-label={localizeUi("ui.game.gamesetupwizard.playlist")}
                                         value={gameSpotifyPlaylistId}
                                         onChange={(event) => {
@@ -3190,7 +3177,7 @@ export function GameSetupWizard({
                                             ? localizeUi("ui.game.gamesetupwizard.loadingPlaylists")
                                             : localizeUi("ui.game.gamesetupwizard.pastePlaylistId")
                                         }
-                                        className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/50"
+                                        className="w-full"
                                       />
                                     )}
                                     {spotifyPlaylistsQuery.isError && (
@@ -3206,11 +3193,11 @@ export function GameSetupWizard({
                                     <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                                       {localizeUi("ui.game.gamesetupwizard.artist")}
                                     </span>
-                                    <input
+                                    <Input
                                       value={gameSpotifyArtist}
                                       onChange={(event) => setGameSpotifyArtist(event.target.value)}
                                       placeholder={localizeUi("ui.game.gamesetupwizard.hoyoMix")}
-                                      className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/50"
+                                      className="w-full"
                                     />
                                   </label>
                                 )}
@@ -3290,7 +3277,6 @@ export function GameSetupWizard({
                                   {localizeUi("ui.agents.agenteditor.imageGenerationConnection")}
                                 </label>
                                 <ConnectionSelect
-                                  compact
                                   job={localizeUi("connections.picker.job.gameImages")}
                                   kind="image"
                                   value={imageConnectionId}
@@ -3330,7 +3316,6 @@ export function GameSetupWizard({
                                     {localizeUi("ui.game.gamesetupwizard.videoGenerationConnection")}
                                   </label>
                                   <ConnectionSelect
-                                    compact
                                     job={localizeUi("connections.picker.job.gameVideo")}
                                     kind="video"
                                     value={videoConnectionId}
@@ -3378,7 +3363,6 @@ export function GameSetupWizard({
                           kind="all"
                           rowFilter={(row) => audioConnections.some((connection) => connection.id === row.id)}
                           defaultLabel={localizeUi("connections.audioGeneration.defaultChoice")}
-                          className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)]"
                         />
                         {audioConnections.length === 0 && (
                           <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[0.55rem] text-amber-700 dark:text-amber-400/80">
@@ -3536,12 +3520,12 @@ export function GameSetupWizard({
                       <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                         {localizeUi("ui.game.gamesetupwizard.playerGoals")}
                       </label>
-                      <textarea
+                      <Textarea
                         value={playerGoals}
                         onChange={(e) => setPlayerGoals(e.target.value)}
                         placeholder={localizeUi("ui.game.gamesetupwizard.whatDoYouWantToAchieve")}
                         rows={3}
-                        className="w-full resize-none rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-transparent transition-all placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40"
+                        className="w-full resize-none"
                       />
                       {rememberedSetupText.playerGoals && playerGoals === rememberedSetupText.playerGoals && (
                         <RememberedTextNote onClear={() => setPlayerGoals("")} />
@@ -3571,12 +3555,12 @@ export function GameSetupWizard({
                       <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                         {localizeUi("ui.game.gamesetupwizard.additionalPreferencesOptional")}
                       </label>
-                      <textarea
+                      <Textarea
                         value={preferences}
                         onChange={(e) => setPreferences(e.target.value)}
                         placeholder={localizeUi("ui.game.gamesetupwizard.anyExtraDetailsForTheGm")}
                         rows={3}
-                        className="w-full resize-none rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-transparent transition-all placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40"
+                        className="w-full resize-none"
                       />
                       {rememberedSetupText.preferences && preferences === rememberedSetupText.preferences && (
                         <RememberedTextNote onClear={() => setPreferences("")} />
@@ -3640,19 +3624,17 @@ export function GameSetupWizard({
                       )}
 
                       {/* Search + add */}
+                      <SearchInput
+                        value={lbSearch}
+                        onChange={(next) => {
+                          setLbSearch(next);
+                          setLbShown(40);
+                        }}
+                        label={localizeUi("ui.game.gamesetupwizard.searchLorebooks")}
+                        placeholder={localizeUi("ui.game.gamesetupwizard.searchLorebooks")}
+                        className="mb-1.5"
+                      />
                       <div className="overflow-hidden rounded-lg ring-1 ring-[var(--border)] bg-[var(--card)]">
-                        <div className="flex items-center gap-2 border-b border-[var(--border)] px-3 py-1.5 focus-within:ring-1 focus-within:ring-inset focus-within:ring-[var(--primary)]/40">
-                          <Search size={12} className="text-[var(--muted-foreground)]" />
-                          <input
-                            value={lbSearch}
-                            onChange={(e) => {
-                              setLbSearch(e.target.value);
-                              setLbShown(40);
-                            }}
-                            placeholder={localizeUi("ui.game.gamesetupwizard.searchLorebooks")}
-                            className="flex-1 bg-transparent text-xs outline-none placeholder:text-[var(--muted-foreground)]"
-                          />
-                        </div>
                         <div className="max-h-28 overflow-y-auto">
                           {availableLorebooks.slice(0, lbShown).map((lb) => (
                             <button
@@ -3902,7 +3884,7 @@ export function GameSetupWizard({
                           >
                             {localizeUi("ui.game.gamesetupwizard.whatShouldThisWorldInclude")}
                           </label>
-                          <textarea
+                          <Textarea
                             id="game-setup-spatial-map-instructions"
                             value={spatialMapInstructions}
                             onChange={(event) => setSpatialMapInstructions(event.target.value)}
@@ -3911,7 +3893,7 @@ export function GameSetupWizard({
                             placeholder={localizeUi(
                               "ui.game.gamesetupwizard.aMistyCoastalCityWithAHarborMarketHaunted",
                             )}
-                            className="mt-2 w-full resize-y rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs leading-relaxed text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-all placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40"
+                            className="mt-2 w-full"
                           />
                           <p className="mt-1 text-[0.5625rem] leading-relaxed text-[var(--muted-foreground)]">
                             {localizeUi("ui.game.gamesetupwizard.optionalIfLeftBlankMarinaraBuildsFromTheExisting")}
@@ -3952,7 +3934,7 @@ export function GameSetupWizard({
                             htmlFor="game-setup-spatial-map-target-count"
                           >
                             {localizeUi("ui.game.gamesetupwizard.customPlaceTarget")}
-                            <input
+                            <Input
                               id="game-setup-spatial-map-target-count"
                               type="number"
                               min={1}
@@ -3980,12 +3962,7 @@ export function GameSetupWizard({
                                   setSpatialMapDraftSize(resolveGameSpatialMapDraftOptions(undefined, normalized).size);
                                 }
                               }}
-                              className={cn(
-                                "mt-1 min-h-11 w-full rounded-lg bg-[var(--secondary)] px-3 text-xs text-[var(--foreground)] outline-none ring-1 transition-all",
-                                spatialMapTargetLocationCountValid
-                                  ? "ring-[var(--border)] focus:ring-[var(--primary)]/40"
-                                  : "ring-[var(--destructive)] focus:ring-[var(--destructive)]",
-                              )}
+                              className="mt-1 min-h-11 w-full"
                             />
                             <span
                               id="game-setup-spatial-map-target-count-help"
@@ -4183,13 +4160,13 @@ export function GameSetupWizard({
                         <Feather size={12} />
                         {localizeUi("ui.game.gamesetupwizard.extraInstructions")}
                       </label>
-                      <textarea
+                      <Textarea
                         value={gameSpecialInstructions}
                         onChange={(event) => setGameSpecialInstructions(event.target.value)}
                         placeholder={localizeUi("ui.game.gamesetupwizard.writeInTheStyleOfTerryPratchett")}
                         rows={4}
                         maxLength={2000}
-                        className="w-full resize-y rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs leading-relaxed text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-all placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]/40"
+                        className="w-full"
                       />
                       <div className="mt-1 flex justify-end text-[0.5625rem] text-[var(--muted-foreground)]">
                         {gameSpecialInstructions.length}/2000
@@ -4258,7 +4235,7 @@ export function GameSetupWizard({
 
                       {customGamePromptEnabled && (
                         <div className="mt-3 space-y-2 border-t border-[var(--border)] pt-3">
-                          <textarea
+                          <Textarea
                             value={gameSystemPromptDraft}
                             onChange={(event) => {
                               setGameSystemPromptDraft(event.target.value);
@@ -4266,7 +4243,7 @@ export function GameSetupWizard({
                             }}
                             rows={10}
                             maxLength={16000}
-                            className="max-h-72 min-h-48 w-full resize-y rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs leading-relaxed text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-all placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]/40"
+                            className="max-h-72 min-h-48 w-full"
                           />
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <p className="text-[0.5625rem] text-[var(--muted-foreground)]">

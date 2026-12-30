@@ -139,7 +139,6 @@ export function GameStoryBoundariesFields({
               maxLength={GAME_CONTENT_BOUNDARIES_MAX_CHARS}
               rows={3}
               placeholder={localizeUi("ui.game.contentBoundaries.placeholder")}
-              compact
               className="w-full"
             />
           ) : (

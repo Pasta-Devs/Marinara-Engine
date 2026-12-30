@@ -3,9 +3,10 @@
 // library costs one request per book the player looks into, not one per book they own.
 import { useMemo, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { BookOpen, ChevronDown, Search, X } from "lucide-react";
+import { BookOpen, ChevronDown, X } from "lucide-react";
 import { useLorebookEntries, useLorebookFolders, type EligibleLorebookEntry } from "../../hooks/use-lorebooks";
 import { cn } from "../../lib/utils";
+import { SearchInput } from "../ui/SearchInput";
 import { Checkbox } from "../ui/Checkbox";
 
 /** At most this many books are drawn at once; searching or "Show more" reaches the rest. */
@@ -91,19 +92,16 @@ export function GameSetupLoreEntryPicker({
         </div>
       )}
 
+      <SearchInput
+        value={search}
+        onChange={(next) => {
+          setSearch(next);
+          setShown(BOOK_PAGE);
+        }}
+        label={localizeUi("ui.game.gamesetupwizard.searchLorebooks")}
+        placeholder={localizeUi("ui.game.gamesetupwizard.searchLorebooks")}
+      />
       <div className="overflow-hidden rounded-lg bg-[var(--card)] ring-1 ring-[var(--border)]">
-        <div className="flex items-center gap-2 border-b border-[var(--border)] px-3 py-1.5 focus-within:ring-1 focus-within:ring-inset focus-within:ring-[var(--primary)]/40">
-          <Search size={12} className="text-[var(--muted-foreground)]" />
-          <input
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setShown(BOOK_PAGE);
-            }}
-            placeholder={localizeUi("ui.game.gamesetupwizard.searchLorebooks")}
-            className="flex-1 bg-transparent text-xs outline-none placeholder:text-[var(--muted-foreground)]"
-          />
-        </div>
         <div className="max-h-72 overflow-y-auto" data-component="GameSetupLoreEntryPicker.Books">
           {visibleBooks.map((book) => {
             const open = openBookIds.includes(book.id);
