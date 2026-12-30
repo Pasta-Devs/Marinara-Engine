@@ -148,9 +148,7 @@ assert.equal(first.content, "ok");
 assert.equal(chat.seen.length, 2, "one refusal, one retry");
 assert.equal(chat.seen[1]![0]!.images, undefined, "the retry sends no images");
 assert.ok(
-  chat.seen[1]![0]!.content.includes(
-    `<attached_image name="image-1" type="image">\n${longCaption}\n</attached_image>`,
-  ),
+  chat.seen[1]![0]!.content.includes(`<attached_image name="image-1" type="image">\n${longCaption}\n</attached_image>`),
   "a long caption arrives whole",
 );
 await wrapped.chatComplete(messages, { model: "m" });

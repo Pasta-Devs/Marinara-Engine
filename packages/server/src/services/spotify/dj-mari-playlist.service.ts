@@ -642,16 +642,13 @@ async function generatePlaylistPlan(args: {
     optionalSuggestionSeed: args.context.mostUsedCharacter,
   };
 
-  const result = await provider.chatComplete(
-    buildDjMariMessages(userContext, effectiveMaxContext),
-    {
-      model: conn.model,
-      temperature: 0.75,
-      maxTokens: DJ_MARI_OUTPUT_TOKENS,
-      maxContext: effectiveMaxContext,
-      stream: true,
-    },
-  );
+  const result = await provider.chatComplete(buildDjMariMessages(userContext, effectiveMaxContext), {
+    model: conn.model,
+    temperature: 0.75,
+    maxTokens: DJ_MARI_OUTPUT_TOKENS,
+    maxContext: effectiveMaxContext,
+    stream: true,
+  });
 
   let tracks: GeneratedTrack[] = [];
   try {

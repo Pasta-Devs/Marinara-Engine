@@ -5822,15 +5822,11 @@ export class ProfessorMariWorkspaceService {
     // trimmer preserves it (unlike 'history'), keeping it readable regardless of message age. It gets the room
     // that everything else that must stay leaves; older turns give way to it. Placed right after the workspace info,
     // before continuity so the latest turn stays closest.
-    const attachedContextPrompt = await this.buildAttachedContextPrompt(
-      chatId,
-      connection,
-      [
-        ...messages.filter((message) => message.contextKind !== "history"),
-        ...turnContext,
-        ...(latestUserEntry ? [latestUserEntry] : []),
-      ],
-    );
+    const attachedContextPrompt = await this.buildAttachedContextPrompt(chatId, connection, [
+      ...messages.filter((message) => message.contextKind !== "history"),
+      ...turnContext,
+      ...(latestUserEntry ? [latestUserEntry] : []),
+    ]);
     if (attachedContextPrompt) {
       turnContext.splice(1, 0, { role: "system", content: attachedContextPrompt, contextKind: "injection" });
     }

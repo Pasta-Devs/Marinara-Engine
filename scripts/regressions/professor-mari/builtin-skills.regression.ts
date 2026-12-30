@@ -355,9 +355,12 @@ try {
   // Only this record carries her question card, so a long one stays whole for a typed "the last one".
   const questionText = `Asked the user on a question card:\n${"Which tone? Options: Dark; Light\n".repeat(80)}Or none of them?`;
   assert.ok(
-    buildWorkspaceContinuitySnapshot({ userText: "", questionText, assistantText: "Pick one.", commandResults: [] })!.includes(
-      `${questionText}\n\nPick one.`,
-    ),
+    buildWorkspaceContinuitySnapshot({
+      userText: "",
+      questionText,
+      assistantText: "Pick one.",
+      commandResults: [],
+    })!.includes(`${questionText}\n\nPick one.`),
   );
 } finally {
   if (previousDataDir === undefined) delete process.env.DATA_DIR;

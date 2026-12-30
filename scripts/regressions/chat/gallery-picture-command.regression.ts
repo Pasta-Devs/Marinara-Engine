@@ -173,7 +173,10 @@ const cases: RegressionCase[] = [
     name: "on, in a group: each character's own Gallery is listed under its name",
     async run() {
       const on = (await conversationReminder([alice.id, bob.id], { gallery: true }))!;
-      assert.match(on, /   Alice's Gallery:\n.*beach\n.*red coat.* by the lake\n   Bob's Gallery:\n.*Bob holding a guitar/u);
+      assert.match(
+        on,
+        /   Alice's Gallery:\n.*beach\n.*red coat.* by the lake\n   Bob's Gallery:\n.*Bob holding a guitar/u,
+      );
     },
   },
   {

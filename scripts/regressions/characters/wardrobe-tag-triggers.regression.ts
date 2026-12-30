@@ -62,7 +62,11 @@ assert.deepEqual(
   "no keywords, no candidate",
 );
 assert.equal(all[1]!.description, "black shorts, moss-green top", "the description wins over the prose");
-assert.equal(all[2]!.description, "x".repeat(300), "long prose stays whole: nothing else shows an item that is not worn");
+assert.equal(
+  all[2]!.description,
+  "x".repeat(300),
+  "long prose stays whole: nothing else shows an item that is not worn",
+);
 assert.deepEqual(
   wardrobeTriggerCandidates(card("casual")).map((candidate) => candidate.name),
   ["Club Night", "Long"],

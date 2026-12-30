@@ -28,9 +28,7 @@ try {
   const mira = await characters.create(characterDataSchema.parse({ name: "Mira", description: "MIRA_CARD_TEXT" }));
   const kaelen = await characters.create(characterDataSchema.parse({ name: "Kaelen", description: "KAELEN_CARD" }));
   const susieDescription = `SUSIE_CARD_TEXT, a friend of {{${mira.id}}}. ${"She paints the harbour. ".repeat(600)}SUSIE_CARD_END`;
-  const susie = await characters.create(
-    characterDataSchema.parse({ name: "Susie", description: susieDescription }),
-  );
+  const susie = await characters.create(characterDataSchema.parse({ name: "Susie", description: susieDescription }));
   const loreOnly = await characters.create(characterDataSchema.parse({ name: "Jules", description: "JULES_CARD" }));
   const inactiveLore = await characters.create(characterDataSchema.parse({ name: "Nara" }));
   const lorebooks = createLorebooksStorage(db);

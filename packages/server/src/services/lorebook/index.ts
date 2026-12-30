@@ -1832,9 +1832,7 @@ async function scanLorebooks(
       activationSources: ["current_location"],
       injectionOrder: entry.order,
     }));
-  const ordinaryActivatedEntries = forcedEntriesOnly
-    ? []
-    : scanForActivatedEntries(messages, allEntries, scanOpts);
+  const ordinaryActivatedEntries = forcedEntriesOnly ? [] : scanForActivatedEntries(messages, allEntries, scanOpts);
   const initialActivatedEntries = mergeActivatedEntries(ordinaryActivatedEntries, forcedActivatedEntries);
   const budgetResult = anyRecursive
     ? resolveBudgetAndRecursivelyActivateLorebookEntriesWithDiagnostics(
