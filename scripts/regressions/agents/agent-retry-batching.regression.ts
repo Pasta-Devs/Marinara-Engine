@@ -171,8 +171,7 @@ try {
   await createAgent("persona-stats", "PERSONA_FIXTURE");
   await retry(["persona-stats", "world-state"]);
   assert.equal(prompts.length, 1, "the trackers share one request");
-  assert.ok(prompts[0]!.includes("PERSONA_FIXTURE"));
-  assert.ok(prompts[0]!.indexOf("WORLD_FIXTURE") < prompts[0]!.indexOf("PERSONA_FIXTURE"), prompts[0]);
+  assert.match(prompts[0]!, /WORLD_FIXTURE[^]*PERSONA_FIXTURE/u);
 
   // #7655: Regenerate in the Secret Plot panel uses the Director's own Secret Plot prompt.
   await createAgent("director", "DIRECTOR_FIXTURE", {
