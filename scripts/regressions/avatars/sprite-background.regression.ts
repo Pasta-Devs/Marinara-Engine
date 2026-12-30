@@ -1251,6 +1251,18 @@ console.info("Sprite background regression passed.");
       assert.equal(refused.statusCode, 400, `${label}: this connection never sees the sheet`);
       assert.match(refused.json().error, /can't take reference pictures/u);
     }
+    // #12129: unless that connection names another one for them, which then draws the sheet's sprites.
+    const withSheet = {
+      ...kinds[0],
+      characterSheetReference: true,
+      referenceImages: [`data:image/png;base64,${answer}`],
+    };
+    assert.equal((await post("/generate-sheet/preview", textOnly!.id, withSheet)).statusCode, 400);
+    await connections.update(textOnly!.id, { imageReferenceConnectionId: gptImage!.id });
+    const handedOver = await post("/generate-sheet/preview", textOnly!.id, withSheet);
+    const direct = await post("/generate-sheet/preview", gptImage!.id, withSheet);
+    assert.equal(handedOver.statusCode, 200, handedOver.body);
+    assert.deepEqual(handedOver.json(), direct.json(), "the review is the second connection's");
     for (const url of ["/generate-sheet", "/generate-animated-expressions"]) {
       const withoutPicture = await post(url, gptImage!.id, { characterSheetReference: true });
       assert.equal(withoutPicture.statusCode, 400, `${url}: the sheet itself has to come along`);

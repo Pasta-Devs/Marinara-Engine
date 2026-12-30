@@ -155,6 +155,28 @@ try {
   );
   assert.ok(readFileSync(join(root, "gallery", "mari-images", generated.asset.filename)).length > 0);
 
+  // A connection that can't edit hands its edits to the one it names for reference pictures (#12129), and Mari is told.
+  const textOnly = (await connections.create(
+    createConnectionSchema.parse({
+      name: "Text only",
+      provider: "image_generation",
+      baseUrl: `${imageBaseUrl}/v1`,
+      model: "dall-e-3",
+      imageService: "openai",
+    }),
+  ))!;
+  const editAsked = ["--connection", textOnly.id, "--prompt", "a castle in snow", "--source", generated.asset.id];
+  await refused("edit", ...editAsked);
+  await connections.update(textOnly.id, { imageReferenceConnectionId: connection.id });
+  const shown = (await images("connections", "--connection", textOnly.id)) as {
+    capabilities: { canEdit: boolean };
+    editsDrawnBy?: { id: string };
+  };
+  assert.deepEqual([shown.capabilities.canEdit, shown.editsDrawnBy?.id], [true, connection.id]);
+  const edited = (await images("edit", ...editAsked)) as Generated;
+  assert.equal(edited.asset.connectionId, connection.id, "the edit is recorded with the connection that drew it");
+  await connections.remove(textOnly.id);
+
   // 2. No flag: the prompt and negative reach the image model exactly as written, connection prefixes included.
   const scenery = "a castle above a lake at dusk, no characters";
   for (const flags of [[], ["--no-style"]]) {
