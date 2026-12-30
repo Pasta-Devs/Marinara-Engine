@@ -24,6 +24,8 @@ import {
 import { buildLlamaArgs } from "../../../packages/server/src/services/sidecar/sidecar-launch-plan.js";
 import {
   BaseLLMProvider,
+  estimateMessagesTokens,
+  fitMessagesToContext,
   LLMHttpError,
   type ChatCompletionResult,
   type ChatMessage,
@@ -284,6 +286,78 @@ await executeAgent(
   "agent-model",
 );
 assert.equal(disabledTemperatureProvider.options[0]?.temperature, undefined);
+
+// #12150: agents read whole messages, so the chat's last turn can be larger than a small window. That turn also holds
+// the agent's request: its chat text gives way, never the agent's instructions or the request.
+const longTurnProvider = new RecordingProvider();
+await executeAgent(
+  { ...makeAgent("long-turn"), promptTemplate: `AGENT_RULES ${"rule ".repeat(800)}RULES_END` },
+  {
+    ...context,
+    mainResponse: "The reply being read.",
+    recentMessages: [
+      { role: "user", content: "OLDEST_TURN" },
+      { role: "assistant", content: "OLD_REPLY" },
+      { role: "user", content: `LONG_TURN ${"word ".repeat(3_500)}` },
+    ],
+  },
+  longTurnProvider,
+  "agent-model",
+);
+const longTurnMessages = longTurnProvider.messages[0]!;
+const longTurnTokens = estimateMessagesTokens(longTurnMessages);
+const longTurnReply = Math.floor(longTurnTokens / 2);
+const fittedLongTurn = fitMessagesToContext(longTurnMessages, {
+  maxContext: longTurnTokens,
+  maxTokens: longTurnReply,
+});
+assert.equal(fittedLongTurn.messages[0]!.content, longTurnMessages[0]!.content, "the agent's instructions stay whole");
+const fittedRequest = fittedLongTurn.messages.at(-1)!.content;
+assert.match(fittedRequest, /^LONG_TURN word/u, "the start of the long turn is kept");
+assert.match(fittedRequest, /The reply being read\.[\s\S]*Now return the requested format\(s\)\./u);
+assert.ok(fittedLongTurn.estimatedTokensAfter <= fittedLongTurn.inputBudget, "the prompt fits");
+assert.ok(fittedLongTurn.maxTokens! > longTurnTokens / 5, "the reply keeps almost a quarter of the window");
+const roomyLongTurn = fitMessagesToContext(longTurnMessages, {
+  maxContext: Math.floor(longTurnTokens * 1.45),
+  maxTokens: longTurnReply,
+});
+assert.ok(roomyLongTurn.maxTokens! < longTurnReply);
+assert.equal(
+  roomyLongTurn.messages.at(-1)!.content,
+  longTurnMessages.at(-1)!.content,
+  "a smaller reply comes before a shortened turn",
+);
+
+// Agents whose prompt holds the chat as one block had their own cuts at 1,200 to 6,000 characters.
+for (const type of ["knowledge-retrieval", "spotify", "expression"]) {
+  const blockProvider = new RecordingProvider();
+  const long = (name: string) => `${name}_START ${"word ".repeat(2_000)}${name}_END`;
+  await executeAgent(
+    makeAgent(type),
+    {
+      ...context,
+      mainResponse: long("REPLY"),
+      recentMessages: [
+        { role: "assistant", content: long("EARLIER") },
+        { role: "user", content: long("USER") },
+      ],
+    },
+    blockProvider,
+    "agent-model",
+  );
+  const [system, user] = blockProvider.messages[0]!;
+  for (const name of type === "knowledge-retrieval" ? ["EARLIER", "USER"] : ["EARLIER", "USER", "REPLY"]) {
+    assert.ok(user!.content.includes(long(name)), `${type} reads ${name} whole`);
+  }
+  const blockTokens = estimateMessagesTokens([system!, user!]);
+  const fittedBlock = fitMessagesToContext([system!, user!], {
+    maxContext: Math.floor(blockTokens * 0.7),
+    maxTokens: Math.floor(blockTokens * 0.2),
+  });
+  assert.equal(fittedBlock.messages[0]!.content, system!.content, `${type} keeps its instructions on a small window`);
+  assert.ok(fittedBlock.messages[1]!.content.endsWith(user!.content.slice(-200)), `${type} keeps its request`);
+  assert.ok(fittedBlock.estimatedTokensAfter <= fittedBlock.inputBudget, `${type} fits`);
+}
 
 const repairedJsonProvider = new RecordingProvider("```json\n{weather: 'rain', nested: {value: 1}");
 const repairedJsonResult = await executeAgent(

@@ -22,7 +22,7 @@ export interface ChatMessage {
   /**
    * Internal context-fitting hint: where other speakers' scoped replies sit in this message after strict formatting
    * merged them into the person's turn (start offset and current text), so fitting can shorten them and keep the
-   * person's own words whole.
+   * person's own words whole. In an agent's prompt: where the chat text sits, since its last turn also holds the request.
    */
   scopedParts?: Array<{ start: number; text: string }>;
   /**
