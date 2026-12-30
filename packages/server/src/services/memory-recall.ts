@@ -60,7 +60,7 @@ const CHUNKS_PER_PASS = 64;
 const SIMILARITY_THRESHOLD = 0.25;
 
 /** Maximum number of recalled memories per generation. */
-const DEFAULT_TOP_K = 8;
+export const DEFAULT_TOP_K = 8;
 export const DEFAULT_LOCAL_MEMORY_EMBEDDING_SPACE_ID = "local:Xenova/all-MiniLM-L6-v2:plain-v1";
 const memoryMutationTails = new Map<string, Promise<void>>();
 
