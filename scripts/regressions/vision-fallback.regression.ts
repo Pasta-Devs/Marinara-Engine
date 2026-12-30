@@ -122,6 +122,7 @@ class ChatProvider extends BaseLLMProvider {
     yield "ok";
   }
 }
+const longCaption = `a red square${" on a painted wall".repeat(400)}, signed in blue`;
 class CaptionProvider extends BaseLLMProvider {
   calls = 0;
   constructor() {
@@ -129,7 +130,7 @@ class CaptionProvider extends BaseLLMProvider {
   }
   async *chat() {
     this.calls += 1;
-    yield "a red square";
+    yield longCaption;
   }
 }
 const chat = new ChatProvider();
@@ -146,9 +147,9 @@ const first = await wrapped.chatComplete(messages, { model: "m" });
 assert.equal(first.content, "ok");
 assert.equal(chat.seen.length, 2, "one refusal, one retry");
 assert.equal(chat.seen[1]![0]!.images, undefined, "the retry sends no images");
-assert.match(
-  chat.seen[1]![0]!.content,
-  /<attached_image name="image-1" type="image">\na red square\n<\/attached_image>/,
+assert.ok(
+  chat.seen[1]![0]!.content.includes(`<attached_image name="image-1" type="image">\n${longCaption}\n</attached_image>`),
+  "a long caption arrives whole",
 );
 await wrapped.chatComplete(messages, { model: "m" });
 assert.equal(chat.seen.length, 3, "after a refusal the images go as captions at once");

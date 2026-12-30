@@ -12,7 +12,9 @@ import { fileURLToPath } from "node:url";
 import { PROFESSOR_MARI_ID } from "../../../packages/shared/src/constants/defaults.js";
 import { buildMariAssistantPrompt } from "../../../packages/server/src/db/seed-mari.js";
 import { PROFESSOR_MARI_ASSISTANT_AGENT_CATALOG_KNOWLEDGE as PROFESSOR_MARI_AGENT_CATALOG_KNOWLEDGE } from "../../../packages/server/src/services/professor-mari/official-agent-knowledge.js";
+import { fitMessagesToContext, type ChatMessage } from "../../../packages/server/src/services/llm/base-provider.js";
 import {
+  fitMariFetchedItems,
   MAX_MARI_AVAILABLE_NAMES_PER_TYPE,
   resolveProfessorMariPromptContext,
 } from "../../../packages/server/src/routes/generate/professor-mari-prompt-context.js";
@@ -189,6 +191,56 @@ function makeStores(opts: {
     ...makeStores({}),
   });
   assert.equal(emptyLib.volatileContext, "", "an empty library yields an empty volatile block");
+}
+
+// ── 6b. Fetched items on a window that cannot hold them all: whole items, the newest first, and the rest named. The
+//        context fit removes a message that is too large whole, so without this she would read none of them.
+{
+  const LARGE_ITEM = "Write in close third person and keep the rain falling. ";
+  const item = (mark: string, repeats: number) => `${mark}-START ${LARGE_ITEM.repeat(repeats)}${mark}-END`;
+  const promptWith = async (mariContext: Record<string, string>): Promise<ChatMessage[]> => {
+    const { stablePrompt, volatileContext } = await resolveProfessorMariPromptContext({
+      chatMeta: { mariContext },
+      agentCatalogBlock: PROFESSOR_MARI_AGENT_CATALOG_KNOWLEDGE,
+      ...makeStores({ chars: [charRow("Luna")] }),
+    });
+    return [
+      { role: "system", content: stablePrompt },
+      { role: "user", content: `OLDER-TURN ${"hello ".repeat(500)}`, contextKind: "history" },
+      { role: "assistant", content: "OLD-REPLY", contextKind: "history" },
+      { role: "user", content: "What do you think of the last one?", contextKind: "history" },
+      { role: "user", content: volatileContext, contextKind: "injection" },
+      { role: "user", content: "CURRENT-CONTEXT" },
+    ];
+  };
+  const window = { maxContext: 32_768, maxTokens: 8_192 };
+  const sent = (messages: ChatMessage[]) => {
+    const fit = fitMessagesToContext(fitMariFetchedItems(messages, window), { ...window, keepLatestUserTurn: true });
+    assert.equal(fit.messages[0]!.content, messages[0]!.content, "the instructions stay whole");
+    assert.ok(fit.maxTokens! >= window.maxContext / 5, "the reply keeps its room");
+    return fit.messages.map((message) => message.content).join("\n");
+  };
+
+  const small = await promptWith({ "character:Luna [id: c1]": item("LUNA", 5) });
+  assert.equal(fitMariFetchedItems(small, window), small, "items that fit are left as they are");
+  assert.equal(fitMariFetchedItems(small, {}), small, "an unknown window leaves nothing out");
+
+  const several = sent(
+    await promptWith({
+      "character:Luna [id: c1]": item("LUNA", 5),
+      "preset:Rain [id: p1]": item("RAIN", 3_000),
+      "chat:Harbour [id: h1]": item("HARBOUR", 100),
+    }),
+  );
+  assert.ok(several.includes(item("LUNA", 5)) && several.includes(item("HARBOUR", 100)), "whole items that fit");
+  assert.ok(!several.includes("RAIN-START"));
+  assert.match(several, /1 fetched item\(s\) were too large to include here: preset:Rain \[id: p1\]\./u);
+
+  const newest = sent(
+    await promptWith({ "character:Luna [id: c1]": "x", "preset:Rain [id: p1]": item("RAIN", 3_000) }),
+  );
+  assert.match(newest, /RAIN-START[\s\S]{5000,}\.\.\.\[truncated \d+ chars\]\n<\/fetched_data>/u);
+  assert.ok(!newest.includes("RAIN-END"));
 }
 
 // ── 7. The call-site wiring, source-scanned. The resolver returning two halves

@@ -1133,7 +1133,7 @@ export const gameRouteGenerateStoryboardSchema = z.object({
         index: z.number().int().min(0).max(1000),
         kind: z.enum(["narration", "dialogue", "readable", "system", "user", "assistant"]),
         speaker: z.string().max(200).optional().nullable(),
-        content: z.string().min(1).max(6000),
+        content: z.string().min(1),
       }),
     )
     .max(GAME_STORYBOARD_KEYFRAME_COUNT_MAX)

@@ -18,7 +18,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { toastError } from "../../../lib/error-text";
+import { describeError, toastError } from "../../../lib/error-text";
 import { CardDetailsError } from "../../../components/characters/CardDetailsError";
 import { AgentOutputSpoiler } from "../../../components/agents/AgentOutputSpoiler";
 import { estimateTextTokens, type Chat, type GameState } from "@marinara-engine/shared";
@@ -89,12 +89,7 @@ type ConnectionOption = {
   defaultForAgents?: boolean | string | null;
 };
 
-const MAX_REWRITE_SELECTION_CHARS = 50000;
-const MAX_REWRITE_DOCUMENT_CHARS = 100000;
-const MAX_CONTEXT_SECTION_CHARS = 20000;
-const MAX_CONTEXT_TOTAL_CHARS = 100000;
 const MAX_CONTEXT_SECTIONS = 20;
-const CONTEXT_TRUNCATION_MARKER = "\n…[truncated for length]";
 
 /** A selectable grounding source for AI rewrites (character card, lorebook entry). */
 type ContextSource = {
@@ -106,16 +101,6 @@ type ContextSource = {
   label: string;
   content: string;
 };
-
-function clampContextContent(content: string): string {
-  if (content.length <= MAX_CONTEXT_SECTION_CHARS) return content;
-  // Strip a lone trailing high surrogate so the cut never splits an emoji
-  // (same guard as tool-executor.ts / chat-summary-entries.ts truncation).
-  const head = content
-    .slice(0, MAX_CONTEXT_SECTION_CHARS - CONTEXT_TRUNCATION_MARKER.length)
-    .replace(/[\uD800-\uDBFF]$/, "");
-  return head + CONTEXT_TRUNCATION_MARKER;
-}
 
 const MAX_CONTEXT_LABEL_CHARS = 200;
 /** What the model reads for a card without a name; the list on screen shows a translated name. */
@@ -257,19 +242,10 @@ function DataBlock({
       setError(localizeUi("ui.chat.datablock.nothingToRewrite"));
       return;
     }
-    if (selectedText.length > MAX_REWRITE_SELECTION_CHARS) {
-      setError(
-        localizeUi("ui.chat.datablock.selectionTooLargeForRewrite", {
-          maxCharacters: formatNumber(MAX_REWRITE_SELECTION_CHARS),
-        }),
-      );
-      return;
-    }
     if (contextOverLimit) {
       setError(
-        localizeUi("ui.chat.datablock.attachedContextTooLarge", {
+        localizeUi("ui.chat.datablock.tooManySourcesAttached", {
           maxSources: MAX_CONTEXT_SECTIONS,
-          maxCharacters: formatNumber(MAX_CONTEXT_TOTAL_CHARS),
         }),
       );
       return;
@@ -281,7 +257,7 @@ function DataBlock({
         connectionId: rewriteConnectionId,
         instruction: instruction.trim(),
         selectedText,
-        documentText: clamped && text.length <= MAX_REWRITE_DOCUMENT_CHARS ? text : undefined,
+        documentText: clamped ? text : undefined,
         agentName,
         dataLabel: label,
         contextSections: contextSections.length > 0 ? contextSections : undefined,
@@ -295,7 +271,7 @@ function DataBlock({
       setSelection(null);
       toast.success(localizeUi("ui.chat.datablock.aiRewriteAppliedToTheDraftReviewAndSave"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : localizeUi("ui.chat.datablock.rewriteFailed"));
+      setError(describeError(err, localizeUi("ui.chat.datablock.rewriteFailed")).message);
     }
   }, [
     agentName,
@@ -409,7 +385,6 @@ function DataBlock({
             value={instruction}
             onChange={(event) => setInstruction(event.target.value)}
             rows={2}
-            maxLength={4000}
             placeholder={localizeUi("ui.chat.datablock.howShouldThisTextChangeEGFixThe")}
             spellCheck={false}
             className="w-full resize-y rounded-md border border-[var(--input)] bg-[var(--background)]/60 px-2 py-1.5 text-[0.625rem] max-sm:text-[13px] leading-relaxed text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)] focus:border-[var(--ring)] focus:ring-1 focus:ring-[var(--ring)]"
@@ -666,7 +641,7 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
         group: localizeUi("ui.chat.panelshell.characters"),
         display: name === UNNAMED_CHARACTER ? localizeUi("ui.chat.datablock.unnamedCharacter") : name,
         label: clampContextLabel(`Character card — ${name}`),
-        content: clampContextContent(`Name: ${name}\n\n${parts.join("\n\n")}`),
+        content: `Name: ${name}\n\n${parts.join("\n\n")}`,
       });
     }
     const lorebookNames = new Map(contextLorebooks.map((lorebook) => [lorebook.id, lorebook.name]));
@@ -679,7 +654,7 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
         group: localizeUi("ui.chat.datablock.lorebookGroup", { name: lorebookName }),
         display: entryName,
         label: clampContextLabel(`Lorebook "${lorebookName}" — ${entryName}`),
-        content: clampContextContent(entry.content.trim()),
+        content: entry.content.trim(),
       });
     }
     return sources;
@@ -699,16 +674,11 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
     () => contextSources.filter((source) => contextSelection.has(source.key)),
     [contextSelection, contextSources],
   );
-  const contextTotalChars = useMemo(
-    () => selectedContextSources.reduce((total, source) => total + source.content.length, 0),
-    [selectedContextSources],
-  );
   const contextTotalTokens = useMemo(
     () => estimateTextTokens(selectedContextSources.map((source) => source.content).join("")),
     [selectedContextSources],
   );
-  const contextOverLimit =
-    selectedContextSources.length > MAX_CONTEXT_SECTIONS || contextTotalChars > MAX_CONTEXT_TOTAL_CHARS;
+  const contextOverLimit = selectedContextSources.length > MAX_CONTEXT_SECTIONS;
 
   const toggleContextSource = useCallback((key: string) => {
     setContextSelection((current) => {
@@ -906,11 +876,10 @@ export function AgentSuiteModal({ chat, open, onClose, onCloseGuardChange, agent
           )}
         >
           {contextOverLimit
-            ? localizeUi("ui.chat.agentsuitemodal.sourcesAttachedTooLarge", {
+            ? localizeUi("ui.chat.agentsuitemodal.tooManySourcesAttached", {
                 count: selectedContextSources.length,
                 tokens: formatNumber(contextTotalTokens),
                 maxSources: MAX_CONTEXT_SECTIONS,
-                maxCharacters: formatNumber(MAX_CONTEXT_TOTAL_CHARS),
               })
             : [
                 localizeUi("ui.chat.agentsuitemodal.sourceCount", { count: selectedContextSources.length }),

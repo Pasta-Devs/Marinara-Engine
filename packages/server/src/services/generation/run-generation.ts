@@ -835,7 +835,10 @@ import {
   type ConversationResponderDelay,
   waitForConversationPresenceDelay,
 } from "../../routes/generate/conversation-presence-runtime.js";
-import { resolveProfessorMariPromptContext } from "../../routes/generate/professor-mari-prompt-context.js";
+import {
+  fitMariFetchedItems,
+  resolveProfessorMariPromptContext,
+} from "../../routes/generate/professor-mari-prompt-context.js";
 import {
   capabilityPromptLocation,
   claimedLorebookFallback,
@@ -6792,7 +6795,7 @@ export function createGenerationRunner(
               chatId: input.chatId,
               embeddingSource: memoryRecallEmbeddingSource,
               excludeFromMessageAt: regenerateContextCutoff,
-              contextLimit: suppressModelParameters ? undefined : (effectiveMaxContext ?? connectionMaxContext),
+              contextLimit: effectiveMaxContext ?? connectionMaxContext,
               promptWindow: memoryRecallPromptWindow(),
               sendProgress,
               signal: generationSignal,
@@ -6845,7 +6848,7 @@ export function createGenerationRunner(
             chatId: input.chatId,
             embeddingSource: memoryRecallEmbeddingSource,
             excludeFromMessageAt: regenerateContextCutoff,
-            contextLimit: suppressModelParameters ? undefined : (effectiveMaxContext ?? connectionMaxContext),
+            contextLimit: effectiveMaxContext ?? connectionMaxContext,
             promptWindow: memoryRecallPromptWindow(),
             sendProgress,
             signal: generationSignal,
@@ -6866,7 +6869,7 @@ export function createGenerationRunner(
             chatId: input.chatId,
             embeddingSource: memoryRecallEmbeddingSource,
             excludeFromMessageAt: regenerateContextCutoff,
-            contextLimit: suppressModelParameters ? undefined : (effectiveMaxContext ?? connectionMaxContext),
+            contextLimit: effectiveMaxContext ?? connectionMaxContext,
             sendProgress,
             signal: generationSignal,
             resolveMacros: (value) => resolveMacros(value, promptMacroContext, { trimResult: false }),
@@ -10602,11 +10605,19 @@ export function createGenerationRunner(
               effectiveMaxTokensForSend = maxTokens;
               return messages;
             }
+            const sentTools = gameToolConnection ? undefined : responderToolDefs;
+            const fittingMessages = isHomeProfessorMariAssistantChat
+              ? fitMariFetchedItems(candidateMessages, {
+                  maxContext: effectiveMaxContext ?? connectionMaxContext,
+                  maxTokens,
+                  tools: sentTools,
+                })
+              : candidateMessages;
             const fit = fitMessagesForModelAccess({
-              messages: limitPastReasoningMetadata(candidateMessages, chatMeta),
+              messages: limitPastReasoningMetadata(fittingMessages, chatMeta),
               policy: { ...modelAccessPolicy, effectiveMaxContext },
               maxTokens,
-              tools: gameToolConnection ? undefined : responderToolDefs,
+              tools: sentTools,
               keepLatestUserTurn: true,
               historyDropStep,
             });

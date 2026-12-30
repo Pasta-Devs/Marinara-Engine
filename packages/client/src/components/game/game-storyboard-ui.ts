@@ -81,7 +81,7 @@ export function buildStoryboardSectionsFromMessage(
         index: sourceIndex,
         kind: segment.type,
         speaker: segment.speaker?.trim() || null,
-        content: content.slice(0, 6000),
+        content,
       };
     })
     .filter((section): section is GameStoryboardSourceSection => Boolean(section));

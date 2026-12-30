@@ -33,9 +33,6 @@ export function defaultWardrobeInstructionFor(resultType: string | null | undefi
     : DEFAULT_TRACKER_WARDROBE_INSTRUCTION;
 }
 
-/** Longest item description sent in `<wardrobe_options>`; longer prose is cut to keep the tracker's prompt small. */
-export const TRACKER_WARDROBE_DESCRIPTION_MAX = 120;
-
 export interface TrackerWardrobeSettings {
   /** Whether the agent may change the chat's Wardrobe outfits and Forms. */
   enabled: boolean;

@@ -3,7 +3,6 @@ import {
   activeWardrobeSpriteLink,
   wardrobeLinkedSpriteFolderIds,
   wardrobeOutfitChoices,
-  TRACKER_WARDROBE_DESCRIPTION_MAX,
   type WardrobeOutfitChoice,
   type WardrobeSpriteLink,
   activeWardrobeOutfitText,
@@ -168,7 +167,7 @@ export async function loadCharacterPromptInfo({
     }
     scenario = cardPromptText(scenario);
     const description = cardPromptText(charData.description);
-    const outfitChoices = wardrobeOutfitChoices(charData, TRACKER_WARDROBE_DESCRIPTION_MAX);
+    const outfitChoices = wardrobeOutfitChoices(charData);
     charInfo.push({
       id: cid,
       name: charData.name ?? "Unknown",

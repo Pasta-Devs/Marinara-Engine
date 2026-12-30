@@ -92,7 +92,7 @@ The live preview in [Peek prompt](../chats/peek-prompt.md) does not run memory r
 
 - Marinara makes chunks in the background after each reply while **Enable memory recall** is on. With it off, it makes them only when the chat uses a [custom agent](custom-agents.md) that has **Access vectors and embeddings** and the **Recalled memories** source.
 - A chunk needs at least 5 new messages before it is created.
-- Weak matches are skipped, so recall can return nothing even when memories exist. Only a small part of the prompt is used for recalled memories.
+- Weak matches are skipped, so recall can return nothing even when memories exist. Recalled memories use at most 15% of the context window.
 - After you change the embedding model, old chunks no longer match. Rebuild them.
 - Deleting a chat's messages also deletes its chunks.
 

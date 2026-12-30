@@ -9,7 +9,7 @@
  *
  * Everything here is pure.
  */
-import { estimateTextTokens, normalizeTextForMatch } from "@marinara-engine/shared";
+import { estimateTextTokens, normalizeTextForMatch, sliceTextToTokenBudget } from "@marinara-engine/shared";
 import { buildDecisionState, type DecisionMessage } from "./agent-activation-questions.js";
 import type { NoulQuestion } from "../decision/system-one.client.js";
 import { parseTrackerCastCharacterId } from "../../routes/generate/generate-route-utils.js";
@@ -17,7 +17,7 @@ import { parseTrackerCastCharacterId } from "../../routes/generate/generate-rout
 export interface ScenePresenceCandidate {
   id: string;
   name: string;
-  /** Description or personality, already shortened. */
+  /** Description or personality. */
   about?: string;
 }
 
@@ -30,12 +30,6 @@ export interface ScenePresenceIdentity {
 
 /** The same transcript Smart response order reads. */
 export const SCENE_PRESENCE_TRANSCRIPT_DEPTH = 5;
-
-/**
- * Per-candidate `about` lengths, tried in order until the roster fits: one long card cannot
- * crowd the transcript out, and a big cast falls back to names alone.
- */
-const CANDIDATE_ABOUT_CHARS = [300, 100, 0] as const;
 
 /** The least transcript worth asking about; below this the question is not asked. */
 const TRANSCRIPT_FLOOR_TOKENS = 256;
@@ -53,18 +47,25 @@ export function scenePresenceState(
   lastTrackedPresent: string[],
   maxStateTokens: number,
 ): Record<string, unknown> | null {
-  for (const aboutChars of CANDIDATE_ABOUT_CHARS) {
+  const stateFor = (transcriptBudget: number) =>
+    buildDecisionState(messages, SCENE_PRESENCE_TRANSCRIPT_DEPTH, transcriptBudget);
+  const transcriptTokens = estimateTextTokens(JSON.stringify(stateFor(Number.POSITIVE_INFINITY)));
+  // Whole cards beside the whole transcript. A window too small for both gives the cards half of it, shared evenly,
+  // so one long card cannot crowd the transcript out, and a big cast falls back to names alone.
+  const aboutShare = Math.floor(maxStateTokens / 2 / Math.max(1, candidates.length));
+  for (const aboutTokens of [Number.POSITIVE_INFINITY, aboutShare, 0]) {
     const roster = candidates.map((candidate) => ({
       name: candidate.name,
-      ...(candidate.about && aboutChars > 0 ? { about: candidate.about.slice(0, aboutChars) } : {}),
+      ...(candidate.about && aboutTokens > 0 ? { about: sliceTextToTokenBudget(candidate.about, aboutTokens) } : {}),
     }));
     const extra = {
       candidates: roster,
       ...(lastTrackedPresent.length > 0 ? { last_tracked_present: lastTrackedPresent } : {}),
     };
     const transcriptBudget = maxStateTokens - estimateTextTokens(JSON.stringify(extra));
-    if (transcriptBudget < TRANSCRIPT_FLOOR_TOKENS) continue;
-    return { ...buildDecisionState(messages, SCENE_PRESENCE_TRANSCRIPT_DEPTH, transcriptBudget), ...extra };
+    const needed = aboutTokens === Number.POSITIVE_INFINITY ? transcriptTokens : 0;
+    if (transcriptBudget < Math.max(TRANSCRIPT_FLOOR_TOKENS, needed)) continue;
+    return { ...stateFor(transcriptBudget), ...extra };
   }
   return null;
 }

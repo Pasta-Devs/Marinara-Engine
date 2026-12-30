@@ -237,8 +237,6 @@ export function renderLinkedReferencesPrompt(
   return renderMariWorkspaceContextPrompt(rows, {
     tag: "linked_references",
     preamble: LINKED_REFERENCES_PREAMBLE,
-    // The caller spent its own budget; the renderer must not drop a section it was handed.
-    maxTotalChars: Number.MAX_SAFE_INTEGER,
   });
 }
 
@@ -269,7 +267,5 @@ export async function readEditorFieldPrompt(
   return renderMariWorkspaceContextPrompt([promptRow(`app_data ${action} ${characterId}`, content)], {
     tag: "editor_field",
     preamble: EDITOR_FIELD_PREAMBLE,
-    // Bounded by the read itself, like a linked reference.
-    maxTotalChars: Number.MAX_SAFE_INTEGER,
   });
 }

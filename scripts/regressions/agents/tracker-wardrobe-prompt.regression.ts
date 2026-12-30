@@ -10,6 +10,7 @@ import {
   wardrobeOutfitChoices,
 } from "../../../packages/shared/src/index.js";
 import { executeAgent, executeAgentBatch } from "../../../packages/server/src/services/agents/agent-executor.js";
+import { loadCharacterPromptInfo } from "../../../packages/server/src/services/generation/character-prompt-context.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 import {
   makeCapturingProvider,
@@ -46,6 +47,26 @@ async function promptOf(config: ReturnType<typeof tracker>, characters: unknown[
 }
 
 await runNamedCases([
+  {
+    name: "A card's long outfit look reaches the tracker whole",
+    run: async () => {
+      const prose = `${"A coat with silver thread. ".repeat(20)}The lining hides a map.`;
+      const data = {
+        name: "Raven",
+        description: "A courier.",
+        extensions: {
+          wardrobe: { items: [{ id: "coat", name: "Coat", mode: "outfit", prose, description: "", imageTags: "" }] },
+        },
+      };
+      const cast = await loadCharacterPromptInfo({
+        chars: { getById: async () => ({ data: JSON.stringify(data) }) },
+        characterIds: ["char-raven"],
+        chatMode: "roleplay",
+      });
+      const text = await promptOf(tracker({ changeOutfitsFromStory: true }), cast);
+      assert.ok(text.includes(`- Coat: ${prose}`), "the end of a long look is in the prompt");
+    },
+  },
   {
     name: "Forms are listed with the current one, also for a card with Forms only (#10153)",
     run: async () => {
@@ -185,14 +206,14 @@ await runNamedCases([
           wardrobeActive: { outfit: { id: "t", name: "Tagged" }, form: { id: "w", name: "Wolf" } },
         },
       };
-      const choices = wardrobeOutfitChoices(card, 200);
+      const choices = wardrobeOutfitChoices(card);
       assert.deepEqual(
         choices.outfits.map((outfit) => [outfit.id, outfit.description.length]),
         [
-          ["a", 201],
+          ["a", 300],
           ["t", 9],
         ],
-        "Forms are left out, long prose is cut, tag-only outfits use their tags",
+        "Forms are left out, long prose stays whole, tag-only outfits use their tags",
       );
       assert.equal(choices.wornOutfitId, "t");
       assert.deepEqual(
@@ -203,22 +224,19 @@ await runNamedCases([
       assert.equal(choices.wornFormId, "w");
 
       // #10155: a one-line description goes first; the schema cuts an over-long one instead of dropping the item.
-      const described = wardrobeOutfitChoices(
-        {
-          extensions: {
-            wardrobe: {
-              items: [
-                { id: "robe", name: "Robe", mode: "outfit", prose: "A long paragraph.", description: "white bathrobe" },
-                { id: "long", name: "Long", mode: "outfit", prose: "", description: "y".repeat(300) },
-                { id: "bad", name: "Bad", mode: "outfit", prose: "Plain prose.", description: 42 },
-                // An emoji straddling the cap goes whole, not as half a surrogate pair.
-                { id: "coat", name: "Coat", mode: "outfit", prose: "", description: `${"c".repeat(119)}🧥 and more` },
-              ],
-            },
+      const described = wardrobeOutfitChoices({
+        extensions: {
+          wardrobe: {
+            items: [
+              { id: "robe", name: "Robe", mode: "outfit", prose: "A long paragraph.", description: "white bathrobe" },
+              { id: "long", name: "Long", mode: "outfit", prose: "", description: "y".repeat(300) },
+              { id: "bad", name: "Bad", mode: "outfit", prose: "Plain prose.", description: 42 },
+              // A long description without prose goes whole.
+              { id: "coat", name: "Coat", mode: "outfit", prose: "", description: `${"c".repeat(119)}🧥 and more` },
+            ],
           },
         },
-        200,
-      );
+      });
       assert.deepEqual(
         described.outfits.map((outfit) => [
           outfit.id,

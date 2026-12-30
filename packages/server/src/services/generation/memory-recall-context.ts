@@ -2,7 +2,7 @@ import { sliceTextToTokenBudget, type WrapFormat } from "@marinara-engine/shared
 
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
-import { chunkCoversSentMessage, recallMemories } from "../memory-recall.js";
+import { chunkCoversSentMessage, DEFAULT_TOP_K, recallMemories } from "../memory-recall.js";
 import type { MemoryRecallEmbeddingSource, RecalledMemory } from "../memory-recall.js";
 import { wrapContent } from "../prompt/format-engine.js";
 import { fillMemoryRecallSlot, stripMemoryRecallSlot } from "../prompt/memory-recall-slot.js";
@@ -129,69 +129,69 @@ export async function injectMemoryRecallContext<T extends MemoryRecallWindowMess
     const budgetTokens = memoryRecallBudgetTokens(contextLimit);
     const unreservedWindow = promptWindow ? measureSentHistory(promptWindow, "") : null;
     const reservedWindow =
-      promptWindow && unreservedWindow && unreservedWindow.droppedHistory > 0
+      promptWindow && unreservedWindow && unreservedWindow.droppedHistory > 0 && Number.isFinite(budgetTokens)
         ? measureSentHistory(
             promptWindow,
             buildMemoryRecallBlock([sliceTextToTokenBudget("x".repeat(budgetTokens * 8), budgetTokens)], wrapFormat),
           )
         : unreservedWindow;
 
-    const recalled = await recallMemories(db, lastUserMsg.content, [chatId], {
+    // Every match, so a memory the settled history covers makes room for the next one instead of using up a place.
+    let candidates = await recallMemories(db, lastUserMsg.content, [chatId], {
       embeddingSource,
       excludeFromMessageAt,
       signal,
+      topK: Number.POSITIVE_INFINITY,
       ...(reservedWindow ? { sentMessages: { chatId, times: reservedWindow.sentTimes } } : {}),
     });
-    if (recalled.length === 0) return [];
+    const matches = candidates.length;
 
-    const packedRecall = packRecalledMemories(recalled, contextLimit);
-    if (packedRecall.lines.length === 0) {
-      logger.debug("[memory-recall] Skipped recalled memories after budgeting (%d candidates)", recalled.length);
-      return [];
-    }
-
-    // Packing keeps memories in rank order and stops at the first that does not fit, so line i is recalled[i].
-    let selected: Array<{ line: string; memory: RecalledMemory }> = packedRecall.lines.map((line, index) => ({
-      line: resolveMacros ? resolveMacros(line) : line,
-      memory: recalled[index]!,
-    }));
-    let memoriesBlock = buildMemoryRecallBlock(
-      selected.map(({ line }) => line),
-      wrapFormat,
-    );
-
+    let selected: Array<{ line: string; memory: RecalledMemory }> = [];
+    let memoriesBlock = "";
+    let trimmed = false;
     let droppedHistory = 0;
-    if (promptWindow) {
-      // The block is usually smaller than the room reserved for it, so more history fits. Leave out any memory that
-      // history now covers. Each pass only removes memories, so the block shrinks until nothing changes.
-      for (;;) {
-        const settled = measureSentHistory(promptWindow, memoriesBlock);
-        // A chunk stays only if neither the prompt as it is nor the prompt with memories sends any of its messages.
-        const kept = selected.filter(
-          ({ memory }) =>
+    // The block is usually smaller than the room reserved for it, so more history fits. Leave out any memory that
+    // history now covers. Each pass only removes candidates, so this ends.
+    for (;;) {
+      const packed = packRecalledMemories(candidates.slice(0, DEFAULT_TOP_K), contextLimit);
+      if (packed.lines.length === 0) {
+        if (matches > 0) logger.debug("[memory-recall] None of %d recalled memories were added", matches);
+        return [];
+      }
+      // Packing keeps memories in rank order and stops at the first that does not fit, so line i is candidate i.
+      selected = packed.lines.map((line, index) => ({
+        line: resolveMacros ? resolveMacros(line) : line,
+        memory: candidates[index]!,
+      }));
+      trimmed = packed.trimmed;
+      memoriesBlock = buildMemoryRecallBlock(
+        selected.map(({ line }) => line),
+        wrapFormat,
+      );
+      if (!promptWindow) break;
+      const settled = measureSentHistory(promptWindow, memoriesBlock);
+      // A chunk stays only if neither the prompt as it is nor the prompt with memories sends any of its messages.
+      const uncovered = new Set(
+        candidates.filter(
+          (memory) =>
             memory.imported ||
             (!chunkCoversSentMessage(memory, settled.sentTimes) &&
               !(unreservedWindow?.droppedHistory === 0 && chunkCoversSentMessage(memory, unreservedWindow.sentTimes))),
-        );
-        if (kept.length === selected.length) {
-          droppedHistory = settled.droppedHistory;
-          break;
-        }
-        selected = kept;
-        if (selected.length === 0) return [];
-        memoriesBlock = buildMemoryRecallBlock(
-          selected.map(({ line }) => line),
-          wrapFormat,
-        );
+        ),
+      );
+      if (selected.every(({ memory }) => uncovered.has(memory))) {
+        droppedHistory = settled.droppedHistory;
+        break;
       }
+      candidates = [...uncovered];
     }
 
     logger.debug(
       "[memory-recall] Injecting %d/%d recalled memories (budget %d tokens)%s%s",
       selected.length,
-      recalled.length,
-      packedRecall.budgetTokens,
-      packedRecall.trimmed ? " after trimming" : "",
+      matches,
+      budgetTokens,
+      trimmed ? " after trimming" : "",
       promptWindow ? `, leaving out ${droppedHistory} older history message(s)` : "",
     );
 

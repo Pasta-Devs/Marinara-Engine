@@ -101,7 +101,8 @@ export const multiplayerRoundSchema = z
       .strict()
       .optional(),
     ownSubmission: z
-      .object({ revision, text, pass: z.boolean(), itemUsed: z.literal(true).optional() })
+      // Any length: the host's own copy holds the whole result of a fight, which the Game Master reads.
+      .object({ revision, text: z.string(), pass: z.boolean(), itemUsed: z.literal(true).optional() })
       .strict()
       .nullable(),
   })

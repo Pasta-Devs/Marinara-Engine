@@ -180,7 +180,6 @@ function ActiveLorebookEntryRow({ entry }: { entry: ActiveLorebookEntry }) {
 function formatBudgetName(blockedBy: BudgetSkippedLorebookEntry["blockedBy"], t: TFunction) {
   if (blockedBy === "lorebook") return t("chat.activeContext.budget.lorebook");
   if (blockedBy === "chat") return t("chat.activeContext.budget.chat");
-  if (blockedBy === "location") return t("chat.activeContext.budget.location");
   return t("chat.activeContext.budget.both");
 }
 
@@ -190,12 +189,6 @@ function formatBudgetCap(entry: BudgetSkippedLorebookEntry, t: TFunction) {
   }
   if (entry.blockedBy === "chat") {
     return `${formatNumber(entry.chatUsedTokens)} / ${formatNumber(entry.chatBudget)}`;
-  }
-  if (entry.blockedBy === "location") {
-    return t("chat.activeContext.budget.usedBeforeLocationCap", {
-      count: entry.chatUsedTokens,
-      tokens: formatNumber(entry.chatUsedTokens),
-    });
   }
   return t("chat.activeContext.budget.combinedUsage", {
     lorebookUsed: formatNumber(entry.lorebookUsedTokens),
@@ -276,10 +269,6 @@ function budgetSkipHints(entries: BudgetSkippedLorebookEntry[], t: TFunction): s
   );
   if (lorebooks.size > 0) {
     hints.push(t("chat.activeContext.budgetHint.lorebook", { lorebooks: [...lorebooks].join(", ") }));
-  }
-  const location = entries.find((entry) => entry.blockedBy === "location");
-  if (location) {
-    hints.push(t("chat.activeContext.budgetHint.location", { tokens: formatNumber(location.chatBudget) }));
   }
   return hints;
 }

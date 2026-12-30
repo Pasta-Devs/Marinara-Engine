@@ -1791,9 +1791,9 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     enterMariPane(
       buildAskContext(draft, focusResult, {
         // The aside escalation is never the deliberate Fix-row pick, so `fix` stays unset below.
-        // Match the server's zod limits so an over-length aside can't 400 the whole send.
+        // Match the server's zod limit so an over-length question can't 400 the whole send.
         query: asideState.query.slice(0, 500),
-        answer: asideState.answer.slice(0, 4_000),
+        answer: asideState.answer,
         tier: asideState.tier,
         sources: asideState.sources?.length ? [...asideState.sources] : undefined,
       }),

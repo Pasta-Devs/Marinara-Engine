@@ -161,9 +161,9 @@ export async function rankDecisionMemories(
     diagnostics.model = backend.model ?? null;
     diagnostics.threshold = backend.calibration.defaultThreshold;
   }
-  const limit = Math.min(12_000, backend.maxStateTokens);
+  const limit = backend.maxStateTokens;
   const context = {
-    currentConversation: sliceTextToTokenBudget(conversation, Math.min(1500, Math.floor(limit / 3)), true),
+    currentConversation: sliceTextToTokenBudget(conversation, Math.floor(limit / 3), true),
     respondingCharacters: characters,
   };
   const state = (memories: readonly DiagnosticCandidate[]) => ({

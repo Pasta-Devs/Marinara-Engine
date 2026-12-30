@@ -164,7 +164,7 @@ try {
       },
     ],
   );
-  // A receipt says what it was for, and a long call is cut.
+  // A receipt says what it was for, with everything the call wrote.
   const told = toolRoundsAsText([
     {
       role: "assistant",
@@ -180,7 +180,7 @@ try {
           type: "function",
           function: {
             name: "save_lorebook_entry",
-            arguments: JSON.stringify({ name: "B", content: "x".repeat(1000) }),
+            arguments: JSON.stringify({ name: "B", content: `${"x".repeat(1000)} THE END` }),
           },
         },
         { id: "s3", type: "function", function: { name: "list_entries", arguments: "{}" } },
@@ -192,8 +192,7 @@ try {
   ]);
   const toldText = String(told.at(-1)?.content);
   assert.match(toldText, /save_lorebook_entry\(\{"name":"Ada"\}\): \{"ok":true\}/);
-  assert.match(toldText, /save_lorebook_entry\(\{"name":"B","content":"x{200,}…\): \{"ok":true\}/);
-  assert.doesNotMatch(toldText, /x{400}/);
+  assert.match(toldText, /save_lorebook_entry\(\{"name":"B","content":"x{1000} THE END"\}\): \{"ok":true\}/);
   assert.match(toldText, /\nlist_entries: \[\]/);
   // A provider may hand a call no arguments at all: told by its bare name.
   const bare = toolRoundsAsText([
