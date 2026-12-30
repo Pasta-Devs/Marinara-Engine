@@ -846,6 +846,17 @@ try {
   assert.ok(sheetsSent >= 2, "the pictures drawn from the sheet record its card");
   assert.doesNotMatch(await selfie({}), /reference images/u);
   assert.equal(await recordedSheets(), sheetsSent, "no picture went, so none is recorded");
+  // Unless its connection names xAI for the pictures with references (#12129): the Gallery then names xAI.
+  const drawnByXai = async () =>
+    (await createGalleryStorage(db).listByChatId(conversation.id)).filter(
+      (row) => row.model === xai.model && parseChatImageGenerationRecord(row.generation)?.connectionId === xai.id,
+    ).length;
+  const drawnBefore = await drawnByXai();
+  await connections.update(image.id, { imageReferenceConnectionId: xai.id });
+  assert.match(await selfie({}), /reference images of Aster/u);
+  assert.deepEqual(initImages, [sheetPng]);
+  assert.equal(await drawnByXai(), drawnBefore + 1);
+  await connections.update(image.id, { imageReferenceConnectionId: null });
 
   const model = "gemini-3.1-flash-image";
   const nativeConnection = await connections.create({

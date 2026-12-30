@@ -823,8 +823,9 @@ try {
     assert.equal(kept.request.pictures, 0, label);
     assert.equal(kept.connectionId, image.id, label);
   }
-  // Deleting the second connection clears the field.
+  // Deleting the second connection clears the field; a copy keeps it.
   await handOver(second.id);
+  assert.equal((await connections.duplicate(image.id))?.imageReferenceConnectionId, second.id);
   await connections.remove(second.id);
   const cleared = await connections.getById(image.id);
   assert.equal(cleared?.imageReferenceConnectionId, null);
