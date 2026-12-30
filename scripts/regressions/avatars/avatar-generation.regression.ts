@@ -312,14 +312,20 @@ assert.equal(zip.getEntry("built/base.png")!.read(64 * 1024 * 1024).length > 0, 
       extensions: { imageAppearanceEnabled: true, imageNegativeTags: " extra fingers, blurry " },
     }),
   );
+  const longAppearance = `${"silver hair, green coat, ".repeat(100)}APPEARANCE_END`;
   const untagged = await createCharactersStorage(db).create(
-    characterDataSchema.parse({ name: "Untagged", extensions: { imageNegativeTags: "extra fingers" } }),
+    characterDataSchema.parse({
+      name: "Untagged",
+      extensions: { imageNegativeTags: "extra fingers", appearance: longAppearance },
+    }),
   );
   assert.equal(
     (await readAvatarOwnerInfo(db, { ownerType: "character", ownerId: tagged!.id })).negativeTags,
     "extra fingers, blurry",
   );
-  assert.equal((await readAvatarOwnerInfo(db, { ownerType: "character", ownerId: untagged!.id })).negativeTags, "");
+  const untaggedInfo = await readAvatarOwnerInfo(db, { ownerType: "character", ownerId: untagged!.id });
+  assert.equal(untaggedInfo.negativeTags, "");
+  assert.equal(untaggedInfo.appearance, longAppearance, "a long appearance arrives whole");
   const spriteDir = join(dataDir, "sprites", owner.ownerId);
   mkdirSync(spriteDir, { recursive: true });
   const smallPng = await sharp(
@@ -602,7 +608,6 @@ assert.equal(zip.getEntry("built/base.png")!.read(64 * 1024 * 1024).length > 0, 
 
 // ── Card text and templates ──
 assert.equal(cardTextForPrompt("A\u0007\n\n  B\tC"), "A B C");
-assert.equal(cardTextForPrompt("x".repeat(5_000)).length, 5_000, "a long card text arrives whole");
 assert.equal(cardTextForPrompt(42), "");
 assert.equal(plainErrorText(new Error("<html><body><h1>502 Bad Gateway</h1></body></html>"), "x"), "502 Bad Gateway");
 assert.ok(!plainErrorText(new Error("<scr<script>ipt>alert(1)</script>"), "x").includes("<"), "no markup survives");
