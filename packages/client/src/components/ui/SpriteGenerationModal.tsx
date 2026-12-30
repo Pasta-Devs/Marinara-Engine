@@ -134,8 +134,7 @@ type GenerationConnectionOption = {
   imageService?: string | null;
   imageTransparency?: "supported" | "unsupported" | null;
   takesReferencePictures?: boolean;
-  takesReferencePicturesItself?: boolean;
-  imageReferenceConnectionId?: string | null;
+  referencePicturesDrawnBy?: string | null;
 };
 
 interface SliceAdjustments {
@@ -875,12 +874,8 @@ export function SpriteGenerationModal({
 
   // The server hands a request with reference pictures to the connection the chosen one names for them.
   const referenceImageConnection =
-    effectiveReferenceImages.length > 0 && selectedImageConnection?.imageReferenceConnectionId
-      ? imageConnections.find(
-          (connection) =>
-            connection.id === selectedImageConnection.imageReferenceConnectionId &&
-            connection.takesReferencePicturesItself === true,
-        )
+    effectiveReferenceImages.length > 0 && selectedImageConnection?.referencePicturesDrawnBy
+      ? imageConnections.find((connection) => connection.id === selectedImageConnection.referencePicturesDrawnBy)
       : undefined;
   const drawingImageConnection = referenceImageConnection ?? selectedImageConnection;
   const drawingImageModel = drawingImageConnection?.model?.trim().toLowerCase() ?? "";

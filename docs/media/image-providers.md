@@ -274,6 +274,7 @@ These cases do not follow the setting:
 
 - **Regenerate image** keeps the model that drew the picture, or uses the one you pick there.
 - **Edit image** and **Inpaint image** use the model you select there.
+- With **Send avatar references** off, the prompt is written with the first model's **Image prompting instructions**, even when a character sheet goes along and the other model draws.
 - Some downloaded agents ask for their pictures directly, so the first model draws them all.
 - The other model's own **Connection for pictures with references** is ignored.
 

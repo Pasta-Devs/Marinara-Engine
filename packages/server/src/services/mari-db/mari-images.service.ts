@@ -574,7 +574,8 @@ function capabilityForConnection(conn: ImageConnection): ImageCapability {
       if (!canEdit) notes.push("NovelAI precise reference images require a V4.5 or V5 model in Marinara.");
       break;
     case "xai":
-      notes.push("The current xAI adapter rejects reference images, so edits are not available through this path yet.");
+      canEdit = true;
+      editMode = "reference";
       break;
     case "pollinations":
     case "togetherai":

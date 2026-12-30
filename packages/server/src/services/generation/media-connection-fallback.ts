@@ -73,23 +73,42 @@ export function drawsWithReferencePictures(connection: any): boolean {
   );
 }
 
+type NamesReferenceConnection = {
+  id?: string | null;
+  name?: string | null;
+  imageReferenceConnectionId?: string | null;
+};
+type KeyedConnections = { getWithKey(id: string): Promise<any | null> };
+
+/** The other connection `connection` names for reference pictures, while that one may be used and takes them. */
+export async function usableReferenceConnection(
+  connections: KeyedConnections,
+  connection: NamesReferenceConnection,
+): Promise<any | null> {
+  const targetId = connection.imageReferenceConnectionId;
+  if (!targetId || targetId === connection.id) return null;
+  const target = await connections.getWithKey(targetId);
+  return drawsWithReferencePictures(target) ? target : null;
+}
+
 /**
  * The connection that draws a request with reference pictures: the one `connection` names for them, or `connection`
  * itself when it names none or one that can't. One step only, the other connection's own choice is never followed.
  * Ask before the prompt is compiled: the drawing connection's model, defaults, style, fallback and name all apply.
  */
-export async function resolveReferenceImageConnection<
-  T extends { id?: string | null; name?: string | null; imageReferenceConnectionId?: string | null },
->(connections: { getWithKey(id: string): Promise<any | null> }, connection: T): Promise<T> {
-  const targetId = connection.imageReferenceConnectionId?.trim();
-  if (!targetId || targetId === connection.id) return connection;
-  const target = await connections.getWithKey(targetId);
-  if (drawsWithReferencePictures(target)) return target;
-  logger.warn(
-    "[image] Connection %s keeps its pictures with references: %s",
-    connection.name || connection.id,
-    target ? `${target.name || targetId} takes no reference pictures` : "the connection set for them can't be used",
-  );
+export async function resolveReferenceImageConnection<T extends NamesReferenceConnection>(
+  connections: KeyedConnections,
+  connection: T,
+): Promise<T> {
+  const target = await usableReferenceConnection(connections, connection);
+  if (target) return target;
+  const targetId = connection.imageReferenceConnectionId;
+  if (targetId && targetId !== connection.id) {
+    logger.warn(
+      "[image] Connection %s keeps its pictures with references: the connection set for them can't be used or takes none",
+      connection.name || connection.id,
+    );
+  }
   return connection;
 }
 
