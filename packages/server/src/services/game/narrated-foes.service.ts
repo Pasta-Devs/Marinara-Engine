@@ -25,6 +25,7 @@ import {
   rulesetCombatOptions,
   rulesetEncounterBudget,
   rulesetFightWorth,
+  type RulesetCombatant,
   type RulesetCatalogEntriesById,
   type RulesetDefinition,
   type RulesetEncounterState,
@@ -46,6 +47,7 @@ import { createCombatDirector } from "./combat-director.service.js";
 import { loadBestiary, loadFightCatalogs } from "./combat-director-catalogs.js";
 import {
   heldRead,
+  type ToldShaken,
   toldMemory,
   throwToldRound,
   toldFoeKind,
@@ -622,6 +624,24 @@ export async function narratedRound(
   const held = toldFoesHeld(fight.page);
   const still = new Map<string, string[]>();
   const { encounter } = told;
+  const shaken: ToldShaken[] = [];
+  /** The save against what holds somebody, thrown as the turn before this one ended: whether they are free of it. */
+  const freed = (one: RulesetCombatant | undefined, who: string, item: string, seed: string) => {
+    const { label, saves, save } = heldRead(item);
+    const random = marinaraRandom(`held:${fight.round}:${fight.page.length}:${seed}:${label}`);
+    const { resolution } = definition;
+    const id = save && definition.sheet.saves.find((entry) => quotedLabel(entry.label) === save.label)?.id;
+    if (!saves || !save || !id || !one || resolution.kind !== "dice-sum" || "faces" in resolution.dice) {
+      const free = random() < 0.5;
+      if (saves) shaken.push({ who, label, free });
+      return free;
+    }
+    let total = one.saves[id] ?? 0;
+    for (let die = 0; die < resolution.dice.count; die++) total += 1 + Math.floor(random() * resolution.dice.sides);
+    const free = total >= save.against;
+    shaken.push({ who, label, free, roll: { total, against: save.against } });
+    return free;
+  };
   // What still holds a foe from the last reply: as long as it lasts, or until it may shake it off or get up.
   for (const { id, foe } of foes) {
     const one = encounter.combatants.find((unit) => unit.id === id);
@@ -634,7 +654,7 @@ export async function narratedRound(
       if (!one || !condition) continue;
       const rule = definition.combat.conditions?.find((entry) => entry.condition === condition);
       const lasts = !saves && (rounds !== undefined || rule?.effects?.includes("cannot-act"));
-      if (!lasts && marinaraRandom(`held:${fight.round}:${fight.page.length}:${id}:${label}`)() < 0.5) continue;
+      if (!lasts && freed(one, foe.name, item, id)) continue;
       one.tracked.push({ condition, rounds: rounds ?? 1, source: members[0]!.id });
       still.set(id, [...(still.get(id) ?? []), item]);
     }
@@ -671,6 +691,17 @@ export async function narratedRound(
   }
   const state = toldDirector(party, fight, foes, told);
   const player = members.find((one) => nameKey(one.name) === nameKey(party.playerName ?? ""))?.id ?? members[0]!.id;
+  const passing = new Map(
+    members.flatMap(({ id, name }) => {
+      // Their save at the end of this turn, where one may end it: it is off once the round is over.
+      const items = held.get(nameKey(name))?.map((item) => {
+        if (toldMemory(item) || !heldRead(item).saves) return item;
+        const one = encounter.combatants.find((unit) => unit.id === id);
+        return freed(one, name, item, name) ? `${heldRead(item).label} for 1 rounds` : item;
+      });
+      return items ? [[name, items] as const] : [];
+    }),
+  );
   return throwToldRound({
     definition,
     state,
@@ -679,20 +710,8 @@ export async function narratedRound(
     player,
     asked,
     seed: `round:${fight.round}:${fight.page.length}`,
-    passing: new Map(
-      members.flatMap(({ name }) => {
-        // Their save at the end of this turn, where one may end it: it is off once the round is over.
-        const items = held.get(nameKey(name))?.map((item) => {
-          const { label, saves } = heldRead(item);
-          const made =
-            saves &&
-            !toldMemory(item) &&
-            marinaraRandom(`held:${fight.round}:${fight.page.length}:${name}:${label}`)() < 0.5;
-          return made ? `${label} for 1 rounds` : item;
-        });
-        return items ? [[name, items] as const] : [];
-      }),
-    ),
+    passing,
+    shaken,
     counted: new Map(
       foes.map(({ foe, id }) => {
         const one = encounter.combatants.find((unit) => unit.id === id)!;

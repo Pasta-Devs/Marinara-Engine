@@ -183,8 +183,18 @@ export interface ToldRound {
   passing?: Map<string, string[]>;
   /** Conditions that end as whoever has them is hurt. */
   wakes?: string[];
+  /** The saves made since the last reply against what holds somebody: a held orc walked free without a word. */
+  shaken?: ToldShaken[];
   /** What comes of somebody at the end of the round: whether the dying live. */
   ends?: Array<{ id: string; member: string; said: string; sheet: string[]; going?: true }>;
+}
+
+export interface ToldShaken {
+  who: string;
+  label: string;
+  free: boolean;
+  /** The save, where its dice are known. */
+  roll?: { total: number; against: number };
 }
 
 const key = (name: string) => name.trim().toLowerCase();
@@ -407,6 +417,12 @@ function effects(
     const down = events.some(
       (event) => (event.type === "down" || event.type === "defeated") && event.actorId === was.id,
     );
+    // The save that may end it later is made against the number of the one that let it in.
+    const againstOf = (entry: RulesetCombatant["tracked"][number] | undefined) => {
+      const made = entry?.saveEnds && threw.find((event) => event.save === entry.saveEnds!.save);
+      const name = made && definition.sheet.saves.find(({ id }) => id === made.save)?.label;
+      return name ? ` (${quoted(name).replace(/[,;=()]/gu, " ")} ${made.difficulty})` : "";
+    };
     // What a wound does to the spell somebody holds on to.
     const shaken = events.find(
       (event): event is Extract<RulesetCombatEvent, { type: "concentration" }> =>
@@ -475,10 +491,14 @@ function effects(
       (clocks.has(entry.condition) ||
         (entry.rounds === null ? entry.concentration || entry.saveEnds : entry.rounds <= PASSING))
         ? [
-            passingText(labels.get(entry.condition)!, {
-              ...entry,
-              rounds: clocks.get(entry.condition) ?? entry.rounds,
-            }),
+            passingText(
+              labels.get(entry.condition)!,
+              {
+                ...entry,
+                rounds: clocks.get(entry.condition) ?? entry.rounds,
+              },
+              againstOf(entry),
+            ),
           ]
         : [],
     );
@@ -542,6 +562,7 @@ function effects(
                 labels.get(id)!,
                 now.tracked.find(({ condition }) => condition === id),
                 now.dazed?.condition === id,
+                againstOf(now.tracked.find(({ condition }) => condition === id)),
               ),
             ),
             ...(stopped?.(was.id, after) ? { stops: true as const } : {}),
@@ -557,15 +578,31 @@ function effects(
 }
 
 /** A condition of a foe's with how long it lasts, as it is written down for the next reply. */
-const heldText = (label: string, entry: RulesetCombatant["tracked"][number] | undefined, dazed = false) =>
+const heldText = (
+  label: string,
+  entry: RulesetCombatant["tracked"][number] | undefined,
+  dazed = false,
+  against?: string,
+) =>
   // (a daze costs one turn, the one it takes in this reply)
-  `${quoted(label).replace(/[,;=]/gu, " ")}${dazed ? " for 1 rounds" : entry?.rounds ? ` for ${entry.rounds} rounds` : ""}${entry?.saveEnds ? " with a save each round" : ""}`;
+  `${quoted(label).replace(/[,;=]/gu, " ")}${dazed ? " for 1 rounds" : entry?.rounds ? ` for ${entry.rounds} rounds` : ""}${entry?.saveEnds ? ` with a save each round${against ?? ""}` : ""}`;
 
-const HELD = /^(.+?)(?: for (\d+) rounds)?( with a save each round)?$/u;
+const HELD = /^(.+?)(?: for (\d+) rounds)?( with a save each round(?: \((.+) (\d+)\))?)?$/u;
 /** That line read back. */
-export function heldRead(item: string): { label: string; rounds?: number; saves: boolean } {
-  const [, label = item, rounds, saves] = HELD.exec(item) ?? [];
-  return { label, ...(rounds ? { rounds: Number(rounds) } : {}), saves: !!saves };
+export function heldRead(item: string): {
+  label: string;
+  rounds?: number;
+  saves: boolean;
+  /** The save that ends it, by its name, and the number it is made against. */
+  save?: { label: string; against: number };
+} {
+  const [, label = item, rounds, saves, save, against] = HELD.exec(item) ?? [];
+  return {
+    label,
+    ...(rounds ? { rounds: Number(rounds) } : {}),
+    saves: !!saves,
+    ...(save && against ? { save: { label: save, against: Number(against) } } : {}),
+  };
 }
 /** What is written down of a fighter's means between two replies: losses it has stood, uses and points it has spent, and
  *  what has to recharge. A Game Master's reply starts the Engine's fight anew, and a foe spent its last Willpower again. */
@@ -578,8 +615,8 @@ export function toldMemory(item: string): { what: string; id: string; count: num
 /** The same for one of the party, whose sheet holds it: how long it lasts, and whether their next attack ends it. An aim
  *  taken once stayed on for a whole fight. */
 const ATTACK_ENDS = " or one attack";
-const passingText = (label: string, entry: RulesetCombatant["tracked"][number]) =>
-  `${quoted(label).replace(/[,;=]/gu, " ")}${entry.rounds ? ` for ${entry.endsAfter === "own-attack" ? Math.max(2, entry.rounds) : entry.rounds} rounds` : ""}${entry.saveEnds ? " with a save each round" : ""}${entry.endsAfter === "own-attack" ? ATTACK_ENDS : ""}`;
+const passingText = (label: string, entry: RulesetCombatant["tracked"][number], against = "") =>
+  `${quoted(label).replace(/[,;=]/gu, " ")}${entry.rounds ? ` for ${entry.endsAfter === "own-attack" ? Math.max(2, entry.rounds) : entry.rounds} rounds` : ""}${entry.saveEnds ? ` with a save each round${against}` : ""}${entry.endsAfter === "own-attack" ? ATTACK_ENDS : ""}`;
 const passingLabel = (item: string) => heldRead(item.replace(ATTACK_ENDS, "")).label;
 
 /** The line a round later, or nothing where its time is up. */
@@ -853,6 +890,7 @@ export async function throwToldRound(input: {
   fallen?: number;
   /** What this fight has put on the party that ends with it, by name. */
   passing?: ReadonlyMap<string, string[]>;
+  shaken?: ToldShaken[];
   /** What the player just wrote: actions it names come first. */
   asked?: string;
   seed: string;
@@ -1608,6 +1646,7 @@ export async function throwToldRound(input: {
     ...(wakes.length ? { wakes } : {}),
     ...(turns > 1 ? { turns } : {}),
     ...(input.passing?.size ? { passing: new Map(input.passing) } : {}),
+    ...(input.shaken?.length ? { shaken: input.shaken } : {}),
   };
 }
 
@@ -1641,6 +1680,16 @@ export function toldRoundText(round: ToldRound): string {
         : 'In one reply each of them takes one action and at most one bonus action. An action with several attacks makes all of them, in one [act: ...]: at="Orc 1" for all of them at one foe, at="Orc 1, Orc 2" for the first at one and the rest at the other. Tell every one of them, hit or miss.') +
       " Everything on the list is at hand, its weapons too, whatever the inventory says." +
       " Write no [sheet: ...] command for what an [act: ...] costs, harms or heals: the Engine writes it.",
+    ...(round.shaken?.length
+      ? [
+          `BEFORE ANYTHING ELSE, each of these had a save against what holds them. Tell it: ${round.shaken
+            .map(
+              ({ who, label, free, roll }) =>
+                `${who} is ${free ? "no longer" : "still"} ${label}${roll ? ` (rolled ${roll.total} against ${roll.against})` : ""}`,
+            )
+            .join("; ")}.`,
+        ]
+      : []),
     ...round.party.map(
       ({ name, down, actions, ready, cannot, raised }) =>
         `- ${name}${down ? " is down and does nothing." : raised ? " is down, and does nothing unless a friend heals them earlier in this reply. Then:" : ready ? ` (first ${ready.join(" and ")}, as the player wrote, which leaves them their action in this same reply; everything else here already counts it):` : ":"}${actions
@@ -1740,6 +1789,8 @@ export interface ToldRoundWritten {
   sheet: string;
   /** The last foe fell or left in this reply. */
   over: boolean;
+  /** Who was brought back from dying in this reply, by name: no dying save of theirs counts. */
+  raised?: string[];
   /** The round as the player may read it: who did what, and how it came out. */
   shown: GameFightRound;
 }
@@ -1803,7 +1854,16 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
   const did = new Set<string>();
   const saved = new Set<string>();
   const shot = new Map<string, { who: string; item: string; count: number; held: number }>();
-  const lines: GameFightLine[] = [];
+  const lines: GameFightLine[] = (round.shaken ?? []).map(({ who, label, free, roll }) => ({
+    who,
+    what: label,
+    results: [
+      {
+        to: who,
+        ...(roll ? { rolls: [{ ...roll, result: free ? ("saves" as const) : ("fails" as const) }] } : { works: free }),
+      },
+    ],
+  }));
   // What the player asked for and nobody could do has a line too: a spell was dropped without a word.
   for (const { name, cannot } of round.party)
     for (const what of cannot ?? []) {
@@ -2133,6 +2193,7 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
       return !!last && ![...kinds].some((kind) => last === kind || last === `${kind}s`);
     });
   written = written.replace(/\[(?:foes|foe_state):[^\]]*\]/giu, "");
+  const raised = round.party.filter(({ id, name }) => saved.has(id) || healed.has(key(name))).map(({ name }) => name);
   const shown: GameFightRound = {
     lines,
     // (once the story has ended the fight, whoever still stood has left it)
@@ -2153,6 +2214,7 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
       content: ended ? written.trim() : `${written.trim()}\n[state: exploration]`,
       sheet: sheet.join(" "),
       over: true,
+      raised,
       shown,
     };
   }
@@ -2204,6 +2266,7 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     content: `${written.trim()}\n[foes: ${list.join("; ")}]${state}`,
     sheet: sheet.join(" "),
     over: false,
+    raised,
     shown,
   };
 }

@@ -11848,6 +11848,9 @@ export function createGenerationRunner(
                 const thrown = toldRound && fullResponse.trim() ? writeToldRound(toldRound, fullResponse) : undefined;
                 if (thrown) {
                   fullResponse = thrown.content;
+                  // Whoever a friend's healing got up first has no dying save to make: two failures stood on the sheet of
+                  // somebody who was already back in the fight.
+                  narratedSaves = narratedSaves.filter(({ name }) => !thrown.raised?.includes(name));
                   gameFightRound = thrown.shown;
                   sheetContext.engineTags = thrown.sheet.match(/\[sheet:[^\]]*\]/gu) ?? [];
                   contentReplaced = true;

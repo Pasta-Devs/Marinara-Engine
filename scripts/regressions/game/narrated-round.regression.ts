@@ -376,6 +376,12 @@ assert.equal(
     "They wait.",
   );
   assert.ok(!last.content.includes("foe_state"));
+  assert.deepEqual(heldRead("Held for 9 rounds with a save each round (Wisdom Save 15)"), {
+    label: "Held",
+    rounds: 9,
+    saves: true,
+    save: { label: "Wisdom Save", against: 15 },
+  });
   assert.deepEqual(heldRead("Held for 10 rounds with a save each round"), { label: "Held", rounds: 10, saves: true });
 }
 // A sentence that goes on about a friend is the friend's, not the player's character's.
@@ -404,5 +410,24 @@ assert.ok(askedFor("ada casts ray of frost at it", "Ray of Frost"));
     true,
   );
   assert.equal(writeToldRound(swinging, "They run. [state: exploration]").over, true);
+}
+
+// ── What holds a foe is saved against by its own dice, and told ──
+{
+  const save = definition.sheet.saves[0]!;
+  const held = definition.sheet.live.conditions[0]!;
+  const next = (against: number) =>
+    `They wait. [foes: ${kind} 1; ${kind} 2] [foe_state: ${kind} 1 = ${held.label} for 5 rounds with a save each round (${save.label} ${against})]`;
+  for (const [against, free] of [
+    [99, false],
+    [0, true],
+  ] as const) {
+    const after = (await narratedRound(narratedFightNow([page, next(against)])!, party))!;
+    assert.equal(after.shaken?.length, 1);
+    assert.equal(after.shaken![0]!.free, free);
+    assert.equal(after.shaken![0]!.roll?.against, against);
+    assert.match(toldRoundText(after), free ? /1 is no longer / : /1 is still /u);
+    assert.equal(writeToldRound(after, "They wait.").shown.lines[0]!.what, held.label);
+  }
 }
 console.log("narrated round: ok");
