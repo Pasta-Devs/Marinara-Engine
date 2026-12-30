@@ -74,7 +74,9 @@ import type {
 } from "@marinara-engine/shared";
 import { ExpandableTextarea, FieldGroup, KeysEditor, NumberField, ToggleButton } from "./LorebookFormFields";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { CardFieldWand } from "../characters/CardFieldWand";
 import { MariFieldReview } from "../characters/MariFieldReview";
+import { useLorebookEntryWand } from "../../hooks/use-lorebook-entry-wand";
 import { formatNumber, uiLocale } from "../../lib/format";
 
 /** The open entry drawer's unsaved form, for Professor Mari's in-field review in the lorebook editor. */
@@ -1198,6 +1200,9 @@ export function LorebookEntryRow({
       {isExpanded && (
         <ExpandedDrawer
           entry={entry}
+          name={localName}
+          constant={localStatus === "constant"}
+          useRegex={localUseRegex}
           position={localPosition}
           lorebookId={lorebookId}
           characterTags={characterTags}
@@ -1487,6 +1492,9 @@ function FilterPills({
 
 function ExpandedDrawer({
   entry,
+  name,
+  constant,
+  useRegex,
   position,
   lorebookId,
   characterTags,
@@ -1496,6 +1504,9 @@ function ExpandedDrawer({
   onImagesDraftChange,
 }: {
   entry: LorebookEntry;
+  name: string;
+  constant: boolean;
+  useRegex: boolean;
   position: number;
   lorebookId: string;
   characterTags: string[];
@@ -1756,6 +1767,17 @@ function ExpandedDrawer({
   const flushAutosave = useCallback(() => {
     void saveNowRef.current();
   }, []);
+
+  const contentWand = useLorebookEntryWand({
+    lorebookId,
+    entryId: entry.id,
+    name,
+    constant,
+    useRegex,
+    form,
+    formRef,
+    update,
+  });
 
   const draftSlot = useContext(LorebookEntryDraftContext);
   useEffect(() => {
@@ -2100,6 +2122,7 @@ function ExpandedDrawer({
         label={localizeUi("ui.lorebooks.expandeddrawer.content")}
         icon={FileText}
         help={localizeUi("ui.lorebooks.expandeddrawer.theTextThatGetsInjectedIntoTheAiS")}
+        action={<CardFieldWand {...contentWand} />}
         mariField={`entries.${entry.id}.content`}
       >
         <MariFieldReview field={`entries.${entry.id}.content`}>

@@ -14,12 +14,15 @@ export function FieldGroup({
   label,
   icon: Icon,
   help,
+  action,
   mariField,
   children,
 }: {
   label: string;
   icon: typeof FileText;
   help?: string;
+  /** At the right end of the label line. */
+  action?: React.ReactNode;
   /** Professor Mari's `data-mari-field` id for this field. */
   mariField?: string;
   children: React.ReactNode;
@@ -30,6 +33,7 @@ export function FieldGroup({
         <Icon size="0.8125rem" className="mari-chrome-accent-icon mari-accent-animated" />
         {label}
         {help && <HelpTooltip text={help} />}
+        {action && <div className="ml-auto">{action}</div>}
       </div>
       {children}
     </div>
