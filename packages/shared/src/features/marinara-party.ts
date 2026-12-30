@@ -39,6 +39,7 @@ import {
 } from "./marinara-combat.js";
 import {
   marinaraGearBonus,
+  type MarinaraGearEffects,
   marinaraWornEquipment,
   marinaraTierForLevel,
   type MarinaraEquipment,
@@ -498,6 +499,29 @@ export function readMarinaraCardProgression(value: unknown): MarinaraCardProgres
 }
 
 /** What a fighter takes from its gear. */
+/** The gear effects a fighter carries into a fight besides power, hit, crit, damage, lifesteal and Steal. */
+const GEAR_FIGHT_EFFECTS = [
+  "pierce",
+  "reachPct",
+  "damageBelowHalfPct",
+  "elementDamagePct",
+  "healPct",
+  "mpCostPct",
+  "statusChance",
+  "dotTurns",
+  "regenPct",
+  "partyDamagePct",
+  "partyMagicTakenPct",
+  "hpPct",
+  "mpPct",
+  "staminaPct",
+  "stealOnHit",
+  "firstHitCrit",
+  "vanguard",
+  "cleanseOnHeal",
+  "onHit",
+] as const satisfies ReadonlyArray<keyof MarinaraGearEffects & keyof MarinaraFighterGear>;
+
 export function marinaraFighterGear(
   equipment: MarinaraEquipment | undefined,
   strength: number,
@@ -515,6 +539,13 @@ export function marinaraFighterGear(
       ...(bonus.effects.lifestealPct ? { lifestealPct: bonus.effects.lifestealPct } : {}),
       ...(bonus.effects.stealChance ? { stealChance: bonus.effects.stealChance } : {}),
       ...(bonus.immune.length ? { immune: [...bonus.immune] } : {}),
+      // Every other effect the gear has, which the fight reads from here (gold is counted after it).
+      ...Object.fromEntries(
+        GEAR_FIGHT_EFFECTS.flatMap((key) => {
+          const value = bonus.effects[key];
+          return value === undefined || value === 0 || value === false ? [] : [[key, value]];
+        }),
+      ),
     },
     stats: bonus.stats,
     ...(bonus.ranged !== undefined ? { ranged: bonus.ranged } : {}),

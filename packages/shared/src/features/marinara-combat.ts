@@ -952,6 +952,8 @@ export interface MarinaraFighter {
   lastStandUsed?: boolean;
   /** Hold the Line's early first turn has been said in the log. */
   vanguardSaid?: boolean;
+  /** A hit of its own has landed this fight (gear whose first hit is a critical). */
+  firstHitLanded?: boolean;
   miracleUsed?: boolean;
   evadedThisRound?: boolean;
   counteredThisRound?: boolean;
@@ -992,6 +994,34 @@ export interface MarinaraFighterGear {
   stealChance?: number;
   /** Statuses it can't be given. */
   immune?: string[];
+  // What the accessories and other gear do beyond those (MarinaraGearEffects in marinara-items.ts).
+  /** Share of the target's Defense a weapon hit ignores. */
+  pierce?: number;
+  /** Classic: melee into the back row deals this share instead of MARINARA_BACK_ROW_MELEE_PCT. */
+  reachPct?: number;
+  damageBelowHalfPct?: number;
+  /** Elemental spell damage, as a share. */
+  elementDamagePct?: number;
+  healPct?: number;
+  mpCostPct?: number;
+  /** Added to the chance a status skill lands (0.15 = +15 points). */
+  statusChance?: number;
+  /** Turns added to each damage-over-time status the wearer lays. */
+  dotTurns?: number;
+  /** Share of max HP healed at the start of each of the wearer's turns. */
+  regenPct?: number;
+  partyDamagePct?: number;
+  partyMagicTakenPct?: number;
+  hpPct?: number;
+  mpPct?: number;
+  staminaPct?: number;
+  /** Chance a landed hit also steals. */
+  stealOnHit?: number;
+  firstHitCrit?: boolean;
+  vanguard?: boolean;
+  cleanseOnHeal?: boolean;
+  /** A weapon hit may lay this status. */
+  onHit?: { status: string; chance: number; turns: number };
 }
 
 export interface MarinaraFighterInput {
@@ -1027,11 +1057,23 @@ export function makeMarinaraFighter(input: MarinaraFighterInput): MarinaraFighte
     (input.skills ?? []).some((skill) => input.carriedIds?.includes(skill.id) && skill.resource === resource);
   const pick = (stat: MarinaraStat, resource: "mp" | "stamina") =>
     carries(resource) ? Math.max(input.stats[stat], input.carriedStats?.[stat] ?? 0) : input.stats[stat];
-  const maxMp = Math.round(marinaraMaxMp({ magic: pick("magic", "mp") }) * (1 + (passives.mpPct ?? 0)));
-  const maxStamina = marinaraMaxStamina({ strength: pick("strength", "stamina"), speed: pick("speed", "stamina") });
+  // Gear's max HP, MP and stamina add to the passives' (Heart, Deepwell and Long-breath charms).
+  const gear = input.gear;
+  const maxMp = Math.round(
+    marinaraMaxMp({ magic: pick("magic", "mp") }) * (1 + (passives.mpPct ?? 0) + (gear?.mpPct ?? 0)),
+  );
+  const maxStamina = Math.round(
+    marinaraMaxStamina({ strength: pick("strength", "stamina"), speed: pick("speed", "stamina") }) *
+      (1 + (gear?.staminaPct ?? 0)),
+  );
   const maxHp =
     input.hpOverride ??
-    Math.max(1, Math.round(input.stats.hp * marinaraFightHpMultiplier(input.level ?? 1) * (1 + (passives.hpPct ?? 0))));
+    Math.max(
+      1,
+      Math.round(
+        input.stats.hp * marinaraFightHpMultiplier(input.level ?? 1) * (1 + (passives.hpPct ?? 0) + (gear?.hpPct ?? 0)),
+      ),
+    );
   const { hpOverride: _h, carriedIds, ...rest } = input;
   return {
     ...rest,
@@ -1319,14 +1361,34 @@ export function marinaraPassiveHooks(skills: readonly MarinaraSkillDef[]): Marin
   return out;
 }
 
-// Fighters are re-read many times a turn; their skill lists don't change in a fight.
+// Fighters are re-read many times a turn; their skill lists and gear don't change in a fight.
 const hookCache = new WeakMap<readonly MarinaraSkillDef[], MarinaraPassiveHooks>();
+const gearHookCache = new WeakMap<
+  MarinaraFighterGear,
+  { skills: readonly MarinaraSkillDef[]; hooks: MarinaraPassiveHooks }
+>();
 function hooksOf(unit: MarinaraFighter): MarinaraPassiveHooks {
-  const cached = hookCache.get(unit.skills);
-  if (cached) return cached;
-  const hooks = marinaraPassiveHooks(unit.skills);
-  hookCache.set(unit.skills, hooks);
-  return hooks;
+  let hooks = hookCache.get(unit.skills);
+  if (!hooks) {
+    hooks = marinaraPassiveHooks(unit.skills);
+    hookCache.set(unit.skills, hooks);
+  }
+  const gear = unit.gear;
+  if (!gear) return hooks;
+  const cached = gearHookCache.get(gear);
+  if (cached && cached.skills === unit.skills) return cached.hooks;
+  // Gear effects that work as a passive does add to the passives' hooks. Gear's hit, crit, damage %,
+  // lifesteal and max HP/MP are read from the gear itself.
+  const add = (a: number | undefined, b: number | undefined) =>
+    a === undefined && b === undefined ? undefined : (a ?? 0) + (b ?? 0);
+  const merged: MarinaraPassiveHooks = { ...hooks };
+  for (const key of ["damageBelowHalfPct", "partyDamagePct", "partyMagicTakenPct", "mpCostPct"] as const) {
+    const sum = add(hooks[key], gear[key]);
+    if (sum !== undefined) merged[key] = sum;
+  }
+  if (gear.vanguard) merged.vanguard = true;
+  gearHookCache.set(gear, { skills: unit.skills, hooks: merged });
+  return merged;
 }
 
 // A fight's context
@@ -2319,7 +2381,8 @@ export function marinaraHitNumbers(
   const guard =
     marinaraEffectiveStat(target, magic ? "resistance" : "defense", all) *
     (1 - (effect.pierce ?? 0)) *
-    (1 - (hooks.armorPenPct ?? 0));
+    (1 - (hooks.armorPenPct ?? 0)) *
+    (magic ? 1 : 1 - (actor.gear?.pierce ?? 0));
   let damage =
     powerStat(actor, attackStat, effect, all) +
     (effect.power ?? MARINARA_TUNING.basicPower) +
@@ -2479,6 +2542,9 @@ export function marinaraHitNumbers(
     // Named in the log.
     if (owns(actor, "resonance")) notes.add("Resonance");
   }
+  // Gear that strengthens elemental spells.
+  if (magic && actor.gear?.elementDamagePct && (MARINARA_ELEMENTS as readonly string[]).includes(best.type))
+    multiplier *= 1 + actor.gear.elementDamagePct;
   // Wuxing generating cycle: an element of the phase that feeds this one has left its ailment on the target.
   const phase = (MARINARA_ELEMENT_PHASE as Partial<Record<string, keyof typeof MARINARA_WUXING_FED_BY>>)[best.type];
   const feeder = phase ? MARINARA_WUXING_FED_BY[phase] : undefined;
@@ -2524,7 +2590,11 @@ export function marinaraHitNumbers(
     multiplier *= Math.max(0.1, 1 + cut);
   }
   const melee = !effect.ranged && !magic && !(actor.rangedBasic && effect.basic);
-  const rowFactor = !tactical && melee && marinaraRowOf(target, all) === "back" ? MARINARA_BACK_ROW_MELEE_PCT : 1;
+  // A polearm's reach hits the back row harder than other melee does.
+  const rowFactor =
+    !tactical && melee && marinaraRowOf(target, all) === "back"
+      ? Math.max(MARINARA_BACK_ROW_MELEE_PCT, Math.min(1, actor.gear?.reachPct ?? 0))
+      : 1;
   const floor = Math.max(
     MARINARA_TUNING.minDamage,
     (powerStat(actor, attackStat, effect, all) + (effect.power ?? MARINARA_TUNING.basicPower)) *
@@ -2594,6 +2664,28 @@ export function marinaraHitNumbers(
     ...(rowFactor < 1 ? { halved: true } : {}),
     ...(notes.size ? { notes: [...notes] } : {}),
   };
+}
+
+/** What the actor's gear does when one of its hits lands: a status (a mace's stun) and a steal. */
+function gearOnHit(
+  actor: MarinaraFighter,
+  target: MarinaraFighter,
+  effect: MarinaraEffect,
+  all: readonly MarinaraFighter[],
+  ctx: MarinaraFightContext,
+) {
+  const gear = actor.gear;
+  if (!gear || target.hp <= 0 || actor.side === target.side) return;
+  const { random } = ctx;
+  if (gear.onHit && effect.damage !== "magic" && random() < gear.onHit.chance) {
+    const status = gear.onHit.status as MarinaraStatusId;
+    if (addStatus(target, { status, duration: gear.onHit.turns }, gearDotTurns(actor, status), actor.id, all, random))
+      ctx.events.push({ kind: "status", actorId: actor.id, targetId: target.id, status, notes: ["gear"] });
+  }
+  if (gear.stealOnHit && !target.stolenBy && random() < gear.stealOnHit) {
+    target.stolenBy = actor.id;
+    ctx.events.push({ kind: "steal", actorId: actor.id, targetId: target.id, notes: ["gear"] });
+  }
 }
 
 /** Stunned or asleep: every attack on it lands (no evasion, no Elusive dodge). */
@@ -2964,6 +3056,12 @@ function moraleHolds(
   return pct > 0 && random() < pct;
 }
 
+/** Turns the actor's gear adds to a damage-over-time status it lays. */
+function gearDotTurns(actor: MarinaraFighter, status: string): number {
+  return DOT_STATUSES.has(status) ? (actor.gear?.dotTurns ?? 0) : 0;
+}
+const DOT_STATUSES = new Set(["poison", "wither", "bleed", "burn"]);
+
 function addStatus(
   target: MarinaraFighter,
   applies: NonNullable<MarinaraEffect["applies"]>,
@@ -3132,6 +3230,18 @@ export function beginMarinaraTurn(
   }
   turnBoss(actor, ctx);
   const hooks = hooksOf(actor);
+  // Gear that heals its wearer a share of max HP at the start of each turn.
+  if (actor.gear?.regenPct && actor.hp > 0 && actor.hp < actor.maxHp) {
+    const before = actor.hp;
+    actor.hp = Math.min(actor.maxHp, actor.hp + Math.max(1, Math.round(actor.maxHp * actor.gear.regenPct)));
+    ctx.events.push({
+      kind: "heal",
+      actorId: actor.id,
+      targetId: actor.id,
+      amount: actor.hp - before,
+      status: "regen",
+    });
+  }
   if (hooks.mpRegenPct) {
     const before = actor.mp;
     actor.mp = Math.min(actor.maxMp, actor.mp + Math.round(actor.maxMp * hooks.mpRegenPct));
@@ -3478,8 +3588,10 @@ function act(
         let amount = effect.pctOfMax ? target.maxHp * effect.pctOfMax : magicHeal(actor, effect, all);
         const crit = !!hooks.healCrit && random() < 0.15;
         if (crit) amount *= 1.5;
-        amount *= healFactor(target);
-        const cleared = effect.cleanse ? cleanse(target, effect.cleanse, all) : [];
+        amount *= (1 + (actor.gear?.healPct ?? 0)) * healFactor(target);
+        // Gear that makes every heal also cure the worst status.
+        const how = effect.cleanse ?? (actor.gear?.cleanseOnHeal ? "one" : undefined);
+        const cleared = how ? cleanse(target, how, all) : [];
         const before = target.hp;
         target.hp = Math.round(Math.min(target.maxHp, target.hp + amount));
         if (hooks.overheal) target.shield += Math.max(0, before + amount - target.maxHp) * 0.5;
@@ -3649,7 +3761,7 @@ function act(
       for (const target of targets) {
         const roll = random();
         const chance =
-          (effect.chance ?? 1) *
+          Math.min(1, (effect.chance ?? 1) + (effect.chance !== undefined ? (actor.gear?.statusChance ?? 0) : 0)) *
           (effect.status === "confuse" && target.tier === "elite" ? 1 - MARINARA_BOSS_RULES.eliteConfuseResist : 1);
         // Why it didn't take, for the log (an immunity says so).
         const why =
@@ -3681,7 +3793,7 @@ function act(
           target.chargeBroken = effect.status;
         target.statuses.push({
           status: effect.status!,
-          turns: (effect.duration ?? 2) + durationBonus,
+          turns: (effect.duration ?? 2) + durationBonus + gearDotTurns(actor, effect.status!),
           power: effect.power,
           by: actor.id,
         });
@@ -3689,7 +3801,17 @@ function act(
           addMod(target, "damage-taken", effect.exposes.pct, effect.exposes.duration + durationBonus, "exposed");
         ctx.events.push({ kind: "status", actorId: actor.id, targetId: target.id, skillId, status: effect.status });
         // A second status riding on it (Wither's Wound).
-        if (effect.applies && addStatus(target, effect.applies, durationBonus, actor.id, all, random))
+        if (
+          effect.applies &&
+          addStatus(
+            target,
+            effect.applies,
+            durationBonus + gearDotTurns(actor, effect.applies.status),
+            actor.id,
+            all,
+            random,
+          )
+        )
           ctx.events.push({
             kind: "status",
             actorId: actor.id,
@@ -3953,7 +4075,14 @@ function strikeOnce(
   if (vanished) actor.critNext = undefined;
   const critRoll = random() * 100;
   let crit = critRoll < Math.min(100, critChance + (vanished ? MARINARA_VANISH_CRIT : 0));
-  if (crit) {
+  // Gear whose wearer's first hit of the fight is a critical.
+  const sureFirst = !!actor.gear?.firstHitCrit && !actor.firstHitLanded;
+  actor.firstHitLanded = true;
+  if (sureFirst && !crit) {
+    crit = true;
+    notes.push("gear crit");
+  }
+  if (crit && !sureFirst) {
     const omen = living(all.filter((u) => u.side === target.side)).some((u) => hooksOf(u).enemyCritToMissChance);
     if (omen && random() < 0.5) crit = false;
   }
@@ -4017,6 +4146,7 @@ function strikeOnce(
     roll: Math.floor(roll),
   });
   if (rider) applyRider(actor, target, rider, crit, ctx);
+  gearOnHit(actor, target, effect, all, ctx);
   turnBoss(target, ctx);
   // Element Mastery: each element leaves its ailment (fire Burn, ice Freeze, lightning Shock), renewed
   // by further hits rather than stacked.

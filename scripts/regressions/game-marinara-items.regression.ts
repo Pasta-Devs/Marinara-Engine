@@ -749,3 +749,29 @@ console.log("game-marinara-items (facts) passed");
   assert.equal(owned[0]!.count, 3);
 }
 console.log("game-marinara-items (story gear) passed");
+
+// ── Gear effects reach the fighter: every accessory's effect is carried into fights and the sheet ──
+{
+  const { marinaraFighterGear, marinaraPartyFighter, marinaraSkillCost } =
+    await import("../../packages/shared/src/index.js");
+  const { createMarinaraProgression } = await import("../../packages/shared/src/features/marinara-classes.js");
+  for (const def of MARINARA_ACCESSORIES) {
+    const gear = marinaraFighterGear({ accessories: [def.id] }, 10).gear as Record<string, unknown> | undefined;
+    for (const key of Object.keys(def.effects ?? {}).filter((key) => key !== "goldPct"))
+      assert.ok(gear && gear[key] !== undefined, `${def.id}: ${key} reaches the fighter`);
+  }
+  const base = createMarinaraProgression({ seed: "gear", primary: "channeler", temperament: "patient" });
+  const plain = marinaraPartyFighter("a", "A", base);
+  const wearing = (id: string) => marinaraPartyFighter("a", "A", { ...base, equipment: { accessories: [id] } });
+  assert.equal(wearing("charm-deepwell-1").maxMp, Math.round((plain.maxMp / 1) * 1.1), "Deepwell: +10% max MP");
+  assert.ok(wearing("charm-vigor-1").maxHp > plain.maxHp, "Heart: more max HP");
+  assert.ok(wearing("charm-second-wind-1").maxStamina > plain.maxStamina, "Long-breath: more max stamina");
+  const spell = plain.skills.find((skill) => (skill.resource ?? "mp") === "mp" && (skill.cost ?? 0) >= 5);
+  const cheaper = MARINARA_ACCESSORIES.find((def) => (def.effects?.mpCostPct ?? 0) < 0);
+  if (spell && cheaper)
+    assert.ok(
+      marinaraSkillCost(wearing(cheaper.id), spell).cost < marinaraSkillCost(plain, spell).cost,
+      "MP cost gear makes spells cheaper",
+    );
+}
+console.log("game-marinara-items (gear effects) passed");
