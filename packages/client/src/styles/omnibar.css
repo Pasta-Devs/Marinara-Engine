@@ -79,7 +79,8 @@
   pointer-events: none;
 }
 
-/* A held pull (the tutorial's search card) hangs over the page and that card, under the bar's menu and every window. */
+/* A held pull (the tutorial's search card) hangs over the page, under the bar's menu and every window. The card and its
+   highlight keep clear of it, so it does not matter which of them is on top. */
 .mari-pull-overlay[data-held] {
   z-index: calc(var(--mari-layer-shell-overlay) - 1);
 }

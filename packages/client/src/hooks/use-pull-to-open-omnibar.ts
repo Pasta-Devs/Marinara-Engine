@@ -101,6 +101,8 @@ function foldReached(fold: Animation, share: number, live: () => boolean, deadli
 }
 /** How long a held pull takes to come down: a finger that pulls slowly. */
 const HELD_PULL_S = 1.4;
+/** How far below the bar the finger of a held pull would be. */
+const HELD_FINGER_Y = PULL_HELD_HEIGHT + PULL_FINGER_GAP;
 /** Soft light from within; a very faint accent around the circle once armed. */
 const GLOW_REST = 0.02;
 const GLOW_PULL = 0.07;
@@ -302,6 +304,8 @@ export function usePullToOpenOmnibar({
     mode: "idle" as "idle" | "held" | "pull" | "snap" | "land",
     /** Where a held pull hangs (`holdPull`), also while a real one has taken its place. */
     heldX: null as number | null,
+    /** This pull took over a held one, and the finger is not as far down yet as that one hung. */
+    takenOver: false,
     detached: false,
     remX: 0,
     remB: 40,
@@ -857,6 +861,7 @@ export function usePullToOpenOmnibar({
       g.gesture += 1;
       // A real pull takes over the one that hangs there, from where it is.
       const takesOver = g.mode === "held";
+      g.takenOver = takesOver;
       g.mode = hold ? "held" : "pull";
       setHeld(hold);
       // A landing this gesture replaces can no longer finish, so clear what it held for it.
@@ -967,8 +972,7 @@ export function usePullToOpenOmnibar({
     const gesture = g.gesture;
     const comeDown = (pull: number) => {
       if (g.gesture !== gesture || g.mode !== "held" || g.heldX === null) return;
-      const fingerY = ((PULL_HELD_HEIGHT + PULL_FINGER_GAP) * pull) / PULL_HELD_SHARE;
-      g.follow = { x: g.heldX, fingerY, pull, armed: false };
+      g.follow = { x: g.heldX, fingerY: (HELD_FINGER_Y * pull) / PULL_HELD_SHARE, pull, armed: false };
       follow();
     };
     if (reduceMotion) comeDown(PULL_HELD_SHARE);
@@ -1084,7 +1088,14 @@ export function usePullToOpenOmnibar({
 
       // The springs follow once per frame with the newest pointer: re-aiming them on every event (a
       // 1000 Hz mouse, or Playwright's) restarts them from a velocity measured over ~0 ms and flings them.
-      g.follow = { x, fingerY: event.clientY - g.originY, pull, armed: step === "armed" };
+      const goal = { x, fingerY: event.clientY - g.originY, pull, armed: step === "armed" };
+      if (g.takenOver) {
+        // What hung there stays as far down until the finger has come that far, and then follows it.
+        g.takenOver = goal.pull < PULL_HELD_SHARE || goal.fingerY < HELD_FINGER_Y;
+        goal.pull = Math.max(goal.pull, PULL_HELD_SHARE);
+        goal.fingerY = Math.max(goal.fingerY, HELD_FINGER_Y);
+      }
+      g.follow = goal;
       if (!g.followQueued) {
         g.followQueued = true;
         frame.update(() => {

@@ -381,10 +381,17 @@ test("the search card shows search half pulled down, and search opens over it an
     await page.getByRole("button", { name: /^Omnibar: search everything \(\S+\+K\)$/ }).click();
     await closesBackToTheCard(() => page.mouse.click(20, 580));
     // From an empty spot of the bar the mouse pulls it down as well.
+    const lowerEdge = () => page.locator(".mari-pull-shadow").evaluate((drop) => drop.getBoundingClientRect().bottom);
+    const hangsAt = await lowerEdge();
     await page.mouse.move(400, 24);
     await page.mouse.down();
-    await page.mouse.move(400, 340, { steps: 12 });
+    await page.mouse.move(400, 64, { steps: 4 });
     await expect(page.locator(".mari-pull-overlay")).toHaveCount(1);
+    await expect(page.locator(".mari-pull-overlay[data-held]")).toHaveCount(0);
+    // It takes over what hangs there, which must not go back into the bar first.
+    await page.waitForTimeout(300);
+    expect(await lowerEdge()).toBeGreaterThan(hangsAt - 3);
+    await page.mouse.move(400, 340, { steps: 12 });
     await page.mouse.up();
     await closesBackToTheCard();
   }

@@ -1140,6 +1140,7 @@ function OnboardingTutorialInner() {
   // It waits until Home's search bar, which it stands beside, is on the screen.
   const heldPullX =
     heldPull && !omnibarOpen && (targetRect || !view.control) ? heldPull.left + heldPull.width / 2 : null;
+  // The bar can move or get lower while the place stays, as when a phone turns: what hangs from it follows.
   const heldPullTop = heldPull?.top;
   const mariBeside = sideways || (heldPull !== null && getRoomBeside(heldPull) < PHONE_CARD_ROOM);
   useEffect(() => holdPull(heldPullX), [heldPullX, heldPullTop]);
