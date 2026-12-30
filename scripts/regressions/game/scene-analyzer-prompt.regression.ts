@@ -1,14 +1,13 @@
-// The scene analyzer's prompt: narration that doesn't fit a local model's context drops its earliest beats first.
+// The scene analyzer's prompt: the narration arrives whole, and on a local model's small window it gives way, never the
+// task and its template.
 // Generated game audio is opt-in, and the analyzer asks for sound effects as text but never for music.
 import assert from "node:assert/strict";
+import { sceneAnalysisRequestSchema } from "../../../packages/shared/src/schemas/scene-analysis.schema.js";
 import {
-  sceneAnalysisRequestSchema,
-  SIDECAR_SCENE_ANALYSIS_NARRATION_BUDGET_CHARS,
-} from "../../../packages/shared/src/schemas/scene-analysis.schema.js";
-import {
+  buildSceneAnalyzerMessages,
   buildSceneAnalyzerUserPrompt,
-  fitSceneAnalyzerNarrationBeats,
 } from "../../../packages/server/src/services/sidecar/scene-analyzer.js";
+import { fitMessagesToContext } from "../../../packages/server/src/services/llm/base-provider.js";
 import { postProcessSceneResult } from "../../../packages/server/src/services/sidecar/scene-postprocess.js";
 import { ttsConfigSchema } from "../../../packages/shared/src/types/tts.js";
 
@@ -37,29 +36,33 @@ const parsedSceneAnalysisRequest = sceneAnalysisRequestSchema.parse({
 assert.equal(
   parsedSceneAnalysisRequest.narration,
   longSceneNarration,
-  "The shared request contract must accept long narration before endpoint-specific budgeting",
+  "The shared request contract must accept long narration",
 );
 assert.equal(parsedSceneAnalysisRequest.context.turnNumber, 2, "The shared schema must preserve turn-aware prompts");
-const fittedSceneNarration = fitSceneAnalyzerNarrationBeats(
-  longSceneNarration,
-  SIDECAR_SCENE_ANALYSIS_NARRATION_BUDGET_CHARS,
-);
-assert.equal(fittedSceneNarration.truncated, true);
-assert.equal(fittedSceneNarration.beats.at(-1)?.index, 99);
-assert.ok((fittedSceneNarration.beats[0]?.index ?? 0) > 0);
+const worldOverview = `${"A drowned kingdom of old stone bridges. ".repeat(20)}WORLD_END`;
+const sceneMessages = buildSceneAnalyzerMessages(longSceneNarration, undefined, {
+  ...sceneAnalysisContext,
+  worldOverview,
+});
+const [sceneSystem, sceneUser] = sceneMessages;
+for (const [index, line] of longSceneNarration.split("\n").entries()) {
+  assert.ok(sceneUser.content.includes(`[${index}] ${line.trim()}`), `beat ${index} arrives whole`);
+}
+assert.ok(sceneUser.content.includes(worldOverview), "the world overview arrives whole");
+const fittedScene = fitMessagesToContext(sceneMessages, { maxContext: 8_192, maxTokens: 2_048 }).messages;
+assert.deepEqual(fittedScene[0], sceneSystem, "a small window keeps the analyzer's task");
+assert.ok(fittedScene[1]!.content.length < sceneUser.content.length);
+assert.match(fittedScene[1]!.content, /\[99\] Narration: beat 99/u);
+assert.match(fittedScene[1]!.content, /\[0\] Narration: beat 0/u);
+assert.match(fittedScene[1]!.content, /CINEMATIC DIRECTIONS/u);
+// Beats in the middle go; every beat that is still there keeps the number the answer refers to.
+const keptBeats = [...fittedScene[1]!.content.matchAll(/^\[(\d+)\] Narration: beat (\d+)/gmu)];
+assert.ok(keptBeats.length < 100 && keptBeats.length > 2, `${keptBeats.length} beats stay`);
+assert.ok(keptBeats.every(([, index, beat]) => index === beat));
 assert.ok(
-  fittedSceneNarration.beats.reduce((total, beat) => total + beat.text.length + String(beat.index).length + 3, 0) <=
-    SIDECAR_SCENE_ANALYSIS_NARRATION_BUDGET_CHARS,
+  fittedScene[1]!.content.endsWith(sceneUser.content.split(worldOverview)[1]!),
+  "a small window keeps the steps and the JSON template after the story",
 );
-const fittedScenePrompt = buildSceneAnalyzerUserPrompt(
-  longSceneNarration,
-  undefined,
-  sceneAnalysisContext,
-  SIDECAR_SCENE_ANALYSIS_NARRATION_BUDGET_CHARS,
-);
-assert.match(fittedScenePrompt, /earlier narration beat\(s\) omitted to fit local context/u);
-assert.match(fittedScenePrompt, /\[99\] Narration: beat 99/u);
-assert.match(fittedScenePrompt, /CINEMATIC DIRECTIONS/u);
 
 // #4120: generated ElevenLabs game audio is off until turned on, and scene analysis asks for sound effects as short free text, never for music (#5161 moved music to context tracks).
 {

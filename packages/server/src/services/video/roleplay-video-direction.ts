@@ -1,4 +1,5 @@
-import { clipVerbatimVideoSource } from "./prompt-context.js";
+import type { ChatMessage } from "../llm/base-provider.js";
+import { userMessageWithTexts } from "../generation/prompt-texts.js";
 import type { PromptOverridesStorage } from "../storage/prompt-overrides.storage.js";
 import { tryParseJsonRecord } from "../../lib/json-repair.js";
 import { loadPrompt, ROLEPLAY_CLIP_DIRECTOR, ROLEPLAY_GALLERY_VIDEO_DIRECTOR } from "../prompt-overrides/index.js";
@@ -7,8 +8,6 @@ import {
   normalizeVideoPromptInstructionsText,
   withGoverningVideoFormat,
 } from "../generation/image-prompt-instructions.js";
-
-const ROLEPLAY_VIDEO_DIRECTION_MAX_LENGTH = 6_000;
 
 export interface RoleplayVideoDirectionContext {
   durationSeconds: number;
@@ -25,18 +24,18 @@ export interface RoleplayVideoDirectionContext {
   appearanceDetails?: string;
 }
 
-export type RoleplayVideoDirectionMessages = [{ role: "system"; content: string }, { role: "user"; content: string }];
+export type RoleplayVideoDirectionMessages = [ChatMessage, ChatMessage];
 
 export function buildRoleplayVideoDirectionUserPrompt(ctx: RoleplayVideoDirectionContext): string {
   const characterLine =
     ctx.characterNames.length > 0 ? ctx.characterNames.join(", ") : "Use only people visible in the scene.";
-  const referenceImagePrompt = clipVerbatimVideoSource(ctx.referenceImagePrompt, 2_000);
+  const referenceImagePrompt = ctx.referenceImagePrompt.trim();
   const prompt = [
     `<clip_duration_seconds>${ctx.durationSeconds}</clip_duration_seconds>`,
     `<aspect_ratio>${ctx.aspectRatio}</aspect_ratio>`,
     `<scene_characters>${characterLine}</scene_characters>`,
-    `<scene_setting>${clipVerbatimVideoSource(ctx.setting, 1_000)}</scene_setting>`,
-    `<source_exchange>\n${clipVerbatimVideoSource(ctx.sourceExchange, 8_000)}\n</source_exchange>`,
+    `<scene_setting>${ctx.setting.trim()}</scene_setting>`,
+    `<source_exchange>\n${ctx.sourceExchange.trim()}\n</source_exchange>`,
     referenceImagePrompt
       ? `<first_frame_generation_context>\n${referenceImagePrompt}\n</first_frame_generation_context>`
       : "",
@@ -66,7 +65,11 @@ export async function buildRoleplayVideoDirectionMessages(
   );
   return [
     { role: "system", content: withGoverningVideoFormat(systemPrompt, ctx.videoPromptInstructions) },
-    { role: "user", content: buildRoleplayVideoDirectionUserPrompt(ctx) },
+    userMessageWithTexts(buildRoleplayVideoDirectionUserPrompt(ctx), [
+      ctx.setting.trim(),
+      ctx.sourceExchange.trim(),
+      ctx.referenceImagePrompt.trim(),
+    ]),
   ];
 }
 
@@ -104,10 +107,6 @@ export function resolveRoleplayVideoDirection(
     const repaired = unwrapped.startsWith("{") ? tryParseJsonRecord(unwrapped)?.narrationBeat : undefined;
     narrationBeat = typeof repaired === "string" ? repaired : unwrapped.replace(/^narration\s*beat\s*:\s*/iu, "");
   }
-  const maxChars =
-    maxLength && maxLength > 0
-      ? Math.min(maxLength, ROLEPLAY_VIDEO_DIRECTION_MAX_LENGTH)
-      : ROLEPLAY_VIDEO_DIRECTION_MAX_LENGTH;
   // Line breaks stay: a format the video connection's instructions ask for (one field per line) must survive.
   const tidy = narrationBeat
     .split("\n")
@@ -115,5 +114,8 @@ export function resolveRoleplayVideoDirection(
     .join("\n")
     .replace(/\n{3,}/gu, "\n\n")
     .trim();
-  return tidy.length <= maxChars ? tidy : `${tidy.slice(0, Math.max(0, maxChars - 3)).trimEnd()}...`;
+  // Only a video provider with a prompt limit of its own has one here.
+  return !maxLength || maxLength <= 0 || tidy.length <= maxLength
+    ? tidy
+    : `${tidy.slice(0, Math.max(0, maxLength - 3)).trimEnd()}...`;
 }

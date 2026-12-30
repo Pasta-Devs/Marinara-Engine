@@ -1,4 +1,4 @@
-import { sliceTextToLength, type TacticalEnvironment, type WorldBattlefields } from "@marinara-engine/shared";
+import { type TacticalEnvironment, type WorldBattlefields } from "@marinara-engine/shared";
 
 /** Battlefields that are rooms and corridors rather than open ground. */
 const ENCLOSED: ReadonlySet<TacticalEnvironment> = new Set(["dungeon", "cave", "castle", "mansion", "spaceship"]);
@@ -47,11 +47,8 @@ export function buildMapGenerationPrompt(locationType: string, context: string, 
 }
 
 export function normalizeMapGenerationContext(context: string): string {
-  const compact = context
+  return context
     .replace(/\r\n/g, "\n")
     .replace(/[ \t]+/g, " ")
     .trim();
-  if (compact.length <= 4000) return compact;
-  const tail = sliceTextToLength(compact, 4000, true);
-  return tail.replace(/^[^\n]*\n?/, "").trim() || tail.trim();
 }

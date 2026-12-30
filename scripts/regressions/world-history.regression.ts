@@ -329,7 +329,7 @@ const fantasy = kits.find((kit) => kit.id === "high_fantasy")!;
 
 // ── The model's part: dated events from the lore, kept by the brief ──
 {
-  const { buildWorldBriefPrompt, mergeWorldCanon, readWrittenWorldBrief, buildWorldCanonPrompt } =
+  const { buildWorldBriefPrompt, mergeWorldCanon, readWrittenWorldBrief, buildWorldCanonPrompt, loreBatches } =
     await import("../../packages/server/src/services/game/world-brief-writer.js");
   const prompt = buildWorldBriefPrompt({
     kit: kits.find((kit) => kit.id === "modern_day")!,
@@ -346,6 +346,12 @@ const fantasy = kits.find((kit) => kit.id === "high_fantasy")!;
       '"events" are the dated events the lore states',
     ),
   );
+  // An entry longer than a batch is a batch of its own, read to its end.
+  const longEntry = { id: "long", name: "Annals", content: `${"The old war ended. ".repeat(900)}ENTRY_END` };
+  const [longBatch, nextBatch] = loreBatches([longEntry, { id: "e", name: "n", content: "c" }]);
+  assert.deepEqual(longBatch, [longEntry]);
+  assert.equal(nextBatch?.[0]?.id, "e");
+  assert.ok(buildWorldCanonPrompt(fantasy, longBatch!).user.includes(longEntry.content));
   const merged = mergeWorldCanon(
     fantasy,
     [
