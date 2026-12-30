@@ -16,7 +16,7 @@ import {
   isCommunityRulesetId,
   rulesetLayerSelectionIssues,
   rulesetAllowsCombatStyle,
-  rulesetCombatStyles,
+  rulesetPlayedCombatStyles,
   type GameIntro,
   BUILT_IN_AGENT_IDS,
   STORYBOARD_AGENT_ID,
@@ -592,7 +592,7 @@ export function createGameSetup(db: DB, getActiveGenerations: () => Map<string, 
       // layer it cannot honour is, rather than played on rules the ruleset said it does not fit.
       if (!rulesetAllowsCombatStyle(registered.definition, parsedCreateGameInput.setupConfig.combatStyle)) {
         return rejectGenerationOutput(reply, 400, {
-          error: `The ruleset "${registered.definition.name}" plays battles only as ${rulesetCombatStyles(registered.definition)!.join(", ")}.`,
+          error: `The ruleset "${registered.definition.name}" plays battles only as ${rulesetPlayedCombatStyles(registered.definition).join(", ")}.`,
           code: "combat_style_not_allowed",
         });
       }

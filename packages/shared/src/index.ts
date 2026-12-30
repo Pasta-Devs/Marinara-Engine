@@ -368,6 +368,8 @@ export * from "./features/rulesets/starting-gear.js";
 export * from "./features/rulesets/material.js";
 export * from "./features/rulesets/sheet-builder.js";
 export * from "./features/ruleset-combat/index.js";
+export * from "./features/cya-combat/index.js";
+export * from "./features/cya-marinara/index.js";
 
 export * from "./constants/request-timeouts.js";
 export * from "./constants/phone-switches.js";

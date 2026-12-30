@@ -103,6 +103,11 @@ export function isModalOverlayOpen(): boolean {
   return openLayers.some((entry) => entry.kind === "modal");
 }
 
+/** True while any dialog, menu or popover is open in the main window. */
+export function isAnyLayerOpen(): boolean {
+  return openLayers.some((entry) => sameDoc(entry.doc, null) && isLive(entry));
+}
+
 /**
  * True when `target` is inside an open layer of its window, or on a layer's backdrop (`data-layer-backdrop`). A
  * window that closes on a press elsewhere (`FloatingWindow`) counts a press in a menu it opened as its own: the menu

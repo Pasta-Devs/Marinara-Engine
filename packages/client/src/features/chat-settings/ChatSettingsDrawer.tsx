@@ -172,6 +172,8 @@ import {
   normalizeManualTrackerAgentTypes,
   normalizeAgentPhaseForType,
   normalizeChatSummaryEntries,
+  gamePlaysCya,
+  marinaraPlaysCya,
   rulesetCombatStyle,
   rulesetCombatStyles,
 } from "@marinara-engine/shared";
@@ -719,6 +721,7 @@ export function ChatSettingsDrawer({
       (metadata.gameCombatStyle as GameCombatStyle | undefined) ??
         (metadata.gameSetupConfig?.combatStyle as GameCombatStyle | undefined),
       listCombatStyles(),
+      { marinara: marinaraPlaysCya(metadata) },
     ),
   );
   const selectedGameGmPromptTemplateId = useMemo(() => {
@@ -2275,6 +2278,7 @@ export function ChatSettingsDrawer({
               rulesetResolvesFights={rulesetResolvesFights}
               rulesetHasPositions={rulesetHasPositions}
               allowedStyles={allowedCombatStyles}
+              offersCya={gamePlaysCya(rulesetDefinition, { marinara: marinaraPlaysCya(metadata) })}
               onCombatStyleChange={(gameCombatStyle) => updateMeta.mutate({ id: chat.id, gameCombatStyle })}
               turnOrder={effectiveTurnOrder}
               onTurnOrderChange={(gameTacticalTurnOrder) => updateMeta.mutate({ id: chat.id, gameTacticalTurnOrder })}

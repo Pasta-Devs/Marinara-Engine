@@ -45,6 +45,8 @@ import {
   rulesetStartingGearTakenBy,
   rulesetReadsItems,
   narratedFightOn,
+  gameRoomCombatStyle,
+  marinaraPlaysCya,
   rulesetCombatStyle,
   gameDungeonMapFromMetadata,
   GAME_LOOT_GIVEN_LINE,
@@ -60,9 +62,10 @@ import { pickFiles } from "../../lib/pick-files";
 import { readStoredText, writeStoredJson, writeStoredText } from "../../lib/stored-settings";
 import { useExperienceMapPack } from "../../hooks/use-map-pack";
 import { ExperiencePeopleSpritesContext } from "../../hooks/use-overworld-view";
+import { closeCyaFight } from "../../stores/cya-fight.store";
 import {
   getCombatStyle,
-  isBuiltInCombatStyle,
+  isBattleStyle,
   listCombatStyles,
   offerCombatStart,
   resolveCombatStyle,
@@ -5067,6 +5070,7 @@ function GameSurfaceComponent({
   // so every path clears pending persistence before wiping stored combat state.
   const clearCombatSnapshot = useCallback((chatId: string | null) => {
     if (!chatId) return;
+    closeCyaFight(chatId);
     if (combatPersistTimer.current) {
       clearTimeout(combatPersistTimer.current);
       combatPersistTimer.current = null;
@@ -9535,6 +9539,16 @@ function GameSurfaceComponent({
     partyMembers,
     personaInfo,
   ]);
+  const partyFightPictures = useMemo(
+    () =>
+      Object.fromEntries(
+        combatAvatarCandidates.flatMap((member) => {
+          const picture = combatTokenSprite(member);
+          return picture ? [[member.name, picture]] : [];
+        }),
+      ),
+    [combatAvatarCandidates],
+  );
 
   // Party-side combatants can be generated from story NPCs or restored from an
   // older snapshot before their avatar was known. Re-check the wider character,
@@ -9588,11 +9602,15 @@ function GameSurfaceComponent({
   const effectiveCombatStyle: GameCombatStyle = resolveCombatStyle(
     combatPinnedStyle ??
       (savedNarratedFight ? "narrated" : null) ??
-      rulesetCombatStyle(
-        gameRuleset.status === "ok" ? gameRuleset.definition : null,
-        (chatMeta.gameCombatStyle as GameCombatStyle | undefined) ??
-          (combatSetupConfig?.combatStyle as GameCombatStyle | undefined),
-        listCombatStyles(),
+      gameRoomCombatStyle(
+        rulesetCombatStyle(
+          gameRuleset.status === "ok" ? gameRuleset.definition : null,
+          (chatMeta.gameCombatStyle as GameCombatStyle | undefined) ??
+            (combatSetupConfig?.combatStyle as GameCombatStyle | undefined),
+          listCombatStyles(),
+          { marinara: marinaraPlaysCya(chatMeta) },
+        ),
+        hostedRoom,
       ),
   );
   const combatStyleSurface = getCombatStyle(effectiveCombatStyle);
@@ -10689,6 +10707,12 @@ function GameSurfaceComponent({
       return;
     }
     if (pendingEncounter || combatUiActive || combatGenerationPending || combatGenerationError) return;
+    // Choose Your Action opens on the scene it grew out of: once the reply is read to its end.
+    if (
+      effectiveCombatStyle === "cya" &&
+      (isStreaming || scenePreparing || directionsPlaying || (latestNarrationText && !narrationDone))
+    )
+      return;
     if (preparedCombatState?.messageId === queuedCombatGeneration.messageId) return;
     // Combat setup only needs the saved reply, so it can run while the scene and pictures load.
     // Wait for both before showing the fight.
@@ -12641,7 +12665,7 @@ function GameSurfaceComponent({
         rulesetDefinition && summary.ruleset ? { definition: rulesetDefinition, ruleset: summary.ruleset } : null;
       // Plain English, like every other line of the recap: it is a prompt, not UI copy.
       let sheetRecapLine: string | null = null;
-      if (rulesetDefinition?.battle && !fought) {
+      if (rulesetDefinition?.battle && !fought && !summary.cya) {
         const current = useGameStateStore.getState().current;
         // The patch replaces the WHOLE live object, so a snapshot that is missing or belongs to
         // another chat would wipe every character's state. `handleRulesetLiveChange` refuses on
@@ -12682,7 +12706,7 @@ function GameSurfaceComponent({
       const endedIn = activeChatId;
       const fallen = summary.enemies.filter((enemy) => enemy.defeated).length;
       const looted: Promise<CombatSummary["loot"]> =
-        outcome !== "victory" || summary.loot !== undefined || fallen === 0 || !endedIn || !fightKey
+        outcome !== "victory" || summary.cya || summary.loot !== undefined || fallen === 0 || !endedIn || !fightKey
           ? Promise.resolve(summary.loot)
           : sendInventory((chatId) =>
               api.post<{ loot: NonNullable<CombatSummary["loot"]>; inventory: GameInventoryStack[] }>(
@@ -12738,7 +12762,13 @@ function GameSurfaceComponent({
             : `after ${rounds} round${rounds === 1 ? "" : "s"}`;
 
         const recapLines: string[] = [];
-        recapLines.push(`OUTCOME: ${outcome.toUpperCase()} (${roundsPhrase})`);
+        const { cya } = summary;
+        // Given up on its own terms, or settled in words: no defeat to be captured or killed by.
+        const onTerms = cya?.kind === "conceded";
+        recapLines.push(`OUTCOME: ${onTerms ? "CONCEDED" : outcome.toUpperCase()} (${roundsPhrase})`);
+        // What a Choose Your Action fight dropped is in the bags too: named so, and no second reward asked for.
+        const cyaLoot = !!cya?.lines.some((line) => line.startsWith("Loot: "));
+        if (cya) recapLines.push(...cya.lines.map((line) => line.replace(/^Loot: /u, GAME_LOOT_GIVEN_LINE)));
         // Given up to honourable opponents: beaten, but taken alive.
         if (summary.yielded)
           recapLines.push(
@@ -12749,38 +12779,42 @@ function GameSurfaceComponent({
           recapLines.push(
             "Neither side could hurt or reach the other any more, and the fight broke off with both still standing.",
           );
-        if (defeatedEnemies.length > 0) recapLines.push(`Defeated: ${defeatedEnemies.join(", ")}`);
-        if (survivingEnemies.length > 0 && !fought) {
+        if (defeatedEnemies.length > 0 && !cya) recapLines.push(`Defeated: ${defeatedEnemies.join(", ")}`);
+        if (survivingEnemies.length > 0 && !fought && !cya) {
           recapLines.push(`Survived: ${survivingEnemies.map((e) => `${e.name} (${e.hp}/${e.maxHp} HP)`).join(", ")}`);
         }
-        if (fledEnemies.length > 0 && !fought) {
+        if (fledEnemies.length > 0 && !fought && !cya) {
           recapLines.push(`Fled the fight: ${fledEnemies.map((e) => `${e.name} (${e.hp}/${e.maxHp} HP)`).join(", ")}`);
         }
-        if (yieldedEnemies.length > 0 && !fought) {
+        if (yieldedEnemies.length > 0 && !fought && !cya) {
           recapLines.push(`Surrendered to the party, alive: ${yieldedEnemies.map((e) => e.name).join(", ")}`);
         }
-        if (tamedEnemies.length > 0)
+        if (tamedEnemies.length > 0 && !cya)
           recapLines.push(
             `Tamed by the party, now a companion that follows them: ${tamedEnemies.map((e) => e.name).join(", ")}`,
           );
         // The ruleset's own numbers in place of the percentage lines: the fight was not fought on a
         // share of a maximum, so the Game Master is never shown one.
         if (fought) recapLines.push(...rulesetCombatRecapLines(fought.definition, fought.ruleset));
-        else recapLines.push(`Party: ${partyStatus.join("; ")}`);
+        else if (!cya) recapLines.push(`Party: ${partyStatus.join("; ")}`);
         if (sheetRecapLine) recapLines.push(sheetRecapLine);
         if (summary.battlefieldSummary?.trim()) recapLines.push(`Battlefield: ${summary.battlefieldSummary.trim()}`);
         // What dropped is already in the bags, so the Game Master narrates it and never adds it again.
         if (lootText) recapLines.push(`${GAME_LOOT_GIVEN_LINE}${lootText}`);
         if (leftText) recapLines.push(`Left behind (nobody could carry it): ${leftText}`);
         // The Game Master's alone: the Combat Result card leaves it out.
-        if (!lootText && !leftText) recapLines.push(GAME_REWARD_PROMPT_LINE);
+        if (!lootText && !leftText && !cyaLoot) recapLines.push(GAME_REWARD_PROMPT_LINE);
 
         const recap = recapLines.join("\n");
         let prefix: string;
-        if (outcome === "victory") prefix = "*The battle is won.*";
+        if (cya?.kind === "talked") prefix = "*The fight ends in words.*";
+        else if (onTerms) prefix = "*The party gives way, on its own terms.*";
+        else if (outcome === "victory") prefix = "*The battle is won.*";
         else if (outcome === "defeat")
           prefix = summary.yielded ? "*The party lays down its arms...*" : "*The party has been defeated...*";
-        else prefix = summary.stalled ? "*The fight breaks off...*" : "*The party flees from battle!*";
+        else
+          prefix =
+            summary.stalled || cya?.kind === "ended" ? "*The fight breaks off...*" : "*The party flees from battle!*";
 
         // Wrap the recap in a clearly-labelled block so the GM treats it as canonical combat
         // context (the core prompt rule teaches how to narrate it). The block is stripped from
@@ -12790,7 +12824,7 @@ function GameSurfaceComponent({
         // The whole party fallen: both ways on offer, a checkpoint or the story, and the story told
         // only once the player has picked it. Closing the notice is playing on; a checkpoint loaded
         // puts it away with nothing sent.
-        if (outcome === "defeat" && !summary.yielded) {
+        if (outcome === "defeat" && !summary.yielded && !onTerms) {
           let settled = false;
           const playOn = () => {
             if (settled) return;
@@ -14892,7 +14926,7 @@ function GameSurfaceComponent({
 
                       const directedCombatStyle = rulesetFightDefinition
                         ? ("ruleset" as const)
-                        : isBuiltInCombatStyle(effectiveCombatStyle) && effectiveCombatStyle !== "narrated"
+                        : isBattleStyle(effectiveCombatStyle)
                           ? effectiveCombatStyle
                           : null;
                       const combatSurfaceContext: CombatSurfaceContext = {
@@ -14919,6 +14953,8 @@ function GameSurfaceComponent({
                           voicedSpeakerNames: voicedCombatSpeakerNames,
                           voiceVolume: effectiveGameVoiceVolume,
                         },
+                        portraits: partyFightPictures,
+                        story: latestNarrationText,
                         isStreaming,
                         controlsSlot: combatControlsSlot,
                         onCombatEnd: handleCombatEnd,

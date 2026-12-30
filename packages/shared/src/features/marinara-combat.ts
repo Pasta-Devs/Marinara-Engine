@@ -980,6 +980,19 @@ export interface MarinaraFighter {
   bonusAt?: number;
   /** This action is a commanded one, which can't command in turn. */
   commanded?: boolean;
+  /** Choose Your Action's stance (cya-marinara): how it answers what is aimed at it until its next turn. Classic and
+   *  Tactical never set it. `evade` adds to its evasion (`rangedEvade` only against ranged attacks), `sure` lets every
+   *  attack land, `taken` and `takenMagic` change the damage it takes, `held` keeps it past its own turn until that
+   *  foe's readied blow has gone off. */
+  cyaStance?: {
+    stance: "dodge" | "brace" | "cover";
+    evade?: number;
+    rangedEvade?: number;
+    sure?: boolean;
+    taken?: number;
+    takenMagic?: number;
+    held?: string;
+  };
 }
 
 export interface MarinaraFighterGear {
@@ -2389,7 +2402,10 @@ export function marinaraHitNumbers(
     (actor.gear ? (magic ? actor.gear.spellPower : actor.gear.power) : actor.level * MARINARA_TUNING.powerPerLevel) +
     (actor.gearPower ?? 0) -
     guard;
-  let pct = modTotal(actor, "damage") + modTotal(target, "damage-taken");
+  let pct =
+    modTotal(actor, "damage") +
+    modTotal(target, "damage-taken") +
+    ((magic ? target.cyaStance?.takenMagic : target.cyaStance?.taken) ?? 0);
   const notes = new Set<string>();
   // Passives said in the log when they change a hit (a long list worked
   // with no visible sign).
@@ -2616,7 +2632,9 @@ export function marinaraHitNumbers(
       ? 0
       : (hooksOf(target).evadeBonus ?? 0) +
         Math.min(MARINARA_PERFECT_EVASION_CAP, target.missesAgainst * (hooksOf(target).evasionStacking ?? 0))) +
-    (target.hidden ? MARINARA_VANISH_EVADE : 0);
+    (target.hidden ? MARINARA_VANISH_EVADE : 0) +
+    (target.cyaStance?.evade ?? 0) +
+    (effect.ranged ? (target.cyaStance?.rangedEvade ?? 0) : 0);
   const hitChance = Math.max(
     target.easyFloors && actor.side !== target.side ? MARINARA_BOSS_HIT_FLOOR : MARINARA_MIN_HIT_CHANCE,
     Math.min(
@@ -2656,7 +2674,7 @@ export function marinaraHitNumbers(
   // Hard crowd control: a stunned or sleeping target can't dodge, on either side.
   return {
     damage,
-    hitChance: marinaraHelpless(target) || effect.sureHit ? 100 : hitChance,
+    hitChance: marinaraHelpless(target) || effect.sureHit || target.cyaStance?.sure ? 100 : hitChance,
     critChance,
     multiplier,
     type: best.type,

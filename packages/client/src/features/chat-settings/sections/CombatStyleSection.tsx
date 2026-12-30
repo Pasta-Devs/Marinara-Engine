@@ -16,6 +16,8 @@ interface CombatStyleSectionProps {
   rulesetHasPositions?: boolean;
   /** The styles this game's ruleset lets it play (`combat.styles`, 1.379), or null for every one. */
   allowedStyles?: readonly string[] | null;
+  /** Whether this game's rules can be played in Choose Your Action. */
+  offersCya?: boolean;
   onCombatStyleChange: (style: GameCombatStyle) => void;
   /** Who acts when in a Tactical battle. */
   turnOrder: "side" | "initiative";
@@ -30,6 +32,7 @@ export function CombatStyleSection({
   rulesetResolvesFights,
   rulesetHasPositions,
   allowedStyles,
+  offersCya,
   onCombatStyleChange,
   turnOrder,
   onTurnOrderChange,
@@ -37,8 +40,8 @@ export function CombatStyleSection({
   onNarrationChange,
 }: CombatStyleSectionProps) {
   const { t: localizeUi } = useUiTranslation();
-  // Turn order and Battle narration belong to the battle screens, which Narrated never opens.
-  const narrated = combatStyle === "narrated";
+  // Turn order and Battle narration belong to the battle screens, which Narrated and Choose Your Action never open.
+  const narrated = combatStyle === "narrated" || combatStyle === "cya";
   const offered = (id: string) => !allowedStyles || allowedStyles.includes(id);
   return (
     <ChatSettingsSection
@@ -70,6 +73,7 @@ export function CombatStyleSection({
               ...(offered("tactical")
                 ? [{ value: "tactical", label: localizeUi("game.combat.preference.tacticalLabel") }]
                 : []),
+              ...(offersCya ? [{ value: "cya", label: localizeUi("game.combat.preference.cyaLabel") }] : []),
               ...(offered("narrated")
                 ? [{ value: "narrated", label: localizeUi("game.combat.preference.narratedLabel") }]
                 : []),
