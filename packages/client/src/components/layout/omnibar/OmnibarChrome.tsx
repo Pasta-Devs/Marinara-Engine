@@ -59,9 +59,10 @@ export function OmnibarMariDoor({
             src={portrait}
             alt=""
             draggable={false}
-            className="absolute left-1/2 top-0 h-[6.5rem] w-auto max-w-none -translate-x-1/2 object-contain object-top transition-transform duration-200 ease-out group-hover:-translate-y-1 group-focus-visible:-translate-y-1 group-active:translate-y-0 motion-reduce:transition-none max-[30rem]:h-20"
+            className="absolute left-1/2 top-0 h-[6.5rem] w-auto max-w-none -translate-x-1/2 object-contain object-top transition-transform duration-200 ease-out [@media(hover:hover)]:group-hover:opacity-0 group-hover:-translate-y-1 group-focus-visible:-translate-y-1 group-active:translate-y-0 motion-reduce:transition-none max-[30rem]:h-20"
           />
-          {/* Hover: the same box, so the swap moves nothing. Mouse only; touch has no hover. */}
+          {/* Hover: the same box, so the swap moves nothing, and the resting pose goes: Party Mari raises her cup in it.
+              Mouse only; touch has no hover. */}
           <img
             src={hover}
             alt=""

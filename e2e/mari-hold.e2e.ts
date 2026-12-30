@@ -329,9 +329,12 @@ test("hovering the omnibar door swaps to her hover pose", async ({ page, isMobil
   const door = page.locator('[data-component="GlobalOmnibar.ProfessorMariButton"]');
   await expect(door).toBeVisible({ timeout: 30_000 });
   const hoverPose = door.locator('img[src*="portrait-hover"]');
+  const restingPose = door.locator('img[src*="portrait-idle"]');
+  await expect(restingPose).toHaveCSS("opacity", "1");
   const before = await door.boundingBox();
   await door.hover();
   await expect(hoverPose).toHaveCSS("opacity", "1");
+  await expect(restingPose, "the two poses never show together").toHaveCSS("opacity", "0");
   expect(await door.boundingBox()).toEqual(before);
 });
 
