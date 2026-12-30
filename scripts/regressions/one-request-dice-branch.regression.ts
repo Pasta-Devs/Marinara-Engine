@@ -167,6 +167,24 @@ for (const [raw, reason] of malformed) {
   assert.equal(selectGameBranchHalf(blocks[0]!, true), null, "a refused block selects no half");
 }
 
+// A passage for a critical success is optional, stands wherever it is written, and is kept only on one.
+{
+  const [block] = scanGameBranchBlocks(
+    "[branch: a]\n[on success] Up.\n[on critical] Far up.\n[on failure] Down.\n[/branch]",
+  );
+  assert.equal(block!.refusal, null);
+  assert.equal(selectGameBranchHalf(block!, true, true)?.text, "Far up.");
+  assert.equal(selectGameBranchHalf(block!, true)?.text, "Up.");
+  assert.equal(selectGameBranchHalf(block!, false, true)?.text, "Down.");
+  assert.equal(selectGameBranchHalf(scanned[0]!, true, true)?.text, "The guard's gaze slides past.");
+  const [half] = scanGameBranchBlocks("[branch: a]\n[on success] Up.\n[on critical] Far up.\n[/branch]");
+  assert.equal(half!.refusal, "missing-half", "it stands in for no failure");
+  const [open] = scanGameBranchBlocks(
+    "[branch: a]\n[on success] Up.\n\n[on critical] Far.\n\n[on failure] Down.\n\nOn.",
+  );
+  assert.match(open!.raw, /Down\.$/u, "one left open takes all three with it and no more");
+}
+
 // An unterminated block that never wrote a half marker is the opener alone. Bounding it
 // to the end of the content would let a stray `[branch:` in ordinary prose eat the turn.
 // A turn made of nothing but openers that never close. With an unbounded label class the
@@ -300,10 +318,24 @@ for (const [dc, face, outcome, keptHalf, goneHalf] of kept) {
   assert.equal(again.changed, false, "a resolved turn carries no block for a second pass");
 }
 
+// A block with one passage keeps it when that is what happened, and loses nothing when it is not.
+for (const [face, text] of [
+  [15, "Past him."],
+  [3, ""],
+] as const) {
+  const lane = laneSession([face]);
+  const one =
+    'Before. [skill_check: skill="Stealth" dc="10" branch="a"]\n[branch: a]\n[on success] Past him.\n[/branch]\nAfter.';
+  const rewrite = await resolveGameTurnBranches(one, lane.session);
+  assert.equal(rewrite.content.includes("Past him."), !!text, rewrite.content);
+  assert.match(rewrite.content, new RegExp(`rolls="${face}"`));
+  assert.doesNotMatch(rewrite.content, /\[branch:|\[on\s/i);
+  assert.equal(summarizeGameDiceTurn(lane.session)?.branchFailures, undefined, "the dice were rolled");
+}
+
 // Every refusal: neither half kept, the delimiters gone, and the check still answered.
 const refusals: Array<[string, string, boolean]> = [
   // draft, label of the assertion, whether the arm itself rolls the matched check
-  [block("crates", "10", "Past him.", "He turns.").replace("[on failure] He turns.\n", ""), "missing half", true],
   [block("crates", "10", "Past him.", "He turns.").replace("[branch: crates]", "[branch: cellar]"), "unmatched", false],
   [
     block("crates", "10", "Past him.", "He turns.").replace("[on failure]", "[branch: inner]\n[on failure]"),
@@ -402,6 +434,7 @@ const refusedCommands = await resolveGameTurnBranches(
     'Before. [skill_check: skill="Stealth" dc="10" branch="crates"]',
     "[branch: crates]",
     '[on success] Past him. [weather:{"word":"rain"}]',
+    "[on success] Past him again.",
     "[/branch]",
   ].join("\n"),
   laneSession([15]).session,

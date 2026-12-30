@@ -70,7 +70,7 @@ What a ruleset does in a fight depends on how it was written. The line under the
 | Uses its character sheet in Marinara's battles | Marinara's own combat, using the sheet's health, spell slots and abilities (see below). |
 | Has no battle rules | Marinara's own combat, exactly as with no ruleset. See [Combat](combat.md). |
 
-With **Combat preference** on **Narrated**, none of these applies: the GM narrates battles in the story. See [Narrated battles](combat.md#narrated-battles).
+With **Combat preference** on **Narrated**, none of these applies: the GM narrates battles in the story. If the ruleset has combat rules, Marinara still rolls the attacks from the character sheets. See [Narrated battles](combat.md#narrated-battles).
 
 When a ruleset uses its character sheet in Marinara's combat, combat uses the sheet like this:
 

@@ -1440,6 +1440,8 @@ export interface MessageExtra {
   gameBrokenTurn?: GameBrokenTurn | null;
   /** What the one-request dice pass did on this turn, when the switch was on. */
   gameDiceTurn?: GameDiceTurnNotice | null;
+  /** One round of a fight the Game Master told, as the Engine rolled it. */
+  gameFightRound?: GameFightRound | null;
   /** Separate tool planner billing; never added to the narrator model's usage. */
   gameToolPlanning?: GameToolPlanningInfo | null;
   /**
@@ -1467,6 +1469,60 @@ export interface MessageExtra {
   } | null;
   /** Internal trigger intent captured from the request that generated this message or swipe. */
   lorebookGenerationTriggers?: string[];
+}
+
+/** How one thing somebody did in a fight came out for one it was done to. */
+export interface GameFightResult {
+  to: string;
+  /** Each roll with the number it was made against: a total or a count of successes. */
+  rolls?: Array<{
+    total: number;
+    against: number;
+    successes?: true;
+    result: "hit" | "critical" | "miss" | "saves" | "fails";
+    /** Dice of symbols: what went in on either side, and what was left once the symbols cancelled out. */
+    symbols?: { dice: string; against: string; left: string };
+  }>;
+  /** Whether a grab, a shove or the like worked. */
+  works?: boolean;
+  /** Hit, and turned aside without harm. */
+  turned?: true;
+  /** Why nothing came of it. */
+  note?: "notPossible" | "alreadyDown" | "noHealing";
+  /** The spell a wound shook and they kept, or lost. */
+  holds?: string;
+  broke?: string;
+  harm?: number;
+  /** What kind of harm, in the ruleset's words. */
+  kind?: string;
+  healed?: number;
+  /** Conditions it put on them, by their names. */
+  now?: string[];
+  /** Symbols left over that somebody spent on something. */
+  spent?: Array<{ who: string; count: number; symbol: string; what: string }>;
+  /** Points of theirs it moved that are not their health, and are no cost they paid. */
+  points?: Array<{ label: string; by: number }>;
+  falls?: true;
+  /** How it came out in the Engine's words, where there is nothing of the above. */
+  text?: string;
+}
+
+/** One thing somebody did in a round of a told fight. */
+export interface GameFightLine {
+  who: string;
+  what: string;
+  cost?: string;
+  /** Done in answer to the line before it, out of turn. */
+  answer?: true;
+  results: GameFightResult[];
+}
+
+/** One round of a fight the Game Master told, as the Engine rolled it. */
+export interface GameFightRound {
+  lines: GameFightLine[];
+  foes: Array<{ name: string; left: number; max: number }>;
+  /** What stays on them into the next round: conditions, by their names. */
+  lasting?: Array<{ name: string; items: string[] }>;
 }
 
 /**

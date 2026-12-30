@@ -5927,6 +5927,19 @@ export function rulesetWithoutBoughtReach<T>(work: () => T): T {
   }
 }
 
+/** What everybody may do in a moment of a fight that nothing changes any more. */
+const keptMenus = new WeakMap<
+  RulesetEncounterState,
+  { definition: RulesetDefinition; menus: Map<string, RulesetCombatOption[]> }
+>();
+
+/** Marks a moment of a fight as one that is only read from here on, so that trying many choices from it works its menus
+ *  out once: every choice asks for the menu again to see that it is on it. */
+export function rulesetKeptMoment(definition: RulesetDefinition, state: RulesetEncounterState): RulesetEncounterState {
+  if (!keptMenus.has(state)) keptMenus.set(state, { definition, menus: new Map() });
+  return state;
+}
+
 /**
  * Everything the actor whose turn it is may legally do. An actor who is down, held by a condition
  * or simply not the one on turn is offered nothing but the end of their turn, and an ability whose
@@ -5939,7 +5952,23 @@ export function rulesetCombatOptions(
 ): RulesetCombatOption[] {
   // One planning pass: nothing changes while a menu is worked out, and every sheet on the board is
   // read for every option and target, which worked each one out afresh thousands of times a menu.
-  return withRulesetPlanMemo(() => combatOptions(definition, state, actorId));
+  const work = () => withRulesetPlanMemo(() => combatOptions(definition, state, actorId));
+  const kept = keptMenus.get(state);
+  if (
+    !kept ||
+    kept.definition !== definition ||
+    reachUnbought ||
+    placeless ||
+    placedFrom ||
+    lairLent ||
+    freeUse ||
+    rulesetDefiance()
+  )
+    return work();
+  let menu = kept.menus.get(actorId);
+  if (!menu) kept.menus.set(actorId, (menu = work()));
+  else rulesetNoteFight(state);
+  return [...menu];
 }
 
 function combatOptions(

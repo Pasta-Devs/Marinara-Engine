@@ -34,7 +34,9 @@ import {
   type SheetCommandOutcome,
   type RulesetMaterialTaken,
   rulesetCardItems,
+  gameInventoryTellingStart,
   normalizeGameInventoryStacks,
+  readGameInventoryTurn,
   rulesetReadsItems,
   type GameInventoryStack,
   type RulesetItemBook,
@@ -86,6 +88,10 @@ export interface GameRulesetSheetContext {
   /** The game's clock as the turn began, in minutes: a rest of a kind with none of it passed since the
    *  last is refused. Absent where the game keeps none. */
   clock?: number;
+  /** The failed dying saves the Engine has thrown in a fight told in the story, by lookup name. */
+  savesFailed?: Record<string, number>;
+  /** The commands the Engine wrote for a round of a told fight, which its own dice settled. */
+  engineTags?: string[];
 }
 
 /** Every party card with the build its live state is measured against. A card with NO sheet gets
@@ -283,7 +289,7 @@ export async function loadGameRulesetSheetContext(
   const clock = gameClockMinutes(meta.gameTime);
   const away = await cardsAwayFromParty(db, chatId, turnMeta, built, chat.personaId);
   // What each one carries, where the ruleset reads items (1.337): a rest's dice read Pell's Teapot.
-  const stacks = normalizeGameInventoryStacks(meta.gameInventory);
+  const stacks = await gameInventoryTurnStart(db, meta, regenerateMessageId);
   // And which items the reply uses heal their user, so the sheet commands do not heal them again.
   const usesItems = !!reply && replyUsesItem(reply.content);
   let itemHealsUser: ((item: string) => boolean) | undefined;
@@ -747,6 +753,23 @@ export async function rulesetAdvancementTurnStart(
     ...metadata,
     ...advancementMetadata(projectAdvancementCards(metadata, messages, messages.slice(0, index)), metadata),
   };
+}
+
+/** What the party carries as a turn begins: for a reply told anew, before what its last telling took or gave. */
+export async function gameInventoryTurnStart(
+  db: DB,
+  metadata: Record<string, unknown>,
+  messageId?: string | null,
+): Promise<GameInventoryStack[]> {
+  const now = normalizeGameInventoryStacks(metadata.gameInventory);
+  const told = messageId ? await createChatsStorage(db).getMessage(messageId) : null;
+  if (!told) return now;
+  return gameInventoryTellingStart(readGameInventoryTurn(metadata.gameInventoryTurn), now, {
+    kind: "regenerate",
+    messageId: told.id,
+    replaced: told.activeSwipeIndex ?? 0,
+    replacedContent: typeof told.content === "string" ? told.content : "",
+  }).start;
 }
 
 /** Called with the metadata and message queues held. Selecting or removing an older telling must

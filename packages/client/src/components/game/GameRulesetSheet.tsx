@@ -7,7 +7,7 @@
 //
 // Nothing here knows a system by name: every pool, track, note, condition and rest is read out of
 // the definition.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { Check, Minus, Pencil, Plus, X } from "lucide-react";
 import type { TFunction } from "i18next";
@@ -754,13 +754,22 @@ export function GameRulesetSheet({
   }, [definition.rests, resolved.pools]);
 
   // Read again whenever the sheet changes, since a spent slot or a used counter changes the offer.
+  // The asker is made anew with every render of the game, so what was changed is judged by the sheet itself.
   const settledForOffers = readOnly || inFight;
+  const askRestOffers = useRef(onRestOffers);
+  askRestOffers.current = onRestOffers;
+  const offersRests = onRestOffers !== undefined && !settledForOffers && definition.rests.length > 0;
+  const offersSheet = useMemo(
+    () => (offersRests ? JSON.stringify([cardName, envelope ?? null, live ?? null]) : ""),
+    [cardName, envelope, live, offersRests],
+  );
   useEffect(() => {
-    if (!onRestOffers || settledForOffers || definition.rests.length === 0) return;
+    const ask = askRestOffers.current;
+    if (!ask || !offersRests) return;
     let cancelled = false;
     void Promise.all(
       definition.rests.map((rest) =>
-        onRestOffers(rest.id)
+        ask(rest.id)
           .then((offers) => [rest.id, offers] as const)
           .catch(() => [rest.id, [] as RulesetRestRecovery[]] as const),
       ),
@@ -804,7 +813,7 @@ export function GameRulesetSheet({
     return () => {
       cancelled = true;
     };
-  }, [onRestOffers, settledForOffers, definition.rests, live]);
+  }, [offersRests, offersSheet, definition.rests]);
 
   const poolGroups = useMemo(() => {
     const groups: Array<{ id: string; pools: ResolvedRulesetLive["pools"] }> = [];

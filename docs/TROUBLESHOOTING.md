@@ -115,7 +115,7 @@ Problems right after an update, in plain words first:
 The server runs but the browser shows a blank page, or the app looks old after an update. The browser holds a cached copy of the web app.
 
 1. Hard refresh.
-2. If that does not help, open **Settings → Advanced → updates** and click **Refresh app**.
+2. If that does not help, open **Settings → Advanced → Updates** and click **Refresh app**.
 
 **Refresh app** reloads the current version of the page and keeps your data. See [Refresh the app in your browser](UPGRADING.md#refresh-the-app-in-your-browser).
 

@@ -1,5 +1,14 @@
 // One generation from the request to its last event (#10605): the chat's checks, the prompt, the agents, the reply
 // and the work after it. routes/generate.routes.ts registers the routes and passes in the registries it shares.
+import {
+  type FoeRoll,
+  narratedFoeDefense,
+  narratedFoesText,
+  type NarratedSave,
+  tellFoeRolls,
+} from "../game/narrated-foes.service.js";
+import { type ToldRound, writeToldRound } from "../game/narrated-round.service.js";
+import type { ToldFightAttacks } from "../game/ruleset-attack-check.service.js";
 import { isDeepStrictEqual } from "../../platform/deep-equal.js";
 import {
   characterDepthPeekBlocks,
@@ -458,7 +467,9 @@ import {
   type RulesetDefinition,
   type RulesetItemBook,
   type RulesetLiveStates,
+  type RulesetFightItemChange,
   type RulesetMaterialTaken,
+  applyRulesetFightItemChanges,
 } from "@marinara-engine/shared";
 import { isRoleplayRollEnabled, prepareRoleplayRoll, withRoleplayRollSchema } from "./roleplay-rolls.js";
 import {
@@ -1124,6 +1135,7 @@ import {
   checkIssuedD20s,
   checkRecordsAsHistoryNotes,
   loadSkillCheckModifierContext,
+  type SkillCheckModifierContext,
   playerSubmittedD20Faces,
   submittedRoomTurn,
   resolveSkillCheckTagsInContent,
@@ -1157,7 +1169,12 @@ import {
   type GameDicePoolTarget,
 } from "../game/dice-pool.service.js";
 import { createGameDicePoolsStorage } from "../storage/game-dice-pools.storage.js";
-import type { GameDiceTurnNotice, GenerationFallbackNotice, GenerationInfo } from "@marinara-engine/shared";
+import type {
+  GameDiceTurnNotice,
+  GameFightRound,
+  GenerationFallbackNotice,
+  GenerationInfo,
+} from "@marinara-engine/shared";
 import { applyMapUpdateCommand, parseMapUpdateCommands, withActiveGameMapMeta } from "../game/map-position.service.js";
 import { applyAllSegmentEdits } from "../game/segment-edits.js";
 import type { CharacterData, ChatMetadata, GameMap, GameNpc, Lorebook, LorebookEntry } from "@marinara-engine/shared";
@@ -3625,6 +3642,26 @@ export function createGenerationRunner(
       // fight and the inventory window do), so that card's own bag is the player's.
       let gameStandIn: string | undefined;
       let turnRulesetCatalogs: RulesetCatalogEntriesById | undefined;
+      // The defense of the foe a told fight is against, as the prompt lists it, for an attack that names none.
+      let toldFoeDefense: number | undefined;
+      // The dying saves the Engine threw for a told fight, which go on the sheets with the reply.
+      let narratedSaves: NarratedSave[] = [];
+      /** Whether the story was already in a fight it tells itself when this turn began. */
+      let toldFight = false;
+      /** What that fight's prompt said of the party's attacks, for the checks of the reply. */
+      let toldAttacks: ToldFightAttacks | undefined;
+      /** The hits its foes were thrown, which the wounds of the reply are shown with. */
+      let foeRolls: FoeRoll[] = [];
+      /** The round of a told fight as the Engine threw it for this reply. */
+      let toldRound: ToldRound | undefined;
+      /** What a told round left in the charges and magazines of what the party carries. */
+      let toldItems: RulesetFightItemChange[] = [];
+      const withToldFight = async (load: Promise<SkillCheckModifierContext>) => {
+        const context = await load;
+        if (context.ruleset && toldFoeDefense !== undefined) context.ruleset.foeDefense = toldFoeDefense;
+        if (context.ruleset && toldAttacks) context.ruleset.toldAttacks = toldAttacks;
+        return context;
+      };
       // The prompt and commands share one snapshot, including an older reply being continued.
       let turnStartSnapshotPromise: typeof selectedGameStateSnapshotPromise | null = null;
       const turnStartRulesetSnapshot = () => {
@@ -6562,6 +6599,30 @@ export function createGenerationRunner(
                 return max === undefined ? undefined : { now: Math.min(max, now), max };
               }
             : undefined;
+          // A question to the Game Master is no turn of the fight, and a reply that goes on has had its round.
+          if (
+            gmCtx.combatStyle === "narrated" &&
+            chatMeta.gameRuleset &&
+            addressMode !== "gm" &&
+            !input.continueMessageId
+          ) {
+            const told = await narratedFoesText(
+              db,
+              input.chatId,
+              chatMeta,
+              (await promptRepliesAll()).story,
+              parseStoredRulesetLive((await turnStartRulesetSnapshot())?.rulesetLive),
+              (await promptRepliesAll()).player ?? "",
+              input.regenerateMessageId,
+            );
+            gmCtx.foesLikely = told.text;
+            narratedSaves = told.saves ?? [];
+            toldFight = !!told.saves;
+            toldAttacks = told.attacks;
+            foeRolls = told.rolls ?? [];
+            toldRound = told.round;
+          }
+          toldFoeDefense = narratedFoeDefense(gmCtx.foesLikely);
           const gmReminderArgs: Parameters<typeof buildGmFormatReminder>[0] = {
             sceneState: buildGmSceneState(gmCtx),
             // A Claude model that thinks natively is not asked for a written <think> plan (#9092).
@@ -6572,6 +6633,7 @@ export function createGenerationRunner(
             turnNumber: gameTurnNumber,
             gameActiveState: gameActiveState as import("@marinara-engine/shared").GameActiveState,
             combatStyle: gmCtx.combatStyle,
+            ...(gmCtx.foesLikely ? { foesLikely: gmCtx.foesLikely } : {}),
             sessionNumber,
             gameTime,
             map: gameMap,
@@ -11116,6 +11178,7 @@ export function createGenerationRunner(
           let gameOutcomeNarrationFailed = false;
           let brokenTurn: ReturnType<typeof gameBrokenTurn> = null;
           let gameDiceTurnNotice: GameDiceTurnNotice | null = null;
+          let gameFightRound: GameFightRound | null = null;
           /** Live sheet state after any check in this turn bought something with a pool. Set by the
            *  check pass and read by the sheet-command pass, which is the order they happened in. */
           let checkSpendLive: RulesetLiveStates | null = null;
@@ -11158,7 +11221,11 @@ export function createGenerationRunner(
               fullResponse = writtenPlan.content;
               contentReplaced = true;
             }
-            brokenTurn = gameBrokenTurn(fullResponse, { thinkingLifted: !!writtenPlan.planning, finishReason });
+            brokenTurn = gameBrokenTurn(fullResponse, {
+              thinkingLifted: !!writtenPlan.planning,
+              finishReason,
+              toldFight,
+            });
             // An authored introduction is given whole, and says nothing of why it stopped.
             if (brokenTurn === "cut" && definedIntro?.mode === "defined") brokenTurn = null;
             // The tag it stopped inside names nobody and does nothing, and hides the line it opens.
@@ -11594,6 +11661,7 @@ export function createGenerationRunner(
                   chatId: input.chatId,
                   playerD20s,
                   roomD20s: roomTurn?.byName,
+                  loadModifierContext: () => withToldFight(loadSkillCheckModifierContext(db, input.chatId)),
                 })
               : null;
           if (gameChanceSession) {
@@ -11693,11 +11761,13 @@ export function createGenerationRunner(
             const dicePoolSession = await ensureGameDicePoolSession();
             const rolled = await resolveSkillCheckTagsInContent(fullResponse, {
               loadContext: async () =>
-                loadSkillCheckModifierContext(
-                  db,
-                  input.chatId,
-                  await turnStartRulesetLive(),
-                  input.regenerateMessageId,
+                withToldFight(
+                  loadSkillCheckModifierContext(
+                    db,
+                    input.chatId,
+                    await turnStartRulesetLive(),
+                    input.regenerateMessageId,
+                  ),
                 ),
               chatId: input.chatId,
               // A pushed roll (1.826) starts from the record in the reply before this one.
@@ -11707,7 +11777,11 @@ export function createGenerationRunner(
               },
               // What a branch arm rolled above stands: the tag pass does not roll it again.
               ...(gameChanceSession
-                ? { engineRecords: gameChanceSession.engineRecords, engineDice: gameChanceSession.engineDice }
+                ? {
+                    engineRecords: gameChanceSession.engineRecords,
+                    engineDice: gameChanceSession.engineDice,
+                    branchResults: gameChanceSession.branchResults,
+                  }
                 : {}),
               // Keyed on the pin being PRESENT, not on it resolving. A pin the install cannot
               // honour must still fail closed (the context refuses to load and the checks are
@@ -11931,6 +12005,19 @@ export function createGenerationRunner(
                 gmVerbRefusals = verbs.refusals;
                 fullResponse = verbs.content;
               }
+              if (chatMode === "game") {
+                // The rewrite writes rolls of its own, as the draft did: a heal's dice in the story and on the sheet.
+                const session = gameChanceSession ?? createGameTurnChanceSession({ db, chatId: input.chatId });
+                const before = session.diceRolls.length;
+                const rewritten = await runGameTurnChancePass(
+                  fullResponse,
+                  session,
+                  resolveGameTurnPlaceholders,
+                  "placeholder",
+                );
+                fullResponse = rewritten.content;
+                toolDiceRollResults.push(...session.diceRolls.slice(before));
+              }
               contentReplaced = true;
               durationMs = Date.now() - genStartTime;
             }
@@ -11975,9 +12062,36 @@ export function createGenerationRunner(
               turnSheetContext = sheetContext;
               if (sheetContext) {
                 // What the places the party has been in did to it (1.362), applied with the reply's own.
-                const storySheet = fullResponse.trim() ? (await turnStory())?.turn.sheet : "";
+                const thrown = toldRound && fullResponse.trim() ? writeToldRound(toldRound, fullResponse) : undefined;
+                if (thrown) {
+                  fullResponse = thrown.content;
+                  toldItems = thrown.items;
+                  // Whoever a friend's healing got up first has no dying save to make: two failures stood on the sheet of
+                  // somebody who was already back in the fight.
+                  narratedSaves = narratedSaves.filter(({ name }) => !thrown.raised?.includes(name));
+                  gameFightRound = {
+                    ...thrown.shown,
+                    lines: [...narratedSaves.map(({ line }) => line), ...thrown.shown.lines],
+                  };
+                  sheetContext.engineTags = thrown.sheet.match(/\[sheet:[^\]]*\]/gu) ?? [];
+                  contentReplaced = true;
+                }
+                if (narratedSaves.length)
+                  sheetContext.savesFailed = Object.fromEntries(
+                    narratedSaves.map((save) => [normalizeCharacterLookupName(save.name), save.failures]),
+                  );
+                const storySheet = fullResponse.trim()
+                  ? [thrown?.sheet, (await turnStory())?.turn.sheet, ...narratedSaves.map((save) => save.sheet)]
+                      .filter(Boolean)
+                      .join(" ")
+                  : "";
                 if (storySheet) {
                   fullResponse = `${storySheet}\n\n${fullResponse}`;
+                  contentReplaced = true;
+                }
+                const withRolls = tellFoeRolls(fullResponse, foeRolls);
+                if (withRolls !== fullResponse) {
+                  fullResponse = withRolls;
                   contentReplaced = true;
                 }
                 rulesetSheetTurn = applyGameRulesetSheetTurn(
@@ -12003,6 +12117,7 @@ export function createGenerationRunner(
               }
             } catch (err) {
               // The reply is saved as the Game Master wrote it; the commands stay unapplied.
+              if (!rulesetSheetTurn) toldItems = [];
               logger.error(err, "[game/sheet] Could not load the sheet context for chat %s", input.chatId);
             }
           }
@@ -12056,6 +12171,8 @@ export function createGenerationRunner(
               rests: Array<{ who: string; rest: string }>;
               /** The priced materials the turn's casts used up (1.790), taken off what is carried. */
               materials: RulesetMaterialTaken[];
+              /** What a told fight's round left in the items it was fought with. */
+              items: RulesetFightItemChange[];
             };
             /** What a `[loot:]` rolls: the ruleset its tables are in, and the dice's seed. */
             loot?: { definition: RulesetDefinition; seed: number };
@@ -12253,7 +12370,12 @@ export function createGenerationRunner(
           if (
             chatMode === "game" &&
             !input.impersonate &&
-            (tellsInventory || retellsInventoryTurn || ageRoomBag || turnRests.length > 0 || turnMaterials.length > 0)
+            (tellsInventory ||
+              retellsInventoryTurn ||
+              ageRoomBag ||
+              turnRests.length > 0 ||
+              turnMaterials.length > 0 ||
+              toldItems.length > 0)
           ) {
             try {
               const party = inventoryParty;
@@ -12279,7 +12401,7 @@ export function createGenerationRunner(
                 typeof recap?.content === "string" ? recap.content : "",
               );
               const rules =
-                tellsInventory || ageRoomBag || turnRests.length > 0 || turnMaterials.length > 0
+                tellsInventory || ageRoomBag || turnRests.length > 0 || turnMaterials.length > 0 || toldItems.length > 0
                   ? await loadGameInventoryItemBook(
                       db,
                       { metadata: currentMeta, resolved: turnGameRuleset, playerName: personaName || null },
@@ -12314,6 +12436,7 @@ export function createGenerationRunner(
                       seed: rollDieSecurely(2 ** 31 - 1) - 1,
                       rests: turnRests,
                       materials: turnMaterials,
+                      items: toldItems,
                     }
                   : undefined;
               const loot =
@@ -12881,6 +13004,10 @@ export function createGenerationRunner(
               // A weapon, armour piece or accessory the story gave in an MRPG game becomes its MRPG item,
               // keeping the story's name, so the Gear tab can equip it.
               outcome.stacks = marinaraStoryGearStacks(outcome.stacks, acquired, metadata);
+              // What the round took out of an item, before a rest after the fight fills it up again. (One that has left the
+              // bag since has nothing to keep count of.)
+              for (const change of pending.uses?.items ?? [])
+                outcome.stacks = applyRulesetFightItemChanges(outcome.stacks, [change])?.stacks ?? outcome.stacks;
               // The turn's rests bring charges back on top of what its tags did, from the same start.
               if (pending.uses?.rests.length && pending.rules) {
                 outcome.stacks = gameInventoryRestRecharge(
@@ -12973,11 +13100,12 @@ export function createGenerationRunner(
             } else await saveTurnRulesetState(messageId, swipeIndex, tx);
             await saveTurnClock(store, messageId, swipeIndex, tx);
             // The recovery record captures both rows before later generation extras are written.
-            if (toolDiceRollResults.length || gameDiceTurnNotice) {
+            if (toolDiceRollResults.length || gameDiceTurnNotice || gameFightRound) {
               const updated = await store.updateMessageExtraForSwipe(messageId, swipeIndex, {
                 diceRollResults: toolDiceRollResults,
                 diceRollResult: null,
                 ...(gameDiceTurnNotice ? { gameDiceTurn: gameDiceTurnNotice } : {}),
+                ...(gameFightRound ? { gameFightRound } : {}),
               });
               if (!updated) throw new Error("Missing shared Game dice results.");
             }
@@ -13639,6 +13767,8 @@ export function createGenerationRunner(
                 gameDiceTurnNotice,
               );
               if (mergedDiceTurn || input.continueMessageId) extraUpdate.gameDiceTurn = mergedDiceTurn;
+              // (a new version of the reply never keeps the round of the one before)
+              if (gameFightRound || !input.continueMessageId) extraUpdate.gameFightRound = gameFightRound;
             } else if (chatMode === "roleplay" && !input.impersonate) {
               // Roleplay results stay behind their command disclosure.
               extraUpdate.diceRollResult = null;

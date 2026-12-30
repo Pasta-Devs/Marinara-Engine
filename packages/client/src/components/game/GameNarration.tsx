@@ -130,6 +130,7 @@ import { PendingTypingDots } from "../chat/PendingTypingDots";
 import { RateLimitPause } from "../chat/RateLimitPause";
 import { HISTORY_PAGER_BUTTON_CLASS } from "../chat/TranscriptWindowControls";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { fightRoundText, readGameFightRound } from "./fight-round-lines";
 import { formatNarration } from "./game-narration-format";
 import { createNarrationHtmlCache } from "./narration-html-cache";
 import { MessageMemo } from "./message-memo";
@@ -1095,6 +1096,28 @@ function readGameDicePlaceholderRecords(
 ): GameDicePlaceholderRecord[] | null {
   const records = readGameDiceTurnNotice(message)?.placeholders;
   return Array.isArray(records) ? (records as GameDicePlaceholderRecord[]) : null;
+}
+
+const fightRoundId = (messageId: string) => `${messageId}-fight-round`;
+
+/** The rolls of a told fight's round, as one entry after the story of it. */
+function fightRoundSegments(
+  message: NarrationMessage,
+  localizeUi: (key: string, options?: Record<string, unknown>) => string,
+): NarrationSegment[] {
+  const round = readGameFightRound(parseMessageExtraRecord(message.extra));
+  return round
+    ? [
+        {
+          id: fightRoundId(message.id),
+          type: "system",
+          content: fightRoundText(round, localizeUi),
+          sourceMessageId: message.id,
+          sourceSegmentIndex: null,
+          sourceRole: message.role,
+        },
+      ]
+    : [];
 }
 
 /**
@@ -2100,6 +2123,13 @@ export function GameNarration({
         editInfos.push({ messageId: latestAssistant.id, segmentIndex: si });
         sourceMessageIds.push(latestAssistant.id);
       }
+      for (const seg of fightRoundSegments(latestAssistant, localizeUi)) {
+        // (the story box shows only narration and speech)
+        result.push({ ...seg, type: "narration" });
+        origIndices.push(-1);
+        editInfos.push(null); // the Engine's own list
+        sourceMessageIds.push(latestAssistant.id);
+      }
     }
 
     // Append party dialogue lines from party-chat (separate call, still uses partyDialogue prop)
@@ -2265,6 +2295,7 @@ export function GameNarration({
     segmentEdits,
     segmentDeletes,
     sourceMessagesById,
+    localizeUi,
   ]);
 
   // Fast O(1) segment-id → index lookup, rebuilt only when `segments` changes.
@@ -2450,7 +2481,9 @@ export function GameNarration({
   const activeTranslationSource = activeSourceMessageId ? translationSources[activeSourceMessageId] : undefined;
   const activeIsTranslating = activeSourceMessageId ? !!translating[activeSourceMessageId] : false;
   const activeSourceSegmentIndex = active?.sourceSegmentIndex ?? 0;
-  const activeTranslatedSegmentText = activeSourceMessage
+  // (the list of a round's rolls is no part of the translated story)
+  const activeIsStory = !!activeSourceMessage && active?.id !== fightRoundId(activeSourceMessage.id);
+  const activeTranslatedSegmentText = activeIsStory
     ? getGameTranslatedSegmentText(
         activeSourceMessage,
         activeTranslatedText,
@@ -3137,6 +3170,7 @@ export function GameNarration({
         if (isDeletedSegment(segmentDeletes, msg.id, si)) continue;
         visibleSegs.push(withSegmentSource(segs[si]!, msg.id, si, msg.role));
       }
+      visibleSegs.push(...fightRoundSegments(msg, localizeUi));
       return prepareEntry(msg, visibleSegs);
     };
 
@@ -3210,6 +3244,9 @@ export function GameNarration({
           if (isDeletedSegment(segmentDeletes, msg.id, si)) continue;
           currentSegs.push(withSegmentSource(allSegs[si]!, msg.id, si, msg.role));
         }
+        // (once the story of it is read)
+        const roundAt = segments.findIndex(({ id }) => id === fightRoundId(msg.id));
+        if (roundAt >= 0 && roundAt <= activeIndex) currentSegs.push(...fightRoundSegments(msg, localizeUi));
         const entry = prepareEntry(msg, currentSegs);
         if (entry) entries.push(entry);
         continue;

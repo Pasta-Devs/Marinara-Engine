@@ -71,6 +71,7 @@ import {
   diceAsk,
   inferRulesetCheckWho,
   isResolvableSkillCheckRequest,
+  fillRulesetDifficulty,
   readRulesetDifficulty,
   loadSkillCheckModifierContext,
   resolveSkillCheckWithContext,
@@ -149,6 +150,8 @@ export interface GameTurnChanceSession {
   /** The faces those records' dice showed, exactly as this arm put them among the dice thrown this
    *  turn (`issuedD20s`), so the tag pass can take them back out without reading the records. */
   readonly engineDice: number[];
+  /** Those checks themselves: an attack rolled for a branch shoots its arrow like any other. */
+  readonly branchResults: SkillCheckResult[];
 }
 
 export interface GameTurnChanceSessionOptions {
@@ -201,6 +204,7 @@ export function createGameTurnChanceSession(options: GameTurnChanceSessionOption
     issuedD20s: options.playerD20s ? [...options.playerD20s] : null,
     engineRecords: new Map(),
     engineDice: [],
+    branchResults: [],
   };
 }
 
@@ -293,7 +297,7 @@ export function planGameTurnBranches(content: string, blocks: GameBranchBlock[])
     } else if (!span) {
       matchRefusal = "unmatched-label";
     } else {
-      const tag = parseSkillCheckTagBody(span.body);
+      const tag = parseSkillCheckTagBody(span.body, { bare: true });
       const request: SkillCheckRequest | null =
         tag && !tag.resolvedResult && isEngineRollableSkillCheckTag(tag)
           ? {
@@ -316,11 +320,9 @@ export function planGameTurnBranches(content: string, blocks: GameBranchBlock[])
               ...diceAsk(tag),
             }
           : null;
-      // A difficulty named only by its ladder step is read when the sheet is, below, because that is
-      // when the ruleset is in hand; until then it is plannable on the strength of the name alone.
-      const plannable =
-        request && (request.dc === undefined ? !!request.difficulty : isResolvableSkillCheckRequest(request));
-      if (request && plannable) check = { ...span, request };
+      // Its difficulty is read below, once the ruleset is in hand: a ladder step's name, a number only that ruleset's
+      // checks may have, or none at all.
+      if (request) check = { ...span, request };
       else matchRefusal = "unrollable-check";
     }
     return { block, check, refusal: block.refusal ?? matchRefusal };
@@ -369,13 +371,13 @@ export async function resolveGameTurnBranches(
       const inferredWho =
         context.ruleset && !asked.who ? inferRulesetCheckWho(context.ruleset, content, plan.check) : undefined;
       if (inferredWho) asked = { ...asked, who: inferredWho };
-      const request = readRulesetDifficulty(asked, definition);
+      const request = fillRulesetDifficulty(context.ruleset, readRulesetDifficulty(asked, definition));
       // Only a named difficulty is read here; a check that wrote its own number was bounded above.
       // A push (1.826) has no earlier reply to take its roll from here, whoever it names.
       const branchPush = !!context.ruleset && !!request.push && rulesetDeclaresPush(context.ruleset.definition);
       const groupRollers =
         context.ruleset && !branchPush ? rulesetGroupCheckRollers(context.ruleset, request.who) : undefined;
-      if (plan.check.request.dc === undefined && !isResolvableSkillCheckRequest(request, definition)) {
+      if (!isResolvableSkillCheckRequest(request, definition)) {
         refusal = "unrollable-check";
       } else if (groupRollers) {
         // Everyone in the party rolls, and the half is the party's: at least half of them passed.
@@ -439,6 +441,9 @@ export async function resolveGameTurnBranches(
         // cannot show.
         result = resolveSkillCheckWithContext(context, request, () => session.roll(20), undefined, session);
         outcome = result.success;
+        // (its check stands outside the block, so its record stays, and is rolled no second time, whatever becomes of the
+        // block's text)
+        session.branchResults.push(result);
         // The record this writes is the Engine's own, so the tag pass after this one must vouch for it.
         if (session.issuedD20s && result.resolution === "sum") {
           session.engineDice.push(...result.rolls);
@@ -449,8 +454,18 @@ export async function resolveGameTurnBranches(
       }
     }
 
-    const half = refusal === null && outcome !== null ? selectGameBranchHalf(plan.block, outcome) : null;
-    if (half) {
+    // A block with one passage is kept when that is the one that happened: a hit whose miss was left out lost its text.
+    // With the other outcome the roll stands, and there was no text to lose.
+    const oneSided = refusal === "missing-half" && outcome !== null;
+    const half =
+      (refusal === null || oneSided) && outcome !== null
+        ? selectGameBranchHalf(
+            oneSided ? { ...plan.block, refusal: null } : plan.block,
+            outcome,
+            !!result?.criticalSuccess,
+          )
+        : null;
+    if (half?.text) {
       edits.push({ start: plan.block.start, end: plan.block.end, replacement: half.text });
       session.ledger.push({ stage: "branch", outcome: "resolved", span: plan.block.raw.slice(0, LOGGED_SPAN_MAX) });
       continue;
@@ -463,7 +478,11 @@ export async function resolveGameTurnBranches(
       end: plan.block.end,
       replacement: plan.block.innerCheckTags.join(" "),
     });
-    session.ledger.push({ stage: "branch", outcome: "unreadable", span: plan.block.raw.slice(0, LOGGED_SPAN_MAX) });
+    session.ledger.push({
+      stage: "branch",
+      outcome: oneSided ? "resolved" : "unreadable",
+      span: plan.block.raw.slice(0, LOGGED_SPAN_MAX),
+    });
     logger.warn(
       "[game/one-request-dice] Refused a branch block in chat %s: %s (%s)%s",
       session.chatId,

@@ -6,6 +6,8 @@ import type {
   ProfessorMariContextResource,
   ProfessorMariEntryPoint,
 } from "@marinara-engine/shared";
+import { fieldLabel } from "../../lib/mari-edit-diff";
+import { mariFieldDraft } from "../../lib/mari-editor-fields";
 import { requestProfessorMariOpen } from "../../lib/professor-mari-open";
 import { suggestMariAction, type MariFieldInput } from "../../lib/mari-field-suggestions";
 
@@ -55,12 +57,15 @@ export function MariContextChip({
   // Two buttons: "Ask Professor Mari" always keeps its name and opens her with an empty box; the
   // suggestion for the field being edited ("Tighten this") sits beside it and fills her box with it.
   const open = (withSuggestion: boolean) => {
+    // Her offer is about the text as it is typed now, which the saved card may not have yet.
+    const draft = field ? mariFieldDraft(field, value, null, null) : null;
     const context: ProfessorMariAskContext = {
       source: entryPoint,
       capability: withSuggestion ? (suggestion?.capability ?? "explain") : "explain",
       query: withSuggestion ? suggestion?.draft : undefined,
       resource,
-      field,
+      ...(field ? { field: fieldLabel(field), fieldId: field } : {}),
+      ...(draft ? { fieldDraft: { value: draft.value } } : {}),
     };
     requestProfessorMariOpen({
       destination: "omnibar",

@@ -49,7 +49,7 @@ The Game Master changes a sheet with `[sheet: who="Name" op="…"]`. The operati
 
 ## A fight, end to end
 
-With **Combat preference** on **Narrated**, the Game Master tells the fight in the story and none of the code below runs. Any other fight is played in one of three styles, chosen by the ruleset and the game's **Combat preference**:
+With **Combat preference** on **Narrated**, the Game Master tells the fight in the story and none of the code below runs. With a ruleset that has a `combat` block, `narrated-round.service.ts` rolls each round first and writes the damage on the sheets. Any other fight is played in one of three styles, chosen by the ruleset and the game's **Combat preference**:
 
 | Ruleset | Style | Server |
 | --- | --- | --- |

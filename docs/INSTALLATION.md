@@ -54,7 +54,7 @@ The [Android app](installation/android-app.md) and the [iPhone and iPad app](ins
 
 ## After you install
 
-Read [Getting Started with Marinara Engine](home/welcome.md) to add a connection, make or import a character and start a chat. To update later, see [Upgrading Marinara Engine](UPGRADING.md).
+Read [Getting Started with Marinara Engine](home/welcome.md) to add a connection, make or import a character and start a chat. To update later, see [Upgrading Marinara Engine](UPGRADING.md). To try a pre-release version such as **Staging/UAT** or **ui/kolacheee**, see [Release channels](installation/release-channels.md).
 
 ## Related guides
 

@@ -100,7 +100,7 @@ export function formatSkillCheckResultSummary(result: SkillCheckResult): string 
     ? ` ${result.dark} ${result.darkLabel ?? "dark"} ${result.dark === 1 ? "die" : "dice"} (the last ${result.dark === 1 ? "one" : result.dark})${result.darkHighest ? `; a ${result.darkLabel ?? "dark"} die rolled highest` : ""}.`
     : "";
   // A roll at most a target (1.139) says so, because "DC 45" would read as needing 45 or more.
-  const needed = result.against === "at-most" ? `at most ${result.dc}` : `DC ${result.dc}`;
+  const needed = result.against === "at-most" ? `at most ${result.dc}` : `${result.dcLabel ?? "DC"} ${result.dc}`;
   // Two named dice (1.821), said only where the record carries them.
   const duality = result.duality
     ? result.duality === "tie"
@@ -139,12 +139,16 @@ export function formatSkillCheckResultSummary(result: SkillCheckResult): string 
   const shift = result.shift
     ? ` Moved ${Math.abs(result.shift)} ${Math.abs(result.shift) === 1 ? "band" : "bands"} ${result.shift > 0 ? "better" : "worse"}.`
     : "";
-  return `${result.skill} check (${needed}): ${arithmetic}. ${getSkillCheckOutcomeLabel(result)}.${complication}${unmodified}${exact}${highest}${dark}${result.darkOutcome === "light" ? " Only light dice decide the outcome." : ""}${duality}${hunger}${groups}${pushed}${plot}${shift}`;
+  return `${result.skill} check (${needed}): ${arithmetic}. ${getSkillCheckOutcomeLabel(result)}.${complication}${unmodified}${exact}${highest}${dark}${result.darkOutcome === "light" ? " Only light dice decide the outcome." : ""}${duality}${hunger}${groups}${pushed}${plot}${shift}${result.damage ? ` Damage: ${result.damage}.` : ""}`;
 }
 
 function serializeSkillCheckAttribute(value: string): string {
   return value.replace(/["\r\n]/g, "'").trim();
 }
+
+/** The same without the brackets that would end the tag: a sheet's own words may hold them. */
+const serializeSheetWords = (value: string, most: number) =>
+  serializeSkillCheckAttribute(value.replace(/[[\]]/g, "")).slice(0, most);
 
 /**
  * The request half of a check tag, with no numbers claimed for it.
@@ -228,6 +232,10 @@ export interface SkillCheckTagExtras {
   /** `against="at-most"` and `tens="+1"` — a roll read against the sheet's number (1.139). */
   against?: "at-most" | "at-least";
   tens?: number;
+  /** `dcLabel="Armor Class"`, on the record of an attack: what its number is. */
+  dcLabel?: string;
+  /** `damage="8 slashing (1d8+3)"`, on the record of an attack that hit. */
+  damage?: string;
   upgrade?: number;
   setback?: number;
   upgradeOwn?: number;
@@ -340,6 +348,8 @@ function serializeSkillCheckExtras(extras: SkillCheckTagExtras | undefined): str
       ).replace(/'/g, "%27")}"`,
     );
   }
+  if (extras.damage) parts.push(`damage="${serializeSheetWords(extras.damage, 80)}"`);
+  if (extras.dcLabel) parts.push(`dcLabel="${serializeSheetWords(extras.dcLabel, 40)}"`);
   if (extras.against) parts.push(`against="${extras.against}"`);
   if (extras.tens != null && Number.isInteger(extras.tens) && extras.tens !== 0) {
     parts.push(`tens="${extras.tens > 0 ? "+" : ""}${extras.tens}"`);
@@ -449,6 +459,8 @@ export function serializeResolvedSkillCheckTag(result: SkillCheckResult, extras?
       : {}),
     ...(result.against ? { against: result.against } : {}),
     ...(result.tens ? { tens: result.tens } : {}),
+    ...(result.damage ? { damage: result.damage } : {}),
+    ...(result.dcLabel ? { dcLabel: result.dcLabel } : {}),
     ...(result.highest ? { highest: result.highest, ...(result.zeroDice ? { zeroDice: true } : {}) } : {}),
     ...(result.darkOutcome ? { darkOutcome: result.darkOutcome } : {}),
     ...(result.duality ? { duality: result.duality } : {}),

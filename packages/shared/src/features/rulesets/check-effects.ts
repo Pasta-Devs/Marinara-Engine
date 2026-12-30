@@ -370,6 +370,20 @@ export function rulesetTierAddsProficiency(definition: RulesetDefinition, tier: 
   return !!found && found.multiplier >= 1;
 }
 
+/** What a modifier to attacks may say and still apply to any attack the story rolls. */
+const TOLD_ATTACK_KEYS: ReadonlySet<string> = new Set([
+  "$comment",
+  "add",
+  "attacks",
+  "dice",
+  "flat",
+  "kind",
+  "label",
+  "minus",
+  "mode",
+  "to",
+]);
+
 /**
  * What changes this check or save. A check reads the check effects and the modifiers to checks, a save
  * the save effects, the modifiers to saves and the saves failed. Something narrowed to some skills
@@ -386,6 +400,9 @@ export function rulesetCheckEffects(
   /** What the save is made against, where the Engine knows (1.364): a modifier narrowed with `against`
    *  applies outside a fight too when it matches. */
   against?: RulesetSaveAgainst,
+  /** An attack told in the story and rolled like a check, with a weapon or a spell: only what changes such attacks
+   *  counts. */
+  attack?: "weapon" | "spell",
 ): RulesetCheckEffects {
   const found: RulesetCheckEffects = { modifiers: [], advantage: [], disadvantage: [], fails: [] };
   const lean = (side: "advantage" | "disadvantage", from: string) => {
@@ -404,6 +421,19 @@ export function rulesetCheckEffects(
     !narrowed || (id !== undefined && narrowed.includes(id));
   for (const source of sources) {
     const effects = source.effects ?? [];
+    if (attack) {
+      if (effects.includes("own-attacks-advantage")) lean("advantage", source.name);
+      if (effects.includes("own-attacks-disadvantage")) lean("disadvantage", source.name);
+      for (const modifier of source.modifiers ?? []) {
+        // Narrowed to a kind of blow, a target or a distance, it is for the Game Master to weigh.
+        if (modifier.to !== "attacks" || ![undefined, "any", attack].includes(modifier.attacks)) continue;
+        if (Object.keys(modifier).some((key) => !TOLD_ATTACK_KEYS.has(key))) continue;
+        if (modifier.mode) lean(modifier.mode, source.name);
+        if (modifier.flat !== undefined || modifier.dice !== undefined || modifier.add !== undefined)
+          found.modifiers.push({ from: source.name, modifier });
+      }
+      continue;
+    }
     if (save !== undefined) {
       if (source.failsSaves?.includes(save) && !found.fails.includes(source.name)) found.fails.push(source.name);
       if (about(source.saves, save)) {

@@ -93,6 +93,7 @@ const DOC_ORDER: Record<string, string[]> = {
     "android-app.md",
     "iphone-app.md",
     "containers.md",
+    "release-channels.md",
     "ios-pwa.md",
     "windows.md",
     "macos-linux.md",

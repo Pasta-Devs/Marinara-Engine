@@ -10,7 +10,7 @@ A number in brackets after a key, such as (1.135), is the Capability API minor t
 
 Two terms are easy to mix up:
 
-- **Turn-based** and **Tactical** are _combat styles_: a menu battle with front and back rows, or a battle on a board. Any game, with or without a ruleset, plays one of them. In a ruleset file, the Turn-based style's id is `classic`. The third style, **Narrated**, has no battle screen: the Game Master narrates the fight, and no rules resolve it.
+- **Turn-based** and **Tactical** are _combat styles_: a menu battle with front and back rows, or a battle on a board. Any game, with or without a ruleset, plays one of them. In a ruleset file, the Turn-based style's id is `classic`. The third style, **Narrated**, has no battle screen: the Game Master narrates the fight. With a ruleset that has rules for fights (`combat`), Marinara still rolls the party's attacks from their sheets, chooses what each enemy does, and writes damage on the sheets.
 - **Marinara's own rules** are what a game uses when it has no ruleset. A ruleset replaces them.
 
 ## Anatomy of a ruleset

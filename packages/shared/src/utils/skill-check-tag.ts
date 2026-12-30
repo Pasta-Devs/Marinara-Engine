@@ -376,7 +376,11 @@ function readSymbolRecord(values: Map<string, string>) {
  * roll: only `isEngineRollableSkillCheckTag` says whether the engine implements
  * the system the tag names.
  */
-export function parseSkillCheckTagBody(body: string): SkillCheckTag | null {
+export function parseSkillCheckTagBody(
+  body: string,
+  /** `bare`: also reads an ask that names no difficulty at all, for a caller that fills in the ruleset's own. */
+  { bare = false }: { bare?: boolean } = {},
+): SkillCheckTag | null {
   // `key = "value"` with any amount of space, a newline included, around the `=`. Spacing must not
   // decide which attributes a tag carries: with a spaced `dice =` unread, a declared pool looks
   // like a sparse d20 request and the engine answers it with a d20. The server's other check reader
@@ -404,7 +408,7 @@ export function parseSkillCheckTagBody(body: string): SkillCheckTag | null {
   const difficulty = values.get("difficulty")?.trim().slice(0, 80);
   // A push (1.826) may name no difficulty at all: it is the one of the roll it pushes.
   const pushAsk = values.get("push")?.trim().toLowerCase() === "true";
-  if (!skill || (Number.isNaN(dc) && !difficulty && !pushAsk)) return null;
+  if (!skill || (Number.isNaN(dc) && !difficulty && !pushAsk && !bare)) return null;
 
   const tag: SkillCheckTag = { skill, ...(Number.isNaN(dc) ? {} : { dc }), ...(difficulty ? { difficulty } : {}) };
   const modeValue = values.get("mode")?.trim().toLowerCase();
@@ -624,6 +628,8 @@ export function parseSkillCheckTagBody(body: string): SkillCheckTag | null {
       : {}),
     ...(againstValue ? { against: againstValue } : {}),
     ...(Number.isInteger(tensCount) && tensCount !== 0 && Math.abs(tensCount) <= 3 ? { tens: tensCount } : {}),
+    ...(values.get("damage")?.trim() ? { damage: values.get("damage")!.trim().slice(0, 80) } : {}),
+    ...(values.get("dclabel")?.trim() ? { dcLabel: values.get("dclabel")!.trim().slice(0, 40) } : {}),
     ...(Number.isInteger(darkCount) && darkCount > 0 && darkCount <= 10
       ? { dark: darkCount, ...(darkLabel ? { darkLabel } : {}), ...(darkHighest ? { darkHighest: true } : {}) }
       : {}),

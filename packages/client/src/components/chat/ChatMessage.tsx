@@ -6123,6 +6123,7 @@ export const ChatMessage = memo(function ChatMessage({
             open={showGenerationReplay}
             replay={generationReplay}
             message={message}
+            guideTargets={aiVisibilityCharacters}
             onClose={() => setShowGenerationReplay(false)}
           />
         )}
@@ -6661,6 +6662,7 @@ export const ChatMessage = memo(function ChatMessage({
           open={showGenerationReplay}
           replay={generationReplay}
           message={message}
+          guideTargets={aiVisibilityCharacters}
           onClose={() => setShowGenerationReplay(false)}
         />
       )}

@@ -64,7 +64,7 @@ The launcher updates Marinara when you start it.
 
 The launcher fetches the latest code, reinstalls what changed, rebuilds and starts the new version. If you changed the code yourself, it sets your changes aside and puts them back after the update. If it cannot, it keeps your current version and prints a note. It copies your data before it updates, and it skips an update that would install a version too old to read your data (see [Downgrading to an older version](#downgrading-to-an-older-version)). The copy leaves out your automatic backups (the `marinara-automatic-backup` zip files in the `backups/` folder inside the data folder). Other backups in that folder are still copied.
 
-To skip the update once, run `start.bat --skip-update`. To keep your installed version across launches, set `AUTO_UPDATE_ENABLED=false` in the project `.env`. This turns off only automatic updates. Manual commands and **Settings → Advanced → updates → Check for updates** still work.
+To skip the update once, run `start.bat --skip-update`. To keep your installed version across launches, set `AUTO_UPDATE_ENABLED=false` in the project `.env`. This turns off only automatic updates. Manual commands and **Settings → Advanced → Updates → Check for updates** still work.
 
 If the launcher says Node.js is too old, install Node.js 24 LTS (Long Term Support, the recommended stable release), then start Marinara again. You can also download the newest installer from the GitHub Releases page and run it.
 
@@ -166,7 +166,7 @@ The apps copy your data. Your existing install stays as it is, so you can go bac
 An install on version 3.0 keeps working, but it gets no later versions.
 
 - The launcher prints a notice in the terminal at each start. It says where to get the app and links to this section.
-- In Marinara, the owner sees the **Marinara Engine is an app now** banner and can dismiss it. **Settings → Advanced → updates** keeps links to the app and to this section.
+- In Marinara, the owner sees the **Marinara Engine is an app now** banner and can dismiss it. **Settings → Advanced → Updates** keeps links to the app and to this section.
 - When a newer version no longer has your launcher, the launcher does not update. It starts the version you have. **Check for updates** still shows the newer version, but it says "No further updates for this way of installing" in place of **Apply update**.
 
 ### From the Windows installer or a launcher to the desktop app
@@ -214,7 +214,7 @@ Marinara can check GitHub for a newer version. Some installs can also apply the 
 - **ui/kolacheee:** kolacheee's alternative UI/UX branch, with the layout these guides describe. It receives daily staging updates and may contain some differences of its own. Back up your app data first: once it upgrades your data, **Latest stable** may not be able to read it until the next release. Git installs (Windows, macOS, Linux and Termux) can switch to it here.
 - Other pre-release branches show up here too when the Marinara team lists them, each with its own warning. The list is `release-channels.json` in the repository. Container installs show only Latest stable and Staging/UAT, because only those two have images.
 
-The desktop app has its own **Release channel** picker. See [Switch to a pre-release channel](installation/desktop-app.md#switch-to-a-pre-release-channel).
+The desktop app has its own **Release channel** picker. See [Switch to a pre-release channel](installation/desktop-app.md#switch-to-a-pre-release-channel). For every kind of install, including the phone apps and Git commands, see [Release channels](installation/release-channels.md).
 
 When you pick a different channel in a browser on the server's own computer, the update button reads **Switch to** followed by the channel name. It works even when ordinary in-app updates are off, and shows **Switching…** while it runs. Remote devices cannot do this unless they meet the **Apply update** conditions below.
 

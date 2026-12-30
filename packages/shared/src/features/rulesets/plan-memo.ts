@@ -86,10 +86,30 @@ const CONTENT_MEMO_SIZE = 400;
 const freezes =
   (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.MARINARA_MEMO_FREEZE === "1";
 
+/** Builds that nothing writes into any more, by a short name that equal ones share. */
+const keptBuilds = new WeakMap<object, string>();
+const buildNames = new Map<string, string>();
+let buildCount = 0;
+
+/** Marks a sheet's build as one that is only read from here on, so that `rulesetContentMemo` need not read it through. */
+export function rulesetKeptBuild<T extends object>(build: T): T {
+  if (keptBuilds.has(build)) return build;
+  const content = JSON.stringify(build);
+  let name = buildNames.get(content);
+  if (!name) {
+    if (buildNames.size >= 200) buildNames.clear();
+    buildCount += 1;
+    buildNames.set(content, (name = `\u0000build ${buildCount}`));
+  }
+  keptBuilds.set(build, name);
+  if (freezes) deepFreeze(build);
+  return build;
+}
+
 export function rulesetContentMemo<T>(owner: object, name: string, parts: readonly unknown[], make: () => T): T {
   let key: string;
   try {
-    key = `${name}\u0000${JSON.stringify(parts)}`;
+    key = `${name}\u0000${JSON.stringify(parts.map((part) => (part && keptBuilds.get(part as object)) ?? part))}`;
   } catch {
     return make();
   }

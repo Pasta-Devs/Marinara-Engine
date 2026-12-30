@@ -36,6 +36,10 @@ export interface ParsedSheetCommandTag {
    *  left out of `op`. Only the ruleset says whether that condition takes one (1.860), so whoever applies it
    *  judges. */
   badValue?: string;
+  /** Who or what did this harm, as the Game Master names it: told to the player beside the wound, never read by a rule. */
+  from?: string;
+  /** What the Engine's own dying save came to, told to the player beside what it changed. */
+  thrown?: number;
 }
 
 /** Longest name a `who=` may carry, the same ceiling the check tag uses. */
@@ -105,6 +109,10 @@ export function parseSheetCommandTagBody(body: string): ParsedSheetCommandTag {
   };
   const name = readOpName(values.get("op"));
   if (!name) return parsed;
+  const from = name === "damage" ? values.get("from")?.trim().slice(0, MAX_WHO_LENGTH) : undefined;
+  if (from) parsed.from = from;
+  const thrown = name === "track" || name === "restore" ? readInteger(values.get("thrown")) : null;
+  if (thrown !== null) parsed.thrown = thrown;
 
   if (name === "spend" || name === "restore" || name === "damage" || name === "temp") {
     const amount = readInteger(values.get("amount"));
@@ -344,7 +352,15 @@ export type SheetCommandTagOutcome = { ok: true; now: string } | { ok: false; re
  *  Engine read and did, never spliced out of what the model wrote — so a forged `result=` cannot
  *  survive a round trip, and an unreadable body keeps only a sanitized copy of itself. */
 export function serializeSheetCommandTag(
-  input: { sheet?: string; who?: string; op: RulesetSheetOp | null; raw: string; badValue?: string },
+  input: {
+    sheet?: string;
+    who?: string;
+    op: RulesetSheetOp | null;
+    raw: string;
+    badValue?: string;
+    from?: string;
+    thrown?: number;
+  },
   outcome: SheetCommandTagOutcome,
 ): string {
   const parts: string[] = [];
@@ -358,6 +374,7 @@ export function serializeSheetCommandTag(
   } else {
     if (input.who) attribute("who", input.who);
     attribute("op", op.op);
+    if (op.op === "damage" && input.from) attribute("from", input.from);
     if (op.op === "damage" && "track" in op) {
       attribute("track", op.track);
       if (op.kind) attribute("kind", op.kind);
@@ -421,6 +438,7 @@ export function serializeSheetCommandTag(
         attribute("recover", op.recover.map((entry) => `${entry.pool}:${entry.count}`).join(", "));
     }
   }
+  if ((op?.op === "track" || op?.op === "restore") && input.thrown !== undefined) attribute("thrown", input.thrown);
   if (outcome.ok) {
     attribute("result", "ok");
     attribute("now", outcome.now, SHEET_COMMAND_NOW_MAX_LENGTH);
@@ -445,6 +463,10 @@ export interface ResolvedSheetCommandTag {
   ok: boolean;
   reason?: string;
   now?: string;
+  /** What harm or healing it was, for a client that tells the player of it. */
+  change?: { op: "damage" | "restore"; amount: number; of: string; kind?: string; from?: string };
+  /** What the Engine's own dying save came to, and what it changed. */
+  save?: { roll: number; of: string };
   /** One line a client can show as-is. */
   summary: string;
 }
@@ -479,12 +501,21 @@ export function readResolvedSheetCommandTags(text: string): ResolvedSheetCommand
       values.get("rest") ??
       (name === "pass" ? values.get("days") : undefined);
     const head = [sheet === "party" ? "party" : who, name ?? "sheet", target].filter(Boolean).join(" ");
+    const amount = readInteger(values.get("amount"));
+    const of = values.get("pool") ?? values.get("track");
+    const kind = values.get("kind")?.trim();
+    const from = values.get("from")?.trim();
+    const thrown = readInteger(values.get("thrown"));
     found.push({
       ...(sheet !== undefined ? { sheet } : {}),
       ...(who ? { who } : {}),
       ok: result === "ok",
       ...(reason ? { reason } : {}),
       ...(now ? { now } : {}),
+      ...(result === "ok" && thrown !== null && of ? { save: { roll: thrown, of } } : {}),
+      ...(result === "ok" && (name === "damage" || name === "restore") && amount !== null && of
+        ? { change: { op: name, amount, of, ...(kind ? { kind } : {}), ...(from ? { from } : {}) } }
+        : {}),
       summary: result === "ok" ? `${head}${now ? ` -> ${now}` : ""}` : `${head} refused${reason ? ` (${reason})` : ""}`,
     });
   }

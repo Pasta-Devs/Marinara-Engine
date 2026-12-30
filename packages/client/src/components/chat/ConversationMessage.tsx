@@ -88,6 +88,7 @@ import { useChatStore } from "../../stores/chat.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { resolveMessageReasoningDisplay } from "../../lib/message-reasoning";
+import { hasPartBySomeoneElse } from "../../lib/message-speaker";
 import {
   findRetargetableUserReaction,
   removeCharacterReaction,
@@ -1294,6 +1295,11 @@ export const ConversationMessage = memo(function ConversationMessage({
           open={showGenerationReplay}
           replay={generationReplay}
           message={message}
+          guideTargets={
+            charIdByName && hasPartBySomeoneElse(message.content, message.characterId, charIdByName)
+              ? undefined
+              : speakerCharacters
+          }
           onClose={() => setShowGenerationReplay(false)}
         />
       )}

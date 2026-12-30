@@ -11939,7 +11939,7 @@ const RULESET_EDGE_SAID: Record<RulesetBlowEdge["way"], (type: string, target: s
 const RULESET_SUGGESTION_COUNT = 3;
 
 /** Why the Engine would pick this, in a few words: the biggest parts of its score, largest first. */
-function rulesetSuggestionReason(
+export function rulesetSuggestionReason(
   encounter: RulesetEncounterState,
   candidate: CombatAiCandidate<RulesetCandidate>,
   parts: CombatAiScoreParts,

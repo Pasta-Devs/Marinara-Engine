@@ -142,7 +142,7 @@ The `.deb` install cannot replace itself, and neither can an AppImage in a folde
 
 The app comes with **Latest stable**, the newest release. You can switch it to a pre-release branch, such as **Staging/UAT** or **ui/kolacheee**, to try new features before they are released. Pre-release builds may be unfinished.
 
-1. Open **Settings → Advanced → updates** and find **Release channel**.
+1. Open **Settings → Advanced → Updates** and find **Release channel**.
 2. Pick a channel. The line below it says what that channel is.
 3. Click **Switch channel**, then **Accept** in the app's question.
 4. Click **Restart now**, or **Later** to switch the next time you start the app.
