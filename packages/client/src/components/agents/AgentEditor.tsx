@@ -98,6 +98,7 @@ import {
 } from "../../hooks/use-knowledge-sources";
 import { cn } from "../../lib/utils";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { Input, Textarea } from "../ui/Input";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { Select } from "../ui/Select";
 import { formatEstimatedTokens } from "../../lib/character-token-count";
@@ -3207,7 +3208,7 @@ export function AgentEditor() {
                       </span>
                       <MariFieldReviewProvider value={mariReview.value}>
                         <MariFieldReview field="description">
-                          <input
+                          <Input
                             value={localDescription}
                             aria-labelledby={descriptionLabelId}
                             onChange={(e) => {
@@ -3218,7 +3219,7 @@ export function AgentEditor() {
                               "description",
                               localizeUi("chat.settings.inlineEditor.fields.description"),
                             )}
-                            className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                            className="w-full"
                             placeholder={localizeUi("ui.agents.agenteditor.whatDoesThisAgentDo")}
                           />
                         </MariFieldReview>
@@ -3228,13 +3229,13 @@ export function AgentEditor() {
                       <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                         {localizeUi("ui.agents.agenteditor.author")}
                       </span>
-                      <input
+                      <Input
                         value={localAuthor}
                         onChange={(e) => {
                           setLocalAuthor(e.target.value);
                           markDirty();
                         }}
-                        className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                        className="w-full"
                         placeholder={localizeUi("ui.agents.agenteditor.yourName")}
                       />
                     </label>
@@ -3278,7 +3279,7 @@ export function AgentEditor() {
                     <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                       {localizeUi("ui.agents.agenteditor.bannedWords")} {localizeUi("ui.agents.agenteditor.banned")}
                     </span>
-                    <textarea
+                    <Textarea
                       value={localProseGuardianBanned}
                       onChange={(e) => {
                         setLocalProseGuardianBanned(e.target.value);
@@ -3286,14 +3287,14 @@ export function AgentEditor() {
                       }}
                       placeholder={DEFAULT_PROSE_GUARDIAN_BANNED_WORDS}
                       rows={3}
-                      className="min-h-[5.5rem] resize-y rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                      className="w-full"
                     />
                   </label>
                   <label className="flex flex-col gap-1.5">
                     <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                       {localizeUi("ui.agents.agenteditor.preferInWriting")} {localizeUi("ui.agents.agenteditor.prefer")}
                     </span>
-                    <textarea
+                    <Textarea
                       value={localProseGuardianPrefer}
                       onChange={(e) => {
                         setLocalProseGuardianPrefer(e.target.value);
@@ -3301,7 +3302,7 @@ export function AgentEditor() {
                       }}
                       placeholder={localizeUi("ui.agents.agenteditor.optionalStyleNotesPhrasesOrAuthorialPreferences")}
                       rows={3}
-                      className="min-h-[5.5rem] resize-y rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                      className="w-full"
                     />
                   </label>
                 </div>
@@ -3309,7 +3310,7 @@ export function AgentEditor() {
                   <span className="text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                     {localizeUi("ui.agents.agenteditor.removeFromWriting")} {localizeUi("ui.agents.agenteditor.avoid")}
                   </span>
-                  <textarea
+                  <Textarea
                     value={localProseGuardianAvoid}
                     onChange={(e) => {
                       setLocalProseGuardianAvoid(e.target.value);
@@ -3317,7 +3318,7 @@ export function AgentEditor() {
                     }}
                     placeholder={DEFAULT_PROSE_GUARDIAN_AVOID}
                     rows={4}
-                    className="min-h-[6.5rem] resize-y rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                    className="w-full"
                   />
                 </label>
                 <EditorSwitchRow
@@ -3430,7 +3431,7 @@ export function AgentEditor() {
                     <label className="block text-[0.6875rem] font-medium text-white/60 mb-1">
                       {localizeUi("ui.agents.agenteditor.spotifyClientId")}
                     </label>
-                    <input
+                    <Input
                       type="text"
                       value={localSpotifyClientId}
                       onChange={(e) => {
@@ -3438,7 +3439,7 @@ export function AgentEditor() {
                         markDirty();
                       }}
                       placeholder={localizeUi("ui.agents.agenteditor.pasteYourSpotifyAppClientId")}
-                      className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-white placeholder-white/30 outline-none focus:border-green-500/50 focus:ring-1 focus:ring-green-500/20 font-mono"
+                      className="w-full"
                     />
                   </div>
 
@@ -3616,7 +3617,7 @@ export function AgentEditor() {
                             <code className="text-white/50">127.0.0.1</code>{" "}
                             {localizeUi("ui.agents.agenteditor.orHttpsCallbacksCopyTheFullUrlFromThe")}
                           </p>
-                          <textarea
+                          <Textarea
                             value={spotifyPasteValue}
                             onChange={(e) => {
                               setSpotifyPasteValue(e.target.value);
@@ -3624,7 +3625,7 @@ export function AgentEditor() {
                             }}
                             rows={3}
                             placeholder={localizeUi("ui.agents.agenteditor.http1270017860ApiSpotifyCallback")}
-                            className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[0.6875rem] text-white placeholder-white/20 outline-none focus:border-green-500/50 focus:ring-1 focus:ring-green-500/20 font-mono"
+                            className="w-full"
                           />
                           {spotifyPasteError && <p className="text-red-400/80 text-[0.625rem]">{spotifyPasteError}</p>}
                           <button
@@ -3759,7 +3760,7 @@ export function AgentEditor() {
                     <label className="block text-[0.6875rem] font-medium text-white/60 mb-1">
                       {localizeUi("ui.agents.agenteditor.youtubeDataApiKey")}
                     </label>
-                    <input
+                    <Input
                       type="password"
                       value={localYoutubeApiKey}
                       onChange={(e) => {
@@ -3771,7 +3772,7 @@ export function AgentEditor() {
                           ? localizeUi("ui.agents.agenteditor.keyConfiguredPasteANewOneToReplace")
                           : localizeUi("ui.agents.agenteditor.pasteYourYoutubeDataApiKeyAiza")
                       }
-                      className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-white placeholder-white/30 outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/20 font-mono"
+                      className="w-full"
                     />
                   </div>
 
@@ -3917,7 +3918,7 @@ export function AgentEditor() {
                         {localizeUi("ui.agents.agenteditor.gameAssetsMusicFolder")}
                       </label>
                       <div className="flex flex-col gap-2 @min-[40rem]:flex-row">
-                        <input
+                        <Input
                           type="text"
                           value={localCustomMusicFolder}
                           onChange={(event) => {
@@ -3928,7 +3929,7 @@ export function AgentEditor() {
                             setLocalCustomMusicFolder((current) => normalizeCustomMusicFolderInput(current))
                           }
                           placeholder={localizeUi("ui.agents.agenteditor.music")}
-                          className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 font-mono text-xs text-white outline-none placeholder-white/30 focus:border-[var(--primary)]/50 focus:ring-1 focus:ring-[var(--primary)]/20"
+                          className="min-w-0 flex-1"
                         />
                         {!RUNS_ON_PHONE && (
                           <button
@@ -3957,7 +3958,7 @@ export function AgentEditor() {
                         {localizeUi("ui.agents.agenteditor.defaultMusicFolderOnThisDevice")}
                       </label>
                       <div className="flex flex-col gap-2 @min-[40rem]:flex-row">
-                        <input
+                        <Input
                           type="text"
                           value={localCustomMusicExternalFolder}
                           onChange={(event) => {
@@ -3966,7 +3967,7 @@ export function AgentEditor() {
                           }}
                           onBlur={() => setLocalCustomMusicExternalFolder((current) => trimmedStringOrEmpty(current))}
                           placeholder={localizeUi("ui.agents.agenteditor.noFolderSelected")}
-                          className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 font-mono text-xs text-white outline-none placeholder-white/30 focus:border-[var(--primary)]/50 focus:ring-1 focus:ring-[var(--primary)]/20"
+                          className="min-w-0 flex-1"
                         />
                         <button
                           type="button"
@@ -4067,7 +4068,7 @@ export function AgentEditor() {
                         )}
                       </button>
                     </div>
-                    <textarea
+                    <Textarea
                       aria-label={localizeUi("ui.agents.agenteditor.wardrobeInstruction")}
                       value={localWardrobeInstruction}
                       onChange={(event) => {
@@ -4076,7 +4077,7 @@ export function AgentEditor() {
                       }}
                       placeholder={defaultWardrobeInstruction}
                       rows={5}
-                      className="min-h-[6rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 font-mono text-xs text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50"
+                      className="w-full"
                     />
                   </div>
                 )}
@@ -4174,7 +4175,7 @@ export function AgentEditor() {
                         </button>
                       </div>
                       {isEditingPortraitRewritePrompt ? (
-                        <textarea
+                        <Textarea
                           aria-label={localizeUi("ui.agents.agenteditor.portraitRewritePrompt")}
                           value={localPortraitRewritePrompt}
                           onChange={(event) => {
@@ -4183,12 +4184,14 @@ export function AgentEditor() {
                           }}
                           placeholder={DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT}
                           rows={7}
-                          className="min-h-[7rem] w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 font-mono text-xs leading-relaxed text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50"
+                          className="w-full"
                         />
                       ) : (
-                        <pre className="w-full max-h-48 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 font-mono text-xs leading-relaxed text-[var(--muted-foreground)] whitespace-pre-wrap">
-                          {DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT}
-                        </pre>
+                        <div className="mari-chrome-field max-h-48 overflow-y-auto p-4 whitespace-pre-wrap">
+                          <span className="text-[var(--muted-foreground)]">
+                            {DEFAULT_TRACKER_PORTRAIT_REWRITE_PROMPT}
+                          </span>
+                        </div>
                       )}
                     </div>
                   )}
@@ -4208,7 +4211,6 @@ export function AgentEditor() {
                       }}
                       defaultLabel={localizeUi("ui.agents.agenteditor.noneSelectAConnection")}
                       inherits="main"
-                      className="rounded-xl px-3 py-2.5 text-sm"
                     />
                   </div>
                 )}
@@ -4265,7 +4267,7 @@ export function AgentEditor() {
               >
                 <div className="flex items-center gap-3">
                   <div className="relative w-28">
-                    <input
+                    <Input
                       type="text"
                       inputMode="numeric"
                       value={
@@ -4300,7 +4302,7 @@ export function AgentEditor() {
                         );
                         markDirty();
                       }}
-                      className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 pr-8 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                      className="w-full pr-8"
                     />
                     <div className="absolute right-1 top-1/2 flex -translate-y-1/2 flex-col overflow-hidden rounded-md">
                       <button
@@ -4361,7 +4363,7 @@ export function AgentEditor() {
                       setLocalEchoMessageDelaySeconds(next ?? DEFAULT_ECHO_CHAMBER_MESSAGE_DELAY_SECONDS);
                       markDirty();
                     }}
-                    className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                    className="mari-chrome-field w-28"
                   />
                   <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
                     {localizeUi("settings.units.secondsWordAfterField", { count: localEchoMessageDelaySeconds })}
@@ -4391,7 +4393,7 @@ export function AgentEditor() {
                       markDirty();
                     }}
                     placeholder="8"
-                    className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                    className="mari-chrome-field w-28"
                   />
                   <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
                     {localizeUi("settings.units.messagesAfterField", { count: Number(localRunInterval) })}
@@ -4421,7 +4423,7 @@ export function AgentEditor() {
                       markDirty();
                     }}
                     placeholder="8"
-                    className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                    className="mari-chrome-field w-28"
                   />
                   <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
                     {localizeUi("settings.units.messagesAfterField", { count: Number(localRunInterval) })}
@@ -4454,7 +4456,7 @@ export function AgentEditor() {
                       markDirty();
                     }}
                     placeholder="5"
-                    className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                    className="mari-chrome-field w-28"
                   />
                   <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
                     {localizeUi("settings.units.messagesAfterField", { count: Number(localRunInterval) })}
@@ -4491,7 +4493,7 @@ export function AgentEditor() {
                       markDirty();
                     }}
                     placeholder="5"
-                    className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                    className="mari-chrome-field w-28"
                   />
                   <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
                     {localizeUi("settings.units.messagesAfterField", { count: Number(localVideoRunInterval) })}
@@ -4515,7 +4517,7 @@ export function AgentEditor() {
                     <label className="mb-1 block text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
                       {localizeUi("ui.agents.agenteditor.keywords")}
                     </label>
-                    <textarea
+                    <Textarea
                       value={localActivationKeywordsText}
                       onChange={(e) => {
                         setLocalActivationKeywordsText(e.target.value);
@@ -4523,7 +4525,7 @@ export function AgentEditor() {
                       }}
                       placeholder={localizeUi("ui.agents.agenteditor.tavernSecretDoorMoonlitRitual")}
                       rows={4}
-                      className="w-full resize-y rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                      className="w-full"
                     />
                   </div>
                   <div>
@@ -4542,7 +4544,7 @@ export function AgentEditor() {
                           markDirty();
                         }}
                         placeholder={String(DEFAULT_CUSTOM_AGENT_ACTIVATION_SCAN_DEPTH)}
-                        className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                        className="mari-chrome-field w-28"
                       />
                       <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
                         {localizeUi("settings.units.messagesAfterField", { count: Number(localActivationScanDepth) })}
@@ -4756,7 +4758,7 @@ export function AgentEditor() {
                   <span className="text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
                     {localizeUi("ui.agents.agenteditor.defaultCustomFieldsDescription")}
                   </span>
-                  <textarea
+                  <Textarea
                     value={localDefaultCustomFields}
                     onChange={(event) => {
                       setLocalDefaultCustomFields(event.target.value);
@@ -4764,7 +4766,7 @@ export function AgentEditor() {
                     }}
                     placeholder={localizeUi("ui.agents.agenteditor.defaultCustomFieldsPlaceholder")}
                     rows={3}
-                    className="min-h-[4.5rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50"
+                    className="w-full"
                   />
                 </label>
               </FieldGroup>
@@ -4809,7 +4811,7 @@ export function AgentEditor() {
                   <span className="text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]">
                     {localizeUi("ui.agents.agenteditor.personaCustomFieldsDescription")}
                   </span>
-                  <textarea
+                  <Textarea
                     value={localPersonaCustomFields}
                     onChange={(event) => {
                       setLocalPersonaCustomFields(event.target.value);
@@ -4817,7 +4819,7 @@ export function AgentEditor() {
                     }}
                     placeholder={localizeUi("ui.agents.agenteditor.personaCustomFieldsPlaceholder")}
                     rows={3}
-                    className="min-h-[4.5rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50"
+                    className="w-full"
                   />
                 </label>
               </FieldGroup>
@@ -4920,7 +4922,7 @@ export function AgentEditor() {
                           markDirty();
                         }}
                         ariaLabel={localizeUi("ui.agents.agenteditor.fixedSourceOverride")}
-                        triggerClassName="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                        triggerClassName="mari-chrome-field w-full"
                       />
                     ) : (
                       <p className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -5258,7 +5260,7 @@ export function AgentEditor() {
                           setLocalWritableLorebookId(id);
                           markDirty();
                         }}
-                        triggerClassName="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                        triggerClassName="mari-chrome-field w-full"
                       />
                     ) : (
                       <p className="rounded-lg border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-[0.625rem] text-amber-200">
@@ -5288,7 +5290,7 @@ export function AgentEditor() {
                             setLocalLorebookOrderMode(mode);
                             markDirty();
                           }}
-                          className="min-h-11 w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                          className="mari-chrome-field w-full pointer-coarse:min-h-11"
                           options={[
                             { value: "fixed", label: localizeUi("ui.agents.agenteditor.lorebookOrderFixed") },
                             { value: "growing", label: localizeUi("ui.agents.agenteditor.lorebookOrderGrowing") },
@@ -5315,7 +5317,7 @@ export function AgentEditor() {
                           <span className="font-medium text-[var(--foreground)]">
                             {localizeUi("ui.agents.agenteditor.fixedLorebookOrder")}
                           </span>
-                          <input
+                          <Input
                             type="number"
                             step={1}
                             value={localFixedLorebookOrder}
@@ -5324,7 +5326,7 @@ export function AgentEditor() {
                               setLocalLorebookOrderMode("fixed");
                               markDirty();
                             }}
-                            className="min-h-11 w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                            className="w-full pointer-coarse:min-h-11"
                           />
                         </label>
                       )}
@@ -5346,7 +5348,7 @@ export function AgentEditor() {
                         setLocalLorebookReadBehindMessages(next ?? 0);
                         markDirty();
                       }}
-                      className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                      className="mari-chrome-field w-full"
                     />
                     <span className="text-[0.625rem] leading-relaxed">
                       {localizeUi("ui.agents.agenteditor.customLorebookReadBehindDescription")}
@@ -5380,7 +5382,7 @@ export function AgentEditor() {
                         setLocalLorebookBackfillChunkSize(normalizeLorebookBackfillChunkSize(next ?? ""));
                         markDirty();
                       }}
-                      className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                      className="mari-chrome-field w-full"
                     />
                     <span className="text-[0.625rem] leading-relaxed">
                       {localizeUi("ui.agents.agenteditor.backfillChunkSizeDescription")}
@@ -5472,9 +5474,11 @@ export function AgentEditor() {
                 !mariReview.value?.waiting.some(({ fieldId }) => fieldId === "promptTemplate") &&
                 !mariReview.value?.kept?.fieldIds.includes("promptTemplate") ? (
                   <div className="relative">
-                    <pre className="w-full max-h-[50vh] overflow-y-auto resize-y rounded-xl bg-[var(--secondary)] px-4 py-3 font-mono text-xs leading-relaxed ring-1 ring-[var(--border)] text-[var(--muted-foreground)] whitespace-pre-wrap">
-                      {defaultPrompt || localizeUi("ui.agents.agenteditor.noDefaultPrompt")}
-                    </pre>
+                    <div className="mari-chrome-field max-h-[50vh] resize-y overflow-y-auto p-4 pt-9 whitespace-pre-wrap">
+                      <span className="text-[var(--muted-foreground)]">
+                        {defaultPrompt || localizeUi("ui.agents.agenteditor.noDefaultPrompt")}
+                      </span>
+                    </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
                       {promptTemplateHelp}
                       <p className="ml-auto shrink-0 text-right text-[0.625rem] text-[var(--muted-foreground)]">
@@ -5505,7 +5509,7 @@ export function AgentEditor() {
                               ? customPromptPlaceholder
                               : localizeUi("ui.agents.agenteditor.writeTheSystemPromptForThisAgent")
                           }
-                          className="w-full resize-y rounded-xl bg-[var(--secondary)] px-4 py-3 font-mono text-xs leading-relaxed ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--ring)] max-h-[60vh] overflow-y-auto"
+                          className="max-h-[60vh]"
                         />
                       </MariFieldReview>
                     </MariFieldReviewProvider>
@@ -5551,10 +5555,10 @@ export function AgentEditor() {
                               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--background)] text-[0.6875rem] font-semibold text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
                                 {index + 1}
                               </span>
-                              <input
+                              <Input
                                 value={option.name}
                                 onChange={(e) => handleUpdatePromptTemplate(option.id, { name: e.target.value })}
-                                className="min-w-0 flex-1 rounded-lg bg-[var(--background)] px-2.5 py-1.5 text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                                className="min-w-0 flex-1"
                                 placeholder={localizeUi("ui.agents.agenteditor.optionName")}
                               />
                               {defaultPromptTemplate && (
@@ -5581,10 +5585,10 @@ export function AgentEditor() {
                                 <Trash2 size="0.75rem" />
                               </button>
                             </div>
-                            <input
+                            <Input
                               value={option.description ?? ""}
                               onChange={(e) => handleUpdatePromptTemplate(option.id, { description: e.target.value })}
-                              className="mb-2 w-full rounded-lg bg-[var(--background)] px-2.5 py-1.5 text-xs ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                              className="mb-2 w-full"
                               placeholder={localizeUi("ui.agents.agenteditor.shortDescriptionShownInChatSettings")}
                             />
                             <MacroTextarea
@@ -5597,7 +5601,6 @@ export function AgentEditor() {
                                   ? localizeUi("ui.agents.agenteditor.value1Prompt", { value1: option.name })
                                   : localizeUi("ui.agents.agenteditor.promptOptionValue1", { value1: index + 1 })
                               }
-                              className="w-full resize-y rounded-lg bg-[var(--background)] px-3 py-2 font-mono text-xs leading-relaxed ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
                               placeholder={localizeUi("ui.agents.agenteditor.writeThePromptTemplateForThisOption")}
                             />
                           </div>
@@ -5715,7 +5718,7 @@ export function AgentEditor() {
                           setLocalSecretPlotRunInterval(next);
                           markDirty();
                         }}
-                        className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                        className="mari-chrome-field w-28"
                       />
                       <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
                         {localizeUi("settings.units.messagesAfterField", { count: localSecretPlotRunInterval })}
@@ -5761,12 +5764,12 @@ export function AgentEditor() {
                       rows={12}
                       title={localizeUi("ui.agents.agenteditor.secretPlotPrompt")}
                       ariaLabel={localizeUi("ui.agents.agenteditor.secretPlotPrompt")}
-                      className="w-full resize-y rounded-xl bg-[var(--secondary)] px-4 py-3 font-mono text-xs leading-relaxed ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] max-h-[50vh] overflow-y-auto"
+                      className="max-h-[50vh]"
                     />
                   ) : (
-                    <pre className="w-full max-h-[30vh] overflow-y-auto rounded-xl bg-[var(--secondary)] px-4 py-3 font-mono text-xs leading-relaxed ring-1 ring-[var(--border)] text-[var(--muted-foreground)] whitespace-pre-wrap">
-                      {NARRATIVE_DIRECTOR_SECRET_PLOT_PROMPT}
-                    </pre>
+                    <div className="mari-chrome-field max-h-[30vh] overflow-y-auto p-4 whitespace-pre-wrap">
+                      <span className="text-[var(--muted-foreground)]">{NARRATIVE_DIRECTOR_SECRET_PLOT_PROMPT}</span>
+                    </div>
                   )}
                   <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
                     {localizeUi("ui.agents.agenteditor.secretPlotPromptHelp")}
@@ -5874,7 +5877,6 @@ export function AgentEditor() {
                         )
                       : localizeUi("ui.agents.agenteditor.noneNoImageGeneration")
                   }
-                  className="rounded-xl px-3 py-2.5 text-sm"
                 />
                 <NeedsModelChip kind="image" own={localImageConnectionId} className="mt-1.5" />
                 <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -5898,7 +5900,6 @@ export function AgentEditor() {
                       placeholder={localizeUi("ui.agents.agenteditor.masterpieceBestQualityDetailedLighting")}
                       rows={3}
                       title={localizeUi("ui.agents.agenteditor.positivePromptTags")}
-                      className="min-h-[5rem] resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50"
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">
@@ -5914,7 +5915,6 @@ export function AgentEditor() {
                       placeholder={localizeUi("ui.agents.agenteditor.lowresBadAnatomyTextArtifacts")}
                       rows={3}
                       title={localizeUi("ui.agents.agenteditor.negativePrompt")}
-                      className="min-h-[5rem] resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50"
                     />
                   </div>
                 </div>
@@ -5956,7 +5956,7 @@ export function AgentEditor() {
                           value: target,
                           label: localizeUi(`ui.agents.agenteditor.referencePictureTargetOption.${target}`),
                         }))}
-                        className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50"
+                        className="mari-chrome-field w-full"
                       />
                       {localReferencePictureTarget !== "image" && (
                         <div className="mt-1.5 grid gap-1.5 border-t border-[var(--border)] pt-2.5">
@@ -5985,7 +5985,7 @@ export function AgentEditor() {
                               )}
                             </button>
                           </div>
-                          <textarea
+                          <Textarea
                             aria-label={localizeUi("ui.agents.agenteditor.writerReferenceInstruction")}
                             value={localWriterReferenceInstruction}
                             onChange={(event) => {
@@ -5994,7 +5994,7 @@ export function AgentEditor() {
                             }}
                             placeholder={DEFAULT_WRITER_REFERENCE_INSTRUCTION}
                             rows={4}
-                            className="min-h-[5rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50"
+                            className="w-full"
                           />
                         </div>
                       )}
@@ -6041,7 +6041,7 @@ export function AgentEditor() {
                           markDirty();
                         }}
                         placeholder={String(DEFAULT_AGENT_CONTEXT_SIZE)}
-                        className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                        className="mari-chrome-field w-28"
                       />
                       <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
                         {localizeUi("settings.units.messagesAfterField", { count: Number(localContextSize) })}
@@ -6063,7 +6063,7 @@ export function AgentEditor() {
                           markDirty();
                         }}
                         placeholder={String(DEFAULT_AGENT_MAX_TOKENS)}
-                        className="w-32 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                        className="mari-chrome-field w-32"
                       />
                       <span className="text-[0.6875rem] text-[var(--muted-foreground)]">
                         {localizeUi("settings.units.tokensAfterField", { count: Number(localMaxTokens) })}
@@ -6095,8 +6095,8 @@ export function AgentEditor() {
                   {localHomeWidgets.map((widget, index) => (
                     <div key={widget.id} className="space-y-2 rounded-xl border border-[var(--border)] p-3">
                       <div className="flex gap-2">
-                        <input
-                          className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1"
+                        <Input
+                          className="min-w-0 flex-1"
                           aria-label={localizeUi("ui.agents.agenteditor.homeWidgetTitle")}
                           value={widget.title}
                           maxLength={80}
@@ -6120,8 +6120,8 @@ export function AgentEditor() {
                           <Trash2 size="1rem" />
                         </button>
                       </div>
-                      <input
-                        className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1"
+                      <Input
+                        className="w-full"
                         aria-label={localizeUi("ui.agents.agenteditor.homeWidgetDescription")}
                         value={widget.description}
                         maxLength={240}
@@ -6148,7 +6148,7 @@ export function AgentEditor() {
                             );
                             markDirty();
                           }}
-                          className="min-h-11 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 py-1"
+                          className="mari-chrome-field pointer-coarse:min-h-11"
                           options={[
                             { value: "compact", label: localizeUi("ui.agents.agenteditor.homeWidgetCompact") },
                             { value: "large", label: localizeUi("ui.agents.agenteditor.homeWidgetLarge") },

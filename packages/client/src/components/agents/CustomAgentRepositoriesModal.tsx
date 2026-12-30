@@ -20,6 +20,7 @@ import {
 import { getPrivilegedActionErrorMessage } from "../../lib/api-client";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { cn } from "../../lib/utils";
+import { Input } from "../ui/Input";
 import { Modal } from "../ui/Modal";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useAgentImportPolicy } from "../../hooks/use-agents";
@@ -287,10 +288,10 @@ export function CustomAgentRepositoriesModal({ open, onClose }: { open: boolean;
               void previewUrl();
             }}
           >
-            <input
+            <Input
               value={url}
               onChange={(event) => setUrl(event.target.value)}
-              className="mari-chrome-field h-11 min-w-0 flex-1 px-3 text-sm"
+              className="min-h-11 min-w-0 flex-1"
               placeholder={localizeUi("ui.agents.customagentrepositoriesmodal.httpsGithubComOwnerAgentRepository")}
               aria-label={localizeUi("ui.agents.customagentrepositoriesmodal.githubAgentRepositoryUrl")}
               disabled={pending}
