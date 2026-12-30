@@ -39,8 +39,7 @@ import {
   gameInventoryItemsNamed,
   gameInventoryItemsOwnNamed,
   gameInventoryNameKey,
-  normalizeGameInventoryStacks,
-  renameGameInventoryStack,
+  type GameInventoryStack,
 } from "../utils/game-inventory-stacks.js";
 import { worldKitArtFamily } from "./world/art-family.js";
 
@@ -328,42 +327,33 @@ export function marinaraStoryGearStacks<T extends { id: string; name: string; ni
 }
 
 /**
- * Inventory changes that name an MRPG piece by another setting's name ("Hare Charm" in a sci-fi game)
- * made to name it by this game's name, before the change runs: an add stacks with any copy the bags hold
- * and counts as it, and a take or charge later in the same change finds it. A name that already finds a
- * held stack the way the inventory reads it (a nickname, or for a take or charge any stack in the bag it
- * takes from) is left alone, and so is a name whose rewrite would find another stack by its nickname.
- * Renames earlier in the same change count. Any other change, and every change outside a game with MRPG
- * gear, is left as it is.
+ * In a game with MRPG gear, how an inventory change that names a piece by another setting's name
+ * ("Hare Charm" in a sci-fi game) runs: by this game's name, so an add stacks with any copy the bags hold
+ * and counts as it, and a take or charge later in the same change finds it. Each op is read against the
+ * stacks every op before it left, as the inventory reads it: a name that already finds a held stack (a
+ * nickname, or for a take or charge any stack in the bag it takes from) is left alone, and so is a name
+ * whose rewrite would find another stack by its nickname. Undefined outside a game with MRPG gear.
  */
-export function marinaraOtherSettingGearOps<T extends { op: string }>(
-  ops: T[],
-  stacks: ReadonlyArray<{ id?: string; name: string; nickname?: string; holder?: string }>,
+export function marinaraOtherSettingGearNamer(
   metadata: Record<string, unknown> | null | undefined,
-): T[] {
-  if (!marinaraGameUsesMrpgGear(metadata)) return ops;
+): (<T extends { op: string }>(op: T, stacks: readonly GameInventoryStack[]) => T) | undefined {
+  if (!marinaraGameUsesMrpgGear(metadata)) return undefined;
   const place = marinaraGameItemPlace(metadata);
-  let held = normalizeGameInventoryStacks(stacks);
-  const nicknamed = (name: string) => {
-    const key = gameInventoryNameKey(name);
-    return held.some((stack) => stack.nickname !== undefined && gameInventoryNameKey(stack.nickname) === key);
-  };
-  // A nickname finds its stack only when no held stack has that name as its own.
-  const findsByNickname = (name: string) => gameInventoryItemsOwnNamed(held, name).size === 0 && nicknamed(name);
-  let changed = false;
-  const next = ops.map((op) => {
-    const named = op as T & { id?: unknown; name?: unknown; item?: unknown; from?: { holder?: unknown } };
-    if (op.op === "rename" && typeof named.id === "string" && typeof named.name === "string") {
-      held = renameGameInventoryStack(held, named.id, named.name)?.stacks ?? held;
-      return op;
-    }
+  return <T extends { op: string }>(op: T, held: readonly GameInventoryStack[]): T => {
+    const named = op as T & { name?: unknown; item?: unknown; from?: { holder?: unknown } };
     if (!["add", "take", "charge"].includes(op.op) || named.item !== undefined || typeof named.name !== "string")
       return op;
     const renamed = marinaraOtherSettingGear(named.name, place);
     if (!renamed) return op;
     if (op.op === "add") {
+      const nicknamed = (name: string) => {
+        const key = gameInventoryNameKey(name);
+        return held.some((stack) => stack.nickname !== undefined && gameInventoryNameKey(stack.nickname) === key);
+      };
       // A plain stack under the other setting's name is not gear here, so an add still makes the real piece.
-      if (nicknamed(named.name) || findsByNickname(renamed.name)) return op;
+      if (nicknamed(named.name)) return op;
+      // Never onto a name that would find another stack by its nickname.
+      if (gameInventoryItemsOwnNamed(held, renamed.name).size === 0 && nicknamed(renamed.name)) return op;
     } else {
       // Read as the take reads it: in one bag with `from`, across every bag without.
       const from = named.from
@@ -377,13 +367,10 @@ export function marinaraOtherSettingGearOps<T extends { op: string }>(
         return scoped.some((stack) => items.has(gameInventoryItemId(stack)));
       };
       if (finds(named.name)) return op;
-      // Never onto a name that would find another stack by its nickname.
       if (finds(renamed.name) && gameInventoryItemsOwnNamed(scoped, renamed.name).size === 0) return op;
     }
-    changed = true;
     return { ...op, name: renamed.name };
-  });
-  return changed ? next : ops;
+  };
 }
 
 export function marinaraGameWorldKit(metadata: Record<string, unknown> | null | undefined): WorldKit | null {

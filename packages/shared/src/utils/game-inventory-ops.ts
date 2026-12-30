@@ -250,6 +250,9 @@ export function applyGameInventoryOps(
    *  it such an item never breaks. */
   roll?: (sides: number) => number,
   acquired?: Set<string>,
+  /** Each op as it should run, read against the stacks every op before it left: a game's own name for
+   *  an item named another way. */
+  named?: (op: GameInventoryEngineOp, stacks: readonly GameInventoryStack[]) => GameInventoryEngineOp,
 ): GameInventoryOpsOutcome {
   let current = stacks;
   const results: GameInventoryOpResult[] = [];
@@ -258,7 +261,8 @@ export function applyGameInventoryOps(
   const refuse = (reason: GameInventoryOpRefusal) => results.push({ ok: false, reason });
   const stackOf = (id: string) => current.find((stack) => stack.id === id);
 
-  for (const op of ops) {
+  for (const given of ops) {
+    const op = named ? named(given, current) : given;
     switch (op.op) {
       case "add": {
         const bag = { holder: cleanGameInventoryHolder(op.holder) };
