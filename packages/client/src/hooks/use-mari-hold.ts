@@ -13,7 +13,7 @@ import { achievementKeys, trackAchievementEvent } from "./use-achievements";
 import { useReducedAmbientEffects } from "./use-reduced-ambient-effects";
 
 /** `held` and `releasing` drive the figure; `hop`, `bounce` and `landed` are one-shot slot motions. */
-export type MariHoldMotion = "idle" | "pending" | "held" | "releasing" | "hop" | "bounce" | "landed";
+export type MariHoldMotion = "idle" | "pending" | "held" | "releasing" | "hop" | "landed";
 
 interface MariHoldOptions {
   /** The element that wraps the slot. Its first element child is the art that lifts. */
@@ -37,7 +37,6 @@ interface MariPress {
 }
 
 const HOP_MS = 420;
-const BOUNCE_MS = 320;
 const LINE_MS = 1_400;
 
 /** A press-and-hold on Mari's art. Tap keeps its normal action; a hold lifts her off her slot. */
@@ -49,8 +48,6 @@ export function useMariHold({ wrapperRef, onTap, hopOnTap = false }: MariHoldOpt
   const [figureStart, setFigureStart] = useState<{ left: number; top: number; height: number } | null>(null);
   const [line, setLine] = useState<string | null>(null);
   const [dizzy, setDizzy] = useState(false);
-  /** Reduced motion: where her line shows, since no figure carries it. */
-  const [bounceAt, setBounceAt] = useState<{ left: number; top: number } | null>(null);
   const motionRef = useRef<MariHoldMotion>("idle");
   const pressRef = useRef<MariPress | null>(null);
   const timersRef = useRef<number[]>([]);
@@ -98,7 +95,9 @@ export function useMariHold({ wrapperRef, onTap, hopOnTap = false }: MariHoldOpt
       setLine(optionsRef.current.t("mari.hold.fling", "Wheee!"));
       later(LINE_MS, () => setLine(null));
     }
-    setMotion("releasing");
+    // Reduced motion: no spring home, she is simply back.
+    if (optionsRef.current.reduced) settle();
+    else setMotion("releasing");
   };
 
   const becomeDizzy = () => {
@@ -122,18 +121,6 @@ export function useMariHold({ wrapperRef, onTap, hopOnTap = false }: MariHoldOpt
     void trackAchievementEvent("prof_mari_dragged", { keepalive: true })
       .catch(() => undefined)
       .finally(() => void queryClient.invalidateQueries({ queryKey: achievementKeys.all }));
-    if (optionsRef.current.reduced) {
-      // Reduced motion: no follow, no figure. A small bounce in place and her line.
-      setMotion("bounce");
-      setBounceAt(slotRect());
-      setLine(optionsRef.current.t("home.assistant.dragPrompt"));
-      later(BOUNCE_MS, () => setMotion("idle"));
-      later(LINE_MS * 2, () => {
-        setLine(null);
-        setBounceAt(null);
-      });
-      return;
-    }
     setFigureStart(slotRect() ?? { left: press.startX, top: press.startY, height: 56 });
     pointerRef.current = { x: press.lastX, y: press.lastY, vx: 0, vy: 0, at: performance.now() };
     shakeRef.current = { flips: [], dir: 0, x: press.lastX };
@@ -190,8 +177,7 @@ export function useMariHold({ wrapperRef, onTap, hopOnTap = false }: MariHoldOpt
       const press = pressRef.current;
       if (!press || up.pointerId !== press.id) return;
       if (press.lifted) {
-        if (!optionsRef.current.reduced) release();
-        else stopPress();
+        release();
         return;
       }
       stopPress();
@@ -202,7 +188,7 @@ export function useMariHold({ wrapperRef, onTap, hopOnTap = false }: MariHoldOpt
     const onCancel = (cancel: PointerEvent) => {
       const press = pressRef.current;
       if (!press || cancel.pointerId !== press.id) return;
-      if (press.lifted && !optionsRef.current.reduced) release();
+      if (press.lifted) release();
       else {
         stopPress();
         setMotion("idle");
@@ -282,7 +268,7 @@ export function useMariHold({ wrapperRef, onTap, hopOnTap = false }: MariHoldOpt
     setFigureStart(null);
     setDizzy(false);
     setLine(null);
-    setMotion("landed");
+    setMotion(optionsRef.current.reduced ? "idle" : "landed");
     later(HOP_MS, () => setMotion("idle"));
   };
 
@@ -299,7 +285,7 @@ export function useMariHold({ wrapperRef, onTap, hopOnTap = false }: MariHoldOpt
     figureStart,
     line,
     dizzy,
-    bounceAt,
+    still: reduced,
     pointerRef,
     settle,
     smash,

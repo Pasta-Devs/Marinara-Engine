@@ -72,7 +72,9 @@ test("a tap on the omnibar door opens Mari and never lifts her", async ({ page, 
   await expect(page.locator(".mari-hold-figure")).toHaveCount(0);
 });
 
-test("with reduced motion a hold only bounces her in place and shows her line", async ({ page }) => {
+test("with reduced motion she follows the pointer without swinging and is straight back on release", async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const art = page.locator("[data-home-professor-art]");
@@ -82,8 +84,13 @@ test("with reduced motion a hold only bounces her in place and shows her line", 
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 - 30, { steps: 6 });
   await expect(page.locator(".mari-hold-figure__line")).toHaveText("W-What are you doing? Put me down! (>_<)");
-  await expect(page.locator(".mari-hold-figure__sprite")).toHaveCount(0);
+  const figure = page.locator(".mari-hold-figure");
+  await page.mouse.move(400, 300, { steps: 6 });
+  await expect.poll(async () => (await figure.boundingBox())?.y).toBe(300);
+  expect(await figureAngle(figure)).toBe(0);
   await page.mouse.up();
+  await expect(figure).toHaveCount(0);
+  await expect(art).toHaveCSS("opacity", "1");
   await expect(page.locator('[data-component="GlobalOmnibar.Mari"]')).toBeHidden();
 });
 
