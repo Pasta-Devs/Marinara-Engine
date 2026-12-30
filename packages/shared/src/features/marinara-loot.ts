@@ -23,6 +23,7 @@ import {
   marinaraRollSteal,
   marinaraShopCatalog,
   marinaraStoryGearFor,
+  marinaraOtherSettingGear,
   marinaraTierForLevel,
   type MarinaraEquipment,
   type MarinaraFoeRank,
@@ -31,6 +32,15 @@ import {
   type MarinaraTier,
 } from "./marinara-items.js";
 import { gameWorldKitFromMetadata, type WorldKit } from "../schemas/world-kit.schema.js";
+import {
+  cleanGameInventoryHolder,
+  gameInventoryBagKey,
+  gameInventoryItemId,
+  gameInventoryItemsNamed,
+  gameInventoryItemsOwnNamed,
+  gameInventoryNameKey,
+  type GameInventoryStack,
+} from "../utils/game-inventory-stacks.js";
 import { worldKitArtFamily } from "./world/art-family.js";
 
 /** Where a game's items come from: its starter kit, else its own kit's art family, else its genre. */
@@ -157,6 +167,8 @@ export interface MarinaraOwnedGear {
   name: string;
   count: number;
   slot: "weapon" | "armor" | "accessory";
+  /** The names the party gave its stacks of it, in bag order: shown beside the item's own name. */
+  nicknames: string[];
 }
 
 /**
@@ -165,7 +177,7 @@ export interface MarinaraOwnedGear {
  * own name.
  */
 export function marinaraOwnedGear(
-  stacks: ReadonlyArray<{ name: string; quantity: number }>,
+  stacks: ReadonlyArray<{ name: string; quantity: number; nickname?: string }>,
   place: MarinaraItemPlace,
 ): MarinaraOwnedGear[] {
   const byName = new Map<string, { id: string; slot: MarinaraOwnedGear["slot"] }>();
@@ -180,11 +192,15 @@ export function marinaraOwnedGear(
     const found = byName.get(stack.name.trim().toLowerCase());
     if (!found || stack.quantity <= 0) continue;
     const had = owned.get(found.id);
+    const nicknames = [...(had?.nicknames ?? [])];
+    const nickname = stack.nickname?.trim();
+    if (nickname && !nicknames.some((each) => each.toLowerCase() === nickname.toLowerCase())) nicknames.push(nickname);
     owned.set(found.id, {
       id: found.id,
       name: had?.name ?? stack.name,
       count: (had?.count ?? 0) + stack.quantity,
       slot: found.slot,
+      nicknames,
     });
   }
   return [...owned.values()];
@@ -292,6 +308,13 @@ export function marinaraStoryGearStacks<T extends { id: string; name: string; ni
   const next = stacks.map((stack) => {
     // Already an MRPG item (bought, looted, converted before and only given on): it stays as it is.
     if (!acquired.has(stack.id) || stack.item || marinaraItemIdByName(stack.name, place)) return stack;
+    // Another setting's name for an MRPG piece is that piece by this game's name, at any tier. The name
+    // the Game Master used stays as the nickname, so a later tag can still find the stack by it.
+    const renamed = marinaraOtherSettingGear(stack.name, place);
+    if (renamed) {
+      changed = true;
+      return { ...stack, name: renamed.name, nickname: stack.nickname ?? stack.name } as T;
+    }
     const told = (stack.nickname ?? stack.name).trim();
     const piece = marinaraStoryGearFor(told, tier, place) ?? marinaraStoryGearFor(stack.name, tier, place);
     if (!piece) return stack;
@@ -301,6 +324,53 @@ export function marinaraStoryGearStacks<T extends { id: string; name: string; ni
     return { ...rest, name: piece.name, ...(keep ? { nickname: told } : {}) } as T;
   });
   return changed ? next : stacks;
+}
+
+/**
+ * In a game with MRPG gear, how an inventory change that names a piece by another setting's name
+ * ("Hare Charm" in a sci-fi game) runs: by this game's name, so an add stacks with any copy the bags hold
+ * and counts as it, and a take or charge later in the same change finds it. Each op is read against the
+ * stacks every op before it left, as the inventory reads it: a name that already finds a held stack (a
+ * nickname, or for a take or charge any stack in the bag it takes from) is left alone, and so is a name
+ * whose rewrite would find another stack by its nickname. Undefined outside a game with MRPG gear.
+ */
+export function marinaraOtherSettingGearNamer(
+  metadata: Record<string, unknown> | null | undefined,
+): (<T extends { op: string }>(op: T, stacks: readonly GameInventoryStack[]) => T) | undefined {
+  if (!marinaraGameUsesMrpgGear(metadata)) return undefined;
+  const place = marinaraGameItemPlace(metadata);
+  return <T extends { op: string }>(op: T, held: readonly GameInventoryStack[]): T => {
+    const named = op as T & { name?: unknown; item?: unknown; from?: { holder?: unknown } };
+    if (!["add", "take", "charge"].includes(op.op) || named.item !== undefined || typeof named.name !== "string")
+      return op;
+    const renamed = marinaraOtherSettingGear(named.name, place);
+    if (!renamed) return op;
+    if (op.op === "add") {
+      const nicknamed = (name: string) => {
+        const key = gameInventoryNameKey(name);
+        return held.some((stack) => stack.nickname !== undefined && gameInventoryNameKey(stack.nickname) === key);
+      };
+      // A plain stack under the other setting's name is not gear here, so an add still makes the real piece.
+      if (nicknamed(named.name)) return op;
+      // Never onto a name that would find another stack by its nickname.
+      if (gameInventoryItemsOwnNamed(held, renamed.name).size === 0 && nicknamed(renamed.name)) return op;
+    } else {
+      // Read as the take reads it: in one bag with `from`, across every bag without.
+      const from = named.from
+        ? { holder: cleanGameInventoryHolder(typeof named.from.holder === "string" ? named.from.holder : undefined) }
+        : undefined;
+      const scoped = from
+        ? held.filter((stack) => gameInventoryBagKey(stack.holder) === gameInventoryBagKey(from.holder))
+        : held;
+      const finds = (name: string) => {
+        const items = gameInventoryItemsNamed(scoped, name);
+        return scoped.some((stack) => items.has(gameInventoryItemId(stack)));
+      };
+      if (finds(named.name)) return op;
+      if (finds(renamed.name) && gameInventoryItemsOwnNamed(scoped, renamed.name).size === 0) return op;
+    }
+    return { ...op, name: renamed.name };
+  };
 }
 
 export function marinaraGameWorldKit(metadata: Record<string, unknown> | null | undefined): WorldKit | null {
