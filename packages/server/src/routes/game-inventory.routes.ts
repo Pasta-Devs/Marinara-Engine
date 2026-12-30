@@ -130,9 +130,9 @@ export async function gameInventoryRoutes(app: FastifyInstance) {
       }
       // The Engine's own dice, for an item that may break as a fight spends its last charge.
       const acquired = new Set<string>();
-      // MRPG gear typed under another setting's name ("Hare Charm" in a sci-fi game) is added by this
-      // game's name for it, so the party can equip it and it stacks and counts with the copies held.
-      const named = marinaraOtherSettingGearOps(ops, metadata);
+      // MRPG gear named as another setting names it ("Hare Charm" in a sci-fi game) goes by this game's
+      // name for it, so the party can equip it and it stacks and counts with the copies held.
+      const named = marinaraOtherSettingGearOps(ops, stacks, metadata);
       const outcome = applyGameInventoryOps(stacks, named, undefined, rules, rollDieSecurely, acquired);
       return { acquired, stacks: outcome.stacks, journal: outcome.journal, value: outcome.results };
     });

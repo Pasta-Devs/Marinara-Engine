@@ -318,22 +318,32 @@ export function marinaraStoryGearStacks<T extends { id: string; name: string; ni
 }
 
 /**
- * Inventory changes with each add of an MRPG piece under another setting's name ("Hare Charm" in a sci-fi
- * game) made an add of this game's name for it, before the change runs: the piece stacks with any copy
- * the bags hold and counts as it. Any other change, and every change outside a game with MRPG gear, is
- * left as it is.
+ * Inventory changes that name an MRPG piece by another setting's name ("Hare Charm" in a sci-fi game)
+ * made to name it by this game's name, before the change runs: an add stacks with any copy the bags hold
+ * and counts as it, and a take or charge later in the same change finds it. A name a held stack already
+ * goes by stays where it would find that stack (a nickname always). Any other change, and
+ * every change outside a game with MRPG gear, is left as it is.
  */
 export function marinaraOtherSettingGearOps<T extends { op: string }>(
   ops: T[],
+  stacks: ReadonlyArray<{ name: string; nickname?: string }>,
   metadata: Record<string, unknown> | null | undefined,
 ): T[] {
   if (!marinaraGameUsesMrpgGear(metadata)) return ops;
   const place = marinaraGameItemPlace(metadata);
+  const key = (name: string | undefined) => (name ?? "").trim().toLowerCase();
+  const nicknames = new Set(stacks.map((stack) => key(stack.nickname)).filter(Boolean));
+  const names = new Set(stacks.map((stack) => key(stack.name)));
   let changed = false;
   const next = ops.map((op) => {
-    const add = op as T & { name?: unknown; item?: unknown };
-    if (op.op !== "add" || add.item !== undefined || typeof add.name !== "string") return op;
-    const renamed = marinaraOtherSettingGear(add.name, place);
+    const named = op as T & { name?: unknown; item?: unknown };
+    if (!["add", "take", "charge"].includes(op.op) || named.item !== undefined || typeof named.name !== "string")
+      return op;
+    // A nickname always finds its stack. A plain stack under the other setting's name is not gear here, so
+    // an add still makes the real piece, but a take or charge still finds that stack.
+    const wanted = key(named.name);
+    if (nicknames.has(wanted) || (op.op !== "add" && names.has(wanted))) return op;
+    const renamed = marinaraOtherSettingGear(named.name, place);
     if (!renamed) return op;
     changed = true;
     return { ...op, name: renamed.name };
