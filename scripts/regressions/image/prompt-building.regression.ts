@@ -394,25 +394,17 @@ const cases: RegressionCase[] = [
         "1girl, solo",
       );
 
-      // Writer paths pass the active grammar to cleanup before configured text is added.
+      // Writer paths pass the active grammar to cleanup before configured text is added. What the reply and the retry
+      // send to the image service is checked in illustrator-reply-images.
       const routeSource = (path: string) =>
         readFileSync(new URL(`../../../packages/server/src/${path}`, import.meta.url), "utf8");
       const generateRoute = routeSource("services/generation/run-generation.ts");
-      assert.match(
-        generateRoute,
-        /const writerPrompt = removeCopiedPromptGuidance\(imagePrompt, writerGuidance, \{ promptMode \}\);/u,
-      );
       assert.match(
         generateRoute,
         /const writerSources = buildIllustratorPromptSources\(\{\s*generatedStyle: writerStyle,\s*imagePrompt: writerPrompt,\s*imagePositivePrompt,\s*promptMode,\s*\}\);\s*let fullPrompt = writerSources\.prompt;/u,
       );
       assert.equal(generateRoute.match(/generatedStyle: writerSources\.generatedStyle,/gu)?.length, 2);
       const retryRoute = routeSource("services/generation/agent-retry/retry-agent-effects.ts");
-      assert.match(
-        retryRoute,
-        /const writerPrompt = removeCopiedPromptGuidance\(imagePrompt, writerGuidance, \{ promptMode \}\);/u,
-      );
-      assert.match(retryRoute, /generatedStyle: writerStyle,\s+imagePrompt: writerPrompt,/u);
       assert.equal(retryRoute.match(/generatedStyle: writerSources\.generatedStyle,/gu)?.length, 2);
       // The Conversation selfie writer strips leading reasoning first, then the copied guidance. The Gallery's selfie
       // and /selfie use this same writer since #10507.
