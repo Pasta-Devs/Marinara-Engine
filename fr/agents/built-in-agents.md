@@ -54,6 +54,19 @@ Un jeu gacha construit à partir d'un monde que tu décris : des bannières sur 
 - **Réglages clés** : installe-le, redémarre lorsque cela t'est demandé, puis ouvre **Home → Gacha Forge**. La désinstallation retire l'onglet après un redémarrage.
 - **Guide complet** : [guide du package Gacha Forge](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/gacha-forge/README.md).
 
+### Modern Life Sim
+
+Une simulation de vie. Tu vis dans une petite ville au rythme de l'horloge, avec un emploi à garder, des factures à payer, et ton énergie et ta faim à surveiller. Les gens qui t'entourent viennent de tes fiches de personnage, et un narrateur façon visual novel raconte les scènes importantes.
+
+> **Remarque :** Modern Life Sim est un abandonware pour l'instant. Il ne recevra pas de mises à jour tant que la personne qui le maintient n'est pas revenue ou que quelqu'un d'autre ne l'a pas repris.
+
+- **Intégration** : App dans son propre onglet **Life Sim**, dans **Home**.
+- **Où ça marche** : Home.
+- **Disponibilité** : tout le monde peut l'installer, à partir de la version d'Engine qui suit la **2.5.4** (Capability API 1.877, avant 4.0.0). Un Engine plus ancien ne la propose pas et garde la version qu'il a.
+- **Réglages clés** : installe-la, redémarre lorsque cela t'est demandé, puis ouvre **Home → Life Sim**. Elle a besoin d'une connexion de texte. Une connexion d'images est facultative : sans elle, les lieux affichent des cartes illustrées. Les modules facultatifs restent désactivés tant que tu ne les actives pas pour une vie. Le module **Adult** (adulte) te demande de confirmer que tu es majeur.
+- **Sur un autre appareil** : si Life Sim indique que l'appareil a besoin du secret d'administration, consulte [Admin access et actions privilégiées](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
+- **Guide complet** : [guide du package Modern Life Sim](https://github.com/Pasta-Devs/Marinara-Agents/blob/staging/packages/modern-life-sim/README.md).
+
 ### Story Writer
 
 Un livre que tu écris avec le modèle. Prépare l'histoire, les personnages et les lorebooks dans une barre latérale, laisse tes consignes d'auteur sur une note adhésive, et le modèle écrit le chapitre suivant quand tu le demandes. Tu peux cliquer n'importe où dans le texte pour le modifier, ou écrire toi-même le premier chapitre.

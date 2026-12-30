@@ -54,6 +54,19 @@ Ein Gacha-Spiel, das aus einer Welt entsteht, die du beschreibst. Es bietet Bann
 - **Wichtige Einstellungen**: Installiere sie, starte neu, wenn du dazu aufgefordert wirst, und öffne dann **Home → Gacha Forge**. Eine Deinstallation entfernt den Tab nach einem Neustart.
 - **Vollständige Anleitung**: [Gacha-Forge-Paketanleitung](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/gacha-forge/README.md).
 
+### Modern Life Sim
+
+Eine Lebenssimulation. Du lebst in einer Kleinstadt, in der die Uhr läuft: Du musst deinen Job behalten, Rechnungen bezahlen und auf Energie und Hunger achten. Die Menschen um dich herum stammen aus deinen Charakterkarten, und ein Visual-Novel-Erzähler erzählt die Szenen, auf die es ankommt.
+
+> **Hinweis:** Modern Life Sim ist vorerst Abandonware. Es gibt keine Updates, bis der bisherige Maintainer zurück ist oder jemand anderes das Projekt übernimmt.
+
+- **Integration**: App in einem eigenen Tab **Life Sim** in **Home**.
+- **Einsatzbereich**: Home.
+- **Verfügbarkeit**: Alle können die App installieren, ab der Engine-Version nach **2.5.4** (Capability API 1.877, unter 4.0.0). Eine ältere Engine bietet sie nicht an und behält die Version, die sie hat.
+- **Wichtige Einstellungen**: Installiere sie, starte neu, wenn du dazu aufgefordert wirst, und öffne dann **Home → Life Sim**. Sie braucht eine Textverbindung. Eine Bildverbindung ist optional: Ohne sie zeigen Orte illustrierte Karten. Optionale Module bleiben aus, bis du sie für ein Leben einschaltest. Beim Modul **Adult** (Erwachsene) musst du bestätigen, dass du volljährig bist.
+- **Auf einem anderen Gerät**: Sagt Life Sim, dass das Gerät das Admin-Secret braucht, lies [Admin access und heikle Aktionen](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
+- **Vollständige Anleitung**: [Modern-Life-Sim-Paketanleitung](https://github.com/Pasta-Devs/Marinara-Agents/blob/staging/packages/modern-life-sim/README.md).
+
 ### Story Writer
 
 Ein Buch, das du gemeinsam mit dem Modell schreibst. Richte Geschichte, Besetzung und Lorebooks in einer Seitenleiste ein, hinterlasse Autorenanweisungen auf einem Haftzettel, und das Modell schreibt das nächste Kapitel, wenn du darum bittest. Du kannst an jeder Stelle in den Text klicken, um ihn zu ändern, oder das erste Kapitel selbst schreiben.

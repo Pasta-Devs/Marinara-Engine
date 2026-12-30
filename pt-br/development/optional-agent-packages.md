@@ -1684,7 +1684,7 @@ Não precisa de permissão. Engines mais antigos não têm o método, então ver
   4. `{ source: "none" }`: desenhe a partir da descrição do personagem.
 - `read(ownerId, handle)`: `{ base64, mimeType, transparent }`, ou null quando o sprite não existe mais. `transparent` indica que a imagem já tem fundo transparente, então mantenha-a como está: não a envie para remoção de fundo.
 
-A arte que o próprio pacote mantém para uma escolha explícita, como as roupas do Otome Hearth, tem prioridade sobre tudo isso e não exige nenhuma chamada. Uma visualização do cliente obtém a mesma resposta com `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat`.
+A arte que o próprio pacote mantém para uma escolha explícita, como as roupas do Otome Hearth ou as roupas sazonais do Life Sim, tem prioridade sobre tudo isso e não exige nenhuma chamada. Uma visualização do cliente obtém a mesma resposta com `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat`.
 
 ```ts
 const sprites = context.api.runtime.sprites;

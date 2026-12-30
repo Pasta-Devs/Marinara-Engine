@@ -56,6 +56,19 @@ Gra typu gacha zbudowana na podstawie świata, który opiszesz. Oferuje banery d
 - **Najważniejsze ustawienia**: zainstaluj ją, uruchom aplikację ponownie, gdy pojawi się prośba, a potem otwórz **Home → Gacha Forge**. Odinstalowanie usuwa zakładkę po ponownym uruchomieniu.
 - **Pełny przewodnik**: [Przewodnik pakietu Gacha Forge](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/gacha-forge/README.md).
 
+### Modern Life Sim
+
+Symulacja życia. Żyjesz w małym miasteczku według zegara: trzeba utrzymać pracę, płacić rachunki oraz pilnować energii i głodu. Ludzie wokół ciebie pochodzą z twoich kart postaci, a ważne sceny opowiada narrator w stylu powieści wizualnej.
+
+> **Uwaga:** Modern Life Sim to na razie abandonware, czyli projekt bez opieki. Aktualizacji nie będzie, dopóki nie wróci osoba, która go prowadziła, albo nie przejmie go ktoś inny.
+
+- **Integracja**: aplikacja we własnej zakładce **Life Sim** w **Home**.
+- **Gdzie działa**: Home.
+- **Dostępność**: może ją zainstalować każdy, począwszy od wydania Marinara Engine po **2.5.4** (Capability API 1.877, poniżej 4.0.0). Starsza wersja aplikacji jej nie oferuje i zachowuje tę wersję, którą ma.
+- **Najważniejsze ustawienia**: zainstaluj ją, uruchom aplikację ponownie, gdy pojawi się prośba, a potem otwórz **Home → Life Sim**. Wymaga połączenia tekstowego. Połączenie obrazowe jest opcjonalne: bez niego miejsca pokazują ilustrowane karty. Opcjonalne moduły pozostają wyłączone, dopóki nie włączysz ich dla danego życia. Moduł **Adult** (dla dorosłych) prosi o potwierdzenie pełnoletności.
+- **Na innym urządzeniu**: jeśli Life Sim informuje, że urządzenie potrzebuje sekretu administratora, zobacz [Sekcja Admin access i działania uprzywilejowane](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
+- **Pełny przewodnik**: [Przewodnik pakietu Modern Life Sim](https://github.com/Pasta-Devs/Marinara-Agents/blob/staging/packages/modern-life-sim/README.md).
+
 ### Story Writer
 
 Książka, którą piszesz wspólnie z modelem. Ustaw fabułę, obsadę i lorebooki na pasku bocznym, zostaw instrukcje autorskie na karteczce, a model napisze kolejny rozdział, gdy o to poprosisz. Możesz kliknąć dowolne miejsce w tekście, żeby je zmienić, albo samodzielnie napisać pierwszy rozdział.

@@ -1673,7 +1673,7 @@ if (item) {
   4. `{ source: "none" }`: キャラクターの説明から描きます。
 - `read(ownerId, handle)`: `{ base64, mimeType, transparent }`を返します。スプライトがなくなっている場合はnullを返します。`transparent`は画像の背景がすでに透明であることを示します。そのまま保ち、背景除去には通さないでください。
 
-Otome Hearthの衣装など、明示的な選択用にパッケージ自身が保持する画像は、このすべてよりも優先され、呼び出しは不要です。クライアントのビューでは、`GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat`で同じ結果を取得できます。
+Otome Hearthの衣装やLife Simの季節の服装など、明示的な選択用にパッケージ自身が保持する画像は、このすべてよりも優先され、呼び出しは不要です。クライアントのビューでは、`GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat`で同じ結果を取得できます。
 
 ```ts
 const sprites = context.api.runtime.sprites;

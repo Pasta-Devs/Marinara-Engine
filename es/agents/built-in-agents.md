@@ -54,6 +54,19 @@ Un juego gacha construido a partir de un mundo que describes. Tiene banners en l
 - **Ajustes clave**: instálala, reinicia cuando se te pida y luego abre **Home → Gacha Forge**. Al desinstalarla, la pestaña desaparece después de reiniciar.
 - **Guía completa**: [guía del paquete Gacha Forge](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/gacha-forge/README.md).
 
+### Modern Life Sim
+
+Una simulación de vida. Vives en un pueblo pequeño con el reloj en marcha: tienes que conservar un trabajo, pagar las facturas y cuidar tu energía y tu hambre. Los habitantes que te rodean salen de tus tarjetas de personaje, y un narrador de novela visual cuenta las escenas importantes.
+
+> **Nota:** Modern Life Sim es abandonware por ahora. No recibirá actualizaciones hasta que vuelva quien lo mantiene o alguien más se haga cargo.
+
+- **Integración**: app en su propia pestaña **Life Sim** dentro de **Home**.
+- **Dónde funciona**: Home.
+- **Disponibilidad**: cualquiera puede instalarla, a partir de la versión de Engine posterior a la **2.5.4** (Capability API 1.877, por debajo de 4.0.0). Un Engine más antiguo no la ofrece y conserva la versión que tenga.
+- **Ajustes clave**: instálala, reinicia cuando se te pida y luego abre **Home → Life Sim**. Necesita una conexión de texto. Una conexión de imagen es opcional: sin ella, los lugares muestran tarjetas ilustradas. Los módulos opcionales permanecen desactivados hasta que los actives para una vida. El módulo **Adult** (Adultos) te pide confirmar que eres mayor de edad.
+- **En otro dispositivo**: si Life Sim dice que el dispositivo necesita el secreto de admin, consulta [Admin access y acciones privilegiadas](../REMOTE_ACCESS.md#admin-access-and-privileged-actions).
+- **Guía completa**: [guía del paquete Modern Life Sim](https://github.com/Pasta-Devs/Marinara-Agents/blob/staging/packages/modern-life-sim/README.md).
+
 ### Story Writer
 
 Un libro que escribes junto con el modelo. Configura la historia, el reparto y los lorebooks en una barra lateral, deja las instrucciones de autor en una nota adhesiva y el modelo escribe el siguiente capítulo cuando se lo pides. Puedes hacer clic en cualquier parte del texto para cambiarlo, o escribir tú el primer capítulo.

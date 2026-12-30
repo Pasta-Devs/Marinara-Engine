@@ -56,6 +56,19 @@
 - **主要设置**：安装后在提示时重启，然后打开 **Home → Gacha Forge**。卸载后，重启时会移除这个标签页。
 - **完整指南**：[Gacha Forge 包指南](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/gacha-forge/README.md)。
 
+### Modern Life Sim
+
+一款人生模拟游戏。你生活在一座按时钟运转的小镇里，要保住一份工作，按时付账单，还得管理精力和饥饿程度。身边的人来自你的角色卡，重要的场景由视觉小说式的旁白讲述。
+
+> **注意：** Modern Life Sim 目前处于无人维护状态（abandonware）。在维护者回归或有其他人接手之前，不会再有更新。
+
+- **集成方式**：应用，位于 **Home** 中自己的 **Life Sim** 标签页。
+- **适用范围**：Home。
+- **可用性**：从 **2.5.4** 之后的 Engine 版本开始（Capability API 1.877，低于 4.0.0），任何人都可以安装。更旧的 Engine 不会提供它，并保留已有的版本。
+- **主要设置**：安装后在提示时重启，然后打开 **Home → Life Sim**。它需要一个文本连接。图像连接是可选的：没有的话，地点会显示插画卡片。可选模块默认关闭，直到你为某段人生开启它们。**Adult** 模块会要求你确认自己已经成年。
+- **在其他设备上**：如果 Life Sim 提示此设备需要管理员密钥，请参阅 [Admin access 与高权限操作](../REMOTE_ACCESS.md#admin-access-and-privileged-actions)。
+- **完整指南**：[Modern Life Sim 包指南](https://github.com/Pasta-Devs/Marinara-Agents/blob/staging/packages/modern-life-sim/README.md)。
+
 ### Story Writer
 
 一本和模型共同创作的书。在侧栏设置故事、角色阵容和世界书，把作者指令留在便签上，你提出请求时，模型就会续写下一章。可以点击正文的任意位置修改，也可以自己写第一章。
