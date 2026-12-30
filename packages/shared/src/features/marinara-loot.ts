@@ -337,6 +337,8 @@ export function marinaraOtherSettingGearOps<T extends { op: string }>(
   let changed = false;
   const next = ops.map((op) => {
     const named = op as T & { name?: unknown; item?: unknown };
+    // A rename earlier in the same change gives a stack that nickname from here on.
+    if (op.op === "rename" && typeof named.name === "string") nicknames.add(key(named.name));
     if (!["add", "take", "charge"].includes(op.op) || named.item !== undefined || typeof named.name !== "string")
       return op;
     // A nickname always finds its stack. A plain stack under the other setting's name is not gear here, so
