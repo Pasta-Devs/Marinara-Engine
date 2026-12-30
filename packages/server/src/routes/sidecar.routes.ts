@@ -20,16 +20,11 @@ import {
 } from "../services/sidecar/sidecar-inference.service.js";
 import { sidecarProcessService } from "../platform/local-models/sidecar-process.service.js";
 import { capabilityPackageManager } from "../services/capability-packages/package-manager.service.js";
-import {
-  buildSceneAnalyzerSystemPrompt,
-  buildSceneAnalyzerUserPrompt,
-  type SceneAnalyzerContext,
-} from "../services/sidecar/scene-analyzer.js";
+import { buildSceneAnalyzerMessages, type SceneAnalyzerContext } from "../services/sidecar/scene-analyzer.js";
 import { postProcessSceneResult, type PostProcessContext } from "../services/sidecar/scene-postprocess.js";
 import {
   SIDECAR_EMBEDDING_POOLING_TYPES,
   SIDECAR_RUNTIME_PREFERENCES,
-  SIDECAR_SCENE_ANALYSIS_NARRATION_BUDGET_CHARS,
   SIDECAR_SPEECH_MODELS,
   sceneAnalysisRequestSchema,
   scoreAmbient,
@@ -510,13 +505,7 @@ export const sidecarRoutes: FastifyPluginAsync = async (app) => {
     const sfxTags = body.context.availableSfx ?? [];
 
     const sceneCtx = body.context as SceneAnalyzerContext;
-    const systemPrompt = buildSceneAnalyzerSystemPrompt(sceneCtx);
-    const userPrompt = buildSceneAnalyzerUserPrompt(
-      body.narration,
-      body.playerAction,
-      sceneCtx,
-      SIDECAR_SCENE_ANALYSIS_NARRATION_BUDGET_CHARS,
-    );
+    const messages = buildSceneAnalyzerMessages(body.narration, body.playerAction, sceneCtx);
 
     try {
       if (debugLogsEnabled) {
@@ -532,15 +521,11 @@ export const sidecarRoutes: FastifyPluginAsync = async (app) => {
           !!body.context.canGenerateBackgrounds,
           !!body.context.canGenerateIllustrations,
         );
-        debugLog("[debug/game/scene-analysis:sidecar] system prompt:\n%s", systemPrompt);
-        debugLog("[debug/game/scene-analysis:sidecar] user prompt:\n%s", userPrompt);
+        debugLog("[debug/game/scene-analysis:sidecar] system prompt:\n%s", messages[0].content);
+        debugLog("[debug/game/scene-analysis:sidecar] user prompt:\n%s", messages[1].content);
       }
 
-      const raw = await analyzeScene(
-        systemPrompt,
-        userPrompt,
-        createResponseAbortSignal(reply, "Sidecar scene analysis"),
-      );
+      const raw = await analyzeScene(messages, createResponseAbortSignal(reply, "Sidecar scene analysis"));
       if (debugLogsEnabled) {
         debugLog("[debug/game/scene-analysis:sidecar] parsed model response:\n%s", debugJson(raw));
       }

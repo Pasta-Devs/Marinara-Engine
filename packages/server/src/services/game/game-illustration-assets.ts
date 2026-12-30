@@ -32,7 +32,8 @@ import { createPersonaGalleryStorage } from "../storage/persona-gallery.storage.
 import { readPreferredFullBodySpriteBase64 } from "./sprite.service.js";
 import { isPartyNpcId } from "../generation/game-party-utils.js";
 import { readAvatarBase64 } from "./game-asset-generation.js";
-import { compactStoryboardTextAtWordBoundary } from "./storyboard-planner-fallback.js";
+import type { ChatMessage } from "../llm/base-provider.js";
+import { shortenTextForWindow } from "../generation/prompt-texts.js";
 import { parseStoredJson } from "./jsonish.js";
 import { parseChatCharacterIds } from "./game-chat-records.js";
 
@@ -655,7 +656,7 @@ export async function collectIllustrationCharacterAssets(opts: {
 }
 
 function compactIllustratorAppearanceLine(value: string): string {
-  return compactStoryboardTextAtWordBoundary(value, 1500);
+  return value.trim().replace(/\s+/g, " ");
 }
 
 export function buildGameIllustratorAppearanceContextBlock(characterDescriptions: string[]): string {
@@ -684,6 +685,19 @@ export function addGameIllustratorAppearanceGrounding(basePrompt: string, appear
   ]
     .filter(Boolean)
     .join("\n\n");
+}
+
+/**
+ * The appearance lines stand in the middle of the system prompt, before the tasks, so on a window that is too small for
+ * the request they are shortened here instead of the tasks after them.
+ */
+export function fitGameIllustratorAppearance(
+  messages: ChatMessage[],
+  appearanceContextBlock: string | null | undefined,
+  window: { maxContext?: number; maxTokens?: number },
+): ChatMessage[] {
+  const lines = appearanceContextBlock?.trim().split("\n").slice(1, -1).join("\n") ?? "";
+  return shortenTextForWindow(messages, lines, window);
 }
 
 export function formatIllustrationAssetDebug(assets: IllustrationCharacterAssets): string {

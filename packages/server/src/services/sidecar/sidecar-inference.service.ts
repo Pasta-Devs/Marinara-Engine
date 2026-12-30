@@ -220,7 +220,7 @@ function getRuntimeGenerationSettings() {
 }
 
 type StreamChatCompletionOptions = {
-  messages: SidecarMessage[];
+  messages: ChatMessage[];
   maxTokens: number;
   responseFormat?: Record<string, unknown>;
   /** Overrides the 0 a structured reply otherwise runs at, for prose held to a schema. */
@@ -240,7 +240,7 @@ async function streamChatCompletionNow(options: StreamChatCompletionOptions): Pr
   const config = sidecarModelService.getConfig();
   const requestedMaxTokens = Math.min(Math.max(1, Math.floor(options.maxTokens)), MAX_OUTPUT_TOKENS);
   const responseFormat = normalizeResponseFormat(options.responseFormat);
-  const fitted = fitMessagesToContext(options.messages as ChatMessage[], {
+  const fitted = fitMessagesToContext(options.messages, {
     maxContext: config.contextSize,
     maxTokens: requestedMaxTokens,
   });
@@ -659,17 +659,10 @@ const SCENE_ANALYSIS_SCHEMA = {
   required: ["background", "music", "ambient", "weather", "timeOfDay", "reputationChanges", "segmentEffects"] as const,
 };
 
-export async function analyzeScene(
-  systemPrompt: string,
-  userPrompt: string,
-  signal?: AbortSignal,
-): Promise<SceneAnalysis> {
+export async function analyzeScene(messages: ChatMessage[], signal?: AbortSignal): Promise<SceneAnalysis> {
   return withRequestTracking(async () => {
     const raw = await streamChatCompletion({
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
+      messages,
       maxTokens: SCENE_ANALYSIS_MAX_TOKENS,
       responseFormat: {
         type: "json_schema",
@@ -706,8 +699,7 @@ export async function runTrackerPrompt(
 /** A short reply held to a JSON schema, raw: a few lines of battle prose. Ranked with the turn's
  *  after-reply work, so a reply the player is waiting on still goes first. */
 export async function runShortJsonPrompt(
-  systemPrompt: string,
-  userPrompt: string,
+  messages: ChatMessage[],
   options: {
     name: string;
     schema: Record<string, unknown>;
@@ -719,10 +711,7 @@ export async function runShortJsonPrompt(
   return withRequestTracking(() =>
     runOnMainModel("turn", options.signal, () =>
       streamChatCompletionNow({
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
+        messages,
         maxTokens: options.maxTokens,
         responseFormat: {
           type: "json_schema",

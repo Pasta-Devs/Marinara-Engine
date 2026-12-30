@@ -2,7 +2,6 @@
 // summary, the dynamic image prompt writer and NPC story profiles.
 import {
   WORLD_ART_FAMILIES,
-  sliceTextToLength,
   type SceneIllustrationRequest,
   resolveGameSetupArtStylePrompt,
   extractLeadingThinkingBlocks,
@@ -27,7 +26,8 @@ import { type NpcStoryProfile, buildNpcStoryProfileMessages, parseNpcStoryProfil
 import { getGameDynamicImagePromptTimeoutMs } from "../../config/runtime-config.js";
 import { findCharAvatarFuzzy } from "./npc-avatar-utils.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
-import { addGameIllustratorAppearanceGrounding } from "./game-illustration-assets.js";
+import { addGameIllustratorAppearanceGrounding, fitGameIllustratorAppearance } from "./game-illustration-assets.js";
+import { shortenTextForWindow, userMessageWithTexts } from "../generation/prompt-texts.js";
 import {
   type StoredChatRecord,
   parseJSON,
@@ -37,6 +37,7 @@ import {
 } from "./game-chat-records.js";
 import {
   resolveConnection,
+  resolveGameModelAccessPolicy,
   resolveStoredGameGenerationParameters,
   inheritsChatGenerationParameters,
   createGameMainProvider,
@@ -136,17 +137,15 @@ type SummarizedIllustrationPrompt = {
   slug?: string;
 };
 
-function compactGameTurnNarration(value: string): string {
-  const clean = stripGmCommandTags(value)
+function cleanGameTurnNarration(value: string): string {
+  return stripGmCommandTags(value)
     .replace(/\r\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  if (clean.length <= 12000) return clean;
-  return `${sliceTextToLength(clean, 7600).trim()}\n\n[Middle of turn omitted]\n\n${sliceTextToLength(clean, 3600, true).trim()}`;
 }
 
-function compactIllustrationContext(value: unknown, maxLength = 300): string {
-  return typeof value === "string" ? value.trim().replace(/\s+/g, " ").slice(0, maxLength) : "";
+function compactIllustrationContext(value: unknown): string {
+  return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
 }
 
 function cleanOptionalIllustrationString(value: unknown, maxLength: number): string | undefined {
@@ -236,16 +235,16 @@ export async function buildIllustrationNarrationSummaryMessages(args: {
   characterAppearanceContextBlock?: string | null;
 }): Promise<ChatMessage[]> {
   const contextLines = [
-    args.state ? `Mode: ${compactIllustrationContext(args.state, 80)}` : "",
+    args.state ? `Mode: ${compactIllustrationContext(args.state)}` : "",
     args.location ? `Location: ${compactIllustrationContext(args.location)}` : "",
-    args.weather ? `Weather: ${compactIllustrationContext(args.weather, 120)}` : "",
-    args.timeOfDay ? `Time: ${compactIllustrationContext(args.timeOfDay, 120)}` : "",
-    args.genre ? `Genre: ${compactIllustrationContext(args.genre, 120)}` : "",
-    args.setting ? `Setting: ${compactIllustrationContext(args.setting, 240)}` : "",
-    args.worldOverview ? `World: ${compactIllustrationContext(args.worldOverview, 500)}` : "",
-    args.artStyle ? `Art style: ${compactIllustrationContext(args.artStyle, 400)}` : "",
+    args.weather ? `Weather: ${compactIllustrationContext(args.weather)}` : "",
+    args.timeOfDay ? `Time: ${compactIllustrationContext(args.timeOfDay)}` : "",
+    args.genre ? `Genre: ${compactIllustrationContext(args.genre)}` : "",
+    args.setting ? `Setting: ${compactIllustrationContext(args.setting)}` : "",
+    args.worldOverview ? `World: ${compactIllustrationContext(args.worldOverview)}` : "",
+    args.artStyle ? `Art style: ${compactIllustrationContext(args.artStyle)}` : "",
     args.imagePromptInstructions
-      ? `User image instructions: ${compactIllustrationContext(args.imagePromptInstructions, 1000)}`
+      ? `User image instructions: ${compactIllustrationContext(args.imagePromptInstructions)}`
       : "",
   ].filter(Boolean);
 
@@ -258,7 +257,7 @@ export async function buildIllustrationNarrationSummaryMessages(args: {
   };
   const gameContextBlock = contextLines.length ? `<game_context>\n${contextLines.join("\n")}\n</game_context>` : "";
   const currentIllustrationRequestJson = JSON.stringify(currentRequest, null, 2);
-  const completedTurnNarration = compactGameTurnNarration(args.narration);
+  const completedTurnNarration = cleanGameTurnNarration(args.narration);
   const summarizerVars = {
     gameContextBlock,
     currentIllustrationRequestJson,
@@ -275,9 +274,8 @@ export async function buildIllustrationNarrationSummaryMessages(args: {
       role: "system",
       content: systemPrompt,
     },
-    {
-      role: "user",
-      content: [
+    userMessageWithTexts(
+      [
         gameContextBlock,
         `<current_illustration_request>\n${currentIllustrationRequestJson}\n</current_illustration_request>`,
         `<completed_turn_narration>\n${completedTurnNarration}\n</completed_turn_narration>`,
@@ -290,7 +288,12 @@ export async function buildIllustrationNarrationSummaryMessages(args: {
       ]
         .filter(Boolean)
         .join("\n\n"),
-    },
+      [
+        completedTurnNarration,
+        compactIllustrationContext(args.worldOverview),
+        compactIllustrationContext(args.setting),
+      ],
+    ),
   ];
 }
 
@@ -328,7 +331,18 @@ export async function summarizeIllustrationFromNarration(args: {
       }),
     });
     const provider = await createGameMainProvider(args.connections, conn, baseUrl);
-    const messages = await buildIllustrationNarrationSummaryMessages({
+    const options = gameGenOptions(
+      conn.model ?? "",
+      {
+        stream: false,
+        maxTokens: 3000,
+        responseFormat: { type: "json_object" },
+        signal: args.signal,
+      },
+      parameters,
+      conn.provider,
+    );
+    const builtMessages = await buildIllustrationNarrationSummaryMessages({
       promptOverridesStorage: args.promptOverridesStorage,
       illustration: args.illustration,
       narration,
@@ -344,6 +358,10 @@ export async function summarizeIllustrationFromNarration(args: {
         typeof args.meta.gameImagePromptInstructions === "string" ? args.meta.gameImagePromptInstructions : null,
       characterAppearanceContextBlock: args.characterAppearanceContextBlock,
     });
+    const messages = fitGameIllustratorAppearance(builtMessages, args.characterAppearanceContextBlock, {
+      maxContext: resolveGameModelAccessPolicy({ ...conn, parameters }).effectiveMaxContext,
+      maxTokens: options.maxTokens,
+    });
 
     args.debugLog?.(
       "[debug/game/illustration-summarizer] request model=%s narrationChars=%d promptChars=%d",
@@ -356,17 +374,7 @@ export async function summarizeIllustrationFromNarration(args: {
     const result = await runGameChatComplete(
       provider,
       messages,
-      gameGenOptions(
-        conn.model ?? "",
-        {
-          stream: false,
-          maxTokens: 3000,
-          responseFormat: { type: "json_object" },
-          signal: args.signal,
-        },
-        parameters,
-        conn.provider,
-      ),
+      options,
       "Game illustration narration summarizer",
       GAME_ILLUSTRATION_SUMMARY_TIMEOUT_MS,
     );
@@ -399,18 +407,17 @@ function gameDynamicImagePromptKindLabel(kind: GameDynamicImagePromptKind): stri
   }
 }
 
-function compactDynamicPromptText(value: unknown, maxLength?: number): string {
+function compactDynamicPromptText(value: unknown): string {
   if (typeof value !== "string") return "";
-  const clean = value
+  return value
     .replace(/\r\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .replace(/\s+$/gm, "")
     .trim();
-  return maxLength === undefined ? clean : clean.slice(0, maxLength);
 }
 
-function compactDynamicPromptLine(value: unknown, maxLength = 500): string {
-  return compactDynamicPromptText(value, maxLength).replace(/\s+/g, " ");
+function compactDynamicPromptLine(value: unknown): string {
+  return compactDynamicPromptText(value).replace(/\s+/g, " ");
 }
 
 function dynamicPromptBlock(tag: string, lines: string[]): string {
@@ -470,36 +477,34 @@ export async function buildDynamicGameImagePromptMessages(args: {
 }): Promise<ChatMessage[]> {
   const gameContextLines = [
     `Asset kind: ${gameDynamicImagePromptKindLabel(args.request.kind)}`,
-    args.setupConfig?.genre ? `Genre: ${compactDynamicPromptLine(args.setupConfig.genre, 120)}` : "",
-    args.setupConfig?.setting ? `Setting: ${compactDynamicPromptLine(args.setupConfig.setting, 240)}` : "",
+    args.setupConfig?.genre ? `Genre: ${compactDynamicPromptLine(args.setupConfig.genre)}` : "",
+    args.setupConfig?.setting ? `Setting: ${compactDynamicPromptLine(args.setupConfig.setting)}` : "",
     resolveGameSetupArtStylePrompt(args.setupConfig)
-      ? `Art style: ${compactDynamicPromptLine(resolveGameSetupArtStylePrompt(args.setupConfig), 500)}`
+      ? `Art style: ${compactDynamicPromptLine(resolveGameSetupArtStylePrompt(args.setupConfig))}`
       : "",
     typeof args.meta.gameActiveState === "string"
-      ? `Game state: ${compactDynamicPromptLine(args.meta.gameActiveState, 80)}`
+      ? `Game state: ${compactDynamicPromptLine(args.meta.gameActiveState)}`
       : "",
-    args.latestState?.location ? `Current location: ${compactDynamicPromptLine(args.latestState.location, 240)}` : "",
-    args.latestState?.weather ? `Weather: ${compactDynamicPromptLine(args.latestState.weather, 160)}` : "",
-    args.latestState?.time ? `Time: ${compactDynamicPromptLine(args.latestState.time, 160)}` : "",
+    args.latestState?.location ? `Current location: ${compactDynamicPromptLine(args.latestState.location)}` : "",
+    args.latestState?.weather ? `Weather: ${compactDynamicPromptLine(args.latestState.weather)}` : "",
+    args.latestState?.time ? `Time: ${compactDynamicPromptLine(args.latestState.time)}` : "",
     typeof args.meta.gameWorldOverview === "string"
-      ? `World overview: ${compactDynamicPromptLine(args.meta.gameWorldOverview, 700)}`
+      ? `World overview: ${compactDynamicPromptLine(args.meta.gameWorldOverview)}`
       : "",
     typeof args.meta.gameImagePromptInstructions === "string" && args.meta.gameImagePromptInstructions.trim()
-      ? `User image instructions: ${compactDynamicPromptLine(args.meta.gameImagePromptInstructions, 1000)}`
+      ? `User image instructions: ${compactDynamicPromptLine(args.meta.gameImagePromptInstructions)}`
       : "",
   ];
   const gameContextBlock = dynamicPromptBlock("game_context", gameContextLines);
+  const assetContextLines = args.request.assetContext.map(compactDynamicPromptLine);
   const assetContextBlock = dynamicPromptBlock("asset_context", [
-    `Title: ${compactDynamicPromptLine(args.request.title, 180)}`,
-    ...args.request.assetContext.map((line) => compactDynamicPromptLine(line, 1000)),
+    `Title: ${compactDynamicPromptLine(args.request.title)}`,
+    ...assetContextLines,
   ]);
   const latestTurnNarration =
-    args.request.kind === "background" ? compactGameTurnNarration(args.latestTurnNarration ?? "") : "";
+    args.request.kind === "background" ? cleanGameTurnNarration(args.latestTurnNarration ?? "") : "";
   const latestTurnBlock = latestTurnNarration ? `<latest_gm_turn>\n${latestTurnNarration}\n</latest_gm_turn>` : "";
-  const sourcePrompt = compactDynamicPromptText(
-    args.request.sourcePrompt,
-    Math.max(args.request.maxCharacters * 2, 2000),
-  );
+  const sourcePrompt = compactDynamicPromptText(args.request.sourcePrompt);
   const vars = {
     kindLabel: gameDynamicImagePromptKindLabel(args.request.kind),
     gameContextBlock,
@@ -511,7 +516,7 @@ export async function buildDynamicGameImagePromptMessages(args: {
   const directorPrompt = args.promptOverridesStorage
     ? await loadPrompt(args.promptOverridesStorage, GAME_IMAGE_PROMPT_DIRECTOR, vars)
     : GAME_IMAGE_PROMPT_DIRECTOR.defaultBuilder(vars);
-  const illustratorPromptTemplate = compactDynamicPromptText(args.illustratorPromptTemplate ?? "", 6000);
+  const illustratorPromptTemplate = compactDynamicPromptText(args.illustratorPromptTemplate);
   const systemPrompt = illustratorPromptTemplate
     ? [
         directorPrompt,
@@ -525,9 +530,8 @@ export async function buildDynamicGameImagePromptMessages(args: {
     : directorPrompt;
   return [
     { role: "system", content: systemPrompt },
-    {
-      role: "user",
-      content: [
+    userMessageWithTexts(
+      [
         gameContextBlock,
         latestTurnBlock,
         assetContextBlock,
@@ -543,7 +547,14 @@ export async function buildDynamicGameImagePromptMessages(args: {
       ]
         .filter(Boolean)
         .join("\n\n"),
-    },
+      [
+        latestTurnNarration,
+        sourcePrompt,
+        ...assetContextLines,
+        compactDynamicPromptLine(args.meta.gameWorldOverview),
+        compactDynamicPromptLine(args.setupConfig?.setting),
+      ],
+    ),
   ];
 }
 
@@ -649,21 +660,30 @@ export async function readNpcStoryProfiles(args: {
       }),
     });
     const provider = await createGameMainProvider(args.connections, conn, baseUrl);
-    const messages = buildNpcStoryProfileMessages({
-      names: args.names,
+    const options = gameGenOptions(
+      conn.model ?? "",
+      { stream: false, maxTokens: 1400, signal: args.signal },
+      parameters,
+      conn.provider,
+    );
+    const messages = shortenTextForWindow(
+      buildNpcStoryProfileMessages({
+        names: args.names,
+        transcript,
+        setting: trimmedStringOrNull(args.setupConfig?.setting),
+      }),
       transcript,
-      setting: trimmedStringOrNull(args.setupConfig?.setting),
-    });
+      {
+        maxContext: resolveGameModelAccessPolicy({ ...conn, parameters }).effectiveMaxContext,
+        maxTokens: options.maxTokens,
+      },
+      true,
+    );
     args.debugLog?.("[debug/game/npc-story-profile] prompt messages:\n%s", debugJson(messages));
     const result = await runGameChatComplete(
       provider,
       messages,
-      gameGenOptions(
-        conn.model ?? "",
-        { stream: false, maxTokens: 1400, signal: args.signal },
-        parameters,
-        conn.provider,
-      ),
+      options,
       "Game NPC story profile",
       getGameDynamicImagePromptTimeoutMs(),
       "imagePrompt",
@@ -822,7 +842,7 @@ export function selectLatestGameTurnNarration(
     const content = message.content ?? "";
     if (message.role === "assistant" && content.trimStart().startsWith("[party-turn]")) continue;
     if (message.role === "narrator" && isSessionConclusionMessage(content)) continue;
-    const narration = compactGameTurnNarration(content);
+    const narration = cleanGameTurnNarration(content);
     if (narration) return narration;
   }
   return null;

@@ -33,11 +33,9 @@ import { createGameStateStorage } from "../storage/game-state.storage.js";
 import {
   compactImagePromptInstructions,
   type SceneAnalyzerContext,
-  buildSceneAnalyzerSystemPrompt,
-  buildSceneAnalyzerUserPrompt,
+  buildSceneAnalyzerMessages,
 } from "../sidecar/scene-analyzer.js";
 import { currentGameSessionNumber, isIllustrationAllowed } from "./game-illustration-assets.js";
-import type { ChatMessage } from "../llm/base-provider.js";
 import { type PostProcessContext, postProcessSceneResult } from "../sidecar/scene-postprocess.js";
 import { getAssetManifest } from "./asset-manifest.service.js";
 import {
@@ -114,13 +112,7 @@ export function createSceneWrap(db: DB) {
       worldOverview: input.context.worldOverview ?? ((meta.gameWorldOverview as string | undefined) || null),
     };
 
-    const systemPrompt = buildSceneAnalyzerSystemPrompt(sceneCtx);
-    const userPrompt = buildSceneAnalyzerUserPrompt(input.narration, input.playerAction, sceneCtx);
-
-    const messages: ChatMessage[] = [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ];
+    const messages = buildSceneAnalyzerMessages(input.narration, input.playerAction, sceneCtx);
 
     if (debugLogsEnabled) {
       debugLog(
@@ -138,8 +130,8 @@ export function createSceneWrap(db: DB) {
         !!sceneCtx.canGenerateBackgrounds,
         !!sceneCtx.canGenerateIllustrations,
       );
-      debugLog("[debug/game/scene-analysis:connection] system prompt:\n%s", systemPrompt);
-      debugLog("[debug/game/scene-analysis:connection] user prompt:\n%s", userPrompt);
+      debugLog("[debug/game/scene-analysis:connection] system prompt:\n%s", messages[0].content);
+      debugLog("[debug/game/scene-analysis:connection] user prompt:\n%s", messages[1].content);
     }
 
     const provider = await createGameMainProvider(connections, conn, baseUrl);

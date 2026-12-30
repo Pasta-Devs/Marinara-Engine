@@ -9,7 +9,7 @@ import { resolveIllustratorPromptRuntime } from "../generation/illustrator-promp
 import { normalizeAgentMaxTokens } from "../generation/generation-parameters.js";
 import { resolveIllustratorPromptDefaultConnectionId } from "../generation/agent-resolution.js";
 import { appendImagePromptInstructions } from "../generation/image-prompt-instructions.js";
-import type { ChatMessage } from "../llm/base-provider.js";
+import { measureContextBudget, type ChatMessage, type ChatOptions } from "../llm/base-provider.js";
 import { parseChatMetadata } from "../chats/chat-records.js";
 import { resolveBaseUrl } from "../generation/connection-base-url.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
@@ -67,12 +67,6 @@ export async function reviseImagePromptDraft(
       : {}),
     guidance: input.guidance ?? "",
   });
-  if (userPrompt.length > 24_000) {
-    throw new GalleryImageRequestError(
-      400,
-      "This prompt draft is too long for AI rewriting. Shorten the draft and try again.",
-    );
-  }
 
   let runtime;
   let visibleMaxTokens;
@@ -149,12 +143,22 @@ export async function reviseImagePromptDraft(
     { role: "system", content: systemPrompt },
     { role: "user", content: userPrompt },
   ];
+  const promptOptions: Pick<ChatOptions, "maxTokens" | "temperature" | "enabledParameters"> =
+    runtime.suppressModelParameters ? {} : runtime.resolveAgentPromptOptions(visibleMaxTokens, messages, 0.55);
+  // The whole draft is what gets rewritten, so none of it may be left out to fit the prompt model.
+  const maxContext = runtime.provider.maxContextValue;
+  if (maxContext && !measureContextBudget(messages, { maxContext, maxTokens: promptOptions.maxTokens }).fits) {
+    throw new GalleryImageRequestError(
+      400,
+      "This prompt draft is too long for AI rewriting. Shorten the draft and try again.",
+    );
+  }
   let result;
   try {
     signal.throwIfAborted();
     result = await runtime.provider.chatComplete(messages, {
       model: runtime.model,
-      ...(runtime.suppressModelParameters ? {} : runtime.resolveAgentPromptOptions(visibleMaxTokens, messages, 0.55)),
+      ...promptOptions,
       suppressModelParameters: runtime.suppressModelParameters,
       preserveContext: true,
       enableCaching: runtime.enableCaching,

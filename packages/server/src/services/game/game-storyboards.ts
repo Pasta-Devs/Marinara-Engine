@@ -55,6 +55,7 @@ import {
 import { GAME_SCENE_VIDEO_GENERATION_TIMEOUT_MS } from "./game-generation-runtime.js";
 import { parseStoredJson } from "./jsonish.js";
 import { addGameIllustratorAppearanceGrounding } from "./game-illustration-assets.js";
+import { userMessageWithTexts } from "../generation/prompt-texts.js";
 
 type StoryboardGalleryAnimatePrompt = {
   prompt: string;
@@ -286,7 +287,8 @@ export function normalizeStoryboardKeyframeCount(
     : fallback;
 }
 
-export function compactStoryboardText(value: unknown, max: number): string {
+/** One line of text; `max` is for what a planner writes and labels, never for what a model reads. */
+export function compactStoryboardText(value: unknown, max = Infinity): string {
   const text = typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
   return text.length > max ? `${text.slice(0, max - 1).trim()}...` : text;
 }
@@ -318,12 +320,12 @@ export function normalizeStoryboardSections(rawSections: unknown, sourceNarratio
           if (!Number.isFinite(parsedIndex)) return null;
           const index = Math.trunc(parsedIndex);
           if (index < 0 || index > 1000) return null;
-          const content = compactStoryboardText(section.content, 2000);
+          const content = compactStoryboardText(section.content);
           if (!content) return null;
           return {
             index,
             kind: normalizeStoryboardSourceSectionKind(section.kind),
-            speaker: compactStoryboardText(section.speaker, 200) || null,
+            speaker: compactStoryboardText(section.speaker) || null,
             content,
           };
         })
@@ -338,9 +340,9 @@ export function normalizeStoryboardSections(rawSections: unknown, sourceNarratio
 
   const paragraphs = sourceNarration
     .split(/\n{2,}/)
-    .map((part) => compactStoryboardText(part, 2000))
+    .map((part) => compactStoryboardText(part))
     .filter(Boolean);
-  const fallbackSections = (paragraphs.length > 0 ? paragraphs : [compactStoryboardText(sourceNarration, 2000)])
+  const fallbackSections = (paragraphs.length > 0 ? paragraphs : [compactStoryboardText(sourceNarration)])
     .filter(Boolean)
     .map((content, index) => ({
       index,
@@ -871,16 +873,16 @@ function buildStoryboardGameContextBlock(args: {
     trimmedStringOrNull(args.setupConfig?.genre) ? `Genre: ${trimmedStringOrNull(args.setupConfig?.genre)}` : "",
     trimmedStringOrNull(args.setupConfig?.setting) ? `Setting: ${trimmedStringOrNull(args.setupConfig?.setting)}` : "",
     trimmedStringOrNull(args.meta.gameWorldOverview)
-      ? `World: ${compactStoryboardText(args.meta.gameWorldOverview, 1200)}`
+      ? `World: ${compactStoryboardText(args.meta.gameWorldOverview)}`
       : "",
     resolveGameSetupArtStylePrompt(args.setupConfig)
-      ? `Art style: ${compactStoryboardText(resolveGameSetupArtStylePrompt(args.setupConfig), 1000)}`
+      ? `Art style: ${compactStoryboardText(resolveGameSetupArtStylePrompt(args.setupConfig))}`
       : "",
     trimmedStringOrNull(args.meta.gameImagePromptInstructions)
-      ? `User image instructions: ${compactStoryboardText(args.meta.gameImagePromptInstructions, 1200)}`
+      ? `User image instructions: ${compactStoryboardText(args.meta.gameImagePromptInstructions)}`
       : "",
     args.allowedCharacterNames?.length
-      ? `Allowed visible characters: ${compactStoryboardText(args.allowedCharacterNames.join(", "), 1200)}`
+      ? `Allowed visible characters: ${compactStoryboardText(args.allowedCharacterNames.join(", "))}`
       : "",
   ].filter(Boolean);
   return `<game_context>\n${lines.join("\n")}\n</game_context>`;
@@ -895,12 +897,12 @@ export function buildStoryboardRoleplayContextBlock(args: {
   const presentCharacters = parseStoredJson<Array<Record<string, unknown>>>(latest.presentCharacters) ?? [];
   const lines = [
     "Mode: Roleplay",
-    args.spatialBreadcrumb ? `Location: ${compactStoryboardText(args.spatialBreadcrumb, 800)}` : "",
+    args.spatialBreadcrumb ? `Location: ${compactStoryboardText(args.spatialBreadcrumb)}` : "",
     args.allowedCharacterNames?.length
-      ? `Allowed visible characters: ${compactStoryboardText(args.allowedCharacterNames.join(", "), 1200)}`
+      ? `Allowed visible characters: ${compactStoryboardText(args.allowedCharacterNames.join(", "))}`
       : "",
     presentCharacters.length
-      ? `Current Character Tracker state: ${compactStoryboardText(JSON.stringify(presentCharacters.slice(0, 20)), 3000)}`
+      ? `Current Character Tracker state: ${compactStoryboardText(JSON.stringify(presentCharacters.slice(0, 20)))}`
       : "",
   ].filter(Boolean);
   return `<roleplay_context>\n${lines.map(escapeXmlAttribute).join("\n")}\n</roleplay_context>`;
@@ -1006,9 +1008,8 @@ export async function buildStoryboardIllustratorMessages(args: {
     systemPrompt,
     messages: [
       { role: "system", content: systemPrompt },
-      {
-        role: "user",
-        content: [
+      userMessageWithTexts(
+        [
           gameContextBlock,
           sourceSectionsBlock,
           sourceNarrationBlock,
@@ -1028,7 +1029,13 @@ export async function buildStoryboardIllustratorMessages(args: {
               : "",
           ].join("\n"),
         ].join("\n\n"),
-      },
+        [
+          ...(args.sections.length > 0
+            ? args.sections.map((section) => escapeXmlAttribute(section.content))
+            : [args.sourceNarration]),
+          compactStoryboardText(args.meta.gameWorldOverview),
+        ],
+      ),
     ],
   };
 }

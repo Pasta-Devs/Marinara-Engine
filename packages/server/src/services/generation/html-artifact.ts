@@ -17,6 +17,7 @@ import { normalizeAgentContextSize } from "../agents/agent-executor.js";
 import { normalizeAgentMaxParallelJobs } from "../agents/agent-pipeline.js";
 import { withLlmRequestTimeout, type ChatMessage } from "../llm/base-provider.js";
 import { withConnectionFallbackProvider } from "../llm/connection-fallback-provider.js";
+import { userMessageFromParts } from "../llm/prompt-parts.js";
 import { createLLMProvider } from "../llm/provider-registry.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
@@ -32,10 +33,8 @@ import { resolveBaseUrl } from "./connection-base-url.js";
 /** One reply can ask for this many artifacts; the rest get a visible error instead of a paid call. */
 export const HTML_ARTIFACT_LIMIT_PER_REPLY = 3;
 export const HTML_ARTIFACT_LIMIT_ERROR = "roleplay.commands.html.limit";
-const HTML_ARTIFACT_MEMORY_MAX_CHARS = 1_000;
 const HTML_ARTIFACT_MAX_CHARS = 100_000;
 const HTML_ARTIFACT_MAX_TOKENS = Math.max(DEFAULT_AGENT_MAX_TOKENS, 8_192);
-const HTML_ARTIFACT_CHARACTER_MAX_CHARS = 4_000;
 
 const HTML_ARTIFACT_SYSTEM_PROMPT = `You make one in-world visual artifact for a roleplay scene: a spellbook page, a sign, a letter with a sketch, a terminal readout. The artifact is shown inside the reply, at the place marked [ARTIFACT GOES HERE].
 
@@ -44,7 +43,7 @@ Answer with exactly these two blocks and nothing else:
 The artifact as HTML with inline CSS, a <style> block or inline SVG.
 </artifact>
 <memory>
-Plain text the narrator will remember in later turns: every piece of readable text in the artifact, word for word, then one short line on how it looks. Start straight with that text, with no label. Keep it under ${HTML_ARTIFACT_MEMORY_MAX_CHARS} characters.
+Plain text the narrator will remember in later turns: every piece of readable text in the artifact, word for word, then one short line on how it looks. Start straight with that text, with no label. Keep it under 1000 characters.
 </memory>
 
 Rules for the artifact:
@@ -82,7 +81,7 @@ export function parseHtmlArtifactOutput(raw: string, request: string): HtmlArtif
   const memory = /<memory\b[^>]*>([\s\S]*?)(?:<\/memory>|$)/iu.exec(`${raw.slice(0, open.index)}\n${raw.slice(close)}`);
   // The narrator's prompt adds its own "Artifact:" label.
   const text = memory?.[1]?.trim().replace(/^artifact\s*:\s*/iu, "");
-  return { html, memory: (text || request).slice(0, HTML_ARTIFACT_MEMORY_MAX_CHARS) };
+  return { html, memory: text || request };
 }
 
 export function buildHtmlArtifactMessages(args: {
@@ -92,21 +91,20 @@ export function buildHtmlArtifactMessages(args: {
   scene?: string;
   referenceContext?: string;
 }): ChatMessage[] {
-  const placed = `${args.reply.slice(0, args.offset)}\n[ARTIFACT GOES HERE]\n${args.reply.slice(args.offset)}`;
+  const background = [args.referenceContext?.trim(), args.scene?.trim()].filter((text): text is string => !!text);
   return [
     { role: "system", content: HTML_ARTIFACT_SYSTEM_PROMPT, contextKind: "prompt" },
-    {
-      role: "user",
-      content: [
-        args.referenceContext?.trim() ?? "",
-        args.scene?.trim() ?? "",
-        `<reply>\n${placed}\n</reply>`,
-        `<request>\n${args.request}\n</request>`,
-      ]
-        .filter(Boolean)
-        .join("\n\n"),
-      contextKind: "prompt",
-    },
+    userMessageFromParts(
+      [
+        ...background.flatMap((chatText) => [{ chatText }, "\n\n"]),
+        "<reply>\n",
+        { chatText: args.reply.slice(0, args.offset) },
+        "\n[ARTIFACT GOES HERE]\n",
+        { chatText: args.reply.slice(args.offset) },
+        `\n</reply>\n\n<request>\n${args.request}\n</request>`,
+      ],
+      "",
+    ),
   ];
 }
 
@@ -170,8 +168,7 @@ async function buildHtmlArtifactScene(db: DB, messageId: string): Promise<string
       name: typeof data.name === "string" && data.name ? data.name : "Character",
       description: [data.description, extensions.appearance]
         .filter((text): text is string => typeof text === "string" && !!text.trim())
-        .join("\n")
-        .slice(0, HTML_ARTIFACT_CHARACTER_MAX_CHARS),
+        .join("\n"),
     });
   }
 
