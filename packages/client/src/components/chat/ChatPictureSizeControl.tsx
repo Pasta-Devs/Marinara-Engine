@@ -44,10 +44,13 @@ function PictureSizeIcon() {
 export function ChatPictureSizeControl({
   chatId,
   chatSize,
+  selecting,
   children,
 }: {
   chatId: string;
   chatSize: unknown;
+  /** While messages are being selected, a click on a picture only selects. */
+  selecting: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -61,6 +64,8 @@ export function ChatPictureSizeControl({
   const openRef = useRef(open);
   openRef.current = open;
   const menuRef = useRef<HTMLDivElement>(null);
+  const selectingRef = useRef(selecting);
+  selectingRef.current = selecting;
   const firstOptionRef = useRef<HTMLButtonElement>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [viewed, setViewed] = useState<ChatImage | null>(null);
@@ -101,7 +106,7 @@ export function ChatPictureSizeControl({
       const target = event.target as Element;
       if (target.closest("button, a")) return;
       const image = pictureAt(target);
-      if (image) return view(image);
+      if (image) return selectingRef.current ? undefined : view(image);
       // Touch has no hover: a tap on a message offers the button on its first picture.
       if (window.matchMedia("(pointer: coarse)").matches) {
         show(target.closest("[data-message-id]")?.querySelector<HTMLImageElement>(PICTURE) ?? null);
@@ -184,9 +189,14 @@ export function ChatPictureSizeControl({
               onClick={() => setOpen((value) => !value)}
               onKeyDown={(event) => {
                 if (event.key !== "Tab" || !picture) return;
-                event.preventDefault();
-                if (open && !event.shiftKey) firstOptionRef.current?.focus();
-                else focusTarget(picture).focus();
+                if (open && !event.shiftKey) {
+                  event.preventDefault();
+                  firstOptionRef.current?.focus();
+                  return;
+                }
+                // Forward Tab moves on from the picture; Shift+Tab stops on it.
+                if (event.shiftKey) event.preventDefault();
+                focusTarget(picture).focus();
               }}
             >
               <span className="grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white">
@@ -210,9 +220,13 @@ export function ChatPictureSizeControl({
                   const options = event.currentTarget.querySelectorAll("button");
                   const edge = event.shiftKey ? options[0] : options[options.length - 1];
                   if (event.key !== "Tab" || event.target !== edge) return;
-                  event.preventDefault();
                   setOpen(false);
-                  buttonRef.current?.focus();
+                  if (event.shiftKey) {
+                    event.preventDefault();
+                    buttonRef.current?.focus();
+                  } else if (picture) {
+                    focusTarget(picture).focus(); // the same press then moves past the picture
+                  }
                 }}
               >
                 {CHAT_PICTURE_SIZES.map((option, index) => (

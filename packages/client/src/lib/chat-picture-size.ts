@@ -13,3 +13,12 @@ export function resolveChatPictureSize(chatValue: unknown, fallback: unknown): C
   const known = (value: unknown): value is ChatPictureSize => CHAT_PICTURE_SIZES.includes(value as ChatPictureSize);
   return known(chatValue) ? chatValue : known(fallback) ? fallback : "l";
 }
+
+/** Marks the <img> tags a chat may size. One the author styled or classed is left alone. */
+export function markChatPictures(html: string): string {
+  return html.replace(/<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi, (tag) =>
+    /[\s/](?:style|class)\s*=/i.test(tag.replace(/"[^"]*"|'[^']*'/g, '""'))
+      ? tag
+      : `<img data-chat-picture${tag.slice(4)}`,
+  );
+}

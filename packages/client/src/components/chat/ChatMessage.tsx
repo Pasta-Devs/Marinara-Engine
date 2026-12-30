@@ -1,4 +1,5 @@
 import { useMessagePresetVariables } from "../../hooks/use-message-preset-variables";
+import { markChatPictures } from "../../lib/chat-picture-size";
 import { createPortal } from "react-dom";
 import {
   cn,
@@ -1684,7 +1685,7 @@ function renderContent(
   );
 
   // Pictures the chat may size; an <img> the author styled or classed is left alone.
-  const sizable = withImages.replace(/<img\b(?![^>]*\s(?:style|class)\s*=)/gi, "<img data-chat-picture");
+  const sizable = markChatPictures(withImages);
 
   // Images from other sites are held in the final pass below, after the dialogue and Markdown steps.
   const clean = sanitizeChatHtml(sizable, { allowStyle: true, remoteImages: "keep" });
