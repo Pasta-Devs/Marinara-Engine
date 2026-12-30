@@ -638,6 +638,27 @@ try {
         const left = (reply: string) => writeToldRound(surging, reply).shown.foes[0]!.left;
         assert.equal(left(`${surge} ${surge} ${hit} ${hit} ${hit} ${hit}`), 8);
         assert.equal(left(`${act("Bolt", one!.name)} ${hit} ${hit} ${hit} ${hit} ${surge}`), 8);
+        // A buff written twice is paid once, and what an earlier action gives back pays too.
+        const ample = structuredClone(surging);
+        ample.party[0]!.pools = new Map([["slots", { value: 2, max: 4 }]]);
+        ample.party[0]!.actions.push({
+          ...own("Buff", { own: [spend] }),
+          side: "self",
+          main: undefined,
+          throws: [{ at: new Map(), own: [spend] }],
+        });
+        const four = `${hit} ${hit} ${hit} ${hit}`;
+        assert.equal(writeToldRound(ample, `${act("Buff")} ${act("Buff")} ${surge} ${four}`).shown.foes[0]!.left, 8);
+        const back = '[sheet: who="Ada" op="restore" pool="Slots" amount="1"]';
+        const effect = { said: "", harm: 0, sheet: [back], cards: [] };
+        surging.party[0]!.actions.push({
+          ...own("Recover", {}),
+          side: "self",
+          main: undefined,
+          throws: [{ at: new Map([[surging.party[0]!.id, effect]]), own: [] }],
+        });
+        assert.equal(left(`${act("Recover")} ${act("Recover")} ${surge} ${four}`), 8);
+        assert.equal(left(`${act("Recover")} ${act("Bolt", one!.name)} ${surge} ${four}`), 5);
         // Later throws of one action are made with less in the item already, which counts once.
         const spare = structuredClone(quiet);
         const shots = [5, 4, 3].map((from) => ({ ...swing(1), item: { ...item, from, by: 1 } }));

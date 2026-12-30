@@ -2015,6 +2015,22 @@ export interface ToldRoundWritten {
 
 /** The reply with the round written into it: dice cards where the party acted, and the foes as they now stand. */
 export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten {
+  const further = { asked: new Set<string>(), paid: new Set<string>() };
+  const written = writeRound(round, told, further);
+  // Whoever could not pay for the further action they asked for did not have it for what they did besides either.
+  return [...further.asked].every((id) => further.paid.has(id))
+    ? written
+    : writeRound(round, told, { ...further, asked: new Set() }, further.paid);
+}
+
+function writeRound(
+  round: ToldRound,
+  told: string,
+  /** Who asks for a further action, and who gets it, filled in as it is written. */
+  further: { asked: Set<string>; paid: Set<string> },
+  /** Who gets one, where that is known already. */
+  granted?: ReadonlySet<string>,
+): ToldRoundWritten {
   // Some models write the command as brackets of its parts, which showed on the page and did nothing.
   let reply = told.replace(ACT_PARTS, (all, who: string, what: string, at: string | undefined) =>
     named(who, round.party) ? `[act: who="${who.trim()}" does="${what.trim()}" at="${(at ?? "").trim()}"]` : all,
@@ -2177,7 +2193,6 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
   // commands than actions, which are then an attack each.
   const times = new Map<string, number>();
   const furthered = new Set<string>();
-  const asks: string[] = [];
   const instead = new Map<string, number>();
   const acting = new Map<string, number>();
   const alone = (id: string, action: { attack?: unknown; main?: true }) =>
@@ -2189,11 +2204,9 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     if (!does) continue;
     const count = `${does.who.id}:${does.action.label}`;
     times.set(count, (times.get(count) ?? 0) + 1);
-    // (a further action counts where what comes before it in the reply leaves enough to pay for it)
-    const costs = times.get(count)! > 1 && does.action.strikes > 1 ? [] : (does.action.throws[0]?.own ?? []);
-    if (!lacks([...asks, ...costs])) {
-      asks.push(...costs);
-      if (does.action.more) furthered.add(does.who.id);
+    if (does.action.more) {
+      further.asked.add(does.who.id);
+      if (!granted || granted.has(does.who.id)) furthered.add(does.who.id);
     }
     if (does.action.main && !does.action.more && !does.action.strike)
       acting.set(does.who.id, (acting.get(does.who.id) ?? 0) + 1);
@@ -2328,6 +2341,7 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
         }
         break;
       }
+      if (action.more) further.paid.add(who.id);
       // (a later throw is made with less left in it already: what is taken comes off what it held at first)
       if (item && takes) drawn.set(from!, { ...item, from: had, by: gone + takes, who: who.name });
       // Whoever holds on to something new lets go of what they held on to before: a Bless went on beside a Hold Person.

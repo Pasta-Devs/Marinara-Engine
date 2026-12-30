@@ -6,7 +6,7 @@ import {
   type ToldFightAttacks,
   toldHitDamage,
 } from "./ruleset-attack-check.service.js";
-import { gamePartyRoster, rulesetAdvancementTurnStart } from "./ruleset-sheet-turn.service.js";
+import { gameInventoryTurnStart, gamePartyRoster, rulesetAdvancementTurnStart } from "./ruleset-sheet-turn.service.js";
 import { currentRoomGeneration, type RoomGenerationPolicy } from "../multiplayer/generation-policy.js";
 import { marinaraCardClassicByName } from "./marinara-card-classic.service.js";
 // Service: Skill Check Resolution (chat-scoped)
@@ -67,7 +67,6 @@ import {
   type RulesetValueRef,
   type SkillCheckResult,
   type SkillCheckTag,
-  normalizeGameInventoryStacks,
   rulesetCardItems,
   rulesetCheckEffects,
   rulesetCheckRollMode,
@@ -515,7 +514,7 @@ export async function loadSkillCheckModifierContext(
       const itemsOf = book
         ? rulesetCardItems(
             book,
-            normalizeGameInventoryStacks(meta.gameInventory),
+            await gameInventoryTurnStart(db, meta, regenerateMessageId),
             cards.map((card) => trimmedStringOrEmpty(card.name)),
             playerCard ? trimmedStringOrEmpty(playerCard.name) : null,
           )

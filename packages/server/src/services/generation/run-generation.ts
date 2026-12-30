@@ -6448,7 +6448,7 @@ export function createGenerationRunner(
               (await promptRepliesAll()).story,
               parseStoredRulesetLive((await turnStartRulesetSnapshot())?.rulesetLive),
               (await promptRepliesAll()).player ?? "",
-              { carried: promptInventoryStacks, regenerateMessageId: input.regenerateMessageId ?? null },
+              input.regenerateMessageId,
             );
             gmCtx.foesLikely = told.text;
             narratedSaves = told.saves ?? [];
