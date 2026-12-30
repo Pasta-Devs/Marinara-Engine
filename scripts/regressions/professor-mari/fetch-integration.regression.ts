@@ -175,6 +175,13 @@ function fetchedValue(mariContext: Record<string, string>, prefix: string): stri
   assert.ok(fetchedChat.includes(spoken), "a chat's messages are not cut");
 }
 
+// ── An item that is fetched again counts as the newest one ──
+{
+  await runFetch("Rainy story", "chat");
+  const again = Object.keys((await runFetch("Long preset", "preset")).mariContext);
+  assert.ok(again.at(-1)!.startsWith("preset:Long preset"), again.join(", "));
+}
+
 // ── No match → no context written, follow-up not triggered ──
 {
   const { result, actions } = await runFetch("a spaceship pilot from andromeda");

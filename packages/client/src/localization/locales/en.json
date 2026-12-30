@@ -4249,6 +4249,7 @@
   "errors.generationTimeout.video": "The video took longer than {{duration}} to generate. Try again, or allow more time.",
   "errors.openSetting": "Open setting",
   "errors.providerPermission": "This phone sends nothing to {{host}} until you allow it.",
+  "errors.textExceedsContext": "This text doesn’t fit in the model’s context window. Select a shorter part, or choose a model with a larger window.",
   "experiences.import.notAnExperienceFile": "This is not an experience file.",
   "extensions.contributions.actions": "Quick actions",
   "extensions.contributions.by": "By {{name}}",

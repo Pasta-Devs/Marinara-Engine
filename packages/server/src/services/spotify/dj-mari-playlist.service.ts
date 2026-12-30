@@ -1,10 +1,12 @@
 // DJ Mari - Spotify playlist composer
 import {
   PROVIDERS,
+  estimateTextTokens,
   localAuthProviderBaseUrl,
   readCardFields,
   isNarratorMessage,
   messageSpeakerId,
+  sliceTextToTokenBudget,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
@@ -580,11 +582,13 @@ type DjMariUserContext = {
 };
 
 /**
- * The playlist request. The context is one JSON message, so when it is larger than the window the oldest chat messages
- * are left out here, the longest chat first: the context fit would cut the JSON in the middle.
+ * The playlist request. The context is one JSON message, so when it is larger than the window it is made to fit here:
+ * the context fit would cut the JSON in the middle. The oldest chat messages are left out first, from the longest chat;
+ * if the cards and chat summaries alone are still too long, the longest of those texts are shortened.
  */
 export function buildDjMariMessages(context: DjMariUserContext, maxContext: number): ChatMessage[] {
-  const build = (recentChats: DjMariUserContext["recentChats"]): ChatMessage[] => [
+  const { persona, recentChats, optionalSuggestionSeed } = structuredClone(context);
+  const build = (): ChatMessage[] => [
     {
       role: "system",
       content: [
@@ -595,21 +599,38 @@ export function buildDjMariMessages(context: DjMariUserContext, maxContext: numb
         'Return strict JSON only: {"tracks":[{"title":"Song title","artist":"Primary artist","reason":"short reason"}]}.',
       ].join("\n"),
     },
-    { role: "user", content: JSON.stringify({ ...context, recentChats }), contextKind: "prompt" },
+    {
+      role: "user",
+      content: JSON.stringify({ ...context, persona, recentChats, optionalSuggestionSeed }),
+      contextKind: "prompt",
+    },
   ];
-  const recentChats = context.recentChats.map((chat) => ({ ...chat, latestMessages: [...chat.latestMessages] }));
   const textLength = (chat: (typeof recentChats)[number]) =>
     chat.latestMessages.reduce((total, message) => total + message.text.length, 0);
-  let messages = build(recentChats);
-  while (!measureContextBudget(messages, { maxContext, maxTokens: DJ_MARI_OUTPUT_TOKENS }).fits) {
-    const longest = recentChats
+  const texts = [persona, optionalSuggestionSeed, ...recentChats.map((chat) => chat.context)].flatMap((holder) =>
+    Object.entries(holder ?? {}).flatMap(([key, text]) =>
+      typeof text === "string" ? [{ holder: holder as Record<string, unknown>, key, text }] : [],
+    ),
+  );
+  for (;;) {
+    const messages = build();
+    const budget = measureContextBudget(messages, { maxContext, maxTokens: DJ_MARI_OUTPUT_TOKENS });
+    if (budget.fits) return messages;
+    const longestChat = recentChats
       .filter((chat) => chat.latestMessages.length > 0)
       .sort((a, b) => textLength(b) - textLength(a))[0];
-    if (!longest) break;
-    longest.latestMessages.shift();
-    messages = build(recentChats);
+    if (longestChat) {
+      longestChat.latestMessages.shift();
+      continue;
+    }
+    const longest = texts.sort((a, b) => b.text.length - a.text.length)[0];
+    if (!longest?.text) return messages;
+    // At most half at a time, so one long text does not vanish while the others stay whole.
+    const tokens = estimateTextTokens(longest.text);
+    const excess = budget.estimatedTokens - budget.inputBudget;
+    longest.text = sliceTextToTokenBudget(longest.text, Math.max(Math.floor(tokens / 2), tokens - excess));
+    longest.holder[longest.key] = longest.text;
   }
-  return messages;
 }
 
 async function generatePlaylistPlan(args: {

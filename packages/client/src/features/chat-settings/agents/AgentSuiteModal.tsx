@@ -18,7 +18,7 @@ import {
   Wand2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { toastError } from "../../../lib/error-text";
+import { describeError, toastError } from "../../../lib/error-text";
 import { CardDetailsError } from "../../../components/characters/CardDetailsError";
 import { AgentOutputSpoiler } from "../../../components/agents/AgentOutputSpoiler";
 import { estimateTextTokens, type Chat, type GameState } from "@marinara-engine/shared";
@@ -271,7 +271,7 @@ function DataBlock({
       setSelection(null);
       toast.success(localizeUi("ui.chat.datablock.aiRewriteAppliedToTheDraftReviewAndSave"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : localizeUi("ui.chat.datablock.rewriteFailed"));
+      setError(describeError(err, localizeUi("ui.chat.datablock.rewriteFailed")).message);
     }
   }, [
     agentName,
@@ -385,7 +385,6 @@ function DataBlock({
             value={instruction}
             onChange={(event) => setInstruction(event.target.value)}
             rows={2}
-            maxLength={4000}
             placeholder={localizeUi("ui.chat.datablock.howShouldThisTextChangeEGFixThe")}
             spellCheck={false}
             className="w-full resize-y rounded-md border border-[var(--input)] bg-[var(--background)]/60 px-2 py-1.5 text-[0.625rem] max-sm:text-[13px] leading-relaxed text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)] focus:border-[var(--ring)] focus:ring-1 focus:ring-[var(--ring)]"

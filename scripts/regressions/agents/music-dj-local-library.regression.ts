@@ -180,6 +180,7 @@ assert.deepEqual(
 // never the instructions, and the request stays valid JSON.
 const { buildDjMariMessages } =
   await import("../../../packages/server/src/services/spotify/dj-mari-playlist.service.js");
+const { measureContextBudget } = await import("../../../packages/server/src/services/llm/base-provider.js");
 const longText = (mark: string) => `${"She hums an old sea song. ".repeat(300)}${mark}`;
 const djContext = {
   playlistName: "Harbour nights",
@@ -212,4 +213,15 @@ const fittedDjContext = JSON.parse(fittedDjMessages[1]!.content);
 const keptTexts = fittedDjContext.recentChats[0].latestMessages.map((message: { text: string }) => message.text);
 assert.ok(keptTexts.length < 3 && keptTexts.at(-1)!.endsWith("NEWEST-END"), "the oldest messages go first");
 assert.deepEqual(fittedDjContext.likedSongExamples, djContext.likedSongExamples);
+assert.deepEqual(fittedDjContext.persona, djContext.persona, "cards stay whole while leaving out messages is enough");
+// Cards that are too long on their own are shortened, the longest most, and the reply keeps its room.
+const hugePersona = { ...djContext.persona, description: longText("PERSONA-END").repeat(10), personality: "Patient." };
+const hugeDjMessages = buildDjMariMessages({ ...djContext, persona: hugePersona } as DjContext, 16_384);
+assert.ok(measureContextBudget(hugeDjMessages, { maxContext: 16_384, maxTokens: 8_192 }).fits);
+assert.equal(hugeDjMessages[0]!.content, djMessages[0]!.content);
+const hugeDjContext = JSON.parse(hugeDjMessages[1]!.content);
+assert.ok(hugeDjContext.persona.description.length > 5_000, "what fits of the longest text stays");
+assert.ok(hugePersona.description.startsWith(hugeDjContext.persona.description));
+assert.equal(hugeDjContext.persona.personality, "Patient.");
+assert.deepEqual(hugeDjContext.likedSongExamples, djContext.likedSongExamples);
 console.info("Music DJ local library regression passed");

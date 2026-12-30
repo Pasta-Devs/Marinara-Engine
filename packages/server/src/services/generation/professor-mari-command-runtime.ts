@@ -750,7 +750,10 @@ async function fetchProfessorMariContext(
     if (resolution.kind === "single") {
       // Key by name AND id so two same-named entities (the Case-C flow) can both
       // be held in context at once instead of one overwriting the other.
-      mariContext[`${command.fetchType}:${resolution.name} [id: ${resolution.id}]`] = resolution.content;
+      // Fetched again, it counts as the newest: that one is kept when not everything fits the model's window.
+      const key = `${command.fetchType}:${resolution.name} [id: ${resolution.id}]`;
+      delete mariContext[key];
+      mariContext[key] = resolution.content;
       args.sendAssistantAction({ action: "data_fetched", fetchType: command.fetchType, name: resolution.name });
       logger.info('[commands] Assistant fetched %s: "%s"', command.fetchType, resolution.name);
     } else {

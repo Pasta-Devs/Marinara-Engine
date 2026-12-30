@@ -18,6 +18,7 @@ import {
   normalizeAgentPhaseForType,
   type CustomAgentCapability,
 } from "@marinara-engine/shared";
+import { AppError } from "../lib/app-error.js";
 import { requirePrivilegedAccess } from "../middleware/privileged-gate.js";
 import { BEHOLDER_STATE_RATE_LIMIT } from "../middleware/rate-limit.js";
 import {
@@ -29,6 +30,7 @@ import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { withLongTermMemoryEmbeddingChange } from "../services/generation/long-term-memory-runtime.js";
 import { summarizeAgentModels } from "../services/generation/agent-model-summary.js";
+import { ContextFitError } from "../services/llm/base-provider.js";
 import { type PromptPart, userMessageFromParts } from "../services/llm/prompt-parts.js";
 import { createLLMProvider } from "../services/llm/provider-registry.js";
 import { normalizeBeholderState } from "../services/agents/beholder-state.js";
@@ -682,14 +684,24 @@ export async function agentsRoutes(app: FastifyInstance) {
         `Instruction: ${input.instruction}`,
     );
 
-    const result = await provider.chatComplete(
-      [
-        { role: "system", content: AGENT_SUITE_REWRITE_SYSTEM_PROMPT, contextKind: "prompt" },
-        userMessageFromParts(parts, ""),
-      ],
-      // The reply replaces the excerpt, so an excerpt that does not fit stops with an error instead of losing text.
-      { model: conn.model, temperature: 0.3, keepLatestUserTurn: true },
-    );
+    const result = await provider
+      .chatComplete(
+        [
+          { role: "system", content: AGENT_SUITE_REWRITE_SYSTEM_PROMPT, contextKind: "prompt" },
+          userMessageFromParts(parts, ""),
+        ],
+        // The reply replaces the excerpt, so an excerpt that does not fit stops with an error instead of losing text.
+        { model: conn.model, temperature: 0.3, keepLatestUserTurn: true },
+      )
+      .catch((err: unknown) => {
+        if (!(err instanceof ContextFitError)) throw err;
+        throw new AppError(
+          400,
+          "text_exceeds_context",
+          "This text does not fit in the model's context window. Select a shorter part, or choose a model with a larger context window.",
+          {},
+        );
+      });
 
     const rewrittenText = stripWrappingCodeFence((result.content ?? "").trim());
     if (!rewrittenText) {

@@ -19,7 +19,8 @@ const { connectionsRoutes } = await import("../../packages/server/src/routes/con
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
 const { createAgentsStorage } = await import("../../packages/server/src/services/storage/agents.storage.js");
-const { replaceBuiltInAgentDefinitions } = await import("../../packages/shared/dist/index.js");
+const { PROFESSOR_MARI_ID, readAppError, replaceBuiltInAgentDefinitions } =
+  await import("../../packages/shared/dist/index.js");
 const { handleRoleplayDmCommand } =
   await import("../../packages/server/src/services/generation/roleplay-dm-command-runtime.js");
 const { readLocalContextLimit, canRefreshLocalContext } =
@@ -270,8 +271,36 @@ try {
   for (const mark of ["INSTRUCTION", "EXCERPT"]) assert.ok(prompts.at(-1)!.includes(longText(mark, 400)), mark);
   assert.ok(!prompts.at(-1)!.includes(longText("DOCUMENT", 9_000)));
   const beforeRefusal = prompts.length;
-  assert.notEqual((await rewrite(connection.id, 1, 9_000)).statusCode, 200);
+  const refused = await rewrite(connection.id, 1, 9_000);
+  assert.equal(refused.statusCode, 400);
+  assert.equal(readAppError(refused.json())?.code, "text_exceeds_context", "the panel can say why");
   assert.equal(prompts.length, beforeRefusal, "an excerpt larger than the window is not sent cut");
+  // An item Professor Mari fetched in her home chat that is larger than the window still reaches her, shortened.
+  await (await import("../../packages/server/src/db/seed-mari.js")).seedProfessorMari(db);
+  const mariChat = (await chats.create({
+    name: "Professor Mari",
+    mode: "conversation",
+    characterIds: [PROFESSOR_MARI_ID],
+    connectionId: largeWindow.id,
+  }))!;
+  await connections.update(largeWindow.id, { maxContext: 32_768 });
+  await chats.patchMetadata(mariChat.id, {
+    internalAssistant: "professor-mari",
+    enableAgents: false,
+    mariContext: {
+      "character:Mira [id: c1]": longText("SMALL", 10),
+      "preset:Harbour [id: p1]": longText("LARGE", 20_000),
+    },
+  });
+  const askMari = await app.inject({
+    method: "POST",
+    url: "/api/generate/",
+    payload: { chatId: mariChat.id, userMessage: "What is in this preset?" },
+  });
+  assert.equal(askMari.statusCode, 200, askMari.body);
+  assert.match(prompts.at(-1)!, /LARGE-START.*\.\.\.\[truncated \d+ chars\]/u);
+  assert.match(prompts.at(-1)!, /1 fetched item\(s\) were too large to include here: character:Mira/u);
+  assert.match(prompts.at(-1)!, /What is in this preset\?/u);
   for (const mode of ["conversation", "roleplay"] as const) {
     const chat = await chats.create({
       name: `Reply fixture ${mode}`,
