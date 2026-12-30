@@ -406,7 +406,7 @@ function UsageKeySheet({
       }}
       placeholder={t("connections.usage.keyPlaceholder")}
       aria-label={t("connections.usage.pasteKey")}
-      className="mt-2 h-11 w-full px-3 font-mono text-xs max-sm:text-base md:h-9"
+      className="mt-2 w-full pointer-coarse:min-h-11"
     />
   );
 
@@ -470,7 +470,7 @@ function UsageKeySheet({
                   inputMode="numeric"
                   autoComplete="off"
                   maxLength={20}
-                  className="h-11 w-full px-3 text-xs max-sm:text-base md:h-9"
+                  className="w-full pointer-coarse:min-h-11"
                 />
               </label>
             )}

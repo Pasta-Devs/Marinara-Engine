@@ -260,7 +260,7 @@ const sharePercent = (weight: number, total: number) => {
  * box; the global coarse-pointer input rule already gives it 16px text, so iOS Safari does not zoom in.
  */
 const SHUFFLE_WEIGHT_BOX_CLASS =
-  "absolute right-9 top-1/2 h-6 w-12 -translate-y-1/2 rounded border border-foreground/20 bg-transparent px-1.5 text-right text-xs tabular-nums outline-none focus-visible:border-foreground/40 focus-visible:ring-1 focus-visible:ring-foreground/25 [[dir=rtl]_&]:left-9 [[dir=rtl]_&]:right-auto [@media(pointer:coarse)]:h-8 [@media(pointer:coarse)]:w-14";
+  "mari-chrome-field mari-chrome-field--compact absolute right-9 top-1/2 h-6 min-h-0 w-12 -translate-y-1/2 px-1.5 py-0 text-right tabular-nums [[dir=rtl]_&]:left-9 [[dir=rtl]_&]:right-auto pointer-coarse:h-8 pointer-coarse:w-14";
 
 export const ROW_CLASS =
   "relative flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs outline-none transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10 focus-visible:ring-1 focus-visible:ring-foreground/25 disabled:cursor-wait max-md:min-h-11 [@media(pointer:coarse)]:min-h-11";

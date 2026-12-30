@@ -809,12 +809,13 @@ export function BuiltinTtsDetail() {
                 )}
             </div>
             <Textarea
+              compact
               value={sampleText}
               maxLength={PREVIEW_MAX_CHARS}
               rows={2}
               onChange={(event) => setSample(event.target.value)}
               aria-label={t("connections.builtinTts.sampleLine")}
-              className="min-h-14 w-full resize-y px-2 py-1.5 text-xs max-sm:text-base"
+              className="min-h-14 w-full"
             />
             <p className="text-[0.6875rem] text-[var(--muted-foreground)]">{t("connections.builtinTts.voicesHint")}</p>
           </div>

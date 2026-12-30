@@ -3,12 +3,11 @@
 import { AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toastError } from "../../lib/error-text";
+import { cn } from "../../lib/utils";
 import { LOCAL_MODEL_IDLE_UNLOAD_CHOICES, type LocalModelSlotId } from "@marinara-engine/shared";
 import { useLocalModels, useUpdateLocalModelSettings } from "../../hooks/use-local-models";
 import { Select } from "../ui/Select";
-import { FactRow } from "./DeviceDetail";
-
-const FIELD = "mari-chrome-field h-8 w-full max-w-[18rem] px-2 text-xs max-md:h-11 max-sm:max-w-none max-sm:text-base";
+import { DEVICE_FIELD, FactRow } from "./DeviceDetail";
 
 function choiceLabel(minutes: number, t: (key: string, values?: Record<string, unknown>) => string): string {
   if (minutes === 0) return t("connections.localModels.keepLoaded");
@@ -41,7 +40,9 @@ export function UnloadWhenUnusedRow({ variant = "fact" }: { variant?: "fact" | "
         )
       }
       label={label}
-      className={variant === "field" ? "mari-chrome-field h-11 w-full px-3 text-xs max-sm:text-base md:h-9" : FIELD}
+      className={
+        variant === "field" ? "mari-chrome-field w-full pointer-coarse:min-h-11" : cn(DEVICE_FIELD, "max-sm:max-w-none")
+      }
       options={LOCAL_MODEL_IDLE_UNLOAD_CHOICES.map((minutes) => ({
         value: String(minutes),
         label: choiceLabel(minutes, t),

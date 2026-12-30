@@ -46,6 +46,7 @@ export function KeysEditor({
   onChange,
   label,
   placeholder,
+  compact,
   show = (key) => key,
   append = appendLorebookActivationKeys,
 }: {
@@ -54,6 +55,8 @@ export function KeysEditor({
   /** The input's accessible name. */
   label?: string;
   placeholder?: string;
+  /** The small size, for chat settings. */
+  compact?: boolean;
   /** What a chip reads, when a key is not its own text. */
   show?: (key: string) => string;
   /** Adds the typed text to the keys, or refuses it with a message; the text then stays in the input. */
@@ -129,7 +132,7 @@ export function KeysEditor({
           aria-label={label}
           aria-invalid={refused ? true : undefined}
           aria-describedby={refused ? refusedId : undefined}
-          className="mari-editor-field flex-1 px-2 py-1.5 text-xs"
+          className={cn("mari-editor-field min-w-0 flex-1 text-ellipsis", compact && "mari-chrome-field--compact")}
           placeholder={placeholder ?? localizeUi("ui.lorebooks.keyseditor.typeKeywordsSeparatedByCommasThenPressEnter")}
         />
         <button
@@ -184,12 +187,14 @@ export function NumberField({
   onChange,
   min,
   max,
+  compact,
 }: {
   label: string;
   value: number;
   onChange: (v: number) => void;
   min?: number;
   max?: number;
+  compact?: boolean;
 }) {
   return (
     <div>
@@ -200,7 +205,7 @@ export function NumberField({
         min={min}
         max={max}
         selectOnFocus
-        className="mari-editor-field w-full px-2 py-1.5 text-xs"
+        className={cn("mari-editor-field w-full", compact && "mari-chrome-field--compact")}
       />
     </div>
   );
@@ -215,6 +220,7 @@ export function ExpandableTextarea({
   rows,
   placeholder,
   title,
+  compact,
   showMacroReference = false,
 }: {
   value: string;
@@ -224,6 +230,7 @@ export function ExpandableTextarea({
   rows?: number;
   placeholder?: string;
   title?: string;
+  compact?: boolean;
   showMacroReference?: boolean;
 }) {
   return (
@@ -237,7 +244,8 @@ export function ExpandableTextarea({
       title={title}
       showMacroReference={showMacroReference}
       showMarkdownPreview
-      className="mari-editor-field w-full resize-y p-2.5 text-sm"
+      compact={compact}
+      className="mari-editor-field"
     />
   );
 }

@@ -2499,7 +2499,7 @@ export function ConnectionEditor({
                 id="decision-credentials"
                 label={t("connections.decision.credentials")}
                 value={localCredentialsFrom}
-                className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+                className="mari-chrome-field w-full pointer-coarse:min-h-11"
                 onChange={(next) => {
                   setLocalCredentialsFrom(next);
                   setLocalApiKey("");
@@ -2549,7 +2549,7 @@ export function ConnectionEditor({
               setLocalMaxStateTokens(next ?? 1);
               markDirty();
             }}
-            className="mari-chrome-field h-11 w-32 px-3 text-xs md:h-9"
+            className="mari-chrome-field w-32 pointer-coarse:min-h-11"
           />
           <label className="block text-xs" htmlFor="decision-time-limit">
             {t("connections.decision.timeLimit")}
@@ -2565,7 +2565,7 @@ export function ConnectionEditor({
               setLocalDecisionTimeoutMs(resolveDecisionConnectionTimeoutMs(seconds * 1000));
               markDirty();
             }}
-            className="mari-chrome-field h-11 w-32 px-3 text-xs md:h-9"
+            className="mari-chrome-field w-32 pointer-coarse:min-h-11"
           />
           <p id="decision-time-limit-help" className="text-xs text-[var(--muted-foreground)]">
             {t("connections.decision.timeLimitHelp", {
@@ -2603,7 +2603,7 @@ export function ConnectionEditor({
             setLocalAudioVoice(event.target.value);
             markDirty();
           }}
-          className="h-11 w-full px-3 text-xs md:h-9"
+          className="w-full pointer-coarse:min-h-11"
           placeholder={
             AUDIO_SOURCE_OPTIONS.find((candidate) => candidate.id === localAudioSource)?.defaultVoice ||
             localizeUi("ui.connections.connectioneditor.eGAVoiceIdFromYourProvider")
@@ -2624,7 +2624,7 @@ export function ConnectionEditor({
             setLocalAudioTimeoutMs(seconds * 1000);
             markDirty();
           }}
-          className="mari-chrome-field h-11 w-32 px-3 text-xs md:h-9"
+          className="mari-chrome-field w-32 pointer-coarse:min-h-11"
         />
       </label>
       {localAudioSource === "elevenlabs" ? (
@@ -2687,7 +2687,6 @@ export function ConnectionEditor({
               defaultLabel={localizeUi("ui.connections.connectioneditor.useThisConnection")}
               extraOptions={[{ value: "", label: localizeUi("ui.connections.connectioneditor.useThisConnection") }]}
               rowFilter={(row) => row.id !== connectionDetailId && isChatProvider(row.provider)}
-              className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
             />
             <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
               {localizeUi(
@@ -2712,7 +2711,7 @@ export function ConnectionEditor({
                   setLocalEmbeddingModel(e.target.value);
                   markDirty();
                 }}
-                className="h-11 w-full px-3 font-mono text-xs md:h-9"
+                className="w-full pointer-coarse:min-h-11"
                 placeholder={localizeUi("ui.connections.connectioneditor.eGTextEmbedding3Small")}
               />
 
@@ -2727,10 +2726,8 @@ export function ConnectionEditor({
                     setLocalEmbeddingBaseUrl(e.target.value);
                     markDirty();
                   }}
-                  className={cn(
-                    "h-11 w-full px-3 font-mono text-xs md:h-9",
-                    embeddingBaseUrlValidation.error ? "border-[var(--destructive)]" : undefined,
-                  )}
+                  aria-invalid={!!embeddingBaseUrlValidation.error}
+                  className="w-full pointer-coarse:min-h-11"
                   placeholder={localizeUi("ui.connections.connectioneditor.eGHttpLocalhost5002V1")}
                 />
                 {embeddingBaseUrlValidation.error && (
@@ -2763,7 +2760,6 @@ export function ConnectionEditor({
               defaultLabel={localizeUi("ui.connections.connectioneditor.sameAsThisConnection")}
               includeLocalSidecar={HAS_LOCAL_MODELS}
               rowFilter={(row) => row.id !== connectionDetailId && isChatProvider(row.provider)}
-              className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
               extraOptions={builtinEmbeddingOption ? [builtinEmbeddingOption] : []}
             />
           </div>
@@ -3049,7 +3045,7 @@ export function ConnectionEditor({
                 setLocalName(e.target.value);
                 markDirty();
               }}
-              className="h-11 w-full px-3 text-xs md:h-9"
+              className="w-full pointer-coarse:min-h-11"
               placeholder={localizeUi("connections.editor.modelName")}
             />
           </FieldGroup>
@@ -3288,7 +3284,7 @@ export function ConnectionEditor({
                       markDirty();
                     }}
                     type="password"
-                    className="h-11 w-full px-3 text-xs md:h-9"
+                    className="w-full pointer-coarse:min-h-11"
                     placeholder={localizeUi("ui.connections.connectioneditor.leaveEmptyToKeepExistingKey")}
                   />
                   {apiKeyLink && (
@@ -3323,7 +3319,7 @@ export function ConnectionEditor({
                         markDirty();
                       }}
                       type="password"
-                      className="h-11 w-full px-3 text-xs md:h-9"
+                      className="w-full pointer-coarse:min-h-11"
                       placeholder={localizeUi("ui.connections.connectioneditor.leaveEmptyToKeepExistingKey")}
                     />
                     <label className="mt-1.5 flex w-fit cursor-pointer items-center gap-1.5 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -3362,10 +3358,8 @@ export function ConnectionEditor({
                       setLocalBaseUrl(e.target.value);
                       markDirty();
                     }}
-                    className={cn(
-                      "h-11 w-full px-3 font-mono text-xs md:h-9",
-                      baseUrlValidation.error ? "border-[var(--destructive)]" : undefined,
-                    )}
+                    aria-invalid={!!baseUrlValidation.error}
+                    className="w-full pointer-coarse:min-h-11"
                     placeholder={providerDef?.defaultBaseUrl || "https://api.example.com/v1"}
                   />
                   {providerDef?.defaultBaseUrl && !localBaseUrl && (
@@ -3432,10 +3426,8 @@ export function ConnectionEditor({
                   autoCapitalize="off"
                   autoCorrect="off"
                   inputMode="url"
-                  className={cn(
-                    "h-11 w-full px-3 font-mono text-xs max-sm:text-base md:h-9",
-                    modelBaseUrlValidation.error ? "border-[var(--destructive)]" : undefined,
-                  )}
+                  aria-invalid={!!modelBaseUrlValidation.error}
+                  className="w-full pointer-coarse:min-h-11"
                   placeholder={accountAddress}
                 />
                 {modelBaseUrlValidation.error ? (
@@ -3702,20 +3694,20 @@ export function ConnectionEditor({
               {localAudioGenerationSource === "sunoapi" && (
                 <label className="block space-y-1.5">
                   <span className="text-xs font-medium">{t("connections.audioGeneration.callbackUrl")}</span>
-                  <input
+                  <Input
                     value={localAudioGenerationCallbackUrl}
                     type="url"
                     onChange={(event) => {
                       setLocalAudioGenerationCallbackUrl(event.target.value);
                       markDirty();
                     }}
-                    className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                    className="w-full pointer-coarse:min-h-11"
                   />
                 </label>
               )}
               <label className="block space-y-1.5">
                 <span className="text-xs font-medium">{t("connections.audioGeneration.sfxModel")}</span>
-                <input
+                <Input
                   value={localAudioSoundEffectsModel}
                   onChange={(event) => {
                     setLocalAudioSoundEffectsModel(event.target.value);
@@ -3725,7 +3717,7 @@ export function ConnectionEditor({
                     GENERATIVE_AUDIO_DEFAULTS[localAudioGenerationSource].soundEffectsModel ||
                     t("connections.audioGeneration.sameModel")
                   }
-                  className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                  className="w-full pointer-coarse:min-h-11"
                 />
               </label>
               {localAudioGenerationSource === "custom" && (
@@ -3739,7 +3731,7 @@ export function ConnectionEditor({
                         setLocalAudioGenerationFormat(next as "binary" | "chat_completions");
                         markDirty();
                       }}
-                      className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)]"
+                      className="mari-chrome-field w-full pointer-coarse:min-h-11"
                       options={[
                         { value: "binary", label: t("connections.gameAudio.binary") },
                         { value: "chat_completions", label: t("connections.gameAudio.chatCompletions") },
@@ -3760,7 +3752,7 @@ export function ConnectionEditor({
                             : "connections.gameAudio.sfxEndpoint",
                         )}
                       </span>
-                      <input
+                      <Input
                         value={value}
                         onChange={(event) => {
                           setValue(event.target.value);
@@ -3772,7 +3764,7 @@ export function ConnectionEditor({
                               ? "chat/completions"
                               : "audio/generations",
                         })}
-                        className="w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)]"
+                        className="w-full pointer-coarse:min-h-11"
                       />
                     </label>
                   ))}
@@ -3866,7 +3858,7 @@ export function ConnectionEditor({
                   setLocalImageInput(next as "" | "reads" | "text");
                   markDirty();
                 }}
-                className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+                className="mari-chrome-field w-full pointer-coarse:min-h-11"
                 options={[
                   { value: "", label: t("connections.editor.imageInput.auto") },
                   { value: "reads", label: t("connections.editor.imageInput.reads") },
@@ -3887,7 +3879,7 @@ export function ConnectionEditor({
                   markDirty();
                 }}
                 placeholder={localizeUi("ui.connections.connectioneditor.abc123def456")}
-                className="h-11 w-full px-3 text-xs md:h-9"
+                className="w-full pointer-coarse:min-h-11"
               />
             </FieldGroup>
           )}
@@ -3911,12 +3903,8 @@ export function ConnectionEditor({
                 placeholder={localizeUi(
                   "ui.connections.connectioneditor.pasteWorkflowJsonHereExportedFromComfyuiViaSave",
                 )}
-                className={cn(
-                  "max-h-[300px] min-h-[120px] w-full resize-y px-3 py-2 font-mono text-xs",
-                  comfyWorkflowValidation?.parseError || swarmUiWorkflowError
-                    ? "border-[var(--destructive)]"
-                    : undefined,
-                )}
+                aria-invalid={!!comfyWorkflowValidation?.parseError || !!swarmUiWorkflowError}
+                className="max-h-[300px] min-h-[120px] w-full font-mono"
               />
               {swarmUiWorkflowError && (
                 <p className="mt-1 flex items-start gap-1 text-[0.625rem] text-[var(--destructive)]">
@@ -3999,7 +3987,7 @@ export function ConnectionEditor({
                   markDirty();
                 }}
                 placeholder={localizeUi("ui.connections.connectioneditor.imagePromptingInstructionsPlaceholder")}
-                className="min-h-[96px] w-full resize-y px-3 py-2 text-xs"
+                className="min-h-[96px] w-full"
               />
             </FieldGroup>
           )}
@@ -4020,7 +4008,6 @@ export function ConnectionEditor({
                 }}
                 defaultLabel={t("connections.editor.imageReferences.this")}
                 rowFilter={(row) => row.id !== connectionDetailId}
-                className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
               />
               {imageReferenceRow?.takesReferencePicturesItself === false && (
                 <p role="status" className="mt-1.5 text-xs leading-relaxed text-[var(--muted-foreground)]">
@@ -4040,7 +4027,7 @@ export function ConnectionEditor({
                   markDirty();
                 }}
                 placeholder={localizeUi("ui.connections.connectioneditor.videoPromptingInstructionsPlaceholder")}
-                className="min-h-[96px] w-full resize-y px-3 py-2 text-xs"
+                className="min-h-[96px] w-full"
               />
             </FieldGroup>
           )}
@@ -4054,7 +4041,7 @@ export function ConnectionEditor({
                   setLocalImageGenerationQuality(next as ImageGenerationQuality);
                   markDirty();
                 }}
-                className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+                className="mari-chrome-field w-full pointer-coarse:min-h-11"
                 options={[
                   { value: "auto", label: localizeUi("ui.connections.connectioneditor.imageQualityAuto") },
                   { value: "low", label: localizeUi("ui.connections.connectioneditor.imageQualityLow") },
@@ -4084,7 +4071,7 @@ export function ConnectionEditor({
                   setLocalImageTransparency((next ?? "") as "" | "supported" | "unsupported");
                   markDirty();
                 }}
-                className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+                className="mari-chrome-field w-full pointer-coarse:min-h-11"
                 options={[
                   {
                     value: "",
@@ -4179,7 +4166,7 @@ export function ConnectionEditor({
                     if (typed) setLocalMaxContextSource("user");
                     markDirty();
                   }}
-                  className="mari-chrome-field h-11 w-40 px-3 text-xs md:h-9"
+                  className="mari-chrome-field w-40 pointer-coarse:min-h-11"
                 />
                 <span className="text-xs text-[var(--muted-foreground)]">
                   {localizeUi("ui.connections.connectioneditor.contextTokens", {
@@ -4203,7 +4190,7 @@ export function ConnectionEditor({
                     setLocalMaxTokensOverride(nextValue && nextValue > 0 ? nextValue : null);
                     markDirty();
                   }}
-                  className="mari-chrome-field h-11 w-40 px-3 text-xs md:h-9"
+                  className="mari-chrome-field w-40 pointer-coarse:min-h-11"
                 />
                 {localMaxTokensOverride ? (
                   <span className="text-xs text-[var(--muted-foreground)]">
@@ -4234,7 +4221,7 @@ export function ConnectionEditor({
                   setLocalPromptPresetId(next);
                   markDirty();
                 }}
-                className="mari-preset-native-select mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+                className="mari-chrome-field w-full pointer-coarse:min-h-11"
                 options={[
                   { value: "", label: localizeUi("ui.connections.connectioneditor.useChatSPromptPreset") },
                   ...describedSelectOptions(allPresets ?? []),
@@ -4337,7 +4324,7 @@ export function ConnectionEditor({
                         setLocalCachingAtDepth(normalizeCachingAtDepth(value));
                         markDirty();
                       }}
-                      className="mari-chrome-field mari-chrome-field--compact h-8 w-16 px-2 text-right text-xs"
+                      className="mari-chrome-field w-20 shrink-0 text-right pointer-coarse:min-h-11"
                       selectOnFocus
                     />
                   </label>
@@ -4392,7 +4379,7 @@ export function ConnectionEditor({
                         );
                         markDirty();
                       }}
-                      className="mari-chrome-field mari-chrome-field--compact h-8 px-2 text-xs"
+                      className="mari-chrome-field pointer-coarse:min-h-11"
                       options={VIDEO_REFERENCE_UPLOAD_EXPIRY_OPTIONS}
                     />
                   </div>
@@ -4477,7 +4464,7 @@ export function ConnectionEditor({
                         setLocalMaxParallelJobs(normalizeMaxParallelJobs(nextValue));
                         markDirty();
                       }}
-                      className="mari-chrome-field h-11 w-24 px-3 text-xs md:h-9"
+                      className="mari-chrome-field w-24 pointer-coarse:min-h-11"
                     />
                     <span className="text-xs text-[var(--muted-foreground)]">
                       {localizeUi("ui.connections.connectioneditor.parallelAgentJobs", { count: localMaxParallelJobs })}
@@ -4502,7 +4489,7 @@ export function ConnectionEditor({
                         setLocalMaxRequestsPerMinute(nextValue && nextValue > 0 ? Math.floor(nextValue) : null);
                         markDirty();
                       }}
-                      className="mari-chrome-field h-11 w-32 px-3 text-xs md:h-9"
+                      className="mari-chrome-field w-32 pointer-coarse:min-h-11"
                     />
                     {localMaxRequestsPerMinute !== null && (
                       <span className="text-xs text-[var(--muted-foreground)]">
@@ -4524,7 +4511,7 @@ export function ConnectionEditor({
                       setLocalOpenrouterProvider(e.target.value);
                       markDirty();
                     }}
-                    className="h-11 w-full px-3 text-xs md:h-9"
+                    className="w-full pointer-coarse:min-h-11"
                     placeholder={localizeUi("ui.connections.connectioneditor.eGAnthropicGoogleAmazonBedrock")}
                   />
                 </FieldGroup>
@@ -4792,7 +4779,7 @@ function ImageGenerationDefaultsPanel({
                   label={localizeUi("ui.connections.imagegenerationdefaultspanel.styleProfile")}
                   value={value.styleProfileId ?? ""}
                   onChange={updateStyleProfile}
-                  className="mari-chrome-field mari-chrome-field--compact h-8 px-2 text-xs"
+                  className="mari-chrome-field w-full pointer-coarse:min-h-11"
                   options={[
                     { value: "", label: localizeUi("ui.connections.imagegenerationdefaultspanel.useGlobalDefault") },
                     ...styleProfiles.profiles.map((profile) => ({ value: profile.id, label: profile.name })),
@@ -5191,7 +5178,7 @@ function TextSetting({
         onChange={(event) => onChange(event.target.value)}
         rows={2}
         placeholder={placeholder}
-        className="mt-1 w-full resize-y px-3 py-2 text-xs"
+        className="mt-1 w-full"
       />
     </label>
   );
@@ -5457,7 +5444,7 @@ function VideoGenerationDefaultsPanel({
                         else if (service === "comfyui") updateComfyUi({ aspectRatio });
                         else updateOpenRouter({ aspectRatio });
                       }}
-                      className="mari-chrome-field mt-1 h-11 w-full px-3 text-xs md:h-9"
+                      className="mari-chrome-field mt-1 w-full pointer-coarse:min-h-11"
                       options={[
                         { value: "16:9", label: "16:9" },
                         { value: "9:16", label: "9:16" },
@@ -5492,7 +5479,7 @@ function VideoGenerationDefaultsPanel({
                         else if (service === "comfyui") updateComfyUi({ resolution });
                         else updateOpenRouter({ resolution });
                       }}
-                      className="mari-chrome-field mt-1 h-11 w-full px-3 text-xs md:h-9"
+                      className="mari-chrome-field mt-1 w-full pointer-coarse:min-h-11"
                       options={resolutionOptions}
                     />
                   </div>
@@ -5559,7 +5546,7 @@ function VideoGenerationDefaultsPanel({
                     label={localizeUi("ui.connections.videogenerationdefaultspanel.aspectRatio")}
                     value={value.geminiOmni.aspectRatio}
                     onChange={(next) => updateGeminiOmni({ aspectRatio: next === "9:16" ? "9:16" : "16:9" })}
-                    className="mari-chrome-field mt-1 h-11 w-full px-3 text-xs md:h-9"
+                    className="mari-chrome-field mt-1 w-full pointer-coarse:min-h-11"
                     options={[
                       { value: "16:9", label: "16:9" },
                       { value: "9:16", label: "9:16" },
@@ -5574,7 +5561,7 @@ function VideoGenerationDefaultsPanel({
                     label={localizeUi("ui.connections.videogenerationdefaultspanel.resolution")}
                     value={value.geminiOmni.resolution}
                     onChange={(next) => updateGeminiOmni({ resolution: next === "1080p" ? "1080p" : "720p" })}
-                    className="mari-chrome-field mt-1 h-11 w-full px-3 text-xs md:h-9"
+                    className="mari-chrome-field mt-1 w-full pointer-coarse:min-h-11"
                     options={[
                       { value: "720p", label: "720p" },
                       { value: "1080p", label: "1080p" },
@@ -5676,7 +5663,7 @@ function ChoiceSetting({
         {label}
       </label>
       <div ref={fieldRef} className="relative mt-1">
-        <input
+        <Input
           id={inputId}
           list={listId}
           value={value}
@@ -5686,7 +5673,7 @@ function ChoiceSetting({
           onPointerDown={open ? close : undefined}
           // The browser's own list arrow is hidden: it opens the datalist, which shows only the matching options.
           className={cn(
-            "mari-chrome-field h-11 w-full px-3 text-xs md:h-9 [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-list-button]:hidden",
+            "w-full pointer-coarse:min-h-11 [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-list-button]:hidden",
             options.length > 0 && "pr-11 md:pr-9",
           )}
           placeholder={placeholder ?? localizeUi("ui.connections.choicesetting.backendDefault")}
@@ -5700,7 +5687,7 @@ function ChoiceSetting({
             aria-haspopup="dialog"
             aria-expanded={open}
             onClick={toggle}
-            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] md:w-9"
+            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-[0.625rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)] md:w-9"
           >
             <PickerChevron open={open} />
           </button>
@@ -5806,7 +5793,7 @@ function NumberSetting({
             event.currentTarget.blur();
           }
         }}
-        className="mt-1 h-11 w-full px-3 text-xs md:h-9"
+        className="mt-1 w-full pointer-coarse:min-h-11"
       />
     </label>
   );

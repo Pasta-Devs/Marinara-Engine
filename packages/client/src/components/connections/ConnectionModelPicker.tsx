@@ -794,7 +794,7 @@ export function ConnectionModelPicker({
                       searchable={false}
                       value={sort}
                       onChange={(next) => setSort(next as ModelSort)}
-                      className="ml-auto h-7 shrink-0 rounded-md bg-foreground/5 px-1.5 text-[0.6875rem] text-foreground/70 outline-none focus-visible:ring-1 focus-visible:ring-foreground/25"
+                      className="mari-chrome-field mari-chrome-field--compact ml-auto shrink-0"
                       options={[
                         { value: "list", label: t("connections.modelPicker.sortList") },
                         { value: "price", label: t("connections.modelPicker.sortPrice") },

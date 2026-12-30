@@ -239,7 +239,7 @@ function LettersForm({ initial, onSave }: { initial: string; onSave: (text: stri
         onChange={(event) => setText(event.target.value)}
         maxLength={16}
         aria-invalid={!valid}
-        className="h-9 w-14 px-2 text-center text-sm max-sm:text-base font-semibold"
+        className="w-16 text-center font-semibold"
       />
       <Button type="submit" disabled={!valid} variant="primary">
         {t("connections.picture.saveLetters")}
