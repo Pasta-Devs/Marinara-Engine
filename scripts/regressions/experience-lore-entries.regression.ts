@@ -8,6 +8,7 @@ import { createLorebookEntrySchema } from "../../packages/shared/src/schemas/lor
 import type { LorebookEntry } from "../../packages/shared/src/types/lorebook.js";
 import { errorHandler } from "../../packages/server/src/middleware/error-handler.js";
 import { gameRoutes } from "../../packages/server/src/routes/game.routes.js";
+import { estimateMessagesTokens, type ChatMessage } from "../../packages/server/src/services/llm/base-provider.js";
 import { processLorebooks } from "../../packages/server/src/services/lorebook/index.js";
 import {
   passesForcedEntryActivationGates,
@@ -793,8 +794,14 @@ try {
     providerContent = "invalid response ".repeat(300);
     const repair = await post(chat.id, BASE_BODY);
     assert.equal(repair.statusCode, 422, repair.body);
-    assert.equal(repair.json().code, "context_limit");
-    assert.equal(upstreamBodies.length, 1, "The repair's added history must be checked before a second provider call");
+    assert.equal(upstreamBodies.length, 2, "A long rejected reply is shortened, so the repair is still asked for");
+    const repairMessages = upstreamBodies[1]!.messages as Array<{ role: string; content: string }>;
+    const shown = repairMessages.at(-2)!;
+    assert.equal(shown.role, "assistant");
+    assert(shown.content.length > 0 && providerContent.startsWith(shown.content));
+    assert(shown.content.length < providerContent.trim().length, "Only the room the window has left goes to it");
+    assert(estimateMessagesTokens(repairMessages as ChatMessage[]) < 2_048, "The repair fits the window");
+    assert.match(repairMessages.at(-1)!.content, /not the requested JSON/u);
     providerContent = VALID_BRIEF;
     await connections.update(conn.id, { maxContext: 32768 });
   }
