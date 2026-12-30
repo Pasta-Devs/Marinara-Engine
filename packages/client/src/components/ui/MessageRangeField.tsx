@@ -1,4 +1,4 @@
-// A message range as two numbers, from – to, with the look of the chat summary's range row (ChatSummaryPanel).
+// A message range as two numbers, from – to, like the chat summary's range row (ChatSummaryPanel).
 // Either number may stay empty; the caller decides what an empty end means.
 import { DraftNumberInput } from "./DraftNumberInput";
 
@@ -21,7 +21,7 @@ interface MessageRangeFieldProps {
   placeholderTo?: string;
 }
 
-// The summary row's number inputs, grown to a 44px target on phones (soup).
+// Grown to a 44px target on phones (soup).
 const INPUT_CLASS = "mari-chrome-field w-[5.5rem] max-w-full px-1 text-center tabular-nums pointer-coarse:min-h-11";
 
 export function MessageRangeField({
