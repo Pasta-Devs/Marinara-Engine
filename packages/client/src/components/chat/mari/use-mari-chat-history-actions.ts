@@ -40,6 +40,8 @@ type MariChatHistoryActionsInput = {
     | undefined
   >;
   openChatId: string | null;
+  /** Counts the doors opened for a waiting review, so the same thread can be asked for again. */
+  openRequest: number;
   renameDraft: string;
   requestedChatIdRef: RefObject<string | null>;
   selectedChatHistoryIds: Set<string>;
@@ -63,6 +65,7 @@ export function useMariChatHistoryActions({
   loadChatHistory,
   loadMessages,
   openChatId,
+  openRequest,
   renameDraft,
   requestedChatIdRef,
   selectedChatHistoryIds,
@@ -119,12 +122,13 @@ export function useMariChatHistoryActions({
   );
 
   useEffect(() => {
-    if (isBusy || !openChatId || openChatId === chatId || requestedChatIdRef.current === openChatId) return;
-    requestedChatIdRef.current = openChatId;
+    const request = `${openChatId}:${openRequest}`;
+    if (isBusy || !openChatId || openChatId === chatId || requestedChatIdRef.current === request) return;
+    requestedChatIdRef.current = request;
     void handleSelectProfessorChat(openChatId).then((selected) => {
-      if (!selected && requestedChatIdRef.current === openChatId) requestedChatIdRef.current = null;
+      if (!selected && requestedChatIdRef.current === request) requestedChatIdRef.current = null;
     });
-  }, [chatId, handleSelectProfessorChat, isBusy, openChatId, requestedChatIdRef]);
+  }, [chatId, handleSelectProfessorChat, isBusy, openChatId, openRequest, requestedChatIdRef]);
 
   const handleRenameProfessorChat = useCallback(
     async (id: string) => {

@@ -341,6 +341,145 @@ function deferred() {
   return { promise, resolve };
 }
 
+const round = (say: string, command?: string): FixtureRound => ({
+  delayMs: 0,
+  action: { say, commands: command ? [{ name: "bash", arguments: { command } }] : [], stop: !command },
+});
+
+test.describe("a turn that goes wrong late", () => {
+  test.skip(({ isMobile }) => isMobile, "One run on desktop is enough proof.");
+  test.beforeEach(async ({ request }) => {
+    await expect(await request.put("/api/professor-mari/workspace/runtime", { data: { runtime: "classic" } })).toBeOK();
+  });
+  test.afterEach(async ({ request }) => {
+    await request.put("/api/professor-mari/workspace/runtime", { data: { runtime: "pi" } });
+  });
+
+  test("a finished answer with a failed step does not say that the attempt failed", async ({ page, request }) => {
+    const { provider, url } = await startFixtureProvider([
+      round("The first check.", "mari db tables"),
+      round("The second check.", "mari frobnicate everything --now"),
+      round("Here is the whole report."),
+    ]);
+    let connectionId = "";
+    try {
+      ({ connectionId } = await openMari(page, request, url));
+      await bootAndOpenMari(page);
+      await mariPane(page).locator("textarea:visible").fill("Run the checks");
+      await page.keyboard.press("Control+Enter");
+      await expect(mariPane(page).getByText("Here is the whole report.")).toBeVisible({ timeout: 30_000 });
+      // The step keeps its warning. Only the line for a turn that failed stays away (#12184).
+      await expect(mariPane(page).locator('.mari-work-timeline[data-active="false"]').last()).toContainText("1 failed");
+      await expect(mariPane(page).getByRole("button", { name: "Regenerate", exact: true })).toBeVisible();
+      await expect(mariPane(page).getByText("That attempt failed")).toHaveCount(0);
+    } finally {
+      if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+      provider.close();
+    }
+  });
+
+  for (const outOfReach of [false, true]) {
+    const when = outOfReach ? "after the page gave up on her" : "while you look at the page";
+    test(`her answer comes in when the connection broke ${when}`, async ({ page, request }) => {
+      test.setTimeout(150_000);
+      const finish = deferred();
+      const { provider, prompts, url } = await startFixtureProvider([
+        round("The first check.", "mari db tables"),
+        { ...round("Here is the whole report."), waitUntil: finish.promise },
+      ]);
+      let connectionId = "";
+      try {
+        ({ connectionId } = await openMari(page, request, url));
+        // breakReply() ends the reply stream the way a lost connection does. The server goes on (#12184).
+        await page.addInitScript(() => {
+          const realFetch = window.fetch.bind(window);
+          window.fetch = async (input, init) => {
+            const response = await realFetch(input, init);
+            if (!String(input).includes("/workspace/prompt") || !response.body) return response;
+            const reader = response.body.getReader();
+            const body = new ReadableStream({
+              start: (controller) =>
+                Object.assign(window, { breakReply: () => controller.error(new TypeError("network error")) }),
+              pull: async (controller) => {
+                const { done, value } = await reader.read();
+                if (done) controller.close();
+                else controller.enqueue(value);
+              },
+            });
+            return new Response(body, { status: response.status, headers: response.headers });
+          };
+        });
+        await bootAndOpenMari(page);
+        const pane = mariPane(page);
+        await pane.locator("textarea:visible").fill("Run the checks");
+        await page.keyboard.press("Control+Enter");
+        await expect.poll(() => prompts.length).toBe(2);
+        const retry = pane.getByRole("button", { name: "Retry", exact: true });
+        const breakReply = () => page.evaluate(() => (window as unknown as { breakReply: () => void }).breakReply());
+        if (outOfReach) {
+          await page.route(`**${statusPath}*`, (route) => route.abort());
+          await breakReply();
+          await expect(retry).toBeVisible({ timeout: 60_000 });
+          await page.unroute(`**${statusPath}*`);
+        } else {
+          const asked = page.waitForResponse((response) => response.url().includes(statusPath));
+          await breakReply();
+          await asked;
+          await expect(pane.locator('.mari-work-timeline[data-active="true"]')).toBeVisible();
+        }
+        finish.resolve();
+        await expect(pane.getByText("Here is the whole report.")).toBeVisible({ timeout: 30_000 });
+        await expect(pane.getByRole("button", { name: "Regenerate", exact: true })).toBeVisible();
+        await expect(retry).toHaveCount(0);
+        await expect(pane.getByText("That attempt failed")).toHaveCount(0);
+        expect(prompts).toHaveLength(2);
+      } finally {
+        finish.resolve();
+        if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+        provider.close();
+      }
+    });
+  }
+
+  test("Needs you opens the thread that holds the card", async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const book = (await (
+      await request.post("/api/lorebooks", { data: { name: "Card in another thread" } })
+    ).json()) as {
+      id: string;
+    };
+    const { provider, url } = await startFixtureProvider([
+      round("I clear out the old book.", `mari lorebooks delete ${book.id} --cascade --apply`),
+      round("Have a look at the card."),
+    ]);
+    let connectionId = "";
+    try {
+      ({ connectionId } = await openMari(page, request, url));
+      await bootAndOpenMari(page);
+      const card = mariPane(page).locator('[data-needs-you="true"]');
+      await mariPane(page).locator("textarea:visible").fill("Clean up");
+      await page.keyboard.press("Control+Enter");
+      await expect(card).toBeVisible({ timeout: 30_000 });
+      await closeMari(page);
+
+      // Her current thread is a new one now, and the card belongs to the old one.
+      await expect(await request.post("/api/chats/internal/professor-mari/restart")).toBeOK();
+      await page.reload();
+      await expect(pill(page)).toHaveAttribute("data-state", "approval", { timeout: 30_000 });
+      await pill(page).click();
+      await expect(mariPane(page).getByText("Have a look at the card.")).toBeVisible();
+      await mariPane(page).getByRole("button", { name: "Put it back", exact: true }).click();
+      await expect(card).toHaveCount(0);
+      await closeMari(page);
+      await expect(pill(page)).toHaveCount(0);
+    } finally {
+      await request.delete(`/api/lorebooks/${book.id}`).catch(() => undefined);
+      if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+      provider.close();
+    }
+  });
+});
+
 async function openMariFromHome(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Ask Professor Mari", exact: true }).tap();

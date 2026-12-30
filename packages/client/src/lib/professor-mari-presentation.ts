@@ -32,6 +32,15 @@ export function countBlockingReviews(reviews: readonly Parameters<typeof isMariR
   return reviews.filter(isMariReviewWaiting).length;
 }
 
+/** The latest requested of these reviews. The server lists database reviews before change reviews, so
+ *  list order is not time order. */
+export function newestReview<T extends { requestedAt: string }>(reviews: readonly T[]): T | undefined {
+  let newest: T | undefined;
+  for (const review of reviews)
+    if (!newest || Date.parse(review.requestedAt) >= Date.parse(newest.requestedAt)) newest = review;
+  return newest;
+}
+
 /** Whose card an Accept answers (#11453). A Retry keeps the card it was pressed on: a newer one may be on screen. */
 export function acceptedMariCard(
   text: string,

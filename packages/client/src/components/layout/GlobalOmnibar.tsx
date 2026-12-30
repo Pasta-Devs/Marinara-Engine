@@ -21,14 +21,18 @@ import type {
   ProfessorMariEntryPoint,
   ProfessorMariQuickSource,
 } from "@marinara-engine/shared";
-import { LOCAL_SIDECAR_CONNECTION_ID, matchOmnibarCapabilityAgentPackageIds } from "@marinara-engine/shared";
+import {
+  chatIdForMariSession,
+  LOCAL_SIDECAR_CONNECTION_ID,
+  matchOmnibarCapabilityAgentPackageIds,
+} from "@marinara-engine/shared";
 import { api } from "../../lib/api-client";
 import { MARI_QUICK_CONNECTION, marisConnectionFor } from "../../lib/omnibar-aside-text";
 import { ChevronLeft, PanelBottom, PanelLeft, PictureInPicture2, Search, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { checkReply } from "../../lib/reply-checkup";
-import { countBlockingReviews } from "../../lib/professor-mari-presentation";
+import { isMariReviewWaiting, newestReview } from "../../lib/professor-mari-presentation";
 import { useAgentConfigs } from "../../hooks/use-agents";
 import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
 import { chatKeys, useChats, useProfessorMariChats, useUpdateChat, useUpdateChatMetadata } from "../../hooks/use-chats";
@@ -1313,9 +1317,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     // screen's context, exactly like ⌘K's own Ask Mari with an empty query. A left-over query is not sent along.
     // The top-bar pill resumes her current thread like the omnibar's continue row: no routing, reviews in view.
     if (request.resume) {
-      openProfessorMari(null, {
-        reviewPending: countBlockingReviews(mariWorkspaceStatus.data?.pendingApprovals ?? []) > 0,
-      });
+      resumeProfessorMari();
       return;
     }
     if (!request.context && !request.draft) {
@@ -1431,9 +1433,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     if (result.id === "ask-professor-mari") {
       if (result.group === "continue") {
         // The continue row resumes existing work, so there is nothing to submit.
-        openProfessorMari(null, {
-          reviewPending: countBlockingReviews(mariWorkspaceStatus.data?.pendingApprovals ?? []) > 0,
-        });
+        resumeProfessorMari();
       } else if (asideSettled) {
         // The answer grew inside this row, so continuing carries it along. A streaming answer is not carried.
         escalateAside();
@@ -1746,6 +1746,12 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
     }
     // A Fix pick that sends nothing is a door too, so it lands in this screen's thread like ⌘J.
     if (options.arrival || (fix && !options.submitDraft)) setMariArrivalAppendRequest((current) => current + 1);
+  };
+  /** Back to her current thread, or to the thread whose review waits on you: its card shows only there. */
+  const resumeProfessorMari = () => {
+    const review = newestReview((mariWorkspaceStatus.data?.pendingApprovals ?? []).filter(isMariReviewWaiting));
+    if (review) setMariOpenChatId(chatIdForMariSession(review.sessionId));
+    openProfessorMari(null, { reviewPending: Boolean(review) });
   };
   /**
    * One rule for every "take this to Mari" door: typed text that asks for something is sent.

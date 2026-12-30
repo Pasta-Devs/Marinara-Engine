@@ -12,7 +12,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { RefObject, Dispatch, SetStateAction, useCallback } from "react";
 import { professorMariWorkspaceStatusKeys } from "../../../hooks/use-professor-mari-workspace-status";
-import { api, isPassiveStreamDisconnect } from "../../../lib/api-client";
+import { api, ApiError, isPassiveStreamDisconnect } from "../../../lib/api-client";
 import { awaitMariPermissionsModeWrites } from "../../../lib/mari-permissions-write-chain";
 import { describeProfessorMariError } from "../../../lib/professor-mari-errors";
 import { RafThrottle, rafThrottle } from "../../../lib/raf-throttle";
@@ -115,14 +115,22 @@ export function useMariWorkspaceRun({
       if (isProfessorMariAbortError(error)) return;
       console.error("[Professor Mari] Run failed", error);
       void refreshWorkspaceStatus().catch(() => undefined);
-      setRecovery({ ...retry, kind: classifyProfessorMariFailure(error), detail: describeProfessorMariError(error) });
+      setRecovery({
+        ...retry,
+        kind: classifyProfessorMariFailure(error),
+        detail: describeProfessorMariError(error),
+        lostRun:
+          error instanceof MariWorkspaceRunError || error instanceof ApiError
+            ? undefined
+            : { latest: qc.getQueryData<MariWorkspaceStatus>(professorMariWorkspaceStatusKeys.all)?.latestRun ?? null },
+      });
       // The server already saved this failure on the message; without a reload the local copy
       // still lacks mariRunError, so an OLDER failure in the same session loses its quiet line until
       // the next full reload.
       // Returns the reload so the caller can tell whether the server saved the message at all.
       return runChatId ? loadMessages(runChatId, { restoreFocus: false }).catch(() => undefined) : undefined;
     },
-    [chatId, loadMessages, refreshWorkspaceStatus, setRecovery],
+    [chatId, loadMessages, qc, refreshWorkspaceStatus, setRecovery],
   );
 
   const sendWorkspaceMessage = useCallback(
@@ -179,6 +187,8 @@ export function useMariWorkspaceRun({
       useChatStore.getState().setMariPhase(chat.id, "thinking");
       let received = false;
       let sawDone = false;
+      // The server's first event says that it has the request, so from there the run is its own.
+      let started = false;
       // The tool call whose field glows; only its own end clears the glow.
       let workingToolId: string | null = null;
       // Her reasoning reaches the page ten times a second, and always before what follows it.
@@ -258,6 +268,7 @@ export function useMariWorkspaceRun({
           // (and pending approvals) on return instead of hanging.
           { disconnectOnResume: true },
         )) {
+          started = true;
           if (event.type !== "thinking") thoughts.flush();
           if (event.type === "draft") {
             if (typeof event.data === "string") {
@@ -441,17 +452,24 @@ export function useMariWorkspaceRun({
           // disconnect: wait it out and let the caller reload what the server
           // saved (her reply, or the failure it recorded) instead of
           // ending the turn as if she had simply stopped.
-          received = (await waitForWorkspaceRunToSettle(effectiveConnectionId, controller.signal)) || received;
+          const watched = started && !pageWasHiddenDuringStream ? chat.id : undefined;
+          received = (await waitForWorkspaceRunToSettle(effectiveConnectionId, controller.signal, watched)) || received;
         }
       } catch (error) {
         if (error instanceof MariWorkspaceRunError) throw error;
-        if (!isPassiveStreamDisconnect(error, pageWasHiddenDuringStream, controller.signal)) throw error;
+        const passive = isPassiveStreamDisconnect(error, pageWasHiddenDuringStream, controller.signal);
+        // The connection can also break while you look at the page. She goes on all the same, so that is a
+        // failure only when the server is gone or no longer knows the run.
+        if (!passive && !(started && isPassiveStreamDisconnect(error, true, controller.signal))) throw error;
         // Detached by backgrounding (the resume watchdog, or the browser
         // killing the hidden tab's socket outright), not a failure — the run
         // continues and persists server-side. Wait for it to actually settle
         // before reporting success, so handleSubmit reloads the finished
         // reply and approvals rather than a half-written state.
-        await waitForWorkspaceRunToSettle(effectiveConnectionId, controller.signal);
+        const watched = passive ? undefined : chat.id;
+        const settled = await waitForWorkspaceRunToSettle(effectiveConnectionId, controller.signal, watched);
+        if (watched) controller.signal.throwIfAborted();
+        if (watched && !settled) throw error;
         received = true;
       } finally {
         if (canTrackVisibility) {

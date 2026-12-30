@@ -84,6 +84,7 @@ import {
   assignReviewsToTurns,
   countBlockingReviews,
   isMariReviewWaiting,
+  newestReview,
   isPersistentProfessorMariContext,
   professorMariContextFacets,
   resolveProfessorMariPresentationState,
@@ -1753,6 +1754,16 @@ export function HomeProfessorMariChat({
       () => undefined,
     );
   }, [workspaceTimelineActive, chatId, loadMessages, sending]);
+  // The page gave up on a run when its connection broke, but she went on without it (#12184). Once the server says
+  // that this run is over, what it saved replaces the failure.
+  const lostRun = recovery?.lostRun;
+  useEffect(() => {
+    if (!lostRun || !chatId || sending || serverRun?.chatId !== chatId || serverRun.outcome === "running") return;
+    if (lostRun.latest?.startedAt === serverRun.startedAt && lostRun.latest.outcome !== "running") return;
+    setRecovery(null);
+    setWorkspaceTimeline([]);
+    void loadMessages(chatId, { restoreFocus: false }).catch(() => undefined);
+  }, [lostRun, chatId, sending, serverRun, loadMessages, setRecovery]);
   // A window that joined the run late gets no checkpoint event, so a Send now row leaving the list is its cue.
   const waitingSteerIds =
     workspaceStatus?.pendingMessagesChatId === chatId
@@ -1907,17 +1918,20 @@ export function HomeProfessorMariChat({
   // Outcomes come from runtime state, never from words in the assistant's reply.
   // A read she worked around is not a failure (no retry pose for a missing record she skipped).
   const latestTrace = latestMessage ? getMessageWorkspaceTrace(latestMessage) : null;
-  const latestTraceFailed =
+  const latestFailedSteps =
     latestMessage && latestTrace
       ? timelineItemsFromTrace(latestTrace, latestMessage)
           .flatMap((item) => (item.type === "tool" ? [item.tool] : []))
-          .some((tool, index, tools) => isHardStepFailure(tool, tools.slice(index + 1)))
-      : false;
+          .filter((tool, index, tools) => isHardStepFailure(tool, tools.slice(index + 1)))
+      : [];
+  // Her answer is there, so a failed step is not a failed attempt: the step has its own warning. Only when this
+  // device lacks what every failed step needed does her line say so.
+  const latestNeedsAnotherDevice = latestFailedSteps.length > 0 && latestFailedSteps.every((tool) => tool.notOnDevice);
   // A reply with a stored run shows Mari on its own timeline line; one without needs her line below it.
   const latestTurnHasTrace = Boolean(latestMessage && getMessageWorkspaceTrace(latestMessage));
   const restingStory = resolveMariRestStory({
     working: workspaceTimelineActive,
-    failed: Boolean(activeRunError || workspaceStatus?.error) || latestTraceFailed,
+    failed: Boolean(activeRunError || workspaceStatus?.error) || latestNeedsAnotherDevice,
     cancelled: Boolean(chatId && cancelledChatId === chatId),
     needsApproval: visiblePendingChangeReviews.length > 0 || Boolean(pendingDeferredMutations),
     hasAppliedChanges: latestActionResults.length > 0,
@@ -1928,7 +1942,7 @@ export function HomeProfessorMariChat({
     ? null
     : restingStory && restingStory !== "success"
       ? restingStory
-      : composerHaloEnding
+      : composerHaloEnding && latestFailedSteps.length === 0
         ? "success"
         : "idle";
   // The glow behind the composer takes her state's color: cyan while she thinks, pink while she writes,
@@ -2510,6 +2524,7 @@ export function HomeProfessorMariChat({
     loadChatHistory,
     loadMessages,
     openChatId,
+    openRequest: pendingReviewRequest,
     renameDraft,
     requestedChatIdRef,
     selectedChatHistoryIds,
@@ -3273,6 +3288,8 @@ export function HomeProfessorMariChat({
   }, [connectionMenuOpen, effectiveModelKey, retryAfterPickFrom]);
   // Dismiss answers the failure without a retry: the card folds to its quiet line and the red goes.
   const dismissRunError = useStableCallback(async () => {
+    // The steps from before the break would stay in front of the answer she still saves.
+    if (recovery?.lostRun) setWorkspaceTimeline([]);
     setRecovery(null);
     const id = chatId;
     if (!id) return;
@@ -4645,13 +4662,4 @@ export function HomeProfessorMariChat({
       </AnimatePresence>
     </>
   );
-}
-
-/** The latest requested of these reviews. The server lists database reviews before change reviews, so
- *  list order is not time order. */
-function newestReview<T extends { requestedAt: string }>(reviews: readonly T[]): T | undefined {
-  let newest: T | undefined;
-  for (const review of reviews)
-    if (!newest || Date.parse(review.requestedAt) >= Date.parse(newest.requestedAt)) newest = review;
-  return newest;
 }

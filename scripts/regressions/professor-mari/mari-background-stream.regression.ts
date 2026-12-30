@@ -19,6 +19,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { waitForWorkspaceRunToSettle } from "../../../packages/client/src/components/chat/mari/mari-chat-helpers.tsx";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const readSource = (path: string) => readFileSync(join(repositoryRoot, path), "utf8");
@@ -68,12 +69,8 @@ assert.match(
 assert.match(mariRun, /if \(!sawDone && !controller\.signal\.aborted\) \{/u);
 assert.match(
   mariRun,
-  /received = \(await waitForWorkspaceRunToSettle\(effectiveConnectionId, controller\.signal\)\) \|\| received;/u,
+  /received = \(await waitForWorkspaceRunToSettle\(effectiveConnectionId, controller\.signal, watched\)\) \|\| received;/u,
   "a cleanly closed no-reply stream must confirm against the status endpoint",
-);
-assert.match(
-  mariHelpers,
-  /waitForWorkspaceRunToSettle\(connectionId: string \| null, signal: AbortSignal\): Promise<boolean>/u,
 );
 assert.match(mariHelpers, /sawActiveRun/u);
 // One early inactive reading is not proof the run never started - the prompt
@@ -107,5 +104,58 @@ assert.match(
   /clientDisconnected = true/u,
   "the prompt route must keep finishing runs after a passive disconnect",
 );
+
+// ── A connection that breaks while you look at the page ─────────────────────
+// She goes on without the page (#12184), so the server's answers decide whether the run failed.
+const over = { active: false, latestRun: { chatId: "chat", outcome: "finished" } };
+const working = { active: true, latestRun: { chatId: "chat", outcome: "running" } };
+const realFetch = globalThis.fetch;
+const realNow = Date.now;
+let clock = realNow();
+Date.now = () => clock;
+Object.assign(globalThis, {
+  window: {
+    // The wait between two questions passes at once; a question's own time limit never runs out here.
+    setTimeout: (run: () => void, ms: number) => {
+      if (ms < 10_000) {
+        clock += ms;
+        setImmediate(run);
+      }
+      return ms;
+    },
+    clearTimeout: () => {},
+  },
+});
+/** What the page concludes from these answers of the status endpoint ("gone" is no answer); the last one repeats. */
+const settle = async (chatId: string | undefined, ...answers: Array<object | "gone">) => {
+  let asked = 0;
+  globalThis.fetch = (async () => {
+    const answer = answers[Math.min(asked++, answers.length - 1)]!;
+    if (answer === "gone") throw new TypeError("Failed to fetch");
+    return Response.json(answer);
+  }) as typeof fetch;
+  const startedAt = clock;
+  const settled = await waitForWorkspaceRunToSettle(null, new AbortController().signal, chatId);
+  return { settled, waited: clock - startedAt };
+};
+try {
+  assert.equal((await settle("chat", working, working, over)).settled, true, "she finishes without the page");
+  assert.equal((await settle("chat", over)).settled, true, "she was done before the page could ask");
+  assert.equal(
+    (await settle("chat", { active: false, latestRun: null })).settled,
+    false,
+    "a server that restarted no longer knows the run, so it failed",
+  );
+  assert.equal((await settle("chat", { ...over, latestRun: { chatId: "other" } })).settled, false);
+  assert.equal((await settle("chat", "gone", "gone", working, over)).settled, true, "a short gap is waited out");
+  const silent = await settle("chat", "gone");
+  assert.equal(silent.settled, false, "a server that stays away ends the wait");
+  assert.ok(silent.waited < 60_000, `and soon: ${silent.waited} ms`);
+  assert.equal((await settle(undefined, over)).settled, false, "a hidden page still asks for a run it saw working");
+  assert.ok((await settle(undefined, "gone")).waited > 60_000, "and it keeps waiting for a phone to wake up");
+} finally {
+  globalThis.fetch = realFetch;
+  Date.now = realNow;
+}
 
 console.log("Mari background-stream regression passed.");

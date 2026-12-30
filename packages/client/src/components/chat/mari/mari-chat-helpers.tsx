@@ -5,6 +5,7 @@ import { Sparkles, ClipboardList, FastForward, Hand, ShieldOff, type LucideIcon 
 import {
   type Chat,
   type MariReplyReplacement,
+  type MariWorkspaceLatestRun,
   type MariWorkspaceSkillDetail,
   type MariWorkspaceStatus,
   type Message,
@@ -24,17 +25,25 @@ export const PROFESSOR_MARI_ERROR_TOAST_DURATION_MS = 120_000;
 const WORKSPACE_SETTLE_POLL_MS = 1_500;
 const WORKSPACE_SETTLE_MAX_WAIT_MS = 30 * 60_000;
 const WORKSPACE_SETTLE_REQUEST_TIMEOUT_MS = 10_000;
+const WORKSPACE_SETTLE_UNREACHABLE_MS = 30_000;
 
 // After the SSE stream detaches on tab resume, the run keeps going server-side.
 // Poll the workspace status until it is no longer active so the caller reloads
 // the fully persisted reply and approvals rather than a half-written state.
 export class MariWorkspaceRunError extends Error {}
 
-export async function waitForWorkspaceRunToSettle(connectionId: string | null, signal: AbortSignal): Promise<boolean> {
+// `watchedChatId`: the stream of this chat's run broke while you looked at the page. A run that is already over
+// then counts too (a server that restarted no longer knows it), and a server that stays silent ends the wait.
+export async function waitForWorkspaceRunToSettle(
+  connectionId: string | null,
+  signal: AbortSignal,
+  watchedChatId?: string,
+): Promise<boolean> {
   const query = connectionId ? `?connectionId=${encodeURIComponent(connectionId)}` : "";
   const startedAt = Date.now();
   let sawActiveRun = false;
   let inactiveReadings = 0;
+  let answeredAt = startedAt;
   while (!signal.aborted && Date.now() - startedAt < WORKSPACE_SETTLE_MAX_WAIT_MS) {
     const pollController = new AbortController();
     const abortPoll = () => pollController.abort();
@@ -44,6 +53,7 @@ export async function waitForWorkspaceRunToSettle(connectionId: string | null, s
       const status = await api.get<MariWorkspaceStatus>(`/professor-mari/workspace/status${query}`, {
         signal: pollController.signal,
       });
+      answeredAt = Date.now();
       if (status.active) {
         sawActiveRun = true;
       } else if (sawActiveRun) {
@@ -54,10 +64,11 @@ export async function waitForWorkspaceRunToSettle(connectionId: string | null, s
         // early inactive reading is not proof the run never started — require
         // two, a poll apart, before concluding that.
         inactiveReadings += 1;
-        if (inactiveReadings >= 2) return false;
+        if (inactiveReadings >= 2) return Boolean(watchedChatId) && status.latestRun?.chatId === watchedChatId;
       }
     } catch {
       // The resumed tab may still be restoring network access; keep polling.
+      if (watchedChatId && Date.now() - answeredAt > WORKSPACE_SETTLE_UNREACHABLE_MS) return false;
     } finally {
       window.clearTimeout(pollTimeout);
       signal.removeEventListener("abort", abortPoll);
@@ -474,6 +485,11 @@ export type ProfessorMariRecovery = {
   detail?: string;
   /** The optimistic bubble of the failed message, replaced when you retry. */
   localMessageId?: string;
+  /**
+   * Only the page lost her: the server never said that the run failed, so how that run ends decides. This is the
+   * newest run the page knew then, which may still be the one before.
+   */
+  lostRun?: { latest: MariWorkspaceLatestRun | null };
   /** The server never saved the message, so it went back to the composer: Retry sends the composer. */
   inComposer?: boolean;
   /** The server put this queued message back in the queue, so a retry takes it from there. */
