@@ -11851,7 +11851,10 @@ export function createGenerationRunner(
                   // Whoever a friend's healing got up first has no dying save to make: two failures stood on the sheet of
                   // somebody who was already back in the fight.
                   narratedSaves = narratedSaves.filter(({ name }) => !thrown.raised?.includes(name));
-                  gameFightRound = thrown.shown;
+                  gameFightRound = {
+                    ...thrown.shown,
+                    lines: [...narratedSaves.map(({ line }) => line), ...thrown.shown.lines],
+                  };
                   sheetContext.engineTags = thrown.sheet.match(/\[sheet:[^\]]*\]/gu) ?? [];
                   contentReplaced = true;
                 }

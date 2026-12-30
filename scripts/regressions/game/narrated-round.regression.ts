@@ -229,6 +229,54 @@ assert.deepEqual(following.passing?.get("Bo"), ["Blessed"]);
 const finished = writeToldRound(following, "It is over. [state: exploration]").sheet;
 assert.match(finished, /who="Bo" op="condition" condition="Blessed" state="off"/u);
 assert.match(finished, /who="Ada" op="note" field="Concentrating on" value=""/u);
+// Something new to hold on to ends what was held on to before, for everybody it was on.
+{
+  const again = structuredClone(mending);
+  again.passing = new Map([
+    ["Ada", ["Concentrating on: Shine"]],
+    ["Bo", ["Shining"]],
+  ]);
+  again.party[0]!.holds = { note: "Concentrating on", conditions: ["Shining"] };
+  const anew = writeToldRound(again, '[act: who="Ada" does="Mend"]');
+  assert.match(anew.sheet, /who="Bo" op="condition" condition="Shining" state="off"/u);
+  assert.doesNotMatch(anew.content, /Shining|Shine/u);
+  assert.match(writeToldRound(again, "They wait.").content, /Ada = Concentrating on: Shine\b.*Bo = Shining/u);
+}
+// Two healings in one reply come to no more than the second of them may give.
+{
+  const twice = structuredClone(mending);
+  const bo = twice.party[1]!;
+  bo.health = 3;
+  const heals = (label: string, healed: number, most: number) => ({
+    ...twice.party[0]!.actions[0]!,
+    label,
+    throws: [
+      {
+        at: new Map([
+          [
+            bo.id,
+            {
+              said: "",
+              harm: 0,
+              sheet: [`[sheet: who="Bo" op="restore" pool="Hit points" amount="${healed}"]`],
+              cards: [],
+              shown: { healed },
+              most,
+            },
+          ],
+        ]),
+        own: [],
+      },
+    ],
+  });
+  twice.party[0]!.actions = [heals("Mend", 4, 20), { ...heals("Share", 7, 10), more: true }] as never;
+  const both = writeToldRound(twice, '[act: who="Ada" does="Mend" at="Bo"] [act: who="Ada" does="Share" at="Bo"]');
+  assert.deepEqual(
+    both.shown.lines.flatMap(({ results }) => results.map(({ healed }) => healed)).filter(Boolean),
+    [4, 3],
+  );
+  assert.match(both.sheet, /amount="4".*amount="3"/u);
+}
 // What lasts so many rounds is counted down, and an aim is over with the attack made after it.
 const aiming = {
   ...mending,
