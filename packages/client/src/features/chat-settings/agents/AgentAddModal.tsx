@@ -198,7 +198,7 @@ export function AgentAddModal({ agents }: { agents: ChatAgents }) {
                     className="w-28 tabular-nums"
                   />
                 ) : (
-                  <div className="relative w-28">
+                  <div className="relative w-32">
                     <Input
                       type="text"
                       inputMode="numeric"

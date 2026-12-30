@@ -1739,7 +1739,7 @@ export function CharacterScheduleEditorModal({
                                 aria-label={localizeUi("ui.chat.characterscheduleeditormodal.value1BlockTimeRange", {
                                   value1: day,
                                 })}
-                                className="w-[7.75rem] shrink-0 border-r border-[var(--border)] bg-transparent px-2 tabular-nums outline-none max-sm:w-[6.75rem]"
+                                className="w-[7.75rem] shrink-0 border-r border-[var(--border)] bg-transparent px-2 tabular-nums outline-none max-sm:w-[7.25rem]"
                               />
                               <input
                                 value={block.activity}
@@ -1748,7 +1748,7 @@ export function CharacterScheduleEditorModal({
                                 aria-label={localizeUi("ui.chat.characterscheduleeditormodal.value1BlockActivity", {
                                   value1: day,
                                 })}
-                                className="min-w-0 flex-1 bg-transparent px-2.5 outline-none"
+                                className="w-full min-w-0 flex-1 bg-transparent px-2.5 outline-none"
                               />
                               {isStatusMenuOpen && (
                                 <div
