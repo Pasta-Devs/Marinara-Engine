@@ -22,8 +22,7 @@ interface MessageRangeFieldProps {
 }
 
 // The summary row's number inputs, grown to a 44px target on phones (soup).
-const INPUT_CLASS =
-  "mari-chrome-field mari-chrome-field--compact w-[5.5rem] max-w-full px-1 text-center tabular-nums pointer-coarse:min-h-11";
+const INPUT_CLASS = "mari-chrome-field w-[5.5rem] max-w-full px-1 text-center tabular-nums pointer-coarse:min-h-11";
 
 export function MessageRangeField({
   value,

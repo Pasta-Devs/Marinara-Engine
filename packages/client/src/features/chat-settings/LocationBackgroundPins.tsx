@@ -176,7 +176,7 @@ function PinRow({
             ]}
             onChange={(value) => onChange({ ...pin, placeId: value || null })}
             label={t("chat.settings.locationPins.mapPlace")}
-            className="mari-chrome-field mari-chrome-field--compact w-full min-w-0 pointer-coarse:min-h-9"
+            className="mari-chrome-field mari-chrome-field--compact w-full min-w-0"
           />
         )}
       </div>

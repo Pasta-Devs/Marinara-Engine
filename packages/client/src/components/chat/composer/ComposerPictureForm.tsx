@@ -391,7 +391,6 @@ function ComposerPictureDialog({
           {t("chat.input.picture.description")}
         </label>
         <Textarea
-          compact
           id={`${formId}-description`}
           value={description}
           onChange={(event) => setDescription(event.target.value)}

@@ -55,7 +55,7 @@ export function ChatNameSection({ chatId, chatName, onRename }: ChatNameSectionP
               setNameValue(chatName);
               setEditingName(true);
             }}
-            className="mari-chrome-field w-full !rounded-md px-3 py-2 text-left text-xs transition-colors hover:bg-[var(--marinara-chat-chrome-button-bg-hover)]"
+            className="mari-chrome-field mari-chrome-field--compact w-full text-left"
           >
             {chatName}
           </button>

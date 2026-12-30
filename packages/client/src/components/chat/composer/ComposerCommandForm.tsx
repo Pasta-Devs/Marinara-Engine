@@ -294,7 +294,7 @@ function ComposerCommandFormDialog({
                   ariaLabel={t("chat.input.forms.remind.hours")}
                   ariaDescribedBy={describedBy}
                   ariaInvalid={invalid}
-                  className="mari-chrome-field mari-chrome-field--compact w-16 text-center tabular-nums pointer-coarse:min-h-10"
+                  className="mari-chrome-field w-16 text-center tabular-nums"
                 />
                 <span aria-hidden="true">{t("chat.input.forms.remind.hoursShort")}</span>
                 <DraftNumberInput
@@ -306,7 +306,7 @@ function ComposerCommandFormDialog({
                   ariaLabel={t("chat.input.forms.remind.minutes")}
                   ariaDescribedBy={describedBy}
                   ariaInvalid={invalid}
-                  className="mari-chrome-field mari-chrome-field--compact w-16 text-center tabular-nums pointer-coarse:min-h-10"
+                  className="mari-chrome-field w-16 text-center tabular-nums"
                 />
                 <span aria-hidden="true">{t("chat.input.forms.remind.minutesShort")}</span>
               </div>
@@ -366,7 +366,7 @@ function ComposerCommandFormDialog({
               ariaLabel={t(spec.number!.labelKey)}
               ariaDescribedBy={describedBy}
               ariaInvalid={invalid}
-              className="mari-chrome-field mari-chrome-field--compact w-28 text-center tabular-nums pointer-coarse:min-h-10"
+              className="mari-chrome-field w-28 text-center tabular-nums"
             />
           ),
           { hint: spec.number!.hintKey ? t(spec.number!.hintKey) : undefined },
@@ -469,7 +469,6 @@ function ComposerCommandFormDialog({
           ({ id, describedBy }) => (
             <div className="space-y-2">
               <Input
-                compact
                 id={id}
                 type="text"
                 value={values.dice}
@@ -478,7 +477,7 @@ function ComposerCommandFormDialog({
                 autoComplete="off"
                 spellCheck={false}
                 placeholder={DEFAULT_DICE}
-                className="w-full font-mono pointer-coarse:min-h-10"
+                className="w-full font-mono"
               />
               <div className="flex flex-wrap gap-1.5">
                 {DICE_PRESETS.map((preset) => {
@@ -505,7 +504,6 @@ function ComposerCommandFormDialog({
         const control = ({ id, describedBy, invalid }: FieldIds) =>
           text.multiline ? (
             <Textarea
-              compact
               id={id}
               value={values.text}
               onChange={(event) => update({ text: event.target.value })}
@@ -522,7 +520,6 @@ function ComposerCommandFormDialog({
             />
           ) : (
             <Input
-              compact
               id={id}
               type="text"
               value={values.text}
@@ -532,7 +529,7 @@ function ComposerCommandFormDialog({
               aria-required={text.required || undefined}
               placeholder={t(text.placeholderKey)}
               autoComplete="off"
-              className="w-full pointer-coarse:min-h-10"
+              className="w-full"
             />
           );
         const quickButtons = [

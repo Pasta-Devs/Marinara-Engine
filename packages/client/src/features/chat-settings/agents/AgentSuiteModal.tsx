@@ -332,7 +332,6 @@ function DataBlock({
 
       {mode === "json" ? (
         <StateJsonField
-          compact
           value={currentText}
           onChange={(text) => {
             setDraft(text);
@@ -349,7 +348,6 @@ function DataBlock({
         />
       ) : (
         <Textarea
-          compact
           ref={textareaRef}
           value={currentText}
           onChange={(event) => {
@@ -384,7 +382,6 @@ function DataBlock({
               : localizeUi("ui.chat.datablock.noTextSelectedTheWholeBlockWillBeRewritten")}
           </p>
           <Textarea
-            compact
             value={instruction}
             onChange={(event) => setInstruction(event.target.value)}
             rows={2}
@@ -410,7 +407,6 @@ function DataBlock({
           {contextOpen && contextPicker}
           <div className="flex flex-wrap items-center gap-1.5">
             <ConnectionSelect
-              compact
               job={localizeUi("connections.picker.job.agents")}
               required
               value={rewriteConnectionId || null}

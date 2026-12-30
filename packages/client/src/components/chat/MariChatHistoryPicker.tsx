@@ -376,7 +376,6 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
                           components={{
                             field: (
                               <Input
-                                compact
                                 type="number"
                                 min={1}
                                 max={total}
@@ -394,7 +393,6 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
                       <span className="flex items-center gap-1.5">
                         {localizeUi("ui.chat.homeprofessormarichat.attachChatHistoryRangePrefix")}
                         <Input
-                          compact
                           type="number"
                           min={1}
                           max={total}
@@ -405,7 +403,6 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
                         />
                         {localizeUi("ui.chat.homeprofessormarichat.attachChatHistoryRangeTo")}
                         <Input
-                          compact
                           type="number"
                           min={1}
                           max={total}

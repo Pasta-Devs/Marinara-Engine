@@ -166,7 +166,7 @@ export function AutomaticSummarizationSection({
               setRolloverTouchedThisSession(true);
               updateMeta.mutate({ id: chat.id, dayRolloverHour: Number(value) });
             }}
-            className="mari-chrome-field mari-chrome-field--compact w-full pointer-coarse:min-h-9"
+            className="mari-chrome-field mari-chrome-field--compact w-full"
           />
           <p className="text-[0.625rem] text-[var(--muted-foreground)]">
             {localizeUi("ui.chat.chatsettingsdrawer.messagesSentBeforeThisHourCountAsPartOf")}
