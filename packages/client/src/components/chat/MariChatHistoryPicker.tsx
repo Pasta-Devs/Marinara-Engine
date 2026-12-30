@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import {
   estimateTextTokens,
   messageSpeakerId,
@@ -20,6 +20,8 @@ import { useCharacterListRows, useCharacterSummaries } from "../../hooks/use-cha
 import { useAddMariWorkspaceContext } from "../../hooks/use-mari-workspace-context";
 import { Modal } from "../ui/Modal";
 import { Spinner } from "../ui/Spinner";
+import { Input } from "../ui/Input";
+import { SearchInput } from "../ui/SearchInput";
 
 // Rough token estimate for the cost hint. Not exact — just steers the user toward
 // Last-N / a range before they blow the context window.
@@ -301,15 +303,12 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
       {!selected ? (
         <>
           <div className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-3">
-            <div className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 focus-within:border-[var(--primary)]/40 focus-within:ring-1 focus-within:ring-[var(--primary)]/20">
-              <Search size="0.875rem" className="shrink-0 text-[var(--muted-foreground)]" />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={localizeUi("ui.chat.homeprofessormarichat.attachChatHistorySearch")}
-                className="w-full bg-transparent text-sm text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)]"
-              />
-            </div>
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              label={localizeUi("ui.chat.homeprofessormarichat.attachChatHistorySearch")}
+              placeholder={localizeUi("ui.chat.homeprofessormarichat.attachChatHistorySearch")}
+            />
           </div>
           <div className="p-2">
             {sortedChats.length === 0 ? (
@@ -376,14 +375,15 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
                           count={lastN}
                           components={{
                             field: (
-                              <input
+                              <Input
+                                compact
                                 type="number"
                                 min={1}
                                 max={total}
                                 value={lastN}
                                 onFocus={() => setMode("last")}
                                 onChange={(event) => setLastN(Math.max(1, Number(event.target.value) || 1))}
-                                className="w-16 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-center text-sm text-[var(--foreground)] outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
+                                className="w-16 px-1 text-center tabular-nums"
                               />
                             ),
                           }}
@@ -393,24 +393,26 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
                     {option === "range" && (
                       <span className="flex items-center gap-1.5">
                         {localizeUi("ui.chat.homeprofessormarichat.attachChatHistoryRangePrefix")}
-                        <input
+                        <Input
+                          compact
                           type="number"
                           min={1}
                           max={total}
                           value={rangeFrom}
                           onFocus={() => setMode("range")}
                           onChange={(event) => setRangeFrom(Math.max(1, Number(event.target.value) || 1))}
-                          className="w-14 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-center text-sm text-[var(--foreground)] outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
+                          className="w-14 px-1 text-center tabular-nums"
                         />
                         {localizeUi("ui.chat.homeprofessormarichat.attachChatHistoryRangeTo")}
-                        <input
+                        <Input
+                          compact
                           type="number"
                           min={1}
                           max={total}
                           value={rangeTo}
                           onFocus={() => setMode("range")}
                           onChange={(event) => setRangeTo(Math.max(1, Number(event.target.value) || 1))}
-                          className="w-14 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-center text-sm text-[var(--foreground)] outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20"
+                          className="w-14 px-1 text-center tabular-nums"
                         />
                       </span>
                     )}

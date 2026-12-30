@@ -24,9 +24,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { BackgroundPicker } from "../../components/panels/settings/BackgroundPicker";
 import { SettingsButton } from "../../components/panels/settings/SettingControls";
 import { Select } from "../../components/ui/Select";
-
-const FIELD_CLASS =
-  "w-full min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-xs text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/60 focus:border-[var(--primary)]/50 max-sm:!text-base";
+import { Input } from "../../components/ui/Input";
 
 function newPinId(): string {
   try {
@@ -143,7 +141,8 @@ function PinRow({
         )}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <input
+        <Input
+          compact
           type="text"
           value={name}
           onChange={(event) => setName(event.target.value)}
@@ -153,9 +152,10 @@ function PinRow({
           }}
           placeholder={t("chat.settings.locationPins.namePlaceholder")}
           aria-label={t("chat.settings.locationPins.name")}
-          className={cn(FIELD_CLASS, "font-medium")}
+          className="w-full min-w-0"
         />
-        <input
+        <Input
+          compact
           type="text"
           value={aliases}
           onChange={(event) => setAliases(event.target.value)}
@@ -165,7 +165,7 @@ function PinRow({
           }}
           placeholder={t("chat.settings.locationPins.aliasesPlaceholder")}
           aria-label={t("chat.settings.locationPins.aliases")}
-          className={cn(FIELD_CLASS, "text-[0.6875rem]")}
+          className="w-full min-w-0"
         />
         {mapPlaces && mapPlaces.length > 0 && (
           <Select
@@ -176,7 +176,7 @@ function PinRow({
             ]}
             onChange={(value) => onChange({ ...pin, placeId: value || null })}
             label={t("chat.settings.locationPins.mapPlace")}
-            className={cn(FIELD_CLASS, "text-[0.6875rem]")}
+            className="mari-chrome-field mari-chrome-field--compact w-full min-w-0 pointer-coarse:min-h-9"
           />
         )}
       </div>

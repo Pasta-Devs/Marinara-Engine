@@ -4,9 +4,8 @@ import { MULTIPLAYER_LIMITS, readMarinaraCardClassic, type MultiplayerPersona } 
 import { CharacterSelect } from "../../components/characters/CharacterSelect";
 import { ClassicCardSection } from "../../components/overhaul/ClassicCardSection";
 import { usePersonas } from "../../hooks/use-characters";
+import { Input, Textarea } from "../../components/ui/Input";
 
-export const MULTIPLAYER_INPUT_CLASS =
-  "w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base text-[var(--foreground)] outline-none focus:ring-2 focus:ring-[var(--ring)] sm:text-sm";
 /** MULTIPLAYER_BUTTON_CLASS after its chrome class, for a `Button`, which adds that class itself. */
 export const MULTIPLAYER_BUTTON_LAYOUT_CLASS =
   "!min-h-10 rounded-lg px-3 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50";
@@ -68,7 +67,7 @@ export function MultiplayerPasswordField({
       <label htmlFor={id} className="block font-medium">
         {t("multiplayer.password")}
       </label>
-      <input
+      <Input
         id={id}
         type="password"
         autoComplete={creating ? "new-password" : "off"}
@@ -78,7 +77,7 @@ export function MultiplayerPasswordField({
         aria-invalid={spaces}
         aria-describedby={spaces || creating ? `${id}-help` : undefined}
         onChange={(event) => onChange(event.target.value)}
-        className={MULTIPLAYER_INPUT_CLASS}
+        className="w-full"
       />
       {(spaces || creating) && (
         <p id={`${id}-help`} className={spaces ? "text-[var(--destructive)]" : "text-[var(--muted-foreground)]"}>
@@ -123,7 +122,6 @@ export function MultiplayerPersonaFields({
         {t("multiplayer.persona.choose")}
       </label>
       <CharacterSelect
-        compact
         kind="persona"
         withCharacters={false}
         variant="picker"
@@ -149,22 +147,22 @@ export function MultiplayerPersonaFields({
       <label htmlFor={`${id}-name`} className="block text-xs font-medium">
         {t("multiplayer.persona.name")}
       </label>
-      <input
+      <Input
         id={`${id}-name`}
         value={value.name}
         maxLength={80}
-        className={MULTIPLAYER_INPUT_CLASS}
+        className="w-full"
         onChange={(event) => onChange({ ...value, name: event.target.value })}
       />
       <label htmlFor={`${id}-description`} className="block text-xs font-medium">
         {t("multiplayer.persona.description")}
       </label>
-      <textarea
+      <Textarea
         id={`${id}-description`}
         value={value.description}
         maxLength={MULTIPLAYER_LIMITS.description}
         rows={4}
-        className={MULTIPLAYER_INPUT_CLASS}
+        className="w-full"
         onChange={(event) => onChange({ ...value, description: event.target.value })}
       />
       {game && (
@@ -172,13 +170,13 @@ export function MultiplayerPersonaFields({
           <label htmlFor={`${id}-concept`} className="block text-xs font-medium">
             {t("multiplayer.persona.concept")}
           </label>
-          <textarea
+          <Textarea
             id={`${id}-concept`}
             value={value.concept ?? ""}
             maxLength={MULTIPLAYER_LIMITS.description}
             rows={3}
             placeholder={t("multiplayer.persona.conceptHint")}
-            className={MULTIPLAYER_INPUT_CLASS}
+            className="w-full"
             onChange={(event) => {
               const { concept: _old, ...rest } = value;
               onChange(event.target.value ? { ...rest, concept: event.target.value } : rest);

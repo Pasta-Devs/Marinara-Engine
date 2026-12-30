@@ -78,7 +78,7 @@ export function CombatStyleSection({
                 .map((id) => ({ value: id as string, label: getCombatStyle(id).label ?? id })),
             ]}
             onChange={(value) => onCombatStyleChange(value as GameCombatStyle)}
-            className="mari-preset-native-select w-full truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40"
+            className="mari-chrome-field mari-chrome-field--compact w-full"
           />
         </div>
         {/* A ruleset's own fights roll initiative by its own rules, so the choice is for Tactical battles. */}
@@ -95,7 +95,7 @@ export function CombatStyleSection({
                 { value: "side", label: localizeUi("ui.chatSettings.combatstylesection.turnOrderSide") },
               ]}
               onChange={onTurnOrderChange}
-              className="mari-preset-native-select w-full truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40"
+              className="mari-chrome-field mari-chrome-field--compact w-full"
             />
           </div>
         )}
@@ -113,7 +113,7 @@ export function CombatStyleSection({
                 { value: "off", label: localizeUi("ui.chatSettings.combatstylesection.narrationOff") },
               ]}
               onChange={onNarrationChange}
-              className="mari-preset-native-select w-full truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40"
+              className="mari-chrome-field mari-chrome-field--compact w-full"
             />
           </div>
         )}

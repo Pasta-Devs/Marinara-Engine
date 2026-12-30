@@ -296,6 +296,7 @@ export function AgentSettingsTextarea({
     <div className="flex flex-col gap-1">
       <span className="text-[0.625rem] font-medium text-[var(--foreground)]">{label}</span>
       <MacroTextarea
+        compact
         value={value}
         placeholder={placeholder}
         rows={rows ?? 3}
@@ -304,7 +305,7 @@ export function AgentSettingsTextarea({
         onChange={onChange}
         onBlur={onBlur}
         onExpandedClose={onBlur}
-        className="mari-chrome-field min-h-[3.25rem] w-full !rounded-md px-2.5 py-2 pr-8 text-xs leading-relaxed"
+        className="min-h-[3.25rem] pr-8"
       />
     </div>
   );
@@ -396,7 +397,7 @@ export function AgentChoiceSelect<T extends string>({
           value={value}
           options={options}
           onChange={onChange}
-          className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50"
+          className="mari-chrome-field mari-chrome-field--compact w-full"
         />
       </div>
       {onReset ? <AgentDefaultStatus overridden={overridden} onReset={onReset} /> : null}
@@ -471,7 +472,7 @@ export function GamePromptTemplateSelect({
           value={activeOption?.id ?? fallbackId}
           options={describedSelectOptions(options)}
           onChange={onChange}
-          className="w-full rounded-md bg-[var(--secondary)] px-2 py-1.5 text-[0.6875rem] text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+          className="mari-chrome-field mari-chrome-field--compact w-full"
         />
       </div>
       <p className="mt-1.5 text-[0.5625rem] leading-snug text-[var(--muted-foreground)]">

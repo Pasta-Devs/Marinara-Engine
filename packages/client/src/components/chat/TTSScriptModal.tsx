@@ -19,6 +19,7 @@ import { toastError } from "../../lib/error-text";
 import { Modal } from "../ui/Modal";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
+import { Input, Textarea } from "../ui/Input";
 import { generateClientId } from "../../lib/utils";
 import type { CachedTTSVoiceRequest } from "../../lib/tts-dialogue";
 import { ttsService } from "../../lib/tts-service";
@@ -763,10 +764,10 @@ export function TTSScriptModal({
                                   : "",
                             });
                           }}
-                          className="h-8 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2 text-[0.8125rem] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50"
+                          className="mari-chrome-field"
                         />
                         {segment.kind === "dialogue" ? (
-                          <input
+                          <Input
                             type="text"
                             list={speakerDatalistId}
                             value={segment.speaker}
@@ -774,7 +775,7 @@ export function TTSScriptModal({
                             onChange={(event) => handleUpdateSegment(segment.id, { speaker: event.target.value })}
                             placeholder={localizeUi("ui.chat.ttsscriptmodal.speakerPlaceholder")}
                             aria-label={localizeUi("ui.chat.ttsscriptmodal.speakerLabel", { number: index + 1 })}
-                            className="h-8 min-w-[9rem] flex-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 text-[0.8125rem] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50"
+                            className="min-w-[9rem] flex-1"
                           />
                         ) : (
                           <span className="flex-1 text-[0.8125rem] font-medium text-[var(--muted-foreground)]">
@@ -792,14 +793,14 @@ export function TTSScriptModal({
                           <Trash2 size="0.875rem" />
                         </button>
                       </div>
-                      <textarea
+                      <Textarea
                         rows={2}
                         value={segment.text}
                         disabled={draftLocked}
                         onChange={(event) => handleUpdateSegment(segment.id, { text: event.target.value })}
                         placeholder={localizeUi("ui.chat.ttsscriptmodal.lineTextPlaceholder")}
                         aria-label={localizeUi("ui.chat.ttsscriptmodal.lineTextLabel", { number: index + 1 })}
-                        className="w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-[0.8125rem] leading-relaxed text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50"
+                        className="w-full resize-y"
                       />
                     </div>
                   ))

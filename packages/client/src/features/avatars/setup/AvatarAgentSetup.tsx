@@ -121,7 +121,6 @@ export function AvatarAgentSetup({ agentId }: AvatarAgentSetupProps) {
       <label className="block space-y-1.5">
         <span className="text-xs font-semibold text-[var(--foreground)]">{t("avatars.setup.owner.label")}</span>
         <CharacterSelect
-          compact
           kind="persona"
           withCharacters
           variant="picker"

@@ -35,6 +35,7 @@ import {
 import { Modal } from "../../ui/Modal";
 import { Spinner } from "../../ui/Spinner";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "../../ui/neutral-surface-styles";
+import { Textarea } from "../../ui/Input";
 import { SettingsSwitch } from "../../panels/settings/SettingControls";
 import { ChatImageLightbox } from "../ChatImageLightbox";
 import type { GalleryLink, PictureUse } from "./composer-attachments";
@@ -43,7 +44,6 @@ import {
   COMPOSER_FORM_CHIP_OFF as CHIP_OFF,
   COMPOSER_FORM_CHIP_ON as CHIP_ON,
   COMPOSER_FORM_ERROR as ERROR,
-  COMPOSER_FORM_FIELD as FIELD,
   COMPOSER_FORM_HINT as HINT,
   COMPOSER_FORM_LABEL as LABEL,
 } from "./ComposerCommandForm";
@@ -390,7 +390,8 @@ function ComposerPictureDialog({
         <label htmlFor={`${formId}-description`} className={LABEL}>
           {t("chat.input.picture.description")}
         </label>
-        <textarea
+        <Textarea
+          compact
           id={`${formId}-description`}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
@@ -400,7 +401,7 @@ function ComposerPictureDialog({
           aria-invalid={showErrors && missingDescription}
           aria-describedby={`${formId}-description-note`}
           placeholder={t("chat.input.picture.descriptionPlaceholder")}
-          className={cn(FIELD, "resize-none")}
+          className="w-full resize-none"
         />
         <p id={`${formId}-description-note`} className={showErrors && missingDescription ? ERROR : HINT}>
           {showErrors && missingDescription

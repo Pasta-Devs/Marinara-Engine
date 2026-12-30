@@ -11,7 +11,6 @@ import {
   Plug,
   Check,
   Plus,
-  Search,
   MessageCircle,
   X,
   Users,
@@ -129,6 +128,8 @@ import { CardDetailsError } from "../characters/CardDetailsError";
 import { CharacterSelect, changedId } from "../characters/CharacterSelect";
 import { Spinner } from "../ui/Spinner";
 import { Switch } from "../ui/Switch";
+import { Input, Textarea } from "../ui/Input";
+import { SearchInput } from "../ui/SearchInput";
 import { IS_LITE_BUILD } from "../../lib/build-flags";
 import { introductionMakesChat } from "../../lib/ai-introduction-state";
 
@@ -233,10 +234,6 @@ const WIZARD_PANEL_CLASS = cn(
 );
 
 const WIZARD_FIELD_LABEL = "text-[0.6875rem] font-medium uppercase tracking-wider text-[var(--muted-foreground)]";
-const WIZARD_INPUT_CLASS =
-  "w-full min-w-0 truncate rounded-lg bg-[var(--secondary)] px-3 py-2 pr-8 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40";
-const WIZARD_NUMBER_INPUT_CLASS =
-  "w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-transparent transition-shadow placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40";
 const WIZARD_GHOST_BUTTON_CLASS =
   "rounded-lg px-3 py-1.5 text-xs text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]";
 const WIZARD_PRIMARY_BUTTON_CLASS =
@@ -454,7 +451,6 @@ function PersonaPicker({
         </div>
       )}
       <CharacterSelect
-        compact
         kind="persona"
         allowNone
         nonePicked={templateValue ? false : undefined}
@@ -1300,7 +1296,7 @@ function ConversationQuickSetup({
       <MultiplayerPrepareButton chatId={chat.id} prepared={metadata.multiplayerSetup === true} />
       <div className="space-y-1.5">
         <label className={WIZARD_FIELD_LABEL}>{localizeUi("ui.characters.metadatatab.name")}</label>
-        <input
+        <Input
           type="text"
           key={userEditedName ? "user" : chat.name}
           defaultValue={chat.name}
@@ -1312,14 +1308,13 @@ function ConversationQuickSetup({
             }
           }}
           placeholder={localizeUi("ui.chat.conversationquicksetup.conversationName")}
-          className={WIZARD_INPUT_CLASS}
+          className="w-full"
         />
       </div>
 
       <div className="space-y-1.5">
         <label className={WIZARD_FIELD_LABEL}>{localizeUi("ui.chat.conversationquicksetup.connection")}</label>
         <ConnectionSelect
-          compact
           job={localizeUi("connections.picker.job.thisChat")}
           value={selectedConnectionId || null}
           aria-label={localizeUi("ui.chat.conversationquicksetup.connection")}
@@ -1355,7 +1350,7 @@ function ConversationQuickSetup({
       <div className="space-y-2">
         <label className={WIZARD_FIELD_LABEL}>{localizeUi("ui.chat.conversationquicksetup.conversationPrompt")}</label>
         <PresetPickerField
-          triggerClassName={WIZARD_INPUT_CLASS}
+          triggerClassName="mari-chrome-field w-full min-w-0"
           value={selectedPromptPresetId ?? ""}
           ariaLabel={localizeUi("ui.chatSettings.conversationpromptsection.promptPreset")}
           presets={promptPresetOptions}
@@ -1416,12 +1411,12 @@ function ConversationQuickSetup({
 
         {customConversationPromptEnabled && (
           <div className="mt-3 space-y-2 border-t border-[var(--border)] pt-3">
-            <textarea
+            <Textarea
               value={conversationSystemPromptDraft}
               onChange={(event) => setConversationSystemPromptDraft(event.target.value)}
               rows={10}
               maxLength={16000}
-              className="max-h-72 min-h-48 w-full resize-y rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs leading-relaxed text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-all placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]/40"
+              className="max-h-72 min-h-48 w-full resize-y"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[0.5625rem] text-[var(--muted-foreground)]">
@@ -1481,7 +1476,6 @@ function ConversationQuickSetup({
         </label>
 
         <CharacterSelect
-          compact
           kind="character"
           multiple
           value={chatCharIds}
@@ -1569,7 +1563,7 @@ function ConversationQuickSetup({
 
       {autonomousEnabled && generateSchedule && (
         <div className="rounded-lg bg-[var(--secondary)]/55 px-3 py-2.5 ring-1 ring-[var(--border)]/80">
-          <ConversationTimeZoneSelect compact />
+          <ConversationTimeZoneSelect />
         </div>
       )}
 
@@ -2508,7 +2502,7 @@ function RoleplaySetupWizard({
         </fieldset>
         <div className="space-y-1.5">
           <label className={WIZARD_FIELD_LABEL}>{localizeUi("ui.characters.metadatatab.name")}</label>
-          <input
+          <Input
             type="text"
             key={userEditedName ? "user" : chat.name}
             defaultValue={chat.name}
@@ -2520,7 +2514,7 @@ function RoleplaySetupWizard({
               }
             }}
             placeholder={localizeUi("ui.chat.roleplaysetupwizard.roleplayName")}
-            className={WIZARD_INPUT_CLASS}
+            className="w-full"
           />
         </div>
         <div className="space-y-1.5">
@@ -2528,7 +2522,6 @@ function RoleplaySetupWizard({
             {localizeUi("ui.chat.conversationquicksetup.connection")}
           </label>
           <ConnectionSelect
-            compact
             job={localizeUi("connections.picker.job.thisChat")}
             id={roleplayConnectionSelectId}
             value={chat.connectionId || null}
@@ -2565,7 +2558,7 @@ function RoleplaySetupWizard({
     return (
       <div className="space-y-4">
         <PresetPickerField
-          triggerClassName={WIZARD_INPUT_CLASS}
+          triggerClassName="mari-chrome-field w-full min-w-0"
           value={chat.promptPresetId ?? ""}
           ariaLabel={localizeUi("chat.toolbar.preset")}
           presets={(presets ?? []) as LibraryPreset[]}
@@ -2621,7 +2614,6 @@ function RoleplaySetupWizard({
     return (
       <div className="space-y-2">
         <CharacterSelect
-          compact
           kind="character"
           multiple
           value={chatCharIds}
@@ -2692,7 +2684,7 @@ function RoleplaySetupWizard({
         onAdd={addLorebooks}
         // A saved set fills this chat's lorebooks; changing them here afterwards leaves the set alone.
         onApplySet={(ids) => updateMeta.mutate({ id: chat.id, activeLorebookIds: ids })}
-        triggerClassName={WIZARD_INPUT_CLASS}
+        triggerClassName="mari-chrome-field w-full min-w-0"
       />
     );
   }
@@ -2843,7 +2835,7 @@ function RoleplaySetupWizard({
                         }}
                         disabled={addingAgentToChat}
                         selectOnFocus
-                        className={WIZARD_NUMBER_INPUT_CLASS}
+                        className="mari-chrome-field w-full"
                       />
                     </label>
                     <label className="space-y-1">
@@ -2865,7 +2857,7 @@ function RoleplaySetupWizard({
                         }}
                         disabled={addingAgentToChat}
                         selectOnFocus
-                        className={WIZARD_NUMBER_INPUT_CLASS}
+                        className="mari-chrome-field w-full"
                       />
                     </label>
                   </div>
@@ -2895,7 +2887,7 @@ function RoleplaySetupWizard({
                       }}
                       disabled={addingAgentToChat}
                       selectOnFocus
-                      className={WIZARD_NUMBER_INPUT_CLASS}
+                      className="mari-chrome-field w-full"
                     />
                     <span className="block text-[0.5625rem] text-[var(--muted-foreground)]">
                       {agentAddPreview.agent.id === "illustrator"
@@ -2948,15 +2940,13 @@ function RoleplaySetupWizard({
             )}
 
             <div className="overflow-hidden rounded-lg bg-[var(--secondary)]/50 ring-1 ring-[var(--border)]">
-              <div className="flex items-center gap-2 px-3 py-2 focus-within:ring-1 focus-within:ring-inset focus-within:ring-[var(--primary)]/40">
-                <Search size="0.75rem" className="text-[var(--muted-foreground)]" />
-                <input
-                  value={agentSearch}
-                  onChange={(event) => setAgentSearch(event.target.value)}
-                  placeholder={localizeUi("ui.agents.agentcatalogview.searchAgents")}
-                  className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-[var(--muted-foreground)]"
-                />
-              </div>
+              <SearchInput
+                value={agentSearch}
+                onChange={setAgentSearch}
+                label={localizeUi("ui.agents.agentcatalogview.searchAgents")}
+                placeholder={localizeUi("ui.agents.agentcatalogview.searchAgents")}
+                className="m-2"
+              />
               <div className="max-h-56 overflow-y-auto border-t border-[var(--border)]">
                 {filteredAgentSections.map((section) => {
                   const activeCount = section.agents.filter((agent) => activeAgentIds.includes(agent.id)).length;
@@ -3047,7 +3037,7 @@ function RoleplaySetupWizard({
                 ? "ui.characters.characterlibraryview.loading"
                 : "chat.settingsProfile.option.missing",
             )}
-            triggerClassName={WIZARD_INPUT_CLASS}
+            triggerClassName="mari-chrome-field w-full min-w-0"
           />
           {shortcutPreset && !shortcutPreset.isDefault && (
             <button

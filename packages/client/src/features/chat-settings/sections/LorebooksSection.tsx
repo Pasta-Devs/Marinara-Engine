@@ -14,6 +14,7 @@ import {
 import { HelpTooltip } from "../../../components/ui/HelpTooltip";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 import { LibraryArt, LorebookPickerWindow } from "../../../components/ui/LibraryPickers";
+import { Input } from "../../../components/ui/Input";
 
 interface LorebooksSectionProps {
   /** Open on arrival (the reply checkup's "Lorebook token budget" link). */
@@ -135,7 +136,8 @@ export function LorebooksSection({
             })}
           />
         </label>
-        <input
+        <Input
+          compact
           type="text"
           inputMode="numeric"
           pattern="[0-9]*"
@@ -151,7 +153,7 @@ export function LorebooksSection({
               event.currentTarget.blur();
             }
           }}
-          className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs ring-1 ring-transparent focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+          className="w-full"
         />
       </div>
 

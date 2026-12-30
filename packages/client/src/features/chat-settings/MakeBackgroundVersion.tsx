@@ -17,9 +17,6 @@ import { Select } from "../../components/ui/Select";
 import { invalidateChatRecords } from "../../lib/chat-keys";
 import { backgroundKeys } from "../../lib/query-keys";
 
-const FIELD_CLASS =
-  "w-full min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-[0.6875rem] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50 max-sm:!text-base";
-
 const CAPTION_CLASS = "text-[0.625rem] text-[var(--muted-foreground)]";
 
 const WEATHER_CHOICES = ["clear", ...BACKGROUND_WEATHER_VERSIONS] as const;
@@ -114,7 +111,7 @@ export function MakeBackgroundVersion({ chatId, background }: { chatId: string; 
             ]}
             onChange={setWeather}
             label={t("chat.settings.makeVersion.weatherLabel")}
-            className={FIELD_CLASS}
+            className="mari-chrome-field mari-chrome-field--compact w-full min-w-0"
             disabled={making}
           />
         </div>
@@ -131,7 +128,7 @@ export function MakeBackgroundVersion({ chatId, background }: { chatId: string; 
             ]}
             onChange={setTime}
             label={t("chat.settings.makeVersion.timeLabel")}
-            className={FIELD_CLASS}
+            className="mari-chrome-field mari-chrome-field--compact w-full min-w-0"
             disabled={making}
           />
         </div>

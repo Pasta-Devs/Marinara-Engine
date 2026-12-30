@@ -49,8 +49,7 @@ const SOURCE_KEYS: Readonly<Record<PngtuberAvatarData["source"], string>> = {
   generated: "avatars.pngtuber.sourceGenerated",
 };
 
-export const AVATAR_SETUP_SELECT_CLASS =
-  "w-full rounded-lg bg-[var(--secondary)] px-2.5 py-2 text-xs ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]";
+export const AVATAR_SETUP_SELECT_CLASS = "mari-chrome-field mari-chrome-field--compact w-full";
 
 export function errorMessage(error: unknown): string {
   return error instanceof Error && error.message ? error.message : String(error);

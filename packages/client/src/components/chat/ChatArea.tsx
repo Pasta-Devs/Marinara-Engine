@@ -232,6 +232,7 @@ import { useCombatScreenStore } from "../../stores/combat-screen.store";
 import { readChatHelpMode } from "../../lib/chat-help-events";
 import { useStableCallback } from "../../hooks/use-stable-callback";
 import { Spinner } from "../ui/Spinner";
+import { Textarea } from "../ui/Input";
 import { COARSE_POINTER_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
 
 function compareMessagesByCursor(left: MessageWithSwipes, right: MessageWithSwipes): number {
@@ -4850,18 +4851,14 @@ function AgentInjectionReviewModal({
         </p>
         <div className="flex max-h-[55dvh] flex-col gap-2 overflow-y-auto pr-1">
           {request.injections.map((injection) => (
-            <div key={injection.agentType} className="rounded-lg border border-[var(--border)] bg-[var(--card)]/60">
-              <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-2">
-                <div className="min-w-0">
-                  <div className="truncate text-xs font-semibold text-[var(--foreground)]">{injection.agentName}</div>
-                  <div className="truncate text-[0.625rem] text-[var(--muted-foreground)]">{injection.agentType}</div>
-                </div>
-              </div>
-              <textarea
+            <div key={injection.agentType}>
+              <div className="truncate text-xs font-semibold text-[var(--foreground)]">{injection.agentName}</div>
+              <div className="truncate text-[0.625rem] text-[var(--muted-foreground)]">{injection.agentType}</div>
+              <Textarea
                 value={drafts[injection.agentType] ?? injection.text}
                 onChange={(event) => onDraftChange(injection.agentType, event.target.value)}
                 rows={6}
-                className="min-h-32 w-full resize-y rounded-b-lg border-0 bg-[var(--secondary)]/35 px-3 py-2 font-mono text-xs max-sm:text-base leading-relaxed text-[var(--foreground)] outline-none focus:ring-1 focus:ring-[var(--ring)]"
+                className="mt-1.5 min-h-32 w-full resize-y"
                 spellCheck={false}
               />
             </div>

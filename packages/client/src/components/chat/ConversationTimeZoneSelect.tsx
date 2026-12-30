@@ -104,10 +104,7 @@ export function ConversationTimeZoneSelect({
           disabled={isSaving}
           options={timeZoneOptions.map(({ timeZone, label }) => ({ value: timeZone, label }))}
           onChange={selectTimeZone}
-          className={cn(
-            "min-h-10 max-sm:min-h-11 max-sm:text-base w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 text-[0.6875rem] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/60 focus:ring-2 focus:ring-[var(--primary)]/20 disabled:cursor-wait disabled:opacity-60",
-            compact && "min-h-9 bg-[var(--background)]",
-          )}
+          className={cn("mari-chrome-field w-full max-sm:min-h-11", compact && "mari-chrome-field--compact")}
         />
 
         {conversationTimeZone !== detectedTimeZone && (

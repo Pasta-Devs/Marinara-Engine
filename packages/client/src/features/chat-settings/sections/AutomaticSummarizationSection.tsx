@@ -145,7 +145,7 @@ export function AutomaticSummarizationSection({
                 })
               }
               ariaLabel={localizeUi("ui.chat.summarypopover.summaryMaximumOutputSize")}
-              className="mari-chrome-field w-full !rounded-md px-3 py-2 text-xs"
+              className="mari-chrome-field mari-chrome-field--compact w-full"
             />
           </div>
         </div>
@@ -166,7 +166,7 @@ export function AutomaticSummarizationSection({
               setRolloverTouchedThisSession(true);
               updateMeta.mutate({ id: chat.id, dayRolloverHour: Number(value) });
             }}
-            className="mari-chrome-field w-full !rounded-md px-3 py-2 text-xs"
+            className="mari-chrome-field mari-chrome-field--compact w-full pointer-coarse:min-h-9"
           />
           <p className="text-[0.625rem] text-[var(--muted-foreground)]">
             {localizeUi("ui.chat.chatsettingsdrawer.messagesSentBeforeThisHourCountAsPartOf")}
@@ -199,7 +199,7 @@ export function AutomaticSummarizationSection({
               })
             }
             ariaLabel={t("ui.chat.summarypopover.recentMessageTail")}
-            className="mari-chrome-field w-full !rounded-md px-3 py-2 text-xs"
+            className="mari-chrome-field mari-chrome-field--compact w-full"
           />
           <p className="text-[0.625rem] text-[var(--muted-foreground)]">
             {localizeUi("ui.chat.chatsettingsdrawer.howManyRecentMessagesToKeepWordForWord")}{" "}

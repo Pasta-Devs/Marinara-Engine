@@ -26,6 +26,7 @@ import { GalleryDescribeButton } from "../ui/GalleryDescribeButton";
 import { PoolDescriptionButton } from "../ui/PoolDescriptionButton";
 import { cn } from "../../lib/utils";
 import { Popover } from "../ui/Popover";
+import { Input } from "../ui/Input";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { rememberRecentMedia, useRecentMedia } from "../../hooks/use-recent-media";
 
@@ -203,13 +204,14 @@ export function StickerPicker({ open, onClose, onSelect, anchorRef, containerRef
     <>
       {(globalList.length > 0 || sourceGroups.length > 0) && (
         <div className="border-b border-foreground/10 px-3 py-2">
-          <input
+          <Input
+            compact
             ref={searchRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={localizeUi("ui.chat.stickerpicker.searchStickers")}
-            className="w-full rounded-md bg-foreground/5 px-2.5 py-1.5 text-xs outline-none ring-1 ring-foreground/10 transition-shadow placeholder:text-foreground/35 focus:ring-foreground/20"
+            className="w-full"
           />
         </div>
       )}

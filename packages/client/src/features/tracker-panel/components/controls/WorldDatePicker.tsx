@@ -98,13 +98,14 @@ export function WorldDatePicker({
           }}
         >
           <Input
+            compact
             ref={fieldRef}
             type="date"
             max="9999-12-31"
             value={day}
             onChange={(event) => setDay(event.target.value)}
             aria-label={t("ui.agents.tooleditor.date")}
-            className="w-full min-w-0 px-3 text-sm pointer-coarse:h-11"
+            className="w-full min-w-0 pointer-coarse:min-h-11"
           />
           <output lang="en" dir="ltr" className="min-h-4 text-center text-xs">
             {text}

@@ -20,6 +20,7 @@ import { useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { ConnectionSelect, type ConnectionSelectKind } from "../../../components/connections/ConnectionSelect";
 import { useUIStore } from "../../../stores/ui.store";
 import { Slider } from "../../../components/ui/Slider";
+import { Input } from "../../../components/ui/Input";
 import {
   AgentSettingsActionButton,
   AgentDefaultStatus,
@@ -156,7 +157,8 @@ function StoryboardNumberInput({
           </span>
         </span>
         <span className="grid grid-cols-[minmax(0,4rem)_auto] items-center gap-1.5">
-          <input
+          <Input
+            compact
             type="number"
             inputMode="numeric"
             min={min}
@@ -174,7 +176,7 @@ function StoryboardNumberInput({
               }
             }}
             aria-label={label}
-            className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50 disabled:cursor-not-allowed disabled:opacity-70"
+            className="min-w-0"
           />
           <span className="text-[0.625rem] text-[var(--muted-foreground)]">
             {localizeUi("settings.units.secondsAfterField")}

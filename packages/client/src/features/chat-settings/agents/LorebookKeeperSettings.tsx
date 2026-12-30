@@ -79,7 +79,7 @@ export function LorebookKeeperSettings({
                 lorebookKeeperTargetLorebookId: value || null,
               })
             }
-            className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+            className="mari-chrome-field mari-chrome-field--compact w-full"
           />
         </div>
 
@@ -94,7 +94,7 @@ export function LorebookKeeperSettings({
             allowEmpty
             commitOnValidChange
             onCommit={(next) => updateMeta.mutate({ id: chat.id, lorebookKeeperReadBehindMessages: next ?? 0 })}
-            className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)]"
+            className="mari-chrome-field mari-chrome-field--compact w-full"
           />
         </label>
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Plus, Trash2, CalendarClock, ChevronRight, ChevronsDownUp, ChevronsUpDown, RefreshCw } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { Modal } from "../../components/ui/Modal";
+import { Textarea } from "../../components/ui/Input";
 import {
   estimateTextTokens,
   type Chat,
@@ -34,12 +35,12 @@ function AutoSizingTextarea({ value, onChange, className }: AutoSizingTextareaPr
     el.style.height = `${el.scrollHeight}px`;
   }, [value]);
   return (
-    <textarea
+    <Textarea
       ref={ref}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       rows={1}
-      className={cn("resize-none overflow-hidden", className)}
+      className={cn("resize-none overflow-hidden py-1.5", className)}
     />
   );
 }
@@ -433,7 +434,7 @@ export function SummariesEditorModal({ chat, open, onClose }: SummariesEditorMod
                   <AutoSizingTextarea
                     value={current.summary}
                     onChange={(next) => updateEntry(entry.kind, entry.key, { ...current, summary: next })}
-                    className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-[0.75rem] leading-relaxed text-[var(--foreground)] focus:border-[var(--primary)] focus:outline-none"
+                    className="w-full"
                   />
                 </div>
 
@@ -457,7 +458,7 @@ export function SummariesEditorModal({ chat, open, onClose }: SummariesEditorMod
                             nextDetails[i] = next;
                             updateEntry(entry.kind, entry.key, { ...current, keyDetails: nextDetails });
                           }}
-                          className="flex-1 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-[0.75rem] leading-relaxed text-[var(--foreground)] focus:border-[var(--primary)] focus:outline-none"
+                          className="min-w-0 flex-1"
                         />
                         <button
                           onClick={() => {

@@ -64,6 +64,7 @@ import {
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { Input, Textarea } from "../ui/Input";
 import { pickFiles } from "../../lib/pick-files";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { spotifyKeys } from "../../lib/query-keys";
@@ -520,8 +521,6 @@ function SetupLabel({ children }: { children: ReactNode }) {
   return <span className="text-[0.625rem] font-medium text-[var(--foreground)]">{children}</span>;
 }
 
-const MUSIC_FOLDER_SELECT_CLASS =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60";
 const MUSIC_FOLDER_BUTTON_CLASS =
   "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--muted)] px-3 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60";
 
@@ -534,6 +533,7 @@ export function MusicFolderScope({
   canUseDefault,
   canUnlink,
   disabled,
+  compact,
   onTargetChange,
   onUseDefault,
   onUnlink,
@@ -545,6 +545,8 @@ export function MusicFolderScope({
   canUseDefault: boolean;
   canUnlink: boolean;
   disabled?: boolean;
+  /** The small size, in chat settings. */
+  compact?: boolean;
   onTargetChange: (target: MusicDjFolderSource) => void;
   onUseDefault: () => void;
   onUnlink: () => void;
@@ -570,7 +572,7 @@ export function MusicFolderScope({
             { value: "default", label: localizeUi("ui.chat.musicdjsetupfields.allChatsDefault") },
           ]}
           onChange={onTargetChange}
-          className={MUSIC_FOLDER_SELECT_CLASS}
+          className={cn("mari-chrome-field w-full", compact && "mari-chrome-field--compact")}
         />
       </div>
       {showInUse && (
@@ -657,13 +659,13 @@ function SetupTextarea({
   return (
     <label className="flex flex-col gap-1">
       <SetupLabel>{label}</SetupLabel>
-      <textarea
+      <Textarea
         value={value}
         placeholder={placeholder}
         rows={rows ?? 3}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-[3.25rem] w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs leading-relaxed text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/45 focus:border-[var(--primary)]/50 disabled:cursor-not-allowed disabled:opacity-60"
+        className="min-h-[3.25rem] w-full resize-y"
       />
     </label>
   );
@@ -693,7 +695,7 @@ function PromptTemplateSelect({
           disabled={disabled}
           options={describedSelectOptions(options)}
           onChange={onChange}
-          className="w-full rounded-md bg-[var(--secondary)] px-2 py-1.5 text-[0.6875rem] text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60"
+          className="mari-chrome-field w-full"
         />
       </div>
       {activeOption?.description ? (
@@ -763,7 +765,7 @@ function KnowledgeSourceFields({
             onApplySet={(ids) => onChange({ sourceLorebookIds: ids })}
             ariaLabel={localizeUi("ui.chat.knowledgesourcefields.fixedSourceLorebooks")}
             disabled={disabled}
-            triggerClassName="mari-chrome-field min-h-10 w-full min-w-0 rounded-lg px-3 py-2 text-base md:text-xs disabled:cursor-not-allowed disabled:opacity-60"
+            triggerClassName="mari-chrome-field w-full min-w-0 pointer-coarse:min-h-10"
           />
         ) : (
           <p className="rounded-lg bg-[var(--background)]/75 px-3 py-2 text-[0.625rem] text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
@@ -1166,7 +1168,7 @@ function MusicDjSetupFields({
                   spotifyArtist: next === "artist" ? value.spotifyArtist : "",
                 });
               }}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="mari-chrome-field w-full"
             />
             <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
               {localizeUi(
@@ -1202,10 +1204,10 @@ function MusicDjSetupFields({
                       spotifyPlaylistName: playlist?.name ?? null,
                     });
                   }}
-                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="mari-chrome-field w-full"
                 />
               ) : (
-                <input
+                <Input
                   value={value.spotifyPlaylistId}
                   disabled={disabled}
                   onChange={(event) => onChange({ spotifyPlaylistId: event.target.value, spotifyPlaylistName: null })}
@@ -1214,7 +1216,7 @@ function MusicDjSetupFields({
                       ? localizeUi("ui.chat.musicdjsetupfields.loadingPlaylists")
                       : localizeUi("ui.chat.musicdjsetupfields.pastePlaylistId")
                   }
-                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/50 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-full"
                 />
               )}
               {spotifyPlaylistsQuery.isError && (
@@ -1228,12 +1230,12 @@ function MusicDjSetupFields({
           {value.spotifySourceType === "artist" && (
             <label className="flex flex-col gap-1">
               <SetupLabel>{localizeUi("ui.chat.musicdjsetupfields.artist")}</SetupLabel>
-              <input
+              <Input
                 value={value.spotifyArtist}
                 disabled={disabled}
                 onChange={(event) => onChange({ spotifyArtist: event.target.value })}
                 placeholder={localizeUi("ui.chat.musicdjsetupfields.hoyoMix")}
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/50 disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full"
               />
             </label>
           )}
@@ -1279,7 +1281,7 @@ function MusicDjSetupFields({
                   { value: "folder", label: localizeUi("ui.chat.musicdjsetupfields.folderOnThisDevice") },
                 ]}
                 onChange={(customMusicSource) => onChange({ customMusicSource })}
-                className={MUSIC_FOLDER_SELECT_CLASS}
+                className="mari-chrome-field w-full"
               />
             </div>
           )}
@@ -1288,7 +1290,7 @@ function MusicDjSetupFields({
             <div className="flex flex-col gap-1">
               <SetupLabel>{localizeUi("ui.chat.musicdjsetupfields.musicFolderOnThisDevice")}</SetupLabel>
               <div className="flex flex-col gap-2 sm:flex-row">
-                <input
+                <Input
                   value={folderValue}
                   disabled={disabled}
                   onChange={(event) => onChange(musicFolderPatch(folderTarget, event.target.value))}
@@ -1296,7 +1298,7 @@ function MusicDjSetupFields({
                     onChange(musicFolderPatch(folderTarget, normalizeCustomMusicExternalFolder(folderValue)))
                   }
                   placeholder={localizeUi("ui.agents.agenteditor.noFolderSelected")}
-                  className="min-w-0 flex-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 font-mono text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/50 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="min-w-0 flex-1"
                 />
                 <button
                   type="button"
@@ -1315,13 +1317,13 @@ function MusicDjSetupFields({
           ) : folderTarget !== "default" || value.customMusicSource === "folder" ? null : (
             <label className="flex flex-col gap-1">
               <SetupLabel>{localizeUi("ui.chat.musicdjsetupfields.gameAssetsMusicFolder")}</SetupLabel>
-              <input
+              <Input
                 value={value.customMusicFolder}
                 disabled={disabled}
                 onChange={(event) => onChange({ customMusicFolder: event.target.value })}
                 onBlur={() => onChange({ customMusicFolder: normalizeCustomMusicFolder(value.customMusicFolder) })}
                 placeholder={localizeUi("ui.agents.agenteditor.music")}
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 font-mono text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/50 disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full"
               />
               <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
                 {localizeUi("ui.chat.musicdjsetupfields.readsLocalAudioFromGameAssetsForExample")} <code>music</code>{" "}
@@ -1333,7 +1335,7 @@ function MusicDjSetupFields({
           {folderTarget === "chat" && folderInUse.source === "default" && value.customMusicSource === "game-assets" && (
             <label className="flex flex-col gap-1">
               <SetupLabel>{localizeUi("ui.chat.musicdjsetupfields.gameAssetsMusicFolder")}</SetupLabel>
-              <input
+              <Input
                 value={value.customMusicChatGameAssetsFolder}
                 disabled={disabled}
                 onChange={(event) => onChange({ customMusicChatGameAssetsFolder: event.target.value })}
@@ -1345,7 +1347,7 @@ function MusicDjSetupFields({
                   })
                 }
                 placeholder={normalizeCustomMusicFolder(value.customMusicFolder)}
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 font-mono text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/50 disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full"
               />
               <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
                 {localizeUi("ui.chat.musicdjsetupfields.gameAssetsMusicFolderForThisChatOnly")}
@@ -1414,12 +1416,12 @@ function HapticSetupFields({
           />
           <label className="flex flex-col gap-1">
             <SetupLabel>{localizeUi("ui.chat.hapticsetupfields.intifaceUrl")}</SetupLabel>
-            <input
+            <Input
               value={value.hapticIntifaceUrl}
               disabled={disabled}
               onChange={(event) => onChange({ hapticIntifaceUrl: event.target.value })}
               placeholder={localizeUi("ui.chat.hapticsetupfields.ws12700112345")}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]/50 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full"
             />
           </label>
         </>
@@ -1521,7 +1523,7 @@ export function AgentAddSetupFields({
                   allowEmpty
                   commitOnValidChange
                   onCommit={(next) => onChange({ secretPlotRunInterval: next ?? 1 })}
-                  className="w-24 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs tabular-nums text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="mari-chrome-field w-24 tabular-nums"
                 />
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
                   {localizeUi("settings.units.messagesAfterField", { count: value.secretPlotRunInterval })}
@@ -1590,7 +1592,7 @@ export function AgentAddSetupFields({
                 ...lorebooks.map((lorebook) => ({ value: lorebook.id, label: lorebook.name })),
               ]}
               onChange={(lorebookKeeperTargetLorebookId) => onChange({ lorebookKeeperTargetLorebookId })}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="mari-chrome-field w-full"
             />
           </div>
           <label className="flex min-w-0 flex-col gap-1 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -1603,7 +1605,7 @@ export function AgentAddSetupFields({
               allowEmpty
               commitOnValidChange
               onCommit={(next) => onChange({ lorebookKeeperReadBehindMessages: next ?? 0 })}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-xs text-[var(--foreground)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="mari-chrome-field w-full"
             />
           </label>
         </div>

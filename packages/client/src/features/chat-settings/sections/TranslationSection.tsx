@@ -14,6 +14,7 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useSaveTranslatorDefaults, useTranslatorDefaults } from "../../../hooks/use-translator-defaults";
 import { Select } from "../../../components/ui/Select";
+import { Input } from "../../../components/ui/Input";
 import { useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { trackChatMetadataSave } from "../../../lib/chat-metadata-save-barrier";
 
@@ -126,7 +127,7 @@ export function TranslationSection({ chatId, metadata, onMetadataChange }: Trans
               { value: "ai", label: localizeUi("ui.chatSettings.translationsection.aiViaConnection") },
             ]}
             onChange={(value) => onMetadataChange({ translationProvider: value })}
-            className="mt-0.5 w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]/40"
+            className="mari-chrome-field mari-chrome-field--compact mt-0.5 w-full"
           />
         </div>
 
@@ -195,7 +196,8 @@ export function TranslationSection({ chatId, metadata, onMetadataChange }: Trans
               {localizeUi("ui.chatSettings.translationsection.deeplApiKey")}
             </label>
             {/* A saved key comes back as a mask: the server keeps it, so the field starts empty and can replace it. */}
-            <input
+            <Input
+              compact
               type="password"
               value={deeplKeySaved ? "" : ((metadata.translationDeeplApiKey as string | undefined) ?? "")}
               onChange={(e) => onMetadataChange({ translationDeeplApiKey: e.target.value })}
@@ -205,7 +207,7 @@ export function TranslationSection({ chatId, metadata, onMetadataChange }: Trans
                   : "ui.chatSettings.translationsection.xxxxxxxxXxxxXxxxXxxxXxxxxxxxxxxxFx",
               )}
               autoComplete="off"
-              className="mt-0.5 w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]/40"
+              className="mt-0.5 w-full"
             />
             {deeplKeySaved && (
               <button
@@ -228,12 +230,13 @@ export function TranslationSection({ chatId, metadata, onMetadataChange }: Trans
                 size="0.625rem"
               />
             </label>
-            <input
+            <Input
+              compact
               type="text"
               value={(metadata.translationDeeplxUrl as string | undefined) ?? ""}
               onChange={(e) => onMetadataChange({ translationDeeplxUrl: e.target.value })}
               placeholder={localizeUi("ui.chatSettings.translationsection.httpLocalhost1188")}
-              className="mt-0.5 w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]/40"
+              className="mt-0.5 w-full"
             />
           </div>
         )}
@@ -339,7 +342,8 @@ function TranslationLanguageField({
           size="0.625rem"
         />
       </label>
-      <input
+      <Input
+        compact
         type="text"
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -348,7 +352,7 @@ function TranslationLanguageField({
             ? localizeUi("ui.chatSettings.translationlanguagefield.english")
             : localizeUi("ui.chatSettings.translationlanguagefield.en")
         }
-        className="mari-chrome-field mt-0.5 w-full !rounded-md px-3 py-2 text-xs"
+        className="mt-0.5 w-full"
       />
     </div>
   );

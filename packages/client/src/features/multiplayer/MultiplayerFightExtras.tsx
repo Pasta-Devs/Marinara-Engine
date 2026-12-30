@@ -1,6 +1,7 @@
 import { MultiplayerGuestPicker } from "./MultiplayerGuestPicker";
 import type { MultiplayerFight, MultiplayerFightCommand } from "@marinara-engine/shared";
 import type { MultiplayerGuestLabels } from "./multiplayer-guest-labels";
+import { Input } from "../../components/ui/Input";
 
 export type FightOption = MultiplayerFight["options"][number];
 export type FightChoices = Omit<
@@ -86,13 +87,13 @@ export function MultiplayerFightExtras({ option, combatants, labels, choices, ch
     max ? (
       <label className="flex items-center gap-2">
         {title}
-        <input
+        <Input
           type="number"
           min={1}
           max={max}
           placeholder={labels.fightDefault}
           value={choices[key] ?? ""}
-          className="min-h-9 w-24 rounded-lg bg-[var(--secondary)] px-2"
+          className="w-24"
           onChange={(e) =>
             change({
               [key]: e.target.value ? Math.min(max, Math.max(1, Math.trunc(e.target.valueAsNumber))) : undefined,

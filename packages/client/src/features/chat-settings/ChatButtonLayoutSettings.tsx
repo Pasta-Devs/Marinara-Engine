@@ -20,7 +20,7 @@ export function ChatButtonLayoutSettings() {
             { value: "vertical", label: t("chat.buttonLayout.vertical") },
           ]}
           onChange={(value) => setLayout(value === "horizontal" || value === "vertical" ? value : undefined)}
-          className="min-h-9 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 text-xs focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+          className="mari-chrome-field mari-chrome-field--compact"
         />
       </div>
       <p className="mt-1 text-[0.6875rem] leading-snug text-[var(--muted-foreground)]">{t("chat.buttonLayout.help")}</p>

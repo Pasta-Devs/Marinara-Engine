@@ -16,6 +16,7 @@ import { ConversationTimeZoneSelect } from "../../../components/chat/Conversatio
 import { type Chat, type WeekSchedule } from "@marinara-engine/shared";
 import { Select } from "../../../components/ui/Select";
 import { HelpTooltip } from "../../../components/ui/HelpTooltip";
+import { Textarea } from "../../../components/ui/Input";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 
 interface AutonomousMessagingSectionProps {
@@ -219,7 +220,7 @@ export function AutonomousMessagingSection({
                       autonomousDailyCapOverride: value === "numeric" ? (autonomousDailyCapOverride ?? 8) : null,
                     })
                   }
-                  className="mari-chrome-field w-full !rounded-md px-3 py-2 text-xs"
+                  className="mari-chrome-field mari-chrome-field--compact w-full"
                 />
                 {autonomousDailyCapOverride !== null && (
                   <label className="flex items-center justify-between gap-3 rounded-md bg-[var(--background)]/35 px-2.5 py-2">
@@ -236,7 +237,7 @@ export function AutonomousMessagingSection({
                         })
                       }
                       ariaLabel={localizeUi("ui.chat.chatsettingsdrawer.checkInCeilingInput")}
-                      className="mari-chrome-field w-24 !rounded-md px-2 py-1.5 text-right text-xs"
+                      className="mari-chrome-field mari-chrome-field--compact w-24 text-right"
                     />
                   </label>
                 )}
@@ -336,11 +337,12 @@ export function AutonomousMessagingSection({
                 text={localizeUi("ui.chat.chatsettingsdrawer.freeFormGuidanceThatSteersHowCharacterSchedulesAre")}
               />
             </span>
-            <textarea
+            <Textarea
+              compact
               value={schedulePreferences}
               onChange={(e) => setSchedulePreferences(e.target.value)}
               placeholder={localizeUi("ui.chat.chatsettingsdrawer.eGMakeEveryoneGoToSleepBeforeMidnight")}
-              className="min-h-[5rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--secondary)] p-2.5 text-[0.6875rem] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50 placeholder:text-[var(--muted-foreground)]/40"
+              className="min-h-[5rem] resize-y"
             />
             <p className="text-[0.59375rem] text-[var(--muted-foreground)]/70">
               {localizeUi("ui.chat.chatsettingsdrawer.globalSettingAppliesToEveryConversationChatSNext")}

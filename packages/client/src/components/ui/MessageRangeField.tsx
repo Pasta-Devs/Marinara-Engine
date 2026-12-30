@@ -1,6 +1,5 @@
 // A message range as two numbers, from – to, with the look of the chat summary's range row (ChatSummaryPanel).
 // Either number may stay empty; the caller decides what an empty end means.
-import { cn } from "../../lib/utils";
 import { DraftNumberInput } from "./DraftNumberInput";
 
 export interface MessageRange {
@@ -22,9 +21,9 @@ interface MessageRangeFieldProps {
   placeholderTo?: string;
 }
 
-// The summary row's number inputs, grown to a 44px target with 16px text on phones (soup).
+// The summary row's number inputs, grown to a 44px target on phones (soup).
 const INPUT_CLASS =
-  "h-7 w-[5.5rem] max-w-full rounded-md bg-[var(--card)] px-1 text-center text-xs tabular-nums text-[var(--foreground)] ring-1 focus:outline-none focus:ring-2 focus:ring-[var(--ring)] max-sm:h-11 max-sm:text-base";
+  "mari-chrome-field mari-chrome-field--compact w-[5.5rem] max-w-full px-1 text-center tabular-nums pointer-coarse:min-h-11";
 
 export function MessageRangeField({
   value,
@@ -37,8 +36,6 @@ export function MessageRangeField({
   placeholderFrom,
   placeholderTo,
 }: MessageRangeFieldProps) {
-  // An invalid range takes the theme's accent held steady, never a colour that pulses with Accent Pulse.
-  const ring = invalid ? "ring-[var(--marinara-app-accent-static)]" : "ring-[var(--border)]";
   return (
     <div className="flex min-w-0 items-center gap-2" data-component="MessageRangeField">
       <DraftNumberInput
@@ -52,7 +49,7 @@ export function MessageRangeField({
         ariaDescribedBy={describedBy}
         ariaInvalid={invalid}
         placeholder={placeholderFrom}
-        className={cn(INPUT_CLASS, ring)}
+        className={INPUT_CLASS}
       />
       <span className="text-base font-bold leading-none text-[var(--foreground)]" aria-hidden="true">
         -
@@ -67,7 +64,7 @@ export function MessageRangeField({
         ariaDescribedBy={describedBy}
         ariaInvalid={invalid}
         placeholder={placeholderTo}
-        className={cn(INPUT_CLASS, ring)}
+        className={INPUT_CLASS}
       />
     </div>
   );

@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight, List, ListFilter, Search
 import { toast } from "sonner";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Modal } from "../ui/Modal";
+import { Input } from "../ui/Input";
 import { useMessageSwipes } from "../../hooks/use-chats";
 import {
   GREETING_LIST_MIN,
@@ -270,7 +271,7 @@ export function SwipePicker({
                     aria-hidden="true"
                     className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--marinara-chat-chrome-panel-muted)]"
                   />
-                  <input
+                  <Input
                     ref={searchRef}
                     type="search"
                     role="combobox"
@@ -291,7 +292,7 @@ export function SwipePicker({
                       listRef.current?.parentElement?.scrollTo({ top: 0 });
                     }}
                     onKeyDown={onListKeyDown}
-                    className="h-10 w-full rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-[var(--marinara-chat-chrome-input-bg)] pr-9 pl-9 text-base text-[var(--marinara-chat-chrome-panel-text)] placeholder:text-[var(--marinara-chat-chrome-panel-muted)] focus:border-[var(--marinara-chat-chrome-input-border-focus)] focus:ring-2 focus:ring-[var(--marinara-chat-chrome-focus-ring)] focus:outline-none sm:h-9 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+                    className="w-full pr-9 pl-9 [&::-webkit-search-cancel-button]:hidden"
                   />
                   {query && (
                     <button
