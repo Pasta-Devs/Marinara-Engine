@@ -303,6 +303,9 @@ test("Start game starts the game, and the starting widgets sheet is optional", a
 /** A field's text and box, next to those of a plain field with only the shared class. */
 async function expectSharedLook(field: Locator, size: "regular" | "compact") {
   const [own, shared] = await field.evaluate((element, size) => {
+    // The wizard focuses its first field, which fades to the focus colour: compare fields at rest.
+    (document.activeElement as HTMLElement | null)?.blur();
+    for (const animation of element.getAnimations()) animation.finish();
     const look = (each: Element) => {
       const style = getComputedStyle(each);
       return {
