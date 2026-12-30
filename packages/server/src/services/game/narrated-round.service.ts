@@ -2337,6 +2337,7 @@ function writeRound(
       // Nobody does what they have nothing left for.
       if (
         (pays && lacks(own)) ||
+        (action.more && !granted.has(who.id)) ||
         (item && gone + takes > had) ||
         (action.shoots && (shot.get(bag!)?.count ?? 0) + action.shoots.per > action.shoots.held)
       ) {
