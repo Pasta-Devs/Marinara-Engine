@@ -49,6 +49,8 @@ export function useMariHold({ wrapperRef, onTap, hopOnTap = false }: MariHoldOpt
   const [line, setLine] = useState<string | null>(null);
   const [dizzy, setDizzy] = useState(false);
   const motionRef = useRef<MariHoldMotion>("idle");
+  /** Reduced motion as it was at the lift, so one hold never changes mode halfway. */
+  const stillRef = useRef(false);
   const pressRef = useRef<MariPress | null>(null);
   const timersRef = useRef<number[]>([]);
   const suppressClickRef = useRef(false);
@@ -96,7 +98,7 @@ export function useMariHold({ wrapperRef, onTap, hopOnTap = false }: MariHoldOpt
       later(LINE_MS, () => setLine(null));
     }
     // Reduced motion: no spring home, she is simply back.
-    if (optionsRef.current.reduced) settle();
+    if (stillRef.current) settle();
     else setMotion("releasing");
   };
 
@@ -115,6 +117,7 @@ export function useMariHold({ wrapperRef, onTap, hopOnTap = false }: MariHoldOpt
     if (!press) return;
     window.clearTimeout(press.timer);
     press.lifted = true;
+    stillRef.current = optionsRef.current.reduced;
     suppressClickRef.current = true;
     if (press.type !== "mouse") navigator.vibrate?.(8);
     // The first lift anywhere unlocks "Please Handle With Care".
@@ -270,7 +273,7 @@ export function useMariHold({ wrapperRef, onTap, hopOnTap = false }: MariHoldOpt
     setFigureStart(null);
     setDizzy(false);
     setLine(null);
-    setMotion(optionsRef.current.reduced ? "idle" : "landed");
+    setMotion(stillRef.current ? "idle" : "landed");
     later(HOP_MS, () => setMotion("idle"));
   };
 
@@ -287,7 +290,7 @@ export function useMariHold({ wrapperRef, onTap, hopOnTap = false }: MariHoldOpt
     figureStart,
     line,
     dizzy,
-    still: reduced,
+    still: stillRef.current,
     pointerRef,
     settle,
     smash,

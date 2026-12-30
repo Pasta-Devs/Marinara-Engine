@@ -99,7 +99,11 @@ test("with reduced motion she follows the pointer without swinging and is straig
   await page.mouse.move(500, 320, { steps: 6 });
   await expect.poll(async () => (await figure.boundingBox())?.y).toBe(320);
   await expect(art).toHaveCSS("opacity", "0");
+  // The setting can change while she is held; the hold ends the way it began.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.mouse.up();
+  await expect(figure).toHaveCount(0);
+  await expect(art).toHaveCSS("opacity", "1");
   await expect(page.locator('[data-component="GlobalOmnibar.Mari"]')).toBeHidden();
 });
 
