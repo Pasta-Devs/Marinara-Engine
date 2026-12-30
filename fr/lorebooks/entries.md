@@ -44,6 +44,14 @@ Une liste de plus de 10 clés n'affiche que les 10 premières. Clique sur **Show
 
 Par exemple, une entrée nommée `Silverhaven`, avec les clés `Silverhaven` et `the capital` et le contenu `Silverhaven is the mountain capital. Its people mine blue crystal and distrust outsiders.`, parvient à l'IA dès que l'une des deux clés apparaît dans le chat récent.
 
+### Écrire le contenu avec la baguette
+
+Le bouton baguette au-dessus de **Content** écrit le texte pour toi. Donne d'abord un nom à l'entrée et ajoute les notes que l'IA doit utiliser, par exemple quelques mots dans **Content** ou **Description**. Marinara demande 50–200 mots ou, si **Content** en contient déjà davantage, à peu près autant. Si l'entrée n'a pas de clés principales et n'est pas **Constant** (voir [Choisir un type d'entrée](#choose-an-entry-type)), la baguette suggère aussi des clés.
+
+L'IA lit aussi le nom et la description du lorebook, ainsi que ses autres entrées. Les entrées que le texte de ton brouillon activerait et les entrées **Constant** sont envoyées avec leur contenu, tant qu'il y a de la place et que leurs propres filtres le permettent. Pour les autres, seul le nom est envoyé, et les entrées désactivées ne sont pas envoyées.
+
+Le résultat s'enregistre tout seul, comme ce que tu tapes toi-même. Si tu modifies **Content** pendant que la baguette travaille, ton texte reste en place. La baguette utilise le même modèle que celle de la fiche. Voir [Écrire un champ de la fiche avec la baguette](../characters/creating-and-editing-characters.md#write-a-card-field-with-the-wand).
+
 ### Règles de correspondance
 
 Par défaut, une clé correspond dès qu'elle apparaît quelque part dans le chat récent, sans distinction de majuscules ni de minuscules. Trois contrôles modifient ce comportement.
@@ -53,6 +61,8 @@ Par défaut, une clé correspond dès qu'elle apparaît quelque part dans le cha
 - **Regex** (une icône sur la ligne, avec l'infobulle **Enable regex key matching**, désactivée par défaut) : traite chaque clé comme une expression régulière, c'est-à-dire un motif de recherche dans le texte. L'icône devient orange quand l'option est active.
 
 N'utilise **Regex** que si tu connais les expressions régulières. Chaque motif s'exécute avec un court délai limite, et un motif trop long à s'exécuter ne correspond à rien : garde donc des motifs simples. Par exemple, `\bVlad(?:'s)?\b` correspond à "Vlad" et à "Vlad's".
+
+<a id="choose-an-entry-type"></a>
 
 ## Choisir un type d'entrée
 

@@ -43,6 +43,14 @@ Lista z więcej niż 10 słowami kluczowymi pokazuje pierwsze 10. Kliknij **Show
 
 Na przykład wpis o nazwie `Silverhaven` ze słowami kluczowymi `Silverhaven` i `the capital` oraz treścią `Silverhaven is the mountain capital. Its people mine blue crystal and distrust outsiders.` trafia do AI zawsze, gdy w niedawnej części czatu pojawi się którekolwiek z tych słów kluczowych.
 
+### Generowanie treści różdżką
+
+Przycisk różdżki nad polem **Content** pisze tekst za ciebie. Najpierw nadaj wpisowi nazwę i dodaj notatki, z których AI ma skorzystać, na przykład kilka słów w polu **Content** lub **Description**. Marinara prosi o 50–200 słów albo o mniej więcej tyle, ile jest teraz w polu **Content**, jeśli jest ich tam więcej. Jeśli wpis nie ma głównych słów kluczowych i nie jest typu **Constant** (zobacz [Wybór typu wpisu](#choose-an-entry-type)), różdżka proponuje też słowa kluczowe.
+
+AI czyta także nazwę i opis lorebooka oraz jego pozostałe wpisy. Wpisy, które aktywowałby tekst twojego szkicu, i wpisy typu **Constant** są wysyłane razem z treścią, o ile się zmieszczą i pozwolą na to ich własne filtry. Z pozostałych wpisów wysyłana jest tylko nazwa, a wyłączone wpisy nie są wysyłane wcale.
+
+Wynik zapisuje się sam, tak jak tekst wpisywany ręcznie. Jeśli zmienisz pole **Content**, gdy różdżka pracuje, twój tekst zostaje. Różdżka używa tego samego modelu co różdżka karty. Zobacz [Generowanie pola karty różdżką](../characters/creating-and-editing-characters.md#write-a-card-field-with-the-wand).
+
 ### Reguły dopasowania
 
 Domyślnie słowo kluczowe pasuje, gdy pojawia się gdziekolwiek w niedawnej części czatu, niezależnie od wielkości liter. Zmieniają to trzy kontrolki.
@@ -53,6 +61,7 @@ Domyślnie słowo kluczowe pasuje, gdy pojawia się gdziekolwiek w niedawnej cz�
 
 Używaj opcji **Regex** tylko wtedy, gdy znasz wyrażenia regularne. Każdy wzorzec działa z krótkim limitem czasu, a wzorzec, który działa zbyt długo, nie pasuje, więc buduj proste wzorce. Na przykład `\bVlad(?:'s)?\b` pasuje do "Vlad" i "Vlad's".
 
+<a id="choose-an-entry-type"></a>
 ## Wybór typu wpisu
 
 Kliknij kolorową kropkę w wierszu, żeby otworzyć menu typów.

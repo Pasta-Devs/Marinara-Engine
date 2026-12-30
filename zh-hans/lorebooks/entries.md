@@ -44,6 +44,14 @@
 
 例如，一个名为 `Silverhaven` 的条目，关键词是 `Silverhaven` 和 `the capital`，内容是 `Silverhaven is the mountain capital. Its people mine blue crystal and distrust outsiders.`，只要最近的聊天里出现其中任意一个关键词，AI 就会收到它。
 
+### 用魔杖撰写内容
+
+**Content** 上方的魔杖按钮可以替你写出这段文本。先给条目填好名称，再加上希望 AI 参考的笔记，例如在 **Content** 或 **Description** 里写几个词。Marinara 会请求 50–200 个单词的内容；如果 **Content** 现有的文字更长，就请求大致相同的长度。如果条目没有主关键词，也不是 **Constant**（见[选择条目类型](#choose-an-entry-type)），魔杖还会推荐关键词。
+
+AI 还会读取世界书的名称和描述，以及其中的其他条目。草稿文字会激活的条目和 **Constant** 条目会连同内容一起发送，前提是篇幅放得下，并且条目自身的筛选条件允许。其余条目只发送名称，已关闭的条目不会发送。
+
+结果会自动保存，就像你自己输入的一样。如果你在魔杖工作期间编辑了 **Content**，你的文字会保留下来。这支魔杖使用的模型和角色卡的魔杖相同。见[用魔杖撰写角色卡字段](../characters/creating-and-editing-characters.md#write-a-card-field-with-the-wand)。
+
 ### 匹配规则
 
 默认情况下，关键词只要出现在最近聊天里的任意位置就算匹配，不区分大小写。有三个控件可以改变这一点。
@@ -53,6 +61,8 @@
 - **Regex**(正则)（行上的一个图标，提示文字是 **Enable regex key matching**(启用正则关键词匹配)，默认关闭）：把每个关键词当作正则表达式，也就是一种文本匹配模式。开启后图标会变成橙色。
 
 只有懂正则表达式时才用 **Regex**。每个模式运行时都有很短的时间限制，跑得太久的模式就不算匹配，所以模式要尽量简单。例如，`\bVlad(?:'s)?\b` 能匹配“Vlad”和“Vlad's”。
+
+<a id="choose-an-entry-type"></a>
 
 ## 选择条目类型
 
