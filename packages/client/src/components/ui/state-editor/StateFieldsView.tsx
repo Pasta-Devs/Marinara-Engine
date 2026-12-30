@@ -77,8 +77,9 @@ function TextField({ value, onChange, label, readOnly }: LeafProps<string>) {
       aria-label={label}
       readOnly={readOnly}
       rows={rows}
-      // One row is as tall as the inputs around it.
-      className={cn(INPUT, "block resize-y px-3 py-1.5")}
+      // One row is as tall as the inputs around it. Browsers that can fit the field to its text do so up to the
+      // six-row limit; `rows` is an estimate and falls short in a narrow window.
+      className={cn(INPUT, "block resize-y px-3 py-1.5", rows < 6 && "field-sizing-content")}
     />
   );
 }
