@@ -1166,6 +1166,7 @@ const LocalChatArea = memo(function LocalChatArea({
       const detail = (event as CustomEvent<IllustratorPromptReviewRequest>).detail;
       if (!detail?.chatId || !detail.item || !detail.resultData) return;
       if (detail.chatId !== useChatStore.getState().activeChatId) return;
+      event.preventDefault(); // Tells the run that its review is taken.
       setIllustratorPromptReviewSubmitting(false);
       setIllustratorPromptReview(detail);
     };

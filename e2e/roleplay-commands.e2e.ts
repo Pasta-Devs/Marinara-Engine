@@ -412,11 +412,13 @@ test("Game gives a refused /illustrate and its file back (#12141)", async ({ pag
     await expect(page.getByText("map-note.txt", { exact: true })).toBeVisible();
     await composer.fill("/illustrate");
     await page.getByRole("button", { name: "Send game turn", exact: true }).click();
-    await expect(page.getByText("Enable Game Illustrator and choose an image connection first.")).toBeVisible();
+    const refusal = page.getByText("Enable Game Illustrator and choose an image connection first.");
+    await expect(refusal).toBeVisible();
     await expect(composer).toHaveValue("/illustrate");
     await expect(page.getByText("map-note.txt", { exact: true })).toHaveCount(1);
 
-    // The same where the browser refuses to store the draft.
+    // The same where the browser refuses to store the draft. The first notice closes by itself.
+    await expect(refusal).toHaveCount(0, { timeout: 20_000 });
     await page.evaluate(() => {
       for (const method of ["getItem", "setItem"] as const) {
         const original = Storage.prototype[method] as (...args: string[]) => string | null;
@@ -428,7 +430,7 @@ test("Game gives a refused /illustrate and its file back (#12141)", async ({ pag
     });
     await composer.fill("/ill");
     await page.getByRole("button", { name: "Send game turn", exact: true }).click();
-    await expect(page.getByText("Enable Game Illustrator and choose an image connection first.")).toHaveCount(2);
+    await expect(refusal).toBeVisible();
     await expect(composer).toHaveValue("/ill");
     await expect(page.getByText("map-note.txt", { exact: true })).toHaveCount(1);
   } finally {

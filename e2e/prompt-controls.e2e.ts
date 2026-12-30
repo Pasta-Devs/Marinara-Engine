@@ -72,7 +72,7 @@ test("typed illustration prompts wait for review and send only the confirmed sub
       hasCompletedOnboarding: true,
       sidebarOpen: false,
       rightPanelOpen: false,
-      chatHelpSeenModes: ["roleplay"],
+      chatHelpSeenModes: ["roleplay", "conversation"],
       reviewImagePromptsBeforeSend: true,
     });
     await page.addInitScript(
@@ -172,10 +172,45 @@ test("typed illustration prompts wait for review and send only the confirmed sub
     await request.post(`/api/chats/${conversation.id}/messages`, {
       data: { role: "assistant", content: "Conversation fixture." },
     });
-    await page.evaluate(async (id) => {
-      const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
-      useChatStore.getState().setActiveChatId(id);
-    }, conversation.id);
+    const showChat = (id: string) =>
+      page.evaluate(async (chatId) => {
+        const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+        useChatStore.getState().setActiveChatId(chatId);
+      }, id);
+    const reviewEvent = `data: ${JSON.stringify({ type: "image_prompt_review", data: { chatId: chat.id, resultData: { prompt: "Too late", characters: [] }, item: { id: "roleplay-scene-illustration", kind: "illustration", title: "Scene illustration", prompt: "Too late" } } })}\n\n`;
+    // A command that ends in a review did its work. One whose run fails gives its text back (#12141).
+    await reviewGone();
+    await expect(input).toHaveValue("");
+    let answer = 'data: {"type":"error","data":"The image service is offline."}\n\n';
+    let answerRun = () => {};
+    let runHeld = Promise.resolve();
+    await page.route("**/api/generate/retry-agents", async (route) => {
+      await runHeld;
+      await route.fulfill({
+        contentType: "text/event-stream",
+        body: `${answer}data: {"type":"done","data":{}}\n\n`,
+      });
+    });
+    await input.fill("/illustrate template=default cup of tea");
+    await page.locator(".mari-chat-send-btn").click();
+    await expect(page.getByText("The image service is offline.").first()).toBeVisible();
+    await expect(input).toHaveValue("/illustrate template=default cup of tea");
+    // So does one whose review comes when its chat is no longer open: nothing shows that review.
+    answer = reviewEvent;
+    runHeld = new Promise<void>((resolve) => (answerRun = resolve));
+    const run = page.waitForRequest("**/api/generate/retry-agents");
+    await page.locator(".mari-chat-send-btn").click();
+    await run;
+    await expect(input).toHaveValue("");
+    await showChat(conversation.id);
+    await expect(page.getByText("Conversation fixture.", { exact: true })).toBeVisible();
+    const answered = page.waitForResponse("**/api/generate/retry-agents");
+    answerRun();
+    await (await answered).finished();
+    await showChat(chat.id);
+    await expect(input).toHaveValue("/illustrate template=default cup of tea");
+    await reviewGone();
+    await showChat(conversation.id);
     await expect(page.getByText("Conversation fixture.", { exact: true })).toBeVisible();
     await page.evaluate(
       (id) =>
