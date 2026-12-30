@@ -36,7 +36,10 @@ import { resolveImagePromptReviewSize, resolveReviewedImagePromptSubmission } fr
 import { buildBackgroundProviderPrompt, buildSceneIllustrationProviderPrompt } from "../game/game-asset-generation.js";
 import { persistChatImageVersionToEntityGalleries } from "../image/entity-image-variants.js";
 import { selectChatImageVersion, withChatImageVariantLock } from "../image/chat-image-variants.js";
-import { resolveImageConnectionFallback } from "../generation/media-connection-fallback.js";
+import {
+  resolveImageConnectionFallback,
+  resolveReferenceImageConnection,
+} from "../generation/media-connection-fallback.js";
 import { loadCharacterPromptInfo } from "../generation/character-prompt-context.js";
 import {
   imageConnectionTakesEntryPictures,
@@ -150,36 +153,41 @@ export function createGalleryImageRequests(db: DB) {
       logDebugOverride(debugOverrideEnabled, message, ...args);
     };
     const imageSettings = await loadImageGenerationUserSettings(db);
-    const imageDefaults = resolveConnectionImageDefaults(imageConnection);
     const setupConfig = parseJsonRecord(metadata.gameSetupConfig);
-    const styleProfileId =
-      trimmedStringOrNull(setupConfig.imageStyleProfileId) ??
-      trimmedStringOrNull(metadata.imageStyleProfileId) ??
-      imageDefaults?.styleProfileId ??
-      imageSettings.styleProfiles.defaultProfileId;
-    const styleProfile = findImageStyleProfile(imageSettings.styleProfiles, styleProfileId);
     const artStyle = resolveGameSetupArtStylePrompt(setupConfig);
     const genre = trimmedStringOrNull(setupConfig.genre);
     const setting = trimmedStringOrNull(setupConfig.setting);
     const worldOverview = trimmedStringOrNull(metadata.gameWorldOverview);
     const imagePromptInstructions = trimmedStringOrNull(metadata.gameImagePromptInstructions);
-    const imageTarget = resolveGalleryImageTarget(imageConnection);
-    const imageFallback = await resolveImageConnectionFallback(connections, imageConnection.id);
+    /** The part of the context that follows the connection that draws. */
+    const drawnBy = async (connection: typeof imageConnection) => {
+      const imageDefaults = resolveConnectionImageDefaults(connection);
+      const styleProfileId =
+        trimmedStringOrNull(setupConfig.imageStyleProfileId) ??
+        trimmedStringOrNull(metadata.imageStyleProfileId) ??
+        imageDefaults?.styleProfileId ??
+        imageSettings.styleProfiles.defaultProfileId;
+      return {
+        imageConnection: connection,
+        imageDefaults,
+        styleProfileId,
+        styleProfile: findImageStyleProfile(imageSettings.styleProfiles, styleProfileId),
+        ...resolveGalleryImageTarget(connection),
+        imageFallback: await resolveImageConnectionFallback(connections, connection.id),
+      };
+    };
 
     return {
       chat,
-      imageConnection,
+      ...(await drawnBy(imageConnection)),
+      /** The same for a picture with references, which another connection may draw (#12129). */
+      drawnWithReferences: async () => drawnBy(await resolveReferenceImageConnection(connections, imageConnection)),
       imageSettings,
-      imageDefaults,
-      styleProfileId,
-      styleProfile,
       artStyle,
       genre,
       setting,
       worldOverview,
       imagePromptInstructions,
-      ...imageTarget,
-      imageFallback,
       debugLog,
       promptOverridesStorage: createPromptOverridesStorage(db),
     };
@@ -249,7 +257,7 @@ export function createGalleryImageRequests(db: DB) {
    * setting decides whether their pictures go along.
    */
   async function compileGalleryPictureRequest(
-    context: Awaited<ReturnType<typeof resolveGalleryImageGenerationContext>>,
+    base: Awaited<ReturnType<typeof resolveGalleryImageGenerationContext>>,
     input: {
       prompt: string;
       shape: GalleryPictureShape;
@@ -263,15 +271,15 @@ export function createGalleryImageRequests(db: DB) {
     },
     signal: AbortSignal,
   ) {
-    const chatCharacterIds = parseStringArray(context.chat.characterIds);
+    const chatCharacterIds = parseStringArray(base.chat.characterIds);
     const castIds = input.characterIds.filter((id, index, ids) => ids.indexOf(id) === index);
     const outsider = castIds.find((id) => !chatCharacterIds.includes(id));
     if (outsider) throw new GalleryImageRequestError(400, "A picked character is not in this chat.");
     const cast = await loadCharacterPromptInfo({
       chars: characters,
       characterIds: castIds,
-      chatMode: context.chat.mode,
-      chatId: context.chat.id,
+      chatMode: base.chat.mode,
+      chatId: base.chat.id,
     });
     // Image tags (the card's "Use for image prompts") go on as written; prose looks become "X's Appearance:" notes.
     const people = cast.map((character) => ({
@@ -279,7 +287,7 @@ export function createGalleryImageRequests(db: DB) {
       imageTags: character.imageAppearanceOverride?.trim() ?? "",
       appearance: [character.appearance, character.outfit].filter(Boolean).join(" "),
     }));
-    const userIdentity = input.includePersona ? await resolveChatUserIdentity(characters, context.chat) : null;
+    const userIdentity = input.includePersona ? await resolveChatUserIdentity(characters, base.chat) : null;
     if (input.includePersona) {
       if (!userIdentity) throw new GalleryImageRequestError(400, "This chat has no persona to put in the picture.");
       people.push({
@@ -289,25 +297,21 @@ export function createGalleryImageRequests(db: DB) {
       });
     }
     const sizeKey = GALLERY_PICTURE_SHAPE_SIZE_KEY[input.shape];
-    const shapeSize = galleryPictureShapeSize(input.shape, context.imageSettings[sizeKey]);
-    // Game keeps its image instructions on the chat; Conversation and Roleplay keep them on the image connection.
-    const imagePromptInstructions =
-      (context.chat.mode === "game"
-        ? context.imagePromptInstructions
-        : normalizeImagePromptInstructions(context.imageConnection.imagePromptInstructions)) ?? undefined;
-    const captionLimit = resolveGalleryCaptionLimit(context);
-    const metadata = parseChatMetadata(context.chat.metadata);
+    const shapeSize = galleryPictureShapeSize(input.shape, base.imageSettings[sizeKey]);
+    const metadata = parseChatMetadata(base.chat.metadata);
 
     // The chat's avatar-reference setting decides (off, only sheets whose card sends them), and only for the people
     // picked. The pictures are recorded so Regenerate sends them again.
-    const referenceRoom = referencePictureRoom(context.imageDefaults);
+    const withReferences = { ...base, ...(await base.drawnWithReferences()) };
+    let context = base;
+    const referenceRoom = referencePictureRoom(withReferences.imageDefaults);
     let references: Awaited<ReturnType<typeof assembleReferencePictures>> | null = null;
     let picturedNames: string[] = [];
     let recordedReferences: ReturnType<typeof recordedReferenceIds> = {
       referenceCharacterIds: [],
       referencePersonaId: null,
     };
-    const includeReferences = await pictureReferencesIncluded(context, metadata);
+    const includeReferences = await pictureReferencesIncluded(withReferences, metadata);
     if (includeReferences) {
       const toReference = (character: {
         id: string;
@@ -355,7 +359,7 @@ export function createGalleryImageRequests(db: DB) {
         fallbackToChatCharacters: false,
         includeReferenceImages: includeReferences,
         includePersonaWhenMentionedInPrompt: false,
-        includeWardrobeExtras: imageConnectionTakesEntryPictures(context.imageConnection),
+        includeWardrobeExtras: imageConnectionTakesEntryPictures(withReferences.imageConnection),
         maxReferences: 6,
       });
       const assembled = await assembleReferencePictures({
@@ -366,6 +370,8 @@ export function createGalleryImageRequests(db: DB) {
       });
       if (assembled.images.length > 0) {
         references = assembled;
+        // Everything below follows the connection that draws, which reference pictures decide.
+        context = withReferences;
         // Conversation and Game keep their own picture prompts, and someone with written looks keeps those (#11992).
         if (context.chat.mode === "roleplay") {
           const { likenesses } = imageModelPictureSupport(context.imageConnection, context.imageFallback);
@@ -390,6 +396,13 @@ export function createGalleryImageRequests(db: DB) {
         );
       }
     }
+
+    // Game keeps its image instructions on the chat; Conversation and Roleplay keep them on the image connection.
+    const imagePromptInstructions =
+      (context.chat.mode === "game"
+        ? context.imagePromptInstructions
+        : normalizeImagePromptInstructions(context.imageConnection.imagePromptInstructions)) ?? undefined;
+    const captionLimit = resolveGalleryCaptionLimit(context);
 
     // A reviewed prompt is sent as the user left it, so the writer only runs without one.
     let written: Awaited<ReturnType<typeof writeComposerPicturePrompt>> | null = null;
@@ -508,6 +521,7 @@ export function createGalleryImageRequests(db: DB) {
       ...compiled,
       ...reviewed,
       ...size,
+      context,
       characterPrompts,
       usesReferences: Boolean(references),
       referenceImages: references?.images,
@@ -607,6 +621,7 @@ export function createGalleryImageRequests(db: DB) {
       context = await resolveGalleryImageGenerationContext(chatId, input.debugMode, input.kind);
       if (input.kind === "picture") {
         picture = await compileGalleryPictureRequest(context, input, signal);
+        context = picture.context;
         compiledPrompt = picture;
       } else {
         compiledPrompt = await compileGalleryImageRequest(context, input);
@@ -779,7 +794,8 @@ export function createGalleryImageRequests(db: DB) {
       chat.mode,
       chatMeta,
       input.connectionId,
-      record?.connectionId,
+      // Editing the picture itself sends no references.
+      input.editMode ? { connectionId: record?.connectionId } : record,
     );
     if (input.connectionId && !imageConnection) {
       throw new GalleryImageRequestError(400, "That image connection no longer exists.");

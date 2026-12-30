@@ -28,13 +28,14 @@ import {
   resolveGalleryCaptionLimit,
   resolveGalleryImageTarget,
   resolveRegenerationImageConnection,
+  type RegeneratedPicture,
 } from "./gallery-image-connection.js";
 
 export async function reviseImagePromptDraft(
   db: DB,
   chat: { id: string; mode: string; metadata: unknown; connectionId: string | null },
   input: z.infer<typeof rewriteGalleryImagePromptSchema>,
-  recordedConnectionId: string | null | undefined,
+  picture: RegeneratedPicture | null | undefined,
   signal: AbortSignal,
 ) {
   const chatId = chat.id;
@@ -46,7 +47,7 @@ export async function reviseImagePromptDraft(
     chat.mode,
     metadata,
     input.connectionId,
-    recordedConnectionId,
+    picture,
   );
   if (input.connectionId && !imageConnection) {
     throw new GalleryImageRequestError(400, "That image connection no longer exists.");
