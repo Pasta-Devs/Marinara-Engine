@@ -63,8 +63,7 @@ export async function loadScheduleLinkCards(
 
 /** What a linked character's days look like when it has no routine summary: the card summary, else the description. */
 function describeCharacterForPlan(data: CharacterData): string {
-  const text = data.summary?.trim() || data.description?.trim() || "";
-  return text.length > 400 ? `${text.slice(0, 400).trimEnd()}…` : text;
+  return data.summary?.trim() || data.description?.trim() || "";
 }
 
 /** For each partner with blocks, the hash of the days this schedule was planned around. */

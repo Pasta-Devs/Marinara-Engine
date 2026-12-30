@@ -191,12 +191,12 @@ export function buildAssistantMessageExtra(run: AssistantRunRecord): Record<stri
   extraUpdate.professorMariContext = run.context ?? null;
   const continuity = buildWorkspaceContinuitySnapshot({
     userText: run.promptText,
-    // History keeps only her words, so the card goes here, first because this text is cut to length: she can still
-    // read a typed "the second one".
-    assistantText:
+    // History keeps only her words, so the card goes here: she can still read a typed "the second one".
+    questionText:
       questions.length > 0
-        ? `Asked the user on a question card:\n${questions.map(describeQuestion).join("\n")}\n\n${run.assistantText}`
-        : run.assistantText,
+        ? `Asked the user on a question card:\n${questions.map(describeQuestion).join("\n")}`
+        : undefined,
+    assistantText: run.assistantText,
     commandResults: run.commandResults.slice(run.continuityResultsFrom ?? 0),
   });
   if (continuity) extraUpdate.mariWorkspaceContinuity = continuity;

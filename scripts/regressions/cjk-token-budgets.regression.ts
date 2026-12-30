@@ -45,13 +45,20 @@ for (const content of ["漢".repeat(600), "한".repeat(900), "𠀀".repeat(600)]
   assert.ok(estimateTextTokens(packed.lines[0]!) <= 384);
   assert.match(packed.lines[0]!, /recalled memory truncated/);
 }
-const packedMany = packRecalledMemories(
-  ["漢".repeat(2000), "한".repeat(2000), "mixed 漢한😀 ".repeat(500)].map((content) => ({ content })),
-  8192,
+const longMemories = ["漢".repeat(2000), "한".repeat(2000), `${"mixed 漢한😀 ".repeat(500)}END`].map((content) => ({
+  content,
+}));
+const packedMany = packRecalledMemories(longMemories, 128_000);
+assert.deepEqual(
+  packedMany.lines,
+  longMemories.map((memory) => memory.content),
+  "Memories arrive whole while they fit their share of the context window",
 );
-assert.equal(packedMany.lines.length, 3);
 assert.ok(packedMany.estimatedTokens <= packedMany.budgetTokens);
-assert.ok(packedMany.lines.every((line) => estimateTextTokens(line) <= 384));
+const packedTight = packRecalledMemories(longMemories, 24_000);
+assert.equal(packedTight.lines[0], longMemories[0]!.content, "The best match stays whole");
+assert.match(packedTight.lines.at(-1)!, /recalled memory truncated/, "Only the memory that reaches the share is cut");
+assert.ok(packedTight.estimatedTokens <= packedTight.budgetTokens);
 
 for (const role of ["system", "user"] as const) {
   const content = `BEGIN ${"漢字かな한글𠀀".repeat(400)} END`;

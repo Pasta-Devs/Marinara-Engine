@@ -19,6 +19,8 @@ const Fastify = serverRequire("fastify") as typeof import("fastify").default;
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const { createCapabilityPersistenceHost } =
   await import("../../packages/server/src/services/capability-packages/capability-persistence.service.js");
+const { collectRoleplayEventContext } =
+  await import("../../packages/server/src/services/capability-packages/capability-roleplay-events.service.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { capabilityModuleRuntime } =
   await import("../../packages/server/src/services/capability-packages/capability-module-runtime.service.js");
@@ -252,6 +254,48 @@ try {
     gameSessions: [session],
     advancedMemory,
   });
+  // A story event's text is saved and read back whole. The limit on an event is for the package's own data only.
+  const eventText = `${"Maukie texted about the harbor. ".repeat(400)}EVENT-END`;
+  const appendEvent = (id: string, data: unknown) =>
+    trusted.appendRoleplayEvent!({
+      id,
+      chatId: summarized.id,
+      messageId: "m1",
+      swipeIndex: 0,
+      sourcePackageId: "proof",
+      eventType: "note",
+      subjectCharacterIds: [],
+      audience: "public",
+      text: eventText,
+      data,
+      createdAt: timestamp,
+      idempotencyKey: id,
+    });
+  assert.equal((await appendEvent("event-long", {}))?.text, eventText);
+  assert.equal(await appendEvent("event-heavy", { blob: "x".repeat(8_000) }), null);
+  assert.equal(
+    await collectRoleplayEventContext(db, summarized.id, []),
+    `[Recent phone activity in this scene]\n- ${eventText}`,
+  );
+  // On a small window the newest event stays whole and the older one makes room.
+  await trusted.appendRoleplayEvent!({
+    id: "event-new",
+    chatId: summarized.id,
+    messageId: "m1",
+    swipeIndex: 0,
+    sourcePackageId: "proof",
+    eventType: "note",
+    subjectCharacterIds: [],
+    audience: "public",
+    text: "Maukie hangs up.",
+    data: {},
+    createdAt: new Date(Date.parse(timestamp) + 1000).toISOString(),
+    idempotencyKey: "event-new",
+  });
+  assert.equal(
+    await collectRoleplayEventContext(db, summarized.id, [], 200),
+    "[Recent phone activity in this scene]\n- Maukie hangs up.",
+  );
   // listGameStates (1.833): the committed snapshot of each message's active swipe, in message order.
   const stated = (await createChatsStorage(db).create({
     name: "Game states proof",

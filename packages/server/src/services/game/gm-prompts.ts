@@ -2764,13 +2764,14 @@ export function buildGmFormatReminder(
 }
 
 /**
- * Writes the reminder's "stable" part into the first system message, in front of the lore written
- * after the GM's own prompt, so lore that comes and goes leaves it in the cached prefix.
+ * Writes the reminder's "stable" part into the first system message, in front of the lore or, without any, the package
+ * events written after the GM's own prompt. Text that comes and goes then leaves it in the cached prefix, and is what
+ * the context fit cuts first on a window that is too small.
  */
 export function insertStableGmInstructions<M extends { role: string; content: string }>(
   messages: M[],
   stable: string,
-  loreAfter: string,
+  textAfter: string,
 ): void {
   const text = stable.trim();
   if (!text) return;
@@ -2779,7 +2780,7 @@ export function insertStableGmInstructions<M extends { role: string; content: st
     messages.unshift({ role: "system", content: text } as M);
     return;
   }
-  const at = loreAfter ? system.content.lastIndexOf(loreAfter) : -1;
+  const at = textAfter ? system.content.lastIndexOf(textAfter) : -1;
   system.content =
     at < 0 ? `${system.content}\n\n${text}` : `${system.content.slice(0, at)}${text}\n\n${system.content.slice(at)}`;
 }

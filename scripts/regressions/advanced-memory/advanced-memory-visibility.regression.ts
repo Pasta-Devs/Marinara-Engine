@@ -254,6 +254,16 @@ try {
   await memory.settleMessageVisibility(helperChat);
   assert.equal(calls.length, 0, "decided messages are never asked about again");
 
+  // A long message is judged whole: who is there may be said anywhere in it.
+  const wholeMessageChat = await createChat();
+  const smallTalk = "The tavern hums on. ".repeat(500);
+  await say(wholeMessageChat, "user", `LONG_START ${smallTalk}LONG_MIDDLE ${smallTalk}LONG_END`);
+  await say(wholeMessageChat, "assistant", "Maukie yawns.", ids.maukie);
+  calls.length = 0;
+  await memory.settleMessageVisibility(wholeMessageChat);
+  for (const mark of ["LONG_START", "LONG_MIDDLE", "LONG_END"])
+    assert(calls[0]!.prompt.includes(mark), `the presence check reads ${mark}`);
+
   // A manual change wins, before or after automation.
   const unhidden = await app.inject({
     method: "PATCH",

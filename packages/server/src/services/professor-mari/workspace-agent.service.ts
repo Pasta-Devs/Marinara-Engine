@@ -6,6 +6,7 @@ import {
   type ChatOptions,
   type LLMToolDefinition,
   type LLMUsage,
+  measureContextBudget,
 } from "../llm/base-provider.js";
 import {
   mergeCustomParameters,
@@ -2431,12 +2432,15 @@ function formatContinuityResult(result: WorkspaceCommandResult, index: number): 
 export function buildWorkspaceContinuitySnapshot(args: {
   userText: string;
   assistantText: string;
+  /** Her question card. Only this record carries it, so it stays whole. */
+  questionText?: string;
   commandResults: WorkspaceCommandResult[];
 }): string | null {
   const sections: string[] = [];
+  // Both messages stand whole in the history beside this record; here they only say which turn the evidence is from.
   if (args.userText.trim()) sections.push(`User request: ${compactTraceText(args.userText, 900)}`);
-  if (args.assistantText.trim())
-    sections.push(`Visible assistant response/plan: ${compactTraceText(args.assistantText, 1400)}`);
+  const said = [args.questionText ?? "", compactTraceText(args.assistantText, 1400)].filter((text) => text.trim());
+  if (said.length > 0) sections.push(`Visible assistant response/plan: ${said.join("\n\n")}`);
   if (args.commandResults.length > 0) {
     sections.push(
       `Hidden workspace evidence/results:\n${args.commandResults
@@ -5675,7 +5679,6 @@ export class ProfessorMariWorkspaceService {
       activeHandbooks.filter((skill) => skill.content.trim()).map((skill) => skill.id),
     );
     const instructionsPrompt = await this.buildInstructionsPrompt();
-    const attachedContextPrompt = await this.buildAttachedContextPrompt(chatId);
     let embeddingModelConfigured = false;
     try {
       embeddingModelConfigured = await isMemoryRecallVectorizerAvailable(this.app.db, { connectionId: connection.id });
@@ -5807,12 +5810,6 @@ export class ProfessorMariWorkspaceService {
     // cache reuses both.
     const turnContext: ChatMessage[] = [];
     turnContext.push({ role: "system", content: workspaceInfo, contextKind: "injection" });
-    // #5073: user-attached reference context (chat-history slices). contextKind:'injection' so the
-    // trimmer preserves it (unlike 'history'), keeping it readable regardless of message age; the
-    // renderer self-bounds its total size. Placed before continuity so the latest turn stays closest.
-    if (attachedContextPrompt) {
-      turnContext.push({ role: "system", content: attachedContextPrompt, contextKind: "injection" });
-    }
     if (handoffContextPrompt) {
       turnContext.push({ role: "system", content: handoffContextPrompt, contextKind: "injection" });
     }
@@ -5821,6 +5818,18 @@ export class ProfessorMariWorkspaceService {
       turnContext.push({ role: "system", content: linkedReferencesPrompt, contextKind: "injection" });
     }
     if (continuityPrompt) turnContext.push({ role: "system", content: continuityPrompt, contextKind: "injection" });
+    // #5073: user-attached reference context (chat-history slices). contextKind:'injection' so the
+    // trimmer preserves it (unlike 'history'), keeping it readable regardless of message age. It gets the room
+    // that everything else that must stay leaves; older turns give way to it. Placed right after the workspace info,
+    // before continuity so the latest turn stays closest.
+    const attachedContextPrompt = await this.buildAttachedContextPrompt(chatId, connection, [
+      ...messages.filter((message) => message.contextKind !== "history"),
+      ...turnContext,
+      ...(latestUserEntry ? [latestUserEntry] : []),
+    ]);
+    if (attachedContextPrompt) {
+      turnContext.splice(1, 0, { role: "system", content: attachedContextPrompt, contextKind: "injection" });
+    }
     insertMariTurnContext(
       messages,
       turnContext,
@@ -6014,10 +6023,24 @@ export class ProfessorMariWorkspaceService {
     };
   }
 
-  private async buildAttachedContextPrompt(chatId: string): Promise<string | null> {
+  private async buildAttachedContextPrompt(
+    chatId: string,
+    connection: WorkspaceConnection,
+    keptMessages: ChatMessage[],
+  ): Promise<string | null> {
     try {
       const rows = await createMariWorkspaceContextStorage(this.app.db).listForChat(chatId);
-      return renderMariWorkspaceContextPrompt(rows);
+      if (rows.length === 0) return null;
+      const maxContext = connection.maxContext;
+      if (!maxContext) return renderMariWorkspaceContextPrompt(rows);
+      const budget = measureContextBudget(keptMessages, {
+        maxContext,
+        // The context fit lets a long reply give way down to a quarter of the window.
+        maxTokens: Math.min(mariMaxOutputTokens(connection), Math.floor(maxContext / 4)),
+      });
+      return renderMariWorkspaceContextPrompt(rows, {
+        maxTotalTokens: Math.max(0, budget.inputBudget - budget.estimatedTokens),
+      });
     } catch (err) {
       logger.warn(err, "Professor Mari: failed to read attached workspace context");
       return null;

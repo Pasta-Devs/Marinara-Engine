@@ -71,9 +71,6 @@ export interface ToolExecutionResult {
   httpStatus?: number;
 }
 
-/** The most of a call's arguments `toolRoundsAsText` repeats. */
-const TOLD_ARGUMENTS_MAX = 300;
-
 /**
  * The tool loop's last request goes without tools, so the model has to answer, and a provider's plain
  * path cannot carry a tool exchange: Anthropic has no `tool` role and refuses an empty message, and
@@ -88,13 +85,13 @@ export function toolRoundsAsText(
 ): ChatMessage[] {
   const told: ChatMessage[] = [];
   // Each call as it was asked for, so a result that is only a receipt ({"ok":true}) still says what it
-  // was for. Long arguments (a whole lorebook entry) are cut: the call needs naming, not repeating.
+  // was for.
   const calls = new Map<string, string>();
   const asked = (name: string, args: unknown) => {
     // A provider may hand a call no arguments at all.
     const trimmed = typeof args === "string" ? args.trim() : "";
     if (!trimmed || trimmed === "{}") return name;
-    return `${name}(${trimmed.length > TOLD_ARGUMENTS_MAX ? `${trimmed.slice(0, TOLD_ARGUMENTS_MAX)}…` : trimmed})`;
+    return `${name}(${trimmed})`;
   };
   let results: string[] = [];
   const tell = () => {
@@ -1352,7 +1349,7 @@ async function spotifyGetPlaylists(
       name: p.name,
       uri: p.uri,
       trackCount: p.tracks.total,
-      description: (p.description || "").slice(0, 100),
+      description: p.description || "",
     }));
     return {
       playlists,

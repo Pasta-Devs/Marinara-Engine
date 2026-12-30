@@ -303,8 +303,7 @@ try {
         content.includes("A tall guest nods.") && agentContent?.includes('truth="KING_OREN"'),
     ),
   );
-  // A limit that cuts the phrase off cuts its truth off too.
-  const cutMask = {
+  const oneMask = {
     role: "assistant",
     content: "Here waits a tall guest.",
     extra: {
@@ -313,12 +312,11 @@ try {
       ],
     },
   };
-  assert.equal(roleplayAgentText(cutMask.content, cutMask, new Map(), false, 15), "Here waits a ta");
   assert.equal(
-    roleplayAgentText(cutMask.content, cutMask, new Map(), false, 900),
+    roleplayAgentText(oneMask.content, oneMask, new Map()),
     'Here waits a [mask: show="tall guest" truth="KING"].',
   );
-  assert.equal(roleplayAgentText(cutMask.content, cutMask, null), cutMask.content);
+  assert.equal(roleplayAgentText(oneMask.content, oneMask, null), oneMask.content);
 
   // Deleted and failed whispers are not live, so no agent reads them.
   const whisper = (text: string, extra: Record<string, unknown>) => ({
@@ -360,15 +358,15 @@ try {
   );
   assert.equal(roleplayAgentText("", onlyWhisper, bobNames), "[Private whisper to Bob: ONLY]");
   assert.equal(roleplayAgentText("[Private whisper]", onlyWhisper, null), "[Private whisper]");
-  // A limit cuts the text and each whisper on their own; whispers whose places are cut off follow it, in order.
+  // Whispers without a place of their own follow the text, in order.
   const lateWhispers = {
     role: "assistant",
     content: "Plain.",
     extra: { roleplayCommandActivity: [whisper("FIRST", {}), whisper("SECOND", {})] },
   };
   assert.equal(
-    roleplayAgentText("Plain.", lateWhispers, bobNames, false, 3),
-    "Pla [Private whisper to Bob: FIR] [Private whisper to Bob: SEC]",
+    roleplayAgentText("Plain.", lateWhispers, bobNames),
+    "Plain. [Private whisper to Bob: FIRST] [Private whisper to Bob: SECOND]",
   );
   // A continue that added only a whisper reads as that whisper, without the message's earlier ones.
   const continuedOnlyWhisper = {
@@ -641,15 +639,13 @@ try {
   }
   assert(!mainPrompts.at(-1)!.includes("SMART_USER_SECRET"), "Alice, not a recipient, misses the user's whisper");
   assert(mainPrompts.at(-1)!.includes("SMART_REPLY_SECRET"), "Alice keeps the whisper she sent");
-  // The chat-model selector gives a turn's text and each whisper 900 characters apiece, so a long whisper, such as
-  // a vision, does not crowd the question asked aloud out of the line.
+  // The chat-model selector reads a long whisper, such as a vision, and the question asked aloud after it whole.
   const vision = `LONG_VISION${"x".repeat(1_050)}`;
   await generate("Alice answers.", undefined, {
     userMessage: `[whisper: character="Bob" text="${vision}"] Alice, what do you think?`,
   });
   const longTurn = selectorPrompts.at(-1)!;
-  assert(longTurn.includes(`[Private whisper to Bob: ${vision.slice(0, 900)}] Alice, what do you think?`), longTurn);
-  assert(!longTurn.includes(vision.slice(0, 901)), "the whisper is cut to its own 900 characters");
+  assert(longTurn.includes(`[Private whisper to Bob: ${vision}] Alice, what do you think?`), longTurn);
   await chats.patchMetadata(chat.id, { groupResponseOrder: "manual" });
 
   // A hosted room shows agent output to every participant, so its agents get no whispers.

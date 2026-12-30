@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  estimateTextTokens,
   resolveMacros,
   type ChatMLMessage,
   DEFAULT_CONVERSATION_PROMPT,
@@ -30,6 +31,9 @@ import {
   formatAwarenessConversationBlock,
 } from "../../../packages/server/src/services/conversation/awareness.service.js";
 import { injectIdentityFallbackMessages } from "../../../packages/server/src/services/generation/character-prompt-context.js";
+import { fitSystemPrompt, linkedTextBudget } from "../../../packages/server/src/services/conversation/prompt-window.js";
+import { resolvePromptWindow } from "../../../packages/server/src/services/generation/provider-generation-runtime.js";
+import { userMessageFromParts } from "../../../packages/server/src/services/llm/prompt-parts.js";
 import { resolveConversationConnectedChatContext } from "../../../packages/server/src/routes/generate/conversation-connected-context.js";
 import { scopeIndividualGroupMessagesForTarget } from "../../../packages/server/src/services/generation/prompt-message-scope.js";
 import { resolveCharacterAdvancedPromptIds } from "../../../packages/server/src/services/prompt/macro-context.js";
@@ -61,7 +65,7 @@ const cases: RegressionCase[] = [
       ];
 
       assert.equal(
-        formatSmartGroupCandidates(candidates, true),
+        userMessageFromParts(formatSmartGroupCandidates(candidates, true), "").content,
         [
           "<candidate>",
           "id: dottore",
@@ -82,7 +86,7 @@ const cases: RegressionCase[] = [
         ].join("\n"),
       );
       assert.equal(
-        formatSmartGroupCandidates(candidates, false),
+        userMessageFromParts(formatSmartGroupCandidates(candidates, false), "").content,
         [
           "- id: dottore",
           "  name: Dottore",
@@ -588,6 +592,126 @@ const cases: RegressionCase[] = [
           assert.equal(game.connectedChatBlock.includes("### Status"), false);
         }
       }
+    },
+  },
+  {
+    name: "a linked chat's messages and events reach the Conversation whole, and the oldest give way on a small window",
+    async run() {
+      const long = (label: string) => `START-${label} ${"The gate creaks. ".repeat(200)}END-${label}`;
+      const state = { recentEvents: JSON.stringify([long("event")]), presentCharacters: "[]", personaStats: null };
+      const contextOf = (mode: "game" | "roleplay", messageBudget?: number) =>
+        resolveConversationConnectedChatContext({
+          repliesIndividually: false,
+          connectedChatId: "linked",
+          chatMeta: {},
+          personaName: "Mari",
+          chats: {
+            async getById() {
+              return { id: "linked", name: "Linked", mode, characterIds: "[]", metadata: {} };
+            },
+            async listMessages() {
+              return ["one", "two", "three"].map((label) => ({ role: "narrator", content: long(label), extra: {} }));
+            },
+          },
+          chars: { getById: async () => null },
+          gameStateStore: {
+            getLatestCommitted: async () => (mode === "game" ? state : null),
+            getLatest: async () => null,
+            getForGeneration: async () => null,
+            getRecent: async () => [],
+          },
+          agentsStore: {} as never,
+          wrapFormat: "xml",
+          messageBudget,
+        });
+      for (const mode of ["game", "roleplay"] as const) {
+        const whole = (await contextOf(mode)).connectedChatBlock!;
+        for (const label of ["one", "two", "three", ...(mode === "game" ? ["event"] : [])]) {
+          assert.ok(whole.includes(long(label)), `${mode}: ${label} is there from its start to its end`);
+        }
+        const room = estimateTextTokens(long("three"));
+        // The Game's event counts first.
+        const taken = mode === "game" ? estimateTextTokens(long("event")) + 2 : 0;
+        const newest = (await contextOf(mode, taken + Math.ceil(room * 2.5))).connectedChatBlock!;
+        assert.ok(newest.includes(long("two")) && newest.includes(long("three")), `${mode}: the newest stay whole`);
+        assert.ok(!newest.includes("START-one") && !newest.includes("END-one"), `${mode}: the oldest is left out`);
+        const tiny = (await contextOf(mode, taken + Math.ceil(room / 2))).connectedChatBlock!;
+        assert.match(tiny, /END-three/, `${mode}: the newest message is there by its end`);
+        assert.doesNotMatch(tiny, /START-three|END-two/);
+        assert.match(tiny, /<\/connected_(game|roleplay)>$/);
+      }
+      // A Game's events and its messages share one budget. The events count first, the newest of them kept.
+      state.recentEvents = JSON.stringify([long("old event"), long("new event")]);
+      const room = estimateTextTokens(long("new event"));
+      const shared = (await contextOf("game", Math.ceil(room * 2.8))).connectedChatBlock!;
+      assert.ok(shared.includes(long("old event")) && shared.includes(long("new event")));
+      assert.match(shared, /END-three/);
+      assert.doesNotMatch(shared, /START-three|END-two/);
+      const events = (await contextOf("game", Math.ceil(room * 1.5))).connectedChatBlock!;
+      assert.ok(events.includes(long("new event")) && !events.includes("old event"));
+      for (const block of [shared, events])
+        assert.ok(estimateTextTokens(block) < room * 3.2, "the block takes no more than its share of the prompt");
+    },
+  },
+  {
+    name: "text from another chat takes what the window has room for, never a fixed length",
+    run() {
+      const history = (count: number) =>
+        Array.from({ length: count }, () => ({
+          role: "user" as const,
+          content: "x".repeat(4000),
+          contextKind: "history" as const,
+        }));
+      assert.equal(linkedTextBudget(history(50), {}), Infinity, "an unknown window has no limit");
+      const roomy = linkedTextBudget(history(1), { maxContext: 100_000, maxTokens: 4000 });
+      assert.ok(roomy > 40_000 && roomy < 50_000, `half of the free room, got ${roomy}`);
+      const full = linkedTextBudget(history(500), { maxContext: 100_000, maxTokens: 4000 });
+      assert.ok(full > 20_000 && full < 25_000, `a chat that fills its window leaves a quarter, got ${full}`);
+      for (const maxContext of [4096, 8192]) {
+        const reserved = linkedTextBudget(history(50), { maxContext, maxTokens: maxContext });
+        assert.ok(reserved > maxContext / 8, `Max tokens as large as the window leaves room too, got ${reserved}`);
+      }
+      assert.deepEqual(
+        resolvePromptWindow({
+          connection: {
+            provider: "custom",
+            model: "local",
+            maxContext: 32_000,
+            defaultParameters: JSON.stringify({ maxContext: 8000 }),
+          },
+          chatMode: "conversation",
+          chatParameters: { maxTokens: 500 },
+          maxTokens: 4096,
+        }),
+        { maxContext: 8000, maxTokens: 500 },
+        "the user's own Context size and Max tokens count",
+      );
+    },
+  },
+  {
+    name: "on a small window a transcript is shortened first, then the longest text, and never the instructions",
+    run() {
+      const long = (label: string, times: number) => `START-${label} ${"The gate creaks. ".repeat(times)}END-${label}`;
+      const fit = (history: string, card: string) =>
+        fitSystemPrompt(
+          `INTRO\n${history}\n${card}\nRULES`,
+          [{ text: card }, { text: history, keepEnd: true }],
+          [{ role: "user", content: "Go." }],
+          { maxContext: 5000, maxTokens: 1000 },
+        );
+      const card = long("card", 450);
+      const shortened = fit(long("history", 400), card);
+      assert.ok(shortened.includes(card), "the longer card is whole while older turns can make room");
+      assert.match(shortened, /^INTRO\n(?!START-history)[\s\S]*END-history\n/, "the newest turns stay");
+      const both = fit(long("history", 700), long("card", 1200));
+      const [kept] = /^INTRO\n[\s\S]*END-history\n/.exec(both)!;
+      assert.ok(estimateTextTokens(kept) > 1200, "the newest quarter of a window of turns stays next to a long card");
+      assert.match(both, /START-card/);
+      for (const prompt of [shortened, both]) {
+        assert.match(prompt, /\nRULES$/, "the instructions stay");
+        assert.ok(estimateTextTokens(prompt) > 3000, "no more is taken than has to be");
+      }
+      assert.equal(fit("Hi.", "A card."), "INTRO\nHi.\nA card.\nRULES");
     },
   },
   {

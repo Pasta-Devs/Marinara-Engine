@@ -489,6 +489,23 @@ try {
   assert.equal(longNote.split("[").length - 1, 1, "one opening bracket");
   assert.equal(longNote.split("]").length - 1, 1, "one closing bracket");
   assert.doesNotMatch(longNote, /unfinished cue/u, "an unclosed cue's words go with it");
+  // What a sent picture or video shows goes into the history whole.
+  const longScene = `${"A quiet street in the rain ".repeat(40)}END-OF-DESCRIPTION`;
+  const longPicture = {
+    type: "image/png",
+    characterName: "Ana",
+    galleryId: "g1",
+    prompt: longScene,
+    description: longScene,
+  };
+  for (const note of [
+    formatSentVideoNotes([{ type: "video", characterName: "Ana", prompt: longScene }]),
+    formatSentPictureNotes([{ ...longPicture, pictureUse: "sent" }], "Kai"),
+    appendSentMediaNotes("", [{ ...longPicture, type: "image", filename: "selfie_ana_1.png" }]),
+    appendSentMediaNotes("", [{ ...longPicture, type: "image", characterGalleryImageId: "c1" }]),
+  ]) {
+    assert.ok(note.includes(longScene), note.slice(0, 80));
+  }
   assert.equal(
     formatSentVideoNotes([{ type: "video", characterName: "Ana", prompt: "Ana waves. [cut to window" }]),
     "\n[Ana sent a video message: Ana waves.]",

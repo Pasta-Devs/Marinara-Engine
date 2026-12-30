@@ -216,12 +216,18 @@ try {
   assert.doesNotMatch(writerRequests[0]!, /GREEN_RAINCOAT/u, "a removed agent's saved notes stay out of the selfie");
   await chats.patchMetadata(solo.id, { activeAgentIds: allAgents });
 
-  // A long note is cut; the next agent's survives.
+  // A long note arrives whole, next to the other agent's. On a window that cannot hold it, the note gives way and the
+  // request after it stays.
   agentAnswers.AGENT_STYLE = `${"Style rule. ".repeat(1_000)}STYLE_END`;
   await turn(solo.id);
-  assert.doesNotMatch(writerRequests[0]!, /STYLE_END/u, "a long note is cut");
-  assert.match(writerRequests[0]!, /GREEN_RAINCOAT/u, "without dropping the other agent's");
-  assert.ok(writerRequests[0]!.length < 5_000, `the request stays short: ${writerRequests[0]!.length}`);
+  const longNote = writerRequests[0]!;
+  assert.ok(longNote.includes(agentAnswers.AGENT_STYLE), "a long note arrives whole");
+  assert.match(longNote, /GREEN_RAINCOAT/u, "next to the other agent's");
+  await connections.update(writer.id, { maxContext: 2048 });
+  await turn(solo.id);
+  assert.ok(writerRequests[0]!.length < longNote.length, "the note gives way on a small window");
+  assert.match(writerRequests[0]!, /Generate a casual selfie of Aster based on the current conversation context\.$/u);
+  await connections.update(writer.id, { maxContext: writer.maxContext });
   agentAnswers.AGENT_STYLE = "Keep replies short.";
 
   // Two characters reply in one turn: each selfie gets the turn's notes, for its own sender.

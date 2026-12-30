@@ -6,6 +6,7 @@ import {
   buildGmFormatReminder,
   insertStableGmInstructions,
 } from "../../packages/server/src/services/game/gm-prompts.js";
+import { fitMessagesToContext, type ChatMessage } from "../../packages/server/src/services/llm/base-provider.js";
 
 type ReminderContext = Parameters<typeof buildGmFormatReminder>[0];
 
@@ -94,7 +95,18 @@ assert.deepEqual(
   messages.slice(1).map((message) => message.content),
   ["p1", "g1", "p2", "g2", "p3"],
 );
-// With no lore after the GM prompt they follow it; with no system message they become one.
+// Without that lore they go before a package's events, and on a window that is too small only the events are cut.
+const events = `[Recent phone activity in this scene]\n- ${"The phone rings again. ".repeat(2000)}`;
+const withEvents: ChatMessage[] = [
+  { role: "system", content: `GM PROMPT\n\n${events}` },
+  { role: "user", content: turnPart },
+];
+insertStableGmInstructions(withEvents, stable, events);
+assert.equal(withEvents[0]!.content, `GM PROMPT\n\n${stable}\n\n${events}`);
+const windowForGame = Math.ceil((stable.length + turnPart.length) / 4) + 3000;
+const fitted = fitMessagesToContext(withEvents, { maxTokens: 500, keepLatestUserTurn: true }, windowForGame);
+assert.ok(fitted.trimmed && fitted.messages[0]!.content.startsWith(`GM PROMPT\n\n${stable}\n\n[Recent phone activity`));
+// With nothing after the GM prompt they follow it; with no system message they become one.
 const plain = [{ role: "system", content: "GM PROMPT" }];
 insertStableGmInstructions(plain, stable, "");
 assert.equal(plain[0]!.content, `GM PROMPT\n\n${stable}`);

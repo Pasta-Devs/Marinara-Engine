@@ -8,7 +8,6 @@ import { TACTICAL_BATTLEFIELD_SIZES, TERRAIN_DATA, type TacticalBattlefieldSize 
 import { isJsonRecord } from "../../utils/json-record.js";
 
 const BATTLEFIELD_SIZES = new Set<string>(TACTICAL_BATTLEFIELD_SIZES);
-const MAX_SUMMARY_LENGTH = 1000;
 
 function isKnownTerrain(value: unknown): value is keyof typeof TERRAIN_DATA {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(TERRAIN_DATA, value);
@@ -119,5 +118,5 @@ export function summarizeTacticalBattlefield(value: unknown): string | undefined
       );
     }
   }
-  return lines.join("\n").slice(0, MAX_SUMMARY_LENGTH);
+  return lines.join("\n");
 }

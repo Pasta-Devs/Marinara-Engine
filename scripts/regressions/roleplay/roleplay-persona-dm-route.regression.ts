@@ -68,7 +68,7 @@ try {
     baseUrl: `http://127.0.0.1:${address.port}/v1`,
     model: "fixture",
     apiKey: "fixture",
-    maxContext: 8192,
+    maxContext: 32768,
     maxContextSource: "server",
   });
   assert.ok(connection);
@@ -93,11 +93,13 @@ try {
   assert.ok(roleplay && conversation);
   await chats.connectChats(roleplay.id, conversation.id);
   await chats.patchMetadata(conversation.id, { linkedRoleplayInStory: true });
+  // Longer than any text the player may send: the story line goes along whole.
+  const storyLine = `*The café is quiet. ${"Rain runs down the window. ".repeat(200)}Raven left an hour ago.*`;
   const narration = await chats.createMessage({
     chatId: roleplay.id,
     role: "assistant",
     characterId: null,
-    content: "*The café is quiet. Raven left an hour ago.*",
+    content: storyLine,
   });
   assert.ok(narration);
 
@@ -121,7 +123,7 @@ try {
   assert.deepEqual(
     rows.map(({ role, content }) => ({ role, content })),
     [
-      { role: "system", content: "*The café is quiet. Raven left an hour ago.*" },
+      { role: "system", content: storyLine },
       { role: "user", content: "Where are you?" },
     ],
   );

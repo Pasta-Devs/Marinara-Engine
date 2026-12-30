@@ -348,9 +348,7 @@ export async function sendPersonaRoleplayDm(args: {
   );
   const storyText =
     storySoFar && typeof storySoFar.id === "string"
-      ? stripConversationPromptTimestamps(String(storySoFar.content ?? ""))
-          .trim()
-          .slice(0, 4000)
+      ? stripConversationPromptTimestamps(String(storySoFar.content ?? "")).trim()
       : "";
 
   const linkedChat = args.private || !link?.takesTexts ? null : linkedRow;
@@ -909,7 +907,7 @@ async function runRoleplayDmCommand(
   command: DirectMessageCommand,
   args: Parameters<typeof handleRoleplayDmCommand>[0],
 ): Promise<void> {
-  const messageText = stripConversationPromptTimestamps(command.message).trim().slice(0, 4000);
+  const messageText = stripConversationPromptTimestamps(command.message).trim();
   const targetCharId = command.resolvedCharacterId ?? null;
   const targetName = command.resolvedCharacterName ?? command.character.trim();
 
@@ -923,9 +921,7 @@ async function runRoleplayDmCommand(
     .reverse()
     .find((message) => message.role === "user" && !isMessageHiddenFromAI(message));
   const sourceUserText = sourceUserMessage
-    ? stripConversationPromptTimestamps(String(sourceUserMessage.content ?? ""))
-        .trim()
-        .slice(0, 4000)
+    ? stripConversationPromptTimestamps(String(sourceUserMessage.content ?? "")).trim()
     : "";
 
   // The DM below then makes the character the last speaker, as before.

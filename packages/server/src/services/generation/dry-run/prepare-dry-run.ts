@@ -76,6 +76,7 @@ import { configuredPersonaStatBars } from "../../agents/persona-stat-bars.js";
 import { getCapabilityPromptContextPackageIds } from "../../capability-packages/capability-prompt-context.service.js";
 import { personaPromptFields, resolveChatUserIdentity } from "../../chat-user-identity.js";
 import { buildAwarenessBlock } from "../../conversation/awareness.service.js";
+import { linkedTextBudget } from "../../conversation/prompt-window.js";
 import { buildImpersonateInstruction } from "../../conversation/impersonate-prompt.js";
 import { characterNameLookup } from "../../conversation/roleplay-dm-thread.js";
 import { collectStoryTexts } from "../../conversation/story-texts.js";
@@ -1382,6 +1383,7 @@ export async function prepareDryRun(
   if (modePresetParameters) applyDryRunParameterOverrides(parameters, modelAccessPolicy, modePresetParameters);
   applyDryRunParameterOverrides(parameters, modelAccessPolicy, connectionParams);
   applyDryRunParameterOverrides(parameters, modelAccessPolicy, chatParams);
+  const promptWindow = { maxContext: parameters.effectiveMaxContext, maxTokens: parameters.maxTokens };
 
   if (!finalMessages.length) {
     // No (or skipped) preset: fall back to raw mapped messages without any agent/tool behavior.
@@ -1414,8 +1416,12 @@ export async function prepareDryRun(
         deferConditionalOperand: (operand) => isContextConditionOperand(operand) || isOutletConditionOperand(operand),
       },
     );
+    const conversationSystemPrompt = formatConversationInstructionsForWrap(
+      `${renderedConversationPrompt}\n${CONVERSATION_NO_REPEAT_INSTRUCTION}`,
+      wrapFormat,
+    );
     // The story this chat belongs to, the time its characters go by and the other chats they are in, as the live route
-    // reads them (#10961). The unsaved message counts as sent.
+    // reads them (#10961), within the room it has for them. The unsaved message counts as sent.
     const { connectedChatBlock, contextBlock, storyCommands } = await resolveConversationPreviewContext({
       chat,
       chatMeta,
@@ -1433,6 +1439,10 @@ export async function prepareDryRun(
       impersonate:
         impersonate || allChatMessages.find((message) => message.id === regenerateMessageId)?.role === "user",
       wrapFormat,
+      messageBudget: linkedTextBudget(
+        [{ role: "system", content: conversationSystemPrompt }, ...finalMessages],
+        promptWindow,
+      ),
     });
     previewContextBlock = contextBlock;
     const awarenessBlock =
@@ -1449,20 +1459,17 @@ export async function prepareDryRun(
             ),
             personaName,
             userMessage,
-            1500,
+            linkedTextBudget(
+              [{ role: "system", content: `${conversationSystemPrompt}${connectedChatBlock ?? ""}` }, ...finalMessages],
+              promptWindow,
+            ),
             resolveConversationTimeZone(chatMeta),
             wrapFormat,
           )
         : null;
     if (awarenessBlock) insertBeforeFirstTurn(finalMessages, { role: "system" as const, content: awarenessBlock });
     finalMessages = [
-      {
-        role: "system" as const,
-        content: formatConversationInstructionsForWrap(
-          `${renderedConversationPrompt}\n${CONVERSATION_NO_REPEAT_INSTRUCTION}`,
-          wrapFormat,
-        ),
-      },
+      { role: "system" as const, content: conversationSystemPrompt },
       ...finalMessages,
       ...(connectedChatBlock ? [{ role: "user" as const, content: connectedChatBlock }] : []),
     ];
@@ -1598,6 +1605,7 @@ export async function prepareDryRun(
     personaName,
     characterName: characterNameLookup(chars),
     regenerateMessageId: regenerateMessageId ?? null,
+    window: promptWindow,
   });
 
   // Optional injection: tracker context (read-only snapshot)
@@ -1646,7 +1654,10 @@ export async function prepareDryRun(
     },
     db,
     trackerSectionTokens,
-    { claimedLorebooks: claimedLorebookFallback(previewLorebookScan, lorebookScopeExclusions) },
+    {
+      claimedLorebooks: claimedLorebookFallback(previewLorebookScan, lorebookScopeExclusions),
+      window: promptWindow,
+    },
   );
   lorebookImageEntries = [
     ...lorebookImageEntries,

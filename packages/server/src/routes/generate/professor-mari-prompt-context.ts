@@ -1,4 +1,4 @@
-import { PROFESSOR_MARI_ID } from "@marinara-engine/shared";
+import { estimateTextTokens, PROFESSOR_MARI_ID, sliceTextToTokenBudget } from "@marinara-engine/shared";
 
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
@@ -9,6 +9,7 @@ import type { EntitySearchType } from "../../services/entity-semantic-search.js"
 import { localEmbed } from "../../platform/local-models/local-embedder.js";
 import { cosineSimilarity } from "../../services/lorebook/embeddings.js";
 import { embedMemoryRecallTexts, type MemoryRecallEmbeddingSource } from "../../services/memory-recall.js";
+import { measureContextBudget, type ChatMessage, type ChatOptions } from "../../services/llm/base-provider.js";
 import { trimmedStringOrNull } from "../../utils/large-json.js";
 
 type ProfessorMariCharactersStore = {
@@ -136,6 +137,80 @@ async function buildRelevanceRankedSections(
   }
 }
 
+const LOADED_CONTEXT_OPEN =
+  "<loaded_context>\nThe following items were previously fetched and are available for reference:\n\n";
+const LOADED_CONTEXT_CLOSE = "\n</loaded_context>";
+
+/**
+ * Fetched items stand in one message, which the context fit would remove whole when it is too large. So only the items
+ * that fit beside everything else that stays are sent, the newest first and each whole, and the others are named. A
+ * newest item that is larger than all the room is shortened. Older turns give way to the items.
+ */
+export function fitMariFetchedItems(
+  messages: ChatMessage[],
+  window: { maxContext?: number; maxTokens?: number; tools?: ChatOptions["tools"] },
+): ChatMessage[] {
+  const { maxContext } = window;
+  const index = messages.findIndex(
+    (message) => message.contextKind === "injection" && message.content.includes(LOADED_CONTEXT_OPEN),
+  );
+  if (!maxContext || index < 0) return messages;
+  const { content } = messages[index]!;
+  const start = content.indexOf(LOADED_CONTEXT_OPEN) + LOADED_CONTEXT_OPEN.length;
+  const end = content.lastIndexOf(LOADED_CONTEXT_CLOSE);
+  const withItems = (items: string[]) => ({
+    ...messages[index]!,
+    content: content.slice(0, start) + items.join("\n\n") + content.slice(end),
+  });
+
+  const newestTurn = messages.reduce(
+    (newest, message, at) => (message.role === "user" && message.contextKind === "history" ? at : newest),
+    -1,
+  );
+  const kept = messages.filter(
+    (message, at) => at !== index && (message.contextKind !== "history" || at === newestTurn),
+  );
+  // The context fit lets a long reply give way down to a quarter of the window.
+  const maxTokens = Math.min(window.maxTokens ?? 0, Math.floor(maxContext / 4));
+  const roomBeside = (items: string[]) => {
+    const budget = measureContextBudget([...kept, withItems(items)], { maxContext, maxTokens, tools: window.tools });
+    return budget.inputBudget - budget.estimatedTokens;
+  };
+  const items = content.slice(start, end).split(/\n\n(?=<fetched_data key=")/u);
+  if (roomBeside(items) >= 0) return messages;
+
+  const nameOf = (item: string) => /^<fetched_data key="(.*)">$/mu.exec(item)?.[1] ?? "";
+  const leftOutNote = (names: string[]) =>
+    `(${names.length} fetched item(s) were too large to include here: ${names.join("; ")}. You can still fetch any of them by exact name if the user names one.)`;
+  let room = roomBeside([leftOutNote(items.map(nameOf))]);
+  const shown: string[] = [];
+  const leftOut: string[] = [];
+  for (const [age, item] of items.reverse().entries()) {
+    const cost = (text: string) => estimateTextTokens(text) + 1;
+    const fitting = age === 0 && cost(item) > room ? shortenFetchedItem(item, room - 1) : item;
+    if (cost(fitting) <= room) {
+      shown.unshift(fitting);
+      room -= cost(fitting);
+    } else {
+      leftOut.unshift(nameOf(item));
+    }
+  }
+  const fitted = [...messages];
+  fitted[index] = withItems(leftOut.length > 0 ? [...shown, leftOutNote(leftOut)] : shown);
+  return fitted;
+}
+
+/** The start of a fetched item, with a note on how much is missing, or the item as it is when not even that fits. */
+function shortenFetchedItem(item: string, tokenBudget: number): string {
+  const bodyStart = item.indexOf("\n") + 1;
+  const bodyEnd = item.lastIndexOf("\n</fetched_data>");
+  const body = item.slice(bodyStart, bodyEnd);
+  const around = (text: string) =>
+    `${item.slice(0, bodyStart)}${text}\n...[truncated ${body.length - text.length} chars]${item.slice(bodyEnd)}`;
+  const head = sliceTextToTokenBudget(body, tokenBudget - estimateTextTokens(around("")));
+  return head ? around(head) : item;
+}
+
 /**
  * Builds Professor Mari's Home-assistant prompt context, split into two halves:
  *
@@ -222,11 +297,7 @@ export async function resolveProfessorMariPromptContext(args: {
     for (const [key, value] of Object.entries(mariContext)) {
       contextSections.push(`<fetched_data key="${key}">\n${value}\n</fetched_data>`);
     }
-    volatileSections.push(
-      "<loaded_context>\nThe following items were previously fetched and are available for reference:\n\n" +
-        contextSections.join("\n\n") +
-        "\n</loaded_context>",
-    );
+    volatileSections.push(LOADED_CONTEXT_OPEN + contextSections.join("\n\n") + LOADED_CONTEXT_CLOSE);
   }
 
   const agentCatalogBlock =

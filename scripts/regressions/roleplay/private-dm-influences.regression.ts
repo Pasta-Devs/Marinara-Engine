@@ -239,6 +239,37 @@ const chars = {
   );
   assert.doesNotMatch(prompt, /ooc_/, "a private chat's texts are never out-of-character notes");
 
+  // Every note is there in full; on a small window the oldest give way and the newest stays.
+  const notesFor = async (contents: string[], window?: { maxContext: number; maxTokens: number }) => {
+    const noted: typeof finalMessages = [
+      { role: "system", content: "You are the narrator." },
+      { role: "user", content: "I head out into the rain." },
+    ];
+    await injectConnectedConversationPromptBlocks({
+      chatMode: "roleplay",
+      connectedChatId: null,
+      isSceneChat: false,
+      chatId: "rp",
+      chats: {
+        listPendingInfluences: async () => [],
+        markInfluenceConsumed: async () => {},
+        listNotes: async () => contents.map((content) => ({ content, sourceChatId: "raven-dm" })),
+        getById: async (id: string) => chatRows[id] ?? null,
+        listMessages: async () => [],
+      },
+      finalMessages: noted,
+      influenceMode: "preview",
+      window,
+    });
+    return noted.map((message) => message.content).join("\n");
+  };
+  const manyNotes = ["OLD", "MIDDLE", "NEW"].map((label) => `START-${label} ${"rain ".repeat(1200)}END-${label}`);
+  const allNotes = await notesFor(manyNotes);
+  for (const note of manyNotes) assert.ok(allNotes.includes(note), "a note is there from its start to its end");
+  const fewNotes = await notesFor(manyNotes, { maxContext: 8000, maxTokens: 1000 });
+  assert.ok(fewNotes.includes(`${manyNotes[2]}\n</story_notes>`), "the newest note stays whole");
+  assert.doesNotMatch(fewNotes, /START-OLD/, "the oldest gives way");
+
   // An out-of-character link brings the messages that led to its influence; one hidden from one of the story's
   // characters stays out of them.
   chatRows.ooc = { id: "ooc", name: "OOC", mode: "conversation", connectedChatId: "rp", metadata: {} };

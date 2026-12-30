@@ -30,14 +30,12 @@ import { createEntityEmbeddingStore } from "../entity-embedding-store.js";
 import { tieredResolveEntity, type EntityDescriptor, type EntitySearchType } from "../entity-semantic-search.js";
 import { DEFAULT_LOCAL_MEMORY_EMBEDDING_SPACE_ID, type MemoryRecallEmbeddingSource } from "../memory-recall.js";
 import {
-  MAX_MARI_FETCHED_PRESET_CONTEXT_CHARS,
   normalizeAssistantPresetIdentifier,
   normalizeAssistantPresetOptionId,
   normalizeAssistantPresetVariableName,
   resolveAssistantPresetInjectionPosition,
   resolveAssistantPresetRole,
   resolveAssistantPresetWrapFormat,
-  truncateMariFetchedText,
 } from "./assistant-preset-utils.js";
 import { parseExtra } from "../../routes/generate/generate-route-utils.js";
 import { parseJsonArray, parseJsonRecord } from "../../utils/large-json.js";
@@ -752,7 +750,10 @@ async function fetchProfessorMariContext(
     if (resolution.kind === "single") {
       // Key by name AND id so two same-named entities (the Case-C flow) can both
       // be held in context at once instead of one overwriting the other.
-      mariContext[`${command.fetchType}:${resolution.name} [id: ${resolution.id}]`] = resolution.content;
+      // Fetched again, it counts as the newest: that one is kept when not everything fits the model's window.
+      const key = `${command.fetchType}:${resolution.name} [id: ${resolution.id}]`;
+      delete mariContext[key];
+      mariContext[key] = resolution.content;
       args.sendAssistantAction({ action: "data_fetched", fetchType: command.fetchType, name: resolution.name });
       logger.info('[commands] Assistant fetched %s: "%s"', command.fetchType, resolution.name);
     } else {
@@ -935,7 +936,7 @@ async function fetchChatContent(command: ResolvedFetchCommand, args: Parameters<
     parts.push(`Recent Messages (${recentMsgs.length}):`);
     for (const msg of recentMsgs) {
       const role = msg.role === "assistant" ? (msg.characterId ? "Character" : "Assistant") : "User";
-      parts.push(`  [${role}]: ${(msg.content as string).slice(0, 300)}`);
+      parts.push(`  [${role}]: ${msg.content}`);
     }
   }
   return parts.join("\n");
@@ -965,10 +966,10 @@ async function fetchPresetContent(
   parts.push(`Wrap Format: ${found.wrapFormat ?? "xml"}`);
   parts.push(`Default Preset: ${String(found.isDefault) === "true" ? "yes" : "no"}`);
   if (Object.keys(parameters).length > 0) {
-    parts.push(`Generation Parameters: ${truncateMariFetchedText(JSON.stringify(parameters), 1200)}`);
+    parts.push(`Generation Parameters: ${JSON.stringify(parameters)}`);
   }
   if (Object.keys(defaultChoices).length > 0) {
-    parts.push(`Default Choices: ${truncateMariFetchedText(JSON.stringify(defaultChoices), 1200)}`);
+    parts.push(`Default Choices: ${JSON.stringify(defaultChoices)}`);
   }
   if (groups.length > 0) {
     parts.push(`Groups (${groups.length}):`);
@@ -992,7 +993,7 @@ async function fetchPresetContent(
         `  Injection: ${section.injectionPosition} depth=${section.injectionDepth} order=${section.injectionOrder}`,
         `  Forbid Overrides: ${String(section.forbidOverrides) === "true" ? "true" : "false"}`,
         `  Skip Wrap: ${String(section.skipWrap) === "true" ? "true" : "false"}`,
-        `  Content:\n${truncateMariFetchedText(section.content, 3000)}`,
+        `  Content:\n${section.content ?? ""}`,
       ].join("\n"),
     );
   }
@@ -1002,7 +1003,7 @@ async function fetchPresetContent(
       const options = parseJsonArray(block.options)
         .map((option) => {
           const data = parseJsonRecord(option);
-          return `${data.label ?? "Option"} => ${truncateMariFetchedText(data.value, 500)}`;
+          return `${data.label ?? "Option"} => ${data.value ?? ""}`;
         })
         .join(" | ");
       parts.push(
@@ -1017,5 +1018,5 @@ async function fetchPresetContent(
       );
     }
   }
-  return truncateMariFetchedText(parts.join("\n"), MAX_MARI_FETCHED_PRESET_CONTEXT_CHARS);
+  return parts.join("\n");
 }

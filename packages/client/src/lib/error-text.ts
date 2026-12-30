@@ -39,6 +39,8 @@ function describeAppError(info: AppErrorInfo): DescribedError {
   switch (info.code) {
     case "catalog_unreachable":
       return { message: i18n.t("errors.catalogUnreachable") };
+    case "text_exceeds_context":
+      return { message: i18n.t("errors.textExceedsContext") };
     case "generation_timeout":
       return {
         message: i18n.t(`errors.generationTimeout.${info.params.task}`, { duration: duration(info.params.seconds) }),
