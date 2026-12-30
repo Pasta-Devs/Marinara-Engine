@@ -627,6 +627,17 @@ try {
           `${act("Wand", one!.name)} ${act("Wand", one!.name)} [inventory: action="use" item="Wand" who="Ada"]`,
         );
         assert.deepEqual(wand.items, [{ stack, name: "Wand", taken: 0, charges: 1 }]);
+        // One slot pays for one further action, however often the reply asks for it, and for none once it is spent.
+        const surging = structuredClone(quiet);
+        surging.party[0]!.actions = [
+          { ...own("Hit", {}), main: true },
+          { ...own("Bolt", { own: [spend] }), main: undefined },
+          { ...own("Surge", { own: [spend] }), side: "self", more: true, main: undefined },
+        ];
+        const [hit, surge] = [act("Hit", one!.name), act("Surge")];
+        const left = (reply: string) => writeToldRound(surging, reply).shown.foes[0]!.left;
+        assert.equal(left(`${surge} ${surge} ${hit} ${hit} ${hit} ${hit}`), 8);
+        assert.equal(left(`${act("Bolt", one!.name)} ${hit} ${hit} ${hit} ${hit} ${surge}`), 8);
         // Later throws of one action are made with less in the item already, which counts once.
         const spare = structuredClone(quiet);
         const shots = [5, 4, 3].map((from) => ({ ...swing(1), item: { ...item, from, by: 1 } }));

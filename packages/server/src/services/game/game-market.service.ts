@@ -95,8 +95,10 @@ export async function gameRepliesBefore(db: DB, chatId: string, replacing?: stri
   let scopedFrom = all.length;
   let player: string | null = null;
   const story: string[] = [...all];
-  // Whether what the player wrote since the last reply was all said to the Game Master.
+  // Whether the next reply answers a question to the Game Master, as the turn that asks it is read: by the player's latest
+  // message, and at a shared table by all of a round's moves, a pass being none.
   let aside = false;
+  let moved = false;
   // A world given to a game made without one starts after the message it was given at: the
   // replies before it are of no place in the world, nor of its ledger.
   const startsAfter = typeof meta.gameWorldStartsAfter === "string" ? meta.gameWorldStartsAfter : null;
@@ -108,7 +110,12 @@ export async function gameRepliesBefore(db: DB, chatId: string, replacing?: stri
     }
     if (parseExtra(message.extra).isConversationStart === true) scopedFrom = all.length;
     if (message.role === "user" && typeof message.content === "string") {
-      aside = message.content.startsWith("[To the GM]") && (aside || player === null);
+      const said = message.content.trimStart();
+      const shared = !!parseExtra(message.extra).multiplayer;
+      if (!shared || said !== "[Passes this round]") {
+        aside = said.startsWith("[To the GM]") && (!shared || !moved || aside);
+        moved = true;
+      }
       player = message.content;
     }
     if (isGameMasterReply(message)) {
@@ -121,6 +128,7 @@ export async function gameRepliesBefore(db: DB, chatId: string, replacing?: stri
       if (message.content.trim()) {
         player = null;
         aside = false;
+        moved = false;
       }
     }
   }

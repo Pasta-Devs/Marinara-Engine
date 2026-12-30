@@ -2177,6 +2177,7 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
   // commands than actions, which are then an attack each.
   const times = new Map<string, number>();
   const furthered = new Set<string>();
+  const asks: string[] = [];
   const instead = new Map<string, number>();
   const acting = new Map<string, number>();
   const alone = (id: string, action: { attack?: unknown; main?: true }) =>
@@ -2188,7 +2189,12 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     if (!does) continue;
     const count = `${does.who.id}:${does.action.label}`;
     times.set(count, (times.get(count) ?? 0) + 1);
-    if (does.action.more && !lacks(does.action.throws[0]?.own ?? [])) furthered.add(does.who.id);
+    // (a further action counts where what comes before it in the reply leaves enough to pay for it)
+    const costs = times.get(count)! > 1 && does.action.strikes > 1 ? [] : (does.action.throws[0]?.own ?? []);
+    if (!lacks([...asks, ...costs])) {
+      asks.push(...costs);
+      if (does.action.more) furthered.add(does.who.id);
+    }
     if (does.action.main && !does.action.more && !does.action.strike)
       acting.set(does.who.id, (acting.get(does.who.id) ?? 0) + 1);
     if (does.action.strike) instead.set(does.who.id, (instead.get(does.who.id) ?? 0) + 1);
@@ -2208,15 +2214,15 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     // (what somebody gets ready with does its work once, and is paid for once)
     const same = action.side === "self" && !action.more && !action.throws.some(({ at }) => at.get(who.id)?.harm);
     if (first > 0 && (same || who.ready?.includes(action.label))) return "";
+    const [taken, mains] = [actionsOf.get(who.id) ?? 0, mainsOf.get(who.id) ?? []];
     // Where a turn has several actions, no more of them than it has.
     if (round.turns && action.main) {
-      const taken = (actionsOf.get(who.id) ?? 0) + (action.price ?? 1);
-      if (taken > round.turns + (furthered.has(who.id) ? 1 : 0)) return "";
-      actionsOf.set(who.id, taken);
+      const after = taken + (action.price ?? 1);
+      if (after > round.turns + (furthered.has(who.id) ? 1 : 0)) return "";
+      actionsOf.set(who.id, after);
     }
     // One action a turn, and one more where something gives it: a reply that told its round twice healed and paid twice.
     if (!round.turns && action.main && !(action.strike && who.actions.some(({ strikes }) => strikes > 1))) {
-      const mains = mainsOf.get(who.id) ?? [];
       const most = 1 + (furthered.has(who.id) ? 1 : 0);
       const again = mains.includes(action.label);
       if (again ? !action.attack && mains.length >= most : mains.length >= most && !action.asked) return "";
@@ -2316,8 +2322,9 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
       ) {
         if (nth === first) {
           line.results.push({ to: who.name, note: "notPossible" as const });
-          // (what they could not pay for gives them no further action either)
-          if (action.more) furthered.delete(who.id);
+          // (what comes to nothing uses up none of their actions)
+          actionsOf.set(who.id, taken);
+          mainsOf.set(who.id, mains);
         }
         break;
       }
