@@ -101,7 +101,7 @@ Cada fila tiene un botón que agrega el lorebook al chat abierto, **Copy** (Copi
 
 ### Vista de cuadrícula
 
-Los botones **List view** (Vista de lista) y **Grid view** (Vista de cuadrícula) están al final del encabezado **Lorebooks**, encima de la lista. La cuadrícula muestra una imagen por lorebook, con más columnas cuanto más ancho es el panel. Arrastra el control deslizante **Picture size** (Tamaño de las imágenes), junto a los botones, para hacer las imágenes más pequeñas o más grandes, de 10% a 300%. El botón **Full screen** (Pantalla completa) de la cabecera del panel abre la cuadrícula a toda la ventana. Pulsa **Escape** o el botón de cerrar para volver. Al abrir un editor también se cierra.
+Los botones **List view** (Vista de lista) y **Grid view** (Vista de cuadrícula) están al final del encabezado **Lorebooks**, encima de la lista. La cuadrícula muestra una imagen por lorebook, con más columnas cuanto más ancho es el panel. Arrastra el control deslizante **Picture size** (Tamaño de las imágenes), junto a los botones, para hacer las imágenes más pequeñas o más grandes, de 10% a 300%. El botón **Full screen** (Pantalla completa) de la cabecera del panel abre la cuadrícula a toda la ventana. En el móvil no aparece este botón. Pulsa **Escape** o el botón de cerrar para volver. Al abrir un editor también se cierra.
 
 Haz clic en una imagen para ver el lorebook más grande. **Edit lorebook** (Editar lorebook) abre el editor. **Active** (Activo) activa o desactiva el lorebook para todos los chats, igual que su interruptor **Enabled**.
 

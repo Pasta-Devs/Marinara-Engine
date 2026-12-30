@@ -29,7 +29,7 @@ O painel **Personas** é a sua biblioteca de personas. Em **List view**, clique 
 | Controle | O que faz |
 | --- | --- |
 | **Download** (baixar) | Abre o [Card browser](bot-browser.md), onde você também encontra personas no PlotLight. |
-| **List view** (visualização em lista) / **Grid view** (visualização em grade) | No fim do título **Personas**. **Grid view** mostra imagens. Clique em uma para ver a persona maior. O controle deslizante **Picture size** (tamanho das imagens), ao lado desses botões, deixa as imagens menores ou maiores. O botão **Full screen** (tela cheia) no cabeçalho do painel abre a grade na janela inteira. |
+| **List view** (visualização em lista) / **Grid view** (visualização em grade) | No fim do título **Personas**. **Grid view** mostra imagens. Clique em uma para ver a persona maior. O controle deslizante **Picture size** (tamanho das imagens), ao lado desses botões, deixa as imagens menores ou maiores. O botão **Full screen** (tela cheia) no cabeçalho do painel abre a grade na janela inteira. No celular esse botão não aparece. |
 | **Add** | Cria uma persona. |
 | **Import / Export** (importar / exportar) | Abre a janela **Import / Export personas**. |
 | **More actions** (mais ações, **⋯**) | **Select personas** (selecionar personas) liga o modo de seleção para mover, exportar ou excluir várias de uma vez. |
