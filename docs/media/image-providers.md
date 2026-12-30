@@ -159,7 +159,7 @@ When a service returns a URL instead of image data, Marinara downloads public CD
 
 ## Edit an existing picture
 
-Open a picture in a gallery and choose **Regenerate image**. For an avatar, choose **Edit avatar** in a character or persona editor. Select an image model, then choose **Edit image**. The controls depend on the selected service:
+Open a picture in a gallery and choose **Regenerate image**. For an avatar, click **Edit** in the **Basics** section of a character or persona editor. Select an image model, then choose **Edit image**. The controls depend on the selected service:
 
 | Service                           | Whole-image edits | Painted-mask edits |
 | --------------------------------- | ----------------- | ------------------ |

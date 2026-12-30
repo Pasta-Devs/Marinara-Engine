@@ -11,8 +11,8 @@ import { HelpTooltip } from "../ui/HelpTooltip";
 import { Spinner } from "../ui/Spinner";
 import { CardChatPreview } from "./CardChatPreview";
 
-const ACTION_CLASS =
-  "mari-chrome-control mari-chrome-control--small flex min-h-10 items-center justify-center gap-1.5 px-3 text-xs disabled:opacity-50";
+// One word each, all the same size (.mari-editor-band-buttons). A button that works swaps its icon for the spinner.
+const ACTION_CLASS = "mari-chrome-control mari-chrome-control--small text-xs";
 
 const CROP_ACTION_CLASS = "mari-editor-action min-h-10 whitespace-nowrap px-3";
 /** Room for the buttons and the hint under the crop box, or beside it. */
@@ -255,26 +255,28 @@ export function CardPictureBand({
         <h3 className="mari-editor-card-title inline-flex items-center gap-1">
           {t("editor.avatar.label")} <HelpTooltip text={help} />
         </h3>
-        <div className="flex flex-wrap gap-2">
+        <div className="mari-editor-band-buttons">
           <button
             type="button"
             onClick={onUpload}
             disabled={uploading}
             aria-busy={uploading}
-            className={`${ACTION_CLASS} disabled:cursor-wait`}
+            aria-label={t(uploading ? "editor.avatar.uploading" : "editor.avatar.upload")}
+            className={ACTION_CLASS}
           >
-            {uploading ? <Spinner size="sm" /> : <Upload size="0.875rem" />}
-            {t(uploading ? "editor.avatar.uploading" : "editor.avatar.upload")}
+            {uploading ? <Spinner size="sm" /> : <Upload size="0.875rem" aria-hidden="true" />}
+            <span>{t("editor.avatar.button.upload")}</span>
           </button>
           <button
             type="button"
             onClick={onGenerate}
             disabled={!generationAvailable || uploading}
             title={generationAvailable ? undefined : t("editor.avatar.generate.unavailable")}
-            className={`${ACTION_CLASS} disabled:cursor-not-allowed`}
+            aria-label={t("editor.avatar.generate")}
+            className={ACTION_CLASS}
           >
-            <Wand2 size="0.875rem" />
-            {t("editor.avatar.generate")}
+            <Wand2 size="0.875rem" aria-hidden="true" />
+            <span>{t("editor.avatar.button.generate")}</span>
           </button>
           {avatarUrl && (
             <button
@@ -282,16 +284,24 @@ export function CardPictureBand({
               type="button"
               onClick={cropping ? finishCrop : () => setCropping(true)}
               aria-expanded={cropping}
+              aria-label={t("editor.avatar.adjustCrop")}
               className={ACTION_CLASS}
             >
-              <Crop size="0.875rem" />
-              {t("editor.avatar.adjustCrop")}
+              <Crop size="0.875rem" aria-hidden="true" />
+              <span>{t("editor.avatar.button.crop")}</span>
             </button>
           )}
           {avatarUrl && onEdit && (
-            <button type="button" onClick={onEdit} disabled={uploading || editing} className={ACTION_CLASS}>
-              {editing ? <Spinner size="sm" /> : <Paintbrush size="0.875rem" />}
-              {t("images.entity.editAvatar")}
+            <button
+              type="button"
+              onClick={onEdit}
+              disabled={uploading || editing}
+              aria-busy={editing}
+              aria-label={t("images.entity.editAvatar")}
+              className={ACTION_CLASS}
+            >
+              {editing ? <Spinner size="sm" /> : <Paintbrush size="0.875rem" aria-hidden="true" />}
+              <span>{t("editor.avatar.button.edit")}</span>
             </button>
           )}
           {onOpenGallery && (
@@ -299,10 +309,11 @@ export function CardPictureBand({
               type="button"
               onClick={onOpenGallery}
               title={t("editor.avatar.gallery.hint")}
+              aria-label={t("editor.avatar.gallery.open")}
               className={ACTION_CLASS}
             >
-              <Images size="0.875rem" />
-              {t("editor.avatar.gallery.open")}
+              <Images size="0.875rem" aria-hidden="true" />
+              <span>{t("editor.avatar.button.gallery")}</span>
             </button>
           )}
           {avatarUrl && (
@@ -310,10 +321,12 @@ export function CardPictureBand({
               type="button"
               onClick={onRemove}
               disabled={removing}
-              className={`${ACTION_CLASS} mari-chrome-control--danger`}
+              aria-busy={removing}
+              aria-label={t(removing ? "ui.ui.avatarcropwidget.removing" : "ui.ui.avatarcropwidget.removeAvatar")}
+              className={ACTION_CLASS}
             >
-              {removing ? <Spinner size="sm" /> : <Trash2 size="0.875rem" />}
-              {t(removing ? "ui.ui.avatarcropwidget.removing" : "settings.notifications.customSound.actions.remove")}
+              {removing ? <Spinner size="sm" /> : <Trash2 size="0.875rem" aria-hidden="true" />}
+              <span>{t("editor.avatar.button.remove")}</span>
             </button>
           )}
         </div>

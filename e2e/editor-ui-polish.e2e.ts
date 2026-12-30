@@ -233,19 +233,42 @@ for (const kind of ["character", "persona"] as const) {
       expect(image.ok(), await image.text()).toBeTruthy();
       await prepare(page);
       const editor = await open(page, kind, id);
-      // Basics shows the picture band; the crop controls (Full image, Reset, Done) open with Adjust crop.
+      // Basics shows the picture band: one word and one icon on each button, all of one size, in even rows.
+      const actions = editor.locator('[data-editor-section="metadata"] .mari-editor-band-actions').getByRole("button");
+      const buttons = actions.filter({ has: page.locator("svg + span") });
+      await expect(buttons).toHaveText(["Upload", "Generate", "Crop", "Edit", "Gallery", "Remove"]);
+      const boxes = await buttons.evaluateAll((elements) =>
+        elements.map((element) => {
+          const { top, width, height } = element.getBoundingClientRect();
+          const label = element.querySelector("span")!;
+          return {
+            top,
+            width,
+            height,
+            icons: element.querySelectorAll("svg").length,
+            cut: label.scrollWidth > label.clientWidth,
+            color: getComputedStyle(element).color,
+          };
+        }),
+      );
+      for (const box of boxes) {
+        expect(box.width).toBeCloseTo(boxes[0]!.width, 0);
+        expect(box.height).toBeCloseTo(boxes[0]!.height, 0);
+        expect(box.icons).toBe(1);
+        expect(box.cut).toBe(false);
+      }
+      const tops = boxes.map((box) => Math.round(box.top));
+      expect(new Set(tops.slice(0, 3)).size, "three in the first row").toBe(1);
+      expect(new Set(tops.slice(3)).size, "three in the second row").toBe(1);
+      expect(tops[3]!).toBeGreaterThan(tops[0]!);
+      // Remove looks like the others.
+      expect(boxes[5]!.color).toBe(boxes[0]!.color);
+      // The crop controls (Full image, Reset, Done) open with Crop.
       await editor.getByRole("button", { name: "Adjust crop", exact: true }).click();
       const full = editor.getByRole("button", { name: "Full image", exact: true });
-      // The band's Remove button has no title. In the band it is a destructive action with a trash icon, like the
-      // band's other actions, which each carry one icon.
-      const remove = editor.locator('[data-editor-section="metadata"] .mari-editor-band-actions button').filter({
-        hasText: "Remove",
-      });
       await full.scrollIntoViewIfNeeded();
       await expect(full).toBeVisible();
       await expect(full.locator("svg")).toHaveCount(0);
-      await expectAccent(remove, "--destructive");
-      await expect(remove.locator("svg")).toHaveCount(1);
       const geometry = await full.evaluate((element) => {
         const range = document.createRange();
         range.selectNodeContents(element);
@@ -311,9 +334,8 @@ test("persona avatar removal preserves unsaved fields and survives reload @deskt
     await prepare(page);
     const editor = await open(page, "persona", id);
     const name = editor.locator(".mari-editor-title-input");
-    // The picture band's Remove button has no title; it is the only destructive button in the band.
     const removeButton = (scope: Locator) =>
-      scope.locator(".mari-editor-band-actions button.mari-chrome-control--danger");
+      scope.locator(".mari-editor-band-actions").getByRole("button", { name: /^Remov/u });
     const remove = removeButton(editor);
     let releaseSave = () => {};
     const pendingSave = new Promise<void>((resolve) => {
@@ -403,7 +425,7 @@ test("persona avatar removal progress belongs to the active editor session", asy
       if (route.request().method() === "DELETE") await pendingRemoval;
       await route.continue();
     });
-    const remove = editor.locator(".mari-editor-band-actions button.mari-chrome-control--danger");
+    const remove = editor.locator(".mari-editor-band-actions").getByRole("button", { name: /^Remov/u });
     await remove.click();
     await waitForPickerWindow(page.getByRole("dialog").filter({ hasText: "Remove the avatar from" }));
     await page
@@ -411,7 +433,7 @@ test("persona avatar removal progress belongs to the active editor session", asy
       .filter({ hasText: "Remove the avatar from" })
       .getByRole("button", { name: "Remove", exact: true })
       .click();
-    await expect(remove).toHaveText(/Removing/u);
+    await expect(remove).toHaveAccessibleName(/Removing/u);
     await expect(remove).toBeDisabled();
     // The one fieldset holds the whole picture band, Go to Gallery included.
     const replace = editor
@@ -431,18 +453,17 @@ test("persona avatar removal progress belongs to the active editor session", asy
           const fields = document.querySelectorAll<HTMLFieldSetElement>('[data-editor-section="metadata"] fieldset');
           resolve({
             disabled: [...fields].map((field) => field.disabled),
-            removeLabel: document.querySelector(".mari-editor-band-actions button.mari-chrome-control--danger")
-              ?.textContent,
+            removeLabel: document.querySelector('.mari-editor-band-actions button[aria-label^="Remov"]')?.ariaLabel,
           });
         });
       });
     }, next);
     expect(firstFrame.disabled).toEqual([false]);
-    expect(firstFrame.removeLabel).toBe("Remove");
+    expect(firstFrame.removeLabel).toBe("Remove avatar");
     const nextEditor = await open(page, "persona", next);
     await expect(nextEditor.locator(".mari-editor-title-input")).toHaveValue("Next persona");
-    const nextRemove = nextEditor.locator(".mari-editor-band-actions button.mari-chrome-control--danger");
-    await expect(nextRemove).toHaveText("Remove");
+    const nextRemove = nextEditor.locator(".mari-editor-band-actions").getByRole("button", { name: /^Remov/u });
+    await expect(nextRemove).toHaveAccessibleName("Remove avatar");
     await expect(nextRemove).toBeEnabled();
     const nextAvatarFieldsets = nextEditor.locator('[data-editor-section="metadata"] fieldset');
     await expect(nextAvatarFieldsets).toHaveCount(1);
@@ -455,7 +476,7 @@ test("persona avatar removal progress belongs to the active editor session", asy
     await expect
       .poll(async () => (await (await request.get(`${paths.persona}/${owner}`)).json()).avatarPath)
       .toBeNull();
-    await expect(nextRemove).toHaveText("Remove");
+    await expect(nextRemove).toHaveAccessibleName("Remove avatar");
     await expect(nextRemove).toBeEnabled();
     expect((await (await request.get(`${paths.persona}/${next}`)).json()).avatarPath).toBeTruthy();
     await page.route(`**${paths.persona}/${next}/avatar`, async (route) => {
@@ -473,13 +494,13 @@ test("persona avatar removal progress belongs to the active editor session", asy
         "base64",
       ),
     });
-    await expect(nextReplace).toHaveText("Uploading avatar…");
+    await expect(nextReplace).toHaveAccessibleName("Uploading avatar…");
     await expect(nextReplace).toBeDisabled();
     await expect(nextReplace).toHaveAttribute("aria-busy", "true");
-    await expect(nextRemove).toHaveText("Remove");
+    await expect(nextRemove).toHaveAccessibleName("Remove avatar");
     await expect(nextRemove).toBeDisabled();
     releaseUpload();
-    await expect(nextReplace).toHaveText("Upload avatar");
+    await expect(nextReplace).toHaveAccessibleName("Upload avatar");
     await expect(nextReplace).toBeEnabled();
     await expect(nextRemove).toBeEnabled();
   } finally {
@@ -508,6 +529,11 @@ test("character picture band is locked while its avatar uploads, as for personas
     // A fieldset is not a form control to Playwright, so its own disabled state is read from the DOM.
     const bandDisabled = () => band.evaluate((element) => (element as HTMLFieldSetElement).disabled);
     expect(await bandDisabled()).toBe(false);
+    // Without a picture there are three buttons, in one row.
+    const buttons = band.locator(".mari-editor-band-actions button").filter({ has: page.locator("svg + span") });
+    await expect(buttons).toHaveText(["Upload", "Generate", "Gallery"]);
+    const tops = await buttons.evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
     await chooseFiles(band.getByRole("button", { name: "Upload avatar", exact: true }), {
       name: "avatar.png",
       mimeType: "image/png",
@@ -516,10 +542,10 @@ test("character picture band is locked while its avatar uploads, as for personas
         "base64",
       ),
     });
-    await expect(band.getByRole("button", { name: /^Upload(ing)? avatar/u })).toHaveText("Uploading avatar…");
+    await expect(band.getByRole("button", { name: /^Upload(ing)? avatar/u })).toHaveAccessibleName("Uploading avatar…");
     await expect.poll(bandDisabled).toBe(true);
     releaseUpload();
-    await expect(band.getByRole("button", { name: /^Upload(ing)? avatar/u })).toHaveText("Upload avatar");
+    await expect(band.getByRole("button", { name: /^Upload(ing)? avatar/u })).toHaveAccessibleName("Upload avatar");
     await expect.poll(bandDisabled).toBe(false);
   } finally {
     releaseUpload();
