@@ -3719,6 +3719,11 @@
 .ov-docs .ov-docs__content .mari-md-table :is(th, td):first-child {
   min-width: 5rem;
 }
+/* A cell with just a code word keeps room for a short one ("staging", "ui/kolacheee"), which broke inside the
+   word. A long one (a server setting's name) still wraps, so the text beside it stays in view. */
+.ov-docs .ov-docs__content .mari-md-table td:has(> .mari-md-inline-code:only-child) {
+  min-width: 8rem;
+}
 /* A table wider than a phone's column scrolls sideways. The shadow at an edge shows there is more
    that way: the background covers sit at the scroll ends ("local") and slide away as it scrolls. */
 .ov-docs .ov-docs__content .mari-md-table-wrapper {
