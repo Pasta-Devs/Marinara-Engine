@@ -16,13 +16,13 @@ import { openCardPreview } from "./library-preview.js";
 // This suite exercises the real editor, requests, and save/reopen lifecycle. Only the paid generation
 // response is replaced. Provider prompts and connection selection have server regression coverage.
 const FIELDS = [
-  ["summary", "Summary"],
   ["description", "Description"],
   ["personality", "Personality"],
   ["backstory", "Backstory"],
   ["appearance", "Appearance"],
   ["scenario", "Scenario"],
   ["mes_example", "Example dialogue"],
+  ["summary", "Summary"],
 ] as const;
 type Field = (typeof FIELDS)[number][0];
 type Owner = "character" | "persona";
@@ -84,7 +84,7 @@ async function openCard(page: Page, owner: Owner, id: string) {
     editor.getByPlaceholder(owner === "character" ? "Character name" : "Persona name", { exact: true }).first(),
   ).toHaveValue(saved.name);
   await openEditorSection(page, "Personality & story");
-  await expect(fieldInput(editor, "Summary")).toBeVisible();
+  await expect(fieldInput(editor, "Description")).toBeVisible();
   return editor;
 }
 
@@ -95,6 +95,7 @@ async function showField(page: Page, owner: Owner, field: Field) {
   if (await fieldInput(page.locator(".mari-editor-shell"), label).isVisible()) return;
   if (field === "appearance") await openEditorSection(page, "Appearance");
   else if (field === "mes_example") await showGreetings(page, owner);
+  else if (field === "summary") await openEditorSection(page, "Card details");
   else await openEditorSection(page, "Personality & story");
 }
 // First message and the alternate greetings sit in the same section as Example dialogue.
@@ -108,6 +109,11 @@ function fieldInput(editor: Locator, label: string) {
 
 function wand(editor: Locator, label: string) {
   return editor.getByRole("button", { name: `Generate ${label}`, exact: true });
+}
+
+/** The Undo of the newest wand message. */
+function undo(page: Page) {
+  return page.getByRole("button", { name: "Undo", exact: true }).first();
 }
 
 function generatedText(field: Field) {
@@ -162,6 +168,30 @@ for (const owner of ["character", "persona"] as const) {
       release();
       await expect(fieldInput(editor, "Description")).toHaveValue(generatedText("description"));
       await expect(fieldInput(editor, "Personality")).toHaveValue("New reference details written while waiting.");
+
+      // Undo puts the seed back and leaves the other field's edit alone.
+      await undo(page).click();
+      await expect(fieldInput(editor, "Description")).toHaveValue("An unchanged description seed.");
+      await expect(fieldInput(editor, "Personality")).toHaveValue("New reference details written while waiting.");
+      await expect(undo(page)).toHaveCount(0);
+
+      // A field that was empty is empty again.
+      await fieldInput(editor, "Description").fill("");
+      await wand(editor, "Description").click();
+      await expect(fieldInput(editor, "Description")).toHaveValue(generatedText("description"));
+      await undo(page).click();
+      await expect(fieldInput(editor, "Description")).toHaveValue("");
+      await expect(undo(page)).toHaveCount(0);
+
+      // A text changed since is never overwritten.
+      await wand(editor, "Description").click();
+      await expect(fieldInput(editor, "Description")).toHaveValue(generatedText("description"));
+      await fieldInput(editor, "Description").fill("My own words after the wand.");
+      await undo(page).click();
+      await expect(
+        page.getByText("Nothing was undone: the text has changed since, or the card is closed.", { exact: true }),
+      ).toBeVisible();
+      await expect(fieldInput(editor, "Description")).toHaveValue("My own words after the wand.");
     } finally {
       release();
       await request.delete(endpoint(owner, id));
@@ -172,8 +202,8 @@ for (const owner of ["character", "persona"] as const) {
     page,
     request,
   }, info) => {
-    // Since the one-section editor (#10218) this walks the sections; on a phone, three of those switches wait for
-    // the previous wand's 6s toast to leave the section switcher. That is ~55s on a usual CI runner.
+    // Since the one-section editor (#10218) this walks the sections; on a phone, four of those switches wait for
+    // the previous wand's 10s toast to leave the section switcher. That is ~80s on a usual CI runner.
     test.setTimeout(120_000);
     const id = await createEntity(request, owner, `Wand ${owner} ${info.testId}`);
     const sent: GenerationRequest[] = [];
@@ -195,11 +225,19 @@ for (const owner of ["character", "persona"] as const) {
       for (const [field, label] of FIELDS) {
         await showField(page, owner, field);
         const input = fieldInput(editor, label);
-        await expect(input).toHaveAttribute("placeholder", new RegExp(HINT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+        // Summary is written from the card, not from the text in its field.
+        const hinted = expect(input);
+        await (field === "summary" ? hinted.not : hinted).toHaveAttribute(
+          "placeholder",
+          new RegExp(HINT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+        );
         const button = wand(editor, label);
         await button.scrollIntoViewIfNeeded();
         await expect(button).toBeVisible();
-        await expect(button).toHaveAttribute("title", /100[–-]300/);
+        await expect(button).toHaveAttribute(
+          "title",
+          field === "summary" ? /one or two sentences/ : new RegExp(`Write ${label} from what the field already says`),
+        );
         await expect(button).toHaveText("");
         await expect(button.locator("svg")).toHaveCount(1);
         const box = (await button.boundingBox())!;
@@ -215,8 +253,8 @@ for (const owner of ["character", "persona"] as const) {
           useUIStore.getState().setTheme(theme);
         }, theme);
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-        await showField(page, owner, "summary");
-        await wand(editor, "Summary").scrollIntoViewIfNeeded();
+        await showField(page, owner, "description");
+        await wand(editor, "Description").scrollIntoViewIfNeeded();
         await capture(page, info, `${owner}-card-wands-${theme}`);
         await showField(page, owner, "mes_example");
         await wand(editor, "Example dialogue").scrollIntoViewIfNeeded();
@@ -319,7 +357,7 @@ test("character first and alternate greeting wands use their own seeds and save 
   const initial = { first_mes: "Saved opening", alternate_greetings: ["Saved alternate"] };
   const response = await request.patch(endpoint("character", id), { data: { data: initial } });
   expect(response.ok(), await response.text()).toBeTruthy();
-  const sent: Array<{ field: string; card: Draft & { first_mes: string } }> = [];
+  const sent: Array<{ field: string; card: Draft & { first_mes: string }; otherGreetings?: string[] }> = [];
   const generated = `The laboratory door opens. ${generatedText("description")}`;
   await page.route(`**${endpoint("character", id)}/card-field/generate`, async (route) => {
     sent.push(route.request().postDataJSON());
@@ -347,7 +385,7 @@ test("character first and alternate greeting wands use their own seeds and save 
       await expect(button).toBeVisible();
       await expect(button).toHaveText("");
       await expect(button.locator("svg")).toHaveCount(1);
-      await expect(button).toHaveAttribute("title", /100[–-]300/);
+      await expect(button).toHaveAttribute("title", /from what the field already says/);
       await expect(fieldInput(editor, label)).toHaveAttribute("placeholder", new RegExp(HINT));
     }
     await wand(editor, "First message").click();
@@ -369,6 +407,12 @@ test("character first and alternate greeting wands use their own seeds and save 
         description: "A masked scientist in a quiet laboratory.",
       },
     });
+    expect(sent.at(-1)).not.toHaveProperty("otherGreetings");
+    // An empty alternate has nothing to go by, so its wand sees the greetings it has to differ from.
+    await alternate.fill("");
+    await wand(editor, "Alternate greeting #1").click();
+    await expect(alternate).toHaveValue(generated);
+    expect(sent.at(-1)).toMatchObject({ card: { first_mes: "" }, otherGreetings: [generated] });
     await expect(first).toHaveValue(generated);
     expect(await readGreetings()).toEqual(initial);
     await editor.getByRole("button", { name: "Save", exact: true }).click();
@@ -378,6 +422,52 @@ test("character first and alternate greeting wands use their own seeds and save 
     await showGreetings(page, "character");
     await expect(fieldInput(reopened, "First message")).toHaveValue(generated);
     await expect(fieldInput(reopened, "Alternate greeting #1")).toHaveValue(generated);
+  } finally {
+    await request.delete(endpoint("character", id));
+  }
+});
+
+test("About me and Behavior wands read each other and offer Undo @desktop-only", async ({ page, request }, info) => {
+  const id = await createEntity(request, "character", `Profile ${info.testId}`);
+  const response = await request.patch(endpoint("character", id), {
+    data: {
+      data: {
+        mes_example: "{{char}}: Hm.",
+        extensions: { convoDisplayName: "labrat", aboutMe: "Collects masks.", convoBehavior: null },
+      },
+    },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const sent: Array<{ target: string; draft: Record<string, string> }> = [];
+  await page.route(`**${endpoint("character", id)}/convo-profile/generate`, async (route) => {
+    sent.push(route.request().postDataJSON());
+    await route.fulfill({ json: { text: `Written ${sent.length}.` } });
+  });
+  try {
+    await prepare(page);
+    const editor = await openCard(page, "character", id);
+    await openEditorSection(page, "Conversation");
+    const texts = editor.locator('[data-component="ConvoProfileFields"] textarea');
+    const profile = { mes_example: "{{char}}: Hm.", convoDisplayName: "labrat" };
+    await editor.getByRole("button", { name: "Generate about me from this card", exact: true }).click();
+    await expect(texts.first()).toHaveValue("Written 1.");
+    expect(sent.at(-1)).toMatchObject({
+      target: "aboutMe",
+      draft: { ...profile, aboutMe: "Collects masks.", behavior: "" },
+    });
+    await undo(page).click();
+    await expect(texts.first()).toHaveValue("Collects masks.");
+    await expect(undo(page)).toHaveCount(0);
+    await editor.getByRole("button", { name: "Generate Conversation behavior from this card", exact: true }).click();
+    await expect(texts.last()).toHaveValue("Written 2.");
+    expect(sent.at(-1)).toMatchObject({
+      target: "behavior",
+      draft: { ...profile, aboutMe: "Collects masks.", behavior: "" },
+    });
+    await undo(page).click();
+    await expect(texts.last()).toHaveValue("");
+    // Everything is as it was opened, so there is nothing to save.
+    await expect(editor.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
   } finally {
     await request.delete(endpoint("character", id));
   }

@@ -265,9 +265,9 @@ for (const kind of ["character", "persona"] as const) {
       await deleteVersion.scrollIntoViewIfNeeded();
       await expectAccent(deleteVersion);
       await openEditorSection(page, "Personality & story");
-      const summary = editor.locator(`#${kind}-card-summary`);
-      await summary.getByRole("button", { name: "Add alternative field", exact: true }).click();
-      const status = summary.locator("summary").filter({ hasText: "Active in 0 chats" });
+      const description = editor.locator(`#${kind}-card-description`);
+      await description.getByRole("button", { name: "Add alternative field", exact: true }).click();
+      const status = description.locator("summary").filter({ hasText: "Active in 0 chats" });
       await expect(status).toBeVisible();
       const centers = await status.evaluate((element) => {
         const outer = element.getBoundingClientRect();

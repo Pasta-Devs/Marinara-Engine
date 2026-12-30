@@ -15,7 +15,6 @@ import { createChat as createApiChat } from "./chat-fixture.js";
 // Generation alone is replaced with a fixture; cards, eligible chat lists, assignment writes,
 // confirmations, and save/reopen all use the running app. Prompt substitution is tested server-side.
 const FIELDS = [
-  ["summary", "Summary"],
   ["description", "Description"],
   ["personality", "Personality"],
   ["backstory", "Backstory"],
@@ -25,7 +24,8 @@ const FIELDS = [
 ] as const;
 type Field = (typeof FIELDS)[number][0];
 type Owner = "character" | "persona";
-type Alternative = { id: string; field: Field; value: string; chatIds: string[] };
+/** A card can still hold alternatives of Summary, which the editor no longer offers. */
+type Alternative = { id: string; field: Field | "summary"; value: string; chatIds: string[] };
 
 function endpoint(owner: Owner, id?: string) {
   return `/api/characters${owner === "persona" ? "/personas" : ""}${id ? `/${id}` : ""}`;
@@ -86,7 +86,7 @@ async function openCard(page: Page, owner: Owner, id: string) {
     editor.getByPlaceholder(owner === "character" ? "Character name" : "Persona name", { exact: true }).first(),
   ).toHaveValue(saved.name);
   await openEditorSection(page, "Personality & story");
-  await expect(editor.getByRole("textbox", { name: "Summary", exact: true })).toBeVisible();
+  await expect(editor.getByRole("textbox", { name: "Description", exact: true })).toBeVisible();
   return editor;
 }
 // The editor shows one section at a time: the section that holds each card field (the persona calls the dialogue one "Dialogue").
@@ -96,7 +96,7 @@ async function showField(page: Page, owner: Owner, field: Field) {
     await openEditorSection(page, owner === "character" ? "Greetings & dialogue" : "Dialogue");
   else await openEditorSection(page, "Personality & story");
 }
-function cardSection(editor: Locator, owner: Owner, field: Field) {
+function cardSection(editor: Locator, owner: Owner, field: Alternative["field"]) {
   return editor.locator(`#${owner}-card-${field === "mes_example" ? "dialogue" : field}`);
 }
 function alternative(editor: Locator, label: string, index: number) {
@@ -160,12 +160,9 @@ for (const owner of ["character", "persona"] as const) {
       }
       expect((await stored(request, owner, id)).alternatives).toEqual([]);
       await openEditorSection(page, "Personality & story");
-      await alternative(editor, "Summary", 1).getByRole("button", { name: "Show help", exact: true }).click();
+      await alternative(editor, "Description", 1).getByRole("button", { name: "Show help", exact: true }).click();
       await expect(
-        page.getByText(
-          "A chat-specific summary kept as metadata. Summaries are not automatically sent to the model. Save the card to keep this alternative.",
-          { exact: true },
-        ),
+        page.getByText("Replaces this field only in selected chats after you save.", { exact: true }),
       ).toBeVisible();
       await page.keyboard.press("Escape");
       const first = alternative(editor, "Description", 1);
@@ -224,7 +221,7 @@ for (const owner of ["character", "persona"] as const) {
         await capture(page, info, `${owner}-alternatives-${theme}`);
       }
       await editor.getByRole("button", { name: "Save", exact: true }).click();
-      await expect.poll(async () => (await stored(request, owner, id)).alternatives.length).toBe(9);
+      await expect.poll(async () => (await stored(request, owner, id)).alternatives.length).toBe(8);
       let saved = await stored(request, owner, id);
       for (const [field] of FIELDS) expect(saved.field(field)).toBe(bases.get(field));
       const descriptions = saved.alternatives.filter((entry) => entry.field === "description");
@@ -242,9 +239,9 @@ for (const owner of ["character", "persona"] as const) {
       await waitForPickerWindow(confirmation);
       await confirmation.getByRole("button", { name: "Delete", exact: true }).click();
       await expect(alternative(editor, "Description", 3)).toHaveCount(0);
-      expect((await stored(request, owner, id)).alternatives).toHaveLength(9);
+      expect((await stored(request, owner, id)).alternatives).toHaveLength(8);
       await editor.getByRole("button", { name: "Save", exact: true }).click();
-      await expect.poll(async () => (await stored(request, owner, id)).alternatives.length).toBe(8);
+      await expect.poll(async () => (await stored(request, owner, id)).alternatives.length).toBe(7);
       await page.reload();
       editor = await openCard(page, owner, id);
       await expect(
@@ -267,6 +264,7 @@ for (const owner of ["character", "persona"] as const) {
     const chat = await createChat(request, owner, id, `${owner} saved assignment`);
     const entries: Alternative[] = [
       { id: "availability-alternative", field: "description", value: "A saved alternative.", chatIds: [chat] },
+      { id: "stored-summary-alternative", field: "summary", value: "A summary for one chat.", chatIds: [chat] },
     ];
     const saved = await request.patch(endpoint(owner, id), {
       data:
@@ -317,6 +315,12 @@ for (const owner of ["character", "persona"] as const) {
       await expect(section.getByRole("checkbox", { name: `${owner} saved assignment`, exact: true })).toBeChecked();
       await expect(section.locator("summary")).toHaveText("Active in 1 chat");
       expect((await stored(request, owner, id)).alternatives).toEqual(entries);
+      // Summary offers no alternatives. A stored one stays in the card without being shown.
+      await openEditorSection(page, "Card details");
+      const summary = cardSection(editor, owner, "summary");
+      await expect(summary.getByRole("textbox", { name: "Summary", exact: true })).toBeVisible();
+      await expect(summary.getByRole("button", { name: "Add alternative field", exact: true })).toHaveCount(0);
+      await expect(alternative(editor, "Summary", 1)).toHaveCount(0);
     } finally {
       release();
       if (!page.isClosed()) await page.unroute(pattern);
@@ -336,7 +340,12 @@ for (const owner of ["character", "persona"] as const) {
     let generationRequest!: Request;
     let started = Promise.resolve();
     const generated = `Alternate appearance. ${Array.from({ length: 110 }, (_, index) => `visual${index}`).join(" ")}`;
-    const sent: { field: string; card: { appearance: string; description: string } }[] = [];
+    const sent: {
+      field: string;
+      card: { appearance: string; description: string };
+      variantLabel?: string;
+      otherVersions?: string[];
+    }[] = [];
     await page.route(`**${endpoint(owner, id)}/card-field/generate`, async (route) => {
       sent.push(route.request().postDataJSON());
       generationRequest = route.request();
@@ -377,6 +386,26 @@ for (const owner of ["character", "persona"] as const) {
           description: "Reference identity from an unsaved base field.",
         },
       });
+      expect(sent[0]).not.toHaveProperty("otherVersions");
+      expect(sent[0]).not.toHaveProperty("variantLabel");
+      // Without a name and text the wand sees what the card already has; with a name, the name.
+      await input.fill("");
+      await generate.click();
+      await expect(input).toHaveValue(generated);
+      expect(sent[1]).toMatchObject({
+        card: { appearance: "" },
+        otherVersions: ["Original appearance stays unchanged."],
+      });
+      const name = editor.getByRole("textbox", { name: "Name of Appearance alternative 1", exact: true });
+      await name.fill("Winter");
+      await input.waitFor({ state: "detached" });
+      const named = editor.getByRole("textbox", { name: "Winter", exact: true });
+      await named.fill("");
+      await editor.getByRole("button", { name: "Generate Winter", exact: true }).click();
+      await expect(named).toHaveValue(generated);
+      expect(sent[2]).toMatchObject({ variantLabel: "Winter" });
+      expect(sent[2]).not.toHaveProperty("otherVersions");
+      await name.fill("");
       await expect(editor.getByRole("textbox", { name: "Appearance", exact: true })).toHaveValue(
         "Original appearance stays unchanged.",
       );
