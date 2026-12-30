@@ -154,8 +154,9 @@ export const CHECKPOINT_GAME_METADATA_KEYS = [
   "gameWidgetState",
   // Its own setting, not a count of the widgets: setup can keep widgets with it off.
   "enableCustomWidgets",
-  // The weak spots a party has learned in Choose Your Action.
+  // What a party has learned of its foes: their weak spots, and what hurts them.
   "gameCyaKnown",
+  "gameMarinaraKnown",
 ] as const;
 
 /**
@@ -412,6 +413,15 @@ export function createCheckpointService(db: DB) {
             : {}),
         }),
       );
+      // Taken while the fight was still being set up: it is open and has no row yet, so a load begins it anew.
+      if (cyaOpen && !capturedEngineStates.some((one) => one.open))
+        capturedEngineStates.push({
+          gameType: CYA_NAMESPACE,
+          schemaVersion: 1,
+          state: "",
+          messageId: String(cyaOpen.startMessageId),
+          open: cyaOpen,
+        });
 
       const capturedGameMetadata = capturedMetadata ? captureCheckpointGameMetadata(capturedMetadata) : null;
       const capturedWorldEdits = capturedMetadata ? captureCheckpointWorldEdits(capturedMetadata) : null;
@@ -703,7 +713,13 @@ export function createGameCheckpoints(
         return [];
       }
     })();
-    const cyaFight = capturedEngineStates.find((one) => one.gameType === CYA_NAMESPACE);
+    const cyaFight = capturedEngineStates.find((one) => one.gameType === CYA_NAMESPACE && one.state);
+    const cyaPointer = capturedEngineStates.find((one) => one.gameType === CYA_NAMESPACE && one.open);
+    // Open again only while the message that began it is still there.
+    const cyaOpened =
+      cyaPointer?.messageId && (await chats.getMessage(cyaPointer.messageId))?.chatId === input.chatId
+        ? cyaPointer.open
+        : undefined;
     // #5406: a restored row gets a FRESH ordinal, never the captured one, because the restore is
     // the newest write to the experience store. With the captured ordinal, the next boot comparison
     // could prefer a stale chat-metadata copy over the world the user just restored.
@@ -721,7 +737,9 @@ export function createGameCheckpoints(
           : null;
       // A Choose Your Action fight is found under the message that began it, which the load keeps: it goes back to where
       // it stood there, and a fight begun since never was.
-      await engineStore.deleteAfter(input.chatId, cp.createdAt, CYA_NAMESPACE);
+      // One of the checkpoint's own millisecond goes as well: what the checkpoint saw of it is put back below.
+      const before = new Date(Date.parse(cp.createdAt) - 1).toISOString();
+      await engineStore.deleteAfter(input.chatId, before, CYA_NAMESPACE);
       const fight = cyaFight;
       if (fight?.messageId) {
         const row = await engineStore.getByChatAndMessage(input.chatId, fight.messageId, 0, CYA_NAMESPACE);
@@ -806,8 +824,8 @@ export function createGameCheckpoints(
         ...(restoresGameMetadata ? buildCheckpointGameMetadataRestore(capturedGameMetadata, current) : {}),
         ...(cp.gameState ? { gameActiveState: cp.gameState as GameActiveState } : {}),
         // The fight on the screen is the one that was on then, or none.
-        ...(cyaFight?.open
-          ? { gameCombatState: cyaFight.open, gameActiveState: "combat" satisfies GameActiveState }
+        ...(cyaOpened
+          ? { gameCombatState: cyaOpened, gameActiveState: "combat" satisfies GameActiveState }
           : openCyaPointer(current)
             ? { gameCombatState: null, gameActiveState: (cp.gameState as GameActiveState | null) ?? "exploration" }
             : {}),
@@ -846,7 +864,7 @@ export function createGameCheckpoints(
             restoresGameMetadata ||
             capturedWorldEdits != null ||
             room ||
-            cyaFight?.open ||
+            cyaOpened ||
             openCyaPointer(metadata)
           ? await storage.patchMetadata(input.chatId, (current) => ({ ...restorePatch(current) }), opts)
           : null;

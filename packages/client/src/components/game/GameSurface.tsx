@@ -5211,9 +5211,11 @@ function GameSurfaceComponent({
     if (!chatId) return;
     let gone = false;
     let loads = 0;
+    let was = false;
     const loaded = () => {
       const load = ++loads;
-      const was = useCyaFightStore.getState().open?.chatId === chatId;
+      // Kept over a second load that comes before the first was read.
+      was ||= useCyaFightStore.getState().open?.chatId === chatId;
       closeCyaFight(chatId);
       combatStyleStartedMessageIdRef.current = null;
       // Only the last load counts, and a read that failed is tried again: nothing else opens the fight.
@@ -5239,11 +5241,13 @@ function GameSurfaceComponent({
             combatPendingSnapshotRef.current = null;
             setCombatParty(null);
             setCombatEnemies(null);
+            was = false;
             styleOwnedFightFromSnapshot(snapshot, chatId);
             setCombatPinnedStyle("cya");
             setCombatStartMessageId(snapshot.startMessageId);
             useGameModeStore.getState().setGameState("combat");
           } else if (was) {
+            was = false;
             setCombatPinnedStyle(null);
             setCombatStartMessageId(null);
             useGameModeStore
