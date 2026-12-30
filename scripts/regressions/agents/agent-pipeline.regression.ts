@@ -28,6 +28,7 @@ import {
 import { NARRATIVE_DIRECTOR_SECRET_PLOT_PROMPT } from "../../../packages/shared/src/constants/agent-prompts.js";
 import {
   runParallelAgents,
+  runPostProcessingAgents,
   runPreGenerationAgents,
   type ResolvedAgent,
 } from "../../../packages/server/src/services/agents/agent-pipeline.js";
@@ -952,6 +953,54 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
         });
         await runParallelAgents(agents, makeRegressionAgentContext({ chatMode: "game", sequentialExecution }));
         assert.equal(peak, sequentialExecution ? 1 : 3);
+      }
+    },
+  },
+  {
+    name: "World State leads a shared request whatever order the agents were saved in (#12180)",
+    async run() {
+      const requests = async (types: string[], maxParallelJobs: number) => {
+        const capture = makeCapturingProvider("{}");
+        const agents = types.map(
+          (type) =>
+            ({
+              ...makeRegressionAgentConfig({
+                id: type,
+                type,
+                phase: "post_processing",
+                promptTemplate: `TASK_${type}.`,
+              }),
+              provider: capture.provider,
+              model: "regression-model",
+              maxParallelJobs,
+            }) as ResolvedAgent,
+        );
+        await runPostProcessingAgents(agents, makeRegressionAgentContext({ mainResponse: "A clock strikes." }));
+        return capture.calls.map((messages) => {
+          const prompt = messages.map((message) => String(message.content)).join("\n");
+          return types
+            .filter((type) => prompt.includes(`TASK_${type}.`))
+            .sort((x, y) => prompt.indexOf(`TASK_${x}.`) - prompt.indexOf(`TASK_${y}.`));
+        });
+      };
+
+      assert.deepEqual((await requests(["notes", "persona-stats", "quest", "world-state", "diary"], 1))[0], [
+        "world-state",
+        "persona-stats",
+        "quest",
+        "notes",
+        "diary",
+      ]);
+      // Split over two jobs, the shares no longer depend on what was saved last.
+      for (const types of [
+        ["quest", "persona-stats", "character-tracker", "world-state"],
+        ["world-state", "quest", "character-tracker", "persona-stats"],
+      ]) {
+        const split = await requests(types, 2);
+        assert.ok(
+          split.some((request) => request.join() === "world-state,persona-stats"),
+          JSON.stringify(split),
+        );
       }
     },
   },

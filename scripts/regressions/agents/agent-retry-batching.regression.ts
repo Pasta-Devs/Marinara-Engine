@@ -16,7 +16,8 @@ const { getDB, closeDB } = await import("../../../packages/server/src/db/connect
 const { generateRoutes } = await import("../../../packages/server/src/routes/generate.routes.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
-const { createConnectionsStorage } = await import("../../../packages/server/src/services/storage/connections.storage.js");
+const { createConnectionsStorage } =
+  await import("../../../packages/server/src/services/storage/connections.storage.js");
 const { OpenAIProvider } = await import("../../../packages/server/src/services/llm/providers/openai.provider.js");
 const { replaceBuiltInAgentDefinitions } = await import("../../../packages/shared/dist/index.js");
 
@@ -33,6 +34,8 @@ const rewriteAgent = (id: string, name: string, defaultPromptTemplate: string) =
 replaceBuiltInAgentDefinitions([
   rewriteAgent("prose-guardian", "Prose Guardian", "STYLE_FIXTURE"),
   rewriteAgent("continuity", "Continuity Checker", "CONTINUITY_FIXTURE"),
+  { ...rewriteAgent("world-state", "World State", "WORLD_FIXTURE"), category: "tracker" as const },
+  { ...rewriteAgent("persona-stats", "Persona Stats", "PERSONA_FIXTURE"), category: "tracker" as const },
   {
     id: "director",
     name: "Narrative Director",
@@ -62,6 +65,12 @@ OpenAIProvider.prototype.chatComplete = async (messages) => {
     if (prompt.includes("SECRET_PLOT_FIXTURE") || prompt.includes("preserve its core mystery")) {
       return {
         content: JSON.stringify({ overarchingArc: { description: "A fixture arc.", completed: false } }),
+        ...completion,
+      };
+    }
+    if (prompt.includes("WORLD_FIXTURE")) {
+      return {
+        content: JSON.stringify({ "world-state": { time: "11:31 PM" }, "persona-stats": { status: "Awake" } }),
         ...completion,
       };
     }
@@ -155,6 +164,15 @@ try {
   await retry(["notes-a", "notes-solo", "notes-b"]);
   assert.equal(prompts.length, 2, "the opted-out agent gets its own request beside the shared one");
   assert.equal(peak, 1, "agent retries keep to the connection's Max Parallel Agent Jobs");
+
+  // #12180: World State comes first in a shared request, also when Persona Stats was saved last.
+  await createAgent("world-state", "WORLD_FIXTURE");
+  await new Promise((resolve) => setTimeout(resolve, 5)); // a later save time
+  await createAgent("persona-stats", "PERSONA_FIXTURE");
+  await retry(["persona-stats", "world-state"]);
+  assert.equal(prompts.length, 1, "the trackers share one request");
+  assert.ok(prompts[0]!.includes("PERSONA_FIXTURE"));
+  assert.ok(prompts[0]!.indexOf("WORLD_FIXTURE") < prompts[0]!.indexOf("PERSONA_FIXTURE"), prompts[0]);
 
   // #7655: Regenerate in the Secret Plot panel uses the Director's own Secret Plot prompt.
   await createAgent("director", "DIRECTOR_FIXTURE", {
