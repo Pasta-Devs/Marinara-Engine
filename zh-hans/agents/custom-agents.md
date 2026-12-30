@@ -207,7 +207,7 @@ Post-processing 智能体还会多出一个 **Turn data access**(回合数据访
 ## 其他设置
 
 - **Model override**(模型覆盖)：给这个智能体换一个模型，比如更便宜的模型。留空就使用 **Agents** 工作所用的模型，没有时使用聊天的模型。智能体会发送该连接上保存的生成参数。见[智能体参数](../prompts/generation-parameters.md#parameters-for-agents)。
-- **Agent budget**(智能体预算)：**Context size**(上下文大小) 是智能体读取的最近消息条数（默认 5）。**Max output tokens**(最大输出 Token 数) 是为智能体的回答预留的 Token 数（默认 4096，范围 128 到 32768）。
+- **Agent budget**(智能体预算)：**Context size**(上下文大小) 是智能体读取的最近消息条数（默认 5）。智能体会完整读取每条消息。如果模型的上下文放不下全部消息，会先略去最早的消息。**Max output tokens**(最大输出 Token 数) 是为智能体的回答预留的 Token 数（默认 4096，范围 128 到 32768）。
 - **Add as prompt section**(作为提示词段落加入)：让智能体的最新输出可以作为一个段落放进提示词预设。
 - **Context sources**(上下文来源)：智能体除了指令之外还会读取什么。**Characters**(角色) 和 **Persona**(用户角色) 各有三个选项：**Off**(关闭)、**Full card**(完整角色卡) 或 **Public face**(公开形象)。**Public face** 只发送名字和卡片的 **Public face** 字段。字段为空时，只发送名字。填写方法见[性格与故事](../characters/creating-and-editing-characters.md#personality--story)。多个智能体共用一个请求时，每项来源都会采用其中范围最广的选项：依次为 **Full card**、**Public face**、**Off**。
 - **Previous output**(上一次输出)（位于 **Context sources** 下）：智能体会读取自己上一次成功的输出。开启 **JSON context output**(JSON 上下文输出) 时，返回 `{"text":"main prompt content","agent-context":"private continuation context"}`。只有 `text` 会进入主提示词。**Hide output as spoilers**(将输出作为剧透隐藏) 会让保存的输出保持折叠。重新生成时不会读取被替换的回合，已删除的消息和未选中的备选回复也不能提供上下文。
