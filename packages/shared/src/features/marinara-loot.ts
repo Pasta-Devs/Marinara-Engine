@@ -32,7 +32,14 @@ import {
   type MarinaraTier,
 } from "./marinara-items.js";
 import { gameWorldKitFromMetadata, type WorldKit } from "../schemas/world-kit.schema.js";
-import { gameInventoryNameKey } from "../utils/game-inventory-stacks.js";
+import {
+  cleanGameInventoryHolder,
+  gameInventoryItemsOwnNamed,
+  gameInventoryNameKey,
+  gameInventoryStackNamed,
+  normalizeGameInventoryStacks,
+  renameGameInventoryStack,
+} from "../utils/game-inventory-stacks.js";
 import { worldKitArtFamily } from "./world/art-family.js";
 
 /** Where a game's items come from: its starter kit, else its own kit's art family, else its genre. */
@@ -321,50 +328,48 @@ export function marinaraStoryGearStacks<T extends { id: string; name: string; ni
 /**
  * Inventory changes that name an MRPG piece by another setting's name ("Hare Charm" in a sci-fi game)
  * made to name it by this game's name, before the change runs: an add stacks with any copy the bags hold
- * and counts as it, and a take or charge later in the same change finds it. A name a held stack already
- * goes by stays where it would find that stack (a nickname always). Any other change, and
- * every change outside a game with MRPG gear, is left as it is.
+ * and counts as it, and a take or charge later in the same change finds it. A name that already finds a
+ * held stack the way the inventory reads it (a nickname, or for a take or charge any stack in the bag it
+ * takes from) is left alone, and so is a name whose rewrite would find another stack by its nickname.
+ * Renames earlier in the same change count. Any other change, and every change outside a game with MRPG
+ * gear, is left as it is.
  */
 export function marinaraOtherSettingGearOps<T extends { op: string }>(
   ops: T[],
-  stacks: ReadonlyArray<{ id?: string; name: string; nickname?: string }>,
+  stacks: ReadonlyArray<{ id?: string; name: string; nickname?: string; holder?: string }>,
   metadata: Record<string, unknown> | null | undefined,
 ): T[] {
   if (!marinaraGameUsesMrpgGear(metadata)) return ops;
   const place = marinaraGameItemPlace(metadata);
-  const key = (name: string | undefined) => gameInventoryNameKey(name ?? "");
-  // Each held stack's nickname as the change goes: a later rename replaces an earlier one.
-  const nicknameOf = new Map<string, string>();
-  const unkeyed: string[] = [];
-  for (const stack of stacks) {
-    const nickname = key(stack.nickname);
-    if (stack.id !== undefined) nicknameOf.set(stack.id, nickname);
-    else if (nickname) unkeyed.push(nickname);
-  }
-  const ownName = new Map(stacks.flatMap((stack) => (stack.id !== undefined ? [[stack.id, key(stack.name)]] : [])));
-  const isNickname = (name: string) => unkeyed.includes(name) || [...nicknameOf.values()].includes(name);
-  const names = new Set(stacks.map((stack) => key(stack.name)));
+  let held = normalizeGameInventoryStacks(stacks);
+  const nicknamed = (name: string) => {
+    const key = gameInventoryNameKey(name);
+    return held.some((stack) => stack.nickname !== undefined && gameInventoryNameKey(stack.nickname) === key);
+  };
+  // A nickname finds its stack only when no held stack has that name as its own.
+  const findsByNickname = (name: string) => gameInventoryItemsOwnNamed(held, name).size === 0 && nicknamed(name);
   let changed = false;
   const next = ops.map((op) => {
-    const named = op as T & { id?: unknown; name?: unknown; item?: unknown };
-    // A rename earlier in the same change gives that stack its nickname from here on (none, renamed to its
-    // own name). A rename of a stack the inventory doesn't hold is refused, so it names nothing.
-    if (op.op === "rename" && typeof named.name === "string" && typeof named.id === "string") {
-      if (nicknameOf.has(named.id)) {
-        const wanted = key(named.name);
-        nicknameOf.set(named.id, wanted === ownName.get(named.id) ? "" : wanted);
-      }
+    const named = op as T & { id?: unknown; name?: unknown; item?: unknown; from?: { holder?: unknown } };
+    if (op.op === "rename" && typeof named.id === "string" && typeof named.name === "string") {
+      held = renameGameInventoryStack(held, named.id, named.name)?.stacks ?? held;
       return op;
     }
     if (!["add", "take", "charge"].includes(op.op) || named.item !== undefined || typeof named.name !== "string")
       return op;
-    // A nickname always finds its stack. A plain stack under the other setting's name is not gear here, so
-    // an add still makes the real piece, but a take or charge still finds that stack.
-    const wanted = key(named.name);
-    if (isNickname(wanted) || (op.op !== "add" && names.has(wanted))) return op;
     const renamed = marinaraOtherSettingGear(named.name, place);
-    // Never onto a name another stack goes by as a nickname, which would find that stack instead.
-    if (!renamed || isNickname(key(renamed.name))) return op;
+    if (!renamed) return op;
+    if (op.op === "add") {
+      // A plain stack under the other setting's name is not gear here, so an add still makes the real piece.
+      if (nicknamed(named.name) || findsByNickname(renamed.name)) return op;
+    } else {
+      const from = named.from
+        ? { holder: cleanGameInventoryHolder(typeof named.from.holder === "string" ? named.from.holder : undefined) }
+        : undefined;
+      if (gameInventoryStackNamed(held, named.name, from)) return op;
+      const hit = gameInventoryStackNamed(held, renamed.name, from);
+      if (hit && gameInventoryItemsOwnNamed([hit], renamed.name).size === 0) return op;
+    }
     changed = true;
     return { ...op, name: renamed.name };
   });

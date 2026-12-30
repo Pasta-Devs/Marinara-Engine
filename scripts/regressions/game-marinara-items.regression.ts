@@ -652,6 +652,26 @@ console.log("game-marinara-items (facts) passed");
     spaced,
     "a nickname with extra spaces still counts",
   );
+  const hareMod = marinaraItemName("charm-speed-1", scifi);
+  const fromPlayer = [{ op: "take" as const, name: hare, count: 1, from: {} }];
+  const alices = [
+    { id: "a", name: "Rope", nickname: hare, holder: "Alice" },
+    { id: "p", name: hareMod },
+  ];
+  assert.equal(
+    marinaraOtherSettingGearOps(fromPlayer, alices, scifiMeta)[0]!.name,
+    hareMod,
+    "another bag's nickname doesn't stop a take from the player's bag",
+  );
+  const punctuated = [
+    { id: "b", name: `${hare}!` },
+    { id: "p", name: hareMod },
+  ];
+  assert.equal(
+    marinaraOtherSettingGearOps(take, punctuated, scifiMeta),
+    take,
+    "a take finds the item named that first",
+  );
   const renamedMissing = [{ op: "rename" as const, id: "gone", name: hare }, ...ops];
   assert.equal(
     marinaraOtherSettingGearOps(renamedMissing, held, scifiMeta)[1]!.name,
