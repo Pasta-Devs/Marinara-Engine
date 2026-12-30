@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "402562a6cee5fd6a3420f879a3746340b4908d25",
+  "sourceCommit": "fbe76268667eee2e477def65702604850921bb5b",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -154,13 +154,13 @@
     },
     {
       "path": "characters/library-organization.md",
-      "sha256": "9aac9c23b37adad9a59248a9346a62b0ac87fed0d7c53278c5ecb9574606152a",
-      "bytes": 12787
+      "sha256": "a3c3c398af255a3c3e2ef9cacb11a3646b995ce806065e15f334b11f487310e8",
+      "bytes": 12982
     },
     {
       "path": "characters/personas.md",
-      "sha256": "5782f4a55b0e91d47123de478a0f539ea71cf86e50e7b7443e909b1c3da65fec",
-      "bytes": 17233
+      "sha256": "a73534366db6c2eef29b1989ef74d98e34e1ea84dae36744d2f1c49d5d386594",
+      "bytes": 17326
     },
     {
       "path": "characters/sprites.md",
@@ -639,8 +639,8 @@
     },
     {
       "path": "lorebooks/overview.md",
-      "sha256": "cdd1d1ffc25c182cfe3996c7de11fbf56cc71ae38737ee6611c20af45d84b891",
-      "bytes": 13728
+      "sha256": "fe933468d8e9cd5b07ea499a8f8be2f7517ef45c4ed696fa0e07d5b8cfdc0cd7",
+      "bytes": 13923
     },
     {
       "path": "lorebooks/semantic-search.md",
@@ -669,8 +669,8 @@
     },
     {
       "path": "media/image-providers.md",
-      "sha256": "df8e25661db7c7f42f51dd8e55c4891290e003f9a36d75985c49d5a3b2a40dce",
-      "bytes": 36252
+      "sha256": "44d1e817921bded9864a934084e2ced070bd3fabce2289d5b27b7e400726cc62",
+      "bytes": 36259
     },
     {
       "path": "media/ltx-2-3-storyboards.md",
@@ -684,8 +684,8 @@
     },
     {
       "path": "media/prompt-overrides.md",
-      "sha256": "5366a78c59e000333769d45317dd55350a8550e9e201cff90f10923d6d98f9e4",
-      "bytes": 6834
+      "sha256": "b6b9a20da9f4a164421d32f42866844232df730965eea4659ceb115196d8a93d",
+      "bytes": 6827
     },
     {
       "path": "media/scene-backgrounds.md",

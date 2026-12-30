@@ -17,7 +17,7 @@ Jede Zeile zeigt den Avatar, den Namen, optional eine Titelzeile, Ersteller und 
 
 Die Schaltflächen **List view** (Listenansicht) und **Grid view** (Rasteransicht) stehen am Ende der Überschrift **Characters** über der Liste. Marinara merkt sich deine Wahl für jedes Panel.
 
-Das Raster zeigt für jeden Charakter ein Bild, mit mehr Spalten, je breiter das Panel ist. Mit dem Schieberegler **Picture size** (Bildgröße) unter der Überschrift machst du die Bilder kleiner oder größer, von 10 % bis 300 %. Klick auf ein Bild, um die Karte größer zu sehen. Dort öffnet **Edit character** (Charakter bearbeiten) den Editor, und **Chat now** (Jetzt chatten) startet einen Chat.
+Das Raster zeigt für jeden Charakter ein Bild, mit mehr Spalten, je breiter das Panel ist. Mit dem Schieberegler **Picture size** (Bildgröße) neben den Schaltflächen machst du die Bilder kleiner oder größer, von 10 % bis 300 %. Die Schaltfläche **Full screen** (Vollbild) in der Kopfzeile des Panels öffnet das Raster über das ganze Fenster. Mit **Escape** oder der Schließen-Schaltfläche kehrst du zurück. Auch das Öffnen eines Editors schließt es. Klick auf ein Bild, um die Karte größer zu sehen. Dort öffnet **Edit character** (Charakter bearbeiten) den Editor, und **Chat now** (Jetzt chatten) startet einen Chat.
 
 ### Das Panel „Characters“ schweben lassen (Computer)
 

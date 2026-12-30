@@ -17,7 +17,7 @@ Cada fila muestra el avatar, el nombre, una línea de título opcional, el cread
 
 Los botones **List view** (Vista de lista) y **Grid view** (Vista de cuadrícula) están al final del encabezado **Characters**, encima de la lista. Marinara recuerda tu elección en cada panel.
 
-La cuadrícula muestra una imagen por personaje, con más columnas cuanto más ancho es el panel. Arrastra el control deslizante **Picture size** (Tamaño de las imágenes), debajo del encabezado, para hacer las imágenes más pequeñas o más grandes, de 10% a 300%. Haz clic en una imagen para ver la tarjeta más grande. Desde ahí, **Edit character** (Editar personaje) abre el editor y **Chat now** (Chatear ahora) inicia un chat.
+La cuadrícula muestra una imagen por personaje, con más columnas cuanto más ancho es el panel. Arrastra el control deslizante **Picture size** (Tamaño de las imágenes), junto a los botones, para hacer las imágenes más pequeñas o más grandes, de 10% a 300%. El botón **Full screen** (Pantalla completa) de la cabecera del panel abre la cuadrícula a toda la ventana. Pulsa **Escape** o el botón de cerrar para volver. Al abrir un editor también se cierra. Haz clic en una imagen para ver la tarjeta más grande. Desde ahí, **Edit character** (Editar personaje) abre el editor y **Chat now** (Chatear ahora) inicia un chat.
 
 ### Hacer flotar el panel Characters (computadora)
 
