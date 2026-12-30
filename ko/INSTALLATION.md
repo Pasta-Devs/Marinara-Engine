@@ -53,7 +53,7 @@ http://127.0.0.1:7860
 
 ## 설치 후
 
-연결을 추가하고, 캐릭터를 만들거나 가져오고, 채팅을 시작하려면 [Marinara Engine 시작하기](home/welcome.md)를 읽으세요. 나중에 업데이트하려면 [Marinara Engine 업데이트](UPGRADING.md)를 참고하세요.
+연결을 추가하고, 캐릭터를 만들거나 가져오고, 채팅을 시작하려면 [Marinara Engine 시작하기](home/welcome.md)를 읽으세요. 나중에 업데이트하려면 [Marinara Engine 업데이트](UPGRADING.md)를 참고하세요. **Staging/UAT**나 **ui/kolacheee** 같은 프리릴리스 버전을 써 보려면 [릴리스 채널](installation/release-channels.md)을 참고하세요.
 
 ## 관련 가이드
 

@@ -227,7 +227,7 @@ Le menu déroulant **Release channel** (canal de publication) détermine les bui
 - **Staging/UAT** : les builds de test pré-publication, qui peuvent être inachevées. Le choisir affiche l'avertissement "Staging builds are pre-release tester builds. Back up your app data before applying them."
 - D'autres branches de préversion apparaissent aussi ici quand l'équipe Marinara les ajoute, chacune avec son propre avertissement. La liste est `release-channels.json` dans le dépôt. Les installations en conteneur n'affichent que Latest stable et Staging/UAT, car seules ces deux ont des images.
 
-L'application de bureau a son propre sélecteur **Release channel**. Voir [Passer à un canal de préversion](installation/desktop-app.md#switch-to-a-pre-release-channel).
+L'application de bureau a son propre sélecteur **Release channel**. Voir [Passer à un canal de préversion](installation/desktop-app.md#switch-to-a-pre-release-channel). Pour tous les types d'installation, y compris les applications mobiles et les commandes Git, voir [Canaux de publication](installation/release-channels.md).
 
 Quand tu choisis un autre canal dans un navigateur situé sur l'ordinateur même du serveur, le bouton de mise à jour affiche **Switch to** (passer à) suivi du nom du canal. Il fonctionne même quand les mises à jour ordinaires depuis l'application sont désactivées, et affiche **Switching…** pendant l'opération. Les appareils distants ne peuvent pas le faire, sauf s'ils remplissent les conditions décrites plus bas pour **Apply update** (appliquer la mise à jour).
 

@@ -53,7 +53,7 @@ O [aplicativo Android](installation/android-app.md) e o [aplicativo para iPhone 
 
 ## Depois de instalar
 
-Leia [Primeiros passos com Marinara Engine](home/welcome.md) para adicionar uma conexão, criar ou importar um personagem e começar um chat. Para atualizar mais tarde, veja [Atualizando Marinara Engine](UPGRADING.md).
+Leia [Primeiros passos com Marinara Engine](home/welcome.md) para adicionar uma conexão, criar ou importar um personagem e começar um chat. Para atualizar mais tarde, veja [Atualizando Marinara Engine](UPGRADING.md). Para testar uma versão de pré-lançamento como **Staging/UAT** ou **ui/kolacheee**, veja [Canais de versão](installation/release-channels.md).
 
 ## Guias relacionados
 

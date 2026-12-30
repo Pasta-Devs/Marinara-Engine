@@ -44,7 +44,7 @@ Marinara speichert die Vorgabe, die eine Antwort geprägt hat.
 1. Klick an der KI-Nachricht auf das Symbol **Stored guidance** (gespeicherte Vorgabe), eine Schriftrolle.
 2. Ein Fenster mit dem Titel **Stored guidance** zeigt die Vorgabe.
 
-Das Fenster kennzeichnet, woher die Vorgabe stammt: **/guided**, **Geführte Neugenerierung** oder **Spielstart** (Einrichtung des Game mode). Bei Vorgaben aus `/guided` und aus dem geführten Neugenerieren kopiert **/guided kopieren** einen fertigen `/guided`-Befehl, den du in einen anderen Chat einfügen kannst.
+Das Fenster kennzeichnet, woher die Vorgabe stammt: **/guided**, **Geführte Neugenerierung** oder **Spielstart** (Einrichtung des Game mode). Bei Vorgaben aus `/guided` und aus dem geführten Neugenerieren kopiert **/guided kopieren** einen fertigen `/guided`-Befehl, den du in einen anderen Chat einfügen kannst. In einem Gruppenchat nennt er den Charakter, der geantwortet hat.
 
 <a id="remove-stored-guidance"></a>
 

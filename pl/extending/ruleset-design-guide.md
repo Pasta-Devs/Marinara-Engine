@@ -10,7 +10,7 @@ Liczba w nawiasach po kluczu, taka jak (1.135), wskazuje wersję podrzędną Cap
 
 Łatwo pomylić dwa pojęcia:
 
-- **Turn-based** i **Tactical** to _style walki_: bitwa w menu z przednim i tylnym szeregiem albo bitwa na planszy. Każda gra, z zestawem zasad lub bez niego, korzysta z jednego z nich. W pliku zestawu zasad identyfikator stylu Turn-based to `classic`. Trzeci styl, **Narrated** (walka opowiadana), nie ma ekranu bitwy: mistrz gry opisuje przebieg walki i nie rozstrzygają jej żadne zasady.
+- **Turn-based** i **Tactical** to _style walki_: bitwa w menu z przednim i tylnym szeregiem albo bitwa na planszy. Każda gra, z zestawem zasad lub bez niego, korzysta z jednego z nich. W pliku zestawu zasad identyfikator stylu Turn-based to `classic`. Trzeci styl, **Narrated** (walka opowiadana), nie ma ekranu bitwy: mistrz gry opisuje przebieg walki. Jeśli zestaw zasad ma reguły walki (`combat`), Marinara nadal wykonuje rzuty ataków drużyny na podstawie jej arkuszy, wybiera działania każdego wroga i zapisuje obrażenia w arkuszach.
 - **Własne zasady aplikacji Marinara** są używane przez grę, która nie ma zestawu zasad. Zestaw zasad je zastępuje.
 
 ## Budowa zestawu zasad

@@ -227,7 +227,7 @@ Marinara 可以向 GitHub 检查有没有新版本。部分安装方式还能直
 - **Staging/UAT**：预发布的测试版构建，可能还没做完。选中它会出现警告“Staging builds are pre-release tester builds. Back up your app data before applying them.”
 - Marinara 团队把其他预发布分支加入列表后，它们也会出现在这里，每个都有自己的警告。这个列表就是仓库里的 `release-channels.json`。容器安装只显示 Latest stable 和 Staging/UAT，因为只有这两个有镜像。
 
-桌面应用有自己的 **Release channel** 选择。参见[切换到预发布通道](installation/desktop-app.md#switch-to-a-pre-release-channel)。
+桌面应用有自己的 **Release channel** 选择。参见[切换到预发布通道](installation/desktop-app.md#switch-to-a-pre-release-channel)。包括手机应用和 Git 命令在内的所有安装方式，参见[发布通道](installation/release-channels.md)。
 
 在服务器所在电脑的浏览器里选中另一个通道时，更新按钮会变成 **Switch to** 加通道名。即使普通的应用内更新已经关闭，它照样能用，运行期间显示 **Switching…**。远程设备只有满足下面 **Apply update**(应用更新) 的条件，才能这样切换。
 

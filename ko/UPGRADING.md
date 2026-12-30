@@ -227,7 +227,7 @@ Marinara는 GitHub에 새 버전이 있는지 확인할 수 있습니다. 일부
 - **Staging/UAT:** 출시 전 테스터용 빌드로, 아직 미완성일 수 있습니다. 이 채널을 고르면 "Staging builds are pre-release tester builds. Back up your app data before applying them."라는 경고가 표시됩니다.
 - Marinara 팀이 목록에 넣은 다른 프리릴리스 브랜치도 각자의 경고와 함께 여기에 나옵니다. 목록은 저장소의 `release-channels.json`입니다. 컨테이너 설치에는 이미지가 있는 Latest stable과 Staging/UAT만 표시됩니다.
 
-데스크톱 앱에는 자체 **Release channel** 선택 항목이 있습니다. [프리릴리스 채널로 바꾸기](installation/desktop-app.md#switch-to-a-pre-release-channel)를 참고하세요.
+데스크톱 앱에는 자체 **Release channel** 선택 항목이 있습니다. [프리릴리스 채널로 바꾸기](installation/desktop-app.md#switch-to-a-pre-release-channel)를 참고하세요. 휴대폰 앱과 Git 명령을 포함한 모든 설치 방식은 [릴리스 채널](installation/release-channels.md)을 참고하세요.
 
 서버를 실행하는 컴퓨터의 브라우저에서 다른 채널을 고르면 업데이트 버튼이 **Switch to** 뒤에 채널 이름이 붙은 형태로 바뀝니다. 이 버튼은 앱 안의 일반 업데이트가 꺼져 있어도 동작하며, 실행하는 동안 **Switching…**(전환 중…)이 표시됩니다. 원격 기기는 아래 **Apply update**(업데이트 적용) 조건을 충족해야만 이 작업을 할 수 있습니다.
 

@@ -10,7 +10,7 @@ Eine Zahl in Klammern nach einem Schlüssel, etwa (1.135), gibt die Minorversion
 
 Zwei Begriffe lassen sich leicht verwechseln:
 
-- **Turn-based** und **Tactical** sind _Kampfstile_: ein menügesteuerter Kampf mit vorderer und hinterer Reihe oder ein Kampf auf einem Brett. Jedes Spiel nutzt einen davon, mit oder ohne Regelsatz. In einer Regelsatzdatei lautet die ID des Stils Turn-based `classic`. Der dritte Stil, **Narrated**, hat keinen Kampfbildschirm: Der Game Master erzählt den Kampf, und keine Regeln werten ihn aus.
+- **Turn-based** und **Tactical** sind _Kampfstile_: ein menügesteuerter Kampf mit vorderer und hinterer Reihe oder ein Kampf auf einem Brett. Jedes Spiel nutzt einen davon, mit oder ohne Regelsatz. In einer Regelsatzdatei lautet die ID des Stils Turn-based `classic`. Der dritte Stil, **Narrated**, hat keinen Kampfbildschirm: Der Game Master erzählt den Kampf. Bei einem Regelsatz mit Kampfregeln (`combat`) würfelt Marinara trotzdem die Angriffe der Party anhand ihrer Bögen aus, wählt die Aktionen aller Gegner und trägt den Schaden in die Bögen ein.
 - **Marinaras eigene Regeln** verwendet ein Spiel, wenn es keinen Regelsatz hat. Ein Regelsatz ersetzt sie.
 
 ## Aufbau eines Regelsatzes

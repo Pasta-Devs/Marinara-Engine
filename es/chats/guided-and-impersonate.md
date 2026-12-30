@@ -44,7 +44,7 @@ Marinara guarda la dirección que dio forma a una respuesta.
 1. Haz clic en el icono **Stored guidance** (Guía guardada), un pergamino, en el mensaje de la IA.
 2. Una ventana titulada **Stored guidance** muestra la dirección.
 
-La ventana indica de dónde vino la dirección: **/guided**, **Guided regenerate** o **Game start** (la configuración de Game mode). Para las direcciones de `/guided` y de regeneración guiada, **Copy /guided** copia un comando `/guided` listo para usar que puedes pegar en otro chat.
+La ventana indica de dónde vino la dirección: **/guided**, **Guided regenerate** o **Game start** (la configuración de Game mode). Para las direcciones de `/guided` y de regeneración guiada, **Copy /guided** copia un comando `/guided` listo para usar que puedes pegar en otro chat. En un chat grupal, el comando nombra al personaje que respondió.
 
 <a id="remove-stored-guidance"></a>
 

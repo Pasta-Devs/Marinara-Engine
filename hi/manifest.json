@@ -1,6 +1,6 @@
 {
   "language": "hi",
-  "sourceCommit": "654679c2122186480f126a44d46f40e3a45f408d",
+  "sourceCommit": "e09fb52596a01ebc38308a9747cac5e1c1ad135c",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -14,8 +14,8 @@
     },
     {
       "path": "INSTALLATION.md",
-      "sha256": "ce34be77035a46289d3eb8afb1c82c1d339d893f52bec05d0633dfc54923ad6a",
-      "bytes": 8440
+      "sha256": "56a55943b785ae34dae59007d540167407719832a0777a49a1fc30ec2ce8ee30",
+      "bytes": 8677
     },
     {
       "path": "REMOTE_ACCESS.md",
@@ -29,8 +29,8 @@
     },
     {
       "path": "UPGRADING.md",
-      "sha256": "5a09a1011ad06a5ca91a5fd46738b5532fcb2faa9e89244e9e6f9bfd944b80cf",
-      "bytes": 53220
+      "sha256": "e7560fc0df18611844bd65a2084949ca44001fe9147b4988c0034faebcc4e9bd",
+      "bytes": 53430
     },
     {
       "path": "agents/advanced-memory.md",
@@ -64,8 +64,8 @@
     },
     {
       "path": "agents/custom-agents.md",
-      "sha256": "df6028f41c6b25c8ff4f86390d18a013ec95cf380df07e24545cce7bef45df53",
-      "bytes": 51653
+      "sha256": "8b5d53f234321b5da8891d2a3810b3fc4ed39543c7b9bf888928cf29ffb64034",
+      "bytes": 51955
     },
     {
       "path": "agents/hierarchical-maps.md",
@@ -199,8 +199,8 @@
     },
     {
       "path": "chats/guided-and-impersonate.md",
-      "sha256": "5133223dfc246a6e5c9f6a083ee8fe0158eed604f011a031bdb51551abcd1e2d",
-      "bytes": 24411
+      "sha256": "bc4f8a8923d7c8327a11fc57c51eefd82cfe4b3925eeaef76a7d1f2b3c875a38",
+      "bytes": 24591
     },
     {
       "path": "chats/managing-chats.md",
@@ -229,8 +229,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "8f96ee179fbf29290df3f3c5ce14f04ae4f3a89abd97d009afe170600f7e5f51",
-      "bytes": 31329
+      "sha256": "841868c912a0fddc13489c59afecc6b613a0afdb6c2493e64af4b5bc69e9489b",
+      "bytes": 31798
     },
     {
       "path": "chats/windows-and-layouts.md",
@@ -379,8 +379,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "501286d09566b6a1788184618273c0eab302763b9c28715384d6a923f432ee06",
-      "bytes": 497951
+      "sha256": "fee0223eeac86ba538f2ae9e2d322c662256527490bdf4b2a1507aaf3e124ed2",
+      "bytes": 499726
     },
     {
       "path": "development/overworld-games.md",
@@ -429,13 +429,13 @@
     },
     {
       "path": "extending/ruleset-combat.md",
-      "sha256": "ed35be483ff60955b4acc74cfffb1f88efbb78cb2e3611131cad88b9a0bc3a15",
-      "bytes": 422494
+      "sha256": "0c619c59c07cb33a1ec1cbf91fb2c062d0d4aec51e48a888c1626e3024072cb4",
+      "bytes": 424461
     },
     {
       "path": "extending/ruleset-design-guide.md",
-      "sha256": "cad32af104288b5cf52b3084aa64d362eaa17f71ed6ce25c3d1f3fa8c6620c9d",
-      "bytes": 63240
+      "sha256": "3eb9b37a0f21c27d2cfd5ea92e2e199980612e9594ed3f8d4ee6163e4bf6a8d1",
+      "bytes": 63556
     },
     {
       "path": "extending/ruleset-items.md",
@@ -474,8 +474,8 @@
     },
     {
       "path": "game/combat.md",
-      "sha256": "d7d08b45af2060c7ff8d7dfb6dddde7535c72da6edeb7aff31536d5b6f269f4f",
-      "bytes": 56251
+      "sha256": "c99638f85e370b461b1082aacef8bb6f9b1ddd95395835f56b70e5ba7dc659cf",
+      "bytes": 59379
     },
     {
       "path": "game/dice-and-skill-checks.md",
@@ -484,8 +484,8 @@
     },
     {
       "path": "game/fighting-on-a-ruleset.md",
-      "sha256": "328d2d1731e01ff6c574e77afb1a5fdc13900efe4e04cd5f7886de1564ea5298",
-      "bytes": 39603
+      "sha256": "8dd47c2ad52bb0a560ffd8acd8eb777d25215cc232051b3516f5d46b974ced8c",
+      "bytes": 39728
     },
     {
       "path": "game/game-assets.md",
@@ -509,8 +509,8 @@
     },
     {
       "path": "game/mrpg-classes.md",
-      "sha256": "ea95d6e8c9c625724825eb7600da9ccc1a609088ba207983fcbfd9597df4699a",
-      "bytes": 35678
+      "sha256": "ec63a263e7fe96aaec670c25ebcd11e81526fd357333027fb205314a23e19822",
+      "bytes": 36397
     },
     {
       "path": "game/party-and-npcs.md",
@@ -593,9 +593,14 @@
       "bytes": 13031
     },
     {
+      "path": "installation/release-channels.md",
+      "sha256": "7254eac9878a361ee90e582bbb150506a26800c236c16dac4e991cd40bc185be",
+      "bytes": 17016
+    },
+    {
       "path": "installation/windows.md",
-      "sha256": "9e2cad745a664d8ac68da3d3fb802378add6b37f2221c8a23fc8a4845d7c63d2",
-      "bytes": 15772
+      "sha256": "aee9f078a036a684be1fffec06f17eea838b97a37ad5fd0c7b4638fdbed8f183",
+      "bytes": 15806
     },
     {
       "path": "integrations/discord-mirror.md",

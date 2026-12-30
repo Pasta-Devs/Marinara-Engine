@@ -227,7 +227,7 @@ Marinara, GitHub पर नया वर्ज़न जाँच सकता �
 - **Staging/UAT:** टेस्टर के लिए बने प्री-रिलीज़ बिल्ड, जो अधूरे हो सकते हैं। इसे चुनने पर यह चेतावनी दिखती है: "Staging builds are pre-release tester builds. Back up your app data before applying them."
 - जब Marinara टीम दूसरी प्री-रिलीज़ ब्रांच सूची में जोड़ती है, तो वे भी यहाँ दिखती हैं, हर एक अपनी चेतावनी के साथ। यह सूची रिपॉज़िटरी की `release-channels.json` है। कंटेनर इंस्टॉल में सिर्फ़ Latest stable और Staging/UAT दिखते हैं, क्योंकि सिर्फ़ इन्हीं दोनों की इमेज होती हैं।
 
-डेस्कटॉप ऐप में **Release channel** का अपना चुनाव होता है। देखें [प्री-रिलीज़ चैनल पर स्विच करें](installation/desktop-app.md#switch-to-a-pre-release-channel)।
+डेस्कटॉप ऐप में **Release channel** का अपना चुनाव होता है। देखें [प्री-रिलीज़ चैनल पर स्विच करें](installation/desktop-app.md#switch-to-a-pre-release-channel)। फ़ोन ऐप और Git कमांड समेत हर तरह के इंस्टॉल के लिए देखें [रिलीज़ चैनल](installation/release-channels.md)।
 
 सर्वर वाले कंप्यूटर के ही ब्राउज़र में कोई दूसरा चैनल चुनने पर अपडेट बटन पर **Switch to** और उसके आगे चैनल का नाम लिखा आता है। यह तब भी काम करता है जब ऐप के अंदर के सामान्य अपडेट बंद हों, और चलते समय **Switching…** दिखाता है। रिमोट डिवाइस यह तभी कर सकते हैं जब वे नीचे दी गई **Apply update** (अपडेट लागू करें) वाली शर्तें पूरी करें।
 

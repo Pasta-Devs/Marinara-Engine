@@ -1,6 +1,6 @@
 # Packages d'agents et de capacités optionnels
 
-Statut : implémenté pendant le cycle de développement de la v2.3.0, dans le ticket #3612. La version actuelle de Capability API est la constante `supportedCapabilityApi` dans `packages/shared/src/schemas/capability-package.schema.ts` (1.878 lors de la vérification de cette ligne). Les sections de version ci-dessous ne sont pas classées par ordre numérique.
+Statut : implémenté pendant le cycle de développement de la v2.3.0, dans le ticket #3612. La version actuelle de Capability API est la constante `supportedCapabilityApi` dans `packages/shared/src/schemas/capability-package.schema.ts` (1.879 lors de la vérification de cette ligne). Les sections de version ci-dessous ne sont pas classées par ordre numérique.
 
 ## Objectif
 
@@ -698,6 +698,13 @@ await api.registerRoutes(
 - `media: true` sur une route d'une autre méthode fait lever une erreur à `registerRoutes`.
 - Un chemin que le package a d'abord enregistré avec `registerPrivilegedRoutes` pendant la même exécution d'Engine garde la vérification d'administration jusqu'au redémarrage d'Engine, car Fastify garde les hooks du premier enregistrement d'une route.
 - Un package n'a pas besoin de déclarer 1.869. Un Engine antérieur à 1.869 ignore `media` et garde la vérification d'administration, si bien que le fichier ne se charge que là où les autres routes du package fonctionnent.
+
+### Capability API 1.879 : mains libres, prises qui cessent avec la distance et plancher du budget
+
+- Une confrontation dans `combat.contests` peut exiger un emplacement d'objet libre (`freeSlot`). Sans emplacement libre, la confrontation n'est pas proposée.
+- Un état qu'une confrontation applique peut prendre fin dès que son porteur se trouve au-delà d'une certaine distance du gagnant (`onWin.applies[].endsAway`).
+- Un budget de rencontre peut définir `combat.threat.budget.floor`, la part minimale du budget que doit représenter la valeur d'un combat. Les adversaires inventés sont augmentés d'un palier à la fois pour l'atteindre.
+- Ces clés exigent cette version. Un Engine antérieur à 1.879 refuse un ensemble de règles qui les contient : un ensemble de règles qui en utilise une déclare donc 1.879. Aucune permission.
 
 ### Capability API 1.877 : un fichier serveur pour les téléphones
 

@@ -38,6 +38,8 @@ Instalator tworzy kopię Git najnowszego stabilnego wydania, więc aplikacja Mar
 
 Jeśli aplikacja Marinara już działa, skrót ponownie otwiera ją w przeglądarce.
 
+<a id="install-from-source"></a>
+
 ## Instalacja ze źródeł
 
 Użyj tej metody, jeśli wolisz wpisywać polecenia samodzielnie albo chcesz korzystać z wersji testowej (staging).

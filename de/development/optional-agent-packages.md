@@ -1,6 +1,6 @@
 # Optionale Agent- und Capability-Pakete
 
-Status: umgesetzt im Entwicklungszyklus für v2.3.0, Issue #3612. Die aktuelle Capability API steht in der Konstante `supportedCapabilityApi` in `packages/shared/src/schemas/capability-package.schema.ts` (1.878, als diese Zeile geprüft wurde). Die Versionsabschnitte unten sind nicht numerisch sortiert.
+Status: umgesetzt im Entwicklungszyklus für v2.3.0, Issue #3612. Die aktuelle Capability API steht in der Konstante `supportedCapabilityApi` in `packages/shared/src/schemas/capability-package.schema.ts` (1.879, als diese Zeile geprüft wurde). Die Versionsabschnitte unten sind nicht numerisch sortiert.
 
 ## Ziel
 
@@ -703,6 +703,13 @@ await api.registerRoutes(
 - `media: true` auf einer Route mit einer anderen Methode lässt `registerRoutes` einen Fehler werfen.
 - Ein Pfad, den das Paket im selben Lauf der Engine zuerst mit `registerPrivilegedRoutes` registriert hat, behält die Admin-Prüfung, bis die Engine neu startet, weil Fastify die Hooks der ersten Registrierung einer Route behält.
 - Ein Paket muss 1.869 nicht deklarieren. Eine Engine vor 1.869 ignoriert `media` und behält die Admin-Prüfung, sodass die Datei nur dort lädt, wo auch die anderen Routen des Pakets funktionieren.
+
+### Capability API 1.879: freie Hände, Griffe, die bei Abstand enden, und eine Budgetuntergrenze
+
+- Eine vergleichende Probe in `combat.contests` kann einen freien Gegenstandsplatz voraussetzen (`freeSlot`). Ist keiner frei, wird die Probe nicht angeboten.
+- Ein Zustand, den eine vergleichende Probe auferlegt, kann enden, sobald sein Träger weiter als eine festgelegte Entfernung vom Gewinner entfernt ist (`onWin.applies[].endsAway`).
+- Ein Begegnungsbudget kann `combat.threat.budget.floor` festlegen, den Anteil des Budgets, den ein Kampf mindestens wert sein soll. Erfundene Gegner werden jeweils um eine Stufe angehoben, um ihn zu erreichen.
+- Die Schlüssel erfordern die Versionsdeklaration. Eine Engine vor 1.879 lehnt einen Regelsatz mit diesen Schlüsseln ab, deshalb gibt ein Regelsatz, der einen davon nutzt, 1.879 an. Keine Berechtigung nötig.
 
 ### Capability API 1.877: eine Serverdatei für Handys
 
