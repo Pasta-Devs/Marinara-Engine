@@ -417,6 +417,7 @@
 }
 
 .mari-editor-band-actions {
+  container: mari-editor-band-actions / inline-size;
   display: flex;
   min-width: 0;
   flex: 1 1 14rem;
@@ -425,12 +426,12 @@
   gap: 0.625rem;
 }
 
-/* Equal buttons in rows of three, or of two where the editor is narrow or the text is large. */
+/* Equal buttons in rows of three. Where a word has no room beside its icon, as on a phone, the icon goes above it. */
 .mari-editor-band-buttons {
   display: grid;
   width: 100%;
   max-width: 24rem;
-  grid-template-columns: repeat(auto-fill, minmax(6.125rem, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
 }
 
@@ -442,6 +443,21 @@
 @media (pointer: coarse) {
   .mari-editor-band-buttons > .mari-chrome-control {
     min-height: 2.75rem;
+  }
+}
+
+@container mari-editor-band-actions (width < 19.375rem) {
+  .mari-editor-band-buttons > .mari-chrome-control {
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem 0.25rem;
+  }
+}
+
+/* Very large text. */
+@container mari-editor-band-actions (width < 13rem) {
+  .mari-editor-band-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

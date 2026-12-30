@@ -245,6 +245,7 @@ for (const kind of ["character", "persona"] as const) {
             top,
             width,
             height,
+            icons: element.querySelectorAll("svg").length,
             cut: label.scrollWidth > label.clientWidth,
             color: getComputedStyle(element).color,
           };
@@ -253,10 +254,13 @@ for (const kind of ["character", "persona"] as const) {
       for (const box of boxes) {
         expect(box.width).toBeCloseTo(boxes[0]!.width, 0);
         expect(box.height).toBeCloseTo(boxes[0]!.height, 0);
+        expect(box.icons).toBe(1);
         expect(box.cut).toBe(false);
       }
-      const perRow = boxes.filter((box) => Math.abs(box.top - boxes[0]!.top) < 1).length;
-      expect([2, 3]).toContain(perRow);
+      const tops = boxes.map((box) => Math.round(box.top));
+      expect(new Set(tops.slice(0, 3)).size, "three in the first row").toBe(1);
+      expect(new Set(tops.slice(3)).size, "three in the second row").toBe(1);
+      expect(tops[3]!).toBeGreaterThan(tops[0]!);
       // Remove looks like the others.
       expect(boxes[5]!.color).toBe(boxes[0]!.color);
       // The crop controls (Full image, Reset, Done) open with Crop.
@@ -525,6 +529,11 @@ test("character picture band is locked while its avatar uploads, as for personas
     // A fieldset is not a form control to Playwright, so its own disabled state is read from the DOM.
     const bandDisabled = () => band.evaluate((element) => (element as HTMLFieldSetElement).disabled);
     expect(await bandDisabled()).toBe(false);
+    // Without a picture there are three buttons, in one row.
+    const buttons = band.locator(".mari-editor-band-actions button").filter({ has: page.locator("svg + span") });
+    await expect(buttons).toHaveText(["Upload", "Generate", "Gallery"]);
+    const tops = await buttons.evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
     await chooseFiles(band.getByRole("button", { name: "Upload avatar", exact: true }), {
       name: "avatar.png",
       mimeType: "image/png",
