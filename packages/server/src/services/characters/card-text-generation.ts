@@ -1,6 +1,6 @@
-// The text the card editors generate with the summary connection, without saving it (#10461): a card's metadata
-// summary, its Conversation profile texts, and the card a wand (card fields, wardrobe items) writes for with the
-// connection it uses (#10605). The route wires a closed request to the abort signal and answers what these return.
+// The text the card editors generate with the summary connection, without saving it (#10461): a card's Conversation
+// profile texts, and the card a wand (card fields, wardrobe items) writes for with the connection it uses (#10605).
+// The route wires a closed request to the abort signal and answers what these return.
 import type { CharacterData } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
@@ -8,11 +8,11 @@ import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
-import {
-  resolveChatSummaryConnection,
-  resolveChatSummaryTemperatureOptions,
-} from "../chat-summary/connection-resolution.js";
+import { resolveChatSummaryConnection } from "../chat-summary/connection-resolution.js";
+import { completeCardGeneration, loggedMessages } from "../generation/card-field-generation.js";
 import { resolveBaseUrl } from "../generation/connection-base-url.js";
+import type { ChatMessage } from "../llm/base-provider.js";
+import { userMessageFromParts } from "../llm/prompt-parts.js";
 import { refuse } from "./card-refusal.js";
 
 /** The summary connection, resolved as the chat summary resolves it. */
@@ -52,88 +52,6 @@ export async function runEditorGeneration(
   return body;
 }
 
-/** What the editor sends with a summary request: its unsaved draft, and whether to log the prompt. */
-export type CharacterSummaryRequest = {
-  debugMode?: boolean;
-  draft?: {
-    name?: string;
-    description?: string;
-    personality?: string;
-    scenario?: string;
-    backstory?: string;
-  };
-};
-
-/** A concise metadata summary of a character card, from the saved card under the editor's draft. */
-export async function generateCharacterSummary(db: DB, id: string, body: CharacterSummaryRequest | undefined) {
-  const storage = createCharactersStorage(db);
-  const connections = createConnectionsStorage(db);
-  const character = await storage.getById(id);
-  if (!character) return refuse(404, "Character not found");
-
-  const data = parseJsonRecord(character.data) as Partial<CharacterData>;
-  const draft = body?.draft;
-  if (typeof draft?.name === "string") data.name = draft.name;
-  if (typeof draft?.description === "string") data.description = draft.description;
-  if (typeof draft?.personality === "string") data.personality = draft.personality;
-  if (typeof draft?.scenario === "string") data.scenario = draft.scenario;
-  const backstory = typeof draft?.backstory === "string" ? draft.backstory : data.extensions?.backstory;
-  const defaultConnection = await connections.getDefault();
-  const resolved = await resolveChatSummaryConnection({
-    chatMetadata: {},
-    defaultConnectionId: defaultConnection?.id,
-    connections,
-    resolveBaseUrl,
-  });
-  if (!resolved.ok) return refuse(400, resolved.error);
-
-  const prompt = [
-    "Write a concise metadata summary for this character card.",
-    "Use one sentence or two short sentences, maximum 500 characters.",
-    "Write in third person and describe the character's identity, role, personality, or central premise.",
-    "Use only facts present in the card. Do not write instructions, dialogue, markdown, labels, or commentary.",
-    "Return the summary text only.",
-    "",
-    `Name: ${typeof data.name === "string" ? data.name : ""}`,
-    `Description: ${typeof data.description === "string" ? data.description : ""}`,
-    `Personality: ${typeof data.personality === "string" ? data.personality : ""}`,
-    `Backstory: ${typeof backstory === "string" ? backstory : ""}`,
-    `Scenario: ${typeof data.scenario === "string" ? data.scenario : ""}`,
-  ].join("\n");
-
-  logDebugOverride(
-    body?.debugMode === true || isDebugAgentsEnabled(),
-    "[debug/characters/%s-summary] prompt:\n%s",
-    id,
-    prompt,
-  );
-  try {
-    const result = await resolved.provider.chatComplete(
-      [
-        { role: "system", content: prompt },
-        { role: "user", content: "Create the card summary." },
-      ],
-      {
-        model: resolved.model,
-        maxTokens: Math.min(resolved.provider.maxTokensOverrideValue ?? 256, 256),
-        temperature: 0.35,
-        enabledParameters: resolveChatSummaryTemperatureOptions(resolved).enabledParameters,
-      },
-    );
-    const summary = (result.content ?? "")
-      .replace(/^```(?:text)?/i, "")
-      .replace(/```$/i, "")
-      .trim()
-      .slice(0, 500)
-      .trim();
-    if (!summary) return refuse(502, "Summary generation returned no text");
-    return { summary };
-  } catch (error) {
-    logger.error(error, "Character summary generation failed");
-    return refuse(502, error instanceof Error ? error.message : "Character summary generation failed");
-  }
-}
-
 /** What the editor sends with a Conversation profile request: the field to write, its draft, and the debug flag. */
 export type ConvoProfileRequest = {
   target?: "aboutMe" | "behavior";
@@ -145,6 +63,10 @@ export type ConvoProfileRequest = {
     scenario?: string;
     backstory?: string;
     appearance?: string;
+    mes_example?: string;
+    convoDisplayName?: string;
+    aboutMe?: string;
+    behavior?: string;
   };
 };
 
@@ -160,13 +82,17 @@ export async function generateConvoProfileText(db: DB, id: string, body: ConvoPr
 
   const data = parseJsonRecord(character.data) as Partial<CharacterData>;
   const draft = body.draft;
-  const cardValue = (key: "name" | "description" | "personality" | "scenario") =>
-    typeof draft?.[key] === "string" ? draft[key] : typeof data[key] === "string" ? data[key] : "";
   const extensions = parseJsonRecord(data.extensions);
-  const backstory = typeof draft?.backstory === "string" ? draft.backstory : extensions.backstory;
-  const appearance = typeof draft?.appearance === "string" ? draft.appearance : extensions.appearance;
+  /** The editor's unsaved text, or what the card stores. */
+  const value = (key: keyof NonNullable<ConvoProfileRequest["draft"]>, stored: unknown) =>
+    typeof draft?.[key] === "string" ? draft[key] : typeof stored === "string" ? stored : "";
+  const profile = {
+    aboutMe: value("aboutMe", extensions.aboutMe),
+    behavior: value("behavior", parseJsonRecord(extensions.convoBehavior).instruction),
+  };
   const target = body.target;
-  const prompt = [
+  const current = profile[target];
+  const instructions = [
     target === "aboutMe"
       ? "Write a short first-person About Me bio for this character's Conversation profile."
       : "Write a concise Conversation behavior directive for this character.",
@@ -175,14 +101,25 @@ export async function generateConvoProfileText(db: DB, id: string, body: ConvoPr
       ? "Use the character's voice. Return the bio text only."
       : "Describe how the character should behave, speak, and respond in Conversation mode. Return the directive text only.",
     "Do not use labels, markdown, explanations, or invented facts.",
-    "",
-    `Name: ${cardValue("name")}`,
-    `Description: ${cardValue("description")}`,
-    `Personality: ${cardValue("personality")}`,
-    `Scenario: ${cardValue("scenario")}`,
-    `Backstory: ${typeof backstory === "string" ? backstory : ""}`,
-    `Appearance: ${typeof appearance === "string" ? appearance : ""}`,
+    ...(current.trim() ? ["Use the current draft as the basis and keep its facts and direction."] : []),
   ].join("\n");
+  const card = [
+    `Name: ${value("name", data.name)}`,
+    `Chat display name: ${value("convoDisplayName", extensions.convoDisplayName)}`,
+    `Description: ${value("description", data.description)}`,
+    `Personality: ${value("personality", data.personality)}`,
+    `Scenario: ${value("scenario", data.scenario)}`,
+    `Backstory: ${value("backstory", extensions.backstory)}`,
+    `Appearance: ${value("appearance", extensions.appearance)}`,
+    `Example dialogue: ${value("mes_example", data.mes_example)}`,
+    target === "aboutMe" ? `Behavior: ${profile.behavior}` : `About me: ${profile.aboutMe}`,
+    ...(current.trim() ? [`Current draft: ${current}`] : []),
+  ].join("\n");
+  const messages: ChatMessage[] = [
+    { role: "system", content: instructions },
+    // On a window that is too small the card is shortened, never the instructions.
+    userMessageFromParts([{ chatText: card }, "", "Write the profile text."]),
+  ];
   const defaultConnection = await connections.getDefault();
   const resolved = await resolveChatSummaryConnection({
     chatMetadata: {},
@@ -196,26 +133,14 @@ export async function generateConvoProfileText(db: DB, id: string, body: ConvoPr
     body?.debugMode === true || isDebugAgentsEnabled(),
     "[debug/characters/%s-convo-profile] prompt:\n%s",
     id,
-    prompt,
+    loggedMessages(messages),
   );
   try {
-    const result = await resolved.provider.chatComplete(
-      [
-        { role: "system", content: prompt },
-        { role: "user", content: "Write the profile text." },
-      ],
-      {
-        model: resolved.model,
-        maxTokens: Math.min(resolved.provider.maxTokensOverrideValue ?? 256, 256),
-        temperature: 0.5,
-        enabledParameters: resolveChatSummaryTemperatureOptions(resolved).enabledParameters,
-      },
-    );
-    const text = (result.content ?? "")
+    // The draft comes back about as long as it is, so the reply needs a card field's room.
+    const reply = await completeCardGeneration({ connection: resolved, messages, maxTokens: 2048, temperature: 0.5 });
+    const text = reply
       .replace(/^```(?:text)?/i, "")
       .replace(/```$/i, "")
-      .trim()
-      .slice(0, 1200)
       .trim();
     if (!text) return refuse(502, "Conversation profile generation returned no text");
     return { text };

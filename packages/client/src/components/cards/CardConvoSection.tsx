@@ -142,7 +142,14 @@ export function CardConvoSection({
                   .mutateAsync({
                     id: characterId,
                     target,
-                    draft,
+                    draft: {
+                      ...draft,
+                      // Left out of the check below: writing Behavior while About me is generated keeps both.
+                      mes_example: stringOrEmpty(data.mes_example),
+                      convoDisplayName: stringOrEmpty(ext.convoDisplayName),
+                      aboutMe: stringOrEmpty(ext.aboutMe),
+                      behavior: stringOrEmpty((ext.convoBehavior as ConvoBehaviorConfig | undefined)?.instruction),
+                    },
                   })
                   .then((result) => {
                     const currentDraft = currentConvoProfileDraftRef.current;

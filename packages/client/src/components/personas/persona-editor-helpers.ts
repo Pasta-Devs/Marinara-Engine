@@ -38,8 +38,8 @@ export function personaSectionStatus(id: string, form: PersonaFormData, localize
         : { text: localizeUi("editor.status.needsName"), tone: "bad" as const };
     case "card":
       return localizeUi("editor.status.ofTotal", {
-        value: filled(form.summary, form.description, form.personality, form.backstory, form.scenario),
-        total: 5,
+        value: filled(form.description, form.personality, form.backstory, form.scenario),
+        total: 4,
       });
     case "appearance":
       return filled(form.appearance)

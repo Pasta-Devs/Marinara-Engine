@@ -449,6 +449,10 @@ export interface CharacterConvoProfileDraft {
   scenario?: string;
   backstory?: string;
   appearance?: string;
+  mes_example?: string;
+  convoDisplayName?: string;
+  aboutMe?: string;
+  behavior?: string;
 }
 
 /** Generates one Conversation profile field from the current character card draft. */

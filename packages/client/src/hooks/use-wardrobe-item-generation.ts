@@ -6,13 +6,23 @@ import type { WardrobeMode } from "@marinara-engine/shared";
 import { api, ApiError } from "../lib/api-client";
 import { toastError } from "../lib/error-text";
 import { useUIStore } from "../stores/ui.store";
+import { useWandResult } from "./use-wand-result";
 
 export type WardrobeItemGenerationTarget = "prose" | "imageTags";
 
 export type WardrobeItemGenerationRequest = {
   target: WardrobeItemGenerationTarget;
   item: { name: string; mode: WardrobeMode; description: string; prose: string; imageTags: string };
-  card: { name: string; description: string; appearance: string; imageAppearance: string };
+  card: {
+    name: string;
+    description: string;
+    appearance: string;
+    imageAppearance: string;
+    personality: string;
+    backstory: string;
+    scenario: string;
+  };
+  otherItems: { name: string; mode: WardrobeMode; description: string }[];
 };
 
 /** What came back; a key the model left out is missing, and the item keeps its own value there. */
@@ -25,6 +35,7 @@ export type WardrobeItemGenerationResult = { name?: string; description?: string
  */
 export function useWardrobeItemGeneration(kind: "character" | "persona", id: string | null) {
   const { t } = useTranslation();
+  const finish = useWandResult();
   const identity = `${kind}:${id}`;
   const latestIdentity = useRef(identity);
   useLayoutEffect(() => {
@@ -71,11 +82,7 @@ export function useWardrobeItemGeneration(kind: "character" | "persona", id: str
     try {
       const result = await mutation.mutateAsync({ request, controller });
       if (!stillHere()) return;
-      if (!apply(result)) {
-        toast.info(t("ui.cardFields.draftChanged"));
-        return;
-      }
-      toast.success(t("ui.cardFields.generated", { field: label }));
+      finish(label, () => apply(result));
     } catch (error) {
       if (!stillHere()) return;
       const code = error instanceof ApiError ? (error.payload as { code?: unknown } | undefined)?.code : undefined;

@@ -4,7 +4,7 @@
  * The app reads the list all or nothing: one malformed alternative hides every one, so every write is checked whole.
  */
 import {
-  CARD_FIELD_KEYS,
+  CARD_FIELD_ALTERNATIVE_KEYS,
   cardFieldAlternativeSchema,
   cardFieldAlternativesSchema,
   type CardFieldAlternative,
@@ -43,7 +43,7 @@ export function parseCardFieldAlternatives(value: unknown, what: string): CardFi
   const parsed = cardFieldAlternativesSchema.safeParse(value);
   if (parsed.success) return parsed.data;
   throw new Error(
-    `${what} not saved: the app would show no alternatives at all, because the list is invalid (${firstIssue(parsed.error)}). Each alternative needs an id, a field (${CARD_FIELD_KEYS.join(", ")}), a value and a chatIds list, and a field can have only one alternative per chat. To change single alternatives, use character.alternatives.update.`,
+    `${what} not saved: the app would show no alternatives at all, because the list is invalid (${firstIssue(parsed.error)}). Each alternative needs an id, a field (${CARD_FIELD_ALTERNATIVE_KEYS.join(", ")}), a value and a chatIds list, and a field can have only one alternative per chat. To change single alternatives, use character.alternatives.update.`,
   );
 }
 
@@ -86,7 +86,7 @@ export function describeCardFieldAlternatives(data: Row, chats: Chat[], options:
   return {
     alternatives: parsed.success ? parsed.data : [],
     count: parsed.success ? parsed.data.length : 0,
-    fields: CARD_FIELD_KEYS,
+    fields: CARD_FIELD_ALTERNATIVE_KEYS,
     chats,
     ...(parsed.success
       ? {}

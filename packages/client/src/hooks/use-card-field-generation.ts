@@ -2,10 +2,16 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import type { CardFieldGenerationDraft, CardFieldGenerationKey, CardFieldKey } from "@marinara-engine/shared";
+import type {
+  CardFieldGenerationContext,
+  CardFieldGenerationDraft,
+  CardFieldGenerationKey,
+  CardFieldKey,
+} from "@marinara-engine/shared";
 import { api, ApiError } from "../lib/api-client";
 import { toastError } from "../lib/error-text";
 import { useUIStore } from "../stores/ui.store";
+import { useWandResult } from "./use-wand-result";
 
 /** Display names for card fields, shared by the editors and the Chat Settings alternative picker. */
 export function useCardFieldLabels(): Record<CardFieldGenerationKey, string> {
@@ -33,6 +39,7 @@ export function useCardFieldGeneration<Field extends CardFieldGenerationKey = Ca
 ) {
   const { t } = useTranslation();
   const labels = useCardFieldLabels();
+  const finish = useWandResult();
   const identity = `${kind}:${id}`;
   const latest = useRef({ identity, card, onApply });
   useLayoutEffect(() => {
@@ -45,15 +52,17 @@ export function useCardFieldGeneration<Field extends CardFieldGenerationKey = Ca
     mutationFn: ({
       field,
       draft,
+      context,
       controller,
     }: {
       field: Field;
       draft: CardFieldGenerationDraft;
+      context: CardFieldGenerationContext;
       controller: AbortController;
     }) =>
       api.post<{ text: string }>(
         `/characters/${kind === "persona" ? "personas/" : ""}${encodeURIComponent(id!)}/card-field/generate`,
-        { field, card: draft, debugMode: useUIStore.getState().debugMode },
+        { field, card: draft, ...context, debugMode: useUIStore.getState().debugMode },
         { signal: controller.signal },
       ),
   });
@@ -66,7 +75,7 @@ export function useCardFieldGeneration<Field extends CardFieldGenerationKey = Ca
     };
   }, [identity]);
 
-  const generate = async (field: Field) => {
+  const generate = async (field: Field, context: CardFieldGenerationContext = {}, label = labels[field]) => {
     if (!id || (active.current?.identity === identity && !active.current.controller.signal.aborted)) return;
     active.current?.controller.abort();
     const controller = new AbortController();
@@ -84,14 +93,13 @@ export function useCardFieldGeneration<Field extends CardFieldGenerationKey = Ca
       );
     };
     try {
-      const result = await mutation.mutateAsync({ field, draft, controller });
+      const result = await mutation.mutateAsync({ field, draft, context, controller });
       if (!stillHere()) return;
-      if (latest.current.card[field] !== snapshot) {
-        toast.info(t("ui.cardFields.draftChanged"));
-        return;
-      }
-      latest.current.onApply(field, result.text);
-      toast.success(t("ui.cardFields.generated", { field: labels[field] }));
+      finish(label, () => {
+        if (latest.current.card[field] !== snapshot) return false;
+        latest.current.onApply(field, result.text);
+        return true;
+      });
     } catch (error) {
       if (!stillHere()) return;
       const code = error instanceof ApiError ? (error.payload as { code?: unknown } | undefined)?.code : undefined;

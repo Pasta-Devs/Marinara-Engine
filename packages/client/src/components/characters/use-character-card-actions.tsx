@@ -986,7 +986,7 @@ export function useCharacterCardActions({
 
   const sectionHelp: Partial<Record<TabId, string>> = {
     metadata: localizeUi("editor.help.character.basics"),
-    card: localizeUi("editor.help.character.story"),
+    card: localizeUi("editor.help.character.storyFields"),
     images: localizeUi("ui.cards.imagesTab.subtitle"),
     greetings: localizeUi(CHARACTER_DIALOGUE_HELP, { skipInterpolation: true }),
     onboarding: localizeUi("ui.characters.onboarding.tabHelp"),
@@ -1039,14 +1039,8 @@ export function useCharacterCardActions({
           : { text: localizeUi("editor.status.needsName"), tone: "bad" as const };
       case "card":
         return localizeUi("editor.status.ofTotal", {
-          value: filled(
-            formData.summary,
-            formData.description,
-            formData.personality,
-            extensions.backstory,
-            formData.scenario,
-          ),
-          total: 5,
+          value: filled(formData.description, formData.personality, extensions.backstory, formData.scenario),
+          total: 4,
         });
       case "appearance":
         return filled(extensions.appearance)

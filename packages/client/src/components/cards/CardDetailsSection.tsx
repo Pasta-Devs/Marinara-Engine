@@ -8,6 +8,7 @@ import { MariFieldReview } from "../characters/MariFieldReview";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { MacroTextarea } from "../ui/MacroTextarea";
+import { CardSummary } from "./CardSummary";
 import { extensionsOf } from "./card-editor-fields";
 
 /** The strings that name the library; the section is the same for both. */
@@ -42,7 +43,7 @@ function Reviewed({ id, children }: { id: string | null; children: ReactNode }) 
 }
 
 /**
- * The card's id, version and creator notes, beside its version history, for either library. Characters add
+ * The card's id, version, summary and creator notes, beside its version history, for either library. Characters add
  * "Split description". The history panel comes from the editor: each library stores versions in its own shape.
  */
 export function CardDetailsSection({
@@ -139,6 +140,12 @@ export function CardDetailsSection({
             )}
           </div>
         </div>
+        <CardSummary
+          library={library}
+          cardId={cardId}
+          data={data}
+          onChange={(value) => updateField("summary", value)}
+        />
         <div className="mari-editor-card" data-mari-field={notesField ?? undefined}>
           <span className="mari-editor-label inline-flex items-center gap-1">
             {localizeUi(copy.creatorNotes)} <HelpTooltip text={localizeUi(copy.creatorNotesHelp)} />
