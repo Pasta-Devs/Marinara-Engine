@@ -26,6 +26,7 @@ import {
   parsed,
   refused,
 } from "../../fixtures/ruleset-harness.js";
+import { runNamedCases } from "../../fixtures/named-cases.js";
 
 const gear = (name: string, category: string) =>
   ({ name, quantity: 1, worn: true, item: { category, slots: { hands: 1 } } }) as unknown as RulesetSheetItem;
@@ -109,38 +110,60 @@ const take = (definition: RulesetDefinition, state: RulesetEncounterState, id: s
 
 const definition = parsed(document());
 
-// ── A free hand ──
-assert.ok(offered(definition, fight(definition, [sword]), "grapple"), "a sword leaves a hand free");
-assert.equal(offered(definition, fight(definition, [sword, shield]), "grapple"), undefined);
-// Shoving needs no free hand.
-assert.ok(offered(definition, fight(definition, [sword, shield]), "shove_away"));
-// Without the key, the grapple is offered as before.
-const plain = parsed(document((doc) => delete doc.combat.contests.find((one: any) => one.id === "grapple").freeSlot));
-assert.ok(offered(plain, fight(plain, [sword, shield]), "grapple"));
-
-// ── Pushed apart ──
-let state = take(definition, fight(definition, [sword]), "grapple", [18, 2]);
-assert.ok(rulesetCombatConditions(definition, rulesetCombatant(state, "foe")!).includes("grappled"));
-// Next turn, a shove pushes the foe 5 ft farther: 10 ft apart, past the grapple's 5.
-for (const actorId of ["hero", "foe"])
-  state = applyRulesetCombatChoice(
-    definition,
-    state,
-    { actorId, optionId: "end-turn", targetIds: [] } as never,
-    roller,
-  ).state;
-assert.equal(state.order[state.turn], "hero");
-state = take(definition, state, "shove_away", [18, 2]);
-assert.equal(rulesetCombatant(state, "foe")!.x, 3);
-assert.ok(!rulesetCombatConditions(definition, rulesetCombatant(state, "foe")!).includes("grappled"));
-
-// ── Schema and gate ──
-refused(
-  document((doc) => (doc.combat.contests.find((one: any) => one.id === "grapple").freeSlot = { slot: "paws" })),
-  /Unknown item slot "paws"/,
-);
-const gate = /"freeSlot".*"endsAway".*1\.879/;
-assert.match(getCapabilityPackageInstallIssue(manifest(878) as never, document()) ?? "", gate);
-assert.equal(getCapabilityPackageInstallIssue(manifest(879) as never, document()), null);
+await runNamedCases([
+  {
+    name: "a grapple needs a free hand; a shove does not",
+    run: () => {
+      assert.ok(offered(definition, fight(definition, [sword]), "grapple"), "a sword leaves a hand free");
+      assert.equal(offered(definition, fight(definition, [sword, shield]), "grapple"), undefined);
+      // Shoving needs no free hand.
+      assert.ok(offered(definition, fight(definition, [sword, shield]), "shove_away"));
+      // Without the key, the grapple is offered as before.
+      const plain = parsed(
+        document((doc) => delete doc.combat.contests.find((one: any) => one.id === "grapple").freeSlot),
+      );
+      assert.ok(offered(plain, fight(plain, [sword, shield]), "grapple"));
+    },
+  },
+  {
+    name: "a grapple ends when a shove pushes the two apart",
+    run: () => {
+      let state = take(definition, fight(definition, [sword]), "grapple", [18, 2]);
+      assert.ok(rulesetCombatConditions(definition, rulesetCombatant(state, "foe")!).includes("grappled"));
+      // Next turn, a shove pushes the foe 5 ft farther: 10 ft apart, past the grapple's 5.
+      for (const actorId of ["hero", "foe"])
+        state = applyRulesetCombatChoice(
+          definition,
+          state,
+          { actorId, optionId: "end-turn", targetIds: [] } as never,
+          roller,
+        ).state;
+      assert.equal(state.order[state.turn], "hero");
+      state = take(definition, state, "shove_away", [18, 2]);
+      assert.equal(rulesetCombatant(state, "foe")!.x, 3);
+      assert.ok(!rulesetCombatConditions(definition, rulesetCombatant(state, "foe")!).includes("grappled"));
+    },
+  },
+  {
+    name: "an unknown slot is refused and an older Engine refuses the keys",
+    run: () => {
+      refused(
+        document((doc) => (doc.combat.contests.find((one: any) => one.id === "grapple").freeSlot = { slot: "paws" })),
+        /Unknown item slot "paws"/,
+      );
+      // The one who tried is the condition's source too, so distance can't end it there.
+      refused(
+        document((doc) => {
+          const grapple = doc.combat.contests.find((one: any) => one.id === "grapple");
+          grapple.onCriticalLoss = { appliesToActor: [{ condition: "prone", endsAway: { beyond: 5 } }] };
+        }),
+        /endsAway|Unrecognized/,
+      );
+      const gate = /"freeSlot".*"endsAway".*1\.879/;
+      assert.match(getCapabilityPackageInstallIssue(manifest(878) as never, document()) ?? "", gate);
+      assert.equal(getCapabilityPackageInstallIssue(manifest(879) as never, document()), null);
+    },
+  },
+]);
 
 console.log("A grapple needs a free hand and ends when the two are pushed apart.");

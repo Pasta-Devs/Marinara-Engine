@@ -145,7 +145,8 @@ export function rulesetBudgetedTiers(
     const was = tiers[pick];
     tiers[pick] = scale[rung(was) + 1]!.id;
     const now = rulesetFightWorth(definition, tiers, members, times);
-    if (now <= allowed && now > after) after = now;
+    // One of equal worth is a step too (the rung still climbs), so a later, dearer rung is reached.
+    if (now <= allowed && now >= after) after = now;
     else {
       tiers[pick] = was;
       full.add(pick);

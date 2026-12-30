@@ -16368,7 +16368,11 @@ const combatContestBaseSchema = z
      *  1.862): the one who tried to trip somebody falls instead. A plain failure does nothing. */
     onCriticalLoss: z
       .object({
-        appliesToActor: z.array(contestAppliesSchema).min(1).max(8).optional(),
+        appliesToActor: z
+          .array(contestAppliesSchema.omit({ endsAway: true }))
+          .min(1)
+          .max(8)
+          .optional(),
         /** The target's dying goes up by this much (Capability API 1.876), where dying is a value: first
          *  aid botched on the dying. Only on a contest with `targetDying`. */
         raisesDying: z.number().int().min(1).max(10).optional(),
