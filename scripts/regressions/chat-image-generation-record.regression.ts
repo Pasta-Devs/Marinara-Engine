@@ -406,6 +406,16 @@ try {
   const messageBeforeRewrite = await chats.getMessage(message.id);
   const rewritten = await app.inject({ method: "POST", url: `${regenerateUrl}/prompt`, payload: guidedDraft });
   assert.equal(rewritten.statusCode, 200, rewritten.body);
+  // A long draft reaches the prompt model whole; only one that this model has no room for is refused.
+  const longDraft = { ...guidedDraft, prompt: `${"lit throne room, tall windows, ".repeat(1_000)}DRAFT_END` };
+  const longRewrite = await app.inject({ method: "POST", url: `${regenerateUrl}/prompt`, payload: longDraft });
+  assert.equal(longRewrite.statusCode, 200, longRewrite.body);
+  assert.equal(JSON.parse(promptModelRequests.pop()?.messages?.at(-1)?.content ?? "{}").prompt, longDraft.prompt);
+  await connections.update(promptModel.id, { maxContext: 8_192 });
+  const noRoom = await app.inject({ method: "POST", url: `${regenerateUrl}/prompt`, payload: longDraft });
+  assert.equal(noRoom.statusCode, 400, noRoom.body);
+  assert.match(noRoom.json().error, /too long for AI rewriting/);
+  await connections.update(promptModel.id, { maxContext: null });
   const expectedRewrite = {
     prompt: "1girl, 1boy, throne room, dusk",
     negativePrompt: "lowres, oversaturated",

@@ -45,6 +45,8 @@ type Scenario = "happy" | "setup" | "repair" | "truncated" | "garbage" | "empty-
 let scenario: Scenario = "happy";
 let upstreamBodies: Array<Record<string, unknown>> = [];
 
+// Longer than a page, so the repair turn shows whether the model sees its whole answer again.
+const proseReply = `${"in prose about a quiet colony. ".repeat(300)}REPLY_END`;
 const VALID_BRIEF = JSON.stringify({ version: 1, theme: "sci-fi-colony", settlementName: "Meridian Base" });
 
 const mockProvider = await startFakeProvider(async (_request, response, raw) => {
@@ -73,7 +75,7 @@ const mockProvider = await startFakeProvider(async (_request, response, raw) => 
       }),
     );
   if (scenario === "repair")
-    return attempt === 1 ? respond("Sure! Here is your world, in prose.") : respond(VALID_BRIEF);
+    return attempt === 1 ? respond(`Sure! Here is your world, ${proseReply}`) : respond(VALID_BRIEF);
   if (scenario === "truncated") return respond('{"version":1,"theme":"sci-fi', "length");
   if (scenario === "empty-then-stream") {
     // Buffered path: empty content stamped finish_reason "length" — the exact
@@ -363,8 +365,8 @@ try {
     assert.equal(upstreamBodies.length, 2, "exactly one corrective re-ask");
     const retryMessages = upstreamBodies[1]?.messages as Array<{ role: string; content: string }>;
     assert.ok(
-      retryMessages.some((m) => m.role === "assistant" && m.content.includes("in prose")),
-      "the retry shows the model its own bad output",
+      retryMessages.some((m) => m.role === "assistant" && m.content.endsWith(proseReply)),
+      "the retry shows the model its whole bad output",
     );
     assert.ok(
       retryMessages.some((m) => m.role === "user" && m.content.includes("corrected JSON")),

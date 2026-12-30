@@ -5,7 +5,6 @@ import type { GameActiveState } from "../types/game.js";
 import type { SceneSpotifyTrackCandidate } from "../types/sidecar.js";
 
 export const SCENE_ANALYSIS_NARRATION_MAX_CHARS = 50_000;
-export const SIDECAR_SCENE_ANALYSIS_NARRATION_BUDGET_CHARS = 16_000;
 
 const gameActiveStateSchema = z.enum(["exploration", "dialogue", "combat", "travel_rest"]);
 

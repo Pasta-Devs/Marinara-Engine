@@ -44,6 +44,8 @@ await runNamedCases([
       );
       assert.match(user, /2\. Houndoom uses Crunch against Xerneas: it MISSES/);
       assert.match(user, /Setting: Monster tamers/);
+      const setting = `${"Old stone arenas. ".repeat(60)}SETTING_END`;
+      assert.ok(buildCombatNarrationPrompt([miss], { setting }).messages[1]!.content.includes(`Setting: ${setting}`));
     },
   },
   {

@@ -85,7 +85,7 @@ export function marinaraLegacyTemperamentPrompt(
       const library = descriptions.get(normalizeCharacterLookupName(card.name));
       const parts = [
         `## ${card.name}`,
-        library ? `Description: ${library.slice(0, 4000)}` : null,
+        library ? `Description: ${library}` : null,
         typeof card.shortDescription === "string" && card.shortDescription
           ? `In this game: ${card.shortDescription}`
           : null,

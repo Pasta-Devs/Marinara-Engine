@@ -1,21 +1,18 @@
 // Who an NPC is, read from the story, for a portrait asked for before anything described them (#10307). The
 // Character Tracker is optional in a game, and with it off a name-only portrait request has nothing else to draw
 // from or to save to the Journal.
-import { normalizeCharacterLookupName, sliceTextToLength } from "@marinara-engine/shared";
+import { normalizeCharacterLookupName } from "@marinara-engine/shared";
 import type { ChatMessage } from "../llm/base-provider.js";
+import { userMessageWithTexts } from "../generation/prompt-texts.js";
 import { parseGameJsonish } from "./jsonish.js";
 
 export type NpcStoryProfile = { description: string; gender: string | null; pronouns: string | null };
-
-/** The most recent part of the transcript the profiles are read from. */
-export const NPC_STORY_PROFILE_TRANSCRIPT_CHARS = 16_000;
 
 export function buildNpcStoryProfileMessages(args: {
   names: string[];
   transcript: string;
   setting?: string | null;
 }): ChatMessage[] {
-  const transcript = sliceTextToLength(args.transcript, NPC_STORY_PROFILE_TRANSCRIPT_CHARS, true);
   const system = [
     "You keep the NPC journal of a roleplaying game.",
     "For each NPC named below, write who they are as the story so far shows them: what they are (species, kind or role) and how they look, in one or two sentences, then their manner if the story shows it.",
@@ -25,13 +22,13 @@ export function buildNpcStoryProfileMessages(args: {
   const user = [
     args.setting?.trim() ? `<setting>\n${args.setting.trim()}\n</setting>` : "",
     `<npcs>\n${args.names.map((name) => `- ${name}`).join("\n")}\n</npcs>`,
-    `<transcript>\n${transcript}\n</transcript>`,
+    `<transcript>\n${args.transcript}\n</transcript>`,
   ]
     .filter(Boolean)
     .join("\n\n");
   return [
     { role: "system", content: system },
-    { role: "user", content: user },
+    userMessageWithTexts(user, [{ text: args.transcript, keepEnd: true }, args.setting?.trim()]),
   ];
 }
 
