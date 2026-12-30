@@ -129,6 +129,7 @@ export type ConnectionTransferRow = {
   service?: unknown;
   imageEndpointId?: unknown;
   imagePromptInstructions?: unknown;
+  imageReferenceConnectionId?: unknown;
   imageGenerationQuality?: unknown;
   imageTransparency?: unknown;
   comfyuiWorkflow?: unknown;
@@ -187,6 +188,7 @@ export type SafeConnectionExport = {
   audioGenerationFormat: "binary" | "chat_completions";
   imageEndpointId: string | null;
   imagePromptInstructions: string | null;
+  imageReferenceConnectionId: string | null;
   imageGenerationQuality: ImageGenerationQuality;
   imageTransparency: "supported" | "unsupported" | null;
   comfyuiWorkflow: string | null;
@@ -341,6 +343,7 @@ export function normalizeImportedConnectionEntry(value: unknown): ConnectionImpo
       imageService,
       imageEndpointId: asNullableString(value.imageEndpointId),
       imagePromptInstructions: normalizeImagePromptInstructions(value.imagePromptInstructions),
+      imageReferenceConnectionId: null,
       imageGenerationQuality: resolveOpenAIImageQuality(value.imageGenerationQuality, stringOrEmpty(value.model)),
       imageTransparency: asImageTransparency(value.imageTransparency),
       videoGenerationSource: provider === "video_generation" ? asNullableString(value.videoGenerationSource) : null,
@@ -464,6 +467,7 @@ function serializeConnectionForExport(connection: ConnectionTransferRow): SafeCo
         : "binary",
     imageEndpointId: asNullableString(connection.imageEndpointId),
     imagePromptInstructions: normalizeImagePromptInstructions(connection.imagePromptInstructions),
+    imageReferenceConnectionId: asNullableString(connection.imageReferenceConnectionId),
     imageGenerationQuality: resolveOpenAIImageQuality(
       connection.imageGenerationQuality,
       stringOrEmpty(connection.model),

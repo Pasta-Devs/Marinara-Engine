@@ -35,7 +35,7 @@ const { DEFAULT_NOVELAI_DEFAULTS } =
   await import("../../../packages/shared/src/constants/image-generation-defaults.js");
 const { getSharp } = await import("../../../packages/server/src/services/image/sharp-runtime.js");
 const { characterDataSchema } = await import("../../../packages/shared/dist/index.js");
-const { resolveImageConnectionFallback } =
+const { resolveImageConnectionFallback, resolveReferenceImageConnection } =
   await import("../../../packages/server/src/services/generation/media-connection-fallback.js");
 const { imageConnectionTakesReferencePicture } =
   await import("../../../packages/server/src/services/image/image-generation.js");
@@ -45,7 +45,7 @@ const png = await sharp({ create: { width: 8, height: 8, channels: 3, background
   .png()
   .toBuffer();
 
-const requests: Array<{ prompt: string; size: unknown; url: string; pictures: number }> = [];
+const requests: Array<{ prompt: string; size: unknown; url: string; pictures: number; steps?: unknown }> = [];
 // The fake Prompt Model: what it was asked and what it answers.
 const writerRequests: Array<{ system: string; user: string }> = [];
 let writerOutput = "";
@@ -78,9 +78,10 @@ const provider = createServer(async (request, response) => {
     prompt: String(body.prompt ?? ""),
     size: body.size,
     url: request.url ?? "",
-    pictures: Array.isArray(body.images) ? body.images.length : body.image ? 1 : 0,
+    pictures: (body.images ?? body.init_images ?? (body.image ? [body.image] : [])).length,
+    steps: body.steps,
   });
-  response.end(JSON.stringify({ data: [{ b64_json: png.toString("base64") }] }));
+  response.end(JSON.stringify({ data: [{ b64_json: png.toString("base64") }], images: [png.toString("base64")] }));
 });
 await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
 const address = provider.address();
@@ -726,6 +727,112 @@ try {
   await chats.patchMetadata(referenceChat.id, { imageGenConnectionId: editsImage.id });
   const nobodyPicked = await generate(referenceChat.id, { kind: "picture", prompt: "A quiet lake" });
   assert.equal(nobodyPicked.json().usesReferences, false, "nobody picked, nothing to attach");
+
+  // An image connection can name another one for its pictures with references (#12129). That one then draws them with
+  // its own model, settings and Style Profile, and the Gallery names it; pictures without a reference stay put.
+  const second = await connections.create({
+    name: "Takes the references",
+    provider: "image_generation",
+    baseUrl: `http://127.0.0.1:${address.port}/second`,
+    model: "redraws-pictures",
+    imageService: "automatic1111",
+    imageGenerationSource: "automatic1111",
+    imageReferenceConnectionId: editsImage.id,
+  });
+  assert.ok(second);
+  await connections.updateDefaultParameters(second.id, {
+    imageGeneration: {
+      version: 1,
+      service: "automatic1111",
+      seed: -1,
+      styleProfileId: "cinematic",
+      automatic1111: { steps: 7 },
+    },
+  });
+  const handOver = (imageReferenceConnectionId: string | null) =>
+    connections.update(image.id, { imageReferenceConnectionId });
+  await handOver(second.id);
+  await chats.patchMetadata(referenceChat.id, { imageGenConnectionId: image.id });
+  const secondStyle = /Cinematic key art/u;
+  const drawnBy = async (payload: Record<string, unknown>) => {
+    const drawn = await generate(referenceChat.id, {
+      kind: "picture",
+      queueImageGenerationRequests: false,
+      ...payload,
+    });
+    assert.equal(drawn.statusCode, 200, drawn.body);
+    const row = (await createGalleryStorage(db).getById(drawn.json().id, referenceChat.id))!;
+    return {
+      row,
+      request: requests.at(-1)!,
+      connectionId: parseChatImageGenerationRecord(row.generation)?.connectionId,
+      usesReferences: drawn.json().usesReferences,
+    };
+  };
+  const wave = { prompt: "Avi waves", characterIds: [avi.id] };
+  const handedOver = await drawnBy(wave);
+  const redraw = "/second/sdapi/v1/img2img";
+  assert.equal(handedOver.request.url, redraw, "the second connection draws, not the one it names itself");
+  assert.deepEqual([handedOver.request.pictures, handedOver.request.steps], [1, 7], "with its own settings");
+  assert.match(handedOver.request.prompt, secondStyle, "in its own Style Profile");
+  assert.equal(handedOver.usesReferences, true);
+  assert.deepEqual([handedOver.row.model, handedOver.connectionId], [second.model, second.id], "the Gallery names it");
+  const handedOverPreview = await generate(referenceChat.id, { kind: "picture", ...wave, previewOnly: true });
+  assert.match(handedOverPreview.json().items[0].prompt, secondStyle, "the review shows that connection's prompt");
+  await chats.patchMetadata(referenceChat.id, { imageStyleProfileId: "anime" });
+  const chatStyled = (await drawnBy(wave)).request.prompt;
+  assert.match(chatStyled, /anime/iu, "the chat's Style Profile still wins");
+  assert.doesNotMatch(chatStyled, secondStyle);
+  await chats.patchMetadata(referenceChat.id, { imageStyleProfileId: null });
+
+  const lake = await drawnBy({ prompt: "A quiet lake" });
+  assert.equal(lake.request.url, "/v1/images/generations", "a picture of nobody stays on the first connection");
+  assert.doesNotMatch(lake.request.prompt, secondStyle);
+  assert.deepEqual([lake.row.model, lake.connectionId], [image.model, image.id]);
+
+  // Regenerate follows the picture's record, whatever the first connection says by then.
+  await handOver(null);
+  const again = await app.inject({
+    method: "POST",
+    url: `/gallery/${referenceChat.id}/images/${handedOver.row.id}/regenerate`,
+    payload: { prompt: handedOver.request.prompt },
+  });
+  assert.equal(again.statusCode, 200, again.body);
+  assert.equal(requests.at(-1)!.url, redraw);
+
+  // Nothing set, a connection without reference support, one that makes no pictures, itself: all as before.
+  const textOnly = await connections.create({
+    name: "Text only",
+    provider: "image_generation",
+    baseUrl: `http://127.0.0.1:${address.port}/text-only/v1`,
+    model: "dall-e-3",
+    imageService: "openai",
+    imageGenerationSource: "openai",
+    apiKey: "fixture",
+  });
+  assert.ok(textOnly);
+  for (const [label, target] of [
+    ["nothing set", null],
+    ["a target without reference support", textOnly.id],
+    ["a target that makes no pictures", promptModel.id],
+    ["itself", image.id],
+  ] as const) {
+    await handOver(target);
+    const kept = await drawnBy(wave);
+    assert.equal(kept.request.url, "/v1/images/generations", label);
+    assert.equal(kept.request.pictures, 0, label);
+    assert.equal(kept.connectionId, image.id, label);
+  }
+  // Deleting the second connection clears the field; a copy keeps it.
+  await handOver(second.id);
+  assert.equal((await connections.duplicate(image.id))?.imageReferenceConnectionId, second.id);
+  await connections.remove(second.id);
+  const cleared = await connections.getById(image.id);
+  assert.equal(cleared?.imageReferenceConnectionId, null);
+  assert.equal((await drawnBy(wave)).connectionId, image.id);
+  const gone = { ...cleared!, imageReferenceConnectionId: second.id };
+  assert.equal(await resolveReferenceImageConnection(connections, gone), gone, "a target that is gone changes nothing");
+  await chats.patchMetadata(referenceChat.id, { imageGenConnectionId: editsImage.id });
 
   // A fallback that made the picture counts only if its own request takes references: a Pollinations-source connection
   // with a GPT Image model name sends none, though the model name alone would read as OpenAI. (Pollinations calls a

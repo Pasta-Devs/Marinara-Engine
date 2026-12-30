@@ -270,15 +270,32 @@ export function AvatarGenerationModal({
     promptOverrides,
   });
 
+  /** The pictures ticked to go along, or undefined when none are. */
+  const readReferenceImages = async () => {
+    const referenceUrls = [
+      isCharacterSheet && useNeutralFullBodyReference && neutralFullBodyReferenceUrl,
+      // A background shows the place, not the character, so it sends no likeness.
+      !isBackground && likeness.avatarTicked && defaultAvatarUrl,
+      likeness.sheetTicked && offeredSheet?.url,
+    ].filter((url): url is string => typeof url === "string" && url.length > 0);
+    return referenceUrls.length
+      ? Promise.all(
+          referenceUrls.map((url) =>
+            imageUrlToDataUrl(url, localizeUi("ui.ui.avatargenerationmodal.referenceImageReadFailed")),
+          ),
+        )
+      : undefined;
+  };
+
   /** Build the prompt from the fields as it would be sent, and open it for editing. */
   const openFullPrompt = async () => {
     if (!effectiveConnectionId || fullPromptLoading) return;
     setFullPromptLoading(true);
     try {
-      // Reference pictures don't change the words, so the preview is built without them.
+      // Another connection may draw a request with reference pictures, in its own style, so the preview gets them too.
       const preview = await api.post<{ items: ImagePromptReviewItem[] }>(
         "/characters/avatar-generation/preview",
-        buildPayload(undefined, undefined, { forPreview: true }),
+        buildPayload(await readReferenceImages(), undefined, { forPreview: true }),
       );
       const item = preview.items[0];
       if (!item) throw new Error();
@@ -298,19 +315,7 @@ export function AvatarGenerationModal({
     sheetCells.reset();
     try {
       let promptOverrides: ImagePromptOverride[] | undefined;
-      const referenceUrls = [
-        isCharacterSheet && useNeutralFullBodyReference && neutralFullBodyReferenceUrl,
-        // A background shows the place, not the character, so it sends no likeness.
-        !isBackground && likeness.avatarTicked && defaultAvatarUrl,
-        likeness.sheetTicked && offeredSheet?.url,
-      ].filter((url): url is string => typeof url === "string" && url.length > 0);
-      const referenceImages = referenceUrls.length
-        ? await Promise.all(
-            referenceUrls.map((url) =>
-              imageUrlToDataUrl(url, localizeUi("ui.ui.avatargenerationmodal.referenceImageReadFailed")),
-            ),
-          )
-        : undefined;
+      const referenceImages = await readReferenceImages();
       const payload = buildPayload(referenceImages);
       if (fullPrompt) {
         // The user wrote the prompt themselves, so it goes as written, with no second review.

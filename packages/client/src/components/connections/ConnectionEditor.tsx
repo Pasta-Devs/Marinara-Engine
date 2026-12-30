@@ -578,6 +578,7 @@ export function ConnectionEditor({
   const [localImageService, setLocalImageService] = useState<string | null>(null);
   const [localImageEndpointId, setLocalImageEndpointId] = useState("");
   const [localImagePromptInstructions, setLocalImagePromptInstructions] = useState("");
+  const [localImageReferenceConnectionId, setLocalImageReferenceConnectionId] = useState("");
   const [localImageGenerationQuality, setLocalImageGenerationQuality] = useState<ImageGenerationQuality>("auto");
   const [localVideoGenerationSource, setLocalVideoGenerationSource] = useState("");
   const [localVideoService, setLocalVideoService] = useState<string | null>(null);
@@ -776,6 +777,7 @@ export function ConnectionEditor({
     setLocalImageService(imageService);
     setLocalImageEndpointId((c.imageEndpointId as string) ?? "");
     setLocalImagePromptInstructions((c.imagePromptInstructions as string) ?? "");
+    setLocalImageReferenceConnectionId((c.imageReferenceConnectionId as string) ?? "");
     setLocalImageGenerationQuality(resolveOpenAIImageQuality(c.imageGenerationQuality, model));
     setLocalVideoGenerationSource(videoProviderSource);
     setLocalVideoService(videoDefaultsService);
@@ -1208,6 +1210,7 @@ export function ConnectionEditor({
       imageEndpointId:
         isImageProvider && selectedImageService === "runpod_comfyui" ? localImageEndpointId || null : null,
       imagePromptInstructions: isImageProvider ? normalizeImagePromptInstructions(localImagePromptInstructions) : null,
+      imageReferenceConnectionId: isImageProvider ? localImageReferenceConnectionId || null : null,
       videoPromptInstructions: isVideoProvider ? normalizeVideoPromptInstructions(localVideoPromptInstructions) : null,
       imageGenerationQuality: isImageProvider ? effectiveImageGenerationQuality : "auto",
       imageTransparency: isImageProvider ? localImageTransparency || null : null,
@@ -1429,6 +1432,7 @@ export function ConnectionEditor({
     localImageService,
     localImageEndpointId,
     localImagePromptInstructions,
+    localImageReferenceConnectionId,
     localVideoPromptInstructions,
     effectiveImageGenerationQuality,
     localMaxTokensOverride,
@@ -1612,6 +1616,7 @@ export function ConnectionEditor({
       imageEndpointId:
         isImageProvider && selectedImageService === "runpod_comfyui" ? localImageEndpointId || null : null,
       imagePromptInstructions: isImageProvider ? normalizeImagePromptInstructions(localImagePromptInstructions) : null,
+      imageReferenceConnectionId: isImageProvider ? localImageReferenceConnectionId || null : null,
       videoPromptInstructions: isVideoProvider ? normalizeVideoPromptInstructions(localVideoPromptInstructions) : null,
       imageGenerationQuality: isImageProvider ? effectiveImageGenerationQuality : "auto",
       imageTransparency: isImageProvider ? localImageTransparency || null : null,
@@ -1667,6 +1672,7 @@ export function ConnectionEditor({
     selectedImageService,
     localImageEndpointId,
     localImagePromptInstructions,
+    localImageReferenceConnectionId,
     localVideoPromptInstructions,
     effectiveImageGenerationQuality,
     localImageTransparency,
@@ -2082,6 +2088,10 @@ export function ConnectionEditor({
     !!((allConnections ?? []) as Array<{ id: string; embeddingModel?: string | null }>)
       .find((row) => row.id === localEmbeddingConnectionId)
       ?.embeddingModel?.trim();
+  // The server says whether an image connection sends reference pictures to its model; the picked one may not.
+  const imageReferenceRow = (
+    (allConnections ?? []) as Array<{ id: string; name: string; takesReferencePicturesItself?: boolean }>
+  ).find((row) => row.id === localImageReferenceConnectionId);
   // The usage switch, the plan window switches and the meter, shared by the
   // NanoGPT, Claude (Subscription) and OpenAI (ChatGPT) blocks below.
   const showsPlanUsageWindows = hasPlanUsageWindows(localProvider);
@@ -3991,6 +4001,32 @@ export function ConnectionEditor({
                 placeholder={localizeUi("ui.connections.connectioneditor.imagePromptingInstructionsPlaceholder")}
                 className="min-h-[96px] w-full resize-y px-3 py-2 text-xs"
               />
+            </FieldGroup>
+          )}
+
+          {localProvider === "image_generation" && (
+            <FieldGroup
+              label={t("connections.editor.imageReferences.label")}
+              help={t("connections.editor.imageReferences.help")}
+            >
+              <ConnectionSelect
+                job={t("connections.picker.job.referencePictures")}
+                kind="image"
+                aria-label={t("connections.editor.imageReferences.label")}
+                value={localImageReferenceConnectionId || null}
+                onChange={(next) => {
+                  setLocalImageReferenceConnectionId(next ?? "");
+                  markDirty();
+                }}
+                defaultLabel={t("connections.editor.imageReferences.this")}
+                rowFilter={(row) => row.id !== connectionDetailId}
+                className="mari-chrome-field h-11 w-full px-3 text-xs md:h-9"
+              />
+              {imageReferenceRow?.takesReferencePicturesItself === false && (
+                <p role="status" className="mt-1.5 text-xs leading-relaxed text-[var(--muted-foreground)]">
+                  {t("connections.editor.imageReferences.unsupported", { name: imageReferenceRow.name })}
+                </p>
+              )}
             </FieldGroup>
           )}
 

@@ -35,7 +35,10 @@ import {
 } from "./illustrator-references.js";
 import { logger } from "../../lib/logger.js";
 import { readLorebookReferenceImages, type LorebookImageEntry } from "../generation/lorebook-image-prompt.js";
-import { resolveImageConnectionFallback } from "../generation/media-connection-fallback.js";
+import {
+  resolveImageConnectionFallback,
+  resolveReferenceImageConnection,
+} from "../generation/media-connection-fallback.js";
 import type { BaseLLMProvider, ChatMessage } from "../llm/base-provider.js";
 import { withLorebookImageCompatibility } from "../llm/lorebook-image-provider.js";
 import { getSharp } from "../../utils/sharp.js";
@@ -381,6 +384,35 @@ export function illustratorReferencePictures(args: {
 }
 
 /**
+ * The image connection a prompt writer writes for, before it is known who is in the picture: the one that draws with
+ * references while this request's reference pictures are switched on, else the request's own (#12129).
+ */
+export async function resolveWriterImageConnection<
+  T extends ImageConnectionLike & Parameters<typeof resolveReferenceImageConnection>[1],
+>(args: {
+  connections: Parameters<typeof resolveReferenceImageConnection>[0];
+  imageConnection: T;
+  chatMeta: Record<string, unknown>;
+  agentSettings: Record<string, unknown> | null | undefined;
+  usesChatSettings?: boolean;
+}): Promise<T> {
+  const imageConnection = await resolveReferenceImageConnection(args.connections, args.imageConnection);
+  const { avatarReferencesOn, imageModelGetsReferences } = illustratorReferencePictures({ ...args, imageConnection });
+  return avatarReferencesOn && imageModelGetsReferences ? imageConnection : args.imageConnection;
+}
+
+/** Whether the style a writer wrote for one connection fits the one that draws. A chat's own Style Profile covers both. */
+export function writtenStyleApplies(
+  chatStyleProfileId: string | null | undefined,
+  writtenFor: ImageDefaultsConnection,
+  drawing: ImageDefaultsConnection,
+): boolean {
+  const ownProfile = (connection: ImageDefaultsConnection) =>
+    resolveConnectionImageDefaults(connection)?.styleProfileId || null;
+  return !!chatStyleProfileId || ownProfile(writtenFor) === ownProfile(drawing);
+}
+
+/**
  * Whether the image model still gets the avatar references once the writer may have them: not for "Prompt writer",
  * nor for "Automatic" when the image connection cannot take them.
  */
@@ -454,8 +486,11 @@ export function namesOfPictured(pictured: readonly PicturedPerson[], everyone: r
 }
 
 type IllustratorPictureArgs = CollectWriterReferenceArgs & {
-  imageConnection: ImageConnectionLike & ImageDefaultsConnection & { id?: string | null };
-  connections: Parameters<typeof resolveImageConnectionFallback>[0];
+  imageConnection: ImageConnectionLike &
+    ImageDefaultsConnection &
+    Parameters<typeof resolveReferenceImageConnection>[1];
+  connections: Parameters<typeof resolveImageConnectionFallback>[0] &
+    Parameters<typeof resolveReferenceImageConnection>[0];
   /** Only the named cards are in the picture; else the others the scene mentions may take a slot before them. */
   onlyNamedCards?: boolean;
   /** The story is at a Maps location, whose picture may take the first slot. */
@@ -468,11 +503,18 @@ type IllustratorPictureArgs = CollectWriterReferenceArgs & {
  * The agent memory one Illustrator run's writer reads its pictures from: those it sees itself, else what the image
  * model gets. Never both: a writer that sees the pictures is asked to put them into words.
  */
-export async function collectIllustratorPictureMemory(args: IllustratorPictureArgs): Promise<Record<string, unknown>> {
+export async function collectIllustratorPictureMemory(
+  request: IllustratorPictureArgs,
+): Promise<Record<string, unknown>> {
+  // Every reference picture goes to the connection that draws with them, so its rules decide what is left to the writer.
+  const args = {
+    ...request,
+    imageConnection: await resolveReferenceImageConnection(request.connections, request.imageConnection),
+  };
   const writerPictures = await collectWriterReferencePictures(args);
   if (writerPictures) return { [WRITER_REFERENCE_MEMORY_KEY]: writerPictures };
   try {
-    const imageModelPictures = await collectImageModelPictures(args);
+    const imageModelPictures = await collectImageModelPictures(args, request.imageConnection);
     return imageModelPictures ? { [IMAGE_MODEL_PICTURES_MEMORY_KEY]: imageModelPictures } : {};
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") throw error;
@@ -482,12 +524,18 @@ export async function collectIllustratorPictureMemory(args: IllustratorPictureAr
 }
 
 /** Null when the image model gets no picture that the writer has to know of. */
-async function collectImageModelPictures(args: IllustratorPictureArgs): Promise<ImageModelPictures | null> {
+async function collectImageModelPictures(
+  args: IllustratorPictureArgs,
+  /** Draws instead of `args.imageConnection` when nobody in the picture has a reference. */
+  withoutReferences: IllustratorPictureArgs["imageConnection"],
+): Promise<ImageModelPictures | null> {
   if (args.describesClip) return null;
-  const { likenesses, stylePicture } = imageModelPictureSupport(
-    args.imageConnection,
-    await resolveImageConnectionFallback(args.connections, args.imageConnection.id),
-  );
+  const supportOf = async (connection: IllustratorPictureArgs["imageConnection"]) =>
+    imageModelPictureSupport(connection, await resolveImageConnectionFallback(args.connections, connection.id));
+  const { likenesses, ...support } = await supportOf(args.imageConnection);
+  const stylePicture =
+    support.stylePicture &&
+    (withoutReferences === args.imageConnection || (await supportOf(withoutReferences)).stylePicture);
   const names = await namesTheImageModelIsShown(args, likenesses);
   return names.length > 0 || stylePicture ? { names, stylePicture } : null;
 }

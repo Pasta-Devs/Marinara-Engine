@@ -63,7 +63,10 @@ import { resetMemoryRecallVectorizerCache } from "../services/memory-recall-embe
 import { withLongTermMemoryEmbeddingChange } from "../services/generation/long-term-memory-runtime.js";
 import { parameterRefusalService, refusedGenerationParameters } from "../services/llm/parameter-refusals.js";
 import { resolveBaseUrl } from "../services/generation/connection-base-url.js";
-import { imageConnectionTakesReferences } from "../services/image/writer-reference-pictures.js";
+import {
+  drawsWithReferencePictures,
+  usableReferenceConnection,
+} from "../services/generation/media-connection-fallback.js";
 import { videoConnectionTakesReferences } from "../services/sprites/sprite-animated.js";
 import { logger } from "../lib/logger.js";
 import { extensionFromImageMime, isAllowedImageBuffer } from "../utils/security.js";
@@ -210,14 +213,24 @@ export async function connectionsRoutes(app: FastifyInstance) {
 
   // An image or video connection says whether it sends reference pictures to its model: only the server knows (its
   // service, model, address and workflow decide), and the picture windows ask before they offer a character sheet
-  // (#11975).
+  // (#11975). An image connection that names another one for those pictures takes them when that one does, and says
+  // which one draws them (#12129).
   app.get("/", async () =>
-    (await storage.list()).map((conn) =>
-      conn.provider === "image_generation"
-        ? { ...conn, takesReferencePictures: imageConnectionTakesReferences(conn) }
-        : conn.provider === "video_generation"
-          ? { ...conn, takesReferencePictures: videoConnectionTakesReferences(conn) }
-          : conn,
+    Promise.all(
+      (await storage.list()).map(async (conn) => {
+        if (conn.provider === "video_generation") {
+          return { ...conn, takesReferencePictures: videoConnectionTakesReferences(conn) };
+        }
+        if (conn.provider !== "image_generation") return conn;
+        const itself = drawsWithReferencePictures(conn);
+        const other = await usableReferenceConnection(storage, conn);
+        return {
+          ...conn,
+          takesReferencePictures: itself || !!other,
+          takesReferencePicturesItself: itself,
+          referencePicturesDrawnBy: (other?.id as string | undefined) ?? null,
+        };
+      }),
     ),
   );
 

@@ -71,6 +71,7 @@ import { selectPreviousSuccessfulStoryboard, selectRoleplayStoryboardEpisode } f
 import { trimmedStringOrNull } from "../../utils/large-json.js";
 import { resolveGameImageConnectionId } from "./game-image-prompts.js";
 import {
+  gameImageRequestFields,
   resolveSceneIllustrationReferenceImageLimit,
   supportsSceneIllustrationStructuredCharacterPrompts,
   buildSceneIllustrationProviderPrompt,
@@ -101,9 +102,9 @@ import {
   shouldRetryStoryboardWithoutReasoning,
   createStoryboardReviewPlanEnvelope,
 } from "./storyboard-planner-fallback.js";
-import { resolveConnectionImageDefaults, resolveConnectionImageQuality } from "../image/image-generation-defaults.js";
 import {
   resolveImageConnectionFallback,
+  resolveReferenceImageConnection,
   resolveVideoConnectionFallback,
 } from "../generation/media-connection-fallback.js";
 import { loadImageGenerationUserSettings } from "../image/image-generation-settings.js";
@@ -329,13 +330,6 @@ export function createGameStoryboards(db: DB) {
       }
       const imgConn = await connections.getWithKey(imgConnId);
       if (!imgConn) return new GameRouteRefusal(404, { error: "Image generation connection not found" });
-      const storyboardImageRequestContext = {
-        imgSource: (imgConn as any).imageGenerationSource || imgConn.model || "",
-        imgModel: imgConn.model || "",
-        imgBaseUrl: imgConn.baseUrl || "https://image.pollinations.ai",
-        imgService: imgConn.imageService || (imgConn as any).imageGenerationSource || imgConn.model || "",
-      };
-      const storyboardReferenceImageLimit = resolveSceneIllustrationReferenceImageLimit(storyboardImageRequestContext);
       const storyboardSpatialProjection =
         (await resolveOwnerSpatialProjection(
           input.chatId,
@@ -347,6 +341,13 @@ export function createGameStoryboards(db: DB) {
         chatId: input.chatId,
         projection: storyboardSpatialProjection?.ownerMode === ownerMode ? storyboardSpatialProjection : null,
       });
+      const useAvatarReferences = meta.storyboardAgentUseAvatarReferences !== false;
+      const referenceConnection = await resolveReferenceImageConnection(connections, imgConn);
+      // The frames are planned for the connection that takes their reference pictures when they may carry any.
+      const storyboardImageRequestContext = gameImageRequestFields(
+        useAvatarReferences || spatialLocationReferenceImage ? referenceConnection : imgConn,
+      );
+      const storyboardReferenceImageLimit = resolveSceneIllustrationReferenceImageLimit(storyboardImageRequestContext);
       const useNovelAiCharacterPrompts =
         ownerMode === "game"
           ? meta.gameStoryboardUseNovelAiCharacterPrompts !== false
@@ -581,16 +582,6 @@ export function createGameStoryboards(db: DB) {
       }
       const includeCharacterAppearanceAtRender = includeCharacterAppearance && usedFallbackStoryboardPlanner;
 
-      const imgModel = imgConn.model || "";
-      const imgBaseUrl = imgConn.baseUrl || "https://image.pollinations.ai";
-      const imgApiKey = imgConn.apiKey || "";
-      const imgSource = (imgConn as any).imageGenerationSource || imgModel;
-      const imgComfyWorkflow = imgConn.comfyuiWorkflow || undefined;
-      const imgServiceHint = imgConn.imageService || imgSource;
-      const imgEndpointId = imgConn.imageEndpointId || undefined;
-      const imgDefaults = resolveConnectionImageDefaults(imgConn);
-      const imgQuality = resolveConnectionImageQuality(imgConn);
-      const imgFallback = await resolveImageConnectionFallback(connections, imgConn.id);
       const imageSettings = await loadImageGenerationUserSettings(db);
       const backgroundSize = ownerMode === "game" ? imageSettings.game : imageSettings.illustration;
       const styleProfiles = imageSettings.styleProfiles;
@@ -604,7 +595,6 @@ export function createGameStoryboards(db: DB) {
         ownerMode === "game" && typeof meta.gameImagePromptInstructions === "string"
           ? compactImagePromptInstructions(meta.gameImagePromptInstructions)
           : "";
-      const useAvatarReferences = meta.storyboardAgentUseAvatarReferences !== false;
       const useStoryboardPromptTemplate =
         ownerMode === "game"
           ? meta.gameStoryboardUsePromptTemplate !== false
@@ -670,14 +660,29 @@ export function createGameStoryboards(db: DB) {
           ),
         };
         const ensureCharacterAppearance = includeCharacterAppearanceAtRender && characterPrompts.length === 0;
-        return { plannedFrame, characterPrompts, illustration, illustrationAssets, ensureCharacterAppearance };
+        const drawingConnection = illustrationAssets.referenceImages.length > 0 ? referenceConnection : imgConn;
+        return {
+          plannedFrame,
+          characterPrompts,
+          illustration,
+          illustrationAssets,
+          ensureCharacterAppearance,
+          drawingConnection,
+          imageRequest: gameImageRequestFields(drawingConnection),
+        };
       };
 
       if (input.previewOnly) {
         const items = await Promise.all(
           plan.keyframes.map(async (_frame, frameIndex) => {
-            const { plannedFrame, illustration, illustrationAssets, ensureCharacterAppearance } =
-              await buildStoryboardFrameIllustration(frameIndex, "storyboard-preview");
+            const {
+              plannedFrame,
+              illustration,
+              illustrationAssets,
+              ensureCharacterAppearance,
+              drawingConnection,
+              imageRequest,
+            } = await buildStoryboardFrameIllustration(frameIndex, "storyboard-preview");
             const compiled = await buildSceneIllustrationProviderPrompt({
               chatId: input.chatId,
               title: illustration.title,
@@ -694,15 +699,7 @@ export function createGameStoryboards(db: DB) {
               referenceImages: illustrationAssets.referenceImages,
               locationReferenceImageAttached: spatialLocationReferenceImage != null,
               characterPrompts: illustration.characterPrompts,
-              imgSource,
-              imgModel,
-              imgBaseUrl,
-              imgApiKey,
-              imgService: imgServiceHint,
-              imgEndpointId,
-              imgComfyWorkflow,
-              imgDefaults,
-              imgQuality,
+              ...imageRequest,
               styleProfiles,
               styleProfileId,
               promptOverridesStorage,
@@ -721,11 +718,11 @@ export function createGameStoryboards(db: DB) {
               );
             }
             const previewSize = resolveImagePromptReviewSize({
-              connection: imgConn,
+              connection: drawingConnection,
               prompt: compiled.prompt,
               width: backgroundSize.width,
               height: backgroundSize.height,
-              imageDefaults: imgDefaults,
+              imageDefaults: imageRequest.imgDefaults,
             });
             return {
               id: `storyboard:${frameIndex}`,
@@ -828,8 +825,15 @@ export function createGameStoryboards(db: DB) {
           return { generatedImage: false, generatedVideo: false, imageFailure: true, videoFailure: false };
         }
         await storyboards.updateKeyframe(frame.id, { status: "rendering_image", error: null });
-        const { plannedFrame, characterPrompts, illustration, illustrationAssets, ensureCharacterAppearance } =
-          await buildStoryboardFrameIllustration(frame.index, storyboardRow.id.slice(0, 8));
+        const {
+          plannedFrame,
+          characterPrompts,
+          illustration,
+          illustrationAssets,
+          ensureCharacterAppearance,
+          drawingConnection,
+          imageRequest,
+        } = await buildStoryboardFrameIllustration(frame.index, storyboardRow.id.slice(0, 8));
         await storyboards.updateKeyframe(frame.id, {
           imagePrompt: plannedFrame.imagePrompt,
           mangaPanelPrompt: plannedFrame.mangaPanelPrompt,
@@ -874,16 +878,8 @@ export function createGameStoryboards(db: DB) {
             referenceImages: illustrationAssets.referenceImages,
             locationReferenceImageAttached: spatialLocationReferenceImage != null,
             characterPrompts: illustration.characterPrompts,
-            imgSource,
-            imgModel,
-            imgBaseUrl,
-            imgApiKey,
-            imgService: imgServiceHint,
-            imgEndpointId,
-            imgComfyWorkflow,
-            imgDefaults,
-            imgQuality,
-            imgFallback,
+            ...imageRequest,
+            imgFallback: await resolveImageConnectionFallback(connections, drawingConnection.id),
             styleProfiles,
             styleProfileId,
             debugLog: debugLogsEnabled ? debugLog : undefined,
@@ -907,11 +903,11 @@ export function createGameStoryboards(db: DB) {
             chatId: input.chatId,
             tag,
             illustration,
-            model: imgModel,
+            model: imageRequest.imgModel,
             prompt: sentIllustrationPrompt,
             generation: buildChatImageGenerationRecord({
               prompt: sentIllustrationPrompt,
-              connectionId: imgConn.id,
+              connectionId: drawingConnection.id,
               negativePrompt: sentIllustrationNegativePrompt,
               characterPrompts: illustration.characterPrompts,
               referenceCharacterIds: illustrationAssets.referenceCharacterIds,
@@ -1132,13 +1128,8 @@ export function createGameStoryboards(db: DB) {
           : videoRuntime
             ? GAME_STORYBOARD_VIDEO_FRAME_CONCURRENCY
             : GAME_STORYBOARD_IMAGE_FRAME_CONCURRENCY;
-      const frameWorkerLimit = resolveSceneIllustrationGenerationConcurrency(
-        {
-          imgSource,
-          imgModel,
-          imgBaseUrl,
-          imgService: imgServiceHint,
-        },
+      const frameWorkerLimit = [imgConn, referenceConnection].reduce(
+        (limit, connection) => resolveSceneIllustrationGenerationConcurrency(gameImageRequestFields(connection), limit),
         requestedFrameWorkerLimit,
       );
       const frameWorkerCount = Math.min(frameWorkerLimit, frameRows.length);

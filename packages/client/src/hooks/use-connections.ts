@@ -164,6 +164,7 @@ export type CreateConnectionPayload = {
   imageService?: string | null;
   imageEndpointId?: string | null;
   imagePromptInstructions?: string | null;
+  imageReferenceConnectionId?: string | null;
   imageGenerationQuality?: ImageGenerationQuality;
   videoGenerationSource?: string | null;
   videoService?: string | null;

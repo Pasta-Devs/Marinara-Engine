@@ -40,6 +40,7 @@ import {
   WRITER_REFERENCE_MEMORY_KEY,
   collectIllustratorPictureMemory,
   readWriterReferenceNames,
+  resolveWriterImageConnection,
   writerVisionKey,
 } from "../../image/writer-reference-pictures.js";
 import { offeredClipSkipsPicture } from "../../video/roleplay-illustrator-clips.js";
@@ -137,12 +138,20 @@ export async function executeManualIllustratorPromptRequest(args: {
     let imageConnection = imageConnectionId ? await args.conns.getById(imageConnectionId).catch(() => null) : null;
     imageConnection ??= await args.conns.getDefaultForImageGeneration().catch(() => null);
     const pictureMemory = await args.pictureMemory(args.illustratorEntry, imageConnection);
+    const writesFor =
+      imageConnection &&
+      (await resolveWriterImageConnection({
+        connections: args.conns,
+        imageConnection,
+        chatMeta: args.chatMeta,
+        agentSettings: args.illustratorEntry.resolved.settings,
+      }));
     // Caption rules and appearance reference come from the retry setup's memory, as in the generate route.
     return await runManualIllustratorRequest({
       illustratorAgent: args.illustratorEntry.resolved,
       context: { ...args.agentContext, memory: { ...args.agentContext.memory, ...pictureMemory } },
       styleInstruction,
-      imagePromptInstructions: normalizeImagePromptInstructions(imageConnection?.imagePromptInstructions) ?? undefined,
+      imagePromptInstructions: normalizeImagePromptInstructions(writesFor?.imagePromptInstructions) ?? undefined,
       request: args.request,
       // Pictures and clips / Clips only: the planner may ask for a clip, as the Illustrator agent can.
       videoOffer:
@@ -660,7 +669,16 @@ async function resolveRetryImagePromptContext(args: {
         : "";
   let imageConnection = imageConnectionId ? await args.conns.getById(imageConnectionId).catch(() => null) : null;
   imageConnection ??= await args.conns.getDefaultForImageGeneration().catch(() => null);
-  const imagePromptInstructions = normalizeImagePromptInstructions(imageConnection?.imagePromptInstructions);
+  const writesFor =
+    imageConnection &&
+    (await resolveWriterImageConnection({
+      connections: args.conns,
+      imageConnection,
+      chatMeta: args.chatMeta,
+      agentSettings: args.entry.resolved.settings,
+      usesChatSettings: args.entry.resolved.type === "illustrator",
+    }));
+  const imagePromptInstructions = normalizeImagePromptInstructions(writesFor?.imagePromptInstructions);
   if (imagePromptInstructions) memory._imagePromptInstructions = imagePromptInstructions;
   Object.assign(memory, await args.pictureMemory?.(args.entry, imageConnection));
   return { ...args.context, memory };

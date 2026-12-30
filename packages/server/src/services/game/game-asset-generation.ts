@@ -19,6 +19,7 @@ import { basename, extname, join } from "../../platform/host-path.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
 import { generateImage, type ImageGenRequest, type ImageGenResult } from "../image/image-generation.js";
+import { resolveConnectionImageDefaults, resolveConnectionImageQuality } from "../image/image-generation-defaults.js";
 import { formatGeneratedImageForStorage } from "../image/generated-image-format.js";
 import { buildAssetManifest, GAME_ASSETS_DIR } from "./asset-manifest.service.js";
 import {
@@ -151,6 +152,23 @@ export function supportsSceneIllustrationStructuredCharacterPrompts(
     resolveSceneIllustrationImageBackend(req) === "novelai" &&
     supportsNovelAiCharacterPrompts({ baseUrl: req.imgBaseUrl, model: req.imgModel })
   );
+}
+
+/** A saved image connection as the request fields every game picture takes; its fallback is looked up apart. */
+export function gameImageRequestFields(connection: any) {
+  const imgModel: string = connection.model || "";
+  const imgSource: string = connection.imageGenerationSource || imgModel;
+  return {
+    imgSource,
+    imgModel,
+    imgBaseUrl: (connection.baseUrl || "https://image.pollinations.ai") as string,
+    imgApiKey: (connection.apiKey || "") as string,
+    imgService: (connection.imageService || imgSource) as string,
+    imgEndpointId: (connection.imageEndpointId || undefined) as string | undefined,
+    imgComfyWorkflow: (connection.comfyuiWorkflow || undefined) as string | undefined,
+    imgDefaults: resolveConnectionImageDefaults(connection),
+    imgQuality: resolveConnectionImageQuality(connection),
+  };
 }
 
 export function resolveSceneIllustrationReferenceImageLimit(
