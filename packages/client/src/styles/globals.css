@@ -2908,6 +2908,15 @@
     padding: 1rem;
   }
 
+  /* Pickers and previews keep up with inputs, which get this size on touch screens (see the end of this file).
+     Compact pickers stay small there. */
+  @media (pointer: coarse) {
+    .mari-chrome-field,
+    .mari-editor-field {
+      font-size: max(1rem, 16px);
+    }
+  }
+
   /* Side panels, chat settings, popovers and rows of small fields. */
   .mari-chrome-field--compact {
     min-height: 1.75rem;
@@ -2917,14 +2926,6 @@
 
   :is(textarea, .mari-message-content).mari-chrome-field--compact {
     padding: 0.5rem 0.625rem;
-  }
-
-  /* Pickers and previews keep up with inputs, which get this size on touch screens (see the end of this file). */
-  @media (pointer: coarse) {
-    .mari-chrome-field,
-    .mari-editor-field {
-      font-size: max(1rem, 16px);
-    }
   }
 }
 
