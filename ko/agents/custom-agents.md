@@ -207,7 +207,7 @@ Post-processing 에이전트에는 **Turn data access**(턴 데이터 접근) �
 ## 그 밖의 설정
 
 - **Model override**(연결 재정의): 이 에이전트에 다른 모델을 씁니다. 예를 들어 더 저렴한 모델을 쓸 수 있습니다. 비워 두면 **Agents** 작업에 지정된 모델을 쓰고, 없으면 채팅의 모델을 씁니다. 에이전트는 해당 연결에 저장된 생성 파라미터를 전송합니다. [에이전트용 파라미터](../prompts/generation-parameters.md#parameters-for-agents)를 참고하세요.
-- **Agent budget**(에이전트 예산): **Context size**(컨텍스트 크기)는 에이전트가 읽는 최근 메시지 개수입니다(기본값 5). **Max output tokens**(최대 출력 토큰)는 에이전트의 답변용으로 확보하는 토큰 수입니다(기본값 4096, 128에서 32768까지).
+- **Agent budget**(에이전트 예산): **Context size**(컨텍스트 크기)는 에이전트가 읽는 최근 메시지 개수입니다(기본값 5). 에이전트는 각 메시지를 전부 읽습니다. 모든 메시지가 모델의 컨텍스트에 들어가지 않으면 가장 오래된 것부터 제외됩니다. **Max output tokens**(최대 출력 토큰)는 에이전트의 답변용으로 확보하는 토큰 수입니다(기본값 4096, 128에서 32768까지).
 - **Add as prompt section**(프롬프트 섹션으로 추가): 에이전트의 최신 출력을 프롬프트 프리셋에 배치할 수 있는 섹션으로 제공합니다.
 - **Context sources**(컨텍스트 소스): 지침 외에 에이전트가 읽을 정보입니다. **Characters**(캐릭터)와 **Persona**(페르소나)에는 각각 **Off**(꺼짐), **Full card**, **Public face**의 세 가지 선택지가 있습니다. **Public face**는 이름과 카드의 **Public face** 필드만 보냅니다. 이 필드가 비어 있으면 이름만 보냅니다. 작성 방법은 [성격과 이야기](../characters/creating-and-editing-characters.md#personality--story)을 참고하세요. 여러 에이전트가 요청 하나를 공유하면 각 소스는 그중 가장 넓은 범위의 선택지를 사용합니다. **Full card**, **Public face**, **Off** 순입니다.
 - **Previous output**(이전 출력)(**Context sources** 아래): 에이전트가 마지막으로 성공한 자신의 출력을 읽습니다. **JSON context output**(JSON 컨텍스트 출력)을 사용하면 `{"text":"main prompt content","agent-context":"private continuation context"}`를 반환하세요. `text`만 메인 프롬프트에 들어갑니다. **Hide output as spoilers**(출력을 스포일러로 숨기기)는 저장된 출력을 접어 둡니다. 재생성할 때는 교체되는 턴을 제외하며, 삭제된 메시지나 비활성 스와이프는 컨텍스트를 제공할 수 없습니다.
