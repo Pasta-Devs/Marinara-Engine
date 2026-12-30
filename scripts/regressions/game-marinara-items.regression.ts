@@ -621,6 +621,12 @@ console.log("game-marinara-items (facts) passed");
   const take = [{ op: "take" as const, name: hare, count: 1 }];
   const rope = [{ name: "Rope", nickname: marinaraItemName("charm-speed-1", scifi) }];
   assert.equal(marinaraOtherSettingGearOps(take, rope, scifiMeta), take, "never onto another stack's nickname");
+  const renamedFirst = [{ op: "rename" as const, id: "x", name: hare }, ...ops];
+  assert.equal(
+    marinaraOtherSettingGearOps(renamedFirst, [], scifiMeta),
+    renamedFirst,
+    "a rename earlier in the change counts",
+  );
   const plain = [{ name: hare }];
   assert.equal(marinaraOtherSettingGearOps(take, plain, scifiMeta), take, "a take finds a plain stack by its name");
   assert.equal(marinaraOtherSettingGearOps(ops, plain, scifiMeta)[0]!.name, marinaraItemName("charm-speed-1", scifi));
