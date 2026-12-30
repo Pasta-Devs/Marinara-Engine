@@ -14,6 +14,7 @@ import {
   AGENT_PHASE_MAX_CONCURRENT_GROUPS,
   getAgentBatchLane,
   normalizeAgentMaxParallelJobs,
+  orderAgentsForBatch,
   settleAgentJobsWithConcurrencyLimit,
   shouldUseToolsDuringAgentExecution,
   type ResolvedAgent,
@@ -735,7 +736,7 @@ export async function executeRetryBatches(
   // Agents read the retried reply with its whispers (#7430); rewrite agents still edit its public text.
   const agentFacingContext =
     agentMainResponse === undefined ? agentContext : { ...agentContext, mainResponse: agentMainResponse };
-  for (const entry of retryAgents) {
+  for (const entry of orderAgentsForBatch(retryAgents, (agent) => agent.resolved.type)) {
     const lane = getAgentBatchLane(entry.resolved);
     const phaseContext =
       preGenerationContext && entry.resolved.phase === "pre_generation"
