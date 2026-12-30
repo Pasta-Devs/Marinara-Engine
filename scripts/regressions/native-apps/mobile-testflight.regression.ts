@@ -584,6 +584,7 @@ await runNamedCases([
         [false, 201],
         [false, 409],
         [false, 4090],
+        [false, "busy"],
       ] as const) {
         const calls: string[] = [];
         const apple = await startFakeProvider((request, response, body) => {
@@ -603,7 +604,16 @@ await runNamedCases([
               ],
             });
           }
-          if (url.pathname === "/v1/builds") return json(200, { data: [{ id: "b9", type: "builds" }] });
+          if (url.pathname === "/v1/builds") {
+            const b9 = { id: "b9", type: "builds", attributes: { version: "53.12.1" } };
+            const b8 = { id: "b8", type: "builds", attributes: { version: "53.11.1" } };
+            const inReview = url.searchParams.get("filter[betaAppReviewSubmission.betaReviewState]");
+            if (!inReview) return json(200, { data: [b9] });
+            assert.equal(inReview, "WAITING_FOR_REVIEW,IN_REVIEW");
+            assert.equal(url.searchParams.get("filter[preReleaseVersion.version]"), "2.5.4");
+            // A build that is in review itself, as after a re-run, does not stand in its own way.
+            return json(200, { data: review === "busy" ? [b9, b8] : review === 409 ? [b9] : [] });
+          }
           if (url.pathname === "/v1/betaGroups/g7/relationships/builds") {
             response.writeHead(204);
             return response.end();
@@ -638,11 +648,13 @@ await runNamedCases([
         const added = `POST /v1/betaGroups/g7/relationships/builds ${JSON.stringify({ data: [{ type: "builds", id: "b9" }] })}`;
         assert.ok(calls.includes(added), String(internal));
         const reviews = calls.filter((call) => call.startsWith("POST /v1/betaAppReviewSubmissions"));
-        assert.equal(reviews.length, internal ? 0 : 1, String(internal));
-        if (!internal) assert.match(reviews[0]!, /"id":"b9"/u);
+        const submitted = !internal && review !== "busy";
+        assert.equal(reviews.length, submitted ? 1 : 0, String(review));
+        if (submitted) assert.match(reviews[0]!, /"id":"b9"/u);
         if (review === 4090) continue;
         assert.match(lines.join("\n"), /is in the TestFlight group "ui\/kolacheee"/u);
         if (review === 409) assert.match(lines.join("\n"), /Beta App Review has it already/u);
+        if (review === "busy") assert.match(lines.join("\n"), /Apple still reviews build 53\.11\.1/u);
       }
     },
   },

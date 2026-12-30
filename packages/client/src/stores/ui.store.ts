@@ -131,6 +131,8 @@ export const CHARACTER_LIBRARY_SORT_OPTIONS = [
 export type CharacterLibrarySort = (typeof CHARACTER_LIBRARY_SORT_OPTIONS)[number];
 export type ConnectionsPanelTab = "accounts" | "jobs" | "builtin";
 export type CardLibraryKind = "characters" | "personas" | "lorebooks";
+/** The picture size in a library's grid, in percent. */
+export const LIBRARY_GRID_SIZE = { min: 10, max: 300, step: 10, default: 100 } as const;
 export type BotBrowserKind = "cards" | "lorebooks";
 /** A Card Browser card to open: `source` is the provider id ("chub"), `id` its card id there, `name` for a search. */
 export type BotBrowserCardLookup = { source: string; id: string; name: string };
@@ -608,6 +610,14 @@ function normalizePanelStringArray(value: unknown) {
 
 function normalizeScrollTop(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
+}
+
+function normalizeLibraryGridSizes(value: unknown): Partial<Record<CardLibraryKind, number>> {
+  const saved = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+  const { min, max, step, default: standard } = LIBRARY_GRID_SIZE;
+  const size = (raw: unknown) =>
+    typeof raw === "number" && raw >= min && raw <= max ? Math.round(raw / step) * step : standard;
+  return { characters: size(saved.characters), personas: size(saved.personas), lorebooks: size(saved.lorebooks) };
 }
 
 let mobileShellQuery: MediaQueryList | null = null;
@@ -1154,6 +1164,8 @@ export interface UIState {
   characterPanelScrollTop: number;
   /** Which sidebar libraries show their items as a grid; a missing kind shows the list. */
   libraryGridView: Partial<Record<CardLibraryKind, boolean>>;
+  /** Each grid's picture size (LIBRARY_GRID_SIZE). It depends on the screen, so it stays on this device. */
+  libraryGridSize: Partial<Record<CardLibraryKind, number>>;
   /** Selected category for the compact Lorebooks panel */
   lorebookPanelCategory: LorebookPanelCategory;
   /** Search text for the compact Lorebooks panel */
@@ -1720,6 +1732,7 @@ export interface UIState {
   setCharacterPanelFavoriteFilter: (filter: CharacterPanelFavoriteFilter) => void;
   setCharacterPanelScrollTop: (scrollTop: number) => void;
   toggleLibraryGridView: (kind: CardLibraryKind) => void;
+  setLibraryGridSize: (kind: CardLibraryKind, size: number) => void;
   setLorebookPanelCategory: (category: LorebookPanelCategory) => void;
   setLorebookPanelSearch: (search: string) => void;
   setLorebookPanelSort: (sort: LorebookPanelSort) => void;
@@ -2869,6 +2882,7 @@ export function pickPersistedUIState(current: UIState) {
     agentPanelSort: state.agentPanelSort,
     libraryManualOrders: state.libraryManualOrders,
     libraryGridView: state.libraryGridView,
+    libraryGridSize: state.libraryGridSize,
     trackerPanelEnabled: state.trackerPanelEnabled,
     trackerPanelOpen: state.trackerPanelOpen,
     trackerPanelOpenByChatId: state.trackerPanelOpenByChatId,
@@ -3300,6 +3314,7 @@ export const useUIStore = create<UIState>()(
         characterPanelFavoriteFilter: "all" as CharacterPanelFavoriteFilter,
         characterPanelScrollTop: 0,
         libraryGridView: {},
+        libraryGridSize: {},
         lorebookPanelCategory: "all" as LorebookPanelCategory,
         lorebookPanelSearch: "",
         lorebookPanelSort: "name-asc" as LorebookPanelSort,
@@ -3938,6 +3953,8 @@ export const useUIStore = create<UIState>()(
         setCharacterPanelScrollTop: (scrollTop) => set({ characterPanelScrollTop: normalizeScrollTop(scrollTop) }),
         toggleLibraryGridView: (kind) =>
           set((s) => ({ libraryGridView: { ...s.libraryGridView, [kind]: !s.libraryGridView[kind] } })),
+        setLibraryGridSize: (kind, size) =>
+          set((s) => ({ libraryGridSize: normalizeLibraryGridSizes({ ...s.libraryGridSize, [kind]: size }) })),
         setLorebookPanelCategory: (category) =>
           set({ lorebookPanelCategory: normalizeLorebookPanelCategory(category) }),
         setLorebookPanelSearch: (search) => set({ lorebookPanelSearch: stringOrEmpty(search) }),
@@ -5424,6 +5441,7 @@ export const useUIStore = create<UIState>()(
           ...persisted,
           firstStartLanguage: readFirstStartLanguage(persistedState as object | null | undefined),
           characterPanelTagMode: persisted.characterPanelTagMode === "any" ? "any" : "all",
+          libraryGridSize: normalizeLibraryGridSizes(persisted.libraryGridSize),
           lorebookPanelActiveTag: legacyLorebookTag,
           lorebookPanelIncludedTags:
             hydratedLorebookIncluded.length > 0

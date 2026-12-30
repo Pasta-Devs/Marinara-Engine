@@ -15,13 +15,16 @@ import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { formatFirstApiValidationIssue } from "../../lib/api-client";
 import { buildCustomToolPatch, exportableWebhookUrl } from "../../lib/custom-tool-transfer";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
+import { KeysEditor } from "../lorebooks/LorebookFormFields";
 import { FieldGroup } from "../ui/FieldGroup";
+import { HelpTooltip } from "../ui/HelpTooltip";
 import { Select } from "../ui/Select";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { createFolderEntry } from "@marinara-engine/shared";
 import { Trans, useTranslation as useUiTranslation } from "react-i18next";
 import { EditorHeaderAction, EditorSaveButton } from "../ui/EditorHeader";
 import { EditorShell } from "../ui/EditorShell";
+import { ToolUsageSection } from "./ToolUsageSection";
 import { EditorRevertButton, EditorSaveFailedBanner, EditorSaveStatus } from "../ui/EditorSaveState";
 import { useEditorSaveState } from "../../hooks/use-editor-save-state";
 import { useEditorSections } from "../../hooks/use-editor-sections";
@@ -87,6 +90,8 @@ export function ToolEditor() {
   const [localIncludeHiddenContext, setLocalIncludeHiddenContext] = useState(false);
   const [localParams, setLocalParams] = useState<ParamDef[]>([]);
   const [rawParamsSchema, setRawParamsSchema] = useState<Record<string, unknown>>({});
+  // Counts up when the parameter rows stand for other parameters, so refused text in a row doesn't stay behind.
+  const [paramsKey, setParamsKey] = useState(0);
   const [dirty, setDirty] = useState(false);
   const editRevision = useRef(0);
   const loadedItemId = useRef<string | null>(null);
@@ -153,6 +158,7 @@ export function ToolEditor() {
   useEffect(() => {
     // A save refetch updates the baseline without replacing edits made while it was in flight.
     if (loadedItemId.current === toolDetailId && dirtyRef.current) return;
+    if (loadedItemId.current !== toolDetailId) setParamsKey((key) => key + 1);
     loadedItemId.current = toolDetailId;
     loadForm();
     setDirty(false);
@@ -179,7 +185,14 @@ export function ToolEditor() {
     const required: string[] = [];
     for (const p of localParams) {
       if (!p.name.trim()) continue;
-      properties[p.name] = { ...(p.raw ?? {}), type: p.type, description: p.description };
+      const property: Record<string, unknown> = { ...(p.raw ?? {}), type: p.type, description: p.description };
+      if (Array.isArray(property.enum)) {
+        // The server leaves out a tool whose enum is empty or has a value twice.
+        const values = new Set(property.enum.map((value) => JSON.stringify(value)));
+        if (values.size > 0) property.enum = [...values].map((value) => JSON.parse(value));
+        else delete property.enum;
+      }
+      properties[p.name] = property;
       if (p.required) required.push(p.name);
     }
     const { properties: _properties, required: _required, ...rootRest } = rawParamsSchema;
@@ -275,6 +288,7 @@ export function ToolEditor() {
 
   const revertForm = useCallback(() => {
     loadForm();
+    setParamsKey((key) => key + 1);
     setDirty(false);
     setSaveError(null);
   }, [loadForm]);
@@ -501,8 +515,8 @@ export function ToolEditor() {
                   key={idx}
                   className="flex items-start gap-2 rounded-xl bg-[var(--card)] p-3 ring-1 ring-[var(--border)]"
                 >
-                  <div className="flex-1 space-y-2">
-                    <div className="flex gap-2">
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <input
                         value={param.name}
                         onChange={(e) => {
@@ -556,11 +570,25 @@ export function ToolEditor() {
                       placeholder={localizeUi("ui.agents.tooleditor.descriptionOfThisParameter")}
                       className="w-full rounded-lg bg-[var(--secondary)] px-2 py-1.5 text-xs ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-[var(--ring)]"
                     />
+                    {(param.type === "string" || param.type === "number" || param.type === "integer") && (
+                      <AllowedValuesField
+                        key={`${paramsKey}:${param.type}`}
+                        type={param.type}
+                        values={Array.isArray(param.raw?.enum) ? param.raw.enum : []}
+                        onChange={(values) => {
+                          const next = [...localParams];
+                          next[idx] = { ...next[idx], raw: { ...next[idx].raw, enum: values } };
+                          setLocalParams(next);
+                          markDirty();
+                        }}
+                      />
+                    )}
                   </div>
                   <button
                     aria-label={localizeUi("ui.agents.tooleditor.removeParameter")}
                     onClick={() => {
                       setLocalParams(localParams.filter((_, i) => i !== idx));
+                      setParamsKey((key) => key + 1);
                       markDirty();
                     }}
                     className="mt-1 rounded-lg p-1.5 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--destructive)]/15 hover:text-[var(--destructive)]"
@@ -767,6 +795,8 @@ export function ToolEditor() {
               </p>
             </FieldGroup>
           )}
+
+          {dbTool && <ToolUsageSection toolId={dbTool.id} />}
         </div>
       </EditorShell>
     </div>
@@ -774,6 +804,61 @@ export function ToolEditor() {
 }
 
 // Shared Components
+
+/** A parameter's `enum`: the values a call may use. "integer" only comes from an import. */
+function AllowedValuesField({
+  type,
+  values,
+  onChange,
+}: {
+  type: "string" | "number" | "integer";
+  values: unknown[];
+  onChange: (values: unknown[]) => void;
+}) {
+  const { t: localizeUi } = useUiTranslation();
+  const label = localizeUi("ui.agents.tooleditor.allowedValues");
+  // A list with anything but text in it shows every value as JSON, so the text "5" and the number 5 look different.
+  const plainText = type === "string" && values.every((value) => typeof value === "string" && value.trim());
+  return (
+    <div>
+      <div className="mb-1 flex items-center gap-1 text-[0.625rem] text-[var(--muted-foreground)]">
+        {label}
+        <HelpTooltip text={localizeUi("ui.agents.tooleditor.allowedValuesHelp")} />
+      </div>
+      {/* The keys are the values as JSON, so an imported value the field can't make (null, an object) stays as it is. */}
+      <KeysEditor
+        label={label}
+        placeholder={localizeUi("ui.agents.tooleditor.allowedValuesPlaceholder")}
+        keys={values.map((value) => JSON.stringify(value))}
+        show={(key) => (plainText ? JSON.parse(key) : key)}
+        onChange={(keys) => onChange(keys.map((key) => JSON.parse(key)))}
+        append={(keys, input) => {
+          // ponytail: a comma always separates values, as in the app's other chip fields; quote parsing would allow one.
+          const entries = input
+            .split(",")
+            .map((entry) => entry.trim())
+            .filter(Boolean);
+          if (type !== "string") {
+            const fits = type === "integer" ? Number.isInteger : Number.isFinite;
+            const value = entries.find((entry) => !fits(Number(entry)));
+            if (value !== undefined) {
+              return {
+                refused: localizeUi(
+                  type === "integer"
+                    ? "ui.agents.tooleditor.allowedValueNotWhole"
+                    : "ui.agents.tooleditor.allowedValueNotNumber",
+                  { value },
+                ),
+              };
+            }
+          }
+          const added = entries.map((entry) => JSON.stringify(type === "string" ? entry : Number(entry)));
+          return [...keys, ...[...new Set(added)].filter((key) => !keys.includes(key))];
+        }}
+      />
+    </div>
+  );
+}
 
 interface ParamDef {
   name: string;

@@ -58,8 +58,10 @@ const CONVERSATION_SEND_TIME_PREFIX_RE = /^\[\d{2}\.\d{2} \d{2}:\d{2}\]\s*/;
 const HOME_WIDGET_PUBLISH_TOOL_NAME = "home_widget_publish";
 
 type CustomToolsStore = {
+  recordCall: ToolExecutionContext["recordCustomToolCall"];
   listEnabled(): Promise<
     Array<{
+      id: string;
       name: string;
       description: string;
       parametersSchema: unknown;
@@ -611,6 +613,7 @@ async function loadToolDefinitions(args: {
       const schemaObject = validateToolSchema(parsedSchema);
 
       customToolDefs.push({
+        id: customTool.id,
         name: customTool.name,
         executionType: customTool.executionType,
         webhookUrl: customTool.webhookUrl,
@@ -1174,6 +1177,7 @@ async function resolveToolRuntime(
         ? agentHiddenContext
         : buildCustomToolHiddenContext({ ...hiddenContextArgs, input: responderInput }),
     customTools: customToolDefs,
+    recordCustomToolCall: customToolsStore.recordCall,
     spotify: spotifyCreds,
     spotifyRepeatAfterPlay: gameSpotifyMusicEnabled ? "track" : undefined,
     searchLorebook: (query, category) => searchLorebookForTools(query, category, agentContext.chatMode === "game"),

@@ -398,8 +398,26 @@ export async function findGroup(key, appId, name, options = {}) {
 }
 
 /**
+ * The number of another build of this version that Beta App Review has now, or undefined.
+ * @param {Key} key @param {string} appId @param {string} version @param {string} buildId @param {{ api?: string }} options
+ * @returns {Promise<string | undefined>}
+ */
+async function buildInReview(key, appId, version, buildId, options) {
+  const query = new URLSearchParams({
+    "filter[app]": appId,
+    "filter[preReleaseVersion.version]": version,
+    "filter[betaAppReviewSubmission.betaReviewState]": "WAITING_FOR_REVIEW,IN_REVIEW",
+    "filter[expired]": "false",
+    "fields[builds]": "version",
+  });
+  const { data } = await get(key, `/v1/builds?${query}`, options);
+  return data.find((/** @type {Resource} */ one) => one.id !== buildId)?.attributes?.version;
+}
+
+/**
  * Gives an uploaded build to a channel's group. An external group's testers get it only once Apple's Beta App Review
- * has passed the version, so the build goes to review too; that it is there already is no error.
+ * has passed the version, so the build goes to review too; that it is there already is no error, nor that Apple still
+ * reviews another build of the version, since it takes one at a time.
  * @param {Key} key @param {string} appId @param {string} version @param {string} buildNumber @param {string} name
  * @param {{ api?: string }} [options]
  */
@@ -422,7 +440,17 @@ export async function addToGroup(key, appId, version, buildNumber, name, { api =
     { api },
   );
   const lines = [`Build ${version} (${buildNumber}) is in the TestFlight group "${name}".`];
-  if (!group.attributes?.isInternalGroup) {
+  const reviewing = group.attributes?.isInternalGroup
+    ? undefined
+    : await buildInReview(key, appId, version, build.id, { api });
+  if (reviewing) {
+    // ponytail: nothing submits this build later by itself. The next upload after the review goes there, or a person
+    // presses Submit Review. A run that waits for the review's end would hold it back for a day or more.
+    lines.push(
+      `It did not go to Beta App Review: Apple still reviews build ${reviewing}, and takes one build of a version at a ` +
+        "time. The next upload after that review goes there, or submit this one by hand in App Store Connect.",
+    );
+  } else if (!group.attributes?.isInternalGroup) {
     const review = {
       data: { type: "betaAppReviewSubmissions", relationships: { build: { data: { type: "builds", id: build.id } } } },
     };

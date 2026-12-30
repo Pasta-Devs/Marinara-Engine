@@ -3060,7 +3060,7 @@ export function LorebookEditor() {
               </div>
             </EditorSection>
             <EditorSection id="entries">
-              <div className="space-y-3">
+              <div className="@container/entries space-y-3">
                 <LorebookLintPanel entries={entries} onJumpToEntry={jumpToEntry} />
 
                 {/* Keyword test — collapsible authoring aid (issue #816).

@@ -4694,9 +4694,9 @@ test("Character and Persona avatar actions stay separated and visually balanced"
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await expect(uploadButton).toHaveClass(/mari-chrome-control--small/);
     await expect(metadataGenerateButton).toHaveClass(/mari-chrome-control--small/);
-    // The crop widget opens from the picture band's "Adjust crop"; its "Full image" button reads "Full" since #8021.
+    // "Adjust crop" turns the picture at the top into the crop tool, with these buttons under it.
     await avatarActions.getByRole("button", { name: "Adjust crop", exact: true }).click();
-    const fullImageButton = editor.getByRole("button", { name: "Full", exact: true });
+    const fullImageButton = editor.getByRole("button", { name: "Full image", exact: true });
     const resetCropButton = editor.getByTitle("Reset to centered max-square crop");
     await expect(fullImageButton).toHaveClass(/mari-editor-action/u);
     await expect(resetCropButton).toHaveClass(/mari-editor-action/u);

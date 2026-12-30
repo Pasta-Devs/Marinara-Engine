@@ -90,6 +90,7 @@ import {
   GridCaption,
   LibrarySectionHeader,
   LibraryList,
+  pictureOnlyCard,
 } from "../ui/library-grid";
 import { CardPreviewModal } from "../characters/CardPreviewModal";
 import { Avatar } from "../ui/Avatar";
@@ -98,7 +99,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
 import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
 import { CharacterBulkTagsModal } from "../characters/CharacterBulkTagsModal";
-import { avatarPreviewSrc } from "../../lib/avatar-preview";
+import { avatarSrcFor } from "../../lib/avatar-preview";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { LibraryDeleteButton, LibraryRowActions } from "../ui/LibraryRowActions";
 import { Button, IconButton } from "../ui/Button";
@@ -1092,7 +1093,7 @@ export function CharactersPanel() {
             estimateSize={48}
             gap={2}
             pinnedIndex={draggedCharacterId ? renderableMemberIds.indexOf(draggedCharacterId) : -1}
-            renderRow={(index) => {
+            renderRow={(index, tiles) => {
               const memberId = renderableMemberIds[index]!;
               const member = charMap.get(memberId)!;
               const fullMember = parsedCharacterMap.get(memberId);
@@ -1106,6 +1107,12 @@ export function CharactersPanel() {
               const memberTokenEstimate = fullMember?.tokenEstimate ?? null;
               const memberNameColor = (fullMember?.parsed.extensions?.nameColor as string) || undefined;
               const memberAvatarCrop = normalizeAvatarCrop(fullMember?.parsed.extensions?.avatarCrop) ?? undefined;
+              const small = pictureOnlyCard(tiles, {
+                name: memberName,
+                note: fullMember?.hasOnboarding && localizeUi("ui.characters.onboarding.hasOnboarding"),
+                favorite: member.isFavorite,
+                selected: selectionMode ? isBulkSelected : undefined,
+              });
               return (
                 <div
                   key={memberId}
@@ -1198,9 +1205,11 @@ export function CharactersPanel() {
                       "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
                     draggedCharacterId === memberId && "opacity-50",
                     grid && GRID_ROW_CLASS,
+                    small?.className,
                   )}
+                  {...small?.props}
                 >
-                  {selectionMode && (
+                  {selectionMode && !small && (
                     <button
                       type="button"
                       aria-label={
@@ -1231,7 +1240,7 @@ export function CharactersPanel() {
                     )}
                   >
                     <Avatar
-                      src={member.avatarPath ? avatarPreviewSrc(member.avatarPath) : null}
+                      src={avatarSrcFor(member.avatarPath, memberAvatarCrop ?? null, tiles?.sharpPx)}
                       alt={memberName}
                       crop={memberAvatarCrop}
                       loading="lazy"
@@ -1239,10 +1248,10 @@ export function CharactersPanel() {
                       className="h-full w-full"
                       fallback={<User size="0.75rem" />}
                     />
-                    {fullMember?.hasOnboarding && (
+                    {fullMember?.hasOnboarding && !small && (
                       <OnboardingMarker small label={localizeUi("ui.characters.onboarding.hasOnboarding")} />
                     )}
-                    {member.isFavorite && (
+                    {member.isFavorite && !small && (
                       <div
                         aria-hidden="true"
                         data-character-favorite-indicator="folder"
@@ -1255,7 +1264,7 @@ export function CharactersPanel() {
                       </div>
                     )}
                   </div>
-                  {grid ? (
+                  {small ? null : grid ? (
                     <GridCaption
                       name={memberName}
                       detail={
@@ -1585,7 +1594,7 @@ export function CharactersPanel() {
         gap={4}
         pinnedIndex={draggedRootIndex}
         className="min-h-8 shrink-0 rounded-xl transition-colors"
-        renderRow={(index) => {
+        renderRow={(index, tiles) => {
           const char = visibleRootCharacters[index]!;
           const charName = char.parsed.name ?? t("ui.cardUpdate.unnamed");
           const charTitle = getCharacterTitle({ name: charName, comment: char.comment });
@@ -1596,6 +1605,13 @@ export function CharactersPanel() {
           const avatarUrl = char.avatarPath;
           const previewMetadata = getCharacterPreviewMetadata(char);
           const tokenEstimate = char.tokenEstimate;
+          const avatarCrop = normalizeAvatarCrop(char.parsed.extensions?.avatarCrop);
+          const small = pictureOnlyCard(tiles, {
+            name: charName,
+            note: char.hasOnboarding && localizeUi("ui.characters.onboarding.hasOnboarding"),
+            favorite: isFavorite,
+            selected: selectionMode ? isBulkSelected : undefined,
+          });
 
           return (
             <div
@@ -1684,9 +1700,11 @@ export function CharactersPanel() {
                   "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
                 draggedCharacterId === char.id && "opacity-50",
                 grid && GRID_ROW_CLASS,
+                small?.className,
               )}
+              {...small?.props}
             >
-              {selectionMode && (
+              {selectionMode && !small && (
                 <button
                   type="button"
                   aria-label={
@@ -1717,18 +1735,18 @@ export function CharactersPanel() {
                 )}
               >
                 <Avatar
-                  src={avatarUrl ? avatarPreviewSrc(avatarUrl) : null}
+                  src={avatarSrcFor(avatarUrl, avatarCrop, tiles?.sharpPx)}
                   alt={charName}
-                  crop={normalizeAvatarCrop(char.parsed.extensions?.avatarCrop)}
+                  crop={avatarCrop}
                   size="2xl"
                   shape="rounded"
                   className="h-full w-full rounded-xl"
                   fallback={<User size="1rem" />}
                 />
-                {char.hasOnboarding && (
+                {char.hasOnboarding && !small && (
                   <OnboardingMarker label={localizeUi("ui.characters.onboarding.hasOnboarding")} />
                 )}
-                {isFavorite && (
+                {isFavorite && !small && (
                   <div
                     aria-hidden="true"
                     data-character-favorite-indicator="panel"
@@ -1743,7 +1761,7 @@ export function CharactersPanel() {
               </div>
 
               {/* Info */}
-              {grid ? (
+              {small ? null : grid ? (
                 <GridCaption name={charName} detail={formatEstimatedTokens(tokenEstimate, localizeUi)} />
               ) : (
                 <div

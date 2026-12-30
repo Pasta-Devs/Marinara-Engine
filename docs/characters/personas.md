@@ -29,7 +29,7 @@ The **Personas** panel is your persona library. In **List view**, click a row to
 | Control | What it does |
 | --- | --- |
 | **Download** | Opens the [Card browser](bot-browser.md), where you can also find personas on PlotLight. |
-| **List view** / **Grid view** | At the end of the **Personas** heading. **Grid view** shows pictures. Click one to see the persona larger. |
+| **List view** / **Grid view** | At the end of the **Personas** heading. **Grid view** shows pictures. Click one to see the persona larger. The **Picture size** slider under the heading makes the pictures smaller or larger. |
 | **Add** | Creates a persona. |
 | **Import / Export** | Opens the **Import / Export personas** window. |
 | **More actions** (**⋯**) | **Select personas** turns on selection mode, to move, export or delete several at once. |
