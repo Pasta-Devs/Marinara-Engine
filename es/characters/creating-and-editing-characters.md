@@ -25,7 +25,7 @@ Elige el personaje cuando empieces un chat. Consulta [Modo Roleplay: primeros pa
 
 ## El Character editor de un vistazo
 
-El Character editor reemplaza el área de chat con un espacio de trabajo a página completa. Un panel lateral enumera sus secciones en cinco grupos. Todas las secciones están en una misma página por la que te desplazas, y un clic en una sección de la lista te lleva a ella. Cada sección de la lista muestra un estado breve, como **Needs a name** (Necesita un nombre) o **3 of 5** (3 de 5). Escribe en **Find a setting** (Buscar un ajuste) en la parte superior de la lista para encontrar la sección que contiene un campo. En una pantalla estrecha, la lista se pliega en un panel que abres desde el nombre de la sección encima del formulario.
+El Character editor reemplaza el área de chat con un espacio de trabajo a página completa. Un panel lateral enumera sus secciones en cinco grupos. Todas las secciones están en una misma página por la que te desplazas, y un clic en una sección de la lista te lleva a ella. Cada sección de la lista muestra un estado breve, como **Needs a name** (Necesita un nombre) o **3 of 4** (3 de 4). Escribe en **Find a setting** (Buscar un ajuste) en la parte superior de la lista para encontrar la sección que contiene un campo. En una pantalla estrecha, la lista se pliega en un panel que abres desde el nombre de la sección encima del formulario.
 
 | Grupo | Secciones |
 | --- | --- |
@@ -90,7 +90,6 @@ La sección **Personality & story** contiene los campos que definen cómo el mod
 
 | Campo | Qué escribir | Se envía a la IA |
 | --- | --- | --- |
-| **Summary** | Una descripción general breve para tu biblioteca y la vista previa de la tarjeta. | No |
 | **Description** | La identidad y el rol generales del personaje. | En cada prompt |
 | **Personality** | Temperamento, hábitos de habla, patrones de comportamiento. | Sí |
 | **Backstory** | Historia, origen, relaciones importantes. | Sí |
@@ -156,12 +155,22 @@ Antes de empezar: configura una conexión de texto que funcione. Consulta [Conec
 
 1. Escribe en el campo las ideas que quieras conservar, como `smart, scientist, handsome`, o déjalo vacío.
 2. Completa los demás campos de la tarjeta que quieras que la IA use como referencia. No necesitas guardar primero.
-3. Haz clic en la varita del campo. Marinara pide entre 100 y 300 palabras para ese campo, usando tu texto como detalles de partida. Example dialogue pide intercambios de ejemplo. **Primer mensaje** y cada **Alternate greeting** piden un mensaje de apertura que deja tu respuesta en tus manos. **Faceta pública** no tiene un intervalo de palabras. Su varita reescribe el resto de la tarjeta sin las partes privadas, así que la longitud depende de tu tarjeta. En la pestaña **Etiquetas de imagen** de **Apariencia**, la varita convierte la apariencia de la tarjeta en una línea de etiquetas de imagen. Consulta [Etiquetas de imagen con la varita](#image-tags-from-the-wand).
-4. Edita el resultado y luego haz clic en **Save**.
+3. Haz clic en la varita del campo. Marinara escribe ese campo usando tu texto como detalles de partida. La extensión depende de cuánto digan tu texto y la tarjeta. Si el campo tiene un formato, como viñetas o líneas con etiquetas, o si su texto pide uno, la varita lo respeta.
+4. Edita el resultado y luego haz clic en **Save**. Para recuperar el texto anterior, haz clic en **Undo** (Deshacer) en el mensaje que aparece cuando la varita termina.
+
+Algunas varitas escriben otra cosa:
+
+| Campo | Qué escribe la varita |
+| --- | --- |
+| **Resumen** | Una o dos frases a partir del nombre de la tarjeta y de los campos **Descripción**, **Personalidad**, **Trasfondo** y **Escenario**. Reemplazan el texto del campo. |
+| **Diálogo de ejemplo** | Dos o tres intercambios de ejemplo breves. |
+| **Primer mensaje** y **Alternate greeting** | Un solo mensaje de apertura, de uno a tres párrafos, que deja tu respuesta en tus manos. En un **Alternate greeting** vacío, empieza con una situación distinta de la de tus otros saludos. |
+| **Faceta pública** | El resto de la tarjeta sin las partes privadas. |
+| **Etiquetas de imagen** en **Apariencia** | Una línea de etiquetas de imagen. Consulta [Etiquetas de imagen con la varita](#image-tags-from-the-wand). |
 
 La varita usa el modelo que tiene la tarea **Agents** (Agentes) en **Connections** (Conexiones) o, si no hay ninguno, el modelo **Main** (Principal). Si ese modelo falla, lo sustituye el que hayas elegido en **If it fails** (Si falla).
 
-La varita solo reemplaza el campo elegido en tu borrador sin guardar. Si la generación falla, tu texto se queda. Si editas ese campo mientras esperas, o cambias a otra tarjeta, un resultado tardío no sobrescribe tu trabajo. No necesitas Professor Mari para usar la varita.
+La varita solo reemplaza el campo elegido en tu borrador sin guardar. Si la generación falla, tu texto se queda. Si editas ese campo mientras esperas, o cambias a otra tarjeta, un resultado tardío no sobrescribe tu trabajo. **Undo** tampoco toca un campo que hayas cambiado después de usar la varita. No necesitas Professor Mari para usar la varita.
 
 <a id="image-tags-from-the-wand"></a>
 
@@ -230,11 +239,11 @@ La sección **Regex scripts** contiene scripts de buscar y reemplazar para este 
 
 ## Usar un campo alternativo en chats seleccionados
 
-Un campo alternativo da al mismo personaje otra descripción, apariencia, historia u otro detalle en los chats que elijas, mientras todos los demás conservan el original. Cada uno de los ocho campos de la tarjeta tiene **Add alternative field** (Añadir campo alternativo) debajo.
+Un campo alternativo da al mismo personaje otra descripción, apariencia, historia u otro detalle en los chats que elijas, mientras todos los demás conservan el original. **Descripción**, **Personalidad**, **Trasfondo**, **Escenario**, **Faceta pública**, **Apariencia** y **Diálogo de ejemplo** tienen cada uno **Add alternative field** (Añadir campo alternativo) debajo.
 
 1. Haz clic en **Add alternative field** debajo del campo que quieras variar. Marinara copia el texto del campo en una nueva alternativa.
 2. Opcional: haz clic en su título, como **Backstory alternative 1** (Alternativa 1 de Trasfondo), y escribe un nombre como `Young`. Los nombres admiten hasta 60 caracteres. Deja el nombre vacío para conservar el título numerado.
-3. Edita la alternativa. Tiene su propia varita, que usa el texto de la alternativa como detalles de partida y no cambia el campo original.
+3. Edita la alternativa. Tiene su propia varita, que usa el texto y el nombre de la alternativa como detalles de partida y no cambia el campo original. Si no hay texto ni nombre, escribe una versión distinta del original y de tus otras alternativas.
 4. Abre **Active in 0 chats** (Activo en 0 chats) y marca los chats que deben usarla. Solo aparecen los chats que incluyen a este personaje.
 5. Haz clic en **Save**.
 
@@ -247,7 +256,7 @@ Reglas:
 - Una alternativa vacía borra ese campo en sus chats.
 - Una alternativa de **Apariencia** tiene sus propias pestañas **Prosa** y **Etiquetas de imagen**, con sus propias **Negative tags**. En sus chats, sus etiquetas y etiquetas negativas reemplazan las de la tarjeta. Con las etiquetas vacías o desactivadas, los prompts de imagen usan la prosa de la alternativa, nunca las etiquetas de la tarjeta. Una alternativa nueva también copia las etiquetas de la tarjeta. Su pestaña **Etiquetas de imagen** tiene su propia varita, que lee la prosa y las etiquetas de la alternativa.
 - Las sustituciones de escenario y de apariencia para imágenes específicas del chat siguen teniendo prioridad.
-- Las alternativas de **Summary** siguen siendo metadatos y no se envían a la IA.
+- **Summary** no tiene alternativas. Las que hayas creado en una versión anterior de Marinara siguen en la tarjeta y en sus exportaciones, pero nada las usa.
 - Si el personaje sale de un chat, su asignación se pausa y se reanuda cuando vuelves a añadir al personaje.
 - La exportación, la importación y la duplicación de tarjetas, y la conversión entre personajes y personas, conservan el texto alternativo, pero borran las marcas de chats. Las copias de seguridad del perfil completo conservan las marcas.
 
@@ -261,11 +270,12 @@ El **Wardrobe** está debajo del campo **Appearance**, en la sección **Appearan
 
 ## Detalles de la tarjeta
 
-La sección **Card details** contiene la información que usas para llevar el seguimiento de una tarjeta y compartirla. Nada de esto se envía a la IA.
+La sección **Card details** contiene la información que usas para llevar el seguimiento de una tarjeta y compartirla. Nada de esto se envía a la IA en los chats.
 
 - **Character ID**. Solo lectura. Aparece después de guardar la tarjeta. Haz clic en **Copy** (Copiar) para copiarlo.
 - **Version**. Un número de versión que tú defines, como `1.0`. El interruptor **Automatic versioning** (Control de versiones automático) que está al lado conserva las versiones anteriores y sube este número cuando la tarjeta cambia. Los guardados normales solo añaden una instantánea al historial de versiones mientras este interruptor está activado.
 - **Split description into fields** (Dividir la descripción en campos). Un botón que mueve el texto etiquetado (personalidad, apariencia, historia, escenario, reglas, diálogo de ejemplo) de **Description** a sus propios campos. Primero ves un resumen breve, y al aplicarlo la tarjeta se guarda como una nueva versión. El botón está desactivado mientras **Description** está vacío.
+- **Summary** (Resumen). Una o dos frases sobre el personaje, para ti. Se muestra en la pantalla de inicio, en la vista previa de la tarjeta y en los resultados de búsqueda. Su varita lo escribe a partir de la tarjeta. Consulta [Escribir un campo de la tarjeta con la varita](#write-a-card-field-with-the-wand).
 - **Creator notes** (Notas del creador). Notas sobre la tarjeta, como consejos de uso. Nunca se envían a la IA.
 - El panel **Version history** (Historial de versiones). Consulta [Historial de versiones](#version-history).
 

@@ -299,9 +299,9 @@ Przy pytaniach aktywacyjnych oraz stwierdzeniach w promptach i lorebookach model
 - Makra w stwierdzeniu są najpierw rozwijane, więc `{{char}}` dociera jako imię postaci.
 - Gdy wiadomości nie mieszczą się w limicie modelu, najpierw odrzucane są starsze.
 
-**Smart response order** wysyła też listę postaci: imię, status, aktywność i rozmowność każdego kandydata, jeśli są znane, oraz do 300 znaków osobowości albo, jeśli jest pusta, opisu.
+**Smart response order** wysyła też listę postaci: imię, status, aktywność i rozmowność każdego kandydata, jeśli są znane, oraz jego osobowość albo, jeśli jest pusta, opis. Gdy te teksty nie mieszczą się w limicie modelu, każdy kandydat dostaje równą część miejsca.
 
-**Automate active characters** wysyła też listę postaci: imię każdej postaci i do 300 znaków opisu albo, jeśli jest pusty, osobowości, skrócone do 100 znaków albo do samych imion, gdy duża obsada się nie mieści, a do tego imiona, które Character Tracker ostatnio widział. Jeśli nawet same imiona zostawiają za mało miejsca na wiadomości, Marinara nie pyta modelu i zamiast niego korzysta z agenta Character Tracker. Odpowiedzi w grupie Merged są oznaczane jako "the narrator", ponieważ jedna odpowiedź obejmuje wypowiedzi wszystkich postaci.
+**Automate active characters** wysyła też listę postaci: imię każdej postaci i jej opis albo, jeśli jest pusty, osobowość, a do tego imiona, które Character Tracker ostatnio widział. Gdy lista i wiadomości nie mieszczą się w danych wejściowych modelu, opisy dzielą po równo połowę tego miejsca albo wysyłane są same imiona. Jeśli nawet same imiona zostawiają za mało miejsca na wiadomości, Marinara nie pyta modelu i zamiast niego korzysta z agenta Character Tracker. Odpowiedzi w grupie Merged są oznaczane jako "the narrator", ponieważ jedna odpowiedź obejmuje wypowiedzi wszystkich postaci.
 
 Hostowana usługa decyzyjna otrzymuje te listy postaci razem z wiadomościami.
 

@@ -69,7 +69,7 @@ Edytor persony działa jak [edytor postaci](creating-and-editing-characters.md#t
 | **Conversation** | Pola używane wyłącznie w trybie Conversation. Zobacz [Profile w trybie Conversation mode](../conversation/profiles.md). |
 | **Lorebook** | Przypisz lorebooki, które włączają się, gdy ta persona jest w czacie. Zobacz [Łączenie lorebooków z postaciami i personami](../lorebooks/linking-to-characters.md). |
 | **Game stats** (statystyki gry) | Paski stanu i atrybuty RPG. Zobacz [Statystyki persony](colors-and-stats.md#persona-stats). |
-| **Card details** (szczegóły karty) | **Persona ID** (ID persony) z przyciskiem **Copy** (Kopiuj), **Version** (Wersja, domyślnie `1.0`) z przełącznikiem **Automatic versioning** (Automatyczne wersjonowanie), **Creator notes** (Notatki twórcy, nigdy niewysyłane do AI) i **Version history** (Historia wersji). |
+| **Card details** (szczegóły karty) | **Persona ID** (ID persony) z przyciskiem **Copy** (Kopiuj), **Version** (Wersja, domyślnie `1.0`) z przełącznikiem **Automatic versioning** (Automatyczne wersjonowanie), **Summary** (Podsumowanie: jedno lub dwa zdania do podglądu karty i wyszukiwania w panelu **Personas**, w czatach niewysyłane do AI), **Creator notes** (Notatki twórcy, nigdy niewysyłane do AI) i **Version history** (Historia wersji). |
 
 Persona nie ma sekcji **Greetings & dialogue** (powitania i dialog), **Player setup** (konfiguracja gracza), **Voice** (Głos) ani **Prompts & scripts** (prompty i skrypty).
 
@@ -83,7 +83,6 @@ Sekcja **Personality & story** zawiera pola, które opisują cię dla AI.
 
 | Pole | Co wpisać | Wysyłane do AI |
 | --- | --- | --- |
-| **Summary** (podsumowanie) | Ogólny opis do biblioteki i podglądów. | Nie |
 | **Description** | Twoja ogólna tożsamość i rola. | W każdym prompcie |
 | **Personality** (osobowość) | Temperament, zachowanie, nawyki językowe. | Tak |
 | **Backstory** (historia postaci) | Historia, pochodzenie, relacje. | Tak |

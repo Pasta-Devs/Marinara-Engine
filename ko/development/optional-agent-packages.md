@@ -1365,7 +1365,7 @@ export async function activate({ api }) {
 - `data`는 이 장면의 자체 설정이며, 최대 4,000자의 평범한 JSON 객체입니다. Engine은 이를 장면과 함께 보관하고 `claim(originId, { sceneChatId, characterIds, data })`와 `release`의 `end.data`로 전달합니다. 그래서 장면마다 스스로 결정할 수 있습니다. `claim`은 잠그지 않고 장면을 허용할 수 있고(`true`를 반환하고 아무것도 저장하지 않음), `release`는 요약을 받지 않고 잠금만 풀거나 장면이 요청한 범위로 요약을 받을 수 있습니다.
 - 필수는 `getContext`뿐입니다. 장면을 시작하기만 하려는 패키지는 `claim`과 `release`를 생략합니다. 그러면 아무것도 잠기지 않고, 같은 출발점에서 장면을 몇 개든 실행할 수 있으며, 장면이 끝나도 아무것도 전달되지 않습니다(**Back**은 여전히 패키지로 돌아갑니다). 결과를 받지 않고 잠그기만 하려면 `release`만, 잠그지 않고 결과만 받으려면 `claim`만 생략하세요.
 - 제공자는 패키지당 하나입니다. 다시 등록하면 교체되고, 비활성화하면 제거됩니다.
-- `characterIds`는 Engine 캐릭터여야 합니다. 알 수 없는 ID는 버리며, 알려진 캐릭터가 하나도 없는 컨텍스트는 거부합니다. 알 수 없는 `personaId`는 없는 것으로 처리합니다. `notes`는 8,000자에서 잘리며, 숨겨진 컨텍스트로 플래너에 전달되고 대화 기록과 함께 장면 작성자에게도 전달됩니다.
+- `characterIds`는 Engine 캐릭터여야 합니다. 알 수 없는 ID는 버리며, 알려진 캐릭터가 하나도 없는 컨텍스트는 거부합니다. 알 수 없는 `personaId`는 없는 것으로 처리합니다. `notes`는 숨겨진 컨텍스트로 플래너에 전달되고 대화 기록과 함께 장면 작성자에게도 전달됩니다. 정해진 길이 제한은 없으며, 모델의 컨텍스트 창에 들어가지 않을 때만 줄입니다.
 - `claim`은 장면 채팅이 만들어진 뒤에 실행됩니다. `false`를 반환하면 409로, 예외를 던지면 503으로 장면 채팅을 버립니다. `getContext`, `claim`, `release`에는 각각 8초가 주어집니다. 늦은 `getContext`나 `claim`은 실패로 처리하고(503, 장면 채팅 제거), 늦은 `release`는 기록한 뒤 버립니다.
 - `release`는 `concluded`(`summary`, `description`, `scenario`, `rating`, 출연진 포함), `abandoned`, `deleted`, `converted` 중 하나를 받습니다. 멱등이어야 하며 잠금을 가지고 있지 않은 장면은 무시해야 합니다. 예외를 던지거나 패키지가 비활성 상태일 때 도착한 release는 기록한 뒤 버립니다. 어느 쪽이든 장면 채팅은 끝난 상태로 남으므로, 오래된 잠금은 `chat-read`로 장면 채팅을 읽어 맞추세요. 그 메타데이터에는 `sceneStatus`가 있고, 결말이 난 장면에는 `sceneSummary`도 있습니다.
 - Engine은 패키지 출발점에 대해 Conversation에 아무것도 쓰지 않습니다. 캐릭터 기억은 결말이 날 때 Conversation 장면과 똑같이 저장됩니다.

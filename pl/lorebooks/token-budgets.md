@@ -60,9 +60,8 @@ Jeśli pominięto jakieś pasujące wpisy, na górze pojawia się komunikat "N m
 | **lorebook budget** | Wpis nie zmieścił się w polu **Token budget** tego lorebooka. |
 | **chat budget** | Wpis nie zmieścił się w polu **Lorebook token budget** czatu. |
 | **lorebook and chat budgets** | Oba limity były już wyczerpane. |
-| **current-location context cap** | Wpis jest przypięty do bieżącej lokalizacji na mapie, która ma własny, stały limit 2 048 tokenów. |
 
-Wpis z pustą treścią albo z treścią, którą makra zamieniają w nic, nie trafia na tę listę. Jego makra nadal się wykonują, więc `{{setvar}}` w takim wpisie wciąż ustawia zmienną. Gdy oba limity mają wartość 0, pominięte wpisy może tu pokazać tylko limit lokalizacji.
+Wpis z pustą treścią albo z treścią, którą makra zamieniają w nic, nie trafia na tę listę. Jego makra nadal się wykonują, więc `{{setvar}}` w takim wpisie wciąż ustawia zmienną. Gdy oba limity mają wartość 0, żaden wpis nie jest pomijany.
 
 Jeśli duże lorebooki stale są pomijane, **Active context** proponuje agentów **Knowledge Retrieval** lub **Knowledge Router**. Zobacz [Źródła wiedzy](../agents/knowledge-sources.md). Często radzą sobie z dużymi lorebookami lepiej niż wyższy limit.
 

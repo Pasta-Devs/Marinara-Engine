@@ -125,7 +125,7 @@ Ce remplacement ne porte que sur la voix et le ton. Les règles qui garantissent
 
 ## World / lore
 
-**Lorebook context** (contexte du lorebook), désactivé (**off**) par défaut, permet à un rafraîchissement d'utiliser des entrées de lorebook, un lorebook étant un recueil de faits sur ton univers. Une fois activé, chaque rafraîchissement analyse le texte des posts et des réponses Noodle récents, ainsi que les profils des personnages actifs, à la recherche de mots-clés de lorebook. Les entrées correspondantes sont ajoutées comme contexte d'univers pour les comptes de ce rafraîchissement. Seuls les lorebooks liés à un personnage actif, ou marqués comme globaux, peuvent se déclencher. Le contenu activé reçoit 400 tokens par compte actif, avec un minimum de 1 500 et un maximum de 8 192 par rafraîchissement – un token est un petit morceau de texte.
+**Lorebook context** (contexte du lorebook), désactivé (**off**) par défaut, permet à un rafraîchissement d'utiliser des entrées de lorebook, un lorebook étant un recueil de faits sur ton univers. Une fois activé, chaque rafraîchissement analyse le texte des posts et des réponses Noodle récents, ainsi que les profils des personnages actifs, à la recherche de mots-clés de lorebook. Les entrées correspondantes sont ajoutées comme contexte d'univers pour les comptes de ce rafraîchissement. Seuls les lorebooks liés à un personnage actif, ou marqués comme globaux, peuvent se déclencher. Toutes les entrées correspondantes sont envoyées, dans la limite du budget de tokens de leur propre lorebook – un token est un petit morceau de texte.
 
 ## Carryover
 
@@ -135,7 +135,7 @@ La section **Carryover** (reprise) ajoute l'activité Noodle récente à tes cha
 - **Carry hours** (heures de reprise) : de 1 à 720, **48** par défaut. C'est la profondeur, en heures, sur laquelle Noodle cherche de l'activité.
 - **Carry items** (éléments de reprise) : de 1 à 50, **8** par défaut. C'est le nombre maximal de résumés ajoutés à un tour de chat.
 
-La reprise ne récupère que l'activité des personnages invités sur Noodle, plus le persona actif du chat. Une inclusion par dossier seule ne suffit pas. Le bloc de reprise complet dispose d'un budget strict de 8 192 tokens par génération de chat. Si la limite d'éléments devait le dépasser, Marinara garde les résumés les plus récents qui tiennent et les affiche dans l'ordre chronologique.
+La reprise ne récupère que l'activité des personnages invités sur Noodle, plus le persona actif du chat. Une inclusion par dossier seule ne suffit pas. Marinara ajoute les résumés les plus récents, autant que l'indique **Carry items**, chacun en entier, et les affiche dans l'ordre chronologique.
 
 ## Reset Noodle
 

@@ -69,7 +69,7 @@ O editor de persona funciona como o [Character editor](creating-and-editing-char
 | **Conversation** | Campos usados só no modo Conversation. Veja [Perfis do Conversation mode](../conversation/profiles.md). |
 | **Lorebook** | Anexe lorebooks que são ativados quando esta persona está no chat. Veja [Vincular lorebooks a personagens e personas](../lorebooks/linking-to-characters.md). |
 | **Game stats** (status de jogo) | Barras de status e atributos de RPG. Veja [Status da persona](colors-and-stats.md#persona-stats). |
-| **Card details** (detalhes do card) | **Persona ID** com **Copy**, **Version** (padrão `1.0`) com um botão liga/desliga **Automatic versioning**, **Creator notes** (nunca enviadas à IA) e **Version history**. |
+| **Card details** (detalhes do card) | **Persona ID** com **Copy**, **Version** (padrão `1.0`) com um botão liga/desliga **Automatic versioning**, **Summary** (resumo: uma ou duas frases para a prévia do card e a busca em **Personas**, não enviadas à IA nos chats), **Creator notes** (nunca enviadas à IA) e **Version history**. |
 
 Uma persona não tem as seções **Greetings & dialogue** (saudações e diálogo), **Player setup** (configuração do jogador), **Voice** ou **Prompts & scripts**.
 
@@ -83,7 +83,6 @@ A seção **Personality & story** guarda os campos que descrevem você para a IA
 
 | Campo | O que escrever | Enviado à IA |
 | --- | --- | --- |
-| **Summary** (resumo) | Uma visão geral para a biblioteca e as prévias. | Não |
 | **Description** | A sua identidade e o seu papel em termos gerais. | Em todo prompt |
 | **Personality** | Temperamento, comportamento, jeitos de falar. | Sim |
 | **Backstory** | História, origem, relações. | Sim |

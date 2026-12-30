@@ -60,9 +60,8 @@ Si se omitieron entradas coincidentes, un aviso en la parte superior dice "N mat
 | **lorebook budget** | La entrada no cupo en el **Token budget** de ese lorebook. |
 | **chat budget** | La entrada no cupo en el **Lorebook token budget** del chat. |
 | **lorebook and chat budgets** | Ambos límites ya estaban llenos. |
-| **current-location context cap** | La entrada está adjunta a la ubicación actual del mapa, que tiene su propio límite fijo de 2.048 tokens. |
 
-Una entrada con el texto en blanco, o con un texto que las macros convierten en nada, no aparece en la lista. Sus macros se siguen ejecutando, así que un `{{setvar}}` dentro de ella sigue estableciendo la variable. Con ambos presupuestos en 0, solo el límite de la ubicación puede listar entradas omitidas.
+Una entrada con el texto en blanco, o con un texto que las macros convierten en nada, no aparece en la lista. Sus macros se siguen ejecutando, así que un `{{setvar}}` dentro de ella sigue estableciendo la variable. Con ambos presupuestos en 0, no se omite ninguna entrada.
 
 Si lorebooks grandes se siguen omitiendo, **Active context** sugiere los agentes **Knowledge Retrieval** o **Knowledge Router**. Consulta [Fuentes de conocimiento](../agents/knowledge-sources.md). Estos agentes suelen funcionar mejor con lorebooks grandes que un presupuesto más alto.
 

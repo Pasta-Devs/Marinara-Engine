@@ -125,7 +125,7 @@ Essa substituição cobre apenas a voz e o tom. As regras que mantêm uma atuali
 
 ## World / lore
 
-**Lorebook context** (contexto de lorebook), padrão **off**, permite que uma atualização use entradas de lorebook. Ativado, cada atualização varre o texto recente dos posts e das respostas do Noodle, mais os perfis dos personagens ativos, procurando palavras-chave dos lorebooks. As entradas correspondentes entram como contexto de mundo para as contas daquela atualização. Só os lorebooks ligados a um personagem ativo, ou marcados como globais, podem ser acionados. O conteúdo acionado recebe 400 tokens por conta ativa, com no mínimo 1.500 e no máximo 8.192 por atualização.
+**Lorebook context** (contexto de lorebook), padrão **off**, permite que uma atualização use entradas de lorebook. Ativado, cada atualização varre o texto recente dos posts e das respostas do Noodle, mais os perfis dos personagens ativos, procurando palavras-chave dos lorebooks. As entradas correspondentes entram como contexto de mundo para as contas daquela atualização. Só os lorebooks ligados a um personagem ativo, ou marcados como globais, podem ser acionados. Todas as entradas correspondentes são enviadas, até o limite do orçamento de tokens do lorebook de cada uma.
 
 ## Carryover
 
@@ -135,7 +135,7 @@ A seção **Carryover** (transferência) acrescenta a atividade recente do Noodl
 - **Carry hours** (horas transferidas): de 1 a 720, padrão **48**. Até quantas horas atrás Noodle procura atividade.
 - **Carry items** (itens transferidos): de 1 a 50, padrão **8**. O máximo de resumos acrescentados a um turno do chat.
 
-A transferência só puxa a atividade dos personagens convidados no Noodle, mais a persona ativa do chat. Estar incluído apenas por pasta não basta. O bloco completo da transferência tem um teto fixo de 8.192 tokens por geração do chat. Se o limite de itens ultrapassar esse teto, Marinara mantém os resumos mais novos que couberem e os mostra em ordem cronológica.
+A transferência só puxa a atividade dos personagens convidados no Noodle, mais a persona ativa do chat. Estar incluído apenas por pasta não basta. Marinara acrescenta os resumos mais novos, na quantidade definida em **Carry items**, cada um por inteiro, e os mostra em ordem cronológica.
 
 ## Reset Noodle
 

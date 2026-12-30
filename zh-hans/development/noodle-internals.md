@@ -18,9 +18,9 @@ Noodle 有一条组装而成的时间线提示词、一条内联的资料提示�
 | Noodle 专用的默认图像指令 | `packages/shared/src/schemas/noodle.schema.ts` | `DEFAULT_NOODLE_SETTINGS.imageGenerationPrompt` | 在界面里改这条 Noodle 设置，或者在代码里改它的 schema 默认值。 |
 | 选择加入后插入时间线生成的聊天上下文 | **package** `services/noodle/noodle-public-prompt.service.ts` | `buildOptedInChatContext()` | 在代码里修改上下文的组装方式；是否加入仍然由每个聊天自己的设置决定。 |
 | 时间线帖子和回复的图像输入 | **package** `services/noodle/noodle-vision.ts` | `prepareNoodleVisionAttachments()` | 在代码里修改图像的挑选、归一化、数量上限，或者纯文本兼容回退。 |
-| 插入聊天提示词的 Noodle 动态 | **package** `services/noodle/noodle-context.ts` | `buildRecentSocialMediaActivityBlock()` | 包把它注册为 `noodle:prompt-context` 服务。在代码里修改筛选逻辑或区块组装；目标模式和条目数量上限由 Noodle settings 里的设置控制，包装后的区块有 8,192 Token 的硬上限。 |
+| 插入聊天提示词的 Noodle 动态 | **package** `services/noodle/noodle-context.ts` | `buildRecentSocialMediaActivityBlock()` | 包把它注册为 `noodle:prompt-context` 服务。在代码里修改筛选逻辑或区块组装；目标模式和条目数量上限由 Noodle settings 里的设置控制，条目会完整放入。 |
 | 生成结果的 JSON 契约 | `packages/shared/src/schemas/noodle.schema.ts` | `noodleGeneratedRefreshSchema` | 只能和提示词、路由处理、共享类型以及回归覆盖一起改。 |
-| 插入时间线生成的世界书设定上下文 | **package** `services/noodle/noodle-public-prompt.service.ts` | `buildRefreshPrompt()`(调用 `processLorebooks()`) | 由 Noodle 设置 **Lorebook context**(世界书上下文)（`enableLorebookContext`，默认关闭）控制。复用群聊用的那套多角色 `processLorebooks()`，Token 预算来自 `noodle-prompt.ts` 里 Noodle 专用的 `noodleLorebookTokenBudget()`，按活跃角色数量缩放，并硬性封顶在 8,192 Token。运行时带 `previewOnly: true`，因为 Noodle 没有按聊天保存的槽位来持久化 sticky/cooldown 的计时状态。 |
+| 插入时间线生成的世界书设定上下文 | **package** `services/noodle/noodle-public-prompt.service.ts` | `buildRefreshPrompt()`(调用 `processLorebooks()`) | 由 Noodle 设置 **Lorebook context**(世界书上下文)（`enableLorebookContext`，默认关闭）控制。复用群聊用的那套多角色 `processLorebooks()`，但不设自己的 Token 预算（`tokenBudget: 0`），所以只有每本世界书自己的预算起作用。运行时带 `previewOnly: true`，因为 Noodle 没有按聊天保存的槽位来持久化 sticky/cooldown 的计时状态。 |
 
 资料提示词没有列在 Prompt overrides 界面里。**Noodle timeline prompt**、**Noodle timeline voice & tone** 和 **Noodle post image** 模板则都在那里。开启 **Noodle image generation**(Noodle 图像生成，即 `enableImagePrompts`) 时，Noodle 设置 **Image instructions (sent to your LLM)**(图像指令，会发给你的 LLM) 会发给时间线模型，模型给每条帖子构思配图时会遵循它；默认的 **Noodle post image** 模板不再追加这段指令，不过自定义模板仍然可以用 `${userInstructions}` 引用它。
 

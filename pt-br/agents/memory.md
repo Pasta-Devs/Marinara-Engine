@@ -96,7 +96,7 @@ A prévia ao vivo de [Espiar o prompt](../chats/peek-prompt.md) não executa o M
 
 - Marinara cria blocos em segundo plano depois de cada resposta enquanto **Enable memory recall** está ativado. Com ele desativado, só cria blocos quando o chat usa um [agente personalizado](custom-agents.md) que tem **Access vectors and embeddings** (Acessar vetores e embeddings) e a fonte **Recalled memories** (memórias recuperadas).
 - Um bloco só é criado depois de pelo menos 5 mensagens novas.
-- Correspondências fracas são ignoradas, então a recuperação pode não trazer nada mesmo quando existem memórias. Só uma pequena parte do prompt é usada para as memórias recuperadas.
+- Correspondências fracas são ignoradas, então a recuperação pode não trazer nada mesmo quando existem memórias. As memórias recuperadas usam no máximo 15% da janela de contexto.
 - Depois que você troca o modelo de embeddings, os blocos antigos deixam de corresponder. Reconstrua-os.
 - Excluir as mensagens de um chat também exclui os blocos dele.
 

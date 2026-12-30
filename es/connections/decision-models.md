@@ -299,9 +299,9 @@ Para las preguntas de activación y las declaraciones de prompts y lorebooks, el
 - Las macros de la declaración se completan primero, así que `{{char}}` llega como el nombre del personaje.
 - Cuando los mensajes no caben en el presupuesto del modelo, se descartan primero los más antiguos.
 
-**El orden de respuesta Smart** también envía una lista de personajes: el nombre, el estado, la actividad y la locuacidad de cada candidato cuando se conocen, además de hasta 300 caracteres de su personalidad o, si está vacía, de su descripción.
+**El orden de respuesta Smart** también envía una lista de personajes: el nombre, el estado, la actividad y la locuacidad de cada candidato cuando se conocen, además de su personalidad o, si está vacía, su descripción. Cuando estos textos no caben en el presupuesto del modelo, cada candidato recibe la misma parte del espacio.
 
-**Automatizar personajes activos** también envía una lista de personajes: el nombre de cada personaje y hasta 300 caracteres de su descripción o, si está vacía, de su personalidad, recortados a 100 caracteres o a solo los nombres cuando un reparto grande no cabe, además de los nombres que el Character Tracker vio por última vez. Si incluso solo con los nombres queda muy poco espacio para los mensajes, Marinara no consulta al modelo y usa el Character Tracker en su lugar. Las respuestas de un grupo Merged se etiquetan como "the narrator", porque una sola respuesta da voz a todos.
+**Automatizar personajes activos** también envía una lista de personajes: el nombre y la descripción de cada personaje o, si está vacía, su personalidad, además de los nombres que el Character Tracker vio por última vez. Cuando la entrada del modelo es demasiado pequeña para la lista y los mensajes, las descripciones se reparten la mitad de ella a partes iguales, o se envían solo los nombres. Si incluso solo con los nombres queda muy poco espacio para los mensajes, Marinara no consulta al modelo y usa el Character Tracker en su lugar. Las respuestas de un grupo Merged se etiquetan como "the narrator", porque una sola respuesta da voz a todos.
 
 Un servicio de decisión alojado recibe estas listas además de los mensajes.
 

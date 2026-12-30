@@ -69,7 +69,7 @@ L'éditeur de persona fonctionne comme l'[éditeur de personnage](creating-and-e
 | **Conversation** | Des champs utilisés uniquement en mode Conversation. Voir [Profils du mode Conversation](../conversation/profiles.md). |
 | **Lorebook** | Rattache des lorebooks qui s'activent quand ce persona est dans le chat. Voir [Lier des lorebooks aux personnages et aux personas](../lorebooks/linking-to-characters.md). |
 | **Game stats** (caractéristiques de jeu) | Les barres d'état et les attributs RPG. Voir [Caractéristiques du persona](colors-and-stats.md#persona-stats). |
-| **Card details** (détails de la fiche) | **ID du persona** avec **Copier**, **Version** (`1.0` par défaut) avec un interrupteur **Versionnage automatique**, **Notes du créateur** (jamais envoyées à l'IA) et **Historique des versions**. |
+| **Card details** (détails de la fiche) | **ID du persona** avec **Copier**, **Version** (`1.0` par défaut) avec un interrupteur **Versionnage automatique**, **Résumé** (une ou deux phrases pour l'aperçu de la fiche et la recherche dans **Personas**, non envoyées à l'IA dans les chats), **Notes du créateur** (jamais envoyées à l'IA) et **Historique des versions**. |
 
 Un persona n'a pas de section **Greetings & dialogue** (salutations et dialogue), **Player setup** (configuration du joueur), **Voix** ou **Prompts & scripts** (prompts et scripts).
 
@@ -83,7 +83,6 @@ La section **Personality & story** contient les champs qui te décrivent à l'IA
 
 | Champ | Quoi écrire | Envoyé à l'IA |
 | --- | --- | --- |
-| **Summary** (résumé) | Une présentation pour la bibliothèque et les aperçus. | Non |
 | **Description** | Ton identité générale et ton rôle. | Dans chaque prompt |
 | **Personality** (personnalité) | Tempérament, comportement, façons de parler. | Oui |
 | **Backstory** (passé) | Histoire, origines, relations. | Oui |

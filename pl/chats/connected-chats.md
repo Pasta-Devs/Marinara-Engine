@@ -127,7 +127,7 @@ Fakty zapisane poleceniem `[note]` pojawiają się w sekcji **Conversation notes
 Gdy połączenie jest częścią fabuły, oraz w każdym czacie prywatnym otwartym przez Roleplay, wiadomości tekstowe po wiadomości prywatnej są traktowane jako zdarzenia w tej fabule, [dopóki oba czaty są ze sobą związane](#when-the-link-is-part-of-the-story). Twoja następna tura w Roleplay najpierw dodaje nowe wiadomości do jego historii:
 
 - Każdy czat dostaje jedną kartę nad twoją wiadomością: **Texts with Raven**, **Private texts with Raven** dla czatu prywatnego albo **Texts in** i nazwę czatu dla grupy. Wiadomości tekstowe czekające w kilku czatach docierają wszystkie naraz. Narrator czyta wiadomości tekstowe słowo w słowo, a streszczenia i wspomnienia uwzględniają je jak resztę fabuły. Nie wymaga to dodatkowego zapytania do modelu.
-- Karta zawiera najnowsze 20 wiadomości od ostatniej tury i podaje, ile wcześniejszych pominęła. Długie wiadomości są skracane.
+- Karta zawiera najnowsze 20 wiadomości od ostatniej tury i podaje, ile wcześniejszych pominęła.
 - Inne wiadomości nie są dodawane do fabuły. Gdy postać przekaże coś z nich poleceniem `[influence]`, dodawane są też twoja wiadomość i odpowiedzi na nią, i nic więcej. Działa to także wtedy, gdy między twoją wiadomością a tą odpowiedzią była twoja tura w Roleplay.
 - Za pierwszym razem dodawane są tylko wiadomości tekstowe nowsze niż ostatnia odpowiedź Roleplay, żeby stary czat nie zapełnił fabuły.
 - Wiadomości tekstowe, które fabuła już pokazuje, nie są dodawane ponownie: wiadomość prywatna wysłana przez narratora, wiadomość wysłana przez `/dm` i odpowiedź na nią na karcie **Text from**. Wiadomości ukryte przed AI albo przed jedną z postaci Roleplay nie są dodawane.

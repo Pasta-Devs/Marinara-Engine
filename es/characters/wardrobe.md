@@ -71,10 +71,10 @@ Un atuendo predeterminado funciona como un atuendo elegido: la IA lo lee despué
 
 La varita al final de la fila de **Prose** e **Image tags** de un elemento abierto reescribe ese elemento. Nunca crea uno nuevo. Crea un elemento, escribe unas notas, como el nombre `outfit a for beach` y una línea de prosa, y haz clic en la varita.
 
-- En **Prose** escribe el nombre, la **Description** y la prosa a partir de lo que ya tiene el elemento, con la **Description** y la **Appearance** de la tarjeta como referencia. Para un atuendo, la varita describe solo lo que se lleva puesto y encima. Para una transformación, describe todo el aspecto cambiado. Conserva un nombre que parece terminado, como `Beach bikini set`, y reemplaza un nombre provisional.
+- En **Prose** escribe el nombre, la **Description** y la prosa a partir de lo que ya tiene el elemento, con la tarjeta como referencia. También lee los nombres y las descripciones de tus otros elementos, para no repetir ninguno. Para un atuendo, la varita describe solo lo que se lleva puesto y encima. Para una transformación, describe todo el aspecto cambiado. Conserva un nombre que parece terminado, como `Beach bikini set`, y reemplaza un nombre provisional.
 - En **Image tags** escribe las etiquetas del elemento: etiquetas de ropa para un atuendo, porque las etiquetas de la propia tarjeta ya cubren el cuerpo, y el aspecto completo para una transformación, cuyas etiquetas reemplazan las de la tarjeta. Las etiquetas existentes que no provienen del texto del elemento, como un activador de LoRA, se mantienen al principio, y las **Negative tags** no se tocan.
 
-Usa la misma conexión que la varita de la tarjeta (consulta [Escribir un campo de la tarjeta con la varita](creating-and-editing-characters.md#write-a-card-field-with-the-wand)) y cambia solo tu borrador sin guardar. Si editas esos campos mientras trabaja, o cambias de tarjeta, el resultado tardío no sobrescribe tu trabajo.
+Usa la misma conexión que la varita de la tarjeta (consulta [Escribir un campo de la tarjeta con la varita](creating-and-editing-characters.md#write-a-card-field-with-the-wand)) y cambia solo tu borrador sin guardar. Para recuperar el elemento tal como estaba, haz clic en **Undo** (Deshacer) en el mensaje que aparece cuando termina. Si editas esos campos mientras trabaja, o cambias de tarjeta, el resultado tardío no sobrescribe tu trabajo.
 
 <a id="generate-a-picture-of-an-item"></a>
 

@@ -301,9 +301,9 @@ Nas perguntas de ativação e nas declarações de prompts e lorebooks, o modelo
 - As macros da declaração são preenchidas primeiro; assim, `{{char}}` chega como o nome do personagem.
 - Quando as mensagens não cabem no orçamento do modelo, as mais antigas são descartadas primeiro.
 
-A **ordem de resposta Smart** também envia uma lista de personagens: nome, status, atividade e sociabilidade de cada candidato, quando conhecidos, além de até 300 caracteres da personalidade ou, se estiver vazia, da descrição.
+A **ordem de resposta Smart** também envia uma lista de personagens: nome, status, atividade e sociabilidade de cada candidato, quando conhecidos, além da personalidade ou, se estiver vazia, da descrição. Quando esses textos não cabem no orçamento do modelo, cada candidato recebe uma parte igual do espaço.
 
-**Automate active characters** também envia uma lista de personagens: o nome de cada personagem e até 300 caracteres da descrição ou, se estiver vazia, da personalidade, reduzidos a 100 caracteres ou só aos nomes quando um elenco grande não cabe, além dos nomes que o Character Tracker viu por último. Se mesmo só com os nomes sobrar pouco espaço para as mensagens, Marinara não consulta o modelo e usa o Character Tracker no lugar dele. As respostas em um grupo Merged são rotuladas como "the narrator", já que uma única resposta dá voz a todos.
+**Automate active characters** também envia uma lista de personagens: o nome de cada personagem e a descrição ou, se estiver vazia, a personalidade, além dos nomes que o Character Tracker viu por último. Quando a lista e as mensagens não cabem na entrada do modelo, as descrições dividem metade dela em partes iguais, ou só os nomes são enviados. Se mesmo só com os nomes sobrar pouco espaço para as mensagens, Marinara não consulta o modelo e usa o Character Tracker no lugar dele. As respostas em um grupo Merged são rotuladas como "the narrator", já que uma única resposta dá voz a todos.
 
 Um serviço de decisão hospedado recebe essas listas junto com as mensagens.
 

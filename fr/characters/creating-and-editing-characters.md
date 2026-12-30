@@ -25,7 +25,7 @@ Choisis le personnage quand tu démarres un chat. Voir [Mode Roleplay : premiers
 
 ## Le Character editor en un coup d'œil
 
-Le Character editor remplace la zone de chat par un espace de travail en pleine page. Un panneau latéral liste ses sections en cinq groupes. Toutes les sections se trouvent sur une seule page que tu fais défiler, et un clic sur une section de la liste t'y amène. Chaque section de la liste indique un bref statut, comme **Needs a name** ou **3 of 5**. Saisis du texte dans **Find a setting** (trouver un réglage) en haut de la liste pour trouver la section qui contient un champ. Sur un écran étroit, la liste se replie dans un tiroir que tu ouvres depuis le nom de la section au-dessus du formulaire.
+Le Character editor remplace la zone de chat par un espace de travail en pleine page. Un panneau latéral liste ses sections en cinq groupes. Toutes les sections se trouvent sur une seule page que tu fais défiler, et un clic sur une section de la liste t'y amène. Chaque section de la liste indique un bref statut, comme **Needs a name** ou **3 of 4**. Saisis du texte dans **Find a setting** (trouver un réglage) en haut de la liste pour trouver la section qui contient un champ. Sur un écran étroit, la liste se replie dans un tiroir que tu ouvres depuis le nom de la section au-dessus du formulaire.
 
 | Groupe | Sections |
 | --- | --- |
@@ -90,7 +90,6 @@ La section **Personality & story** contient les champs qui définissent la faço
 
 | Champ | Quoi écrire | Envoyé à l'IA |
 | --- | --- | --- |
-| **Summary** (résumé) | Une courte présentation pour ta bibliothèque et l'aperçu de la fiche. | Non |
 | **Description** | L'identité générale et le rôle du personnage. | Dans chaque prompt |
 | **Personality** (personnalité) | Le tempérament, les habitudes de langage, les comportements types. | Oui |
 | **Backstory** (passé) | Le passé, les origines, les relations importantes. | Oui |
@@ -154,12 +153,22 @@ Avant de commencer : configure une connexion texte fonctionnelle. Voir [Se conne
 
 1. Écris dans le champ les idées que tu veux conserver, par exemple `smart, scientist, handsome`, ou laisse-le vide.
 2. Remplis les autres champs de la fiche que l'IA doit utiliser comme référence. Tu n'as pas besoin d'enregistrer d'abord.
-3. Clique sur la baguette du champ. Marinara demande 100–300 mots pour ce champ, en prenant ton texte comme détails de départ. Exemple de dialogue demande des échanges d'exemple. **Premier message** et chaque **Salutation alternative** demandent un seul message d'ouverture qui laisse ta réponse ouverte. **Profil public** n'a pas de fourchette de mots : sa baguette réécrit le reste de la fiche sans les parties privées, donc la longueur suit ta fiche. Dans l'onglet **Tags d'image** de **Apparence**, la baguette transforme plutôt l'apparence de la fiche en une ligne de tags d'image. Voir [Tags d'image avec la baguette](#image-tags-from-the-wand).
-4. Modifie le résultat, puis clique sur **Save**.
+3. Clique sur la baguette du champ. Marinara écrit ce champ en prenant ton texte comme détails de départ. La longueur dépend de ce que disent ton texte et la fiche. Si le champ a un format, comme des puces ou des lignes avec un libellé, ou si son texte en demande un, la baguette s'y tient.
+4. Modifie le résultat, puis clique sur **Save**. Pour retrouver le texte précédent, clique sur **Undo** (annuler) dans le message qui s'affiche quand la baguette a terminé.
+
+Certaines baguettes écrivent autre chose :
+
+| Champ | Ce que la baguette écrit |
+| --- | --- |
+| **Résumé** | Une ou deux phrases à partir du nom de la fiche et des champs **Description**, **Personnalité**, **Passé** et **Scénario**. Elles remplacent le texte du champ. |
+| **Exemple de dialogue** | Deux ou trois courts échanges d'exemple. |
+| **Premier message** et **Salutation alternative** | Un seul message d'ouverture d'un à trois paragraphes, qui laisse ta réponse ouverte. Dans une **Salutation alternative** vide, il part d'une situation différente de celles de tes autres salutations. |
+| **Profil public** | Le reste de la fiche, sans les parties privées. |
+| **Tags d'image** dans **Apparence** | Une ligne de tags d'image. Voir [Tags d'image avec la baguette](#image-tags-from-the-wand). |
 
 La baguette utilise le modèle qui a la tâche **Agents** dans **Connections** (connexions) ou, s'il n'y en a pas, le modèle **Main** (principal). Si ce modèle échoue, celui que tu as choisi sous **If it fails** (en cas d'échec) prend le relais.
 
-La baguette remplace uniquement le champ choisi dans ton brouillon non enregistré. Si la génération échoue, ton texte reste intact. Si tu modifies ce champ pendant l'attente, ou si tu passes à une autre fiche, un résultat tardif n'écrase pas ton travail. Tu n'as pas besoin de Professor Mari pour utiliser la baguette.
+La baguette remplace uniquement le champ choisi dans ton brouillon non enregistré. Si la génération échoue, ton texte reste intact. Si tu modifies ce champ pendant l'attente, ou si tu passes à une autre fiche, un résultat tardif n'écrase pas ton travail. **Undo** ne touche pas non plus à un champ que tu as modifié après le passage de la baguette. Tu n'as pas besoin de Professor Mari pour utiliser la baguette.
 
 <a id="image-tags-from-the-wand"></a>
 
@@ -228,11 +237,11 @@ La section **Scripts regex** contient les scripts de recherche-remplacement de c
 
 ## Utiliser un champ alternatif dans certains chats
 
-Un champ alternatif donne au même personnage une autre description, apparence, histoire ou autre détail dans les chats choisis, tandis que partout ailleurs l'original reste en place. Chacun des huit champs de la fiche possède **Add alternative field** (ajouter un champ alternatif) en dessous.
+Un champ alternatif donne au même personnage une autre description, apparence, histoire ou autre détail dans les chats choisis, tandis que partout ailleurs l'original reste en place. **Description**, **Personnalité**, **Passé**, **Scénario**, **Profil public**, **Apparence** et **Exemple de dialogue** ont chacun **Add alternative field** (ajouter un champ alternatif) en dessous.
 
 1. Clique sur **Add alternative field** sous le champ à varier. Marinara copie le texte du champ dans une nouvelle alternative.
 2. Facultatif : clique sur son titre, par exemple **Backstory alternative 1** (alternative 1 du passé), et saisis un nom comme `Young`. Un nom compte au plus 60 caractères. Laisse le nom vide pour garder le titre numéroté.
-3. Modifie l'alternative. Elle a sa propre baguette, qui prend le texte de l'alternative comme point de départ et ne modifie pas le champ d'origine.
+3. Modifie l'alternative. Elle a sa propre baguette, qui prend le texte et le nom de l'alternative comme point de départ et ne modifie pas le champ d'origine. Sans texte ni nom, elle écrit une version différente de l'original et de tes autres alternatives.
 4. Ouvre **Active in 0 chats** (actif dans 0 chats) et coche les chats qui doivent l'utiliser. Seuls les chats incluant ce personnage sont proposés.
 5. Clique sur **Save**.
 
@@ -245,7 +254,7 @@ Règles :
 - Une alternative vide efface ce champ dans ses chats.
 - Une alternative de **Apparence** a ses propres onglets **Prose** et **Tags d'image**, avec ses propres **Negative tags**. Dans ses chats, ses tags et ses tags négatifs remplacent ceux de la fiche. Si ses tags sont vides ou décochés, les prompts d'image utilisent la prose de l'alternative, jamais les tags de la fiche. Une nouvelle alternative copie aussi les tags de la fiche. Son onglet **Tags d'image** a sa propre baguette, qui lit la prose et les tags de l'alternative.
 - Les remplacements de scénario et d'apparence pour les images propres au chat restent prioritaires.
-- Les alternatives de **Summary** restent des métadonnées et ne sont pas envoyées à l'IA.
+- **Summary** n'a pas d'alternatives. Celles que tu as créées dans une version antérieure de Marinara restent dans la fiche et dans ses exportations, mais rien ne les utilise.
 - Si le personnage quitte un chat, son affectation est suspendue, puis reprend quand tu ajoutes à nouveau le personnage.
 - L'exportation, l'importation, la duplication et la conversion entre personnages et personas conservent le texte alternatif, mais effacent les coches des chats. Les sauvegardes du profil complet conservent les coches.
 
@@ -259,11 +268,12 @@ La **Garde-robe** se trouve sous le champ **Apparence**, dans la section **Appar
 
 ## Détails de la fiche
 
-La section **Card details** contient les informations qui te permettent de suivre une fiche et de la partager. Rien n'est envoyé à l'IA.
+La section **Card details** contient les informations qui te permettent de suivre une fiche et de la partager. Rien de tout cela n'est envoyé à l'IA dans les chats.
 
 - **Character ID**. En lecture seule. Il apparaît après l'enregistrement de la fiche. Clique sur **Copy** (copier) pour le copier.
 - **Version**. Un numéro de version que tu définis, comme `1.0`. L'interrupteur **Versionnage automatique** à côté conserve les versions précédentes et augmente ce numéro quand la fiche change. Les enregistrements ordinaires ajoutent un instantané à l'historique des versions uniquement quand cet interrupteur est activé.
 - **Répartir la description dans les champs**. Un bouton qui déplace les passages identifiés par un libellé (personnalité, apparence, passé, scénario, règles, exemple de dialogue) depuis **Description** vers leurs propres champs. Un bref résumé s'affiche d'abord, et appliquer la répartition enregistre la fiche comme une nouvelle version. Le bouton est désactivé tant que **Description** est vide.
+- **Résumé**. Une ou deux phrases sur le personnage, pour toi. Il s'affiche sur l'écran d'accueil, dans l'aperçu de la fiche et dans les résultats de recherche. Sa baguette l'écrit à partir de la fiche. Voir [Écrire un champ de la fiche avec la baguette](#write-a-card-field-with-the-wand).
 - **Notes du créateur**. Des notes sur la fiche, comme des conseils d'utilisation. Elles ne sont jamais envoyées à l'IA.
 - Le panneau **Historique des versions**. Consulte [Historique des versions](#version-history).
 

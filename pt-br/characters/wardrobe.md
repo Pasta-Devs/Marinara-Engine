@@ -71,10 +71,10 @@ Ela funciona como uma roupa escolhida: a IA a lê depois da aparência, e as tag
 
 A varinha no fim da linha de **Prose** e **Image tags** de um item aberto reescreve esse item. Ela nunca cria um novo. Crie um item, digite algumas anotações, como o nome `outfit a for beach` e uma linha de prosa, e clique na varinha.
 
-- Em **Prose**, ela escreve o nome, a **Description** e a prosa a partir do que o item tem até então, com a **Description** e a **Appearance** do card como referência. Para uma roupa, a varinha descreve só o que é vestido e carregado. Para uma transformação, descreve todo o visual alterado. Ela mantém um nome que parece definitivo, como `Beach bikini set`, e substitui um nome de rascunho.
+- Em **Prose**, ela escreve o nome, a **Description** e a prosa a partir do que o item tem até então, com o card como referência. Ela também lê os nomes e as descrições dos seus outros itens, para não repetir nenhum. Para uma roupa, a varinha descreve só o que é vestido e carregado. Para uma transformação, descreve todo o visual alterado. Ela mantém um nome que parece definitivo, como `Beach bikini set`, e substitui um nome de rascunho.
 - Em **Image tags**, ela escreve as tags do item: tags de vestuário para uma roupa, pois as tags do próprio card já cobrem o corpo, e o visual inteiro para uma transformação, cujas tags substituem as do card. Tags existentes que não vêm do texto do item, como um gatilho de LoRA, são mantidas no início, e as **Negative tags** permanecem intactas.
 
-Ela usa a mesma conexão da varinha do card (veja [Escrever um campo do card com a varinha](creating-and-editing-characters.md#write-a-card-field-with-the-wand)) e muda só o rascunho ainda não salvo. Se você editar esses campos enquanto ela roda, ou trocar de card, o resultado que chegar depois não sobrescreve o seu trabalho.
+Ela usa a mesma conexão da varinha do card (veja [Escrever um campo do card com a varinha](creating-and-editing-characters.md#write-a-card-field-with-the-wand)) e muda só o rascunho ainda não salvo. Para recuperar a versão anterior do item, clique em **Undo** (desfazer) na mensagem que aparece quando ela termina. Se você editar esses campos enquanto ela roda, ou trocar de card, o resultado que chegar depois não sobrescreve o seu trabalho.
 
 <a id="generate-a-picture-of-an-item"></a>
 

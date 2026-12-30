@@ -96,7 +96,7 @@ Die Live-Vorschau in [Prompt ansehen](../chats/peek-prompt.md) führt Memory rec
 
 - Marinara erstellt Chunks im Hintergrund nach jeder Antwort, solange **Enable memory recall** an ist. Ist es aus, geschieht das nur, wenn der Chat einen [eigenen Agenten](custom-agents.md) nutzt, der **Access vectors and embeddings** (Auf Vektoren und Embeddings zugreifen) und die Quelle **Recalled memories** (abgerufene Erinnerungen) hat.
 - Ein Chunk entsteht erst, wenn mindestens 5 neue Nachrichten vorliegen.
-- Schwache Treffer werden übersprungen, der Abruf kann also leer ausgehen, obwohl Erinnerungen vorhanden sind. Für abgerufene Erinnerungen wird nur ein kleiner Teil des Prompts genutzt.
+- Schwache Treffer werden übersprungen, der Abruf kann also leer ausgehen, obwohl Erinnerungen vorhanden sind. Abgerufene Erinnerungen belegen höchstens 15 % des Kontextfensters.
 - Nachdem du das Embedding-Modell gewechselt hast, passen alte Chunks nicht mehr. Bau sie neu auf.
 - Löschst du die Nachrichten eines Chats, werden auch dessen Chunks gelöscht.
 

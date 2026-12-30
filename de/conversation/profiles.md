@@ -26,7 +26,7 @@ Charaktere haben außerdem **Declare this name on the card in the prompt**. Ist 
 So füllst du sie aus:
 
 - Tippe sie selbst ein. Die Emoji-Schaltfläche in der Werkzeugleiste fügt ein Emoji ein. **Revert** stellt den Text von vor deiner aktuellen Bearbeitung wieder her.
-- Klicke bei einem gespeicherten Charakter auf den Zauberstab (**Generate about me from this card**).
+- Klicke bei einem gespeicherten Charakter auf den Zauberstab (**Generate about me from this card**). Steht schon Text im Feld, behält der Zauberstab dessen Fakten und Richtung bei. Willst du deinen früheren Text zurück, klicke auf **Undo** (Rückgängig) in der Meldung, die erscheint, wenn er fertig ist.
 - Bitte **Professor Mari** auf dem Home-Bildschirm darum, zum Beispiel `Write Luna's About Me as a cryptic one-line bio.` Sie liest das gespeicherte Profil, schreibt die Biografie in der Stimme dieser Person und speichert sie. Du kannst ihre Änderung im üblichen Prüfablauf behalten oder zurücknehmen.
 
 Bei einer Karte mit [Player setup](../characters/interactive-onboarding.md#character-questions) können **Über mich** und **Verhalten in Conversation** das `{{name}}` einer Charakterfrage verwenden, sodass jeder Chat die eigene Antwort des Spielers verwendet.

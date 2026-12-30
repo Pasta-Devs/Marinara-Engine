@@ -71,10 +71,10 @@ Domyślny strój działa jak wybrany strój: AI czyta go po Wyglądzie, a jego t
 
 Różdżka na końcu wiersza **Proza** i **Tagi obrazów** otwartego elementu przepisuje ten element. Nigdy nie tworzy nowego. Utwórz element, wpisz kilka notatek, na przykład nazwę `outfit a for beach` i wiersz tekstu, a następnie kliknij różdżkę.
 
-- Na zakładce **Proza** pisze nazwę, **Opis** i tekst na podstawie dotychczasowej zawartości elementu, używając pól **Opis** i **Wygląd** karty jako odniesienia. Dla stroju różdżka opisuje tylko to, co postać nosi na sobie i przy sobie. Dla przemiany opisuje cały zmieniony wygląd. Nazwę, która wygląda na gotową, na przykład `Beach bikini set`, zostawia, a roboczą zastępuje.
+- Na zakładce **Proza** pisze nazwę, **Opis** i tekst na podstawie dotychczasowej zawartości elementu, używając karty jako odniesienia. Czyta też nazwy i opisy pozostałych elementów, żeby żadnego nie powtórzyć. Dla stroju różdżka opisuje tylko to, co postać nosi na sobie i przy sobie. Dla przemiany opisuje cały zmieniony wygląd. Nazwę, która wygląda na gotową, na przykład `Beach bikini set`, zostawia, a roboczą zastępuje.
 - Na zakładce **Tagi obrazów** pisze tagi elementu: tagi ubrań dla stroju, bo własne tagi karty już opisują ciało, i cały wygląd dla przemiany, której tagi zastępują tagi karty. Istniejące tagi, które nie wynikają z tekstu elementu, na przykład wyzwalacz LoRA, pozostają na początku, a **Negative tags** nie są zmieniane.
 
-Używa tego samego połączenia co różdżka karty (zobacz [Pisanie pola karty różdżką](creating-and-editing-characters.md#write-a-card-field-with-the-wand)) i zmienia tylko niezapisaną kopię roboczą. Jeśli podczas jej działania zmienisz te pola lub przełączysz kartę, spóźniony wynik nie nadpisze twojej pracy.
+Używa tego samego połączenia co różdżka karty (zobacz [Pisanie pola karty różdżką](creating-and-editing-characters.md#write-a-card-field-with-the-wand)) i zmienia tylko niezapisaną kopię roboczą. Aby przywrócić wcześniejszą wersję elementu, kliknij **Undo** (cofnięcie) w komunikacie, który pojawia się, gdy różdżka skończy. Jeśli podczas jej działania zmienisz te pola lub przełączysz kartę, spóźniony wynik nie nadpisze twojej pracy.
 
 <a id="generate-a-picture-of-an-item"></a>
 

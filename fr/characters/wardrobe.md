@@ -71,10 +71,10 @@ Une tenue par défaut fonctionne comme une tenue choisie : l'IA la lit après Ap
 
 La baguette au bout de la rangée **Prose** et **Tags d'image** d'un élément ouvert réécrit cet élément. Elle n'en crée jamais un nouveau. Crée un élément, note quelques détails, par exemple le nom `outfit a for beach` et une ligne de prose, puis clique sur la baguette.
 
-- Sur **Prose**, elle écrit le nom, la **Description** et la prose à partir du contenu actuel de l'élément, avec la **Description** et l'**Apparence** de la fiche comme références. Pour une tenue, la baguette décrit seulement ce qui est porté et transporté. Pour une transformation, elle décrit toute l'apparence modifiée. Elle garde un nom qui semble terminé, comme `Beach bikini set`, et remplace un nom provisoire.
+- Sur **Prose**, elle écrit le nom, la **Description** et la prose à partir du contenu actuel de l'élément, avec la fiche comme référence. Elle lit aussi les noms et les descriptions de tes autres éléments, pour n'en répéter aucun. Pour une tenue, la baguette décrit seulement ce qui est porté et transporté. Pour une transformation, elle décrit toute l'apparence modifiée. Elle garde un nom qui semble terminé, comme `Beach bikini set`, et remplace un nom provisoire.
 - Sur **Tags d'image**, elle écrit les tags de l'élément : des tags de vêtements pour une tenue, puisque les tags de la fiche couvrent déjà le corps, et toute l'apparence pour une transformation, dont les tags remplacent ceux de la fiche. Les tags existants qui ne viennent pas du texte de l'élément, comme un déclencheur de LoRA, sont gardés au début, et les **Negative tags** ne sont pas touchés.
 
-Elle utilise la même connexion que la baguette de la fiche (voir [Écrire un champ de fiche avec la baguette](creating-and-editing-characters.md#write-a-card-field-with-the-wand)) et ne change que ton brouillon non enregistré. Si tu modifies ces champs pendant son exécution, ou changes de fiche, le résultat tardif n'écrase pas ton travail.
+Elle utilise la même connexion que la baguette de la fiche (voir [Écrire un champ de fiche avec la baguette](creating-and-editing-characters.md#write-a-card-field-with-the-wand)) et ne change que ton brouillon non enregistré. Pour retrouver l'élément tel qu'il était, clique sur **Undo** (annuler) dans le message qui s'affiche quand elle a terminé. Si tu modifies ces champs pendant son exécution, ou changes de fiche, le résultat tardif n'écrase pas ton travail.
 
 <a id="generate-a-picture-of-an-item"></a>
 

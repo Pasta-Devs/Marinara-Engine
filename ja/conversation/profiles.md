@@ -26,7 +26,7 @@
 入力するには、次のようにします。
 
 - 自分で入力します。ツールバーの絵文字ボタンで、絵文字を挿入できます。**Revert**は、今回の編集の前のテキストに戻します。
-- 保存済みのキャラクターでは、杖のボタン(**Generate about me from this card**)をクリックします。
+- 保存済みのキャラクターでは、杖のボタン(**Generate about me from this card**)をクリックします。欄に文章がある場合、杖はその事実と方向性を保ちます。前の文章に戻すには、書き終えたときに表示されるメッセージの**Undo**(元に戻す)をクリックします。
 - ホーム画面で**Professor Mari**に頼みます。例: `Write Luna's About Me as a cryptic one-line bio.` 彼女は保存済みのプロフィールを読み、その人物の口調で紹介文を書いて保存します。変更は、通常の確認の流れで、そのまま残すか元に戻すかを選べます。
 
 [Player setup](../characters/interactive-onboarding.md#character-questions)があるカードでは、**About me**と**Convo behavior**でキャラクターの質問の`{{name}}`を使えます。これにより、チャットごとにプレイヤー自身の回答が使われます。

@@ -299,9 +299,9 @@ Bei Aktivierungsfragen und Aussagen in Prompts und Lorebooks bekommt das Modell 
 - Makros in der Aussage werden zuerst ausgefüllt; `{{char}}` kommt also als Name des Charakters an.
 - Passen die Nachrichten nicht in das Budget des Modells, werden zuerst ältere Nachrichten weggelassen.
 
-**Smart response order** (Smart-Antwortreihenfolge) sendet zusätzlich eine Charakterliste: Name, Status, Aktivität und Gesprächigkeit jedes Kandidaten, soweit bekannt, dazu bis zu 300 Zeichen Persönlichkeit oder, wenn diese leer ist, Beschreibung.
+**Smart response order** (Smart-Antwortreihenfolge) sendet zusätzlich eine Charakterliste: Name, Status, Aktivität und Gesprächigkeit jedes Kandidaten, soweit bekannt, dazu die Persönlichkeit oder, wenn diese leer ist, die Beschreibung. Passen diese Texte nicht ins Budget des Modells, bekommt jeder Kandidat gleich viel Platz.
 
-**Automate active characters** (Aktive Charaktere automatisieren) sendet ebenfalls eine Charakterliste: den Namen jedes Charakters und bis zu 300 Zeichen Beschreibung oder, wenn diese leer ist, Persönlichkeit, gekürzt auf 100 Zeichen oder auf reine Namen, wenn eine große Besetzung nicht hineinpasst, dazu die Namen, die der Character Tracker zuletzt gesehen hat. Lassen selbst reine Namen zu wenig Platz für die Nachrichten, wird das Modell nicht gefragt, und der Character Tracker springt ein. Antworten in einer Merged-Gruppe sind mit „the narrator“ gekennzeichnet, weil eine Antwort für alle Charaktere spricht.
+**Automate active characters** (Aktive Charaktere automatisieren) sendet ebenfalls eine Charakterliste: den Namen und die Beschreibung jedes Charakters oder, wenn diese leer ist, die Persönlichkeit, dazu die Namen, die der Character Tracker zuletzt gesehen hat. Ist die Eingabe des Modells zu klein für die Liste und die Nachrichten, teilen sich die Beschreibungen die Hälfte davon gleichmäßig, oder es werden nur die Namen gesendet. Lassen selbst reine Namen zu wenig Platz für die Nachrichten, wird das Modell nicht gefragt, und der Character Tracker springt ein. Antworten in einer Merged-Gruppe sind mit „the narrator“ gekennzeichnet, weil eine Antwort für alle Charaktere spricht.
 
 Ein gehosteter Decision-Dienst erhält diese Charakterlisten zusätzlich zu den Nachrichten.
 

@@ -123,7 +123,7 @@ Dieses Override betrifft nur Stimme und Ton. Die Regeln, die einen Refresh gült
 
 ## World / lore
 
-**Lorebook context** (standardmäßig **off**) erlaubt einem Refresh, Lorebook-Einträge zu nutzen. Ist es an, durchsucht jeder Refresh die jüngsten Noodle-Post- und -Antworttexte sowie die Profile der aktiven Charaktere nach Lorebook-Schlüsselwörtern. Passende Einträge werden den Accounts in diesem Refresh als Weltkontext hinzugefügt. Auslösen können nur Lorebooks, die mit einem aktiven Charakter verknüpft oder als global markiert sind. Ausgelöste Inhalte bekommen 400 Tokens pro aktivem Account, mindestens 1.500 und höchstens 8.192 pro Refresh.
+**Lorebook context** (standardmäßig **off**) erlaubt einem Refresh, Lorebook-Einträge zu nutzen. Ist es an, durchsucht jeder Refresh die jüngsten Noodle-Post- und -Antworttexte sowie die Profile der aktiven Charaktere nach Lorebook-Schlüsselwörtern. Passende Einträge werden den Accounts in diesem Refresh als Weltkontext hinzugefügt. Auslösen können nur Lorebooks, die mit einem aktiven Charakter verknüpft oder als global markiert sind. Jeder passende Eintrag wird gesendet, bis das Token-Budget seines Lorebooks ausgeschöpft ist.
 
 ## Carryover
 
@@ -133,7 +133,7 @@ Dieses Override betrifft nur Stimme und Ton. Die Regeln, die einen Refresh gült
 - **Carry hours**: 1 bis 720, Standard **48**. So viele Stunden schaut Noodle zurück.
 - **Carry items**: 1 bis 50, Standard **8**. So viele Zusammenfassungen kommen höchstens zu einem Chat-Zug dazu.
 
-Das Carryover holt nur Aktivität von Charakteren, die auf Noodle eingeladen sind, plus die aktive Persona des Chats. Eine reine Ordner-Einbindung genügt nicht. Für den gesamten Carryover-Block gilt pro Chat-Generierung ein hartes Budget von 8.192 Tokens. Würde die Anzahl der Einträge es sprengen, behält Marinara die neuesten Zusammenfassungen, die hineinpassen, und zeigt sie in zeitlicher Reihenfolge.
+Das Carryover holt nur Aktivität von Charakteren, die auf Noodle eingeladen sind, plus die aktive Persona des Chats. Eine reine Ordner-Einbindung genügt nicht. Marinara fügt so viele der neuesten Zusammenfassungen hinzu, wie **Carry items** angibt, jede davon vollständig, und zeigt sie in zeitlicher Reihenfolge.
 
 ## Reset Noodle
 

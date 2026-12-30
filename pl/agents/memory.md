@@ -96,7 +96,7 @@ Podgląd na żywo w [Podglądzie promptu](../chats/peek-prompt.md) nie uruchamia
 
 - Marinara tworzy fragmenty w tle po każdej odpowiedzi, gdy **Enable memory recall** jest włączone. Gdy jest wyłączone, robi to tylko wtedy, gdy czat używa [własnego agenta](custom-agents.md), który ma **Access vectors and embeddings** (Dostęp do wektorów i embeddingów) oraz źródło **Recalled memories** (przywołane wspomnienia).
 - Fragment powstaje dopiero z co najmniej 5 nowych wiadomości.
-- Słabe dopasowania są pomijane, więc przywoływanie może nic nie zwrócić, nawet gdy wspomnienia istnieją. Na przywołane wspomnienia przypada tylko niewielka część promptu.
+- Słabe dopasowania są pomijane, więc przywoływanie może nic nie zwrócić, nawet gdy wspomnienia istnieją. Przywołane wspomnienia zajmują najwyżej 15% okna kontekstu.
 - Po zmianie modelu embeddingów stare fragmenty przestają pasować. Przebuduj je.
 - Usunięcie wiadomości czatu usuwa też jego fragmenty.
 

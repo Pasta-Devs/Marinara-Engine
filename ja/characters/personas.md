@@ -69,7 +69,7 @@ Marinaraは毎回のプロンプトで、ペルソナをAIに送ります。ペ�
 | **Conversation** | Conversationモードでのみ使われる欄です。[Conversationモードのプロフィール](../conversation/profiles.md)を参照してください。 |
 | **Lorebook**(ロアブック) | このペルソナがチャットにいるときに発動するロアブックを紐付けます。[キャラクターとペルソナへのロアブックの紐付け](../lorebooks/linking-to-characters.md)を参照してください。 |
 | **Game stats**(ゲームのステータス) | ステータスバーとRPGの能力値です。[ペルソナのステータス](colors-and-stats.md#persona-stats)を参照してください。 |
-| **Card details**(カードの詳細) | **Copy**(コピー)付きの**Persona ID**、**Automatic versioning**(自動バージョン管理)スイッチ付きの**Version**(バージョン。デフォルトは`1.0`)、**Creator notes**(作成者のメモ。AIには送られません)、**Version history**(バージョン履歴)です。 |
+| **Card details**(カードの詳細) | **Copy**(コピー)付きの**Persona ID**、**Automatic versioning**(自動バージョン管理)スイッチ付きの**Version**(バージョン。デフォルトは`1.0`)、**Summary**(要約。カードのプレビューと**Personas**での検索に使う1～2文で、チャットではAIに送られません)、**Creator notes**(作成者のメモ。AIには送られません)、**Version history**(バージョン履歴)です。 |
 
 ペルソナには**Greetings & dialogue**(挨拶と会話)、**Player setup**(プレイヤー設定)、**Voice**(音声)、**Prompts & scripts**(プロンプトとスクリプト)のセクションはありません。
 
@@ -81,7 +81,6 @@ Marinaraは毎回のプロンプトで、ペルソナをAIに送ります。ペ�
 
 | 欄 | 書く内容 | AIへの送信 |
 | --- | --- | --- |
-| **Summary**(概要) | ライブラリーやプレビュー用の概要です。 | いいえ |
 | **Description** | 全体的な人物像と役割です。 | 毎回のプロンプト |
 | **Personality** | 気質、ふるまい、話し方の癖です。 | はい |
 | **Backstory** | 経歴、出自、人間関係です。 | はい |
