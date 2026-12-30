@@ -161,6 +161,8 @@ Marinara faz upload da referência para a pasta de entrada do ComfyUI e troca o 
 
 Se o workflow sempre exigir uma entrada de imagem, ative **Upload a tiny placeholder when no reference image is provided** em **Local image defaults**. Marinara passa a enviar uma imagem minúscula de preenchimento quando o pedido não tem uma referência de verdade.
 
+Você também pode manter dois workflows: um só para texto e outro com imagens de referência. Salve cada um como um modelo de imagem próprio e depois, no primeiro, escolha o modelo do workflow com referências em **Connection for pictures with references** (conexão para imagens com referências). Veja [Usar outro modelo para imagens com referências](image-providers.md#use-another-model-for-pictures-with-references).
+
 ### Dados de imagem em base64 puro
 
 Use `%reference_image%` para a primeira imagem em base64 puro, ou de `%reference_image_01%` até `%reference_image_04%` para entradas numeradas. Esses valores trazem os dados em base64 sem o prefixo `data:image/...` e só funcionam com nós personalizados que aceitam esse formato direto.

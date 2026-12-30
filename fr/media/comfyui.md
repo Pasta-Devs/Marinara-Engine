@@ -161,6 +161,8 @@ Marinara téléverse la référence dans le dossier d'entrée de ComfyUI, puis r
 
 Si le workflow exige toujours une image en entrée, active **Upload a tiny placeholder when no reference image is provided** dans **Local image defaults**. Marinara fournit alors une minuscule image de remplacement quand la demande n'a aucune référence réelle.
 
+Tu peux aussi garder deux workflows : l'un pour le texte seul, l'autre avec des images de référence. Enregistre chacun comme un modèle d'images distinct, puis, dans le premier, choisis le modèle du workflow avec références sous **Connection for pictures with references** (connexion pour les images avec références). Voir [Utiliser un autre modèle pour les images avec références](image-providers.md#use-another-model-for-pictures-with-references).
+
 ### Données d'image brutes en base64
 
 Utilise `%reference_image%` pour la première image brute en base64, ou `%reference_image_01%` jusqu'à `%reference_image_04%` pour des entrées numérotées. Ces valeurs contiennent des données base64 sans préfixe `data:image/...` et ne fonctionnent qu'avec les nodes personnalisés qui acceptent ce format tel quel.
