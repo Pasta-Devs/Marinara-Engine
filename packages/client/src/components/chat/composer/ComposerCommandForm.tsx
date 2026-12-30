@@ -100,7 +100,7 @@ interface ComposerCommandFormProps {
   busy?: boolean;
   /** Files attached in the box are still being read, and this form's command takes them (Speak as): it waits too. */
   readingFiles?: boolean;
-  /** Resolves false when the command failed: the form's values are then kept for the next opening. */
+  /** Resolves false when the command failed or was refused: the form's values are then kept for the next opening. */
   onRun: (commandLine: string) => void | Promise<boolean | void>;
   onClose: () => void;
   /** Where focus goes when the form closes on a computer: the message box. A phone keeps its keyboard shut. */

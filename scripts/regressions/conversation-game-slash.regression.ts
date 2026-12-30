@@ -95,6 +95,6 @@ const emptySendResult = await sendCommand?.command.execute("   ", {
   createMessage: async () => {},
   generate: async () => {},
 } as never);
-assert.deepEqual(emptySendResult, { handled: true, feedback: "Usage: /send [message]" });
+assert.deepEqual(emptySendResult, { handled: true, restoreDraft: true, feedback: "Usage: /send [message]" });
 
 console.info("Dynamic conversation game slash regressions passed.");

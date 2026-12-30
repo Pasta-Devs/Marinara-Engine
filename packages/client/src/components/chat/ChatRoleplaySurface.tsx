@@ -1021,9 +1021,9 @@ type RoleplaySurfaceProps = {
     messageRange?: [string, string],
     promptTemplateId?: string,
     characterNames?: string[],
-  ) => void;
+  ) => void | Promise<boolean | void>;
   onHtml?: (prompt?: string) => void | Promise<void>;
-  onRoleplayVideo?: (description?: string) => void | Promise<void>;
+  onRoleplayVideo?: (description?: string) => void | Promise<boolean | void>;
   onIllustrateWithAgent?: (agentType: string) => void | Promise<void>;
   onGenerateBackground?: () => void | Promise<void>;
   onGenerateVideo?: () => void | Promise<void>;

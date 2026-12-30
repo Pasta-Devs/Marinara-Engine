@@ -62,9 +62,11 @@ export function supersededMariFailures(
   turns.forEach((results, index) => {
     for (const failed of results) {
       if (failed.status !== "failed") continue;
-      const later = turns.slice(index + 1).some((turn) =>
-        turn.some((saved) => saved.status !== "failed" && saved.outcome !== "undone" && same(failed, saved)),
-      );
+      const later = turns
+        .slice(index + 1)
+        .some((turn) =>
+          turn.some((saved) => saved.status !== "failed" && saved.outcome !== "undone" && same(failed, saved)),
+        );
       if (later) superseded.add(mariFailureKey(failed));
     }
   });

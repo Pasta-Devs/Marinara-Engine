@@ -93,8 +93,8 @@ export function useComposerAttachments({ activeChatId, localizeUi, notifyTooLarg
   );
 
   // ponytail: files that land after the chat was left and opened again (a slow read, a send that failed meanwhile)
-  // wait in the stash until the chat opens the next time, as the typed text does. Handing them to the new composer
-  // live would need the stash in a store it subscribes to.
+  // wait in the stash until the chat opens the next time, as the typed text does. A refused command's come at once
+  // (`takeStashedFiles`); doing that for the others would need the stash in a store the new composer subscribes to.
   const appendAttachmentForChat = useCallback(
     (chatId: string, attachment: Attachment) => {
       if (isShowingChat(chatId)) {
@@ -244,6 +244,15 @@ export function useComposerAttachments({ activeChatId, localizeUi, notifyTooLarg
     [isShowingChat, updateAttachments],
   );
 
+  /** Files stashed for the open chat since it was opened: a refused command hands its text over at the same time. */
+  const takeStashedFiles = useCallback(() => {
+    if (!activeChatId || !isShowingChat(activeChatId)) return;
+    const stashed = attachmentDraftsByChat.get(activeChatId);
+    if (!stashed) return;
+    attachmentDraftsByChat.delete(activeChatId);
+    updateAttachments((current) => withFiles(current, stashed));
+  }, [activeChatId, isShowingChat, updateAttachments]);
+
   return {
     attachments,
     isReadingAttachments,
@@ -251,6 +260,7 @@ export function useComposerAttachments({ activeChatId, localizeUi, notifyTooLarg
     updateAttachments,
     removeAttachment,
     restoreAttachmentsAfterFailedSend,
+    takeStashedFiles,
     addFiles,
     fileInputRef,
     handlePaste,

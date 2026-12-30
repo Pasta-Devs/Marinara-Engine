@@ -82,7 +82,7 @@ interface ChatGalleryProps {
   chatId: string;
   mode?: string;
   /** Manually trigger the Illustrator agent */
-  onIllustrate?: () => void | Promise<void>;
+  onIllustrate?: () => void | Promise<boolean | void>;
   illustrateAgents?: Array<{ id: string; name: string }>;
   onIllustrateWithAgent?: (agentType: string) => void | Promise<void>;
   /** Generate an on-demand Conversation selfie. */

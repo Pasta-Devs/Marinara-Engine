@@ -101,7 +101,7 @@ import { ComposerAttachmentChips } from "./composer/ComposerAttachmentChips";
 import { QuickPersonaSwitcher } from "./QuickPersonaSwitcher";
 import { QuickSwitcherMobile } from "./QuickSwitcherMobile";
 import { SlashCommandFeedback } from "./SlashCommandFeedback";
-import { createSubmittedDraftHold, runHeldSlashCommand } from "./slash-draft-hold";
+import { runHeldSlashCommand, submittedDrafts } from "./slash-draft-hold";
 import { MessageReplyPreview } from "./MessageReplyPreview";
 import { TriggerResponseButton, TriggerResponseMenu } from "./TriggerResponsePicker";
 import { QuickReplyMenu, type QuickReplyAction } from "./QuickReplyMenu";
@@ -133,12 +133,6 @@ const ROLEPLAY_INPUT_DELETE_RESIZE_IDLE_MS = 450;
  */
 const appliedImpersonateDrafts = new Map<string, string>();
 
-const submittedDrafts = createSubmittedDraftHold({
-  get: (chatId) => useChatStore.getState().inputDrafts.get(chatId),
-  set: (chatId, text, options) => useChatStore.getState().setInputDraft(chatId, text, options),
-  clear: (chatId, options) => useChatStore.getState().clearInputDraft(chatId, options),
-});
-
 interface ChatInputProps {
   mode?: "conversation" | "roleplay";
   /** The persona's name, for the picture form's "Me" row; null when the chat has none. */
@@ -162,9 +156,9 @@ interface ChatInputProps {
     messageRange?: [string, string],
     promptTemplateId?: string,
     characterNames?: string[],
-  ) => void | Promise<void>;
+  ) => void | Promise<boolean | void>;
   onHtml?: (prompt?: string) => void | Promise<void>;
-  onRoleplayVideo?: (description?: string) => void | Promise<void>;
+  onRoleplayVideo?: (description?: string) => void | Promise<boolean | void>;
   combatAgentEnabled?: boolean;
   onStartEncounter?: () => void;
   interactionsLocked?: boolean;
@@ -224,6 +218,7 @@ export const ChatInput = memo(function ChatInput({
     replaceAttachments,
     removeAttachment,
     restoreAttachmentsAfterFailedSend,
+    takeStashedFiles,
     addFiles,
     fileInputRef,
     handlePaste,
@@ -498,6 +493,21 @@ export const ChatInput = memo(function ChatInput({
       resizeChatInputTextarea(textareaRef.current);
     }
   }, [activeChatId, setInputDraft, clearInputDraft, syncInputState]);
+
+  // A command refused after the chat was left and opened again gives its text and files back to this new box.
+  useEffect(() => {
+    if (!activeChatId) return;
+    return submittedDrafts.onGivenBack(activeChatId, (text, why) => {
+      takeStashedFiles();
+      const el = textareaRef.current;
+      if (el && text && !el.value) {
+        el.value = text;
+        syncInputState(text);
+        resizeChatInputTextarea(el);
+      }
+      if (why) setFeedback(why);
+    });
+  }, [activeChatId, syncInputState, takeStashedFiles]);
 
   // An impersonate draft writes into the box as it streams, and lands there when done. A finished draft is put in
   // once; after that the box is the user's to edit.
@@ -968,19 +978,15 @@ export const ChatInput = memo(function ChatInput({
       if (!keepsAttachments) replaceAttachments([]);
 
       const restoreSubmittedDraft = () => {
-        const activeChatIdAfterFailure = useChatStore.getState().activeChatId;
-        const currentValue = textareaRef.current?.value ?? "";
-        const canRestoreVisibleDraft = activeChatIdAfterFailure === activeChatId && currentValue.length === 0;
-        if (canRestoreVisibleDraft && textareaRef.current) {
-          textareaRef.current.value = submittedDraft;
-          textareaRef.current.style.height = submittedHeight;
+        const el = textareaRef.current;
+        if (el && el.value.length === 0 && useChatStore.getState().activeChatId === activeChatId) {
+          el.value = submittedDraft;
+          el.style.height = submittedHeight;
           syncInputState(submittedDraft);
           setCompletions(submittedCompletions);
-        }
-        restoreAttachmentsAfterFailedSend(activeChatId, submittedAttachments);
-        if (submittedDraft && (canRestoreVisibleDraft || activeChatIdAfterFailure !== activeChatId)) {
           setInputDraft(activeChatId, submittedDraft);
         }
+        restoreAttachmentsAfterFailedSend(activeChatId, submittedAttachments);
       };
 
       try {
@@ -1194,7 +1200,7 @@ export const ChatInput = memo(function ChatInput({
       if (options?.keepDraft) {
         // An impersonate draft lands in the box over what is typed there, and Undo gives that text back.
         slashSubmittedTextRef.current = textareaRef.current?.value ?? "";
-        // Speak as takes the files in the box with it, as typed /as does; a failure puts them back.
+        // Speak as takes the files in the box with it, as typed /as does; a refusal or failure puts them back.
         const takenFiles = match.command.takesComposerFiles ? attachments : null;
         if (takenFiles?.length) replaceAttachments([]);
         try {
@@ -1203,12 +1209,12 @@ export const ChatInput = memo(function ChatInput({
             takenFiles ? withComposerReplyAndAttachments(ctx, { replyTo: replyDraft, attachments: takenFiles }) : ctx,
           );
           if (result.feedback) setFeedback(result.feedback);
+          if (!result.restoreDraft) return true;
         } catch (error) {
-          if (takenFiles?.length) restoreAttachmentsAfterFailedSend(activeChatId, takenFiles);
           toastError(error, fallbackError);
-          return false;
         }
-        return true;
+        if (takenFiles?.length) restoreAttachmentsAfterFailedSend(activeChatId, takenFiles);
+        return false;
       }
 
       const previousDraft = textareaRef.current?.value ?? "";
@@ -1216,16 +1222,12 @@ export const ChatInput = memo(function ChatInput({
       const previousHeight = textareaRef.current?.style.height ?? "auto";
       const previousCompletions = completions;
       const restoreSubmittedDraft = () => {
-        const currentValue = textareaRef.current?.value ?? "";
-        const canRestoreVisibleDraft =
-          useChatStore.getState().activeChatId === submittingChatId && currentValue.length === 0;
-        if (canRestoreVisibleDraft && textareaRef.current) {
-          textareaRef.current.value = previousDraft;
-          textareaRef.current.style.height = previousHeight;
+        const el = textareaRef.current;
+        if (el && el.value.length === 0 && useChatStore.getState().activeChatId === submittingChatId) {
+          el.value = previousDraft;
+          el.style.height = previousHeight;
           syncInputState(previousDraft);
           setCompletions(previousCompletions);
-        }
-        if (previousDraft && (canRestoreVisibleDraft || useChatStore.getState().activeChatId !== submittingChatId)) {
           setInputDraft(submittingChatId, previousDraft);
         }
       };
