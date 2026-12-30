@@ -32,6 +32,7 @@ import {
   getSpriteCapabilities,
   prepareSpriteSheetGeneration,
   previewSpriteSheetPrompts,
+  resolveSpriteImageConnection,
   SpriteGenerationTimeoutError,
 } from "../services/sprites/sprite-generation.js";
 import {
@@ -470,10 +471,11 @@ export async function spritesRoutes(app: FastifyInstance) {
     }
 
     const connections = createConnectionsStorage(app.db);
-    const conn = await connections.getWithKey(body.connectionId);
-    if (!conn) {
+    const chosen = await connections.getWithKey(body.connectionId);
+    if (!chosen) {
       return notFound(reply, "Image generation connection not found or could not be decrypted");
     }
+    const conn = await resolveSpriteImageConnection(connections, body, chosen);
 
     if (sheetReferenceUnsupported(body, conn)) {
       return reply.status(400).send({ error: SHEET_REFERENCE_UNSUPPORTED_MESSAGE });
@@ -596,10 +598,11 @@ export async function spritesRoutes(app: FastifyInstance) {
 
     // Resolve image generation connection
     const connections = createConnectionsStorage(app.db);
-    const conn = await connections.getWithKey(body.connectionId);
-    if (!conn) {
+    const chosen = await connections.getWithKey(body.connectionId);
+    if (!chosen) {
       return notFound(reply, "Image generation connection not found or could not be decrypted");
     }
+    const conn = await resolveSpriteImageConnection(connections, body, chosen);
 
     if (sheetReferenceUnsupported(body, conn)) {
       return reply.status(400).send({ error: SHEET_REFERENCE_UNSUPPORTED_MESSAGE });
