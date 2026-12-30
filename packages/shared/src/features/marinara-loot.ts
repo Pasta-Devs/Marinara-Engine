@@ -34,9 +34,11 @@ import {
 import { gameWorldKitFromMetadata, type WorldKit } from "../schemas/world-kit.schema.js";
 import {
   cleanGameInventoryHolder,
+  gameInventoryBagKey,
+  gameInventoryItemId,
+  gameInventoryItemsNamed,
   gameInventoryItemsOwnNamed,
   gameInventoryNameKey,
-  gameInventoryStackNamed,
   normalizeGameInventoryStacks,
   renameGameInventoryStack,
 } from "../utils/game-inventory-stacks.js";
@@ -363,12 +365,20 @@ export function marinaraOtherSettingGearOps<T extends { op: string }>(
       // A plain stack under the other setting's name is not gear here, so an add still makes the real piece.
       if (nicknamed(named.name) || findsByNickname(renamed.name)) return op;
     } else {
+      // Read as the take reads it: in one bag with `from`, across every bag without.
       const from = named.from
         ? { holder: cleanGameInventoryHolder(typeof named.from.holder === "string" ? named.from.holder : undefined) }
         : undefined;
-      if (gameInventoryStackNamed(held, named.name, from)) return op;
-      const hit = gameInventoryStackNamed(held, renamed.name, from);
-      if (hit && gameInventoryItemsOwnNamed([hit], renamed.name).size === 0) return op;
+      const scoped = from
+        ? held.filter((stack) => gameInventoryBagKey(stack.holder) === gameInventoryBagKey(from.holder))
+        : held;
+      const finds = (name: string) => {
+        const items = gameInventoryItemsNamed(scoped, name);
+        return scoped.some((stack) => items.has(gameInventoryItemId(stack)));
+      };
+      if (finds(named.name)) return op;
+      // Never onto a name that would find another stack by its nickname.
+      if (finds(renamed.name) && gameInventoryItemsOwnNamed(scoped, renamed.name).size === 0) return op;
     }
     changed = true;
     return { ...op, name: renamed.name };
