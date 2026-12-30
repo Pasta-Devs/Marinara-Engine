@@ -2493,7 +2493,7 @@ It needs no permission. Older Engines leave the method out, so check `typeof tts
   4. `{ source: "none" }`: draw from the character's description.
 - `read(ownerId, handle)`: `{ base64, mimeType, transparent }`, or null when the sprite is gone. `transparent` is true when the picture already has a transparent background, so keep it as it is: don't send it through background removal.
 
-Art that the package itself keeps for an explicit choice, such as Otome Hearth outfits, takes priority over all of this and needs no call. A client view gets the same answer from `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat`.
+Art that the package itself keeps for an explicit choice, such as Otome Hearth outfits or Life Sim seasonal clothing, takes priority over all of this and needs no call. A client view gets the same answer from `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat`.
 
 ```ts
 const sprites = context.api.runtime.sprites;
