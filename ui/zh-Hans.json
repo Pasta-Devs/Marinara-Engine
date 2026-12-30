@@ -4665,6 +4665,7 @@
   "game.combat.marinara.sheet.frontOnlyIdle": "（仅限前排：处于后排时不生效）",
   "game.combat.marinara.sheet.gear": "装备",
   "game.combat.marinara.sheet.gearBelowStandard": "{{name}}（低于标准）",
+  "game.combat.marinara.sheet.gearNickname": "{{name}}（{{nickname}}）",
   "game.combat.marinara.sheet.gearNothing": "无",
   "game.combat.marinara.sheet.gearStandard": "武器或护甲栏位为空时，会使用该职业对应等级的标准装备。",
   "game.combat.marinara.sheet.gearStandardPiece": "标准：{{name}}",

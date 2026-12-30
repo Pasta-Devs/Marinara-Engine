@@ -4665,6 +4665,7 @@
   "game.combat.marinara.sheet.frontOnlyIdle": "(전열 전용: 후열에서는 비활성)",
   "game.combat.marinara.sheet.gear": "장비",
   "game.combat.marinara.sheet.gearBelowStandard": "{{name}}(표준 미만)",
+  "game.combat.marinara.sheet.gearNickname": "{{name}}({{nickname}})",
   "game.combat.marinara.sheet.gearNothing": "없음",
   "game.combat.marinara.sheet.gearStandard": "무기나 방어구 슬롯이 비어 있으면 해당 레벨에서 클래스의 표준 장비를 사용합니다.",
   "game.combat.marinara.sheet.gearStandardPiece": "표준: {{name}}",

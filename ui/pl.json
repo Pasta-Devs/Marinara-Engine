@@ -5009,6 +5009,7 @@
   "game.combat.marinara.sheet.frontOnlyIdle": "(tylko przedni szereg: nieaktywne w tylnym szeregu)",
   "game.combat.marinara.sheet.gear": "Wyposażenie",
   "game.combat.marinara.sheet.gearBelowStandard": "{{name}} (poniżej standardu)",
+  "game.combat.marinara.sheet.gearNickname": "{{name}} ({{nickname}})",
   "game.combat.marinara.sheet.gearNothing": "Brak",
   "game.combat.marinara.sheet.gearStandard": "Puste miejsce na broń lub pancerz korzysta ze standardowego zestawu klasy na danym poziomie.",
   "game.combat.marinara.sheet.gearStandardPiece": "Standardowe: {{name}}",

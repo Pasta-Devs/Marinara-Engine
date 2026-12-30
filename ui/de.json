@@ -4665,6 +4665,7 @@
   "game.combat.marinara.sheet.frontOnlyIdle": "(nur vordere Reihe: in der hinteren inaktiv)",
   "game.combat.marinara.sheet.gear": "Ausrüstung",
   "game.combat.marinara.sheet.gearBelowStandard": "{{name}} (unter dem Standard)",
+  "game.combat.marinara.sheet.gearNickname": "{{name}} ({{nickname}})",
   "game.combat.marinara.sheet.gearNothing": "Nichts",
   "game.combat.marinara.sheet.gearStandard": "Ein leerer Waffen- oder Rüstungsplatz verwendet die Standardausrüstung der Klasse für diese Stufe.",
   "game.combat.marinara.sheet.gearStandardPiece": "Standard: {{name}}",

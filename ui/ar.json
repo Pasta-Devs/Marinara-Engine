@@ -5355,6 +5355,7 @@
   "game.combat.marinara.sheet.frontOnlyIdle": "(للصف الأمامي فقط: غير نشطة في الصف الخلفي)",
   "game.combat.marinara.sheet.gear": "العتاد",
   "game.combat.marinara.sheet.gearBelowStandard": "{{name}} (أدنى من القياسي)",
+  "game.combat.marinara.sheet.gearNickname": "{{name}} ({{nickname}})",
   "game.combat.marinara.sheet.gearNothing": "لا شيء",
   "game.combat.marinara.sheet.gearStandard": "تستخدم خانة السلاح أو الدرع الفارغة عتاد الفئة القياسي لمستواه.",
   "game.combat.marinara.sheet.gearStandardPiece": "قياسي: {{name}}",

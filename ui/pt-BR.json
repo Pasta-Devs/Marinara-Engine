@@ -4665,6 +4665,7 @@
   "game.combat.marinara.sheet.frontOnlyIdle": "(só na fileira da frente: inativo na fileira de trás)",
   "game.combat.marinara.sheet.gear": "Equipamento",
   "game.combat.marinara.sheet.gearBelowStandard": "{{name}} (abaixo do padrão)",
+  "game.combat.marinara.sheet.gearNickname": "{{name}} ({{nickname}})",
   "game.combat.marinara.sheet.gearNothing": "Nada",
   "game.combat.marinara.sheet.gearStandard": "Um espaço vazio de arma ou armadura usa o equipamento padrão da classe para o nível dele.",
   "game.combat.marinara.sheet.gearStandardPiece": "Padrão: {{name}}",

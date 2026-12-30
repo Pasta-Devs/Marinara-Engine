@@ -4665,6 +4665,7 @@
   "game.combat.marinara.sheet.frontOnlyIdle": "(solo en la fila delantera: inactiva en la fila trasera)",
   "game.combat.marinara.sheet.gear": "Equipo",
   "game.combat.marinara.sheet.gearBelowStandard": "{{name}} (por debajo del estándar)",
+  "game.combat.marinara.sheet.gearNickname": "{{name}} ({{nickname}})",
   "game.combat.marinara.sheet.gearNothing": "Nada",
   "game.combat.marinara.sheet.gearStandard": "Un espacio de arma o armadura vacío usa el equipo estándar de su clase para su nivel.",
   "game.combat.marinara.sheet.gearStandardPiece": "Estándar: {{name}}",

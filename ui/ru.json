@@ -5009,6 +5009,7 @@
   "game.combat.marinara.sheet.frontOnlyIdle": "(только передний ряд: не действует в заднем)",
   "game.combat.marinara.sheet.gear": "Снаряжение",
   "game.combat.marinara.sheet.gearBelowStandard": "{{name}} (хуже стандартного)",
+  "game.combat.marinara.sheet.gearNickname": "{{name}} ({{nickname}})",
   "game.combat.marinara.sheet.gearNothing": "Ничего",
   "game.combat.marinara.sheet.gearStandard": "Если ячейка оружия или доспехов пуста, используется стандартное снаряжение класса для текущего уровня.",
   "game.combat.marinara.sheet.gearStandardPiece": "Стандартное: {{name}}",

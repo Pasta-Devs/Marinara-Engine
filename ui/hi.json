@@ -4665,6 +4665,7 @@
   "game.combat.marinara.sheet.frontOnlyIdle": "(सिर्फ़ आगे की पंक्ति: पीछे की पंक्ति में निष्क्रिय)",
   "game.combat.marinara.sheet.gear": "गियर",
   "game.combat.marinara.sheet.gearBelowStandard": "{{name}} (स्टैंडर्ड से नीचे)",
+  "game.combat.marinara.sheet.gearNickname": "{{name}} ({{nickname}})",
   "game.combat.marinara.sheet.gearNothing": "कुछ नहीं",
   "game.combat.marinara.sheet.gearStandard": "हथियार या कवच का खाली स्लॉट उस लेवल के लिए उसकी क्लास की स्टैंडर्ड किट इस्तेमाल करता है।",
   "game.combat.marinara.sheet.gearStandardPiece": "स्टैंडर्ड: {{name}}",

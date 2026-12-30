@@ -4665,6 +4665,7 @@
   "game.combat.marinara.sheet.frontOnlyIdle": "(前列のみ: 後列では無効)",
   "game.combat.marinara.sheet.gear": "装備",
   "game.combat.marinara.sheet.gearBelowStandard": "{{name}}(標準未満)",
+  "game.combat.marinara.sheet.gearNickname": "{{name}}({{nickname}})",
   "game.combat.marinara.sheet.gearNothing": "なし",
   "game.combat.marinara.sheet.gearStandard": "武器または防具の枠が空の場合は、そのレベルでのクラス標準の装備を使います。",
   "game.combat.marinara.sheet.gearStandardPiece": "標準: {{name}}",
