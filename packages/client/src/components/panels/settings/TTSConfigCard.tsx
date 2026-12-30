@@ -637,7 +637,6 @@ function CharacterSelect({
       placeholder={localizeUi("tts.assignments.selectSpeaker")}
       ariaLabel={localizeUi("tts.assignments.selectSpeaker")}
       optionKind="character"
-      compact
       onChange={onChange}
     />
   );
@@ -749,7 +748,6 @@ function NpcDefaultVoicePool({
           <Input
             value={voiceId}
             onChange={(event) => setVoiceId(event.target.value)}
-            compact
             className="min-w-32 flex-1"
             placeholder={localizeUi("tts.voiceId.label")}
             aria-label={localizeUi("tts.voiceId.label")}
@@ -1594,7 +1592,7 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                 assignedCharacterIds={assignedCharacterIds}
                 onChange={(characterId) => handleVoiceAssignmentCharacterChange(index, characterId)}
               />
-              <div className="flex min-w-0 gap-2">
+              <div className="flex min-w-0 items-center gap-2">
                 {source === "openai" || needsVoiceId ? (
                   <CustomizableVoiceInput
                     value={assignment.voice}
@@ -1608,7 +1606,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                       name: assignment.characterName || localizeUi("ui.panels.appearancesettings.character"),
                     })}
                     testId={`tts-custom-voice-input-character-${assignment.characterId || index}`}
-                    compact
                   />
                 ) : (
                   <VoiceSelect
@@ -1620,7 +1617,6 @@ export function TTSConfigCard(_props: { defaultExpanded?: boolean } = {}) {
                     ariaLabel={localizeUi("ui.panels.ttsconfigcard.characterVoiceFor", {
                       name: assignment.characterName || localizeUi("ui.panels.appearancesettings.character"),
                     })}
-                    compact
                   />
                 )}
                 <Button
