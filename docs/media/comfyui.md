@@ -157,6 +157,8 @@ Marinara uploads the reference to ComfyUI's input directory and replaces the pla
 
 If the workflow always requires an image input, turn on **Upload a tiny placeholder when no reference image is provided** in **Local image defaults**. Marinara then sends a tiny image when the request has no real reference.
 
+You can also keep two workflows, one for text alone and one with reference images. Save each as its own image model, then choose the reference workflow's model under **Connection for pictures with references** on the other one. See [Use another model for pictures with references](image-providers.md#use-another-model-for-pictures-with-references).
+
 ### Raw base64 image data
 
 Use `%reference_image%` for the first raw base64 image, or `%reference_image_01%` through `%reference_image_04%` for numbered inputs. These values contain base64 data without a `data:image/...` prefix and only work with custom nodes that accept that format directly.

@@ -256,6 +256,27 @@ On V5, chat pictures (Illustrator, selfies, Regenerate) tell NovelAI what each r
 
 **Character references without their art style** sends those pictures as NovelAI's Character reference instead of Character & Style, so NovelAI takes the character's identity and clothing from the pictures, and your prompt's style tags set the art style. It also covers the avatar pictures sent when you generate an outfit in a character's wardrobe, and the characters that agent packages such as Otome Hearth draw. It is off by default and applies to V5 only.
 
+## Use another model for pictures with references
+
+Some image models draw well from text alone, others copy a face or an outfit from reference images. You can use both: one model draws your ordinary pictures and hands every picture with references to the other.
+
+Before you start, add both models. See [Add an image service](#add-an-image-service).
+
+1. In **Connections**, open the image model that draws your ordinary pictures.
+2. Under **Connection for pictures with references**, choose the other image model.
+3. Click **Save**.
+
+The other model now draws every picture that is sent with a reference image: an avatar or a character sheet, an outfit, a picture from a lorebook entry or a location, or an existing picture you ask to change. It uses its own settings, **Image prompting instructions** and style profile. A style profile chosen for the chat still wins. The Gallery saves the name of the model that drew the picture. A picture without reference images stays on the first model.
+
+If it did not work: a line under the field tells you when the other model takes no reference images. The first model then draws every picture, as it does with **This connection** chosen or after you delete the other model.
+
+These cases do not follow the setting:
+
+- **Regenerate image** keeps the model that drew the picture, or uses the one you pick there.
+- **Edit image** and **Inpaint image** use the model you select there.
+- Some downloaded agents ask for their pictures directly, so the first model draws them all.
+- The other model's own **Connection for pictures with references** is ignored.
+
 <a id="queue-media-generation-requests"></a>
 
 ## Queue image and video requests
