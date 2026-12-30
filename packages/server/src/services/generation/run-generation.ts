@@ -6445,9 +6445,10 @@ export function createGenerationRunner(
               db,
               input.chatId,
               chatMeta,
-              (await promptRepliesAll()).all,
+              (await promptRepliesAll()).story,
               parseStoredRulesetLive((await turnStartRulesetSnapshot())?.rulesetLive),
               (await promptRepliesAll()).player ?? "",
+              { carried: promptInventoryStacks, regenerateMessageId: input.regenerateMessageId ?? null },
             );
             gmCtx.foesLikely = told.text;
             narratedSaves = told.saves ?? [];
@@ -11910,6 +11911,7 @@ export function createGenerationRunner(
               }
             } catch (err) {
               // The reply is saved as the Game Master wrote it; the commands stay unapplied.
+              if (!rulesetSheetTurn) toldItems = [];
               logger.error(err, "[game/sheet] Could not load the sheet context for chat %s", input.chatId);
             }
           }
@@ -12777,6 +12779,10 @@ export function createGenerationRunner(
               // A weapon, armour piece or accessory the story gave in an MRPG game becomes its MRPG item,
               // keeping the story's name, so the Gear tab can equip it.
               outcome.stacks = marinaraStoryGearStacks(outcome.stacks, acquired, metadata);
+              // What the round took out of an item, before a rest after the fight fills it up again. (One that has left the
+              // bag since has nothing to keep count of.)
+              for (const change of pending.uses?.items ?? [])
+                outcome.stacks = applyRulesetFightItemChanges(outcome.stacks, [change])?.stacks ?? outcome.stacks;
               // The turn's rests bring charges back on top of what its tags did, from the same start.
               if (pending.uses?.rests.length && pending.rules) {
                 outcome.stacks = gameInventoryRestRecharge(
@@ -12789,9 +12795,6 @@ export function createGenerationRunner(
               if (pending.uses?.materials.length) {
                 outcome.stacks = gameInventoryMaterialsTaken(pending.uses.materials)(outcome.stacks);
               }
-              // (an item that has left the bag since has nothing to keep count of)
-              for (const change of pending.uses?.items ?? [])
-                outcome.stacks = applyRulesetFightItemChanges(outcome.stacks, [change])?.stacks ?? outcome.stacks;
               const turnRecord = recordGameInventoryTelling(
                 pending.messageId ?? messageId,
                 plan.before,

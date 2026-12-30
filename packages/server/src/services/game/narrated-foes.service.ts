@@ -27,6 +27,7 @@ import {
   rulesetFightWorth,
   type GameFightLine,
   type RulesetCombatant,
+  type GameInventoryStack,
   type RulesetCatalogEntriesById,
   type RulesetDefinition,
   type RulesetEncounterState,
@@ -1113,6 +1114,8 @@ export async function narratedFoesText(
   live: RulesetLiveStates | null,
   /** What the player just wrote. */
   said?: string,
+  /** The bag the turn starts with, and the reply it tells anew. */
+  turn: { carried?: GameInventoryStack[]; regenerateMessageId?: string | null } = {},
 ): Promise<{
   text: string;
   saves?: NarratedSave[];
@@ -1128,7 +1131,7 @@ export async function narratedFoesText(
     const { definition, packageId } = resolved;
     const [bestiary, sheets] = await Promise.all([
       loadBestiary(packageId, definition, new Set()),
-      loadGameRulesetSheetContext(db, chatId),
+      loadGameRulesetSheetContext(db, chatId, undefined, turn.regenerateMessageId, undefined, turn.carried),
     ]);
     const creatures = toldCreatures(definition, bestiary);
     if (!sheets || (!creatures.length && !definition.combat?.threat?.tiers?.length)) return { text: "" };

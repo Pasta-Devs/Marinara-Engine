@@ -997,6 +997,12 @@ function shotTags(
 /** The defense an attack is rolled against when neither its tag nor the fight says one: a foe in light armor. */
 const USUAL_DEFENSE = 12;
 
+/** The rules a tag is rolled by: an attack told in the story has the attack roll's own dice. */
+const rolledBy = (ruleset: SkillCheckRulesetContext, request: SkillCheckRequest): RulesetDefinition =>
+  ruleset.definition.resolution.kind === "dice-sum"
+    ? rulesetStoryAttack(ruleset, request).ruleset.definition
+    : ruleset.definition;
+
 /** What the highest and lowest face of an attack's die do, in the words a check's rule has for it. */
 function attackNaturals({
   naturals,
@@ -2985,19 +2991,13 @@ export async function resolveSkillCheckTagsInContent(
         // A record claiming a save failed without a roll carries no dice to vouch for and a label no
         // ruleset throws, so it is always the Engine's to decide again from the sheet.
         const claimsNoRoll = claimsNoDice(tag);
+        const rollable = !!ruleset && isRulesetRollableSkillCheckTag(tag, rolledBy(ruleset, request));
         // The numbers must be the sheet's, and the dice somebody else's: the player's, or the Engine's.
         // A check with no one party member to roll it is refused below, whatever it carries: a flat die
         // is not the roll the story asked of a hero.
         // A check the whole party makes is rolled for each of them below, whatever it carries.
-        const group =
-          !!ruleset &&
-          isRulesetRollableSkillCheckTag(tag, ruleset.definition) &&
-          !!rulesetGroupCheckRollers(ruleset, tag.who);
-        const noRoller =
-          !!ruleset &&
-          !group &&
-          isRulesetRollableSkillCheckTag(tag, ruleset.definition) &&
-          rulesetCheckRollerRefused(ruleset, tag.who);
+        const group = !!ruleset && rollable && !!rulesetGroupCheckRollers(ruleset, tag.who);
+        const noRoller = !!ruleset && !group && rollable && rulesetCheckRollerRefused(ruleset, tag.who);
         const refused = !!ruleset && !group && rulesetRefusesUntrained(ruleset, request);
         const vouched =
           !!ruleset &&
@@ -3007,7 +3007,7 @@ export async function resolveSkillCheckTagsInContent(
           rulesetVouchesFor(ruleset, tag, issued !== null) &&
           (!issued || takeIssuedD20s(issued, tag.resolvedResult!.rolls, options.roomD20s, tag.who));
         const owesRoll = ruleset
-          ? claimsNoRoll || (!vouched && isRulesetRollableSkillCheckTag(tag, ruleset.definition))
+          ? claimsNoRoll || (!vouched && rollable)
           : (!tag.resolvedResult || claimsRulesetDice(tag)) && isEngineRollableSkillCheckTag(tag);
         // A check the character cannot attempt untrained is refused below whatever it carries: no
         // numbers, dice or difficulty the Game Master wrote on it gets it past the sheet.
@@ -3062,12 +3062,9 @@ export async function resolveSkillCheckTagsInContent(
     // That covers both other shapes: a `dice-sum` ruleset whose dice are not one d20, and a
     // `dice-pool` ruleset, which throws a handful of its own die and would otherwise be handed a
     // d20 face to count as one of them.
-    const rulesetResolution = context.ruleset?.definition.resolution;
-    const poolServesChecks =
-      !rulesetResolution ||
-      (rulesetResolution.kind === "dice-sum" &&
-        rulesetResolution.dice.count === 1 &&
-        rulesetResolution.dice.sides === 20);
+    // A told attack is asked by the dice of its own roll.
+    const poolServes = (by: RulesetDefinition["resolution"] | undefined) =>
+      !by || (by.kind === "dice-sum" && by.dice.count === 1 && by.dice.sides === 20);
     let poolTagIndex = 0;
     // Pool checks the allotment could not serve. Saved sparse, so they are counted with the
     // sparse tags rather than the resolved ones: a caller reading `resolved` as "rolled"
@@ -3172,7 +3169,8 @@ export async function resolveSkillCheckTagsInContent(
           askExtras(entry.tag),
         );
       }
-      if (entry.poolBody != null && options.pool && poolServesChecks) {
+      const rulesetResolution = context.ruleset && rolledBy(context.ruleset, request).resolution;
+      if (entry.poolBody != null && options.pool && poolServes(rulesetResolution)) {
         // A ruleset that has no advantage rolls one die whatever the tag asked for, so only one
         // pool value may be reserved and recorded for it.
         const poolRequest =
@@ -3423,9 +3421,10 @@ export function resolvePoolCheckTag(
   // character's conditions and items are counted with the Game Master's `mode=`: a lean they cancel
   // throws one, and one they add throws two.
   const asked = request.advantage !== request.disadvantage && (request.advantage || request.disadvantage);
-  const resolution = context.ruleset?.definition.resolution;
+  const ruleset = context.ruleset && rulesetStoryAttack(context.ruleset, request).ruleset;
+  const resolution = ruleset?.definition.resolution;
   const leans = resolution?.kind === "dice-sum" && resolution.advantage;
-  const needed = (leans ? rulesetCheckThrowsTwice(context.ruleset!, request) : asked) ? 2 : 1;
+  const needed = (leans ? rulesetCheckThrowsTwice(ruleset!, request) : asked) ? 2 : 1;
   const spent = pool.spend("d20", needed, tagIndex);
   if (!spent) {
     pool.recordOverflow("no d20 value left", `${tag.skill} dc=${request.dc}`);

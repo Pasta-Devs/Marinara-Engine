@@ -2763,18 +2763,26 @@ function GameSurfaceComponent({
     // The one made from the clock and weather of the chat (below) has no id, and no sheets, place or items either.
     if (roomRevision === undefined && existing?.chatId === activeChatId && existing.id) return;
     const controller = new AbortController();
+    // What the store holds once the effects below have made one from the chat's clock and weather.
+    let before = existing;
+    queueMicrotask(() => (before = useGameStateStore.getState().current));
     api
       .get<import("@marinara-engine/shared").GameState | null>(`/chats/${activeChatId}/game-state`, {
         signal: controller.signal,
       })
       .then((gs) => {
         if (!gs || controller.signal.aborted || !currentRead()) return;
-        // Sheets a rest or a reply wrote while this was under way are newer than what it read.
         const now = useGameStateStore.getState().current;
-        const before = existing?.chatId === activeChatId ? existing : undefined;
-        const newer = now?.chatId === activeChatId && (!!now.id || now.rulesetLive !== before?.rulesetLive);
-        if (roomRevision === undefined && newer) return;
-        useGameStateStore.getState().setGameState(gs);
+        if (roomRevision !== undefined || now?.chatId !== activeChatId) {
+          useGameStateStore.getState().setGameState(gs);
+          return;
+        }
+        // What a rest, a reply or the player's own change of the time wrote while this was under way is newer than what
+        // it read.
+        if (now.id) return;
+        const was: Partial<typeof now> = before?.chatId === activeChatId ? before : now;
+        const changed = Object.entries(now).filter(([field, value]) => value !== was[field as keyof typeof now]);
+        useGameStateStore.getState().setGameState({ ...gs, ...Object.fromEntries(changed) });
       })
       .catch(() => {
         // Aborted or offline: keep the state the store already holds.

@@ -441,6 +441,8 @@ export async function resolveGameTurnBranches(
         // cannot show.
         result = resolveSkillCheckWithContext(context, request, () => session.roll(20), undefined, session);
         outcome = result.success;
+        // (its check stands outside the block, so its record stays, and is rolled no second time, whatever becomes of the
+        // block's text)
         session.branchResults.push(result);
         // The record this writes is the Engine's own, so the tag pass after this one must vouch for it.
         if (session.issuedD20s && result.resolution === "sum") {

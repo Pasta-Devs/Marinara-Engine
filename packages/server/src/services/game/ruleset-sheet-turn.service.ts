@@ -263,6 +263,8 @@ export async function loadGameRulesetSheetContext(
    *  it puts on or takes off counts on the sheets its commands read (an Amulet of Health put on, then
    *  a heal to the new maximum, in one reply). */
   reply?: { content: string; party: GameInventoryParty },
+  /** What the party carries, where that is not what the game has now: a reply told anew starts from its turn's bag. */
+  carried?: GameInventoryStack[],
 ): Promise<GameRulesetSheetContext | null> {
   const chat = await createChatsStorage(db).getById(chatId);
   if (!chat) return null;
@@ -287,7 +289,7 @@ export async function loadGameRulesetSheetContext(
   const clock = gameClockMinutes(meta.gameTime);
   const away = await cardsAwayFromParty(db, chatId, turnMeta, built, chat.personaId);
   // What each one carries, where the ruleset reads items (1.337): a rest's dice read Pell's Teapot.
-  const stacks = normalizeGameInventoryStacks(meta.gameInventory);
+  const stacks = carried ?? normalizeGameInventoryStacks(meta.gameInventory);
   // And which items the reply uses heal their user, so the sheet commands do not heal them again.
   const usesItems = !!reply && replyUsesItem(reply.content);
   let itemHealsUser: ((item: string) => boolean) | undefined;

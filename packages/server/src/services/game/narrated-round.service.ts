@@ -2188,7 +2188,7 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     if (!does) continue;
     const count = `${does.who.id}:${does.action.label}`;
     times.set(count, (times.get(count) ?? 0) + 1);
-    if (does.action.more) furthered.add(does.who.id);
+    if (does.action.more && !lacks(does.action.throws[0]?.own ?? [])) furthered.add(does.who.id);
     if (does.action.main && !does.action.more && !does.action.strike)
       acting.set(does.who.id, (acting.get(does.who.id) ?? 0) + 1);
     if (does.action.strike) instead.set(does.who.id, (instead.get(does.who.id) ?? 0) + 1);
@@ -2305,19 +2305,24 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
       const pays = action.strikes < 2 || nth % action.strikes === 0;
       const { item } = thrown;
       const from = item && `${item.stack.id}/${item.counts}/${item.more ?? ""}`;
-      const gone = (from && drawn.get(from)?.by) || 0;
+      const { by: gone = 0, from: had = item?.from ?? 0 } = (from && drawn.get(from)) || {};
       const takes = item && (pays || item.counts === "loaded") ? item.by : 0;
       const bag = action.shoots && `${who.id}/${key(action.shoots.item)}`;
       // Nobody does what they have nothing left for.
       if (
         (pays && lacks(own)) ||
-        (item && gone + takes > item.from) ||
+        (item && gone + takes > had) ||
         (action.shoots && (shot.get(bag!)?.count ?? 0) + action.shoots.per > action.shoots.held)
       ) {
-        if (nth === first) line.results.push({ to: who.name, note: "notPossible" as const });
+        if (nth === first) {
+          line.results.push({ to: who.name, note: "notPossible" as const });
+          // (what they could not pay for gives them no further action either)
+          if (action.more) furthered.delete(who.id);
+        }
         break;
       }
-      if (item && takes) drawn.set(from!, { ...item, by: gone + takes, who: who.name });
+      // (a later throw is made with less left in it already: what is taken comes off what it held at first)
+      if (item && takes) drawn.set(from!, { ...item, from: had, by: gone + takes, who: who.name });
       // Whoever holds on to something new lets go of what they held on to before: a Bless went on beside a Hold Person.
       if (
         own.some(

@@ -627,6 +627,12 @@ try {
           `${act("Wand", one!.name)} ${act("Wand", one!.name)} [inventory: action="use" item="Wand" who="Ada"]`,
         );
         assert.deepEqual(wand.items, [{ stack, name: "Wand", taken: 0, charges: 1 }]);
+        // Later throws of one action are made with less in the item already, which counts once.
+        const spare = structuredClone(quiet);
+        const shots = [5, 4, 3].map((from) => ({ ...swing(1), item: { ...item, from, by: 1 } }));
+        spare.party[0]!.actions = [{ ...own("Rod", {}), attack: true, throws: shots }];
+        const rod = act("Rod", one!.name);
+        assert.equal(writeToldRound(spare, `${rod} ${rod} ${rod}`).items[0]!.charges, 2);
         assert.doesNotMatch(wand.content, /\[inventory:/u);
         assert.equal(
           did(`${act("Heave", one!.name)} ${act("Heave", one!.name)}`).shown.foes[0]!.left,

@@ -44,6 +44,9 @@ export interface GameRepliesBefore {
   /** All of them: what the world's ledger is read from, since a conversation start
    *  scopes what the model reads, not what the story did to the world. */
   all: string[];
+  /** All of them but the Game Master's answers to a question asked out of the story: what a fight told in it is read
+   *  from. */
+  story: string[];
   /** What earlier sessions carried in, read first in `all` as one reply; null in a first session. */
   carried: WorldLedgerCarry | null;
   /** The player's message the reply answers: the last one before it (a fight's recap). */
@@ -91,6 +94,9 @@ export async function gameRepliesBefore(db: DB, chatId: string, replacing?: stri
   const ids: Array<string | null> = carried?.tags ? [null] : [];
   let scopedFrom = all.length;
   let player: string | null = null;
+  const story: string[] = [...all];
+  // Whether what the player wrote since the last reply was all said to the Game Master.
+  let aside = false;
   // A world given to a game made without one starts after the message it was given at: the
   // replies before it are of no place in the world, nor of its ledger.
   const startsAfter = typeof meta.gameWorldStartsAfter === "string" ? meta.gameWorldStartsAfter : null;
@@ -101,14 +107,21 @@ export async function gameRepliesBefore(db: DB, chatId: string, replacing?: stri
       continue;
     }
     if (parseExtra(message.extra).isConversationStart === true) scopedFrom = all.length;
-    if (message.role === "user" && typeof message.content === "string") player = message.content;
+    if (message.role === "user" && typeof message.content === "string") {
+      aside = message.content.startsWith("[To the GM]") && (aside || player === null);
+      player = message.content;
+    }
     if (isGameMasterReply(message)) {
       all.push(message.content);
+      if (!aside) story.push(message.content);
       const stamp = parseExtra(message.extra)[GAME_MARKET_PLACE_EXTRA];
       places.push(typeof stamp === "string" ? stamp : null);
       ids.push(message.id);
       // Answered: a later reply answers only what the player writes after it.
-      if (message.content.trim()) player = null;
+      if (message.content.trim()) {
+        player = null;
+        aside = false;
+      }
     }
   }
   const own = all.slice(carried?.tags ? 1 : 0);
@@ -116,6 +129,7 @@ export async function gameRepliesBefore(db: DB, chatId: string, replacing?: stri
   return {
     scoped: all.slice(scopedFrom),
     all,
+    story,
     carried,
     player,
     ledger,
