@@ -407,6 +407,7 @@ function DataBlock({
           {contextOpen && contextPicker}
           <div className="flex flex-wrap items-center gap-1.5">
             <ConnectionSelect
+              compact
               job={localizeUi("connections.picker.job.agents")}
               required
               value={rewriteConnectionId || null}

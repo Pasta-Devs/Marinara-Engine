@@ -2429,7 +2429,7 @@ export function LorebookEditor() {
                   value={entryTransferTargetId}
                   onChange={(next) => setEntryTransferTargetId(next)}
                   label={t("lorebook.editor.batch.transfer.destination")}
-                  className="mari-editor-field w-full px-3 py-2 text-sm max-sm:text-base"
+                  className="mari-editor-field w-full"
                   options={transferTargetLorebooks.map((book) => ({ value: book.id, label: book.name }))}
                 />
               </div>
@@ -2591,7 +2591,7 @@ export function LorebookEditor() {
                             setFormName(e.target.value);
                             markLorebookDirty();
                           }}
-                          className="mari-editor-field w-full px-3 py-2.5 text-sm"
+                          className="mari-editor-field w-full"
                         />
                       </MariFieldReview>
                     </div>
@@ -2675,7 +2675,7 @@ export function LorebookEditor() {
                           }
                         }}
                         placeholder={localizeUi("ui.lorebooks.lorebookeditor.addTag")}
-                        className="mari-editor-field flex-1 px-3 py-2 text-xs"
+                        className="mari-editor-field min-w-0 flex-1"
                       />
                       <button
                         onClick={handleAddTags}
@@ -2698,7 +2698,7 @@ export function LorebookEditor() {
                           markLorebookDirty();
                         }}
                         label={localizeUi("ui.lorebooks.lorebookeditor.category")}
-                        className="mari-editor-field h-10 w-full min-w-0 px-3 py-0 text-xs"
+                        className="mari-editor-field w-full min-w-0"
                         options={CATEGORY_OPTIONS.map((opt) => ({ value: opt.value, label: localizeUi(opt.label) }))}
                       />
                     </div>
@@ -2905,7 +2905,7 @@ export function LorebookEditor() {
                           setFormScanDepth(next ?? 0);
                           markLorebookDirty();
                         }}
-                        className="mari-editor-field h-10 w-full px-3 py-2.5 text-sm"
+                        className="mari-editor-field h-10 w-full"
                       />
                     </div>
                     <div data-lorebook-field="token-budget">
@@ -2928,7 +2928,7 @@ export function LorebookEditor() {
                           setFormTokenBudget(next ?? 0);
                           markLorebookDirty();
                         }}
-                        className="mari-editor-field h-10 w-full px-3 py-2.5 text-sm"
+                        className="mari-editor-field h-10 w-full"
                       />
                     </div>
                     <div>
@@ -2954,7 +2954,7 @@ export function LorebookEditor() {
                           setFormEntryLimit(next ?? LIMITS.LOREBOOK_ENTRY_LIMIT_DEFAULT);
                           markLorebookDirty();
                         }}
-                        className="mari-editor-field h-10 w-full px-3 py-2.5 text-sm"
+                        className="mari-editor-field h-10 w-full"
                       />
                     </div>
                     <div className="flex min-w-0 flex-col justify-end">
@@ -3022,7 +3022,7 @@ export function LorebookEditor() {
                             setFormMaxRecursionDepth(next ?? 3);
                             markLorebookDirty();
                           }}
-                          className="mari-editor-field h-10 w-full px-3 py-2.5 text-sm"
+                          className="mari-editor-field h-10 w-full"
                         />
                       </div>
                     )}
@@ -3100,7 +3100,7 @@ export function LorebookEditor() {
                           onChange={(e) => setKeywordPreviewText(e.target.value)}
                           placeholder={localizeUi("ui.lorebooks.lorebookeditor.pasteAParagraphOrSampleMessagesHere")}
                           rows={4}
-                          className="mari-editor-field w-full resize-y px-3 py-2 pr-8 text-xs"
+                          className="mari-editor-field block w-full pr-8"
                         />
                         {keywordPreviewText && (
                           <button
@@ -3235,7 +3235,7 @@ export function LorebookEditor() {
                       placeholder={localizeUi("chat.settings.inlineLorebook.search")}
                       value={entrySearch}
                       onChange={(e) => setEntrySearch(e.target.value)}
-                      className="mari-editor-field w-full py-2.5 pl-8 pr-3 text-xs"
+                      className="mari-editor-field w-full pl-8"
                     />
                   </div>
                   <div className="relative shrink-0">
@@ -3247,7 +3247,7 @@ export function LorebookEditor() {
                       value={entrySort}
                       onChange={(next) => setEntrySort(next as EntrySortKey)}
                       label={localizeUi("ui.lorebooks.lorebookeditor.sortEntries")}
-                      className="mari-editor-field h-full py-2.5 pl-8 pr-6 text-xs [&>svg]:hidden"
+                      className="mari-editor-field h-full pl-8 pr-6 [&>svg]:hidden"
                       options={SORT_OPTIONS.map((opt) => ({
                         value: opt.value,
                         label: localizeUi(opt.label),
@@ -4012,7 +4012,7 @@ function VectorizeSection({
             allowEmpty
             commitOnValidChange
             onCommit={(next) => onVectorQueryDepthChange(next ?? 0)}
-            className="mari-editor-field h-9 w-full px-2.5 py-1.5 text-xs"
+            className="mari-editor-field w-full"
           />
         </label>
         <label className="space-y-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
@@ -4032,7 +4032,7 @@ function VectorizeSection({
             onCommit={(next) => onVectorScoreThresholdChange(next ?? 0)}
             min={0}
             max={1}
-            className="mari-editor-field h-9 w-full px-2.5 py-1.5 text-xs"
+            className="mari-editor-field w-full"
           />
         </label>
         <label className="space-y-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
@@ -4049,7 +4049,7 @@ function VectorizeSection({
             allowEmpty
             commitOnValidChange
             onCommit={(next) => onVectorMaxResultsChange(next ?? LIMITS.LOREBOOK_VECTOR_MAX_RESULTS_MIN)}
-            className="mari-editor-field h-9 w-full px-2.5 py-1.5 text-xs"
+            className="mari-editor-field w-full"
           />
         </label>
       </div>

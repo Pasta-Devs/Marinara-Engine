@@ -178,7 +178,7 @@ export function LorebookTextImportDialog({ open, onClose, lorebookId }: Props) {
             value={format}
             onChange={(next) => setFormat(next as LorebookTextFormat)}
             label={t("lorebook.textImport.format")}
-            className="mari-editor-field ml-auto px-2 py-1.5 text-xs max-sm:text-base"
+            className="mari-editor-field ml-auto"
             options={[
               { value: "markdown", label: t("lorebook.textImport.formatMarkdown") },
               { value: "csv", label: t("lorebook.textImport.formatCsv") },
@@ -195,7 +195,7 @@ export function LorebookTextImportDialog({ open, onClose, lorebookId }: Props) {
           placeholder={t("lorebook.textImport.pastePlaceholder")}
           aria-label={t("lorebook.textImport.pasteLabel")}
           spellCheck={false}
-          className="mari-editor-field block h-32 w-full resize-y px-3 py-2 font-mono text-xs max-sm:text-base"
+          className="mari-editor-field block h-40 w-full"
         />
 
         {parsed ? (
@@ -295,7 +295,7 @@ export function LorebookTextImportDialog({ open, onClose, lorebookId }: Props) {
                 placeholder={suggestedName || t("lorebook.textImport.defaultName")}
                 aria-label={t("lorebook.textImport.newName")}
                 maxLength={200}
-                className="mari-editor-field w-full px-3 py-1.5 text-xs max-sm:text-base"
+                className="mari-editor-field w-full"
               />
             ) : null}
           </div>
@@ -305,7 +305,7 @@ export function LorebookTextImportDialog({ open, onClose, lorebookId }: Props) {
               value={duplicateMode}
               onChange={(next) => setDuplicateMode(next as LorebookTextDuplicateMode)}
               label={t("lorebook.textImport.duplicates")}
-              className="mari-editor-field w-full px-3 py-1.5 text-xs max-sm:text-base"
+              className="mari-editor-field w-full"
               options={[
                 { value: "skip", label: t("lorebook.textImport.duplicateSkip") },
                 { value: "rename", label: t("lorebook.textImport.duplicateRename") },

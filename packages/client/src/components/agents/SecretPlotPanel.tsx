@@ -294,7 +294,7 @@ export function SecretPlotPanel({
                       ariaLabel={localizeUi("ui.agents.secretplotpanel.arcDescription")}
                       spellCheck={false}
                       wrapperClassName="min-w-0"
-                      className="mari-chrome-field resize-y !rounded-md bg-[var(--secondary)]/45 px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed"
+                      compact
                     />
                   </label>
                   <label className="block">
@@ -312,7 +312,7 @@ export function SecretPlotPanel({
                       ariaLabel={localizeUi("ui.agents.secretplotpanel.protagonistArc")}
                       spellCheck={false}
                       wrapperClassName="min-w-0"
-                      className="mari-chrome-field resize-y !rounded-md bg-[var(--secondary)]/45 px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed"
+                      compact
                     />
                   </label>
                   <label className="block">
@@ -330,7 +330,7 @@ export function SecretPlotPanel({
                       ariaLabel={localizeUi("ui.agents.secretplotpanel.characterArc")}
                       spellCheck={false}
                       wrapperClassName="min-w-0"
-                      className="mari-chrome-field resize-y !rounded-md bg-[var(--secondary)]/45 px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed"
+                      compact
                     />
                   </label>
                   <SettingsSwitch

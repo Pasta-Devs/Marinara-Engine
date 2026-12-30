@@ -1508,7 +1508,8 @@ export function GameRulesetSheet({
                           name: text(entry.label),
                           who: cardName,
                         })}
-                        className="w-full min-w-0 resize-y rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs text-[var(--foreground)]"
+                        compact
+                        className="w-full min-w-0"
                       />
                     </label>
                   ))}

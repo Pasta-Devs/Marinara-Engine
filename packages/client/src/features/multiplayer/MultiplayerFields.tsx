@@ -123,6 +123,7 @@ export function MultiplayerPersonaFields({
         {t("multiplayer.persona.choose")}
       </label>
       <CharacterSelect
+        compact
         kind="persona"
         withCharacters={false}
         variant="picker"

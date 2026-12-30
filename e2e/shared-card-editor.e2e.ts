@@ -273,8 +273,8 @@ for (const kind of ["characters", "personas"] as const) {
               .toEqual({
                 coarse: touch,
                 root: fontSize,
-                // Every other text field's size on a touch screen; with a mouse the chip box keeps its smaller text.
-                text: touch ? Math.max(fontSize, 16) : fontSize * 0.8125,
+                // The size of every other text field: at least 16px on a touch screen, 0.875rem with a mouse.
+                text: touch ? Math.max(fontSize, 16) : fontSize * 0.875,
               });
           }
         }

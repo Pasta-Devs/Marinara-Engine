@@ -31,6 +31,8 @@ type CommonProps = Pick<
   /** Field text when nothing is picked. */
   placeholder?: string;
   disabled?: boolean;
+  /** The field in the small size, for side panels, chat settings and popovers. */
+  compact?: boolean;
   className?: string;
   /** Extra classes for the desktop window, such as the chat surface it opens over. */
   windowClassName?: string;
@@ -283,7 +285,8 @@ export function CharacterSelect(props: CharacterSelectProps) {
         <button
           {...trigger}
           className={cn(
-            "mari-chrome-field flex min-h-9 w-full min-w-0 items-center gap-2 px-2 py-1 text-left text-xs max-md:min-h-11",
+            "mari-chrome-field flex w-full min-w-0 items-center gap-2 text-left max-md:min-h-11",
+            props.compact && "mari-chrome-field--compact min-h-9",
             className,
           )}
         >

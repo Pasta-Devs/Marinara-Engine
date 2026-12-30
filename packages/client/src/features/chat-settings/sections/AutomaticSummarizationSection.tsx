@@ -115,6 +115,7 @@ export function AutomaticSummarizationSection({
               {localizeUi("ui.chat.summarypopover.summaryConnection_febe5c4")}
             </span>
             <ConnectionSelect
+              compact
               job={t("connections.picker.job.summary")}
               value={conversationSummaryConnectionId || null}
               onChange={(connectionId) => updateMeta.mutate({ id: chat.id, summaryConnectionId: connectionId })}

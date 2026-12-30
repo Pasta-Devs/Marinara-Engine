@@ -890,6 +890,7 @@ export function RoleplayAgentsSection({
                         {localizeUi("ui.chat.chatsettingsdrawer.videoConnection")}
                       </span>
                       <ConnectionSelect
+                        compact
                         job={t("connections.picker.job.video")}
                         value={(metadata.sceneVideoConnectionId as string) || null}
                         onChange={(connectionId) =>

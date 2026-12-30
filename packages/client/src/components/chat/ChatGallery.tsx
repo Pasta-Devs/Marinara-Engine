@@ -768,7 +768,7 @@ export function ChatGallery({
 
         <div className="flex flex-col gap-2 @md:flex-row @md:items-center">
           <SearchInput
-            className="min-w-0 flex-1"
+            className="mari-chrome-field--compact min-w-0 flex-1"
             value={assetSearch}
             onChange={setAssetSearch}
             label={localizeUi("ui.chat.chatgallery.searchGalleryImages")}

@@ -29,6 +29,7 @@ import { cn, generateClientId } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import type { CardProseVariant } from "./CardProse";
 import { Checkbox } from "../ui/Checkbox";
+import { Textarea } from "../ui/Input";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET, SHEET_BUTTON_SECONDARY } from "../ui/neutral-surface-styles";
 import { Spinner } from "../ui/Spinner";
@@ -650,13 +651,13 @@ export function WardrobeImportExportModal({ open, onClose, variant, entityId, en
               >
                 {t("ui.cards.wardrobe.transfer.pasteLabel")}
               </label>
-              <textarea
+              <Textarea
                 id="wardrobe-json-paste"
                 value={pasteText}
                 onChange={(event) => setPasteText(event.target.value)}
                 rows={8}
                 placeholder={t("ui.cards.wardrobe.transfer.pastePlaceholder")}
-                className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 font-mono text-base leading-relaxed outline-none placeholder:text-[var(--muted-foreground)]/50 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20 sm:text-xs"
+                className="w-full font-mono"
               />
             </div>
           )}

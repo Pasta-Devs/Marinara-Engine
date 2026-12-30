@@ -24,6 +24,7 @@ import { useUIStore } from "../../stores/ui.store";
 import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { ConnectionSelect } from "./ConnectionSelect";
 import { Checkbox } from "../ui/Checkbox";
+import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Button } from "../ui/Button";
 
@@ -218,7 +219,7 @@ export function DecisionDefaultControl({
           <label htmlFor="decision-question-limit" className="block text-xs">
             {t("connections.decision.questionLimit")}
           </label>
-          <input
+          <Input
             id="decision-question-limit"
             type="number"
             inputMode="numeric"
@@ -231,7 +232,7 @@ export function DecisionDefaultControl({
             onKeyDown={(event) => {
               if (event.key === "Enter") commitQuestionLimit();
             }}
-            className="w-24 rounded-lg bg-[var(--sidebar)] px-3 py-1.5 text-sm ring-1 ring-[var(--border)]"
+            className="w-24"
           />
         </div>
       )}
@@ -312,7 +313,7 @@ function LocalSlotControls({
         label={t("connections.decision.thinkingLabel")}
         value={entry.thinking ?? "auto"}
         onChange={(next) => onThinking(next as DecisionThinkingMode)}
-        className="w-full rounded-lg bg-foreground/[0.06] px-3 py-2 text-sm ring-1 ring-[var(--border)]"
+        className="mari-chrome-field w-full"
         options={DECISION_THINKING_MODES.map((mode) => ({
           value: mode,
           label: t(`connections.decision.thinking.${mode}`),

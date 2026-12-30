@@ -1,6 +1,7 @@
 import { Send, X } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Modal } from "./Modal";
+import { Textarea } from "./Input";
 import { SHEET_BUTTON_PRIMARY, SHEET_BUTTON_QUIET } from "./neutral-surface-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "./Spinner";
@@ -177,27 +178,27 @@ export function ImagePromptReviewModal({
                         })}
                   </span>
                 </div>
-                <textarea
+                <Textarea
                   value={value}
                   onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: event.target.value }))}
                   maxLength={item.maxLength}
                   rows={8}
                   spellCheck={false}
-                  className="min-h-40 resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 font-mono text-xs leading-relaxed text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)]/70 focus:border-[var(--primary)]"
+                  className="min-h-40"
                 />
                 {(item.negativePrompt !== undefined || negativeValue) && (
                   <div className="flex flex-col gap-1">
                     <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                       {localizeUi("ui.agents.agenteditor.negativePrompt")}
                     </span>
-                    <textarea
+                    <Textarea
                       value={negativeValue}
                       onChange={(event) =>
                         setNegativeDrafts((current) => ({ ...current, [item.id]: event.target.value }))
                       }
                       rows={4}
                       spellCheck={false}
-                      className="min-h-24 resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 font-mono text-xs leading-relaxed text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)]/70 focus:border-[var(--primary)]"
+                      className="min-h-24"
                     />
                   </div>
                 )}

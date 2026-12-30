@@ -246,6 +246,7 @@ export function ConnectionSelect({
   job,
   jobKey,
   showJobSettings,
+  compact,
   className,
   scope,
   embedding,
@@ -290,6 +291,8 @@ export function ConnectionSelect({
   /** The picker's last row opens the job's own settings (Image reading). */
   showJobSettings?: boolean;
   title?: string;
+  /** The field in the small size, for side panels, chat settings and popovers. */
+  compact?: boolean;
   className?: string;
   /** Where a picked Model is set, so the field can say so ("Set for this chat"). */
   scope?: "chat" | "agent";
@@ -391,7 +394,8 @@ export function ConnectionSelect({
         <button
           {...trigger}
           className={cn(
-            "mari-chrome-field flex h-9 w-full min-w-0 items-center gap-1.5 px-2 py-0 text-left text-[0.6875rem] max-sm:text-[13px] max-md:min-h-11 [@media(pointer:coarse)]:min-h-11",
+            "mari-chrome-field flex w-full min-w-0 items-center gap-1.5 text-left max-md:min-h-11 pointer-coarse:min-h-11",
+            compact && "mari-chrome-field--compact",
             className,
           )}
         >

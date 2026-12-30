@@ -345,7 +345,7 @@ export function LorebookFolderRow({
               onChange={(next) => handleParentChange(next || null)}
               title={localizeUi("ui.lorebooks.lorebookfolderrow.nestThisFolderUnderAnotherFolder")}
               label={localizeUi("ui.lorebooks.lorebookfolderrow.parentFolder")}
-              className="mari-editor-field max-w-[4.75rem] truncate px-1 py-0.5 text-[0.625rem] text-[var(--marinara-editor-muted)] sm:max-w-[7rem] sm:px-1.5 @min-[53rem]/entries:w-[6.25rem]"
+              className="mari-editor-field mari-chrome-field--compact h-6 min-h-0 max-w-[4.75rem] truncate px-1 py-0 sm:max-w-[7rem] sm:px-1.5 @min-[53rem]/entries:w-[6.25rem]"
               options={[
                 { value: "", label: localizeUi("ui.lorebooks.lorebookfolderrow.topLevel") },
                 ...parentOptions.map((candidate) => ({

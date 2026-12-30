@@ -372,6 +372,7 @@ export function AdvancedMemorySettings({
               <div className="block space-y-1 text-xs">
                 <span>{t("chat.advancedMemory.decisionConnection")}</span>
                 <ConnectionSelect
+                  compact
                   kind="decision"
                   jobKey="decision"
                   value={settings.decisionConnectionId || null}
@@ -425,6 +426,7 @@ export function AdvancedMemorySettings({
             <span>{t("chat.advancedMemory.helperModel")}</span>
             <fieldset disabled={disabled} className="min-w-0">
               <ConnectionSelect
+                compact
                 job={t("connections.picker.job.memoryHelper")}
                 value={settings.helperConnectionId ?? null}
                 onChange={(helperConnectionId) => save({ helperConnectionId })}

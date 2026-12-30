@@ -25,6 +25,7 @@ import {
 import { useUIStore } from "../../stores/ui.store";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { HelpTooltip } from "../ui/HelpTooltip";
+import { Input } from "../ui/Input";
 import { CardFieldWand } from "./CardFieldWand";
 import { Checkbox } from "../ui/Checkbox";
 import { characterKeys } from "../../hooks/use-characters";
@@ -242,14 +243,14 @@ function AlternativeField({
     >
       <div className="flex items-center justify-between gap-2">
         <h4 className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-xs font-semibold">
-          <input
+          <Input
             value={nameDraft}
             onChange={(event) => changeName(event.target.value)}
             placeholder={defaultTitle}
             maxLength={CARD_FIELD_ALTERNATIVE_LABEL_MAX}
             aria-label={t("ui.cardFields.alternativeName", { name: defaultTitle })}
             title={t("ui.cardFields.alternativeNameHelp")}
-            className="min-h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 py-1 font-semibold outline-none placeholder:text-[var(--foreground)] hover:border-[var(--border)] focus:border-[var(--primary)]/40 focus:bg-[var(--secondary)]"
+            className="min-w-0 flex-1 font-semibold"
           />
           <HelpTooltip text={t("ui.cardFields.alternativeHelp")} wide />
         </h4>
@@ -301,10 +302,7 @@ function AlternativeField({
         tokenCountFooter={imageTags ? <AppearanceTabHint tab={tab} state={imageTags} inFooter /> : undefined}
         tokenCountAlign="start"
         selfCharacterId={props.kind === "character" ? props.entityId : undefined}
-        className={cn(
-          "w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm leading-relaxed outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20",
-          showImageTags && !imageTags.enabled && "opacity-60",
-        )}
+        className={cn(showImageTags && !imageTags.enabled && "opacity-60")}
       />
       {showImageTags && (
         <NegativeImageTagsField

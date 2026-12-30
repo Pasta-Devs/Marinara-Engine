@@ -8,11 +8,11 @@ import type {
   AtlasCloudModelOptionValue,
 } from "@marinara-engine/shared";
 import { useAtlasCloudVideoModelSchema } from "../../hooks/use-atlas-cloud-model-schema";
+import { Input, Textarea } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
 
 const LABEL_CLASS = "text-[0.625rem] font-medium text-[var(--muted-foreground)]";
-const INPUT_CLASS = "mari-chrome-field mt-1 w-full px-3 py-2 text-xs";
 const MODEL_DEFAULT = "__model_default__";
 const MODEL_INPUT_DEBOUNCE_MS = 400;
 
@@ -204,7 +204,7 @@ function OptionField({
           { value: "true", label: t("connections.mediaSources.atlas.modelOptions.on") },
           { value: "false", label: t("connections.mediaSources.atlas.modelOptions.off") },
         ]}
-        className={INPUT_CLASS}
+        className="mari-chrome-field mt-1 w-full"
       />
     );
   } else if (field.enum) {
@@ -220,7 +220,7 @@ function OptionField({
           { value: MODEL_DEFAULT, label: defaultLabel },
           ...choices.map((choice, index) => ({ value: String(index), label: String(choice) })),
         ]}
-        className={INPUT_CLASS}
+        className="mari-chrome-field mt-1 w-full"
       />
     );
   } else if (field.type === "number" || field.type === "integer") {
@@ -276,7 +276,7 @@ function NumberOption({
   };
 
   return (
-    <input
+    <Input
       type="number"
       inputMode={field.type === "integer" ? "numeric" : "decimal"}
       value={draft}
@@ -286,7 +286,7 @@ function NumberOption({
       placeholder={placeholder}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}
-      className={INPUT_CLASS}
+      className="mt-1 w-full"
     />
   );
 }
@@ -301,12 +301,12 @@ function TextOption({
   onChange: (next: AtlasCloudModelOptionValue | undefined) => void;
 }) {
   return (
-    <textarea
+    <Textarea
       rows={2}
       value={typeof value === "string" ? value : ""}
       placeholder={placeholder}
       onChange={(event) => onChange(event.target.value ? event.target.value : undefined)}
-      className={`${INPUT_CLASS} resize-y`}
+      className="mt-1 w-full"
     />
   );
 }
@@ -347,7 +347,7 @@ function JsonOption({
 
   return (
     <>
-      <textarea
+      <Textarea
         rows={3}
         value={draft}
         spellCheck={false}
@@ -355,7 +355,7 @@ function JsonOption({
         aria-invalid={invalid}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={commit}
-        className={`${INPUT_CLASS} resize-y font-mono`}
+        className="mt-1 w-full font-mono"
       />
       {invalid && (
         <span className="mt-0.5 block text-[0.55rem] text-[var(--destructive)]">

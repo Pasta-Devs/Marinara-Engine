@@ -668,6 +668,7 @@ function RoleplayStoryboardChatSettingsPanel({
     <label className="flex flex-col gap-1">
       <span className="text-[0.625rem] font-medium text-[var(--foreground)]">{label}</span>
       <ConnectionSelect
+        compact
         job={label}
         value={trimmedStringOrEmpty(value) || null}
         onChange={(connectionId) => onUpdate({ [metadataKey]: connectionId })}

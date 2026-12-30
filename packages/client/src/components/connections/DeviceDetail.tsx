@@ -52,7 +52,7 @@ import { Button, IconButton } from "../ui/Button";
 
 export const SMALL_ACTION = "mari-chrome-control px-2.5";
 /** A select or field on a built-in model page: one height and width on every page. */
-export const DEVICE_FIELD = "mari-chrome-field h-8 w-full max-w-[18rem] px-2 text-xs max-md:h-11 max-sm:text-base";
+export const DEVICE_FIELD = "mari-chrome-field mari-chrome-field--compact w-full max-w-[18rem] pointer-coarse:min-h-11";
 /** The facts and models card of a detail page, coloured from the Connections panel tokens. */
 export const DETAIL_CARD_CLASS =
   "@container mari-panel-gradient--connections rounded-xl bg-[linear-gradient(135deg,color-mix(in_srgb,var(--mari-panel-gradient-start)_5%,transparent),color-mix(in_srgb,var(--mari-panel-gradient-end)_5%,transparent))] p-3";
@@ -750,7 +750,7 @@ export function LocalWhisper() {
             <Select
               value={speechModelChoice}
               onChange={(next) => setSpeechModelChoice(next as SidecarSpeechModelId)}
-              className="mari-chrome-field h-8 w-full min-w-0 px-2.5 text-xs max-md:h-11"
+              className="mari-chrome-field mari-chrome-field--compact w-full min-w-0 pointer-coarse:min-h-11"
               label={localizeUi("connections.device.whisper.title")}
               disabled={speechDownloading || speechModels.length === 0}
               options={speechModels.map((model) => ({ value: model.id, label: model.label }))}

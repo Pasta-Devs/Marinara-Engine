@@ -37,6 +37,7 @@ export function IllustratorPromptConnectionSelect({
         {localizeUi("ui.chat.chatsettingsdrawer.promptModel")}
       </span>
       <ConnectionSelect
+        compact
         job={t("connections.picker.job.illustratorPrompts")}
         value={connectionId || null}
         onChange={(next) => update(next ?? "")}
@@ -72,6 +73,7 @@ export function IllustratorImageConnectionSelect({
         {localizeUi("ui.chat.chatsettingsdrawer.imageConnection")}
       </span>
       <ConnectionSelect
+        compact
         job={t("connections.picker.job.images")}
         value={connectionId || null}
         onChange={(next) => update(next ?? "")}

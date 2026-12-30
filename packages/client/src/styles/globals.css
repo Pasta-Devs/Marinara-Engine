@@ -1851,8 +1851,7 @@
   transform: scale(0.98);
 }
 
-.mari-chrome-control:disabled,
-.mari-chrome-field:disabled {
+.mari-chrome-control:disabled {
   cursor: not-allowed;
   opacity: 0.45;
 }
@@ -1968,11 +1967,12 @@
   --message-selection-bg: color-mix(in srgb, var(--marinara-app-accent-static) 10%, transparent);
 }
 
-/* Accent Pulse animates --primary, and --destructive defaults to it. Delete buttons hold the
-   steady accent instead, like the editor shells in 4c.
+/* Accent Pulse animates --primary, and --destructive defaults to it. Delete buttons and the error border of a
+   field hold the steady accent instead, like the editor shells in 4c.
    ponytail: a theme that sets its own --destructive shows the steady accent while Accent Pulse
    runs; a dedicated --marinara-danger-* theme hook is the upgrade path. The server console's error lines hold it too. */
 [data-marinara-accent-animation] .mari-chrome-control--danger,
+[data-marinara-accent-animation] :is(.mari-chrome-field, .mari-editor-field),
 [data-marinara-accent-animation] .mari-server-console {
   --destructive: var(--marinara-app-accent-static);
 }
@@ -2849,12 +2849,32 @@
   box-shadow: inset 0 0 0 1px var(--marinara-chat-chrome-focus-ring);
 }
 
-.mari-chrome-field {
-  min-height: 2.25rem;
+/* Every field people write in, and the pickers beside them, share this box. `.mari-chrome-field` and `.mari-editor-field`
+   are two names for it; both stay because custom themes and the UI Editor use them. Plain fields in an editor get the
+   same colors through the bridge, which downloaded packages rely on.
+   No class at the call site changes these: colors, border, corners, focus, disabled and error. */
+.mari-chrome-field,
+.mari-editor-field,
+.mari-editor-legacy-bridge
+  input:where(
+    :not(
+      [type="range"],
+      [type="checkbox"],
+      [type="radio"],
+      .mari-editor-title-input,
+      .mari-editor-subtitle-input,
+      .mari-chrome-field,
+      .mari-editor-field,
+      :is(.mari-chrome-field, .mari-editor-field) *
+    )
+  ),
+.mari-editor-legacy-bridge
+  textarea:where(:not(.mari-chrome-field, .mari-editor-field, :is(.mari-chrome-field, .mari-editor-field) *)),
+.mari-editor-legacy-bridge select:where(:not(.mari-chrome-field, .mari-editor-field)) {
   border: 1px solid var(--marinara-chat-chrome-input-border);
-  border-radius: 0.75rem;
+  border-radius: 0.625rem;
   background: var(--marinara-chat-chrome-input-bg);
-  color: var(--marinara-chat-chrome-panel-title);
+  color: var(--mari-field-text, var(--marinara-chat-chrome-panel-title));
   outline: none;
   transition:
     border-color 150ms ease,
@@ -2862,8 +2882,56 @@
     background-color 150ms ease;
 }
 
-.mari-chrome-field::placeholder {
-  color: var(--marinara-chat-chrome-panel-muted);
+.mari-chrome-field::placeholder,
+.mari-editor-field::placeholder,
+.mari-editor-legacy-bridge input::placeholder,
+.mari-editor-legacy-bridge textarea::placeholder {
+  color: var(--mari-field-muted, var(--marinara-chat-chrome-panel-muted));
+}
+
+.mari-chrome-field:disabled,
+.mari-editor-field:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* These a call site may change with a utility: the size of the text, the space around it and the height.
+   No font here: a field uses the font of the page around it, and only code adds `font-mono`. */
+@layer components {
+  .mari-chrome-field,
+  .mari-editor-field {
+    min-height: 2.25rem;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.625;
+    text-overflow: ellipsis; /* a long placeholder on one line */
+  }
+
+  /* `.mari-message-content` is the field's rendered preview. */
+  :is(textarea, .mari-message-content):is(.mari-chrome-field, .mari-editor-field) {
+    padding: 1rem;
+  }
+
+  /* Pickers and previews keep up with inputs, which get this size on touch screens (see the end of this file).
+     Compact pickers stay small there. */
+  @media (pointer: coarse) {
+    .mari-chrome-field,
+    .mari-editor-field {
+      font-size: max(1rem, 16px);
+    }
+  }
+
+  /* Side panels, chat settings, popovers and rows of small fields. */
+  .mari-chrome-field--compact {
+    min-height: 1.75rem;
+    padding: 0.25rem 0.625rem;
+    font-size: 0.75rem;
+  }
+
+  :is(textarea, .mari-message-content).mari-chrome-field--compact {
+    padding: 0.5rem 0.625rem;
+  }
 }
 
 .mari-chrome-field-icon {
@@ -2965,15 +3033,30 @@
   opacity: 1;
 }
 
-.mari-chrome-field:focus,
-.mari-chrome-field:focus-visible {
+.mari-chrome-field:focus-within,
+.mari-editor-field:focus-within,
+.mari-editor-legacy-bridge
+  input:where(
+    :not(
+      [type="range"],
+      [type="checkbox"],
+      [type="radio"],
+      .mari-editor-title-input,
+      .mari-editor-subtitle-input,
+      .mari-chrome-field,
+      .mari-editor-field,
+      :is(.mari-chrome-field, .mari-editor-field) *
+    ):focus
+  ),
+.mari-editor-legacy-bridge
+  textarea:where(:not(.mari-chrome-field, .mari-editor-field, :is(.mari-chrome-field, .mari-editor-field) *):focus),
+.mari-editor-legacy-bridge select:where(:not(.mari-chrome-field, .mari-editor-field):focus) {
   border-color: var(--marinara-chat-chrome-input-border-focus);
-  box-shadow: 0 0 0 0.125rem var(--marinara-chat-chrome-focus-ring);
+  box-shadow: 0 0 0 0.125rem var(--mari-field-focus-ring, var(--marinara-chat-chrome-focus-ring));
 }
 
-.mari-chrome-field--compact {
-  min-height: 1.75rem;
-  border-radius: 0.625rem;
+:is(.mari-chrome-field, .mari-editor-field)[aria-invalid="true"] {
+  border-color: var(--destructive);
 }
 
 .mari-chrome-selection-bar {
@@ -3243,12 +3326,6 @@
   background: var(--marinara-chat-chrome-button-bg);
 }
 
-[data-marinara-chat-chrome-accent-mode="gradient"] .mari-chrome-field:focus,
-[data-marinara-chat-chrome-accent-mode="gradient"] .mari-chrome-field:focus-visible {
-  border-color: var(--marinara-chat-chrome-input-border-focus);
-  background: var(--marinara-chat-chrome-input-bg);
-}
-
 [data-marinara-accent-animation]
   :where(.mari-chrome-token-scope, .mari-rgb-icon-scope, .mari-settings-panel-chrome)
   svg:not(.mari-rgb-static-icon) {
@@ -3354,6 +3431,13 @@ html[data-marinara-accent-animation] *::after {
 }
 
 .mari-editor-shell {
+  /* Fields in an editor use the editor's colors. */
+  --marinara-chat-chrome-input-bg: var(--marinara-editor-control-bg);
+  --marinara-chat-chrome-input-border: var(--marinara-editor-border);
+  --mari-field-text: var(--marinara-editor-text);
+  --mari-field-muted: var(--marinara-editor-muted);
+  --mari-field-focus-ring: var(--marinara-editor-focus-ring);
+
   background: var(--marinara-editor-bg);
   color: var(--marinara-editor-text);
 }
@@ -3457,12 +3541,6 @@ html[data-marinara-accent-animation] *::after {
   box-shadow: none;
 }
 
-.mari-quick-preset-editor .mari-editor-field {
-  border-color: var(--marinara-chat-chrome-input-border);
-  background: var(--marinara-chat-chrome-input-bg);
-  color: var(--marinara-chat-chrome-panel-text);
-}
-
 /* Same breakpoint as Tailwind's max-sm (below 40rem), so fractional widths such as 639.5px are covered. */
 @media (width < 40rem) {
   .mari-quick-preset-editor [data-preset-marker-section="true"] {
@@ -3508,12 +3586,6 @@ html[data-marinara-accent-animation] *::after {
 
 .mari-chat-settings-inline-editor .mari-editor-panel--soft {
   background: color-mix(in srgb, var(--marinara-chat-chrome-button-bg) 74%, var(--marinara-chat-chrome-panel-bg) 26%);
-}
-
-.mari-chat-settings-inline-editor .mari-editor-field {
-  border-color: var(--marinara-chat-chrome-input-border);
-  background: var(--marinara-chat-chrome-input-bg);
-  color: var(--marinara-chat-chrome-panel-text);
 }
 
 .mari-editor-title,
@@ -4000,41 +4072,6 @@ html[data-mari-ios-webkit] :is([data-component="RightPanelMobile"], [data-compon
   box-shadow: inset 0 1px color-mix(in srgb, var(--foreground) 6%, transparent);
 }
 
-.mari-editor-field {
-  border: 1px solid var(--marinara-editor-border);
-  border-radius: 0.625rem;
-  background: var(--marinara-editor-control-bg);
-  color: var(--marinara-editor-text);
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    box-shadow 120ms ease,
-    color 120ms ease;
-}
-
-.mari-editor-field:hover {
-  border-color: var(--marinara-editor-border-strong);
-}
-
-.mari-editor-field:focus,
-.mari-editor-field:focus-within,
-.mari-editor-field:focus-visible {
-  border-color: var(--marinara-editor-border-strong);
-  outline: none;
-  box-shadow: 0 0 0 0.125rem var(--marinara-editor-focus-ring);
-}
-
-.mari-editor-field::placeholder {
-  color: var(--marinara-editor-muted);
-}
-
-/* Prompt text stays monospace until the user sets an app font, then uses the app font stack like other
-   fields (#7438). App.tsx sets --font-prompt to var(--font-y2k), keeping its "Straight Quotes" face.
-   A utility, like font-mono before it, so custom themes that restyle textareas still win. */
-@utility mari-prompt-font {
-  font-family: var(--font-prompt, var(--font-mono));
-}
-
 .mari-editor-chip {
   display: inline-flex;
   align-items: center;
@@ -4090,39 +4127,6 @@ html[data-mari-ios-webkit] :is([data-component="RightPanelMobile"], [data-compon
 .mari-editor-shell [class~="hover:text-sky-300"]:hover,
 .mari-editor-shell [class~="hover:text-sky-400"]:hover {
   color: var(--marinara-editor-text);
-}
-
-.mari-editor-legacy-bridge
-  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not(.mari-editor-title-input):not(
-    .mari-editor-subtitle-input
-  ):not(.mari-editor-chipbox-input),
-.mari-editor-legacy-bridge textarea,
-.mari-editor-legacy-bridge select {
-  border: 1px solid var(--marinara-editor-border);
-  border-radius: 0.625rem;
-  background: var(--marinara-editor-control-bg);
-  color: var(--marinara-editor-text);
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    box-shadow 120ms ease,
-    color 120ms ease;
-}
-
-.mari-editor-legacy-bridge
-  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not(.mari-editor-title-input):not(
-    .mari-editor-subtitle-input
-  ):not(.mari-editor-chipbox-input):focus,
-.mari-editor-legacy-bridge textarea:focus,
-.mari-editor-legacy-bridge select:focus {
-  border-color: var(--marinara-editor-border-strong);
-  outline: none;
-  box-shadow: 0 0 0 0.125rem var(--marinara-editor-focus-ring);
-}
-
-.mari-editor-legacy-bridge input::placeholder,
-.mari-editor-legacy-bridge textarea::placeholder {
-  color: var(--marinara-editor-muted);
 }
 
 /* The ID boxes, switch knobs and a few chips paint the app background, which is navy in dark: use the editor's. */

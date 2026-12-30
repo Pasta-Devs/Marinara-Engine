@@ -7,6 +7,7 @@ import {
 } from "@marinara-engine/shared";
 import { openAddConnection } from "../../lib/add-connection";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { Textarea } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { Slider } from "../ui/Slider";
 import { VisionDecisionHint } from "../ui/VisionDecisionHint";
@@ -63,7 +64,7 @@ export function ActivationQuestionFields({
         >
           {t("agents.activation.question")}
         </label>
-        <textarea
+        <Textarea
           id="agent-activation-question"
           disabled={!enabled}
           value={question}
@@ -71,7 +72,7 @@ export function ActivationQuestionFields({
           rows={3}
           placeholder={t("agents.activation.placeholder")}
           onChange={(event) => onChange({ question: event.target.value })}
-          className="w-full resize-y rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:opacity-50"
+          className="w-full"
         />
         {!enabled && (
           <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">
@@ -88,7 +89,7 @@ export function ActivationQuestionFields({
         <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">{t("agents.activation.help")}</p>
       </div>
       {question.trim() && (
-        <fieldset disabled={!enabled} className="space-y-3 disabled:opacity-50">
+        <fieldset disabled={!enabled} className="space-y-3">
           <div>
             <label
               className="mb-1 block text-[0.6875rem] font-medium text-[var(--muted-foreground)]"
@@ -137,7 +138,7 @@ export function ActivationQuestionFields({
               commitOnValidChange
               onCommit={(next) => onChange({ maxSkip: next ?? "" })}
               placeholder={t("agents.activation.noCeiling")}
-              className="w-28 rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm tabular-nums ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+              className="mari-chrome-field w-28"
             />
             <p className="mt-1 text-[0.625rem] text-[var(--muted-foreground)]">{t("agents.activation.maxSkipHelp")}</p>
           </div>
@@ -153,12 +154,12 @@ export function ActivationQuestionFields({
                 a saved picture count or wait would otherwise stay on with no way to clear it. */}
             <fieldset
               disabled={!readsPictures && pictures === 0 && clips === 0}
-              className={!readsPictures ? "opacity-50" : undefined}
+              // Disabled fields grey themselves out.
+              className={enabled && !readsPictures && (pictures > 0 || clips > 0) ? "opacity-50" : undefined}
             >
               <div className="grid grid-cols-2 gap-2">
                 <Select
                   label={t("agents.activation.picturesLabel")}
-                  // mari-editor-field keeps the editor border and corners these fields had as native selects.
                   value={String(pictures)}
                   onChange={(next) => onChange({ pictures: Number(next) })}
                   // Without a model that sees, a count can only be lowered.
@@ -170,7 +171,7 @@ export function ActivationQuestionFields({
                         count === 0 ? t("agents.activation.noPictures") : t("agents.activation.pictures", { count }),
                     }),
                   )}
-                  className="mari-editor-field min-h-11 w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                  className="mari-chrome-field w-full pointer-coarse:min-h-11"
                 />
                 <Select
                   label={t("agents.activation.clipsLabel")}
@@ -181,7 +182,7 @@ export function ActivationQuestionFields({
                     value: String(count),
                     label: count === 0 ? t("agents.activation.noClips") : t("agents.activation.clips", { count }),
                   }))}
-                  className="mari-editor-field min-h-11 w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                  className="mari-chrome-field w-full pointer-coarse:min-h-11"
                 />
               </div>
               {(pictures > 0 || clips > 0) && (
@@ -205,7 +206,7 @@ export function ActivationQuestionFields({
                           label: t("agents.activation.mediaWithin", { count }),
                         })),
                     ]}
-                    className="mari-editor-field min-h-11 w-full rounded-xl bg-[var(--secondary)] px-3 py-2.5 text-sm text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                    className="mari-chrome-field w-full pointer-coarse:min-h-11"
                   />
                 </label>
               )}

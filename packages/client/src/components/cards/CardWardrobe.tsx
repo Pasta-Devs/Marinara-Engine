@@ -35,6 +35,7 @@ import { Checkbox } from "../ui/Checkbox";
 import { AvatarCropWidget } from "../ui/AvatarCropWidget";
 import { ReferenceImagesPanel } from "../ui/ReferenceImagesPanel";
 import { HelpTooltip } from "../ui/HelpTooltip";
+import { Input } from "../ui/Input";
 import { AvatarGenerationModal } from "../ui/AvatarGenerationModal";
 import type { CharacterSheetReference } from "../ui/character-sheet-reference";
 import { CardFieldWand } from "../characters/CardFieldWand";
@@ -107,9 +108,6 @@ type Props = {
   /** Opens the linked folder in Images › Sprites. Without it, the Sprites row has no "Show folder" link. */
   onOpenSpriteFolder?: (folderId: string) => void;
 };
-
-const TEXTAREA_CLASS =
-  "w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm leading-relaxed outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20";
 
 /** Wardrobe items remain part of the editor draft until the author saves the card, like alternatives. */
 export function CardWardrobe({
@@ -461,13 +459,13 @@ function WardrobeItemField({
               setImagesSignal((signal) => signal + 1);
             }}
           />
-          <input
+          <Input
             value={nameDraft}
             onChange={(event) => changeName(event.target.value)}
             placeholder={defaultName}
             maxLength={WARDROBE_ITEM_NAME_MAX}
             aria-label={t("ui.cards.wardrobe.nameLabel", { name: defaultName })}
-            className="min-h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 py-1 font-semibold outline-none placeholder:text-[var(--foreground)] hover:border-[var(--border)] focus:border-[var(--primary)]/40 focus:bg-[var(--secondary)]"
+            className="min-w-0 flex-1 font-semibold"
           />
           {kindBadge("hidden sm:inline-flex")}
         </div>
@@ -541,7 +539,7 @@ function WardrobeItemField({
                 <span className="truncate">{t("ui.cards.wardrobe.description")}</span>
                 <HelpTooltip text={t("ui.cards.wardrobe.descriptionHint")} wide />
               </span>
-              <input
+              <Input
                 value={item.description ?? ""}
                 onChange={(event) => update({ description: event.target.value || undefined })}
                 maxLength={WARDROBE_ITEM_DESCRIPTION_MAX}
@@ -551,7 +549,7 @@ function WardrobeItemField({
                     : "ui.cards.wardrobe.descriptionPlaceholderTransformation",
                 )}
                 aria-label={t("ui.cards.wardrobe.descriptionLabel", { name: title })}
-                className="min-w-0 flex-1 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow placeholder:text-[var(--muted-foreground)]/60 focus:ring-[var(--primary)]/40"
+                className="min-w-0 flex-1"
               />
             </div>
           </div>
@@ -568,7 +566,7 @@ function WardrobeItemField({
                 options={spriteOptions}
                 onChange={(value) => update({ spriteFolderId: value || undefined })}
                 label={t("ui.cards.wardrobe.spritesLabel", { name: title })}
-                className="mari-preset-native-select min-w-0 flex-1 truncate rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow focus:ring-[var(--primary)]/40"
+                className="mari-chrome-field min-w-0 flex-1 truncate"
               />
             </div>
             {linkedFolder && props.onOpenSpriteFolder && (
@@ -624,7 +622,7 @@ function WardrobeItemField({
             tokenCountFooter={<AppearanceTabHint tab={tab} state={imageTags} inFooter />}
             tokenCountAlign="start"
             selfCharacterId={props.variant === "character" ? props.entityId : undefined}
-            className={cn(TEXTAREA_CLASS, showImageTags && !imageTags.enabled && "opacity-60")}
+            className={cn(showImageTags && !imageTags.enabled && "opacity-60")}
           />
           {showImageTags && (
             <NegativeImageTagsField
@@ -806,7 +804,7 @@ function WardrobeItemImages({
             type="button"
             disabled={busy || full}
             onClick={() => setPicture({ ...wardrobePicturePrompt(card, item), avatarUrl: card.avatarUrl })}
-            className="mari-editor-field flex min-h-11 items-center gap-2 px-3 text-xs disabled:opacity-50"
+            className="mari-editor-action pointer-coarse:!min-h-11"
           >
             <Wand2 size={16} aria-hidden="true" />
             {t("editor.avatar.generate")}

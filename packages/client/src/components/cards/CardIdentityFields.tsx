@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { HelpTooltip } from "../ui/HelpTooltip";
+import { Input } from "../ui/Input";
 import { MariFieldReview } from "../characters/MariFieldReview";
 
 type Kind = "character" | "persona";
@@ -64,7 +65,7 @@ export function CardIdentityFields({
       {entries.map(({ key, label, help, placeholder }) => {
         const review = !(character && key === "comment");
         const input = (
-          <input
+          <Input
             value={fields[key] ?? ""}
             onChange={(event) => onChange(key, event.target.value)}
             onBlur={
@@ -76,7 +77,7 @@ export function CardIdentityFields({
                 : undefined
             }
             placeholder={placeholder}
-            className="w-full rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm outline-none focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
+            className="w-full"
           />
         );
         return (

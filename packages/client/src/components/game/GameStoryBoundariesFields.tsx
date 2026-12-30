@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
+import { Textarea } from "../ui/Input";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import {
   GAME_CONTENT_BOUNDARIES_MAX_CHARS,
@@ -20,6 +21,8 @@ interface GameStoryBoundariesFieldsProps {
   /** Called with what changed. The boundaries text is sent when its box loses focus. */
   onChange: (patch: Partial<GameStorySettings>) => void;
   compact?: boolean;
+  /** The small text field, as in the rest of the chat settings. */
+  smallField?: boolean;
   /** Offer "Follow rating" for violence, for a prompt preset that is used with either rating. */
   followRatingOption?: boolean;
 }
@@ -35,6 +38,7 @@ export function GameStoryBoundariesFields({
   value,
   onChange,
   compact,
+  smallField,
   followRatingOption,
 }: GameStoryBoundariesFieldsProps) {
   const { t: localizeUi } = useUiTranslation();
@@ -127,7 +131,7 @@ export function GameStoryBoundariesFields({
         </label>
         <div>
           {compact ? (
-            <textarea
+            <Textarea
               id="game-content-boundaries"
               value={boundariesDraft}
               onChange={(event) => setBoundariesDraft(event.target.value)}
@@ -135,7 +139,8 @@ export function GameStoryBoundariesFields({
               maxLength={GAME_CONTENT_BOUNDARIES_MAX_CHARS}
               rows={3}
               placeholder={localizeUi("ui.game.contentBoundaries.placeholder")}
-              className="w-full resize-y rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs leading-relaxed text-[var(--foreground)] outline-none ring-1 ring-transparent transition-all focus:ring-[var(--primary)]/40"
+              compact
+              className="w-full"
             />
           ) : (
             // In a game, the same field as Extra instructions above it.
@@ -150,7 +155,8 @@ export function GameStoryBoundariesFields({
               rows={3}
               maxLength={GAME_CONTENT_BOUNDARIES_MAX_CHARS}
               showMacroReference={false}
-              className="mari-chrome-field min-h-[5rem] w-full !rounded-md px-3 py-2 pr-8 text-xs leading-relaxed"
+              compact={smallField}
+              className="min-h-[5rem]"
             />
           )}
           <p className={cn(rowHelp, "m-0")}>{localizeUi("ui.game.contentBoundaries.help")}</p>

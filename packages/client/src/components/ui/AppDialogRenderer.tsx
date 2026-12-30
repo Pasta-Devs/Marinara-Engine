@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Modal } from "./Modal";
 import { Avatar } from "./Avatar";
 import { Checkbox } from "./Checkbox";
+import { Input } from "./Input";
 import { dismissActiveDialog, resolveActiveDialog } from "../../lib/app-dialogs";
 import { useDialogStore } from "../../stores/dialog.store";
 import { useTranslation as useUiTranslation } from "react-i18next";
@@ -100,12 +101,12 @@ export function AppDialogRenderer() {
                 />
               </div>
             )}
-            <input
+            <Input
               ref={promptInputRef}
               value={promptValue}
               onChange={(event) => setPromptValue(event.target.value)}
               placeholder={shown.placeholder}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm text-[var(--foreground)] outline-none max-sm:text-base transition-colors focus:border-[var(--primary)]"
+              className="w-full"
             />
             <div className="flex flex-row-reverse items-center justify-start gap-2 max-sm:flex-col max-sm:items-stretch">
               <button

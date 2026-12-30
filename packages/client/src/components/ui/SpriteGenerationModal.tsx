@@ -26,6 +26,7 @@ import { Spinner } from "./Spinner";
 import { clampPercent, cropSpriteDataUrl, percentToPixels } from "./SpriteFrameEditor";
 import { Select } from "./Select";
 import { Checkbox } from "./Checkbox";
+import { Input, Textarea } from "./Input";
 import {
   CharacterSheetReferenceRow,
   useLikenessReferences,
@@ -2424,7 +2425,6 @@ export function SpriteGenerationModal({
                   kind={animatedExpressionMode ? "video" : "image"}
                   value={effectiveConnectionId}
                   onChange={animatedExpressionMode ? setVideoConnectionId : setConnectionId}
-                  className="rounded-lg px-3 py-2 text-xs"
                 />
               )}
             </div>
@@ -2544,12 +2544,12 @@ export function SpriteGenerationModal({
               <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                 {localizeUi("ui.ui.spritegenerationmodal.appearanceDescription")}
               </label>
-              <textarea
+              <Textarea
                 value={appearance}
                 onChange={(e) => setAppearance(e.target.value)}
                 placeholder={localizeUi("ui.ui.spritegenerationmodal.blueEyesBlondeHairAnimeStyleWearingAHoodie")}
                 rows={3}
-                className="w-full resize-none rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs max-sm:text-base text-[var(--foreground)] outline-none ring-1 ring-transparent transition-all placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40"
+                className="w-full resize-none"
               />
             </div>
 
@@ -3333,7 +3333,7 @@ export function SpriteGenerationModal({
                         <Select
                           value={normalizedExpression}
                           onChange={(next) => handleCellRename(i, next)}
-                          className="w-full rounded bg-[var(--secondary)] px-2 py-1 text-center text-[0.6875rem] max-sm:text-[13px] capitalize text-[var(--foreground)] outline-none focus:ring-1 focus:ring-[var(--primary)]/40"
+                          className="mari-chrome-field mari-chrome-field--compact w-full text-center capitalize"
                           label={localizeUi("ui.ui.spritegenerationmodal.assignExpressionForSpriteValue1", {
                             value1: i + 1,
                           })}
@@ -3342,11 +3342,12 @@ export function SpriteGenerationModal({
                             label: option.replace(/_/g, " "),
                           }))}
                         />
-                        <input
+                        <Input
+                          compact
                           value={cell.expression}
                           onChange={(e) => handleCellRename(i, e.target.value)}
                           onBlur={() => handleCellRenameBlur(i)}
-                          className="w-full rounded bg-[var(--secondary)]/70 px-2 py-1 text-center text-[0.625rem] max-sm:text-[13px] text-[var(--muted-foreground)] outline-none focus:text-[var(--foreground)] focus:ring-1 focus:ring-[var(--primary)]/40"
+                          className="w-full text-center"
                           aria-label={localizeUi("ui.ui.spritegenerationmodal.spriteFilenameForValue1", {
                             value1: cell.expression,
                           })}

@@ -221,6 +221,7 @@ export function GameAgentsSection({
         {metadata.enableAgents && (
           <div className="mt-1.5 px-3">
             <ConnectionSelect
+              compact
               job={t("connections.picker.job.sceneEffects")}
               value={(metadata.gameSceneConnectionId as string) || null}
               onChange={(connectionId) => updateMeta.mutate({ id: chat.id, gameSceneConnectionId: connectionId })}
@@ -360,6 +361,7 @@ export function GameAgentsSection({
                   {localizeUi("ui.chat.chatsettingsdrawer.imageConnection")}
                 </span>
                 <ConnectionSelect
+                  compact
                   job={t("connections.picker.job.images")}
                   value={(metadata.gameImageConnectionId as string) || null}
                   onChange={(connectionId) => updateMeta.mutate({ id: chat.id, gameImageConnectionId: connectionId })}
@@ -508,6 +510,7 @@ export function GameAgentsSection({
                   {localizeUi("ui.chat.chatsettingsdrawer.videoConnection")}
                 </span>
                 <ConnectionSelect
+                  compact
                   job={t("connections.picker.job.video")}
                   value={(metadata.gameVideoConnectionId as string) || null}
                   onChange={(connectionId) => updateMeta.mutate({ id: chat.id, gameVideoConnectionId: connectionId })}

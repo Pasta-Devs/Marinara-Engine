@@ -55,7 +55,7 @@ const GALLERY_KIND_LABEL_KEY: Record<GalleryCreateKind, string> = {
 import { Spinner } from "./Spinner";
 import { Select } from "./Select";
 import { Checkbox } from "./Checkbox";
-import { Input } from "./Input";
+import { Input, Textarea } from "./Input";
 
 type AvatarGenerationModalProps = {
   open: boolean;
@@ -500,7 +500,7 @@ export function AvatarGenerationModal({
                       value={galleryKind}
                       onChange={(next) => switchGalleryKind(next as GalleryCreateKind)}
                       disabled={generating || saving}
-                      className="mari-chrome-field h-9 w-full rounded-lg py-0 pl-3 pr-3 text-xs max-sm:min-h-11 max-sm:text-[13px] [@media(pointer:coarse)]:min-h-11"
+                      className="mari-chrome-field w-full pointer-coarse:min-h-11"
                       options={GALLERY_CREATE_KINDS.map((kind) => ({
                         value: kind,
                         label: localizeUi(GALLERY_KIND_LABEL_KEY[kind]),
@@ -521,7 +521,6 @@ export function AvatarGenerationModal({
                     kind="image"
                     value={effectiveConnectionId}
                     onChange={setConnectionId}
-                    className="rounded-lg px-3 py-2 text-xs max-sm:min-h-11 max-sm:text-[13px]"
                   />
                 )}
               </label>
@@ -544,11 +543,11 @@ export function AvatarGenerationModal({
                                 : "ui.ui.avatargenerationmodal.avatarPrompt",
                   )}
                 </span>
-                <textarea
+                <Textarea
                   value={appearance}
                   onChange={(event) => setAppearance(event.target.value)}
                   rows={7}
-                  className="w-full resize-y rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs max-sm:text-base leading-relaxed text-[var(--foreground)] outline-none ring-1 ring-transparent transition-all placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40"
+                  className="w-full"
                   placeholder={localizeUi(
                     isCover
                       ? "ui.ui.avatargenerationmodal.describeTheCover"
@@ -585,7 +584,7 @@ export function AvatarGenerationModal({
                       setStickerNames((prev) => ({ ...prev, [mode]: value }));
                     }}
                     disabled={generating || saving}
-                    className="h-9 w-full rounded-lg px-3 py-0 text-xs max-sm:min-h-11 max-sm:text-base [@media(pointer:coarse)]:min-h-11"
+                    className="w-full pointer-coarse:min-h-11"
                     placeholder={mode === "emoji-sheet" ? DEFAULT_EMOJI_NAMES : DEFAULT_STICKER_NAMES}
                   />
                 </label>
@@ -621,7 +620,7 @@ export function AvatarGenerationModal({
                       <X size="0.875rem" />
                     </button>
                   </div>
-                  <textarea
+                  <Textarea
                     id="avatar-generation-full-prompt"
                     value={fullPrompt.prompt}
                     onChange={(event) => {
@@ -630,7 +629,7 @@ export function AvatarGenerationModal({
                     }}
                     disabled={generating || saving}
                     rows={9}
-                    className="w-full resize-y rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs max-sm:text-base leading-relaxed text-[var(--foreground)] outline-none ring-1 ring-[var(--primary)]/30 transition-all focus:ring-[var(--primary)]/50"
+                    className="w-full"
                   />
                   <p className="text-[0.625rem] leading-relaxed text-[var(--muted-foreground)] max-sm:text-[13px]">
                     {localizeUi("ui.ui.avatargenerationmodal.fullPromptHint")}
