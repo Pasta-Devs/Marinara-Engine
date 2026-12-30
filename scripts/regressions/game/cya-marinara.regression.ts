@@ -389,6 +389,7 @@ await runNamedCases([
         await import("../../../packages/server/src/services/storage/chats.storage.js");
       const { createGameEngineStateStorage } =
         await import("../../../packages/server/src/services/storage/game-engine-state.storage.js");
+      const { countCheckpointLoad } = await import("../../../packages/server/src/services/game/checkpoint-loads.js");
       const { CYA_NAMESPACE } = await import("../../../packages/server/src/services/game/cya-rules.js");
       const { createCyaSessions } = await import("../../../packages/server/src/services/game/cya-session.service.js");
       const { branchChat } = await import("../../../packages/server/src/services/chats/chat-branch.js");
@@ -415,9 +416,12 @@ await runNamedCases([
           gameCombatState: { combatStyle: "cya", startMessageId: anchor },
         });
         let asked = 0;
+        // A checkpoint loaded while the model reads the story: nothing of that start is written.
+        let loading = true;
         const sessions = createCyaSessions(db, {
           ask: async () => {
             asked += 1;
+            if (loading) countCheckpointLoad(chat.id);
             return {
               ok: true,
               answer: {
@@ -429,6 +433,13 @@ await runNamedCases([
             } as never;
           },
         });
+        const overtaken = await sessions.start(chat.id, anchor);
+        assert.ok(!overtaken.ok && overtaken.code === 409);
+        const untouched = JSON.parse((await chats.getById(chat.id))!.metadata as unknown as string);
+        assert.ok(!untouched.gameCyaCast && !untouched.gameCharacterCards.some((card: any) => card.marinara));
+        assert.equal((await sessions.state(chat.id, anchor)).fight, null);
+        loading = false;
+        asked = 0;
         // Two requests at once are one fight.
         const [started, twin] = await Promise.all([sessions.start(chat.id, anchor), sessions.start(chat.id, anchor)]);
         assert.ok(started.ok && started.fight, JSON.stringify(started).slice(0, 400));

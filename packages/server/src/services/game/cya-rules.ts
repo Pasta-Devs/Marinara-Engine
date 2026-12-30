@@ -13,6 +13,8 @@ export interface CyaGame {
   chatId: string;
   /** The message the fight starts from: it names the fight. */
   anchor: string;
+  /** The checkpoints loaded when it was read: one more, and what was made for it is not written. */
+  loads: number;
   meta: Record<string, unknown>;
   definition: RulesetDefinition | null;
   packageId: string | null;

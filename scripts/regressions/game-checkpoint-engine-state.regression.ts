@@ -138,6 +138,16 @@ try {
         committed: true,
       });
     const fightId = await mkFight(m1.id, 1);
+    const openFight = (startMessageId: string) =>
+      chats.patchMetadata(chat.id, {
+        gameActiveState: "combat",
+        gameCombatState: { combatStyle: "cya", startMessageId },
+      });
+    const openNow = async () => {
+      const meta = JSON.parse((await chats.getById(chat.id))!.metadata as unknown as string);
+      return [meta.gameActiveState, meta.gameCombatState?.startMessageId];
+    };
+    await openFight(m1.id);
     await tick(8);
 
     const snapshot = await stateStore.getLatest(chat.id);
@@ -168,6 +178,7 @@ try {
     await mkEngineState(chat.id, m2.id, "post");
     await engineStore.updateStateById(fightId, JSON.stringify({ round: 4 }));
     await mkFight(m2.id, 2);
+    await openFight(m2.id);
 
     const beforeView = (await getTurnGameView(db, chat.id)) as { marker?: string } | null;
     assert.equal(beforeView?.marker, "post", "before restore, the turn-game shows the post-checkpoint state");
@@ -199,6 +210,7 @@ try {
       [[m1.id, 1]],
       "a fight goes back to its round under its own message, and one begun since is gone",
     );
+    assert.deepEqual(await openNow(), ["combat", m1.id], "the fight on the screen is the checkpoint's own");
     // An older checkpoint loaded in between takes the fight away: this one brings it back.
     await engineStore.deleteForChat(chat.id, CYA_NAMESPACE);
     for (const _again of [1, 2]) {

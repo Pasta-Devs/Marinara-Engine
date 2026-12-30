@@ -42,7 +42,7 @@ export async function branchChat(db: DB, storage: ChatsStorage, chatId: string, 
   const { sourceChat, fights } = await withChatMetadataPatchQueue(chatId, async () => {
     const chat = await storage.getById(chatId);
     const rows = chat?.mode === "game" ? await createGameEngineStateStorage(db).listForChat(chatId, CYA_NAMESPACE) : [];
-    return { sourceChat: chat, fights: new Map(rows.map((row) => [row.id, row.state])) };
+    return { sourceChat: chat, fights: rows };
   });
   if (!sourceChat) throw new ChatRequestError(404, { error: "Chat not found" });
 
@@ -580,11 +580,13 @@ export async function branchChat(db: DB, storage: ChatsStorage, chatId: string, 
             const engineSnapshots = await gameEngineStore.listByChatAndMessage(chatId, srcMsg.id, sourceSwipeIndex);
             // Reads are newest-first; replay oldest-first so the source-effective row wins dedupe.
             for (const engineSnapshot of engineSnapshots.reverse()) {
-              const state =
-                engineSnapshot.gameType === CYA_NAMESPACE ? fights.get(engineSnapshot.id) : engineSnapshot.state;
-              if (state !== undefined)
-                await copyEngineSnapshot({ ...engineSnapshot, state }, branchedMsgId, swipeIndex);
+              if (engineSnapshot.gameType !== CYA_NAMESPACE)
+                await copyEngineSnapshot(engineSnapshot, branchedMsgId, swipeIndex);
             }
+            // As read with the chat above, whatever was loaded or played since.
+            for (const fight of fights)
+              if (fight.messageId === srcMsg.id && fight.swipeIndex === sourceSwipeIndex)
+                await copyEngineSnapshot(fight, branchedMsgId, swipeIndex);
           }
         }
       }

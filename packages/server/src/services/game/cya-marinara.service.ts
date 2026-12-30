@@ -52,6 +52,7 @@ import { roomAwayCharacters } from "../multiplayer/fight-players.js";
 import { resolveChatUserIdentity } from "../chat-user-identity.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
+import { checkpointLoads } from "./checkpoint-loads.js";
 import { cyaCastKept, CyaRefused, cyaStoryBefore, type CyaGame, type CyaRules } from "./cya-rules.js";
 import { gameNoncombatants } from "./experience-companions.service.js";
 import { applyGameInventoryChangeHeld, loadGameInventoryItemBook } from "./game-inventory.service.js";
@@ -389,6 +390,11 @@ async function partyOf(game: CyaGame) {
   return { members, player };
 }
 
+/** A checkpoint loaded while the model was asked: nothing of this fight is written into what it put back. */
+const stillThere = (game: CyaGame) => {
+  if (checkpointLoads(game.chatId) !== game.loads) throw new CyaRefused("The fight has moved on.");
+};
+
 export const cyaMarinaraRules: CyaRules = {
   id: CYA_MARINARA_PROVIDER,
   plays: (game) => !game.definition && marinaraPlaysCya(game.meta),
@@ -462,6 +468,7 @@ export const cyaMarinaraRules: CyaRules = {
       await createChatsStorage(db).patchMetadata(
         chatId,
         (current) => {
+          stillThere(game);
           const held = cardsOf(current);
           const heldNames = new Set(held.map((card) => nameKey(card.name)));
           return {
@@ -507,7 +514,10 @@ export const cyaMarinaraRules: CyaRules = {
     state.data = { ...state.data, mrpg: kept };
     await createChatsStorage(db).patchMetadata(
       chatId,
-      { gameCyaCast: { anchor: game.anchor, cast } },
+      () => {
+        stillThere(game);
+        return { gameCyaCast: { anchor: game.anchor, cast } };
+      },
       { touchUpdatedAt: false },
     );
     return state;

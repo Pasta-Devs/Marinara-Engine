@@ -62,7 +62,7 @@ import { pickFiles } from "../../lib/pick-files";
 import { readStoredText, writeStoredJson, writeStoredText } from "../../lib/stored-settings";
 import { useExperienceMapPack } from "../../hooks/use-map-pack";
 import { ExperiencePeopleSpritesContext } from "../../hooks/use-overworld-view";
-import { closeCyaFight } from "../../stores/cya-fight.store";
+import { closeCyaFight, useCyaFightStore } from "../../stores/cya-fight.store";
 import { cyaResultTold } from "../../hooks/use-cya-fight";
 import {
   getCombatStyle,
@@ -414,6 +414,7 @@ import {
 } from "../ui/neutral-surface-styles";
 import type { ReadableTag } from "../../lib/game-tag-parser";
 import type { DirectionCommand, GameNpc, GameNpcVoice, GameStoryboardViewerDisplayMode } from "@marinara-engine/shared";
+import { parseMessageExtraRecord } from "../../lib/chat-message-extra";
 import { GAME_CHECKPOINT_LOADED_EVENT } from "../../lib/game-checkpoint-events";
 import { spotifyKeys } from "../../lib/query-keys";
 import { videoPreview } from "../../lib/video-preview";
@@ -5203,6 +5204,45 @@ function GameSurfaceComponent({
     clearCombatSnapshot,
     isMessagesLoading,
   ]);
+
+  // A loaded checkpoint puts another Choose Your Action fight on the screen, or none.
+  useEffect(() => {
+    const chatId = activeChatId;
+    if (!chatId) return;
+    let gone = false;
+    const loaded = () => {
+      const was = useCyaFightStore.getState().open?.chatId === chatId;
+      closeCyaFight(chatId);
+      combatStyleStartedMessageIdRef.current = null;
+      void api
+        .get<{ metadata: unknown }>(`/chats/${encodeURIComponent(chatId)}`)
+        .then((chat) => {
+          if (gone) return;
+          const meta = parseMessageExtraRecord(chat.metadata);
+          const snapshot = meta.gameCombatState as GameCombatStateSnapshot | null | undefined;
+          if (meta.gameActiveState === "combat" && snapshot?.combatStyle === "cya") {
+            styleOwnedFightFromSnapshot(snapshot, chatId);
+            setCombatPinnedStyle("cya");
+            setCombatStartMessageId(snapshot.startMessageId);
+            useGameModeStore.getState().setGameState("combat");
+          } else if (was) {
+            setCombatPinnedStyle(null);
+            setCombatStartMessageId(null);
+            useGameModeStore
+              .getState()
+              .setGameState((meta.gameActiveState as GameActiveState | undefined) ?? "exploration");
+          }
+        })
+        .catch(() => {
+          // The chat's own refresh follows; a fight still on opens again with the page.
+        });
+    };
+    window.addEventListener(GAME_CHECKPOINT_LOADED_EVENT, loaded);
+    return () => {
+      gone = true;
+      window.removeEventListener(GAME_CHECKPOINT_LOADED_EVENT, loaded);
+    };
+  }, [activeChatId]);
 
   // Persist live combat snapshot to chat metadata (debounced)
   // Mirrors the scene-asset persistence above but only fires while combat is active.

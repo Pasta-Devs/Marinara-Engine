@@ -18,10 +18,10 @@ import {
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { createChatsStorage, withChatMetadataPatchQueue } from "../storage/chats.storage.js";
-import { parseExtra } from "../generation/prompt-attachments.js";
 import { createGameEngineStateStorage } from "../storage/game-engine-state.storage.js";
 import { askGameJson } from "./ask-game-json.service.js";
 import { CYA_NAMESPACE, CyaRefused, type CyaGame, type CyaRules, type CyaTable } from "./cya-rules.js";
+import { checkpointLoads } from "./checkpoint-loads.js";
 import { cyaMarinaraRules } from "./cya-marinara.service.js";
 import { loadRulesetRegistry, resolveGameRuleset } from "./ruleset-registry.service.js";
 
@@ -60,6 +60,7 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
   };
 
   const gameOf = async (chatId: string, anchor: string, debugMode = false): Promise<CyaGame | null> => {
+    const loads = checkpointLoads(chatId);
     const chat = await chats.getById(chatId);
     if (!chat) return null;
     const meta = (
@@ -70,15 +71,13 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
       db,
       chatId,
       anchor,
+      loads,
       meta,
       definition: ruleset?.status === "ok" ? ruleset.definition : null,
       ask: (on, chat, prompt, how) =>
         (options.ask ?? askGameJson)(on, chat, prompt, { ...how, ...(debugMode ? { debugMode } : {}) }),
       packageId: ruleset?.status === "ok" ? ruleset.packageId : null,
-      // What a loaded save took back never happened.
-      messages: ((await chats.listMessages(chatId)) as CyaGame["messages"]).filter(
-        (message) => !parseExtra(message.extra).undoneByCheckpoint,
-      ),
+      messages: (await chats.listMessages(chatId)) as CyaGame["messages"],
     };
   };
   const load = async (chatId: string, anchor: string) => {
@@ -116,6 +115,7 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
   ): Promise<boolean> =>
     withChatMetadataPatchQueue(game.chatId, () =>
       db.transaction(async (tx) => {
+        if (checkpointLoads(game.chatId) !== game.loads) return false;
         const rows = createGameEngineStateStorage(tx);
         const now = await rows.getByChatAndMessage(game.chatId, game.anchor, 0, CYA_NAMESPACE);
         if (now?.id !== from?.id || now?.state !== from?.state) return false;

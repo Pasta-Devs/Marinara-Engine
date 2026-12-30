@@ -2,6 +2,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { CombatSummary, CyaCommand, CyaView, Message } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
+import { parseMessageExtraRecord } from "../lib/chat-message-extra";
 import { invalidateChatRecords } from "../lib/chat-keys";
 import { useUIStore } from "../stores/ui.store";
 
@@ -41,7 +42,11 @@ export function useCyaCommand() {
 export async function cyaResultTold(chatId: string, anchor: string): Promise<boolean> {
   try {
     const latest = await api.get<Message[]>(`/chats/${encodeURIComponent(chatId)}/messages?limit=30`);
-    const from = latest.findIndex((message) => message.id === anchor);
+    // What stood before a loaded checkpoint was told of a fight that has been taken back.
+    const from = latest.findLastIndex(
+      (message) =>
+        message.id === anchor || parseMessageExtraRecord(message.extra).gameStateAnchor === "checkpoint_restore",
+    );
     return latest
       .slice(from + 1)
       .some((message) => message.role === "user" && message.content.includes("[combat_result]"));
