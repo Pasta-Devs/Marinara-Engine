@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import type { ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { eq } from "../../../packages/server/src/db/file-query.js";
 import type { ChatCompletionResult, ChatOptions } from "../../../packages/server/src/services/llm/base-provider.js";
 import { startFakeProvider } from "../fixtures/fake-provider.js";
 
@@ -11,6 +12,7 @@ const workspaceDir = mkdtempSync(join(tmpdir(), "marinara-mari-error-recovery-wo
 const previousStorageDir = process.env.FILE_STORAGE_DIR;
 process.env.FILE_STORAGE_DIR = storageDir;
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
+const { chats: chatRows, messages: messageRows } = await import("../../../packages/server/src/db/schema/index.js");
 
 try {
   const db = await getDB();
@@ -239,6 +241,9 @@ try {
           extra: JSON.parse(String(row.extra)) as Record<string, any>,
         }));
       const words = async (chatId: string) => (await rows(chatId)).map((row) => `${row.role}: ${row.content}`);
+      /** What the page reads about the request it gave this name (the newest one here, the cases below reuse them). */
+      const isOver = async (requestId: string) =>
+        (await mari.status()).requests?.findLast((request) => request.id === requestId)?.over;
       /** One change that waits for a review, then a call that never ends. */
       const changeThenHang = async (): Promise<Reply[]> => {
         const book = (await books.create({ name: "Old book" } as never))!;
@@ -349,7 +354,7 @@ try {
             throw new Error("finished late");
           };
         });
-        const first = ask(chatId, "Clean up.");
+        const first = ask(chatId, "Clean up.", { requestId: "first" });
         await deaf;
         (mari as any).chatCompleteWorkspace = complete;
         return { chatId, first, stopped, release };
@@ -374,11 +379,25 @@ try {
         script = [{ say: "Yes." }, { say: "Yes." }];
         const busy: boolean[] = [];
         const onUserMessageSaved = () => busy.push(mari.isRunActive());
-        const second = ask(chatId, "Did you do it?", { onUserMessageSaved });
-        const refused = assert.rejects(ask(chatId, "Gone.", { existingUserMessageId: "gone" }), /was not found/u);
-        const third = ask(chatId, "And the other one?", { onUserMessageSaved });
+        const second = ask(chatId, "Did you do it?", { onUserMessageSaved, requestId: "second" });
+        const refused = assert.rejects(
+          ask(chatId, "Gone.", { existingUserMessageId: "gone", requestId: "refused" }),
+          /was not found/u,
+        );
+        const third = ask(chatId, "And the other one?", { onUserMessageSaved, requestId: "third" });
+        const names = ["first", "second", "refused", "third"];
+        assert.deepEqual(
+          await Promise.all(names.map(isOver)),
+          [false, false, false, false],
+          `${runtime}: a message that waits for an older run is not over yet`,
+        );
         release();
         await Promise.all([first, second, refused, third]);
+        assert.deepEqual(
+          await Promise.all(names.map(isOver)),
+          [true, true, undefined, true],
+          `${runtime}: a refused message is not one that she answered`,
+        );
         assert.deepEqual(busy, [false, false], `${runtime}: no message comes in above a run that still has to save`);
         await keepsTheChange(chatId, `${runtime}: two messages at once`);
         assert.deepEqual((await words(chatId)).slice(2), [
@@ -388,22 +407,51 @@ try {
         ]);
       }
 
-      {
-        // The wait has a limit. What is saved after it still stands above the newer message.
+      for (const clockWentBack of [false, true]) {
+        // The wait has a limit. What is saved after it still stands between its question and the newer message.
         const { chatId, first, release } = await changeThenDeaf();
+        if (clockWentBack) {
+          const createdAt = new Date(Date.now() + 3_600_000).toISOString();
+          await db.update(messageRows).set({ createdAt }).where(eq(messageRows.chatId, chatId));
+          await db.update(chatRows).set({ lastMessageAt: createdAt }).where(eq(chatRows.id, chatId));
+        }
         Object.assign(mari, { stopWaitMs: 50 });
         script = [{ say: "What would you like next?" }];
         await ask(chatId, "And now?");
         Object.assign(mari, { stopWaitMs: 15_000 });
         release();
         await first;
-        await keepsTheChange(chatId, `${runtime}: a run that ends after the wait`);
-        assert.equal((await words(chatId)).at(-1), "assistant: What would you like next?");
+        const label = `${runtime}: a run that ends after the wait${clockWentBack ? ", and the clock went back" : ""}`;
+        await keepsTheChange(chatId, label);
+        assert.deepEqual(
+          (await words(chatId)).slice(2),
+          ["user: And now?", "assistant: What would you like next?"],
+          label,
+        );
         assert.equal(
           (await chats.getById(chatId))!.lastMessageAt,
           (await chats.listMessages(chatId)).at(-1)!.createdAt,
-          `${runtime}: the chat keeps the time of its newest message`,
+          `${label}: the chat keeps the time of its newest message`,
         );
+      }
+
+      {
+        // She takes on a message of another chat while the first one still saves.
+        const { chatId, first, release } = await changeThenDeaf();
+        const otherChatId = (await chats.create({ name: "Other", mode: "conversation", characterIds: [] }))!.id;
+        Object.assign(mari, { stopWaitMs: 50 });
+        script = [{ say: "Hello." }];
+        await ask(otherChatId, "Something else.", { requestId: "other" });
+        Object.assign(mari, { stopWaitMs: 15_000 });
+        assert.deepEqual([await isOver("first"), await isOver("other")], [false, true], `${runtime}: one still saves`);
+        const renamed = (await chats.update(chatId, { name: "Renamed meanwhile" }))!;
+        release();
+        await first;
+        assert.equal(await isOver("first"), true);
+        await keepsTheChange(chatId, `${runtime}: a run that ends after a message in another chat`);
+        const saved = (await chats.getById(chatId))!;
+        assert.equal(saved.updatedAt, renamed.updatedAt, `${runtime}: an older answer does not undo a newer change`);
+        assert.equal(saved.lastMessageAt, (await chats.listMessages(chatId)).at(-1)!.createdAt);
       }
 
       for (const mariPresetId of ["basic", undefined]) {

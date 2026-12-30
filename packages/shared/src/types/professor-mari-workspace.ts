@@ -1211,6 +1211,11 @@ export interface MariWorkspaceStatus {
   history: MariDbHistoryEntry[];
   /** The newest run, or null before any run in this server process. */
   latestRun: MariWorkspaceLatestRun | null;
+  /**
+   * The newest prompt requests by the name their page gave them. One is over once all of it is saved. One that was
+   * refused, or that came before a restart, is missing.
+   */
+  requests?: Array<{ id: string; over: boolean }>;
   /** Messages the user queued for this chat while she works (or left held). Summaries only: this is polled. */
   pendingMessages?: MariPendingMessageSummary[];
   /** Whose list that is: a poll can outlive a switch to another chat. */

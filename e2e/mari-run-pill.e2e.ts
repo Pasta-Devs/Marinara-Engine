@@ -378,8 +378,34 @@ test.describe("a turn that goes wrong late", () => {
     }
   });
 
-  for (const outOfReach of [false, true]) {
-    const when = outOfReach ? "after the page gave up on her" : "while you look at the page";
+  /** breakReply() ends the reply the way a lost connection does. The server goes on (#12184). */
+  const loseReplies = (page: Page, beforeItBegins = false) =>
+    page.addInitScript((beforeItBegins) => {
+      const realFetch = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        if (!String(input).includes("/workspace/prompt")) return realFetch(input, init);
+        const lost = new TypeError("network error");
+        if (beforeItBegins) {
+          void realFetch(input, init);
+          return new Promise((_, reject) => Object.assign(window, { breakReply: () => reject(lost) }));
+        }
+        const response = await realFetch(input, init);
+        const reader = response.body!.getReader();
+        const body = new ReadableStream({
+          start: (controller) => Object.assign(window, { breakReply: () => controller.error(lost) }),
+          pull: async (controller) => {
+            const { done, value } = await reader.read();
+            if (done) controller.close();
+            else controller.enqueue(value);
+          },
+        });
+        return new Response(body, { status: response.status, headers: response.headers });
+      };
+    }, beforeItBegins);
+  const breakReply = (page: Page) =>
+    page.evaluate(() => (window as unknown as { breakReply: () => void }).breakReply());
+
+  for (const when of ["while you look at the page", "after the page gave up on her", "before it heard of her"]) {
     test(`her answer comes in when the connection broke ${when}`, async ({ page, request }) => {
       test.setTimeout(150_000);
       const finish = deferred();
@@ -390,35 +416,16 @@ test.describe("a turn that goes wrong late", () => {
       let connectionId = "";
       try {
         ({ connectionId } = await openMari(page, request, url));
-        // breakReply() ends the reply stream the way a lost connection does. The server goes on (#12184).
-        await page.addInitScript(() => {
-          const realFetch = window.fetch.bind(window);
-          window.fetch = async (input, init) => {
-            const response = await realFetch(input, init);
-            if (!String(input).includes("/workspace/prompt") || !response.body) return response;
-            const reader = response.body.getReader();
-            const body = new ReadableStream({
-              start: (controller) =>
-                Object.assign(window, { breakReply: () => controller.error(new TypeError("network error")) }),
-              pull: async (controller) => {
-                const { done, value } = await reader.read();
-                if (done) controller.close();
-                else controller.enqueue(value);
-              },
-            });
-            return new Response(body, { status: response.status, headers: response.headers });
-          };
-        });
+        await loseReplies(page, when === "before it heard of her");
         await bootAndOpenMari(page);
         const pane = mariPane(page);
         await pane.locator("textarea:visible").fill("Run the checks");
         await page.keyboard.press("Control+Enter");
         await expect.poll(() => prompts.length).toBe(2);
         const retry = pane.getByRole("button", { name: "Retry", exact: true });
-        const breakReply = () => page.evaluate(() => (window as unknown as { breakReply: () => void }).breakReply());
-        if (outOfReach) {
+        if (when === "after the page gave up on her") {
           await page.route(`**${statusPath}*`, (route) => route.abort());
-          await breakReply();
+          await breakReply(page);
           await expect(retry).toBeVisible({ timeout: 60_000 });
           // The server is back and says that she is done, but the thread cannot be read yet: the failure stays.
           const thread = "**/api/chats/*/messages?*";
@@ -433,9 +440,18 @@ test.describe("a turn that goes wrong late", () => {
           await page.waitForTimeout(500);
           await expect(retry).toBeVisible();
           await page.unroute(thread);
+        } else if (when === "before it heard of her") {
+          // The page knows already that she is done when its own request fails.
+          const heard = page.waitForResponse(
+            async (response) =>
+              response.url().endsWith(statusPath) && (await response.json()).latestRun?.outcome === "finished",
+          );
+          finish.resolve();
+          await heard;
+          await breakReply(page);
         } else {
           const asked = page.waitForResponse((response) => response.url().includes(statusPath));
-          await breakReply();
+          await breakReply(page);
           await asked;
           await expect(pane.locator('.mari-work-timeline[data-active="true"]')).toBeVisible();
         }
@@ -452,6 +468,83 @@ test.describe("a turn that goes wrong late", () => {
       }
     });
   }
+
+  test("the message you queued after the connection broke gets its answer below hers", async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const first = deferred();
+    const second = deferred();
+    const { provider, prompts, url } = await startFixtureProvider([
+      round("The first check.", "mari db tables"),
+      { ...round("Here is the whole report."), waitUntil: first.promise },
+      { ...round("And here is the summary."), waitUntil: second.promise },
+    ]);
+    let connectionId = "";
+    try {
+      ({ connectionId } = await openMari(page, request, url));
+      await loseReplies(page);
+      await bootAndOpenMari(page);
+      const pane = mariPane(page);
+      const send = async (text: string) => {
+        await pane.locator("textarea:visible").fill(text);
+        await page.keyboard.press("Control+Enter");
+      };
+      await send("Run the checks");
+      await expect.poll(() => prompts.length).toBe(2);
+      await breakReply(page);
+      const queued = page.waitForResponse((response) => response.url().includes("/workspace/pending"));
+      await send("Sum it up");
+      await queued;
+      first.resolve();
+      await expect.poll(() => prompts.length).toBe(3);
+      // Her first answer is on the page while she works on the next message.
+      const report = pane.getByText("Here is the whole report.");
+      const summary = pane.getByText("And here is the summary.");
+      await expect(report).toBeVisible({ timeout: 15_000 });
+      await expect(pane.locator(".mari-user-request")).toHaveCount(2);
+      await expect(pane.locator('.mari-work-timeline[data-active="true"]')).toBeVisible();
+      second.resolve();
+      await expect(summary).toBeVisible({ timeout: 30_000 });
+      await expect(report).toHaveCount(1);
+      await expect(pane.getByRole("button", { name: "Retry", exact: true })).toHaveCount(0);
+      expect(prompts).toHaveLength(3);
+    } finally {
+      first.resolve();
+      second.resolve();
+      if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+      provider.close();
+    }
+  });
+
+  test("an answer to another window's message does not hide behind the one before it", async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const second = deferred();
+    const { provider, prompts, url } = await startFixtureProvider([
+      round("The first check.", "mari db tables"),
+      round("Here is the whole report."),
+      { ...round("And here is the summary."), waitUntil: second.promise },
+    ]);
+    let connectionId = "";
+    try {
+      const chat = await openMari(page, request, url);
+      connectionId = chat.connectionId;
+      await bootAndOpenMari(page);
+      const pane = mariPane(page);
+      await pane.locator("textarea:visible").fill("Run the checks");
+      await page.keyboard.press("Control+Enter");
+      await expect(pane.getByText("Here is the whole report.")).toBeVisible();
+      const run = request.post("/api/professor-mari/workspace/prompt", { data: { ...chat, message: "Sum it up" } });
+      await expect.poll(() => prompts.length).toBe(3);
+      await expect(pane.locator('.mari-work-timeline[data-active="true"]')).toBeVisible({ timeout: 15_000 });
+      second.resolve();
+      await run;
+      await expect(pane.getByText("And here is the summary.")).toBeVisible({ timeout: 30_000 });
+      await expect(pane.getByText("Here is the whole report.")).toHaveCount(1);
+    } finally {
+      second.resolve();
+      if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+      provider.close();
+    }
+  });
 
   test("Search opens the waiting card of another thread, with the keyboard and the mouse", async ({
     page,

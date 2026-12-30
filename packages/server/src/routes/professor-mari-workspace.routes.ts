@@ -418,8 +418,10 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
         message: Pick<MariPendingMessage, "text" | "attachments" | "references" | "context" | "mariPresetId">,
         existingUserMessageId?: string,
         onUserMessageSaved?: (id: string) => void,
+        requestId?: string,
       ) =>
         service.prompt({
+          requestId,
           chatId: body.chatId,
           text: message.text,
           connectionId: body.connectionId ?? null,
@@ -443,10 +445,12 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
           if (advancing) send({ type: "queue_next", data: { id: message.id, text: message.text, userMessageId } });
         };
         try {
-          return await runPrompt(message, undefined, (id) => {
+          const onSaved = (id: string) => {
             saved = true;
             announce(id);
-          });
+          };
+          // The page named its own message. The queued ones that follow it on this reply have no name.
+          return await runPrompt(message, undefined, onSaved, advancing ? undefined : body.requestId);
         } catch (err) {
           if (!saved) {
             announce();
@@ -472,6 +476,8 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
         outcome = await runPrompt(
           { text: body.message, attachments: body.attachments, references: body.references, context: body.context },
           body.existingUserMessageId,
+          undefined,
+          body.requestId,
         );
       }
       // The queue runs on this same reply, so the client's stream spans the whole drain and "done" waits for it.

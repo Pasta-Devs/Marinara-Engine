@@ -3684,6 +3684,7 @@ export function isMariCodeCheckArgv(argv: string[]) {
 }
 
 type UnsavedRun = {
+  chatId: string;
   controller: AbortController;
   /** The message her reply answers. Send now moves it on. */
   userMessageId: string;
@@ -3738,6 +3739,12 @@ export class ProfessorMariWorkspaceService {
   private stopCalls = 0;
   /** Settles once the message sent last has started its own run (or failed before that). */
   private lastAdmission: Promise<void> = Promise.resolve();
+  /**
+   * What `status` says about each request that its page named.
+   * ponytail: the newest 20. A page that lost its connection and asks later than that shows a failure above her saved
+   * reply. Upgrade path: save the name with your message and look there.
+   */
+  private requests: NonNullable<MariWorkspaceStatus["requests"]> = [];
   private readonly quickEditProposals = new Map<string, ProfessorMariQuickEditProposal>();
 
   private readonly commands: WorkspaceCommands;
@@ -3859,6 +3866,7 @@ export class ProfessorMariWorkspaceService {
       ].filter((approval) => isMariReviewVisibleInChat(approval.sessionId, chatId)),
       history: await getMariDbService(this.app.db).getHistory(),
       latestRun: this.latestRun,
+      requests: this.requests,
       // Polled, so summaries only: attachments can be 20 MB each.
       ...(chatId
         ? { pendingMessages: await listPendingSummaries(chatId).catch(() => []), pendingMessagesChatId: chatId }
@@ -3903,7 +3911,7 @@ export class ProfessorMariWorkspaceService {
       }),
     ]);
     clearTimeout(timer);
-    if (!inTime) run.savesAt = stoppedAt;
+    if (!inTime) run.savesAt = await createChatsStorage(this.app.db).reserveMessageTime(run.chatId, stoppedAt);
     return true;
   }
 
@@ -4196,16 +4204,32 @@ export class ProfessorMariWorkspaceService {
   }
 
   /** One message at a time waits for the run before it and starts its own, so the next one finds that run (#12184). */
-  async prompt(args: Parameters<ProfessorMariWorkspaceService["runPrompt"]>[0]): Promise<MariPromptOutcome> {
+  async prompt({
+    requestId,
+    ...args
+  }: Parameters<ProfessorMariWorkspaceService["runPrompt"]>[0] & {
+    /** The page's own name for this request, which `status` lists as open until everything of it is saved. */
+    requestId?: string;
+  }): Promise<MariPromptOutcome> {
+    const request = requestId ? { id: requestId, over: false } : null;
+    if (request) this.requests = [...this.requests.slice(-19), request];
+    let accepted = false;
+    const onUserMessageSaved = (id: string) => {
+      accepted = true;
+      args.onUserMessageSaved?.(id);
+    };
     const stopCalls = this.stopCalls;
     const before = this.lastAdmission;
     let admitted = () => {};
     this.lastAdmission = new Promise((resolve) => (admitted = resolve));
     try {
       await before;
-      return await this.runPrompt(args, stopCalls, admitted);
+      return await this.runPrompt({ ...args, onUserMessageSaved }, stopCalls, admitted);
     } finally {
       admitted();
+      // A message that was refused is not in the thread, so the page must not take it for answered.
+      if (!accepted) this.requests = this.requests.filter((entry) => entry !== request);
+      else if (request) request.over = true;
     }
   }
 
@@ -4336,6 +4360,7 @@ export class ProfessorMariWorkspaceService {
     const controller = new AbortController();
     let runSaved = () => {};
     const run: UnsavedRun = {
+      chatId: args.chatId,
       controller,
       userMessageId: userMessage.id,
       saved: new Promise((resolve) => {

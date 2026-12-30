@@ -166,7 +166,7 @@ import {
 } from "../../lib/mari-thread-cache";
 import { prepareImageAttachment } from "../../lib/chat-attachment-images";
 import { readBlobAsDataUrl } from "../../lib/read-file";
-import { cn } from "../../lib/utils";
+import { cn, generateClientId } from "../../lib/utils";
 import { executeStateNavigation } from "../../lib/state-navigation";
 import {
   chooseMariThread,
@@ -226,6 +226,7 @@ import {
   getMessageRunTime,
   getMessageWorkspaceActionResults,
   getMessageWorkspaceTrace,
+  newestReplyTimeline,
   timelineItemsFromTrace,
   chooseMariTodos,
 } from "./mari/mari-tool-presentation";
@@ -1749,18 +1750,23 @@ export function HomeProfessorMariChat({
   useEffect(() => {
     const ended = timelineRunActiveRef.current && !workspaceTimelineActive;
     timelineRunActiveRef.current = workspaceTimelineActive;
+    const runId = workspaceRunIdRef.current;
     // A send in flight reloads the thread itself (and its failure recovery needs that reload to land).
     if (!ended || !chatId || sending) return;
-    void loadMessages(chatId, { restoreFocus: false, shouldApply: () => activeChatIdRef.current === chatId }).catch(
+    void loadMessages(chatId, { restoreFocus: false, shouldApply: () => activeChatIdRef.current === chatId }).then(
+      (rows) => {
+        // The timeline can still hold the reply before this one, and it would stand in for the new one.
+        if (rows?.at(-1)?.role === "assistant" && workspaceRunIdRef.current === runId)
+          setWorkspaceTimeline(newestReplyTimeline(rows));
+      },
       () => undefined,
     );
   }, [workspaceTimelineActive, chatId, loadMessages, sending]);
-  // The page gave up on a run when its connection broke, but she went on without it (#12184). Once the server says
-  // that this run is over, what it saved replaces the failure.
-  const lostRun = recovery?.lostRun;
+  // The page gave up on a request when its connection broke, but she went on without it (#12184). Once the server says
+  // that this request is over, what it saved replaces the failure.
+  const lostRequestId = recovery?.lostRequestId;
   useEffect(() => {
-    if (!lostRun || !chatId || sending || serverRun?.chatId !== chatId || serverRun.outcome === "running") return;
-    if (lostRun.latest?.startedAt === serverRun.startedAt && lostRun.latest.outcome !== "running") return;
+    if (!lostRequestId || !chatId || sending) return;
     let current = true;
     let loading = false;
     // The ref changes before `chatId` does when you open another thread, whose rows this must not stop.
@@ -1782,13 +1788,16 @@ export function HomeProfessorMariChat({
         loading = false;
       }
     };
-    void takeSavedTurn();
-    const stop = onProfessorMariStatusAnswer(qc, () => void takeSavedTurn());
+    const stop = onProfessorMariStatusAnswer(qc, (status) => {
+      if (status.requests?.some((request) => request.id === lostRequestId && request.over)) void takeSavedTurn();
+    });
+    // Asked anew, because the last answer can be from before the server restarted.
+    void qc.invalidateQueries({ queryKey: professorMariWorkspaceStatusKeys.all });
     return () => {
       current = false;
       stop();
     };
-  }, [lostRun, chatId, sending, serverRun, loadMessages, qc, setRecovery]);
+  }, [lostRequestId, chatId, sending, loadMessages, qc, setRecovery]);
   // A window that joined the run late gets no checkpoint event, so a Send now row leaving the list is its cue.
   const waitingSteerIds =
     workspaceStatus?.pendingMessagesChatId === chatId
@@ -2922,6 +2931,7 @@ export function HomeProfessorMariChat({
     let runningContext = submittedContext;
     let runningAttachments = submittedAttachments;
     let runningReferences = submittedReferences;
+    const requestId = generateClientId();
     // Counted from now: a message you queue while this send starts up still goes when she finishes. The server holds
     // the rest, including one this tab never saw, so it needs no copy of the list here.
     queuedSinceSendRef.current = [];
@@ -2983,6 +2993,7 @@ export function HomeProfessorMariChat({
       }
       trackAchievement.mutate("prof_mari_message_sent");
       const { received, runId, hiddenDuringStream } = await sendWorkspaceMessage(
+        requestId,
         chat,
         messageText,
         submittedPreset,
@@ -3084,6 +3095,7 @@ export function HomeProfessorMariChat({
           acceptedMessageId,
           savedUserMessageId,
           localMessageId,
+          lostRequestId: requestId,
         },
         runChatId ?? undefined,
       )?.then((loaded) => {
@@ -3314,7 +3326,7 @@ export function HomeProfessorMariChat({
   // Dismiss answers the failure without a retry: the card folds to its quiet line and the red goes.
   const dismissRunError = useStableCallback(async () => {
     // The steps from before the break would stay in front of the answer she still saves.
-    if (recovery?.lostRun) setWorkspaceTimeline([]);
+    if (recovery?.lostRequestId) setWorkspaceTimeline([]);
     setRecovery(null);
     const id = chatId;
     if (!id) return;

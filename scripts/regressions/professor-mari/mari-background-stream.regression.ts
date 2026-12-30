@@ -67,15 +67,6 @@ assert.match(
 // Keyed on the missing "done", not on "no reply yet" - a socket can also close
 // after her first round spoke, and the settle then reloads what the server saved.
 assert.match(mariRun, /if \(!sawDone && !controller\.signal\.aborted\) \{/u);
-assert.match(
-  mariRun,
-  /received = \(await waitForWorkspaceRunToSettle\(effectiveConnectionId, controller\.signal, watched\)\) \|\| received;/u,
-  "a cleanly closed no-reply stream must confirm against the status endpoint",
-);
-assert.match(mariHelpers, /sawActiveRun/u);
-// One early inactive reading is not proof the run never started - the prompt
-// route does storage work before flipping active. Two readings are required.
-assert.match(mariHelpers, /inactiveReadings \+= 1;/u);
 // A server-reported SSE error is a REAL failure, never a passive disconnect.
 assert.match(mariHelpers, /class MariWorkspaceRunError extends Error/u);
 assert.match(mariRun, /if \(error instanceof MariWorkspaceRunError\) throw error;/u);
@@ -105,13 +96,17 @@ assert.match(
   "the prompt route must keep finishing runs after a passive disconnect",
 );
 
-// ── A connection that breaks while you look at the page ─────────────────────
-// She goes on without the page (#12184), so the server's answers decide whether the run failed.
-const over = { active: false, latestRun: { chatId: "chat", startedAt: 2, outcome: "finished" } };
-const working = { active: true, latestRun: { chatId: "chat", startedAt: 2, outcome: "running" } };
-/** The run of this chat that the page knew before it sent. */
-const before = { active: false, latestRun: { chatId: "chat", startedAt: 1, outcome: "finished" } };
-const beforeWorking = { active: true, latestRun: { ...before.latestRun, outcome: "running" } };
+// ── What the server says about the request whose stream broke ────────────────
+// She goes on without the page (#5719, #12184). The page gave its request a name, and asks for that one only.
+const status = (over?: boolean, others: object = {}) => ({
+  active: false,
+  latestRun: null,
+  requests: over === undefined ? [] : [{ id: "mine", over }],
+  ...others,
+});
+const open = status(false);
+const over = status(true);
+const unknown = status();
 const realFetch = globalThis.fetch;
 const realNow = Date.now;
 let clock = realNow();
@@ -130,7 +125,7 @@ Object.assign(globalThis, {
   },
 });
 /** What the page concludes from these answers of the status endpoint ("gone" is no answer); the last one repeats. */
-const settle = async (chatId: string | undefined, ...answers: Array<object | "gone">) => {
+const settle = async (pageWasHidden: boolean, ...answers: Array<object | "gone">) => {
   let asked = 0;
   globalThis.fetch = (async () => {
     const answer = answers[Math.min(asked++, answers.length - 1)]!;
@@ -138,56 +133,39 @@ const settle = async (chatId: string | undefined, ...answers: Array<object | "go
     return Response.json(answer);
   }) as typeof fetch;
   const startedAt = clock;
-  const watched = chatId ? { chatId, after: before.latestRun.startedAt } : undefined;
-  const settled = await waitForWorkspaceRunToSettle(null, new AbortController().signal, watched);
-  return { settled, waited: clock - startedAt };
+  const settled = await waitForWorkspaceRunToSettle(null, new AbortController().signal, "mine", pageWasHidden);
+  return { settled, asked, waited: clock - startedAt };
 };
 try {
-  assert.equal((await settle("chat", working, working, over)).settled, true, "she finishes without the page");
-  assert.equal((await settle("chat", over)).settled, true, "she was done before the page could ask");
-  assert.equal(
-    (await settle("chat", { active: false, latestRun: null })).settled,
-    false,
-    "a server that restarted no longer knows the run, so it failed",
-  );
-  assert.equal(
-    (await settle("chat", working, { active: false, latestRun: null })).settled,
-    false,
-    "also when the page saw it working before the restart",
-  );
-  assert.equal((await settle("chat", { ...over, latestRun: { ...over.latestRun, chatId: "other" } })).settled, false);
-  assert.equal(
-    (await settle("chat", { ...over, latestRun: { ...over.latestRun, outcome: "failed" } })).settled,
-    true,
-    "a run that failed is over, and the thread says why",
-  );
-  assert.equal(
-    (await settle("chat", before)).settled,
-    false,
-    "an older run of the same chat is not this one, so a message that never started a run failed",
-  );
-  assert.equal(
-    (await settle("chat", beforeWorking, before)).settled,
-    false,
-    "nor is it when the page sees that older run end",
-  );
-  assert.equal(
-    (await settle("chat", beforeWorking, before, working, over)).settled,
-    true,
-    "this one starts after the older one ended",
-  );
-  assert.equal(
-    (await settle("chat", working, { ...over, latestRun: { chatId: "other", startedAt: 3, outcome: "running" } }))
-      .settled,
-    true,
-    "a run she took on since then does not hide that this one is over",
-  );
-  assert.equal((await settle("chat", "gone", "gone", working, over)).settled, true, "a short gap is waited out");
-  const silent = await settle("chat", "gone");
+  for (const hidden of [false, true]) {
+    const says = async (...answers: Array<object | "gone">) => {
+      const { settled, asked } = await settle(hidden, ...answers);
+      return `${settled ? "over" : "lost"} after ${asked}`;
+    };
+    const page = hidden ? "hidden page" : "open page";
+    assert.equal(await says(open, open, over), "over after 3", `${page}: she finishes without the page`);
+    assert.equal(await says(over), "over after 1", `${page}: she was done before the page could ask`);
+    assert.equal(await says(unknown), "lost after 2", `${page}: the server never took the message`);
+    assert.equal(await says(open, unknown), "lost after 3", `${page}: the server restarted`);
+    assert.equal(
+      await says(unknown, open, unknown, over),
+      "over after 4",
+      `${page}: one answer without it is no proof`,
+    );
+    assert.equal(await says("gone", "gone", open, over), "over after 4", `${page}: a short gap is waited out`);
+    assert.equal(await says({ active: false, latestRun: null }), "lost after 2", `${page}: a server without names`);
+    // Neither an older run of this chat that ended nor a newer one of another chat says anything about this request.
+    const older = { latestRun: { chatId: "chat", startedAt: 1, outcome: "finished" } };
+    const newer = { active: true, latestRun: { chatId: "other", startedAt: 3, outcome: "running" } };
+    assert.equal(await says(status(false, older), open, over), "over after 3", `${page}: it waited for an older run`);
+    assert.equal(await says(open, status(false, newer), over), "over after 3", `${page}: it still saves`);
+    const others = [{ id: "another", over: true }];
+    assert.equal(await says({ ...unknown, requests: others }), "lost after 2", `${page}: another request is over`);
+  }
+  const silent = await settle(false, "gone");
   assert.equal(silent.settled, false, "a server that stays away ends the wait");
   assert.ok(silent.waited < 60_000, `and soon: ${silent.waited} ms`);
-  assert.equal((await settle(undefined, over)).settled, false, "a hidden page still asks for a run it saw working");
-  assert.ok((await settle(undefined, "gone")).waited > 60_000, "and it keeps waiting for a phone to wake up");
+  assert.ok((await settle(true, "gone")).waited > 60_000, "a hidden page keeps waiting for a phone to wake up");
 } finally {
   globalThis.fetch = realFetch;
   Date.now = realNow;

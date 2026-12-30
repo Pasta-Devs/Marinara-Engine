@@ -1617,6 +1617,14 @@ export function createChatsStorage(db: DB) {
     return removed;
   }
 
+  async function moveChatTimeForward(chatId: string, column: "lastMessageAt" | "updatedAt", time: string) {
+    const earlier = or(isNull(chats[column]), lte(chats[column], time));
+    await db
+      .update(chats)
+      .set({ [column]: time })
+      .where(and(eq(chats.id, chatId), earlier));
+  }
+
   async function readLatestMessageAt(chatId: string): Promise<string | null> {
     const rows = await db
       .select({ createdAt: messages.createdAt })
@@ -2899,6 +2907,14 @@ export function createChatsStorage(db: DB) {
       return rows[0] ?? null;
     },
 
+    /** The time for a message that is saved later (#12184): after all there are now, before the next one. */
+    async reserveMessageTime(chatId: string, candidate: string): Promise<string> {
+      const chat = await this.getById(chatId);
+      const time = ensureTimestampAfter(candidate, chat?.lastMessageAt);
+      await moveChatTimeForward(chatId, "lastMessageAt", time);
+      return time;
+    },
+
     async createMessage(input: CreateMessageInput, timestampOverrides?: TimestampOverrides | null) {
       const prepare = input.role === "user" ? await userRoleplayPreparer(input.chatId) : null;
       const prepared = prepare?.(input.content, input.extra);
@@ -2940,16 +2956,16 @@ export function createChatsStorage(db: DB) {
         extra: JSON.stringify(extra),
         createdAt: timestamp,
       });
-      await db
-        .update(chats)
-        .set({ lastMessageAt: timestamp, updatedAt: timestamp })
-        .where(
-          and(
-            eq(chats.id, input.chatId),
-            // A message placed above a newer one (an answer saved late, #12184) is not the chat's latest activity.
-            explicitTimestamp ? or(isNull(chats.lastMessageAt), lte(chats.lastMessageAt, timestamp)) : undefined,
-          ),
-        );
+      if (explicitTimestamp) {
+        // A message placed above a newer one (an answer saved late, #12184) is not the chat's latest activity.
+        await moveChatTimeForward(input.chatId, "lastMessageAt", timestamp);
+        await moveChatTimeForward(input.chatId, "updatedAt", timestamp);
+      } else {
+        await db
+          .update(chats)
+          .set({ lastMessageAt: timestamp, updatedAt: timestamp })
+          .where(eq(chats.id, input.chatId));
+      }
       // Writing in the chat lets Character Exchanges that hit their cap go on (#10835). Every live user message
       // comes through here, whichever route sent it.
       // The count is read inside the metadata queue: an opener saved just before this message must not survive the
