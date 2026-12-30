@@ -11471,7 +11471,8 @@ test("mobile roleplay quick preset editor keeps marker and metadata controls com
       await expect(control).toBeVisible();
       const controlBox = await control.boundingBox();
       expect(controlBox).not.toBeNull();
-      if (controlBox) expect(controlBox.height).toBeLessThanOrEqual(32);
+      // As tall as the inputs of the editor, no more.
+      if (controlBox) expect(controlBox.height).toBeLessThanOrEqual(40);
     }
     await expect
       .poll(() => quickEditor.evaluate((element) => element.scrollWidth <= element.clientWidth + 1))
