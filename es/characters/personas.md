@@ -29,7 +29,7 @@ El panel **Personas** es tu biblioteca de personas. En **List view**, haz clic e
 | Control | Qué hace |
 | --- | --- |
 | **Download** (Descargar) | Abre el [Card browser](bot-browser.md), donde también puedes encontrar personas en PlotLight. |
-| **List view** (Vista de lista) / **Grid view** (Vista de cuadrícula) | Al final del encabezado **Personas**. **Grid view** muestra imágenes. Haz clic en una para ver la persona más grande. El control deslizante **Picture size** (Tamaño de las imágenes), debajo del encabezado, hace las imágenes más pequeñas o más grandes. |
+| **List view** (Vista de lista) / **Grid view** (Vista de cuadrícula) | Al final del encabezado **Personas**. **Grid view** muestra imágenes. Haz clic en una para ver la persona más grande. El control deslizante **Picture size** (Tamaño de las imágenes), junto a esos botones, hace las imágenes más pequeñas o más grandes. El botón **Full screen** (Pantalla completa) de la cabecera del panel abre la cuadrícula a toda la ventana. |
 | **Add** | Crea una persona. |
 | **Import / Export** (Importar / Exportar) | Abre la ventana **Import / Export personas**. |
 | **More actions** (Más acciones, **⋯**) | **Select personas** (Seleccionar personas) activa el modo de selección para mover, exportar o eliminar varias a la vez. |

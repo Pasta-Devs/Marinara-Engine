@@ -101,7 +101,7 @@ Cada linha tem um botão que adiciona o lorebook ao chat aberto, **Copy** (dupli
 
 ### Visualização em grade
 
-Os botões **List view** (visualização em lista) e **Grid view** (visualização em grade) ficam no fim do título **Lorebooks**, acima da lista. A grade mostra uma imagem de cada lorebook, com mais colunas quanto mais largo o painel. Arraste o controle deslizante **Picture size** (tamanho das imagens), abaixo do título, para deixar as imagens menores ou maiores, de 10% a 300%.
+Os botões **List view** (visualização em lista) e **Grid view** (visualização em grade) ficam no fim do título **Lorebooks**, acima da lista. A grade mostra uma imagem de cada lorebook, com mais colunas quanto mais largo o painel. Arraste o controle deslizante **Picture size** (tamanho das imagens), ao lado dos botões, para deixar as imagens menores ou maiores, de 10% a 300%. O botão **Full screen** (tela cheia) no cabeçalho do painel abre a grade na janela inteira. Pressione **Escape** ou o botão de fechar para voltar. Abrir um editor também a fecha.
 
 Clique em uma imagem para ver o lorebook maior. **Edit lorebook** (editar lorebook) abre o editor. **Active** (ativo) liga ou desliga o lorebook em todos os chats, assim como o botão **Enabled**.
 
