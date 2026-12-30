@@ -379,9 +379,9 @@ export function buildManualIllustratorPromptMessages(args: {
 
 /**
  * A request over the window loses its oldest chat turns first, as the automatic agents' context fit does. The last
- * `keepLast` messages stay: the final one holds the request, together with the chat's last turn when that is the user's.
+ * `keepLast` messages stay.
  */
-function dropOldestHistoryTurns(messages: ChatMessage[], excessTokens: number, keepLast = 1): ChatMessage[] {
+function dropOldestHistoryTurns(messages: ChatMessage[], excessTokens: number, keepLast: number): ChatMessage[] {
   const dropped = new Set<ChatMessage>();
   for (const message of messages.slice(0, -keepLast)) {
     if (excessTokens <= 0) break;
@@ -445,11 +445,17 @@ export async function writeManualIllustratorPromptPlan(args: {
     );
     return measureContextBudget(requestMessages, { maxContext, maxTokens });
   };
-  const fitHistory = (requestMessages: ChatMessage[], keepLast?: number) => {
+  const fitHistory = (requestMessages: ChatMessage[], keepLast: number) => {
     const { estimatedTokens, inputBudget } = measureRequest(requestMessages);
     return dropOldestHistoryTurns(requestMessages, estimatedTokens - inputBudget, keepLast);
   };
-  const messages = fitHistory(writerMessages);
+  // The final message is the request with the newest reply. A chat that ends on the user has no reply in it: the scene
+  // is the user's turn, which author's notes can separate from the request, so everything from that turn on stays.
+  const sceneIndex = splitNewestAssistantReply(args.context).replyText
+    ? -1
+    : writerMessages.map((message) => message.contextKind).lastIndexOf("history");
+  const keptAtEnd = sceneIndex < 0 ? 1 : writerMessages.length - sceneIndex;
+  const messages = fitHistory(writerMessages, keptAtEnd);
   args.debugLog?.(
     "[debug/illustrator/manual-illustration-prompt] messages:\n%s",
     messages
@@ -514,7 +520,7 @@ export async function writeManualIllustratorPromptPlan(args: {
                     contextKind: "prompt",
                   },
                 ],
-                3,
+                keptAtEnd + 2,
               ),
         };
       },

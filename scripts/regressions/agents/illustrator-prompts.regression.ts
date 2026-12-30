@@ -656,6 +656,37 @@ const cases: RegressionCase[] = [
         assert.match(sent, /TURN_4[\s\S]*END_4/u, "the turn before it is whole");
         assert.match(sent, /<manual_gallery_illustration_request>/u);
       }
+
+      // A chat that ends on the user, with author's notes between that turn and the request: the turn is the scene, so
+      // it stays, and a request that cannot hold it stops with the clear error.
+      for (const maxContextValue of [8_192, 2_048]) {
+        const scene = makeCapturingProvider("not json");
+        await assert.rejects(
+          writeManualIllustratorPromptPlan({
+            illustratorAgent: {
+              ...makeRegressionAgentConfig({
+                type: "illustrator",
+                settings: { contextSize: 6, maxTokens: 256, contextSources: { chatHistory: true, authorNotes: true } },
+              }),
+              provider: { ...scene.provider, maxContextValue },
+              model: "regression-model",
+            } as any,
+            context: makeRegressionAgentContext({
+              recentMessages: turns.slice(0, 5),
+              authorNotes: "NOTES_AT_ZERO",
+              authorNotesDepth: 0,
+            } as any),
+          }),
+          maxContextValue === 2_048
+            ? /Manual Illustrator request exceeds the connection context limit/u
+            : /Illustrator returned an invalid manual illustration prompt/u,
+        );
+        assert.equal(scene.calls.length, maxContextValue === 2_048 ? 0 : 2);
+        for (const messages of scene.calls) {
+          const sent = messages.map((message: any) => message.content).join("\n");
+          assert.match(sent, /TURN_4[\s\S]*END_4[\s\S]*NOTES_AT_ZERO/u, "the user's newest turn is the scene");
+        }
+      }
     },
   },
   {

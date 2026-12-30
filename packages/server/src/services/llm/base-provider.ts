@@ -882,9 +882,16 @@ export function fitMessagesToContext(
     }
   }
 
+  // An agent's last turn also holds its request. When that turn is too long, the reply gives way down to a quarter of
+  // the window and the chat text inside the turn is shortened after that, so the agent's instructions stay whole.
+  if (!keepWhole && keep?.scopedParts?.length && maxTokens !== undefined && estimatedTokensAfter > inputBudget) {
+    maxTokens = Math.min(maxTokens, Math.max(Math.floor(usableWindow / 4), usableWindow - estimatedTokensAfter));
+    inputBudget = Math.max(0, usableWindow - maxTokens);
+  }
+
   // Other characters' replies that strict formatting merged into the turn being answered give way next, as they would
   // as separate messages; the person's own words stay whole.
-  if (keepWhole && keep?.scopedParts?.length) {
+  if (keep?.scopedParts?.length) {
     // Positions, not text search: the person's message may quote another reply word for word. Each part is checked
     // where it was recorded, and the parts are rewritten so a later fit of these messages can shorten them again.
     let parts = keep.scopedParts.filter((part) => keep.content.startsWith(part.text, part.start));

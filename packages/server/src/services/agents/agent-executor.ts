@@ -3062,13 +3062,19 @@ export function appendAgentHistoryMessages(
 
         // Merge consecutive messages with the same role (API requirement)
         const last = messages[messages.length - 1]!;
-        if (last.role === role) {
-          messages[messages.length - 1] = { ...last, content: last.content + "\n\n" + content };
-        } else {
-          // Marked as history so a prompt larger than the model's window loses its oldest turns first. Unmarked,
-          // the context fit cut the agent's reply budget to its 128-token floor before dropping anything (#10452).
-          messages.push({ role, content, contextKind: "history" });
+        const merges = last.role === role;
+        // Marked as history so a prompt larger than the model's window loses its oldest turns first. Unmarked,
+        // the context fit cut the agent's reply budget to its 128-token floor before dropping anything (#10452).
+        const turn: ChatMessage = merges
+          ? { ...last, content: last.content + "\n\n" + content }
+          : { role, content, contextKind: "history" };
+        if (role === "user") {
+          // The last user turn also gets the agent's request, so the context fit has to know which part is chat text.
+          const start = merges ? last.content.length + 2 : 0;
+          turn.scopedParts = [...(turn.scopedParts ?? []), { start, text: content }];
         }
+        if (merges) messages[messages.length - 1] = turn;
+        else messages.push(turn);
       }
 
       // Tracker state is reference material, not assistant prose. Keep it in a

@@ -24,6 +24,8 @@ import {
 import { buildLlamaArgs } from "../../../packages/server/src/services/sidecar/sidecar-launch-plan.js";
 import {
   BaseLLMProvider,
+  estimateMessagesTokens,
+  fitMessagesToContext,
   LLMHttpError,
   type ChatCompletionResult,
   type ChatMessage,
@@ -284,6 +286,47 @@ await executeAgent(
   "agent-model",
 );
 assert.equal(disabledTemperatureProvider.options[0]?.temperature, undefined);
+
+// #12150: agents read whole messages, so the chat's last turn can be larger than a small window. That turn also holds
+// the agent's request: its chat text gives way, never the agent's instructions or the request.
+const longTurnProvider = new RecordingProvider();
+await executeAgent(
+  { ...makeAgent("long-turn"), promptTemplate: `AGENT_RULES ${"rule ".repeat(800)}RULES_END` },
+  {
+    ...context,
+    mainResponse: "The reply being read.",
+    recentMessages: [
+      { role: "user", content: "OLDEST_TURN" },
+      { role: "assistant", content: "OLD_REPLY" },
+      { role: "user", content: `LONG_TURN ${"word ".repeat(3_500)}` },
+    ],
+  },
+  longTurnProvider,
+  "agent-model",
+);
+const longTurnMessages = longTurnProvider.messages[0]!;
+const longTurnTokens = estimateMessagesTokens(longTurnMessages);
+const longTurnReply = Math.floor(longTurnTokens / 2);
+const fittedLongTurn = fitMessagesToContext(longTurnMessages, {
+  maxContext: longTurnTokens,
+  maxTokens: longTurnReply,
+});
+assert.equal(fittedLongTurn.messages[0]!.content, longTurnMessages[0]!.content, "the agent's instructions stay whole");
+const fittedRequest = fittedLongTurn.messages.at(-1)!.content;
+assert.match(fittedRequest, /^LONG_TURN word/u, "the start of the long turn is kept");
+assert.match(fittedRequest, /The reply being read\.[\s\S]*Now return the requested format\(s\)\./u);
+assert.ok(fittedLongTurn.estimatedTokensAfter <= fittedLongTurn.inputBudget, "the prompt fits");
+assert.ok(fittedLongTurn.maxTokens! > longTurnTokens / 5, "the reply keeps almost a quarter of the window");
+const roomyLongTurn = fitMessagesToContext(longTurnMessages, {
+  maxContext: Math.floor(longTurnTokens * 1.45),
+  maxTokens: longTurnReply,
+});
+assert.ok(roomyLongTurn.maxTokens! < longTurnReply);
+assert.equal(
+  roomyLongTurn.messages.at(-1)!.content,
+  longTurnMessages.at(-1)!.content,
+  "a smaller reply comes before a shortened turn",
+);
 
 const repairedJsonProvider = new RecordingProvider("```json\n{weather: 'rain', nested: {value: 1}");
 const repairedJsonResult = await executeAgent(
