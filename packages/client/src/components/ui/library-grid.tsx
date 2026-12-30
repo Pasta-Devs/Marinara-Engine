@@ -56,14 +56,17 @@ export function LibraryList({
   ...props
 }: Omit<ComponentProps<typeof PanelVirtualList>, "columns" | "tiles"> & { grid: boolean }) {
   const listColumns = usePanelListColumns();
-  const size = useUIStore((s) => s.libraryGridSize[listKey.split(":")[0] as CardLibraryKind] ?? 100);
+  const kind = listKey.split(":")[0] as CardLibraryKind;
+  const size = useUIStore((s) => s.libraryGridSize[kind] ?? 100);
+  // Full screen is for the grid. Its list rows stay one per line, as in the sidebar.
+  const full = useUIStore((s) => s.libraryFullscreen === kind);
   const rem = useUIStore((s) => s.fontSize);
   const indent = listKey.includes(":folder:") ? FOLDER_INDENT_PX : 0;
   const tiles = useCallback((width: number) => libraryTiles(width, size, indent, rem), [size, indent, rem]);
   return (
     <PanelVirtualList
       {...props}
-      columns={listColumns}
+      columns={full ? undefined : listColumns}
       tiles={grid ? tiles : undefined}
       // Tiles and rows differ in height, and so do tiles of another size: each remembers its own measurements.
       listKey={grid ? `grid${size}:${listKey}` : listKey}
@@ -128,7 +131,7 @@ export function GridCaption({ name, detail }: { name: string; detail?: string | 
   );
 }
 
-/** The panel header's full screen button, shown while that panel is a card library in grid view. */
+/** The panel header's full screen button for a card library in grid view. The phone layout already fills the screen. */
 export function LibraryFullscreenButton({ panel }: { panel: string }) {
   const { t } = useTranslation();
   const kind = panel === "characters" || panel === "personas" || panel === "lorebooks" ? panel : null;
@@ -142,7 +145,7 @@ export function LibraryFullscreenButton({ panel }: { panel: string }) {
       size="small"
       data-library-fullscreen={kind}
       // `!`: the unlayered small-button height beats plain utilities.
-      className="mari-accent-animated shrink-0 p-1.5 active:scale-90 [@media(pointer:coarse)]:h-11! [@media(pointer:coarse)]:w-11!"
+      className="mari-accent-animated shrink-0 p-1.5 active:scale-90 [@media(pointer:coarse)]:h-11! [@media(pointer:coarse)]:w-11! max-md:hidden!"
     >
       <Maximize2 size="0.875rem" />
     </IconButton>

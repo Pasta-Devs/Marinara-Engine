@@ -30,10 +30,11 @@ import { toast } from "sonner";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { useDialogFocusScope } from "../../hooks/use-dialog-focus-scope";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { matchesMediaQuery, TOUCH_ONLY_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { useMariAppearancePack } from "../../hooks/use-mari-appearance-pack";
 import { MARI_ASSET_TIER, mariImgLoading, type MariPose } from "../../lib/mari-work-animations";
 import { formatShortcutKey } from "../../lib/keyboard-shortcuts";
+import { holdPull, PULL_HELD_HEIGHT, PULL_HELD_WIDTH, PULL_SHEET_OVERLAP } from "../../lib/pull-to-open";
 import { cn } from "../../lib/utils";
 import { rememberAnnouncementWasShown } from "../modals/WhatsNewModal";
 import { LanguagePicker } from "../ui/LanguagePicker";
@@ -50,7 +51,19 @@ interface MariSprite {
   flip?: boolean;
 }
 
+/** What a card's text depends on. */
+interface TourView {
+  /** The tour's version for phones and tablets. */
+  touch: boolean;
+  /** Chats and the panels are a sheet over the page, and a mouse cannot pull the top bar: also a computer's narrow window. */
+  narrow: boolean;
+  /** The control the step is about is on the screen, not in a menu or missing. */
+  control: boolean;
+}
+
 interface TourStep {
+  /** Only in this version of the tour: the one for computers, or the one for phones and tablets. */
+  device?: "computer" | "touch";
   /** data-tour attribute value of the element to highlight, or null for centered modal */
   target: string | null;
   /** Additional data-tour targets highlighted alongside the primary target */
@@ -59,7 +72,8 @@ interface TourStep {
   body?: string;
   /** Semantic localization keys for newly authored tutorial copy. */
   titleKey?: string;
-  bodyKey?: string;
+  /** Its key, or which one it is on this device and screen. */
+  bodyKey?: string | ((view: TourView) => string);
   /** Preferred side for the tooltip relative to the highlighted element */
   side?: "top" | "bottom" | "left" | "right";
   /** Right-side panel to open while this step is active */
@@ -72,14 +86,14 @@ interface TourStep {
   openHome?: boolean;
   /** Keep the tutorial card centered while still spotlighting its target */
   centerCard?: boolean;
+  /** Search hangs half pulled down from the top bar while this step is active, where the bar can be pulled */
+  showsPull?: boolean;
   /** Optional settings tab to show when the Settings panel is open */
   settingsTab?: string;
   /** Render the documentation-language picker inside this step's card */
   docsLanguagePicker?: boolean;
   /** Professor Mari as a computer shows her, and any screen without the step's control (see getMariSprite) */
   sprite?: MariSprite;
-  /** Body used instead of bodyKey in the phone shell (for Float, also in a narrow window or with Chats already floating; for Chats, only when its button is in the bar's menu, which the text explains) */
-  phoneBodyKey?: string;
 }
 
 function resolveTourStepTitle(step: TourStep, localizeUi: (key: string) => string, localize: (text: string) => string) {
@@ -94,11 +108,38 @@ const STEPS: TourStep[] = [
     sprite: { pose: "wave" },
   },
   {
+    device: "computer",
+    target: "home-address",
+    titleKey: "onboarding.omnibar.title",
+    bodyKey: ({ narrow, control }) =>
+      narrow ? "onboarding.omnibar.shortcutBody" : control ? "onboarding.omnibar.body" : "onboarding.omnibar.noBarBody",
+    side: "bottom",
+    openHome: true,
+    showsPull: true,
+    sprite: { pose: "point-up" },
+  },
+  {
+    device: "touch",
+    target: "topbar",
+    titleKey: "onboarding.omnibar.title",
+    bodyKey: "onboarding.omnibar.touchBody",
+    openHome: true,
+    centerCard: true,
+    showsPull: true,
+    sprite: { pose: "point-straight-up" },
+  },
+  {
     target: "sidebar-toggle",
     title: "Chats",
-    body: "Let's start with Chats. This is where your conversations, roleplays, and games live. You can create new chats, switch between them, and manage them here. Chats and the panels I'll show you next all open in the same sidebar, and on a computer you can dock it on the left in Settings, under Appearance.",
-    // Once, on the first step whose button is in the menu: where the menu is.
-    phoneBodyKey: "onboarding.chats.phoneBody",
+    // Once, on the first step whose button is in the bar's menu: where the menu is.
+    bodyKey: ({ touch, narrow, control }) =>
+      !control
+        ? touch
+          ? "onboarding.chats.phoneBody"
+          : "onboarding.chats.narrowBody"
+        : narrow
+          ? "onboarding.chats.sheetBody"
+          : "onboarding.chats.sidebarBody",
     side: "bottom",
     openSidebar: true,
     sprite: { pose: "point-up", flip: true },
@@ -128,11 +169,11 @@ const STEPS: TourStep[] = [
     sprite: { pose: "point-middle" },
   },
   {
-    // #10224: on a computer, Chats and the panels float in their own windows. The button is not on a phone or tablet.
+    // #10224: Chats and the panels float in their own windows. No button in a narrow window, or while Chats floats.
+    device: "computer",
     target: "sidebar-float",
     titleKey: "onboarding.floatPanels.title",
-    bodyKey: "onboarding.floatPanels.body",
-    phoneBodyKey: "onboarding.floatPanels.phoneBody",
+    bodyKey: ({ control }) => (control ? "onboarding.floatPanels.body" : "onboarding.floatPanels.noButtonBody"),
     side: "right",
     openSidebar: true,
     sprite: { pose: "point-middle" },
@@ -205,20 +246,15 @@ const STEPS: TourStep[] = [
     sprite: { pose: "greet" },
   },
   {
-    target: "home-address",
-    titleKey: "onboarding.homeNavigation.title",
-    bodyKey: "onboarding.homeNavigation.body",
-    phoneBodyKey: "onboarding.homeNavigation.phoneBody",
-    side: "bottom",
-    openHome: true,
-    sprite: { pose: "point-up" },
-  },
-  {
     target: "home-documentation",
     highlightTargets: ["home-tutorial", "home-faq", "home-widgets"],
     titleKey: "onboarding.homeTools.title",
-    bodyKey: "onboarding.homeTools.body",
-    phoneBodyKey: "onboarding.homeTools.phoneBody",
+    bodyKey: ({ touch, control }) =>
+      control
+        ? "onboarding.homeTools.body"
+        : touch
+          ? "onboarding.homeTools.phoneBody"
+          : "onboarding.homeTools.narrowBody",
     side: "bottom",
     openHome: true,
     sprite: { pose: "point-up", flip: true },
@@ -235,8 +271,7 @@ const STEPS: TourStep[] = [
   {
     target: "panel-connections",
     titleKey: "onboarding.finish.title",
-    bodyKey: "onboarding.finish.body",
-    phoneBodyKey: "onboarding.finish.phoneBody",
+    bodyKey: ({ touch }) => (touch ? "onboarding.finish.phoneBody" : "onboarding.finish.computerBody"),
     side: "bottom",
     openPanel: "connections",
     sprite: { pose: "greet" },
@@ -244,14 +279,16 @@ const STEPS: TourStep[] = [
   {
     target: "home-documentation",
     title: "One last thing: Guide language",
-    body: "The highlighted Documentation button on Home opens Marinara's built-in guides. Pick a language below, and I'll use it whenever you open them. You can change this anytime in Settings under General. Guides that are not translated yet will show in English.",
-    phoneBodyKey: "onboarding.docsLanguage.phoneBody",
+    bodyKey: ({ control }) => (control ? "onboarding.docsLanguage.body" : "onboarding.docsLanguage.phoneBody"),
     side: "top",
     openHome: true,
     docsLanguagePicker: true,
     sprite: { pose: "explaining" },
   },
 ];
+
+/** A touch screen without a mouse. One wider than the phone layout goes to has the computer's screen, and its tour. */
+const isTouchDevice = () => matchesMediaQuery(TOUCH_ONLY_QUERY) && isMobileShellViewport();
 
 // Spotlight overlay helpers
 
@@ -289,11 +326,9 @@ const SIDEWAYS_MARI_X = 40;
 /** After this many frames without a move, a phone looks for one less often. */
 const PHONE_STILL_FRAMES = 30;
 const PHONE_STILL_CHECK_MS = 250;
+/** The card stands on top of the page, so its see-through panel color gets a solid base. */
 export const TUTORIAL_CARD_CLASS =
-  "mari-chrome-token-scope pointer-events-auto overflow-x-hidden overflow-y-auto rounded-2xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]";
-/** On a phone the card stands on top of the page, so its see-through panel color gets a solid base. */
-export const PHONE_CARD_CLASS =
-  "bg-[color:var(--background)] bg-[image:linear-gradient(var(--marinara-chat-chrome-panel-bg),var(--marinara-chat-chrome-panel-bg))]";
+  "mari-chrome-token-scope pointer-events-auto overflow-x-hidden overflow-y-auto rounded-2xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[color:var(--background)] bg-[image:linear-gradient(var(--marinara-chat-chrome-panel-bg),var(--marinara-chat-chrome-panel-bg))] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]";
 export const TUTORIAL_SECONDARY_BUTTON_CLASS =
   "rounded-lg px-3 py-1.5 text-xs text-[var(--marinara-chat-chrome-panel-muted)] transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-panel-text)]";
 export const TUTORIAL_PRIMARY_BUTTON_CLASS =
@@ -308,7 +343,9 @@ function getTargetRect(target: string): SpotlightRect | null {
   // Hidden by CSS, as a phone's panel buttons are.
   if (r.width === 0 || r.height === 0) return null;
   const expanded = el.getAttribute("aria-expanded") === "true";
-  return { target, expanded, top: r.top, left: r.left, width: r.width, height: r.height };
+  // Search, half pulled down, starts a little above the top bar's lower edge, and must not cover the ring there.
+  const height = target === "topbar" ? r.height - PULL_SHEET_OVERLAP : r.height;
+  return { target, expanded, top: r.top, left: r.left, width: r.width, height };
 }
 
 /** The button to highlight when a step's own control is not on screen, or leaves the card no room. */
@@ -425,8 +462,24 @@ function getRoomBeside(rect: Rect): number {
   );
 }
 
-/** Keeps a phone's centered card off what the step highlights: the margin takes that side out of the card's room. */
-function getPhoneCardMargin(rects: readonly Rect[]): { marginTop: number; marginBottom: number } {
+/**
+ * Where search hangs half pulled down (holdPull): in the middle of the bar's left half, or left of Home's search bar,
+ * which it must not cover. A sideways phone has no room for the card under it, so there it hangs beside the card.
+ */
+function getHeldPull(searchBar: Rect | null, sideways: boolean): Rect {
+  const bar = document.querySelector('[data-component="TopBar"]')?.getBoundingClientRect();
+  const start = bar?.left ?? 0;
+  const end = sideways ? start + PULL_HELD_WIDTH : searchBar ? searchBar.left - PAD : getViewportWidth() / 2;
+  return {
+    top: bar?.bottom ?? TOPBAR_FALLBACK_HEIGHT,
+    left: (start + end - PULL_HELD_WIDTH) / 2,
+    width: PULL_HELD_WIDTH,
+    height: PULL_HELD_HEIGHT,
+  };
+}
+
+/** Keeps a centered card off what stands around it: the margin takes that side out of the card's room. */
+function getCenteredCardMargin(rects: readonly Rect[]): { marginTop: number; marginBottom: number } {
   const edge = PAD + PHONE_CARD_GAP;
   const stageTop = getTutorialTopOffset();
   const stageBottom = getViewportHeight() - TUTORIAL_TOP_GAP;
@@ -659,7 +712,8 @@ function computeTooltipStyle(
 
 function TourCardContent({
   step,
-  currentStep,
+  steps,
+  bodyKey,
   isLast,
   onBack,
   onNext,
@@ -667,11 +721,11 @@ function TourCardContent({
   pressedRef,
   pickerSlot,
   sprite,
-  menuHighlighted,
-  sideways,
+  mariBeside,
 }: {
   step: number;
-  currentStep: TourStep;
+  steps: readonly TourStep[];
+  bodyKey: string | undefined;
   isLast: boolean;
   onBack: () => void;
   onNext: () => void;
@@ -679,27 +733,15 @@ function TourCardContent({
   /** The button that led to this step; it went with its card, and the focus with it. */
   pressedRef: RefObject<"back" | "next" | null>;
   sprite?: MariSprite;
-  /** The step's button is in the top bar's menu, whose button is highlighted instead. */
-  menuHighlighted: boolean;
-  /** A phone turned sideways: Mari stands beside the text, not above it, so the card fits. */
-  sideways: boolean;
+  /** A phone turned sideways, or too short: Mari stands beside the text, not above it, so the card fits. */
+  mariBeside: boolean;
   /** Extra interactive content rendered between the body and the progress dots */
   pickerSlot?: React.ReactNode;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const localize = useLocalizedUiText();
   const { poses } = useMariAppearancePack();
-  // The phone shell (landscape too) has no search field and no keyboard; the same steps name the pull-down instead.
-  const mobileShell = useMatchMedia(MOBILE_SHELL_MEDIA_QUERY);
-  // #10224: the Float button is only in the docked Chats header, on a screen where panels can float.
-  const floatAvailable = usePanelFloatAvailable();
-  const chatsFloating = useUIStore((s) => selectPanelFloat(s, "chats").presentation === "float");
-  // Chats' phone text explains the bar's menu, which a tablet or a sideways phone does not have.
-  const controlMissing =
-    currentStep.target === "sidebar-toggle"
-      ? menuHighlighted
-      : mobileShell || (currentStep.target === "sidebar-float" && (!floatAvailable || chatsFloating));
-  const bodyKey = currentStep.phoneBodyKey && controlMissing ? currentStep.phoneBodyKey : currentStep.bodyKey;
+  const currentStep = steps[step]!;
   const localizedBody = bodyKey
     ? localizeUi(bodyKey, { mod: formatShortcutKey("Mod") })
     : localize(currentStep.body ?? "");
@@ -713,10 +755,25 @@ function TourCardContent({
     const button = pressedRef.current === "back" ? backRef.current : null;
     (button ?? nextRef.current)?.focus({ preventScroll: true });
   }, [pressedRef]);
+  // Search and Mari open over the card. Opened by Home's search bar or a pull, they give the focus back to the page.
+  const omnibarOpen = useUIStore((s) => s.omnibarOpen);
+  const omnibarWasOpenRef = useRef(omnibarOpen);
+  useEffect(() => {
+    const closed = omnibarWasOpenRef.current && !omnibarOpen;
+    omnibarWasOpenRef.current = omnibarOpen;
+    if (!closed) return;
+    // A frame later, because a press beside search, which closes it, takes the focus off the card right after this.
+    const frame = requestAnimationFrame(() => {
+      const next = nextRef.current;
+      if (!next || useUIStore.getState().modal) return;
+      if (!next.closest('[role="dialog"]')?.contains(document.activeElement)) next.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [omnibarOpen]);
   return (
     <>
       {sprite && (
-        <div className={sideways ? "float-left mr-4" : "mb-2 flex justify-center"}>
+        <div className={mariBeside ? "float-left mr-4" : "mb-2 flex justify-center"}>
           <img
             src={poses[sprite.pose]}
             {...mariImgLoading(MARI_ASSET_TIER.poses[sprite.pose])}
@@ -754,7 +811,7 @@ function TourCardContent({
 
       {/* Progress dots */}
       <div className="mb-3 flex items-center justify-center gap-1.5">
-        {STEPS.map((_, i) => (
+        {steps.map((_, i) => (
           <div
             key={i}
             className={`h-1.5 rounded-full transition-all duration-300 ${
@@ -819,18 +876,27 @@ function OnboardingTutorialInner() {
   const { t: localizeUi } = useUiTranslation();
   const localize = useLocalizedUiText();
   const modal = useUIStore((s) => s.modal);
+  const omnibarOpen = useUIStore((s) => s.omnibarOpen);
 
+  // Decided once, so that turning the phone or resizing the window never moves the person to another step.
+  const [touch] = useState(isTouchDevice);
+  const steps = useMemo(
+    () => STEPS.filter(({ device }) => !device || device === (touch ? "touch" : "computer")),
+    [touch],
+  );
   const [step, setStep] = useState(0);
   const [spotlightRects, setSpotlightRects] = useState<SpotlightRect[]>([]);
   const [phoneLayout, setPhoneLayout] = useState(getPhoneLayout);
+  // Read where it is needed; as a state, a new width renders the tour again.
+  const [, setViewportWidth] = useState(getViewportWidth);
   const rafRef = useRef<number>(0);
   const stillTimerRef = useRef<number>(0);
   const stillFramesRef = useRef(0);
   const cardRef = useRef<HTMLDivElement>(null);
   const pressedRef = useRef<"back" | "next" | null>(null);
 
-  const currentStep = STEPS[step];
-  const isLast = step === STEPS.length - 1;
+  const currentStep = steps[step]!;
+  const isLast = step === steps.length - 1;
   const sidebarSide = useUIStore((s) => s.sidebarSide);
   const sharedSidebarWidth = useUIStore(selectSharedSidebarWidth);
   const tourSidebar: TourSidebar | null = isMobileShellViewport()
@@ -864,7 +930,15 @@ function OnboardingTutorialInner() {
     docsLanguageStatus?.configured || !uiMatchedDocsLanguage ? activeDocsLanguage : uiMatchedDocsLanguage;
   const effectiveDocsLanguagePick = docsLanguagePick ?? suggestedDocsLanguage;
 
-  useDialogFocusScope(!modal, cardRef, undefined, undefined, "[data-chat-floating-panel]", undefined, !bookmarksOpen);
+  useDialogFocusScope(
+    !modal,
+    cardRef,
+    undefined,
+    undefined,
+    "[data-chat-floating-panel]",
+    undefined,
+    !bookmarksOpen && !omnibarOpen,
+  );
 
   /**
    * Commit the picked docs language when the tour completes via "Get started".
@@ -901,7 +975,10 @@ function OnboardingTutorialInner() {
   }, [activeDocsLanguage, docsLanguageOptions, effectiveDocsLanguagePick, localizeUi, queryClient]);
 
   useEffect(() => {
-    const updateViewportMode = () => setPhoneLayout(getPhoneLayout());
+    const updateViewportMode = () => {
+      setPhoneLayout(getPhoneLayout());
+      setViewportWidth(getViewportWidth());
+    };
     updateViewportMode();
     window.addEventListener("resize", updateViewportMode);
     return () => window.removeEventListener("resize", updateViewportMode);
@@ -1020,9 +1097,9 @@ function OnboardingTutorialInner() {
     } else {
       pressedRef.current = "next";
       // A second tap, or a held Enter, can still reach the card that is leaving.
-      setStep((s) => Math.min(STEPS.length - 1, s + 1));
+      setStep((s) => Math.min(steps.length - 1, s + 1));
     }
-  }, [isLast, commitDocsLanguage, finish]);
+  }, [isLast, commitDocsLanguage, finish, steps]);
 
   const back = useCallback(() => {
     pressedRef.current = "back";
@@ -1032,12 +1109,49 @@ function OnboardingTutorialInner() {
   const isCentered = phoneLayout !== null || currentStep.centerCard || !currentStep.target || !targetRect;
   const centeredTopOffset = getTutorialTopOffset();
   const centeredCardMaxHeight = Math.max(0, getViewportHeight() - centeredTopOffset - 16);
-  const cardMargin = getPhoneCardMargin(phoneLayout ? spotlightRects : []);
   const menuHighlighted = targetRect?.target === "topbar-more";
+
+  // The control is taken from the layout and the settings, so that a text does not change while a panel still loads.
+  const mobileShell = useMatchMedia(MOBILE_SHELL_MEDIA_QUERY);
+  const addressBarShown = useUIStore((s) => s.showHomeBrowserAddressBar);
+  // #10224: the Float button is only in the docked Chats header, on a screen where panels can float.
+  const floatAvailable = usePanelFloatAvailable();
+  const chatsFloating = useUIStore((s) => selectPanelFloat(s, "chats").presentation === "float");
+  const view: TourView = {
+    touch,
+    narrow: !tourSidebar,
+    control:
+      currentStep.target === "sidebar-toggle"
+        ? !menuHighlighted
+        : currentStep.target === "sidebar-float"
+          ? floatAvailable && !chatsFloating
+          : !mobileShell && (currentStep.target !== "home-address" || addressBarShown),
+  };
+  const bodyKey = typeof currentStep.bodyKey === "function" ? currentStep.bodyKey(view) : currentStep.bodyKey;
+
+  const sideways = phoneLayout === "sideways";
+  // Search hangs half pulled down where the top bar can be pulled: by a finger, or by a mouse outside a narrow window.
+  const heldPull =
+    currentStep.showsPull && (touch || !view.narrow)
+      ? getHeldPull(targetRect?.target === "home-address" ? targetRect : null, sideways)
+      : null;
+  // It waits until Home's search bar, which it stands beside, is on the screen.
+  const heldPullX =
+    heldPull && !omnibarOpen && (targetRect || !view.control) ? heldPull.left + heldPull.width / 2 : null;
+  // The bar can move or get lower while the place stays, as when a phone turns: what hangs from it follows.
+  const heldPullTop = heldPull?.top;
+  const mariBeside = sideways || (heldPull !== null && getRoomBeside(heldPull) < PHONE_CARD_ROOM);
+  useEffect(() => holdPull(heldPullX), [heldPullX, heldPullTop]);
+  useEffect(() => () => holdPull(null), []);
+
+  const cardMargin = {
+    ...getCenteredCardMargin([...(phoneLayout ? spotlightRects : []), ...(heldPull && !sideways ? [heldPull] : [])]),
+    marginLeft: heldPull && sideways ? PULL_HELD_WIDTH : 0,
+  };
   const tooltipStyle = isCentered ? null : computeTooltipStyle(targetRect!, currentStep, tourSidebar, sidebarSide);
   const stand = tooltipStyle
     ? { x: tooltipStyle.left + tooltipStyle.width / 2, top: tooltipStyle.top, width: tooltipStyle.width }
-    : getCenteredStand(centeredTopOffset + cardMargin.marginTop, phoneLayout === "sideways");
+    : getCenteredStand(centeredTopOffset + cardMargin.marginTop, sideways);
   const sprite = getMariSprite(currentStep, tourSidebar, targetRect, stand);
   const dialogLabel = resolveTourStepTitle(currentStep, localizeUi, localize);
 
@@ -1083,11 +1197,8 @@ function OnboardingTutorialInner() {
           key={rect.target}
           data-component="OnboardingTutorial.Spotlight"
           data-tour-target={rect.target}
-          className={cn(
-            "pointer-events-none visible fixed animate-pulse rounded-xl ring-2 ring-[var(--marinara-chat-chrome-focus-ring)]",
-            // The pulse rests on a touch screen, and the glow alone is too faint to find there.
-            !tourSidebar && "outline-2 -outline-offset-2 outline-[var(--marinara-chat-chrome-button-text-active)]",
-          )}
+          // The glow alone is too faint to find, so the ring itself is an outline.
+          className="pointer-events-none visible fixed animate-pulse rounded-xl outline-2 -outline-offset-2 outline-[var(--marinara-chat-chrome-button-text-active)]"
           style={getRingStyle(rect, !tourSidebar)}
         />
       ))}
@@ -1106,7 +1217,7 @@ function OnboardingTutorialInner() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.96 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-              className={cn(TUTORIAL_CARD_CLASS, phoneLayout && PHONE_CARD_CLASS)}
+              className={TUTORIAL_CARD_CLASS}
               ref={cardRef}
               role="dialog"
               onKeyDown={handleTutorialKeyDown}
@@ -1120,7 +1231,8 @@ function OnboardingTutorialInner() {
             >
               <TourCardContent
                 step={step}
-                currentStep={currentStep}
+                steps={steps}
+                bodyKey={bodyKey}
                 isLast={isLast}
                 onBack={back}
                 onNext={next}
@@ -1128,8 +1240,7 @@ function OnboardingTutorialInner() {
                 pressedRef={pressedRef}
                 pickerSlot={pickerSlot}
                 sprite={sprite}
-                menuHighlighted={menuHighlighted}
-                sideways={phoneLayout === "sideways"}
+                mariBeside={mariBeside}
               />
             </motion.div>
           </AnimatePresence>
@@ -1152,7 +1263,8 @@ function OnboardingTutorialInner() {
           >
             <TourCardContent
               step={step}
-              currentStep={currentStep}
+              steps={steps}
+              bodyKey={bodyKey}
               isLast={isLast}
               onBack={back}
               onNext={next}
@@ -1160,8 +1272,7 @@ function OnboardingTutorialInner() {
               pressedRef={pressedRef}
               pickerSlot={pickerSlot}
               sprite={sprite}
-              menuHighlighted={menuHighlighted}
-              sideways={phoneLayout === "sideways"}
+              mariBeside={mariBeside}
             />
           </motion.div>
         </AnimatePresence>

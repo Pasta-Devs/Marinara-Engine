@@ -2,8 +2,6 @@ import { CSRF_HEADER, CSRF_HEADER_VALUE } from "@marinara-engine/shared";
 import { toast } from "sonner";
 import { translate } from "../localization/i18n";
 
-const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
-
 // One toast per offending origin per cooldown window. Without this a page
 // that fires several mutations in parallel (e.g. opening a panel that loads
 // settings and saves a default) would stack identical toasts.
@@ -79,13 +77,10 @@ async function inspectForCsrf(response: Response): Promise<void> {
 export function installCsrfFetchShim() {
   const nativeFetch = window.fetch.bind(window);
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-    const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
-    const unsafeSameOriginApi = UNSAFE_METHODS.has(method) && isSameOriginApi(input);
+    if (!isSameOriginApi(input)) return nativeFetch(input, init);
 
-    if (!unsafeSameOriginApi) {
-      return nativeFetch(input, init);
-    }
-
+    // Reads too: admin access saved in this browser counts only on requests with this header, and packages load their
+    // data with a plain fetch.
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
     headers.set(CSRF_HEADER, CSRF_HEADER_VALUE);
     // The caller's init goes to fetch as is. Wrapping it in a new Request loses aborts on WebKit: the fetch follows that
