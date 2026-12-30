@@ -1676,7 +1676,7 @@ Nie wymaga żadnego uprawnienia. Starsze wersje silnika nie mają tej metody, wi
   4. `{ source: "none" }`: narysuj na podstawie opisu postaci.
 - `read(ownerId, handle)`: `{ base64, mimeType, transparent }` albo null, gdy sprite już nie istnieje. `transparent` ma wartość true, gdy obraz już ma przezroczyste tło, więc zachowaj go bez zmian: nie przepuszczaj go przez usuwanie tła.
 
-Grafika przechowywana przez sam pakiet dla konkretnego wyboru, na przykład strojów Otome Hearth, ma pierwszeństwo przed tym wszystkim i nie wymaga wywołania. Widok klienta otrzymuje tę samą odpowiedź z `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat`.
+Grafika przechowywana przez sam pakiet dla konkretnego wyboru, na przykład strojów Otome Hearth lub sezonowej odzieży Life Sim, ma pierwszeństwo przed tym wszystkim i nie wymaga wywołania. Widok klienta otrzymuje tę samą odpowiedź z `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat`.
 
 ```ts
 const sprites = context.api.runtime.sprites;

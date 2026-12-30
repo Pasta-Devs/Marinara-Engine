@@ -1696,7 +1696,7 @@ if (item) {
   4. `{ source: "none" }`: нарисовать по описанию персонажа.
 - `read(ownerId, handle)`: `{ base64, mimeType, transparent }` или null, если спрайта больше нет. `transparent` означает, что у изображения уже есть прозрачный фон, поэтому сохраните его как есть: не отправляйте его на удаление фона.
 
-Изображения, которые сам пакет хранит для явно выбранного варианта, например наряды Otome Hearth, имеют приоритет над всем перечисленным и не требуют вызова. Клиентское представление получает тот же ответ через `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat`.
+Изображения, которые сам пакет хранит для явно выбранного варианта, например наряды Otome Hearth или сезонная одежда Life Sim, имеют приоритет над всем перечисленным и не требуют вызова. Клиентское представление получает тот же ответ через `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat`.
 
 ```ts
 const sprites = context.api.runtime.sprites;

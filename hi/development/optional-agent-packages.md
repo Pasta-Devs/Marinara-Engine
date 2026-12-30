@@ -1642,7 +1642,7 @@ if (item) {
   4. `{ source: "none" }`: कैरेक्टर के विवरण से तस्वीर बनाएँ।
 - `read(ownerId, handle)`: `{ base64, mimeType, transparent }`, या स्प्राइट हट चुका हो तो null। तस्वीर का बैकग्राउंड पहले से पारदर्शी हो तो `transparent` true होता है, इसलिए उसे जैसा है, वैसा ही रखें: बैकग्राउंड हटाने के लिए न भेजें।
 
-किसी साफ़ तौर पर चुने गए विकल्प के लिए पैकेज खुद जो आर्ट रखता है, जैसे Otome Hearth की पोशाकें, वह इस सब से पहले आती है और उसके लिए कोई कॉल नहीं चाहिए। क्लाइंट व्यू को यही जवाब `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat` से मिलता है।
+किसी साफ़ तौर पर चुने गए विकल्प के लिए पैकेज खुद जो आर्ट रखता है, जैसे Otome Hearth की पोशाकें या Life Sim के मौसमी कपड़े, वह इस सब से पहले आती है और उसके लिए कोई कॉल नहीं चाहिए। क्लाइंट व्यू को यही जवाब `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat` से मिलता है।
 
 ```ts
 const sprites = context.api.runtime.sprites;

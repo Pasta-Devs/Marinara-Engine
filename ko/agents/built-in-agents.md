@@ -54,6 +54,19 @@ Apps는 **Home**에 전용 탭이 있습니다. 채팅에 추가하지 않고 �
 - **주요 설정**: 설치하고 안내가 나오면 다시 시작한 다음 **Home → Gacha Forge**를 여세요. 제거하면 재시작 후 탭이 사라집니다.
 - **전체 가이드**: [Gacha Forge 패키지 가이드](https://github.com/Pasta-Devs/Marinara-Agents/blob/main/packages/gacha-forge/README.md).
 
+### Modern Life Sim
+
+인생 시뮬레이션입니다. 시간이 흐르는 작은 마을에서 살아가며 일자리를 지키고, 청구서를 내고, 기력과 허기를 챙겨야 합니다. 주변 사람들은 내 캐릭터 카드에서 나오며, 중요한 장면은 비주얼 노벨 내레이터가 들려줍니다.
+
+> **참고:** Modern Life Sim은 현재 개발이 중단된 상태(abandonware)입니다. 관리자가 돌아오거나 다른 사람이 이어받기 전까지 업데이트되지 않습니다.
+
+- **연동 방식**: **Home**의 전용 **Life Sim** 탭에서 열리는 앱입니다.
+- **사용 가능한 곳**: Home.
+- **제공 범위**: **2.5.4** 다음 Engine 릴리스(Capability API 1.877, 4.0.0 미만)부터 누구나 설치할 수 있습니다. 이전 Engine에서는 표시되지 않으며, 이미 설치된 버전이 그대로 유지됩니다.
+- **주요 설정**: 설치하고 안내가 나오면 다시 시작한 다음 **Home → Life Sim**을 여세요. 텍스트 연결이 필요합니다. 이미지 연결은 선택 사항이며, 없으면 장소에 일러스트 카드가 표시됩니다. 선택형 모듈은 인생마다 직접 켜기 전까지 꺼져 있습니다. **Adult** 모듈은 성인인지 확인해 달라고 요청합니다.
+- **다른 기기에서**: 이 기기에 관리자 시크릿이 필요하다고 Life Sim이 알리면 [Admin access와 권한이 필요한 작업](../REMOTE_ACCESS.md#admin-access-and-privileged-actions)을 참고하세요.
+- **전체 가이드**: [Modern Life Sim 패키지 가이드](https://github.com/Pasta-Devs/Marinara-Agents/blob/staging/packages/modern-life-sim/README.md).
+
 ### Story Writer
 
 모델과 함께 쓰는 책입니다. 사이드바에서 이야기, 등장인물, 로어북을 설정하고 접착 메모에 작가 지침을 남기면, 요청할 때 모델이 다음 장을 씁니다. 텍스트의 어느 곳이든 클릭해 수정하거나 첫 장을 직접 쓸 수 있습니다.

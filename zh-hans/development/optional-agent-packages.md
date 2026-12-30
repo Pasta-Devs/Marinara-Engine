@@ -1648,7 +1648,7 @@ if (item) {
   4. `{ source: "none" }`：根据角色描述绘图。
 - `read(ownerId, handle)`：返回 `{ base64, mimeType, transparent }`，立绘已不存在时返回 null。`transparent` 表示图片已有透明背景，应保留原样，不要再去除背景。
 
-包自己为明确选项保存的图片，例如 Otome Hearth 的服装，优先于以上所有规则，无需调用接口。客户端视图可通过 `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat` 得到相同结果。
+包自己为明确选项保存的图片，例如 Otome Hearth 的服装或 Life Sim 的季节服装，优先于以上所有规则，无需调用接口。客户端视图可通过 `GET /api/sprites/:ownerId/match?kind=expression&expression=happy&outfit=winter%20coat` 得到相同结果。
 
 ```ts
 const sprites = context.api.runtime.sprites;
