@@ -763,9 +763,14 @@ function TourCardContent({
   useEffect(() => {
     const closed = omnibarWasOpenRef.current && !omnibarOpen;
     omnibarWasOpenRef.current = omnibarOpen;
-    const next = nextRef.current;
-    if (!closed || !next || useUIStore.getState().modal) return;
-    if (!next.closest('[role="dialog"]')?.contains(document.activeElement)) next.focus({ preventScroll: true });
+    if (!closed) return;
+    // A frame later, because a press beside search, which closes it, takes the focus off the card right after this.
+    const frame = requestAnimationFrame(() => {
+      const next = nextRef.current;
+      if (!next || useUIStore.getState().modal) return;
+      if (!next.closest('[role="dialog"]')?.contains(document.activeElement)) next.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [omnibarOpen]);
   return (
     <>

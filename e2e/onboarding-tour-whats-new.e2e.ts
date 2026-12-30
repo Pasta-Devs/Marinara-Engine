@@ -344,12 +344,12 @@ test("the search card shows search half pulled down, and search opens over it an
 
   const omnibar = page.locator('[data-component="GlobalOmnibar"]');
   const input = omnibar.getByRole("searchbox", { name: "Search Marinara" });
-  const closesBackToTheCard = async () => {
+  const closesBackToTheCard = async (close = () => page.keyboard.press("Escape")) => {
     // Every way in opens search, above the card and without the half pulled one.
     await expect(input).toBeFocused();
     await input.click({ trial: true });
     await expect(page.locator(".mari-pull-overlay")).toHaveCount(0);
-    await page.keyboard.press("Escape");
+    await close();
     await expect(input).toHaveCount(0);
     await expect(card).toHaveAccessibleName(SEARCH_CARD);
     await expect.poll(() => card.evaluate((node) => node.contains(document.activeElement))).toBe(true);
@@ -379,7 +379,7 @@ test("the search card shows search half pulled down, and search opens over it an
     await page.keyboard.press(apple ? "Meta+k" : "Control+k");
     await closesBackToTheCard();
     await page.getByRole("button", { name: /^Omnibar: search everything \(\S+\+K\)$/ }).click();
-    await closesBackToTheCard();
+    await closesBackToTheCard(() => page.mouse.click(20, 580));
     // From an empty spot of the bar the mouse pulls it down as well.
     await page.mouse.move(400, 24);
     await page.mouse.down();

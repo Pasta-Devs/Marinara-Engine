@@ -2339,7 +2339,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                   {address}
                 </span>
                 {/* It gets only the room the address and the shortcut leave, so in a narrow bar it is cut first. */}
-                <span className="flex min-w-0 flex-1 basis-0 items-center justify-end gap-1.5 overflow-hidden text-[0.67rem] text-[var(--muted-foreground)] transition-colors group-hover/address:text-[var(--foreground)] group-focus-visible/address:text-[var(--foreground)] sm:text-[0.72rem]">
+                <span className="flex min-w-0 flex-1 basis-0 items-center justify-end gap-1.5 overflow-hidden text-[0.67rem] text-[color-mix(in_srgb,var(--foreground)_72%,transparent)] transition-colors group-hover/address:text-[var(--foreground)] group-focus-visible/address:text-[var(--foreground)] sm:text-[0.72rem]">
                   <Search size="0.8rem" className="shrink-0" aria-hidden="true" />
                   <span className="truncate">{t("home.browser.omnibarHint")}</span>
                 </span>
