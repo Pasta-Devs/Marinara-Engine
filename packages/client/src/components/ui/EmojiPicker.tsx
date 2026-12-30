@@ -1,11 +1,11 @@
 import { useState, useRef, useCallback } from "react";
 import { cn } from "../../lib/utils";
 import { Popover } from "./Popover";
+import { SearchInput } from "./SearchInput";
 import { rememberRecentMedia, useRecentMedia } from "../../hooks/use-recent-media";
 import { EMOJI_CATEGORIES, EMOJI_SEARCH_NAMES } from "../../lib/emoji-catalog.generated";
 import { EMOJI_KEYWORDS, matchesEmojiQuery } from "../../lib/emoji-search";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { Search } from "lucide-react";
 
 const CURATED_CATEGORIES = [
   {
@@ -785,21 +785,14 @@ export function EmojiPicker({
     <>
       {/* Search spans every standard category and custom emojis, regardless of the selected tab. */}
       <div className="border-b border-foreground/10 px-3 py-2">
-        <div
-          data-emoji-search-shell
-          className="flex items-center gap-2 rounded-md bg-foreground/5 px-2.5 py-1.5 ring-1 ring-foreground/10 transition-shadow focus-within:ring-foreground/20"
-        >
-          <Search aria-hidden="true" size="0.875rem" className="shrink-0 text-foreground/45" />
-          <input
-            ref={searchRef}
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={localizeUi("ui.ui.emojipicker.searchEmojis")}
-            aria-label={localizeUi("ui.ui.emojipicker.searchEmojis_ecbfa28")}
-            className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-foreground/35"
-          />
-        </div>
+        <SearchInput
+          size="compact"
+          inputRef={searchRef}
+          label={localizeUi("ui.ui.emojipicker.searchEmojis_ecbfa28")}
+          value={search}
+          onChange={setSearch}
+          placeholder={localizeUi("ui.ui.emojipicker.searchEmojis")}
+        />
       </div>
 
       {/* Category tabs */}
