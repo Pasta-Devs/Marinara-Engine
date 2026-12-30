@@ -128,8 +128,9 @@ function SheetFill({
     </div>
   );
 }
+/** As low as the step buttons beside it; the sides keep the field's own padding. */
 const numberInputClass =
-  "mari-chrome-field mari-chrome-field--compact h-6 min-h-0 w-10 shrink-0 px-1 py-0 text-center tabular-nums";
+  "mari-chrome-field mari-chrome-field--compact h-6 min-h-0 w-14 shrink-0 py-0 text-center tabular-nums";
 const chipClass =
   "rounded-full border px-2 py-0.5 text-[0.6875rem] transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
