@@ -618,8 +618,10 @@ console.log("game-marinara-items (facts) passed");
   assert.equal(marinaraOtherSettingGearOps(ops, [], { gameSetupConfig: {} }), ops);
   const nicknamed = [{ name: marinaraItemName("charm-strength-1", scifi), nickname: hare }];
   assert.equal(marinaraOtherSettingGearOps(ops, nicknamed, scifiMeta), ops, "a held nickname wins");
-  const plain = [{ name: hare }];
   const take = [{ op: "take" as const, name: hare, count: 1 }];
+  const rope = [{ name: "Rope", nickname: marinaraItemName("charm-speed-1", scifi) }];
+  assert.equal(marinaraOtherSettingGearOps(take, rope, scifiMeta), take, "never onto another stack's nickname");
+  const plain = [{ name: hare }];
   assert.equal(marinaraOtherSettingGearOps(take, plain, scifiMeta), take, "a take finds a plain stack by its name");
   assert.equal(marinaraOtherSettingGearOps(ops, plain, scifiMeta)[0]!.name, marinaraItemName("charm-speed-1", scifi));
   // From the Game Master, the name it used stays as the nickname.

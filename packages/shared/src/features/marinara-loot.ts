@@ -344,7 +344,8 @@ export function marinaraOtherSettingGearOps<T extends { op: string }>(
     const wanted = key(named.name);
     if (nicknames.has(wanted) || (op.op !== "add" && names.has(wanted))) return op;
     const renamed = marinaraOtherSettingGear(named.name, place);
-    if (!renamed) return op;
+    // Never onto a name another stack goes by as a nickname, which would find that stack instead.
+    if (!renamed || nicknames.has(key(renamed.name))) return op;
     changed = true;
     return { ...op, name: renamed.name };
   });
