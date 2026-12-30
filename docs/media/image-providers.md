@@ -266,7 +266,7 @@ Before you start, add both models. See [Add an image service](#add-an-image-serv
 2. Under **Connection for pictures with references**, choose the other image model.
 3. Click **Save**.
 
-The other model now draws every picture that is sent with a reference image: an avatar or a character sheet, an outfit, a picture from a lorebook entry or a location, or an existing picture you ask to change. It uses its own settings, **Image prompting instructions** and style profile. A style profile chosen for the chat still wins. The Gallery saves the name of the model that drew the picture. A picture without reference images stays on the first model.
+The other model now draws every picture that is sent with a reference image: an avatar or a character sheet, an outfit, a picture from a lorebook entry or a location, or an existing picture you ask Professor Mari to change. It uses its own settings, **Image prompting instructions** and style profile. A style profile chosen for the chat still wins. The Gallery saves the name of the model that drew the picture. A picture without reference images stays on the first model.
 
 If it did not work: a line under the field tells you when the other model takes no reference images. The first model then draws every picture, as it does with **This connection** chosen or after you delete the other model.
 

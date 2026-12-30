@@ -3072,7 +3072,7 @@
   "connections.editor.imageInput.label": "Images",
   "connections.editor.imageInput.reads": "Reads images",
   "connections.editor.imageInput.text": "Text only",
-  "connections.editor.imageReferences.help": "Choose another image connection to draw the requests that carry reference pictures: avatars and character sheets, outfits, lorebook and location pictures, and edits of an existing picture. That connection's own model, style and settings are used. Requests without a reference picture stay on this connection.",
+  "connections.editor.imageReferences.help": "Choose another image connection to draw the requests that carry reference pictures, such as avatars, character sheets, outfits, and lorebook and location pictures. That connection's own model, style and settings are used. Requests without a reference picture stay on this connection.",
   "connections.editor.imageReferences.label": "Connection for pictures with references",
   "connections.editor.imageReferences.this": "This connection",
   "connections.editor.imageReferences.unsupported": "{{name}} takes no reference pictures, so this connection still draws them.",
