@@ -402,6 +402,9 @@ export function retargetEditorContext(
 ): ProfessorMariAskContext | null {
   if (!context || !previous) return context;
   const onOldEditor = context.resource?.kind === previous.kind && context.resource.id === previous.id;
+  // The same record under another name: a cold editor's name loads after she opened, and must not cost her the field.
+  if (next?.kind === previous.kind && next.id === previous.id)
+    return onOldEditor ? { ...context, resource: next } : context;
   const pickedOldEditor = context.commandCenterResultId === `${previous.kind}:${previous.id}`;
   if (!onOldEditor && !pickedOldEditor && context.field === undefined && context.fieldId === undefined) return context;
   // Fields only ever come from the open editor, so a field here belonged to the old one; the
