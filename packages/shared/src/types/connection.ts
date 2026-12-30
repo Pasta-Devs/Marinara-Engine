@@ -268,6 +268,8 @@ export interface APIConnection {
   imageEndpointId: string | null;
   /** Instructions applied by an extra default-language-model call before image generation. */
   imagePromptInstructions: string | null;
+  /** Optional image connection that draws the requests that carry reference pictures. Empty = this one does. */
+  imageReferenceConnectionId: string | null;
   /** OpenAI GPT Image quality saved for this connection. */
   imageGenerationQuality: ImageGenerationQuality;
   /** Explicit video backend selection for video-generation connections (e.g. Gemini Omni). */

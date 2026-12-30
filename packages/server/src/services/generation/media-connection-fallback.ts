@@ -5,7 +5,9 @@ import {
   normalizeVideoGenerationProfile,
   VIDEO_DEFAULTS_STORAGE_KEY,
 } from "@marinara-engine/shared";
-import type { ImageGenRequest } from "../image/image-generation.js";
+import { logger } from "../../lib/logger.js";
+import { avatarImageService } from "../avatars/generation/generation-context.js";
+import { imageConnectionTakesReferencePicture, type ImageGenRequest } from "../image/image-generation.js";
 import { resolveConnectionImageDefaults, resolveConnectionImageQuality } from "../image/image-generation-defaults.js";
 import type { VideoGenerationRequest } from "../video/video-generation.js";
 import { resolveBaseUrl } from "./connection-base-url.js";
@@ -62,6 +64,33 @@ export async function resolveImageConnectionFallback(
     ...(imageGenerationSource ? { imageGenerationSource } : {}),
     ...(imageService ? { imageService } : {}),
   };
+}
+
+/** Whether a saved connection makes pictures and sends reference pictures to its model. */
+export function drawsWithReferencePictures(connection: any): boolean {
+  return (
+    connection?.provider === "image_generation" && imageConnectionTakesReferencePicture(avatarImageService(connection))
+  );
+}
+
+/**
+ * The connection that draws a request with reference pictures: the one `connection` names for them, or `connection`
+ * itself when it names none or one that can't. One step only, the other connection's own choice is never followed.
+ * Ask before the prompt is compiled: the drawing connection's model, defaults, style, fallback and name all apply.
+ */
+export async function resolveReferenceImageConnection<
+  T extends { id: string; name?: string | null; imageReferenceConnectionId?: string | null },
+>(connections: { getWithKey(id: string): Promise<any | null> }, connection: T): Promise<T> {
+  const targetId = connection.imageReferenceConnectionId?.trim();
+  if (!targetId || targetId === connection.id) return connection;
+  const target = await connections.getWithKey(targetId);
+  if (drawsWithReferencePictures(target)) return target;
+  logger.warn(
+    "[image] Connection %s keeps its pictures with references: %s",
+    connection.name || connection.id,
+    target ? `${target.name || targetId} takes no reference pictures` : "the connection set for them can't be used",
+  );
+  return connection;
 }
 
 export async function resolveVideoConnectionFallback(

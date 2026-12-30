@@ -99,6 +99,8 @@ export const apiConnections = fileTable("api_connections", {
   imageEndpointId: text("image_endpoint_id"),
   /** Instructions passed to the default language model before image generation. */
   imagePromptInstructions: text("image_prompt_instructions"),
+  /** Optional: the image connection that draws this one's requests with reference pictures. Empty = this one. */
+  imageReferenceConnectionId: text("image_reference_connection_id"),
   /** OpenAI GPT Image quality for this connection. */
   imageGenerationQuality: text("image_generation_quality").notNull().default("auto"),
   /** Explicit video backend selection for video-generation connections. */
