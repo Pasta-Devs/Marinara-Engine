@@ -561,6 +561,8 @@ console.log("game-marinara-items (facts) passed");
   assert.equal(at3("Leather Bracelet of Strength"), "charm-strength-2", "a bracelet stays an accessory");
   assert.equal(at3("Leather Bracelet (Strength)"), "charm-strength-2", "a note in brackets is not the noun");
   assert.equal(at3("Buckler (leather)"), "shield-2");
+  assert.equal(at3("Amulet of Fire (in a pouch)"), "ward-fire", "a word in brackets vetoes nothing");
+  assert.equal(marinaraStoryGearFor("Rusty Longsword (ring)", 3, fantasy)?.slot, "weapon", "nor names a kind");
   assert.equal(marinaraStoryGearFor("Amulet of Fire", 1, fantasy), undefined, "never above the tier");
   for (const name of [
     "Mysterious Ring",
@@ -592,5 +594,38 @@ console.log("game-marinara-items (facts) passed");
   const given = [{ id: "d", name: "Plain Sword", nickname: "Rusty Longsword", quantity: 1 }];
   assert.equal(marinaraStoryGearStacks(given, new Set(["d"]), meta), given);
   assert.equal(marinaraGameUsesMrpgGear({ gameSetupConfig: {} }), false);
+
+  // Another setting's name for a piece is that piece under this game's name.
+  const { marinaraOtherSettingGear, marinaraOtherSettingGearStacks, marinaraOwnedGear } =
+    await import("../../packages/shared/src/index.js");
+  const scifi = marinaraItemPlace("scifi");
+  const hare = marinaraItemName("charm-speed-1", fantasy);
+  assert.deepEqual(marinaraOtherSettingGear(hare, scifi), {
+    id: "charm-speed-1",
+    name: marinaraItemName("charm-speed-1", scifi),
+  });
+  assert.equal(marinaraOtherSettingGear(hare, fantasy), undefined, "this setting's own name stays");
+  assert.equal(marinaraOtherSettingGear("Rope", scifi), undefined);
+  const scifiMeta = { ...meta, gameSetupConfig: { marinaraClasses: true, genre: "Sci-fi" } };
+  const typed = [
+    { id: "e", name: hare, quantity: 1 },
+    { id: "f", name: hare, quantity: 1 },
+  ];
+  const stored = marinaraOtherSettingGearStacks(typed, new Set(["e"]), scifiMeta);
+  assert.equal(stored[0]!.name, marinaraItemName("charm-speed-1", scifi));
+  assert.equal(stored[1], typed[1], "only what this change added");
+  assert.equal(marinaraOtherSettingGearStacks(typed, new Set(["e"]), { gameSetupConfig: {} }), typed);
+
+  // The Gear tab shows the names the party gave a piece.
+  const owned = marinaraOwnedGear(
+    [
+      { name: hare, nickname: "Funny Necklace", quantity: 1 },
+      { name: hare, nickname: "funny necklace", quantity: 1 },
+      { name: hare, quantity: 1 },
+    ],
+    fantasy,
+  );
+  assert.deepEqual(owned[0]!.nicknames, ["Funny Necklace"]);
+  assert.equal(owned[0]!.count, 3);
 }
 console.log("game-marinara-items (story gear) passed");
