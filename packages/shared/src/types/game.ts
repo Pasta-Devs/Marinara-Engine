@@ -659,6 +659,10 @@ export interface SkillCheckResult {
    *  thrown, each candidate d100 one of `rolls`. */
   against?: "at-most" | "at-least";
   tens?: number;
+  /** What the number is, where it is no difficulty: an attack told in the story goes against "Armor Class". */
+  dcLabel?: string;
+  /** What the hit did, on an attack told in the story: "8 slashing (1d8+3)". */
+  damage?: string;
   /** Independent setback dice and own upgrades actually applied (1.150). */
   setback?: number;
   upgradeOwn?: number;

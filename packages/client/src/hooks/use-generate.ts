@@ -1243,6 +1243,8 @@ const PASSIVE_STREAM_SETTLE_MAX_WAIT_MS = 30 * 60_000;
 /** How long a stream may go without an event before the server is asked whether it is still working on the turn. */
 const STREAM_STALL_CHECK_MS = 60_000;
 const STREAM_STALL_POLL_MS = 10_000;
+/** The same, before the stream's first event: a busy server says "not working on it" of a turn it has yet to take. */
+const STREAM_START_STALL_CHECK_MS = 5 * 60_000;
 const STREAM_TYPEWRITER_PREBUFFER_MS = 320;
 
 function wait(ms: number, signal?: AbortSignal) {
@@ -2168,6 +2170,7 @@ export function useGenerate() {
       if (abortController.signal.aborted) forwardStreamAbort();
       else abortController.signal.addEventListener("abort", forwardStreamAbort, { once: true });
       let lastStreamEventAt = Date.now();
+      let streamStarted = false;
       let streamStalled = false;
       /** Why this turn left no reply, from the server when it failed out of this stream's sight (#11882). */
       let lostFailure: string | null = null;
@@ -2177,15 +2180,18 @@ export function useGenerate() {
       let stallCheckPending = false;
       const stallWatchdog = setInterval(() => {
         if (sawDoneEvent || replyErrorSeen || streamController.signal.aborted || stallCheckPending) return;
-        if (Date.now() - lastStreamEventAt < STREAM_STALL_CHECK_MS) return;
+        const quietFor = streamStarted ? STREAM_STALL_CHECK_MS : STREAM_START_STALL_CHECK_MS;
+        if (Date.now() - lastStreamEventAt < quietFor) return;
         stallCheckPending = true;
+        // (an event that comes in while the question is on its way answers it)
+        const sent = Date.now();
         api
           .get<GenerationStatus>(`/generate/status/${encodeURIComponent(params.chatId)}`, {
             signal: requestTimeoutSignal(15_000),
           })
           .then((status) => {
             if (sawDoneEvent || streamController.signal.aborted) return;
-            if (status.active) {
+            if (status.active || lastStreamEventAt > sent) {
               lastStreamEventAt = Date.now();
               return;
             }
@@ -2246,6 +2252,7 @@ export function useGenerate() {
           { disconnectOnResume: true },
         )) {
           lastStreamEventAt = Date.now();
+          streamStarted = true;
           if (event.type !== "thinking" && event.type !== "token") thoughts.flush();
           switch (event.type) {
             case "fallback_used": {

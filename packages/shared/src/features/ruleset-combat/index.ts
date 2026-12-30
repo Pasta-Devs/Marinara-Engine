@@ -56,6 +56,7 @@ export {
   type RulesetRecoveryBand,
 } from "./dying-value.js";
 export { RULESET_SHAPE_REVERT_ID } from "./shape.js";
+export { rulesetHeldReady } from "./ammo.js";
 export {
   RULESET_PICK_UP_OPTION_PREFIX,
   RULESET_AVERT_OPTION_PREFIX,
@@ -75,6 +76,7 @@ export {
   rulesetDroppedHeldDefense,
   rulesetThingsToDrop,
   rulesetFightItemChanges,
+  rulesetItemUseLeft,
   rulesetLoaded,
   rulesetStackLeft,
   rulesetStoredNow,
@@ -321,6 +323,7 @@ export {
   rulesetMarkedBy,
   rulesetBonusDice,
   rulesetCombatOptions,
+  rulesetKeptMoment,
   rulesetContestChance,
   rulesetContestCheck,
   rulesetContestHolder,
@@ -435,3 +438,4 @@ export {
 } from "./resolve.js";
 export * from "./notes.js";
 export * from "./in-hand.js";
+export * from "./fight-told.js";

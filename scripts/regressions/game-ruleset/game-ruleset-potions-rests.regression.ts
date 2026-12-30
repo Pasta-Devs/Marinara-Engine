@@ -177,6 +177,10 @@ assert.equal(value(again, ilse, "slots_1"), 1);
 // Not without the rest it works at.
 const noRest = run(`[sheet: op="restore" pool="slots_1" amount="1"]`);
 assert.equal(noRest.outcomes[0]!.reason, "rest-only");
+// Unless the Engine wrote it, for what its own dice gave back in a told fight.
+const fromDice = '[sheet: who="Ilse" op="restore" pool="slots_1" amount="1"]';
+assert.equal(run(fromDice, { engineTags: [fromDice] }).outcomes[0]!.ok, true);
+assert.equal(run(fromDice, { engineTags: [] }).outcomes[0]!.ok, false);
 assert.equal(counter(noRest.live[ilse]), 1);
 
 // ── A ritual pays no slot ──

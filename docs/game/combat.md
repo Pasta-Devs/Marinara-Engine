@@ -16,7 +16,7 @@ A ruleset that uses its character sheet in Marinara's own battles keeps the comb
 
 ## Choose a battle system
 
-You choose between Turn-based, Tactical and Narrated with **Combat preference** on the setup wizard's **World** step. To change it later, open **Chat settings**, expand **Combat style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. In a Narrated battle, the GM decides everything. See [Narrated battles](#narrated-battles).
+You choose between Turn-based, Tactical and Narrated with **Combat preference** on the setup wizard's **World** step. To change it later, open **Chat settings**, expand **Combat style** and pick a **Battle system**. A ruleset that runs its own fights can limit the choices. In a Narrated battle, you write what your character does and the GM tells the fight. See [Narrated battles](#narrated-battles).
 
 ## Starting an encounter
 
@@ -94,12 +94,23 @@ Choose **Narrated** to write your way through a fight instead of playing it on a
 
 A Narrated battle leaves out everything that belongs to the battle screen:
 
-- **Numbers.** There are no health bars, action menu, board or combat log, and Marinara rolls nothing for the fight.
+- **The screen.** There are no health bars, action menu, board or combat log.
 - **Battle narration** and **Turn order**. Both settings are hidden while Narrated is chosen.
 - **Rewards.** Marinara drops no loot and pays no experience, so characters on MRPG classes do not gain levels from these fights. The GM can still give items in the story.
-- **A ruleset's own fights.** If the ruleset resolves its own fights, the GM decides those fights instead. The ruleset's sheets and checks work as before.
 
 If the battle music keeps playing after a fight, the GM has not ended the fight yet. Write what ends the fight, for example "The last bandit runs, and we catch our breath."
+
+### Narrated battles with a ruleset
+
+If the game uses a ruleset with combat rules, the GM still tells the fight, and Marinara does the counting that the GM is likely to get wrong:
+
+- **The first message.** The message that starts the fight names the enemies. Marinara matches each one to a creature from the ruleset's bestiary. An enemy that the ruleset has no creature for fights with numbers that suit your party's level.
+- **Each round.** From the second message on, Marinara chooses what each enemy does and rolls every attack, spell and save before the GM writes. The GM then tells the story with those results.
+- **Attacks.** The message shows a dice card for each attack or spell of your party, with the roll, the number to beat and the damage. When an enemy wounds a character, the message names what the enemy rolled.
+- **Health, resources and conditions.** Marinara writes wounds, spent resources, used ammunition and conditions on the character sheets. It also counts the health of each enemy.
+- **Dying.** If the ruleset has death saves, Marinara rolls them for a character with no hit points left, one in each reply.
+
+The GM decides which of your characters' actions the story uses, so a character can do something you did not expect. If a number on a sheet looks wrong, correct it on the sheet. If you want to choose every action yourself, play **Turn-based** or **Tactical** battles.
 
 ## Battles in an MRPG game
 

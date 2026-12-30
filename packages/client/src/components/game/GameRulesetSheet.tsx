@@ -7,7 +7,7 @@
 //
 // Nothing here knows a system by name: every pool, track, note, condition and rest is read out of
 // the definition.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { Check, Minus, Pencil, Plus, X } from "lucide-react";
 import type { TFunction } from "i18next";
@@ -190,6 +190,35 @@ export function describeRefusedSheetCommands(content: string, t: TFunction): str
     )
     .join(" ");
   return t("game.ruleset.sheet.refusal.summary", { list });
+}
+
+/** The wounds and healing the Engine put on the sheets in a turn told in the story, a line each, or null for none.
+ *  The numbers otherwise show only on the party's bars, so a fight told in words reads as if nobody was hurt. */
+export function describeSheetWounds(content: string, t: TFunction): string[] {
+  return readResolvedSheetCommandTags(content).flatMap(({ who, now, change, save }) => {
+    if (save && who)
+      return [t("game.ruleset.sheet.wound.dyingSave", { who, roll: save.roll, of: save.of, now: now ?? "" })];
+    if (!change || !who || change.amount === 0) return [];
+    const healed = change.op === "restore" || change.amount < 0;
+    // At the full, the command may have asked for more than was missing: no number is claimed.
+    const [value, full] = (now ?? "").match(/\d+/gu) ?? [];
+    const key = healed
+      ? change.op === "restore" && value !== undefined && value === full
+        ? "healedFull"
+        : "healed"
+      : change.from
+        ? "hurtBy"
+        : "hurt";
+    return [
+      t(`game.ruleset.sheet.wound.${key}`, {
+        who,
+        amount: `${Math.abs(change.amount)}${change.kind ? ` ${change.kind}` : ""}`,
+        from: change.from,
+        of: change.of,
+        now: now ?? "",
+      }),
+    ];
+  });
 }
 
 /** One summary field as text. Number fields read their evaluated value, so a default applies. */
@@ -814,13 +843,22 @@ export function GameRulesetSheet({
   }, [definition.rests, resolved.pools]);
 
   // Read again whenever the sheet changes, since a spent slot or a used counter changes the offer.
+  // The asker is made anew with every render of the game, so what was changed is judged by the sheet itself.
   const settledForOffers = readOnly || inFight;
+  const askRestOffers = useRef(onRestOffers);
+  askRestOffers.current = onRestOffers;
+  const offersRests = onRestOffers !== undefined && !settledForOffers && definition.rests.length > 0;
+  const offersSheet = useMemo(
+    () => (offersRests ? JSON.stringify([cardName, envelope ?? null, live ?? null]) : ""),
+    [cardName, envelope, live, offersRests],
+  );
   useEffect(() => {
-    if (!onRestOffers || settledForOffers || definition.rests.length === 0) return;
+    const ask = askRestOffers.current;
+    if (!ask || !offersRests) return;
     let cancelled = false;
     void Promise.all(
       definition.rests.map((rest) =>
-        onRestOffers(rest.id)
+        ask(rest.id)
           .then((offers) => [rest.id, offers] as const)
           .catch(() => [rest.id, [] as RulesetRestRecovery[]] as const),
       ),
@@ -864,7 +902,7 @@ export function GameRulesetSheet({
     return () => {
       cancelled = true;
     };
-  }, [onRestOffers, settledForOffers, definition.rests, live]);
+  }, [offersRests, offersSheet, definition.rests]);
 
   const poolGroups = useMemo(() => {
     const groups: Array<{ id: string; pools: ResolvedRulesetLive["pools"] }> = [];

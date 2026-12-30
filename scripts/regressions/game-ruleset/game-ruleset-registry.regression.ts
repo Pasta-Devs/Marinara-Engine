@@ -409,6 +409,24 @@ try {
     }
   }
 
+  // ── However many versions are stored, reading them again parses none of them anew ──
+  {
+    const versions = Array.from({ length: 40 }, (_, at) => ({
+      rulesetId: "local/many-versions",
+      version: at + 1,
+      sourceKind: "local" as const,
+      sourceUrl: null,
+      definition: JSON.stringify({ ...example(), id: "many-versions", version: at + 1 }),
+    }));
+    const read = () => buildRulesetRegistry([], () => {}, versions).get("local/many-versions");
+    const first = read();
+    assert.ok(first, "the newest stored version is in the registry");
+    assert.equal(first.versions?.size, 40);
+    const second = read();
+    for (const [version, definition] of first.versions ?? [])
+      assert.equal(second?.versions?.get(version), definition, `version ${version} was parsed again`);
+  }
+
   console.info("game ruleset registry regressions passed.");
 } finally {
   await store.remove();

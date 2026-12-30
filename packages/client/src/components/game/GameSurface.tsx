@@ -164,6 +164,7 @@ import {
   useUpdateChat,
   useUpdateChatMetadata,
   useUpdateMessage,
+  getShownCachedMessages,
 } from "../../hooks/use-chats";
 import { useConnections } from "../../hooks/use-connections";
 import { useAgentConfigs } from "../../hooks/use-agents";
@@ -337,7 +338,7 @@ import { GameProgressClocks } from "./GameProgressClocks";
 import { GamePartyBar } from "./GamePartyBar";
 import { GameCharacterSheet } from "@/components/game/GameCharacterSheet";
 import type { GameCharacterSheetGameCard, GameCharacterSheetRuleset } from "@/components/game/GameCharacterSheet";
-import { GameRulesetPartySheet, describeRefusedSheetCommands } from "./GameRulesetSheet";
+import { GameRulesetPartySheet, describeRefusedSheetCommands, describeSheetWounds } from "./GameRulesetSheet";
 import { useGameRuleset } from "../../hooks/use-game-ruleset";
 import { useRulesetItemBook } from "../../hooks/use-ruleset-item-book";
 import { createEmptyGameState, flushGameStatePatch, useGameStatePatcher } from "../../hooks/use-game-state-patcher";
@@ -2759,14 +2760,29 @@ function GameSurfaceComponent({
   useEffect(() => {
     if (!currentRead()) return;
     const existing = useGameStateStore.getState().current;
-    if (roomRevision === undefined && existing?.chatId === activeChatId) return;
+    // The one made from the clock and weather of the chat (below) has no id, and no sheets, place or items either.
+    if (roomRevision === undefined && existing?.chatId === activeChatId && existing.id) return;
     const controller = new AbortController();
+    // What the store holds once the effects below have made one from the chat's clock and weather.
+    let before = existing;
+    queueMicrotask(() => (before = useGameStateStore.getState().current));
     api
       .get<import("@marinara-engine/shared").GameState | null>(`/chats/${activeChatId}/game-state`, {
         signal: controller.signal,
       })
       .then((gs) => {
-        if (gs && !controller.signal.aborted && currentRead()) useGameStateStore.getState().setGameState(gs);
+        if (!gs || controller.signal.aborted || !currentRead()) return;
+        const now = useGameStateStore.getState().current;
+        if (roomRevision !== undefined || now?.chatId !== activeChatId) {
+          useGameStateStore.getState().setGameState(gs);
+          return;
+        }
+        // What a rest, a reply or the player's own change of the time wrote while this was under way is newer than what
+        // it read.
+        if (now.id) return;
+        const was: Partial<typeof now> = before?.chatId === activeChatId ? before : now;
+        const changed = Object.entries(now).filter(([field, value]) => value !== was[field as keyof typeof now]);
+        useGameStateStore.getState().setGameState({ ...gs, ...Object.fromEntries(changed) });
       })
       .catch(() => {
         // Aborted or offline: keep the state the store already holds.
@@ -4380,6 +4396,8 @@ function GameSurfaceComponent({
   // Keep latest assistant message in a ref so the Zustand subscription can read it
   const latestAssistantMsgRef = useRef(latestAssistantMsg);
   latestAssistantMsgRef.current = latestAssistantMsg;
+  /** The player's last turn has no reply yet: the Game Master failed, or the page was reloaded before one came. */
+  const lastTurnUnanswered = messages.findLast(isVisibleGameMessage)?.role === "user";
 
   // Derived per-render: completion is only "done" for the *current* assistant message.
   // A stale completion ID from the previous turn falls through to false because
@@ -5673,6 +5691,12 @@ function GameSurfaceComponent({
     // happened, so the player is told once per turn what did not take effect.
     const refusedSheetCommands = describeRefusedSheetCommands(msg.content, localizeUi);
     if (refusedSheetCommands) toast.warning(refusedSheetCommands);
+    // One message for all of them, dismissed on time even with a pointer resting on it.
+    const wounds = describeSheetWounds(msg.content, localizeUi).slice(0, 6);
+    if (wounds.length) {
+      const shown = toast.info(wounds.join("\n"), { duration: 9000, className: "whitespace-pre-line" });
+      window.setTimeout(() => toast.dismiss(shown), 10_000);
+    }
 
     // NPC reputation actions from inline [reputation:] tags
     if (!hostedRoom && tags.reputationActions.length > 0) {
@@ -7270,6 +7294,39 @@ function GameSurfaceComponent({
   );
   useProvideChatGalleryActions(activeChatId, galleryActions);
 
+  /**
+   * Goes on from the player's unanswered turn. The page can lose sight of a reply that the server still writes or has
+   * saved by now: asking for another one played a round of the fight that nobody asked for.
+   */
+  const continueUnansweredTurn = useCallback(async () => {
+    const chatId = activeChatId;
+    const status = await api
+      .get<{ active: boolean }>(`/generate/status/${encodeURIComponent(chatId)}`)
+      .catch(() => null);
+    // (a server that cannot be asked may still be writing it, so nothing new is asked for)
+    if (!status || status.active) {
+      toast.info(localizeUi("generation.stillFinishing"));
+      return;
+    }
+    const read = await queryClient
+      .refetchQueries({ queryKey: chatKeys.messages(chatId) }, { throwOnError: true })
+      .then(() => true)
+      .catch(() => false);
+    if (activeChatIdRef.current !== chatId) return;
+    if (!read) {
+      toast.info(localizeUi("generation.stillFinishing"));
+      return;
+    }
+    const newest = getShownCachedMessages(queryClient, chatId)
+      .filter(isVisibleGameMessage)
+      .reduce<Message | null>((last, one) => (last && last.createdAt > one.createdAt ? last : one), null);
+    setGenerationFailed(false);
+    if (newest && newest.role !== "user") return;
+    generate({ chatId, connectionId: null });
+  }, [activeChatId, generate, localizeUi, queryClient]);
+
+  /** The reply that was being written again when the Game Master failed. */
+  const rewritingMsgRef = useRef<string | null>(null);
   const retryGeneration = useCallback(() => {
     // A turn that failed before the server saved it is back in the input (an interrupted or refused send): Retry sends
     // it again rather than asking the Game Master to go on without it. The failure banner clears once streaming starts.
@@ -7277,9 +7334,25 @@ function GameSurfaceComponent({
       setGameInputSendToken((token) => token + 1);
       return;
     }
+    // A reply that failed to be written again is still there: trying once more writes it again. A second reply was put
+    // after it, and everything in the turn was applied twice.
+    const rewriting = lastTurnUnanswered ? null : rewritingMsgRef.current;
+    if (rewriting && rewriting === latestAssistantMsgRef.current?.id) {
+      setGenerationFailed(false);
+      generate({ chatId: activeChatId, connectionId: null, regenerateMessageId: rewriting })
+        .then((received) => {
+          if (received) rewritingMsgRef.current = null;
+        })
+        .catch(() => undefined);
+      return;
+    }
+    if (lastTurnUnanswered) {
+      void continueUnansweredTurn();
+      return;
+    }
     setGenerationFailed(false);
     generate({ chatId: activeChatId, connectionId: null });
-  }, [activeChatId, generate, unsentTurnChatId]);
+  }, [activeChatId, continueUnansweredTurn, generate, lastTurnUnanswered, unsentTurnChatId]);
 
   // The input no longer holds a turn it can send (cleared, or disabled): Retry asks the Game Master to go on instead.
   const retryWithoutUnsentTurn = useCallback(() => {
@@ -7305,6 +7378,12 @@ function GameSurfaceComponent({
   const handleRetryTurn = useCallback(async () => {
     const msg = latestAssistantMsgRef.current;
     if (!msg?.id || isStreaming) return;
+    // The turn to retry is the unanswered one. The reply before it was written again to the later turn's words, and what
+    // it had done was undone.
+    if (lastTurnUnanswered) {
+      retryGeneration();
+      return;
+    }
 
     setGenerationFailed(false);
     setSceneAnalysisFailed(false);
@@ -7339,6 +7418,7 @@ function GameSurfaceComponent({
     setSceneReadyTick((tick) => tick + 1);
     lastProcessedMsgRef.current = null;
 
+    rewritingMsgRef.current = msg.id;
     try {
       const receivedContent = await generate({
         chatId: activeChatId,
@@ -7346,12 +7426,13 @@ function GameSurfaceComponent({
         regenerateMessageId: msg.id,
       });
       if (receivedContent) {
+        rewritingMsgRef.current = null;
         toast.success(localizeUi("ui.game.gamesurfacecomponent.turnRegenerated"), { duration: 1800 });
       }
     } catch {
       /* generate handles its own error toast */
     }
-  }, [activeChatId, generate, isStreaming, localizeUi]);
+  }, [activeChatId, generate, isStreaming, lastTurnUnanswered, localizeUi, retryGeneration]);
 
   const handleRetryYoutubeMusic = useCallback(async () => {
     if (!activeChatId || !useJsonMusicDjGameMusic || isStreaming || sceneAnalysis.isPending) return;
