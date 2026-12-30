@@ -5,7 +5,7 @@ import { showsClaudeSignIn, type APIProvider, type ProviderDefinition } from "@m
 import { useClaudeCodeStatus } from "../../../hooks/use-connections";
 import { cn } from "../../../lib/utils";
 import { SECTION_HEADING_CLASS } from "../../connections/ConnectionBalance";
-import { CheckIcon, CheckLine, checkBorderClass, type FieldCheck } from "../../connections/AccessCheck";
+import { CheckIcon, CheckLine, type FieldCheck } from "../../connections/AccessCheck";
 import { ClaudeCodeNotice } from "../../connections/ClaudeCodeNotice";
 import {
   type MediaBackend,
@@ -18,9 +18,9 @@ import {
   hostedServiceOf,
   hostOf,
   isSelfHosted,
-  inputClass,
   labelClass,
 } from "./shared";
+import { Input } from "../../ui/Input";
 
 export interface AccessStepProps {
   provider: APIProvider | null;
@@ -87,7 +87,7 @@ export function AccessStep(props: AccessStepProps) {
         {t("connections.add.endpoint")}
       </label>
       <span className="relative">
-        <input
+        <Input
           id="add-connection-endpoint"
           value={props.baseUrl}
           onChange={(event) => {
@@ -97,7 +97,8 @@ export function AccessStep(props: AccessStepProps) {
           placeholder={props.selectedMedia?.defaultBaseUrl ?? props.def?.defaultBaseUrl}
           inputMode="url"
           aria-describedby="add-connection-endpoint-check"
-          className={cn(inputClass, "font-mono pr-10", checkBorderClass(props.check.address.state))}
+          aria-invalid={props.check.address.state === "bad"}
+          className="w-full pr-10 max-md:min-h-11"
         />
         <CheckIcon state={props.check.address.state} />
       </span>
@@ -117,7 +118,7 @@ export function AccessStep(props: AccessStepProps) {
       </label>
       <div className="flex gap-1.5">
         <div className="relative min-w-0 flex-1">
-          <input
+          <Input
             id="add-connection-key"
             ref={optional ? undefined : props.keyRef}
             type={props.showKey ? "text" : "password"}
@@ -134,7 +135,8 @@ export function AccessStep(props: AccessStepProps) {
               "add-connection-key-check",
             )}
             placeholder={keyName && !optional ? t("connections.add.keyPlaceholder", { name: keyName }) : undefined}
-            className={cn(inputClass, "font-mono pr-10", checkBorderClass(props.check.key.state))}
+            aria-invalid={props.check.key.state === "bad"}
+            className="w-full pr-10 max-md:min-h-11"
           />
           <CheckIcon state={props.check.key.state} />
         </div>
@@ -194,7 +196,7 @@ export function AccessStep(props: AccessStepProps) {
                 {t("connections.add.serverAddress")}
               </label>
               <div className="relative">
-                <input
+                <Input
                   id="add-connection-url"
                   ref={props.keyRef}
                   value={props.baseUrl}
@@ -207,7 +209,8 @@ export function AccessStep(props: AccessStepProps) {
                   spellCheck={false}
                   autoCapitalize="off"
                   aria-describedby={cn(props.tested && "add-connection-result", "add-connection-url-check")}
-                  className={cn(inputClass, "font-mono pr-10", checkBorderClass(props.check.address.state))}
+                  aria-invalid={props.check.address.state === "bad"}
+                  className="w-full pr-10 max-md:min-h-11"
                 />
                 <CheckIcon state={props.check.address.state} />
               </div>
@@ -301,28 +304,28 @@ export function AccessStep(props: AccessStepProps) {
                     <span className="text-xs text-[var(--muted-foreground)]">
                       {t("connections.add.maxRequestsPerMinute")}
                     </span>
-                    <input
+                    <Input
                       type="number"
                       min={1}
                       max={600}
                       value={props.maxRpm}
                       placeholder={t("connections.accounts.editor.noLimit")}
                       onChange={(event) => props.setMaxRpm(event.target.value)}
-                      className={inputClass}
+                      className="w-full max-md:min-h-11"
                     />
                   </label>
                   <label className="flex flex-col gap-1">
                     <span className="text-xs text-[var(--muted-foreground)]">
                       {t("connections.add.maxParallelJobs")}
                     </span>
-                    <input
+                    <Input
                       type="number"
                       min={1}
                       max={16}
                       value={props.maxJobs}
                       placeholder={t("connections.accounts.editor.noLimit")}
                       onChange={(event) => props.setMaxJobs(event.target.value)}
-                      className={inputClass}
+                      className="w-full max-md:min-h-11"
                     />
                   </label>
                 </div>

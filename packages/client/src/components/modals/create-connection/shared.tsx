@@ -372,7 +372,6 @@ export const jobSourceOf = (row: ConnectionRowLite) =>
 
 export type TestResult = { success: boolean; message?: string; errorCode?: ConnectionTestErrorCode | null };
 
-export const inputClass = "mari-chrome-field h-11 w-full px-3 text-xs md:h-9";
 export const labelClass = "text-xs font-medium text-[var(--muted-foreground)]";
 export const PRIMARY_CLASS = "mari-chrome-control mari-chrome-control--primary px-4 text-sm";
 export const SECONDARY_CLASS = "mari-chrome-control px-4 text-sm";

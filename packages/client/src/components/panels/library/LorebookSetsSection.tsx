@@ -173,6 +173,7 @@ function LorebookSetEditor({ set }: { set: LibraryFolder }) {
       <label className="block space-y-1">
         <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">{t("lorebook.sets.name")}</span>
         <Input
+          compact
           value={name}
           maxLength={200}
           onChange={(event) => {
@@ -183,7 +184,7 @@ function LorebookSetEditor({ set }: { set: LibraryFolder }) {
           onKeyDown={(event) => {
             if (event.key === "Enter") event.currentTarget.blur();
           }}
-          className="h-9 w-full min-w-0 rounded-lg px-3 text-base md:text-xs"
+          className="w-full min-w-0 max-md:min-h-10"
         />
       </label>
       <LorebookListField
@@ -193,7 +194,7 @@ function LorebookSetEditor({ set }: { set: LibraryFolder }) {
         onToggle={(id) => (itemIds.includes(id) ? saveItems([], [id]) : saveItems([id]))}
         onAdd={(ids) => saveItems(ids)}
         ariaLabel={t("lorebook.sets.lorebooks", { name: set.name })}
-        triggerClassName="mari-chrome-field min-h-10 w-full min-w-0 rounded-lg px-3 py-2 text-base md:text-xs"
+        triggerClassName="mari-chrome-field mari-chrome-field--compact w-full min-w-0 max-md:min-h-10"
       />
     </div>
   );

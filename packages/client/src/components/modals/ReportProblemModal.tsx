@@ -54,8 +54,6 @@ const FAILURES: Record<ReportFailure, string> = {
 
 const LABEL_CLASS = "block text-xs font-semibold text-[var(--foreground)] max-sm:text-sm";
 const HINT_CLASS = "text-xs leading-relaxed text-[var(--muted-foreground)] max-sm:text-sm";
-const FIELD_CLASS = "w-full px-3 py-2 text-sm max-sm:text-base";
-
 type Field = keyof typeof REPORT_LIMITS;
 const fieldId = (name: Field) => `report-problem-${name}`;
 /** Kept outside the form, so React calls it only as the element comes. */
@@ -179,12 +177,7 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
         )}
         {rows ? (
           <>
-            <Textarea
-              {...shared}
-              aria-required={name === "text"}
-              rows={rows}
-              className={cn(FIELD_CLASS, "block resize-y leading-relaxed")}
-            />
+            <Textarea {...shared} aria-required={name === "text"} rows={rows} className="block w-full resize-y" />
             <p className="text-end text-xs text-[var(--muted-foreground)]">
               {t("reportProblem.count", {
                 used: formatNumber(count),
@@ -194,7 +187,7 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
           </>
         ) : (
           // The browser counts an emoji as two here, so what fits always fits.
-          <Input {...shared} autoComplete="off" maxLength={REPORT_LIMITS[name]} className={FIELD_CLASS} />
+          <Input {...shared} autoComplete="off" maxLength={REPORT_LIMITS[name]} className="w-full" />
         )}
         <p
           id={`${id}-problem`}

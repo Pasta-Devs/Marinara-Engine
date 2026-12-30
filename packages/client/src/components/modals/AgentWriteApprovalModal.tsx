@@ -13,6 +13,7 @@ import { useGenerate } from "../../hooks/use-generate";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { characterDataSchema } from "@marinara-engine/shared";
 import { Spinner } from "../ui/Spinner";
+import { Textarea } from "../ui/Input";
 
 interface Props {
   open: boolean;
@@ -229,11 +230,11 @@ export function AgentWriteApprovalModal({ open, onClose }: Props) {
           <span className="text-[0.625rem] font-semibold uppercase text-[var(--muted-foreground)]">
             {localizeUi("ui.modals.agentwriteapprovalmodal.proposedText")}
           </span>
-          <textarea
+          <Textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             placeholder={placeholder}
-            className="min-h-[18rem] w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs leading-relaxed text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/55 focus:border-[var(--ring)] focus:ring-1 focus:ring-[var(--ring)]"
+            className="min-h-[18rem] w-full resize-y"
           />
         </label>
 

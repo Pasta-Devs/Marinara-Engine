@@ -146,6 +146,7 @@ export function PausableLibraryFolder({
       <div className="flex items-center gap-1.5 px-2 py-1">
         {editing ? (
           <Input
+            compact
             autoFocus
             onFocus={(event) => event.currentTarget.select()}
             aria-label={localizeUi("ui.panels.backgroundpicker.renameFolder")}
@@ -158,7 +159,7 @@ export function PausableLibraryFolder({
               if (name && name !== folder.name) updateFolder.mutate({ id: folder.id, name }, { onError });
             }}
             onKeyDown={(event) => handleFolderRenameInputKeyDown(event, () => setEditingFolder(null))}
-            className="min-w-0 flex-1 px-2 py-1 text-xs"
+            className="min-w-0 flex-1"
           />
         ) : (
           <button

@@ -17,11 +17,9 @@ import {
   type UiStyleTargetId,
 } from "../../../lib/ui-style-overrides";
 import { SettingsButton } from "./SettingControls";
+import { Input } from "../../ui/Input";
 import { Select } from "../../ui/Select";
 import { IconButton } from "../../ui/Button";
-
-const SELECT_CLASS =
-  "min-w-[8rem] flex-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1.5 text-[0.6875rem] text-[var(--foreground)] outline-none transition-shadow focus:ring-1 focus:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-65";
 
 const PREVIEW_SWATCHES = 4;
 const HINT_CLASS = "text-[0.625rem] text-[var(--muted-foreground)]";
@@ -54,7 +52,7 @@ export function UiStylePartSelect({
       disabled={disabled}
       label={t("settings.appearance.uiStyles.region")}
       placeholder={t("settings.appearance.uiStyles.noneSelected")}
-      className={cn(SELECT_CLASS, className)}
+      className={cn("mari-chrome-field mari-chrome-field--compact min-w-[8rem] flex-1", className)}
     />
   );
 }
@@ -239,7 +237,8 @@ export function UiStyleSettings() {
           )}
           {naming !== null && (
             <form onSubmit={handleSavePreset} className="flex items-center gap-1.5">
-              <input
+              <Input
+                compact
                 autoFocus
                 value={naming}
                 maxLength={UI_STYLE_PRESET_LIMITS.nameLength}
@@ -251,7 +250,7 @@ export function UiStyleSettings() {
                   event.stopPropagation();
                   setNaming(null);
                 }}
-                className={cn(SELECT_CLASS, "min-w-0")}
+                className="min-w-0 flex-1"
               />
               <SettingsButton type="submit" disabled={!naming.trim()} variant="primary">
                 {t("settings.appearance.uiStyles.save")}

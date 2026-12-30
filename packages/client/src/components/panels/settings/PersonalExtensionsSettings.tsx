@@ -79,6 +79,7 @@ import {
 } from "./SettingControls";
 import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
+import { Input, Textarea } from "../../ui/Input";
 import { Select } from "../../ui/Select";
 import { IconButton } from "../../ui/Button";
 import { translate } from "../../../localization/i18n";
@@ -225,7 +226,7 @@ export function ExtensionRevisionHistorySettings({ anchorId }: { anchorId?: stri
           disabled={!data || update.isPending}
           onChange={(value) => void changeLimit(Number(value))}
           label={t("settings.extensions.revisionHistory.limit")}
-          className="rounded-lg bg-[var(--secondary)] px-3 py-2 ring-1 ring-[var(--border)] disabled:opacity-50"
+          className="mari-chrome-field mari-chrome-field--compact"
         />
       </div>
       {error && (
@@ -779,21 +780,23 @@ function ExtensionSettings({
         <div className="grid gap-2">
           <label className="flex flex-col gap-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.panels.imagestyleprofileseditor.name")}
-            <input
+            <Input
+              compact
               value={draft.name}
               readOnly={!isExternal}
               onChange={(event) => setDraft((value) => ({ ...value, name: event.target.value }))}
-              className="min-h-10 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 text-xs text-[var(--foreground)] outline-none focus:border-[var(--primary)]/60"
+              className="pointer-coarse:min-h-11"
             />
           </label>
           <label className="flex flex-col gap-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.panels.extensionsettings.version")}
-            <input
+            <Input
+              compact
               value={draft.version ?? ""}
               readOnly={!isExternal}
               onChange={(event) => setDraft((value) => ({ ...value, version: event.target.value || null }))}
               placeholder="1.0.0"
-              className="min-h-10 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 text-xs text-[var(--foreground)] outline-none focus:border-[var(--primary)]/60"
+              className="pointer-coarse:min-h-11"
             />
           </label>
           <div className="flex flex-col gap-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
@@ -813,19 +816,20 @@ function ExtensionSettings({
                 }))
               }
               label={localizeUi("ui.panels.extensionsettings.runtime")}
-              className="min-h-10 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 text-xs text-[var(--foreground)] outline-none focus:border-[var(--primary)]/60"
+              className="mari-chrome-field mari-chrome-field--compact pointer-coarse:min-h-11"
             />
           </div>
         </div>
 
         <label className="flex flex-col gap-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
           {localizeUi("chat.settings.inlineEditor.fields.description")}
-          <textarea
+          <Textarea
+            compact
             value={draft.description}
             readOnly={!isExternal}
             onChange={(event) => setDraft((value) => ({ ...value, description: event.target.value }))}
             rows={2}
-            className="resize-y rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs leading-relaxed text-[var(--foreground)] outline-none focus:border-[var(--primary)]/60"
+            className="resize-y"
           />
         </label>
 
@@ -912,37 +916,40 @@ function ExtensionSettings({
               {fullPageAccess
                 ? t("settings.personalExtensions.fullPageCssLabel")
                 : localizeUi("ui.panels.extensionsettings.cssSanitizedBeforeUse")}
-              <textarea
+              <Textarea
+                compact
                 value={draft.css ?? ""}
                 readOnly={!isExternal}
                 onChange={(event) => setDraft((value) => ({ ...value, css: event.target.value }))}
                 spellCheck={false}
                 placeholder={localizeUi("ui.panels.extensionsettings.optionalExtensionCss")}
-                className="min-h-72 resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 font-mono text-[0.6875rem] leading-relaxed text-[var(--foreground)] outline-none focus:border-[var(--primary)]/60"
+                className="min-h-72 resize-y font-mono"
               />
             </label>
             <label className="flex min-w-0 flex-col gap-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
               {localizeUi("ui.panels.extensionsettings.browserJavascript")}
-              <textarea
+              <Textarea
+                compact
                 value={draft.js ?? ""}
                 readOnly={!isExternal}
                 onChange={(event) => setDraft((value) => ({ ...value, js: event.target.value }))}
                 spellCheck={false}
                 placeholder={localizeUi("ui.panels.extensionsettings.optionalBrowserJavascript")}
-                className="min-h-72 resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 font-mono text-[0.6875rem] leading-relaxed text-[var(--foreground)] outline-none focus:border-[var(--primary)]/60"
+                className="min-h-72 resize-y font-mono"
               />
             </label>
           </div>
         ) : (
           <label className="flex min-w-0 flex-col gap-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.panels.extensionsettings.serverJavascript")}
-            <textarea
+            <Textarea
+              compact
               value={draft.serverJs ?? ""}
               readOnly={!isExternal}
               onChange={(event) => setDraft((value) => ({ ...value, serverJs: event.target.value }))}
               spellCheck={false}
               placeholder={localizeUi("ui.panels.extensionsettings.trustedServerJavascript")}
-              className="min-h-96 resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 font-mono text-[0.6875rem] leading-relaxed text-[var(--foreground)] outline-none focus:border-[var(--primary)]/60"
+              className="min-h-96 resize-y font-mono"
             />
           </label>
         )}

@@ -281,7 +281,7 @@ import { LocalModelUnavailable } from "../connections/LocalModelUnavailable";
 import { Spinner } from "@/components/ui/Spinner";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { REDUCED_MOTION_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
-import { Input } from "../ui/Input";
+import { Input, Textarea } from "../ui/Input";
 import { Button, IconButton } from "../ui/Button";
 import {
   accessKeys,
@@ -794,7 +794,7 @@ function ImageDimensionRow({
           max={4096}
           commitOnValidChange
           onCommit={(nextWidth) => onCommit(nextWidth, height)}
-          className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
+          className="mari-chrome-field mari-chrome-field--compact min-w-0"
         />
         <span className="text-[0.625rem] text-[var(--muted-foreground)]">
           {localizeUi("ui.panels.imagedimensionrow.x")}
@@ -806,7 +806,7 @@ function ImageDimensionRow({
           max={4096}
           commitOnValidChange
           onCommit={(nextHeight) => onCommit(width, nextHeight)}
-          className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
+          className="mari-chrome-field mari-chrome-field--compact min-w-0"
         />
       </div>
     </div>
@@ -1391,7 +1391,8 @@ export function SettingsPanel() {
             aria-label={t("settings.navigation.searchAll")}
             aria-controls={searching ? "settings-search-results" : undefined}
             placeholder={t("settings.navigation.searchAll")}
-            className="h-10 w-full rounded-lg pl-9 pr-9 text-xs"
+            compact
+            className="h-10 w-full pl-9 pr-9"
           />
           {settingsSearch && (
             <Button
@@ -1780,11 +1781,12 @@ function CustomQuickRepliesManager() {
                   icon={entry.icon}
                   onSelect={(icon) => updateCustomQuickReply(entry.id, { icon })}
                 />
-                <input
+                <Input
+                  compact
                   value={entry.label}
                   onChange={(event) => updateCustomQuickReply(entry.id, { label: event.target.value })}
                   placeholder={localize("Button label")}
-                  className="min-w-0 flex-1 rounded bg-[var(--secondary)]/60 px-2 py-1 text-xs outline-none ring-1 ring-transparent focus:ring-[var(--primary)]/40"
+                  className="min-w-0 flex-1"
                 />
                 <IconButton
                   onClick={() => removeCustomQuickReply(entry.id)}
@@ -1795,12 +1797,13 @@ function CustomQuickRepliesManager() {
                   <Trash2 size="0.75rem" aria-hidden="true" />
                 </IconButton>
               </div>
-              <textarea
+              <Textarea
+                compact
                 value={entry.content}
                 onChange={(event) => updateCustomQuickReply(entry.id, { content: event.target.value })}
                 placeholder={localize("Message, macro, or /slash command to send")}
                 rows={2}
-                className="min-w-0 max-w-full resize-y rounded bg-[var(--secondary)]/60 px-2 py-1 text-xs outline-none ring-1 ring-transparent focus:ring-[var(--primary)]/40"
+                className="min-w-0 max-w-full resize-y"
               />
             </div>
           ))}
@@ -2134,7 +2137,7 @@ function GeneralSettings() {
             ]}
             onChange={setNotificationPosition}
             label={localizeUi("settings.notifications.position.label")}
-            className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 ring-1 ring-[var(--border)]"
+            className="mari-chrome-field mari-chrome-field--compact w-full"
           />
         </div>
         <ToggleSetting
@@ -2216,7 +2219,7 @@ function GeneralSettings() {
               min={0}
               max={500}
               onCommit={(nextValue) => setMessagesPerPage(Math.max(0, Math.min(500, nextValue)))}
-              className="w-16 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
+              className="mari-chrome-field mari-chrome-field--compact w-16"
             />
           </label>
         </div>
@@ -2669,7 +2672,7 @@ function VideoGenerationSettings() {
                 min={VIDEO_SCENE_DURATION_MIN}
                 max={VIDEO_SCENE_DURATION_MAX}
                 onCommit={handleSceneDurationChange}
-                className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
+                className="mari-chrome-field mari-chrome-field--compact min-w-0"
                 ariaLabel={localizeUi("ui.panels.videogenerationsettings.sceneVideoLengthLabel")}
               />
               <span className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -2706,7 +2709,7 @@ function VideoGenerationSettings() {
                         min={VIDEO_CALL_CLIP_DURATION_MIN}
                         max={VIDEO_CALL_CLIP_DURATION_MAX}
                         onCommit={(duration) => handleCallClipDurationChange(kind, duration)}
-                        className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 text-xs"
+                        className="mari-chrome-field mari-chrome-field--compact min-w-0"
                         ariaLabel={localizeUi("ui.panels.videogenerationsettings.clipLengthInSeconds", {
                           clip: localizeUi(CONVERSATION_CALL_VIDEO_CLIP_LABELS[kind]),
                         })}
@@ -2733,7 +2736,7 @@ function VideoGenerationSettings() {
                     min={VIDEO_CALL_CLIP_DURATION_MIN}
                     max={VIDEO_CALL_CLIP_DURATION_MAX}
                     onCommit={handleCustomClipDurationChange}
-                    className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 text-xs"
+                    className="mari-chrome-field mari-chrome-field--compact min-w-0"
                     ariaLabel={localizeUi("ui.panels.videogenerationsettings.customClipLengthInSeconds")}
                   />
                   <span className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -2780,7 +2783,7 @@ function VideoGenerationSettings() {
                   min={VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN}
                   max={VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX}
                   onCommit={handleAnimatedExpressionDurationChange}
-                  className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
+                  className="mari-chrome-field mari-chrome-field--compact min-w-0"
                   ariaLabel={localizeUi("ui.panels.videogenerationsettings.animatedExpressionLengthInSeconds")}
                 />
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -2812,7 +2815,7 @@ function VideoGenerationSettings() {
                 min={VIDEO_PER_REPLY_MIN}
                 max={VIDEO_PER_REPLY_MAX}
                 onCommit={handleVideosPerReplyChange}
-                className="w-16 min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
+                className="mari-chrome-field mari-chrome-field--compact w-16 min-w-0"
                 ariaLabel={localizeUi("ui.panels.videogenerationsettings.videosPerReply")}
               />
             </div>
@@ -2982,7 +2985,7 @@ function GameAssetsSettings() {
               onChange={handleAssetCategoryChange}
               label={localizeUi("ui.panels.gameassetssettings.type")}
               aria-describedby={formatsId}
-              className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
+              className="mari-chrome-field mari-chrome-field--compact w-full pointer-coarse:min-h-9"
             />
             <p id={formatsId} className="text-[0.625rem] text-[var(--muted-foreground)]">
               {localizeUi(assetCategoryMeta.formatsKey)}
@@ -2992,13 +2995,14 @@ function GameAssetsSettings() {
             <label htmlFor={folderId} className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
               {localizeUi("ui.panels.gameassetssettings.folder")}
             </label>
-            <input
+            <Input
+              compact
               id={folderId}
               aria-describedby={assetCategory === "music" ? folderId + "-hint" : undefined}
               value={assetSubcategory}
               onChange={(e) => setAssetSubcategory(e.target.value)}
               placeholder={assetCategoryMeta.defaultFolder}
-              className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
+              className="w-full pointer-coarse:min-h-9"
             />
             {assetCategory === "music" && (
               <p id={folderId + "-hint"} className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -3615,7 +3619,7 @@ function AppearanceSettings() {
               ]}
               onChange={setTheme}
               label={localizeUi("ui.panels.appearancesettings.colorScheme")}
-              className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
+              className="mari-chrome-field mari-chrome-field--compact"
             />
           </div>
 
@@ -3817,7 +3821,7 @@ function AppearanceSettings() {
                   onChange={setChatWidgetFont}
                   onOpen={refetchCustomFonts}
                   label={localizeUi("settings.controls.chatWidgetFont.label")}
-                  className="min-w-0 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
+                  className="mari-chrome-field mari-chrome-field--compact min-w-0"
                 />
               </div>
               <div
@@ -3837,7 +3841,7 @@ function AppearanceSettings() {
                   ]}
                   onChange={setChatWidgetShape}
                   label={localizeUi("settings.controls.chatWidgetShape.label")}
-                  className="min-w-0 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
+                  className="mari-chrome-field mari-chrome-field--compact min-w-0"
                 />
               </div>
             </div>
@@ -3855,7 +3859,7 @@ function AppearanceSettings() {
                   max={96}
                   onCommit={setChatWidgetButtonSize}
                   placeholder={localizeUi("settings.controls.chatWidgetButtonSize.default")}
-                  className="min-w-0 flex-1 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent focus:ring-[var(--primary)]"
+                  className="mari-chrome-field mari-chrome-field--compact min-w-0 flex-1"
                 />
                 <IconButton
                   onClick={() => setChatWidgetButtonSize(null)}
@@ -3961,7 +3965,7 @@ function AppearanceSettings() {
               // Also finds a file copied into the fonts folder since.
               onOpen={refetchCustomFonts}
               label={localizeUi("ui.panels.appearancesettings.font")}
-              className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
+              className="mari-chrome-field mari-chrome-field--compact"
             />
             {!RUNS_ON_PHONE && (
               <SettingsButton onClick={handleOpenFontsFolder} className="mt-1 self-start">
@@ -3988,7 +3992,8 @@ function AppearanceSettings() {
                 if (family && !googleFontMutation.isPending) googleFontMutation.mutate(family);
               }}
             >
-              <input
+              <Input
+                compact
                 type="text"
                 name="google-font-query"
                 aria-label={localizeUi("ui.panels.appearancesettings.googleFonts")}
@@ -3996,7 +4001,7 @@ function AppearanceSettings() {
                 value={googleFontName}
                 onChange={(e) => setGoogleFontName(e.target.value)}
                 placeholder={localizeUi("settings.placeholders.fontFamily")}
-                className="flex-1 rounded-lg bg-[var(--secondary)] px-3 py-1.5 text-xs outline-none ring-1 ring-transparent transition-shadow placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)] autofill:inset-shadow-[0_0_0_1000px_var(--secondary)] autofill:caret-[var(--foreground)] autofill:[-webkit-text-fill-color:var(--foreground)]"
+                className="min-w-0 flex-1 autofill:inset-shadow-[0_0_0_1000px_var(--background)] autofill:caret-[var(--foreground)] autofill:[-webkit-text-fill-color:var(--foreground)]"
               />
               <SettingsButton type="submit" disabled={!googleFontName.trim() || googleFontMutation.isPending}>
                 {googleFontMutation.isPending ? <Spinner size="sm" /> : <Download size="0.75rem" />}
@@ -4035,7 +4040,7 @@ function AppearanceSettings() {
               ]}
               onChange={(value) => setFontSize(Number(value) as Parameters<typeof setFontSize>[0])}
               label={localizeUi("ui.panels.appearancesettings.displaySize")}
-              className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
+              className="mari-chrome-field mari-chrome-field--compact"
             />
           </div>
 
@@ -4265,7 +4270,7 @@ function AppearanceSettings() {
                 options={CHAT_LIST_BACKGROUND_OPTIONS.map((opt) => ({ value: opt.id, label: localizeUi(opt.label) }))}
                 onChange={setChatListBackgrounds}
                 label={localizeUi("ui.panels.appearancesettings.chatListBackgrounds")}
-                className="h-7 min-w-0 flex-1 scroll-mt-3 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 text-xs"
+                className="mari-chrome-field mari-chrome-field--compact min-w-0 flex-1 scroll-mt-3"
               />
             </div>
             <SearchableSettingTarget controlId="chat-background-picker">
@@ -5376,20 +5381,21 @@ function ThemesSettings() {
         </div>
 
         {/* Theme name */}
-        <input
+        <Input
+          compact
           type="text"
           value={themeName}
           onChange={(e) => setThemeName(e.target.value)}
           placeholder={localizeUi("settings.placeholders.themeName")}
-          className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50"
         />
 
         {/* CSS textarea */}
-        <textarea
+        <Textarea
+          compact
           value={themeCss}
           onChange={(e) => setThemeCss(e.target.value)}
           spellCheck={false}
-          className="min-h-[22.5rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--marinara-editor-control-bg)] p-3 font-mono text-[0.6875rem] leading-relaxed text-[var(--marinara-editor-text)] outline-none transition-colors focus:border-[var(--primary)]/50 placeholder:text-[var(--marinara-editor-muted)]"
+          className="min-h-[22.5rem] resize-y font-mono"
           placeholder={localizeUi("settings.placeholders.themeCss")}
         />
 
@@ -6914,7 +6920,7 @@ function BackupRestoreSettings() {
                   disabled={automaticBackupMutation.isPending}
                   onCommit={(retentionCount) => updateAutomaticBackup({ retentionCount })}
                   ariaLabel={localizeUi("ui.panels.advancedsettings.automaticBackupsKeptAriaLabel")}
-                  className="mari-chrome-field h-9 w-full px-2 text-right text-xs tabular-nums"
+                  className="mari-chrome-field mari-chrome-field--compact w-full text-right tabular-nums"
                 />
               </div>
               {(automaticBackupQuery.data.lastError ||
@@ -7597,7 +7603,8 @@ function AdvancedSettings() {
           {!RUNS_ON_PHONE && (
             <div className="flex min-w-0 flex-col gap-2">
               <AdminAccessHeading />
-              <input
+              <Input
+                compact
                 type="password"
                 aria-label={localizeUi("settings.sections.adminAccess.title")}
                 autoComplete="off"
@@ -7608,7 +7615,7 @@ function AdvancedSettings() {
                   setAdminSecret(e.target.value);
                 }}
                 placeholder={localizeUi("ui.panels.advancedsettings.adminSecret")}
-                className="w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)] autofill:inset-shadow-[0_0_0_1000px_var(--background)] autofill:caret-[var(--foreground)] autofill:[-webkit-text-fill-color:var(--foreground)]"
+                className="w-full min-w-0 autofill:inset-shadow-[0_0_0_1000px_var(--background)] autofill:caret-[var(--foreground)] autofill:[-webkit-text-fill-color:var(--foreground)]"
               />
               <SettingsPrimaryButton
                 onClick={() => saveAdminSecret.mutate(adminSecret)}
@@ -7656,7 +7663,7 @@ function AdvancedSettings() {
                     onChange={setUpdateChannel}
                     label={localizeUi("ui.panels.advancedsettings.releaseChannel")}
                     placeholder={localizeUi("settings.updates.channelPending")}
-                    className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs font-medium normal-case tracking-normal text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
+                    className="mari-chrome-field mari-chrome-field--compact w-full normal-case tracking-normal"
                   />
                 </div>
                 <SettingsPrimaryButton

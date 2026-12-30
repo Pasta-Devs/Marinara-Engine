@@ -134,8 +134,6 @@ type BackgroundPickerProps = {
 };
 
 const NO_OWNER_BACKGROUNDS: OwnerBackground[] = [];
-const CARD_TEXT_FIELD_CLASS =
-  "min-w-0 flex-1 rounded border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 text-[0.6875rem] max-sm:!text-base text-[var(--foreground)] outline-none focus:border-[var(--primary)]";
 
 /**
  * The rename input keeps its draft here rather than in the picker, so typing a name
@@ -168,7 +166,8 @@ function CardNameForm({
         onSubmit(value.trim());
       }}
     >
-      <input
+      <Input
+        compact
         type="text"
         value={value}
         maxLength={100}
@@ -180,7 +179,7 @@ function CardNameForm({
         }}
         aria-label={ariaLabel}
         placeholder={placeholder}
-        className={CARD_TEXT_FIELD_CLASS}
+        className="min-w-0 flex-1"
         autoFocus
       />
       <SettingsButton type="submit" disabled={pending}>
@@ -218,7 +217,8 @@ function CardTagInput({
 
   return (
     <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1">
-      <input
+      <Input
+        compact
         type="text"
         value={value}
         onChange={(event) => setValue(event.target.value)}
@@ -233,7 +233,7 @@ function CardTagInput({
           }
         }}
         placeholder={placeholder}
-        className="w-full min-w-0 rounded border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-[0.6875rem] max-sm:!text-base text-[var(--foreground)] outline-none focus:border-[var(--primary)]"
+        className="w-full min-w-0"
         data-background-tag-input
         autoFocus
         list={datalistId}
@@ -1492,11 +1492,12 @@ export function BackgroundPicker({
             <div className="relative min-w-0 flex-1">
               <Search size="0.8125rem" className="mari-chrome-field-icon absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
+                compact
                 type="text"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder={localizeUi("ui.panels.backgroundpicker.searchBackgrounds")}
-                className="h-10 w-full py-0 pl-8 pr-8 text-xs max-sm:text-base md:h-9"
+                className="h-10 w-full pl-8 pr-8 md:h-9"
               />
               {searchQuery.trim() && (
                 <Button
@@ -1535,7 +1536,7 @@ export function BackgroundPicker({
                   folderDrag.setActive(value === "custom");
                   if (value !== "custom") setSort(value);
                 }}
-                className="mari-chrome-field mari-chrome-sort-field mari-accent-animated h-10 py-0 pl-2.5 pr-7 text-[0.6875rem] max-sm:!text-[13px] max-md:!w-10 max-md:!px-0 max-md:!text-transparent [&>svg]:hidden md:h-9 disabled:opacity-50"
+                className="mari-chrome-field mari-chrome-field--compact mari-chrome-sort-field mari-accent-animated h-10 pr-5 max-md:!w-10 max-md:!px-0 max-md:!text-transparent [&>svg]:hidden md:h-9"
                 label={localizeUi("ui.panels.backgroundpicker.sortBackgrounds")}
               />
               <ArrowUpDown

@@ -463,7 +463,7 @@ export function TrackerCardColorSettings() {
               onChange={setSelectedTargetKey}
               disabled={saveState === "saving" || hasUnsavedChanges}
               label={localizeUi("ui.panels.imagestyleprofileseditor.editing")}
-              className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1.5 text-[0.6875rem] text-[var(--foreground)] outline-none transition-shadow focus:ring-1 focus:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-65"
+              className="mari-chrome-field mari-chrome-field--compact min-w-0"
             />
           </div>
 

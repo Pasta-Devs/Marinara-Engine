@@ -270,14 +270,6 @@ await runNamedCases([
     },
   },
   {
-    name: "a voice card field on Input draws SETTINGS_CHROME_FIELD_CLASS once",
-    run: () =>
-      same(
-        h(Input, { type: "password", className: `${settings.SETTINGS_CHROME_INPUT_CLASS} pl-8` }),
-        h("input", { type: "password", className: `${settings.SETTINGS_CHROME_FIELD_CLASS} pl-8` }),
-      ),
-  },
-  {
     name: "a password field keeps its type and every attribute",
     run: () =>
       same(

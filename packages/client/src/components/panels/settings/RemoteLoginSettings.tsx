@@ -14,8 +14,8 @@ import {
 import { ApiError } from "../../../lib/api-client";
 import { formatRelativeContact } from "../../../lib/relative-time";
 import type { AccessStatus } from "../../diagnostics/use-access-warning-banner";
+import { Input } from "../../ui/Input";
 import {
-  SETTINGS_FIELD_INPUT_CLASS,
   SETTINGS_FIELD_LABEL_CLASS,
   SETTINGS_HINT_CLASS,
   SettingsButton,
@@ -154,7 +154,8 @@ function LoginForm({
           )}
           <label className={SETTINGS_FIELD_LABEL_CLASS}>
             {t("settings.accessStatus.login.setupCode")}
-            <input
+            <Input
+              compact
               value={code}
               onChange={(event) => setCode(event.target.value)}
               autoComplete="one-time-code"
@@ -162,7 +163,7 @@ function LoginForm({
               spellCheck={false}
               placeholder={CODE_SHAPE}
               required
-              className={`${SETTINGS_FIELD_INPUT_CLASS} font-mono`}
+              className="w-full min-w-0"
             />
           </label>
         </>
@@ -171,14 +172,15 @@ function LoginForm({
         <>
           <label className={SETTINGS_FIELD_LABEL_CLASS}>
             {t("settings.accessStatus.login.currentPassword")}
-            <input
+            <Input
+              compact
               type="password"
               value={currentPassword}
               onChange={(event) => setCurrentPassword(event.target.value)}
               autoComplete="current-password"
               required
               aria-describedby="remote-login-current-hint"
-              className={SETTINGS_FIELD_INPUT_CLASS}
+              className="w-full min-w-0"
             />
           </label>
           <p id="remote-login-current-hint" className={SETTINGS_HINT_CLASS}>
@@ -188,7 +190,8 @@ function LoginForm({
       )}
       <label className={SETTINGS_FIELD_LABEL_CLASS}>
         {t("settings.accessStatus.login.user")}
-        <input
+        <Input
+          compact
           id={LOGIN_USER_INPUT_ID}
           value={user}
           onChange={(event) => setUser(event.target.value)}
@@ -197,12 +200,13 @@ function LoginForm({
           spellCheck={false}
           maxLength={128}
           required
-          className={SETTINGS_FIELD_INPUT_CLASS}
+          className="w-full min-w-0"
         />
       </label>
       <label className={SETTINGS_FIELD_LABEL_CLASS}>
         {t(hasLogin ? "settings.accessStatus.login.newPassword" : "settings.accessStatus.login.password")}
-        <input
+        <Input
+          compact
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
@@ -211,7 +215,7 @@ function LoginForm({
           maxLength={1024}
           required
           aria-describedby="remote-login-password-hint"
-          className={SETTINGS_FIELD_INPUT_CLASS}
+          className="w-full min-w-0"
         />
       </label>
       <p id="remote-login-password-hint" className={SETTINGS_HINT_CLASS}>

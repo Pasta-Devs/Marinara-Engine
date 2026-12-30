@@ -29,8 +29,7 @@ const DEFAULT_LAST_MESSAGES = 100;
 const HELP_CLASS = "text-[0.6875rem] leading-relaxed text-[var(--muted-foreground)]";
 const LABEL_CLASS = "text-xs font-medium text-[var(--foreground)]";
 const ROW_CLASS = "flex min-h-8 cursor-pointer items-center gap-2 text-xs text-[var(--foreground)] max-sm:min-h-11";
-const NUMBER_CLASS =
-  "h-8 w-20 rounded-md bg-[var(--card)] px-2 text-center text-xs tabular-nums text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:opacity-50 max-sm:h-11 max-sm:text-base";
+const NUMBER_CLASS = "mari-chrome-field mari-chrome-field--compact w-20 text-center tabular-nums max-sm:min-h-11";
 
 interface TrackerBackfillModalProps {
   open: boolean;
