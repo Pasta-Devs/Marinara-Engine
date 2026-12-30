@@ -61,8 +61,8 @@ export function readToldFoes(text: string): ToldFoe[] {
 
 /** How much of a foe is left, by the words the Game Master sets behind its name. */
 export function toldFoeLeft(name: string): number {
-  const said = /\(([^)]*)\)/u.exec(name)?.[1] ?? "";
-  const counted = /(\d+)\s*(?:of|\/)\s*(\d+)/u.exec(said);
+  const said = /\(([^()]*)\)/u.exec(name)?.[1] ?? "";
+  const counted = /(?<!\d)(\d{1,6}) {0,3}(?:of|\/) {0,3}(\d{1,6})/u.exec(said);
   const part = counted && Number(counted[2]) > 0 ? Number(counted[1]) / Number(counted[2]) : 1;
   // ("7 of 7 health left, badly hurt" is badly hurt)
   if (part < 1) return Math.max(0.05, part);
