@@ -6644,7 +6644,10 @@ function GameSurfaceComponent({
     localizeUi,
   ]);
 
-  /** Resolves false when no picture was made and a toast said why, so a typed /illustrate comes back. */
+  /**
+   * Resolves false when no picture was made, after a toast said why or its prompt review was cancelled, so a typed
+   * /illustrate comes back.
+   */
   const handleManualSceneIllustration = useCallback(async () => {
     if (!activeChatId) return;
     if (!gameImageGenerationEnabled) {
@@ -6708,7 +6711,7 @@ function GameSurfaceComponent({
     try {
       const result = await runGameAssetGeneration(assetPayload, { allowPromptReview: true });
       setPendingAssetGeneration(null);
-      if (!result) return;
+      if (!result) return false;
       await applyGeneratedAssets(result, { applyBackgroundToScene: false, applyIllustrationToScene: false });
       if (result.generatedIllustration) {
         toast.success(localizeUi("ui.game.gamesurfacecomponent.sceneIllustrated"), { duration: 1800 });

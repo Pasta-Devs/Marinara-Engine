@@ -476,6 +476,29 @@ test("Game gives a failed /illustrate back to the box open after looking back (#
       buffer: Buffer.from("North gate."),
     });
     await expect(file).toBeVisible();
+
+    // Cancelling the prompt review makes no picture either.
+    const reviewPrompts = (on: boolean) =>
+      page.evaluate(async (reviewImagePromptsBeforeSend) => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        useUIStore.setState({ reviewImagePromptsBeforeSend });
+      }, on);
+    await page.route("**/api/game/generate-assets/preview", (route) =>
+      route.fulfill({
+        json: { items: [{ id: "scene", kind: "illustration", title: "Scene", prompt: "A rainy market square" }] },
+      }),
+    );
+    await reviewPrompts(true);
+    await composer.fill("/illustrate");
+    await page.getByRole("button", { name: "Send game turn", exact: true }).click();
+    const review = page.getByRole("dialog").filter({ hasText: "A rainy market square" });
+    await settled(review);
+    await expect(file).toHaveCount(0);
+    await review.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(composer).toHaveValue("/illustrate");
+    await expect(file).toHaveCount(1);
+    await reviewPrompts(false);
+
     const illustrateAndLookBack = async () => {
       illustrationHeld = new Promise<void>((resolve) => (failIllustration = resolve));
       const started = page.waitForRequest(/\/api\/game\/generate-assets/u);

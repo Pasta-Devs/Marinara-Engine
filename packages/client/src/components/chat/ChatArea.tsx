@@ -2020,7 +2020,7 @@ const LocalChatArea = memo(function LocalChatArea({
             ]);
             if (reviewOpened) closeRoleplayVideoPromptReview(null);
             const reviewedPrompt = overrides?.[0]?.prompt.trim();
-            if (!reviewedPrompt) return;
+            if (!reviewedPrompt) return false;
             payload.promptOverride = reviewedPrompt;
           }
         }
