@@ -91,6 +91,15 @@ test("with reduced motion she follows the pointer without swinging and is straig
   await page.mouse.up();
   await expect(figure).toHaveCount(0);
   await expect(art).toHaveCSS("opacity", "1");
+  // A second grab at once must outlast the first release's timers.
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(400, 300, { steps: 6 });
+  await page.waitForTimeout(600);
+  await page.mouse.move(500, 320, { steps: 6 });
+  await expect.poll(async () => (await figure.boundingBox())?.y).toBe(320);
+  await expect(art).toHaveCSS("opacity", "0");
+  await page.mouse.up();
   await expect(page.locator('[data-component="GlobalOmnibar.Mari"]')).toBeHidden();
 });
 

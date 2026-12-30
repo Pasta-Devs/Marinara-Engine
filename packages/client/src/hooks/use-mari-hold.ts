@@ -131,6 +131,8 @@ export function useMariHold({ wrapperRef, onTap, hopOnTap = false }: MariHoldOpt
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
     if (event.button !== 0 || motionRef.current !== "idle") return;
     if (pressRef.current) stopPress();
+    // A timer left from the last hold must not end or relabel this one.
+    clearTimers();
     suppressClickRef.current = false;
 
     const onMove = (move: PointerEvent) => {
