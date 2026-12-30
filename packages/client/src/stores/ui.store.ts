@@ -1166,6 +1166,8 @@ export interface UIState {
   libraryGridView: Partial<Record<CardLibraryKind, boolean>>;
   /** Each grid's picture size (LIBRARY_GRID_SIZE). It depends on the screen, so it stays on this device. */
   libraryGridSize: Partial<Record<CardLibraryKind, number>>;
+  /** The library filling the window, if any. Not saved. */
+  libraryFullscreen: CardLibraryKind | null;
   /** Selected category for the compact Lorebooks panel */
   lorebookPanelCategory: LorebookPanelCategory;
   /** Search text for the compact Lorebooks panel */
@@ -1733,6 +1735,7 @@ export interface UIState {
   setCharacterPanelScrollTop: (scrollTop: number) => void;
   toggleLibraryGridView: (kind: CardLibraryKind) => void;
   setLibraryGridSize: (kind: CardLibraryKind, size: number) => void;
+  setLibraryFullscreen: (kind: CardLibraryKind | null) => void;
   setLorebookPanelCategory: (category: LorebookPanelCategory) => void;
   setLorebookPanelSearch: (search: string) => void;
   setLorebookPanelSort: (sort: LorebookPanelSort) => void;
@@ -2146,7 +2149,8 @@ function snapshotMainSurface(state: UIState): MainSurfaceSnapshot {
  * 10-entry cap drops that panel memory first. Upgrade path: validate entities on pop.
  */
 function enterMainSurface(s: UIState, target: Partial<UIState>): Partial<UIState> {
-  const next = { ...CLOSED_MAIN_SURFACE, ...target };
+  // An editor opens on the main surface, so a library filling the window steps out of its way.
+  const next = { ...CLOSED_MAIN_SURFACE, ...target, libraryFullscreen: null };
   const nextFields = next as MainSurfaceFields;
   const currentKey = mainSurfaceKey(s);
   const targetKey = mainSurfaceKey(nextFields);
@@ -3315,6 +3319,7 @@ export const useUIStore = create<UIState>()(
         characterPanelScrollTop: 0,
         libraryGridView: {},
         libraryGridSize: {},
+        libraryFullscreen: null,
         lorebookPanelCategory: "all" as LorebookPanelCategory,
         lorebookPanelSearch: "",
         lorebookPanelSort: "name-asc" as LorebookPanelSort,
@@ -3955,6 +3960,7 @@ export const useUIStore = create<UIState>()(
           set((s) => ({ libraryGridView: { ...s.libraryGridView, [kind]: !s.libraryGridView[kind] } })),
         setLibraryGridSize: (kind, size) =>
           set((s) => ({ libraryGridSize: normalizeLibraryGridSizes({ ...s.libraryGridSize, [kind]: size }) })),
+        setLibraryFullscreen: (kind) => set({ libraryFullscreen: kind }),
         setLorebookPanelCategory: (category) =>
           set({ lorebookPanelCategory: normalizeLorebookPanelCategory(category) }),
         setLorebookPanelSearch: (search) => set({ lorebookPanelSearch: stringOrEmpty(search) }),
@@ -4144,6 +4150,7 @@ export const useUIStore = create<UIState>()(
         closeAllDetails: () =>
           set({
             ...CLOSED_MAIN_SURFACE,
+            libraryFullscreen: null,
             mainSurfaceHistory: [],
             editorDirty: false,
             detailReturnRightPanel: null,
@@ -4156,6 +4163,7 @@ export const useUIStore = create<UIState>()(
           // A library stepped aside stays aside until the editor that stays closes: with the history gone, its depth
           // would read as already closed and bring the library back over the chat.
           set((s) => ({
+            libraryFullscreen: null,
             mainSurfaceHistory: [],
             detailReturnRightPanel: null,
             chatSettingsReturn: null,
