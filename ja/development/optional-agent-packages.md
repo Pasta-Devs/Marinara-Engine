@@ -1,6 +1,6 @@
 # 任意のエージェントパッケージと機能パッケージ
 
-ステータス: issue #3612として、v2.3.0の開発サイクルで実装済みです。現在のCapability APIは、`packages/shared/src/schemas/capability-package.schema.ts`の`supportedCapabilityApi`定数です(この行を確認した時点では1.878)。以下のバージョン別セクションは番号順ではありません。
+ステータス: issue #3612として、v2.3.0の開発サイクルで実装済みです。現在のCapability APIは、`packages/shared/src/schemas/capability-package.schema.ts`の`supportedCapabilityApi`定数です(この行を確認した時点では1.879)。以下のバージョン別セクションは番号順ではありません。
 
 ## 目的
 
@@ -695,6 +695,13 @@ await api.registerRoutes(
 - ほかのメソッドのルートに`media: true`を付けると、`registerRoutes`がエラーを投げます。
 - 同じEngineの実行中にパッケージが最初に`registerPrivilegedRoutes`で登録したパスは、Fastifyがルートの最初の登録のフックを保持するため、Engineが再起動するまで管理者の確認が続きます。
 - パッケージは1.869を宣言する必要はありません。1.869より前のEngineは`media`を無視して管理者の確認を続けるので、ファイルはパッケージのほかのルートが動く場所でだけ読み込まれます。
+
+### Capability API 1.879: 空いている手、距離で解ける拘束、行動枠の下限
+
+- `combat.contests`の対抗判定に、アイテムスロットの空きを必要とする条件(`freeSlot`)を指定できます。空きがなければ、その対抗判定は選べません。
+- 対抗判定で付与した状態を、その状態を持つ者が勝者から一定の距離を超えて離れたときに終了させられます(`onWin.applies[].endsAway`)。
+- 遭遇の行動枠に`combat.threat.budget.floor`を指定し、戦闘の価値が行動枠のどの割合以上になるべきかを設定できます。その割合に達するまで、作り出した相手の段階を1つずつ上げます。
+- これらのキーには、このバージョンが必要です。1.879より前のEngineはこれらを含むルールセットを拒否するため、いずれかを使うルールセットは1.879を宣言します。権限は不要です。
 
 ### Capability API 1.877: スマートフォン用のサーバーファイル
 

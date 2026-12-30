@@ -18,7 +18,7 @@ Ein Regelsatz, der seinen Charakterbogen in Marinaras eigenen Kämpfen verwendet
 
 ## Ein Kampfsystem wählen
 
-Du wählst zwischen Turn-based, Tactical und Narrated unter **Kampfpräferenz** im Schritt **Welt** des Einrichtungsassistenten. Um das später zu ändern, öffne **Chat-Einstellungen**, klappe **Kampfstil** auf und wähle ein **Kampfsystem**. Ein Regelsatz, der seine Kämpfe selbst auswertet, kann die Auswahl einschränken. Bei einem Narrated-Kampf entscheidet der GM alles. Siehe [Narrated-Kämpfe](#narrated-battles).
+Du wählst zwischen Turn-based, Tactical und Narrated unter **Kampfpräferenz** im Schritt **Welt** des Einrichtungsassistenten. Um das später zu ändern, öffne **Chat-Einstellungen**, klappe **Kampfstil** auf und wähle ein **Kampfsystem**. Ein Regelsatz, der seine Kämpfe selbst auswertet, kann die Auswahl einschränken. Bei einem Narrated-Kampf schreibst du, was dein Charakter tut, und der GM erzählt den Kampf. Siehe [Narrated-Kämpfe](#narrated-battles).
 
 ## Eine Kampfbegegnung beginnt
 
@@ -98,12 +98,23 @@ Wähle **Narrated** (erzählt), wenn du dich durch einen Kampf schreiben willst,
 
 Ein Narrated-Kampf lässt alles weg, was zum Kampfbildschirm gehört:
 
-- **Zahlen.** Es gibt keine Lebensleisten, kein Aktionsmenü, kein Spielfeld und kein Kampfprotokoll, und Marinara würfelt für den Kampf nicht.
+- **Der Bildschirm.** Es gibt keine Lebensleisten, kein Aktionsmenü, kein Spielfeld und kein Kampfprotokoll.
 - **Battle narration** (Kampferzählung) und **Turn order** (Zugreihenfolge). Beide Einstellungen sind ausgeblendet, solange Narrated gewählt ist.
 - **Belohnungen.** Marinara lässt keine Beute fallen und vergibt keine Erfahrung. Charaktere mit MRPG-Klassen steigen durch diese Kämpfe also keine Stufen auf. Der GM kann in der Geschichte weiterhin Gegenstände geben.
-- **Eigene Kämpfe eines Regelsatzes.** Wertet der Regelsatz seine Kämpfe selbst aus, entscheidet stattdessen der GM diese Kämpfe. Die Bögen und Proben des Regelsatzes funktionieren wie zuvor.
 
 Läuft die Kampfmusik nach einem Kampf weiter, hat der GM ihn noch nicht beendet. Schreib, was ihn beendet, zum Beispiel „Der letzte Bandit flieht, und wir kommen wieder zu Atem.“
+
+### Narrated-Kämpfe mit einem Regelsatz
+
+Verwendet das Spiel einen Regelsatz mit Kampfregeln, erzählt der GM weiterhin den Kampf. Marinara übernimmt dabei die Rechnungen, bei denen sich der GM leicht vertut:
+
+- **Die erste Nachricht.** Die Nachricht, die den Kampf eröffnet, nennt die Gegner. Marinara ordnet jeden einer Kreatur aus dem Bestiarium des Regelsatzes zu. Ein Gegner, für den der Regelsatz keine Kreatur hat, kämpft mit Werten, die zur Stufe deiner Party passen.
+- **Jede Runde.** Ab der zweiten Nachricht wählt Marinara die Aktionen aller Gegner und würfelt jeden Angriff, Zauber und Rettungswurf aus, bevor der GM schreibt. Der GM erzählt dann die Geschichte anhand dieser Ergebnisse.
+- **Angriffe.** Die Nachricht zeigt für jeden Angriff oder Zauber deiner Party eine Würfelkarte mit dem Wurf, dem zu übertreffenden Wert und dem Schaden. Verwundet ein Gegner einen Charakter, nennt die Nachricht den Wurf des Gegners.
+- **Gesundheit, Ressourcen und Zustände.** Marinara trägt Wunden, verbrauchte Ressourcen, verschossene Munition und Zustände in die Charakterbögen ein. Außerdem hält Marinara die Gesundheit jedes Gegners fest.
+- **Sterben.** Hat der Regelsatz Todesrettungswürfe, würfelt Marinara sie für einen Charakter ohne verbleibende Trefferpunkte aus, einen pro Antwort.
+
+Der GM entscheidet, welche Aktionen deiner Charaktere in der Geschichte vorkommen. Ein Charakter kann also etwas tun, womit du nicht gerechnet hast. Sieht eine Zahl auf einem Bogen falsch aus, korrigiere sie dort. Willst du jede Aktion selbst wählen, spiele Kämpfe mit **Rundenbasiert** oder **Taktisch**.
 
 <a id="battles-in-an-mrpg-game"></a>
 

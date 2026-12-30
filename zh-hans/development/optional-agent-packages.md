@@ -1,6 +1,6 @@
 # 可选智能体包与能力包
 
-状态：已在 v2.3.0 开发周期内实现，对应 issue #3612。当前 Capability API 是 `packages/shared/src/schemas/capability-package.schema.ts` 中的 `supportedCapabilityApi` 常量（核对此行时为 1.878）。以下版本章节不按数字顺序排列。
+状态：已在 v2.3.0 开发周期内实现，对应 issue #3612。当前 Capability API 是 `packages/shared/src/schemas/capability-package.schema.ts` 中的 `supportedCapabilityApi` 常量（核对此行时为 1.879）。以下版本章节不按数字顺序排列。
 
 ## 目标
 
@@ -668,6 +668,13 @@ await api.registerRoutes(
 - 在其他方法的路由上设置 `media: true` 会让 `registerRoutes` 抛出错误。
 - 包在同一次 Engine 运行中最先用 `registerPrivilegedRoutes` 注册的路径，会一直保留管理员检查，直到 Engine 重启，因为 Fastify 会保留路由第一次注册时的钩子。
 - 包无需声明 1.869。1.869 之前的 Engine 会忽略 `media` 并保留管理员检查，所以文件只在包的其他路由能用的地方加载。
+
+### Capability API 1.879：空闲的手、超出距离就结束的擒抱，以及额度下限
+
+- `combat.contests` 中的对抗可以要求有一个空闲的物品栏位（`freeSlot`）。没有空闲栏位时，就不会提供该对抗。
+- 对抗施加的状态可以在持有者与获胜者的距离超过指定值时结束（`onWin.applies[].endsAway`）。
+- 遭遇战额度可以设置 `combat.threat.budget.floor`，指定一场战斗的价值至少应达到额度的多少比例。自创对手会逐档提升，直到达到该比例。
+- 这些键需要相应版本。1.879 之前的 Engine 会拒绝带有这些键的规则集，因此使用其中任一键的规则集都要声明 1.879。无需权限。
 
 ### Capability API 1.877：手机用的服务器文件
 

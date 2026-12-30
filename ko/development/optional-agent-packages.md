@@ -1,6 +1,6 @@
 # 선택 설치 에이전트 및 기능 패키지
 
-상태: v2.3.0 개발 주기에 이슈 #3612로 구현되었습니다. 현재 Capability API는 `packages/shared/src/schemas/capability-package.schema.ts`의 `supportedCapabilityApi` 상수입니다(이 문장을 확인했을 때는 1.878). 아래 버전별 섹션은 번호순으로 정렬되어 있지 않습니다.
+상태: v2.3.0 개발 주기에 이슈 #3612로 구현되었습니다. 현재 Capability API는 `packages/shared/src/schemas/capability-package.schema.ts`의 `supportedCapabilityApi` 상수입니다(이 문장을 확인했을 때는 1.879). 아래 버전별 섹션은 번호순으로 정렬되어 있지 않습니다.
 
 ## 목표
 
@@ -698,6 +698,13 @@ await api.registerRoutes(
 - 다른 메서드의 라우트에 `media: true`를 설정하면 `registerRoutes`가 오류를 던집니다.
 - 같은 Engine 실행 중에 패키지가 처음 `registerPrivilegedRoutes`로 등록한 경로는 Fastify가 라우트의 첫 등록에 있던 훅을 유지하므로, Engine이 다시 시작될 때까지 관리자 확인이 유지됩니다.
 - 패키지가 1.869를 선언할 필요는 없습니다. 1.869 이전의 Engine은 `media`를 무시하고 관리자 확인을 유지하므로, 파일은 패키지의 다른 라우트가 동작하는 곳에서만 로드됩니다.
+
+### Capability API 1.879: 빈손, 거리가 멀어지면 풀리는 붙잡기, 예산 하한
+
+- `combat.contests`의 겨루기는 빈 아이템 슬롯(`freeSlot`)을 요구할 수 있습니다. 빈 슬롯이 없으면 그 겨루기는 제공되지 않습니다.
+- 겨루기가 부여한 상태는 보유자가 승자에게서 정해진 거리보다 멀어지면 끝날 수 있습니다(`onWin.applies[].endsAway`).
+- 인카운터 예산에는 전투의 가치가 최소한 도달해야 하는 예산의 비율인 `combat.threat.budget.floor`를 설정할 수 있습니다. 즉석에서 만든 상대의 등급을 한 번에 하나씩 올려 그 비율에 도달하게 합니다.
+- 이 키들을 사용하려면 해당 버전이 필요합니다. 1.879 이전의 Engine은 이 키들이 있는 규칙 집합을 거부하므로, 하나라도 사용하는 규칙 집합은 1.879를 선언합니다. 권한은 필요하지 않습니다.
 
 ### Capability API 1.877: 휴대폰용 서버 파일
 

@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "654679c2122186480f126a44d46f40e3a45f408d",
+  "sourceCommit": "24be4c15671dbfcb20fd66750936fe08b33bdd4c",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -379,8 +379,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "2e366f6f1c0940f1fda7d5b5d483b86d800e179a2eae497a7161d63aa873ba32",
-      "bytes": 282731
+      "sha256": "ecc01ba2f47d431283a081bbe7a062dacfde2072119f6ca1275b77e128e94edd",
+      "bytes": 283663
     },
     {
       "path": "development/overworld-games.md",
@@ -429,13 +429,13 @@
     },
     {
       "path": "extending/ruleset-combat.md",
-      "sha256": "e2302df38c4a49ece69eea7473bfa49001440679dd9454db0f548aee0e41c12a",
-      "bytes": 230678
+      "sha256": "89c98590267c295150045b698b7212885417e80ba23ddb48a98fc2cc9506e390",
+      "bytes": 231816
     },
     {
       "path": "extending/ruleset-design-guide.md",
-      "sha256": "556f95c6dc673d31480500009828617c66bd0e81f0e304d61640906ae4a0f220",
-      "bytes": 33962
+      "sha256": "3f5d537e469faefadb71ca922a11418c8527908b07bb73a9009742b30a77075e",
+      "bytes": 34120
     },
     {
       "path": "extending/ruleset-items.md",
@@ -474,8 +474,8 @@
     },
     {
       "path": "game/combat.md",
-      "sha256": "48c8d997fc9b6eec45c930d20b2a02583b8f8bd6f97619a982bf88d8cfb3124b",
-      "bytes": 29507
+      "sha256": "48c590b3ea4fe272888610a6cc68ec00f2cdb52f709ed463119a74c3b2ec0392",
+      "bytes": 30925
     },
     {
       "path": "game/dice-and-skill-checks.md",
@@ -484,8 +484,8 @@
     },
     {
       "path": "game/fighting-on-a-ruleset.md",
-      "sha256": "7566ae585f189cc20be4adb21101ac392cc1c1381e025efbacf528a522d7ba55",
-      "bytes": 20339
+      "sha256": "deae54fc60f2a62199d82a477c9d500d88a76a2fdc49a2858527c50f8f9fb223",
+      "bytes": 20405
     },
     {
       "path": "game/game-assets.md",
@@ -509,8 +509,8 @@
     },
     {
       "path": "game/mrpg-classes.md",
-      "sha256": "3f167ed9b817a888908fd1b297703b1cb3d3f34cc2e425995aa9d23eb8062012",
-      "bytes": 19044
+      "sha256": "f6bbd18fde63534ba499eee3616e49d8600b5658a55e58ec242975890d7bc54e",
+      "bytes": 19383
     },
     {
       "path": "game/party-and-npcs.md",

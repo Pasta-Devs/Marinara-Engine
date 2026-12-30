@@ -1,6 +1,6 @@
 # Pacotes opcionais de agentes e capacidades
 
-Status: implementado no ciclo de desenvolvimento da v2.3.0, na issue #3612. A Capability API atual é a constante `supportedCapabilityApi` em `packages/shared/src/schemas/capability-package.schema.ts` (1.878 quando esta linha foi conferida). As seções de versões abaixo não estão em ordem numérica.
+Status: implementado no ciclo de desenvolvimento da v2.3.0, na issue #3612. A Capability API atual é a constante `supportedCapabilityApi` em `packages/shared/src/schemas/capability-package.schema.ts` (1.879 quando esta linha foi conferida). As seções de versões abaixo não estão em ordem numérica.
 
 ## Objetivo
 
@@ -694,6 +694,13 @@ await api.registerRoutes(
 - `media: true` em uma rota de qualquer outro método faz `registerRoutes` lançar um erro.
 - Um caminho que o pacote registrou primeiro com `registerPrivilegedRoutes` na mesma execução do Engine mantém a verificação de administrador até o Engine reiniciar, porque o Fastify mantém os hooks do primeiro registro de uma rota.
 - Um pacote não precisa declarar a versão 1.869. Um Engine anterior à 1.869 ignora `media` e mantém a verificação de administrador, então o arquivo só carrega onde as outras rotas do pacote funcionam.
+
+### Capability API 1.879: mãos livres, agarrões que terminam com a distância e um orçamento mínimo
+
+- Uma disputa em `combat.contests` pode precisar de um espaço de item livre (`freeSlot`). Sem um espaço livre, a disputa não é oferecida.
+- Uma condição que uma disputa aplica pode terminar quando a distância entre quem tem a condição e o vencedor ultrapassa um valor (`onWin.applies[].endsAway`).
+- O orçamento de um encontro pode definir `combat.threat.budget.floor`, a proporção do orçamento que uma luta deve valer no mínimo. Oponentes inventados são elevados um patamar de cada vez para atingi-la.
+- As chaves exigem a versão. Um Engine anterior à 1.879 recusa um conjunto de regras que as tenha, então um conjunto de regras que usa uma delas declara 1.879. Nenhuma permissão.
 
 ### Capability API 1.877: um arquivo de servidor para celulares
 

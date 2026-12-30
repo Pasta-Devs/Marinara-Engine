@@ -53,6 +53,8 @@ coverage and the validation for all ten documentation packs and eleven UI packs.
 
 [Interface texts before 3.0.0](audits/2026-12-29-interface-texts.md) records the missing and outdated interface texts that were translated in all eleven UI packs.
 
+[Narrated ruleset fights](audits/2026-12-30-narrated-fights.md) records the guides and interface texts of #12126, #12122 and #12119 brought into all packs.
+
 ## UI language packs
 
 `ui/<BCP-47>.json` contains community interface translations, separate from documentation folders.
