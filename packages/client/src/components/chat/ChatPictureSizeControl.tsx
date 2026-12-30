@@ -4,8 +4,8 @@ import { Popover } from "../ui/Popover";
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
 import type { ChatImage } from "../../hooks/use-gallery";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { CHAT_PICTURE_SIZES, CHAT_PICTURE_SIZE_LABEL_KEYS, resolveChatPictureSize } from "../../lib/chat-picture-size";
+import { toastError } from "../../lib/error-text";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { ChatImageLightbox } from "./ChatImageLightbox";
@@ -247,7 +247,7 @@ export function ChatPictureSizeControl({
                     onClick={() =>
                       updateMetadata.mutate(
                         { id: chatId, pictureSize: option },
-                        { onError: () => toast.error(t("chat.pictureSize.saveFailed")) },
+                        { onError: (error) => toastError(error, t("chat.pictureSize.saveFailed")) },
                       )
                     }
                   >
