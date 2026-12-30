@@ -52,6 +52,8 @@ assert.deepEqual(
   "each of a kind is one of its own",
 );
 assert.deepEqual(await narratedRound(fight, party), round, "the same page always throws the same");
+assert.ok(askedFor("casts fire bolt, and shield if attacked", "End Fire Shield (warm)"));
+assert.ok(!askedFor("casts fire bolt, and shield if attacked", "End Fire Shield (warm)", true));
 const text = toldRoundText(round);
 for (const { name, max } of round.foes) assert.ok(text.includes(`- ${name} (health ${max}):`));
 
@@ -394,6 +396,9 @@ assert.ok(askedFor("ada casts ray of frost at it", "Ray of Frost"));
 {
   const strike = sword(foeOne!.name);
   assert.equal(writeToldRound(swinging, `${strike} [state: exploration]`).over, false);
+  // (nor where only the one who fell is said to be out of it)
+  assert.equal(writeToldRound(swinging, `${strike} [foe_out: ${foeOne!.name}] [state: exploration]`).over, false);
+  assert.equal(writeToldRound(swinging, `${strike} [foe_out: all of them] [state: exploration]`).over, true);
   assert.equal(
     writeToldRound(swinging, `${strike} [foe_out: ${foeOne!.name}, ${foeTwo!.name}] [state: exploration]`).over,
     true,

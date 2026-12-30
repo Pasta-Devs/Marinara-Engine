@@ -78,6 +78,8 @@ export interface ToldThrow {
   at: Map<string, ToldEffect>;
   /** What it cost, and did to whoever did it. */
   own: string[];
+  /** The same by target, where it differs: a spell held on to that one foe resists and another does not. */
+  ownAt?: ReadonlyMap<string, string[]>;
   /** What it brought whoever did it besides, for the player's list. */
   gains?: Omit<GameFightResult, "to">;
   /** The same in words for the Game Master: a footing lost, strength got back. */
@@ -803,8 +805,8 @@ export function askedOfEach(
   );
 }
 
-/** Whether the player's words ask for something by its name: every longer word of it, or most of several. */
-export function askedFor(asked: string, label: string): boolean {
+/** Whether the player's words ask for something by its name: every longer word of it, or (unless `whole`) most of several. */
+export function askedFor(asked: string, label: string, whole = false): boolean {
   const said = asked.split(/[^\p{L}\p{N}]+/u);
   const every = label
     .toLowerCase()
@@ -820,7 +822,7 @@ export function askedFor(asked: string, label: string): boolean {
   const all = long.length ? long : every;
   const forms = (word: string) => [word, word.replace(/s$/u, ""), `${word}s`, `${word}es`, `${word}ed`, `${word}ing`];
   const heard = all.filter((word) => forms(word).some((form) => said.includes(form))).length;
-  return heard > 0 && (heard === all.length || (several.length > 1 && heard > 1 && heard * 2 >= all.length));
+  return heard > 0 && (heard === all.length || (!whole && several.length > 1 && heard > 1 && heard * 2 >= all.length));
 }
 
 /** What is listed first where a sheet has more than fits: blows, then what is aimed at foes, at friends, at oneself. */
@@ -1026,9 +1028,11 @@ export async function throwToldRound(input: {
       const cannot = down
         ? []
         : one.actions.flatMap((own) => {
-            if (own.teleport && goesAtOnce(definition, cards.get(one.id)!, one, own)) return [];
-            if (seen.has(key(own.label)) || options.some(({ id }) => id === own.id) || !askedFor(rest, own.label))
+            // (what answers a blow waits for one: a Shield asked for in advance was called impossible, and so was the
+            // "End Fire Shield" nobody spoke of)
+            if (seen.has(key(own.label)) || options.some(({ id }) => id === own.id) || !askedFor(rest, own.label, true))
               return [];
+            if ((own.teleport || own.reaction) && goesAtOnce(definition, cards.get(one.id)!, one, own)) return [];
             const on = onNow({ id: own.id, kind: "ability", targets: own.targets });
             return [
               `${own.label} (${on ? "it works already and goes on, at no cost" : own.heal && own.targets.side === "self" && unhurt ? "they are not hurt" : "they lack what it takes"})`,
@@ -1122,6 +1126,7 @@ export async function throwToldRound(input: {
             let cost: string[] = [];
             let gains: ToldThrow["gains"];
             let selfSaid = "";
+            const costs = new Map<string, string[]>();
             for (const targetIds of groups) {
               const what = `${one.id}:${option.id}:${nth}${area || option.kind === "attack" ? "" : `:${targetIds[0]}`}`;
               try {
@@ -1195,6 +1200,7 @@ export async function throwToldRound(input: {
                     selfSaid = self.said;
                   }
                 }
+                if (self && targetIds[0]) costs.set(targetIds[0], cost);
               } catch (error) {
                 logger.debug(error, "[game/narrated] A party member's action could not be thrown");
               }
@@ -1202,7 +1208,13 @@ export async function throwToldRound(input: {
             if (nth === 0 && once.length && !several && option.kind === "attack")
               start = withoutConditions(definition, origin, one.id, once);
             if (at.size || cost.length)
-              throws.push({ at, own: cost, ...(gains ? { gains } : {}), ...(selfSaid ? { self: selfSaid } : {}) });
+              throws.push({
+                at,
+                own: cost,
+                ...(new Set([...costs.values()].map((tags) => tags.join())).size > 1 ? { ownAt: costs } : {}),
+                ...(gains ? { gains } : {}),
+                ...(selfSaid ? { self: selfSaid } : {}),
+              });
             const after = several && last?.combatants.find(({ id }) => id === one.id);
             if (after)
               start = {
@@ -1602,11 +1614,18 @@ export async function throwToldRound(input: {
 const ordinal = (at: number) => ["1st", "2nd", "3rd"][at] ?? `${at + 1}th`;
 
 /** The outcomes of one throw in words, those alike together: "any foe: hit, 8 slashing". */
-function throwText(at: ReadonlyMap<string, ToldEffect>, nameOf: (id: string) => string, all: number): string {
+function throwText(
+  at: ReadonlyMap<string, ToldEffect>,
+  nameOf: (id: string) => string,
+  all: number,
+  /** It is done to one of them only: a Hold Person cast at one orc was told of both. */
+  one: boolean,
+): string {
   const alike = new Map<string, string[]>();
   for (const [id, { said }] of at) if (said) alike.set(said, [...(alike.get(said) ?? []), nameOf(id)]);
-  if (alike.size === 1 && all > 1 && at.size === all) return `whoever it is at: ${[...alike.keys()][0]}`;
-  return [...alike].map(([said, names]) => `${names.join(", ")}: ${said}`).join(" / ");
+  if (alike.size === 1 && all > 1 && at.size === all)
+    return `${one ? "the one it is at" : "whoever it is at"}: ${[...alike.keys()][0]}`;
+  return [...alike].map(([said, names]) => `${names.join(one ? " or " : ", ")}: ${said}`).join(" / ");
 }
 
 /** The round as the Game Master is given it. */
@@ -1628,7 +1647,7 @@ export function toldRoundText(round: ToldRound): string {
           .map((one) => {
             const said = one.throws.map(({ at, self }, nth) => {
               const text =
-                throwText(at, nameOf, one.side === "foe" ? foes : 0) +
+                throwText(at, nameOf, one.side === "foe" ? foes : 0, one.most === 1) +
                 (self ? `, and for ${name} themselves: ${self}` : "");
               const more = one.strikes > 1 && nth === one.strikes ? "with one more action: " : "";
               return one.throws.length > 1
@@ -1931,16 +1950,22 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     }
     for (let nth = first; nth < first + swings; nth++) {
       const thrown = thrownAt(nth);
+      // (the note of what they hold on to stands once it holds one of those it is at)
+      const byTarget = aimed.flatMap((id) => (thrown.ownAt?.has(id) ? [thrown.ownAt.get(id)!] : []));
+      const own =
+        byTarget.find((tags) => tags.some((tag) => attribute(tag, "op") === "note" && attribute(tag, "value"))) ??
+        byTarget[0] ??
+        thrown.own;
       // The later attacks of one action cost nothing again.
-      if (action.strikes < 2 || nth % action.strikes === 0) sheet.push(...thrown.own);
-      for (const tag of thrown.own) {
+      if (action.strikes < 2 || nth % action.strikes === 0) sheet.push(...own);
+      for (const tag of own) {
         // What they hold on to by concentrating is over with the fight too.
         const [field, value] = [attribute(tag, "field"), attribute(tag, "value").replace(/[,;=]/gu, " ")];
         if (attribute(tag, "op") !== "note" || !field) continue;
         const others = (passing.get(who.name) ?? []).filter((item) => !item.startsWith(`${field}: `));
         passing.set(who.name, value ? [...others, `${field}: ${value}`] : others);
       }
-      for (const tag of thrown.own) {
+      for (const tag of own) {
         const pool = attribute(tag, "pool");
         if (pool) spentBy.set(key(who.name), new Set([...(spentBy.get(key(who.name)) ?? []), key(pool)]));
       }
@@ -1997,9 +2022,9 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     if (!harm || !foe || !who?.actions.some((one) => key(one.label) === key(attribute(body!, "skill")))) continue;
     hurt(foe.id, harm);
   }
-  let gone = false;
   written = written.replace(FOE_OUT, (_, body: string) => {
-    gone = true;
+    if (/^\s*(?:all|every|everyone|both|the (?:rest|others|remaining))\b/iu.test(body))
+      for (const foe of standing()) left.set(foe.id, 0);
     for (const name of body.split(/[;,]/u)) {
       const foe = named(name, standing());
       if (foe) left.set(foe.id, 0);
@@ -2007,10 +2032,10 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     return "";
   });
   const stands = () => round.foes.some((foe) => (left.get(foe.id) ?? 0) > 0);
-  // The fight is not over while a foe the party has just struck at still stands and nobody said it is out of it: three
-  // orcs fell to a Fireball, and the ogre beside them was gone.
+  // The fight is not over in a reply that strikes at the foes while one of them still stands and is not said to be out of
+  // it: three orcs fell to a Fireball, and the ogre beside them was gone; a held orc was left out as if it had fallen.
   const struck = round.foes.some((foe) => (left.get(foe.id) ?? 0) < foe.value);
-  if (struck && !gone && stands())
+  if (struck && stands())
     written = written.replace(/\[state:\s*(\w+)[^\]]*\]/giu, (tag, state: string) =>
       state.toLowerCase() === "combat" ? tag : "",
     );
