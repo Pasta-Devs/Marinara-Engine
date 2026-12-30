@@ -1253,8 +1253,12 @@ test("a mari command mixed with other shell text is refused on a phone, and chan
   const command = `mari characters delete ${id} --apply && mari characters list`;
   bed.provider.mariCommands.set("Delete the bystander and list the rest.", mariCommand(command));
   const mari = await askMari("Delete the bystander and list the rest.");
-  await expect(mari.getByText("You can try again.")).toBeVisible({ timeout: 30_000 });
-  expect(readBack()).toContain("or a mari command sent alone instead.");
+  await expect.poll(readBack, { timeout: 30_000 }).toContain("or a mari command sent alone instead.");
+  // Her answer is whole, so the step says that it failed and no line offers another try.
+  await expect(mari.locator('.mari-work-timeline[data-active="false"]').last()).toContainText("1 failed", {
+    timeout: 30_000,
+  });
+  await expect(mari.getByText("You can try again.")).toHaveCount(0);
   expect(await answerOf(`characters/${id}`)).toMatchObject({ id });
   expect(unknownProblems(["mari mixed"])).toEqual([]);
 });
