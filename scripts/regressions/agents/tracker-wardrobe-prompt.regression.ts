@@ -210,7 +210,7 @@ await runNamedCases([
               { id: "robe", name: "Robe", mode: "outfit", prose: "A long paragraph.", description: "white bathrobe" },
               { id: "long", name: "Long", mode: "outfit", prose: "", description: "y".repeat(300) },
               { id: "bad", name: "Bad", mode: "outfit", prose: "Plain prose.", description: 42 },
-              // An emoji straddling the cap goes whole, not as half a surrogate pair.
+              // A long description without prose goes whole.
               { id: "coat", name: "Coat", mode: "outfit", prose: "", description: `${"c".repeat(119)}🧥 and more` },
             ],
           },
