@@ -13,7 +13,7 @@ Ton choix de police se synchronise entre les appareils. Tous les navigateurs con
 
 Les widgets du chat ont leur propre réglage **Font**, sous **Chat widget style** (style des widgets du chat). Active **Use widget font in chat** (utiliser la police du widget dans le chat) au même endroit pour l'utiliser aussi dans les messages, les champs de saisie et les contrôles du chat. Voir [Style des widgets du chat](appearance-settings.md#chat-widget-style).
 
-Tant que la police par défaut est sélectionnée, les champs de prompt de l'éditeur de presets et le champ Example dialogue d'un personnage utilisent une police à chasse fixe. Toute autre police s'applique aussi à eux. Les autres champs de prompt, comme le modèle de prompt d'un agent, restent en chasse fixe.
+Les éditeurs utilisent la police de l'application dans tous les champs où tu écris, comme les prompts d'un preset ou le champ Example dialogue d'un personnage. Seuls les champs de code, comme le CSS, le JSON et les expressions régulières, utilisent une police à chasse fixe.
 
 <a id="open-fonts-folder"></a>
 
