@@ -5741,7 +5741,7 @@ export class ProfessorMariWorkspaceService {
             // Retry answers this message again, and it only does so below a reply that says it failed.
             runError = { message: content };
           }
-          await saveUnfinishedTurn();
+          if (!(await saveUnfinishedTurn())) nothingSaved();
         }
       } else {
         this.lastError = err instanceof Error ? err.message : String(err);

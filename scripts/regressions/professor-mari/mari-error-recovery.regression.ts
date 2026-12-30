@@ -454,24 +454,38 @@ try {
         assert.equal(saved.lastMessageAt, (await chats.listMessages(chatId)).at(-1)!.createdAt);
       }
 
-      {
+      for (const ending of ["drop", "hang"] as const) {
         // The storage fails while she writes: nothing in the thread tells about it, so the page has to keep its Retry.
-        const chatId = await begin([{ say: "Half an answer", then: "drop" }]);
+        const chatId = await begin([
+          { say: "Checking.", call: { name: "read", args: { path: "hello.txt" } } },
+          { say: "Half an answer", then: ending },
+        ]);
         const { insert, update, transaction } = db;
         const full = () => {
           throw new Error("The disk is full");
         };
-        await assert.rejects(
-          ask(chatId, "Clean up.", {
-            requestId: "unsaved",
-            onEvent: (event) => {
-              if (event.type === "token") Object.assign(db, { insert: full, update: full, transaction: full });
-            },
-          }).finally(() => Object.assign(db, { insert, update, transaction })),
-        );
+        const working = hanging();
+        const run = ask(chatId, "Clean up.", {
+          requestId: "unsaved",
+          onEvent: (event) => {
+            if (event.type === "token" && requests.length === 2)
+              Object.assign(db, { insert: full, update: full, transaction: full });
+          },
+        }).finally(() => Object.assign(db, { insert, update, transaction }));
+        if (ending === "drop") await assert.rejects(run);
+        else {
+          await working;
+          Object.assign(db, { insert: full, update: full, transaction: full });
+          await mari.abort();
+          assert.equal(await run, "stopped");
+        }
         const [question, ...more] = await rows(chatId);
         assert.deepEqual([question!.extra.mariRunError, more.length], [null, 0], `${runtime}: nothing was saved`);
-        assert.equal(await isOver("unsaved"), undefined, `${runtime}: a failure that nobody can read is not over`);
+        assert.equal(
+          await isOver("unsaved"),
+          undefined,
+          `${runtime}, ${ending}: an end that nobody can read is not over`,
+        );
       }
 
       for (const mariPresetId of ["basic", undefined]) {
