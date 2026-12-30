@@ -72,6 +72,7 @@ import { decodeDeferredRelocationConditionals } from "../generation/conversation
 import { injectAtDepth } from "../lorebook/prompt-injector.js";
 import { resolveConversationTimeZone } from "../conversation/timezone.js";
 import { buildAwarenessBlock } from "../conversation/awareness.service.js";
+import { linkedTextBudget } from "../conversation/prompt-window.js";
 import { hostsLiveRoom } from "../multiplayer/generation-policy.js";
 import {
   isContextConditionOperand,
@@ -407,7 +408,8 @@ export async function peekChatPrompt(
         normalizeChatMacroVariables,
       } = await import("./index.js");
       const { parsePresetParameters, appendFallbackChatSummaryToSystemPrompt } = await import("./assembler.js");
-      const { resolveReasoningMacroValue } = await import("../generation/provider-generation-runtime.js");
+      const { resolvePromptWindow, resolveReasoningMacroValue } =
+        await import("../generation/provider-generation-runtime.js");
       const presetStore = createPromptsStorage(db);
       const charStore = createCharactersStorage(db);
 
@@ -532,6 +534,15 @@ export async function peekChatPrompt(
                   : DEFAULT_GENERATION_PARAMS.reasoningEffort,
             })
           : undefined;
+        // The room a reply has for text from other chats and package events. Without a connection it is unknown.
+        const promptWindow = connection
+          ? resolvePromptWindow({
+              connection,
+              chatMode,
+              chatParameters: chatMeta.chatParameters,
+              maxTokens: 4096,
+            })
+          : {};
         // Peek drops trailing replies, so providers preview a regenerate of the first one dropped.
         const firstDroppedReplyId: unknown = trailingReplies[0]?.id ?? filteredMessages[mappedMessages.length]?.id;
         const peekRegenerateMessageId = typeof firstDroppedReplyId === "string" ? firstDroppedReplyId : null;
@@ -752,7 +763,7 @@ export async function peekChatPrompt(
             },
             db,
             new Map(),
-            { claimedLorebooks: claimedLorebookFallback(scan, lorebookScopeExclusions) },
+            { claimedLorebooks: claimedLorebookFallback(scan, lorebookScopeExclusions), window: promptWindow },
           );
         };
         if (chatMode === "conversation") {
@@ -770,6 +781,22 @@ export async function peekChatPrompt(
           // As in the live route: Outlets fill after the lorebook scan, and unplaced ones join Lore (#10934).
           const conversationOutlets = deferConversationOutlets(conversationPromptTemplate);
           const wrapFormat = normalizePromptWrapFormat((preset as Record<string, unknown> | null)?.wrapFormat);
+          const renderedConversationPrompt = resolveMacros(
+            conversationPromptTemplate
+              .replace(/\{\{charName\}\}/g, charNameList)
+              .replace(/\{\{userName\}\}/g, personaName),
+            conversationOutlets.macroContext(promptMacroContext),
+            {
+              deferConditionalOperand: (operand) =>
+                isContextConditionOperand(operand) || isOutletConditionOperand(operand),
+            },
+          );
+          const conversationSystemPrompt = formatConversationInstructionsForWrap(
+            renderedConversationPrompt,
+            wrapFormat,
+          );
+          // Tagged as history so a depth entry counts chat messages only, as in generation.
+          const historyMessages = mappedMessages.map((message) => ({ ...message, contextKind: "history" as const }));
           // The story this chat belongs to and the time its characters go by, as the reply gets them (#10961).
           const previewContext = await resolveConversationPreviewContext({
             chat,
@@ -783,17 +810,11 @@ export async function peekChatPrompt(
             gameStateStore: createGameStateStorage(db),
             agentsStore: createAgentsStorage(db),
             wrapFormat,
+            messageBudget: linkedTextBudget(
+              [{ role: "system", content: conversationSystemPrompt }, ...historyMessages],
+              promptWindow,
+            ),
           });
-          const renderedConversationPrompt = resolveMacros(
-            conversationPromptTemplate
-              .replace(/\{\{charName\}\}/g, charNameList)
-              .replace(/\{\{userName\}\}/g, personaName),
-            conversationOutlets.macroContext(promptMacroContext),
-            {
-              deferConditionalOperand: (operand) =>
-                isContextConditionOperand(operand) || isOutletConditionOperand(operand),
-            },
-          );
           const lorebookResult = await processLorebooks(db, mappedMessages, null, {
             chatId,
             characterIds: lorebookCharacterIds,
@@ -814,12 +835,8 @@ export async function peekChatPrompt(
             resolveDecisions: lorebookDecisions,
           });
           const promptMessages: Parameters<typeof toPeekPromptMessages>[0] = [
-            {
-              role: "system" as const,
-              content: formatConversationInstructionsForWrap(renderedConversationPrompt, wrapFormat),
-            },
-            // Tagged as history so a depth entry counts chat messages only, as in generation.
-            ...mappedMessages.map((message) => ({ ...message, contextKind: "history" as const })),
+            { role: "system" as const, content: conversationSystemPrompt },
+            ...historyMessages,
           ];
           const contextPlaced = placeConversationPreviewContext(promptMessages, {
             template: conversationPromptTemplate,
@@ -871,7 +888,16 @@ export async function peekChatPrompt(
                   characterNames,
                   personaName,
                   typeof lastUserText === "string" ? lastUserText : "",
-                  Number.POSITIVE_INFINITY,
+                  linkedTextBudget(
+                    [
+                      {
+                        role: "system",
+                        content: `${conversationSystemPrompt}${previewContext.connectedChatBlock ?? ""}`,
+                      },
+                      ...historyMessages,
+                    ],
+                    promptWindow,
+                  ),
                   resolveConversationTimeZone(chatMeta),
                   wrapFormat,
                 )

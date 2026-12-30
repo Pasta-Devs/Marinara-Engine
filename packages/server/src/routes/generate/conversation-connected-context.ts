@@ -18,7 +18,7 @@ import {
   formatChatEventLine,
   roleplayEvents,
 } from "../../services/conversation/chat-events.js";
-import { newestLinesWithin } from "../../services/conversation/prompt-window.js";
+import { linesTokens, newestLinesWithin } from "../../services/conversation/prompt-window.js";
 import { readStoryPeople, storyPersonLine, storyPrivacyLine } from "../../services/conversation/story-people.js";
 import { storyClockNow } from "../../services/conversation/story-time.js";
 import { parseJsonRecord } from "../../utils/large-json.js";
@@ -122,7 +122,7 @@ export async function resolveConversationConnectedChatContext(args: {
   /** Writing as the user (a dry run, or a regenerated user message): no character's thoughts belong in that prompt. */
   impersonate?: boolean;
   wrapFormat: WrapFormat;
-  /** Tokens for the other chat's messages: past it the oldest are left out. Omitted, all of them go. */
+  /** Tokens for the other chat's messages and events: past it the oldest are left out. Omitted, all of them go. */
   messageBudget?: number;
 }): Promise<{
   connectedChatBlock: string | null;
@@ -144,7 +144,7 @@ export async function resolveConversationConnectedChatContext(args: {
   const connectedChat = await args.chats.getById(args.connectedChatId as string);
   const safe = (value: unknown): string => sanitizePromptLeaf(String(value ?? ""), args.wrapFormat);
   const nestedSection = (content: string, name: string): string => wrapContent(content, name, args.wrapFormat, 1);
-  const withinBudget = (lines: string[]) => newestLinesWithin(lines, args.messageBudget ?? Number.POSITIVE_INFINITY);
+  const messageBudget = args.messageBudget ?? Number.POSITIVE_INFINITY;
 
   if (connectedChat && connectedChat.mode === "roleplay") {
     const rpMessages = await args.chats.listMessages(connectedChat.id);
@@ -179,7 +179,10 @@ export async function resolveConversationConnectedChatContext(args: {
       },
       CONNECTED_ROLEPLAY_EVENTS,
     );
-    const recentMessageLines = withinBudget(events.map((event) => formatChatEventLine(event, safe)));
+    const recentMessageLines = newestLinesWithin(
+      events.map((event) => formatChatEventLine(event, safe)),
+      messageBudget,
+    );
     const safeConnectedChatName = safe(connectedChat.name ?? "Connected roleplay");
     // The Roleplay's World State as its tracker shows it: the visible swipe, then committed, then latest (#10811).
     // A linked Game already passed its scene; a linked Roleplay passed only messages.
@@ -320,6 +323,11 @@ export async function resolveConversationConnectedChatContext(args: {
       (await args.gameStateStore.getLatestCommitted(connectedChat.id)) ??
       (await args.gameStateStore.getLatest(connectedChat.id));
     const linkedGameState = latestConnectedState ? parseGameStateRow(latestConnectedState) : null;
+    // The events count first, and the transcript gets what they leave.
+    const recentEventLines = newestLinesWithin(
+      (linkedGameState?.recentEvents ?? []).slice(-5).map((event) => `- ${safe(event)}`),
+      messageBudget,
+    );
 
     const safeConnectedChatName = safe(connectedChat.name ?? "Connected game");
     const gameSections: string[] = [
@@ -339,17 +347,7 @@ export async function resolveConversationConnectedChatContext(args: {
           ),
         );
       }
-      if (linkedGameState.recentEvents.length > 0) {
-        gameSections.push(
-          nestedSection(
-            linkedGameState.recentEvents
-              .slice(-5)
-              .map((event) => `- ${safe(event)}`)
-              .join("\n"),
-            "Recent Events",
-          ),
-        );
-      }
+      gameSections.push(nestedSection(recentEventLines.join("\n"), "Recent Events"));
     }
     if (latestSummary?.summary) {
       gameSections.push(nestedSection(safe(latestSummary.summary), "Latest Session Summary"));
@@ -370,7 +368,10 @@ export async function resolveConversationConnectedChatContext(args: {
       if (!content) continue;
       recentMessageLines.push(`[${safe(speaker)}]: ${safe(content)}`);
     }
-    gameSections.push(nestedSection(withinBudget(recentMessageLines).join("\n"), "Recent Messages"));
+    const transcriptBudget = messageBudget - linesTokens(recentEventLines);
+    gameSections.push(
+      nestedSection(newestLinesWithin(recentMessageLines, transcriptBudget).join("\n"), "Recent Messages"),
+    );
     connectedChatBlock = wrapContent(gameSections.filter(Boolean).join("\n\n"), "Connected Game", args.wrapFormat);
 
     commandStory = { mode: "game", name: safeConnectedChatName, inWorld: false, exampleName: null };

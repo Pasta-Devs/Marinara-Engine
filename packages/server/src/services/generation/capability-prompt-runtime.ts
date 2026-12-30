@@ -7,6 +7,7 @@ import {
 import type { ResolvedOwnerSpatialProjection } from "@marinara-engine/shared";
 import { formatOwnerSpatialBreadcrumb } from "../spatial-context/projection.js";
 import { collectRoleplayEventContext } from "../capability-packages/capability-roleplay-events.service.js";
+import { linkedTextBudget, type PromptWindow } from "../conversation/prompt-window.js";
 import { rescanLorebooks, type LorebookScanResult } from "../lorebook/index.js";
 import type { LorebookScopeExclusions } from "../lorebook/game-lorebook-scope.js";
 import { replaceRuntimeAgentSection, type RuntimeAgentSectionTokens } from "./runtime-agent-sections.js";
@@ -109,13 +110,16 @@ function fallbackLoreText(
  * package's place, so a broken package never costs the turn lore the Engine would have injected on its own. The
  * restored scans come back as `restoredLorebookScans`; a call site whose later steps read the turn's scan
  * (per-responder scoping, lorebook images) merges them in with `withRestoredLorebookEntries`.
+ *
+ * Package events get the room that `window` has for them. Their block comes back as `eventBlock`: a call site that adds
+ * instructions to the system message later puts them in front of it, because the context fit cuts from the end.
  */
 export async function injectCapabilityContexts(
   messages: Array<{ role: "system" | "user" | "assistant"; content: string }>,
   request: CapabilityPromptContextRequest,
   db: DB,
   sectionTokens: ReadonlyMap<string, RuntimeAgentSectionTokens>,
-  options: { claimedLorebooks?: ClaimedLorebookFallback } = {},
+  options: { claimedLorebooks?: ClaimedLorebookFallback; window?: PromptWindow } = {},
 ) {
   const promptContext = await collectCapabilityPromptContext(request);
   const placed = [...promptContext.packageBlocks];
@@ -159,7 +163,12 @@ export async function injectCapabilityContexts(
     const tokens = sectionTokens.get(block.packageId);
     return tokens && replaceRuntimeAgentSection(messages, tokens, block.text) ? [] : [block.text];
   });
-  const eventBlock = await collectRoleplayEventContext(db, request.chatId, request.targetCharacterIds ?? []);
+  const eventBlock = await collectRoleplayEventContext(
+    db,
+    request.chatId,
+    request.targetCharacterIds ?? [],
+    linkedTextBudget(messages, options.window ?? {}),
+  );
   if (eventBlock) blocks.push(eventBlock);
   if (blocks.length > 0) {
     const context = blocks.join("\n\n");
@@ -167,5 +176,5 @@ export async function injectCapabilityContexts(
     if (systemMessage) systemMessage.content += "\n\n" + context;
     else messages.unshift({ role: "system", content: context });
   }
-  return { ...promptContext, restoredLorebookScans };
+  return { ...promptContext, restoredLorebookScans, eventBlock };
 }

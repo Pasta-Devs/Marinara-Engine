@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { ChatMessage, ChatOptions } from "../../../packages/server/src/services/llm/base-provider.js";
 import type { AnyTurnGameEngine, Seat } from "../../../packages/shared/src/index.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 
@@ -35,6 +36,7 @@ const { turnGamesRoutes } = await import("../../../packages/server/src/routes/tu
 const { prepareConversationPromptHistory, turnGameResultPromptLine } =
   await import("../../../packages/server/src/routes/generate/conversation-history-runtime.js");
 const { createGenerationEventSink } = await import("../../../packages/server/src/routes/generate/sse.js");
+const { fitMessagesToContext } = await import("../../../packages/server/src/services/llm/base-provider.js");
 
 type TestState = {
   seats: Seat[];
@@ -170,7 +172,7 @@ function createTestEngine(): AnyTurnGameEngine {
       return [
         {
           name: "mini_move",
-          description: "Play a move",
+          description: `Play a move. ${"Only a move on your own turn counts. ".repeat(40)}`,
           parameters: { type: "object", properties: { type: { type: "string" } }, required: ["type"] },
         },
       ];
@@ -582,10 +584,15 @@ const cases: RegressionCase[] = [
   {
     name: "a bot reads its whole card and the whole table talk, and keeps its rules on a small window",
     run: async () => {
-      const card = `${"Wren counts cards and hums. ".repeat(120)}CARD-END`;
-      const talk = `${"You are going to lose this round. ".repeat(30)}TALK-END`;
-      const wren = await characters.create(characterDataSchema.parse({ name: "Wren", description: card }));
-      for (const maxContextValue of [null, 1536]) {
+      const longCard = `${"Wren counts cards and hums. ".repeat(120)}CARD-END`;
+      const line = "You are going to lose this round. ";
+      for (const { maxContextValue, card, talk, whole } of [
+        { maxContextValue: null, card: longCard, talk: `${line.repeat(30)}TALK-END`, whole: true },
+        // The talk takes more than half of the window, and the whole prompt still fits it.
+        { maxContextValue: 8192, card: "Wren hums. CARD-END", talk: `${line.repeat(530)}TALK-END`, whole: true },
+        { maxContextValue: 2048, card: longCard, talk: `${line.repeat(30)}TALK-END`, whole: false },
+      ]) {
+        const wren = await characters.create(characterDataSchema.parse({ name: "Wren", description: card }));
         const chat = await chats.create({
           name: "wordy-bot",
           mode: "conversation",
@@ -595,27 +602,31 @@ const cases: RegressionCase[] = [
         await chats.createMessage({ chatId: chat.id, role: "user", characterId: null, content: talk });
         await startTurnGame(db, chat.id, { gameType: "test-mini-game", humanFirst: true });
         await applyTurnGameMove(db, chat.id, { type: "step" });
-        const prompts: Array<Array<{ role: string; content: string }>> = [];
+        const prompts: Array<{ messages: ChatMessage[]; options: ChatOptions }> = [];
         await runTurnGameBotTurns({
           db,
           chatId: chat.id,
           reply: createGenerationEventSink({ onEvent: () => {}, onFinish: () => {} }),
           provider: {
             maxContextValue,
-            chatComplete: async (messages: Array<{ role: string; content: string }>) => {
-              prompts.push(messages);
+            chatComplete: async (messages: ChatMessage[], options: ChatOptions) => {
+              prompts.push({ messages, options });
               return { content: "", toolCalls: [] };
             },
           } as never,
           model: "fake-model",
         });
-        const [rules, board, table, ask] = prompts[0]!.map((message) => message.content);
-        assert.match(rules!, /^You are Wren\.\nAbout you: Wren counts cards/);
+        const { messages, options } = prompts[0]!;
+        assert.ok(options.tools?.length, "the move is asked for with its tools");
+        const sent = fitMessagesToContext(messages, options, maxContextValue ?? undefined);
+        assert.equal(sent.trimmed, false, "with the tools counted, the provider has nothing left to cut");
+        const [rules, board, table, ask] = messages.map((message) => message.content);
+        assert.match(rules!, /^You are Wren\.\nAbout you: Wren /);
         assert.match(rules!, /your spoken reaction is handled separately\.$/, "the rules stay complete");
         assert.match(board!, /Pick a move\.$/);
         assert.match(table!, /TALK-END$/);
         assert.match(ask!, /Make your move now/);
-        if (maxContextValue === null) {
+        if (whole) {
           assert.ok(rules!.includes(card), "the whole card");
           assert.equal(table, `Recent table talk:\nYou: ${talk}`, "the whole message");
         } else {

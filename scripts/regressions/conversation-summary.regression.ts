@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { resolveChatSummaryTemperatureOptions } from "../../packages/server/src/services/chat-summary/connection-resolution.js";
 import { generateMissingConversationSummaries } from "../../packages/server/src/services/conversation/auto-summary.service.js";
+import { fitMessagesToContext, type ChatMessage } from "../../packages/server/src/services/llm/base-provider.js";
 import { computeSummaryMessageRange } from "../../packages/server/src/routes/generate/generate-route-utils.js";
 import {
   createNextChatSummaryBatchRange,
@@ -153,6 +154,40 @@ for (let index = 0; index < 30; index += 1)
     longDayPrompts.some((prompt) => prompt.includes(`Message ${index} ends.`)),
     `message ${index} of a long day is read`,
   );
+
+// When the parts are too much for one merge, neighbours are merged first: every merge fits the window whole, and what
+// each part said reaches the summary that is saved.
+const mergeRequests: ChatMessage[][] = [];
+const rounds = await generateMissingConversationSummaries({
+  messages: Array.from({ length: 12 }, (_, index) => ({
+    id: `round-${index}`,
+    role: "user",
+    content: `PART-${index} ${"We talked about the harbor. ".repeat(1200)}`,
+    createdAt: new Date(Date.UTC(2026, 7, 2, 12, index)).toISOString(),
+  })),
+  metadata: {},
+  provider: {
+    maxContextValue: 16_384,
+    async chatComplete(messages: ChatMessage[]) {
+      if (/^You are a conversation memory assistant\. You will receive partial/u.test(messages[0]!.content))
+        mergeRequests.push(messages);
+      const parts = [...new Set(messages.at(-1)!.content.match(/PART-\d+/gu))];
+      const summary = `${parts.join(" ")} ${"The harbor was calm. ".repeat(600)}`;
+      return { content: JSON.stringify({ summary, keyDetails: [] }), toolCalls: [] };
+    },
+  } as never,
+  model: "summary-model",
+  personaName: "Mari",
+  charIdToName: new Map(),
+  now: new Date("2026-08-04T12:00:00.000Z"),
+  timeZone: "Europe/Warsaw",
+  timeoutMs: 50,
+});
+assert.ok(mergeRequests.length > 2, `more than one round of merges: ${mergeRequests.length}`);
+for (const request of mergeRequests)
+  assert.equal(fitMessagesToContext(request, { maxTokens: 4096 }, 16_384).trimmed, false, "a merge is sent whole");
+for (let index = 0; index < 12; index += 1)
+  assert.match(rounds.newlyGeneratedDays["02.08.2026"]!.summary, new RegExp(`PART-${index}\\b`, "u"));
 
 // A reply cut off inside "keyDetails" (which comes before "summary") is a failed run, retried later, never a summary:
 // for a week, the raw JSON would replace the day summaries it consolidates (#10886).

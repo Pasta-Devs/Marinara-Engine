@@ -303,7 +303,8 @@ export async function injectConnectedConversationPromptBlocks(args: {
         allNotes.map((note) => note.content),
         linkedTextBudget(finalMessages, args.window ?? {}),
       );
-      const notes = allNotes.slice(-kept.length).map((note, index) => ({ ...note, content: kept[index]! }));
+      const newest = allNotes.slice(allNotes.length - kept.length);
+      const notes = newest.map((note, index) => ({ ...note, content: kept[index]! }));
       // A note from a private DM chat is always texts in the story; one from the linked chat follows its link.
       const privateNote = async (note: { sourceChatId: string | null }) =>
         chatMode === "roleplay" &&

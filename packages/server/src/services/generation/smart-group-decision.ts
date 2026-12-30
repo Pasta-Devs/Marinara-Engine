@@ -50,14 +50,22 @@ export function smartOrderState(
     JSON.stringify(buildDecisionState(messages, SMART_ORDER_TRANSCRIPT_DEPTH, Infinity)),
   );
   const room = maxStateTokens - scene;
+  // Measured as it is sent: JSON writes a quote or a line break as two characters.
+  const tokensOf = (part: ReturnType<typeof rosterOf>) => estimateTextTokens(JSON.stringify({ candidates: part }));
   let roster = rosterOf(Infinity);
-  if (estimateTextTokens(JSON.stringify(roster)) > room) {
-    const left = room - estimateTextTokens(JSON.stringify(rosterOf(0)));
-    roster = rosterOf(Math.floor(Math.max(maxStateTokens / 4, left) / candidates.length));
+  if (tokensOf(roster) > room) {
+    const bare = tokensOf(rosterOf(0));
+    const share = Math.max(maxStateTokens / 4, room - bare);
+    let each = Math.floor(share / candidates.length);
+    roster = rosterOf(each);
+    while (each > 0 && tokensOf(roster) - bare > share) {
+      each = Math.min(each - 1, Math.floor((each * share) / (tokensOf(roster) - bare)));
+      roster = rosterOf(each);
+    }
   }
   // The roster's share comes off the transcript's budget, never the other way round:
   // a question about a candidate the model cannot see is meaningless.
-  const rosterTokens = estimateTextTokens(JSON.stringify(roster));
+  const rosterTokens = tokensOf(roster);
   const transcript = buildDecisionState(
     messages,
     SMART_ORDER_TRANSCRIPT_DEPTH,

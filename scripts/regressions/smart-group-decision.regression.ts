@@ -16,6 +16,7 @@ process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 
+const { estimateTextTokens } = await import("../../packages/shared/src/index.js");
 const { chooseSmartResponders, smartOrderQuestions, smartOrderState } =
   await import("../../packages/server/src/services/generation/smart-group-decision.js");
 
@@ -77,6 +78,11 @@ assert.equal(stateFor(8192).candidates[0]!.about, roster[0]!.about, "a long card
 assert.ok(state.candidates[0]!.about && state.candidates[0]!.about.length < 2000, "and is shortened when it does not");
 assert.ok(state.recent_messages.length <= 5, "the transcript is the selector's five turns at most");
 assert.match(state.recent_messages.at(-1)!.content, /^line 11/u, "the newest turn is kept");
+// Quotes and line breaks take two characters each in the JSON that is sent, and that has to fit.
+const quoted = ["Aya", "Bram"].map((name) => ({ id: name, name, about: 'She says "hello".\n'.repeat(1000) }));
+const quotedState = smartOrderState([{ role: "user", content: "Hi there." }], quoted, 3500);
+const quotedTokens = estimateTextTokens(JSON.stringify(quotedState));
+assert.ok(quotedTokens <= 3500 && quotedTokens > 3000, `cards fill the model's input and no more: ${quotedTokens}`);
 
 // ── the real route ─────────────────────────────────────────────────────────────
 

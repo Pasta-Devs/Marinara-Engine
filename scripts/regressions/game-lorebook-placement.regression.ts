@@ -14,6 +14,9 @@ const { generateRoutes } = await import("../../packages/server/src/routes/genera
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
 const { createLorebooksStorage } = await import("../../packages/server/src/services/storage/lorebooks.storage.js");
+const { capabilityDocuments } = await import("../../packages/server/src/db/schema/index.js");
+const { engineEventOwner } =
+  await import("../../packages/server/src/services/capability-packages/capability-roleplay-events.service.js");
 
 type WireMessage = { role: string; content: string };
 const requests: WireMessage[][] = [];
@@ -127,9 +130,53 @@ try {
     regenerateMessageId = (await chats.listMessages(chat.id)).at(-1)!.id;
   }
   assert.equal(requests.length, 2, "One narrator call per normal generation/regeneration");
+
+  // A package's events stand after all of the Game's instructions, and only they give way when the window is too small.
+  const phoneGame = (await chats.create({
+    name: "Game with package events",
+    mode: "game",
+    characterIds: [],
+    connectionId: connection.id,
+    promptPresetId: null,
+  }))!;
+  await chats.patchMetadata(phoneGame.id, {
+    enableAgents: false,
+    enableTools: false,
+    gameSystemPrompt: "GM_INSTRUCTIONS_MARKER",
+  });
+  await chats.createMessage({ chatId: phoneGame.id, role: "user", content: "I pick up the phone." });
+  const gmPrompt = async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/generate/",
+      payload: { chatId: phoneGame.id, streaming: true },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    assert.ok(!response.body.includes('"type":"error"'), response.body);
+    const { id } = (await chats.listMessages(phoneGame.id)).at(-1)!;
+    await chats.removeMessage(id);
+    return requests.at(-1)!.find((message) => message.role === "system")!.content;
+  };
+  const instructions = await gmPrompt();
+  const createdAt = new Date().toISOString();
+  await db.insert(capabilityDocuments).values({
+    id: "long-event",
+    packageId: engineEventOwner(phoneGame.id),
+    kind: "roleplay-event",
+    name: "long-event",
+    data: JSON.stringify({ audience: "public", text: `${"The phone rings again. ".repeat(9000)}EVENT-END` }),
+    createdAt,
+    updatedAt: createdAt,
+  });
+  const withEvent = await gmPrompt();
+  const eventStart = `${instructions}\n\n[Recent phone activity in this scene]\n`;
+  assert.equal(withEvent.slice(0, eventStart.length), eventStart, "the instructions stay complete");
+  assert.ok(withEvent.endsWith("EVENT-END"), "the event keeps its newest part");
 } finally {
   await provider.close();
   await app.close();
   await store.remove();
 }
-console.log("Game lore preserves before/after placement, depth roles, and one-copy inclusion across book sources.");
+console.log(
+  "Game lore preserves before/after placement, depth roles, and one-copy inclusion across book sources, and package events never cut the instructions.",
+);

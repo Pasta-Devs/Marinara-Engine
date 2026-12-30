@@ -817,7 +817,7 @@ import {
 import { appendConversationCustomAssetAdvertisements } from "../../routes/generate/conversation-custom-assets.js";
 import { injectConnectedConversationPromptBlocks } from "../../routes/generate/connected-conversation-injections.js";
 import { resolveConversationConnectedChatContext } from "../../routes/generate/conversation-connected-context.js";
-import { linkedTextBudget, newestLinesWithin, resolvePromptWindow } from "../conversation/prompt-window.js";
+import { linkedTextBudget, newestLinesWithin } from "../conversation/prompt-window.js";
 import { storyChatIdOf, storyLinkOf } from "../conversation/story-link.js";
 import { isAnsweredOnStoryTime } from "../conversation/story-time.js";
 import { carryStoryTexts } from "../conversation/story-texts.js";
@@ -967,7 +967,11 @@ import {
   type BackgroundEffectTarget,
   type TrackerEffectTarget,
 } from "./agent-result-effects/index.js";
-import { resolveGenerationProviderRuntime, resolveReasoningMacroValue } from "./provider-generation-runtime.js";
+import {
+  resolveGenerationProviderRuntime,
+  resolvePromptWindow,
+  resolveReasoningMacroValue,
+} from "./provider-generation-runtime.js";
 import {
   applyContextMessageLimitWithPins,
   normalizeHistoryDropStep,
@@ -3715,16 +3719,20 @@ export function createGenerationRunner(
         const { suppressModelParameters, connectionMaxContext } = modelAccessPolicy;
         let effectiveMaxContext = modelAccessPolicy.effectiveMaxContext;
 
-        const parameterLayers = [
-          resolvedPreset?.parameters ? parseStoredGenerationParameters(resolvedPreset.parameters) : null,
-          parseStoredGenerationParameters(conn.defaultParameters),
-          parseStoredGenerationParameters(chatMeta.chatParameters),
-        ];
-        const promptWindow = resolvePromptWindow({ policy: modelAccessPolicy, maxTokens, parameterLayers });
+        const promptWindow = resolvePromptWindow({
+          connection: conn,
+          chatMode,
+          chatParameters: chatMeta.chatParameters,
+          maxTokens,
+        });
         const summaryHistoryBudgetTokens = resolveSummaryHistoryBudgetTokens({
           policy: modelAccessPolicy,
           baseMaxTokens: maxTokens,
-          parameterLayers,
+          parameterLayers: [
+            resolvedPreset?.parameters ? parseStoredGenerationParameters(resolvedPreset.parameters) : null,
+            parseStoredGenerationParameters(conn.defaultParameters),
+            parseStoredGenerationParameters(chatMeta.chatParameters),
+          ],
         });
         const summaryHistoryContext = buildRoleplaySummaryHistoryContext({
           allMessages: allChatMessages,
@@ -6102,7 +6110,10 @@ export function createGenerationRunner(
             },
             db,
             runtimeAgentSectionTokens,
-            { claimedLorebooks: claimedLorebookFallback(lorebookPromptScanResult, lorebookScopeExclusions) },
+            {
+              claimedLorebooks: claimedLorebookFallback(lorebookPromptScanResult, lorebookScopeExclusions),
+              window: promptWindow,
+            },
           );
           lorebookPromptScanResult = withRestoredLorebookEntries(
             lorebookPromptScanResult,
@@ -6662,7 +6673,7 @@ export function createGenerationRunner(
           insertStableGmInstructions(
             finalMessages,
             resolvePromptMacros(buildGmFormatReminder({ ...gmReminderArgs, part: "stable" })),
-            gameLoreAfterBlock,
+            gameLoreAfterBlock || capabilityPromptContext.eventBlock,
           );
           if (advancedMemoryEnabled)
             finalMessages.push(
@@ -6695,7 +6706,10 @@ export function createGenerationRunner(
             },
             db,
             runtimeAgentSectionTokens,
-            { claimedLorebooks: claimedLorebookFallback(lorebookPromptScanResult, lorebookScopeExclusions) },
+            {
+              claimedLorebooks: claimedLorebookFallback(lorebookPromptScanResult, lorebookScopeExclusions),
+              window: promptWindow,
+            },
           );
           // Restored lore is the turn's own from here: an Individual turn scopes it per responder, images go in.
           lorebookPromptScanResult = withRestoredLorebookEntries(

@@ -277,6 +277,25 @@ try {
     await collectRoleplayEventContext(db, summarized.id, []),
     `[Recent phone activity in this scene]\n- ${eventText}`,
   );
+  // On a small window the newest event stays whole and the older one makes room.
+  await trusted.appendRoleplayEvent!({
+    id: "event-new",
+    chatId: summarized.id,
+    messageId: "m1",
+    swipeIndex: 0,
+    sourcePackageId: "proof",
+    eventType: "note",
+    subjectCharacterIds: [],
+    audience: "public",
+    text: "Maukie hangs up.",
+    data: {},
+    createdAt: new Date(Date.parse(timestamp) + 1000).toISOString(),
+    idempotencyKey: "event-new",
+  });
+  assert.equal(
+    await collectRoleplayEventContext(db, summarized.id, [], 200),
+    "[Recent phone activity in this scene]\n- Maukie hangs up.",
+  );
   // listGameStates (1.833): the committed snapshot of each message's active swipe, in message order.
   const stated = (await createChatsStorage(db).create({
     name: "Game states proof",

@@ -21,6 +21,7 @@ import type { BaseLLMProvider, ChatMessage, LLMToolDefinition } from "../llm/bas
 import { createLLMProvider } from "../llm/provider-registry.js";
 import {
   fitSystemPrompt,
+  freePromptTokens,
   linkedTextBudget,
   newestLinesWithin,
   type PromptWindow,
@@ -55,8 +56,8 @@ interface RunBotTurnsArgs {
 }
 
 /**
- * A bot's prompt: its card, the rules, the table talk and what is asked. When the window is too small, the older talk
- * and then the card give way: the context fit would cut the rules after the card.
+ * A bot's prompt: its card, the rules, the table talk and what is asked, whole when the window holds them. When it does
+ * not, the older talk and then the card give way: the context fit would cut the rules after the card.
  */
 function buildBotMessages(args: {
   persona: string;
@@ -66,15 +67,19 @@ function buildBotMessages(args: {
   ask?: string;
   window: PromptWindow;
 }): ChatMessage[] {
-  const { persona, rules, window } = args;
-  const board: ChatMessage[] = args.board ? [{ role: "system", content: args.board }] : [];
-  const ask: ChatMessage[] = args.ask ? [{ role: "user", content: args.ask }] : [];
-  const room = linkedTextBudget([{ role: "system", content: rules }, ...board, ...ask], window);
-  const recent = newestLinesWithin(args.recent ?? [], room).join("\n");
-  const talk: ChatMessage[] = recent ? [{ role: "user", content: `Recent table talk:\n${recent}` }] : [];
-  const others = [...board, ...talk, ...ask];
-  const system = fitSystemPrompt(`${persona}\n\n${rules}`, [{ text: persona }], others, window);
-  return [{ role: "system", content: system }, ...others];
+  const { persona, rules, recent = [], window } = args;
+  const promptOf = (card: string, talk: string[]): [ChatMessage, ...ChatMessage[]] => [
+    { role: "system", content: `${card}\n\n${rules}` },
+    ...(args.board ? [{ role: "system" as const, content: args.board }] : []),
+    ...(talk.length > 0 ? [{ role: "user" as const, content: `Recent table talk:\n${talk.join("\n")}` }] : []),
+    ...(args.ask ? [{ role: "user" as const, content: args.ask }] : []),
+  ];
+  const whole = promptOf(persona, recent);
+  if (freePromptTokens(whole, window) >= 0) return whole;
+  // The talk gets what the whole card leaves, or at least its share of what the rules leave.
+  const room = Math.max(freePromptTokens(promptOf(persona, [""]), window), linkedTextBudget(promptOf("", []), window));
+  const [system, ...others] = promptOf(persona, newestLinesWithin(recent, room));
+  return [{ ...system, content: fitSystemPrompt(system.content, [{ text: persona }], others, window) }, ...others];
 }
 
 /** Map a model-supplied display name on a move onto the matching seatId. */
@@ -396,7 +401,7 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
       board: `${view.boardSummary}\n\n${view.instructions ?? ""}`,
       recent,
       ask: "It's your turn. Make your move now by calling a tool.",
-      window: { maxContext: provider.maxContextValue ?? undefined, maxTokens: 220 },
+      window: { maxContext: provider.maxContextValue ?? undefined, maxTokens: 220, tools },
     });
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
