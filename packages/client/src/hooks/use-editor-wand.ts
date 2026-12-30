@@ -5,14 +5,16 @@ import { toast } from "sonner";
 import { api, ApiError } from "../lib/api-client";
 import { toastError } from "../lib/error-text";
 import { useUIStore } from "../stores/ui.store";
+import { useWandResult } from "./use-wand-result";
 
 /**
  * The guards every editor wand shares (card fields, wardrobe items, lorebook entries): one call at a time, aborted when
  * the editor closes or moves to another `identity`, and `apply` only while the editor still shows it. `apply` returns
- * false to keep the author's newer text.
+ * false to keep the author's newer text. In a card editor the message offers Undo (`useWandResult`).
  */
 export function useEditorWand<Target>(identity: string) {
   const { t } = useTranslation();
+  const finish = useWandResult();
   const latestIdentity = useRef(identity);
   useLayoutEffect(() => {
     latestIdentity.current = identity;
@@ -40,7 +42,7 @@ export function useEditorWand<Target>(identity: string) {
     label,
     apply,
     stillOpen = () => true,
-    changedText = t("ui.cardFields.draftChanged"),
+    changedText,
     failedText,
   }: {
     target: Target;
@@ -63,11 +65,7 @@ export function useEditorWand<Target>(identity: string) {
     try {
       const result = (await mutation.mutateAsync({ path, body, controller })) as Result;
       if (!stillHere()) return;
-      if (!apply(result)) {
-        toast.info(changedText);
-        return;
-      }
-      toast.success(t("ui.cardFields.generated", { field: label }));
+      finish(label, () => apply(result), changedText);
     } catch (error) {
       if (!stillHere()) return;
       const code = error instanceof ApiError ? (error.payload as { code?: unknown } | undefined)?.code : undefined;

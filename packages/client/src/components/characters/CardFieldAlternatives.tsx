@@ -7,7 +7,7 @@ import {
   assignCardFieldAlternative,
   CARD_FIELD_ALTERNATIVE_LABEL_MAX,
   type CardFieldAlternative,
-  type CardFieldDraft,
+  type CardFieldGenerationDraft,
   type CardFieldKey,
 } from "@marinara-engine/shared";
 import { useCardFieldGeneration } from "../../hooks/use-card-field-generation";
@@ -35,7 +35,7 @@ type Props = {
   entityId: string | null;
   field: CardFieldKey;
   label: string;
-  card: CardFieldDraft;
+  card: CardFieldGenerationDraft;
   alternatives: CardFieldAlternative[];
   onChange: (alternatives: CardFieldAlternative[]) => void;
   /** Appearance only: the card's image tags, copied into a new alternative with its prose (#9605). */
@@ -164,6 +164,26 @@ function AlternativeField({
     { ...props.card, [props.field]: alternative.value, imageAppearance: alternative.imageAppearance ?? "" },
     (field, text) => (field === "imageAppearance" ? changeTags(text) : changeValue(text)),
   );
+  // A named version is written to its name. One with neither name nor text has to differ from what the card already has.
+  const generateValue = () => {
+    const otherVersions =
+      alternative.label || alternative.value.trim()
+        ? []
+        : [
+            props.card[props.field],
+            ...props.alternatives
+              .filter((entry) => entry.field === props.field && entry.id !== alternative.id)
+              .map((entry) => entry.value),
+          ].filter((text) => text.trim());
+    void generation.generate(
+      props.field,
+      {
+        ...(alternative.label ? { variantLabel: alternative.label } : {}),
+        ...(otherVersions.length ? { otherVersions } : {}),
+      },
+      title,
+    );
+  };
   // A chat uses one alternative for a field. Selecting it here moves an existing assignment.
   const selectChat = (chatId: string, checked: boolean) =>
     props.onChange(
@@ -231,12 +251,7 @@ function AlternativeField({
             title={t("ui.cardFields.alternativeNameHelp")}
             className="min-h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 py-1 font-semibold outline-none placeholder:text-[var(--foreground)] hover:border-[var(--border)] focus:border-[var(--primary)]/40 focus:bg-[var(--secondary)]"
           />
-          <HelpTooltip
-            text={t(
-              props.field === "summary" ? "ui.cardFields.alternativeSummaryHelp" : "ui.cardFields.alternativeHelp",
-            )}
-            wide
-          />
+          <HelpTooltip text={t("ui.cardFields.alternativeHelp")} wide />
         </h4>
         <div className="flex shrink-0 items-center gap-1">
           {/* Each tab has its own wand: the prose wand would write the prose this tab hides. */}
@@ -252,7 +267,7 @@ function AlternativeField({
             <CardFieldWand
               label={title}
               field={props.field}
-              onGenerate={() => void generation.generate(props.field)}
+              onGenerate={generateValue}
               disabled={!props.entityId || generation.isPending}
               loading={generation.isPending}
             />

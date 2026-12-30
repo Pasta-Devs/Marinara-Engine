@@ -1,6 +1,11 @@
 import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import type { CardFieldGenerationDraft, CardFieldGenerationKey, CardFieldKey } from "@marinara-engine/shared";
+import type {
+  CardFieldGenerationContext,
+  CardFieldGenerationDraft,
+  CardFieldGenerationKey,
+  CardFieldKey,
+} from "@marinara-engine/shared";
 import { useUIStore } from "../stores/ui.store";
 import { useEditorWand } from "./use-editor-wand";
 
@@ -36,14 +41,14 @@ export function useCardFieldGeneration<Field extends CardFieldGenerationKey = Ca
     latest.current = { card, onApply };
   });
 
-  const generate = async (field: Field) => {
+  const generate = async (field: Field, context: CardFieldGenerationContext = {}, label = labels[field]) => {
     if (!id) return;
     const snapshot = card[field];
     await wand.run<{ text: string }>({
       target: field,
       path: `/characters/${kind === "persona" ? "personas/" : ""}${encodeURIComponent(id)}/card-field/generate`,
-      body: { field, card: { ...card } },
-      label: labels[field],
+      body: { field, card: { ...card }, ...context },
+      label,
       apply: ({ text }) => {
         if (latest.current.card[field] !== snapshot) return false;
         latest.current.onApply(field, text);

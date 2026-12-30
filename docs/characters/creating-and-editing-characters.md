@@ -23,7 +23,7 @@ Pick the character when you start a chat. See [Roleplay Mode: Getting Started](.
 
 ## The character editor at a glance
 
-The character editor replaces the chat area with a full-page workspace. A side panel lists its sections in five groups. All sections are on one page that you scroll, and a click on a section in the list takes you to it. Each section in the list shows a short status, such as **Needs a name** or **3 of 5**. Type in **Find a setting** at the top of the list to find the section that holds a field. On a narrow screen the list folds into a drawer that you open from the section name above the form.
+The character editor replaces the chat area with a full-page workspace. A side panel lists its sections in five groups. All sections are on one page that you scroll, and a click on a section in the list takes you to it. Each section in the list shows a short status, such as **Needs a name** or **3 of 4**. Type in **Find a setting** at the top of the list to find the section that holds a field. On a narrow screen the list folds into a drawer that you open from the section name above the form.
 
 | Group | Sections |
 | --- | --- |
@@ -84,7 +84,6 @@ The **Personality & story** section contains the fields that define how the mode
 
 | Field | What to write | Sent to the AI |
 | --- | --- | --- |
-| **Summary** | A short overview for your library and card preview. | No |
 | **Description** | The character's general identity and role. | Every prompt |
 | **Personality** | Temperament, speech habits, behavior patterns. | Yes |
 | **Backstory** | History, origin, important relationships. | Yes |
@@ -144,12 +143,22 @@ Before you start: set up a working text connection. See [Connecting to an AI Pro
 
 1. Write any ideas you want to keep in the field, such as `smart, scientist, handsome`, or leave it empty.
 2. Fill in any other card fields you want the AI to use as reference. You do not need to save first.
-3. Click the field's wand. Marinara asks for 100–300 words for that field, using your text as the starting details. Example dialogue asks for sample exchanges. **First message** and each **Alternate greeting** ask for one opening message that leaves your reply open. **Public face** has no word range: its wand rewrites the rest of the card without the private parts, so the length follows your card. On the **Image tags** tab of **Appearance**, the wand turns the card's appearance into one line of image tags instead. See [Image tags from the wand](#image-tags-from-the-wand).
-4. Edit the result, then click **Save**.
+3. Click the field's wand. Marinara writes that field, using your text as the starting details. The length follows how much your text and the card say. If the field has a format, such as bullet points or labeled lines, or its text asks for one, the wand keeps to it.
+4. Edit the result, then click **Save**. To get the earlier text back, click **Undo** in the message that appears when the wand is done.
+
+Some wands write something else:
+
+| Field | What the wand writes |
+| --- | --- |
+| **Summary** | One or two sentences from the card's name, **Description**, **Personality**, **Backstory** and **Scenario**. They replace the text in the field. |
+| **Example dialogue** | Two or three short sample exchanges. |
+| **First message** and **Alternate greeting** | One opening message of one to three paragraphs that leaves your reply open. In an empty **Alternate greeting**, it opens on a different situation from your other greetings. |
+| **Public face** | The rest of the card without the private parts. |
+| **Image tags** in **Appearance** | One line of image tags. See [Image tags from the wand](#image-tags-from-the-wand). |
 
 The wand uses the model with the **Agents** job in **Connections**, or the **Main** model if there is none. If that model fails, the one you set under **If it fails** takes over.
 
-The wand replaces only the chosen field in your unsaved draft. If generation fails, your text stays. If you edit that field while waiting, or switch to another card, a late result does not overwrite your work. You do not need Professor Mari to use the wand.
+The wand replaces only the chosen field in your unsaved draft. If generation fails, your text stays. If you edit that field while waiting, or switch to another card, a late result does not overwrite your work. **Undo** also leaves a field alone if you changed it after the wand. You do not need Professor Mari to use the wand.
 
 ### Image tags from the wand
 
@@ -212,11 +221,11 @@ The **Regex scripts** section contains find-and-replace scripts for this one cha
 
 ## Use an alternative field in selected chats
 
-An alternative field gives the same character a different description, appearance, backstory or other detail in chosen chats, while everyone else keeps the original. Each of the eight card fields has **Add alternative field** below it.
+An alternative field gives the same character a different description, appearance, backstory or other detail in chosen chats, while everyone else keeps the original. **Description**, **Personality**, **Backstory**, **Scenario**, **Public face**, **Appearance** and **Example dialogue** each have **Add alternative field** below them.
 
 1. Click **Add alternative field** under the field you want to vary. Marinara copies the field's text into a new alternative.
 2. Optional: click its title, such as **Backstory alternative 1**, and type a name such as `Young`. Names are up to 60 characters. Leave the name empty to keep the numbered title.
-3. Edit the alternative. It has its own wand, which uses the alternative's text as the starting details and does not change the original field.
+3. Edit the alternative. It has its own wand, which uses the alternative's text and name as the starting details and does not change the original field. With no text and no name, it writes a version that differs from the original and your other alternatives.
 4. Open **Active in 0 chats** and tick the chats that should use it. Only chats that include this character are listed.
 5. Click **Save**.
 
@@ -229,7 +238,7 @@ Rules:
 - An empty alternative clears that field in its chats.
 - An **Appearance** alternative has its own **Prose** and **Image tags** tabs, with its own **Negative tags**. In its chats, its tags and negative tags replace the card's. With its tags empty or unticked, image prompts use the alternative's prose, never the card's tags. A new alternative copies the card's tags too. Its **Image tags** tab has its own wand, which reads the alternative's prose and tags.
 - Chat-specific scenario and image appearance overrides still win.
-- **Summary** alternatives stay metadata and are not sent to the AI.
+- **Summary** has no alternatives. Ones you made in an earlier version stay in the card and its exports, but nothing uses them.
 - If the character leaves a chat, its assignment pauses and resumes when you add the character again.
 - Card export, import, duplication and conversion between characters and personas keep the alternative text but clear the chat ticks. Whole-profile backups keep the ticks.
 
@@ -241,11 +250,12 @@ The **Wardrobe** sits under the **Appearance** field, in the **Appearance** sect
 
 ## Card details
 
-The **Card details** section contains the information you use to keep track of a card and share it. None of it is sent to the AI.
+The **Card details** section contains the information you use to keep track of a card and share it. None of it is sent to the AI in chats.
 
 - **Character ID**. Read-only. It appears after the card is saved. Click **Copy** to copy it.
 - **Version**. A version number you set, such as `1.0`. The **Automatic versioning** switch next to it keeps earlier versions and raises this number when the card changes. Ordinary saves add a snapshot to version history only while this switch is on.
 - **Split description into fields**. A button that moves labelled text (personality, appearance, backstory, scenario, rules, example dialogue) out of **Description** into their own fields. You see a short summary first, and applying it saves the card as a new version. The button is off while **Description** is empty.
+- **Summary**. A sentence or two about the character, for you. It is shown on Home, in the card's preview and in search results. Its wand writes it from the card. See [Write a card field with the wand](#write-a-card-field-with-the-wand).
 - **Creator notes**. Notes about the card, such as tips for use. They are never sent to the AI.
 - The **Version history** panel. See [Version history](#version-history).
 

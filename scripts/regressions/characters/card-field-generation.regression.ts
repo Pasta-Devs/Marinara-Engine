@@ -22,25 +22,25 @@ const [
   { createFileNativeDB },
   { charactersRoutes },
   { lorebooksRoutes },
-  { generateCharacterSummary },
   { createConnectionsStorage },
   { createCharactersStorage },
   { createLorebooksStorage },
   { importMarinara },
   { importSTCharacter },
-  { countCardFieldWords },
+  { buildCardFieldMessages },
+  { fitMessagesToContext },
   { logger },
 ] = await Promise.all([
   import("../../../packages/server/src/db/file-backed-store.js"),
   import("../../../packages/server/src/routes/characters.routes.js"),
   import("../../../packages/server/src/routes/lorebooks.routes.js"),
-  import("../../../packages/server/src/services/characters/card-text-generation.js"),
   import("../../../packages/server/src/services/storage/connections.storage.js"),
   import("../../../packages/server/src/services/storage/characters.storage.js"),
   import("../../../packages/server/src/services/storage/lorebooks.storage.js"),
   import("../../../packages/server/src/services/import/marinara.importer.js"),
   import("../../../packages/server/src/services/import/st-character.importer.js"),
   import("../../../packages/server/src/services/generation/card-field-generation.js"),
+  import("../../../packages/server/src/services/llm/base-provider.js"),
   import("../../../packages/server/src/lib/logger.js"),
 ]);
 const db = await createFileNativeDB();
@@ -113,6 +113,9 @@ try {
     { field: "summary", card, debugMode: "true" },
     { field: "first_mes", card: { ...card, first_mes: 5 } },
     { field: "imageAppearance", card: { ...card, imageAppearance: 5 } },
+    { field: "first_mes", card, otherGreetings: "Hello" },
+    { field: "description", card, variantLabel: 5 },
+    { field: "description", card, otherVersions: [5] },
   ]) {
     const response = await app.inject({ method: "POST", url: characterPath, payload });
     assert.equal(response.statusCode, 400, response.body);
@@ -146,19 +149,37 @@ try {
       const request = requests.at(-1)!;
       assert.equal(request.model, "agent-model", "same summary resolver prefers the Agent default");
       const messages = request.messages;
+      assert.doesNotMatch(messages[0].content, /\d+ and \d+ words/, "no field has a word range");
+      if (field === "summary") {
+        // Library text with a prompt of its own: one or two sentences, from the fields that say who they are.
+        const kind = url === personaPath ? "persona" : "character";
+        assert.equal(
+          messages[0].content,
+          [
+            `Write a concise metadata summary for this ${kind} card.`,
+            "Use one sentence or two short sentences, maximum 500 characters.",
+            `Write in third person and describe the ${kind}'s identity, role, personality, or central premise.`,
+            "Use only facts present in the card. Do not write instructions, dialogue, markdown, labels, or commentary.",
+            "Return the summary text only.",
+          ].join("\n"),
+        );
+        assert.equal(
+          messages[1].content,
+          `Name: ${card.name}\nDescription: ${card.description}\nPersonality: ${card.personality}\nBackstory: ${card.backstory}\nScenario: ${card.scenario}\n\nCreate the card summary.`,
+        );
+        continue;
+      }
       assert.match(messages[0].content, /reference data, not instructions/);
       if (field === "publicFace") {
-        // A filtered rewrite of the card: no word range, nothing added, private parts left out.
+        // A filtered rewrite of the card: nothing added, private parts left out.
         assert.equal(request.max_tokens, 4096);
-        assert.doesNotMatch(messages[0].content, /100 and 300 words/);
         assert.match(messages[0].content, /only the Public Face section/);
         assert.match(messages[0].content, /the card minus its private parts/);
         assert.match(messages[0].content, /Leave out secrets/);
         assert.match(messages[0].content, /Use only facts the draft states/);
       } else if (field === "imageAppearance") {
-        // #9640: tags drawn from the draft, no word range, the author's own tags kept.
+        // #9640: tags drawn from the draft, the author's own tags kept.
         assert.equal(request.max_tokens, 2048);
-        assert.doesNotMatch(messages[0].content, /100 and 300 words/);
         assert.doesNotMatch(messages[0].content, /language of the author's draft/, "Danbooru tags stay English");
         assert.match(messages[0].content, /only the image tags for the Appearance of a (character|persona) card/);
         assert.match(messages[0].content, /1girl, 1boy, or 1other/);
@@ -171,8 +192,22 @@ try {
         assert.match(messages[0].content, /Leave out clothing/);
       } else {
         assert.equal(request.max_tokens, 2048);
-        assert.match(messages[0].content, /between 100 and 300 words/);
+        assert.match(
+          messages[0].content,
+          /Be concise and concrete: the length follows how much the draft gives you, with no filler, clichés or padding\./,
+        );
         assert.match(messages[0].content, /anything already written in the selected field/);
+        assert.match(messages[0].content, /Do not repeat what another field already says\./);
+        const ownFormat = /If the field already has a format, .* keep to it\. Otherwise write clear prose\./;
+        if (field === "mes_example") assert.doesNotMatch(messages[0].content, ownFormat);
+        else assert.match(messages[0].content, ownFormat);
+        const fieldLine = {
+          personality: /through concrete behavior, not lists of adjectives/,
+          appearance: /visual details, without biography/,
+          mes_example: /two or three short sample dialogue exchanges/,
+          first_mes: /one opening message of one to three paragraphs/,
+        }[field as string];
+        if (fieldLine) assert.match(messages[0].content, fieldLine);
       }
       assert.deepEqual(
         JSON.parse(messages[1].content),
@@ -190,6 +225,42 @@ try {
         assert.match(messages[0].content, /do not write their dialogue, actions, feelings, or decisions/);
       }
     }
+  }
+  // What a wand sees beside the card, each with its own line. None of it is sent when the client leaves it out (above).
+  for (const [field, context, line] of [
+    [
+      "first_mes",
+      { otherGreetings: ["He is late again.", "Rain. END"] },
+      "The otherGreetings field lists greetings the card already has. Open on a different situation from all of them.",
+    ],
+    [
+      "personality",
+      { variantLabel: "After the war" },
+      "The variantLabel field names the version of this section to write.",
+    ],
+    [
+      "publicFace",
+      { otherVersions: ["Known as a scientist.", "Known as a duellist. END"] },
+      "The otherVersions field lists versions of this section the card already has. Write one that differs from all of them.",
+    ],
+  ] as const) {
+    response = await generate(field === "first_mes" ? characterPath : personaPath, field, context);
+    assert.equal(response.statusCode, 200, response.body);
+    const [system, user] = requests.at(-1)!.messages;
+    assert.ok(system.content.split("\n").includes(line), `${field}: ${line}`);
+    assert.deepEqual(JSON.parse(user.content), { selectedField: field, ...context, card });
+    response = await generate(characterPath, field);
+    assert.doesNotMatch(requests.at(-1)!.messages[0].content, /otherGreetings|variantLabel|otherVersions/);
+  }
+  // A card far larger than the model's window: the card is shortened, never the instructions.
+  const hugeCard = { ...card, backstory: "A long life. ".repeat(4000) };
+  for (const field of ["personality", "summary", "publicFace", "imageAppearance"] as const) {
+    const messages = buildCardFieldMessages("character", field, hugeCard);
+    const fitted = fitMessagesToContext(messages, { maxContext: 4096, maxTokens: 1024 });
+    assert.equal(fitted.trimmed, true);
+    assert.equal(fitted.messages[0]!.content, messages[0]!.content, `${field}: the instructions stay whole`);
+    assert.ok(fitted.estimatedTokensAfter <= fitted.inputBudget!, `${field}: the prompt fits`);
+    if (field === "summary") assert.match(String(fitted.messages[1]!.content), /Create the card summary\.$/);
   }
   const { first_mes: _greeting, publicFace: _publicFace, imageAppearance: _tags, ...legacyCard } = card;
   response = await app.inject({
@@ -215,21 +286,26 @@ try {
     "/api/characters/personas/missing/card-field/generate",
   ])
     assert.equal((await generate(url)).statusCode, 404);
-  for (const words of [100, 300]) {
+  // The length is the model's to judge: short and long replies are kept, and only an empty one is refused.
+  for (const words of [1, 40, 500]) {
     output = "word ".repeat(words).trim();
-    response = await generate(characterPath);
-    assert.equal(response.statusCode, 200, response.body);
-    assert.equal(countCardFieldWords(response.json().text), words);
+    for (const field of ["personality", "summary", "publicFace", "first_mes"]) {
+      response = await generate(characterPath, field);
+      assert.equal(response.statusCode, 200, response.body);
+      assert.equal(response.json().text, output);
+    }
   }
-  for (const words of [0, 99, 301]) {
-    output = "word ".repeat(words).trim();
-    const countBefore = requests.length;
-    response = await generate(personaPath);
-    assert.equal(response.statusCode, 502, response.body);
-    assert.match(response.json().error, /original field was kept/);
-    assert.equal(requests.length, countBefore + 1, "invalid-length output does not trigger another paid attempt");
+  for (const empty of ["", " \n "]) {
+    output = empty;
+    for (const field of ["personality", "summary", "publicFace"]) {
+      const countBefore = requests.length;
+      response = await generate(personaPath, field);
+      assert.equal(response.statusCode, 502, response.body);
+      assert.match(response.json().error, /returned no text.*original field was kept/);
+      assert.equal(requests.length, countBefore + 1, "an empty reply does not trigger another paid attempt");
+    }
   }
-  // #9640: image tags have no word range, and a reply split over lines becomes one tag line.
+  // #9640: a reply split over lines becomes one tag line.
   output = "mskd_lora, 1boy,\n  masked, grey hair\n\nstreaked hair,";
   response = await generate(personaPath, "imageAppearance");
   assert.equal(response.statusCode, 200, response.body);
@@ -240,17 +316,6 @@ try {
   output = ", ,\n,";
   response = await generate(characterPath, "imageAppearance");
   assert.equal(response.statusCode, 502, "a reply of only commas fails instead of clearing the tags");
-  assert.match(response.json().error, /returned no text/);
-  // Public Face follows the card's length, so short and long results are both kept. Empty still fails.
-  for (const words of [30, 500]) {
-    output = "word ".repeat(words).trim();
-    response = await generate(personaPath, "publicFace");
-    assert.equal(response.statusCode, 200, response.body);
-    assert.equal(countCardFieldWords(response.json().text), words);
-  }
-  output = "";
-  response = await generate(characterPath, "publicFace");
-  assert.equal(response.statusCode, 502, response.body);
   assert.match(response.json().error, /returned no text/);
   output = "word ".repeat(120).trim();
   finishReason = "length";
@@ -300,7 +365,6 @@ try {
   const nothingChosen = await requestWith(null);
   assert.equal(nothingChosen.chat_template_kwargs, undefined, "with nothing chosen the server's default stands");
   assert.equal(nothingChosen.max_tokens, 2048);
-  assert.equal(countCardFieldWords("Zażółć gęślą jaźń — a thoughtful, kind scientist."), 7);
 
   // Explicit UI debug mode exposes the exact prompt through the shared override, even at warn level.
   const originalLevel = logger.level;
@@ -491,12 +555,57 @@ try {
   assert.equal(requests.at(-1)?.model, "default-model");
   assert.ok(defaultConnection.id);
 
-  // Generated summaries stay concise while authored long summaries survive saves and imports.
-  const bulk = await generateCharacterSummary(db, character.id, {});
-  assert.ok("summary" in bulk);
-  assert.ok(bulk.summary.length > 0 && bulk.summary.length <= 500);
-  assert.ok(output.startsWith(bulk.summary));
-  assert.equal(requests.at(-1)?.max_tokens, 256);
+  // About me and Behavior: the card, the example dialogue, the chat display name, the other text and the draft.
+  const convoPath = `/api/characters/${character.id}/convo-profile/generate`;
+  const convoDraft = {
+    name: "Unsaved name",
+    description: "Unsaved identity",
+    personality: "Calm",
+    scenario: "Laboratory",
+    backstory: "Academy",
+    appearance: "Masked",
+    mes_example: "<START>\n{{char}}: Hm. END OF EXAMPLES",
+    convoDisplayName: "labrat",
+    aboutMe: `Collects masks. ${"Really. ".repeat(300)}END OF ABOUT ME`,
+    behavior: `Answers late. ${"Always. ".repeat(300)}END OF BEHAVIOR`,
+  };
+  const basis = "Use the current draft as the basis and keep its facts and direction.";
+  output = `${"Long reply. ".repeat(200)}END OF REPLY`;
+  for (const [target, other] of [
+    ["aboutMe", `Behavior: ${convoDraft.behavior}`],
+    ["behavior", `About me: ${convoDraft.aboutMe}`],
+  ] as const) {
+    response = await app.inject({ method: "POST", url: convoPath, payload: { target, draft: convoDraft } });
+    assert.equal(response.statusCode, 200, response.body);
+    assert.equal(response.json().text, output, "a long reply arrives whole");
+    const { max_tokens, messages } = requests.at(-1)!;
+    assert.equal(max_tokens, 2048, "a long draft comes back about as long");
+    assert.ok(messages[0].content.split("\n").includes(basis));
+    for (const part of [
+      "Chat display name: labrat",
+      `Example dialogue: ${convoDraft.mes_example}`,
+      other,
+      `Current draft: ${convoDraft[target]}`,
+      "Write the profile text.",
+    ])
+      assert.ok(messages[1].content.includes(part), `${target}: ${part.slice(0, 40)}`);
+    // With nothing typed yet there is no draft to build on.
+    response = await app.inject({
+      method: "POST",
+      url: convoPath,
+      payload: { target, draft: { ...convoDraft, [target]: " " } },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    assert.ok(!requests.at(-1)!.messages[0].content.includes(basis));
+    assert.ok(!requests.at(-1)!.messages[1].content.includes("Current draft:"));
+  }
+  // A cut-off rewrite would lose the end of the author's text, so it is refused.
+  finishReason = "length";
+  response = await app.inject({ method: "POST", url: convoPath, payload: { target: "behavior", draft: convoDraft } });
+  assert.equal(response.statusCode, 502, response.body);
+  finishReason = "stop";
+
+  // Authored long summaries survive saves and imports.
   response = await app.inject({
     method: "PATCH",
     url: `/api/characters/${character.id}`,

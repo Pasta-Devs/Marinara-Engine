@@ -26,7 +26,7 @@ import {
 } from "@marinara-engine/shared";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { MacroTextarea } from "../ui/MacroTextarea";
-import { characterOnboardingSchema, type CardFieldDraft, type CharacterData } from "@marinara-engine/shared";
+import { characterOnboardingSchema, type CardFieldGenerationDraft, type CharacterData } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
 
@@ -72,7 +72,7 @@ export function DialogueTab({
   exampleFooter,
 }: {
   formData: CharacterData;
-  card: CardFieldDraft;
+  card: CardFieldGenerationDraft;
   exampleActions?: ReactNode;
   exampleFooter?: ReactNode;
   updateField: <K extends keyof CharacterData>(key: K, value: CharacterData[K]) => void;
@@ -416,6 +416,10 @@ export function DialogueTab({
                       entityId={selfCharacterId}
                       card={card}
                       value={g}
+                      otherGreetings={[
+                        formData.first_mes,
+                        ...formData.alternate_greetings.filter((_, index) => index !== i),
+                      ]}
                       onApply={(text) => updateGreeting(i, text)}
                       label={localizeUi("ui.characters.dialoguetab.alternateGreetingValue1", { value1: i + 1 })}
                     />

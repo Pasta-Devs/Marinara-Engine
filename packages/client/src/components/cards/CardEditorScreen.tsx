@@ -13,6 +13,7 @@ import type { CardActions, CardActionsInput } from "./card-editor-actions";
 import { useWardrobeSpriteJumps } from "./use-wardrobe-sprite-jumps";
 import { cardDraftOfRow, useCardEditorSession, type CardEditorRow } from "../../hooks/use-card-editor-session";
 import { useCardWriteLock } from "../../hooks/use-card-write-lock";
+import { WandCardContext } from "../../hooks/use-wand-result";
 import { useCharacter } from "../../hooks/use-characters";
 import { useConnections } from "../../hooks/use-connections";
 import { useEditorSections } from "../../hooks/use-editor-sections";
@@ -88,7 +89,8 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
       });
     },
   });
-  const { revert: revertSession, saving } = session;
+  const { revert: revertSession, saving, dataRef, setData } = session;
+  const wandCard = useMemo(() => ({ dataRef, setData }), [dataRef, setData]);
   // One write at a time on this card (save, avatar, avatar removal, delete).
   const writeLock = useCardWriteLock(id);
 
@@ -329,7 +331,7 @@ export function CardEditorScreen({ library, id }: { library: CardLibrary; id: st
           workingOffscreen={workingOffscreen}
           onRevealWorkingField={revealWorkingField}
         >
-          {view.sections}
+          <WandCardContext.Provider value={wandCard}>{view.sections}</WandCardContext.Provider>
         </CardEditor>
       </div>
     </MariFieldReviewProvider>

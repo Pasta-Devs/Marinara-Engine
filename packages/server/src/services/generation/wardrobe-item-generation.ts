@@ -1,6 +1,6 @@
 /**
- * The wardrobe item wand (#10461): rewrites one outfit or Form from the author's draft of it and the card's
- * description and Appearance, on the summary connection like the card field wand. It edits the item it was clicked on;
+ * The wardrobe item wand (#10461): rewrites one outfit or Form from the author's draft of it, the card and the rest of
+ * the wardrobe, on the summary connection like the card field wand. It edits the item it was clicked on;
  * it never makes a new one.
  */
 import { z } from "zod";
@@ -10,11 +10,12 @@ import {
   WARDROBE_MODES,
   cutWardrobeText,
 } from "@marinara-engine/shared";
-import { debugJson, logDebugOverride } from "../../lib/logger.js";
+import { logDebugOverride } from "../../lib/logger.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import type { ResolvedChatSummaryConnection } from "../chat-summary/connection-resolution.js";
 import { parseGameJsonish } from "../game/jsonish.js";
-import { SHARED_DRAFT_RULES, completeCardGeneration } from "./card-field-generation.js";
+import type { ChatMessage } from "../llm/base-provider.js";
+import { SHARED_DRAFT_RULES, completeCardGeneration, draftMessage, loggedMessages } from "./card-field-generation.js";
 
 export const WARDROBE_ITEM_GENERATION_TARGETS = ["prose", "imageTags"] as const;
 
@@ -34,7 +35,14 @@ export const wardrobeItemGenerationSchema = z.object({
     description: z.string(),
     appearance: z.string(),
     imageAppearance: z.string().default(""),
+    personality: z.string().default(""),
+    backstory: z.string().default(""),
+    scenario: z.string().default(""),
   }),
+  /** The rest of the wardrobe, so a new item gets a name and a look of its own. */
+  otherItems: z
+    .array(z.object({ name: z.string(), mode: z.enum(WARDROBE_MODES), description: z.string().default("") }))
+    .default([]),
   debugMode: z.boolean().optional(),
 });
 
@@ -44,11 +52,12 @@ export type WardrobeItemGenerationResult = { name?: string; description?: string
 const NAME_RULE =
   'Keep the item\'s name when it already reads as a final name ("Beach bikini set", "Wolf form"). Replace it when it reads as a draft or a placeholder ("outfit a for beach", "Outfit 3", "new form", empty), using what the draft says it is for.';
 
-function buildProseMessages(kind: "character" | "persona", request: WardrobeItemGenerationRequest) {
+function buildProseMessages(kind: "character" | "persona", request: WardrobeItemGenerationRequest): ChatMessage[] {
   const outfit = request.item.mode === "outfit";
+  const { imageAppearance: _tags, ...card } = request.card;
   return [
     {
-      role: "system" as const,
+      role: "system",
       content: [
         `Write one ${outfit ? "outfit" : "transformation (Form)"} from the wardrobe of a ${kind} card.`,
         outfit
@@ -58,23 +67,24 @@ function buildProseMessages(kind: "character" | "persona", request: WardrobeItem
         `name: at most ${WARDROBE_ITEM_NAME_MAX} characters. ${NAME_RULE}`,
         `description: one line of at most ${WARDROBE_ITEM_DESCRIPTION_MAX} characters that sums the item up, such as "Grey hoodie, jeans, worn sneakers".`,
         "prose: between 40 and 200 words of third-person prose, written to sit inside a character card.",
-        "Use the item's draft as the basis: preserve its descriptors, keywords, facts and intended direction while expanding it. Use the card's description and appearance only as reference for the same identity.",
+        "Use the item's draft as the basis: preserve its descriptors, keywords, facts and intended direction while expanding it. Use the card only as reference for the same identity.",
+        ...(request.otherItems.length
+          ? ["The otherItems field lists what the wardrobe already holds. Do not repeat a name or a look from it."]
+          : []),
         SHARED_DRAFT_RULES[0],
         SHARED_DRAFT_RULES[1],
       ].join("\n"),
     },
-    {
-      role: "user" as const,
-      content: JSON.stringify({
-        item: {
-          name: request.item.name,
-          mode: request.item.mode,
-          description: request.item.description,
-          prose: request.item.prose,
-        },
-        card: { name: request.card.name, description: request.card.description, appearance: request.card.appearance },
-      }),
-    },
+    draftMessage({
+      item: {
+        name: request.item.name,
+        mode: request.item.mode,
+        description: request.item.description,
+        prose: request.item.prose,
+      },
+      ...(request.otherItems.length ? { otherItems: request.otherItems } : {}),
+      card,
+    }),
   ];
 }
 
@@ -82,11 +92,12 @@ function buildProseMessages(kind: "character" | "persona", request: WardrobeItem
  * An outfit's tags are appended to the card's tags, so they are clothing only. A Form's replace them, so a Form's line
  * is a whole look with its own count tag. The author's own tags (LoRA triggers) stay, as on the card's tags wand.
  */
-function buildImageTagsMessages(kind: "character" | "persona", request: WardrobeItemGenerationRequest) {
+function buildImageTagsMessages(kind: "character" | "persona", request: WardrobeItemGenerationRequest): ChatMessage[] {
   const outfit = request.item.mode === "outfit";
+  const { name, description, appearance, imageAppearance } = request.card;
   return [
     {
-      role: "system" as const,
+      role: "system",
       content: [
         `Write only the image tags for one ${outfit ? "outfit" : "transformation (Form)"} from the wardrobe of a ${kind} card: one line of tags that image models read.`,
         "Return only the tag line, with no heading, code fence, or commentary.",
@@ -100,13 +111,8 @@ function buildImageTagsMessages(kind: "character" | "persona", request: Wardrobe
         SHARED_DRAFT_RULES[0],
       ].join("\n"),
     },
-    {
-      role: "user" as const,
-      content: JSON.stringify({
-        item: request.item,
-        card: request.card,
-      }),
-    },
+    // A tag has to come from something seen, so the rest of the card stays out.
+    draftMessage({ item: request.item, card: { name, description, appearance, imageAppearance } }),
   ];
 }
 
@@ -171,7 +177,7 @@ export async function generateWardrobeItem(args: {
     args.kind,
     args.entityId,
     args.request.target,
-    debugJson(messages),
+    loggedMessages(messages),
   );
   const text = await completeCardGeneration({
     connection: args.connection,

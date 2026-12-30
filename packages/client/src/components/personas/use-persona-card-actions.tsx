@@ -773,7 +773,7 @@ export function usePersonaCardActions({
 
   const sectionHelp: Partial<Record<TabId, string>> = {
     metadata: localizeUi("ui.cardFields.personaBasicsHelp"),
-    card: localizeUi("ui.cardFields.personaCardHelp"),
+    card: localizeUi("ui.cardFields.personaStoryHelp"),
     images: localizeUi("ui.cards.imagesTab.subtitlePersona"),
     lorebook: localizeUi(PERSONA_LOREBOOK_HELP),
   };

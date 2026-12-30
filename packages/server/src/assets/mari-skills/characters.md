@@ -85,7 +85,7 @@ The worked example below ends with both: two outfits added, then one changed by 
 
 ## Card Field Alternatives
 
-A card field (`summary`, `description`, `personality`, `backstory`, `appearance`, `scenario`, `publicFace`, `mes_example`) can have alternatives: other text for that field, used only in the chats it is assigned to ("Add Alternative Field" in the editor; Chat Settings picks one per chat). They live in `extensions.cardFieldAlternatives` as `{id, field, label?, value, chatIds, imageAppearance?, imageNegativeTags?, imageAppearanceEnabled?}`; the image keys matter only on an `appearance` alternative. The app reads the list all or nothing, so one broken item hides every alternative.
+A card field (`description`, `personality`, `backstory`, `appearance`, `scenario`, `publicFace`, `mes_example`) can have alternatives: other text for that field, used only in the chats it is assigned to ("Add Alternative Field" in the editor; Chat Settings picks one per chat). They live in `extensions.cardFieldAlternatives` as `{id, field, label?, value, chatIds, imageAppearance?, imageNegativeTags?, imageAppearanceEnabled?}`; the image keys matter only on an `appearance` alternative. The app reads the list all or nothing, so one broken item hides every alternative.
 
 `character.alternatives.get` (`characterId`, a persona's id too) returns the alternatives and `chats`, the chats this card is in (`{id, name}`): only those can be assigned. `character.alternatives.update` (`characterId`, `alternativeOps`, `reason`, `apply: true`) changes only the alternatives you name. `alternativeOps`:
 

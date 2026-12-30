@@ -57,6 +57,9 @@ import { WardrobeItemTagChips, WardrobeItemTags } from "./WardrobeItemTags";
 export type WardrobeCardDraft = {
   name: string;
   description: string;
+  personality: string;
+  backstory: string;
+  scenario: string;
   appearance: string;
   imageAppearance: string;
   imageAppearanceEnabled: boolean;
@@ -364,8 +367,14 @@ function WardrobeItemField({
       description: props.card.description,
       appearance: props.card.appearance,
       imageAppearance: props.card.imageAppearance,
+      personality: props.card.personality,
+      backstory: props.card.backstory,
+      scenario: props.card.scenario,
     };
-    void wand.generate({ target, item: { ...before, mode: item.mode }, card }, title, (result) => {
+    const otherItems = props.items
+      .filter((entry) => entry.id !== item.id && (entry.name || entry.description))
+      .map(({ name, mode, description = "" }) => ({ name, mode, description }));
+    void wand.generate({ target, item: { ...before, mode: item.mode }, card, otherItems }, title, (result) => {
       const current = latest.current;
       const entry = current.items.find((candidate) => candidate.id === item.id);
       // A reply written for the other kind (the switch moved while it ran) would describe the wrong thing.
@@ -589,7 +598,7 @@ function WardrobeItemField({
                   ? outfit
                     ? "ui.cards.wardrobe.generateTooltipTagsOutfit"
                     : "ui.cards.wardrobe.generateTooltipTagsTransformation"
-                  : "ui.cards.wardrobe.generateTooltipProse",
+                  : "ui.cards.wardrobe.generateTooltipItem",
               )}
             />
           </div>

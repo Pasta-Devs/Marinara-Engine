@@ -69,7 +69,7 @@ The persona editor works like the [Character editor](creating-and-editing-charac
 | **Conversation** | Fields used in Conversation mode only. See [Conversation Mode Profiles](../conversation/profiles.md). |
 | **Lorebook** | Attach lorebooks that activate when this persona is in the chat. See [Linking Lorebooks to Characters and Personas](../lorebooks/linking-to-characters.md). |
 | **Game stats** | Status bars and RPG attributes. See [Persona stats](colors-and-stats.md#persona-stats). |
-| **Card details** | **Persona ID** with **Copy**, **Version** (default `1.0`) with an **Automatic versioning** switch, **Creator notes** (never sent to the AI) and **Version history**. |
+| **Card details** | **Persona ID** with **Copy**, **Version** (default `1.0`) with an **Automatic versioning** switch, **Summary** (a sentence or two for the card's preview and the search in **Personas**, not sent to the AI in chats), **Creator notes** (never sent to the AI) and **Version history**. |
 
 A persona has no **Greetings & dialogue**, **Player setup**, **Voice** or **Prompts & scripts** section.
 
@@ -81,7 +81,6 @@ The **Personality & story** section holds the fields that describe you to the AI
 
 | Field | What to write | Sent to the AI |
 | --- | --- | --- |
-| **Summary** | An overview for the library and previews. | No |
 | **Description** | Your general identity and role. | Every prompt |
 | **Personality** | Temperament, behavior, speech habits. | Yes |
 | **Backstory** | History, origin, relationships. | Yes |

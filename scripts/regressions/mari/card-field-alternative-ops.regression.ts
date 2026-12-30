@@ -99,6 +99,7 @@ try {
     const read = (await mari.executeAction({ action: "character.alternatives.get", characterId: "miyu" })).output as {
       alternatives: Alternative[];
       chats: { id: string; name: string }[];
+      fields: string[];
       problem?: string;
     };
     assert.deepEqual(
@@ -110,6 +111,8 @@ try {
       ["chat-b", "chat-a"],
       "the card's chats, by name; not a chat it isn't in",
     );
+    assert.ok(read.fields.includes("description"));
+    assert.ok(!read.fields.includes("summary"), "a Summary is never sent, so she is not offered alternatives of it");
     assert.equal(read.problem, undefined);
 
     // Add: an id is made, the chat is assigned, and the others stay exactly as stored.

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CalendarClock, RotateCcw, Smile, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
+import { useWandResult } from "../../hooks/use-wand-result";
 import {
   type ConvoBehaviorConfig,
   type ConvoBehaviorInsertionStrategy,
@@ -77,6 +78,7 @@ export function ConvoProfileFields({
   renderVariableChips,
 }: ConvoProfileFieldsProps) {
   const { t: localizeUi } = useUiTranslation();
+  const finish = useWandResult();
   const aboutMeRef = useRef<HTMLTextAreaElement>(null);
   const behaviorRef = useRef<HTMLTextAreaElement>(null);
   // Which field last had the caret, so its chips are the ones on screen.
@@ -163,21 +165,29 @@ export function ConvoProfileFields({
     setGenerating(target);
     try {
       const result = await generateConvoProfile(target);
-      if (!result) return;
-      const text = result.text.trim();
-      if (!text) {
+      const text = result?.text.trim();
+      if (result && !text) {
         toast.error(localizeUi("ui.characters.convoprofilefields.generationReturnedNoText"));
         return;
       }
-      if (target === "aboutMe" && aboutMeValueRef.current !== aboutMe) return;
-      if (target === "behavior" && behaviorValueRef.current !== behaviorInstruction) return;
-      if (target === "behavior" && behaviorStrategyRef.current !== behaviorStrategy) return;
-      if (target === "aboutMe") {
-        captureRevert();
-        onAboutMeChange(text);
-      } else {
+      const label = localizeUi(
+        target === "aboutMe"
+          ? "ui.characters.convoprofilefields.aboutMe"
+          : "ui.characters.convoprofilefields.convoBehavior",
+      );
+      finish(label, () => {
+        if (!text) return false;
+        if (target === "aboutMe") {
+          if (aboutMeValueRef.current !== aboutMe) return false;
+          captureRevert();
+          onAboutMeChange(text);
+          return true;
+        }
+        if (behaviorValueRef.current !== behaviorInstruction) return false;
+        if (behaviorStrategyRef.current !== behaviorStrategy) return false;
         onBehaviorChange({ instruction: text, insertionStrategy: behaviorStrategy });
-      }
+        return true;
+      });
     } catch (error) {
       toastError(error, localizeUi("ui.characters.convoprofilefields.generationFailed"));
     } finally {

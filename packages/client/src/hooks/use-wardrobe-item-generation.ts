@@ -8,7 +8,16 @@ export type WardrobeItemGenerationTarget = "prose" | "imageTags";
 export type WardrobeItemGenerationRequest = {
   target: WardrobeItemGenerationTarget;
   item: { name: string; mode: WardrobeMode; description: string; prose: string; imageTags: string };
-  card: { name: string; description: string; appearance: string; imageAppearance: string };
+  card: {
+    name: string;
+    description: string;
+    appearance: string;
+    imageAppearance: string;
+    personality: string;
+    backstory: string;
+    scenario: string;
+  };
+  otherItems: { name: string; mode: WardrobeMode; description: string }[];
 };
 
 /** What came back; a key the model left out is missing, and the item keeps its own value there. */
