@@ -54,6 +54,7 @@ export interface WorldKitWriteRequest {
 
 // A lighter label than the wizard's own, since these fields sit inside one choice of the World step.
 const FIELD_LABEL = "mb-1 block text-xs text-[var(--muted-foreground)]";
+const ROW_INPUT = cn(INPUT, "mari-chrome-field--compact");
 
 const splitWords = (text: string) =>
   text
@@ -784,7 +785,7 @@ export function GameSetupWorldKitChooser({
                             })
                           }
                           aria-label={t("game.worldKit.setup.elementName")}
-                          className={cn(INPUT, "min-w-32 flex-1")}
+                          className={cn(ROW_INPUT, "min-w-32 flex-1")}
                         />
                         <input
                           value={element.emoji ?? ""}
@@ -795,7 +796,7 @@ export function GameSetupWorldKitChooser({
                             })
                           }
                           aria-label={t("game.worldKit.setup.elementSign", { name: element.label })}
-                          className={cn(INPUT, "w-14 shrink-0 text-center")}
+                          className={cn(ROW_INPUT, "w-14 shrink-0 text-center")}
                         />
                         <ColorField
                           value={element.color ?? "#888888"}
@@ -811,7 +812,7 @@ export function GameSetupWorldKitChooser({
                               else delete draft.elements![index]!.weather;
                             })
                           }
-                          className={cn(INPUT, "w-auto shrink-0")}
+                          className={cn(ROW_INPUT, "w-auto shrink-0")}
                           options={[
                             { value: "", label: t("game.worldKit.setup.elementWeathers.none") },
                             { value: "hot", label: t("game.worldKit.setup.elementWeathers.hot") },
@@ -872,7 +873,7 @@ export function GameSetupWorldKitChooser({
                           value={reaction.label}
                           onChange={(event) => edit((draft) => (draft.reactions![index]!.label = event.target.value))}
                           aria-label={t("game.worldKit.setup.reactionName")}
-                          className={cn(INPUT, "min-w-32 flex-1")}
+                          className={cn(ROW_INPUT, "min-w-32 flex-1")}
                         />
                         {(["on", "with"] as const).map((key) => (
                           <Select
@@ -882,7 +883,7 @@ export function GameSetupWorldKitChooser({
                             })}
                             value={reaction[key]}
                             onChange={(next) => edit((draft) => (draft.reactions![index]![key] = next))}
-                            className={cn(INPUT, "w-auto shrink-0")}
+                            className={cn(ROW_INPUT, "w-auto shrink-0")}
                             options={kit.elements!.map((element) => ({ value: element.label, label: element.label }))}
                           />
                         ))}
@@ -893,7 +894,7 @@ export function GameSetupWorldKitChooser({
                           step={0.1}
                           onChange={(value) => edit((draft) => (draft.reactions![index]!.times = value))}
                           label={t("game.worldKit.setup.reactionTimes", { name: reaction.label })}
-                          className={cn(INPUT, "w-20 shrink-0")}
+                          className={cn(ROW_INPUT, "w-20 shrink-0")}
                         />
                         <button
                           type="button"
@@ -960,7 +961,7 @@ export function GameSetupWorldKitChooser({
                           value={scene.label}
                           onChange={(event) => edit((draft) => (draft.scenes![index]!.label = event.target.value))}
                           aria-label={t("game.worldKit.setup.sceneName")}
-                          className={cn(INPUT, "min-w-32 flex-1")}
+                          className={cn(ROW_INPUT, "min-w-32 flex-1")}
                         />
                         <Select
                           label={t("game.worldKit.setup.sceneLike", { name: scene.label })}
@@ -970,7 +971,7 @@ export function GameSetupWorldKitChooser({
                               (draft) => (draft.scenes![index]!.like = next as (typeof TACTICAL_ENVIRONMENTS)[number]),
                             )
                           }
-                          className={cn(INPUT, "w-auto shrink-0")}
+                          className={cn(ROW_INPUT, "w-auto shrink-0")}
                           options={TACTICAL_ENVIRONMENTS.map((like) => ({
                             value: like,
                             label: t(`game.worldKit.setup.battlefields.${like}`),
@@ -1048,7 +1049,7 @@ export function GameSetupWorldKitChooser({
                           value={unit.label}
                           onChange={(event) => edit((draft) => (draft.money!.units[index]!.label = event.target.value))}
                           aria-label={t("game.worldKit.setup.coinName")}
-                          className={INPUT}
+                          className={ROW_INPUT}
                         />
                         <NumberField
                           value={unit.value}
@@ -1056,7 +1057,7 @@ export function GameSetupWorldKitChooser({
                           max={1_000_000}
                           onChange={(value) => edit((draft) => (draft.money!.units[index]!.value = value))}
                           label={t("game.worldKit.setup.coinWorth", { coin: unit.label })}
-                          className={cn(INPUT, "w-28 shrink-0")}
+                          className={cn(ROW_INPUT, "w-28 shrink-0")}
                         />
                         {kit.money!.units.length > 1 && (
                           <button
@@ -1084,7 +1085,7 @@ export function GameSetupWorldKitChooser({
                           value={thing.name}
                           onChange={(event) => edit((draft) => (draft.shop![index]!.name = event.target.value))}
                           aria-label={t("game.worldKit.setup.shopName")}
-                          className={cn(INPUT, "min-w-40 flex-1")}
+                          className={cn(ROW_INPUT, "min-w-40 flex-1")}
                         />
                         <NumberField
                           value={thing.price}
@@ -1092,13 +1093,13 @@ export function GameSetupWorldKitChooser({
                           max={1_000_000_000}
                           onChange={(value) => edit((draft) => (draft.shop![index]!.price = value))}
                           label={t("game.worldKit.setup.shopPrice", { name: thing.name })}
-                          className={cn(INPUT, "w-28 shrink-0")}
+                          className={cn(ROW_INPUT, "w-28 shrink-0")}
                         />
                         <Select
                           label={t("game.worldKit.setup.shopFrom", { name: thing.name })}
                           value={String(Math.min(thing.from ?? 0, kit.sizes.length - 1))}
                           onChange={(next) => edit((draft) => (draft.shop![index]!.from = Number(next)))}
-                          className={cn(INPUT, "w-auto shrink-0")}
+                          className={cn(ROW_INPUT, "w-auto shrink-0")}
                           options={kit.sizes.map((size, rank) => ({ value: String(rank), label: size.label }))}
                         />
                         <label className="flex shrink-0 items-center gap-1 text-[var(--muted-foreground)]">

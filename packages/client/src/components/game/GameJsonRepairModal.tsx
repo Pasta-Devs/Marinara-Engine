@@ -152,11 +152,11 @@ export function GameJsonRepairModal({ request, onClose, onApplied }: GameJsonRep
           </div>
         )}
 
-        <div className="grid min-h-[45vh] grid-cols-[3.25rem_minmax(0,1fr)] overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--background)] focus-within:border-[var(--primary)] max-md:min-h-[52vh]">
+        <div className="mari-chrome-field grid min-h-[45vh] grid-cols-[3.25rem_minmax(0,1fr)] overflow-hidden p-0 max-md:min-h-[52vh]">
           <pre
             ref={lineNumbersRef}
             aria-hidden="true"
-            className="select-none overflow-hidden border-r border-[var(--border)] bg-[var(--secondary)]/50 px-2 py-2 text-right font-mono text-xs max-sm:text-base leading-relaxed text-[var(--muted-foreground)]/70"
+            className="select-none overflow-hidden border-r border-[var(--border)] bg-[var(--secondary)]/50 px-2 py-2 text-right font-mono text-[var(--muted-foreground)]/70"
           >
             {lineNumbers}
           </pre>
@@ -172,7 +172,7 @@ export function GameJsonRepairModal({ request, onClose, onApplied }: GameJsonRep
               }
             }}
             spellCheck={false}
-            className="min-h-[45vh] w-full resize-y border-0 bg-transparent px-3 py-2 font-mono text-xs max-sm:text-base leading-relaxed text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)] max-md:min-h-[52vh]"
+            className="min-h-[45vh] w-full resize-y bg-transparent px-3 py-2 font-mono outline-none max-md:min-h-[52vh]"
           />
         </div>
       </div>

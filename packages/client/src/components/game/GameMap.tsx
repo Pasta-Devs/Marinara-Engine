@@ -54,8 +54,6 @@ const MAP_ZOOM_STEP = 0.25;
 const GAME_MAP_PANEL_CLASS =
   "mari-chat-style-surface mari-game-narration-surface rounded-lg border border-[var(--border)] bg-[var(--card)]/90 text-[var(--foreground)] shadow-lg backdrop-blur-md dark:border-white/15 dark:bg-black/50";
 const GAME_MAP_DIVIDER_CLASS = "border-[var(--border)]";
-const GAME_MAP_FIELD_CLASS =
-  "rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50";
 const GAME_MAP_ACTION_ITEM_CLASS =
   "text-[var(--primary)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-35";
 
@@ -731,7 +729,7 @@ export function GameMapPanel({
             label={localizeUi("ui.game.gamemappanel.viewMap")}
             value={selectedMapId ?? null}
             onChange={(next) => onViewedMapChange?.(next)}
-            className={cn(GAME_MAP_FIELD_CLASS, "min-w-0 flex-1 px-1.5 py-1 text-[0.625rem]")}
+            className="mari-chrome-field mari-chrome-field--compact min-w-0 flex-1"
             title={localizeUi("ui.game.gamemappanel.viewMap")}
             options={mapOptions.map((option, index) => {
               const id = getMapId(option, index) ?? `map-${index + 1}`;
@@ -1011,7 +1009,7 @@ export function MobileMapButton({
                   onViewedMapChange?.(next);
                   setSelectedNode(null);
                 }}
-                className={cn(GAME_MAP_FIELD_CLASS, "mt-1 w-full px-1.5 py-1 text-[0.625rem]")}
+                className="mari-chrome-field mari-chrome-field--compact mt-1 w-full"
                 title={localizeUi("ui.game.gamemappanel.viewMap")}
                 options={mapOptions.map((option, index) => {
                   const id = getMapId(option, index) ?? `map-${index + 1}`;

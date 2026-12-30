@@ -16,6 +16,7 @@ import { GAME_DIALOG_CLASS } from "../../lib/chat-widget-colors";
 import { useGameModeStore } from "../../stores/game-mode.store";
 import { useRenderTimer } from "../../lib/perf-diagnostics";
 import { Modal } from "../ui/Modal";
+import { Input, Textarea } from "../ui/Input";
 import { SHEET_BUTTON_QUIET, SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
 import { PanelLockButton, useDraggablePanel } from "./DraggablePanel";
 import { formatWidgetTypeLabel, GameWidgetSetupEditor } from "./GameWidgetSetupEditor";
@@ -569,23 +570,23 @@ function WidgetEditorModal({
               <span className="text-xs max-sm:text-[13px] font-medium text-[var(--muted-foreground)]">
                 {numericValueLabel}
               </span>
-              <input
+              <Input
                 type="number"
                 value={draft.value}
                 onChange={(event) => setDraft((current) => ({ ...current, value: event.target.value }))}
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--primary)] max-sm:text-base"
+                className="w-full"
               />
             </label>
             <label className="space-y-1.5">
               <span className="text-xs max-sm:text-[13px] font-medium text-[var(--muted-foreground)]">
                 {localizeUi("ui.game.widgeteditormodal.maximumValue")}
               </span>
-              <input
+              <Input
                 type="number"
                 min={1}
                 value={draft.max}
                 onChange={(event) => setDraft((current) => ({ ...current, max: event.target.value }))}
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--primary)] max-sm:text-base"
+                className="w-full"
               />
             </label>
           </div>
@@ -596,11 +597,11 @@ function WidgetEditorModal({
             <span className="text-xs max-sm:text-[13px] font-medium text-[var(--muted-foreground)]">
               {localizeUi("ui.game.widgeteditormodal.count")}
             </span>
-            <input
+            <Input
               type="number"
               value={draft.count}
               onChange={(event) => setDraft((current) => ({ ...current, count: event.target.value }))}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--primary)] max-sm:text-base"
+              className="w-full"
             />
           </label>
         )}
@@ -627,7 +628,7 @@ function WidgetEditorModal({
                       <span className="text-xs max-sm:text-[13px] font-medium text-[var(--muted-foreground)]">
                         {localizeUi("ui.game.widgeteditormodal.stat")}
                       </span>
-                      <input
+                      <Input
                         type="text"
                         value={stat.name}
                         onChange={(event) =>
@@ -639,7 +640,7 @@ function WidgetEditorModal({
                           }))
                         }
                         placeholder={localizeUi("ui.characters.metadatatab.name")}
-                        className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--primary)]"
+                        className="w-full"
                       />
                     </label>
                   ) : (
@@ -647,16 +648,14 @@ function WidgetEditorModal({
                       <span className="text-xs max-sm:text-[13px] font-medium text-[var(--muted-foreground)]">
                         {localizeUi("ui.game.widgeteditormodal.stat")}
                       </span>
-                      <div className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)]/75">
-                        {stat.name}
-                      </div>
+                      <div className="mari-chrome-field opacity-75">{stat.name}</div>
                     </div>
                   )}
                   <label className="space-y-1.5">
                     <span className="text-xs max-sm:text-[13px] font-medium text-[var(--muted-foreground)]">
                       {localizeUi("ui.game.widgeteditormodal.value")}
                     </span>
-                    <input
+                    <Input
                       type="text"
                       value={stat.value}
                       onChange={(event) =>
@@ -667,7 +666,7 @@ function WidgetEditorModal({
                           ),
                         }))
                       }
-                      className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--primary)]"
+                      className="w-full"
                     />
                   </label>
                   {allowStructureEdit && (
@@ -710,11 +709,11 @@ function WidgetEditorModal({
             <span className="text-xs max-sm:text-[13px] font-medium text-[var(--muted-foreground)]">
               {localizeUi("ui.game.widgeteditormodal.items")}
             </span>
-            <textarea
+            <Textarea
               value={draft.items}
               onChange={(event) => setDraft((current) => ({ ...current, items: event.target.value }))}
               rows={6}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--primary)] max-sm:text-base"
+              className="w-full"
             />
             <span className="block text-xs max-sm:text-[13px] text-[var(--muted-foreground)]">
               {localizeUi("ui.game.widgeteditormodal.enterOneItemPerLine")}
@@ -728,12 +727,12 @@ function WidgetEditorModal({
               <span className="text-xs max-sm:text-[13px] font-medium text-[var(--muted-foreground)]">
                 {localizeUi("ui.game.widgeteditormodal.secondsRemaining")}
               </span>
-              <input
+              <Input
                 type="number"
                 min={0}
                 value={draft.seconds}
                 onChange={(event) => setDraft((current) => ({ ...current, seconds: event.target.value }))}
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition focus:border-[var(--primary)] max-sm:text-base"
+                className="w-full"
               />
             </label>
             <label className="flex items-center gap-2 text-sm text-[var(--foreground)]">

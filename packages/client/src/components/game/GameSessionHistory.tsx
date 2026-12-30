@@ -22,6 +22,7 @@ import type { GameInitialSetupSnapshot, GameMap, GameNpc, PartyArc, SessionSumma
 import { toastError } from "../../lib/error-text";
 import { AnimatedText } from "./AnimatedText";
 import { GameSetupSummary } from "./GameSetupSummary";
+import { Textarea } from "../ui/Input";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { recordOrEmpty } from "@marinara-engine/shared";
 import { uiLocale } from "../../lib/format";
@@ -466,35 +467,33 @@ export function GameSessionHistory({
                       <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
                         {localizeUi("ui.game.gamesessionhistory.worldOverview")}
                       </span>
-                      <textarea
+                      <Textarea
                         value={secretDraft?.worldOverview ?? ""}
                         onChange={(event) =>
                           setSecretDraft((prev) => (prev ? { ...prev, worldOverview: event.target.value } : prev))
                         }
                         rows={5}
                         disabled={savingCurrentSecrets}
-                        className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/40"
                       />
                     </label>
                     <label className="flex flex-col gap-1">
                       <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
                         {localizeUi("ui.game.gamesessionhistory.storyArc")}
                       </span>
-                      <textarea
+                      <Textarea
                         value={secretDraft?.storyArc ?? ""}
                         onChange={(event) =>
                           setSecretDraft((prev) => (prev ? { ...prev, storyArc: event.target.value } : prev))
                         }
                         rows={5}
                         disabled={savingCurrentSecrets}
-                        className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/40"
                       />
                     </label>
                     <label className="flex flex-col gap-1">
                       <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
                         {localizeUi("ui.game.gamesessionhistory.plotTwists")}
                       </span>
-                      <textarea
+                      <Textarea
                         value={secretDraft?.plotTwists ?? ""}
                         onChange={(event) =>
                           setSecretDraft((prev) => (prev ? { ...prev, plotTwists: event.target.value } : prev))
@@ -502,63 +501,62 @@ export function GameSessionHistory({
                         rows={5}
                         disabled={savingCurrentSecrets}
                         placeholder={localizeUi("ui.game.gamesessionhistory.onePlotTwistPerLine")}
-                        className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/40"
                       />
                     </label>
                     <label className="flex flex-col gap-1">
                       <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
                         {localizeUi("ui.game.gamesessionhistory.partyArcsJson")}
                       </span>
-                      <textarea
+                      <Textarea
                         value={secretDraft?.partyArcs ?? ""}
                         onChange={(event) =>
                           setSecretDraft((prev) => (prev ? { ...prev, partyArcs: event.target.value } : prev))
                         }
                         rows={8}
                         disabled={savingCurrentSecrets}
-                        className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 font-mono text-xs leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/40"
+                        className="font-mono"
                       />
                     </label>
                     <label className="flex flex-col gap-1">
                       <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
                         {localizeUi("ui.game.gamesessionhistory.mapsJson")}
                       </span>
-                      <textarea
+                      <Textarea
                         value={secretDraft?.maps ?? ""}
                         onChange={(event) =>
                           setSecretDraft((prev) => (prev ? { ...prev, maps: event.target.value } : prev))
                         }
                         rows={10}
                         disabled={savingCurrentSecrets}
-                        className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 font-mono text-xs leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/40"
+                        className="font-mono"
                       />
                     </label>
                     <label className="flex flex-col gap-1">
                       <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
                         {localizeUi("ui.game.gamesessionhistory.npcsJson")}
                       </span>
-                      <textarea
+                      <Textarea
                         value={secretDraft?.npcs ?? ""}
                         onChange={(event) =>
                           setSecretDraft((prev) => (prev ? { ...prev, npcs: event.target.value } : prev))
                         }
                         rows={8}
                         disabled={savingCurrentSecrets}
-                        className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 font-mono text-xs leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/40"
+                        className="font-mono"
                       />
                     </label>
                     <label className="flex flex-col gap-1">
                       <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
                         {localizeUi("ui.game.gamesessionhistory.characterCardsJson")}
                       </span>
-                      <textarea
+                      <Textarea
                         value={secretDraft?.characterCards ?? ""}
                         onChange={(event) =>
                           setSecretDraft((prev) => (prev ? { ...prev, characterCards: event.target.value } : prev))
                         }
                         rows={8}
                         disabled={savingCurrentSecrets}
-                        className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 font-mono text-xs leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/40"
+                        className="font-mono"
                       />
                     </label>
                     <div className="flex items-center justify-end gap-2">
@@ -835,21 +833,21 @@ export function GameSessionHistory({
                               <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
                                 {localizeUi("ui.game.gamesessionhistory.summary")}
                               </span>
-                              <textarea
+                              <Textarea
                                 value={draft?.summary ?? ""}
                                 onChange={(event) =>
                                   setDraft((prev) => (prev ? { ...prev, summary: event.target.value } : prev))
                                 }
                                 disabled={isSaving}
                                 rows={8}
-                                className="min-h-32 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/40"
+                                className="min-h-32"
                               />
                             </label>
                             <label className="flex flex-col gap-1">
                               <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
                                 {localizeUi("ui.game.gamesessionhistory.resumePoint")}
                               </span>
-                              <textarea
+                              <Textarea
                                 value={draft?.resumePoint ?? ""}
                                 onChange={(event) =>
                                   setDraft((prev) => (prev ? { ...prev, resumePoint: event.target.value } : prev))
@@ -857,42 +855,39 @@ export function GameSessionHistory({
                                 disabled={isSaving}
                                 rows={4}
                                 placeholder={localizeUi("ui.game.gamesessionhistory.howTheNextSessionShouldResume")}
-                                className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/40"
                               />
                             </label>
                             <label className="flex flex-col gap-1">
                               <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
                                 {localizeUi("ui.game.gamesessionhistory.partyDynamics")}
                               </span>
-                              <textarea
+                              <Textarea
                                 value={draft?.partyDynamics ?? ""}
                                 onChange={(event) =>
                                   setDraft((prev) => (prev ? { ...prev, partyDynamics: event.target.value } : prev))
                                 }
                                 disabled={isSaving}
                                 rows={4}
-                                className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/40"
                               />
                             </label>
                             <label className="flex flex-col gap-1">
                               <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
                                 {localizeUi("ui.game.gamesessionhistory.partyState")}
                               </span>
-                              <textarea
+                              <Textarea
                                 value={draft?.partyState ?? ""}
                                 onChange={(event) =>
                                   setDraft((prev) => (prev ? { ...prev, partyState: event.target.value } : prev))
                                 }
                                 disabled={isSaving}
                                 rows={3}
-                                className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/40"
                               />
                             </label>
                             <label className="flex flex-col gap-1">
                               <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
                                 {localizeUi("ui.game.gamesessionhistory.keyDiscoveries")}
                               </span>
-                              <textarea
+                              <Textarea
                                 value={draft?.keyDiscoveries ?? ""}
                                 onChange={(event) =>
                                   setDraft((prev) => (prev ? { ...prev, keyDiscoveries: event.target.value } : prev))
@@ -902,14 +897,13 @@ export function GameSessionHistory({
                                 placeholder={localizeUi(
                                   "ui.game.gamesessionhistory.oneContinuityFactPerLineIncludingDiscoveriesTwistsAnd",
                                 )}
-                                className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/40"
                               />
                             </label>
                             <label className="flex flex-col gap-1">
                               <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
                                 {localizeUi("ui.game.gamesessionhistory.characterMoments")}
                               </span>
-                              <textarea
+                              <Textarea
                                 value={draft?.characterMoments ?? ""}
                                 onChange={(event) =>
                                   setDraft((prev) => (prev ? { ...prev, characterMoments: event.target.value } : prev))
@@ -917,14 +911,13 @@ export function GameSessionHistory({
                                 disabled={isSaving}
                                 rows={4}
                                 placeholder={localizeUi("ui.game.gamesessionhistory.oneMomentPerLine")}
-                                className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/40"
                               />
                             </label>
                             <label className="flex flex-col gap-1">
                               <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
                                 {localizeUi("ui.game.gamesessionhistory.littleDetailsToRecall")}
                               </span>
-                              <textarea
+                              <Textarea
                                 value={draft?.littleDetails ?? ""}
                                 onChange={(event) =>
                                   setDraft((prev) => (prev ? { ...prev, littleDetails: event.target.value } : prev))
@@ -934,14 +927,13 @@ export function GameSessionHistory({
                                 placeholder={localizeUi(
                                   "ui.game.gamesessionhistory.oneSmallPreferenceHabitPromiseOrPastDetailPer",
                                 )}
-                                className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/40"
                               />
                             </label>
                             <label className="flex flex-col gap-1">
                               <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
                                 {localizeUi("ui.game.gamesessionhistory.npcUpdates")}
                               </span>
-                              <textarea
+                              <Textarea
                                 value={draft?.npcUpdates ?? ""}
                                 onChange={(event) =>
                                   setDraft((prev) => (prev ? { ...prev, npcUpdates: event.target.value } : prev))
@@ -949,21 +941,20 @@ export function GameSessionHistory({
                                 disabled={isSaving}
                                 rows={4}
                                 placeholder={localizeUi("ui.game.gamesessionhistory.oneUpdatePerLine")}
-                                className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/40"
                               />
                             </label>
                             <label className="flex flex-col gap-1">
                               <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
                                 {localizeUi("ui.game.gamesessionhistory.statsSnapshotJson")}
                               </span>
-                              <textarea
+                              <Textarea
                                 value={draft?.statsSnapshot ?? ""}
                                 onChange={(event) =>
                                   setDraft((prev) => (prev ? { ...prev, statsSnapshot: event.target.value } : prev))
                                 }
                                 disabled={isSaving}
                                 rows={8}
-                                className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 font-mono text-xs leading-relaxed text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/40"
+                                className="font-mono"
                               />
                             </label>
                             <div className="flex items-center justify-end gap-2">

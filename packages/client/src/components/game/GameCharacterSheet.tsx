@@ -35,6 +35,7 @@ import { MarinaraClassSheet } from "./MarinaraClassSheet";
 import { marinaraClass, readMarinaraCardProgression } from "@marinara-engine/shared";
 import { rulesetSheetLevel } from "../../lib/ruleset-sheet-view";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { Input, Textarea } from "../ui/Input";
 import { NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
 import {
   clamp,
@@ -172,11 +173,6 @@ function formatAttributeModifier(score: number): string {
 }
 
 const FIELD_LABEL_CLASS = "text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]";
-const TEXT_INPUT_CLASS =
-  "w-full rounded-lg border border-[var(--marinara-chat-chrome-input-border)] bg-[var(--marinara-chat-chrome-input-bg)] px-3 py-2 text-sm text-[var(--foreground)] outline-none transition-colors focus:border-[var(--marinara-chat-chrome-input-border-focus)]";
-const NUMBER_INPUT_CLASS =
-  "w-full rounded-lg border border-transparent bg-[var(--marinara-chat-chrome-input-bg)] px-2.5 py-1.5 text-sm text-[var(--foreground)] outline-none transition-colors focus:border-[var(--marinara-chat-chrome-input-border-focus)]";
-
 function normalizeTextValue(value: unknown) {
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "boolean") return String(value);
@@ -809,24 +805,24 @@ export function GameCharacterSheet({
                 <div className="space-y-3">
                   <label className="block space-y-1.5">
                     <span className={FIELD_LABEL_CLASS}>{localizeUi("ui.game.gamecharactersheet.class")}</span>
-                    <input
+                    <Input
                       type="text"
                       value={draft.class}
                       onChange={(e) => setDraft((prev) => ({ ...prev, class: e.target.value }))}
                       placeholder={localizeUi("ui.game.gamecharactersheet.classOrRole")}
-                      className={TEXT_INPUT_CLASS}
+                      className="w-full"
                     />
                   </label>
                   <label className="block space-y-1.5">
                     <span className={FIELD_LABEL_CLASS}>
                       {localizeUi("ui.game.gamecharactersheet.shortDescription")}
                     </span>
-                    <textarea
+                    <Textarea
                       value={draft.shortDescription}
                       onChange={(e) => setDraft((prev) => ({ ...prev, shortDescription: e.target.value }))}
                       placeholder={localizeUi("ui.game.gamecharactersheet.briefCharacterSummary")}
                       rows={3}
-                      className={cn(TEXT_INPUT_CLASS, "resize-y")}
+                      className="w-full"
                     />
                   </label>
                 </div>
@@ -877,12 +873,12 @@ export function GameCharacterSheet({
                                 value1: pool.name || localizeUi("ui.game.gamecharactersheet.pool"),
                               })}
                             />
-                            <input
+                            <Input
                               type="text"
                               value={pool.name}
                               onChange={(e) => updatePool(index, { name: e.target.value })}
                               placeholder={localizeUi("ui.game.gamecharactersheet.hp")}
-                              className={TEXT_INPUT_CLASS}
+                              className="w-full"
                             />
                             <DraftNumberInput
                               value={pool.value}
@@ -892,7 +888,7 @@ export function GameCharacterSheet({
                               ariaLabel={localizeUi("ui.game.gamecharactersheet.poolValue", {
                                 pool: pool.name || localizeUi("ui.game.gamecharactersheet.pool"),
                               })}
-                              className={NUMBER_INPUT_CLASS}
+                              className="mari-chrome-field w-full"
                             />
                             <DraftNumberInput
                               value={pool.max}
@@ -902,7 +898,7 @@ export function GameCharacterSheet({
                               ariaLabel={localizeUi("ui.game.gamecharactersheet.poolMax", {
                                 pool: pool.name || localizeUi("ui.game.gamecharactersheet.pool"),
                               })}
-                              className={NUMBER_INPUT_CLASS}
+                              className="mari-chrome-field w-full"
                             />
                             <button
                               onClick={() => removePool(index)}
@@ -917,18 +913,18 @@ export function GameCharacterSheet({
                       <div className="space-y-2">
                         {draft.attributes.map((attr, index) => (
                           <div key={`${attr.name}-${index}`} className="grid grid-cols-[minmax(0,1fr)_7rem_auto] gap-2">
-                            <input
+                            <Input
                               type="text"
                               value={attr.name}
                               onChange={(e) => updateAttribute(index, "name", e.target.value)}
                               placeholder={localizeUi("ui.game.gamecharactersheet.str")}
-                              className={TEXT_INPUT_CLASS}
+                              className="w-full"
                             />
                             <DraftNumberInput
                               value={attr.value}
                               onCommit={(value) => updateAttribute(index, "value", value)}
                               selectOnFocus
-                              className={NUMBER_INPUT_CLASS}
+                              className="mari-chrome-field w-full"
                             />
                             <button
                               onClick={() => removeAttribute(index)}
@@ -974,12 +970,12 @@ export function GameCharacterSheet({
                 <div className="space-y-2">
                   {draft.abilities.map((ability, index) => (
                     <div key={`ability-${index}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                      <input
+                      <Input
                         type="text"
                         value={ability}
                         onChange={(e) => updateListItem("abilities", index, e.target.value)}
                         placeholder={localizeUi("ui.game.gamecharactersheet.dualWieldingArcaneShieldEtc")}
-                        className={TEXT_INPUT_CLASS}
+                        className="w-full"
                       />
                       <button
                         onClick={() => removeListItem("abilities", index)}
@@ -1013,12 +1009,12 @@ export function GameCharacterSheet({
                     <div className="space-y-2">
                       {draft.strengths.map((strength, index) => (
                         <div key={`strength-${index}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                          <input
+                          <Input
                             type="text"
                             value={strength}
                             onChange={(e) => updateListItem("strengths", index, e.target.value)}
                             placeholder={localizeUi("ui.game.gamecharactersheet.reliableQuickThinkerEtc")}
-                            className={TEXT_INPUT_CLASS}
+                            className="w-full"
                           />
                           <button
                             onClick={() => removeListItem("strengths", index)}
@@ -1049,12 +1045,12 @@ export function GameCharacterSheet({
                     <div className="space-y-2">
                       {draft.weaknesses.map((weakness, index) => (
                         <div key={`weakness-${index}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                          <input
+                          <Input
                             type="text"
                             value={weakness}
                             onChange={(e) => updateListItem("weaknesses", index, e.target.value)}
                             placeholder={localizeUi("ui.game.gamecharactersheet.impulsivePoorSwimmerEtc")}
-                            className={TEXT_INPUT_CLASS}
+                            className="w-full"
                           />
                           <button
                             onClick={() => removeListItem("weaknesses", index)}
@@ -1094,19 +1090,19 @@ export function GameCharacterSheet({
                       key={`extra-${index}`}
                       className="grid grid-cols-[10rem_minmax(0,1fr)_auto] gap-2 max-sm:grid-cols-1"
                     >
-                      <input
+                      <Input
                         type="text"
                         value={entry.key}
                         onChange={(e) => updateExtraEntry(index, "key", e.target.value)}
                         placeholder={localizeUi("ui.game.gamecharactersheet.skills")}
-                        className={TEXT_INPUT_CLASS}
+                        className="w-full"
                       />
-                      <input
+                      <Input
                         type="text"
                         value={entry.value}
                         onChange={(e) => updateExtraEntry(index, "value", e.target.value)}
                         placeholder={localizeUi("ui.game.gamecharactersheet.lockpickingSurvivalMarksmanship")}
-                        className={TEXT_INPUT_CLASS}
+                        className="w-full"
                       />
                       <button
                         onClick={() => removeExtraEntry(index)}

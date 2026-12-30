@@ -53,6 +53,7 @@ import type { GameNpc, GameNpcVoice, WorldFile, WorldJournal } from "@marinara-e
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { MarinaraLegacyUpgrade } from "./MarinaraLegacyUpgrade";
 import { Spinner } from "../ui/Spinner";
+import { Input, Textarea } from "../ui/Input";
 import { isPhoneWindowLayout } from "../../stores/floating-window.store";
 
 interface JournalEntry {
@@ -585,24 +586,23 @@ export function GameJournal({
             </div>
             <label className="flex flex-col gap-1 text-xs text-[var(--muted-foreground)]">
               {localizeUi("ui.game.gamejournal.entryTitle")}
-              <input
+              <Input
                 value={editingEntry.title}
                 onChange={(event) =>
                   setEditingEntry((current) => (current ? { ...current, title: event.target.value } : current))
                 }
                 maxLength={500}
-                className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)]"
               />
             </label>
             <label className="flex min-h-0 flex-1 flex-col gap-1 text-xs text-[var(--muted-foreground)]">
               {localizeUi("ui.game.gamejournal.entryContent")}
-              <textarea
+              <Textarea
                 value={editingEntry.content}
                 onChange={(event) =>
                   setEditingEntry((current) => (current ? { ...current, content: event.target.value } : current))
                 }
                 maxLength={20_000}
-                className="min-h-48 resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm leading-relaxed text-[var(--foreground)] outline-none focus:border-[var(--primary)]"
+                className="min-h-48"
               />
             </label>
             {entrySaveFailed && (
@@ -894,7 +894,7 @@ function NpcsView({
               <div className="mt-2 flex flex-col gap-1.5">
                 <label className="flex flex-col gap-1 text-[0.625rem] text-white/50">
                   {localizeUi("ui.game.npcsview.imageAppearance")}
-                  <textarea
+                  <Textarea
                     value={lookDraft.value}
                     onChange={(event) =>
                       setEditingLook((current) => (current ? { ...current, value: event.target.value } : current))
@@ -902,7 +902,7 @@ function NpcsView({
                     disabled={savingLook}
                     rows={3}
                     placeholder={localizeUi("ui.game.npcsview.imageAppearancePlaceholder")}
-                    className="resize-y rounded-lg border border-white/10 bg-black/40 px-2.5 py-2 text-xs leading-relaxed text-white/80 outline-none placeholder:text-white/25 focus:border-white/20 disabled:opacity-50 max-md:text-base"
+                    compact
                   />
                 </label>
                 <p className="text-[0.6rem] text-white/35">{localizeUi("ui.game.npcsview.imageAppearanceHint")}</p>
@@ -1261,14 +1261,15 @@ function NotesView({ notes, onChange, saved }: { notes: string; onChange: (text:
         </span>
       </div>
       <div className="grid min-h-0 flex-1 gap-2 md:grid-cols-2">
-        <textarea
+        <Textarea
           value={notes}
           onChange={(e) => onChange(e.target.value)}
           placeholder={localizeUi("ui.game.notesview.writeYourNotesHereTrackCluesPlansNpcNames")}
-          className="min-h-44 resize-none rounded-lg border border-white/10 bg-black/40 px-3 py-2.5 text-xs leading-relaxed text-white/80 outline-none placeholder:text-white/25 focus:border-white/20 md:min-h-0"
+          compact
+          className="min-h-44 resize-none md:min-h-0"
           spellCheck={false}
         />
-        <div className="min-h-44 overflow-auto rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 md:min-h-0">
+        <div className="min-h-44 overflow-auto rounded-lg border border-white/10 bg-white/5 px-2.5 py-2 md:min-h-0">
           {notes.trim() ? (
             <JournalMarkdown text={notes} className="text-xs leading-relaxed text-white/75" />
           ) : (
