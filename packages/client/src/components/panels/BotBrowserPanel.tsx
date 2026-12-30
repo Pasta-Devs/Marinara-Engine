@@ -103,7 +103,7 @@ export function BotBrowserPanel() {
           <Select
             value={sort}
             onChange={(next) => setSort(next as ResourcePanelSort)}
-            className="mari-chrome-field mari-chrome-field--compact mari-chrome-sort-field mari-accent-animated h-10 pr-6 md:h-9 [&>svg]:hidden"
+            className="mari-chrome-field mari-chrome-field--compact mari-chrome-sort-field mari-accent-animated h-10 pr-5 md:h-9 [&>svg]:hidden"
             title={localizeUi("ui.panels.agentspanel.sortOrder")}
             label={localizeUi("ui.panels.botbrowserpanel.sortImportedCharacters")}
             searchable={false}

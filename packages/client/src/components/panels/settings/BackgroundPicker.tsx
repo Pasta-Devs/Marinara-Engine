@@ -1536,7 +1536,7 @@ export function BackgroundPicker({
                   folderDrag.setActive(value === "custom");
                   if (value !== "custom") setSort(value);
                 }}
-                className="mari-chrome-field mari-chrome-field--compact mari-chrome-sort-field mari-accent-animated h-10 pr-6 max-md:!w-10 max-md:!px-0 max-md:!text-transparent [&>svg]:hidden md:h-9"
+                className="mari-chrome-field mari-chrome-field--compact mari-chrome-sort-field mari-accent-animated h-10 pr-5 max-md:!w-10 max-md:!px-0 max-md:!text-transparent [&>svg]:hidden md:h-9"
                 label={localizeUi("ui.panels.backgroundpicker.sortBackgrounds")}
               />
               <ArrowUpDown

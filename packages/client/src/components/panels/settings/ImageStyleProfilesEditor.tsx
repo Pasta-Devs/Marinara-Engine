@@ -367,7 +367,7 @@ export function ImageStyleProfilesEditor({
                       compact
                       value={selected.name}
                       onChange={(event) => updateSelected({ name: event.target.value })}
-                      className="w-full pointer-coarse:min-h-10"
+                      className="w-full pointer-coarse:min-h-9"
                     />
                   </label>
                   <div className="min-w-0">
@@ -386,7 +386,7 @@ export function ImageStyleProfilesEditor({
                       ]}
                       onChange={(promptMode) => updateSelected({ promptMode })}
                       label={localizeUi("ui.panels.imagestyleprofileseditor.promptGrammar")}
-                      className="mari-chrome-field mari-chrome-field--compact w-full pointer-coarse:min-h-10"
+                      className="mari-chrome-field mari-chrome-field--compact w-full pointer-coarse:min-h-9"
                     />
                   </div>
                 </div>

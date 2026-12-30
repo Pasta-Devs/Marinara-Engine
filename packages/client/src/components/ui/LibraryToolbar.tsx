@@ -521,7 +521,7 @@ export function LibraryToolbar({
               ]}
               onChange={sort.onChange}
               searchable={false}
-              className="mari-chrome-field mari-chrome-sort-field mari-accent-animated h-10 py-0 pl-2.5 pr-7 text-[0.6875rem] md:h-9 [&>svg]:hidden"
+              className="mari-chrome-field mari-chrome-field--compact mari-chrome-sort-field mari-accent-animated h-10 pr-5 md:h-9 [&>svg]:hidden"
               label={sort.label}
             />
             <ArrowUpDown

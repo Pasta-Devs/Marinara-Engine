@@ -2,7 +2,7 @@ import { chooseOption, pickerLabels } from "./select-field.js";
 import { openJobSettings } from "./connections-panel.js";
 import { waitForPickerWindow } from "./character-picker.js";
 import { chooseFiles } from "./file-chooser.js";
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { ttsConfigSchema } from "../packages/shared/src/types/tts.js";
 import { SETTINGS_SECTION_BY_ID } from "../packages/shared/src/constants/settings-registry.js";
@@ -68,6 +68,73 @@ test("Moved settings retain their controls and old section destinations", async 
   await pane.getByRole("tab", { name: "Data", exact: true }).click();
   await expect(pane.locator("#settings-topic-backup-export")).toBeVisible();
   await expect(pane.locator("#settings-topic-storage-optimization")).toBeVisible();
+});
+
+/**
+ * What makes the visible text fields and pickers in `scope` differ from a bare field with the shared class. The search
+ * field is skipped: the box around it has the look.
+ */
+const lookDifferences = (scope: Locator, compact = false) =>
+  scope.evaluate((root, compact) => {
+    const text =
+      "input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), textarea";
+    const look = (field: Element) => {
+      const { fontFamily, fontSize, lineHeight, borderTopLeftRadius, borderTopWidth, borderTopColor, backgroundColor } =
+        getComputedStyle(field);
+      return { fontFamily, fontSize, lineHeight, borderTopLeftRadius, borderTopWidth, borderTopColor, backgroundColor };
+    };
+    return [...root.querySelectorAll<HTMLElement>(`${text}, button[role="combobox"]`)]
+      .filter((field) => field.getClientRects().length > 0 && !field.parentElement!.closest(".mari-chrome-field"))
+      .flatMap((field) => {
+        const model = root.appendChild(document.createElement(field.tagName));
+        model.className = `mari-chrome-field ${compact ? "mari-chrome-field--compact" : ""}`;
+        const [shared, own] = [look(model), look(field)];
+        model.remove();
+        return (Object.keys(shared) as (keyof typeof shared)[])
+          .filter((name) => own[name] !== shared[name])
+          .map((name) => `${field.ariaLabel || field.id}: ${name} is ${own[name]}, not ${shared[name]}`);
+      });
+  }, compact);
+
+test("Text fields and pickers in Settings and dialogs have the shared look", async ({ page }) => {
+  await page.goto("/");
+  await waitForSidebar(page);
+  const pane = page.locator(".mari-settings-panel-chrome");
+  for (const [tab, topic, field] of [
+    ["General", "application", "#settings-docs-language-select"],
+    ["Images & video", "style-profiles", "textarea"],
+    ["Images & video", "video-generation", "input"],
+    ["Advanced", "request-timeouts", "input"],
+  ] as const) {
+    await pane.getByRole("tab", { name: tab, exact: true }).click();
+    await pane.locator(`#settings-topic-${topic}`).click();
+    const section = pane.locator(`#settings-section-${topic}`);
+    await expect(section.locator(field).first()).toBeVisible();
+    await expect.poll(() => lookDifferences(section, true), topic).toEqual([]);
+  }
+
+  const openModal = (type: string, props?: Record<string, unknown>) =>
+    page.evaluate(
+      async ({ type, props }) => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        useUIStore.getState().openModal(type, props);
+      },
+      { type, props },
+    );
+  const dialog = page.getByRole("dialog").filter({ visible: true });
+  await openModal("create-lorebook");
+  await expect(dialog.getByRole("combobox")).toBeVisible();
+  // The first field has the focus, and its border shows that.
+  await dialog.getByRole("textbox").first().blur();
+  await expect.poll(() => lookDifferences(dialog)).toEqual([]);
+
+  await openModal("create-connection", { service: "openai" });
+  await dialog.locator("summary").click();
+  const address = dialog.getByRole("textbox", { name: "Address", exact: true });
+  await expect(address).toBeVisible();
+  await address.focus();
+  await address.blur();
+  await expect.poll(() => lookDifferences(dialog)).toEqual([]);
 });
 
 test("Images and video remain configurable without Illustrator and prompt lists do not overlap", async ({ page }) => {

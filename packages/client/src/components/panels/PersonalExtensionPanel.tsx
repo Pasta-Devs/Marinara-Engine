@@ -129,7 +129,7 @@ export function PersonalExtensionPanel() {
                     onChange={(event) =>
                       setValues((current) => ({ ...current, [element.id]: event.currentTarget.value }))
                     }
-                    className="w-full"
+                    className="w-full pointer-coarse:min-h-10"
                   />
                 )}
               </label>
@@ -144,7 +144,7 @@ export function PersonalExtensionPanel() {
                   label={element.label || element.id}
                   value={values[element.id] ?? element.options[0]?.value ?? ""}
                   onChange={(next) => setValues((current) => ({ ...current, [element.id]: next }))}
-                  className="mari-chrome-field mari-chrome-field--compact w-full"
+                  className="mari-chrome-field mari-chrome-field--compact w-full pointer-coarse:min-h-10"
                   options={element.options.map((option) => ({ value: option.value, label: option.label }))}
                 />
               </div>

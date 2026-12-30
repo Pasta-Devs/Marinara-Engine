@@ -1992,7 +1992,7 @@ export function ChatSidebar() {
                 manualOrder.setActive(value === "manual");
                 if (value !== "manual") setSort(value);
               }}
-              className="mari-chrome-field mari-chrome-field--compact mari-chrome-sort-field mari-accent-animated h-10 pr-6 md:h-9 [&>svg]:hidden"
+              className="mari-chrome-field mari-chrome-field--compact mari-chrome-sort-field mari-accent-animated h-10 pr-5 md:h-9 [&>svg]:hidden"
               label={localize("Sort chats")}
             />
             <ArrowUpDown

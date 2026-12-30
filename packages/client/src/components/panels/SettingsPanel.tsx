@@ -2985,7 +2985,7 @@ function GameAssetsSettings() {
               onChange={handleAssetCategoryChange}
               label={localizeUi("ui.panels.gameassetssettings.type")}
               aria-describedby={formatsId}
-              className="mari-chrome-field mari-chrome-field--compact w-full"
+              className="mari-chrome-field mari-chrome-field--compact w-full pointer-coarse:min-h-9"
             />
             <p id={formatsId} className="text-[0.625rem] text-[var(--muted-foreground)]">
               {localizeUi(assetCategoryMeta.formatsKey)}
@@ -3002,7 +3002,7 @@ function GameAssetsSettings() {
               value={assetSubcategory}
               onChange={(e) => setAssetSubcategory(e.target.value)}
               placeholder={assetCategoryMeta.defaultFolder}
-              className="w-full"
+              className="w-full pointer-coarse:min-h-9"
             />
             {assetCategory === "music" && (
               <p id={folderId + "-hint"} className="text-[0.625rem] text-[var(--muted-foreground)]">
