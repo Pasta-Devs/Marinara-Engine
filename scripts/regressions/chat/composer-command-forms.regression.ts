@@ -13,6 +13,7 @@ import {
   ME,
   meIsNamable,
   sharedNameCharacterIds,
+  storedGuidanceCommandLine,
   unreachableCharacters,
   type ComposerFormContext,
   type ComposerFormValues,
@@ -20,6 +21,7 @@ import {
 } from "../../../packages/client/src/components/chat/composer/composer-command-forms.js";
 import type { ComposerMenuMode } from "../../../packages/client/src/components/chat/composer/composer-menu-commands.js";
 import { matchSlashCommand, type SlashCommandContext } from "../../../packages/client/src/lib/slash-commands.js";
+import { stripGenerationGuideInstruction } from "../../../packages/shared/src/utils/generation-guide.js";
 import { i18n } from "../../../packages/client/src/localization/i18n.js";
 
 // A composer menu row opens a form that builds the line you could type, and the composer runs it as typed. Each
@@ -711,6 +713,73 @@ async function runTyped(line: string): Promise<FormRun> {
   );
   const manualRun = await runForm("roleplay", "guided", { who: "emma", text: "go" }, { requiresGuideTarget: true });
   assert.equal((manualRun.calls[0]![1] as { forCharacterId: string }).forCharacterId, "emma");
+}
+
+// ── Stored guidance's Copy /guided: pasted back, it steers whose reply it was, in the same direction (#12143). ──
+{
+  const everyone = [...cast, { id: "darcy-smith", name: "D'Arcy Smith" }];
+  const individual = { groupChatMode: "individual", groupResponseOrder: "manual" };
+  const paste = async (
+    direction: string,
+    reply: { role: string; characterId?: string | null; extra?: unknown },
+    metadata: Record<string, unknown> = individual,
+    characters: readonly FormCharacter[] = everyone,
+  ) => {
+    const line = storedGuidanceCommandLine(direction, reply, characters, metadata);
+    const match = matchSlashCommand(line, { mode: "roleplay" });
+    assert.equal(match?.command.name, "guided");
+    calls = [];
+    await match!.command.execute(match!.args, commandContext("roleplay", characters));
+    const sent = calls[0]?.[1] as { forCharacterId?: string; generationGuide?: string } | undefined;
+    return { line, who: sent?.forCharacterId, guide: stripGenerationGuideInstruction(sent?.generationGuide ?? "") };
+  };
+  const by = (characterId: string | null, extra: unknown = {}) => ({ role: "assistant", characterId, extra });
+
+  // A name with a space, one name inside another, quote marks of both kinds, and directions the command could misread.
+  for (const { id } of everyone) {
+    for (const direction of [
+      "she hesitates before answering",
+      "Smith waves",
+      "The door opens.\n\nShe hesitates: once, twice.",
+      "- she sits down\n- she says nothing",
+      ": a pause",
+      "respond as Emma Frost would, coldly",
+      '"Emma" is all she says',
+    ]) {
+      const pasted = await paste(direction, by(id));
+      assert.deepEqual([pasted.who, pasted.guide], [id, direction], pasted.line);
+    }
+  }
+  assert.equal(
+    (await paste("she hesitates", by("emma-frost"))).line,
+    '/guided respond as "Emma Frost" she hesitates',
+    "the line the Guide form writes",
+  );
+
+  // Nobody to name: a 1-on-1 chat, a reply the characters share, one the Narrator says, and someone the command
+  // would not find.
+  const roster = { mergedRosterCharacterIds: ["emma", "emma-frost"] };
+  const plain: Array<[string, Parameters<typeof paste>[1], Record<string, unknown>?, FormCharacter[]?]> = [
+    ["1-on-1", by("emma"), {}, [cast[1]!]],
+    ["a Merged Conversation reply, saved without a mark", by("emma-frost"), {}],
+    ["a Merged Roleplay reply, after the chat went Individual", by("emma-frost", roster)],
+    ["the same, with extra as saved JSON", by("emma-frost", JSON.stringify(roster))],
+    ["a reply given to the Narrator", by("emma", { speakerOverride: "narrator" })],
+    ["a narrator row", { role: "narrator", characterId: null }],
+    ["a reply with no character", by(null)],
+    ["someone who left the chat", by("gone")],
+    ["someone switched off in the chat", by("emma"), { ...individual, inactiveCharacterIds: ["emma"] }],
+    ["a name two characters share", by("emma"), individual, [...cast, { id: "emma-2", name: "Emma" }]],
+  ];
+  for (const [label, reply, metadata, characters] of plain) {
+    const pasted = await paste("she hesitates\nbefore answering", reply, metadata, characters);
+    assert.equal(pasted.line, "/guided she hesitates\nbefore answering", label);
+    assert.deepEqual([pasted.who, pasted.guide], [undefined, "she hesitates\nbefore answering"], label);
+  }
+  // In a Merged chat, a reply Change speaker gave to one character is theirs.
+  assert.equal((await paste("go", by("emma", { speakerOverride: "character" }), {})).who, "emma");
+  // With no one named, a direction that reads like a target is quoted, so the command does not look for a character.
+  assert.equal((await paste("respond as she would", by("emma"), {}, [cast[1]!])).guide, '"respond as she would"');
 }
 
 // ── A pick of someone no longer in the chat, or made before the characters loaded, falls back to the first pick, so

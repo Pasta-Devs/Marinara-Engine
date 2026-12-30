@@ -42,7 +42,7 @@ Marinara saves the direction that shaped a reply.
 1. Click the **Stored guidance** icon (a scroll) on the AI message.
 2. A window titled **Stored guidance** shows the direction.
 
-The window shows where the direction came from: **/guided**, **Guided regenerate**, or **Game start** (Game mode setup). For `/guided` and guided-regenerate directions, **Copy /guided** copies a ready-to-use `/guided` command you can paste into another chat.
+The window shows where the direction came from: **/guided**, **Guided regenerate**, or **Game start** (Game mode setup). For `/guided` and guided-regenerate directions, **Copy /guided** copies a ready-to-use `/guided` command you can paste into another chat. In a group chat, it names the character who replied.
 
 ## Remove stored guidance
 

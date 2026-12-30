@@ -4,6 +4,7 @@
 // and the composer runs that line as if typed. Each command reads names its own way (see buildComposerCommandLine),
 // so each line is built for its command; scripts/regressions/chat/composer-command-forms.regression.ts runs every
 // built line through the real command.
+import { messageSpeakerId, normalizeGroupChatMode } from "@marinara-engine/shared";
 import type { ComposerMenuMode } from "./composer-menu-commands";
 import { quoteSlashArgument, type ConversationStatusChoice } from "./conversation-slash-completions";
 import {
@@ -15,6 +16,7 @@ import {
   resolveAsCommandTarget,
   resolveGuidedCharacterTarget,
 } from "../../../lib/slash-commands";
+import { showsAsNarrator } from "../../../lib/message-speaker";
 import { parseSelfieCommandArgs, SELFIE_WITH_MAX } from "../../../lib/selfie-command-args";
 
 export type ComposerFormCommand =
@@ -763,6 +765,31 @@ export function buildComposerCommandLine(
   }
 }
 
+/**
+ * The line that gives a reply's stored direction again: the one the Guide form builds. In a group it steers the
+ * character whose reply it is. It names no one for a reply the characters share (a Merged one is saved under the chat's
+ * first character) or for a character the command would not find now.
+ */
+export function storedGuidanceCommandLine(
+  direction: string,
+  reply: { role: string; characterId?: string | null; extra?: unknown } | null | undefined,
+  characters: readonly FormCharacter[],
+  chatMetadata: Record<string, unknown>,
+): string {
+  const { groupChatMode, inactiveCharacterIds: inactive } = chatMetadata;
+  const ofOneCharacter =
+    reply && characters.length > 1 && !showsAsNarrator(reply, normalizeGroupChatMode(groupChatMode), characters.length);
+  const spec = FORMS.roleplay.guided!;
+  const context: ComposerFormContext = {
+    mode: "roleplay",
+    // The composer's commands know the active characters only.
+    characters: characters.filter(({ id }) => !(Array.isArray(inactive) && inactive.includes(id))),
+    persona: null,
+  };
+  const who = ofOneCharacter ? messageSpeakerId(reply) : null;
+  return buildComposerCommandLine(spec, { ...initialComposerFormValues(spec, context), who, text: direction }, context);
+}
+
 /** A name in quote marks, as `/as`, `/hide` and `/unhide` read one: `"` and `\\` inside are escaped. */
 function quotedName(name: string): string {
   return `"${name.replace(/["\\]/gu, (char) => `\\${char}`)}"`;
@@ -776,9 +803,11 @@ function selfieName(name: string): string {
 /**
  * Who `/guided respond as` steers, and the direction after it. It takes a quoted name only without quote marks
  * inside. A bare one is matched by its words, the longest name first, so a colon ends it: "D'Arcy: Smith waves" stays
- * D'Arcy's, even next to a D'Arcy Smith. The reader drops that colon from the direction.
+ * D'Arcy's, even next to a D'Arcy Smith. The reader drops that colon from the direction, and one more mark like it, so
+ * a direction that starts with its own (a list's dash) gets another in front.
  */
 function guidedTarget(name: string, text: string): string {
-  if (!/["']/u.test(name)) return [`"${name}"`, text].filter(Boolean).join(" ");
-  return text ? `${name}: ${text}` : name;
+  const direction = /^[:;,-]/u.test(text) ? `: ${text}` : text;
+  if (!/["']/u.test(name)) return [`"${name}"`, direction].filter(Boolean).join(" ");
+  return direction ? `${name}: ${direction}` : name;
 }
