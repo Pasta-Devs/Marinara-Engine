@@ -596,8 +596,37 @@ console.log("game-marinara-items (facts) passed");
   assert.equal(marinaraGameUsesMrpgGear({ gameSetupConfig: {} }), false);
 
   // Another setting's name for a piece is that piece under this game's name.
-  const { marinaraOtherSettingGear, marinaraOtherSettingGearOps, marinaraOwnedGear } =
-    await import("../../packages/shared/src/index.js");
+  const {
+    applyGameInventoryOps,
+    marinaraOtherSettingGear,
+    marinaraOtherSettingGearNamer,
+    marinaraOwnedGear,
+    normalizeGameInventoryStacks,
+  } = await import("../../packages/shared/src/index.js");
+  // The ops as the inventory runs them, each named against what the ops before it left.
+  const marinaraOtherSettingGearOps = <T extends { op: string }>(
+    ops: T[],
+    stacks: unknown[],
+    metadata: Record<string, unknown>,
+  ): T[] => {
+    const namer = marinaraOtherSettingGearNamer(metadata);
+    if (!namer) return ops;
+    const ran: T[] = [];
+    applyGameInventoryOps(
+      normalizeGameInventoryStacks(stacks),
+      ops as never,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      (op, current) => {
+        const named = namer(op, current);
+        ran.push(named as unknown as T);
+        return named;
+      },
+    );
+    return ran.every((op, index) => op === ops[index]) ? ops : ran;
+  };
   const scifi = marinaraItemPlace("scifi");
   const hare = marinaraItemName("charm-speed-1", fantasy);
   assert.deepEqual(marinaraOtherSettingGear(hare, scifi), {
@@ -672,6 +701,19 @@ console.log("game-marinara-items (facts) passed");
     marinaraOtherSettingGearOps(take, punctuated, scifiMeta),
     take,
     "a take finds the item named that first",
+  );
+  const oxMod = marinaraItemName("charm-strength-1", scifi);
+  const emptied = [{ op: "set" as const, id: "o", quantity: 0 }, ...ops];
+  assert.equal(
+    marinaraOtherSettingGearOps(emptied, [{ id: "o", name: oxMod, nickname: hare }], scifiMeta)[1]!.name,
+    hareMod,
+    "a stack set to none no longer holds its nickname",
+  );
+  const gaveFirst = [{ op: "give" as const, id: "a" }, ...fromPlayer];
+  assert.equal(
+    marinaraOtherSettingGearOps(gaveFirst, alices, scifiMeta),
+    gaveFirst,
+    "a stack given to the player is what a later take from the player's bag finds",
   );
   const renamedMissing = [{ op: "rename" as const, id: "gone", name: hare }, ...ops];
   assert.equal(
