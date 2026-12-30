@@ -187,7 +187,7 @@ Awatar to obrazek pokazywany przy postaci na czacie i w bibliotece.
 1. Kliknij kafelek awatara w nagłówku edytora.
 2. Wybierz plik obrazu. Nowy obrazek pojawia się od razu.
 
-Awatar możesz też wgrać, wygenerować lub edytować z obrazka w sekcji **Basics**. Gdy postać ma już awatar, użyj tam narzędzia kadrowania, żeby przesunąć lub przybliżyć obrazek w jego okręgu albo usunąć awatar.
+Awatar możesz też wgrać, wygenerować, edytować lub usunąć w sekcji **Basics**. Żeby go wykadrować, kliknij tam obrazek, przeciągnij kwadrat lub jego rogi, a potem kliknij **Done** (gotowe).
 
 ### Generowanie awatara przez AI
 

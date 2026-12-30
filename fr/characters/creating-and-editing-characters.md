@@ -185,7 +185,7 @@ L'avatar est l'image affichée pour le personnage dans le chat et dans ta biblio
 1. Clique sur la vignette de l'avatar dans l'en-tête de l'éditeur.
 2. Choisis un fichier image. La nouvelle image apparaît aussitôt.
 
-Tu peux aussi téléverser, générer ou modifier l'avatar depuis l'image de la section **Basics**. Une fois que le personnage a un avatar, utilise l'outil de recadrage à cet endroit pour déplacer ou zoomer l'image dans son cercle, ou pour retirer l'avatar.
+Tu peux aussi téléverser, générer, modifier ou retirer l'avatar dans la section **Basics**. Pour le recadrer, clique sur l'image à cet endroit, fais glisser le carré ou ses coins, puis clique sur **Done** (terminé).
 
 ### Générer un avatar avec l'IA
 

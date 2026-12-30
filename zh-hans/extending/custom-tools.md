@@ -75,6 +75,11 @@
 3. 选择类型：`string`、`number`、`boolean`、`array` 或 `object`。
 4. 如果 AI 每次都必须传这个值，就开启 **Required**(必填)。
 5. 写一段说明，告诉 AI 这个值代表什么，例如 `The city name to look up, such as Tokyo.`
+6. 可选：对于 `string` 或 `number` 参数，可以在 **Allowed values**(允许的值) 中列出 AI 可以传的值。输入时用逗号隔开，例如 `celsius, fahrenheit`，然后按 Enter。留空表示接受任何值。
+
+AI 调用工具时会看到这份列表。如果它传了别的值，Marinara 会拒绝这次调用，并告诉 AI 哪些值是允许的，让它可以重试。这里区分大小写：`Celsius` 和 `celsius` 不是同一个值。要移除某个值，点击它旁边的 **×**。更改类型会清空这份列表。
+
+> **注意：** Gemini 模型读不了数字列表。请把这些数字也写进说明里，让 AI 在第一次调用之前就知道它们。
 
 用 **Add parameter** 再加几行，或者用某行的减号按钮删掉这一行。名称为空的行会在保存时被丢弃。
 
@@ -152,6 +157,19 @@ return { sum: result };
 
 AI 以 `x` 为 2、`y` 为 3 调用它时，工具返回的和为 5。如果脚本抛出错误，AI 会收到一个错误结果。
 
+要了解脚本运行时做了什么，可以用 `console.log`、`console.info`、`console.debug`、`console.warn` 或 `console.error` 向控制台输出内容：
+
+```js
+console.log("Adding", args);
+```
+
+AI 永远看不到这些输出。你可以在两个地方找到它们：
+
+- 在服务器日志里，并附有工具名称。`console.warn` 和 `console.error` 会记为警告，日志默认显示警告。另外三个只在 `debug` 级别下出现。见[日志级别](../CONFIGURATION.md#logging-levels)。
+- 如果调用失败，会和错误一起显示在该工具的 **Recent failures**(近期失败) 里。见[查看工具在聊天中的表现](#see-how-a-tool-does-in-your-chats)。
+
+Marinara 会保留每次调用的前 20 条输出，每条最多 512 个字符，脚本抛出错误或达到时间上限时也是如此。`args` 和 `context` 里可能有你聊天中的文字，所以分享日志之前请先检查一遍。
+
 脚本会在你的服务器上运行真实代码，运行环境是一个沙箱（一块隔离出来、限制代码能做什么的区域）：
 
 - 不能访问网络，也不能访问文件。
@@ -206,6 +224,24 @@ Game 聊天可以为工具规划使用单独的连接。其费用和行为见[�
 3. 开启该智能体可以使用的工具。
 
 你仍然需要在聊天的 **Function calling** 区块中开启 **Enable tool use**。智能体编辑器的底部会提醒你这一点。关于智能体的一般介绍，见[创建自定义智能体](../agents/custom-agents.md)。
+
+<a id="see-how-a-tool-does-in-your-chats"></a>
+
+## 查看工具在聊天中的表现
+
+Marinara 可以统计 AI 调用每个自定义工具的次数，以及调用失败的次数。你可以借此弄清楚，是 AI 传错了值，还是工具本身出了问题。
+
+1. 前往 **Settings → Advanced → Features**(设置 → 高级 → 功能)，开启 **Lorebook and tool stats**(世界书与工具统计)。它默认关闭，只有开启期间的调用才会计入。
+2. 在聊天中使用该工具，或者通过智能体使用它。
+3. 打开 **Presets → Tools**，点击该工具。编辑器底部的 **Usage**(使用情况) 分组会显示 **Calls**(调用次数)、**Failed calls**(失败次数) 和 **Last call**(上次调用)。
+
+**Recent failures**(近期失败) 列出最近五次错误，最新的排在最前面。每条错误都显示时间和参数，也就是 AI 传来的值。过长的参数会被截断。如果脚本在失败前向控制台输出过内容，点击 **Console output**(控制台输出) 即可查看。在工具列表中，凡是有失败调用的工具，旁边都会出现一个红色标记。
+
+以 `Invalid arguments` 开头的错误表示 AI 传错了值，所以工具没有运行。把参数的说明写得更清楚，或者对工具并非必需的值关闭 **Required**(必填)。然后点击 **Clear stats**(清除统计)，重新开始计数。
+
+删除工具时，它的统计也会一并删除。导出的工具不包含统计。
+
+即使这个开关是关闭的，每次调用失败时，服务器日志里也会记下一条警告。警告会写明工具的名称、类型和错误，但绝不会写出 Webhook 的地址。参数只在 `debug` 级别下才会出现在日志里。见[日志级别](../CONFIGURATION.md#logging-levels)。
 
 ## 导出与导入工具
 

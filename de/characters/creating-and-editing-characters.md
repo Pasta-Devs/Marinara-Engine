@@ -187,7 +187,7 @@ Ein Avatar ist das Bild, das im Chat und in deiner Bibliothek für den Charakter
 1. Klick auf die Avatar-Kachel in der Kopfzeile des Editors.
 2. Wähl eine Bilddatei aus. Das neue Bild erscheint sofort.
 
-Du kannst den Avatar auch über das Bild im Abschnitt **Basics** hochladen, generieren oder bearbeiten. Sobald ein Charakter einen Avatar hat, kannst du dort mit dem Werkzeug für den Bildausschnitt das Bild im Kreis verschieben oder zoomen oder den Avatar entfernen.
+Du kannst den Avatar auch im Abschnitt **Basics** hochladen, generieren, bearbeiten oder entfernen. Um ihn zuzuschneiden, klick dort auf das Bild, zieh das Quadrat oder seine Ecken und klick dann auf **Done** (Fertig).
 
 ### Einen Avatar per KI generieren
 

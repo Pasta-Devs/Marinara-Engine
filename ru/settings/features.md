@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | **Повторно использовать выбор группы лорбука** | `stableLorebookGroupPicks` | Выключено | `LOREBOOK_STABLE_GROUP_WINNERS` |
 | **Повторять при ошибках подключения к провайдеру** | `providerRetry` | Выключено | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
-| **Lorebook activation stats** (статистика активаций лорбука) | `usageAndActivationStats` | Выкл. | нет |
+| **Lorebook and tool stats** (статистика лорбуков и инструментов) | `usageAndActivationStats` | Выкл. | нет |
 | **Хранить удаленные сообщения Conversation** | `messageTrash` | Выключено | нет |
 | **Включать векторы в новых лорбуках** | `newLorebookVectors` | Выключено | `LOREBOOK_NEW_BOOK_VECTORS` |
 | **Weighted shuffle** (взвешенное перемешивание) | `weightedShuffle` | Выкл. | нет |
@@ -41,13 +41,15 @@
 
 Выкл.: повторяются только запросы, ограниченные по частоте.
 
-### Статистика активаций лорбука
+### Статистика лорбуков и инструментов
 
 Ключ: `usageAndActivationStats`. Переменной окружения нет.
 
 Вкл.: после успешного сохранения ответа Marinara записывает, какие записи лорбука активировались, чтобы в редакторе лорбука записи можно было сортировать и фильтровать по использованию. Фрагменты, дописанные через **Продолжить**, не добавляют записей об активации.
 
-Выкл.: ничего не записывается, а редактор лорбука скрывает статистику активаций.
+Marinara также считает, как часто вызывается каждый собственный инструмент и как часто вызов не удается. Редактор инструмента показывает эти цифры и последние пять ошибок. Смотрите [Как инструмент работает в ваших чатах](../extending/custom-tools.md#see-how-a-tool-does-in-your-chats).
+
+Выкл.: ничего не записывается, а редактор лорбука и редактор инструмента скрывают свою статистику.
 
 <a id="recover-deleted-chat-messages"></a>
 
@@ -99,7 +101,7 @@
 
 Все переключатели сохраняются вместе в настройке приложения `features`, JSON-объекте логических значений. Записываются только отличия от значений по умолчанию. Отсутствующий ключ, пустой объект или нечитаемое значение означают исходное состояние: все выключено. Сервер держит копию в памяти, и любая запись строки `features` сразу обновляет ее. API: `GET` и `PUT /api/app-settings/features`. `PUT` заменяет объект целиком и отвергает неизвестные ключи и значения, которые не являются логическими.
 
-Реестр: `packages/shared/src/schemas/feature-settings.schema.ts`, имена переключателей и значения по умолчанию. Добавьте переключатель в `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS` и `featureSettingsSchema`, подпись и справку в `settings.features.<key>` английского каталога, а затем запись в `SERVER_SWITCHES` файла `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx`, чтобы он появился в Settings. На сервере проверяйте через `isFeatureEnabled("<key>")` из `packages/server/src/services/features/feature-settings.ts`. В клиенте используйте `useFeatureEnabled("<key>")` из `packages/client/src/hooks/use-feature-settings.ts`.
+Реестр: `packages/shared/src/schemas/feature-settings.schema.ts`, имена переключателей и значения по умолчанию. Добавьте переключатель в `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS` и `featureSettingsSchema`, подпись и справку в `settings.features.<key>` английского каталога (или под другим именем, указанным в `TEXT_KEYS` в `FeatureSwitchesSettings.tsx`), а затем запись в `SERVER_SWITCHES` файла `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx`, чтобы он появился в Settings. На сервере проверяйте через `isFeatureEnabled("<key>")` из `packages/server/src/services/features/feature-settings.ts`. В клиенте используйте `useFeatureEnabled("<key>")` из `packages/client/src/hooks/use-feature-settings.ts`.
 
 ## Смежные руководства
 

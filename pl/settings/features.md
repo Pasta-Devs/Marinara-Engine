@@ -12,7 +12,7 @@ Zmiany obowiązują od razu, bez restartu serwera ani odświeżania strony.
 | --- | --- | --- | --- |
 | **Reuse lorebook group picks** (Stabilne wybory lorebooka) | `stableLorebookGroupPicks` | Wyłączony | `LOREBOOK_STABLE_GROUP_WINNERS` |
 | **Retry provider connection errors** (Ponawiaj nieudane wywołania dostawcy) | `providerRetry` | Wyłączony | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
-| **Lorebook activation stats** (statystyki aktywacji lorebooków) | `usageAndActivationStats` | Wyłączony | brak |
+| **Lorebook and tool stats** (statystyki lorebooków i narzędzi) | `usageAndActivationStats` | Wyłączony | brak |
 | **Keep deleted Conversation messages** (Odzyskuj usunięte wiadomości czatu) | `messageTrash` | Wyłączony | brak |
 | **Wektory włączone dla nowych lorebooków** | `newLorebookVectors` | Wyłączony | `LOREBOOK_NEW_BOOK_VECTORS` |
 | **Weighted shuffle** (losowanie ważone) | `weightedShuffle` | Wyłączony | brak |
@@ -43,15 +43,17 @@ Włączony: odmowa lub nieosiągalność połączenia albo błąd bramy 502/503 
 
 Wyłączony: ponawiane są tylko ograniczenia częstotliwości.
 
-<a id="lorebook-activation-stats"></a>
+<a id="lorebook-and-tool-stats"></a>
 
-### Statystyki aktywacji lorebooków
+### Statystyki lorebooków i narzędzi
 
 Klucz: `usageAndActivationStats`. Bez zmiennej środowiskowej.
 
 Włączony: po pomyślnym zapisaniu odpowiedzi Marinara rejestruje, które wpisy lorebooka zostały aktywowane, więc w edytorze lorebooka można sortować i filtrować wpisy według użycia. Tekst dodany funkcją **Kontynuuj** nie dodają zapisów aktywacji.
 
-Wyłączony: nic nie jest zapisywane, a edytor lorebooka ukrywa statystyki aktywacji.
+Marinara zlicza też, jak często jest wywoływane każde własne narzędzie i jak często wywołanie się nie udaje. Edytor narzędzia pokazuje te liczby i pięć ostatnich błędów. Zobacz [Jak narzędzie sprawdza się w twoich czatach](../extending/custom-tools.md#see-how-a-tool-does-in-your-chats).
+
+Wyłączony: nic nie jest zapisywane, a edytor lorebooka i edytor narzędzia ukrywają swoje statystyki.
 
 <a id="recover-deleted-chat-messages"></a>
 
@@ -109,7 +111,7 @@ Zmienne są odczytywane przy każdej kontroli, więc zmiana `.env` nie wymaga re
 
 Wszystkie przełączniki są zapisywane razem w ustawieniu aplikacji `features`, jako obiekt JSON wartości logicznych. Zapisywane są tylko odstępstwa od wartości domyślnej. Brak klucza, pusty obiekt lub nieczytelna wartość oznaczają domyślne zachowanie: wszystko wyłączone. Serwer trzyma kopię w pamięci, a dowolny zapis wiersza `features` od razu ją odświeża. API to `GET` oraz `PUT /api/app-settings/features`. `PUT` zastępuje cały obiekt i odrzuca nieznane klucze oraz wartości inne niż logiczne.
 
-Rejestr to `packages/shared/src/schemas/feature-settings.schema.ts`: nazwy i wartości domyślne. Dodaj przełącznik do `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS` i `featureSettingsSchema`, nadaj etykietę i opis pod `settings.features.<key>` w angielskim katalogu, a potem dopisz go do `SERVER_SWITCHES` w `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx`, aby pojawił się w Settings. Na serwerze sprawdzaj go przez `isFeatureEnabled("<key>")` z `packages/server/src/services/features/feature-settings.ts`. W kliencie używaj `useFeatureEnabled("<key>")` z `packages/client/src/hooks/use-feature-settings.ts`.
+Rejestr to `packages/shared/src/schemas/feature-settings.schema.ts`: nazwy i wartości domyślne. Dodaj przełącznik do `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS` i `featureSettingsSchema`, nadaj etykietę i opis pod `settings.features.<key>` w angielskim katalogu (albo pod inną nazwą podaną w `TEXT_KEYS` w pliku `FeatureSwitchesSettings.tsx`), a potem dopisz go do `SERVER_SWITCHES` w `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx`, aby pojawił się w Settings. Na serwerze sprawdzaj go przez `isFeatureEnabled("<key>")` z `packages/server/src/services/features/feature-settings.ts`. W kliencie używaj `useFeatureEnabled("<key>")` z `packages/client/src/hooks/use-feature-settings.ts`.
 
 ## Powiązane przewodniki
 

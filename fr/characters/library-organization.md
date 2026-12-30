@@ -17,7 +17,7 @@ Chaque ligne affiche l'avatar, le nom, une ligne de titre facultative, le créat
 
 Les boutons **List view** (vue en liste) et **Grid view** (vue en grille) se trouvent au bout du titre **Characters**, au-dessus de la liste. Marinara retient ton choix pour chaque panneau.
 
-La grille montre une image par personnage, avec plus de colonnes quand le panneau s'élargit. Clique sur une image pour voir la fiche en plus grand. De là, **Edit character** (modifier le personnage) ouvre l'éditeur et **Chat now** (discuter maintenant) lance un chat.
+La grille montre une image par personnage, avec plus de colonnes quand le panneau s'élargit. Fais glisser le curseur **Picture size** (taille des images), sous le titre, pour réduire ou agrandir les images, de 10 % à 300 %. Clique sur une image pour voir la fiche en plus grand. De là, **Edit character** (modifier le personnage) ouvre l'éditeur et **Chat now** (discuter maintenant) lance un chat.
 
 ### Faire flotter le panneau Characters (ordinateur)
 
