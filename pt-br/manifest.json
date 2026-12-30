@@ -1,6 +1,6 @@
 {
   "language": "pt-br",
-  "sourceCommit": "17568c75b8526077110f52b7e157449bfcc09c17",
+  "sourceCommit": "8ab6b5ff5a133916fc2be6eca662929cc2837dd1",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -64,8 +64,8 @@
     },
     {
       "path": "agents/custom-agents.md",
-      "sha256": "c6e3961a1f6a0848bc7269daf7b9a50e0b5c2d697faea357b5c0144f49f12fe4",
-      "bytes": 26976
+      "sha256": "b2c75e0f3ce3c3e86972dd802170d814fd9d6b4d2035d87592aece51f9385476",
+      "bytes": 27096
     },
     {
       "path": "agents/hierarchical-maps.md",
