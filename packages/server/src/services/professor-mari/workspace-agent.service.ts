@@ -4595,6 +4595,7 @@ export class ProfessorMariWorkspaceService {
     /**
      * The last save of a run that failed or was stopped. When the usual one is refused (the turn it was to replace
      * changed meanwhile, or a part of its record cannot be built), her words, steps, receipts and the error still stay.
+     * An answer that no longer has its question is dropped, unless she did something on the way to it.
      */
     const saveUnfinishedTurn = async (): Promise<boolean> => {
       const saveBareTurn = async () => {
@@ -4618,6 +4619,7 @@ export class ProfessorMariWorkspaceService {
           return true;
         } catch (saveErr) {
           logger.error(saveErr, "[Professor Mari] Saving the unfinished turn failed");
+          if (replacement && !workspaceTrace.some((item) => item.type === "tool")) return false;
         }
       }
       return false;
