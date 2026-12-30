@@ -18,7 +18,7 @@ export async function askGameJson(
   db: DB,
   chatId: string,
   prompt: ChatMessage[],
-  { what = "cya:cast", maxTokens = 2000 }: { what?: string; maxTokens?: number } = {},
+  { what = "cya:cast", maxTokens = 2000, debugMode }: { what?: string; maxTokens?: number; debugMode?: boolean } = {},
 ): Promise<{ ok: true; answer: unknown } | { ok: false; error: string }> {
   const chat = await createChatsStorage(db).getById(chatId);
   if (!chat) return { ok: false, error: "Chat not found." };
@@ -46,6 +46,7 @@ export async function askGameJson(
     ...stored,
     ...(effort !== undefined ? { reasoningEffort: effort } : {}),
     enableThinking: thinks,
+    ...(debugMode ? { debugMode } : {}),
     maxTokens: withConnectionThinkingHeadroom({
       provider: conn.provider,
       model: conn.model ?? "",

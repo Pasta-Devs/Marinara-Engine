@@ -671,7 +671,10 @@ export function GameSetupWizard({
   const [marinaraClasses, setMarinaraClasses] = useState(false);
   // Every new game is on MRPG classes, an Experience too.
   const classicClasses = isNewGame || marinaraClasses;
-  const cyaOptions = { marinara: !activeRuleset?.definition && classicClasses };
+  // A game under way stays on the ruleset it began with, which may be one this Engine no longer has.
+  const cyaOptions = {
+    marinara: !activeRuleset?.definition && classicClasses && (isNewGame || chatMetadata?.gameRuleset == null),
+  };
   const combatStyle = rulesetCombatStyle(activeRuleset?.definition, pickedCombatStyle, listCombatStyles(), cyaOptions);
   const [permadeath, setPermadeath] = useState(false);
   // Companions fight on their own unless the player plays them: on unless asked.

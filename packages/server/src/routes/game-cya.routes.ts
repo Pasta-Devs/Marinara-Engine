@@ -34,9 +34,9 @@ export async function gameCyaRoutes(app: FastifyInstance) {
   app.addHook("preHandler", guardSoloGameWrite);
   const sessions = createCyaSessions(app.db);
   app.post("/start", async (req, reply) => {
-    const body = fight.safeParse(req.body);
+    const body = fight.extend({ debugMode: z.boolean().optional() }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "A fight is started from a message of a chat." });
-    return send(reply, await sessions.start(body.data.chatId, body.data.anchor));
+    return send(reply, await sessions.start(body.data.chatId, body.data.anchor, body.data.debugMode));
   });
   app.get("/state", async (req, reply) => {
     const query = fight.safeParse(req.query);

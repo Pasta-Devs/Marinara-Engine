@@ -281,10 +281,12 @@ export function createGameEngineStateStorage(db: DB) {
     },
 
     /** Drop snapshots strictly newer than a reference timestamp (rewind on regenerate/branch). */
-    async deleteAfter(chatId: string, createdAtExclusive: string) {
+    async deleteAfter(chatId: string, createdAtExclusive: string, scope?: GameEngineStateScope) {
       await db
         .delete(gameEngineState)
-        .where(and(eq(gameEngineState.chatId, chatId), gt(gameEngineState.createdAt, createdAtExclusive)));
+        .where(
+          scoped(and(eq(gameEngineState.chatId, chatId), gt(gameEngineState.createdAt, createdAtExclusive)), scope),
+        );
     },
 
     async deleteForChat(chatId: string, scope?: GameEngineStateScope) {

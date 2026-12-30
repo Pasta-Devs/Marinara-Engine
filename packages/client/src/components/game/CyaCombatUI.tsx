@@ -4,9 +4,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LogOut, MessageCircle, Package, ScanEye, Sparkles, Swords, type LucideIcon } from "lucide-react";
-import type { CombatSummary, CyaAction, CyaCommand, CyaMeter, CyaRoll, CyaView } from "@marinara-engine/shared";
-import { api, ApiError } from "../../lib/api-client";
-import { useRulesetText } from "../../lib/ruleset-text";
+import type { CyaAction, CyaCommand, CyaMeter, CyaRoll, CyaView } from "@marinara-engine/shared";
+import { useCyaCommand, useCyaStart, type CyaFightView as Fight } from "../../hooks/use-cya-fight";
+import { ApiError } from "../../lib/api-client";
+import { useCyaText } from "../../lib/cya-text";
+import { formatNumber } from "../../lib/format";
 import { cn } from "../../lib/utils";
 import type { CombatSurfaceContext } from "./combat-styles";
 import {
@@ -21,11 +23,6 @@ import {
 } from "./CyaFightParts";
 import "../../styles/game-cya.css";
 
-type Fight = CyaView & {
-  anchor: string;
-  summary?: CombatSummary;
-  earned?: string[];
-};
 type Unit = CyaView["units"][number];
 
 /** How long a line stays the newest while a round is told, in ms. */
@@ -66,7 +63,6 @@ function CyaFight({ ctx }: { ctx: CombatSurfaceContext }) {
   const { t } = useTranslation();
   const { chatId, anchorMessageId: anchor } = ctx;
   const [fight, setFight] = useState<Fight | null>(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** The newest line of the log that is on screen; a round is told line by line. */
   const [told, setTold] = useState(0);
@@ -75,52 +71,43 @@ function CyaFight({ ctx }: { ctx: CombatSurfaceContext }) {
   const last = fight?.log.at(-1)?.id ?? 0;
   const telling = told < last;
 
-  const show = useCallback(
-    (next: Fight, tell: boolean) => {
-      setFight((had) => {
-        if (tell && had) setBefore(had.units);
-        return next;
-      });
-      if (!tell || prefersReducedMotion()) setTold(next.log.at(-1)?.id ?? 0);
-    },
-    [chatId],
+  const show = useCallback((next: Fight, tell: boolean) => {
+    setFight((had) => {
+      if (tell && had) setBefore(had.units);
+      return next;
+    });
+    if (!tell || prefersReducedMotion()) setTold(next.log.at(-1)?.id ?? 0);
+  }, []);
+
+  const refused = useCallback(
+    (failed: Error) => setError(failed instanceof ApiError ? failed.message : t("game.cya.failed")),
+    [t],
   );
-
-  const start = useCallback(async () => {
+  const { mutate: startFight, isPending: starting } = useCyaStart();
+  const { mutate: sendCommand, isPending: sending } = useCyaCommand();
+  const busy = starting || sending;
+  const start = useCallback(() => {
     if (!anchor) return;
-    setBusy(true);
     setError(null);
-    try {
-      const answer = await api.post<{ fight: Fight }>("/game/cya/start", { chatId, anchor });
-      show(answer.fight, false);
-    } catch (failed) {
-      setError(failed instanceof ApiError ? failed.message : t("game.cya.failed"));
-    } finally {
-      setBusy(false);
-    }
-  }, [anchor, chatId, show, t]);
-  useEffect(() => void start(), [start]);
+    startFight({ chatId, anchor }, { onSuccess: (next) => show(next, false), onError: refused });
+  }, [anchor, chatId, refused, show, startFight]);
+  useEffect(() => start(), [start]);
 
-  const send = async (command: CyaCommand) => {
+  const send = (command: CyaCommand) => {
     if (!fight || busy) return;
-    setBusy(true);
     setError(null);
-    try {
-      const answer = await api.post<{ fight: Fight }>("/game/cya/command", {
-        chatId,
-        anchor: fight.anchor,
-        revision: fight.revision,
-        command,
-      });
-      show(answer.fight, true);
-    } catch (failed) {
-      // The fight as it is now comes with the refusal: another tab may have played on.
-      const now = failed instanceof ApiError ? (failed.payload as { fight?: Fight } | undefined)?.fight : undefined;
-      if (now) show(now, false);
-      setError(failed instanceof ApiError ? failed.message : t("game.cya.failed"));
-    } finally {
-      setBusy(false);
-    }
+    sendCommand(
+      { chatId, anchor: fight.anchor, revision: fight.revision, command },
+      {
+        onSuccess: (next) => show(next, true),
+        onError: (failed) => {
+          // The fight as it is now comes with the refusal: another tab may have played on.
+          const now = failed instanceof ApiError ? (failed.payload as { fight?: Fight } | undefined)?.fight : undefined;
+          if (now) show(now, false);
+          refused(failed);
+        },
+      },
+    );
   };
 
   useEffect(() => {
@@ -151,7 +138,7 @@ function CyaFight({ ctx }: { ctx: CombatSurfaceContext }) {
         <div className="gm-cya-wait">
           {error ? (
             <FightNotice alert text={error}>
-              <button type="button" className="gm-button is-primary" disabled={busy} onClick={() => void start()}>
+              <button type="button" className="gm-button is-primary" disabled={busy} onClick={start}>
                 {t("game.cya.retry")}
               </button>
               <button
@@ -165,7 +152,10 @@ function CyaFight({ ctx }: { ctx: CombatSurfaceContext }) {
                     enemies: [],
                     cya: {
                       kind: "ended",
-                      lines: ["The fight could not be played out here. Tell in the story how it goes."],
+                      lines: [
+                        "The fight could not be played on its own screen, so nothing of it has happened yet: nobody has won, lost or got away.",
+                        "Go on from what the player last said their character does, and play the fight out in the story.",
+                      ],
                     },
                   })
                 }
@@ -208,7 +198,7 @@ function CyaFight({ ctx }: { ctx: CombatSurfaceContext }) {
         units={party}
         zones={zones}
         fight={fight}
-        onRun={outcome || busy ? undefined : (unit, run) => void send({ type: "run", unit, run })}
+        onRun={outcome || busy ? undefined : (unit, run) => send({ type: "run", unit, run })}
       />
       <div className="gm-cya-do" data-toast-bottom-obstacle>
         {error ? <FightNotice alert text={error} /> : null}
@@ -231,7 +221,7 @@ function CyaFight({ ctx }: { ctx: CombatSurfaceContext }) {
             ) : null}
           </FightEnd>
         ) : (
-          <CyaMenu key={fight.revision} fight={fight} busy={busy} onSend={(command) => void send(command)} />
+          <CyaMenu key={fight.revision} fight={fight} busy={busy} onSend={send} />
         )}
       </div>
     </div>
@@ -245,7 +235,7 @@ const chanceOf = (t: (key: string, values: Record<string, string>) => string, ch
 /** Meters of boxes whose names end in the same word ("Mild Consequence", "Severe Consequence") belong together: those of
  *  one box each share a row, and the others leave the word out where there is no room for it. */
 function CyaMeters({ meters }: { meters: CyaMeter[] }) {
-  const text = useRulesetText();
+  const text = useCyaText();
   const last = (meter: CyaMeter) => /\s(\S+)$/u.exec(text(meter.label))?.[1];
   const boxes = (meter: CyaMeter) => meter.shape === "boxes" && meter.max <= 12;
   const alike = (meter: CyaMeter) =>
@@ -280,7 +270,7 @@ function CyaMeters({ meters }: { meters: CyaMeter[] }) {
 }
 
 function CyaMeterView({ meter, shared }: { meter: CyaMeter; shared?: string }) {
-  const text = useRulesetText();
+  const text = useCyaText();
   const label = text(meter.label);
   if (meter.shape === "bar")
     return (
@@ -293,7 +283,8 @@ function CyaMeterView({ meter, shared }: { meter: CyaMeter; shared?: string }) {
         }
       />
     );
-  const stands = meter.shape === "number" ? String(meter.value) : `${meter.value}/${meter.max}`;
+  const stands =
+    meter.shape === "number" ? formatNumber(meter.value) : `${formatNumber(meter.value)}/${formatNumber(meter.max)}`;
   if (meter.shape === "number" || meter.max > 12)
     return (
       <span className="gm-cya-number">
@@ -322,7 +313,7 @@ function CyaMeterView({ meter, shared }: { meter: CyaMeter; shared?: string }) {
 
 /** Something of the scene to be used, and which side may still use it for nothing. */
 function CyaOpeningChip({ opening }: { opening: Fight["openings"][number] }) {
-  const text = useRulesetText();
+  const text = useCyaText();
   const { t } = useTranslation();
   const free = [
     opening.free?.party ? t("game.cya.freeYours", { count: opening.free.party }) : "",
@@ -353,7 +344,7 @@ function CyaSide({
   pictures: Readonly<Record<string, string>>;
   onRun?: (unit: string, run: Unit["run"]) => void;
 }) {
-  const text = useRulesetText();
+  const text = useCyaText();
   const { t } = useTranslation();
   // On a small screen a side may be wider than there is room: whoever acts is brought into view.
   const row = useRef<HTMLElement>(null);
@@ -449,7 +440,7 @@ function CyaPlace({ fight }: { fight: Fight }) {
 
 /** A throw as it fell: the dice, what they came to, and what the rules call that. */
 function CyaDice({ roll, name, again }: { roll: CyaRoll; name: string; again?: boolean }) {
-  const text = useRulesetText();
+  const text = useCyaText();
   const { t } = useTranslation();
   const dark = roll.faces.length - (roll.dark ?? 0);
   // A bonus or penalty die on percentile dice gives several results, of which one counts: the others are crossed out.
@@ -489,7 +480,7 @@ const sameDice = (a: CyaRoll, b: CyaRoll) =>
   a.who === b.who && a.label === b.label && a.faces.length > 0 && a.faces.join() === b.faces.join();
 
 function CyaStory({ fight, told, onSkip }: { fight: Fight; told: number; onSkip?: () => void }) {
-  const text = useRulesetText();
+  const text = useCyaText();
   const { t, i18n } = useTranslation();
   const list = useRef<HTMLOListElement>(null);
   const name = (id?: string) => fight.units.find((unit) => unit.id === id)?.name ?? "";
@@ -560,7 +551,7 @@ function CyaStory({ fight, told, onSkip }: { fight: Fight; told: number; onSkip?
 
 /** What the player may do now: a question to answer, or an action, whom it is aimed at, and what is added to it. */
 function CyaMenu({ fight, busy, onSend }: { fight: Fight; busy: boolean; onSend: (command: CyaCommand) => void }) {
-  const text = useRulesetText();
+  const text = useCyaText();
   const { t } = useTranslation();
   const [group, setGroup] = useState<CyaAction["group"] | null>(null);
   const [picked, setPicked] = useState<CyaAction | null>(null);

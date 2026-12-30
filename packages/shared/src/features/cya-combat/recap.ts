@@ -31,7 +31,7 @@ const ENDED: Record<CyaOutcomeKind, string> = {
   lost: "The party lost.",
   fled: "The party got away.",
   conceded: "The party gave the fight up on its own terms, and stays alive.",
-  talked: "It ended in words, with nobody made to fall.",
+  talked: "It ended in words.",
   ended: "It broke off, with nobody the winner.",
 };
 

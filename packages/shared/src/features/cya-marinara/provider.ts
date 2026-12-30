@@ -9,11 +9,25 @@ import { chooseMarinaraAction } from "../marinara-ai.js";
 import { marinaraEnemyFamily } from "../marinara-bestiary.js";
 import type { MarinaraDamageType, MarinaraStat } from "../marinara-classes.js";
 import {
+  MARINARA_STATUSES,
+  marinaraBombMagic,
+  type MarinaraConsumableEffect,
+  type MarinaraTier,
+} from "../marinara-items.js";
+import {
   MARINARA_SKILL_EFFECTS,
   beginMarinaraTurn,
   marinaraBasicAttack,
   marinaraHitNumbers,
+  marinaraBlowTypes,
+  marinaraCanChannel,
   marinaraChannelChoices,
+  marinaraChannelElement,
+  marinaraChargeIsArea,
+  marinaraCoat,
+  marinaraGrantBonus,
+  marinaraHealFactor,
+  marinaraPassiveHooks,
   marinaraDefend,
   marinaraEffectiveStat,
   marinaraFoeKindKey,
@@ -110,12 +124,32 @@ interface Temp {
   row?: "front" | "back";
 }
 
+/** Something out of the bags that one use of spends. */
+export interface CyaMarinaraItem {
+  id: string;
+  name: string;
+  /** How many there were as the fight began, the ones used since included. */
+  count: number;
+  /** A bomb's strength follows its tier. */
+  tier?: MarinaraTier;
+  effect: MarinaraConsumableEffect;
+}
+
+export interface CyaMarinaraSpent {
+  coin: number;
+  rations: number;
+  /** How many of each item were used, by its id. */
+  items?: Record<string, number>;
+}
+
 interface MarinaraNotes {
   fighters: MarinaraFighter[];
   difficulty: GameDifficulty;
   coin: number;
   rations: number;
-  spent: { coin: number; rations: number };
+  /** Absent in a fight begun before items could be used in one. */
+  items?: CyaMarinaraItem[];
+  spent: CyaMarinaraSpent;
   /** Foe kinds whose weak spot the party knows, carried between fights. */
   known: string[];
   spilled: Record<string, number>;
@@ -145,6 +179,8 @@ export interface CyaMarinaraFightInput {
   place?: CyaOpening[];
   coin?: number;
   rations?: number;
+  /** What of the bags can be used in a fight. */
+  items?: CyaMarinaraItem[];
   /** Foe kinds whose weak spot the party learned in earlier fights (`marinaraFoeKindKey`). */
   known?: string[];
   /** Foes the Game Master marked as willing to talk sooner. */
@@ -154,11 +190,11 @@ export interface CyaMarinaraFightInput {
 const mr = (state: CyaState) => state.data!.marinara as MarinaraNotes;
 const notes = (unit: CyaUnit) => (unit.data ??= {}) as UnitNotes;
 const fighterOf = (state: CyaState, id: string) => mr(state).fighters.find((one) => one.id === id);
-/** Those still in it: whoever threw down their arms is out of the fight, whatever health they have left. */
-const living = (all: readonly MarinaraFighter[]) => all.filter((one) => one.hp > 0 && !one.yielded);
+/** Those still in it: whoever threw down their arms or was tamed is out of the fight, whatever health they have left. */
+const living = (all: readonly MarinaraFighter[]) => all.filter((one) => one.hp > 0 && !one.yielded && !one.tamedBy);
 /** Everybody a move may touch: Turn-Based lets a foe who gave up be struck down, and here that is asked at the end. */
 const within = (actor: MarinaraFighter, all: MarinaraFighter[]) =>
-  all.filter((one) => one.side === actor.side || !one.yielded);
+  all.filter((one) => one.side === actor.side || (!one.yielded && !one.tamedBy));
 const familyOf = (fighter: MarinaraFighter) => (fighter.familyId ? marinaraEnemyFamily(fighter.familyId) : undefined);
 const nameOf = (state: CyaState, id: string | undefined) =>
   (id && state.units.find((unit) => unit.id === id)?.name) || "someone";
@@ -215,7 +251,8 @@ export function createCyaMarinaraFight(input: CyaMarinaraFightInput): CyaState {
         difficulty: input.difficulty ?? "normal",
         coin: Math.max(0, Math.floor(input.coin ?? 0)),
         rations: Math.max(0, Math.floor(input.rations ?? 0)),
-        spent: { coin: 0, rations: 0 },
+        items: structuredClone(input.items ?? []),
+        spent: { coin: 0, rations: 0, items: {} },
         known,
         spilled: {},
         temp: [],
@@ -230,6 +267,9 @@ export function createCyaMarinaraFight(input: CyaMarinaraFightInput): CyaState {
     const t = Math.sin(input.seed * 9301 + ++n * 49297) * 233280;
     return t - Math.floor(t);
   });
+  // Somebody alone is not struck down before they could do anything: they act first, once.
+  const alone = fighters.filter((one) => one.side === "party");
+  if (alone.length === 1) alone[0]!.next = Math.min(...fighters.map((one) => one.next)) - 1e-3;
   for (const unit of state.units) sync(state, unit);
   return state;
 }
@@ -365,10 +405,19 @@ function sync(state: CyaState, unit: CyaUnit): void {
 }
 
 function syncAll(ctx: CyaContext): void {
-  for (const unit of ctx.state.units) {
-    sync(ctx.state, unit);
-    const fighter = fighterOf(ctx.state, unit.id);
+  const { state } = ctx;
+  for (const unit of state.units) {
+    const fighter = fighterOf(state, unit.id);
+    // A stance held against a readied blow ends with the blow: lost to a stun, or its striker out of the fight.
+    const held = fighter?.cyaStance?.held;
+    if (fighter && held && (!fighterOf(state, held)?.charging || !living([fighterOf(state, held)!]).length)) {
+      const { rangedEvade } = fighter.cyaStance!;
+      if (rangedEvade) fighter.cyaStance = { stance: "cover", rangedEvade };
+      else delete fighter.cyaStance;
+    }
+    sync(state, unit);
     if (fighter && fighter.hp <= 0 && !unit.out) cyaTakeOut(ctx, unit, "down");
+    else if (fighter?.tamedBy && !unit.out) cyaTakeOut(ctx, unit, "tamed");
   }
 }
 
@@ -529,10 +578,10 @@ function checkMod(state: CyaState, actor: MarinaraFighter, skill: string, bonus 
   return { stat, mod: cyaMrpgCheckModifier(marinaraEffectiveStat(actor, stat, mr(state).fighters)) + bonus };
 }
 
-/** How often such a check comes off: a 20 always does, a 1 never. */
-function checkOdds(state: CyaState, actor: MarinaraFighter, skill: string, dc: number, bonus = 0): string {
+/** How often such a check comes off: a 20 always does, a 1 never. `share` is how often it then takes hold. */
+function checkOdds(state: CyaState, actor: MarinaraFighter, skill: string, dc: number, bonus = 0, share = 1): string {
   const { mod } = checkMod(state, actor, skill, bonus);
-  return `${Math.min(95, Math.max(5, (21 + mod - dc) * 5))}%`;
+  return `${Math.round(Math.min(95, Math.max(5, (21 + mod - dc) * 5)) * share)}%`;
 }
 
 function check(
@@ -599,7 +648,8 @@ function setStance(state: CyaState, fighter: MarinaraFighter, stance: string, he
   else if (!held) delete fighter.cyaStance;
 }
 
-function stanceExtras(state: CyaState, fighter: MarinaraFighter): CyaOption[] {
+/** `spending` is the stamina the action itself takes. */
+function stanceExtras(state: CyaState, fighter: MarinaraFighter, spending = 0): CyaOption[] {
   const all = mr(state).fighters;
   const brace = Math.round(cyaMrpgBrace(fighter, all, "defense") * 100);
   return [
@@ -612,7 +662,7 @@ function stanceExtras(state: CyaState, fighter: MarinaraFighter): CyaOption[] {
         state.openings.some((one) => one.kind === "footing"),
       )} evasion until your next turn.`,
       cost: `${CYA_MRPG_STANCE.dodge.stamina} stamina`,
-      ...(fighter.stamina < CYA_MRPG_STANCE.dodge.stamina ? { off: "Not enough stamina." } : {}),
+      ...(fighter.stamina < CYA_MRPG_STANCE.dodge.stamina + spending ? { off: "Not enough stamina." } : {}),
     },
     { id: "brace", label: "Brace", text: `Take ${brace}% less until your next turn, but every attack lands.` },
   ];
@@ -908,7 +958,7 @@ function optionAction(state: CyaState, actor: MarinaraFighter, option: MarinaraO
           },
         }
       : {}),
-    extras: stanceExtras(state, actor),
+    extras: stanceExtras(state, actor, option.resource === "mp" ? 0 : option.cost),
     ...(crowd && area ? { off: "Too many bystanders for that here." } : {}),
     ...(single && !pool.length ? { off: "Nobody to aim it at." } : {}),
   };
@@ -918,7 +968,7 @@ function hasFire(state: CyaState, actor: MarinaraFighter): boolean {
   return (
     state.openings.some((one) => one.kind === "fire") ||
     actor.coating === "fire" ||
-    marinaraChannelChoices(actor).includes("fire") ||
+    channels(actor, "fire") ||
     marinaraUsable(actor, mr(state).fighters).some((one) => one.effect.type === "fire")
   );
 }
@@ -938,12 +988,11 @@ function openingAction(state: CyaState, actor: MarinaraFighter, opening: CyaOpen
     const family = CYA_MRPG_FAMILIES[String(opening.data?.family)]!;
     const weak = family.weak!;
     const basic = marinaraBasicAttack(actor);
-    const { type } = basic;
     const aimed = { ...basic, hitBonus: (basic.hitBonus ?? 0) - 15 };
     const off =
       weak.whileCharging && !target!.charging
         ? "Only while it readies a blow."
-        : weak.needs && !weak.needs.some((one) => one === type || hasType(actor, one))
+        : weak.needs && !answersNeed(actor, basic, weak.needs)
           ? `Needs a ${weak.needs.join(" or ")} blow.`
           : undefined;
     return {
@@ -969,7 +1018,7 @@ function openingAction(state: CyaState, actor: MarinaraFighter, opening: CyaOpen
       uses: "main",
       ...(kind.check
         ? {
-            chance: `${kind.check.replace(/-/g, " ")} ${checkOdds(state, actor, kind.check, cyaMrpgDc(target!.level))}`,
+            chance: `${kind.check.replace(/-/g, " ")} ${checkOdds(state, actor, kind.check, cyaMrpgDc(target!.level), 0, kind.hardControl ? 0.5 : 1)}`,
           }
         : {}),
       targets: { ids: [target!.id], min: 1, max: 1 },
@@ -1031,9 +1080,12 @@ function openingAction(state: CyaState, actor: MarinaraFighter, opening: CyaOpen
   }
 }
 
-function hasType(actor: MarinaraFighter, type: MarinaraDamageType): boolean {
-  return actor.coating === type || marinaraChannelChoices(actor).includes(type);
-}
+const channels = (actor: MarinaraFighter, type: MarinaraDamageType) =>
+  marinaraCanChannel(actor) && marinaraChannelChoices(actor).includes(type);
+
+/** The type a plain blow of theirs can be struck with that a weak spot asks for, if there is one. */
+const answersNeed = (actor: MarinaraFighter, effect: MarinaraEffect, needs: readonly MarinaraDamageType[]) =>
+  needs.find((one) => marinaraBlowTypes(actor, effect).includes(one) || actor.coating === one);
 
 function kindOpening(opening: CyaOpening): CyaMrpgKindOpening | undefined {
   if (opening.kind === CYA_MRPG_CORNER.id) return CYA_MRPG_CORNER;
@@ -1140,6 +1192,210 @@ function talkActions(state: CyaState, actor: MarinaraFighter): CyaAction[] {
   return out;
 }
 
+// Items out of the bags
+
+const itemLeft = (state: CyaState, item: CyaMarinaraItem) => item.count - (mr(state).spent.items?.[item.id] ?? 0);
+
+/** Item Savant makes what an item does half again as strong. */
+const itemShare = (actor: MarinaraFighter, share: number) =>
+  Math.min(1, share * (1 + (marinaraPassiveHooks(actor.skills).itemPowerPct ?? 0)));
+
+const percent = (share: number) => `${Math.round(share * 100)}%`;
+
+/** What it does, as its button says it. Null: nothing a fight has a use for. */
+function itemText(actor: MarinaraFighter, item: CyaMarinaraItem): string | null {
+  const { effect } = item;
+  switch (effect.kind) {
+    case "heal":
+      return effect.target === "party"
+        ? `Heals everybody for ${percent(itemShare(actor, effect.pct))} of their HP.`
+        : `Heals ${percent(itemShare(actor, effect.pct))} of their HP.`;
+    case "mp":
+      return `Gives back ${percent(itemShare(actor, effect.pct))} of their MP.`;
+    case "stamina":
+      return `Gives back ${percent(itemShare(actor, effect.pct))} of their stamina.`;
+    case "revive":
+      return `Brings somebody who is down back at ${percent(itemShare(actor, effect.pct))} of their HP.`;
+    case "cleanse":
+      return effect.statuses === "all" ? "Cures every status." : `Cures ${effect.statuses.join(", ")}.`;
+    case "coat":
+      return `Their weapon also strikes with ${effect.rider} for 5 turns.`;
+    case "bomb":
+      return `${effect.type.charAt(0).toUpperCase()}${effect.type.slice(1)} damage to ${effect.area ? "every foe" : "one foe"}.`;
+    case "buff":
+      return `${effect.stat.replace(/-/g, " ")} ${effect.pct > 0 ? "+" : ""}${Math.round(effect.pct * 100)}% for ${effect.turns} turns.`;
+    case "shield":
+      return `A shield worth ${percent(itemShare(actor, effect.pctOfMax))} of their HP.`;
+    default:
+      return null;
+  }
+}
+
+function itemActions(state: CyaState, actor: MarinaraFighter): CyaAction[] {
+  const all = mr(state).fighters;
+  const mates = living(all.filter((one) => one.side === actor.side));
+  const crowd = state.openings.some((one) => one.kind === "crowd");
+  return (mr(state).items ?? []).flatMap((item): CyaAction[] => {
+    const left = itemLeft(state, item);
+    const text = itemText(actor, item);
+    if (left <= 0 || !text) return [];
+    const { effect } = item;
+    const whole = "target" in effect && effect.target === "party";
+    // Whom it would do something for.
+    const ids =
+      effect.kind === "bomb"
+        ? living(all.filter((one) => one.side !== actor.side)).map((one) => one.id)
+        : effect.kind === "revive"
+          ? state.units
+              .filter((one) => one.side === "party" && one.out === "down" && fighterOf(state, one.id)!.hp <= 0)
+              .map((one) => one.id)
+          : mates
+              .filter((one) =>
+                effect.kind === "heal"
+                  ? one.hp < one.maxHp
+                  : effect.kind === "mp"
+                    ? one.mp < one.maxMp
+                    : effect.kind === "stamina"
+                      ? one.stamina < one.maxStamina
+                      : effect.kind === "cleanse"
+                        ? one.statuses.some((each) =>
+                            (
+                              (effect.statuses === "all" ? MARINARA_STATUSES : effect.statuses) as readonly string[]
+                            ).includes(each.status),
+                          )
+                        : true,
+              )
+              .map((one) => one.id);
+    const everybody = whole || (effect.kind === "bomb" && effect.area);
+    return [
+      {
+        id: `item:${item.id}`,
+        label: item.name,
+        text,
+        cost: `${left} left`,
+        group: "item",
+        uses: "main",
+        ...(everybody ? {} : { targets: { ids, min: 1, max: 1 } }),
+        extras: stanceExtras(state, actor),
+        ...(!ids.length
+          ? { off: effect.kind === "revive" ? "Nobody is down." : "Nobody needs it now." }
+          : crowd && everybody && effect.kind === "bomb"
+            ? { off: "Too many bystanders for that here." }
+            : {}),
+      },
+    ];
+  });
+}
+
+function useItem(ctx: CyaContext, actor: MarinaraFighter, id: string, target: MarinaraFighter | undefined): void {
+  const { state } = ctx;
+  const notesOf = mr(state);
+  const item = notesOf.items?.find((one) => one.id === id);
+  if (!item || itemLeft(state, item) <= 0) return;
+  const { effect } = item;
+  const all = notesOf.fighters;
+  const spent = (notesOf.spent.items ??= {});
+  spent[item.id] = (spent[item.id] ?? 0) + 1;
+  const onto =
+    "target" in effect && effect.target === "party"
+      ? living(all.filter((one) => one.side === actor.side))
+      : target
+        ? [target]
+        : [];
+  const did: string[] = [];
+  const says = (one: MarinaraFighter, what: string) => did.push(`${one.name} ${what}`);
+  for (const one of onto)
+    switch (effect.kind) {
+      case "heal": {
+        const before = one.hp;
+        const amount = one.maxHp * itemShare(actor, effect.pct) * marinaraHealFactor(one);
+        one.hp = Math.min(one.maxHp, Math.round(before + amount));
+        says(one, `recovers ${Math.round(one.hp - before)} HP`);
+        break;
+      }
+      case "mp":
+      case "stamina": {
+        const most = effect.kind === "mp" ? one.maxMp : one.maxStamina;
+        const before = one[effect.kind];
+        one[effect.kind] = Math.min(most, before + Math.round(most * itemShare(actor, effect.pct)));
+        says(one, `gets ${Math.round(one[effect.kind] - before)} ${effect.kind === "mp" ? "MP" : "stamina"} back`);
+        break;
+      }
+      case "revive":
+        if (one.hp > 0) break;
+        one.hp = Math.max(1, Math.round(one.maxHp * itemShare(actor, effect.pct)));
+        one.statuses = [];
+        // They take up their turns from now on, not the ones they lay through.
+        one.next = Math.max(one.next, actor.next);
+        says(one, `is back up with ${one.hp} HP`);
+        break;
+      case "cleanse": {
+        const cures = (effect.statuses === "all" ? MARINARA_STATUSES : effect.statuses) as readonly string[];
+        const cured = one.statuses.map((each) => each.status as string).filter((each) => cures.includes(each));
+        one.statuses = one.statuses.filter((each) => !cures.includes(each.status));
+        says(one, cured.length ? `is rid of ${cured.join(", ")}` : "has nothing it cures");
+        break;
+      }
+      case "coat":
+        marinaraCoat(one, effect.rider, 5);
+        says(one, `strikes with ${effect.rider} too`);
+        break;
+      case "buff":
+        one.mods = one.mods.filter((mod) => mod.source !== `item:${effect.stat}`);
+        one.mods.push({ stat: effect.stat, pct: effect.pct, turns: effect.turns, source: `item:${effect.stat}` });
+        says(one, itemText(actor, item)!.replace(/\.$/u, ""));
+        break;
+      case "shield": {
+        const amount = Math.round(one.maxHp * itemShare(actor, effect.pctOfMax));
+        one.shield = Math.max(one.shield, amount);
+        says(one, `has a shield of ${amount}`);
+        break;
+      }
+      default:
+        break;
+    }
+  ctx.log({
+    actor: actor.id,
+    ...(target ? { target: target.id } : {}),
+    code: "marinara.item",
+    values: { item: item.name },
+    text: `${actor.name} uses ${item.name}${did.length ? `: ${did.join(", ")}` : target ? ` on ${target.name}` : ""}.`,
+  });
+  if (effect.kind === "bomb") {
+    // It runs on nobody's stats: a hand of its own throws it, and nothing the user carries changes it.
+    const power = 1 + (marinaraPassiveHooks(actor.skills).itemPowerPct ?? 0);
+    const magic = Math.round(marinaraBombMagic(item.tier ?? 1) * power);
+    const { classId: _class, gear: _gear, coating: _coat, companion: _beast, ...rest } = structuredClone(actor);
+    const hand: MarinaraFighter = { ...rest, stats: { ...rest.stats, magic }, skills: [], mods: [], statuses: [] };
+    const mctx = fightContext(ctx);
+    const blow: MarinaraEffect = {
+      kind: "damage",
+      target: effect.area ? "all-enemies" : "enemy",
+      damage: "magic",
+      scales: "magic",
+      type: effect.type,
+      power: Math.round(effect.power * power),
+      ranged: true,
+      sureHit: true,
+    };
+    const struck = effect.area ? living(all.filter((one) => one.side !== actor.side)) : target ? [target] : [];
+    performMarinaraOption(
+      hand,
+      { id: null, label: item.name, skill: null, effect: blow, cost: 0 },
+      struck,
+      within(actor, all),
+      mctx,
+    );
+    logEvents(ctx, mctx.events);
+  }
+  // Double Dose: the first item of a turn gives another action.
+  if (marinaraPassiveHooks(actor.skills).freeItem && !actor.freeItemUsed && !actor.commanded) {
+    actor.freeItemUsed = true;
+    marinaraGrantBonus(actor, all);
+    ctx.log({ actor: actor.id, code: "marinara.again", text: `${actor.name} can act again (Double Dose).` });
+  }
+}
+
 export function bribePrice(fighter: MarinaraFighter): number {
   return Math.max(1, Math.round(fighter.level * (CYA_MRPG_TALK.bribePerLevel[fighter.tier ?? "standard"] ?? 10)));
 }
@@ -1157,13 +1413,15 @@ function actions(ctx: CyaContext, unit: CyaUnit): CyaAction[] {
     group: "act",
     uses: "main",
   });
-  out.push({
-    id: actor.row === "front" ? "move:back" : "move:front",
-    label: actor.row === "front" ? "Fall back" : "Step up",
-    text: actor.row === "front" ? "To the back row." : "To the front row.",
-    group: "act",
-    uses: "bonus",
-  });
+  // With nobody else at the front, the back row is the front: a step either way changes nothing.
+  if (living(all).some((one) => one !== actor && one.side === actor.side && one.row === "front"))
+    out.push({
+      id: actor.row === "front" ? "move:back" : "move:front",
+      label: actor.row === "front" ? "Fall back" : "Step up",
+      text: actor.row === "front" ? "To the back row." : "To the front row.",
+      group: "act",
+      uses: "bonus",
+    });
   const hidden = state.openings.filter((one) => one.hidden && one.on && fighterOf(state, one.on)?.hp);
   if (actor.side === "party" && hidden.length)
     out.push({
@@ -1193,7 +1451,7 @@ function actions(ctx: CyaContext, unit: CyaUnit): CyaAction[] {
       const action = openingAction(state, actor, opening);
       if (action) out.push(action);
     }
-    out.push(...talkActions(state, actor));
+    out.push(...itemActions(state, actor), ...talkActions(state, actor));
     out.push({
       id: "flee",
       label: "Flee",
@@ -1257,6 +1515,8 @@ function act(ctx: CyaContext, unit: CyaUnit, action: CyaAction, pick: CyaPick): 
     talk(ctx, actor, id.slice(5), target);
   } else if (id.startsWith("open:")) {
     useOpening(ctx, actor, id.slice(5), target);
+  } else if (id.startsWith("item:")) {
+    useItem(ctx, actor, id.slice(5), target);
   }
   afterStep(ctx);
 }
@@ -1266,8 +1526,9 @@ function telegraph(ctx: CyaContext, actor: MarinaraFighter): void {
   const charge = actor.charging;
   if (!charge || actor.side !== "enemy") return;
   const { state } = ctx;
-  const area = (MARINARA_SKILL_EFFECTS[charge.skillId]?.target ?? "enemy") !== "enemy";
-  const aimed = area ? cyaIn(state, "party").map((one) => one.id) : [charge.targetId];
+  const aimed = marinaraChargeIsArea(actor, charge.skillId)
+    ? cyaIn(state, "party").map((one) => one.id)
+    : [charge.targetId];
   askTelegraph(ctx, actor.id, aimed);
 }
 
@@ -1434,18 +1695,23 @@ function useOpening(
   if (opening.kind === "weak-spot" && target) {
     const weak = CYA_MRPG_FAMILIES[String(opening.data?.family)]!.weak!;
     const basic = marinaraBasicAttack(actor);
+    // The spot may want one type of blow: they strike with it where they can, and only such a blow finds it.
+    const need = weak.needs && answersNeed(actor, basic, weak.needs);
+    const strikes = need && need !== actor.coating ? need : undefined;
+    if (strikes && channels(actor, strikes)) marinaraChannelElement(actor, strikes);
     const option: MarinaraOption = {
       id: null,
       label: `Aim at: ${weak.label}`,
       skill: null,
-      effect: { ...basic, hitBonus: (basic.hitBonus ?? 0) - 15 },
+      effect: { ...basic, hitBonus: (basic.hitBonus ?? 0) - 15, ...(strikes ? { type: strikes } : {}) },
       cost: 0,
     };
     const mctx = fightContext(ctx);
     performMarinaraOption(actor, option, [target], all, mctx);
     logEvents(ctx, mctx.events);
     const hit = mctx.events.find((one) => one.kind === "hit" && one.actorId === actor.id && one.targetId === target.id);
-    if (hit) {
+    const found = !weak.needs || weak.needs.some((one) => one === hit?.type || one === actor.coating);
+    if (hit && found) {
       ctx.log({
         actor: actor.id,
         target: target.id,
@@ -1646,6 +1912,14 @@ function apply(
     const unit = ctx.unit(target.id);
     if (!unit) continue;
     for (const effect of effects) {
+      // What strikes more than the one it was used on: the front of that side, or all of it.
+      if (effect.do === "damage" && (effect.area === "front" || effect.area === "all")) {
+        const side = living(notesOf.fighters.filter((one) => one.side === target.side)).filter(
+          (one) => effect.area === "all" || marinaraRowOf(one, notesOf.fighters) === "front",
+        );
+        apply(ctx, actor, side, [{ ...effect, area: "one" }], landed);
+        continue;
+      }
       switch (effect.do) {
         case "status":
           target.statuses.push({
@@ -1711,11 +1985,13 @@ function apply(
                   .filter((one) => ["heal", "revive", "restore"].includes(MARINARA_SKILL_EFFECTS[one.id]?.kind ?? ""))
                   .map((one) => one.id)
               : (effect.ids ?? []);
+          // A turn counts its waits down before it acts, so one more than the turns it is kept from.
+          const turns = effect.turns + 1;
           for (const id of ids) {
             if (target.enemySkills?.includes(id))
-              target.cooldowns[`enemy:${id}`] = Math.max(target.cooldowns[`enemy:${id}`] ?? 0, effect.turns);
+              target.cooldowns[`enemy:${id}`] = Math.max(target.cooldowns[`enemy:${id}`] ?? 0, turns);
             if (target.skills.some((one) => one.id === id))
-              target.cooldowns[id] = Math.max(target.cooldowns[id] ?? 0, effect.turns);
+              target.cooldowns[id] = Math.max(target.cooldowns[id] ?? 0, turns);
           }
           break;
         }
@@ -1725,11 +2001,20 @@ function apply(
             target.affinities = { ...(target.affinities ?? {}) };
             if (effect.to === "none") delete target.affinities[type];
             else target.affinities[type] = effect.to;
-            notesOf.temp.push({ unit: target.id, until: state.round + effect.turns, affinity: { type, was } });
+            const until = state.round + effect.turns;
+            // Soaked again while still soaked: what it was before is what it goes back to.
+            const lasting = notesOf.temp.find((one) => one.unit === target.id && one.affinity?.type === type);
+            if (lasting) lasting.until = Math.max(lasting.until, until);
+            else notesOf.temp.push({ unit: target.id, until, affinity: { type, was } });
           }
           break;
         case "row":
-          notesOf.temp.push({ unit: target.id, until: state.round + effect.turns, row: target.row });
+          {
+            const until = state.round + effect.turns;
+            const lasting = notesOf.temp.find((one) => one.unit === target.id && one.row);
+            if (lasting) lasting.until = Math.max(lasting.until, until);
+            else notesOf.temp.push({ unit: target.id, until, row: target.row });
+          }
           target.row = effect.row;
           break;
         case "taunt":
@@ -1847,7 +2132,7 @@ function choose(ctx: CyaContext, unit: CyaUnit, offered: CyaAction[]): CyaPick |
   if (actor.ammoOwned && !actor.ammoAuto) actor.ammoAuto = true;
   const choice = chooseMarinaraAction(
     actor,
-    all,
+    within(actor, all),
     profile as never,
     state.round,
     unit.side === "foe" ? mr(state).difficulty : "normal",
@@ -1934,7 +2219,20 @@ export function cyaMarinaraResult(state: CyaState) {
         spilled: notesOf.spilled[one.id] ?? 0,
       })),
     spent: notesOf.spent,
+    items: notesOf.items ?? [],
     known: notesOf.known,
     spare: notesOf.spare ?? null,
   };
+}
+
+/** Brings what the party can hand over up to what its bags hold now, `spent` having left them already. */
+export function cyaMarinaraCarries(
+  state: CyaState,
+  has: { coin: number; rations: number; items: Record<string, number> },
+) {
+  const notesOf = mr(state);
+  notesOf.coin = has.coin + notesOf.spent.coin;
+  notesOf.rations = has.rations + notesOf.spent.rations;
+  for (const item of notesOf.items ?? [])
+    item.count = (has.items[item.id] ?? 0) + (notesOf.spent.items?.[item.id] ?? 0);
 }

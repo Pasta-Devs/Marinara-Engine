@@ -1491,6 +1491,8 @@ export interface MarinaraFightContext {
 const living = (units: readonly MarinaraFighter[]) => units.filter((unit) => unit.hp > 0);
 /** Whether a fighter has this skill or passive, to name it in the log. */
 const owns = (unit: MarinaraFighter, id: string) => unit.skills.some((skill) => skill.id === id);
+/** The share of a heal somebody gets (half with a Wound open). */
+export const marinaraHealFactor = (unit: MarinaraFighter) => healFactor(unit);
 const healFactor = (unit: MarinaraFighter) =>
   unit.statuses.some((s) => s.status === "wound") ? MARINARA_TUNING.woundHealing : 1;
 const turnLength = (unit: MarinaraFighter, all: readonly MarinaraFighter[], speedPct = 0) => {
@@ -1739,6 +1741,9 @@ function damageOptions(actor: MarinaraFighter, effect: MarinaraEffect): readonly
   // weapon hits slash or pierce on neutral foes).
   return runes.length ? runes : options;
 }
+
+/** Every damage type a fighter's blow of this kind can be struck with now. */
+export const marinaraBlowTypes = (actor: MarinaraFighter, effect: MarinaraEffect) => damageOptions(actor, effect);
 
 type WuxingPhase = keyof typeof MARINARA_WUXING_FED_BY;
 const phaseOf = (type: MarinaraDamageType): WuxingPhase | undefined =>

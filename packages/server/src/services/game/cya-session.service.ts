@@ -21,14 +21,12 @@ import { createChatsStorage, withChatMetadataPatchQueue } from "../storage/chats
 import { parseExtra } from "../generation/prompt-attachments.js";
 import { createGameEngineStateStorage } from "../storage/game-engine-state.storage.js";
 import { askGameJson } from "./ask-game-json.service.js";
-import { CyaRefused, type CyaGame, type CyaRules, type CyaTable } from "./cya-rules.js";
+import { CYA_NAMESPACE, CyaRefused, type CyaGame, type CyaRules, type CyaTable } from "./cya-rules.js";
 import { cyaMarinaraRules } from "./cya-marinara.service.js";
 import { loadRulesetRegistry, resolveGameRuleset } from "./ruleset-registry.service.js";
 
 /** In order: the first that plays a game has it. */
 export const CYA_RULES: readonly CyaRules[] = [cyaMarinaraRules];
-
-export const CYA_NAMESPACE = "experience:marinara-engine.cya";
 
 export interface CyaSessionView extends CyaView {
   /** The message that started it. */
@@ -59,7 +57,7 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
     return next;
   };
 
-  const gameOf = async (chatId: string, anchor: string): Promise<CyaGame | null> => {
+  const gameOf = async (chatId: string, anchor: string, debugMode = false): Promise<CyaGame | null> => {
     const chat = await chats.getById(chatId);
     if (!chat) return null;
     const meta = (
@@ -72,7 +70,8 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
       anchor,
       meta,
       definition: ruleset?.status === "ok" ? ruleset.definition : null,
-      ask: options.ask ?? askGameJson,
+      ask: (on, chat, prompt, how) =>
+        (options.ask ?? askGameJson)(on, chat, prompt, { ...how, ...(debugMode ? { debugMode } : {}) }),
       packageId: ruleset?.status === "ok" ? ruleset.packageId : null,
       // What a loaded save took back never happened.
       messages: ((await chats.listMessages(chatId)) as CyaGame["messages"]).filter(
@@ -141,10 +140,10 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
 
   return {
     /** The fight that message started: the one saved, or a new one. */
-    start: (chatId: string, anchor: string) =>
+    start: (chatId: string, anchor: string, debugMode = false) =>
       inLine(chatId, () =>
         answered(chatId, async () => {
-          const game = await gameOf(chatId, anchor);
+          const game = await gameOf(chatId, anchor, debugMode);
           if (!game || !game.messages.some((one) => one.id === anchor))
             return { ok: false, code: 404, error: "The story this fight starts from is gone." };
           const saved = await load(chatId, anchor);

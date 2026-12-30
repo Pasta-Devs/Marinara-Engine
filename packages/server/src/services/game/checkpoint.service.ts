@@ -24,6 +24,7 @@ import {
 import { and, eq, ne, desc, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { gameCheckpoints, gameStateSnapshots, spatialContextSnapshots } from "../../db/schema/index.js";
+import { CYA_NAMESPACE } from "./cya-rules.js";
 import { createGameEngineStateStorage, EXPERIENCE_GAME_TYPE_PREFIX } from "../storage/game-engine-state.storage.js";
 import { createChatsStorage, withChatMetadataPatchQueue } from "../storage/chats.storage.js";
 import { sameGameDataValue } from "./game-data-edit.service.js";
@@ -101,6 +102,8 @@ export interface CapturedEngineState {
   gameType: string;
   schemaVersion: number;
   state: string;
+  /** The message the row stood under, for a state that stays with it (a Choose Your Action fight). */
+  messageId?: string;
 }
 
 /**
@@ -383,7 +386,12 @@ export function createCheckpointService(db: DB) {
       // silent turn games), because the checkpoint-time row's timestamp moves past the
       // checkpoint. Newest row per gameType = the world "now", mirroring snapshotData.
       const capturedEngineStates = (await createGameEngineStateStorage(db).latestPerGameType(input.chatId)).map(
-        (row): CapturedEngineState => ({ gameType: row.gameType, schemaVersion: row.schemaVersion, state: row.state }),
+        (row): CapturedEngineState => ({
+          gameType: row.gameType,
+          schemaVersion: row.schemaVersion,
+          state: row.state,
+          ...(row.gameType === CYA_NAMESPACE ? { messageId: row.messageId } : {}),
+        }),
       );
 
       const chat = await createChatsStorage(db).getById(input.chatId);
@@ -689,8 +697,17 @@ export function createGameCheckpoints(
         gameType.startsWith(EXPERIENCE_GAME_TYPE_PREFIX)
           ? await chats.allocateWriteOrdinal(input.chatId, { metadataQueueHeld: true })
           : null;
+      // A Choose Your Action fight is found under the message that began it, which the load keeps: it goes back to where
+      // it stood there, and a fight begun since never was.
+      const fight = capturedEngineStates.find((one) => one.gameType === CYA_NAMESPACE);
+      await engineStore.deleteAfter(input.chatId, cp.createdAt, CYA_NAMESPACE);
+      if (fight?.messageId) {
+        const row = await engineStore.getByChatAndMessage(input.chatId, fight.messageId, 0, CYA_NAMESPACE);
+        if (row) await engineStore.updateStateById(row.id, fight.state);
+      }
       if (capturedEngineStates.length > 0) {
         for (const captured of capturedEngineStates) {
+          if (captured.gameType === CYA_NAMESPACE) continue;
           // Restore clones take the same monotonic stamp as the save/import family (#5405) —
           // an unstamped now() here could tie a concurrent save in the same millisecond,
           // and ties resolve differently in-process vs after a shard reload, so the NEXT
@@ -714,7 +731,7 @@ export function createGameCheckpoints(
         // No usable capture (pre-#5102 checkpoint, empty chat at capture time, or a
         // corrupt blob): the createdAt re-lookup is strictly better than nothing.
         const cpEngineRow = await engineStore.getLatestAtOrBefore(input.chatId, cp.createdAt);
-        if (cpEngineRow) {
+        if (cpEngineRow && cpEngineRow.gameType !== CYA_NAMESPACE) {
           await engineStore.create({
             chatId: input.chatId,
             messageId: restoreMsg.id,

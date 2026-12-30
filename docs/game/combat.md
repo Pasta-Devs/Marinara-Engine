@@ -98,9 +98,9 @@ Your party fights with the same classes, skills, stats and gear as in any other 
 - **Openings.** The place can offer something to use, such as a lamp to knock over or cover to take. An enemy can have a weak spot, which **Read the foe** finds. After you have learned a kind of enemy's weak spot, you see it from the start the next time.
 - **Talk.** You can try to talk on any turn. Most enemies only give in below half of their health, but some listen sooner. An enemy that you pay to leave gives half the experience and drops nothing.
 - **Mercy.** When the only enemies left have given up, you decide whether to spare or finish them.
-- **Your own words.** You can add how your character does something. The words go into the story and never change the dice.
+- **Items.** Potions, cures, bombs and other things in your bags that a fight has a use for are in the list too. Using one takes your action and leaves your bags at once.
 
-The fight is saved after every step, so you can reload the page or come back later. When it ends, experience, loot, health and used items are written to your party's sheets, and the GM continues the story from the result.
+The fight is saved after every step, so you can reload the page or come back later. When it ends, experience and loot go to your party's sheets and bags, and the GM continues the story from the result. As in every MRPG battle, your party starts the next one with full health.
 
 In a multiplayer room, a game set to Choose Your Action plays its fights as Narrated battles.
 

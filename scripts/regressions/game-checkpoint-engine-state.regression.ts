@@ -27,6 +27,7 @@ import { gameRoutes } from "../../packages/server/src/routes/game.routes.js";
 import { createChatsStorage } from "../../packages/server/src/services/storage/chats.storage.js";
 import { createGameStateStorage } from "../../packages/server/src/services/storage/game-state.storage.js";
 import { createGameEngineStateStorage } from "../../packages/server/src/services/storage/game-engine-state.storage.js";
+import { CYA_NAMESPACE } from "../../packages/server/src/services/game/cya-rules.js";
 import { createCheckpointService } from "../../packages/server/src/services/game/checkpoint.service.js";
 import { getTurnGameView } from "../../packages/server/src/services/turn-games/turn-game-runner.service.js";
 
@@ -125,6 +126,18 @@ try {
       committed: true,
     } as Parameters<typeof stateStore.create>[0]);
     await mkEngineState(chat.id, m1.id, "checkpoint");
+    // A Choose Your Action fight, found under the message that began it.
+    const mkFight = (messageId: string, round: number) =>
+      engineStore.create({
+        chatId: chat.id,
+        messageId,
+        swipeIndex: 0,
+        gameType: CYA_NAMESPACE,
+        schemaVersion: 1,
+        state: JSON.stringify({ round }),
+        committed: true,
+      });
+    const fightId = await mkFight(m1.id, 1);
     await tick(8);
 
     const snapshot = await stateStore.getLatest(chat.id);
@@ -153,6 +166,8 @@ try {
     } as Parameters<typeof chats.createMessage>[0]);
     assert.ok(m2);
     await mkEngineState(chat.id, m2.id, "post");
+    await engineStore.updateStateById(fightId, JSON.stringify({ round: 4 }));
+    await mkFight(m2.id, 2);
 
     const beforeView = (await getTurnGameView(db, chat.id)) as { marker?: string } | null;
     assert.equal(beforeView?.marker, "post", "before restore, the turn-game shows the post-checkpoint state");
@@ -177,10 +192,12 @@ try {
     // ...and it is what the game now shows (resolveTurnGameAnchor honours the checkpoint_restore
     // system message, so the cloned row is the visible one instead of the post-checkpoint state).
     const afterView = (await getTurnGameView(db, chat.id)) as { marker?: string } | null;
-    assert.equal(
-      afterView?.marker,
-      "checkpoint",
-      "after restore, the turn-game rewinds to the checkpoint-time state",
+    assert.equal(afterView?.marker, "checkpoint", "after restore, the turn-game rewinds to the checkpoint-time state");
+    const fights = await engineStore.listForChat(chat.id, CYA_NAMESPACE);
+    assert.deepEqual(
+      fights.map((row) => [row.messageId, JSON.parse(row.state).round]),
+      [[m1.id, 1]],
+      "a fight goes back to its round under its own message, and one begun since is gone",
     );
   }
 

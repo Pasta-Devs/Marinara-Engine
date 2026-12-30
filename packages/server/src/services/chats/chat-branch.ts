@@ -342,6 +342,22 @@ export async function branchChat(db: DB, storage: ChatsStorage, chatId: string, 
       ),
     };
   } else delete settingsToKeep.gameInventoryTurn;
+  // A fight still on is found by the message that started it: the copied one. Without it, a Choose Your Action fight has nowhere to be.
+  const fight = settingsToKeep.gameCombatState as { startMessageId?: unknown } | null | undefined;
+  if (fight && typeof fight.startMessageId === "string") {
+    const startMessageId = sourceToBranchedMessageId.get(fight.startMessageId);
+    if (startMessageId) settingsToKeep.gameCombatState = { ...fight, startMessageId };
+    else if ((fight as { combatStyle?: unknown }).combatStyle === "cya") {
+      settingsToKeep.gameCombatState = null;
+      if (settingsToKeep.gameActiveState === "combat") settingsToKeep.gameActiveState = "exploration";
+    }
+  }
+  const cast = settingsToKeep.gameCyaCast as { anchor?: unknown } | null | undefined;
+  if (cast && typeof cast.anchor === "string") {
+    const anchor = sourceToBranchedMessageId.get(cast.anchor);
+    if (anchor) settingsToKeep.gameCyaCast = { ...cast, anchor };
+    else delete settingsToKeep.gameCyaCast;
+  }
   // #5406: `settingsToKeep` is the source metadata verbatim, which carries its
   // `metadataWriteOrdinals` mirror. Inherit the source's write-ordinal counter too, or the
   // branch's first allocation would come in BELOW the stamps it just copied and invert the

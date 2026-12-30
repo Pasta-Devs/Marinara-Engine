@@ -1,0 +1,46 @@
+// React Query: the two requests a Choose Your Action fight makes, and whether its end was already told
+import { useMutation } from "@tanstack/react-query";
+import type { CombatSummary, CyaCommand, CyaView, Message } from "@marinara-engine/shared";
+import { api } from "../lib/api-client";
+import { useUIStore } from "../stores/ui.store";
+
+export type CyaFightView = CyaView & {
+  anchor: string;
+  summary?: CombatSummary;
+  earned?: string[];
+};
+
+/** Starts the fight of that message, or reads the one saved under it. */
+export function useCyaStart() {
+  return useMutation({
+    mutationFn: async (from: { chatId: string; anchor: string }) =>
+      (
+        await api.post<{ fight: CyaFightView }>("/game/cya/start", {
+          ...from,
+          debugMode: useUIStore.getState().debugMode,
+        })
+      ).fight,
+  });
+}
+
+/** Plays one command on the fight as it was seen (`revision`). */
+export function useCyaCommand() {
+  return useMutation({
+    mutationFn: async (step: { chatId: string; anchor: string; revision: number; command: CyaCommand }) =>
+      (await api.post<{ fight: CyaFightView }>("/game/cya/command", step)).fight,
+  });
+}
+
+/** Whether the story already has this fight's result: it was ended in another tab too. */
+export async function cyaResultTold(chatId: string, anchor: string): Promise<boolean> {
+  try {
+    const latest = await api.get<Message[]>(`/chats/${encodeURIComponent(chatId)}/messages?limit=30`);
+    const from = latest.findIndex((message) => message.id === anchor);
+    return latest
+      .slice(from + 1)
+      .some((message) => message.role === "user" && message.content.includes("[combat_result]"));
+  } catch {
+    // Not knowing, the result is sent: told twice is better than never.
+    return false;
+  }
+}

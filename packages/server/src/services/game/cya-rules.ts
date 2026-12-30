@@ -4,6 +4,9 @@ import type { CyaProvider, CyaState, RulesetDefinition, RulesetLiveStates } from
 import type { DB } from "../../db/connection.js";
 import type { askGameJson } from "./ask-game-json.service.js";
 
+/** What a saved fight is stored as: one row under the message that started it. */
+export const CYA_NAMESPACE = "experience:marinara-engine.cya";
+
 /** The game a fight is in, read once for each request. */
 export interface CyaGame {
   db: DB;

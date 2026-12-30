@@ -63,6 +63,7 @@ import { readStoredText, writeStoredJson, writeStoredText } from "../../lib/stor
 import { useExperienceMapPack } from "../../hooks/use-map-pack";
 import { ExperiencePeopleSpritesContext } from "../../hooks/use-overworld-view";
 import { closeCyaFight } from "../../stores/cya-fight.store";
+import { cyaResultTold } from "../../hooks/use-cya-fight";
 import {
   getCombatStyle,
   isBattleStyle,
@@ -12765,7 +12766,13 @@ function GameSurfaceComponent({
         const { cya } = summary;
         // Given up on its own terms, or settled in words: no defeat to be captured or killed by.
         const onTerms = cya?.kind === "conceded";
-        recapLines.push(`OUTCOME: ${onTerms ? "CONCEDED" : outcome.toUpperCase()} (${roundsPhrase})`);
+        // Its screen never opened: no outcome at all, and the story plays the fight out.
+        const unplayed = !!cya && summary.rounds === 0;
+        recapLines.push(
+          unplayed
+            ? "OUTCOME: NOT PLAYED"
+            : `OUTCOME: ${onTerms ? "CONCEDED" : outcome.toUpperCase()} (${roundsPhrase})`,
+        );
         // What a Choose Your Action fight dropped is in the bags too: named so, and no second reward asked for.
         const cyaLoot = !!cya?.lines.some((line) => line.startsWith("Loot: "));
         if (cya) recapLines.push(...cya.lines.map((line) => line.replace(/^Loot: /u, GAME_LOOT_GIVEN_LINE)));
@@ -12803,11 +12810,12 @@ function GameSurfaceComponent({
         if (lootText) recapLines.push(`${GAME_LOOT_GIVEN_LINE}${lootText}`);
         if (leftText) recapLines.push(`Left behind (nobody could carry it): ${leftText}`);
         // The Game Master's alone: the Combat Result card leaves it out.
-        if (!lootText && !leftText && !cyaLoot) recapLines.push(GAME_REWARD_PROMPT_LINE);
+        if (!lootText && !leftText && !cyaLoot && !unplayed) recapLines.push(GAME_REWARD_PROMPT_LINE);
 
         const recap = recapLines.join("\n");
         let prefix: string;
-        if (cya?.kind === "talked") prefix = "*The fight ends in words.*";
+        if (unplayed) prefix = "*The fight goes on in the story.*";
+        else if (cya?.kind === "talked") prefix = "*The fight ends in words.*";
         else if (onTerms) prefix = "*The party gives way, on its own terms.*";
         else if (outcome === "victory") prefix = "*The battle is won.*";
         else if (outcome === "defeat")
@@ -12821,6 +12829,12 @@ function GameSurfaceComponent({
         // the user-visible bubble by stripGmTagsKeepReadables, leaving only the cosmetic italic
         // prefix. Solo play and the room each handle the state transition.
         const result = `${prefix}\n\n[combat_result]\n${recap}\n[/combat_result]`;
+        const tell = async () => {
+          // The same fight may have been ended in another tab: its result is told once.
+          if (cya && fightKey && activeChatId && (await cyaResultTold(activeChatId, fightKey)))
+            await queryClient.invalidateQueries({ queryKey: chatKeys.messages(activeChatId) });
+          else sendCombatResult(result, fight);
+        };
         // The whole party fallen: both ways on offer, a checkpoint or the story, and the story told
         // only once the player has picked it. Closing the notice is playing on; a checkpoint loaded
         // puts it away with nothing sent.
@@ -12830,7 +12844,7 @@ function GameSurfaceComponent({
             if (settled) return;
             settled = true;
             window.removeEventListener(GAME_CHECKPOINT_LOADED_EVENT, loaded);
-            sendCombatResult(result, fight);
+            void tell();
           };
           const loaded = () => {
             settled = true;
@@ -12853,7 +12867,7 @@ function GameSurfaceComponent({
             onDismiss: playOn,
             duration: Number.POSITIVE_INFINITY,
           });
-        } else sendCombatResult(result, fight);
+        } else void tell();
 
         // Journal: record combat outcome. The server's addCombatEntry only persists
         // (description, outcome) into JournalEntry.content, so fold the structured recap
@@ -12897,6 +12911,7 @@ function GameSurfaceComponent({
       localizeUi,
       patchGameStateField,
       personaInfo?.name,
+      queryClient,
       transitionGameState,
     ],
   );

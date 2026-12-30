@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { LucideIcon } from "lucide-react";
+import { formatNumber } from "../../lib/format";
 import { takesLetterKeys } from "../../lib/keyboard-shortcuts";
 import { isAnyLayerOpen } from "../../lib/layer-stack";
 import { cn } from "../../lib/utils";
@@ -109,7 +110,12 @@ export function FightMenu({
       const step = /^(ArrowDown|ArrowRight|s|e)$/.test(key) ? 1 : /^(ArrowUp|ArrowLeft|w|q)$/.test(key) ? -1 : 0;
       if (step && marked) {
         const to = ready[(ready.indexOf(marked) + step + ready.length) % ready.length]!;
-        return take(() => setAt(to.id));
+        return take(() => {
+          setAt(to.id);
+          // Focus that is on one of the buttons goes along, so Enter picks the marked one.
+          if (list.current?.contains(document.activeElement))
+            list.current.querySelectorAll("button")[commands.indexOf(to)]?.focus();
+        });
       }
       if (/^[1-9]$/.test(key)) {
         const one = commands[Number(key) - 1];
@@ -227,7 +233,7 @@ export function FightBar({
       <span>
         <em>{label}</em>
         <b>
-          {value}/{max}
+          {formatNumber(value)}/{formatNumber(max)}
         </b>
       </span>
       <i aria-hidden="true">
