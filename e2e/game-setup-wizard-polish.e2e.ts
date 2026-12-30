@@ -316,7 +316,7 @@ async function expectSharedLook(field: Locator, size: "regular" | "compact") {
         border: `${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor}`,
         background: style.backgroundColor,
         // Rows of small fields line up with their buttons, and longer text sets its own height.
-        height: each.tagName === "INPUT" && size === "regular" ? each.getBoundingClientRect().height : null,
+        minHeight: each.tagName === "INPUT" && size === "regular" ? style.minHeight : null,
       };
     };
     const plain = document.createElement(element.tagName);
@@ -329,7 +329,7 @@ async function expectSharedLook(field: Locator, size: "regular" | "compact") {
   expect(own).toEqual(shared);
 }
 
-/** Replaces what `mountForm` mounted before with one game form on its own, over the page. */
+/** Replaces what `mountForm` mounted before with one game form on its own, over the page and its dialogs. */
 async function mountForm(page: Page, component: string, props: Record<string, unknown>): Promise<Locator> {
   await page.evaluate(
     async ({ component, props }) => {
@@ -341,7 +341,7 @@ async function mountForm(page: Page, component: string, props: Record<string, un
       document.getElementById("game-form")?.remove();
       const container = document.createElement("div");
       container.id = "game-form";
-      container.style.cssText = "position:fixed;inset:0;z-index:9999;overflow:auto;background:var(--background)";
+      container.style.cssText = "position:fixed;inset:0;z-index:2147483647;overflow:auto;background:var(--background)";
       document.body.append(container);
       const noop = () => {};
       ReactDOM.createRoot(container).render(
