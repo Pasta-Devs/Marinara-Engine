@@ -5,20 +5,43 @@
 // definition; a ruleset that names none allows every style.
 
 import type { RulesetDefinition } from "../../schemas/ruleset.schema.js";
-import { BUILT_IN_GAME_COMBAT_STYLES, type GameCombatStyle } from "../../types/game.js";
+import { RULESET_GAME_COMBAT_STYLES, type GameCombatStyle } from "../../types/game.js";
 import { recordOrNull } from "../../utils/json-record.js";
 
 /** The styles this ruleset allows, in its own order, or null when it allows every one. */
 export function rulesetCombatStyles(definition: RulesetDefinition | null | undefined): readonly string[] | null {
-  const styles = definition?.combat?.styles;
+  // No ruleset can play Choose Your Action yet, so one that names it is read without it.
+  const styles = definition?.combat?.styles?.filter((id) => id !== "cya");
   return styles?.length ? styles : null;
+}
+
+/** The styles to name when a game asks for one its ruleset can't play. */
+export function rulesetPlayedCombatStyles(definition: RulesetDefinition | null | undefined): readonly string[] {
+  return rulesetCombatStyles(definition) ?? RULESET_GAME_COMBAT_STYLES;
+}
+
+/** Where a game plays by Marinara's own rules (MRPG: Classic classes, no ruleset), which have Choose Your Action. */
+export interface CyaPlayOptions {
+  marinara?: boolean;
+}
+
+/** Whether Choose Your Action can be played here: only by Marinara's own rules (MRPG) for now. */
+export function gamePlaysCya(definition: RulesetDefinition | null | undefined, options: CyaPlayOptions = {}): boolean {
+  return !definition && options.marinara === true;
+}
+
+/** Whether a saved game plays by Marinara's own rules: Classic classes and no ruleset. */
+export function marinaraPlaysCya(metadata: Record<string, unknown> | null | undefined): boolean {
+  return metadata?.gameRuleset == null && recordOrNull(metadata?.gameSetupConfig)?.marinaraClasses === true;
 }
 
 /** Whether a game on this ruleset may play `style`. A game that names no style plays classic. */
 export function rulesetAllowsCombatStyle(
   definition: RulesetDefinition | null | undefined,
   style: GameCombatStyle | null | undefined,
+  options: CyaPlayOptions = {},
 ): boolean {
+  if (style === "cya" && !gamePlaysCya(definition, options)) return false;
   const styles = rulesetCombatStyles(definition);
   return !styles || styles.includes(style || "classic");
 }
@@ -33,15 +56,16 @@ export function rulesetCombatStyle(
   definition: RulesetDefinition | null | undefined,
   style: GameCombatStyle | null | undefined,
   known?: readonly string[],
+  options: CyaPlayOptions = {},
 ): GameCombatStyle {
   const styles = rulesetCombatStyles(definition);
-  const asked = style || "classic";
+  const asked = style === "cya" && !gamePlaysCya(definition, options) ? "classic" : style || "classic";
   if (!styles || (styles.includes(asked) && (!known || known.includes(asked)))) return asked;
   // The server knows no client's registrations, so it reads the list as written.
   if (!known) return styles[0]!;
   return (
     styles.find((id) => known.includes(id)) ??
-    styles.find((id) => (BUILT_IN_GAME_COMBAT_STYLES as readonly string[]).includes(id)) ??
+    styles.find((id) => (RULESET_GAME_COMBAT_STYLES as readonly string[]).includes(id)) ??
     styles[0]!
   );
 }
@@ -61,17 +85,36 @@ export function gameCombatStyleInPlay(
     // Older saves pinned no style: their board says it.
     if (recordOrNull(metadata.gameTacticalCombatSnapshot)) return "tactical";
   }
-  return rulesetCombatStyle(
+  const style = rulesetCombatStyle(
     definition,
     (metadata.gameCombatStyle as string) ||
       (recordOrNull(metadata.gameSetupConfig)?.combatStyle as string) ||
       "classic",
     known,
+    { marinara: !definition && marinaraPlaysCya(metadata) },
   );
+  return gameRoomCombatStyle(style, gameRoomHosted(metadata));
 }
+
+/** Whether this game is a shared room that its Engine hosts now. */
+export function gameRoomHosted(metadata: Record<string, unknown>): boolean {
+  const room = recordOrNull(metadata.multiplayer);
+  return room?.role === "host" && room.status !== "ended";
+}
+
+/** Choose Your Action is one player's for now: in a shared room its fights are told in the story. */
+export const gameRoomCombatStyle = (style: GameCombatStyle, hosted: boolean): GameCombatStyle =>
+  hosted && style === "cya" ? "narrated" : style;
 
 /** Whether a fight told in the story (`narrated`) is on. Its save holds only the style and the message
  *  that started it, and goes when the scene's state leaves combat. */
 export function narratedFightOn(metadata: Record<string, unknown>): boolean {
   return metadata.gameActiveState === "combat" && recordOrNull(metadata.gameCombatState)?.combatStyle === "narrated";
+}
+
+/** The message a Choose Your Action fight started from, while one is on. */
+export function cyaFightOn(metadata: Record<string, unknown>): string | null {
+  const fight = recordOrNull(metadata.gameCombatState);
+  if (metadata.gameActiveState !== "combat" || fight?.combatStyle !== "cya") return null;
+  return typeof fight.startMessageId === "string" ? fight.startMessageId : null;
 }

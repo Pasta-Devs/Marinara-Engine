@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BUILT_IN_GAME_COMBAT_STYLES, GAME_COMBAT_STYLE_ID_PATTERN } from "../types/game.js";
+import { RULESET_GAME_COMBAT_STYLES, GAME_COMBAT_STYLE_ID_PATTERN } from "../types/game.js";
 import { GAME_INVENTORY_MAX_NEW_STACKS, GAME_INVENTORY_MAX_QUANTITY } from "../utils/game-inventory-stacks.js";
 import { COMBAT_MINDS, COMBAT_ROLES, COMBAT_SHIFT_TRIGGERS, COMBAT_TEMPERAMENTS } from "../features/combat-minds.js";
 import {
@@ -19441,7 +19441,7 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
   });
   if (
     def.combat?.styles &&
-    !def.combat.styles.some((id) => (BUILT_IN_GAME_COMBAT_STYLES as readonly string[]).includes(id))
+    !def.combat.styles.some((id) => (RULESET_GAME_COMBAT_STYLES as readonly string[]).includes(id))
   ) {
     issue(
       ["combat", "styles"],

@@ -67,6 +67,7 @@ import {
   type GameSpotifySourceType,
   normalizeSpotifySourceType,
   resolveGameSpatialMapDraftOptions,
+  gamePlaysCya,
   rulesetCombatStyle,
   rulesetCombatStyles,
   type GenerationParameters,
@@ -663,7 +664,6 @@ export function GameSetupWizard({
   // The chosen ruleset may name the styles its games play (1.379): only those are offered, and a pick it
   // leaves out is shown and sent as the first it lists. The pick itself is kept for another ruleset.
   const combatStyles = rulesetCombatStyles(activeRuleset?.definition);
-  const combatStyle = rulesetCombatStyle(activeRuleset?.definition, pickedCombatStyle, listCombatStyles());
   const [gmBossControl, setGmBossControl] = useState(true);
   // The named and the brilliant opponents too.
   const [gmNamedControl, setGmNamedControl] = useState(true);
@@ -672,6 +672,11 @@ export function GameSetupWizard({
   const [marinaraClasses, setMarinaraClasses] = useState(false);
   // Every new game is on MRPG classes, an Experience too.
   const classicClasses = isNewGame || marinaraClasses;
+  // A game under way stays on the ruleset it began with, which may be one this Engine no longer has.
+  const cyaOptions = {
+    marinara: !activeRuleset?.definition && classicClasses && (isNewGame || chatMetadata?.gameRuleset == null),
+  };
+  const combatStyle = rulesetCombatStyle(activeRuleset?.definition, pickedCombatStyle, listCombatStyles(), cyaOptions);
   const [permadeath, setPermadeath] = useState(false);
   // Companions fight on their own unless the player plays them: on unless asked.
   const [companionsOnTheirOwn, setCompanionsOnTheirOwn] = useState(true);
@@ -2470,6 +2475,26 @@ export function GameSetupWizard({
                             </div>
                             <div className="mt-1 text-[var(--muted-foreground)]">
                               {localizeUi("game.combat.preference.tacticalDescription")}
+                            </div>
+                          </button>
+                        )}
+                        {gamePlaysCya(activeRuleset?.definition, cyaOptions) && (
+                          <button
+                            type="button"
+                            onClick={() => setCombatStyle("cya")}
+                            aria-pressed={combatStyle === "cya"}
+                            className={cn(
+                              "min-w-0 flex-1 basis-36 rounded-lg p-3 text-left text-xs break-words transition-colors ring-1",
+                              combatStyle === "cya"
+                                ? "bg-[var(--primary)]/10 ring-[var(--primary)]/40"
+                                : "bg-[var(--secondary)] ring-[var(--border)] hover:ring-[var(--primary)]/20",
+                            )}
+                          >
+                            <div className="font-medium text-[var(--foreground)]">
+                              {localizeUi("game.combat.preference.cya")}
+                            </div>
+                            <div className="mt-1 text-[var(--muted-foreground)]">
+                              {localizeUi("game.combat.preference.cyaDescription")}
                             </div>
                           </button>
                         )}

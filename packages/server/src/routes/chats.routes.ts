@@ -77,7 +77,7 @@ import {
   isChatProvider,
   type ChatModelChoice,
   rulesetAllowsCombatStyle,
-  rulesetCombatStyles,
+  rulesetPlayedCombatStyles,
 } from "@marinara-engine/shared";
 import type {
   Chat,
@@ -1248,7 +1248,7 @@ export async function chatsRoutes(app: FastifyInstance) {
           !rulesetAllowsCombatStyle(resolved.definition, next.gameCombatStyle as string | null | undefined)
         ) {
           return reply.status(400).send({
-            error: `This game's ruleset plays battles only as ${rulesetCombatStyles(resolved.definition)!.join(", ")}.`,
+            error: `This game's ruleset plays battles only as ${rulesetPlayedCombatStyles(resolved.definition).join(", ")}.`,
             code: "combat_style_not_allowed",
           });
         }

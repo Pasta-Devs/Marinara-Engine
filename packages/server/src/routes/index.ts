@@ -59,6 +59,7 @@ import { combatDirectorRoutes } from "./combat-director.routes.js";
 import type { RoomFightBridge } from "../services/game/combat-director-session.js";
 import { gameInventoryRoutes } from "./game-inventory.routes.js";
 import { gameAssetsRoutes } from "./game-assets.routes.js";
+import { gameCyaRoutes } from "./game-cya.routes.js";
 import { gameRulesetsRoutes } from "./game-rulesets.routes.js";
 import { gameTilePacksRoutes } from "./game-tile-packs.routes.js";
 import { gameCreaturePacksRoutes } from "./game-creature-packs.routes.js";
@@ -185,6 +186,7 @@ export async function registerRoutes(app: FastifyInstance) {
   });
   await app.register(gameInventoryRoutes, { prefix: "/api/game/inventory" });
   await app.register(gameAssetsRoutes, { prefix: "/api/game-assets" });
+  await app.register(gameCyaRoutes, { prefix: "/api/game/cya" });
   await app.register(gameRulesetsRoutes, { prefix: "/api/game-rulesets" });
   await app.register(gameTilePacksRoutes, { prefix: "/api/game-tile-packs" });
   await app.register(gameCreaturePacksRoutes, { prefix: "/api/game-tile-packs/creatures" });

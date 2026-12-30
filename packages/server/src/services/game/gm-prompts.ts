@@ -77,7 +77,7 @@ export interface GmPromptContext {
   playerIsParty?: boolean;
   gmCharacterCard: string | null;
   difficulty: string;
-  /** "classic" (menu combat), "tactical" (grid battle) or "narrated" (no battle screen). Absent = classic. */
+  /** "classic" (menu combat), "tactical" (grid battle), "cya" (Choose Your Action) or "narrated" (no battle screen). Absent = classic. */
   combatStyle?: string;
   /** What the foes of a fight told in the story are likely to do next (narrated-foes.service.ts). */
   foesLikely?: string;
@@ -700,6 +700,10 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
   if (ctx.combatStyle === "tactical") {
     gameBlockLines.push(
       `- Combat style: tactical grid-battle. Battles resolve in a dedicated tactical UI (movement, terrain, forecasts); narrate the aftermath from the battle report and do not resolve the tactics yourself in prose.`,
+    );
+  } else if (ctx.combatStyle === "cya") {
+    gameBlockLines.push(
+      `- Combat style: Choose Your Action. Fights are played turn by turn by the Engine with this game's own rules: bring a scene to the point where the fight begins and start it with the [state: combat] tag, roll and decide nothing of the fight itself, and narrate the aftermath from its result.`,
     );
   } else if (ctx.combatStyle === "narrated") {
     gameBlockLines.push(

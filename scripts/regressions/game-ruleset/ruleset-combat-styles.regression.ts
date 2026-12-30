@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import {
   BUILT_IN_GAME_COMBAT_STYLES,
+  RULESET_GAME_COMBAT_STYLES,
   gameCombatStyleInPlay,
   narratedFightOn,
   parseRulesetDefinition,
@@ -68,7 +69,7 @@ const findCombatStyles = (node: unknown): Record<string, unknown> | undefined =>
 };
 const publishedStyles = findCombatStyles(readPublishedRulesetSchema());
 assert.equal(publishedStyles?.uniqueItems, true);
-assert.deepEqual(publishedStyles?.contains, { enum: [...BUILT_IN_GAME_COMBAT_STYLES] });
+assert.deepEqual(publishedStyles?.contains, { enum: [...RULESET_GAME_COMBAT_STYLES] });
 
 // ── The helpers ──
 assert.equal(rulesetCombatStyles(open), null, "no list allows every style");
@@ -101,6 +102,11 @@ for (const known of [["classic", "tactical"], ["classic", "tactical", "hex-board
     assert.ok(known.includes(played) || played === "tactical", `${saved} on ${known} plays a style the client draws`);
   }
 }
+
+// Choose Your Action runs on Marinara's own classes: no ruleset plays it, whatever its list says.
+assert.equal(rulesetAllowsCombatStyle(open, "cya"), false);
+assert.equal(rulesetCombatStyle(open, "cya"), "classic");
+assert.ok(rulesetAllowsCombatStyle(null, "cya", { marinara: true }) && !rulesetAllowsCombatStyle(null, "cya"));
 
 // ── Narrated (#11583, 1.878): offered only where it is listed, by the same rule ──
 const narratedOnly = parse(fixture(["narrated"]));

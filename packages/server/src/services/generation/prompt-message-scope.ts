@@ -109,7 +109,7 @@ function removeMarkdownCharacterBlocks(content: string, characterNames: string[]
 
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index]!;
-    const match = line.match(/^(#{1,6})\s+(.+?)\s*$/);
+    const match = line.match(/^(#{1,6})\s+(\S.*)$/);
     const heading = normalizeTextForMatch(match?.[2]);
     if (!match || !heading || !targetHeadings.has(heading)) {
       kept.push(line);

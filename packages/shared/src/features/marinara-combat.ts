@@ -980,6 +980,19 @@ export interface MarinaraFighter {
   bonusAt?: number;
   /** This action is a commanded one, which can't command in turn. */
   commanded?: boolean;
+  /** Choose Your Action's stance (cya-marinara): how it answers what is aimed at it until its next turn. Classic and
+   *  Tactical never set it. `evade` adds to its evasion (`rangedEvade` only against ranged attacks), `sure` lets every
+   *  attack land, `taken` and `takenMagic` change the damage it takes, `held` keeps it past its own turn until that
+   *  foe's readied blow has gone off. */
+  cyaStance?: {
+    stance: "dodge" | "brace" | "cover";
+    evade?: number;
+    rangedEvade?: number;
+    sure?: boolean;
+    taken?: number;
+    takenMagic?: number;
+    held?: string;
+  };
 }
 
 export interface MarinaraFighterGear {
@@ -1478,6 +1491,8 @@ export interface MarinaraFightContext {
 const living = (units: readonly MarinaraFighter[]) => units.filter((unit) => unit.hp > 0);
 /** Whether a fighter has this skill or passive, to name it in the log. */
 const owns = (unit: MarinaraFighter, id: string) => unit.skills.some((skill) => skill.id === id);
+/** The share of a heal somebody gets (half with a Wound open). */
+export const marinaraHealFactor = (unit: MarinaraFighter) => healFactor(unit);
 const healFactor = (unit: MarinaraFighter) =>
   unit.statuses.some((s) => s.status === "wound") ? MARINARA_TUNING.woundHealing : 1;
 const turnLength = (unit: MarinaraFighter, all: readonly MarinaraFighter[], speedPct = 0) => {
@@ -1726,6 +1741,9 @@ function damageOptions(actor: MarinaraFighter, effect: MarinaraEffect): readonly
   // weapon hits slash or pierce on neutral foes).
   return runes.length ? runes : options;
 }
+
+/** Every damage type a fighter's blow of this kind can be struck with now. */
+export const marinaraBlowTypes = (actor: MarinaraFighter, effect: MarinaraEffect) => damageOptions(actor, effect);
 
 type WuxingPhase = keyof typeof MARINARA_WUXING_FED_BY;
 const phaseOf = (type: MarinaraDamageType): WuxingPhase | undefined =>
@@ -2389,7 +2407,10 @@ export function marinaraHitNumbers(
     (actor.gear ? (magic ? actor.gear.spellPower : actor.gear.power) : actor.level * MARINARA_TUNING.powerPerLevel) +
     (actor.gearPower ?? 0) -
     guard;
-  let pct = modTotal(actor, "damage") + modTotal(target, "damage-taken");
+  let pct =
+    modTotal(actor, "damage") +
+    modTotal(target, "damage-taken") +
+    ((magic ? target.cyaStance?.takenMagic : target.cyaStance?.taken) ?? 0);
   const notes = new Set<string>();
   // Passives said in the log when they change a hit (a long list worked
   // with no visible sign).
@@ -2616,7 +2637,9 @@ export function marinaraHitNumbers(
       ? 0
       : (hooksOf(target).evadeBonus ?? 0) +
         Math.min(MARINARA_PERFECT_EVASION_CAP, target.missesAgainst * (hooksOf(target).evasionStacking ?? 0))) +
-    (target.hidden ? MARINARA_VANISH_EVADE : 0);
+    (target.hidden ? MARINARA_VANISH_EVADE : 0) +
+    (target.cyaStance?.evade ?? 0) +
+    (effect.ranged ? (target.cyaStance?.rangedEvade ?? 0) : 0);
   const hitChance = Math.max(
     target.easyFloors && actor.side !== target.side ? MARINARA_BOSS_HIT_FLOOR : MARINARA_MIN_HIT_CHANCE,
     Math.min(
@@ -2656,7 +2679,7 @@ export function marinaraHitNumbers(
   // Hard crowd control: a stunned or sleeping target can't dodge, on either side.
   return {
     damage,
-    hitChance: marinaraHelpless(target) || effect.sureHit ? 100 : hitChance,
+    hitChance: marinaraHelpless(target) || effect.sureHit || target.cyaStance?.sure ? 100 : hitChance,
     critChance,
     multiplier,
     type: best.type,
@@ -3982,7 +4005,13 @@ function strikeOnce(
   }
   const targetHooks = hooksOf(target);
   // Elusive: a separate 50% dodge before the normal roll, so the first attack halves its hit chance.
-  if (targetHooks.evadeFirstHitEachRound && !target.evadedThisRound && !marinaraHelpless(target) && !effect.sureHit) {
+  if (
+    targetHooks.evadeFirstHitEachRound &&
+    !target.evadedThisRound &&
+    !marinaraHelpless(target) &&
+    !effect.sureHit &&
+    !target.cyaStance?.sure
+  ) {
     target.evadedThisRound = true;
     if (random() < 0.5) {
       ctx.events.push({ kind: "evade", actorId: actor.id, targetId: target.id, skillId });
