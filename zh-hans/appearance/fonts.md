@@ -13,7 +13,7 @@
 
 聊天组件另有单独的 **Font** 选项，位于 **Chat widget style**(聊天组件样式) 下。在那里开启 **Use widget font in chat**(在聊天中使用组件字体)，消息、输入框和聊天控件也会使用这款字体。见[聊天组件样式](appearance-settings.md#chat-widget-style)。
 
-选用默认字体时，预设编辑器里的提示词字段和角色的 Example dialogue(对话示例) 使用等宽字体。选用其他任何字体时，它们也会跟着用那款字体。其他提示词字段，例如智能体的提示词模板，始终使用等宽字体。
+在编辑器里，所有供你书写的字段都使用应用字体，例如预设的提示词和角色的 Example dialogue(对话示例)。只有代码字段使用等宽字体，例如 CSS、JSON 和正则表达式。
 
 <a id="open-fonts-folder"></a>
 

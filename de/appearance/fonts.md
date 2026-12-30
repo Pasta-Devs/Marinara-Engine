@@ -13,7 +13,7 @@ Deine Schriftwahl wird zwischen Geräten synchronisiert. Jeder Browser, der mit 
 
 Chat-Widgets haben unter **Chat widget style** (Chat-Widget-Stil) eine eigene Auswahl **Font**. Schaltest du dort **Use widget font in chat** (Widget-Schrift im Chat nutzen) ein, gilt sie auch für Nachrichten, Eingabefelder und Chat-Bedienelemente. Siehe [Chat-Widget-Stil](appearance-settings.md#chat-widget-style).
 
-Solange die Standardschriftart eingestellt ist, verwenden die Prompt-Felder im Preset-Editor und das Feld Example dialogue eines Charakters eine Monospace-Schriftart. Jede andere Schriftart gilt auch für sie. Andere Prompt-Felder, etwa die Prompt-Vorlage eines Agenten, bleiben bei Monospace.
+Die Editoren verwenden die Schriftart der App in jedem Feld, in das du schreibst, etwa in den Prompts eines Presets oder in Example dialogue eines Charakters. Nur Felder für Code wie CSS, JSON und reguläre Ausdrücke verwenden eine Monospace-Schriftart.
 
 <a id="open-fonts-folder"></a>
 

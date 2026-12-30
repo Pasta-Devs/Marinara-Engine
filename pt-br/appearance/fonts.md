@@ -13,7 +13,7 @@ A fonte escolhida é sincronizada entre os dispositivos. Todo navegador conectad
 
 Os widgets do chat têm uma opção **Font** própria em **Chat widget style** (estilo dos widgets do chat). Ative **Use widget font in chat** (usar a fonte do widget no chat) ali para usá-la também nas mensagens, nos campos de entrada e nos controles do chat. Veja [Estilo dos widgets do chat](appearance-settings.md#chat-widget-style).
 
-Enquanto a fonte padrão está selecionada, os campos de prompt do editor de presets e o Example dialogue de um personagem usam uma fonte monoespaçada. Qualquer outra fonte também vale para eles. Os outros campos de prompt, como o modelo de prompt de um agente, continuam monoespaçados.
+Os editores usam a fonte do aplicativo em todos os campos em que você escreve, como os prompts de um preset ou o Example dialogue de um personagem. Só os campos de código, como CSS, JSON e expressões regulares, usam uma fonte monoespaçada.
 
 <a id="open-fonts-folder"></a>
 

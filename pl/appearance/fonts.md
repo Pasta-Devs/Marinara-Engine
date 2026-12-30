@@ -13,7 +13,7 @@ Wybór czcionki synchronizuje się między urządzeniami. Przełącza się na ni
 
 Widgety czatu mają osobną opcję **Font** w sekcji **Chat widget style** (styl widgetów czatu). Włącz tam przełącznik **Use widget font in chat** (użycie czcionki widgetu w czacie), żeby ta czcionka była używana także w wiadomościach, polach wpisywania i kontrolkach czatu. Zobacz [Styl widgetów czatu](appearance-settings.md#chat-widget-style).
 
-Gdy wybrana jest czcionka domyślna, pola promptów w edytorze presetów i pole Example dialogue postaci używają czcionki o stałej szerokości znaków. Każda inna czcionka też się do nich stosuje. Pozostałe pola promptów, na przykład szablon promptu agenta, zostają przy czcionce o stałej szerokości znaków.
+Edytory używają czcionki aplikacji w każdym polu, w którym piszesz, na przykład w promptach presetu albo w polu Example dialogue postaci. Tylko pola na kod, takie jak CSS, JSON i wyrażenia regularne, używają czcionki o stałej szerokości znaków.
 
 <a id="open-fonts-folder"></a>
 
