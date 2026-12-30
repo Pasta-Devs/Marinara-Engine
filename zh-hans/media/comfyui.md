@@ -161,6 +161,8 @@ Marinara 会把参考图上传到 ComfyUI 的 input 文件夹，并把占位符�
 
 如果工作流必须有图像输入，就在 **Local image defaults** 里开启 **Upload a tiny placeholder when no reference image is provided**(没有参考图时上传一张极小的占位图)。这样一来，请求里没有真实参考图时，Marinara 会传一张极小的占位图过去。
 
+你也可以准备两个工作流，一个只用文字，另一个使用参考图。把它们分别保存为单独的图像模型，再打开只用文字的那个模型，在 **Connection for pictures with references**(带参考图时使用的连接) 下选择参考图工作流的模型。见[带参考图时改用另一个模型](image-providers.md#use-another-model-for-pictures-with-references)。
+
 ### 原始 base64 图像数据
 
 第一张原始 base64 图用 `%reference_image%`，带编号的输入用 `%reference_image_01%` 到 `%reference_image_04%`。这些值是不带 `data:image/...` 前缀的 base64 数据，只能配合直接接受这种格式的自定义节点使用。

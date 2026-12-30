@@ -2,6 +2,8 @@
 
 Die Bildgenerierung liefert Szenenillustrationen, Selfies, Szenenhintergründe sowie generierte Avatare, Porträts und Sprites. In dieser Anleitung erfährst du, wie du einen Bilddienst hinzufügst und was die einzelnen Dienste jeweils brauchen. Sobald ein Bildmodell funktioniert, kann jede Bildfunktion der App es nutzen.
 
+<a id="add-an-image-service"></a>
+
 ## Einen Bilddienst hinzufügen
 
 Ein API-Key ist ein geheimer Code, den dir ein Dienst gibt, damit Marinara dein Konto dort nutzen kann. Die Webadresse jedes Dienstes trägt Marinara selbst ein, du musst also nur selten eine eintippen.
@@ -261,6 +263,29 @@ Um diese Kosten zu begrenzen, stell in den NovelAI-Einstellungen der Verbindung 
 Bei V5 sagen Chatbilder (Illustrator, Selfies, Regenerate) NovelAI, wozu jede Referenz dient. Ein Avatar, Character sheet oder Verwandlungsbild zeigt, wer der Charakter ist. Es wird deshalb mit ausgeschaltetem **Prefer same outfit** (gleiches Outfit bevorzugen) gesendet, und die Kleidung im Prompt hat Vorrang. Ein Bild eines getragenen Outfits wird mit eingeschalteter Option gesendet, damit das Outfit erhalten bleibt. Ein in der Garderobe mit **Nur das Outfit** markiertes Bild geht als Outfit-Referenz an NovelAI, die die Kleidung übernimmt und nicht das Gesicht. Das funktioniert am besten, wenn der Prompt die Kleidung nennt, auch nur mit ein oder zwei Wörtern: Ohne Kleidung im Prompt kopiert NovelAI das Outfit weiterhin aus den Referenzen. Orts- und Lorebook-Bilder behalten ihre üblichen Einstellungen.
 
 **Charakterreferenzen ohne ihren Zeichenstil** sendet diese Bilder als NovelAIs Character-Referenz statt als Character & Style. Die Bilder vermitteln also, wer der Charakter ist und was er trägt, während die Stil-Tags deines Prompts den Kunststil bestimmen. Das betrifft auch die Avatar-Bilder, die gesendet werden, wenn du in der Garderobe eines Charakters ein Outfit generierst, und die Charaktere, die von Agentenpaketen wie Otome Hearth gezeichnet werden. Die Option ist standardmäßig aus und gilt nur für V5.
+
+<a id="use-another-model-for-pictures-with-references"></a>
+
+## Ein anderes Modell für Bilder mit Referenzen nutzen
+
+Manche Bildmodelle zeichnen gut, auch wenn sie nur Text bekommen. Andere übernehmen ein Gesicht oder ein Outfit aus Referenzbildern. Du kannst beide nutzen: Ein Modell zeichnet deine gewöhnlichen Bilder und gibt jedes Bild mit Referenzen an das andere weiter.
+
+Bevor du anfängst, füge beide Modelle hinzu. Siehe [Einen Bilddienst hinzufügen](#add-an-image-service).
+
+1. Öffne unter **Connections** das Bildmodell, das deine gewöhnlichen Bilder zeichnet.
+2. Wähl unter **Connection for pictures with references** (Verbindung für Bilder mit Referenzen) das andere Bildmodell aus.
+3. Klick auf **Save** (Speichern).
+
+Das andere Modell zeichnet jetzt jedes Bild, zu dem ein Referenzbild mitgeschickt wird: ein Avatar oder ein Charakterbogen, ein Outfit, ein Bild aus einem Lorebook-Eintrag, ein Bild eines Ortes oder ein vorhandenes Bild, das Professor Mari für dich ändern soll. Dabei gelten seine eigenen Einstellungen, seine **Image prompting instructions** (Anweisungen für Bild-Prompts) und sein Stilprofil. Ein für den Chat gewähltes Stilprofil hat weiterhin Vorrang. Die Gallery speichert den Namen des Modells, das das Bild gezeichnet hat. Ein Bild ohne Referenzbilder bleibt beim ersten Modell.
+
+Wenn es nicht funktioniert hat: Eine Zeile unter dem Feld weist dich darauf hin, wenn das andere Modell keine Referenzbilder annimmt. Dann zeichnet das erste Modell alle Bilder, genau wie bei der Auswahl **This connection** (Diese Verbindung) oder nachdem du das andere Modell gelöscht hast.
+
+In diesen Fällen gilt die Einstellung nicht:
+
+- **Regenerate image** bleibt bei dem Modell, das das Bild gezeichnet hat, oder nutzt das Modell, das du dort auswählst.
+- **Edit image** und **Inpaint image** nutzen das Modell, das du dort auswählst.
+- Manche heruntergeladenen Agenten fordern ihre Bilder direkt an, deshalb zeichnet das erste Modell sie alle.
+- Was beim anderen Modell selbst unter **Connection for pictures with references** eingestellt ist, wird ignoriert.
 
 <a id="queue-media-generation-requests"></a>
 

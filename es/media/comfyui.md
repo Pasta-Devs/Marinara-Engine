@@ -161,6 +161,8 @@ Marinara sube la referencia al directorio de entrada de ComfyUI y reemplaza el m
 
 Si el flujo de trabajo siempre requiere una entrada de imagen, activa **Upload a tiny placeholder when no reference image is provided** en **Local image defaults**. Marinara entonces proporciona una imagen de marcador de posición diminuta cuando la solicitud no tiene una referencia real.
 
+También puedes tener dos flujos de trabajo: uno solo para texto y otro con imágenes de referencia. Guarda cada uno como un modelo de imagen propio y luego, en el primero, elige el modelo del flujo de trabajo con referencias en **Connection for pictures with references** (Conexión para imágenes con referencias). Consulta [Usar otro modelo para imágenes con referencias](image-providers.md#use-another-model-for-pictures-with-references).
+
 ### Datos de imagen en base64 sin procesar
 
 Usa `%reference_image%` para la primera imagen en base64 sin procesar, o desde `%reference_image_01%` hasta `%reference_image_04%` para entradas numeradas. Estos valores contienen datos en base64 sin un prefijo `data:image/...` y solo funcionan con nodos personalizados que aceptan ese formato directamente.

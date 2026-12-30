@@ -161,6 +161,8 @@ Marinara wgrywa obraz referencyjny do folderu wejściowego ComfyUI i zastępuje 
 
 Jeśli workflow zawsze wymaga wejścia obrazu, włącz **Upload a tiny placeholder when no reference image is provided** w panelu **Local image defaults**. Marinara podeśle wtedy maleńki obrazek zastępczy, gdy w żądaniu nie ma prawdziwego obrazu referencyjnego.
 
+Możesz też mieć dwa workflow: jeden do samego tekstu, a drugi z obrazami referencyjnymi. Zapisz każdy jako osobny model obrazów, a potem w pierwszym z nich, w polu **Connection for pictures with references**, wybierz ten drugi. Zobacz [Inny model do obrazów z referencjami](image-providers.md#use-another-model-for-pictures-with-references).
+
 ### Surowe dane obrazu w base64
 
 Użyj `%reference_image%` dla pierwszego surowego obrazu w base64 albo symboli od `%reference_image_01%` do `%reference_image_04%` dla ponumerowanych wejść. Te wartości zawierają dane base64 bez przedrostka `data:image/...` i działają wyłącznie z własnymi węzłami, które przyjmują taki format bezpośrednio.

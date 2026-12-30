@@ -83,12 +83,14 @@ Ein Charakter oder eine Persona, bei denen unter dem [Charakterbogen](../charact
 
 **Reference pictures go to** legt fest, wer die Referenzbilder bekommt, Bögen eingeschlossen:
 
-- **Automatic** (Standard): das Bildmodell, wenn seine Verbindung Referenzbilder annimmt, sonst das promptschreibende Modell.
+- **Automatic** (Standard): das Bildmodell, wenn seine Verbindung Referenzbilder annimmt oder sie an eine andere weitergibt, die das tut, sonst das promptschreibende Modell.
 - **Image model**: nur das Bildmodell. Kann die Verbindung keine Referenzbilder annehmen, werden keine gesendet.
 - **Prompt writer**: nur das promptschreibende Modell des Illustrators. Es sieht sie sich an und beschreibt im Bild-Prompt, was es darauf sieht.
 - **Both**: das Bildmodell und das promptschreibende Modell.
 
 Nutze die Option mit dem promptschreibenden Modell für Bildverbindungen, die keine Referenzbilder annehmen können, etwa Pollinations oder NovelAI-Modelle vor V4.5. Dafür muss es Bilder lesen können. Lehnt es sie ab, wird seine Anfrage ohne Bilder erneut gesendet, und es bekommt bis zum Neustart des Servers keine mehr. Ist seine Verbindung als nicht bildlesend markiert, bekommt es keine. Bilder an das promptschreibende Modell zu senden kostet bei jedem Lauf Tokens. Es werden bis zu vier Bilder gesendet: die der in `[illustrate: characters="…"]` genannten Karten oder andernfalls die der aktiven Charaktere und der Persona des Chats, dann die Bilder ihrer getragenen [Garderobeneinträge](../characters/wardrobe.md#reference-pictures), dann die Bilder aktiver Lorebook-Einträge. In **What to carry over from the pictures** gibst du an, was das Modell übernehmen soll, etwa nur das Aussehen des Charakters und nicht den Kunststil. Ein Roleplay-Chat kann unter **Send avatar references** seine eigene Einstellung für **Reference pictures go to** festlegen.
+
+Du kannst auch ein Bildmodell behalten, das keine Referenzbilder annimmt, und die Bilder mit Referenzen von einem zweiten zeichnen lassen. Siehe [Ein anderes Modell für Bilder mit Referenzen nutzen](image-providers.md#use-another-model-for-pictures-with-references).
 
 In einem Roleplay-Chat gehen auch die Bilder unter **Reference images** (Referenzbilder) eines Lorebook-Eintrags an das Bildmodell, wenn der Eintrag für die Antwort aktiv ist. Nutze sie für ein Kostüm, einen Gegenstand oder einen Raum, zu dem das Bild passen soll. Du musst dafür nichts einschalten. Nur ein Bilddienst, der Referenzbilder annimmt, bekommt sie. Arli AI, SD Web UI und Draw Things bekommen keine, weil sie das Bild sonst ausgehend vom Bild des Eintrags zeichnen würden. Bei eingeschaltetem **Send avatar references** folgen sie wie die Avatare **Reference pictures go to**: **Prompt writer** sendet sie stattdessen an das promptschreibende Modell, nach den Bildern der Besetzung. Sie kommen nach dem **Location reference image** aus [World Maps](../agents/hierarchical-maps.md) und den Avataren, mit höchstens sechs Bildern insgesamt. Ein Eintrag, dessen **Position** auf **Outlet** steht, sendet seine Bilder nur, wenn sein Outlet verwendet wird, und nie über die Schaltfläche **Illustrate** (Illustrieren) der Gallery.
 

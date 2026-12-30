@@ -1,6 +1,6 @@
 {
   "language": "pt-br",
-  "sourceCommit": "6754afe710311ab4276d64ec2e589523841ce47f",
+  "sourceCommit": "cce5af1054611ece6d6d801caccb069baf7011d1",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -654,18 +654,18 @@
     },
     {
       "path": "media/comfyui.md",
-      "sha256": "7a895ad94a8af8f76b452ff62757ce00eb178a47736e0d475bc945ddd0e6dee0",
-      "bytes": 19343
+      "sha256": "3c4ec7c31ab3ba57ae85ca333db368b6a06ced29998e1858aeacf503d6668527",
+      "bytes": 19769
     },
     {
       "path": "media/illustrator-agent.md",
-      "sha256": "cfd044af00f49db0e64550531ab80863c32fa455b1af7b37e7a29417e91da4c4",
-      "bytes": 23529
+      "sha256": "42586137bb78ff78ac0dd70406c5848ccb33f2a426eb5dea2301e4aec0c92feb",
+      "bytes": 23841
     },
     {
       "path": "media/image-providers.md",
-      "sha256": "723a252a0cd536b0f8e53e6942fa770c048c3ad0dcbe866651b7dd3fe13ffbc6",
-      "bytes": 30022
+      "sha256": "d7fce76c1126c9244c435d2274c07792499abea5f7728e1a1d5a7ea83a25f621",
+      "bytes": 32073
     },
     {
       "path": "media/ltx-2-3-storyboards.md",
