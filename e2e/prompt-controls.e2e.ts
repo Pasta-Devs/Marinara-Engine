@@ -207,6 +207,15 @@ test("typed illustration prompts wait for review and send only the confirmed sub
     const answered = page.waitForResponse("**/api/generate/retry-agents");
     answerRun();
     await (await answered).finished();
+    // The answer has arrived, but the run may still be reading it: it lets go of the chat when it is done.
+    await expect
+      .poll(() =>
+        page.evaluate(async (chatId) => {
+          const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+          return useChatStore.getState().abortControllers.has(chatId);
+        }, chat.id),
+      )
+      .toBe(false);
     await showChat(chat.id);
     await expect(input).toHaveValue("/illustrate template=default cup of tea");
     await reviewGone();
