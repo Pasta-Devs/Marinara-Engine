@@ -7,7 +7,7 @@ import { isDeepStrictEqual } from "../platform/deep-equal.js";
 import {
   applyGameInventoryOps,
   gameInventoryOpsRequestSchema,
-  marinaraOtherSettingGearStacks,
+  marinaraOtherSettingGearOps,
   rulesetLiveStateSchema,
 } from "@marinara-engine/shared";
 import { commitGameInventoryChange, loadGameInventoryItemBook } from "../services/game/game-inventory.service.js";
@@ -130,10 +130,10 @@ export async function gameInventoryRoutes(app: FastifyInstance) {
       }
       // The Engine's own dice, for an item that may break as a fight spends its last charge.
       const acquired = new Set<string>();
-      const outcome = applyGameInventoryOps(stacks, ops, undefined, rules, rollDieSecurely, acquired);
-      // MRPG gear typed under another setting's name ("Hare Charm" in a sci-fi game) is stored by this
-      // game's name for it, so the party can equip it.
-      outcome.stacks = marinaraOtherSettingGearStacks(outcome.stacks, acquired, metadata);
+      // MRPG gear typed under another setting's name ("Hare Charm" in a sci-fi game) is added by this
+      // game's name for it, so the party can equip it and it stacks and counts with the copies held.
+      const named = marinaraOtherSettingGearOps(ops, metadata);
+      const outcome = applyGameInventoryOps(stacks, named, undefined, rules, rollDieSecurely, acquired);
       return { acquired, stacks: outcome.stacks, journal: outcome.journal, value: outcome.results };
     });
     if (!committed) return notFound(reply, "Chat not found");

@@ -299,11 +299,12 @@ export function marinaraStoryGearStacks<T extends { id: string; name: string; ni
   const next = stacks.map((stack) => {
     // Already an MRPG item (bought, looted, converted before and only given on): it stays as it is.
     if (!acquired.has(stack.id) || stack.item || marinaraItemIdByName(stack.name, place)) return stack;
-    // Another setting's name for an MRPG piece is that piece by this game's name, nothing to keep.
+    // Another setting's name for an MRPG piece is that piece by this game's name, at any tier. The name
+    // the Game Master used stays as the nickname, so a later tag can still find the stack by it.
     const renamed = marinaraOtherSettingGear(stack.name, place);
     if (renamed) {
       changed = true;
-      return { ...stack, name: renamed.name } as T;
+      return { ...stack, name: renamed.name, nickname: stack.nickname ?? stack.name } as T;
     }
     const told = (stack.nickname ?? stack.name).trim();
     const piece = marinaraStoryGearFor(told, tier, place) ?? marinaraStoryGearFor(stack.name, tier, place);
@@ -317,26 +318,27 @@ export function marinaraStoryGearStacks<T extends { id: string; name: string; ni
 }
 
 /**
- * Stacks added this change under another setting's name for an MRPG piece ("Hare Charm" in a sci-fi
- * game), renamed to this game's name for it so the party can equip them. Any other stack, and every stack
- * outside a game with MRPG gear, is left as it is.
+ * Inventory changes with each add of an MRPG piece under another setting's name ("Hare Charm" in a sci-fi
+ * game) made an add of this game's name for it, before the change runs: the piece stacks with any copy
+ * the bags hold and counts as it. Any other change, and every change outside a game with MRPG gear, is
+ * left as it is.
  */
-export function marinaraOtherSettingGearStacks<T extends { id: string; name: string; item?: string }>(
-  stacks: T[],
-  acquired: ReadonlySet<string>,
+export function marinaraOtherSettingGearOps<T extends { op: string }>(
+  ops: T[],
   metadata: Record<string, unknown> | null | undefined,
 ): T[] {
-  if (acquired.size === 0 || !marinaraGameUsesMrpgGear(metadata)) return stacks;
+  if (!marinaraGameUsesMrpgGear(metadata)) return ops;
   const place = marinaraGameItemPlace(metadata);
   let changed = false;
-  const next = stacks.map((stack) => {
-    if (!acquired.has(stack.id) || stack.item) return stack;
-    const renamed = marinaraOtherSettingGear(stack.name, place);
-    if (!renamed) return stack;
+  const next = ops.map((op) => {
+    const add = op as T & { name?: unknown; item?: unknown };
+    if (op.op !== "add" || add.item !== undefined || typeof add.name !== "string") return op;
+    const renamed = marinaraOtherSettingGear(add.name, place);
+    if (!renamed) return op;
     changed = true;
-    return { ...stack, name: renamed.name };
+    return { ...op, name: renamed.name };
   });
-  return changed ? next : stacks;
+  return changed ? next : ops;
 }
 
 export function marinaraGameWorldKit(metadata: Record<string, unknown> | null | undefined): WorldKit | null {

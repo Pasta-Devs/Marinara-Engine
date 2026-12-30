@@ -2769,6 +2769,17 @@ export function marinaraStoryGearFor(
   // pouch)") or make it jewellery ("Longsword (ring)"). They may still say what jewellery does
   // ("Leather Bracelet (Strength)").
   const bare = name.replace(/\([^()]*\)/g, " ");
+  // A catalog name with a note ("Bluesteel Broadsword (old)") is that item.
+  const exact = marinaraItemIdByName(bare.replace(/\s+/g, " "), place);
+  if (exact) {
+    const item = marinaraItem(exact)!;
+    if (item.kind !== "consumable")
+      return {
+        id: exact,
+        slot: item.kind === "armour" ? "armor" : item.kind,
+        name: marinaraItemName(exact, place),
+      };
+  }
   const words = wordsOf(bare);
   const noted = wordsOf(name);
   if (words.some((word) => STORY_NOT_GEAR_WORDS.includes(word))) return undefined;
