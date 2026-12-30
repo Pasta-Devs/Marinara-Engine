@@ -378,7 +378,7 @@ test.describe("a turn that goes wrong late", () => {
     }
   });
 
-  /** breakReply() ends the reply the way a lost connection does. The server goes on (#12184). */
+  /** breakReply() ends the reply the way a lost connection does, closeReply() without an error. The server goes on. */
   const loseReplies = (page: Page, beforeItBegins = false) =>
     page.addInitScript((beforeItBegins) => {
       const realFetch = window.fetch.bind(window);
@@ -391,10 +391,19 @@ test.describe("a turn that goes wrong late", () => {
         }
         const response = await realFetch(input, init);
         const reader = response.body!.getReader();
+        let closed = false;
         const body = new ReadableStream({
-          start: (controller) => Object.assign(window, { breakReply: () => controller.error(lost) }),
+          start: (controller) =>
+            Object.assign(window, {
+              breakReply: () => controller.error(lost),
+              closeReply: () => {
+                closed = true;
+                controller.close();
+              },
+            }),
           pull: async (controller) => {
             const { done, value } = await reader.read();
+            if (closed) return;
             if (done) controller.close();
             else controller.enqueue(value);
           },
@@ -404,8 +413,15 @@ test.describe("a turn that goes wrong late", () => {
     }, beforeItBegins);
   const breakReply = (page: Page) =>
     page.evaluate(() => (window as unknown as { breakReply: () => void }).breakReply());
+  const closeReply = (page: Page) =>
+    page.evaluate(() => (window as unknown as { closeReply: () => void }).closeReply());
 
-  for (const when of ["while you look at the page", "after the page gave up on her", "before it heard of her"]) {
+  for (const when of [
+    "while you look at the page",
+    "without an error",
+    "after the page gave up on her",
+    "before it heard of her",
+  ]) {
     test(`her answer comes in when the connection broke ${when}`, async ({ page, request }) => {
       test.setTimeout(150_000);
       const finish = deferred();
@@ -450,10 +466,11 @@ test.describe("a turn that goes wrong late", () => {
           await heard;
           await breakReply(page);
         } else {
-          const asked = page.waitForResponse((response) => response.url().includes(statusPath));
-          await breakReply(page);
-          await asked;
+          await (when === "without an error" ? closeReply(page) : breakReply(page));
+          // She still works, so the page waits with her and keeps what she said.
+          await page.waitForTimeout(2_500);
           await expect(pane.locator('.mari-work-timeline[data-active="true"]')).toBeVisible();
+          await expect(pane.getByText("The first check.")).toBeVisible();
         }
         finish.resolve();
         await expect(pane.getByText("Here is the whole report.")).toBeVisible({ timeout: 30_000 });
@@ -505,6 +522,53 @@ test.describe("a turn that goes wrong late", () => {
       second.resolve();
       await expect(summary).toBeVisible({ timeout: 30_000 });
       await expect(report).toHaveCount(1);
+      await expect(pane.getByRole("button", { name: "Retry", exact: true })).toHaveCount(0);
+      expect(prompts).toHaveLength(3);
+    } finally {
+      first.resolve();
+      second.resolve();
+      if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+      provider.close();
+    }
+  });
+
+  test("the connection breaks while she works on the message you queued", async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const first = deferred();
+    const second = deferred();
+    const { provider, prompts, url } = await startFixtureProvider([
+      { ...round("Here is the whole report."), waitUntil: first.promise },
+      round("The second check.", "mari db tables"),
+      { ...round("And here is the summary."), waitUntil: second.promise },
+    ]);
+    let connectionId = "";
+    try {
+      ({ connectionId } = await openMari(page, request, url));
+      await loseReplies(page);
+      await bootAndOpenMari(page);
+      const pane = mariPane(page);
+      const send = async (text: string) => {
+        await pane.locator("textarea:visible").fill(text);
+        await page.keyboard.press("Control+Enter");
+      };
+      await send("Run the checks");
+      await expect.poll(() => prompts.length).toBe(1);
+      const queued = page.waitForResponse((response) => response.url().includes("/workspace/pending"));
+      await send("Sum it up");
+      await queued;
+      first.resolve();
+      await expect.poll(() => prompts.length).toBe(3);
+      const step = pane.getByText("The second check.");
+      await expect(step).toBeVisible();
+      await breakReply(page);
+      // Her first answer is over. The one she writes now is not, so the page waits with her.
+      await page.waitForTimeout(2_500);
+      await expect(step).toBeVisible();
+      await expect(pane.locator('.mari-work-timeline[data-active="true"]')).toBeVisible();
+      second.resolve();
+      await expect(pane.getByText("And here is the summary.")).toBeVisible({ timeout: 30_000 });
+      await expect(pane.getByText("Here is the whole report.")).toHaveCount(1);
+      await expect(pane.locator(".mari-user-request")).toHaveCount(2);
       await expect(pane.getByRole("button", { name: "Retry", exact: true })).toHaveCount(0);
       expect(prompts).toHaveLength(3);
     } finally {

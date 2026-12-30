@@ -454,6 +454,26 @@ try {
         assert.equal(saved.lastMessageAt, (await chats.listMessages(chatId)).at(-1)!.createdAt);
       }
 
+      {
+        // The storage fails while she writes: nothing in the thread tells about it, so the page has to keep its Retry.
+        const chatId = await begin([{ say: "Half an answer", then: "drop" }]);
+        const { insert, update, transaction } = db;
+        const full = () => {
+          throw new Error("The disk is full");
+        };
+        await assert.rejects(
+          ask(chatId, "Clean up.", {
+            requestId: "unsaved",
+            onEvent: (event) => {
+              if (event.type === "token") Object.assign(db, { insert: full, update: full, transaction: full });
+            },
+          }).finally(() => Object.assign(db, { insert, update, transaction })),
+        );
+        const [question, ...more] = await rows(chatId);
+        assert.deepEqual([question!.extra.mariRunError, more.length], [null, 0], `${runtime}: nothing was saved`);
+        assert.equal(await isOver("unsaved"), undefined, `${runtime}: a failure that nobody can read is not over`);
+      }
+
       for (const mariPresetId of ["basic", undefined]) {
         const label = `${runtime}, ${mariPresetId ?? "no"} preset`;
         const cutOff = async (reply: Reply) => {

@@ -2932,6 +2932,7 @@ export function HomeProfessorMariChat({
     let runningAttachments = submittedAttachments;
     let runningReferences = submittedReferences;
     const requestId = generateClientId();
+    let runningRequestId = requestId;
     // Counted from now: a message you queue while this send starts up still goes when she finishes. The server holds
     // the rest, including one this tab never saw, so it needs no copy of the list here.
     queuedSinceSendRef.current = [];
@@ -3010,6 +3011,7 @@ export function HomeProfessorMariChat({
           queuedSinceSendIds: queuedSinceSendRef.current,
           // She finished and took the next one on the same reply: her answer comes in, your next message follows.
           onQueueNext: async (next) => {
+            runningRequestId = next.id;
             runningReplacement = undefined;
             presavedAfterRef.current = null;
             savedUserMessageId = next.userMessageId;
@@ -3095,7 +3097,7 @@ export function HomeProfessorMariChat({
           acceptedMessageId,
           savedUserMessageId,
           localMessageId,
-          lostRequestId: requestId,
+          lostRequestId: runningRequestId,
         },
         runChatId ?? undefined,
       )?.then((loaded) => {

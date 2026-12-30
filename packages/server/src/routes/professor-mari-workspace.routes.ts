@@ -449,8 +449,8 @@ export async function professorMariWorkspaceRoutes(app: FastifyInstance) {
             saved = true;
             announce(id);
           };
-          // The page named its own message. The queued ones that follow it on this reply have no name.
-          return await runPrompt(message, undefined, onSaved, advancing ? undefined : body.requestId);
+          // The page named its own message. A queued one that follows it on this reply goes by the id in `queue_next`.
+          return await runPrompt(message, undefined, onSaved, advancing ? message.id : body.requestId);
         } catch (err) {
           if (!saved) {
             announce();

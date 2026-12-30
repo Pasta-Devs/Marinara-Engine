@@ -4213,9 +4213,9 @@ export class ProfessorMariWorkspaceService {
   }): Promise<MariPromptOutcome> {
     const request = requestId ? { id: requestId, over: false } : null;
     if (request) this.requests = [...this.requests.slice(-19), request];
-    let accepted = false;
+    let kept = false;
     const onUserMessageSaved = (id: string) => {
-      accepted = true;
+      kept = true;
       args.onUserMessageSaved?.(id);
     };
     const stopCalls = this.stopCalls;
@@ -4224,11 +4224,11 @@ export class ProfessorMariWorkspaceService {
     this.lastAdmission = new Promise((resolve) => (admitted = resolve));
     try {
       await before;
-      return await this.runPrompt({ ...args, onUserMessageSaved }, stopCalls, admitted);
+      return await this.runPrompt({ ...args, onUserMessageSaved }, stopCalls, admitted, () => (kept = false));
     } finally {
       admitted();
-      // A message that was refused is not in the thread, so the page must not take it for answered.
-      if (!accepted) this.requests = this.requests.filter((entry) => entry !== request);
+      // Nothing in the thread tells how a refused message or an unsaved failure ended, so the page keeps its own Retry.
+      if (!kept) this.requests = this.requests.filter((entry) => entry !== request);
       else if (request) request.over = true;
     }
   }
@@ -4258,6 +4258,8 @@ export class ProfessorMariWorkspaceService {
     stopCalls: number,
     /** Lets the next message in: this one's run can be stopped and waited for now. */
     admitted: () => void,
+    /** Neither her reply nor the failure could be saved. */
+    nothingSaved: () => void,
   ): Promise<MariPromptOutcome> {
     if (!this.enabled) throw new Error("Professor Mari workspace mode is disabled.");
     const chatStorage = createChatsStorage(this.app.db);
@@ -5769,7 +5771,10 @@ export class ProfessorMariWorkspaceService {
               }
               return { mariRunError: runError };
             })
-            .catch((saveErr) => logger.error(saveErr, "[Professor Mari] Failed to save the run error"));
+            .catch((saveErr) => {
+              logger.error(saveErr, "[Professor Mari] Failed to save the run error");
+              nothingSaved();
+            });
         }
         throw err;
       }

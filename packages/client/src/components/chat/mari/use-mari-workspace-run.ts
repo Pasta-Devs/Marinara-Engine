@@ -190,6 +190,8 @@ export function useMariWorkspaceRun({
       let sawDone = false;
       // The server's first event says that it has the request. Without one, a broken connection is a failure at once.
       let started = false;
+      // The message she answers now: yours, then each queued one that follows on the same stream.
+      let openRequestId = requestId;
       // The tool call whose field glows; only its own end clears the glow.
       let workingToolId: string | null = null;
       // Her reasoning reaches the page ten times a second, and always before what follows it.
@@ -415,6 +417,7 @@ export function useMariWorkspaceRun({
                 });
               }
             } else if (typeof data?.id === "string" && typeof data.text === "string") {
+              openRequestId = data.id;
               await queue?.onQueueNext?.({
                 id: data.id,
                 text: data.text,
@@ -458,7 +461,7 @@ export function useMariWorkspaceRun({
             (await waitForWorkspaceRunToSettle(
               effectiveConnectionId,
               controller.signal,
-              requestId,
+              openRequestId,
               pageWasHiddenDuringStream,
             )) || received;
         }
@@ -473,7 +476,12 @@ export function useMariWorkspaceRun({
         // continues and persists server-side. Wait for it to actually settle
         // before reporting success, so handleSubmit reloads the finished
         // reply and approvals rather than a half-written state.
-        const settled = await waitForWorkspaceRunToSettle(effectiveConnectionId, controller.signal, requestId, passive);
+        const settled = await waitForWorkspaceRunToSettle(
+          effectiveConnectionId,
+          controller.signal,
+          openRequestId,
+          passive,
+        );
         if (!passive) controller.signal.throwIfAborted();
         if (!passive && !settled) throw error;
         received = true;

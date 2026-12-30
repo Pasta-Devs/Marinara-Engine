@@ -1308,7 +1308,8 @@ export type MariWorkspacePromptEvent =
     }
   | { type: "suggestions"; data: MariSuggestionChip[] }
   | { type: "todos"; data: MariTodoItem[] }
-  // A drained request either reached the thread or went back to the queue. Retry needs the ID of the owner.
+  // A drained request either reached the thread or went back to the queue. Retry needs the ID of the owner. `id` also
+  // names the request in `MariWorkspaceStatus.requests`.
   | { type: "queue_next"; data: { id: string; text: string; userMessageId?: string } }
   // Send now reached her: her reply so far and your message(s) are saved, and the same run carries on with a new reply.
   | { type: "checkpoint"; data: { ids: string[]; userMessageId: string; text: string } }
