@@ -14,6 +14,7 @@ import {
   gt,
   gte,
   lt,
+  lte,
   or,
   inArray,
   isNull,
@@ -2939,7 +2940,16 @@ export function createChatsStorage(db: DB) {
         extra: JSON.stringify(extra),
         createdAt: timestamp,
       });
-      await db.update(chats).set({ lastMessageAt: timestamp, updatedAt: timestamp }).where(eq(chats.id, input.chatId));
+      await db
+        .update(chats)
+        .set({ lastMessageAt: timestamp, updatedAt: timestamp })
+        .where(
+          and(
+            eq(chats.id, input.chatId),
+            // A message placed above a newer one (an answer saved late, #12184) is not the chat's latest activity.
+            explicitTimestamp ? or(isNull(chats.lastMessageAt), lte(chats.lastMessageAt, timestamp)) : undefined,
+          ),
+        );
       // Writing in the chat lets Character Exchanges that hit their cap go on (#10835). Every live user message
       // comes through here, whichever route sent it.
       // The count is read inside the metadata queue: an opener saved just before this message must not survive the

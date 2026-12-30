@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createServer, type ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
+import type { ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ChatCompletionResult, ChatOptions } from "../../../packages/server/src/services/llm/base-provider.js";
+import { startFakeProvider } from "../fixtures/fake-provider.js";
 
 const storageDir = mkdtempSync(join(tmpdir(), "marinara-mari-error-recovery-"));
 const workspaceDir = mkdtempSync(join(tmpdir(), "marinara-mari-error-recovery-workspace-"));
@@ -18,7 +18,7 @@ try {
   const { createAppSettingsStorage } =
     await import("../../../packages/server/src/services/storage/app-settings.storage.js");
   await createAppSettingsStorage(db).set("mari-runtime", "classic");
-  const { ProfessorMariWorkspaceService } =
+  const { cutOffWords, ProfessorMariWorkspaceService } =
     await import("../../../packages/server/src/services/professor-mari/workspace-agent.service.js");
   const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
   const chats = createChatsStorage(db);
@@ -126,7 +126,7 @@ try {
   const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
   const { getMariDbService } = await import("../../../packages/server/src/services/mari-db/mari-db.service.js");
   const books = createLorebooksStorage(db);
-  writeFileSync(join(workspaceDir, "hello.txt"), "hi\n");
+  writeFileSync(join(workspaceDir, "hello.txt"), "hi\n", "utf8");
 
   type Call = { name: string; args: Record<string, unknown> };
   type Reply = { say: string; call?: Call; then?: "drop" | "hang" };
@@ -158,18 +158,49 @@ try {
     send({}, runtime === "pi" && call ? "tool_calls" : "stop");
     res.end("data: [DONE]\n\n");
   };
-  const server = createServer((req, res) => {
-    let body = "";
-    req.on("data", (chunk) => (body += chunk));
-    req.on("end", () => {
-      requests.push(body);
-      const reply = script.shift();
-      if (reply) stream(res, reply);
-      else res.writeHead(500).end("The script is over");
-    });
+  const provider = await startFakeProvider((_request, response, body) => {
+    requests.push(body);
+    const reply = script.shift();
+    if (reply) stream(response, reply);
+    else response.writeHead(500).end("The script is over");
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`;
+  const baseUrl = `${provider.origin}/v1`;
+
+  // A command written as plain JSON goes, whole or not, in a fence or not. The words before it and an example stay.
+  const command = '{"name":"app_data","arguments":{"action":"lorebook.list"}}';
+  for (const piece of [
+    command,
+    command.slice(0, 40),
+    '{"name":"ap',
+    "{",
+    `[${command}, {"name":"bash"`,
+    "```json\n" + command + "\n```",
+    "```json\n" + command.slice(0, 25),
+    "```\n[\n  {",
+    '{"say":"Half a fra',
+    '{"commands":[{"name":"bash","arguments":{"command":"ls"}}],"st',
+    `{"tool_calls":[${command}`,
+  ]) {
+    assert.equal(cutOffWords(`Checking now.\n\n${piece}`), "Checking now.", piece);
+    assert.equal(cutOffWords(piece), "", piece);
+  }
+  const block = '```json\n{"name":"Alice","tags":["calm"]}\n```';
+  assert.equal(
+    cutOffWords(`Like this:\n${block}\n${command}`),
+    `Like this:\n${block}`,
+    "a finished block stays closed",
+  );
+  for (const example of [
+    block,
+    '```json\n{"name":"Alice","entries":[{"name":"Rose","keys":["ro',
+    '```json\n{"command":"npm start","message":"Hel',
+    "```js\nfunction greet(name) {\n  return { message: `Hi ${name}` };\n}\n",
+    "```css\n.card { color: red; }\n.card:hover { col",
+    "Put {{user}} where the name goes",
+  ]) {
+    assert.equal(cutOffWords(`Like this:\n${example}`), `Like this:\n${example}`.trim());
+    assert.equal(cutOffWords(example), example.trim());
+  }
 
   try {
     for (runtime of ["classic", "pi"] as const) {
@@ -325,15 +356,36 @@ try {
       };
 
       {
-        // Stop reaches a message that still waits for the run before it.
+        // Stop reaches the messages that still wait for the run before them.
         const { chatId, first, stopped, release } = await changeThenDeaf();
-        const second = ask(chatId, "And now?");
+        const waiting = [ask(chatId, "And now?"), ask(chatId, "And then?")];
         await stopped;
         await mari.abort();
         release();
-        assert.deepEqual(await Promise.all([first, second]), ["stopped", "stopped"]);
-        await keepsTheChange(chatId, `${runtime}: Stop while the next message waits`);
-        assert.equal((await words(chatId)).length, 3, `${runtime}: the stopped message got no answer`);
+        assert.deepEqual(await Promise.all([first, ...waiting]), ["stopped", "stopped", "stopped"]);
+        await keepsTheChange(chatId, `${runtime}: Stop while the next messages wait`);
+        assert.equal((await words(chatId)).length, 4, `${runtime}: the stopped messages got no answer`);
+      }
+
+      {
+        // Two messages sent while the first run still saves: each one waits for the run right before it. One that is
+        // refused on the way does not hold the next.
+        const { chatId, first, release } = await changeThenDeaf();
+        script = [{ say: "Yes." }, { say: "Yes." }];
+        const busy: boolean[] = [];
+        const onUserMessageSaved = () => busy.push(mari.isRunActive());
+        const second = ask(chatId, "Did you do it?", { onUserMessageSaved });
+        const refused = assert.rejects(ask(chatId, "Gone.", { existingUserMessageId: "gone" }), /was not found/u);
+        const third = ask(chatId, "And the other one?", { onUserMessageSaved });
+        release();
+        await Promise.all([first, second, refused, third]);
+        assert.deepEqual(busy, [false, false], `${runtime}: no message comes in above a run that still has to save`);
+        await keepsTheChange(chatId, `${runtime}: two messages at once`);
+        assert.deepEqual((await words(chatId)).slice(2), [
+          "user: Did you do it?",
+          "user: And the other one?",
+          "assistant: Yes.",
+        ]);
       }
 
       {
@@ -347,6 +399,11 @@ try {
         await first;
         await keepsTheChange(chatId, `${runtime}: a run that ends after the wait`);
         assert.equal((await words(chatId)).at(-1), "assistant: What would you like next?");
+        assert.equal(
+          (await chats.getById(chatId))!.lastMessageAt,
+          (await chats.listMessages(chatId)).at(-1)!.createdAt,
+          `${runtime}: the chat keeps the time of its newest message`,
+        );
       }
 
       for (const mariPresetId of ["basic", undefined]) {
@@ -382,6 +439,8 @@ try {
           const content = (await cutOff({ say })).saved.content;
           assert.ok(!/[<{]/u.test(content), `${label}: raw markup is never saved as words (${content})`);
         }
+        const fenced = 'Checking now.\n```json\n{"name":"bash","arguments":{"command":"mari lorebooks list"';
+        assert.equal((await cutOff({ say: fenced })).saved.content, "Checking now.", `${label}: nor is a command`);
       }
 
       {
@@ -428,8 +487,7 @@ try {
       }
     }
   } finally {
-    server.closeAllConnections();
-    await new Promise((resolve) => server.close(resolve));
+    await provider.close();
   }
 
   console.log("Professor Mari error recovery regression passed.");

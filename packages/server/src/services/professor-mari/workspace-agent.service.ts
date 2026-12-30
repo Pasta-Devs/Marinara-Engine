@@ -1839,13 +1839,13 @@ function hasActionPayload(payload: Record<string, unknown>): boolean {
   );
 }
 
-function findJsonPayloadMatch(content: string): JsonPayloadMatch | null {
+function findJsonPayloadMatch(content: string, isAction = hasActionPayload): JsonPayloadMatch | null {
   const fencedRe = /```(?:json)?\s*([\s\S]*?)```/gi;
   for (const match of content.matchAll(fencedRe)) {
     const rawJson = match[1]?.trim();
     if (!rawJson) continue;
     const payload = tryParseJsonRecord(rawJson);
-    if (!payload || !hasActionPayload(payload)) continue;
+    if (!payload || !isAction(payload)) continue;
     const start = match.index ?? 0;
     return { payload, raw: match[0], start, end: start + match[0].length };
   }
@@ -1874,7 +1874,7 @@ function findJsonPayloadMatch(content: string): JsonPayloadMatch | null {
         if (depth !== 0) continue;
         const raw = content.slice(start, index + 1);
         const payload = tryParseJsonRecord(raw);
-        if (payload && hasActionPayload(payload)) return { payload, raw, start, end: index + 1 };
+        if (payload && isAction(payload)) return { payload, raw, start, end: index + 1 };
         closedWithoutAction = true;
         break;
       }
@@ -1882,7 +1882,7 @@ function findJsonPayloadMatch(content: string): JsonPayloadMatch | null {
     if (closedWithoutAction) continue;
     const incompleteRaw = content.slice(start).trim();
     const incompletePayload = tryParseJsonRecord(incompleteRaw);
-    if (incompletePayload && hasActionPayload(incompletePayload)) {
+    if (incompletePayload && isAction(incompletePayload)) {
       return { payload: incompletePayload, raw: incompleteRaw, start, end: content.length };
     }
   }
@@ -2050,10 +2050,36 @@ export function draftVisibleText(raw: string, ended = false): string {
   return scrubInternalNames(raw.slice(0, end));
 }
 
+/** An action frame or a command she can run. Any other JSON (a card she writes out for the user) is part of her words. */
+const isCommandPayload = (payload: Record<string, unknown>) =>
+  typeof payload.say === "string" ||
+  Array.isArray(payload.ask) ||
+  parseJsonCommandCallsFromPayload(payload).calls.length > 0;
+
+/** How such a frame or command begins, for one that broke off before it could be read. */
+const COMMAND_STARTS = ['{"say":"', '{"commands":[{', ...WORKSPACE_TOOLS.map((tool) => `{"name":"${tool}"`)];
+
+/** The text before the first command written as plain JSON, without the bracket or code fence that opened it. */
+function textBeforeJsonCommand(text: string): string {
+  for (;;) {
+    const last = text.lastIndexOf("{");
+    const begun = last < 0 ? "" : text.slice(last).replace(/\s/g, "");
+    const at =
+      findJsonPayloadMatch(text, isCommandPayload)?.start ??
+      (begun && COMMAND_STARTS.some((start) => start.startsWith(begun)) ? last : -1);
+    if (at < 0) return text;
+    text = text.slice(0, at).trimEnd();
+    if (text.endsWith("[")) text = text.slice(0, -1).trimEnd();
+    // An odd number of fences: the last one opened the block that the command was in.
+    const fence = text.lastIndexOf("```");
+    if (text.split("```").length % 2 === 0 && /^```\w*$/.test(text.slice(fence))) text = text.slice(0, fence);
+  }
+}
+
 /** What a model call wrote for the user before it broke off. Raw JSON and a tool call that was starting are not words. */
 export function cutOffWords(raw: string, userText?: string): string {
-  if (/^\s*(?:```\w*\s*)?(?:\{|\[\s*[[{"])/.test(raw)) return "";
-  return mariSpeech(draftVisibleText(raw, true), userText).trim();
+  if (/^\s*(?:\{|\[\s*[[{"])/.test(raw)) return "";
+  return mariSpeech(draftVisibleText(textBeforeJsonCommand(raw), true), userText).trim();
 }
 
 /** Draft events carry the full visible text so far (a replace, not a delta); `end` closes the round's draft. */
@@ -3710,6 +3736,8 @@ export class ProfessorMariWorkspaceService {
   /** A step that does not react to Stop holds the next message no longer than this. */
   private stopWaitMs = 15_000;
   private stopCalls = 0;
+  /** Settles once the message sent last has started its own run (or failed before that). */
+  private lastAdmission: Promise<void> = Promise.resolve();
   private readonly quickEditProposals = new Map<string, ProfessorMariQuickEditProposal>();
 
   private readonly commands: WorkspaceCommands;
@@ -4167,26 +4195,46 @@ export class ProfessorMariWorkspaceService {
     );
   }
 
-  async prompt(args: {
-    chatId: string;
-    text: string;
-    connectionId?: string | null;
-    debugMode?: boolean;
-    attachments?: ProfessorMariPromptAttachment[];
-    /** What the user linked with `@` in the composer; resolved once, beside this message. */
-    references?: MariComposerReference[];
-    existingUserMessageId?: string;
-    replacement?: MariReplyReplacement;
-    retrySavedMessage?: boolean;
-    /** Accept only: her message whose card the user accepted. */
-    acceptedMessageId?: string;
-    context?: ProfessorMariAskContext;
-    /** The selected appearance and reply voice, captured when this request was sent. */
-    mariPresetId?: string;
-    /** Fires once the user's message is in the thread: a failure before this means it was never saved. */
-    onUserMessageSaved?: (id: string) => void;
-    onEvent: PromptEventSink;
-  }): Promise<MariPromptOutcome> {
+  /** One message at a time waits for the run before it and starts its own, so the next one finds that run (#12184). */
+  async prompt(args: Parameters<ProfessorMariWorkspaceService["runPrompt"]>[0]): Promise<MariPromptOutcome> {
+    const stopCalls = this.stopCalls;
+    const before = this.lastAdmission;
+    let admitted = () => {};
+    this.lastAdmission = new Promise((resolve) => (admitted = resolve));
+    try {
+      await before;
+      return await this.runPrompt(args, stopCalls, admitted);
+    } finally {
+      admitted();
+    }
+  }
+
+  private async runPrompt(
+    args: {
+      chatId: string;
+      text: string;
+      connectionId?: string | null;
+      debugMode?: boolean;
+      attachments?: ProfessorMariPromptAttachment[];
+      /** What the user linked with `@` in the composer; resolved once, beside this message. */
+      references?: MariComposerReference[];
+      existingUserMessageId?: string;
+      replacement?: MariReplyReplacement;
+      retrySavedMessage?: boolean;
+      /** Accept only: her message whose card the user accepted. */
+      acceptedMessageId?: string;
+      context?: ProfessorMariAskContext;
+      /** The selected appearance and reply voice, captured when this request was sent. */
+      mariPresetId?: string;
+      /** Fires once the user's message is in the thread: a failure before this means it was never saved. */
+      onUserMessageSaved?: (id: string) => void;
+      onEvent: PromptEventSink;
+    },
+    /** `this.stopCalls` when the message came in. */
+    stopCalls: number,
+    /** Lets the next message in: this one's run can be stopped and waited for now. */
+    admitted: () => void,
+  ): Promise<MariPromptOutcome> {
     if (!this.enabled) throw new Error("Professor Mari workspace mode is disabled.");
     const chatStorage = createChatsStorage(this.app.db);
     const connection = await this.resolveConnection(args.connectionId);
@@ -4228,7 +4276,6 @@ export class ProfessorMariWorkspaceService {
     let existing = args.existingUserMessageId ? await readExistingTurn(args.existingUserMessageId) : null;
     // Regenerate and Edit and resend take the place of an answer still being written, so that run has nothing to keep.
     const replacesRun = () => !!replacement && this.unsavedRun?.userMessageId === args.existingUserMessageId;
-    const stopCalls = this.stopCalls;
     const waited = !replacesRun() && (await this.finishEarlierRun(args.existingUserMessageId));
     // The run that just ended can have saved a reply to this very message.
     if (waited && existing) existing = await readExistingTurn(existing.message.id);
@@ -4299,8 +4346,9 @@ export class ProfessorMariWorkspaceService {
     this.abortController?.abort();
     this.unsavedRun = run;
     this.abortController = controller;
-    // Stop was pressed while this message waited for the run before it.
-    if (waited && this.stopCalls !== stopCalls) controller.abort();
+    // Stop was pressed while this message waited for its turn or for the run before it.
+    if (this.stopCalls !== stopCalls) controller.abort();
+    admitted();
     this.active = true;
     this.lastError = null;
     this.latestRun = {
