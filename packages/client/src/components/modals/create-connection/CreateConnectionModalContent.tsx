@@ -82,6 +82,7 @@ import {
 } from "./shared";
 import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
+import { Input } from "../../ui/Input";
 import { FINE_POINTER_QUERY, matchesMediaQuery } from "../../../hooks/use-match-media";
 
 export interface CreateConnectionModalProps {
@@ -1079,12 +1080,12 @@ export function CreateConnectionModalContent({
               {heading}
             </h3>
             {nameInHeader && (
-              <input
+              <Input
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder={heading}
                 aria-label={t("connections.add.name")}
-                className="h-9 min-w-0 flex-1 rounded-lg border border-dashed border-[var(--border)] bg-transparent px-2 text-sm font-semibold outline-none focus:border-solid focus:border-[var(--primary)]"
+                className="min-w-0 flex-1 font-semibold"
               />
             )}
           </div>

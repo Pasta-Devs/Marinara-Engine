@@ -13,10 +13,10 @@ import { getPrivilegedActionErrorMessage } from "../../../lib/api-client";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { copyToClipboard } from "../../../lib/utils";
 import { HelpTooltip } from "../../ui/HelpTooltip";
+import { Input } from "../../ui/Input";
 import { Spinner } from "../../ui/Spinner";
 import {
   SETTINGS_BUTTON_CLASS,
-  SETTINGS_FIELD_INPUT_CLASS,
   SETTINGS_FIELD_LABEL_CLASS,
   SETTINGS_HINT_CLASS,
   ToggleSetting,
@@ -133,7 +133,8 @@ export function PushNotificationSettings() {
               <label htmlFor="push-notifications-server">{t("settings.notifications.push.server.label")}</label>
               <HelpTooltip text={t("settings.notifications.push.server.hint")} />
             </span>
-            <input
+            <Input
+              compact
               id="push-notifications-server"
               type="url"
               inputMode="url"
@@ -145,7 +146,7 @@ export function PushNotificationSettings() {
               }}
               spellCheck={false}
               autoComplete="off"
-              className={SETTINGS_FIELD_INPUT_CLASS}
+              className="w-full min-w-0"
             />
           </div>
           <div className={SETTINGS_FIELD_LABEL_CLASS}>
@@ -177,7 +178,8 @@ export function PushNotificationSettings() {
               <label htmlFor="push-notifications-clickUrl">{t("settings.notifications.push.clickUrl.label")}</label>
               <HelpTooltip text={t("settings.notifications.push.clickUrl.hint")} />
             </span>
-            <input
+            <Input
+              compact
               id="push-notifications-clickUrl"
               type="url"
               inputMode="url"
@@ -189,7 +191,7 @@ export function PushNotificationSettings() {
               }}
               spellCheck={false}
               autoComplete="off"
-              className={SETTINGS_FIELD_INPUT_CLASS}
+              className="w-full min-w-0"
             />
           </div>
           <div className="flex flex-col">

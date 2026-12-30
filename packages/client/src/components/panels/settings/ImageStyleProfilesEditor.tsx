@@ -14,6 +14,7 @@ import {
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { cn } from "../../../lib/utils";
 import { HelpTooltip } from "../../ui/HelpTooltip";
+import { Input, Textarea } from "../../ui/Input";
 import { SearchInput } from "../../ui/SearchInput";
 import { Select } from "../../ui/Select";
 import { Tabs } from "../../ui/Tabs";
@@ -35,9 +36,6 @@ const IMAGE_PROMPT_MODE_OPTIONS: Array<{ value: ImagePromptMode; labelKey: strin
 ];
 
 const LABEL_CLASS = "mb-1 block text-[0.6875rem] font-medium text-[var(--muted-foreground)]";
-const FIELD_CLASS = "h-9 w-full rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2.5 text-xs";
-const TEXTAREA_CLASS =
-  "w-full resize-y rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-2 text-xs leading-relaxed";
 
 type EditorPart = "general" | "perImage" | "preview";
 type TagSide = "positive" | "negative";
@@ -86,13 +84,14 @@ function TagPairField({
         />
       </div>
       <div role="tabpanel" id={`${idPrefix}-panel-${side}`} aria-labelledby={`${idPrefix}-tab-${side}`}>
-        <textarea
+        <Textarea
+          compact
           // A new element per side, so undo can't put one side's text into the other.
           key={side}
           aria-label={localizeUi("ui.panels.imagestyleprofileseditor.tagSideLabel", { label, side: sideLabels[side] })}
           value={tags[side]}
           onChange={(event) => onChange(side, event.target.value)}
-          className={cn(TEXTAREA_CLASS, "min-h-28")}
+          className="min-h-28 w-full resize-y"
         />
       </div>
     </div>
@@ -265,7 +264,7 @@ export function ImageStyleProfilesEditor({
             }))}
             onChange={setSelectedId}
             label={localizeUi("ui.panels.imagestyleprofileseditor.profile")}
-            className={FIELD_CLASS}
+            className="mari-chrome-field mari-chrome-field--compact w-full"
           />
         </div>
 
@@ -364,10 +363,11 @@ export function ImageStyleProfilesEditor({
                 <div className="grid gap-3 @md:grid-cols-2">
                   <label className="min-w-0">
                     <span className={LABEL_CLASS}>{localizeUi("ui.panels.imagestyleprofileseditor.name")}</span>
-                    <input
+                    <Input
+                      compact
                       value={selected.name}
                       onChange={(event) => updateSelected({ name: event.target.value })}
-                      className={FIELD_CLASS}
+                      className="w-full pointer-coarse:min-h-10"
                     />
                   </label>
                   <div className="min-w-0">
@@ -386,16 +386,17 @@ export function ImageStyleProfilesEditor({
                       ]}
                       onChange={(promptMode) => updateSelected({ promptMode })}
                       label={localizeUi("ui.panels.imagestyleprofileseditor.promptGrammar")}
-                      className={FIELD_CLASS}
+                      className="mari-chrome-field mari-chrome-field--compact w-full pointer-coarse:min-h-10"
                     />
                   </div>
                 </div>
                 <label className="block">
                   <span className={LABEL_CLASS}>{localizeUi("ui.panels.imagestyleprofileseditor.styleText")}</span>
-                  <textarea
+                  <Textarea
+                    compact
                     value={selected.styleText}
                     onChange={(event) => updateSelected({ styleText: event.target.value })}
-                    className={cn(TEXTAREA_CLASS, "min-h-20")}
+                    className="min-h-20 w-full resize-y"
                   />
                 </label>
                 <TagPairField
@@ -414,10 +415,11 @@ export function ImageStyleProfilesEditor({
                 {IMAGE_STYLE_SUBJECT_KINDS.map(({ kind, labelKey }) => (
                   <label key={kind} className="block min-w-0">
                     <span className={LABEL_CLASS}>{localizeUi(labelKey)}</span>
-                    <textarea
+                    <Textarea
+                      compact
                       value={selected.subjectTags[kind] ?? ""}
                       onChange={(event) => updateSubjectTags(kind, event.target.value)}
-                      className={cn(TEXTAREA_CLASS, "min-h-20")}
+                      className="min-h-20 w-full resize-y"
                     />
                   </label>
                 ))}
@@ -437,15 +439,16 @@ export function ImageStyleProfilesEditor({
                       }))}
                       onChange={setPreviewKind}
                       label={localizeUi("ui.panels.imagestyleprofileseditor.imageKind")}
-                      className={FIELD_CLASS}
+                      className="mari-chrome-field mari-chrome-field--compact w-full"
                     />
                   </div>
                   <label className="block">
                     <span className={LABEL_CLASS}>{localizeUi("ui.panels.imagestyleprofileseditor.sampleInput")}</span>
-                    <textarea
+                    <Textarea
+                      compact
                       value={previewPrompt}
                       onChange={(event) => setPreviewPrompt(event.target.value)}
-                      className={cn(TEXTAREA_CLASS, "min-h-32 font-mono")}
+                      className="min-h-32 w-full resize-y"
                       spellCheck={false}
                     />
                   </label>
@@ -460,10 +463,11 @@ export function ImageStyleProfilesEditor({
                     <span className={LABEL_CLASS}>
                       {localizeUi("ui.panels.imagestyleprofileseditor.finalPositivePrompt")}
                     </span>
-                    <textarea
+                    <Textarea
+                      compact
                       value={preview.prompt}
                       readOnly
-                      className={cn(TEXTAREA_CLASS, "min-h-32 font-mono")}
+                      className="min-h-32 w-full resize-y"
                       spellCheck={false}
                     />
                   </label>
@@ -471,10 +475,11 @@ export function ImageStyleProfilesEditor({
                     <span className={LABEL_CLASS}>
                       {localizeUi("ui.panels.imagestyleprofileseditor.finalNegativePrompt")}
                     </span>
-                    <textarea
+                    <Textarea
+                      compact
                       value={preview.negativePrompt}
                       readOnly
-                      className={cn(TEXTAREA_CLASS, "min-h-20 font-mono")}
+                      className="min-h-20 w-full resize-y"
                       spellCheck={false}
                     />
                   </label>

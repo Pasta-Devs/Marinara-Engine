@@ -42,6 +42,7 @@ import {
 } from "./shared";
 import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
+import { Input } from "../../ui/Input";
 
 type UseKind = Exclude<ConnectionPickerKind, "all">;
 /** The job each model type serves, in row order. */
@@ -386,7 +387,7 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="text-sm font-medium">{t(jobLabelKey(JOB[use.job]))}</span>
                   {use.typed && (
-                    <input
+                    <Input
                       value={typed[use.job] ?? ""}
                       onChange={(event) => {
                         setTyped({ ...typed, [use.job]: event.target.value });
@@ -396,7 +397,7 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
                       aria-invalid={!!errors[use.job] || undefined}
                       aria-label={t("connections.move.manualLabel")}
                       placeholder={t("connections.move.manualLabel")}
-                      className="h-9 w-full rounded-lg border border-[var(--border)] bg-transparent px-2.5 text-base sm:text-sm"
+                      className="w-full"
                     />
                   )}
                   <span className="text-xs text-[var(--muted-foreground)] [overflow-wrap:anywhere]">
