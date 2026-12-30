@@ -62,7 +62,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useCoveredSurfaceFlag } from "../../hooks/use-covered-surface-flag";
 import { useAgentConfigs } from "../../hooks/use-agents";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { TOUCH_ONLY_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { useSeasonalTheme } from "../../hooks/use-seasonal-theme";
 import { useMariAppearancePack } from "../../hooks/use-mari-appearance-pack";
@@ -1009,6 +1009,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   // The phone shell's own signal, not a width breakpoint: a landscape phone is wider than `sm`
   // but still gets compact tabs, with the URL bar and bookmark strip kept desktop-only.
   const mobileShell = useMatchMedia(MOBILE_SHELL_MEDIA_QUERY);
+  // Where a finger pulls the top bar down, Professor Mari's card says so instead of naming keys.
+  const pullsTopBar = useMatchMedia(TOUCH_ONLY_QUERY) && mobileShell;
   const browserPackages = useMemo(() => selectHomeBrowserPackages(installed.data), [installed.data]);
   const agentWidgetGroups = useMemo(() => {
     const packageGroups = selectHomeWidgetPackages(installed.data).map((pkg) => {
@@ -2794,7 +2796,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                           >
                             {t(
                               [
+                                ...(pullsTopBar ? [`home.professorMari.${mariPackId}.widgetTouchDescription`] : []),
                                 `home.professorMari.${mariPackId}.widgetDescription`,
+                                ...(pullsTopBar ? ["home.professorMari.widgetTouchDescription"] : []),
                                 RUNS_ON_PHONE
                                   ? "home.professorMari.widgetPhoneDescription"
                                   : "home.professorMari.widgetDescription",

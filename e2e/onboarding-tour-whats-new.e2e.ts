@@ -311,6 +311,14 @@ test("the search card shows search half pulled down, and search opens over it an
   const phone = testInfo.project.name.includes("mobile");
   await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1440, height: 900 });
   const card = await openSearchCard(page);
+  // The page must not show through the card's text, on any device.
+  expect(await card.evaluate((element) => getComputedStyle(element).backgroundColor)).toMatch(
+    /^rgb\(|^#|^\w+\([^/]+\)$/,
+  );
+  // Professor Mari's card on Home names the way to search that this device has.
+  await expect(page.locator("[data-home-professor-description]")).toContainText(
+    phone ? /pull down from the top bar/i : /\+K/,
+  );
   const sizes = phone
     ? [
         { width: 390, height: 844 },
