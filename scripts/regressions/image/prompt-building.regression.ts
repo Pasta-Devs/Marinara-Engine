@@ -410,8 +410,9 @@ const cases: RegressionCase[] = [
       const retryRoute = routeSource("services/generation/agent-retry/retry-agent-effects.ts");
       assert.match(
         retryRoute,
-        /generatedStyle: writerStyle,\s+imagePrompt: removeCopiedPromptGuidance\(imagePrompt, writerGuidance, \{ promptMode \}\),/u,
+        /const writerPrompt = removeCopiedPromptGuidance\(imagePrompt, writerGuidance, \{ promptMode \}\);/u,
       );
+      assert.match(retryRoute, /generatedStyle: writerStyle,\s+imagePrompt: writerPrompt,/u);
       assert.equal(retryRoute.match(/generatedStyle: writerSources\.generatedStyle,/gu)?.length, 2);
       // The Conversation selfie writer strips leading reasoning first, then the copied guidance. The Gallery's selfie
       // and /selfie use this same writer since #10507.

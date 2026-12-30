@@ -17009,8 +17009,8 @@ export function createGenerationRunner(
                       const pictureCheckBackend =
                         pictureCheckMode === "off" ? null : await resolvePictureDecisionBackend(db, agentSignal);
                       const pictureCheckLines: PictureCheckLine[] = [
-                        ...(imagePrompt.trim()
-                          ? [{ statement: `The picture matches this description: ${imagePrompt.trim()}` }]
+                        ...(writerPrompt.trim()
+                          ? [{ statement: `The picture matches this description: ${writerPrompt.trim()}` }]
                           : []),
                         ...parsePictureCheckLines(chatMeta.pictureCheckLines),
                       ];
