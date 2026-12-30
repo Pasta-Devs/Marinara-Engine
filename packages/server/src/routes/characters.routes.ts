@@ -36,16 +36,12 @@ import {
 } from "../services/conversation/call-character-videos.service.js";
 import { streamExportZip, toByteStream } from "../utils/export-stream.js";
 import { sendValidatedMediaFile } from "../utils/media-file-security.js";
-import { logger } from "../lib/logger.js";
 import { parseLibraryPageQuery } from "../utils/list-pagination.js";
-import {
-  CARD_FIELD_OUTPUT_LIMIT,
-  cardFieldGenerationSchema,
-  generateCardField,
-} from "../services/generation/card-field-generation.js";
+import { cardFieldGenerationSchema, generateCardField } from "../services/generation/card-field-generation.js";
 import { generateWardrobeItem, wardrobeItemGenerationSchema } from "../services/generation/wardrobe-item-generation.js";
 import { clearEmbeddedLorebookFromCharacter } from "../services/lorebook/character-book-sync.js";
 import { createReplyFallbackNotifier } from "./generate/fallback-notification.js";
+import { runEditorWand } from "./editor-wand.js";
 import { AvatarStorageError } from "../services/avatars/storage.js";
 import { entityImageEditRoutes } from "./entity-image-edit.routes.js";
 import { notFound } from "../utils/not-found.js";
@@ -282,37 +278,15 @@ export async function charactersRoutes(app: FastifyInstance) {
 
   app.post("/bulk-tags", async (req, reply) => answer(reply, await bulkEditCardTags(app.db, req.body, req.log)));
 
-  // The editor wands (card fields, wardrobe items #10461) use the summary connection policy, without saving the
-  // generated draft. A closed request aborts the model call; the client words the output-limit error itself.
-  const runEditorWand = async (
+  // The card wands (card fields, wardrobe items #10461) use the summary connection policy, without saving the
+  // generated draft.
+  const runCardWand = (
     kind: "character" | "persona",
     id: string,
     reply: FastifyReply,
     label: string,
     run: (connection: EditorGenerationConnection, signal: AbortSignal) => Promise<unknown>,
-  ) => {
-    const controller = new AbortController();
-    const onClose = () => {
-      if (!reply.raw.writableFinished) controller.abort(new Error(`${label} cancelled`));
-    };
-    reply.raw.once("close", onClose);
-    if (reply.raw.destroyed) onClose();
-    try {
-      const body = await runEditorGeneration(app.db, kind, id, controller.signal, run);
-      if (body instanceof CardRefusal) return answer(reply, body);
-      return reply.send(body);
-    } catch (error) {
-      if (controller.signal.aborted || reply.raw.destroyed) return;
-      logger.error(error, `${label} failed`);
-      const code = (error as { code?: unknown } | null)?.code;
-      return reply.status(502).send({
-        error: error instanceof Error ? error.message : `${label} failed`,
-        ...(code === CARD_FIELD_OUTPUT_LIMIT ? { code } : {}),
-      });
-    } finally {
-      reply.raw.off("close", onClose);
-    }
-  };
+  ) => runEditorWand(reply, label, (signal) => runEditorGeneration(app.db, kind, id, signal, run));
 
   for (const kind of ["character", "persona"] as const) {
     const prefix = kind === "persona" ? "/personas/:id" : "/:id";
@@ -321,7 +295,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       if (!parsed.success) {
         return reply.status(400).send({ error: "Invalid card field generation request", issues: parsed.error.issues });
       }
-      return runEditorWand(kind, req.params.id, reply, "Card field generation", async (connection, signal) => ({
+      return runCardWand(kind, req.params.id, reply, "Card field generation", async (connection, signal) => ({
         text: await generateCardField({ kind, entityId: req.params.id, ...parsed.data, connection, signal }),
       }));
     });
@@ -332,7 +306,7 @@ export async function charactersRoutes(app: FastifyInstance) {
           .status(400)
           .send({ error: "Invalid wardrobe item generation request", issues: parsed.error.issues });
       }
-      return runEditorWand(kind, req.params.id, reply, "Wardrobe item generation", (connection, signal) =>
+      return runCardWand(kind, req.params.id, reply, "Wardrobe item generation", (connection, signal) =>
         generateWardrobeItem({ kind, entityId: req.params.id, request: parsed.data, connection, signal }),
       );
     });

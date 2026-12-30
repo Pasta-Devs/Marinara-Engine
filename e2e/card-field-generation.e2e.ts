@@ -538,6 +538,124 @@ test("character greeting generation protects later typing and follows a reordere
   }
 });
 
+test("the lorebook entry wand writes the content and missing keys into the draft and keeps newer edits", async ({
+  page,
+  request,
+}, info) => {
+  const created = await request.post("/api/lorebooks", { data: { name: `Wand ${info.testId}` } });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const book = (await created.json()) as { id: string };
+  const entries = `/api/lorebooks/${book.id}/entries`;
+  const addEntry = async (data: { name: string; keys?: string[]; content?: string; useRegex?: boolean }) => {
+    const response = await request.post(entries, { data });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return ((await response.json()) as { id: string }).id;
+  };
+  const saved = async (id: string) => {
+    const { content, keys } = await (await request.get(`${entries}/${id}`)).json();
+    return { content, keys };
+  };
+  const newId = await addEntry({ name: "New entry" });
+  const keyedId = await addEntry({ name: "Old harbor", keys: ["harbor"], content: "Foggy docks." });
+  const slowId = await addEntry({ name: "Night market" });
+  const patternId = await addEntry({ name: "Sector 7", useRegex: true });
+  const sent: Array<{ entry: Record<string, unknown> }> = [];
+  let answer: { content: string; keys?: string[] } = { content: "" };
+  let held = Promise.resolve();
+  await page.route(`**${entries}/*/generate`, async (route) => {
+    sent.push(route.request().postDataJSON());
+    await held;
+    await route.fulfill({ json: answer });
+  });
+  const open = async (id: string) => {
+    const row = page.locator(`[data-lorebook-entry-row-id="${id}"]`);
+    await row.getByRole("button", { name: "Expand entry", exact: true }).click();
+    const content = row.getByPlaceholder("The content that will be injected into the prompt", { exact: false });
+    await expect(content).toBeVisible();
+    return { row, content, button: wand(row, "Content") };
+  };
+  try {
+    await prepare(page);
+    await page.evaluate(async (id) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openLorebookDetail(id);
+    }, book.id);
+    await openEditorSection(page, "Entries");
+
+    // "New entry" is no name: there is nothing to write from yet.
+    let entry = await open(newId);
+    await expect(entry.button).toBeDisabled();
+    await expect(entry.button).toHaveAttribute("title", "Give the entry a name first.");
+    await entry.row.getByPlaceholder("Untitled entry", { exact: true }).fill("Lamp tower");
+    await expect(entry.button).toHaveAttribute("title", /suggest primary keys/);
+    const box = (await entry.button.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+
+    // No keys yet: the suggested ones go in with the content, split and limited, and autosave as typed text does.
+    answer = {
+      content: "The lamp tower stands over the drowned quarter.",
+      keys: [" lamp tower ", "beacon, old light", "beacon", "", "k4", "k5", "k6", "k7", "k8", "k9"],
+    };
+    await entry.button.click();
+    await expect(entry.content).toHaveValue(answer.content);
+    expect(sent.at(-1)!.entry).toEqual({
+      name: "Lamp tower",
+      description: "",
+      keys: [],
+      secondaryKeys: [],
+      content: "",
+      constant: false,
+    });
+    await expect
+      .poll(() => saved(newId))
+      .toEqual({
+        content: answer.content,
+        keys: ["lamp tower", "beacon", "old light", "k4", "k5", "k6", "k7", "k8"],
+      });
+    await expect(entry.button).toHaveAttribute("title", /^Write this entry's content from its draft/);
+
+    // Text typed while the wand works is kept.
+    let release!: () => void;
+    held = new Promise<void>((resolve) => (release = resolve));
+    answer = { content: "A late answer." };
+    await entry.button.click();
+    await expect.poll(() => sent.length).toBe(2);
+    await entry.content.fill("My own words.");
+    release();
+    await expect(page.getByText("The content changed while generation was running.", { exact: false })).toBeVisible();
+    await expect(entry.content).toHaveValue("My own words.");
+
+    // An entry with keys keeps them.
+    entry = await open(keyedId);
+    held = Promise.resolve();
+    answer = { content: "The old harbor smells of tar.", keys: ["unwanted"] };
+    await entry.button.click();
+    await expect.poll(() => saved(keyedId)).toEqual({ content: answer.content, keys: ["harbor"] });
+    expect(sent.at(-1)!.entry).toMatchObject({ name: "Old harbor", keys: ["harbor"], content: "Foggy docks." });
+
+    // A key added while the wand works stays, without the suggested ones.
+    entry = await open(slowId);
+    held = new Promise<void>((resolve) => (release = resolve));
+    answer = { content: "Stalls open at midnight.", keys: ["market"] };
+    await entry.button.click();
+    await expect.poll(() => sent.length).toBe(4);
+    const keyInput = entry.row.getByPlaceholder("Type keywords separated by commas", { exact: false }).first();
+    await keyInput.fill("midnight stalls");
+    await keyInput.press("Enter");
+    release();
+    await expect.poll(() => saved(slowId)).toEqual({ content: answer.content, keys: ["midnight stalls"] });
+
+    // Where the keys are read as patterns, a suggested word still stands for itself.
+    entry = await open(patternId);
+    held = Promise.resolve();
+    answer = { content: "Nobody maps the seventh sector.", keys: ["Sector [7]"] };
+    await entry.button.click();
+    await expect.poll(() => saved(patternId)).toEqual({ content: answer.content, keys: ["Sector \\[7\\]"] });
+  } finally {
+    await request.delete(`/api/lorebooks/${book.id}`);
+  }
+});
+
 test("persona summary, creator notes and dialogue stay searchable in the panel and library @desktop-only", async ({
   page,
   request,

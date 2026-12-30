@@ -55,6 +55,8 @@ assert.deepEqual(
 const prompt = marinaraLegacyTemperamentPrompt(needed, new Map([["wren", "Wren runs from every fair fight."]]));
 assert.match(prompt.user, /Wren runs from every fair fight/);
 assert.match(prompt.system, /reckless\|cautious/);
+const longDescription = `${"Wren keeps to the shadows. ".repeat(300)}DESCRIPTION_END`;
+assert.ok(marinaraLegacyTemperamentPrompt(needed, new Map([["wren", longDescription]])).user.includes(longDescription));
 const read = readMarinaraLegacyTemperaments({ Wren: "Cowardly", Ossian: "not a temperament" });
 assert.equal(read.get("wren"), "cowardly");
 assert.equal(read.has("ossian"), false, "a wrong answer is left out, and drawn instead");

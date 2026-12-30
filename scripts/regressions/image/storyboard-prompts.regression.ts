@@ -53,8 +53,10 @@ import {
 import { buildIllustrationNarrationSummaryMessages } from "../../../packages/server/src/services/game/game-image-prompts.js";
 import {
   buildStoryboardIllustratorMessages,
+  buildStoryboardRoleplayContextBlock,
   selectStoryboardAppearanceCharacterNames,
 } from "../../../packages/server/src/services/game/game-storyboards.js";
+import { type ChatMessage, fitMessagesToContext } from "../../../packages/server/src/services/llm/base-provider.js";
 import { getPromptOverrideDef } from "../../../packages/server/src/services/prompt-overrides/index.js";
 import {
   normalizeIllustratorAppearance,
@@ -421,8 +423,11 @@ const cases: RegressionCase[] = [
       });
       assert.equal(boundedEpisode.status, "ready");
       if (boundedEpisode.status !== "ready") return;
-      assert.ok(boundedEpisode.sections.length <= 20);
-      assert.ok(boundedEpisode.sections.reduce((total, section) => total + section.content.length, 0) <= 12_000);
+      assert.equal(boundedEpisode.sections.length, 20);
+      assert.ok(
+        boundedEpisode.sections.every((section) => section.content.length === 1_000),
+        "each of the newest messages arrives whole",
+      );
     },
   },
   {
@@ -1729,6 +1734,93 @@ const cases: RegressionCase[] = [
         storyboardServiceSource,
         /const storyboardAppearanceCharacterNames\s*=\s*includeCharacterAppearance/gu,
       );
+    },
+  },
+  {
+    name: "Storyboard planners read long scenes whole, and a small window keeps their instructions",
+    async run() {
+      const long = `${"The tide turns under the old stone bridge. ".repeat(800)}TEXT_END`;
+      const appearanceBlock = buildGameIllustratorAppearanceContextBlock([`Mira's Appearance: ${long}`]);
+      const template = (id: string, promptTemplate: string) => [{ id, name: id, promptTemplate }];
+      const shared = { keyframeCount: 1, durationSeconds: 6, aspectRatio: "16:9" as const, generateVideos: false };
+      const game = await buildStoryboardIllustratorMessages({
+        ...shared,
+        meta: {
+          // A planner template of the player's own can hold the turn as well.
+          gameStoryboardPromptTemplates: template(
+            "planner",
+            "Plan the shots.\n${sourceSectionsBlock}\nReturn JSON with keyframes.",
+          ),
+          gameStoryboardIllustrationPlannerTemplateIds: ["planner"],
+          gameStoryboardIllustrationPromptTemplateId: "planner",
+          gameWorldOverview: long,
+        },
+        setupConfig: null,
+        latestState: null,
+        sourceNarration: long,
+        sections: [{ index: 0, kind: "narration", content: long }],
+        allowedCharacterNames: ["Mira"],
+        maxVisibleCharacters: 1,
+        characterAppearanceContextBlock: appearanceBlock,
+      });
+      const roleplay = buildRoleplayStoryboardMessages({
+        ...shared,
+        continuityContextBlock: buildStoryboardRoleplayContextBlock({
+          latestState: { presentCharacters: [{ name: "Mira", thoughts: long }] },
+        }),
+        characterAppearanceContextBlock: appearanceBlock,
+        meta: {
+          roleplayStoryboardEpisodeTemplates: template("episode", "Plan the episode."),
+          roleplayStoryboardStyleTemplates: template("style", "Comic style."),
+          roleplayStoryboardOutputTemplates: template("output", "Return JSON with keyframes."),
+        },
+        sections: [{ index: 0, kind: "assistant", speaker: "Assistant", messageId: "a", content: long }],
+      });
+      const refinement = buildStoryboardAnimationRefinementMessages({
+        templates: template(
+          "shot",
+          "Sources: ${sourceSections}. Picture: ${imagePrompt}. Return narrationBeat as JSON.",
+        ),
+        templateId: "shot",
+        title: "The bridge",
+        motionIntent: "She turns",
+        imagePrompt: long,
+        sourceSections: long,
+        characters: ["Mira"],
+        durationSeconds: 6,
+        aspectRatio: "16:9",
+        referenceImage: { base64: "cGl4ZWxz", mimeType: "image/png" },
+      });
+      const planners: Array<[name: string, times: number, messages: ChatMessage[]]> = [
+        ["Game", 4, game.messages],
+        ["Roleplay", 3, roleplay.messages],
+        ["image-aware shot", 2, refinement],
+      ];
+      for (const [name, times, messages] of planners) {
+        const pieces = messages.map((message) => message.content.split(long));
+        assert.equal(pieces.flat().length - messages.length, times, `${name}: every text arrives whole`);
+        const fitted = fitMessagesToContext(messages, { maxContext: 8_192, maxTokens: 2_048 }).messages;
+        assert.equal(fitted.length, messages.length, name);
+        assert.ok(!fitted.some((message) => message.content.includes(long)), `${name}: the text gives way`);
+        for (const [index, instructions] of pieces.entries()) {
+          for (const instruction of instructions) {
+            assert.ok(fitted[index]!.content.includes(instruction), `${name}: ${instruction}`);
+          }
+        }
+      }
+
+      // The appearance lines stand before the tasks in the system prompt: they give way instead of the tasks.
+      const window = { maxContext: 8_192, maxTokens: 2_048 };
+      const summary = await buildIllustrationNarrationSummaryMessages({
+        illustration: { prompt: "Mira on the bridge.", characters: ["Mira"] },
+        narration: "Mira crosses the bridge.",
+        characterAppearanceContextBlock: appearanceBlock,
+      });
+      const [before, tasks] = summary[0]!.content.split(long);
+      assert.ok(before && tasks, "the appearance arrives whole");
+      const fittedSummary = fitMessagesToContext(summary, window).messages;
+      assert.ok(fittedSummary[0]!.content.startsWith(before));
+      assert.ok(fittedSummary[0]!.content.endsWith(tasks));
     },
   },
   {

@@ -8,7 +8,6 @@ import { removeCopiedPromptGuidance } from "../image/image-prompt-compiler.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createPromptOverridesStorage } from "../storage/prompt-overrides.storage.js";
 import { ChatVideoError, type resolveChatVideoSetup } from "./chat-video-generation.js";
-import { compactVideoPromptText } from "./prompt-context.js";
 import { buildRoleplayVideoDirectionMessages, resolveRoleplayVideoDirection } from "./roleplay-video-direction.js";
 
 /** Room for a model that thinks before answering, as the Conversation video writer has. */
@@ -21,15 +20,11 @@ type RoleplayClipChat = {
 };
 
 /** The setting line a Roleplay video director gets: the chat's scenario, scene instructions and background. */
-export function buildRoleplayVideoSettingLine(
-  chat: { name?: string | null },
-  meta: Record<string, unknown>,
-  maxPartLength: number,
-): string {
+export function buildRoleplayVideoSettingLine(chat: { name?: string | null }, meta: Record<string, unknown>): string {
   const parts = [meta.groupScenarioText, meta.scenario, meta.sceneInstructions, meta.background, chat.name]
-    .map((part) => (typeof part === "string" ? part.trim() : ""))
+    .map((part) => (typeof part === "string" ? part.replace(/\s+/gu, " ").trim() : ""))
     .filter(Boolean);
-  const setting = Array.from(new Set(parts.map((part) => compactVideoPromptText(part, maxPartLength)).filter(Boolean)));
+  const setting = Array.from(new Set(parts));
   return setting.length ? setting.join("; ") : "Current roleplay scene";
 }
 
@@ -84,7 +79,7 @@ export async function writeRoleplayClipDirection(
     sourceExchange: args.sourceExchange,
     referenceImagePrompt: args.referenceImagePrompt ?? "",
     characterNames: args.characterNames,
-    setting: buildRoleplayVideoSettingLine(args.chat, args.meta, runtime.promptLimits.artStyle),
+    setting: buildRoleplayVideoSettingLine(args.chat, args.meta),
     videoPromptInstructions: videoConn.videoPromptInstructions,
     withoutPicture: args.withoutPicture,
     appearanceDetails: args.appearanceDetails,

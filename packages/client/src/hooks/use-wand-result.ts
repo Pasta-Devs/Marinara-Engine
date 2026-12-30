@@ -12,18 +12,18 @@ export const WandCardContext = createContext<{
 } | null>(null);
 
 /**
- * Where every card wand ends: `apply` writes the reply and returns false to keep the author's newer text. The message
+ * Where every wand ends: `apply` writes the reply and returns false to keep the author's newer text. The message
  * then offers Undo, which puts the card's text from before that write back, unless the author changed it since.
  */
 export function useWandResult() {
   const { t } = useTranslation();
   const card = useContext(WandCardContext);
-  return (label: string, apply: () => boolean) => {
+  return (label: string, apply: () => boolean, changedText = t("ui.cardFields.draftChanged")) => {
     const before = card?.dataRef.current;
     // The editor closed while the model wrote: there is nothing to write to.
     if (card && !before) return;
     if (!apply()) {
-      toast.info(t("ui.cardFields.draftChanged"));
+      toast.info(changedText);
       return;
     }
     const message = t("ui.cardFields.generated", { field: label });

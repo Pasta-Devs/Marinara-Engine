@@ -32,7 +32,6 @@ import { createPersonaGalleryStorage } from "../storage/persona-gallery.storage.
 import { readPreferredFullBodySpriteBase64 } from "./sprite.service.js";
 import { isPartyNpcId } from "../generation/game-party-utils.js";
 import { readAvatarBase64 } from "./game-asset-generation.js";
-import { compactStoryboardTextAtWordBoundary } from "./storyboard-planner-fallback.js";
 import { parseStoredJson } from "./jsonish.js";
 import { parseChatCharacterIds } from "./game-chat-records.js";
 
@@ -655,7 +654,7 @@ export async function collectIllustrationCharacterAssets(opts: {
 }
 
 function compactIllustratorAppearanceLine(value: string): string {
-  return compactStoryboardTextAtWordBoundary(value, 1500);
+  return value.trim().replace(/\s+/g, " ");
 }
 
 export function buildGameIllustratorAppearanceContextBlock(characterDescriptions: string[]): string {

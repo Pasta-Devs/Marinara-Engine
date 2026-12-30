@@ -38,7 +38,8 @@ const { combatDirectorRoutes } = await import("../../packages/server/src/routes/
 const { injectGameGmPromptRuntime } =
   await import("../../packages/server/src/services/generation/game-gm-prompt-runtime.js");
 const { buildGmSceneState } = await import("../../packages/server/src/services/game/gm-prompts.js");
-const { buildMapGenerationPrompt } = await import("../../packages/server/src/services/game/map.service.js");
+const { buildMapGenerationPrompt, normalizeMapGenerationContext } =
+  await import("../../packages/server/src/services/game/map.service.js");
 const { generatePerceptionHints } = await import("../../packages/server/src/services/game/perception.service.js");
 const { buildWorldKitWritingPrompt } = await import("../../packages/server/src/services/game/world-kit-writer.js");
 
@@ -98,6 +99,8 @@ try {
   const plainMap = buildMapGenerationPrompt("overworld", "x");
   assert.match(plainMap, /outdoor areas \(overworld, city, forest, etc\.\)/);
   assert.match(plainMap, /"name": "Dungeon Name"/);
+  const longContext = `CONTEXT_START ${"The road bends north. ".repeat(400)}CONTEXT_END`;
+  assert.equal(normalizeMapGenerationContext(`  ${longContext}\r\n`), longContext, "the map writer reads all of it");
   const cyberMap = buildMapGenerationPrompt("street", "x", cyber);
   assert.match(cyberMap, /outdoor areas \(Neon street, Rooftop, Abandoned factory, etc\.\)/);
   assert.match(cyberMap, /indoor areas \(Megablock corridor, Corporate tower, Undercity tunnels, etc\.\)/);

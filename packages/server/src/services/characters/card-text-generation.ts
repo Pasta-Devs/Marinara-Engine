@@ -22,22 +22,15 @@ export type EditorGenerationConnection = Extract<
 >;
 
 /**
- * Run an editor wand for a card (card fields, wardrobe items #10461) with the summary connection policy. `signal`
- * aborts when the request closes; the wand's answer is returned, a missing card or connection refused.
+ * Run an editor wand with the summary connection policy. `signal` aborts when the request closes; the wand's answer is
+ * returned, a missing connection refused.
  */
-export async function runEditorGeneration(
+export async function runWithEditorConnection(
   db: DB,
-  kind: "character" | "persona",
-  id: string,
   signal: AbortSignal,
   run: (connection: EditorGenerationConnection, signal: AbortSignal) => Promise<unknown>,
 ) {
-  const storage = createCharactersStorage(db);
   const connections = createConnectionsStorage(db);
-  signal.throwIfAborted();
-  const entity = kind === "persona" ? await storage.getPersona(id) : await storage.getById(id);
-  signal.throwIfAborted();
-  if (!entity) return refuse(404, kind === "persona" ? "Persona not found" : "Character not found");
   const defaultConnection = await connections.getDefault();
   const connection = await resolveChatSummaryConnection({
     chatMetadata: {},
@@ -50,6 +43,22 @@ export async function runEditorGeneration(
   const body = await run(connection, signal);
   signal.throwIfAborted();
   return body;
+}
+
+/** `runWithEditorConnection` for a card (card fields, wardrobe items #10461): a missing card is refused first. */
+export async function runEditorGeneration(
+  db: DB,
+  kind: "character" | "persona",
+  id: string,
+  signal: AbortSignal,
+  run: (connection: EditorGenerationConnection, signal: AbortSignal) => Promise<unknown>,
+) {
+  const storage = createCharactersStorage(db);
+  signal.throwIfAborted();
+  const entity = kind === "persona" ? await storage.getPersona(id) : await storage.getById(id);
+  signal.throwIfAborted();
+  if (!entity) return refuse(404, kind === "persona" ? "Persona not found" : "Character not found");
+  return runWithEditorConnection(db, signal, run);
 }
 
 /** What the editor sends with a Conversation profile request: the field to write, its draft, and the debug flag. */

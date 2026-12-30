@@ -1,7 +1,6 @@
 import { sha256Hex } from "../../utils/sha256.js";
 
 export const ROLEPLAY_STORYBOARD_MAX_SOURCE_MESSAGES = 20;
-export const ROLEPLAY_STORYBOARD_MAX_SOURCE_CHARACTERS = 12_000;
 
 export type RoleplayStoryboardMessage = {
   id: string;
@@ -92,25 +91,11 @@ export function selectPreviousSuccessfulStoryboard<T extends { messageId: string
   return candidates[0]?.storyboard ?? null;
 }
 
-function boundEpisodeMessages(messages: RoleplayStoryboardMessage[]): RoleplayStoryboardMessage[] {
-  const newest = messages.slice(-ROLEPLAY_STORYBOARD_MAX_SOURCE_MESSAGES);
-  const bounded: RoleplayStoryboardMessage[] = [];
-  let remaining = ROLEPLAY_STORYBOARD_MAX_SOURCE_CHARACTERS;
-
-  for (let index = newest.length - 1; index >= 0 && remaining > 0; index -= 1) {
-    const message = newest[index]!;
-    const content = normalizeMessageContent(message.content);
-    if (!content) continue;
-    const prefixLength = message.role === "user" ? 6 : 11;
-    const available = Math.max(0, remaining - prefixLength);
-    if (available < 1) break;
-    const boundedContent = content.length > available ? content.slice(0, available).trimEnd() : content;
-    if (!boundedContent) continue;
-    bounded.unshift({ ...message, content: boundedContent });
-    remaining -= prefixLength + boundedContent.length;
-  }
-
-  return bounded;
+function newestEpisodeMessages(messages: RoleplayStoryboardMessage[]): RoleplayStoryboardMessage[] {
+  return messages
+    .slice(-ROLEPLAY_STORYBOARD_MAX_SOURCE_MESSAGES)
+    .map((message) => ({ ...message, content: normalizeMessageContent(message.content) }))
+    .filter((message) => message.content);
 }
 
 export function selectRoleplayStoryboardEpisode(args: {
@@ -145,8 +130,7 @@ export function selectRoleplayStoryboardEpisode(args: {
     return { status: "skip", reason: "interval" };
   }
 
-  const boundedMessages = boundEpisodeMessages(sourceMessages);
-  const sections = boundedMessages.map((message, index): RoleplayStoryboardEpisodeSection => {
+  const sections = newestEpisodeMessages(sourceMessages).map((message, index): RoleplayStoryboardEpisodeSection => {
     const user = message.role === "user";
     return {
       index,
