@@ -18807,7 +18807,9 @@ test("Roleplay setup agent category headers never cover agent rows while scrolli
     await expect(page.getByRole("heading", { name: "Enable agents", exact: true })).toBeVisible();
 
     const searchInput = page.getByPlaceholder("Search agents", { exact: true });
-    const agentList = searchInput.locator("xpath=../following-sibling::div[1]");
+    const agentList = searchInput.locator(
+      "xpath=ancestor::div[contains(@class, 'mari-chrome-field')]/following-sibling::div[1]",
+    );
     const writerHeader = agentList.getByText("Writer agents", { exact: true }).locator("..");
     const firstWriterRow = agentList.getByRole("button", { name: /^Writer One\b/u });
     await expect(firstWriterRow).toBeVisible();
