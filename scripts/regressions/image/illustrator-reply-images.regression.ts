@@ -9,7 +9,8 @@
 //   its Outlet (#9698);
 // - a card that sends its character sheet does so without Send Avatar References, and NovelAI V5 gets it as a likeness
 //   next to the connection's style plate (#11975);
-// - the prompt writer is told whose picture and which style picture the image model gets, and only then (#11992).
+// - the prompt writer is told whose picture and which style picture the image model gets, and only then (#11992);
+// - an image connection can name another one for its pictures with references (#12129).
 import assert from "node:assert/strict";
 import { promises as dns } from "node:dns";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -634,6 +635,57 @@ try {
     .flat();
   assert.deepEqual(recorded, [cora.id], "Regenerate sends the sheet again, and still no avatar");
   mock.restoreAll();
+
+  // ── Another connection for pictures with references (#12129) ────────────────
+  // The Illustrator's own connection (DALL-E 3) takes no pictures; the one it names does. Reference pictures go to:
+  // Automatic then means the image model, and the writer gets that connection's instructions.
+  failIllustrator = false;
+  await connections.update(xai.id, { imagePromptInstructions: "SECOND_RULES" });
+  await connections.update(illustratorImages.id, {
+    imagePromptInstructions: "FIRST_RULES",
+    imageReferenceConnectionId: xai.id,
+  });
+  const drawnBy = async (chatId: string, url: string, payload: Record<string, unknown>) => {
+    const known = new Set((await gallery.listByChatId(chatId)).map((row) => row.id));
+    images.length = 0;
+    edits.length = 0;
+    await run(url, { chatId, streaming: false, ...payload });
+    const rows = (await gallery.listByChatId(chatId)).filter((row) => !known.has(row.id));
+    assert.deepEqual([rows.length, images.length + edits.length], [1, 1], "one picture is drawn and saved");
+    const writer = writerPrompts.at(-1)!;
+    return {
+      pictures: edits[0]?.pictures.length ?? 0,
+      model: rows[0]!.model,
+      connectionId: parseChatImageGenerationRecord(rows[0]!.generation)?.connectionId,
+      rules: ["FIRST_RULES", "SECOND_RULES"].filter((rules) => writer.includes(rules)),
+      writerSees: writer.includes("data:image/"),
+      told: told(writer).names,
+    };
+  };
+  /** The picture of a new chat's reply, then of its Retry. */
+  const replyAndRetry = async () => {
+    const chat = await sheetChat(
+      { illustratorUseAvatarReferences: true, illustratorImageConnectionId: illustratorImages.id },
+      [dane.id],
+    );
+    const reply = await drawnBy(chat.id, "/api/generate/", { userMessage: "Dane watches the rain." });
+    const forMessageId = (await lastReply(chat.id)).id;
+    return [reply, await drawnBy(chat.id, "/api/generate/retry-agents", { agentTypes: ["illustrator"], forMessageId })];
+  };
+  const onFirst = { pictures: 0, model: illustratorImages.model, connectionId: illustratorImages.id };
+  const onSecond = { pictures: 1, model: xai.model, connectionId: xai.id };
+  const forSecond = { rules: ["SECOND_RULES"], writerSees: false, told: "Dane Holt" };
+  writerCharacters = ["Dane"];
+  for (const drawn of await replyAndRetry()) assert.deepEqual(drawn, { ...onSecond, ...forSecond });
+  // The writer runs before the cast is known: with nobody in the picture there is no reference, so the first one draws.
+  writerCharacters = [];
+  for (const drawn of await replyAndRetry()) assert.deepEqual(drawn, { ...onFirst, ...forSecond });
+  // Without the second connection Automatic sends the pictures to the writer, as before.
+  writerCharacters = ["Dane"];
+  await connections.update(illustratorImages.id, { imageReferenceConnectionId: null });
+  const asBefore = { ...onFirst, rules: ["FIRST_RULES"], writerSees: true, told: undefined };
+  for (const drawn of await replyAndRetry()) assert.deepEqual(drawn, asBefore);
+  writerCharacters = undefined;
 
   // ── Who the writer is told about, by connection and cast (#11992) ────────────
   // Only people whose picture the image model is sure to get and to copy a look from: their looks are left out of the
