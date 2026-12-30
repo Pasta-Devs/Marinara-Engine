@@ -196,11 +196,9 @@ export function createExperienceGeneration(db: DB) {
     const baseMessages: ChatMessage[] = [
       {
         role: "system",
-        // The system slot, never userContent: the lore must not compete with the
-        // player's own preferences against that field's separate 8,000 cap. The
-        // append happens AFTER gameRouteExperienceGenerationSchema.parse because only the
-        // server can resolve macros, so the lore never passes the 16,000-char
-        // `instructions` cap — the completed prompt is checked against model context.
+        // The system slot, never userContent: that field is the player's own preferences.
+        // The append happens AFTER gameRouteExperienceGenerationSchema.parse because only the
+        // server can resolve macros. The completed prompt is checked against model context.
         content: lorebookContext
           ? `${input.instructions}\n\n## Lorebook entries selected for this world\n\n${lorebookContext}`
           : input.instructions,

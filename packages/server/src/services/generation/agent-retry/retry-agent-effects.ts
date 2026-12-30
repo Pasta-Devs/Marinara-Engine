@@ -1265,7 +1265,7 @@ export async function applyRetryResultEffects(args: {
               pictureCheckMode === "off" ? null : await resolvePictureDecisionBackend(db, agentContext.signal);
             const pictureCheckLines: PictureCheckLine[] = [
               ...(imagePrompt.trim()
-                ? [{ statement: `The picture matches this description: ${imagePrompt.trim().slice(0, 300)}` }]
+                ? [{ statement: `The picture matches this description: ${imagePrompt.trim()}` }]
                 : []),
               ...parsePictureCheckLines(chatMeta.pictureCheckLines),
             ];

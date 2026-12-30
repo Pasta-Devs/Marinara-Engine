@@ -189,7 +189,15 @@ try {
     const small = await post(chat.id, { ...BASE_BODY, schema: largeSchema });
     assert.equal(small.statusCode, 200, small.body);
     assert.equal(upstreamBodies.length, 1, "A schema that fits still reaches the provider");
+    // Texts have no length of their own: long ones go in whole when the connection's window holds them.
     await connections.update(conn.id, { maxContext: 32_768 });
+    upstreamBodies = [];
+    const instructions = `${"World guidance. ".repeat(1_500)}INSTRUCTIONS_END`;
+    const userContent = `${"A quiet harbour town. ".repeat(600)}WISHES_END`;
+    const long = await post(chat.id, { ...BASE_BODY, instructions, userContent });
+    assert.equal(long.statusCode, 200, long.body);
+    const sent = JSON.stringify(upstreamBodies[0]);
+    assert.ok(sent.includes(instructions) && sent.includes(userContent), "both texts are sent whole");
   }
 
   // The whole-persona macro includes newly authored dialogue in selected Experience lore.

@@ -765,7 +765,7 @@ async function generateSelfie(
     const selfieCheckLines: PictureCheckLine[] = [
       ...(selfieReference ? [{ statement: `The second picture shows the same character as the first picture.` }] : []),
       {
-        statement: `${selfieReference ? "The second picture" : "The picture"} is a ${isGroupSelfie ? "group " : ""}selfie of ${subjectsLabel}: ${finalSelfiePrompt.trim().slice(0, 240)}`,
+        statement: `${selfieReference ? "The second picture" : "The picture"} is a ${isGroupSelfie ? "group " : ""}selfie of ${subjectsLabel}: ${finalSelfiePrompt.trim()}`,
       },
       ...parsePictureCheckLines(args.chatMeta.pictureCheckLines),
     ];

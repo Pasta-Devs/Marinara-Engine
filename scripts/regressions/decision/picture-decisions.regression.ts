@@ -15,7 +15,7 @@ process.env.NODE_ENV = "test";
 process.env.MARINARA_LITE = "true";
 process.env.LOG_LEVEL = "silent";
 
-const { parseLorebookDecisionActivation, createLorebookEntrySchema } =
+const { estimateTextTokens, parseLorebookDecisionActivation, createLorebookEntrySchema } =
   await import("../../../packages/shared/dist/index.js");
 const pictures = await import("../../../packages/server/src/services/decision/picture-decisions.js");
 const { decisionMediaOf, loadDecisionMedia } =
@@ -60,6 +60,8 @@ assert.deepEqual(pictures.parsePictureCheckLines("Kaelen has red hair\n\n  not: 
 ]);
 assert.equal(pictures.parsePictureCheckLines("a\nb\nc\nd\ne\nf\ng\nh").length, 6, "at most six lines");
 assert.deepEqual(pictures.parsePictureCheckLines(42), []);
+const longLine = `Kaelen has red hair, ${"a green coat, ".repeat(60)}and a scar`;
+assert.deepEqual(pictures.parsePictureCheckLines(longLine), [{ statement: longLine }], "a long line is asked whole");
 assert.equal(pictures.normalizePictureCheckMode("best_of_two"), "best_of_two");
 assert.equal(pictures.normalizePictureCheckMode("sometimes"), "off");
 
@@ -107,6 +109,24 @@ assert.equal(pictures.normalizePictureCheckMode("sometimes"), "off");
   );
   assert.deepEqual(decisionMediaOf(asked[0]!.state), [], "given pictures are not chat media");
   assert.equal(JSON.stringify(asked[0]!.state).includes("CHECKED"), false, "pictures ride beside the state");
+}
+
+// ── a statement goes in whole; only the model's own budget shortens it ───────
+{
+  const { backend, asked } = visionBackend(() => 0.9);
+  const picture = `data:image/png;base64,${PIXEL}`;
+  const description = `A lighthouse at dusk, ${"tall waves, ".repeat(200)}and one lit window`;
+  await pictures.checkPicture({ backend, picture, lines: [{ statement: description }] });
+  await pictures.pickPictureShowingPlace({ backend, place: description, candidates: [{ id: "a", picture }] });
+  await pictures.newestPictureAlreadyShows({ backend, picture, description });
+  for (const request of asked) assert.ok(request.questions[0]!.instructions.endsWith("and one lit window"));
+  assert.equal(asked.length, 3);
+
+  const tooLong = `A lighthouse at dusk, ${"tall waves, ".repeat(4000)}`;
+  await pictures.checkPicture({ backend, picture, lines: [{ statement: tooLong }] });
+  const cut = asked[3]!.questions[0]!.instructions;
+  assert.ok(cut.startsWith("A lighthouse at dusk") && estimateTextTokens(cut) <= 4000 - 180, "fits beside the picture");
+  assert.ok(estimateTextTokens(cut) > 3700, "and uses the room there is");
 }
 
 // ── given pictures load first, only for a model that reads them ──────────────

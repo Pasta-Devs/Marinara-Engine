@@ -19,7 +19,7 @@ import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { DECISION_SETTINGS_KEYS, resolveDecisionBackend, type DecisionBackend } from "./decision-default.js";
 import { attachDecisionPictures, decisionMediaForMessage } from "./decision-media.js";
-import { base64ToBytes, bytesToBase64 } from "@marinara-engine/shared";
+import { base64ToBytes, bytesToBase64, estimateTextTokens, sliceTextToTokenBudget } from "@marinara-engine/shared";
 
 /** True when the backend is Marinara's own decision model and it reads pictures. */
 export function backendReadsPictures(backend: DecisionBackend | null | undefined): backend is DecisionBackend {
@@ -110,14 +110,19 @@ export async function askAboutPictures(args: {
   context?: string;
 }): Promise<Map<string, number> | null> {
   if (!backendReadsPictures(args.backend) || args.pictures.length === 0 || args.statements.length === 0) return null;
-  const state = attachDecisionPictures(
-    { about: args.context?.trim() || "The attached picture." } as Record<string, unknown>,
-    args.pictures,
+  const about = args.context?.trim() || "The attached picture.";
+  const state = attachDecisionPictures({ about } as Record<string, unknown>, args.pictures);
+  // A statement goes in whole. Only one longer than the model can read next to the pictures loses its end.
+  const room = Math.max(
+    64,
+    args.backend.maxStateTokens -
+      args.pictures.length * (args.backend.mediaTokens?.picture ?? 0) -
+      estimateTextTokens(about),
   );
   try {
     const answers = await args.backend.ask(
       state,
-      args.statements.map((entry) => ({ id: entry.id, instructions: entry.statement })),
+      args.statements.map((entry) => ({ id: entry.id, instructions: sliceTextToTokenBudget(entry.statement, room) })),
     );
     return answers && answers.size > 0 ? answers : null;
   } catch (error) {
@@ -190,7 +195,7 @@ export function parsePictureCheckLines(text: unknown): PictureCheckLine[] {
       const negated = /^not\s*:\s*/iu.exec(line);
       return negated ? { statement: line.slice(negated[0].length), expect: false } : { statement: line };
     })
-    .filter((line) => line.statement.length > 0 && line.statement.length <= 300);
+    .filter((line) => line.statement.length > 0);
 }
 
 export type PictureCheckMode = "off" | "retry" | "best_of_two";
@@ -271,7 +276,7 @@ export async function pickPictureShowingPlace(args: {
   place: string;
   candidates: Array<{ id: string; picture: string }>;
 }): Promise<string | null> {
-  const place = args.place.trim().slice(0, 300);
+  const place = args.place.trim();
   if (!place) return null;
   const bar = Math.max(0.8, args.backend.calibration.defaultThreshold);
   let best: { id: string; p: number } | null = null;
@@ -320,9 +325,7 @@ export async function newestPictureAlreadyShows(args: {
   const answers = await askAboutPictures({
     backend: args.backend,
     pictures: [args.picture],
-    statements: [
-      { id: "same", statement: `The picture already shows this moment: ${args.description.trim().slice(0, 300)}` },
-    ],
+    statements: [{ id: "same", statement: `The picture already shows this moment: ${args.description.trim()}` }],
     context: "The chat's newest picture.",
   });
   const p = answers?.get("same");
