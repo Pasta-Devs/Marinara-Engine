@@ -397,22 +397,24 @@ export function createCheckpointService(db: DB) {
       // writer delete-recreates one anchor (every experience save within a narration turn, and
       // silent turn games), because the checkpoint-time row's timestamp moves past the
       // checkpoint. Newest row per gameType = the world "now", mirroring snapshotData.
-      const chat = await createChatsStorage(db).getById(input.chatId);
+      // Both reads hold the queue a Choose Your Action fight ends under, so its rewards and its end are seen together.
+      const [chat, engineRows] = await withChatMetadataPatchQueue(input.chatId, async () => [
+        await createChatsStorage(db).getById(input.chatId),
+        await createGameEngineStateStorage(db).latestPerGameType(input.chatId),
+      ]);
       const capturedMetadata = chat ? parseJsonRecord(chat.metadata) : null;
       const cyaOpen = openCyaPointer(capturedMetadata);
-      const capturedEngineStates = (await createGameEngineStateStorage(db).latestPerGameType(input.chatId)).map(
-        (row): CapturedEngineState => ({
-          gameType: row.gameType,
-          schemaVersion: row.schemaVersion,
-          state: row.state,
-          ...(row.gameType === CYA_NAMESPACE
-            ? {
-                messageId: row.messageId,
-                ...(cyaOpen?.startMessageId === row.messageId ? { open: cyaOpen } : {}),
-              }
-            : {}),
-        }),
-      );
+      const capturedEngineStates = engineRows.map((row): CapturedEngineState => ({
+        gameType: row.gameType,
+        schemaVersion: row.schemaVersion,
+        state: row.state,
+        ...(row.gameType === CYA_NAMESPACE
+          ? {
+              messageId: row.messageId,
+              ...(cyaOpen?.startMessageId === row.messageId ? { open: cyaOpen } : {}),
+            }
+          : {}),
+      }));
       // Taken while the fight was still being set up: it is open and has no row yet, so a load begins it anew.
       if (cyaOpen && !capturedEngineStates.some((one) => one.open))
         capturedEngineStates.push({
