@@ -2,6 +2,8 @@
 
 图像生成支撑着场景插图、自拍、场景背景，以及生成出来的头像、肖像和立绘。本指南介绍如何添加图像服务，也说明各个服务需要什么。只要有一个图像模型可用，应用里所有图像功能都能用上它。
 
+<a id="add-an-image-service"></a>
+
 ## 添加图像服务
 
 API 密钥是服务给你的一串秘密代码，Marinara 靠它使用你的账号。每个服务的网址都由 Marinara 自动填好，所以很少需要自己输入。
@@ -261,6 +263,30 @@ NovelAI 的精确参考图可以在 V4.5 和 V5 模型上使用，比如 `nai-di
 在 V5 上，聊天图片（Illustrator、自拍、Regenerate）会告诉 NovelAI 每张参考图的用途。头像、Character sheet 或变身形态图片说明角色是谁，因此发送时会关闭 **Prefer same outfit**(优先保持相同服装)，使用提示词里描述的衣服。发送当前穿着的服装图片时，Marinara 则会开启 **Prefer same outfit**，让角色保持穿着这套服装。衣橱里标为 **Only the outfit**(仅服装) 的图片，会作为 NovelAI 的 Outfit 参考图发送，只提取衣服，不提取脸部。提示词提到衣服时，即使只有一两个词，效果也最好：提示词完全不写衣着时，NovelAI 仍会复制参考图里的服装。地点和世界书图片保持原有设置。
 
 **Character references without their art style**(仅参考角色，不参考画风) 会把这些图片作为 NovelAI 的 Character 参考图发送，代替 Character & Style，让图片提供角色身份和穿着，由提示词的风格标签决定画风。它也适用于在角色衣橱里生成服装时发送的头像图片，以及 Otome Hearth 等智能体包绘制的角色。它默认关闭，仅对 V5 生效。
+
+<a id="use-another-model-for-pictures-with-references"></a>
+
+## 带参考图时改用另一个模型
+
+有些图像模型只凭文字就能画得很好，有些则能照着参考图画出同样的长相或服装。两种模型可以搭配使用：一个负责画普通图片，遇到带参考图的图片就全部交给另一个。
+
+开始之前，先把两个模型都添加好。见[添加图像服务](#add-an-image-service)。
+
+1. 在 **Connections** 中，打开负责画普通图片的图像模型。
+2. 在 **Connection for pictures with references**(带参考图时使用的连接) 下，选择另一个图像模型。
+3. 点击 **Save**(保存)。
+
+现在，凡是带参考图的图片，都由另一个模型来画。参考图可以是头像或角色设定图、服装、世界书条目或地点的图片，也可以是你让 Professor Mari 修改的已有图片。另一个模型会使用它自己的设置、**Image prompting instructions**(图像提示词指令) 和风格方案。如果给聊天选过风格方案，仍然以聊天的方案为准。Gallery 会记下每张图片是由哪个模型画的。不带参考图的图片仍由第一个模型来画。
+
+如果没有成功：另一个模型不接受参考图时，字段下方会有一行文字提示。这时所有图片都由第一个模型来画。选择 **This connection**(此连接) 时，或者删除另一个模型之后，也是如此。
+
+以下情况不受这项设置影响：
+
+- **Regenerate image** 会沿用画出这张图片的模型，或者使用你在那里选择的模型。
+- **Edit image** 和 **Inpaint image** 使用你在那里选择的模型。
+- 关闭 **Send avatar references**(发送头像参考图)时，提示词按第一个模型的 **Image prompting instructions** 来写，即使同时发送了角色设定图、由另一个模型来画也是如此。
+- 有些下载的智能体会直接请求图片，这些图片全部由第一个模型来画。
+- 另一个模型自己的 **Connection for pictures with references** 会被忽略。
 
 <a id="queue-media-generation-requests"></a>
 

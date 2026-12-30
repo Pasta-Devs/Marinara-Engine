@@ -161,6 +161,8 @@ Marinaraは参照画像をComfyUIの入力ディレクトリーにアップロ�
 
 ワークフローが常に画像入力を必要とする場合は、**Local image defaults**(ローカル画像のデフォルト設定)で、**Upload a tiny placeholder when no reference image is provided**(参照画像がないときに極小のプレースホルダーをアップロードする)をオンにします。すると、実際の参照画像が無いリクエストのときは、Marinaraが極小のプレースホルダー画像を渡します。
 
+テキストだけのワークフローと、参照画像を使うワークフローの2つを用意することもできます。それぞれを別の画像モデルとして保存し、テキストだけのモデルの**Connection for pictures with references**(参照画像があるときに使う接続)で、参照画像を使うワークフローのモデルを選びます。[参照画像があるときは別のモデルを使う](image-providers.md#use-another-model-for-pictures-with-references)を参照してください。
+
 ### base64の生データ
 
 1枚目の画像をbase64の生データで受け取るには`%reference_image%`を、番号付きの入力には`%reference_image_01%`から`%reference_image_04%`を使います。これらの値には`data:image/...`の接頭辞が付かないbase64データが入るため、その形式をそのまま受け取れるカスタムノードでしか動きません。

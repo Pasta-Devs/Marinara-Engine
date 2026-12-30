@@ -2,6 +2,8 @@
 
 La generación de imágenes da vida a las ilustraciones de escena, las selfies, los fondos de escena y los avatares, retratos y sprites generados. Esta guía muestra cómo añadir un servicio de imágenes y lo que necesita cada servicio. Una vez que funciona un modelo de imagen, todas las funciones de imagen de la app pueden usarlo.
 
+<a id="add-an-image-service"></a>
+
 ## Añadir un servicio de imágenes
 
 Una API key (clave de API) es un código secreto que te da un servicio para que Marinara pueda usar tu cuenta. Marinara rellena por ti la dirección web de cada servicio, así que rara vez tendrás que escribir una.
@@ -259,6 +261,30 @@ Para limitar ese costo, configura **Reference pictures per image** (Imágenes de
 En V5, las imágenes de chat (Illustrator, selfies, Regenerate) indican a NovelAI para qué sirve cada referencia. Un avatar, una Character sheet o una imagen de transformación muestra quién es el personaje, así que Marinara la envía con **Prefer same outfit** (Preferir el mismo atuendo) desactivado y se usa la ropa del prompt. Marinara envía la imagen de un atuendo puesto con **Preferir el mismo atuendo** activado, para que el personaje conserve ese atuendo. Marinara envía una imagen marcada como **Only the outfit** (Solo el atuendo) en el vestuario como referencia Outfit de NovelAI, que copia la ropa y no el rostro. Funciona mejor cuando el prompt nombra la ropa, aunque sea con una o dos palabras: si no hay ropa en el prompt, NovelAI sigue copiando el atuendo de las referencias. Las imágenes de ubicación y lorebook conservan sus ajustes habituales.
 
 **Character references without their art style** (Referencias de personaje sin su estilo artístico) envía esas imágenes como referencia Character de NovelAI en lugar de Character & Style, para que NovelAI tome la identidad y la ropa del personaje de las imágenes, y las etiquetas de estilo de tu prompt definan el estilo artístico. También cubre las imágenes de avatar que se envían cuando generas un atuendo en el vestuario de un personaje, y los personajes dibujados por paquetes de agentes como Otome Hearth. Está desactivado de forma predeterminada y solo se aplica a V5.
+
+<a id="use-another-model-for-pictures-with-references"></a>
+
+## Usar otro modelo para imágenes con referencias
+
+Algunos modelos de imagen dibujan bien solo a partir de texto. Otros copian un rostro o un atuendo de las imágenes de referencia. Puedes usar los dos: un modelo dibuja tus imágenes normales y le pasa al otro todas las imágenes con referencias.
+
+Antes de empezar, añade los dos modelos. Consulta [Añadir un servicio de imágenes](#add-an-image-service).
+
+1. En **Connections**, abre el modelo de imagen que dibuja tus imágenes normales.
+2. En **Connection for pictures with references** (Conexión para imágenes con referencias), elige el otro modelo de imagen.
+3. Haz clic en **Save** (Guardar).
+
+A partir de ahí, el otro modelo dibuja todas las imágenes que se piden con una imagen de referencia: un avatar o una hoja de personaje, un atuendo, una imagen de una entrada de lorebook o de una ubicación, o una imagen existente que le pidas cambiar a Professor Mari. Usa sus propios ajustes, sus propias **Image prompting instructions** (Instrucciones para prompts de imagen) y su propio perfil de estilo. Un perfil de estilo elegido para el chat sigue teniendo prioridad. La Gallery guarda el nombre del modelo que dibujó la imagen. Una imagen sin imágenes de referencia se queda en el primer modelo.
+
+Si no funcionó: una línea debajo del campo te avisa cuando el otro modelo no acepta imágenes de referencia. En ese caso, el primer modelo dibuja todas las imágenes, igual que cuando está elegida **This connection** (Esta conexión) o después de eliminar el otro modelo.
+
+El ajuste no se aplica en estos casos:
+
+- **Regenerate image** conserva el modelo que dibujó la imagen o usa el que elijas ahí.
+- **Edit image** e **Inpaint image** usan el modelo que selecciones ahí.
+- Con **Send avatar references** (Enviar referencias de avatar) desactivado, el prompt se escribe con las **Image prompting instructions** del primer modelo, aunque se envíe una hoja de personaje y dibuje el otro modelo.
+- Algunos agentes descargados piden sus imágenes directamente, así que el primer modelo las dibuja todas.
+- Se ignora el ajuste **Connection for pictures with references** que tenga el otro modelo.
 
 <a id="queue-media-generation-requests"></a>
 

@@ -83,12 +83,14 @@ Game mode에는 **Prompt mode**(프롬프트 모드) 목록이 없습니다. 게
 
 **Reference pictures go to**에서 시트를 포함한 참조 이미지를 받을 대상을 고릅니다.
 
-- **Automatic**(자동): 기본값입니다. 이미지 모델의 연결이 참조 이미지를 받으면 이미지 모델로, 그렇지 않으면 프롬프트 작성 모델로 보냅니다.
+- **Automatic**(자동): 기본값입니다. 이미지 모델의 연결이 참조 이미지를 받거나 참조 이미지를 받는 다른 연결에 넘기면 이미지 모델로, 그렇지 않으면 프롬프트 작성 모델로 보냅니다.
 - **Image model**(이미지 모델): 이미지 모델에만 보냅니다. 연결이 참조 이미지를 받을 수 없으면 아무것도 보내지 않습니다.
 - **Prompt writer**: Illustrator의 프롬프트 작성 모델에만 보냅니다. 이 모델이 이미지를 보고 그 내용을 이미지 프롬프트에 묘사합니다.
 - **Both**: 이미지 모델과 프롬프트 작성 모델 모두에 보냅니다.
 
 Pollinations나 V4.5 이전의 NovelAI 모델처럼 참조 이미지를 받지 못하는 이미지 연결에는 프롬프트 작성 모델 옵션을 사용하세요. 이미지를 읽는 작성 모델이 필요합니다. 작성 모델이 이미지를 거부하면 이미지를 빼고 요청을 다시 보내며, 서버를 재시작할 때까지 해당 작성 모델에는 이미지를 보내지 않습니다. 연결에 이미지를 읽지 못한다고 표시된 작성 모델에도 보내지 않습니다. 작성 모델에 이미지를 보내면 실행할 때마다 토큰을 사용합니다. 이미지는 최대 4개를 보냅니다. `[illustrate: characters="…"]`에 이름이 나온 카드의 이미지, 또는 지정하지 않았다면 채팅의 활성 캐릭터와 페르소나의 이미지가 먼저 오고, 착용한 [옷장](../characters/wardrobe.md#reference-pictures) 항목의 이미지, 활성 로어북 항목의 이미지가 차례로 이어집니다. **What to carry over from the pictures**에는 그림체가 아닌 캐릭터의 외모만처럼, 작성 모델이 복사할 내용을 적습니다. Roleplay 채팅은 **Send avatar references** 아래에서 자체 **Reference pictures go to**를 설정할 수 있습니다.
+
+참조 이미지를 받지 않는 이미지 모델을 계속 쓰면서, 참조 이미지가 있는 그림만 두 번째 모델이 그리게 할 수도 있습니다. [참조 이미지가 있을 때 다른 모델 사용하기](image-providers.md#use-another-model-for-pictures-with-references)를 참고하세요.
 
 Roleplay 채팅에서는 로어북 항목이 답변에 활성화되어 있으면 그 항목의 **Reference images**(참조 이미지)에 있는 그림도 이미지 모델로 갑니다. 그림이 맞춰야 할 의상, 소품, 방에 활용하세요. 따로 켜는 설정은 없습니다. 참조 이미지를 받는 이미지 서비스만 이 그림을 받습니다. Arli AI, SD Web UI, Draw Things에는 보내지 않습니다. 이 서비스들은 항목의 그림에서 그림을 시작해 버리기 때문입니다. **Send avatar references**를 켜면 이 그림도 아바타처럼 **Reference pictures go to**를 따릅니다. **Prompt writer**는 대신 등장인물의 그림 뒤에 이 그림을 붙여 작성 모델로 보냅니다. 이 그림은 [World Maps](../agents/hierarchical-maps.md)의 **Location reference image**와 아바타 다음에 오며, 그림은 모두 합쳐 6장을 넘지 않습니다. **Position**(위치)을 **Outlet**(아웃렛)으로 설정한 항목은 그 Outlet이 쓰일 때만 그림을 보내며, Gallery의 **Illustrate**(이미지 생성) 버튼에서는 보내지 않습니다.
 

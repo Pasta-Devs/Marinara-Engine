@@ -2,6 +2,8 @@
 
 Na generowaniu obrazów opierają się ilustracje scen, selfie, tła scen oraz generowane awatary, portrety i sprite'y. Ten przewodnik pokazuje, jak dodać usługę do generowania obrazów i czego wymaga każda z usług. Kiedy działa jeden model obrazów, może z niego korzystać każda funkcja graficzna w aplikacji.
 
+<a id="add-an-image-service"></a>
+
 ## Dodawanie usługi do generowania obrazów
 
 Klucz API to tajny kod od usługi, dzięki któremu Marinara może korzystać z twojego konta. Marinara sama wpisuje adres internetowy każdej usługi, więc rzadko trzeba go wpisywać.
@@ -259,6 +261,30 @@ Precyzyjne obrazy referencyjne w usłudze NovelAI działają na modelach V4.5 i 
 Na V5 obrazy czatu (Illustrator, selfie, Regenerate) informują usługę NovelAI o roli każdego obrazu referencyjnego. Awatar, Character sheet albo obraz przemiany pokazuje, kim jest postać, więc trafia z wyłączonym **Prefer same outfit** (preferowanie tego samego stroju), a ubrania z promptu mają pierwszeństwo. Obraz używanego stroju trafia z tą opcją włączoną, żeby zachować strój. Obraz oznaczony w garderobie jako **Only the outfit** (tylko strój) trafia jako obraz referencyjny Outfit usługi NovelAI, który bierze ubranie, a nie twarz. Działa to najlepiej, gdy prompt wymienia ubranie, choćby w jednym lub dwóch słowach: bez ubrania w prompcie NovelAI nadal kopiuje strój z obrazów referencyjnych. Obrazy lokalizacji i lorebooków zachowują swoje zwykłe ustawienia.
 
 **Character references without their art style** (obrazy referencyjne postaci bez ich stylu graficznego) wysyła te obrazy jako obraz referencyjny Character usługi NovelAI zamiast Character & Style, więc obrazy przekazują tożsamość postaci i jej ubranie, a tagi stylu w prompcie ustalają wygląd grafiki. Obejmuje to też obrazy awatara wysyłane, gdy generujesz strój w garderobie postaci, oraz postacie rysowane przez pakiety agentów, takie jak Otome Hearth. Opcja jest domyślnie wyłączona i dotyczy tylko V5.
+
+<a id="use-another-model-for-pictures-with-references"></a>
+
+## Inny model do obrazów z referencjami
+
+Niektóre modele obrazów dobrze rysują na podstawie samego tekstu. Inne odwzorowują twarz albo strój z obrazów referencyjnych. Możesz korzystać z obu: jeden model rysuje zwykłe obrazy, a każdy obraz z referencjami przekazuje drugiemu.
+
+Zanim zaczniesz, dodaj oba modele. Zobacz [Dodawanie usługi do generowania obrazów](#add-an-image-service).
+
+1. W panelu **Connections** otwórz model obrazów, który rysuje zwykłe obrazy.
+2. W polu **Connection for pictures with references** (Połączenie do obrazów z referencjami) wybierz drugi model obrazów.
+3. Kliknij **Save** (Zapisz).
+
+Od tej chwili drugi model rysuje każdy obraz, z którym wysyłany jest obraz referencyjny: awatar lub arkusz postaci, strój, obraz z wpisu lorebooka, obraz lokalizacji albo istniejący obraz, o którego zmianę prosisz Professor Mari. Korzysta przy tym z własnych ustawień, własnego pola **Image prompting instructions** (Instrukcje promptów obrazów) i własnego profilu stylu. Profil stylu wybrany dla czatu nadal ma pierwszeństwo. Galeria zapisuje nazwę modelu, który narysował obraz. Obraz bez obrazów referencyjnych zostaje przy pierwszym modelu.
+
+Jeśli się nie udało: gdy drugi model nie przyjmuje obrazów referencyjnych, informuje o tym wiersz pod polem. Wszystkie obrazy rysuje wtedy pierwszy model, tak samo jak po wybraniu **This connection** (To połączenie) albo po usunięciu drugiego modelu.
+
+To ustawienie nie działa w kilku przypadkach:
+
+- **Regenerate image** zostaje przy modelu, który narysował obraz, albo używa modelu, który tam wybierzesz.
+- **Edit image** i **Inpaint image** używają modelu, który tam wybierzesz.
+- Gdy opcja **Send avatar references** (Wysyłaj referencje awatarów) jest wyłączona, prompt powstaje według **Image prompting instructions** pierwszego modelu, nawet jeśli dołączany jest arkusz postaci, a rysuje drugi model.
+- Niektórzy pobrani agenci zlecają obrazy bezpośrednio, więc wszystkie ich obrazy rysuje pierwszy model.
+- Ustawienie **Connection for pictures with references** w samym drugim modelu jest pomijane.
 
 <a id="queue-media-generation-requests"></a>
 

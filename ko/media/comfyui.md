@@ -161,6 +161,8 @@ Marinara가 참조 이미지를 ComfyUI의 input 폴더로 업로드하고, Comf
 
 워크플로에 이미지 입력이 반드시 있어야 한다면 **Local image defaults**에서 **Upload a tiny placeholder when no reference image is provided**(참조 이미지가 없을 때 아주 작은 플레이스홀더 업로드) 옵션을 켜세요. 그러면 요청에 실제 참조 이미지가 없을 때 Marinara가 아주 작은 대체 이미지를 넣어 줍니다.
 
+텍스트만 쓰는 워크플로와 참조 이미지를 쓰는 워크플로를 따로 둘 수도 있습니다. 각각을 별도의 이미지 모델로 저장한 다음, 텍스트만 쓰는 모델의 **Connection for pictures with references**(참조 이미지가 있을 때 사용할 연결)에서 참조 이미지를 쓰는 워크플로의 모델을 고르세요. [참조 이미지가 있을 때 다른 모델 사용하기](image-providers.md#use-another-model-for-pictures-with-references)를 참고하세요.
+
 ### base64 원본 이미지 데이터
 
 첫 번째 base64 원본 이미지에는 `%reference_image%`를, 번호가 붙은 입력에는 `%reference_image_01%`부터 `%reference_image_04%`까지를 쓰세요. 이 값에는 `data:image/...` 접두사가 없는 base64 데이터만 들어 있어서, 그 형식을 그대로 받는 사용자 지정 노드에서만 동작합니다.
