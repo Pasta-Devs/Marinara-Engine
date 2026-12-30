@@ -602,10 +602,11 @@ export function ConversationInput({
     return submittedDrafts.onGivenBack(activeChatId, (text, why) => {
       takeStashedFiles();
       const el = textareaRef.current;
-      if (!el || el.value) return;
-      el.value = text;
-      syncInputState(text);
-      resizeChatInputTextarea(el);
+      if (el && text && !el.value) {
+        el.value = text;
+        syncInputState(text);
+        resizeChatInputTextarea(el);
+      }
       if (why) setFeedback(why);
     });
   }, [activeChatId, syncInputState, takeStashedFiles]);

@@ -318,8 +318,10 @@ for (const startsDraft of [false, true]) {
     assert.equal(shown.length, 1);
     assert.match(shown[0]!, /^\/unhide 9 \| Message 9 does not exist/u);
     await cleared("/help", /Available commands/u);
-    drafts.giveBack(CHAT, "/unhide 9");
-    assert.equal(shown.length, 1, "a success, or a newer draft, gives nothing back");
+    assert.equal(shown.length, 1, "a success gives nothing back");
+    stored.set(CHAT, "a newer thought");
+    drafts.giveBack(CHAT, "/unhide 9", "why");
+    assert.equal(shown.pop(), " | why", "next to a newer draft only the reason (and the box's files) come");
     const closeNewer = drafts.onGivenBack(CHAT, (text) => void shown.push(`newer box: ${text}`));
     close();
     await refused("/unhide 9", /Message 9 does not exist/u);

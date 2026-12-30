@@ -113,6 +113,8 @@ type RetryAgentsOptions = {
   illustratorRetryTargets?: IllustratorRetryTarget[];
   /** Draw the picture only, never a clip: the caller animates it. A run paused for prompt review returns false. */
   illustratorStillOnly?: boolean;
+  /** Told when the run paused with its picture's prompt open for review. */
+  onPromptReview?: () => void;
   /** Told the Gallery id of each picture the Illustrator draws in this run. */
   onIllustration?: (galleryImageId: string) => void;
   illustratorMessageRange?: [string, string];
@@ -4785,6 +4787,7 @@ export function useGenerate() {
             }
             case "image_prompt_review": {
               imagePromptReviewRequested = true;
+              options?.onPromptReview?.();
               window.dispatchEvent(
                 new CustomEvent("marinara:image-prompt-review", {
                   detail: {

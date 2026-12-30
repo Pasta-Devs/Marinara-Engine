@@ -330,6 +330,28 @@ for (const mode of ["roleplay", "conversation"] as const) {
       await expect(why(/^Message 98 does not exist/u)).toBeVisible();
       await expect(composer).toHaveValue("/unhide 98");
       await expect(file).toHaveCount(1);
+
+      // With newer text saved in that box, the text stays and the file and the reason still come.
+      holdMessages();
+      lookup = page.waitForRequest((req) => isLookup(new URL(req.url())));
+      await composer.fill("/unhide 97");
+      await composer.press("Enter");
+      await lookup;
+      await showChat(other.id, "Another place.");
+      await showChat(chat.id, "Begin the scene.");
+      await composer.fill("The newest thought");
+      await expect
+        .poll(() =>
+          page.evaluate(async (chatId) => {
+            const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+            return useChatStore.getState().inputDrafts.get(chatId);
+          }, chat.id),
+        )
+        .toBe("The newest thought");
+      releaseMessages();
+      await expect(why(/^Message 97 does not exist/u)).toBeVisible();
+      await expect(composer).toHaveValue("The newest thought");
+      await expect(file).toHaveCount(1);
     } finally {
       releaseMessages();
       await cleanup();
@@ -398,7 +420,7 @@ test("Game gives a refused /illustrate and its file back (#12141)", async ({ pag
   }
 });
 
-test("Game keeps what was typed after looking back when /illustrate then fails (#12141)", async ({ page, request }) => {
+test("Game gives a failed /illustrate back to the box open after looking back (#12141)", async ({ page, request }) => {
   const chat = await createChat(request, {
     name: "Failed illustration",
     mode: "game",
@@ -414,8 +436,8 @@ test("Game keeps what was typed after looking back when /illustrate then fails (
     ],
   });
   let failIllustration = () => {};
-  const illustrationHeld = new Promise<void>((resolve) => (failIllustration = resolve));
   try {
+    let illustrationHeld: Promise<void>;
     await page.route(/\/api\/game\/generate-assets(\?.*)?$/u, async (route) => {
       await illustrationHeld;
       await route.fulfill({ status: 500, json: { error: "Internal Server Error" } });
@@ -427,18 +449,55 @@ test("Game keeps what was typed after looking back when /illustrate then fails (
       reviewImagePromptsBeforeSend: false,
     });
     const composer = page.locator("textarea[data-chat-composer]");
-    const started = page.waitForRequest(/\/api\/game\/generate-assets/u);
-    await composer.fill("/illustrate");
-    await page.getByRole("button", { name: "Send game turn", exact: true }).click();
-    await started;
+    const file = page.getByText("map-note.txt", { exact: true });
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Attach files", exact: true }).click();
+    await (
+      await chooser
+    ).setFiles({
+      name: "map-note.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("North gate."),
+    });
+    await expect(file).toBeVisible();
+    const illustrateAndLookBack = async () => {
+      illustrationHeld = new Promise<void>((resolve) => (failIllustration = resolve));
+      const started = page.waitForRequest(/\/api\/game\/generate-assets/u);
+      await composer.fill("/illustrate");
+      await page.getByRole("button", { name: "Send game turn", exact: true }).click();
+      await started;
+      await expect(composer).toHaveValue("");
+      await expect(file).toHaveCount(0);
+      // Looking back takes the message box away, and coming back builds a new one.
+      await page.evaluate(() => document.body.dispatchEvent(new WheelEvent("wheel", { deltaY: -120, bubbles: true })));
+      await expect(composer).toHaveCount(0);
+    };
+    const comeBack = () => page.getByRole("button", { name: "Return to present", exact: true }).click();
+    const failed = () => page.waitForResponse(/\/api\/game\/generate-assets/u);
+
+    // Back before it fails, then it fails while still looking back.
+    await illustrateAndLookBack();
+    await comeBack();
     await expect(composer).toHaveValue("");
-    // Looking back takes the message box away, and coming back builds a new one.
-    await page.evaluate(() => document.body.dispatchEvent(new WheelEvent("wheel", { deltaY: -120, bubbles: true })));
-    await expect(composer).toHaveCount(0);
-    await page.getByRole("button", { name: "Return to present", exact: true }).click();
-    await composer.fill("I follow the bell.");
     failIllustration();
-    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "illustration" })).toBeVisible();
+    await expect(composer).toHaveValue("/illustrate");
+    await expect(file).toHaveCount(1);
+    await illustrateAndLookBack();
+    let answered = failed();
+    failIllustration();
+    await answered;
+    await comeBack();
+    await expect(composer).toHaveValue("/illustrate");
+    await expect(file).toHaveCount(1);
+
+    // Newer text keeps the box, here and in the stored draft; the file still comes back.
+    await illustrateAndLookBack();
+    await comeBack();
+    await composer.fill("I follow the bell.");
+    answered = failed();
+    failIllustration();
+    await answered;
+    await expect(file).toHaveCount(1);
     await expect(composer).toHaveValue("I follow the bell.");
     await page.reload();
     await expect(composer).toHaveValue("I follow the bell.");

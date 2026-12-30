@@ -2034,9 +2034,13 @@ const LocalChatArea = memo(function LocalChatArea({
           // Still only: the retry must not make a clip of its own (Clips only, or Pictures and clips choosing one),
           // or this one action would pay for two.
           let drawnGalleryImageId: string | null = null;
+          let reviewing = false;
           const drawn = await retryAgents(activeChatId, ["illustrator"], {
             illustratorRetryTargets: ["illustration"],
             illustratorStillOnly: true,
+            onPromptReview: () => {
+              reviewing = true;
+            },
             onIllustration: (galleryImageId) => {
               drawnGalleryImageId ??= galleryImageId;
             },
@@ -2051,8 +2055,7 @@ const LocalChatArea = memo(function LocalChatArea({
               : {}),
           });
           if (drawn) await animateDrawnPicture(drawnGalleryImageId);
-          // With prompt review on, "not drawn" can also mean the prompt waits in the review window.
-          return drawn || useUIStore.getState().reviewImagePromptsBeforeSend;
+          return drawn || reviewing;
         }
         void queryClient.invalidateQueries({ queryKey: chatKeys.messages(activeChatId) });
         void queryClient.invalidateQueries({ queryKey: galleryKeys.sceneVideos(activeChatId) });

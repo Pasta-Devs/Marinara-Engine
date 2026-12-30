@@ -122,6 +122,13 @@ function clearGameInputDraft(storageKey: string | null): void {
   removeLegacyGameInputDraft(storageKey);
 }
 
+/**
+ * A failed /illustrate gives its text and files back to the input that is open by then: looking back at the log
+ * rebuilds it. The text waits in the stored draft, the files here, until an input for that draft opens.
+ */
+const returnedFiles = new Map<string, Attachment[]>();
+const openInputs = new Map<string, () => void>();
+
 function formatDiceResultTag(result: DiceRollResult): string {
   // A ruleset's symbol dice tell the GM their net symbols and the verdict, not a sum of face numbers.
   if (result.symbols) {
@@ -253,6 +260,21 @@ export function GameInput({
     [quoteFormat, storageKey],
   );
 
+  useEffect(() => {
+    if (!storageKey) return;
+    const takeBack = () => {
+      const files = returnedFiles.get(storageKey);
+      returnedFiles.delete(storageKey);
+      if (files) setAttachments((added) => [...files, ...added]);
+      setText((current) => current || readGameInputDraft(storageKey));
+    };
+    openInputs.set(storageKey, takeBack);
+    takeBack();
+    return () => {
+      if (openInputs.get(storageKey) === takeBack) openInputs.delete(storageKey);
+    };
+  }, [storageKey]);
+
   const clearDraft = useCallback(() => {
     clearGameInputDraft(storageKey);
   }, [storageKey]);
@@ -278,11 +300,13 @@ export function GameInput({
       setAttachments([]);
       if (inputRef.current) inputRef.current.style.height = "auto";
       inputRef.current?.focus();
-      // Refused or failed: what was sent comes back, unless something was typed since, here or in the input that
-      // replaced this one (looking back at the log rebuilds it), whose text is stored.
-      if ((await onIllustrate()) === false && revision === draftRevision.current && !readGameInputDraft(storageKey)) {
-        updateText(text);
-        setAttachments((added) => [...attachments, ...added]);
+      if ((await onIllustrate()) === false && storageKey) {
+        // Refused or failed: the files come back, and the text too unless something was typed since.
+        if (attachments.length > 0)
+          returnedFiles.set(storageKey, [...(returnedFiles.get(storageKey) ?? []), ...attachments]);
+        if (revision === draftRevision.current && !readGameInputDraft(storageKey))
+          writeGameInputDraft(storageKey, text);
+        openInputs.get(storageKey)?.();
       }
       return;
     }

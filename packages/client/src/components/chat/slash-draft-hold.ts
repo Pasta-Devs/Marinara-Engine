@@ -7,6 +7,7 @@ export interface InputDraftStore {
   clear: (chatId: string) => void;
 }
 
+/** `text` is empty when a newer draft took its place; the files and the reason are still handed over. */
 type GivenBackDraft = (text: string, why?: string) => void;
 
 /**
@@ -48,9 +49,9 @@ export function createSubmittedDraftHold(drafts: InputDraftStore) {
         if (openBoxes.get(chatId) === show) openBoxes.delete(chatId);
       };
     },
-    /** Tells the box open on the chat, which may not be the one that sent the text, unless a newer draft took over. */
+    /** Tells the box open on the chat, which may not be the one that sent the text. */
     giveBack(chatId: string, text: string, why?: string) {
-      if (drafts.get(chatId) === text) openBoxes.get(chatId)?.(text, why);
+      openBoxes.get(chatId)?.(drafts.get(chatId) === text ? text : "", why);
     },
   };
 }
