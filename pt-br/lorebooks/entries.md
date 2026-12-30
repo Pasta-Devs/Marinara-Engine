@@ -44,6 +44,14 @@ Uma lista com mais de 10 chaves mostra as 10 primeiras. Clique em **Show N more*
 
 Por exemplo, uma entrada chamada `Silverhaven`, com as chaves `Silverhaven` e `the capital` e o conteúdo `Silverhaven is the mountain capital. Its people mine blue crystal and distrust outsiders.`, chega à IA sempre que qualquer uma das chaves aparece no chat recente.
 
+### Escrever o conteúdo com a varinha
+
+O botão de varinha acima de **Content** escreve o texto para você. Primeiro dê um nome à entrada e acrescente as anotações que a IA deve usar, como algumas palavras em **Content** ou **Description**. Marinara pede de 50 a 200 palavras ou, se **Content** já tiver mais do que isso, uma quantidade parecida. Se a entrada não tiver chaves primárias e não for **Constant** (veja [Escolher o tipo de entrada](#choose-an-entry-type)), a varinha também sugere chaves.
+
+A IA também lê o nome e a descrição do lorebook e as outras entradas dele. As entradas que o texto do seu rascunho ativaria e as entradas **Constant** são enviadas com o conteúdo, desde que caibam e que os filtros delas permitam. Das demais, só o nome é enviado, e as entradas desativadas não são enviadas.
+
+O resultado é salvo sozinho, como o que você digita. Se você editar **Content** enquanto a varinha trabalha, o seu texto continua lá. A varinha usa o mesmo modelo que a varinha do card. Veja [Escreva um campo do card com a varinha](../characters/creating-and-editing-characters.md#write-a-card-field-with-the-wand).
+
 ### Regras de correspondência
 
 Por padrão, uma chave corresponde quando aparece em qualquer lugar do chat recente, sem diferenciar maiúsculas de minúsculas. Três controles mudam isso.
@@ -53,6 +61,8 @@ Por padrão, uma chave corresponde quando aparece em qualquer lugar do chat rece
 - **Regex** (um ícone na linha com a dica **Enable regex key matching**, desligado por padrão): trata cada chave como uma expressão regular, um padrão de busca em texto. O ícone fica laranja quando está ligado.
 
 Use **Regex** só se você conhece expressões regulares. Cada padrão roda com um tempo limite curto, e um padrão que demora demais não corresponde, então mantenha os padrões simples. Por exemplo, `\bVlad(?:'s)?\b` corresponde a "Vlad" e a "Vlad's".
+
+<a id="choose-an-entry-type"></a>
 
 ## Escolher o tipo de entrada
 

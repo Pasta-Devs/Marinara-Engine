@@ -44,6 +44,14 @@ Eine Liste mit mehr als 10 Schlüsselwörtern zeigt die ersten 10. Klick auf **S
 
 Ein Eintrag namens `Silverhaven` mit den Schlüsselwörtern `Silverhaven` und `the capital` und dem Inhalt `Silverhaven is the mountain capital. Its people mine blue crystal and distrust outsiders.` erreicht die KI zum Beispiel immer dann, wenn eines der beiden Schlüsselwörter im jüngsten Chatverlauf auftaucht.
 
+### Den Inhalt mit dem Zauberstab schreiben
+
+Die Zauberstab-Schaltfläche über **Content** schreibt den Text für dich. Gib dem Eintrag zuerst einen Namen und ergänze Notizen, die die KI nutzen soll, etwa ein paar Wörter in **Content** oder **Description**. Marinara fordert 50–200 Wörter an oder ungefähr so viele, wie **Content** gerade enthält, falls das mehr sind. Hat der Eintrag keine Primary keys und ist er nicht **Constant** (siehe [Einen Eintragstyp wählen](#choose-an-entry-type)), schlägt der Zauberstab auch Schlüsselwörter vor.
+
+Die KI liest außerdem den Namen und die Beschreibung des Lorebooks und seine anderen Einträge. Einträge, die der Text deines Entwurfs aktivieren würde, und **Constant**-Einträge werden mit ihrem Inhalt gesendet, soweit der Platz reicht und ihre eigenen Filter es zulassen. Von den übrigen Einträgen wird nur der Name gesendet, und ausgeschaltete Einträge werden gar nicht gesendet.
+
+Das Ergebnis speichert sich von selbst, genau wie Text, den du selbst eintippst. Bearbeitest du **Content**, während der Zauberstab arbeitet, bleibt dein Text erhalten. Der Zauberstab verwendet dasselbe Modell wie der Zauberstab der Karte. Siehe [Ein Kartenfeld mit dem Zauberstab schreiben](../characters/creating-and-editing-characters.md#write-a-card-field-with-the-wand).
+
 ### Regeln für Schlüsselwort-Treffer
 
 Standardmäßig trifft ein Schlüsselwort, sobald es irgendwo im jüngsten Chatverlauf vorkommt; Groß- und Kleinschreibung spielt dabei keine Rolle. Drei Bedienelemente ändern das.
@@ -53,6 +61,8 @@ Standardmäßig trifft ein Schlüsselwort, sobald es irgendwo im jüngsten Chatv
 - **Regex** (ein Symbol in der Zeile mit dem Tooltip **Enable regex key matching**, standardmäßig aus): Jedes Schlüsselwort gilt als regulärer Ausdruck, also als Muster, das Text abgleicht. Das Symbol färbt sich orange, wenn es an ist.
 
 Nutz **Regex** nur, wenn du dich mit regulären Ausdrücken auskennst. Jedes Muster läuft mit einem kurzen Zeitlimit, und ein Muster, das zu lange läuft, trifft nicht – halte Muster deshalb einfach. `\bVlad(?:'s)?\b` trifft zum Beispiel „Vlad“ und „Vlad's“.
+
+<a id="choose-an-entry-type"></a>
 
 ## Einen Eintragstyp wählen
 

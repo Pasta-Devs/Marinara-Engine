@@ -44,6 +44,14 @@ Una lista de más de 10 palabras clave muestra las 10 primeras. Haz clic en **Sh
 
 Por ejemplo, una entrada llamada `Silverhaven` con las palabras clave `Silverhaven` y `the capital` y el contenido `Silverhaven is the mountain capital. Its people mine blue crystal and distrust outsiders.` llega a la IA siempre que cualquiera de las dos palabras clave aparezca en el chat reciente.
 
+### Escribir el contenido con la varita
+
+El botón de varita que está encima de **Content** escribe el texto por ti. Primero dale un nombre a la entrada y agrega las notas que la IA deba usar, como unas palabras en **Content** o **Description**. Marinara pide entre 50 y 200 palabras o, si **Content** ya tiene más, una cantidad parecida a la que tiene. Si la entrada no tiene palabras clave principales y no es **Constant** (consulta [Elegir un tipo de entrada](#choose-an-entry-type)), la varita también sugiere palabras clave.
+
+La IA también lee el nombre y la descripción del lorebook y sus demás entradas. Las entradas que el texto de tu borrador activaría y las entradas **Constant** se envían con su contenido, siempre que quepan y que sus propios filtros lo permitan. De las demás solo se envía el nombre, y las entradas desactivadas no se envían.
+
+El resultado se guarda solo, igual que lo que escribes tú. Si editas **Content** mientras la varita trabaja, tu texto se queda. La varita usa el mismo modelo que la varita de la tarjeta. Consulta [Escribir un campo de la tarjeta con la varita](../characters/creating-and-editing-characters.md#write-a-card-field-with-the-wand).
+
 ### Reglas de coincidencia
 
 De forma predeterminada, una palabra clave coincide cuando aparece en cualquier parte del chat reciente, sin distinguir mayúsculas de minúsculas. Tres controles cambian eso.
@@ -53,6 +61,8 @@ De forma predeterminada, una palabra clave coincide cuando aparece en cualquier 
 - **Regex** (un icono en la fila cuyo tooltip dice **Enable regex key matching**; desactivado de forma predeterminada): trata cada palabra clave como una expresión regular, un patrón para buscar coincidencias en el texto. El icono se vuelve naranja cuando está activado.
 
 Usa **Regex** solo si sabes usar expresiones regulares. Cada patrón se ejecuta con un límite de tiempo corto, y un patrón que tarda demasiado no coincide, así que mantén los patrones simples. Por ejemplo, `\bVlad(?:'s)?\b` coincide con "Vlad" y con "Vlad's".
+
+<a id="choose-an-entry-type"></a>
 
 ## Elegir un tipo de entrada
 
