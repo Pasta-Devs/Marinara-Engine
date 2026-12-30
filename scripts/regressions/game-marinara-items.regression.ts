@@ -643,6 +643,15 @@ console.log("game-marinara-items (facts) passed");
     marinaraItemName("charm-speed-1", scifi),
     "a rename to the stack's own name clears its nickname",
   );
+  const spaced = [
+    { op: "rename" as const, id: "x", name: marinaraItemName("charm-speed-1", scifi).replace(" ", "  ") },
+    ...take,
+  ];
+  assert.equal(
+    marinaraOtherSettingGearOps(spaced, held, scifiMeta),
+    spaced,
+    "a nickname with extra spaces still counts",
+  );
   const renamedMissing = [{ op: "rename" as const, id: "gone", name: hare }, ...ops];
   assert.equal(
     marinaraOtherSettingGearOps(renamedMissing, held, scifiMeta)[1]!.name,
