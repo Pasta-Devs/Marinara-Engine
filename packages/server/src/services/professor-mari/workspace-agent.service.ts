@@ -2036,8 +2036,9 @@ const LOOKUP_OPENERS = ['<use_tool name="app data">', '<use_tool name="app_data"
 /**
  * The visible part of a live draft: cut at the first textual call opener (or a half-written one), internal names
  * scrubbed. Without an opener the trailing word run is held back, so a name split across deltas never shows raw.
+ * `ended`: no more text follows, so the last word stays.
  */
-export function draftVisibleText(raw: string): string {
+export function draftVisibleText(raw: string, ended = false): string {
   // Hold the standalone lookup opener, including a split across provider deltas.
   const start = raw.trimStart();
   if (LOOKUP_OPENERS.some((opener) => opener.startsWith(start) || start.startsWith(opener))) return "";
@@ -2045,8 +2046,14 @@ export function draftVisibleText(raw: string): string {
   const marker = textualCallMarkerIndex(suggestion < 0 ? raw : raw.slice(0, suggestion));
   if (marker < 0 && suggestion >= 0) return scrubInternalNames(raw.slice(0, suggestion));
   let end = marker >= 0 ? marker : raw.length;
-  while (marker < 0 && end > 0 && /[\w.`:]/.test(raw[end - 1]!)) end -= 1;
+  while (!ended && marker < 0 && end > 0 && /[\w.`:]/.test(raw[end - 1]!)) end -= 1;
   return scrubInternalNames(raw.slice(0, end));
+}
+
+/** What a model call wrote for the user before it broke off. Raw JSON and a tool call that was starting are not words. */
+export function cutOffWords(raw: string, userText?: string): string {
+  if (/^\s*(?:```\w*\s*)?(?:\{|\[\s*[[{"])/.test(raw)) return "";
+  return mariSpeech(draftVisibleText(raw, true), userText).trim();
 }
 
 /** Draft events carry the full visible text so far (a replace, not a delta); `end` closes the round's draft. */
@@ -3650,6 +3657,20 @@ export function isMariCodeCheckArgv(argv: string[]) {
   return argv[0] === "code" && argv[1] === "check" && !isMariCodeHelpArgs(argv.slice(1));
 }
 
+type UnsavedRun = {
+  controller: AbortController;
+  /** The message her reply answers. Send now moves it on. */
+  userMessageId: string;
+  /** Resolves once the run is over and saved. */
+  saved: Promise<void>;
+  /** Regenerate, or Edit and resend, took this answer's place: nothing of it is kept. */
+  replaced?: boolean;
+  /** Retry was pressed for the message this run still answers. */
+  retried?: boolean;
+  /** The next message went on without it: a reply saved after that takes its place at this time. */
+  savesAt?: string;
+};
+
 export class ProfessorMariWorkspaceService {
   private enabled = true;
   private lastError: string | null = null;
@@ -3684,6 +3705,11 @@ export class ProfessorMariWorkspaceService {
   // is deliberately ONE record, overwritten per qualifying round (no growing history), lost on restart.
   private latestUnderstoodRequest: MariUnderstoodRequest | null = null;
   private abortController: AbortController | null = null;
+  /** The run that may still have work to save. It outlives Stop, which frees the slot at once. */
+  private unsavedRun: UnsavedRun | null = null;
+  /** A step that does not react to Stop holds the next message no longer than this. */
+  private stopWaitMs = 15_000;
+  private stopCalls = 0;
   private readonly quickEditProposals = new Map<string, ProfessorMariQuickEditProposal>();
 
   private readonly commands: WorkspaceCommands;
@@ -3824,10 +3850,33 @@ export class ProfessorMariWorkspaceService {
   }
 
   async abort() {
+    this.stopCalls += 1;
     this.abortController?.abort();
     this.abortController = null;
     this.activeSteerRun = null;
     this.active = false;
+  }
+
+  /**
+   * #12184: stops the run before this one and waits until it saved her words, steps and receipts, so they stand above
+   * the next message and the next run reads them. False when there was nothing to wait for.
+   */
+  private async finishEarlierRun(retriedMessageId?: string): Promise<boolean> {
+    const run = this.unsavedRun;
+    if (!run) return false;
+    if (run.userMessageId === retriedMessageId) run.retried = true;
+    const stoppedAt = new Date().toISOString();
+    run.controller.abort();
+    let timer: NodeJS.Timeout | undefined;
+    const inTime = await Promise.race([
+      run.saved.then(() => true),
+      new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => resolve(false), this.stopWaitMs);
+      }),
+    ]);
+    clearTimeout(timer);
+    if (!inTime) run.savesAt = stoppedAt;
+    return true;
   }
 
   async reset(options?: { clearHistory?: boolean; keepRun?: boolean }) {
@@ -4148,29 +4197,22 @@ export class ProfessorMariWorkspaceService {
         : null;
 
     const attachments = normalizeProfessorMariAttachments(args.attachments);
-    let userMessage = args.existingUserMessageId ? await chatStorage.getMessage(args.existingUserMessageId) : null;
     const replacement = args.replacement;
     if (replacement && !args.existingUserMessageId) throw new Error("Missing Professor Mari message to replace.");
-    const runStartedAt = Date.now();
-    const start = {
-      attachments,
-      context: args.context,
-      references: args.references ?? [],
-      runStartedAt,
-    };
-    if (args.existingUserMessageId) {
-      if (!userMessage || userMessage.chatId !== args.chatId || userMessage.role !== "user") {
+    const readExistingTurn = async (messageId: string) => {
+      const message = await chatStorage.getMessage(messageId);
+      if (!message || message.chatId !== args.chatId || message.role !== "user") {
         throw new Error("Existing Professor Mari user message was not found in this chat.");
       }
       const chatMessages = await chatStorage.listMessages(args.chatId);
       // A failed run can leave her partial reply after your message, and Retry answers that same message.
-      const newerRows = chatMessages.slice(chatMessages.findIndex((row) => row.id === args.existingUserMessageId) + 1);
-      const original = parseExtra(userMessage.extra);
+      const newerRows = chatMessages.slice(chatMessages.findIndex((row) => row.id === messageId) + 1);
+      const original = parseExtra(message.extra);
       if (replacement) {
         // Only replace the exact turn the user confirmed. A newer edit or answer belongs to another request.
         if (
           (original.mariEditRevision ?? null) !== replacement.editRevision ||
-          userMessage.content !== args.text ||
+          message.content !== args.text ||
           newerRows.length !== replacement.replyIds.length ||
           newerRows.some(
             (row, i) =>
@@ -4181,6 +4223,25 @@ export class ProfessorMariWorkspaceService {
       } else if (newerRows.some((row) => row.role !== "assistant" || !parseExtra(row.extra).mariRunError)) {
         throw new Error("Only the latest Professor Mari user message can be reused.");
       }
+      return { message, original, newerRows };
+    };
+    let existing = args.existingUserMessageId ? await readExistingTurn(args.existingUserMessageId) : null;
+    // Regenerate and Edit and resend take the place of an answer still being written, so that run has nothing to keep.
+    const replacesRun = () => !!replacement && this.unsavedRun?.userMessageId === args.existingUserMessageId;
+    const stopCalls = this.stopCalls;
+    const waited = !replacesRun() && (await this.finishEarlierRun(args.existingUserMessageId));
+    // The run that just ended can have saved a reply to this very message.
+    if (waited && existing) existing = await readExistingTurn(existing.message.id);
+    let userMessage = existing?.message ?? null;
+    const runStartedAt = Date.now();
+    const start = {
+      attachments,
+      context: args.context,
+      references: args.references ?? [],
+      runStartedAt,
+    };
+    if (existing && userMessage) {
+      const { original, newerRows } = existing;
       // Retry belongs to the failed request, even after a queued row has left the queue.
       // A fresh edit or regeneration of a successful turn keeps the current selection.
       const preset = original.mariPresetId;
@@ -4226,8 +4287,20 @@ export class ProfessorMariWorkspaceService {
     let steerDisarmed = false;
 
     const controller = new AbortController();
+    let runSaved = () => {};
+    const run: UnsavedRun = {
+      controller,
+      userMessageId: userMessage.id,
+      saved: new Promise((resolve) => {
+        runSaved = resolve;
+      }),
+    };
+    if (replacesRun()) this.unsavedRun!.replaced = true;
     this.abortController?.abort();
+    this.unsavedRun = run;
     this.abortController = controller;
+    // Stop was pressed while this message waited for the run before it.
+    if (waited && this.stopCalls !== stopCalls) controller.abort();
     this.active = true;
     this.lastError = null;
     this.latestRun = {
@@ -4350,7 +4423,8 @@ export class ProfessorMariWorkspaceService {
       // dis-arms the user's approval) - retain the row and retry the extras
       // instead of early-returning past them or creating a duplicate.
       const message =
-        persistedAssistantMessage ?? (await createAssistantMessage(chatStorage, args.chatId, persistedText));
+        persistedAssistantMessage ??
+        (await createAssistantMessage(chatStorage, args.chatId, persistedText, run.savesAt));
       if (!message) return;
       persistedAssistantMessage = message;
       if (replyIsFiller === false && message.content !== persistedText) {
@@ -4423,6 +4497,34 @@ export class ProfessorMariWorkspaceService {
       }
     };
 
+    const reviewState = newRoundReviewState();
+    /** What the model wrote in the call that is running now; empty again once its answer is here. */
+    let callText = "";
+
+    /**
+     * #12184: the round that failed keeps the words it had written. They get the check every answer gets, at its
+     * strictest: a claim that no result backs stays a withheld draft.
+     */
+    const keepCutOffWords = () => {
+      const words = cutOffWords(callText, promptText);
+      if (!words) return;
+      const { issue } = auditWorkspaceCompletionClaim(
+        { visibleText: words, commands: [], stop: true },
+        commandResultsForContinuity,
+        {
+          auditFrom: reviewState.claimAuditWatermark,
+          hadPassedClaimAudit: reviewState.hadPassedClaimAudit,
+          lastPassedClaimText: reviewState.lastPassedClaimText,
+        },
+      );
+      if (issue || claimsHeldChangeInVain(words, commandResultsForContinuity)) {
+        emitBlockedDraft(workspaceTrace, words, args.onEvent);
+        return;
+      }
+      assistantText = words;
+      emitRoundText(workspaceTrace, words, args.onEvent, promptText);
+    };
+
     const persistAssistantMessage = async (completed = false, checkpoint = false) => {
       if (!replacement || replyUserMessageId !== userMessage.id) return writeAssistantMessage();
       if (!assistantText.trim() || assistantMessagePersisted) return;
@@ -4488,6 +4590,37 @@ export class ProfessorMariWorkspaceService {
         assistantMessagePersisted = false;
         throw error;
       }
+    };
+
+    /**
+     * The last save of a run that failed or was stopped. When the usual one is refused (the turn it was to replace
+     * changed meanwhile, or a part of its record cannot be built), her words, steps, receipts and the error still stay.
+     */
+    const saveUnfinishedTurn = async (): Promise<boolean> => {
+      const saveBareTurn = async () => {
+        const row =
+          persistedAssistantMessage ??
+          (await createAssistantMessage(chatStorage, args.chatId, assistantText.trim(), run.savesAt));
+        if (!row) throw new Error("Professor Mari could not save her answer.");
+        persistedAssistantMessage = row;
+        await chatStorage.updateMessageExtra(row.id, {
+          mariWorkspaceTimeline: workspaceTrace,
+          mariWorkspaceActionResults: workspaceActionResults,
+          mariRunError: runError,
+          mariRunStartedAt: replyStartedAt,
+          mariRunFinishedAt: Date.now(),
+        });
+        assistantMessagePersisted = true;
+      };
+      for (const save of [persistAssistantMessage, writeAssistantMessage, saveBareTurn]) {
+        try {
+          await save();
+          return true;
+        } catch (saveErr) {
+          logger.error(saveErr, "[Professor Mari] Saving the unfinished turn failed");
+        }
+      }
+      return false;
     };
 
     // Waiting wins: a question, a hold or a staged change ends the run with Send now still in the list, and a run that
@@ -4596,6 +4729,7 @@ export class ProfessorMariWorkspaceService {
       }
       promptText = lastRow.content;
       replyUserMessageId = lastRow.id;
+      run.userMessageId = lastRow.id;
       replyResultsStart = commandResultsForContinuity.length;
       steerDisarmed = true;
       delivery = newDelivery();
@@ -4706,7 +4840,6 @@ export class ProfessorMariWorkspaceService {
       const maxProtocolRepairRounds = isLocalSidecarConnection(connection)
         ? MAX_PROTOCOL_REPAIR_ROUNDS_LOCAL_SIDECAR
         : MAX_PROTOCOL_REPAIR_ROUNDS;
-      const reviewState = newRoundReviewState();
       // #11470: a round's change gave way to the lookups beside it once in this run.
       let lookupsRanFirst = false;
       let heldClaimRepaired = false;
@@ -4900,9 +5033,16 @@ export class ProfessorMariWorkspaceService {
         }
         return answer.text;
       };
-      const callWorker = (...args: Parameters<ProfessorMariWorkspaceService["chatCompleteWorkspace"]>) => {
+      const callWorker = async (...args: Parameters<ProfessorMariWorkspaceService["chatCompleteWorkspace"]>) => {
         delivery.workerCalls++;
-        return this.chatCompleteWorkspace(...args);
+        callText = "";
+        const result = await this.chatCompleteWorkspace(...args);
+        callText = "";
+        return result;
+      };
+      const keepCallText = (showDraft: (delta: string) => void) => (delta: string) => {
+        callText += delta;
+        showDraft(delta);
       };
       const answeredHere = staleAccept || acceptedCalls !== null;
       if (usePi && !answeredHere) {
@@ -4939,6 +5079,7 @@ export class ProfessorMariWorkspaceService {
             trace: workspaceTrace,
             actionResults: workspaceActionResults,
             commandResults: commandResultsForContinuity,
+            reviewState,
             onEvent: args.onEvent,
             // Read when a repair quotes it, so a limit learned from a 402 mid-run is the one she is told.
             maxOutputTokens: () => runMaxOutputTokens(controller.signal, baseOptions.maxTokens),
@@ -4979,7 +5120,7 @@ export class ProfessorMariWorkspaceService {
                   {
                     ...baseOptions,
                     ...(tools.length > 0 ? { tools, toolChoice: "auto" as const } : {}),
-                    onToken: onText && hasMariPreset(preset) ? () => {} : onText,
+                    onToken: onText && keepCallText(hasMariPreset(preset) ? () => {} : onText),
                   },
                   undefined,
                   debugLog,
@@ -5038,7 +5179,7 @@ export class ProfessorMariWorkspaceService {
             provider,
             messages,
             baseOptions,
-            hasMariPreset(preset) ? () => {} : emitDraft,
+            keepCallText(hasMariPreset(preset) ? () => {} : emitDraft),
             debugLog,
             streamFields,
           );
@@ -5408,7 +5549,13 @@ export class ProfessorMariWorkspaceService {
               "You reached the workspace command round limit. Do not issue more commands. Summarize what you learned or what remains blocked.",
             ),
           );
-          const finalResult = await callWorker(provider, messages, baseOptions, emitDraft, debugLog).finally(endDraft);
+          const finalResult = await callWorker(
+            provider,
+            messages,
+            baseOptions,
+            keepCallText(emitDraft),
+            debugLog,
+          ).finally(endDraft);
           latestUsage = finalResult.usage;
           latestFinishReason = finalResult.finishReason ?? null;
           const finalUsage = mapUsage(finalResult.usage);
@@ -5502,61 +5649,41 @@ export class ProfessorMariWorkspaceService {
       }
     } catch (err) {
       if (controller.signal.aborted) {
-        // abort() clears the controller, so only a different live controller means a newer run.
-        const replacedByNewerRun = this.abortController !== null && this.abortController !== controller;
         const hadPartialWorkspaceState =
           assistantText.trim().length > 0 || thinkingText.trim().length > 0 || workspaceTrace.length > 0;
         const content = assistantText.trim()
           ? "Professor Mari workspace run was cancelled after saving the partial response."
           : "Professor Mari workspace run was cancelled.";
         appendTraceStatus(workspaceTrace, content);
-        if (!replacedByNewerRun) {
+        if (!run.replaced) {
           args.onEvent({ type: "status", data: { content, kind: "info", level: "warning" } });
-        }
-        if (!replacedByNewerRun && !assistantText.trim() && hadPartialWorkspaceState) {
-          assistantText = appendVisibleText(assistantText, content);
-        }
-        if (!replacedByNewerRun) {
-          try {
-            if (replacement && replyUserMessageId === userMessage.id && !assistantMessagePersisted) {
-              runError = { message: "Replacement stopped. The previous answer is still here." };
-            }
-            await persistAssistantMessage();
-          } catch (saveErr) {
-            logger.error(
-              saveErr instanceof Error ? saveErr : new Error(String(saveErr)),
-              "[Professor Mari] Failed to persist aborted workspace response",
-            );
+          if (!assistantText.trim() && hadPartialWorkspaceState) assistantText = content;
+          if (replacement && replyUserMessageId === userMessage.id && !assistantMessagePersisted) {
+            runError = { message: "Replacement stopped. The previous answer is still here." };
+          } else if (run.retried) {
+            // Retry answers this message again, and it only does so below a reply that says it failed.
+            runError = { message: content };
           }
+          await saveUnfinishedTurn();
         }
       } else {
         this.lastError = err instanceof Error ? err.message : String(err);
         if (runRuntime === "pi") this.piConsecutiveFailures += 1;
         runError = { message: compactTraceText(this.lastError, 600) };
+        keepCutOffWords();
         // Persist whatever completed rounds produced before this failure — e.g. a proxy rate limit
         // that outlasted the retries — so the user does not lose the work and can ask Mari to
         // continue from the saved trace instead of re-running the whole request.
         const hadPartialWorkspaceState =
           assistantText.trim().length > 0 || thinkingText.trim().length > 0 || workspaceTrace.length > 0;
-        if (hadPartialWorkspaceState) {
+        if (hadPartialWorkspaceState && !assistantText.trim()) {
           // persistAssistantMessage attaches the trace/thinking to the visible text and no-ops on
           // empty text, so when Mari failed before producing any `say` (the exact rate-limit-mid-
           // task case), seed a placeholder — otherwise the completed steps are still lost.
-          if (!assistantText.trim()) {
-            assistantText = appendVisibleText(
-              assistantText,
-              "Professor Mari's workspace run stopped on an error. Ask her to continue from the saved trace.",
-            );
-          }
-          try {
-            await persistAssistantMessage();
-          } catch (saveErr) {
-            logger.error(
-              saveErr instanceof Error ? saveErr : new Error(String(saveErr)),
-              "[Professor Mari] Failed to persist partial workspace response after error",
-            );
-          }
-        } else {
+          assistantText =
+            "Professor Mari's workspace run stopped on an error. Ask her to continue from the saved trace.";
+        }
+        if (!hadPartialWorkspaceState || !(await saveUnfinishedTurn())) {
           // Nothing of hers to save: the failure goes on your message, so a reload still shows it.
           await chatStorage
             .updateMessageExtra(replyUserMessageId, (extra) => {
@@ -5598,6 +5725,8 @@ export class ProfessorMariWorkspaceService {
         this.active = false;
       }
       this.commands.runEnded(controller.signal);
+      if (this.unsavedRun === run) this.unsavedRun = null;
+      runSaved();
     }
     return outcome;
   }

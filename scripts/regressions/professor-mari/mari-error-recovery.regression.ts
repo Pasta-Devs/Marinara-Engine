@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ChatCompletionResult, ChatOptions } from "../../../packages/server/src/services/llm/base-provider.js";
 
 const storageDir = mkdtempSync(join(tmpdir(), "marinara-mari-error-recovery-"));
+const workspaceDir = mkdtempSync(join(tmpdir(), "marinara-mari-error-recovery-workspace-"));
 const previousStorageDir = process.env.FILE_STORAGE_DIR;
 process.env.FILE_STORAGE_DIR = storageDir;
 const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
@@ -104,6 +107,7 @@ try {
       releaseOldRequest = reject;
     });
   };
+  Object.assign(service, { stopWaitMs: 50 });
   const oldRun = prompt("Start a request that will be replaced.");
   await oldRequestStarted;
   complete = async () => {
@@ -114,10 +118,325 @@ try {
   await oldRun;
   assert.equal((await status()).error, newError, "A late superseded failure must not replace the current error");
 
+  // ── #12184: a turn that fails late, or is stopped by the next message, keeps what she wrote and did ─────────────
+  // The model is a local server that streams the way an OpenAI-compatible provider does, so a call can break off.
+  const { setSkillGateEnabled } =
+    await import("../../../packages/server/src/services/professor-mari/workspace-commands.js");
+  setSkillGateEnabled(false);
+  const { createLorebooksStorage } = await import("../../../packages/server/src/services/storage/lorebooks.storage.js");
+  const { getMariDbService } = await import("../../../packages/server/src/services/mari-db/mari-db.service.js");
+  const books = createLorebooksStorage(db);
+  writeFileSync(join(workspaceDir, "hello.txt"), "hi\n");
+
+  type Call = { name: string; args: Record<string, unknown> };
+  type Reply = { say: string; call?: Call; then?: "drop" | "hang" };
+  let script: Reply[] = [];
+  let requests: string[] = [];
+  let reached: () => void = () => {};
+  let runtime: "classic" | "pi" = "classic";
+  let callId = 0;
+  const stream = (res: ServerResponse, reply: Reply) => {
+    const send = (delta: unknown, finish: string | null = null) =>
+      res.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`);
+    const { call } = reply;
+    const frame = JSON.stringify({
+      say: reply.say,
+      commands: call ? [{ name: call.name, arguments: call.args }] : [],
+      stop: !call,
+    });
+    // A call that breaks off in Classic ends in the middle of the frame's `say`.
+    const words = runtime === "pi" ? reply.say : reply.then ? frame.slice(0, frame.indexOf('","commands')) : frame;
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    for (const piece of words.match(/[^]{1,9}/gu) ?? []) send({ content: piece });
+    if (reply.then === "hang") return reached();
+    if (reply.then === "drop") return void setTimeout(() => res.destroy(), 20);
+    if (runtime === "pi" && call) {
+      const id = `call_${++callId}`;
+      const fn = { name: call.name, arguments: JSON.stringify(call.args) };
+      send({ tool_calls: [{ index: 0, id, type: "function", function: fn }] });
+    }
+    send({}, runtime === "pi" && call ? "tool_calls" : "stop");
+    res.end("data: [DONE]\n\n");
+  };
+  const server = createServer((req, res) => {
+    let body = "";
+    req.on("data", (chunk) => (body += chunk));
+    req.on("end", () => {
+      requests.push(body);
+      const reply = script.shift();
+      if (reply) stream(res, reply);
+      else res.writeHead(500).end("The script is over");
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`;
+
+  try {
+    for (runtime of ["classic", "pi"] as const) {
+      await createAppSettingsStorage(db).set("mari-runtime", runtime);
+      const mari = new ProfessorMariWorkspaceService({ db } as never);
+      mari.setEnabled(true, workspaceDir);
+      Object.assign(mari, {
+        ensureMariCliShim: async () => {},
+        resolveConnection: async () => ({
+          id: "late-failure",
+          name: "Regression",
+          provider: "custom",
+          model: "stand-in",
+          baseUrl,
+          apiKey: "",
+          maxContext: 65536,
+        }),
+        resolvePermissionsMode: async () => ({ mode: "auto", defaultMode: "auto", source: "chat" }),
+      });
+      type Prompt = Parameters<typeof mari.prompt>[0];
+      const events: Array<{ type: string; data?: unknown }> = [];
+      const ask = (chatId: string, text: string, extra: Partial<Prompt> = {}) =>
+        mari.prompt({ chatId, text, mariPresetId: "basic", onEvent: (event) => events.push(event), ...extra });
+      const begin = async (replies: Reply[]) => {
+        script = replies;
+        requests = [];
+        events.length = 0;
+        return (await chats.create({ name: "Late failure", mode: "conversation", characterIds: [] }))!.id;
+      };
+      const hanging = () => new Promise<void>((resolve) => (reached = resolve));
+      const rows = async (chatId: string) =>
+        (await chats.listMessages(chatId)).map((row) => ({
+          id: row.id,
+          role: row.role,
+          content: row.content,
+          extra: JSON.parse(String(row.extra)) as Record<string, any>,
+        }));
+      const words = async (chatId: string) => (await rows(chatId)).map((row) => `${row.role}: ${row.content}`);
+      /** One change that waits for a review, then a call that never ends. */
+      const changeThenHang = async (): Promise<Reply[]> => {
+        const book = (await books.create({ name: "Old book" } as never))!;
+        return [
+          {
+            say: "Clearing out the old book.",
+            call: { name: "bash", args: { command: `mari lorebooks delete ${book.id} --cascade --apply` } },
+          },
+          { say: "Now I will", then: "hang" },
+        ];
+      };
+      const reviews = async (chatId: string) =>
+        (await getMariDbService(db).getPendingApprovals()).filter((review) => review.sessionId.endsWith(chatId));
+      const keepsTheChange = async (chatId: string, label: string) => {
+        const [, reply] = await rows(chatId);
+        assert.equal(reply?.content, "Clearing out the old book.", label);
+        assert.ok(
+          reply!.extra.mariWorkspaceTimeline.some((item: any) => item.type === "tool" && item.tool.status === "done"),
+          `${label}: the step stays`,
+        );
+        const waiting = await reviews(chatId);
+        assert.equal(waiting.length, 1, `${label}: the change ran once`);
+        assert.match(reply!.extra.mariWorkspaceContinuity, /mari lorebooks delete/u, label);
+        return reply!;
+      };
+
+      {
+        const chatId = await begin(await changeThenHang());
+        const working = hanging();
+        const first = ask(chatId, "Clean up.");
+        await working;
+        script = [{ say: "Yes, the book is gone." }];
+        await ask(chatId, "Did you do it?");
+        assert.equal(await first, "stopped");
+        await keepsTheChange(chatId, `${runtime}: a newer message keeps the run it stops`);
+        assert.deepEqual(
+          await words(chatId),
+          [
+            "user: Clean up.",
+            "assistant: Clearing out the old book.",
+            "user: Did you do it?",
+            "assistant: Yes, the book is gone.",
+          ],
+          `${runtime}: her reply stands above the message that stopped it`,
+        );
+        assert.match(requests.at(-1)!, /mari lorebooks delete/u, `${runtime}: the next request says what already ran`);
+      }
+
+      {
+        // Stop frees the slot at once, while the stopped run still saves.
+        const chatId = await begin(await changeThenHang());
+        const working = hanging();
+        const first = ask(chatId, "Clean up.");
+        await working;
+        await mari.abort();
+        script = [{ say: "Yes." }];
+        await Promise.all([first, ask(chatId, "Did you do it?")]);
+        await keepsTheChange(chatId, `${runtime}: a message right after Stop`);
+        assert.equal((await words(chatId)).length, 4);
+      }
+
+      {
+        // The page lost its connection, so it offers Retry while the server still works on that same message.
+        const chatId = await begin(await changeThenHang());
+        const working = hanging();
+        const first = ask(chatId, "Clean up.");
+        await working;
+        script = [{ say: "What would you like next?" }];
+        const [question] = await rows(chatId);
+        await ask(chatId, "Clean up.", { existingUserMessageId: question!.id, retrySavedMessage: true });
+        await first;
+        const kept = await keepsTheChange(chatId, `${runtime}: Retry over a working run`);
+        assert.ok(kept.extra.mariRunError, `${runtime}: the reply that Retry stopped says so`);
+        assert.equal((await words(chatId)).at(-1), "assistant: What would you like next?");
+        assert.match(requests.at(-1)!, /mari lorebooks delete/u, `${runtime}: a retry reads what already ran`);
+      }
+
+      {
+        // Regenerate takes the place of the answer that is still being written.
+        const chatId = await begin(await changeThenHang());
+        const working = hanging();
+        const first = ask(chatId, "Clean up.");
+        await working;
+        script = [{ say: "A new answer." }];
+        const [question] = await rows(chatId);
+        await ask(chatId, "Clean up.", {
+          existingUserMessageId: question!.id,
+          replacement: { replyIds: [], editRevision: null },
+        });
+        await first;
+        assert.deepEqual(await words(chatId), ["user: Clean up.", "assistant: A new answer."]);
+      }
+
+      /** Her change, then a call that does not react to Stop until `release`. */
+      const changeThenDeaf = async () => {
+        const chatId = await begin((await changeThenHang()).slice(0, 1));
+        const complete = (mari as any).chatCompleteWorkspace;
+        let calls = 0;
+        let release = () => {};
+        let stopped!: Promise<void>;
+        const deaf = new Promise<void>((started) => {
+          (mari as any).chatCompleteWorkspace = async (...args: any[]) => {
+            if (++calls !== 2) return complete.apply(mari, args);
+            const signal = args[2].signal as AbortSignal;
+            stopped = new Promise((resolve) => signal.addEventListener("abort", () => resolve(), { once: true }));
+            started();
+            await new Promise<void>((resolve) => (release = resolve));
+            throw new Error("finished late");
+          };
+        });
+        const first = ask(chatId, "Clean up.");
+        await deaf;
+        (mari as any).chatCompleteWorkspace = complete;
+        return { chatId, first, stopped, release };
+      };
+
+      {
+        // Stop reaches a message that still waits for the run before it.
+        const { chatId, first, stopped, release } = await changeThenDeaf();
+        const second = ask(chatId, "And now?");
+        await stopped;
+        await mari.abort();
+        release();
+        assert.deepEqual(await Promise.all([first, second]), ["stopped", "stopped"]);
+        await keepsTheChange(chatId, `${runtime}: Stop while the next message waits`);
+        assert.equal((await words(chatId)).length, 3, `${runtime}: the stopped message got no answer`);
+      }
+
+      {
+        // The wait has a limit. What is saved after it still stands above the newer message.
+        const { chatId, first, release } = await changeThenDeaf();
+        Object.assign(mari, { stopWaitMs: 50 });
+        script = [{ say: "What would you like next?" }];
+        await ask(chatId, "And now?");
+        Object.assign(mari, { stopWaitMs: 15_000 });
+        release();
+        await first;
+        await keepsTheChange(chatId, `${runtime}: a run that ends after the wait`);
+        assert.equal((await words(chatId)).at(-1), "assistant: What would you like next?");
+      }
+
+      for (const mariPresetId of ["basic", undefined]) {
+        const label = `${runtime}, ${mariPresetId ?? "no"} preset`;
+        const cutOff = async (reply: Reply) => {
+          const chatId = await begin([
+            { say: "Checking.", call: { name: "read", args: { path: "hello.txt" } } },
+            { ...reply, then: "drop" },
+          ]);
+          await assert.rejects(ask(chatId, "Check it.", { mariPresetId }));
+          const [, saved] = await rows(chatId);
+          assert.ok(saved?.extra.mariRunError, `${label}: a dropped answer is a failed one`);
+          return { chatId, saved: saved! };
+        };
+        const report = "Here is the report. All four checks passed.";
+        const { chatId, saved } = await cutOff({ say: report });
+        assert.equal(saved.content, report, `${label}: the words of the round that failed stay`);
+        const shown = events.filter((event) => event.type === "token").map((event) => event.data);
+        assert.ok(shown.join("").endsWith(report), `${label}: the open page shows them too`);
+        script = [{ say: "Everything is fine." }];
+        const [question] = await rows(chatId);
+        await ask(chatId, "Check it.", { existingUserMessageId: question!.id, retrySavedMessage: true });
+        assert.ok(requests.at(-1)!.includes(report), `${label}: a retry reads them`);
+
+        const claim = "I've deleted the old lorebook and saved the change.";
+        const refused = (await cutOff({ say: claim })).saved;
+        assert.ok(!refused.content.includes("deleted"), `${label}: a claim that nothing backs is not her answer`);
+        assert.ok(
+          refused.extra.mariWorkspaceTimeline.some((item: any) => item.type === "blocked_draft"),
+          `${label}: it stays a withheld draft`,
+        );
+        for (const say of ['{"say":"Half a fra', 'The answer is <tool_call>{"name":"bash"']) {
+          const content = (await cutOff({ say })).saved.content;
+          assert.ok(!/[<{]/u.test(content), `${label}: raw markup is never saved as words (${content})`);
+        }
+      }
+
+      {
+        // The turn a new answer was to replace changed while she wrote it.
+        const chatId = await begin([{ say: "First answer." }]);
+        await ask(chatId, "Clean up.");
+        const [question, answer] = await rows(chatId);
+        script = (await changeThenHang()).slice(0, 1).concat({ say: "Done with it.", then: "hang" });
+        const working = hanging();
+        const again = ask(chatId, "Clean up.", {
+          existingUserMessageId: question!.id,
+          replacement: { replyIds: [answer!.id], editRevision: null },
+        });
+        await working;
+        await chats.removeMessage(answer!.id);
+        await mari.abort();
+        await again;
+        const kept = await keepsTheChange(chatId, `${runtime}: a turn that changed meanwhile`);
+        assert.ok(kept.extra.mariRunError);
+      }
+
+      {
+        // A part of the turn's record that cannot be built must not take her words, receipts and the error with it.
+        const create = { action: "lorebook.create", name: "New book", apply: true };
+        const chatId = await begin([
+          { say: "Making the book.", call: { name: "app_data", args: create } },
+          { say: "The new book is there for you." },
+        ]);
+        const commands = (mari as any).commands;
+        const runCommand = commands.executeWorkspaceCommand;
+        commands.executeWorkspaceCommand = async (...args: any[]) => {
+          const result = await runCommand.apply(commands, args);
+          args[4].push({ status: "created" });
+          return result;
+        };
+        await assert.rejects(ask(chatId, "Make a book."));
+        commands.executeWorkspaceCommand = runCommand;
+        const [, saved, ...more] = await rows(chatId);
+        assert.equal(more.length, 0);
+        assert.equal(saved?.content, "The new book is there for you.", `${runtime}: her words`);
+        assert.ok(saved!.extra.mariRunError, `${runtime}: the error`);
+        assert.equal(saved!.extra.mariWorkspaceActionResults[0].resource.kind, "lorebook", `${runtime}: the receipt`);
+        assert.ok(saved!.extra.mariWorkspaceTimeline.some((item: any) => item.type === "tool"));
+      }
+    }
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+
   console.log("Professor Mari error recovery regression passed.");
 } finally {
   await closeDB();
   if (previousStorageDir === undefined) delete process.env.FILE_STORAGE_DIR;
   else process.env.FILE_STORAGE_DIR = previousStorageDir;
   rmSync(storageDir, { recursive: true, force: true });
+  rmSync(workspaceDir, { recursive: true, force: true });
 }
