@@ -80,6 +80,9 @@ const app = Fastify();
 app.decorate("db", db);
 app.setErrorHandler((await import("../../packages/server/src/middleware/error-handler.js")).errorHandler);
 await app.register(generateRoutes, { prefix: "/api/generate" });
+await app.register((await import("../../packages/server/src/routes/agents.routes.js")).agentsRoutes, {
+  prefix: "/api/agents",
+});
 await app.register(connectionsRoutes, { prefix: "/api/connections" });
 await app.register((await import("../../packages/server/src/routes/chats.routes.js")).chatsRoutes, {
   prefix: "/api/chats",
@@ -235,6 +238,40 @@ try {
     assert.equal(generated.statusCode, 200, generated.body);
     assert.ok(prompts.at(-1)!.includes(`MODEL_PROOF=${selected.model}`), prompts.at(-1));
   }
+  // Agent suite's AI edit reads long texts whole. On a small window the reference texts give way, never the excerpt or
+  // the instruction, and an excerpt that cannot fit is refused: the answer replaces it, so a cut would lose text.
+  const largeWindow = (await connections.create({
+    name: "Large window",
+    provider: "custom",
+    baseUrl: connection.baseUrl,
+    model: "large-window",
+    apiKey: "fixture",
+    maxContext: 400_000,
+  }))!;
+  const longText = (mark: string, words: number) => `${mark}-START ${"old harbour ".repeat(words)}${mark}-END`;
+  const rewrite = (connectionId: string, words: number, excerptWords: number) =>
+    app.inject({
+      method: "POST",
+      url: "/api/agents/suite/rewrite",
+      payload: {
+        connectionId,
+        instruction: longText("INSTRUCTION", 400),
+        selectedText: longText("EXCERPT", excerptWords),
+        documentText: longText("DOCUMENT", words),
+        contextSections: [{ label: "Card", content: longText("SECTION", words) }],
+      },
+    });
+  const suiteReply = await rewrite(largeWindow.id, 9_000, 5_000);
+  assert.equal(suiteReply.statusCode, 200, suiteReply.body);
+  for (const [mark, words] of Object.entries({ INSTRUCTION: 400, EXCERPT: 5_000, DOCUMENT: 9_000, SECTION: 9_000 }))
+    assert.ok(prompts.at(-1)!.includes(longText(mark, words)), `${mark} arrives whole`);
+  const smallWindowReply = await rewrite(connection.id, 9_000, 400);
+  assert.equal(smallWindowReply.statusCode, 200, smallWindowReply.body);
+  for (const mark of ["INSTRUCTION", "EXCERPT"]) assert.ok(prompts.at(-1)!.includes(longText(mark, 400)), mark);
+  assert.ok(!prompts.at(-1)!.includes(longText("DOCUMENT", 9_000)));
+  const beforeRefusal = prompts.length;
+  assert.notEqual((await rewrite(connection.id, 1, 9_000)).statusCode, 200);
+  assert.equal(prompts.length, beforeRefusal, "an excerpt larger than the window is not sent cut");
   for (const mode of ["conversation", "roleplay"] as const) {
     const chat = await chats.create({
       name: `Reply fixture ${mode}`,

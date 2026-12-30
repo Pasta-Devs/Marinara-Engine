@@ -18,6 +18,7 @@ import {
   executeAgentBatch,
   formatAgentMainResponseForPrompt,
 } from "../../../packages/server/src/services/agents/agent-executor.js";
+import { applyPromptPatchOperations } from "../../../packages/server/src/services/generation/prompt-patch-runtime.js";
 import { shouldSkipAgentByMessageInterval } from "../../../packages/server/src/services/generation/agent-cadence.js";
 import {
   DIRECTOR_SECRET_PLOT_LAST_MESSAGE_KEY,
@@ -44,6 +45,7 @@ import {
   TEXT_REWRITE_PENDING_MESSAGE,
 } from "../../../packages/server/src/services/generation/prose-guardian-settings.js";
 import { logger } from "../../../packages/server/src/lib/logger.js";
+import type { ChatMessage } from "../../../packages/server/src/services/llm/base-provider.js";
 import { parseRouterResponse } from "../../../packages/server/src/services/agents/knowledge-router.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 import {
@@ -1197,6 +1199,15 @@ Use HTML sparingly and diegetically. Do not replace normal prose/dialogue unless
         agentType: "text-rewrite",
         message: TEXT_REWRITE_PENDING_MESSAGE,
       });
+    },
+  },
+  {
+    name: "a prompt patch reaches the prompt whole",
+    run() {
+      const patch = `${"Keep the storm outside. ".repeat(700)}PATCH-END`;
+      const messages: ChatMessage[] = [{ role: "user", content: "We wait." }];
+      assert.equal(applyPromptPatchOperations(messages, { target: "last_user", mode: "append", content: patch }), 1);
+      assert.equal(messages[0]!.content, `We wait.\n\n${patch}`);
     },
   },
 ];

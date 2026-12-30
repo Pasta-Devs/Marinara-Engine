@@ -595,6 +595,23 @@ try {
   const candidates = Array.from({ length: 70 }, (_, index) => ({ id: `memory-${index}`, text: "A past promise." }));
   assert.equal((await rankDecisionMemories(backend, "Remember it?", ["reader"], candidates))?.size, 70);
   assert(batches > 1);
+  // The latest messages go to the Decision model whole when its window has the room.
+  const longTurn = `TURN-START ${"The tide pulls at the pier. ".repeat(500)}TURN-END`;
+  let askedAbout = "";
+  await rankDecisionMemories(
+    {
+      ...backend,
+      maxStateTokens: 32_000,
+      askMixed: async (state: unknown, questions: Array<{ id: string }>) => {
+        askedAbout = JSON.stringify(state);
+        return { answers: new Map(questions.map((question) => [question.id, 0.9])), choices: new Map() };
+      },
+    } as unknown as DecisionBackend,
+    longTurn,
+    [],
+    candidates.slice(0, 1),
+  );
+  assert(askedAbout.includes(longTurn));
   backend.askMixed = async () => ({ answers: new Map(), choices: new Map() });
   assert.equal(await rankDecisionMemories(backend, "Remember it?", [], candidates), null);
   assert.equal(

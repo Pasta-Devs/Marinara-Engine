@@ -66,10 +66,10 @@ await db.insert(chats).values({
   updatedAt: STAMP,
 });
 
-async function runFetch(name: string) {
+async function runFetch(name: string, fetchType = "character") {
   const actions: Array<Record<string, unknown>> = [];
   const result = await handleProfessorMariCommand({
-    command: { type: "fetch", fetchType: "character", name } as never,
+    command: { type: "fetch", fetchType, name } as never,
     characterId: null,
     chatId: CHAT_ID,
     sourceChatMetadata: "{}",
@@ -157,6 +157,22 @@ function fetchedValue(mariContext: Record<string, string>, prefix: string): stri
   const { mariContext: both } = await runFetch("vlad-vampire");
   assert.ok(both["character:Vlad [id: vlad-vampire]"], "the other Vlad is held under its own key");
   assert.ok(both["character:Vlad [id: vlad-impaler]"], "the first Vlad is NOT overwritten by the second");
+}
+
+// ── A fetched preset and chat arrive whole ──
+{
+  const section = `${"Write in close third person. ".repeat(500)}SECTION-END`;
+  const preset = (await presets.create({ name: "Long preset", parameters: { stopSequences: ["y".repeat(2_000)] } } as never))!;
+  await presets.createSection({ presetId: preset.id, identifier: "style", name: "Style", content: section } as never);
+  const fetchedPreset = fetchedValue((await runFetch("Long preset", "preset")).mariContext, "preset:Long preset")!;
+  assert.ok(fetchedPreset.includes(section), "a preset section is not cut");
+  assert.ok(fetchedPreset.includes("y".repeat(2_000)), "nor are its parameters");
+
+  const spoken = `${"The rain kept falling. ".repeat(40)}MESSAGE-END`;
+  const story = (await chatsStore.create({ name: "Rainy story", mode: "roleplay", characterIds: [] } as never))!;
+  await chatsStore.createMessage({ chatId: story.id, role: "user", characterId: null, content: spoken } as never);
+  const fetchedChat = fetchedValue((await runFetch("Rainy story", "chat")).mariContext, "chat:Rainy story")!;
+  assert.ok(fetchedChat.includes(spoken), "a chat's messages are not cut");
 }
 
 // ── No match → no context written, follow-up not triggered ──

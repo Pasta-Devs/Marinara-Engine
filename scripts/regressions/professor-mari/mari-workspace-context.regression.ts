@@ -80,6 +80,31 @@ try {
   assert.match(bounded, /1 attached item\(s\) were too large to include/);
   assert.match(renderMariWorkspaceContextPrompt(wholeRows, { maxTotalTokens: 500 })!, /too large to include/);
 
+  // Her prompt gives the attached items the room her instructions and the newest message leave in the model's window.
+  const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+  const { ProfessorMariWorkspaceService } =
+    await import("../../../packages/server/src/services/professor-mari/workspace-agent.service.js");
+  const chats = createChatsStorage(db);
+  const mariChat = (await chats.create({ name: `Mari ${runId}`, mode: "conversation", characterIds: [] }))!;
+  await chats.createMessage({ chatId: mariChat.id, role: "user", characterId: null, content: "Read my story." });
+  for (const [label, content] of [
+    ["Short", "SHORT-ITEM"],
+    ["Whole chat", wholeChat],
+  ] as const)
+    createdIds.push((await store.create({ chatId: mariChat.id, label, content })).id);
+  const service = new ProfessorMariWorkspaceService({ db } as never) as unknown as {
+    buildPromptMessages: (...args: unknown[]) => Promise<{ messages: Array<{ content: string }> }>;
+  };
+  const attachedBlock = async (maxContext: number) => {
+    const connection = { id: "c", name: "c", provider: "custom", model: "m", baseUrl: "", apiKey: "", maxContext };
+    const { messages } = await service.buildPromptMessages(mariChat.id, connection, "auto", null);
+    return messages.find((message) => message.content.startsWith("<attached_context>"))!.content;
+  };
+  assert.ok((await attachedBlock(1_000_000)).includes(wholeChat), "a long chat reaches her whole");
+  const small = await attachedBlock(100_000);
+  assert.ok(small.includes("SHORT-ITEM") && !small.includes("CHAT-END"));
+  assert.match(small, /1 attached item\(s\) were too large to include/, "she is told what is missing");
+
   // ── Security: an attached transcript can't structurally break out of the block ──
   const injectionChat = `mari-ws-context-injection-${runId}`;
   const injection = await store.create({

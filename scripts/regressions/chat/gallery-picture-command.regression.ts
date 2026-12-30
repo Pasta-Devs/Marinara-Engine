@@ -58,10 +58,11 @@ const oldCoat = (await picture(alice.id, "coat-old.png", "2026-01-01T00:00:00.00
   variantGroupId: "coat",
   description: "an older coat version",
 }))!;
+const coatDescription = `Alice in a red coat${" with golden buttons".repeat(20)} by the lake`;
 const coat = (await picture(alice.id, "coat.png", "2026-01-02T00:00:00.000Z", {
   variantGroupId: "coat",
   variantSelected: 1,
-  description: "Alice in a red coat",
+  description: coatDescription,
 }))!;
 const guitar = (await picture(bob.id, "guitar.png", "2026-01-02T00:00:00.000Z", {
   description: "Bob holding a guitar",
@@ -159,7 +160,7 @@ const cases: RegressionCase[] = [
         galleryLine,
         "   Your Gallery:",
         `   - ${handle(beach)}: Alice smiling on a sunny beach`,
-        `   - ${handle(coat)}: Alice in a red coat`,
+        `   - ${handle(coat)}: ${coatDescription}`,
         "",
       ].join("\n");
       assert.ok(on.includes(block), on);
@@ -172,7 +173,7 @@ const cases: RegressionCase[] = [
     name: "on, in a group: each character's own Gallery is listed under its name",
     async run() {
       const on = (await conversationReminder([alice.id, bob.id], { gallery: true }))!;
-      assert.match(on, /   Alice's Gallery:\n.*beach\n.*red coat\n   Bob's Gallery:\n.*Bob holding a guitar/u);
+      assert.match(on, /   Alice's Gallery:\n.*beach\n.*red coat.* by the lake\n   Bob's Gallery:\n.*Bob holding a guitar/u);
     },
   },
   {
