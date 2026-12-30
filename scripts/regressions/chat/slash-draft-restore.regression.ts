@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-
+import "../fixtures/english-ui.js";
 import {
   createSubmittedDraftHold,
   runHeldSlashCommand,
@@ -8,7 +8,8 @@ import { matchSlashCommand, type SlashCommandContext } from "../../../packages/c
 
 // The text typed for /impersonate or /guided comes back when the run fails: on a throw, and when the run reports an
 // unsaved turn (`false`, as a run that settled in the background without saving its reply does). The stored draft
-// keeps the text until the command succeeds, so a reload or a killed app cannot lose it.
+// keeps the text until the command succeeds, so a reload or a killed app cannot lose it. A command that is refused
+// (a wrong name, nothing typed after it, already running) gives its text back too (#12141); an answer does not.
 
 const CHAT = "chat-1";
 const stored = new Map<string, string>();
@@ -154,4 +155,152 @@ for (const startsDraft of [false, true]) {
   assert.equal(stored.has(CHAT), !startsDraft);
 }
 
-console.info("Slash-command drafts survive a failed run.");
+// A refused command gives its text back and says why; an answer or a command that did its work leaves the box empty.
+{
+  const { useGalleryStore } = await import("../../../packages/client/src/stores/gallery.store.js");
+  const raven = { id: "raven", name: "Raven" };
+  const mari = { id: "mari", name: "Mari Lou" };
+  const illustrator = new Set(["illustrator", "game"]);
+  const conversationGames = [{ packageId: "game", packageName: "Uno", command: "/uno", aliases: [] }];
+  const realFetch = globalThis.fetch;
+  const sprites: Record<string, string[]> = { raven: ["joy", "sad"], mari: ["joy"] };
+  let statusFails = false;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const reply = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+    const spritesOf = /\/sprites\/(\w+)/u.exec(url)?.[1];
+    if (spritesOf) return reply((sprites[spritesOf] ?? []).map((expression) => ({ expression })));
+    if (/\/characters\/\w+/u.test(url) && statusFails) return reply({ error: "offline" }, 500);
+    if (url.endsWith("/messages")) return reply([{ id: "m1", extra: {} }]);
+    return reply(url.endsWith("/agents") ? [] : {});
+  }) as typeof fetch;
+
+  /** Runs a typed line as the message boxes do; `stored` is what the chat's draft holds afterwards. */
+  const type = async (line: string, overrides: Partial<SlashCommandContext> = {}) => {
+    stored.clear();
+    const mode = overrides.mode ?? "roleplay";
+    const match = matchSlashCommand(line, { mode, availableCapabilityIds: illustrator, conversationGames });
+    assert.ok(match, `${line} is a ${mode} command`);
+    const events: string[] = [];
+    const result = await runHeldSlashCommand({
+      drafts,
+      chatId: CHAT,
+      text: line,
+      ctx: {
+        chatId: CHAT,
+        mode,
+        characterNames: ["Raven", "Mari Lou"],
+        characters: [raven, mari],
+        invalidate: () => {},
+        createMessage: () => {},
+        prepareUserMessage: async (text) => text,
+        generate: async () => assert.fail(`${line} must not ask the model`),
+        sendPersonaDm: async () => ({ outOfCharacter: true }),
+        setSpriteExpression: () => {},
+        illustrate: () => {},
+        html: () => {},
+        availableCapabilityIds: illustrator,
+        conversationGames,
+        ...overrides,
+      },
+      execute: (trackedCtx) => match.command.execute(match.args, trackedCtx),
+      restore: () => void events.push("restored"),
+    });
+    return { result, restored: events.length, stored: stored.get(CHAT) };
+  };
+  const refused = async (line: string, why: RegExp, overrides?: Partial<SlashCommandContext>) => {
+    const run = await type(line, overrides);
+    assert.match(run.result.feedback ?? "", why, `${line} says why`);
+    assert.equal(run.restored, 1, `${line}: the refused text comes back`);
+    assert.equal(run.stored, line, `${line}: the stored draft keeps the refused text`);
+  };
+  const cleared = async (line: string, says: RegExp | null, overrides?: Partial<SlashCommandContext>) => {
+    const run = await type(line, overrides);
+    if (says) assert.match(run.result.feedback ?? "", says, `${line} answers`);
+    assert.equal(run.restored, 0, `${line}: nothing comes back`);
+    assert.equal(run.stored, undefined, `${line}: the stored draft is cleared`);
+  };
+  const conversation = { mode: "conversation" as const };
+
+  try {
+    // A name that is not found, or a target that is missing.
+    await refused("/guided she hesitates", /respond as/u, { requiresManualGuideTarget: true });
+    await refused("/guided respond as Ravne she hesitates", /Available: Raven, Mari Lou/u);
+    await refused("/as Ravne a long message", /"Ravne" not found/u);
+    await refused("/as Raven hi", /still loading/u, { characters: [] });
+    await refused("/dm Ravne hi", /No character named "Ravne"/u);
+    await refused('/emote "Ravne" joy', /"Ravne" not found/u);
+    await refused("/status online Ravne", /"Ravne" not found/u, conversation);
+    await refused('/selfie "Ravne" waving', /Nobody here is called Ravne/u, { ...conversation, selfie: () => {} });
+    await refused("/video Ravne", /Character not found: Ravne/u, { ...conversation, video: () => {} });
+    await refused("/hide 1 Ravne", /Character not found: Ravne/u);
+    // Nothing typed after a command that needs it.
+    for (const line of ["/guided ", "/as ", "/sys ", "/send ", "/dm Raven", "/html ", "/goto", "/impersonate_prompt "])
+      await refused(line, /^Usage: /u);
+    // Arguments it cannot read.
+    await refused("/roll nonsense", /Invalid dice notation/u);
+    await refused("/remind soon check the oven", /^Usage: /u);
+    await refused("/unhide 9", /Message 9 does not exist/u);
+    await refused("/illustrate range=9 the gate", /Message 9 does not exist/u);
+    await refused("/illustrate template=nope the gate", /prompt mode not found: nope/u);
+    await refused("/status away", /Status must be one of/u, conversation);
+    await refused("/emote angry", /not available for all characters/u);
+    await refused("/uno now", /^Usage: \/uno/u, conversation);
+    // Not available here, already running, or failed.
+    await refused("/games", /conversation chats/u);
+    await refused("/prompt", /not available/u);
+    await refused("/html a letter", /not available/u, { html: undefined });
+    useGalleryStore.getState().setChatIllustrating(CHAT, true);
+    await refused("/illustrate the gate", /already running/u);
+    useGalleryStore.getState().setChatIllustrating(CHAT, false);
+    statusFails = true;
+    await refused("/status idle Raven", /Couldn't update the status/u, conversation);
+    statusFails = false;
+    const failedSelfie = await type("/selfie Raven at the beach", {
+      ...conversation,
+      selfie: async () => Promise.reject(new Error("no image account")),
+    });
+    assert.equal(failedSelfie.restored, 1, "a selfie that failed with a toast gives its text back");
+    assert.equal(failedSelfie.stored, "/selfie Raven at the beach");
+
+    // Answers, and commands that did their work.
+    await cleared("/help", /Available commands/u);
+    await cleared("/macros", /Supported macros/u);
+    await cleared("/emote", /Available emotes/u);
+    await cleared('/emote "Raven"', /Available emotes for Raven/u);
+    await cleared("/emote joy", /Emote updated for 2 characters/u);
+    await cleared('/emote "Raven" sad', /Emote updated: Raven/u);
+    await cleared("/status", /^Usage: /u, conversation);
+    await cleared("/status idle Raven", /Set Raven to idle/u, conversation);
+    await cleared("/impersonate_prompt You play Pat.", /Impersonate prompt updated/u);
+    await cleared("/impersonate_prompt reset", /reset to the default/u);
+    await cleared("/dm Raven hi", /out of character/u);
+    await cleared("/roll 2d6", null);
+    await cleared("/illustrate the gate", null);
+    await cleared("/selfie Raven at the beach", null, { ...conversation, selfie: () => {} });
+
+    // What was typed while the command looked something up stays the draft, and another chat's draft is left alone.
+    const line = "/unhide 9";
+    const match = matchSlashCommand(line, { mode: "roleplay" })!;
+    stored.clear();
+    stored.set("chat-2", "for the other chat");
+    await runHeldSlashCommand({
+      drafts,
+      chatId: CHAT,
+      text: line,
+      ctx: { chatId: CHAT, mode: "roleplay", characterNames: [], characters: [] } as unknown as SlashCommandContext,
+      execute: (trackedCtx) => {
+        stored.set(CHAT, "a newer thought");
+        return match.command.execute(match.args, trackedCtx);
+      },
+      restore: () => {},
+    });
+    assert.equal(stored.get(CHAT), "a newer thought", "a refusal does not store its text over a newer one");
+    assert.equal(stored.get("chat-2"), "for the other chat");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
+console.info("Slash-command drafts survive a failed or refused run.");

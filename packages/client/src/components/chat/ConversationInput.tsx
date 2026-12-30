@@ -99,6 +99,7 @@ import {
   type ConversationSlashCompletion,
 } from "./composer/conversation-slash-completions";
 import { useComposerAttachments } from "./composer/use-composer-attachments";
+import { runHeldSlashCommand, submittedDrafts } from "./slash-draft-hold";
 import type { ConversationSelfieRequest } from "../../lib/selfie-command-args";
 import { FINE_POINTER_QUERY, PHONE_LAYOUT_QUERY, useMatchMedia, matchesMediaQuery } from "../../hooks/use-match-media";
 
@@ -510,9 +511,11 @@ export function ConversationInput({
         setMentionCompletions(submitted.mentionCompletions);
       }
       restoreAttachmentsAfterFailedSend(submitted.chatId, submitted.attachments);
-      if (submitted.draft && (canRestoreVisibleDraft || activeChatIdAfterFailure !== submitted.chatId)) {
-        setInputDraft(submitted.chatId, submitted.draft);
-      }
+      // With another chat open, the stored draft is what was sent, nothing, or something typed since, which stays.
+      const canStoreDraft =
+        canRestoreVisibleDraft ||
+        (activeChatIdAfterFailure !== submitted.chatId && !useChatStore.getState().inputDrafts.has(submitted.chatId));
+      if (submitted.draft && canStoreDraft) setInputDraft(submitted.chatId, submitted.draft);
     },
     [restoreAttachmentsAfterFailedSend, setInputDraft, syncInputState],
   );
@@ -569,12 +572,13 @@ export function ConversationInput({
         if (prevText.trim()) {
           setInputDraft(prevChatIdRef.current, prevText);
         } else {
-          clearInputDraft(prevChatIdRef.current);
+          submittedDrafts.storeEmpty(prevChatIdRef.current);
         }
       }
       prevChatIdRef.current = activeChatId;
       if (textareaRef.current) {
-        const draft = activeChatId ? (useChatStore.getState().inputDrafts.get(activeChatId) ?? "") : "";
+        const storedDraft = activeChatId ? (useChatStore.getState().inputDrafts.get(activeChatId) ?? "") : "";
+        const draft = activeChatId ? submittedDrafts.shownDraft(activeChatId, storedDraft) : "";
         textareaRef.current.value = draft;
         syncInputState(draft);
         resizeChatInputTextarea(textareaRef.current);
@@ -604,7 +608,7 @@ export function ConversationInput({
         if (text.trim()) {
           useChatStore.getState().setInputDraft(chatId, text);
         } else {
-          useChatStore.getState().clearInputDraft(chatId);
+          submittedDrafts.storeEmpty(chatId);
         }
       }
     };
@@ -620,7 +624,7 @@ export function ConversationInput({
       if (text.trim()) {
         useChatStore.getState().setInputDraft(chatId, text);
       } else {
-        useChatStore.getState().clearInputDraft(chatId);
+        submittedDrafts.storeEmpty(chatId);
       }
     };
     window.addEventListener("pagehide", flushDraft);
@@ -792,22 +796,31 @@ export function ConversationInput({
         textareaRef.current.value = "";
         textareaRef.current.style.height = "auto";
       }
-      clearInputDraft(activeChatId);
       syncInputState("");
       if (!keepsAttachments) replaceAttachments([]);
       setCompletions([]);
       setMentionQuery(null);
       setMentionCompletions([]);
       try {
-        const result = await matched.command.execute(
-          matched.args,
-          withComposerReplyAndAttachments(slashCtx, { replyTo: replyDraft, attachments: submittedInput.attachments }),
-        );
+        const result = await runHeldSlashCommand({
+          drafts: submittedDrafts,
+          chatId: activeChatId,
+          text: submittedInput.draft,
+          ctx: slashCtx,
+          execute: (trackedCtx) =>
+            matched.command.execute(
+              matched.args,
+              withComposerReplyAndAttachments(trackedCtx, {
+                replyTo: replyDraft,
+                attachments: submittedInput.attachments,
+              }),
+            ),
+          restore: () => restoreSubmittedInput(submittedInput),
+        });
         if (result.feedback) {
           setFeedback(result.feedback);
         }
       } catch (error) {
-        restoreSubmittedInput(submittedInput);
         const msg = error instanceof Error ? error.message : t("ui.chat.chatinput.commandFailed");
         toast.error(msg);
       }
@@ -948,15 +961,10 @@ export function ConversationInput({
         toast.info(localizeUi("ui.chat.conversationinput.impersonateIsNotAvailableInConversationMode"));
         return;
       }
-      const generationStatus: { succeeded?: boolean } = {};
       const slashCtx: SlashCommandContext = {
         chatId: submittingChatId,
         mode: "conversation",
-        generate: async (params) => {
-          const succeeded = await generate(params);
-          if (succeeded !== undefined) generationStatus.succeeded = succeeded;
-          return succeeded;
-        },
+        generate,
         createMessage: async (data) => {
           await createMessage.mutateAsync(data);
           requestChatScrollToBottom({ chatId: submittingChatId, behavior: "auto" });
@@ -986,7 +994,7 @@ export function ConversationInput({
       };
       // A menu row runs a command of its own: what you typed stays in the box.
       if (options?.keepDraft) {
-        // Speak as takes the files in the box with it, as typed /as does; a failure puts them back.
+        // Speak as takes the files in the box with it, as typed /as does; a refusal or failure puts them back.
         const takenFiles = matched.command.takesComposerFiles ? attachments : null;
         if (takenFiles?.length) replaceAttachments([]);
         try {
@@ -997,12 +1005,12 @@ export function ConversationInput({
               : slashCtx,
           );
           if (result.feedback) setFeedback(result.feedback);
+          if (!result.restoreDraft) return true;
         } catch (error) {
-          if (takenFiles?.length) restoreAttachmentsAfterFailedSend(submittingChatId, takenFiles);
           toastError(error, fallbackError);
-          return false;
         }
-        return true;
+        if (takenFiles?.length) restoreAttachmentsAfterFailedSend(submittingChatId, takenFiles);
+        return false;
       }
 
       const submittedInput: SubmittedConversationInput = {
@@ -1022,22 +1030,24 @@ export function ConversationInput({
         textareaRef.current.value = "";
         textareaRef.current.style.height = "auto";
       }
-      clearInputDraft(submittingChatId);
       syncInputState("");
       setCompletions([]);
       setMentionQuery(null);
       setMentionCompletions([]);
 
       try {
-        const result = await matched.command.execute(matched.args, slashCtx);
+        const result = await runHeldSlashCommand({
+          drafts: submittedDrafts,
+          chatId: submittingChatId,
+          text: submittedInput.draft,
+          ctx: slashCtx,
+          execute: (trackedCtx) => matched.command.execute(matched.args, trackedCtx),
+          restore: () => restoreSubmittedInput(submittedInput),
+        });
         if (result.feedback) {
           setFeedback(result.feedback);
         }
-        if (generationStatus.succeeded === false) {
-          restoreSubmittedInput(submittedInput);
-        }
       } catch (error) {
-        restoreSubmittedInput(submittedInput);
         const msg = error instanceof Error ? error.message : fallbackError;
         toast.error(msg);
       }
@@ -1048,7 +1058,6 @@ export function ConversationInput({
       activeChatCharacters,
       activeCharacterNames,
       lastMessageRole,
-      clearInputDraft,
       completions,
       _mentionQuery,
       mentionCompletions,
@@ -1460,7 +1469,7 @@ export function ConversationInput({
           if (draft.trim()) {
             setInputDraft(chatId, draft);
           } else {
-            clearInputDraft(chatId);
+            submittedDrafts.storeEmpty(chatId);
           }
         }, 300);
       }
@@ -1532,7 +1541,6 @@ export function ConversationInput({
       activeCharacterNames,
       activeChatCharacters,
       customEmojiList,
-      clearInputDraft,
       quoteFormat,
       setInputDraft,
       syncInputState,
