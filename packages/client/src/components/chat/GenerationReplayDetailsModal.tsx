@@ -12,9 +12,14 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { copyToClipboard } from "../../lib/utils";
 import { api } from "../../lib/api-client";
 import { useUpdateMessageExtra } from "../../hooks/use-chats";
+import { parseChatMetadata } from "../../lib/chat-display";
+import { useChatStore } from "../../stores/chat.store";
+import { storedGuidanceCommandLine, type FormCharacter } from "./composer/composer-command-forms";
 
 type GenerationReplay = NonNullable<MessageExtra["generationReplay"]>;
 type GuideSource = NonNullable<GenerationReplay["generationGuideSource"]>;
+
+const NO_CHARACTERS: readonly FormCharacter[] = [];
 
 const GUIDE_SOURCE_LABELS: Record<GuideSource, string> = {
   narrator: "ui.chat.generationreplaydetailsmodal.guideSource.narrator",
@@ -173,16 +178,20 @@ export function GenerationReplayDetailsModal({
   open,
   replay,
   message,
+  guideTargets = NO_CHARACTERS,
   onClose,
 }: {
   open: boolean;
   replay: GenerationReplay | null;
   /** The message whose active swipe holds this replay; without it the window is read-only. */
-  message?: Pick<Message, "id" | "chatId" | "activeSwipeIndex"> | null;
+  message?: (Pick<Message, "id" | "chatId" | "activeSwipeIndex" | "role" | "characterId"> & { extra?: unknown }) | null;
+  /** The chat's characters: in a group, the copied /guided names the one whose reply this is. */
+  guideTargets?: readonly FormCharacter[];
   onClose: () => void;
 }) {
   const { t: localizeUi } = useUiTranslation();
   const updateExtra = useUpdateMessageExtra(message?.chatId ?? null);
+  const chatMetadata = useChatStore((s) => s.activeChat?.metadata);
   const [removing, setRemoving] = useState(false);
   // Streaming and optimistic rows carry made-up "__" ids that the server does not know.
   const target = message && !message.id.startsWith("__") ? message : null;
@@ -231,7 +240,7 @@ export function GenerationReplayDetailsModal({
   const hasImpersonate = replay?.impersonate === true;
   const guidedCopyCommand =
     generationGuide && !hasImpersonate && replay?.generationGuideSource !== "game_start"
-      ? `/guided ${generationGuide.trim()}`
+      ? storedGuidanceCommandLine(generationGuide, message, guideTargets, parseChatMetadata(chatMetadata))
       : null;
   const guidedCopy: CopyAction | null = guidedCopyCommand
     ? {
