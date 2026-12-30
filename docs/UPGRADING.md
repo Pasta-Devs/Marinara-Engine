@@ -211,7 +211,7 @@ Marinara can check GitHub for a newer version. Some installs can also apply the 
 - **Staging/UAT:** pre-release tester builds, which may be unfinished. Choosing it shows the warning "Staging builds are pre-release tester builds. Back up your app data before applying them."
 - Other pre-release branches show up here too when the Marinara team lists them, each with its own warning. The list is `release-channels.json` in the repository. Container installs show only Latest stable and Staging/UAT, because only those two have images.
 
-The desktop app has its own **Release channel** picker. See [Switch to a pre-release channel](installation/desktop-app.md#switch-to-a-pre-release-channel).
+The desktop app has its own **Release channel** picker. See [Switch to a pre-release channel](installation/desktop-app.md#switch-to-a-pre-release-channel). For every kind of install, including the phone apps and Git commands, see [Release channels](installation/release-channels.md).
 
 When you pick a different channel in a browser on the server's own computer, the update button reads **Switch to** followed by the channel name. It works even when ordinary in-app updates are off, and shows **Switching…** while it runs. Remote devices cannot do this unless they meet the **Apply update** conditions below.
 
