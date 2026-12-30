@@ -596,7 +596,7 @@ console.log("game-marinara-items (facts) passed");
   assert.equal(marinaraGameUsesMrpgGear({ gameSetupConfig: {} }), false);
 
   // Another setting's name for a piece is that piece under this game's name.
-  const { marinaraOtherSettingGear, marinaraOtherSettingGearStacks, marinaraOwnedGear } =
+  const { marinaraOtherSettingGear, marinaraOtherSettingGearOps, marinaraOwnedGear } =
     await import("../../packages/shared/src/index.js");
   const scifi = marinaraItemPlace("scifi");
   const hare = marinaraItemName("charm-speed-1", fantasy);
@@ -607,14 +607,25 @@ console.log("game-marinara-items (facts) passed");
   assert.equal(marinaraOtherSettingGear(hare, fantasy), undefined, "this setting's own name stays");
   assert.equal(marinaraOtherSettingGear("Rope", scifi), undefined);
   const scifiMeta = { ...meta, gameSetupConfig: { marinaraClasses: true, genre: "Sci-fi" } };
-  const typed = [
-    { id: "e", name: hare, quantity: 1 },
-    { id: "f", name: hare, quantity: 1 },
+  const ops = [
+    { op: "add" as const, name: hare, count: 1 },
+    { op: "add" as const, name: "Rope", count: 1 },
   ];
-  const stored = marinaraOtherSettingGearStacks(typed, new Set(["e"]), scifiMeta);
-  assert.equal(stored[0]!.name, marinaraItemName("charm-speed-1", scifi));
-  assert.equal(stored[1], typed[1], "only what this change added");
-  assert.equal(marinaraOtherSettingGearStacks(typed, new Set(["e"]), { gameSetupConfig: {} }), typed);
+  const named = marinaraOtherSettingGearOps(ops, scifiMeta);
+  assert.equal(named[0]!.name, marinaraItemName("charm-speed-1", scifi));
+  assert.equal(named[1], ops[1], "any other add stays");
+  assert.equal(marinaraOtherSettingGearOps(ops, { gameSetupConfig: {} }), ops);
+  // From the Game Master, the name it used stays as the nickname.
+  const gmGiven = marinaraStoryGearStacks([{ id: "g", name: hare, quantity: 1 }], new Set(["g"]), scifiMeta);
+  assert.deepEqual(gmGiven[0], {
+    id: "g",
+    name: marinaraItemName("charm-speed-1", scifi),
+    nickname: hare,
+    quantity: 1,
+  });
+  // A catalog name with a note is that item.
+  const broadsword = marinaraItemName("longblade-t3", fantasy);
+  assert.equal(marinaraStoryGearFor(`${broadsword} (old)`, 1, fantasy)?.id, "longblade-t3");
 
   // The Gear tab shows the names the party gave a piece.
   const owned = marinaraOwnedGear(
