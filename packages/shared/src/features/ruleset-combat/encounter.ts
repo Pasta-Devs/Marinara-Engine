@@ -6563,6 +6563,7 @@ function contestActions(
         ...(contest.actorHolds ? { actorHolds: [...contest.actorHolds] } : {}),
         ...(contest.advantageAtMostSize ? { advantageAtMostSize: contest.advantageAtMostSize } : {}),
         ties: contest.ties,
+        ...(contest.freeSlot ? { freeSlot: { ...contest.freeSlot } } : {}),
         ...(contest.from ? { from: contest.from.holding } : {}),
         ...(contest.from?.escapable ? { escapable: true as const } : {}),
         ...(contest.maxSizeAbove !== undefined ? { maxSizeAbove: contest.maxSizeAbove } : {}),

@@ -5579,6 +5579,7 @@
   "game.combat.ruleset.note.budgetOver": "This fight is worth {{worth}}, more than this party's {{step}} budget of {{budget}}, and nothing more can be scaled down.",
   "game.combat.ruleset.note.budgetUnknown": "\"{{action}}\" used a resource this ruleset doesn't have, so it uses {{budget}} instead.",
   "game.combat.ruleset.note.budgetUntiered": "{{name}} had no tier, so it was built at {{tier}}, the tier this party's {{step}} budget allows.",
+  "game.combat.ruleset.note.budgetUp": "{{name}} was raised from {{from}} to {{to}}: the fight was worth too little for this party's {{step}} budget.",
   "game.combat.ruleset.note.budgetWithin": "This fight is worth {{worth}}, within this party's {{step}} budget of {{budget}}.",
   "game.combat.ruleset.note.builtFrom": "{{name}} was built from the numbers of {{tier}}.",
   "game.combat.ruleset.note.byName": "No bestiary contains \"{{creature}}\", so {{name}} was looked up by name.",
