@@ -1263,9 +1263,11 @@ export async function applyRetryResultEffects(args: {
             const pictureCheckMode = normalizePictureCheckMode(chatMeta.pictureCheck);
             const pictureCheckBackend =
               pictureCheckMode === "off" ? null : await resolvePictureDecisionBackend(db, agentContext.signal);
+            // A reviewed prompt can leave out what the written one asked for.
+            const pictureDescription = illustratorPromptReviewOverride?.prompt.trim() || imagePrompt;
             const pictureCheckLines: PictureCheckLine[] = [
-              ...(imagePrompt.trim()
-                ? [{ statement: `The picture matches this description: ${imagePrompt.trim()}` }]
+              ...(pictureDescription
+                ? [{ statement: `The picture matches this description: ${pictureDescription}` }]
                 : []),
               ...parsePictureCheckLines(chatMeta.pictureCheckLines),
             ];

@@ -758,10 +758,12 @@ async function generateSelfie(
         personaSubject ? picture.kind === "persona" : picture.ownerId === args.characterId,
       )?.image,
     );
+    // A reviewed prompt can leave out what the written one asked for.
+    const selfieDescription = args.promptOverride?.trim() || finalSelfiePrompt.trim();
     const selfieCheckLines: PictureCheckLine[] = [
       ...(selfieReference ? [{ statement: `The second picture shows the same character as the first picture.` }] : []),
       {
-        statement: `${selfieReference ? "The second picture" : "The picture"} is a ${isGroupSelfie ? "group " : ""}selfie of ${subjectsLabel}: ${finalSelfiePrompt.trim()}`,
+        statement: `${selfieReference ? "The second picture" : "The picture"} is a ${isGroupSelfie ? "group " : ""}selfie of ${subjectsLabel}: ${selfieDescription}`,
       },
       ...parsePictureCheckLines(args.chatMeta.pictureCheckLines),
     ];
