@@ -484,11 +484,7 @@ for (const [preset, theme] of [
   });
 }
 
-test("Copy /guided names the character whose reply it is in a group chat @desktop-only", async ({
-  page,
-  request,
-  context,
-}) => {
+test("Copy /guided names the character whose reply it is in a group chat", async ({ page, request }) => {
   const fixture = await createFixture(request);
   try {
     // Saved while the chat was Merged: under its first character, with only the parts naming the others.
@@ -503,7 +499,6 @@ test("Copy /guided names the character whose reply it is in a group chat @deskto
     });
     expect(shared.ok()).toBeTruthy();
     const sharedId = ((await shared.json()) as { id: string }).id;
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: "" } }));
     await seedUIState(page, {
       hasCompletedOnboarding: true,
@@ -514,6 +509,11 @@ test("Copy /guided names the character whose reply it is in a group chat @deskto
     });
     await page.addInitScript((version) => {
       localStorage.setItem("marinara:whats-new:seen-version", version);
+      let copied = "";
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { readText: async () => copied, writeText: async (text: string) => void (copied = text) },
+      });
     }, APP_VERSION);
     await page.goto("/");
     for (const [chat, messageId, copied] of [
@@ -529,6 +529,10 @@ test("Copy /guided names the character whose reply it is in a group chat @deskto
       const row = page.locator(`[data-message-id="${messageId}"]`);
       await row.scrollIntoViewIfNeeded();
       await row.hover();
+      const actions = row.locator(".mari-message-actions").first();
+      if (await actions.evaluate((element) => getComputedStyle(element).opacity !== "1")) {
+        await row.getByText(messageId === sharedId ? "We should turn back." : MESSAGE, { exact: true }).click();
+      }
       await row.getByRole("button", { name: "Stored guidance", exact: true }).click();
       const guidance = page.getByRole("dialog", { name: "Stored guidance", exact: true });
       await guidance.getByRole("button", { name: "Copy as /guided command", exact: true }).click();

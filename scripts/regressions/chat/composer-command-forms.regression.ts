@@ -20,6 +20,7 @@ import {
   type FormCharacter,
 } from "../../../packages/client/src/components/chat/composer/composer-command-forms.js";
 import type { ComposerMenuMode } from "../../../packages/client/src/components/chat/composer/composer-menu-commands.js";
+import { hasPartBySomeoneElse } from "../../../packages/client/src/lib/message-speaker.js";
 import { matchSlashCommand, type SlashCommandContext } from "../../../packages/client/src/lib/slash-commands.js";
 import { stripGenerationGuideInstruction } from "../../../packages/shared/src/utils/generation-guide.js";
 import { i18n } from "../../../packages/client/src/localization/i18n.js";
@@ -780,6 +781,24 @@ async function runTyped(line: string): Promise<FormRun> {
   assert.equal((await paste("go", by("emma", { speakerOverride: "character" }), {})).who, "emma");
   // With no one named, a direction that reads like a target is quoted, so the command does not look for a character.
   assert.equal((await paste("respond as she would", by("emma"), {}, [cast[1]!])).guide, '"respond as she would"');
+
+  // A Merged Conversation reply after the chat went Individual: its saved text tells it from its character's own reply.
+  const idByName = new Map([
+    ["emma", "emma"],
+    ["emma frost", "emma-frost"],
+  ]);
+  for (const [content, shared] of [
+    ["We should turn back.", false],
+    ['<speaker="Emma">We should turn back.</speaker> She waits.', false],
+    ["Emma: We should turn back.", false],
+    ['<speaker="Emma Frost">We should turn back.</speaker>', true],
+    ['&lt;speaker="Emma Frost"&gt;We should turn back.&lt;/speaker&gt;', true],
+    ["Emma: Shall we?\nEmma Frost: Yes.", true],
+    // Renamed since, or gone: nobody has this name now.
+    ['<speaker="Companion">We should turn back.</speaker>', true],
+  ] as const) {
+    assert.equal(hasPartBySomeoneElse(content, "emma", idByName), shared, content);
+  }
 }
 
 // ── A pick of someone no longer in the chat, or made before the characters loaded, falls back to the first pick, so

@@ -65,6 +65,7 @@ import { useChatStore } from "../../stores/chat.store";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { resolveMessageReasoningDisplay } from "../../lib/message-reasoning";
+import { hasPartBySomeoneElse } from "../../lib/message-speaker";
 import {
   findRetargetableUserReaction,
   removeCharacterReaction,
@@ -715,12 +716,6 @@ export const ConversationMessage = memo(function ConversationMessage({
     return parseGroupedSpeakerSegments(displayedContent, knownNames, leadingSpeaker);
   }, [isUser, displayedContent, charByName, message.characterId, scopedCharacterMap]);
 
-  // A Merged Conversation reply is saved under the chat's first character with no other mark, so once the chat replies
-  // individually only a part in someone else's name tells it from that character's own reply.
-  const hasOtherSpeaker = !!groupedSegments?.some(
-    ({ speaker }) => speaker && charIdByName?.get(normalizeTextForMatch(speaker)) !== message.characterId,
-  );
-
   // Segment-targeted reactions render inline under their speaker's segment; the
   // remainder (whole-message entries + orphans from a re-segmentation) keeps the
   // block-bottom row. The grouped layout is the only surface with per-segment
@@ -1216,7 +1211,11 @@ export const ConversationMessage = memo(function ConversationMessage({
           open={showGenerationReplay}
           replay={generationReplay}
           message={message}
-          guideTargets={hasOtherSpeaker ? undefined : speakerCharacters}
+          guideTargets={
+            charIdByName && hasPartBySomeoneElse(message.content, message.characterId, charIdByName)
+              ? undefined
+              : speakerCharacters
+          }
           onClose={() => setShowGenerationReplay(false)}
         />
       )}
