@@ -66,12 +66,15 @@ const transcript = Array.from({ length: 12 }, (_, index) => ({
   name: index % 2 ? "Aya" : "Player",
   content: `line ${index} ${"word ".repeat(40)}`,
 }));
-const state = smartOrderState(transcript, roster, 600) as {
-  recent_messages: Array<{ content: string }>;
-  candidates: Array<{ name: string; about?: string }>;
-};
+const stateFor = (maxStateTokens: number) =>
+  smartOrderState(transcript, roster, maxStateTokens) as {
+    recent_messages: Array<{ content: string }>;
+    candidates: Array<{ name: string; about?: string }>;
+  };
+const state = stateFor(600);
 assert.equal(state.candidates.length, 2, "every candidate is in the state");
-assert.equal(state.candidates[0]!.about!.length, 300, "a long card is shortened");
+assert.equal(stateFor(8192).candidates[0]!.about, roster[0]!.about, "a long card goes whole when the model holds it");
+assert.ok(state.candidates[0]!.about && state.candidates[0]!.about.length < 2000, "and is shortened when it does not");
 assert.ok(state.recent_messages.length <= 5, "the transcript is the selector's five turns at most");
 assert.match(state.recent_messages.at(-1)!.content, /^line 11/u, "the newest turn is kept");
 
@@ -451,6 +454,23 @@ try {
   selectorAnswer = [dara!.id];
   assert.deepEqual(await conversationTurn("Sounds good?"), ["Dara"]);
   assert.equal(lastSelectorRequest().body.max_tokens, DEFAULT_AGENT_MAX_TOKENS);
+
+  // The selector reads long cards and long turns to their end. On a window that cannot hold them it still gets every
+  // character's id, the newest turn's end and the frame around the transcript.
+  await connections.updateDefaultParameters(agentConnection.id, { temperature: 0.65, maxTokens: 256 });
+  await characters.update(finn!.id, { description: `${"Finn keeps a boat. ".repeat(300)}CARD-END` } as never);
+  const longTurn = `${"The tide is coming in and nobody moves. ".repeat(120)}TURN-END`;
+  await connections.update(agentConnection.id, { maxContext: 32_768 });
+  await conversationTurn(longTurn);
+  const wholeRequest = lastSelectorRequest().body.messages.at(-1).content as string;
+  assert.ok(wholeRequest.includes(`description: ${"Finn keeps a boat. ".repeat(300)}CARD-END`), "the whole card");
+  assert.ok(wholeRequest.includes(longTurn), "the whole turn");
+  await connections.update(agentConnection.id, { maxContext: 2048 });
+  await conversationTurn(longTurn);
+  const smallRequest = lastSelectorRequest().body.messages.at(-1).content as string;
+  assert.ok(smallRequest.length < wholeRequest.length / 2, "shortened for the small window");
+  for (const id of castNames.keys()) assert.ok(smallRequest.includes(`id: ${id}`), "every id stays");
+  assert.match(smallRequest, /TURN-END\n<\/recent_transcript>$/u, "the newest turn's end and the frame stay");
   await connections.update(agentConnection.id, { defaultForAgents: false });
 
   // A user who @mentions someone gets that character, without a selector call, even in Sequential order where

@@ -119,8 +119,8 @@ export function registerCapabilityConversationCommand(
   payloadLimitsByCommandType.set(commandType, Math.max(0, Math.min(registration.maxPayloadChars ?? 2_000, 8_000)));
   if (registration.handler && registration.description) {
     descriptionsByCommandType.set(commandType, {
-      description: registration.description.trim().slice(0, 500),
-      payloadExample: registration.payloadExample?.trim().slice(0, 500) || "{}",
+      description: registration.description.trim(),
+      payloadExample: registration.payloadExample?.trim() || "{}",
     });
   }
   turnGameDetailsByCommandType.set(commandType, {

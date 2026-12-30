@@ -53,3 +53,31 @@ export function newestLinesWithin(lines: readonly string[], budget: number): str
   }
   return kept;
 }
+
+/**
+ * A system prompt that holds story, card or chat `texts`, for a call of its own. The context fit cuts a system prompt
+ * from its end, where the rules for the answer stand, so on a window that is too small the texts give way here first,
+ * longest first. `keepEnd` for a transcript: its newest part stays.
+ */
+export function fitSystemPrompt(
+  prompt: string,
+  texts: ReadonlyArray<{ text: string; keepEnd?: boolean }>,
+  others: ChatMessage[],
+  { maxContext, maxTokens = 0 }: PromptWindow,
+): string {
+  if (!maxContext) return prompt;
+  let fitted = prompt;
+  for (const { text, keepEnd } of [...texts].sort((a, b) => b.text.length - a.text.length)) {
+    // The fit lets the reply give way down to a quarter of the window before any text.
+    const { inputBudget, estimatedTokens } = measureContextBudget([{ role: "system", content: fitted }, ...others], {
+      maxContext,
+      maxTokens: Math.min(maxTokens, Math.floor(maxContext / 4)),
+    });
+    if (estimatedTokens <= inputBudget) break;
+    const at = text ? fitted.indexOf(text) : -1;
+    if (at < 0) continue;
+    const room = estimateTextTokens(text) - (estimatedTokens - inputBudget);
+    fitted = fitted.slice(0, at) + sliceTextToTokenBudget(text, room, keepEnd) + fitted.slice(at + text.length);
+  }
+  return fitted;
+}

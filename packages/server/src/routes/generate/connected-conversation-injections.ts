@@ -7,11 +7,7 @@ import {
   type RoleplayConnectedInfluence,
 } from "@marinara-engine/shared";
 
-import {
-  linkedTextBudget,
-  newestLinesWithin,
-  type PromptWindow,
-} from "../../services/conversation/linked-text-budget.js";
+import { linkedTextBudget, newestLinesWithin, type PromptWindow } from "../../services/conversation/prompt-window.js";
 import { roleplayLinkIsInWorld } from "../../services/conversation/roleplay-dm-thread.js";
 import { storyLinkOf } from "../../services/conversation/story-link.js";
 import { stripConversationPromptTimestamps } from "../../services/conversation/transcript-sanitize.js";

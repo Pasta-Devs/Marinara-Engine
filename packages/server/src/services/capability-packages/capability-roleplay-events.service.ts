@@ -20,7 +20,6 @@ export function engineEventOwner(chatId: string): string {
 /** Durable history is meant to survive, but the model only needs the recent tail — the rest is noise it
  *  learns to skip, and it costs tokens every turn. */
 const MAX_EVENTS = 6;
-const MAX_BLOCK_CHARS = 600;
 
 type StoredEvent = {
   chatId: string;
@@ -73,7 +72,7 @@ export async function collectRoleplayEventContext(
       if (text) lines.push(`- ${text}`);
     }
     if (lines.length === 0) return "";
-    return `[Recent phone activity in this scene]\n${lines.join("\n")}`.slice(0, MAX_BLOCK_CHARS);
+    return `[Recent phone activity in this scene]\n${lines.join("\n")}`;
   } catch (error) {
     logger.warn(error, "[capability] roleplay-event read failed; the turn continues without it");
     return "";

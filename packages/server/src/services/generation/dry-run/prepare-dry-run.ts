@@ -76,7 +76,7 @@ import { configuredPersonaStatBars } from "../../agents/persona-stat-bars.js";
 import { getCapabilityPromptContextPackageIds } from "../../capability-packages/capability-prompt-context.service.js";
 import { personaPromptFields, resolveChatUserIdentity } from "../../chat-user-identity.js";
 import { buildAwarenessBlock } from "../../conversation/awareness.service.js";
-import { linkedTextBudget } from "../../conversation/linked-text-budget.js";
+import { linkedTextBudget } from "../../conversation/prompt-window.js";
 import { buildImpersonateInstruction } from "../../conversation/impersonate-prompt.js";
 import { characterNameLookup } from "../../conversation/roleplay-dm-thread.js";
 import { collectStoryTexts } from "../../conversation/story-texts.js";

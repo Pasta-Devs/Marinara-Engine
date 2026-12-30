@@ -125,6 +125,35 @@ assert.equal(
 );
 assert.equal(result.newlyGeneratedDays["02.08.2026"]?.summary, "A concise day summary.");
 
+// A very long day is read in parts, and every part is read: the last message of the day reaches the model too.
+const longDayPrompts: string[] = [];
+await generateMissingConversationSummaries({
+  messages: Array.from({ length: 30 }, (_, index) => ({
+    id: `long-${index}`,
+    role: "user",
+    content: `Message ${index} begins. ${"We talked about the harbor. ".repeat(600)}Message ${index} ends.`,
+    createdAt: new Date(Date.UTC(2026, 7, 2, 12, index)).toISOString(),
+  })),
+  metadata: {},
+  provider: {
+    async chatComplete(messages: Array<{ content: string }>) {
+      longDayPrompts.push(messages.at(-1)!.content);
+      return { content: JSON.stringify({ summary: "A long day.", keyDetails: [] }), toolCalls: [] };
+    },
+  } as never,
+  model: "summary-model",
+  personaName: "Mari",
+  charIdToName: new Map(),
+  now: new Date("2026-08-04T12:00:00.000Z"),
+  timeZone: "Europe/Warsaw",
+  timeoutMs: 50,
+});
+for (let index = 0; index < 30; index += 1)
+  assert.ok(
+    longDayPrompts.some((prompt) => prompt.includes(`Message ${index} ends.`)),
+    `message ${index} of a long day is read`,
+  );
+
 // A reply cut off inside "keyDetails" (which comes before "summary") is a failed run, retried later, never a summary:
 // for a week, the raw JSON would replace the day summaries it consolidates (#10886).
 let summaryCalls = 0;

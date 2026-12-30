@@ -18,7 +18,7 @@ import {
   formatChatEventLine,
   roleplayEvents,
 } from "../../services/conversation/chat-events.js";
-import { newestLinesWithin } from "../../services/conversation/linked-text-budget.js";
+import { newestLinesWithin } from "../../services/conversation/prompt-window.js";
 import { readStoryPeople, storyPersonLine, storyPrivacyLine } from "../../services/conversation/story-people.js";
 import { storyClockNow } from "../../services/conversation/story-time.js";
 import { parseJsonRecord } from "../../utils/large-json.js";

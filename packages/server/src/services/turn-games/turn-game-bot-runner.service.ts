@@ -19,6 +19,12 @@ import { logSuppressed } from "../../lib/best-effort.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import type { BaseLLMProvider, ChatMessage, LLMToolDefinition } from "../llm/base-provider.js";
 import { createLLMProvider } from "../llm/provider-registry.js";
+import {
+  fitSystemPrompt,
+  linkedTextBudget,
+  newestLinesWithin,
+  type PromptWindow,
+} from "../conversation/prompt-window.js";
 import { sendSseEvent } from "../../routes/generate/sse.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
@@ -48,9 +54,27 @@ interface RunBotTurnsArgs {
   model?: string;
 }
 
-function truncate(value: unknown, max: number): string {
-  const text = typeof value === "string" ? value : "";
-  return text.length > max ? `${text.slice(0, max)}…` : text;
+/**
+ * A bot's prompt: its card, the rules, the table talk and what is asked. When the window is too small, the older talk
+ * and then the card give way: the context fit would cut the rules after the card.
+ */
+function buildBotMessages(args: {
+  persona: string;
+  rules: string;
+  board?: string;
+  recent?: string[];
+  ask?: string;
+  window: PromptWindow;
+}): ChatMessage[] {
+  const { persona, rules, window } = args;
+  const board: ChatMessage[] = args.board ? [{ role: "system", content: args.board }] : [];
+  const ask: ChatMessage[] = args.ask ? [{ role: "user", content: args.ask }] : [];
+  const room = linkedTextBudget([{ role: "system", content: rules }, ...board, ...ask], window);
+  const recent = newestLinesWithin(args.recent ?? [], room).join("\n");
+  const talk: ChatMessage[] = recent ? [{ role: "user", content: `Recent table talk:\n${recent}` }] : [];
+  const others = [...board, ...talk, ...ask];
+  const system = fitSystemPrompt(`${persona}\n\n${rules}`, [{ text: persona }], others, window);
+  return [{ role: "system", content: system }, ...others];
 }
 
 /** Map a model-supplied display name on a move onto the matching seatId. */
@@ -88,8 +112,8 @@ async function buildPersonaBlock(
       const name = typeof data.name === "string" && data.name.trim() ? data.name.trim() : fallbackName;
       return [
         `You are ${name}.`,
-        data.description ? `About you: ${truncate(data.description, 700)}` : "",
-        data.personality ? `Your personality: ${truncate(data.personality, 500)}` : "",
+        data.description ? `About you: ${data.description}` : "",
+        data.personality ? `Your personality: ${data.personality}` : "",
       ]
         .filter(Boolean)
         .join("\n");
@@ -104,20 +128,18 @@ async function buildRecentContext(
   chats: ReturnType<typeof createChatsStorage>,
   chatId: string,
   seatNames: Record<string, string>,
-): Promise<string> {
+): Promise<string[]> {
   try {
     const messages = await chats.listMessages(chatId);
     const tail = messages.slice(-4);
-    const lines = tail
+    return tail
       .map((m: { role: string; characterId: string | null; content: string }) => {
         const who = m.role === "user" ? "You" : (seatNames[m.characterId ?? ""] ?? "Someone");
-        const text = truncate(m.content, 200);
-        return text ? `${who}: ${text}` : "";
+        return m.content ? `${who}: ${m.content}` : "";
       })
       .filter(Boolean);
-    return lines.join("\n");
   } catch {
-    return "";
+    return [];
   }
 }
 
@@ -359,24 +381,23 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
     const persona = await buildPersonaBlock(characters, seatId, seatName, chatId);
     const recent = await buildRecentContext(chats, chatId, state.seatNames ?? {});
 
-    const moveMessages: ChatMessage[] = [
-      {
-        role: "system",
-        content:
-          `${persona}\n\nYou are playing a friendly game of ${engine.label}. Choose exactly ONE legal move by calling the matching tool.\n` +
-          `Play AS this character, not as a game engine: let your personality, mood, and skill decide the move. ` +
-          `A bold or hot-headed character attacks and takes risks; a cautious one plays safe and holds strong cards back; ` +
-          `a cunning one sets traps and saves the best play for the perfect moment; a playful or scatterbrained one may ` +
-          `pick a whimsical, suboptimal move. Grudges and table talk matter too — it is perfectly in character to target ` +
-          `whoever just wronged you. When several legal moves are reasonable, pick the one THIS character would actually ` +
-          `choose, not necessarily the objectively strongest.\n` +
-          `Never invent cards or board state. Follow the tool descriptions and the board instructions exactly. ` +
-          `Call the tool ONLY — do not write any words, reasoning, or narration; your spoken reaction is handled separately.`,
-      },
-      { role: "system", content: `${view.boardSummary}\n\n${view.instructions ?? ""}` },
-      ...(recent ? [{ role: "user" as const, content: `Recent table talk:\n${recent}` }] : []),
-      { role: "user", content: "It's your turn. Make your move now by calling a tool." },
-    ];
+    const moveMessages = buildBotMessages({
+      persona,
+      rules:
+        `You are playing a friendly game of ${engine.label}. Choose exactly ONE legal move by calling the matching tool.\n` +
+        `Play AS this character, not as a game engine: let your personality, mood, and skill decide the move. ` +
+        `A bold or hot-headed character attacks and takes risks; a cautious one plays safe and holds strong cards back; ` +
+        `a cunning one sets traps and saves the best play for the perfect moment; a playful or scatterbrained one may ` +
+        `pick a whimsical, suboptimal move. Grudges and table talk matter too — it is perfectly in character to target ` +
+        `whoever just wronged you. When several legal moves are reasonable, pick the one THIS character would actually ` +
+        `choose, not necessarily the objectively strongest.\n` +
+        `Never invent cards or board state. Follow the tool descriptions and the board instructions exactly. ` +
+        `Call the tool ONLY — do not write any words, reasoning, or narration; your spoken reaction is handled separately.`,
+      board: `${view.boardSummary}\n\n${view.instructions ?? ""}`,
+      recent,
+      ask: "It's your turn. Make your move now by calling a tool.",
+      window: { maxContext: provider.maxContextValue ?? undefined, maxTokens: 220 },
+    });
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let proposed: any = null;
@@ -576,26 +597,24 @@ async function narrateOutcome(
   name: string,
   gameLabel: string,
   eventSummary: string,
-  recent: string,
+  recent: string[],
   signal?: AbortSignal,
 ): Promise<string> {
   const did = eventSummary.startsWith(`${name} `)
     ? eventSummary.slice(name.length + 1)
     : eventSummary || "made your move";
   try {
-    const messages: ChatMessage[] = [
-      {
-        role: "system",
-        content:
-          `${persona}\n\n` +
-          `You are playing ${gameLabel} with friends. Speak ONE short, natural line as ${name}, fully in character. ` +
-          `You may react to the table talk and/or to your own move — like a real person at the table (a quip, a taunt, a groan, a little flourish). ` +
-          `Hard rules: do NOT reveal your hand or any hidden information, do NOT recite the board state, and do NOT explain the rules or your strategy. ` +
-          `Reply with the spoken line ONLY — no reasoning, no preamble, no notes about what you are doing. Just talk.`,
-      },
-      ...(recent ? [{ role: "user" as const, content: `Recent table talk:\n${recent}` }] : []),
-      { role: "user", content: `(You just ${did}.) Say your one line.` },
-    ];
+    const messages = buildBotMessages({
+      persona,
+      rules:
+        `You are playing ${gameLabel} with friends. Speak ONE short, natural line as ${name}, fully in character. ` +
+        `You may react to the table talk and/or to your own move — like a real person at the table (a quip, a taunt, a groan, a little flourish). ` +
+        `Hard rules: do NOT reveal your hand or any hidden information, do NOT recite the board state, and do NOT explain the rules or your strategy. ` +
+        `Reply with the spoken line ONLY — no reasoning, no preamble, no notes about what you are doing. Just talk.`,
+      recent,
+      ask: `(You just ${did}.) Say your one line.`,
+      window: { maxContext: provider.maxContextValue ?? undefined, maxTokens: 300 },
+    });
     // maxTokens leaves headroom for reasoning models that think before the line;
     // stripInlineThinking removes what they emit inline.
     const res = await provider.chatComplete(messages, {
@@ -621,16 +640,14 @@ async function narrateAnnouncements(
   signal?: AbortSignal,
 ): Promise<string> {
   try {
-    const messages: ChatMessage[] = [
-      {
-        role: "system",
-        content:
-          `${persona}\n\n` +
-          `You are the dealer at this table's game of ${gameLabel}. Announce the following to the table in ONE ` +
-          `short line, fully in character — you may add flourish, teasing, or ceremony, but every fact below must ` +
-          `come through accurately. Reply with the announcement ONLY — no reasoning, no preamble. Facts: ${eventSummary}`,
-      },
-    ];
+    const messages = buildBotMessages({
+      persona,
+      rules:
+        `You are the dealer at this table's game of ${gameLabel}. Announce the following to the table in ONE ` +
+        `short line, fully in character — you may add flourish, teasing, or ceremony, but every fact below must ` +
+        `come through accurately. Reply with the announcement ONLY — no reasoning, no preamble. Facts: ${eventSummary}`,
+      window: { maxContext: provider.maxContextValue ?? undefined, maxTokens: 300 },
+    });
     // Prompt visibility for the new dealer-narration call: honors DEBUG_AGENTS
     // (elevated via logDebugOverride so it shows even at the default warn level).
     logDebugOverride(

@@ -34,8 +34,9 @@ import { injectIdentityFallbackMessages } from "../../../packages/server/src/ser
 import {
   linkedTextBudget,
   resolvePromptWindow,
-} from "../../../packages/server/src/services/conversation/linked-text-budget.js";
+} from "../../../packages/server/src/services/conversation/prompt-window.js";
 import { resolveModelAccessPolicy } from "../../../packages/server/src/services/generation/model-access-policy.js";
+import { userMessageFromParts } from "../../../packages/server/src/services/llm/prompt-parts.js";
 import { resolveConversationConnectedChatContext } from "../../../packages/server/src/routes/generate/conversation-connected-context.js";
 import { scopeIndividualGroupMessagesForTarget } from "../../../packages/server/src/services/generation/prompt-message-scope.js";
 import { resolveCharacterAdvancedPromptIds } from "../../../packages/server/src/services/prompt/macro-context.js";
@@ -67,7 +68,7 @@ const cases: RegressionCase[] = [
       ];
 
       assert.equal(
-        formatSmartGroupCandidates(candidates, true),
+        userMessageFromParts(formatSmartGroupCandidates(candidates, true), "").content,
         [
           "<candidate>",
           "id: dottore",
@@ -88,7 +89,7 @@ const cases: RegressionCase[] = [
         ].join("\n"),
       );
       assert.equal(
-        formatSmartGroupCandidates(candidates, false),
+        userMessageFromParts(formatSmartGroupCandidates(candidates, false), "").content,
         [
           "- id: dottore",
           "  name: Dottore",

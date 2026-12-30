@@ -579,6 +579,51 @@ const cases: RegressionCase[] = [
       assert.equal(events.filter((e) => e.type === "message_saved").length, 1);
     },
   },
+  {
+    name: "a bot reads its whole card and the whole table talk, and keeps its rules on a small window",
+    run: async () => {
+      const card = `${"Wren counts cards and hums. ".repeat(120)}CARD-END`;
+      const talk = `${"You are going to lose this round. ".repeat(30)}TALK-END`;
+      const wren = await characters.create(characterDataSchema.parse({ name: "Wren", description: card }));
+      for (const maxContextValue of [null, 1536]) {
+        const chat = await chats.create({
+          name: "wordy-bot",
+          mode: "conversation",
+          characterIds: [wren.id],
+          personaId: fel.id,
+        });
+        await chats.createMessage({ chatId: chat.id, role: "user", characterId: null, content: talk });
+        await startTurnGame(db, chat.id, { gameType: "test-mini-game", humanFirst: true });
+        await applyTurnGameMove(db, chat.id, { type: "step" });
+        const prompts: Array<Array<{ role: string; content: string }>> = [];
+        await runTurnGameBotTurns({
+          db,
+          chatId: chat.id,
+          reply: createGenerationEventSink({ onEvent: () => {}, onFinish: () => {} }),
+          provider: {
+            maxContextValue,
+            chatComplete: async (messages: Array<{ role: string; content: string }>) => {
+              prompts.push(messages);
+              return { content: "", toolCalls: [] };
+            },
+          } as never,
+          model: "fake-model",
+        });
+        const [rules, board, table, ask] = prompts[0]!.map((message) => message.content);
+        assert.match(rules!, /^You are Wren\.\nAbout you: Wren counts cards/);
+        assert.match(rules!, /your spoken reaction is handled separately\.$/, "the rules stay complete");
+        assert.match(board!, /Pick a move\.$/);
+        assert.match(table!, /TALK-END$/);
+        assert.match(ask!, /Make your move now/);
+        if (maxContextValue === null) {
+          assert.ok(rules!.includes(card), "the whole card");
+          assert.equal(table, `Recent table talk:\nYou: ${talk}`, "the whole message");
+        } else {
+          assert.ok(!rules!.includes("CARD-END"), "the card gives way");
+        }
+      }
+    },
+  },
 ];
 
 try {

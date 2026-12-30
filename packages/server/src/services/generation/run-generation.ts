@@ -604,6 +604,7 @@ import {
 import { parsePresetParameters } from "../prompt/assembler.js";
 import { wrapContent } from "../prompt/format-engine.js";
 import { withLlmRequestTimeout, type ChatMessage, type ChatOptions, type LLMUsage } from "../llm/base-provider.js";
+import { userMessageFromParts } from "../llm/prompt-parts.js";
 import { MAX_RATE_LIMIT_RETRIES } from "../llm/rate-limit-aware-provider.js";
 import { executeToolCalls } from "../tools/tool-executor.js";
 import { createAgentPipeline, type ResolvedAgent, type AgentInjection } from "../agents/agent-pipeline.js";
@@ -816,7 +817,7 @@ import {
 import { appendConversationCustomAssetAdvertisements } from "../../routes/generate/conversation-custom-assets.js";
 import { injectConnectedConversationPromptBlocks } from "../../routes/generate/connected-conversation-injections.js";
 import { resolveConversationConnectedChatContext } from "../../routes/generate/conversation-connected-context.js";
-import { linkedTextBudget, resolvePromptWindow } from "../conversation/linked-text-budget.js";
+import { linkedTextBudget, newestLinesWithin, resolvePromptWindow } from "../conversation/prompt-window.js";
 import { storyChatIdOf, storyLinkOf } from "../conversation/story-link.js";
 import { isAnsweredOnStoryTime } from "../conversation/story-time.js";
 import { carryStoryTexts } from "../conversation/story-texts.js";
@@ -5815,7 +5816,19 @@ export function createGenerationRunner(
         }
 
         if (isSceneChat) {
-          injectSceneContextMessages({ messages: finalMessages, chatMetadata: chatMeta, charInfo, personaName });
+          const before = typeof chatMeta.sceneConversationContext === "string" ? chatMeta.sceneConversationContext : "";
+          injectSceneContextMessages({
+            messages: finalMessages,
+            chatMetadata: {
+              ...chatMeta,
+              sceneConversationContext: newestLinesWithin(
+                before.split("\n\n"),
+                linkedTextBudget(finalMessages, promptWindow),
+              ).join("\n\n"),
+            },
+            charInfo,
+            personaName,
+          });
         }
 
         let canonicalGamePartyNames: string[] = [];
@@ -9547,20 +9560,18 @@ export function createGenerationRunner(
           if (generationSignal.aborted) return [];
           if (decided && decided.length > 0) return decided;
 
-          const recentTranscript = chatMessages
+          const recentTurns: string[] = chatMessages
             .filter((message: any) => message.role === "user" || message.role === "assistant")
             .slice(-5)
             .map((message: any) => {
               const speaker = resolveMessageSpeakerName(message);
-              // A turn's text and each of its whispers get 900 characters apiece, so a long whisper cannot crowd
-              // out what was said aloud.
-              const text = conversationPromptHistoryContent(message, chatMode);
-              const whispered = roleplayAgentText(text, message, agentWhisperNames, false, 900);
-              const content = stripConversationPromptTimestamps(whispered).replace(/\s+/g, " ").trim();
-              return `${speaker}: ${whispered === text ? content.slice(0, 900) : content}`;
-            })
-            .filter(Boolean)
-            .join("\n");
+              const text = roleplayAgentText(
+                conversationPromptHistoryContent(message, chatMode),
+                message,
+                agentWhisperNames,
+              );
+              return `${speaker}: ${stripConversationPromptTimestamps(text).replace(/\s+/g, " ").trim()}`;
+            });
 
           const candidates = formatSmartGroupCandidates(
             availableGroupCharacters.map((character) => {
@@ -9571,8 +9582,8 @@ export function createGenerationRunner(
                 talkativeness: presence?.talkativeness ?? Math.round(character.talkativeness * 100),
                 status: presence?.status,
                 activity: presence?.activity,
-                personality: character.personality?.slice(0, 500),
-                description: character.description?.slice(0, 500),
+                personality: character.personality,
+                description: character.description,
               };
             }),
             chatMode === "conversation",
@@ -9603,18 +9614,18 @@ export function createGenerationRunner(
                 `Return ONLY a valid JSON array of character IDs, such as ["character-id"]. No prose, no object wrapper, no markdown.`,
               ].join("\n"),
             },
-            {
-              role: "user",
-              content: [
-                `<persona>${personaName}</persona>`,
-                `<candidates>`,
-                candidates,
-                `</candidates>`,
-                `<recent_transcript>`,
-                recentTranscript || "No recent transcript.",
-                `</recent_transcript>`,
-              ].join("\n"),
-            },
+            userMessageFromParts(
+              [
+                `<persona>${personaName}</persona>\n<candidates>\n`,
+                ...candidates,
+                `\n</candidates>\n<recent_transcript>`,
+                ...(recentTurns.length > 0
+                  ? recentTurns.flatMap((turn) => ["\n", { chatText: turn }])
+                  : ["\nNo recent transcript."]),
+                `\n</recent_transcript>`,
+              ],
+              "",
+            ),
           ];
 
           try {

@@ -331,7 +331,12 @@ try {
     selfieIncludeCharacterAppearance: true,
     selfieNegativePrompt: "",
   });
-  await chats.createMessage({ chatId: conversation.id, role: "user", characterId: null, content: "Look, JELLYFISH!" });
+  await chats.createMessage({
+    chatId: conversation.id,
+    role: "user",
+    characterId: null,
+    content: `Look, JELLYFISH! ${"The whole tank glows and hums. ".repeat(100)}`,
+  });
   await chats.createMessage({
     chatId: conversation.id,
     role: "assistant",
@@ -348,7 +353,11 @@ try {
   assert.equal(posted.statusCode, 200, posted.body);
   const postedBody = posted.json() as { id: string; url: string; messageId: string | null };
   const asked = writerRequests.at(-1) ?? "";
-  assert.match(asked, /The latest moment of this conversation:[\s\S]*JELLYFISH/u, "the writer reads the conversation");
+  assert.match(
+    asked,
+    /The latest moment of this conversation:[\s\S]*JELLYFISH/u,
+    "the writer reads the conversation, a long message whole",
+  );
   assert.match(asked, /JELLYFISH[\s\S]*Context for the selfie: at the beach/u, "the request comes after it");
   assert.match(imagePrompts.at(-1) ?? "", /ASTER_LOOK/u);
   assert.doesNotMatch(imagePrompts.at(-1) ?? "", /BRIN_LOOK/u, "conversation words never make it a group selfie");

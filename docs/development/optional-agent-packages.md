@@ -2090,8 +2090,8 @@ Rules worth knowing:
   without receiving the outcome, or only `claim` to receive outcomes without a lock.
 - One provider per package; registering again replaces it, and deactivating removes it.
 - `characterIds` must be Engine characters; unknown IDs are dropped, and a context without one known
-  character is refused. An unknown `personaId` is treated as none. `notes` is cut at 8,000 characters
-  and is given to the planner and, with the transcript, to the scene writer as hidden context.
+  character is refused. An unknown `personaId` is treated as none. `notes` is given whole to the
+  planner and, with the transcript, to the scene writer as hidden context.
 - `claim` runs after the scene chat exists. `false` discards it with a 409; a throw discards it with
   a 503. `getContext`, `claim` and `release` each have 8 seconds: a late `getContext` or `claim`
   counts as a failure (503, the scene chat is removed), a late `release` is logged and dropped.

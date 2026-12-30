@@ -65,7 +65,6 @@ interface GenerateMissingConversationSummariesOptions {
 
 const DEFAULT_SUMMARY_TIMEOUT_MS = 300_000;
 const DAILY_TRANSCRIPT_CHUNK_CHARS = 32_000;
-const MAX_SUMMARY_CHUNKS_PER_DAY = 12;
 const SUMMARY_TRANSIENT_RETRY_BASE_MS = 5 * 60_000;
 const SUMMARY_TRANSIENT_RETRY_MAX_MS = 60 * 60_000;
 const SUMMARY_PERMANENT_RETRY_MS = 24 * 60 * 60_000;
@@ -290,7 +289,7 @@ function chunkTranscriptLines(lines: string[], maxChars: number): string[] {
     }
   }
   if (current) chunks.push(current);
-  return chunks.slice(0, MAX_SUMMARY_CHUNKS_PER_DAY);
+  return chunks;
 }
 
 async function summarizeTranscript(
