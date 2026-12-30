@@ -611,10 +611,17 @@ console.log("game-marinara-items (facts) passed");
     { op: "add" as const, name: hare, count: 1 },
     { op: "add" as const, name: "Rope", count: 1 },
   ];
-  const named = marinaraOtherSettingGearOps(ops, scifiMeta);
+  const named = marinaraOtherSettingGearOps([...ops, { op: "take" as const, name: hare, count: 1 }], [], scifiMeta);
   assert.equal(named[0]!.name, marinaraItemName("charm-speed-1", scifi));
   assert.equal(named[1], ops[1], "any other add stays");
-  assert.equal(marinaraOtherSettingGearOps(ops, { gameSetupConfig: {} }), ops);
+  assert.equal(named[2]!.name, marinaraItemName("charm-speed-1", scifi), "a take in the same change finds it");
+  assert.equal(marinaraOtherSettingGearOps(ops, [], { gameSetupConfig: {} }), ops);
+  const nicknamed = [{ name: marinaraItemName("charm-strength-1", scifi), nickname: hare }];
+  assert.equal(marinaraOtherSettingGearOps(ops, nicknamed, scifiMeta), ops, "a held nickname wins");
+  const plain = [{ name: hare }];
+  const take = [{ op: "take" as const, name: hare, count: 1 }];
+  assert.equal(marinaraOtherSettingGearOps(take, plain, scifiMeta), take, "a take finds a plain stack by its name");
+  assert.equal(marinaraOtherSettingGearOps(ops, plain, scifiMeta)[0]!.name, marinaraItemName("charm-speed-1", scifi));
   // From the Game Master, the name it used stays as the nickname.
   const gmGiven = marinaraStoryGearStacks([{ id: "g", name: hare, quantity: 1 }], new Set(["g"]), scifiMeta);
   assert.deepEqual(gmGiven[0], {
