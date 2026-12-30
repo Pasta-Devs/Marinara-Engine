@@ -326,28 +326,44 @@ export function marinaraStoryGearStacks<T extends { id: string; name: string; ni
  */
 export function marinaraOtherSettingGearOps<T extends { op: string }>(
   ops: T[],
-  stacks: ReadonlyArray<{ name: string; nickname?: string }>,
+  stacks: ReadonlyArray<{ id?: string; name: string; nickname?: string }>,
   metadata: Record<string, unknown> | null | undefined,
 ): T[] {
   if (!marinaraGameUsesMrpgGear(metadata)) return ops;
   const place = marinaraGameItemPlace(metadata);
   const key = (name: string | undefined) => (name ?? "").trim().toLowerCase();
-  const nicknames = new Set(stacks.map((stack) => key(stack.nickname)).filter(Boolean));
+  // Each held stack's nickname as the change goes: a later rename replaces an earlier one.
+  const nicknameOf = new Map<string, string>();
+  const unkeyed: string[] = [];
+  for (const stack of stacks) {
+    const nickname = key(stack.nickname);
+    if (stack.id !== undefined) nicknameOf.set(stack.id, nickname);
+    else if (nickname) unkeyed.push(nickname);
+  }
+  const ownName = new Map(stacks.flatMap((stack) => (stack.id !== undefined ? [[stack.id, key(stack.name)]] : [])));
+  const isNickname = (name: string) => unkeyed.includes(name) || [...nicknameOf.values()].includes(name);
   const names = new Set(stacks.map((stack) => key(stack.name)));
   let changed = false;
   const next = ops.map((op) => {
-    const named = op as T & { name?: unknown; item?: unknown };
-    // A rename earlier in the same change gives a stack that nickname from here on.
-    if (op.op === "rename" && typeof named.name === "string") nicknames.add(key(named.name));
+    const named = op as T & { id?: unknown; name?: unknown; item?: unknown };
+    // A rename earlier in the same change gives that stack its nickname from here on (none, renamed to its
+    // own name). A rename of a stack the inventory doesn't hold is refused, so it names nothing.
+    if (op.op === "rename" && typeof named.name === "string" && typeof named.id === "string") {
+      if (nicknameOf.has(named.id)) {
+        const wanted = key(named.name);
+        nicknameOf.set(named.id, wanted === ownName.get(named.id) ? "" : wanted);
+      }
+      return op;
+    }
     if (!["add", "take", "charge"].includes(op.op) || named.item !== undefined || typeof named.name !== "string")
       return op;
     // A nickname always finds its stack. A plain stack under the other setting's name is not gear here, so
     // an add still makes the real piece, but a take or charge still finds that stack.
     const wanted = key(named.name);
-    if (nicknames.has(wanted) || (op.op !== "add" && names.has(wanted))) return op;
+    if (isNickname(wanted) || (op.op !== "add" && names.has(wanted))) return op;
     const renamed = marinaraOtherSettingGear(named.name, place);
     // Never onto a name another stack goes by as a nickname, which would find that stack instead.
-    if (!renamed || nicknames.has(key(renamed.name))) return op;
+    if (!renamed || isNickname(key(renamed.name))) return op;
     changed = true;
     return { ...op, name: renamed.name };
   });
