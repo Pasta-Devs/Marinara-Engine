@@ -24762,10 +24762,10 @@ test("Conversation media searches match GIFs and internal presses keep the picke
     await mediaButton.click();
     const mediaPicker = page.locator("[data-conversation-media-picker]:visible");
     await expect(mediaPicker).toBeVisible();
-    const emojiSearchInput = page.getByRole("textbox", { name: "Search emojis", exact: true });
+    const emojiSearchInput = page.getByRole("searchbox", { name: "Search emojis", exact: true });
     const emojiSearchStyle = await emojiSearchInput.evaluate((input) => {
       const style = getComputedStyle(input);
-      const shellStyle = getComputedStyle(input.parentElement!);
+      const shellStyle = getComputedStyle(input.closest(".mari-chrome-field")!);
       return {
         backgroundColor: shellStyle.backgroundColor,
         borderRadius: shellStyle.borderRadius,
@@ -24788,7 +24788,7 @@ test("Conversation media searches match GIFs and internal presses keep the picke
     const searchInput = picker.getByPlaceholder("Search kaomoji…");
     const kaomojiSearchStyle = await searchInput.evaluate((input) => {
       const inputStyle = getComputedStyle(input);
-      const shellStyle = getComputedStyle(input.parentElement!);
+      const shellStyle = getComputedStyle(input.closest(".mari-chrome-field")!);
       return {
         backgroundColor: shellStyle.backgroundColor,
         borderRadius: shellStyle.borderRadius,
@@ -24801,10 +24801,10 @@ test("Conversation media searches match GIFs and internal presses keep the picke
     await expect(mediaPicker).toBeVisible();
 
     await mediaPicker.getByRole("tab", { name: "GIFs", exact: true }).click();
-    const gifSearchInput = page.getByRole("textbox", { name: "Search for GIFs", exact: true });
+    const gifSearchInput = page.getByRole("searchbox", { name: "Search for GIFs", exact: true });
     const gifSearchStyle = await gifSearchInput.evaluate((input) => {
       const inputStyle = getComputedStyle(input);
-      const shellStyle = getComputedStyle(input.parentElement!);
+      const shellStyle = getComputedStyle(input.closest(".mari-chrome-field")!);
       return {
         backgroundColor: shellStyle.backgroundColor,
         borderRadius: shellStyle.borderRadius,
@@ -24873,7 +24873,7 @@ test("media pickers persist and surface recently used items", async ({ page }, t
     const recentEmoji = mediaPicker.locator('[data-recent-media="emoji"]');
     await expect(recentEmoji).toContainText("Recently used");
     await expect(recentEmoji.getByRole("button", { name: "hot pepper" })).toBeVisible();
-    const emojiSearch = mediaPicker.getByRole("textbox", { name: "Search emojis" });
+    const emojiSearch = mediaPicker.getByRole("searchbox", { name: "Search emojis" });
     await emojiSearch.fill("test tube");
     await mediaPicker.getByRole("button", { name: /test tube/i }).click();
     await expect(mediaPicker).toBeHidden();

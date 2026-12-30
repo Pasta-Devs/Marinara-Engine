@@ -477,7 +477,7 @@ function ComposerCommandFormDialog({
                 autoComplete="off"
                 spellCheck={false}
                 placeholder={DEFAULT_DICE}
-                className="w-full font-mono"
+                className="w-full"
               />
               <div className="flex flex-wrap gap-1.5">
                 {DICE_PRESETS.map((preset) => {
