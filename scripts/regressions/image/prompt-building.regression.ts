@@ -21,8 +21,8 @@ import {
 } from "../../../packages/server/src/services/game/npc-avatar-utils.js";
 import { loadGameVideoPrompt } from "../../../packages/server/src/services/video/game-video-prompt.js";
 import {
-  clipVerbatimVideoSource,
   compactVideoPromptText,
+  formatRecentVideoContext,
   getSceneVideoPromptLimits,
   resolveGalleryVideoNarrationSummary,
   resolveGalleryVideoSourceExchange,
@@ -40,10 +40,20 @@ import {
 } from "../../../packages/server/src/services/game/game-asset-generation.js";
 import { MAPS_LOCATION_ARTWORK } from "../../../packages/server/src/services/prompt-overrides/registry/game-assets.js";
 import { resolveReviewedImagePromptSubmission } from "../../../packages/server/src/services/image/image-prompt-review.js";
-import { buildIllustratorBackgroundPlanSystemPrompt } from "../../../packages/server/src/services/generation/illustrator-background-generation.js";
+import {
+  buildIllustratorBackgroundPlanSystemPrompt,
+  buildIllustratorBackgroundPlanUserPrompt,
+} from "../../../packages/server/src/services/generation/illustrator-background-generation.js";
+import { buildHtmlArtifactMessages } from "../../../packages/server/src/services/generation/html-artifact.js";
+import {
+  shortenTextForWindow,
+  userMessageWithTexts,
+} from "../../../packages/server/src/services/generation/prompt-texts.js";
+import { type ChatMessage, fitMessagesToContext } from "../../../packages/server/src/services/llm/base-provider.js";
 import { buildManualIllustratorPromptMessages } from "../../../packages/server/src/services/generation/illustrator-manual-prompt-generation.js";
 import {
   buildDynamicGameImagePromptMessages,
+  buildIllustrationNarrationSummaryMessages,
   dynamicGameImagePromptRequestOptions,
   resolveDynamicGameImagePromptConnection,
   selectLatestGameTurnNarration,
@@ -661,7 +671,6 @@ const cases: RegressionCase[] = [
         content:
           "User:\nDraw the blade, but do not strike yet.\n\nAssistant:\nMira slowly draws the ancient blade as dust falls from the ceiling.",
       });
-      assert.equal(clipVerbatimVideoSource("  verbatim source  ", 8), "verbatim");
 
       const directionUserPrompt = buildRoleplayVideoDirectionUserPrompt({
         durationSeconds: 6,
@@ -2222,6 +2231,133 @@ const cases: RegressionCase[] = [
         styleProfileId: "house",
       });
       assert.doesNotMatch(card.prompt, /Kael|blacksmith|stubborn|Name:|Occupation:/, card.prompt);
+    },
+  },
+  {
+    name: "the writers behind pictures and clips read each text whole, and a small window keeps their instructions",
+    async run() {
+      const long = `${"The tide turns under the old stone bridge. ".repeat(800)}TEXT_END`;
+      // The player's own instructions arrive whole and never give way.
+      const guide = `${"Show the bridge from the water. ".repeat(60)}GUIDE_END`;
+      const storage = { get: async () => null } as unknown as PromptOverridesStorage;
+      const imageRequest = {
+        promptOverridesStorage: storage,
+        meta: { gameWorldOverview: long, gameImagePromptInstructions: guide },
+        setupConfig: { genre: "Mystery", setting: long },
+        latestState: null,
+        latestTurnNarration: selectLatestGameTurnNarration([{ role: "assistant", content: long }]),
+      };
+      const video = {
+        durationSeconds: 6,
+        aspectRatio: "16:9" as const,
+        sourceExchange: long,
+        referenceImagePrompt: long,
+        characterNames: ["Mira"],
+        setting: long,
+      };
+      // How often each writer is given the text.
+      const writers: Array<[name: string, times: number, messages: ChatMessage[]]> = [
+        [
+          "Illustrator background",
+          2,
+          [
+            { role: "system", content: buildIllustratorBackgroundPlanSystemPrompt("Painted.") },
+            userMessageWithTexts(
+              buildIllustratorBackgroundPlanUserPrompt({
+                assistantResponse: long,
+                gameState: null,
+                recentMessages: [{ role: "user", content: long }],
+              }),
+              [long, long],
+            ),
+          ],
+        ],
+        [
+          "HTML artifact",
+          2,
+          buildHtmlArtifactMessages({
+            reply: long,
+            offset: long.length,
+            request: "A tide table.",
+            referenceContext: long,
+          }),
+        ],
+        [
+          "Game picture",
+          4,
+          await buildDynamicGameImagePromptMessages({
+            ...imageRequest,
+            request: {
+              kind: "background",
+              title: "Bridge",
+              sourcePrompt: long,
+              assetContext: [],
+              maxCharacters: 1_000,
+            },
+          }),
+        ],
+        [
+          "Game portrait",
+          4,
+          await buildDynamicGameImagePromptMessages({
+            ...imageRequest,
+            request: {
+              kind: "portrait",
+              title: "Mira",
+              sourcePrompt: long,
+              assetContext: [`Appearance: ${long}`],
+              maxCharacters: 1_000,
+            },
+          }),
+        ],
+        [
+          "Game scene summary",
+          3,
+          await buildIllustrationNarrationSummaryMessages({
+            promptOverridesStorage: storage,
+            illustration: { prompt: "Mira on the bridge.", characters: ["Mira"] },
+            narration: long,
+            setting: long,
+            worldOverview: long,
+          }),
+        ],
+        ["Roleplay clip", 3, await buildRoleplayVideoDirectionMessages(storage, video)],
+      ];
+      for (const [name, times, messages] of writers) {
+        const pieces = messages.map((message) => message.content.split(long));
+        assert.equal(pieces.flat().length - messages.length, times, `${name}: every text arrives whole`);
+        const fitted = fitMessagesToContext(messages, { maxContext: 8_192, maxTokens: 2_048 }).messages;
+        assert.equal(fitted.length, messages.length, name);
+        assert.ok(!fitted.some((message) => message.content.includes(long)), `${name}: the text gives way`);
+        for (const [index, instructions] of pieces.entries()) {
+          for (const instruction of instructions)
+            assert.ok(fitted[index]!.content.includes(instruction), `${name}: ${instruction}`);
+        }
+      }
+
+      for (const [name, , messages] of writers.filter(([name]) => name.startsWith("Game p"))) {
+        assert.ok(messages[1]!.content.includes(guide), name);
+      }
+
+      // The exchange a gallery picture came from, and recent chat for a clip or a selfie: each message whole.
+      const exchange = resolveGalleryVideoSourceExchange([{ id: "reply", role: "assistant", content: long }], [], "");
+      assert.equal(exchange.content, `Assistant:\n${long}`);
+      const recent = formatRecentVideoContext(
+        [1, 2, 3].map((turn) => ({ id: `${turn}`, role: "user", content: `${turn} ${long}` })),
+        { count: 2 },
+      );
+      assert.equal(recent.split(long).length, 3);
+      assert.doesNotMatch(recent, /1 The tide/u);
+
+      // A direction only a video provider's own limit shortens.
+      assert.equal(resolveRoleplayVideoDirection(JSON.stringify({ narrationBeat: long }), null), long);
+
+      // A text inside a system prompt, or one whose newest part counts, is shortened before the fit gets to it.
+      const block = (text: string): ChatMessage[] => [{ role: "system", content: `BEFORE ${text} AFTER` }];
+      assert.deepEqual(shortenTextForWindow(block(long), long, { maxContext: 32_000 }), block(long));
+      const newest = shortenTextForWindow(block(long), long, { maxContext: 4_096, maxTokens: 4_096 }, true);
+      assert.match(newest[0]!.content, /^BEFORE [\s\S]*TEXT_END AFTER$/u);
+      assert.deepEqual(fitMessagesToContext(newest, { maxContext: 4_096, maxTokens: 1_024 }).messages, newest);
     },
   },
 ];
