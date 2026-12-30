@@ -12,7 +12,6 @@ import {
   activeWardrobeSpriteLink,
   wardrobeLinkedSpriteFolderIds,
   wardrobeOutfitChoices,
-  TRACKER_WARDROBE_DESCRIPTION_MAX,
   activeWardrobeOutfitText,
   musicPackageSourceId,
   isPackageMusicProvider,
@@ -443,7 +442,7 @@ export async function buildRetryAgentContext(args: {
       charData.extensions && typeof charData.extensions === "object" && !Array.isArray(charData.extensions)
         ? (charData.extensions as Record<string, unknown>)
         : {};
-    const outfitChoices = wardrobeOutfitChoices(charData, TRACKER_WARDROBE_DESCRIPTION_MAX);
+    const outfitChoices = wardrobeOutfitChoices(charData);
     charInfo.push({
       id: cid,
       name: (charData.name as string | undefined) ?? "Unknown",

@@ -673,7 +673,7 @@ try {
     assert.equal(afterCommand.participants.find((p) => p.id === guestPlayer.id)!.lastSequence, 0);
     assert.equal((await chats.listMessages(game.id)).length, 0, "a fight command writes nothing to the story");
 
-    const result = "*The battle is won.*\n\n[combat_result]\nOUTCOME: VICTORY (after 2 rounds)\n[/combat_result]";
+    const result = `*The battle is won.*\n\n[combat_result]\n${"Juno strikes the wolf.\n".repeat(500)}OUTCOME: VICTORY (after 2 rounds)\n[/combat_result]`;
     const { dispatchCombatResult } =
       await import("../../../packages/client/src/features/multiplayer/host-game-turn.js");
     const posted: unknown[] = [];

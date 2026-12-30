@@ -8,6 +8,7 @@ import {
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
+import { measureContextBudget, type ChatMessage } from "../llm/base-provider.js";
 import { createLLMProvider } from "../llm/provider-registry.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
@@ -96,8 +97,12 @@ function parseCharacter(row: CharacterRow): { id: string; name: string; descript
   };
 }
 
+function singleLine(value: string): string {
+  return value.replace(/\s+/g, " ").trim();
+}
+
 function clampText(value: string, maxChars: number): string {
-  const trimmed = value.replace(/\s+/g, " ").trim();
+  const trimmed = singleLine(value);
   if (trimmed.length <= maxChars) return trimmed;
   return `${trimmed.slice(0, Math.max(0, maxChars - 16)).trimEnd()} [truncated]`;
 }
@@ -497,7 +502,7 @@ async function buildRecentChatContext(args: {
             : isNarratorMessage(message)
               ? "narrator"
               : message.role),
-        text: clampText(message.content, 900),
+        text: singleLine(message.content),
       })),
     });
   }
@@ -518,8 +523,8 @@ function findMostUsedCharacter(chats: ChatRow[], characters: ReturnType<typeof p
   if (!character) return null;
   return {
     name: character.name,
-    description: clampText(character.description, 1200),
-    personality: clampText(character.personality, 800),
+    description: singleLine(character.description),
+    personality: singleLine(character.personality),
     chatCount: counts.get(id) ?? 0,
   };
 }
@@ -547,9 +552,9 @@ async function buildDjMariContext(db: DB, credentials: SpotifyCredentialsResult)
     persona: persona
       ? {
           name: persona.name,
-          description: clampText(persona.description ?? "", 1600),
-          personality: clampText(persona.personality ?? "", 900),
-          appearance: clampText(persona.appearance ?? "", 700),
+          description: singleLine(persona.description ?? ""),
+          personality: singleLine(persona.personality ?? ""),
+          appearance: singleLine(persona.appearance ?? ""),
         }
       : null,
     characterNames: characters.map((character) => character.name),
@@ -562,6 +567,49 @@ async function buildDjMariContext(db: DB, credentials: SpotifyCredentialsResult)
     mostUsedCharacter: findMostUsedCharacter(chats, characters),
     likedSongs,
   };
+}
+
+type DjMariUserContext = {
+  playlistName: string;
+  desiredTrackCount: string;
+  persona: { name: string; description: string; personality: string; appearance: string } | null;
+  characterNames: string[];
+  recentChats: Awaited<ReturnType<typeof buildRecentChatContext>>;
+  likedSongExamples: Array<{ name: string; artist: string; album?: string | null }>;
+  optionalSuggestionSeed: ReturnType<typeof findMostUsedCharacter>;
+};
+
+/**
+ * The playlist request. The context is one JSON message, so when it is larger than the window the oldest chat messages
+ * are left out here, the longest chat first: the context fit would cut the JSON in the middle.
+ */
+export function buildDjMariMessages(context: DjMariUserContext, maxContext: number): ChatMessage[] {
+  const build = (recentChats: DjMariUserContext["recentChats"]): ChatMessage[] => [
+    {
+      role: "system",
+      content: [
+        "You are DJ Mari, a taste-aware Spotify playlist curator for Marinara Engine.",
+        "Compose a private Spotify playlist for the user from their persona, characters, freshest chat context, and liked-song taste samples.",
+        "Pick 25-50 specific real songs that are likely to exist in Spotify's catalogue. Prefer strong emotional fit, roleplay/game atmosphere, repeat-listening value, and a coherent flow.",
+        "Do not include podcasts, local files, playlists, albums, duplicate songs, or fictional track names.",
+        'Return strict JSON only: {"tracks":[{"title":"Song title","artist":"Primary artist","reason":"short reason"}]}.',
+      ].join("\n"),
+    },
+    { role: "user", content: JSON.stringify({ ...context, recentChats }), contextKind: "prompt" },
+  ];
+  const recentChats = context.recentChats.map((chat) => ({ ...chat, latestMessages: [...chat.latestMessages] }));
+  const textLength = (chat: (typeof recentChats)[number]) =>
+    chat.latestMessages.reduce((total, message) => total + message.text.length, 0);
+  let messages = build(recentChats);
+  while (!measureContextBudget(messages, { maxContext, maxTokens: DJ_MARI_OUTPUT_TOKENS }).fits) {
+    const longest = recentChats
+      .filter((chat) => chat.latestMessages.length > 0)
+      .sort((a, b) => textLength(b) - textLength(a))[0];
+    if (!longest) break;
+    longest.latestMessages.shift();
+    messages = build(recentChats);
+  }
+  return messages;
 }
 
 async function generatePlaylistPlan(args: {
@@ -595,23 +643,7 @@ async function generatePlaylistPlan(args: {
   };
 
   const result = await provider.chatComplete(
-    [
-      {
-        role: "system",
-        content: [
-          "You are DJ Mari, a taste-aware Spotify playlist curator for Marinara Engine.",
-          "Compose a private Spotify playlist for the user from their persona, characters, freshest chat context, and liked-song taste samples.",
-          "Pick 25-50 specific real songs that are likely to exist in Spotify's catalogue. Prefer strong emotional fit, roleplay/game atmosphere, repeat-listening value, and a coherent flow.",
-          "Do not include podcasts, local files, playlists, albums, duplicate songs, or fictional track names.",
-          'Return strict JSON only: {"tracks":[{"title":"Song title","artist":"Primary artist","reason":"short reason"}]}.',
-        ].join("\n"),
-      },
-      {
-        role: "user",
-        content: JSON.stringify(userContext),
-        contextKind: "prompt",
-      },
-    ],
+    buildDjMariMessages(userContext, effectiveMaxContext),
     {
       model: conn.model,
       temperature: 0.75,

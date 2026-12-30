@@ -52,7 +52,7 @@ export const messageRoleSchema = z.enum(["user", "assistant", "system", "narrato
 export const messageReplySchema = z.object({
   messageId: z.string().min(1).max(200),
   name: z.string().min(1).max(200),
-  content: z.string().min(1).max(16000),
+  content: z.string().min(1),
 });
 
 export const createChatSchema = z.object({

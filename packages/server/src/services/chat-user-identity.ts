@@ -10,7 +10,6 @@ import {
   currentWardrobeLines,
   wardrobeTriggerCandidates,
   wardrobeOutfitChoices,
-  TRACKER_WARDROBE_DESCRIPTION_MAX,
   type PersonaWardrobeChoices,
   type WardrobeTriggerCandidate,
   characterDataSchema,
@@ -210,7 +209,7 @@ function wardrobeChoicesOf(
   kind: PersonaWardrobeChoices["kind"],
   data: unknown,
 ): PersonaWardrobeChoices | null {
-  const choices = wardrobeOutfitChoices(data, TRACKER_WARDROBE_DESCRIPTION_MAX);
+  const choices = wardrobeOutfitChoices(data);
   if (choices.outfits.length === 0 && choices.forms.length === 0) return null;
   return {
     id,

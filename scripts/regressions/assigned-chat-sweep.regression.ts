@@ -251,7 +251,8 @@ try {
       content: "The original passage remains.",
     });
     assert.ok(original);
-    const replyTo = { messageId: original.id, name: "Dottore", content: "Selected snapshot only." };
+    const longQuote = `Selected snapshot only.${" A long passage.".repeat(1_200)} QUOTE-END`;
+    const replyTo = { messageId: original.id, name: "Dottore", content: longQuote };
     const generate = async (payload: Record<string, unknown>) => {
       const response = await app.inject({
         method: "POST",
@@ -263,6 +264,7 @@ try {
     };
     await generate({ userMessage: "My reply.", replyTo });
     assert.match(prompts.at(-1)!, /Selected snapshot only/);
+    assert.match(prompts.at(-1)!, /QUOTE-END/, "a long quote is sent whole");
     assert.match(prompts.at(-1)!, /The original passage remains/);
     const replied = (await chats.listMessages(chat.id)).find((message) => message.role === "user")!;
     assert.equal(replied.content, "My reply.", "the quote is stored separately from editable content");
@@ -281,7 +283,7 @@ try {
     const invalid = await app.inject({
       method: "POST",
       url: "/api/generate/",
-      payload: { chatId: chat.id, userMessage: "Bad", replyTo: { ...replyTo, content: "x".repeat(16001) } },
+      payload: { chatId: chat.id, userMessage: "Bad", replyTo: { ...replyTo, content: "" } },
     });
     assert.equal(invalid.statusCode, 400);
   }

@@ -185,14 +185,14 @@ await runNamedCases([
           wardrobeActive: { outfit: { id: "t", name: "Tagged" }, form: { id: "w", name: "Wolf" } },
         },
       };
-      const choices = wardrobeOutfitChoices(card, 200);
+      const choices = wardrobeOutfitChoices(card);
       assert.deepEqual(
         choices.outfits.map((outfit) => [outfit.id, outfit.description.length]),
         [
-          ["a", 201],
+          ["a", 300],
           ["t", 9],
         ],
-        "Forms are left out, long prose is cut, tag-only outfits use their tags",
+        "Forms are left out, long prose stays whole, tag-only outfits use their tags",
       );
       assert.equal(choices.wornOutfitId, "t");
       assert.deepEqual(
@@ -217,7 +217,6 @@ await runNamedCases([
             },
           },
         },
-        200,
       );
       assert.deepEqual(
         described.outfits.map((outfit) => [

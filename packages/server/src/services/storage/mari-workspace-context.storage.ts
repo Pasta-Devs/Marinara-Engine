@@ -11,14 +11,7 @@ import { and, eq } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { mariWorkspaceContext } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
-import { MAX_CONTEXT_ITEM_CONTENT_LENGTH, MAX_CONTEXT_LABEL_LENGTH } from "@marinara-engine/shared";
-
-// A context item is injected into Mari's prompt VERBATIM every turn, so an
-// oversized blob would blow the model's context window (the injection block is
-// preserved by the context trimmer, unlike history). Cap per item as a hard
-// server-side sanity guard; the client estimates tokens and steers the user to
-// Last-N / a range before they get near this. ~200K chars ≈ 50K tokens.
-export { MAX_CONTEXT_ITEM_CONTENT_LENGTH };
+import { MAX_CONTEXT_LABEL_LENGTH } from "@marinara-engine/shared";
 
 export type MariWorkspaceContextKind = "chat_history";
 
@@ -40,15 +33,6 @@ export interface MariWorkspaceContextDraft {
   sourceChatId?: string | null;
   content: string;
   tokenEstimate?: number | null;
-}
-
-function requireLength(value: string, max: number, field: string): string {
-  if (value.length > max) {
-    throw new Error(
-      `An attached context item's ${field} is ${value.length} characters; the maximum is ${max}. Attach fewer messages (a range or the last N).`,
-    );
-  }
-  return value;
 }
 
 function mapRow(row: {
@@ -97,9 +81,15 @@ export function createMariWorkspaceContextStorage(db: DB) {
     async create(input: MariWorkspaceContextDraft): Promise<MariWorkspaceContextRow> {
       const chatId = input.chatId.trim();
       if (!chatId) throw new Error("An attached context item needs a workspace chat id.");
-      const label = requireLength(input.label.trim(), MAX_CONTEXT_LABEL_LENGTH, "label");
+      const label = input.label.trim();
       if (!label) throw new Error("An attached context item needs a label.");
-      const content = requireLength(input.content, MAX_CONTEXT_ITEM_CONTENT_LENGTH, "content");
+      if (label.length > MAX_CONTEXT_LABEL_LENGTH) {
+        throw new Error(
+          `An attached context item's label is ${label.length} characters; the maximum is ${MAX_CONTEXT_LABEL_LENGTH}.`,
+        );
+      }
+      // Any length: what fits the model's window is decided when the prompt is built.
+      const content = input.content;
       if (!content.trim()) throw new Error("An attached context item needs content.");
       const row = {
         id: newId(),

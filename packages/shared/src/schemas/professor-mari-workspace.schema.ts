@@ -7,7 +7,6 @@ import { MARI_RUNTIMES, MAX_MARI_CONTEXT_DEPTH } from "../constants/mari-runtime
 export const MAX_INSTRUCTION_CONTENT_LENGTH = 20_000;
 export const MAX_INSTRUCTION_NAME_LENGTH = 120;
 export const MAX_INSTRUCTION_DESCRIPTION_LENGTH = 300;
-export const MAX_CONTEXT_ITEM_CONTENT_LENGTH = 200_000;
 export const MAX_CONTEXT_LABEL_LENGTH = 200;
 
 // #5073: attached workspace context (chat-history slices). content is the already-serialized JSON;
@@ -17,7 +16,7 @@ export const mariWorkspaceContextCreateSchema = z.object({
   kind: z.literal("chat_history").optional(),
   label: z.string().min(1).max(MAX_CONTEXT_LABEL_LENGTH),
   sourceChatId: z.string().optional().nullable(),
-  content: z.string().min(1).max(MAX_CONTEXT_ITEM_CONTENT_LENGTH),
+  content: z.string().min(1),
   tokenEstimate: z.number().int().nonnegative().optional(),
 });
 
@@ -115,7 +114,7 @@ export const professorMariPromptSchema = z.object({
         .optional(),
       field: z.string().min(1).max(200).optional(),
       fieldId: z.string().min(1).max(200).optional(),
-      fieldDraft: z.object({ value: z.string().max(20_000), selection: z.string().max(4_000).optional() }).optional(),
+      fieldDraft: z.object({ value: z.string(), selection: z.string().optional() }).optional(),
       declinedFields: z
         .array(z.object({ entityId: z.string().min(1).max(200), fieldId: z.string().min(1).max(300) }))
         .max(50)
@@ -136,7 +135,7 @@ export const professorMariPromptSchema = z.object({
       asideAnswer: z
         .object({
           query: z.string().max(500),
-          answer: z.string().max(4_000),
+          answer: z.string(),
           tier: z.enum(["local", "remote"]),
           sources: z
             .array(z.object({ path: z.string().max(300), heading: z.string().max(300) }))
