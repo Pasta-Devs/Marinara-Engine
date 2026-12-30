@@ -5,17 +5,8 @@ import { HelpTooltip } from "../ui/HelpTooltip";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { estimateTextTokens, formatEstimatedTokens } from "../../lib/character-token-count";
-import { cn } from "../../lib/utils";
 
 export type CardProseVariant = "character" | "persona";
-
-const FOCUS_CLASS: Record<CardProseVariant, string> = {
-  character: "focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20",
-  persona: "focus:border-emerald-400/40 focus:ring-1 focus:ring-emerald-400/20",
-};
-
-const TEXTAREA_CLASS =
-  "w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-4 text-sm leading-relaxed outline-none transition-colors placeholder:text-[var(--muted-foreground)]/40";
 
 export type CardProseSectionHeaderProps = {
   title: string;
@@ -56,7 +47,7 @@ export type CardProseTextareaProps = {
   onChange: (value: string) => void;
   placeholder: string;
   rows?: number;
-  /** Extra classes on the textarea; wins over the defaults, e.g. a prompt font. */
+  /** Extra classes on the textarea, e.g. dimmed while its tab is off. */
   textareaClassName?: string;
   textareaRef?: Ref<HTMLTextAreaElement>;
   onFocus?: () => void;
@@ -114,7 +105,7 @@ export function CardProseTextarea({
           title={title}
           showMarkdownPreview
           selfCharacterId={selfCharacterId}
-          className={cn(TEXTAREA_CLASS, FOCUS_CLASS[variant], textareaClassName)}
+          className={textareaClassName}
         />
         {persona && (
           <p className="mt-1.5 text-right text-[0.625rem] text-[var(--muted-foreground)]">

@@ -5,11 +5,10 @@ import { parseGreeting } from "../../lib/character-greetings";
 import { cn } from "../../lib/utils";
 import { SearchInput } from "../ui/SearchInput";
 
-const fieldBox =
-  "grid gap-0.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-2.5 py-1.5 focus-within:border-[var(--primary)]/40 focus-within:ring-1 focus-within:ring-[var(--primary)]/20";
+const fieldBox = "mari-chrome-field grid gap-0.5";
 const fieldLabel = "text-[0.625rem] font-medium uppercase tracking-wide text-[var(--muted-foreground)]";
 const fieldInput =
-  "min-w-0 bg-transparent text-sm outline-none placeholder:text-[var(--muted-foreground)]/60 max-md:min-h-9 max-sm:text-base";
+  "min-w-0 bg-transparent outline-none placeholder:text-[var(--marinara-chat-chrome-panel-muted)] max-md:min-h-9";
 const chip =
   "inline-flex max-w-full items-center gap-0.5 rounded-full border border-[var(--border)] px-1.5 text-[0.6875rem] text-[var(--muted-foreground)]";
 

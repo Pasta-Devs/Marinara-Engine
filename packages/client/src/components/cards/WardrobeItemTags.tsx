@@ -14,6 +14,7 @@ import { normalizeWardrobeTags, WARDROBE_TAG_MAX, WARDROBE_TAGS_MAX } from "@mar
 
 import { cn } from "../../lib/utils";
 import { HelpTooltip } from "../ui/HelpTooltip";
+import { Input } from "../ui/Input";
 import { NEUTRAL_SURFACE_VARIABLES } from "../ui/neutral-surface-styles";
 import { Popover } from "../ui/Popover";
 
@@ -220,7 +221,7 @@ export function WardrobeItemTags({
           )}
           <div className="flex gap-1.5">
             <div ref={containerRef} className="relative min-w-0 flex-1">
-              <input
+              <Input
                 value={draft}
                 disabled={full}
                 maxLength={WARDROBE_TAG_MAX * WARDROBE_TAGS_MAX}
@@ -274,7 +275,7 @@ export function WardrobeItemTags({
                 placeholder={t(full ? "ui.cards.wardrobe.tagsFull" : "ui.cards.wardrobe.tagsPlaceholder", {
                   count: WARDROBE_TAGS_MAX,
                 })}
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-1.5 text-xs outline-none focus:border-[var(--primary)]/40 disabled:opacity-60"
+                className="w-full"
               />
               {/* A portaled layer (client overlay rule), so a sibling item or a clipping ancestor can't cover it.
                   Focus stays in the input: the options take no focus and cancel their mousedown. */}

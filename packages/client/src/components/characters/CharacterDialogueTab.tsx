@@ -326,7 +326,6 @@ export function DialogueTab({
             value={formData.mes_example}
             onChange={(value) => updateField("mes_example", value)}
             rows={10}
-            textareaClassName="mari-prompt-font text-xs"
             placeholder={
               localizeUi("ui.characters.dialoguetab.startUserHelloCharWavesExcitedlyHeyThere") +
               " " +
@@ -498,7 +497,6 @@ export function DialogueTab({
                   title={localizeUi("ui.characters.dialoguetab.alternateGreetingValue1", { value1: i + 1 })}
                   showMarkdownPreview
                   selfCharacterId={selfCharacterId}
-                  className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm leading-relaxed outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
                   placeholder={
                     localizeUi("ui.characters.dialoguetab.greetingValue1", { value1: i + 2 }) +
                     " " +

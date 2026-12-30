@@ -13,6 +13,7 @@ import { ConnectionSelect } from "../connections/ConnectionSelect";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "./Spinner";
 import { Checkbox } from "./Checkbox";
+import { Input, Textarea } from "./Input";
 
 type VideoGenerationConnectionOption = {
   id: string;
@@ -227,24 +228,23 @@ export function CallClipGenerationModal({
             <div className="grid gap-2">
               <label className="grid gap-1 text-xs font-semibold text-[var(--foreground)]">
                 {localizeUi("ui.ui.callclipgenerationmodal.clipName")}
-                <input
+                <Input
                   type="text"
                   value={customClipLabel}
                   onChange={(event) => setCustomClipLabel(event.target.value)}
                   placeholder={localizeUi("ui.ui.callclipgenerationmodal.kissing")}
                   maxLength={80}
-                  className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm max-sm:text-base font-medium text-[var(--foreground)] outline-none focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
                 />
               </label>
               <label className="grid gap-1 text-xs font-semibold text-[var(--foreground)]">
                 {localizeUi("ui.ui.callclipgenerationmodal.action")}
-                <textarea
+                <Textarea
                   value={customClipPrompt}
                   onChange={(event) => setCustomClipPrompt(event.target.value)}
                   placeholder={localizeUi("ui.ui.callclipgenerationmodal.blowAKissTowardTheScreenThenReturnTo")}
                   rows={3}
                   maxLength={800}
-                  className="resize-none rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm max-sm:text-base font-medium text-[var(--foreground)] outline-none focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
+                  className="resize-none"
                 />
               </label>
               {selectedKinds.length === 0 ? (

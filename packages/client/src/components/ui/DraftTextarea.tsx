@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { Textarea } from "./Input";
 
-interface DraftTextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "onChange"> {
+interface DraftTextareaProps extends Omit<ComponentProps<typeof Textarea>, "value" | "onChange"> {
   value: string;
   onCommit: (value: string) => void;
 }
@@ -40,7 +41,7 @@ export function DraftTextarea({ value, onCommit, onFocus, onBlur, ...props }: Dr
   );
 
   return (
-    <textarea
+    <Textarea
       {...props}
       value={draft}
       onChange={(event) => setDraft(event.target.value)}

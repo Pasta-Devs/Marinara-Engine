@@ -2198,6 +2198,7 @@ export function GameSetupWizard({
                         {customizeParameters && (
                           <div className="mt-3 border-t border-[var(--border)] pt-3">
                             <GenerationParametersFields
+                              compact
                               value={generationParameters}
                               provider={selectedGmConnection?.provider ?? null}
                               model={selectedGmConnection?.model ?? null}

@@ -153,7 +153,7 @@ export function ReferenceImagesPanel({
                       disabled={busy}
                       onChange={(event) => onCaptionChange(image.path, event.target.value)}
                       placeholder={t("ui.lorebooks.expandeddrawer.imageCaptionPlaceholder")}
-                      className="mari-editor-field mt-1 min-h-11 w-full px-2"
+                      className="mari-editor-field mt-1 w-full"
                     />
                   </label>
                   {renderImageExtra && <div className="basis-full">{renderImageExtra(image)}</div>}
@@ -176,7 +176,7 @@ export function ReferenceImagesPanel({
                 disabled={busy || images.length >= MAX_LOREBOOK_ENTRY_IMAGES}
                 onPointerDown={(event) => event.preventDefault()}
                 onClick={() => inputRef.current?.click()}
-                className="mari-editor-field flex min-h-11 items-center gap-2 px-3 text-xs disabled:opacity-50"
+                className="mari-editor-action"
               >
                 {busy ? <Spinner size="md" aria-hidden="true" /> : <ImagePlus size={16} aria-hidden="true" />}
                 {t("ui.lorebooks.expandeddrawer.addImage")}
@@ -194,7 +194,7 @@ export function ReferenceImagesPanel({
         <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-[var(--destructive)]">
           <span>{error}</span>
           {onRetry && (
-            <button type="button" disabled={busy} onClick={onRetry} className="mari-editor-field min-h-11 px-3">
+            <button type="button" disabled={busy} onClick={onRetry} className="mari-editor-action">
               {t("lorebook.images.retrySave")}
             </button>
           )}

@@ -7,6 +7,7 @@ import { copyToClipboard } from "../../lib/utils";
 import { MariFieldReview } from "../characters/MariFieldReview";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { HelpTooltip } from "../ui/HelpTooltip";
+import { Input } from "../ui/Input";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { CardSummary } from "./CardSummary";
 import { extensionsOf } from "./card-editor-fields";
@@ -117,12 +118,12 @@ export function CardDetailsSection({
               />
             </div>
             <Reviewed id={versionField}>
-              <input
+              <Input
                 aria-label={localizeUi(copy.version)}
                 value={version}
                 onChange={(e) => updateField("character_version", e.target.value)}
                 disabled={!versioningEnabled}
-                className="w-full rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm outline-none focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20 disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-full"
                 placeholder="1.0"
               />
             </Reviewed>
@@ -158,7 +159,6 @@ export function CardDetailsSection({
               title={localizeUi(copy.creatorNotes)}
               showMarkdownPreview
               selfCharacterId={library === "character" ? cardId : undefined}
-              className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
               placeholder={localizeUi(copy.creatorNotesPlaceholder)}
             />
           </Reviewed>

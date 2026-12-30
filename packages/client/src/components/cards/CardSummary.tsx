@@ -54,7 +54,6 @@ export function CardSummary({
             placeholder={localizeUi("ui.characters.summary.placeholder")}
             showMarkdownPreview
             selfCharacterId={library === "character" ? cardId : undefined}
-            className="w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm leading-relaxed outline-none placeholder:text-[var(--muted-foreground)]/40 focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
           />
         </MariFieldReview>
       </div>

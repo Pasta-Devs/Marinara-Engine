@@ -13,7 +13,7 @@ Your font choice syncs across devices. Every browser connected to the same Marin
 
 Chat widgets have a separate **Font** choice under **Chat widget style**. Turn on **Use widget font in chat** there to use it for messages, input boxes and chat controls too. See [Chat widget style](appearance-settings.md#chat-widget-style).
 
-While the default font is selected, the preset editor's prompt fields and a character's example dialogue use a monospace font. Any other font applies to them too. Other prompt fields, such as an agent's prompt template, stay monospace.
+The editors use this font in every field you write in, such as a preset's prompts or a character's example dialogue. Only fields for code, such as CSS, JSON and regular expressions, use a monospace font.
 
 <a id="open-fonts-folder"></a>
 

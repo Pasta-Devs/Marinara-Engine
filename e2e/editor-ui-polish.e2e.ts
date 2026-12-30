@@ -685,3 +685,99 @@ for (const peer of ["privateNetwork", "internet"] as const) {
     await page.screenshot({ path: info.outputPath(`access-${peer}-settings.png`), animations: "disabled" });
   });
 }
+
+const FIELD_LOOK = [
+  "fontFamily",
+  "fontSize",
+  "lineHeight",
+  "borderTopLeftRadius",
+  "borderTopWidth",
+  "borderTopColor",
+  "backgroundColor",
+  "color",
+] as const;
+
+/**
+ * The computed look of every visible field to write in under `scope`, as [label, look]. The editor's title is no such
+ * field, and an input inside a box that carries the field class is skipped: the box has the look.
+ */
+const fieldLooks = (scope: Locator) =>
+  scope.evaluate((root, names) => {
+    const other =
+      "[type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], .mari-editor-title-input, .mari-editor-subtitle-input";
+    return [...root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")]
+      .filter(
+        (field) =>
+          !field.matches(other) &&
+          field.getClientRects().length > 0 &&
+          !field.parentElement!.closest(".mari-chrome-field, .mari-editor-field"),
+      )
+      .map((field): [string, Record<string, string>] => {
+        const style = getComputedStyle(field);
+        const look: Record<string, string> = Object.fromEntries(names.map((name) => [name, style[name]]));
+        // A single line needs less room around it than a text of several.
+        if (field.tagName === "TEXTAREA") look.padding = `${style.paddingTop} ${style.paddingLeft}`;
+        return [field.getAttribute("aria-label") || field.placeholder || field.value, look];
+      });
+  }, FIELD_LOOK);
+
+test("every field in the editors looks like First message", async ({ page, request }) => {
+  const entries: [Kind, string][] = [];
+  try {
+    const character = await create(request, "character", {
+      data: { name: "Field look character", mes_example: "<START>\n{{char}}: Hi.", alternate_greetings: ["Hello."] },
+    });
+    entries.push(["character", character]);
+    const preset = await create(request, "preset", { name: "Field look preset" });
+    entries.push(["preset", preset]);
+    for (const [path, data] of [
+      ["sections", { identifier: "field_look", name: "Field look section", content: "Hello.", role: "system" }],
+      [
+        "variables",
+        { variableName: "genre", question: "Choose the genre", options: [{ id: "a", label: "Mystery", value: "a" }] },
+      ],
+    ] as const) {
+      const response = await request.post(`${paths.preset}/${preset}/${path}`, { data });
+      expect(response.ok(), await response.text()).toBeTruthy();
+    }
+    await prepare(page);
+
+    let editor = await open(page, "character", character);
+    await openEditorSection(page, "Greetings & dialogue");
+    const firstMessage = editor.getByPlaceholder("What is the character's first message when a new chat starts?");
+    await expect(firstMessage).toBeVisible();
+    const model = (await fieldLooks(firstMessage.locator("xpath=..")))[0]![1];
+    /** Opens `section`, waits for one of its fields and compares every field the editor shows with First message. */
+    const expectSameLook = async (section: string, field: Locator) => {
+      await openEditorSection(page, section);
+      await expect(field).toBeVisible();
+      await expect
+        .poll(async () =>
+          (await fieldLooks(editor)).flatMap(([label, look]) =>
+            Object.entries(look)
+              .filter(([name, value]) => value !== model[name])
+              .map(([name, value]) => `${label}: ${name} is ${value}, not ${model[name]}`),
+          ),
+        )
+        .toEqual([]);
+    };
+    await expectSameLook(
+      "Greetings & dialogue",
+      editor.getByPlaceholder("〈START〉 {{user}}: Hello!", { exact: false }),
+    );
+    await expectSameLook("Basics", editor.getByPlaceholder("Your name", { exact: true }));
+
+    editor = await open(page, "preset", preset);
+    await openEditorSection(page, "Sections");
+    const sections = editor.locator('[data-editor-section="sections"]');
+    await sections.getByText("Field look section", { exact: true }).click();
+    await sections.getByText("genre", { exact: true }).first().click();
+    await expectSameLook("Sections", editor.getByPlaceholder("Prompt content… (supports", { exact: false }));
+    await expectSameLook(
+      "Prompts",
+      editor.getByPlaceholder("Leave empty to use Marinara's built-in conversation prompt."),
+    );
+  } finally {
+    for (const [kind, id] of entries) await request.delete(`${paths[kind]}/${id}`);
+  }
+});

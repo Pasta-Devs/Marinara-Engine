@@ -311,6 +311,7 @@ export function AdvancedParametersSection({
       )}
       <fieldset disabled={awaitingDefaults} className="min-w-0 disabled:opacity-60">
         <GenerationParametersFields
+          compact
           effectiveParameters={preview.data?.parameters}
           value={effectiveParams}
           provider={conn?.provider ?? null}
@@ -537,7 +538,8 @@ export function AdvancedParametersSection({
               }}
               rows={5}
               spellCheck={false}
-              className="w-full resize-y rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs leading-relaxed outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]/40"
+              compact
+              className="w-full"
             />
             <span className="block text-[0.625rem] text-[var(--muted-foreground)]">
               {localizeUi("chatSettings.advanced.imageCaptioningPromptHint")}

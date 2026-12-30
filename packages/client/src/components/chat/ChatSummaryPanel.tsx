@@ -3980,7 +3980,8 @@ function SummaryEntryEditor({
         title={localizeUi("ui.chat.summaryentryeditor.summaryTitle")}
         ariaLabel={localizeUi("ui.chat.summaryentryeditor.writeOrPasteASummaryOfThisChat")}
         placeholder={localizeUi("ui.chat.summaryentryeditor.writeOrPasteASummaryOfThisChat")}
-        className="max-h-64 min-h-36 rounded-md bg-[var(--card)] text-xs leading-relaxed"
+        compact
+        className="max-h-64 min-h-36"
       />
       {notes.map((note, noteIndex) => (
         <SummaryPrivateNoteEditor

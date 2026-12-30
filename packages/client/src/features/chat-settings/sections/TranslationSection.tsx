@@ -397,7 +397,8 @@ function TranslationPromptField({
         onInput={(event) => setLiveDraft(event.currentTarget.value)}
         onBlur={() => setLiveDraft(null)}
         rows={5}
-        className="min-h-28 w-full resize-y rounded-lg bg-[var(--secondary)] px-3 py-2 font-mono text-xs leading-relaxed outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]/40"
+        compact
+        className="min-h-28 w-full"
       />
       <p className="mt-0.5 text-right text-[0.625rem] text-[var(--muted-foreground)]">
         {formatEstimatedTokens(

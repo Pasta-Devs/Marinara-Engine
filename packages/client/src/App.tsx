@@ -1319,11 +1319,8 @@ export function App() {
     const rootStyle = document.documentElement.style;
     if (family) {
       rootStyle.setProperty("--font-user", toCssFontFamilyValue(family));
-      // Prompt fields (mari-prompt-font) stay monospace until a font is picked, then use the full app stack.
-      rootStyle.setProperty("--font-prompt", "var(--font-y2k)");
     } else {
       rootStyle.removeProperty("--font-user");
-      rootStyle.removeProperty("--font-prompt");
     }
   }, [fontFamily]);
 

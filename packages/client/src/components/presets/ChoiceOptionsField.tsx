@@ -154,7 +154,7 @@ export function ChoiceOptionsField({
           triggerIcon={
             <ListChecks size="0.875rem" aria-hidden="true" className="shrink-0 text-[var(--muted-foreground)]" />
           }
-          triggerClassName="mari-preset-native-select w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+          triggerClassName="mari-chrome-field w-full"
           removeLabel={(name) => t("chat.settingsProfile.builder.remove", { name })}
           searchLabel={t("ui.select.search")}
           emptyLabel={t("ui.select.empty")}
@@ -166,7 +166,7 @@ export function ChoiceOptionsField({
           label={ariaLabel ?? ""}
           value={typeof selection === "string" ? selection : null}
           onChange={onChange}
-          className="mari-preset-native-select w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+          className="mari-chrome-field w-full"
           options={presentedOptions.map((opt) => ({ value: optionKey(opt), label: String(opt.label ?? "") }))}
         />
       ) : variable.multiSelect ? (

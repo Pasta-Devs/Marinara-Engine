@@ -26,6 +26,7 @@ import { Spinner } from "./Spinner";
 import { clampPercent, cropSpriteDataUrl, percentToPixels } from "./SpriteFrameEditor";
 import { Select } from "./Select";
 import { Checkbox } from "./Checkbox";
+import { Textarea } from "./Input";
 import {
   CharacterSheetReferenceRow,
   useLikenessReferences,
@@ -2544,12 +2545,12 @@ export function SpriteGenerationModal({
               <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                 {localizeUi("ui.ui.spritegenerationmodal.appearanceDescription")}
               </label>
-              <textarea
+              <Textarea
                 value={appearance}
                 onChange={(e) => setAppearance(e.target.value)}
                 placeholder={localizeUi("ui.ui.spritegenerationmodal.blueEyesBlondeHairAnimeStyleWearingAHoodie")}
                 rows={3}
-                className="w-full resize-none rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs max-sm:text-base text-[var(--foreground)] outline-none ring-1 ring-transparent transition-all placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40"
+                className="w-full resize-none"
               />
             </div>
 

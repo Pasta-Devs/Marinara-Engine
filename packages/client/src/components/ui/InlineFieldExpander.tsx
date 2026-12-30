@@ -142,7 +142,6 @@ export function useInlineFieldExpander({
           }}
           placeholder={placeholder}
           restoreFocusRef={restingRef}
-          fontClassName=""
           macroCompletion={false}
         />
       )}

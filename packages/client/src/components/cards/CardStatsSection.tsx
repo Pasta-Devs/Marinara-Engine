@@ -34,6 +34,7 @@ import { parsePersonaBarsJson } from "../personas/persona-card-view";
 import { RulesetSheetsSection } from "../rulesets/RulesetSheetsSection";
 import { ColorField } from "../ui/ColorPicker";
 import { DraftNumberInput } from "../ui/DraftNumberInput";
+import { Input, Textarea } from "../ui/Input";
 import { StateEditModeSwitch, type StateEditMode } from "../ui/state-editor/StateEditModeSwitch";
 import { StateJsonError, StateJsonField } from "../ui/state-editor/StateJsonField";
 import { StatIconPicker } from "../ui/StatIconPicker";
@@ -112,27 +113,27 @@ function TrackerCustomFieldsCard({
               key={index}
               className="grid gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] sm:items-center"
             >
-              <input
+              <Input
                 value={field.name ?? ""}
                 onChange={(event) => update(index, { name: event.target.value })}
-                className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
+                className="min-w-0"
                 placeholder={localizeUi("ui.characters.statstab.trackerFieldName")}
                 aria-label={localizeUi("ui.characters.statstab.trackerFieldName")}
               />
-              <input
+              <Input
                 value={field.value ?? ""}
                 onChange={(event) => update(index, { value: event.target.value })}
-                className="min-w-0 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs"
+                className="min-w-0"
                 placeholder={localizeUi("ui.characters.statstab.initialValue")}
                 aria-label={localizeUi("ui.characters.statstab.initialValue")}
               />
               {withTrackingNotes && (
-                <textarea
+                <Textarea
                   value={field.trackingNote ?? ""}
                   onChange={(event) => update(index, { trackingNote: event.target.value || undefined })}
                   rows={2}
                   maxLength={TRACKING_NOTE_MAX}
-                  className="min-w-0 resize-y rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs sm:col-span-full sm:row-start-2"
+                  className="min-w-0 sm:col-span-full sm:row-start-2"
                   placeholder={localizeUi("ui.personas.personastatstab.trackingNotePlaceholder")}
                   aria-label={localizeUi("ui.personas.personastatstab.trackingNote")}
                 />
@@ -482,10 +483,10 @@ function PersonaStats({
                           )
                         }
                       />
-                      <input
+                      <Input
                         value={bar.name}
                         onChange={(e) => updateBar(i, { name: e.target.value })}
-                        className="min-w-32 flex-1 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-xs font-medium"
+                        className="min-w-32 flex-1"
                         placeholder={localizeUi("ui.personas.personastatstab.statName")}
                       />
                       <div className="flex items-center gap-2">
@@ -498,7 +499,7 @@ function PersonaStats({
                           allowEmpty
                           commitOnValidChange
                           onCommit={(next) => updateBar(i, { max: next ?? lowestPersonaBarMax(bar) })}
-                          className="w-14 rounded-lg border border-[var(--border)] bg-[var(--input)] px-2 py-1 text-center text-xs"
+                          className="mari-chrome-field w-20 text-center"
                         />
                         <button
                           type="button"

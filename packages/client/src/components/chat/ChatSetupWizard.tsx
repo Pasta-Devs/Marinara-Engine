@@ -514,6 +514,7 @@ function SetupGenerationParametersPanel({
       {enabled && (
         <div className="mt-3 border-t border-[var(--border)] pt-3">
           <GenerationParametersFields
+            compact
             value={value}
             provider={connection?.provider ?? null}
             model={connection?.model ?? null}
