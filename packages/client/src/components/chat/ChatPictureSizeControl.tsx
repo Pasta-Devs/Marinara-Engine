@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { Popover } from "../ui/Popover";
 import { useUpdateChatMetadata } from "../../hooks/use-chats";
 import type { ChatImage } from "../../hooks/use-gallery";
 import { useTranslation } from "react-i18next";
@@ -9,6 +10,9 @@ import { useUIStore } from "../../stores/ui.store";
 import { ChatImageLightbox } from "./ChatImageLightbox";
 
 const PICTURE = "img[data-chat-picture]";
+
+/** What the keyboard lands on for a picture: the button around an attached one, else the picture. */
+const focusTarget = (image: HTMLImageElement) => image.closest("button") ?? image;
 
 /** A small picture next to a big one. */
 function PictureSizeIcon() {
@@ -49,7 +53,7 @@ export function ChatPictureSizeControl({
   const { t } = useTranslation();
   const fallback = useUIStore((s) => s.chatPictureSize);
   const size = resolveChatPictureSize(chatSize, fallback);
-  const updateMetadata = useUpdateChatMetadata();
+  const updateMetadata = useUpdateChatMetadata({ serialize: true });
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [picture, setPicture] = useState<HTMLImageElement | null>(null);
@@ -57,6 +61,7 @@ export function ChatPictureSizeControl({
   const openRef = useRef(open);
   openRef.current = open;
   const menuRef = useRef<HTMLDivElement>(null);
+  const firstOptionRef = useRef<HTMLButtonElement>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [viewed, setViewed] = useState<ChatImage | null>(null);
 
@@ -88,7 +93,10 @@ export function ChatPictureSizeControl({
       // An open size row stays put while the pointer travels to it.
       if (event.pointerType === "mouse" && !openRef.current) show(pictureAt(event.target));
     };
-    const onFocusIn = (event: FocusEvent) => show(pictureAt(event.target));
+    const pictureFocused = (target: EventTarget | null) =>
+      pictureAt(target) ??
+      (target instanceof HTMLButtonElement ? target.querySelector<HTMLImageElement>(PICTURE) : null);
+    const onFocusIn = (event: FocusEvent) => show(pictureFocused(event.target));
     const onClick = (event: MouseEvent) => {
       const target = event.target as Element;
       if (target.closest("button, a")) return;
@@ -100,7 +108,7 @@ export function ChatPictureSizeControl({
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      const image = pictureAt(event.target);
+      const image = pictureFocused(event.target);
       if (!image) return;
       if (event.key === "Enter" && !image.closest("button, a")) {
         event.preventDefault(); // or the same press closes the viewer through its focused Close button
@@ -147,17 +155,12 @@ export function ChatPictureSizeControl({
     place();
     const resize = new ResizeObserver(place);
     resize.observe(picture);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
     window.addEventListener("scroll", place, true);
     window.addEventListener("resize", place);
-    window.addEventListener("keydown", onKey);
     return () => {
       resize.disconnect();
       window.removeEventListener("scroll", place, true);
       window.removeEventListener("resize", place);
-      window.removeEventListener("keydown", onKey);
     };
   }, [picture, size]);
 
@@ -180,27 +183,42 @@ export function ChatPictureSizeControl({
               aria-expanded={open}
               onClick={() => setOpen((value) => !value)}
               onKeyDown={(event) => {
-                if (event.key === "Tab") picture?.focus();
+                if (event.key !== "Tab" || !picture) return;
+                event.preventDefault();
+                if (open && !event.shiftKey) firstOptionRef.current?.focus();
+                else focusTarget(picture).focus();
               }}
             >
               <span className="grid h-8 w-8 place-items-center rounded-full bg-black/70 text-white">
                 <PictureSizeIcon />
               </span>
             </button>
-            {open && (
+            <Popover
+              open={open}
+              onClose={() => setOpen(false)}
+              anchorRef={buttonRef}
+              initialFocusRef={firstOptionRef}
+              align="center"
+              role="dialog"
+              aria-label={t("chat.pictureSize.title")}
+              className="p-1"
+            >
               <div
                 ref={menuRef}
-                role="group"
-                aria-label={t("chat.pictureSize.title")}
-                className="fixed z-40 flex gap-0.5 rounded-xl border border-[var(--border)] bg-[var(--popover)] p-1 text-[var(--popover-foreground)] shadow-xl"
-                style={{
-                  left: clamp(rect.left + rect.width / 2 - 136, window.innerWidth - 280),
-                  top: clamp(rect.bottom + 4, window.innerHeight - 130),
+                className="flex gap-0.5"
+                onKeyDown={(event) => {
+                  const options = event.currentTarget.querySelectorAll("button");
+                  const edge = event.shiftKey ? options[0] : options[options.length - 1];
+                  if (event.key !== "Tab" || event.target !== edge) return;
+                  event.preventDefault();
+                  setOpen(false);
+                  buttonRef.current?.focus();
                 }}
               >
-                {CHAT_PICTURE_SIZES.map((option) => (
+                {CHAT_PICTURE_SIZES.map((option, index) => (
                   <button
                     key={option}
+                    ref={index === 0 ? firstOptionRef : undefined}
                     type="button"
                     aria-pressed={option === size}
                     className={cn(
@@ -215,7 +233,7 @@ export function ChatPictureSizeControl({
                   </button>
                 ))}
               </div>
-            )}
+            </Popover>
           </>,
           document.body,
         )}

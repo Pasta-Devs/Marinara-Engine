@@ -31,7 +31,7 @@ In **App style**, the **Color scheme** dropdown has **Dark** (the default) and *
 
 **Accent color** accepts a plain color or a gradient, a smooth blend of two or more colors. Clear it with **Reset to default** to return to the default.
 
-| Setting | What it colors | Default |
+| Setting          | What it colors                                                                                   | Default                                              |
 | ---------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
 | **Accent color** | Buttons, active icons, focus rings, highlights, panel outlines and the controls around the chat. | **Marinara gradient**, a pink, orange and cyan blend |
 
@@ -120,8 +120,8 @@ These choices sync to every browser that uses the same Marinara server. On a pho
 
 Three switches below the color pickers apply the style to the chat. Each starts off and works on its own. Turning one off restores the usual chat styling for that part, and choosing another style keeps your switch choices.
 
-| Switch                  | What it applies                                                                                                                                                                                                                                                                                                      |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Switch                        | What it applies                                                                                                                                                                                                                                                                                                      |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Use widget font in chat**   | The widget font, for messages, input boxes and chat controls.                                                                                                                                                                                                                                                        |
 | **Use widget shape in chat**  | The frame shape, for Roleplay messages (classic and visual novel), the Game dialogue box, input boxes and controls. Conversation messages keep their own shape.                                                                                                                                                      |
 | **Use widget colors in chat** | The border, background and text colors for those areas, including Conversation messages. Your custom colors and gradients apply too. Quoted dialogue keeps each character's or persona's own dialogue highlight color. A message made of HTML, such as an agent's styled card, keeps the text colors it sets itself. |
@@ -136,20 +136,20 @@ In **Text & scale**:
 
 - **Display size** sets the base text size for the whole app on this device. The change applies at once. Choose one of these:
 
-| Choice | Size |
+| Choice                | Size  |
 | --------------------- | ----- |
-| **Tiny** | 12 px |
-| **Small** | 14 px |
-| **Medium** | 16 px |
-| **Default** | 17 px |
-| **Large** | 19 px |
-| **Huge** | 22 px |
-| **Extra large** | 26 px |
+| **Tiny**              | 12 px |
+| **Small**             | 14 px |
+| **Medium**            | 16 px |
+| **Default**           | 17 px |
+| **Large**             | 19 px |
+| **Huge**              | 22 px |
+| **Extra large**       | 26 px |
 | **Extra extra large** | 30 px |
-| **Maximum** | 34 px |
+| **Maximum**           | 34 px |
 
 - **Chat font size** is a slider for chat message text, from 12 px to 72 px. The default is 16 px.
-- **Chat picture size** sets how large pictures appear in Conversation and Roleplay messages: **Small**, **Medium**, **Large** (the default) or **Full**, which fills the message width with no height limit. To size one chat on its own, point at a picture (on a phone, tap the message), select the **Picture size** button in its corner and choose a size. That chat then keeps its own size. A picture that a card styles itself stays as the card wrote it.
+- **Chat picture size** sets how large pictures appear in Conversation and Roleplay messages: **Small**, **Medium**, **Large** (the default) or **Full**, which has no height limit. At **Full**, pictures in message text also fill the message width. To size one chat on its own, point at a picture (on a phone, tap the message), select the **Picture size** button in its corner and choose a size. That chat then keeps its own size. A picture that a card styles itself stays as the card wrote it.
 - **Bold dialogue in quotes** (on by default) bolds quoted dialogue in chat messages, such as the words inside the quotation marks in `"I missed you," she said.` Dialogue highlight colors still apply. Turn it off to keep the dialogue color without the bold.
 - **Quote style** chooses how straight and curly quotation marks are unified in the message box and in AI replies. **Straight** (the default) keeps plain marks. **Typographic** rewrites them as curved quotation marks and apostrophes. Unlike the two display switches, it changes the text you type and save.
 - **Convert LaTeX symbols** (on by default) shows LaTeX commands that models write as normal symbols: `\rightarrow`, `\neq`, `\times` and `\alpha` show as `→`, `≠`, `×` and `α`. Code stays as it is, and saved messages keep their original text.
@@ -194,15 +194,15 @@ Use **Backgrounds** to pick an image and set **Background blur**. **Chat list ba
 
 **Roleplay presentation** styles Roleplay messages.
 
-| Setting | What it does | Default |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| **Chat position** | Where messages and the input box sit on wide screens: **Left**, **Center** or **Right**. An open sidebar or a tracker panel on the same side pushes them aside (see **Sidebar side**). Phones keep the full width. | **Center** |
-| **Visual novel display** | Shows one finished paragraph at a time with a dialogue portrait and your sprites. It changes the current Roleplay and the default for chats with no saved style. | Off |
-| **Roleplay messages background opacity** | A 0% to 100% slider. Lower it to let the background show through message bubbles. | 90% |
-| **Roleplay avatars** | The avatar style beside each message: **None**, **Small circles**, **Small rectangles** or **Glued side panel**. Saved on this device only. | **Small circles** |
-| **Keep avatars in view** | Keeps avatars visible while you scroll a long message. | Off |
-| **Message avatar scale** | A 75% to 250% slider. Saved on this device only. | 100% |
-| **Default sprite scale** | A 50% to 175% slider. A chat's own sprite size still takes priority. | 100% |
+| Setting                                  | What it does                                                                                                                                                                                                       | Default           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
+| **Chat position**                        | Where messages and the input box sit on wide screens: **Left**, **Center** or **Right**. An open sidebar or a tracker panel on the same side pushes them aside (see **Sidebar side**). Phones keep the full width. | **Center**        |
+| **Visual novel display**                 | Shows one finished paragraph at a time with a dialogue portrait and your sprites. It changes the current Roleplay and the default for chats with no saved style.                                                   | Off               |
+| **Roleplay messages background opacity** | A 0% to 100% slider. Lower it to let the background show through message bubbles.                                                                                                                                  | 90%               |
+| **Roleplay avatars**                     | The avatar style beside each message: **None**, **Small circles**, **Small rectangles** or **Glued side panel**. Saved on this device only.                                                                        | **Small circles** |
+| **Keep avatars in view**                 | Keeps avatars visible while you scroll a long message.                                                                                                                                                             | Off               |
+| **Message avatar scale**                 | A 75% to 250% slider. Saved on this device only.                                                                                                                                                                   | 100%              |
+| **Default sprite scale**                 | A 50% to 175% slider. A chat's own sprite size still takes priority.                                                                                                                                               | 100%              |
 
 This section also has **Custom chat width**, **Always show swipe controls**, **Simplify Roleplay effects** (removes transparency and shadows that slow drawing, to keep navigation smooth), **Show reasoning in messages**, **Keep reasoning expanded**, **Cycle narrator avatars** and **Color narrator avatar borders** (uses each character's name color, or the first color of a gradient). **Auto-play paragraphs** with a **Paragraph delay**, **Dialogue portrait scale** and **Full-body sprite scale** work only with **Visual novel display** on.
 

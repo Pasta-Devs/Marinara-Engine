@@ -1531,7 +1531,7 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
       "How large pictures appear in messages and greetings. A chat you sized from a picture keeps its own size.",
     descriptionKey: "chat.pictureSize.help",
     aliases: ["image size", "greeting image size"],
-    keywords: ["bigger pictures", "smaller pictures", "image"],
+    keywords: ["picture size", "photo size"],
     kind: "Select",
   },
   {

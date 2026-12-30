@@ -1683,8 +1683,8 @@ function renderContent(
     }),
   );
 
-  // Pictures the chat may size; an author's own style on an <img> is left alone.
-  const sizable = withImages.replace(/<img\b(?![^>]*\sstyle\s*=)/gi, "<img data-chat-picture");
+  // Pictures the chat may size; an <img> the author styled or classed is left alone.
+  const sizable = withImages.replace(/<img\b(?![^>]*\s(?:style|class)\s*=)/gi, "<img data-chat-picture");
 
   // Images from other sites are held in the final pass below, after the dialogue and Markdown steps.
   const clean = sanitizeChatHtml(sizable, { allowStyle: true, remoteImages: "keep" });
@@ -3735,7 +3735,7 @@ export const ChatMessage = memo(function ChatMessage({
           })}
         >
           <ChatImagePreview
-            data-chat-picture
+            data-chat-picture={vnTarget ? undefined : true}
             src={att.url || att.data}
             alt={att.filename || att.name || t("ui.ui.spritegenerationmodal.image")}
             className={cn(

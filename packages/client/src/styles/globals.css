@@ -5477,9 +5477,13 @@ strong {
 [data-picture-size="full"] .mari-message-content img[data-chat-picture] {
   width: 100%;
 }
-/* Attached pictures sit in a shrink-to-fit button: a % cap there leaves the button wider than the picture. */
+/* Attached pictures sit in a shrink-to-fit button: cap the box, so it follows the message column. */
+[data-picture-size] button:has(img[data-chat-picture]),
+[data-picture-size] div.inline-block:has(> button img[data-chat-picture]) {
+  max-width: min(var(--chat-picture-width), 100%);
+}
 [data-picture-size] button img[data-chat-picture] {
-  max-width: min(var(--chat-picture-width), 100vw - 7rem);
+  max-width: 100%;
   margin-inline: 0;
 }
 
