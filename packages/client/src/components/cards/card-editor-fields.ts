@@ -153,8 +153,10 @@ export function takeBackCardWrite(
           isJsonRecord(entry) ? isJsonRecord(other) && other.id === entry.id : other === entry;
         const oldEntry: unknown = isJsonRecord(entry) ? old.find(sameEntry) : old[index];
         if (cardFieldValuesEqual(oldEntry, entry)) return;
-        const at = current.findIndex(sameEntry);
-        if (at < 0) textChanged = true;
+        const at = sameEntry(current[index]) ? index : current.findIndex(sameEntry);
+        // Of two greetings with the same text, one has changed since: nothing says which one the wand wrote.
+        const unclear = !isJsonRecord(entry) && current.filter(sameEntry).length < written.filter(sameEntry).length;
+        if (at < 0 || unclear) textChanged = true;
         else result[at] = takeBack(current[at], oldEntry, entry);
       });
       return result;

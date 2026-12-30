@@ -129,6 +129,14 @@ const edit = (draft: CardDraft, update: (data: CharacterData) => CharacterData):
     undo(writes[2]!, (next) => next.alternate_greetings.splice(1, 1)),
     null,
   );
+  // The wand wrote the same text as another greeting: only the one it wrote goes back, and once either was edited,
+  // which one that was is unclear, so nothing does.
+  const twin = (next: any) => (next.alternate_greetings[2] = "Morning.");
+  assert.deepEqual(undo(twin)?.alternate_greetings, ["Morning.", "", "Night."]);
+  assert.equal(
+    undo(twin, (next) => (next.alternate_greetings[2] = "My newer words.")),
+    null,
+  );
   const moved = undo(writes[5]!, (next) => {
     next.extensions.wardrobe.items.reverse();
     next.extensions.wardrobe.items[0].prose = "Black fur.";
