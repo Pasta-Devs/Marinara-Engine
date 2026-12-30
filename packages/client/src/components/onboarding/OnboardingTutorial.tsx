@@ -326,11 +326,9 @@ const SIDEWAYS_MARI_X = 40;
 /** After this many frames without a move, a phone looks for one less often. */
 const PHONE_STILL_FRAMES = 30;
 const PHONE_STILL_CHECK_MS = 250;
+/** The card stands on top of the page, so its see-through panel color gets a solid base. */
 export const TUTORIAL_CARD_CLASS =
-  "mari-chrome-token-scope pointer-events-auto overflow-x-hidden overflow-y-auto rounded-2xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-panel-bg)] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]";
-/** On a phone the card stands on top of the page, so its see-through panel color gets a solid base. */
-export const PHONE_CARD_CLASS =
-  "bg-[color:var(--background)] bg-[image:linear-gradient(var(--marinara-chat-chrome-panel-bg),var(--marinara-chat-chrome-panel-bg))]";
+  "mari-chrome-token-scope pointer-events-auto overflow-x-hidden overflow-y-auto rounded-2xl border border-[var(--marinara-chat-chrome-panel-border)] bg-[color:var(--background)] bg-[image:linear-gradient(var(--marinara-chat-chrome-panel-bg),var(--marinara-chat-chrome-panel-bg))] p-5 shadow-2xl ring-1 ring-[var(--marinara-chat-chrome-focus-ring)]";
 export const TUTORIAL_SECONDARY_BUTTON_CLASS =
   "rounded-lg px-3 py-1.5 text-xs text-[var(--marinara-chat-chrome-panel-muted)] transition-colors hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-panel-text)]";
 export const TUTORIAL_PRIMARY_BUTTON_CLASS =
@@ -1219,7 +1217,7 @@ function OnboardingTutorialInner() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.96 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-              className={cn(TUTORIAL_CARD_CLASS, phoneLayout && PHONE_CARD_CLASS)}
+              className={TUTORIAL_CARD_CLASS}
               ref={cardRef}
               role="dialog"
               onKeyDown={handleTutorialKeyDown}

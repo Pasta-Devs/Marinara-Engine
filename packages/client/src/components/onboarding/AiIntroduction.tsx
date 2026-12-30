@@ -55,7 +55,6 @@ import {
   getPointingSprite,
   getRingStyle,
   getTutorialTopOffset,
-  PHONE_CARD_CLASS,
   TUTORIAL_CARD_CLASS,
   TUTORIAL_PRIMARY_BUTTON_CLASS,
   TUTORIAL_SECONDARY_BUTTON_CLASS,
@@ -176,7 +175,7 @@ function IntroductionQuestion({ state }: { state: IntroductionState }) {
         aria-labelledby="ai-introduction-title"
         aria-describedby="ai-introduction-body"
         data-component="AiIntroduction.Question"
-        className={cn(TUTORIAL_CARD_CLASS, PHONE_CARD_CLASS, "max-h-full w-full")}
+        className={cn(TUTORIAL_CARD_CLASS, "max-h-full w-full")}
         style={{ maxWidth: phone === "sideways" ? 560 : 380 }}
       >
         <div className={phone === "sideways" ? "float-left mr-4" : "mb-2 flex justify-center"}>
@@ -629,8 +628,6 @@ function IntroductionCards({ state }: { state: IntroductionState }) {
         className={cn(
           TUTORIAL_CARD_CLASS,
           "fixed overscroll-contain outline-none",
-          // The card stands over the app's own windows, so its see-through panel color gets a solid base.
-          PHONE_CARD_CLASS,
           compact && "p-3",
           view.hidden && "invisible",
         )}
