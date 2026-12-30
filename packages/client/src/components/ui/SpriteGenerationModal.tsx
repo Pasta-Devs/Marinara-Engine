@@ -900,8 +900,12 @@ export function SpriteGenerationModal({
   const referenceLimit = useImageReferencePictureLimit(open && !animatedExpressionMode ? effectiveConnectionId : null);
   // Video models take up to 4 (and use the first); pictures past the limit stay in the row, marked "Not sent".
   const referenceRowLimit = animatedExpressionMode ? 4 : referenceLimit;
-  const referenceModelName = activeGenerationConnections.find(
-    (connection) => connection.id === effectiveConnectionId,
+  // The connection the limit is for: the one the chosen connection names for reference pictures, else itself.
+  const referenceModelName = (
+    (animatedExpressionMode
+      ? undefined
+      : imageConnections.find((connection) => connection.id === selectedImageConnection?.referencePicturesDrawnBy)) ??
+    activeGenerationConnections.find((connection) => connection.id === effectiveConnectionId)
   )?.name;
   /** The pictures sent, in order, with their jobs: the sheet goes as the picture read above. */
   const sentReferences = useMemo(

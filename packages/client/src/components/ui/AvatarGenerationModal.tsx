@@ -292,7 +292,11 @@ export function AvatarGenerationModal({
         : imagePortraitHeight;
   const sheetCells = useGallerySheetCells(mode === "emoji-sheet" ? "emoji" : "sticker");
   const referenceLimit = useImageReferencePictureLimit(open ? effectiveConnectionId : null);
-  const referenceModelName = imageConnections.find((connection) => connection.id === effectiveConnectionId)?.name;
+  // The connection the limit is for: the one the chosen connection names for reference pictures, else itself.
+  const chosenConnection = imageConnections.find((connection) => connection.id === effectiveConnectionId);
+  const referenceModelName =
+    imageConnections.find((connection) => connection.id === chosenConnection?.referencePicturesDrawnBy)?.name ??
+    chosenConnection?.name;
   const generationStyle = useGenerationStyle(open, drawingConnection?.defaultParameters);
   // On a computer the chooser takes the right column and the form stays beside it; touch screens get a page.
   const picturesAlwaysShown = useMatchMedia("(min-width: 1024px) and (pointer: fine)");

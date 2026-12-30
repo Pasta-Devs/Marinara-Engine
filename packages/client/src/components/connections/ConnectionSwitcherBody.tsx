@@ -1107,7 +1107,9 @@ export function ConnectionSwitcherBody({
       : ((currentGroup?.account
           ? currentGroup
           : // Only an account the left list offers: the Voice picker opened on one that can't speak (QC panel 8 V-54).
-            groups.find((group) => group.account && (!accountFilter || accountFilter(group.account)))
+            // One with a saved Model for the job comes first, so an image job doesn't open on an empty chat account.
+            (groups.find((group) => group.account && group.rows.length > 0) ??
+            groups.find((group) => group.account && (!accountFilter || accountFilter(group.account))))
         )?.key ?? "starred"));
   const paneGroup = groups.find((group) => group.key === paneKey);
   // Edit order belongs to the pane it was turned on in.

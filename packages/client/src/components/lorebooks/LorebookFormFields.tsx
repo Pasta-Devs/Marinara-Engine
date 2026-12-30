@@ -125,7 +125,7 @@ export function KeysEditor({
           aria-label={label}
           aria-invalid={refused ? true : undefined}
           aria-describedby={refused ? refusedId : undefined}
-          className="mari-editor-field flex-1 px-2 py-1.5 text-xs"
+          className="mari-editor-field min-w-0 flex-1 px-2 py-1.5 text-xs"
           placeholder={placeholder ?? localizeUi("ui.lorebooks.keyseditor.typeKeywordsSeparatedByCommasThenPressEnter")}
         />
         <button
