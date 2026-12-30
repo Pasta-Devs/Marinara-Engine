@@ -95,6 +95,9 @@ const storyMessages = buildNpcStoryProfileMessages({
 });
 assert.match(String(storyMessages[1]?.content), /- Soot/u);
 assert.match(String(storyMessages[1]?.content), /Quilava named Soot/u);
+const longStory = `STORY_START ${"The tide turns under the old bridge. ".repeat(900)}STORY_END`;
+const longStoryMessages = buildNpcStoryProfileMessages({ names: ["Soot"], transcript: longStory });
+assert.ok(longStoryMessages[1]?.content.includes(longStory), "the story is read whole");
 const storyProfiles = parseNpcStoryProfiles(
   '```json\n{"npcs":[{"name":"Soot","description":"A Quilava scout with flames along his back.","gender":"male","pronouns":"he/him"},' +
     '{"name":"Stranger","description":"Not asked for."},{"name":"Ember","description":""}]}\n```',

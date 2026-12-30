@@ -190,7 +190,7 @@ try {
     assert.equal(sanitize("too short"), null);
   });
 
-  await check("built-in director removes output caps while keeping bounded input context", async () => {
+  await check("built-in director has no output cap and reads the whole draft", async () => {
     const messages = await gameImagePrompts.buildDynamicGameImagePromptMessages({
       request: {
         kind: "portrait",
@@ -206,7 +206,7 @@ try {
     });
     const text = JSON.stringify(messages);
     assert.doesNotMatch(text, /Maximum length:|Keep the prompt under/i);
-    assert.ok(!text.includes("DRAFT_CONTEXT_TAIL"), "LLM draft context still uses its existing excerpt budget");
+    assert.ok(text.includes("DRAFT_CONTEXT_TAIL"), "the director reads the draft to its end");
   });
 } finally {
   rmSync(dataDir, { recursive: true, force: true });
