@@ -425,6 +425,26 @@
   gap: 0.625rem;
 }
 
+/* Equal buttons in rows of three, or of two where the editor is narrow or the text is large. */
+.mari-editor-band-buttons {
+  display: grid;
+  width: 100%;
+  max-width: 24rem;
+  grid-template-columns: repeat(auto-fill, minmax(6.125rem, 1fr));
+  gap: 0.5rem;
+}
+
+/* Little padding, so that longer words of other languages fit too. */
+.mari-editor-band-buttons > .mari-chrome-control {
+  padding-inline: 0.375rem;
+}
+
+@media (pointer: coarse) {
+  .mari-editor-band-buttons > .mari-chrome-control {
+    min-height: 2.75rem;
+  }
+}
+
 .mari-editor-band-eyebrow {
   margin: 0 0 0.625rem;
   color: var(--marinara-editor-muted);
