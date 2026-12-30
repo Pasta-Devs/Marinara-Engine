@@ -604,8 +604,8 @@ export const sidecarRoutes: FastifyPluginAsync = async (app) => {
   });
 
   const trackerBodySchema = z.object({
-    systemPrompt: z.string().max(16000),
-    userPrompt: z.string().max(16000),
+    systemPrompt: z.string(),
+    userPrompt: z.string(),
   });
 
   app.post("/tracker", async (req, reply) => {

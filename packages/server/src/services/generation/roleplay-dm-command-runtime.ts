@@ -268,9 +268,6 @@ async function findOrCreateRoleplayDmChat(
 
 export class PersonaDmError extends Error {}
 
-/** The longest text a player can send with /dm; longer is refused rather than cut. */
-export const PERSONA_DM_MAX_LENGTH = 4000;
-
 /**
  * The player texts a character from a Roleplay (/dm, #10937). The text goes to the linked Conversation when that link is
  * part of the story, or with `private`, no linked chat or an out-of-character one to a 1:1 chat with the character,
@@ -295,7 +292,6 @@ export async function sendPersonaRoleplayDm(args: {
   // The player typed it: a leading "[12:34]" is theirs, not a copied prompt timestamp.
   const text = args.message.trim();
   if (!text) throw new PersonaDmError("message is required");
-  if (text.length > PERSONA_DM_MAX_LENGTH) throw new PersonaDmError("message is too long");
   const roleplayChat = await args.chats.getById(args.roleplayChatId);
   if (!roleplayChat || roleplayChat.mode !== "roleplay") throw new PersonaDmError("Roleplay chat not found");
 

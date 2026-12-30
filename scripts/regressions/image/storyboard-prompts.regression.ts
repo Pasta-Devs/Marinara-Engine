@@ -11,6 +11,7 @@ import {
   GAME_VIDEO_BUILT_IN_PROMPT_TEMPLATES,
   STORYBOARD_OPTIMIZED_IMAGE_PROMPT_TEMPLATE_ID,
   normalizeGameStoryboardKeyframeCount,
+  gameRouteGenerateAssetsSchema,
 } from "../../../packages/shared/src/index.js";
 import {
   resolveComfyUiVideoWorkflowPlaceholders,
@@ -2013,6 +2014,18 @@ const cases: RegressionCase[] = [
       await assert.rejects(plan(true, ""), {
         message: "The Storyboard agent has no animation planner prompt configured.",
       });
+    },
+  },
+  {
+    name: "a long Game turn reaches the illustration writer whole",
+    async run() {
+      const illustrationNarration = `The caravan leaves at dawn. ${"The road is long. ".repeat(3000)}They arrive.`;
+      const request = gameRouteGenerateAssetsSchema.parse({ chatId: "chat", illustrationNarration });
+      const messages = await buildIllustrationNarrationSummaryMessages({
+        illustration: { prompt: "A caravan on the road.", characters: [] },
+        narration: request.illustrationNarration!,
+      });
+      assert.ok(messages.some((message) => message.content.includes(illustrationNarration)));
     },
   },
 ];
