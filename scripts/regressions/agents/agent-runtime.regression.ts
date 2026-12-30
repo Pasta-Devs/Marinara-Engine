@@ -13,6 +13,7 @@ import {
   resolveAgentsDefaultConnectionId,
 } from "../../../packages/server/src/services/generation/agent-resolution.js";
 import { summarizeAgentModels } from "../../../packages/server/src/services/generation/agent-model-summary.js";
+import { promptPreviewForAgents } from "../../../packages/server/src/services/generation/agent-prompt-runtime.js";
 import {
   withConnectionFallbackProvider,
   type FallbackConnection,
@@ -357,6 +358,35 @@ for (const type of ["knowledge-retrieval", "spotify", "expression"]) {
   assert.equal(fittedBlock.messages[0]!.content, system!.content, `${type} keeps its instructions on a small window`);
   assert.ok(fittedBlock.messages[1]!.content.endsWith(user!.content.slice(-200)), `${type} keeps its request`);
   assert.ok(fittedBlock.estimatedTokensAfter <= fittedBlock.inputBudget, `${type} fits`);
+}
+
+// An agent that may edit the writer's prompt reads it whole. On a small window that preview gives way, also when a macro
+// before it was flattened, and never the agent's own instructions.
+{
+  const previewProvider = new RecordingProvider();
+  const prompt = [
+    { role: "system" as const, content: `PRESET_START ${"rule ".repeat(8_000)}PRESET_END` },
+    { role: "user" as const, content: "LATEST_TURN" },
+  ];
+  await executeAgent(
+    {
+      ...makeAgent("prompt-editor"),
+      settings: { ...makeAgent("prompt-editor").settings, capabilities: { edit_main_prompt: true } },
+      promptTemplate: 'EDITOR_RULES {{#if char == "Nobody"}}Only for Nobody.{{/if}} RULES_END',
+    },
+    { ...context, memory: { ...context.memory, _mainPromptPreview: promptPreviewForAgents(prompt) } },
+    previewProvider,
+    "agent-model",
+  );
+  const sent = previewProvider.messages[0]!;
+  for (const { content } of prompt) assert.ok(sent[0]!.content.includes(content), "the preview is whole");
+  const tokens = estimateMessagesTokens(sent);
+  const fitted = fitMessagesToContext(sent, { maxContext: Math.floor(tokens / 2), maxTokens: Math.floor(tokens / 10) });
+  const system = fitted.messages[0]!.content;
+  assert.match(system, /EDITOR_RULES[\s\S]*RULES_END[\s\S]*<main_generation_prompt_preview>[\s\S]*PRESET_START/u);
+  assert.match(system, /LATEST_TURN[\s\S]*<\/main_generation_prompt_preview>/u, "the newest turn stays in the preview");
+  assert.ok(!system.includes(prompt[0]!.content), "the preview is what got shorter");
+  assert.ok(fitted.estimatedTokensAfter <= fitted.inputBudget, "the prompt fits");
 }
 
 const repairedJsonProvider = new RecordingProvider("```json\n{weather: 'rain', nested: {value: 1}");

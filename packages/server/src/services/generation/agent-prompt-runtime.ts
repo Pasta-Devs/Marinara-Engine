@@ -15,12 +15,12 @@ export function resolveCustomWritableLorebookIds(settings: Record<string, unknow
   return ids.length > 0 ? Array.from(new Set(ids)) : null;
 }
 
+/** The writer's prompt for an agent that may edit it, whole: the context fit shortens it on a window that is too small. */
 export function promptPreviewForAgents(messages: ChatMessage[]): string {
-  const preview = messages
-    .map((message, index) => {
-      const content = String(message.content ?? "").slice(0, 3000);
-      return `<message index="${index}" role="${message.role}">\n${content}\n</message>`;
-    })
+  return messages
+    .map(
+      (message, index) =>
+        `<message index="${index}" role="${message.role}">\n${String(message.content ?? "")}\n</message>`,
+    )
     .join("\n\n");
-  return preview.slice(0, 24_000);
 }

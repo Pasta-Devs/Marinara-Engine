@@ -11,6 +11,7 @@ import {
   GAME_VIDEO_BUILT_IN_PROMPT_TEMPLATES,
   STORYBOARD_OPTIMIZED_IMAGE_PROMPT_TEMPLATE_ID,
   normalizeGameStoryboardKeyframeCount,
+  gameRouteGenerateStoryboardSchema,
 } from "../../../packages/shared/src/index.js";
 import {
   resolveComfyUiVideoWorkflowPlaceholders,
@@ -54,6 +55,7 @@ import { buildIllustrationNarrationSummaryMessages } from "../../../packages/ser
 import {
   buildStoryboardIllustratorMessages,
   buildStoryboardRoleplayContextBlock,
+  normalizeStoryboardSections,
   selectStoryboardAppearanceCharacterNames,
 } from "../../../packages/server/src/services/game/game-storyboards.js";
 import { type ChatMessage, fitMessagesToContext } from "../../../packages/server/src/services/llm/base-provider.js";
@@ -2013,6 +2015,18 @@ const cases: RegressionCase[] = [
       await assert.rejects(plan(true, ""), {
         message: "The Storyboard agent has no animation planner prompt configured.",
       });
+    },
+  },
+  {
+    name: "a long passage of a Game turn reaches the storyboard writer whole",
+    run() {
+      const content = `The caravan leaves at dawn. ${"The road is long. ".repeat(500)}They arrive.`;
+      const request = gameRouteGenerateStoryboardSchema.parse({
+        chatId: "chat",
+        messageId: "message",
+        sections: [{ index: 0, kind: "narration", content }],
+      });
+      assert.equal(normalizeStoryboardSections(request.sections, "")[0]?.content, content);
     },
   },
 ];

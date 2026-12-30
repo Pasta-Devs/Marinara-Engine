@@ -1095,7 +1095,7 @@ export const gameRouteGenerateAssetsSchema = z.object({
     })
     .optional(),
   /** Full completed turn narration/dialogue used to summarize the image prompt before illustration generation. */
-  illustrationNarration: z.string().max(50000).optional(),
+  illustrationNarration: z.string().optional(),
   imageSizes: gameRouteImageSizesSchema,
   promptOverrides: gameRouteImagePromptOverrideSchema,
   useAvatarReferences: z.boolean().optional(),
@@ -1133,7 +1133,7 @@ export const gameRouteGenerateStoryboardSchema = z.object({
         index: z.number().int().min(0).max(1000),
         kind: z.enum(["narration", "dialogue", "readable", "system", "user", "assistant"]),
         speaker: z.string().max(200).optional().nullable(),
-        content: z.string().min(1).max(6000),
+        content: z.string().min(1),
       }),
     )
     .max(GAME_STORYBOARD_KEYFRAME_COUNT_MAX)

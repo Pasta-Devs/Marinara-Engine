@@ -16,6 +16,7 @@ import {
   type LLMUsage,
 } from "../llm/base-provider.js";
 import { type PromptPart, userMessageFromParts } from "../llm/prompt-parts.js";
+import { systemMessageWithTexts } from "../generation/prompt-texts.js";
 import {
   attachWriterReferencePictures,
   buildReferencePictureLine,
@@ -788,10 +789,23 @@ function debugMessages(messages: ChatMessage[]): AgentCallDebugEvent["messages"]
 
 export function prepareAgentProviderMessages(messages: ChatMessage[]): ChatMessage[] {
   return withRoleplayMaskLine(
-    messages.map((message) => ({
-      ...message,
-      content: flattenAgentConditionalMacros(message.content),
-    })),
+    messages.map((message) => {
+      let from = 0;
+      let start = 0;
+      // The marked texts move with what is flattened before and in them.
+      const scopedParts = message.scopedParts?.map((part) => {
+        start += flattenAgentConditionalMacros(message.content.slice(from, part.start)).length;
+        const moved = { ...part, start, text: flattenAgentConditionalMacros(part.text) };
+        start += moved.text.length;
+        from = part.start + part.text.length;
+        return moved;
+      });
+      return {
+        ...message,
+        content: flattenAgentConditionalMacros(message.content),
+        ...(scopedParts ? { scopedParts } : {}),
+      };
+    }),
   );
 }
 
@@ -2357,6 +2371,12 @@ function buildCustomAgentTriggeredLorebookBlock(config: AgentExecConfig, context
   return parts.join("\n");
 }
 
+/** The writer's prompt as an agent that may edit it reads it. */
+function mainPromptPreview(context: AgentContext): string {
+  const preview = context.memory._mainPromptPreview;
+  return typeof preview === "string" && preview.trim() ? escapeXml(preview) : "";
+}
+
 function buildCustomAgentCapabilityBlock(config: AgentExecConfig, context: AgentContext): string {
   const capabilities = normalizeCustomAgentCapabilities(config.settings);
   const enabled = Object.entries(capabilities)
@@ -2398,11 +2418,10 @@ function buildCustomAgentCapabilityBlock(config: AgentExecConfig, context: Agent
     parts.push(
       `Main prompt editing is enabled. Return prompt patch JSON instead of ordinary prose when you need to alter the outbound prompt.`,
     );
-    const promptPreview =
-      typeof context.memory._mainPromptPreview === "string" ? context.memory._mainPromptPreview : "";
-    if (promptPreview.trim()) {
+    const promptPreview = mainPromptPreview(context);
+    if (promptPreview) {
       parts.push(`<main_generation_prompt_preview>`);
-      parts.push(escapeXml(promptPreview));
+      parts.push(promptPreview);
       parts.push(`</main_generation_prompt_preview>`);
     }
   }
@@ -3123,8 +3142,9 @@ function buildAgentMessages(
     authorNotes?: string;
   } = {},
 ): ChatMessage[] {
-  // 1. System message — already contains <role>, <lore>, <agents>, and extras
-  const messages: ChatMessage[] = [{ role: "system", content: systemPrompt }];
+  // 1. System message — already contains <role>, <lore>, <agents>, and extras. On a window that is too small, the
+  // preview of the writer's prompt gives way and the instructions around it stay.
+  const messages: ChatMessage[] = [systemMessageWithTexts(systemPrompt, [mainPromptPreview(context)])];
 
   // 2. Chat history as proper multi-turn messages
   appendAgentHistoryMessages(messages, context, {
