@@ -663,6 +663,7 @@ console.log("game-marinara-items (facts) passed");
     hareMod,
     "another bag's nickname doesn't stop a take from the player's bag",
   );
+  assert.equal(marinaraOtherSettingGearOps(take, alices, scifiMeta), take, "without a bag, a take reads every bag");
   const punctuated = [
     { id: "b", name: `${hare}!` },
     { id: "p", name: hareMod },
