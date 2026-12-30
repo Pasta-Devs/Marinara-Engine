@@ -1,6 +1,6 @@
 {
   "language": "ru",
-  "sourceCommit": "84a1ef8fc",
+  "sourceCommit": "24be4c15671dbfcb20fd66750936fe08b33bdd4c",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -134,8 +134,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "7d90108592cd06bf09ae1f0f5b0fa14d9bbef88afd145cb760f3eed0d6a4c9dc",
-      "bytes": 46371
+      "sha256": "e8f4b315e79a307ee83b428337fe378f7b493b194115a158a46ed34a3c5210fb",
+      "bytes": 46309
     },
     {
       "path": "characters/galleries.md",
@@ -154,13 +154,13 @@
     },
     {
       "path": "characters/library-organization.md",
-      "sha256": "d36f2ba8f7121d14e1ce8ce23b279aedc1782ed2b1bb206e7a20c6e804a193a7",
-      "bytes": 17715
+      "sha256": "c4fa40058b8b88f3d550b0103c14f49c716941d4c8b8732f2c3202f61fa62cca",
+      "bytes": 17931
     },
     {
       "path": "characters/personas.md",
-      "sha256": "b81d65241009d3d1daf301086f79af3fb06cdf01e56edd28c36943457e3b11c0",
-      "bytes": 22493
+      "sha256": "b58e5459441069d76263228a846c74c9470d3f0075a08c5d803a469d89174f51",
+      "bytes": 22660
     },
     {
       "path": "characters/sprites.md",
@@ -379,8 +379,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "6c41164b28eb7dd894e5d7e9e85ac0d134c127dcc45a3c9ebac9f3eea38e740b",
-      "bytes": 397472
+      "sha256": "0a41e7c9a696cc81fc13cbac613d7d91d5880a0f32fe099e46bf0063b1fcb201",
+      "bytes": 398859
     },
     {
       "path": "development/overworld-games.md",
@@ -399,8 +399,8 @@
     },
     {
       "path": "extending/custom-tools.md",
-      "sha256": "d2310e798183d01f7e631ebc5550c211482b9c3332a87b6d1be441aa79f48672",
-      "bytes": 27905
+      "sha256": "809e42dc90028051d7059eaf93cf168c216269775c6bab9f0fd81981a6f83808",
+      "bytes": 33931
     },
     {
       "path": "extending/personal-extensions.md",
@@ -429,13 +429,13 @@
     },
     {
       "path": "extending/ruleset-combat.md",
-      "sha256": "0a2d6931762cafd251db9d99878aa3d91e052743a4eca436fa7ac412383a4c3b",
-      "bytes": 325726
+      "sha256": "70d70e66e8468c93e2e1528bb837018b3fb2ea01160afb278910c36377d7d512",
+      "bytes": 327351
     },
     {
       "path": "extending/ruleset-design-guide.md",
-      "sha256": "5084c09e5e6a49629c549feeca361b99990534512524537d66d1d570a8f55c6c",
-      "bytes": 49026
+      "sha256": "0b8543a0f20e8638e69bbd4f3045c9878843045d98066aa60b2e0892ab1f2aac",
+      "bytes": 49277
     },
     {
       "path": "extending/ruleset-items.md",
@@ -474,8 +474,8 @@
     },
     {
       "path": "game/combat.md",
-      "sha256": "470698c35de42e94af1179de49e67d053b94dfec674cdba8a55dc2d92b35f1d4",
-      "bytes": 41924
+      "sha256": "23d8502770aff393305d43bc4cf64c43e21ac2544ce07f0b7cd4babdc25a4c38",
+      "bytes": 44389
     },
     {
       "path": "game/dice-and-skill-checks.md",
@@ -484,8 +484,8 @@
     },
     {
       "path": "game/fighting-on-a-ruleset.md",
-      "sha256": "efb46e16941279edfcca25f3565bcf4f2527f6e930ab4a6617299e3521db1153",
-      "bytes": 30760
+      "sha256": "af94fa213798fc82eb3b1a250501491a49eb55b9f1182b7f921bce6b27bc40eb",
+      "bytes": 30853
     },
     {
       "path": "game/game-assets.md",
@@ -509,8 +509,8 @@
     },
     {
       "path": "game/mrpg-classes.md",
-      "sha256": "a06f2f7a65523b7cebaa4a5734d460c805b93e4451fda2b6063af1835d29f058",
-      "bytes": 27402
+      "sha256": "686686d2f809744536692fe07decf06b4920eae443928a2405a131f4e68654bd",
+      "bytes": 28651
     },
     {
       "path": "game/party-and-npcs.md",
@@ -639,8 +639,8 @@
     },
     {
       "path": "lorebooks/overview.md",
-      "sha256": "ce36f0bfb1e3c2cf520a55344374e8490ff762e5d2b4655adb9b5c14e67bc282",
-      "bytes": 19045
+      "sha256": "609cd36b5a8170664554a7ad547aa483681f8ac5476fed330d5a71c3b10e5c56",
+      "bytes": 19261
     },
     {
       "path": "lorebooks/semantic-search.md",
@@ -659,18 +659,18 @@
     },
     {
       "path": "media/comfyui.md",
-      "sha256": "1780d3ec46e80c96d29c96a243a4218e6a51838c2cf0d5e3b2408251a039aea4",
-      "bytes": 30208
+      "sha256": "c4cd490bfe6fb1254b994e6f8766417607cde1530a6f5e31bf156b0a39bbd250",
+      "bytes": 30786
     },
     {
       "path": "media/illustrator-agent.md",
-      "sha256": "2492cfcb6b83c1018682d8259e602cbcf0e94b89eb6216a99f3f40db1b733255",
-      "bytes": 37603
+      "sha256": "1098ae942d0ec7cb72bbaa5da20ff0a3a8d0bad967d8c105917c1f0f33048475",
+      "bytes": 38099
     },
     {
       "path": "media/image-providers.md",
-      "sha256": "79c6da55bf5beca6f5f6338ab409527c9a67e1433aa426299ef8fffd309302ab",
-      "bytes": 47713
+      "sha256": "bd598d769de7119f66e64bfeef52b2efd43200108760c07202ed7654c1479bb2",
+      "bytes": 51422
     },
     {
       "path": "media/ltx-2-3-storyboards.md",
@@ -774,8 +774,8 @@
     },
     {
       "path": "settings/features.md",
-      "sha256": "114b860ae124d746949ce1d102b156a1c81dc0ef8821a69e7a9a6b9a2a7b39b9",
-      "bytes": 11015
+      "sha256": "f525bd144ada37c6efaa38c4429e64a3800af3d09c673e1623296c8bd9455c73",
+      "bytes": 11642
     },
     {
       "path": "settings/multiplayer.md",

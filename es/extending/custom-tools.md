@@ -75,6 +75,11 @@ Los parámetros son las entradas que la IA envía cuando llama a tu herramienta.
 3. Elige un tipo: `string`, `number`, `boolean`, `array` u `object`.
 4. Activa **Required** (Obligatorio) si la IA siempre debe enviar este valor.
 5. Escribe una descripción que le diga a la IA qué significa el valor, como `The city name to look up, such as Tokyo.`
+6. Opcional: en un parámetro `string` o `number`, indica en **Allowed values** (Valores permitidos) los valores que puede enviar la IA. Escríbelos separados por comas, como `celsius, fahrenheit`, y pulsa Enter. Deja el campo vacío para aceptar cualquier valor.
+
+La IA ve la lista cuando llama a la herramienta. Si envía otro valor, Marinara rechaza la llamada y le indica a la IA los valores permitidos, para que pueda volver a intentarlo. Las mayúsculas cuentan: `Celsius` no es lo mismo que `celsius`. Para quitar un valor, haz clic en la **×** que tiene al lado. Al cambiar el tipo, la lista se borra.
+
+> **Nota:** Los modelos Gemini no pueden leer una lista de números. Escribe los números también en la descripción, para que la IA los conozca antes de su primera llamada.
 
 Añade más filas con **Add parameter**, o quita una fila con su botón de menos. Una fila con el nombre vacío se descarta al guardar.
 
@@ -152,6 +157,19 @@ return { sum: result };
 
 Cuando la IA la llama con `x` ajustado a 2 e `y` ajustado a 3, la herramienta devuelve una suma de 5. Si el script lanza un error, la IA recibe un resultado de error.
 
+Para seguir lo que hace un script, escribe en su consola con `console.log`, `console.info`, `console.debug`, `console.warn` o `console.error`:
+
+```js
+console.log("Adding", args);
+```
+
+La IA nunca ve esta salida. La encuentras en dos lugares:
+
+- En el registro del servidor, con el nombre de la herramienta. `console.warn` y `console.error` generan una advertencia, que el registro muestra de forma predeterminada. Los otros tres solo aparecen en el nivel `debug`. Consulta [Niveles de registro](../CONFIGURATION.md#logging-levels).
+- Junto al error, en **Recent failures** (Fallos recientes) de la herramienta, si la llamada falló. Consulta [Ver qué tal funciona una herramienta en tus chats](#see-how-a-tool-does-in-your-chats).
+
+Marinara conserva los primeros 20 mensajes de consola de cada llamada y hasta 512 caracteres de cada mensaje, también cuando el script lanza un error o alcanza su tiempo límite. `args` y `context` pueden contener texto de tu chat, así que revisa el registro antes de compartirlo.
+
 Un script ejecuta código real en tu servidor, dentro de un sandbox (un área aislada que limita lo que el código puede hacer):
 
 - Sin acceso a la red ni a archivos.
@@ -206,6 +224,24 @@ También puedes darle una herramienta a un agente en lugar de a un chat.
 3. Activa las herramientas que puede usar ese agente.
 
 Sigues teniendo que activar **Enable tool use** en la sección **Function calling** del chat. El pie del editor del agente te lo recuerda. Para los agentes en general, consulta [Crear agentes personalizados](../agents/custom-agents.md).
+
+<a id="see-how-a-tool-does-in-your-chats"></a>
+
+## Ver qué tal funciona una herramienta en tus chats
+
+Marinara puede contar cuántas veces llama la IA a cada herramienta personalizada y cuántas veces falla una llamada. Así puedes averiguar si la IA envía valores incorrectos o si lo que falla es la propia herramienta.
+
+1. Ve a **Settings → Advanced → Features** (Configuración → Avanzado → Funciones) y activa **Lorebook and tool stats** (Estadísticas de lorebooks y herramientas). Está desactivado de forma predeterminada, y solo se cuentan las llamadas hechas mientras está activado.
+2. Usa la herramienta en un chat o a través de un agente.
+3. Abre **Presets → Tools** y haz clic en la herramienta. El grupo **Usage** (Uso), en la parte inferior del editor, muestra **Calls** (Llamadas), **Failed calls** (Llamadas fallidas) y **Last call** (Última llamada).
+
+**Recent failures** muestra los últimos cinco errores, del más reciente al más antiguo. Cada uno indica su hora y los argumentos, que son los valores que envió la IA. Los argumentos largos se recortan. Si un script escribió en su consola antes de fallar, haz clic en **Console output** (Salida de la consola) para leer lo que escribió. En la lista de herramientas, aparece una marca roja junto a cada herramienta que tiene llamadas fallidas.
+
+Un error que empieza con `Invalid arguments` significa que la IA envió valores incorrectos, así que la herramienta no se ejecutó. Describe los parámetros con más claridad, o desactiva **Required** en un valor del que la herramienta pueda prescindir. Luego haz clic en **Clear stats** (Borrar estadísticas) para volver a empezar los recuentos.
+
+Al eliminar una herramienta se eliminan sus estadísticas. Una herramienta exportada no las incluye.
+
+El registro del servidor también recibe una advertencia por cada llamada fallida, incluso con el interruptor desactivado. La advertencia indica la herramienta, su tipo y el error, pero nunca la dirección de un webhook. Los argumentos solo aparecen en el registro en el nivel `debug`. Consulta [Niveles de registro](../CONFIGURATION.md#logging-levels).
 
 ## Exportar e importar herramientas
 

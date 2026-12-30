@@ -159,6 +159,8 @@ Marinara lädt das Referenzbild in das Input-Verzeichnis von ComfyUI hoch und er
 
 Verlangt der Workflow zwingend einen Bildeingang, schalte unter **Local image defaults** die Option **Upload a tiny placeholder when no reference image is provided** ein. Marinara schiebt dann ein winziges Platzhalterbild nach, wenn die Anfrage keine echte Referenz enthält.
 
+Du kannst auch zwei Workflows pflegen, einen nur für Text und einen mit Referenzbildern. Speichere jeden als eigenes Bildmodell und wähl dann beim Textmodell unter **Connection for pictures with references** das Modell des Referenz-Workflows aus. Siehe [Ein anderes Modell für Bilder mit Referenzen nutzen](image-providers.md#use-another-model-for-pictures-with-references).
+
 ### Rohe Base64-Bilddaten
 
 Für das erste rohe Base64-Bild nimmst du `%reference_image%`, für nummerierte Eingänge `%reference_image_01%` bis `%reference_image_04%`. Diese Werte enthalten Base64-Daten ohne `data:image/...`-Präfix und funktionieren nur mit Custom Nodes, die genau dieses Format direkt annehmen.

@@ -4,7 +4,7 @@ Manche Regelsätze, etwa 5e (SRD 5.1), tragen einen ganzen Kampf nach ihren eige
 
 Diese Kämpfe startest du nicht selbst. Der Game Master (GM) startet einen, wenn die Geschichte es verlangt, wie in jedem Spiel. Marinara baut ihn aus den Bögen der Party und den Kreaturen des Regelsatzes oder aus Gegnern, die der GM mit den Begriffen des Regelsatzes beschreibt.
 
-> **Hinweis:** Steht **Kampfpräferenz** auf **Narrated** (erzählt), beginnt kein Regelsatz-Kampf. Der GM erzählt den Kampf stattdessen in der Geschichte. Siehe [Narrated-Kämpfe](combat.md#narrated-battles).
+> **Hinweis:** Steht **Kampfpräferenz** auf **Narrated** (erzählt), beginnt kein Regelsatz-Kampf. Der GM erzählt den Kampf stattdessen in der Geschichte, und Marinara würfelt die Angriffe anhand der Charakterbögen aus. Siehe [Narrated-Kämpfe](combat.md#narrated-battles).
 
 ## Der Kampfbildschirm
 

@@ -12,7 +12,7 @@ Les changements s'appliquent immédiatement, sans redémarrage du serveur ni rec
 | --- | --- | --- | --- |
 | **Réutiliser les sélections de groupe du lorebook** | `stableLorebookGroupPicks` | Désactivé | `LOREBOOK_STABLE_GROUP_WINNERS` |
 | **Réessayer en cas d'erreur de connexion au fournisseur** | `providerRetry` | Désactivé | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
-| **Lorebook activation stats** (statistiques d'activation du lorebook) | `usageAndActivationStats` | Désactivé | aucune |
+| **Lorebook and tool stats** (statistiques des lorebooks et des outils) | `usageAndActivationStats` | Désactivé | aucune |
 | **Conserver les messages Conversation supprimés** | `messageTrash` | Désactivé | aucune |
 | **Activer Vecteurs pour les nouveaux lorebooks** | `newLorebookVectors` | Désactivé | `LOREBOOK_NEW_BOOK_VECTORS` |
 | **Weighted shuffle** (mélange pondéré) | `weightedShuffle` | Désactivé | aucune |
@@ -41,13 +41,15 @@ Activé : connexion refusée ou inaccessible, ou erreur de passerelle 502/503, r
 
 Désactivé : seules les limites de fréquence sont réessayées.
 
-### Statistiques d'activation du lorebook
+### Statistiques des lorebooks et des outils
 
 Clé : `usageAndActivationStats`. Aucune variable d'environnement.
 
 Activé : une fois qu'une réponse est bien enregistrée, Marinara note les entrées de lorebook qui ont été activées. Tu peux ainsi trier et filtrer les entrées selon leur utilisation dans l'éditeur de lorebook. Le texte ajouté avec **Continuer** ne crée pas d'enregistrement d'activation.
 
-Désactivé : rien n'est enregistré, et l'éditeur de lorebook masque ses statistiques d'activation.
+Marinara compte aussi le nombre d'appels de chaque outil personnalisé et le nombre d'appels en échec. L'éditeur d'outil affiche ces chiffres et les cinq dernières erreurs. Consulte [Voir comment un outil se comporte dans tes chats](../extending/custom-tools.md#see-how-a-tool-does-in-your-chats).
+
+Désactivé : rien n'est enregistré, et l'éditeur de lorebook ainsi que l'éditeur d'outil masquent leurs statistiques.
 
 <a id="recover-deleted-chat-messages"></a>
 
@@ -99,7 +101,7 @@ Les variables sont lues à chaque vérification ; les changements de `.env` ne n
 
 Tous les interrupteurs sont enregistrés ensemble dans le réglage d'application `features`, un objet JSON de booléens. Seules les valeurs qui diffèrent du défaut sont stockées. Une clé absente, un objet vide ou une valeur illisible signifient tous le défaut : tout désactivé. Le serveur garde une copie en mémoire, et toute écriture de la ligne `features` l'actualise immédiatement. L'API est `GET` et `PUT /api/app-settings/features`. `PUT` remplace l'objet entier et refuse les clés inconnues et les valeurs qui ne sont pas booléennes.
 
-Le registre est `packages/shared/src/schemas/feature-settings.schema.ts` : noms et valeurs par défaut. Ajoute un interrupteur dans `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS` et `featureSettingsSchema`, fournis libellé et aide sous `settings.features.<key>` dans le catalogue anglais, puis ajoute-le à `SERVER_SWITCHES` dans `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx` pour l'afficher dans Settings. Côté serveur, vérifie-le avec `isFeatureEnabled("<key>")` de `packages/server/src/services/features/feature-settings.ts`. Côté client, utilise `useFeatureEnabled("<key>")` de `packages/client/src/hooks/use-feature-settings.ts`.
+Le registre est `packages/shared/src/schemas/feature-settings.schema.ts` : noms et valeurs par défaut. Ajoute un interrupteur dans `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS` et `featureSettingsSchema`, fournis libellé et aide sous `settings.features.<key>` dans le catalogue anglais (ou sous un autre nom indiqué dans `TEXT_KEYS`, dans `FeatureSwitchesSettings.tsx`), puis ajoute-le à `SERVER_SWITCHES` dans `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx` pour l'afficher dans Settings. Côté serveur, vérifie-le avec `isFeatureEnabled("<key>")` de `packages/server/src/services/features/feature-settings.ts`. Côté client, utilise `useFeatureEnabled("<key>")` de `packages/client/src/hooks/use-feature-settings.ts`.
 
 ## Guides associés
 

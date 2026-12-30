@@ -29,7 +29,7 @@ Panel **Personas** to twoja biblioteka person. W widoku **List view** kliknij wi
 | Kontrolka | Do czego służy |
 | --- | --- |
 | **Download** (pobranie) | Otwiera [Card browser](bot-browser.md), w którym znajdziesz też persony z serwisu PlotLight. |
-| **List view** (widok listy) / **Grid view** (widok siatki) | Na końcu nagłówka **Personas**. **Grid view** pokazuje obrazy. Kliknij obraz, żeby zobaczyć personę w powiększeniu. |
+| **List view** (widok listy) / **Grid view** (widok siatki) | Na końcu nagłówka **Personas**. **Grid view** pokazuje obrazy. Kliknij obraz, żeby zobaczyć personę w powiększeniu. Suwak **Picture size** (rozmiar obrazów) pod nagłówkiem zmniejsza lub powiększa obrazy. |
 | **Add** | Tworzy personę. |
 | **Import / Export** (import i eksport) | Otwiera okno **Import / Export personas**. |
 | **More actions** (więcej działań, **⋯**) | **Select personas** (zaznaczanie person) włącza tryb zaznaczania, żeby przenieść, wyeksportować lub usunąć kilka naraz. |

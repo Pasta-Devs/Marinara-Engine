@@ -187,7 +187,7 @@ O avatar é a imagem exibida para o personagem no chat e na sua biblioteca.
 1. Clique no quadro do avatar, no cabeçalho do editor.
 2. Escolha um arquivo de imagem. A nova imagem aparece na hora.
 
-Você também pode enviar, gerar ou editar o avatar pela imagem na seção **Basics**. Assim que o personagem tem um avatar, use a ferramenta de recorte ali para mover ou ampliar a imagem dentro do círculo, ou para remover o avatar.
+Você também pode enviar, gerar, editar ou remover o avatar na seção **Basics**. Para recortá-lo, clique na imagem ali, arraste o quadrado ou os cantos dele e depois clique em **Done** (concluir).
 
 ### Gere um avatar com IA
 

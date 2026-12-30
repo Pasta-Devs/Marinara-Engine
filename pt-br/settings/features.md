@@ -12,7 +12,7 @@ As alterações valem imediatamente, sem reiniciar o servidor nem recarregar a p
 | --- | --- | --- | --- |
 | **Reuse lorebook group picks** (seleções estáveis de lorebook) | `stableLorebookGroupPicks` | Desligado | `LOREBOOK_STABLE_GROUP_WINNERS` |
 | **Retry provider connection errors** (repetir chamadas de provedor que falharam) | `providerRetry` | Desligado | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
-| **Lorebook activation stats** (estatísticas de ativação de lorebook) | `usageAndActivationStats` | Desligada | nenhuma |
+| **Lorebook and tool stats** (estatísticas de lorebooks e ferramentas) | `usageAndActivationStats` | Desligada | nenhuma |
 | **Keep deleted Conversation messages** (recuperar mensagens de chat excluídas) | `messageTrash` | Desligado | nenhuma |
 | **Vetores ativados para novos lorebooks** | `newLorebookVectors` | Desligado | `LOREBOOK_NEW_BOOK_VECTORS` |
 | **Weighted shuffle** (Shuffle com pesos) | `weightedShuffle` | Desligada | nenhuma |
@@ -41,13 +41,15 @@ Ligada: conexão recusada ou inacessível, ou erro de gateway 502/503, é repeti
 
 Desligada: apenas limites de taxa são repetidos.
 
-### Estatísticas de ativação de lorebook
+### Estatísticas de lorebooks e ferramentas
 
 Identificador: `usageAndActivationStats`. Sem variável de ambiente.
 
 Ligada: depois que uma resposta é salva com sucesso, Marinara registra quais entradas de lorebook foram ativadas, para você poder ordenar e filtrar as entradas pelo uso no editor de lorebooks. O texto adicionado com **Continuar** não acrescenta registros de ativação.
 
-Desligada: nada é registrado, e o editor de lorebooks esconde as estatísticas de ativação.
+Marinara também conta quantas vezes cada ferramenta personalizada é chamada e quantas vezes uma chamada falha. O editor de ferramentas mostra as contagens e os últimos cinco erros. Veja [Como uma ferramenta se sai nos seus chats](../extending/custom-tools.md#see-how-a-tool-does-in-your-chats).
+
+Desligada: nada é registrado, e tanto o editor de lorebooks quanto o de ferramentas escondem as estatísticas.
 
 <a id="recover-deleted-chat-messages"></a>
 
@@ -99,7 +101,7 @@ As variáveis são lidas em cada verificação, portanto mudanças no `.env` nã
 
 Todos os botões liga/desliga são salvos juntos na configuração `features` do aplicativo, um objeto JSON de booleanos. Só são armazenados valores diferentes do padrão. Uma chave ausente, um objeto vazio ou um valor ilegível significam o padrão: todos os botões desligados. O servidor mantém uma cópia em memória, e qualquer gravação na linha `features` atualiza essa cópia na hora. A API é `GET` e `PUT /api/app-settings/features`. `PUT` substitui o objeto inteiro e rejeita chaves desconhecidas e valores que não sejam booleanos.
 
-O registro é `packages/shared/src/schemas/feature-settings.schema.ts`: nomes e padrões. Adicione a chave em `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS` e `featureSettingsSchema`, forneça rótulo e ajuda em `settings.features.<key>` no catálogo inglês e inclua em `SERVER_SWITCHES` de `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx` para aparecer em Settings. No servidor, verifique com `isFeatureEnabled("<key>")` de `packages/server/src/services/features/feature-settings.ts`. No cliente, use `useFeatureEnabled("<key>")` de `packages/client/src/hooks/use-feature-settings.ts`.
+O registro é `packages/shared/src/schemas/feature-settings.schema.ts`: nomes e padrões. Adicione a chave em `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS` e `featureSettingsSchema`, forneça rótulo e ajuda em `settings.features.<key>` no catálogo inglês (ou em outro nome listado em `TEXT_KEYS`, em `FeatureSwitchesSettings.tsx`) e inclua em `SERVER_SWITCHES` de `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx` para aparecer em Settings. No servidor, verifique com `isFeatureEnabled("<key>")` de `packages/server/src/services/features/feature-settings.ts`. No cliente, use `useFeatureEnabled("<key>")` de `packages/client/src/hooks/use-feature-settings.ts`.
 
 ## Guias relacionados
 

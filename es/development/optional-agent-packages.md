@@ -1,6 +1,6 @@
 # Paquetes opcionales de agentes y capacidades
 
-Estado: implementado para el ciclo de desarrollo v2.3.0 en el issue #3612. La versión actual de Capability API es la constante `supportedCapabilityApi` de `packages/shared/src/schemas/capability-package.schema.ts` (1.878 cuando se comprobó esta línea). Las secciones de versiones que siguen no están en orden numérico.
+Estado: implementado para el ciclo de desarrollo v2.3.0 en el issue #3612. La versión actual de Capability API es la constante `supportedCapabilityApi` de `packages/shared/src/schemas/capability-package.schema.ts` (1.879 cuando se comprobó esta línea). Las secciones de versiones que siguen no están en orden numérico.
 
 ## Objetivo
 
@@ -702,6 +702,13 @@ await api.registerRoutes(
 - `media: true` en una ruta de cualquier otro método hace que `registerRoutes` lance un error.
 - Una ruta que el paquete registró primero con `registerPrivilegedRoutes` en la misma ejecución del Engine mantiene la comprobación de administrador hasta que el Engine se reinicia, porque Fastify conserva los hooks del primer registro de una ruta.
 - Un paquete no necesita declarar 1.869. Un Engine anterior a 1.869 ignora `media` y mantiene la comprobación de administrador, así que el archivo solo carga donde funcionan las demás rutas del paquete.
+
+### Capability API 1.879: manos libres, agarres que terminan con la distancia y un presupuesto mínimo
+
+- Un enfrentamiento en `combat.contests` puede necesitar un espacio de objeto libre (`freeSlot`). Si no hay ninguno libre, el enfrentamiento no se ofrece.
+- Un estado que aplica un enfrentamiento puede terminar cuando quien lo tiene queda más lejos del ganador que una distancia determinada (`onWin.applies[].endsAway`).
+- Un presupuesto de encuentro puede establecer `combat.threat.budget.floor`, la proporción del presupuesto que debe valer una pelea como mínimo. Los oponentes inventados suben una categoría a la vez hasta alcanzarla.
+- Estas claves requieren declarar la versión. Un Engine anterior a 1.879 rechaza un conjunto de reglas que las tenga, así que un conjunto que usa alguna declara 1.879. Sin permiso.
 
 ### Capability API 1.877: un archivo de servidor para teléfonos
 

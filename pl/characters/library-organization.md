@@ -17,7 +17,7 @@ Każdy wiersz pokazuje awatar, nazwę, opcjonalną linię z tytułem, autora i w
 
 Przyciski **List view** (widok listy) i **Grid view** (widok siatki) znajdują się na końcu nagłówka **Characters**, nad listą. Marinara zapamiętuje wybór dla każdego panelu.
 
-Siatka pokazuje obraz każdej postaci, a im szerszy panel, tym więcej kolumn. Kliknij obraz, żeby zobaczyć kartę w powiększeniu. Stamtąd **Edit character** (edytuj postać) otwiera edytor, a **Chat now** (rozpocznij czat) zaczyna czat.
+Siatka pokazuje obraz każdej postaci, a im szerszy panel, tym więcej kolumn. Przeciągnij suwak **Picture size** (rozmiar obrazów) pod nagłówkiem, żeby zmniejszyć lub powiększyć obrazy, od 10% do 300%. Kliknij obraz, żeby zobaczyć kartę w powiększeniu. Stamtąd **Edit character** (edytuj postać) otwiera edytor, a **Chat now** (rozpocznij czat) zaczyna czat.
 
 ### Pływające okno panelu Characters (komputer)
 

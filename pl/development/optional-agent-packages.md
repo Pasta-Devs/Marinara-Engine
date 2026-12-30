@@ -1,6 +1,6 @@
 # Opcjonalne pakiety agentów i możliwości
 
-Status: zaimplementowane w cyklu rozwojowym v2.3.0 w zgłoszeniu #3612. Bieżącą wersję Capability API określa stała `supportedCapabilityApi` w `packages/shared/src/schemas/capability-package.schema.ts` (1.878 w chwili sprawdzania tego wiersza). Poniższe sekcje wersji nie są uporządkowane według numerów.
+Status: zaimplementowane w cyklu rozwojowym v2.3.0 w zgłoszeniu #3612. Bieżącą wersję Capability API określa stała `supportedCapabilityApi` w `packages/shared/src/schemas/capability-package.schema.ts` (1.879 w chwili sprawdzania tego wiersza). Poniższe sekcje wersji nie są uporządkowane według numerów.
 
 ## Cel
 
@@ -696,6 +696,13 @@ await api.registerRoutes(
 - `media: true` na trasie z inną metodą sprawia, że `registerRoutes` zgłasza błąd.
 - Ścieżka, którą pakiet w tym samym uruchomieniu Engine zarejestrował najpierw przez `registerPrivilegedRoutes`, zachowuje sprawdzenie administratora do ponownego uruchomienia Engine, bo Fastify zachowuje hooki pierwszej rejestracji trasy.
 - Pakiet nie musi deklarować wersji 1.869. Wersje Engine starsze niż 1.869 ignorują `media` i zostawiają sprawdzenie administratora, więc plik wczytuje się tylko tam, gdzie działają pozostałe trasy pakietu.
+
+### Capability API 1.879: wolne ręce, chwyty kończące się wraz z oddaleniem i dolna granica budżetu
+
+- Test przeciwstawny w `combat.contests` może wymagać wolnego miejsca na przedmiot (`freeSlot`). Bez wolnego miejsca test nie jest dostępny.
+- Stan nałożony przez test przeciwstawny może się kończyć, gdy odległość jego posiadacza od zwycięzcy przekroczy określoną wartość (`onWin.applies[].endsAway`).
+- Budżet spotkania może określać `combat.threat.budget.floor`, czyli minimalną część budżetu, którą powinna osiągać wartość walki. Poziom wymyślonych przeciwników jest podnoszony po jednym, aż ta wartość zostanie osiągnięta.
+- Te klucze wymagają wskazanej wersji. Aplikacja w wersji starszej niż 1.879 odrzuca zestaw zasad, który je zawiera, więc zestaw korzystający z choćby jednego z nich deklaruje 1.879. Bez uprawnień.
 
 ### Capability API 1.877: plik serwera dla telefonów
 

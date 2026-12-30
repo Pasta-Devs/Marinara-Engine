@@ -10,7 +10,7 @@ Un número entre paréntesis después de una clave, como (1.135), indica la vers
 
 Es fácil confundir dos términos:
 
-- **Turn-based** y **Tactical** son _estilos de combate_: una batalla con menús y filas delanteras y traseras, o una batalla sobre un tablero. Cualquier partida, con o sin conjunto de reglas, usa uno de ellos. En un archivo de conjunto de reglas, el id del estilo Turn-based es `classic`. El tercer estilo, **Narrated**, no tiene pantalla de batalla: el Game Master narra la pelea y ninguna regla la resuelve.
+- **Turn-based** y **Tactical** son _estilos de combate_: una batalla con menús y filas delanteras y traseras, o una batalla sobre un tablero. Cualquier partida, con o sin conjunto de reglas, usa uno de ellos. En un archivo de conjunto de reglas, el id del estilo Turn-based es `classic`. El tercer estilo, **Narrated**, no tiene pantalla de batalla: el Game Master narra la pelea. Con un conjunto de reglas que tiene reglas para las peleas (`combat`), Marinara sigue tirando los ataques del grupo a partir de sus fichas, elige lo que hace cada enemigo y anota el daño en las fichas.
 - **Las reglas propias de Marinara** son las que usa una partida cuando no tiene conjunto de reglas. Un conjunto de reglas las sustituye.
 
 ## Anatomía de un conjunto de reglas
