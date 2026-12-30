@@ -4,7 +4,7 @@
 // and the composer runs that line as if typed. Each command reads names its own way (see buildComposerCommandLine),
 // so each line is built for its command; scripts/regressions/chat/composer-command-forms.regression.ts runs every
 // built line through the real command.
-import { messageSpeakerId, normalizeGroupChatMode } from "@marinara-engine/shared";
+import { messageSpeakerId, messageSpeakerOverride, normalizeGroupChatMode } from "@marinara-engine/shared";
 import type { ComposerMenuMode } from "./composer-menu-commands";
 import { quoteSlashArgument, type ConversationStatusChoice } from "./conversation-slash-completions";
 import {
@@ -16,6 +16,7 @@ import {
   resolveAsCommandTarget,
   resolveGuidedCharacterTarget,
 } from "../../../lib/slash-commands";
+import { parseMessageExtraRecord } from "../../../lib/chat-message-extra";
 import { showsAsNarrator } from "../../../lib/message-speaker";
 import { parseSelfieCommandArgs, SELFIE_WITH_MAX } from "../../../lib/selfie-command-args";
 
@@ -766,6 +767,17 @@ export function buildComposerCommandLine(
 }
 
 /**
+ * Whether a reply in a Merged chat says nothing of who wrote it. The chat shows it under its character's name, but a
+ * Merged Conversation reply is saved the same way, so the command names nobody. An empty roster marks a character's own.
+ */
+function mayBeShared(extra: unknown): boolean {
+  return (
+    messageSpeakerOverride(extra) !== "character" &&
+    !Array.isArray(parseMessageExtraRecord(extra).mergedRosterCharacterIds)
+  );
+}
+
+/**
  * The line that gives a reply's stored direction again: the one the Guide form builds. In a group it steers the
  * character whose reply it is. It names no one for a reply the characters share (a Merged one is saved under the chat's
  * first character) or for a character the command would not find now.
@@ -777,8 +789,12 @@ export function storedGuidanceCommandLine(
   chatMetadata: Record<string, unknown>,
 ): string {
   const { groupChatMode, inactiveCharacterIds: inactive } = chatMetadata;
+  const mode = normalizeGroupChatMode(groupChatMode);
   const ofOneCharacter =
-    reply && characters.length > 1 && !showsAsNarrator(reply, normalizeGroupChatMode(groupChatMode), characters.length);
+    reply &&
+    characters.length > 1 &&
+    !showsAsNarrator(reply, mode, characters.length) &&
+    !(mode === "merged" && mayBeShared(reply.extra));
   const spec = FORMS.roleplay.guided!;
   const context: ComposerFormContext = {
     mode: "roleplay",

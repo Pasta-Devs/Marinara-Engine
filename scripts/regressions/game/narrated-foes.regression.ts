@@ -1,5 +1,5 @@
 // In a fight the Game Master tells, the Engine's tactics list what each foe the story named would likely do next.
-import { describeSheetWounds } from "../../../packages/client/src/components/game/GameRulesetSheet.js";
+import { describeSheetWounds } from "../../../packages/client/src/lib/game-sheet-refusals.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
