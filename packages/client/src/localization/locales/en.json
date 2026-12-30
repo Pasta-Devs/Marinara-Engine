@@ -5185,7 +5185,7 @@
   "game.combat.marinara.sheet.frontOnlyIdle": "(front row only: inactive in the back row)",
   "game.combat.marinara.sheet.gear": "Gear",
   "game.combat.marinara.sheet.gearBelowStandard": "{{name}} (below standard)",
-  "game.combat.marinara.sheet.gearNickname": "{{nickname}} ({{name}})",
+  "game.combat.marinara.sheet.gearNickname": "{{name}} ({{nickname}})",
   "game.combat.marinara.sheet.gearNothing": "Nothing",
   "game.combat.marinara.sheet.gearStandard": "An empty weapon or armor slot uses their class's standard kit for their level.",
   "game.combat.marinara.sheet.gearStandardPiece": "Standard: {{name}}",

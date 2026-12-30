@@ -655,16 +655,14 @@ function GearTab({
   const archetype = marinaraClass(progression.activeClass)?.archetype ?? progression.primary;
   const tier = marinaraTierForLevel(progression.level);
   const standard = marinaraStandardEquipment(archetype, tier);
-  // A piece the party renamed shows that name first ("Funny Necklace (Hare Charm)"), so the player can
-  // tell which of their items it is.
+  // A piece the party renamed shows that name after its MRPG name ("Hare Charm (Funny Necklace)"), so the
+  // player can tell which of their items it is, and a long name cut short never hides the MRPG one.
   const gearName = (id: string) => {
     const name = marinaraItemName(id, place);
     const nicknames = owned.find((gear) => gear.id === id)?.nicknames ?? [];
-    if (!nicknames.length) return name;
-    // Cut short so the picker, which keeps each choice to one line, still shows the MRPG name.
-    const nickname = nicknames.join(", ");
-    const short = nickname.length > 32 ? `${nickname.slice(0, 31).trimEnd()}…` : nickname;
-    return t("game.combat.marinara.sheet.gearNickname", { nickname: short, name });
+    return nicknames.length
+      ? t("game.combat.marinara.sheet.gearNickname", { nickname: nicknames.join(", "), name })
+      : name;
   };
   const options = (slot: "weapon" | "armor" | "accessory", current: string | undefined) => {
     const ids = owned
