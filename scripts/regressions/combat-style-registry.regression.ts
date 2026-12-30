@@ -189,8 +189,8 @@ assert.match(surface, /styleOwnedFightFromSnapshot\(snapshot, activeChatId\)/);
 // The once-per-message latch is released wherever a fight ends or a start is abandoned.
 assert.equal(
   surface.match(/combatStyleStartedMessageIdRef\.current = null;/g)?.length,
-  7,
-  "released by the five abandon paths, the end of a fight and the end of a narrated one",
+  8,
+  "released by the five abandon paths, a loaded checkpoint, the end of a fight and the end of a narrated one",
 );
 // The server enters a style-owned fight only once its snapshot is saved.
 assert.match(surface, /gameCombatState: snapshot \}\)\s*\.then\(\(\) => transitionGameState\.mutate/);
