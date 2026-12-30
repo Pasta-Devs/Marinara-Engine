@@ -1,6 +1,6 @@
 {
   "language": "hi",
-  "sourceCommit": "402562a6cee5fd6a3420f879a3746340b4908d25",
+  "sourceCommit": "b059b43e6b1c4c7fd67b22245acb284971cc81ef",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -154,13 +154,13 @@
     },
     {
       "path": "characters/library-organization.md",
-      "sha256": "dc94cd736180d90aa3e2c62a99cc407788720110d369e905aedc2507ecf159a1",
-      "bytes": 24343
+      "sha256": "47284a40358da84ff373b24a284310beddb1a324986433846a6ea91b9f188dab",
+      "bytes": 24796
     },
     {
       "path": "characters/personas.md",
-      "sha256": "cbcb97486e13afd388c250215a7a0a2b1e7249e315d7182e1541e274637a21a5",
-      "bytes": 28218
+      "sha256": "cb3f38b16fc259aa5a3a99a031a1f1b8b98968d2a34f0115bf9ce0e588cd8643",
+      "bytes": 28413
     },
     {
       "path": "characters/sprites.md",
@@ -639,8 +639,8 @@
     },
     {
       "path": "lorebooks/overview.md",
-      "sha256": "6a5f2a9a253454d6e9d7a2b7410fe3bc294f28f1a342a5f06689c10080e2682f",
-      "bytes": 23446
+      "sha256": "771832b58585f534dbbe18e2714e804515e6f5945f57e7555e7756393c333505",
+      "bytes": 23899
     },
     {
       "path": "lorebooks/semantic-search.md",

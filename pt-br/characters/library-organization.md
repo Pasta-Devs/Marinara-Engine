@@ -17,7 +17,7 @@ Cada linha mostra o avatar, o nome, uma linha de título opcional, o criador e a
 
 Os botões **List view** (visualização em lista) e **Grid view** (visualização em grade) ficam no fim do título **Characters**, acima da lista. O Marinara lembra sua escolha em cada painel.
 
-A grade mostra uma imagem de cada personagem, com mais colunas quanto mais largo o painel. Arraste o controle deslizante **Picture size** (tamanho das imagens), abaixo do título, para deixar as imagens menores ou maiores, de 10% a 300%. Clique em uma imagem para ver o card maior. Ali, **Edit character** (editar personagem) abre o editor e **Chat now** (conversar agora) inicia um chat.
+A grade mostra uma imagem de cada personagem, com mais colunas quanto mais largo o painel. Arraste o controle deslizante **Picture size** (tamanho das imagens), ao lado dos botões, para deixar as imagens menores ou maiores, de 10% a 300%. O botão **Full screen** (tela cheia) no cabeçalho do painel abre a grade na janela inteira. Pressione **Escape** ou o botão de fechar para voltar. Abrir um editor também a fecha. Clique em uma imagem para ver o card maior. Ali, **Edit character** (editar personagem) abre o editor e **Chat now** (conversar agora) inicia um chat.
 
 ### Deixar o painel Characters flutuando (computador)
 
