@@ -53,10 +53,15 @@ import {
   utf8ByteLength,
 } from "@marinara-engine/shared";
 import { symbolDiceResolution } from "../game/dice.service.js";
+import type { ScriptConsole, ScriptConsoleLevel } from "./custom-tool-script-console.js";
 import type { CustomToolCall } from "./custom-tool-stats.js";
 
-type ToolExecutionOutcome =
-  { result: unknown; success: true; httpStatus?: never } | { result: unknown; success: false; httpStatus?: number };
+type ToolExecutionOutcome = (
+  { result: unknown; success: true; httpStatus?: never } | { result: unknown; success: false; httpStatus?: number }
+) & {
+  /** What a script wrote to its console: for the log and the tool's statistics, never for the model. */
+  console?: ScriptConsole;
+};
 
 export interface ToolExecutionResult {
   toolCallId: string;
@@ -448,13 +453,21 @@ async function executeBuiltInTool(
 
 const MAX_CUSTOM_TOOL_ERROR_LENGTH = 500;
 
-/** Logs a failed call and hands every call to the tool's statistics. The model's own answer stays as it is. */
+/**
+ * Logs a failed call and what a script wrote to its console, and hands every call to the tool's statistics. The model's
+ * own answer stays as it is.
+ */
 function reportCustomToolCall(
   tool: CustomToolDef,
   call: LLMToolCall,
   outcome: ToolExecutionOutcome,
   context?: ToolExecutionContext,
 ): void {
+  // It can hold text from the chat too, but its author chose to write it, and what is a warning.
+  for (const level of ["debug", "warn"] as const) {
+    const lines = consoleLines(outcome.console, [level]);
+    if (lines.length > 0) logger[level]("[custom-tools] Console of %s: %s", tool.name, lines.map(oneLine).join(" | "));
+  }
   if (outcome.success) {
     context?.recordCustomToolCall?.({ toolId: tool.id });
     return;
@@ -463,7 +476,19 @@ function reportCustomToolCall(
   logger.warn("[custom-tools] %s custom tool %s failed: %s", tool.executionType, tool.name, error);
   // They can hold text from the chat, so they are for debugging alone.
   logger.debug("[custom-tools] Arguments of the failed call to %s: %s", tool.name, call.function.arguments);
-  context?.recordCustomToolCall?.({ toolId: tool.id, failure: { error, arguments: call.function.arguments } });
+  const written = consoleLines(outcome.console, ["debug", "warn"]).join("\n");
+  context?.recordCustomToolCall?.({
+    toolId: tool.id,
+    failure: { error, arguments: call.function.arguments, ...(written && { console: written }) },
+  });
+}
+
+/** What a script wrote to its console at these levels, one entry each, and how many more there were. */
+function consoleLines(written: ScriptConsole | undefined, levels: readonly ScriptConsoleLevel[]): string[] {
+  if (!written) return [];
+  const lines = written.entries.filter(({ level }) => levels.includes(level)).map(({ text }) => scrubSecretText(text));
+  const more = levels.reduce((sum, level) => sum + written.leftOut[level], 0);
+  return more === 0 ? lines : [...lines, `… ${more} more ${more === 1 ? "entry" : "entries"} left out`];
 }
 
 /** Why a call failed, in one line without the webhook's address. A refusing service's reply counts only by its error. */
@@ -473,8 +498,10 @@ function customToolErrorText(tool: CustomToolDef, outcome: ToolExecutionOutcome)
   const status = outcome.httpStatus === undefined ? "" : `HTTP ${outcome.httpStatus}`;
   const text = [status, said].filter(Boolean).join(": ") || "The tool gave no reason";
   const shown = tool.webhookUrl ? withoutWebhookAddress(text, tool.webhookUrl) : text;
-  return clipText(scrubSecretText(shown).replace(/\s+/gu, " ").trim(), MAX_CUSTOM_TOOL_ERROR_LENGTH);
+  return clipText(oneLine(scrubSecretText(shown)), MAX_CUSTOM_TOOL_ERROR_LENGTH);
 }
+
+const oneLine = (text: string) => text.replace(/[\s\p{Cc}]+/gu, " ").trim();
 
 function getCustomToolHiddenContext(
   tool: CustomToolDef,
@@ -545,13 +572,21 @@ async function executeCustomTool(
         };
       }
       if (!tool.scriptBody) return { result: { error: "No script body configured" }, success: false };
+      let written: ScriptConsole | undefined;
       try {
-        const result = await executeCustomToolScript(tool.scriptBody, args, hiddenContext, customToolTimeoutMs);
-        return classifyToolExecution(result ?? { result: "OK" });
+        const result = await executeCustomToolScript(
+          tool.scriptBody,
+          args,
+          hiddenContext,
+          customToolTimeoutMs,
+          (output) => (written = output),
+        );
+        return { ...classifyToolExecution(result ?? { result: "OK" }), console: written };
       } catch (err) {
         return {
           result: { error: `Script error: ${err instanceof Error ? err.message : "unknown"}` },
           success: false,
+          console: written,
         };
       }
     }

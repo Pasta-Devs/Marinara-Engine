@@ -101,7 +101,8 @@ try {
       name: "stats_script",
       description: "",
       executionType: "script",
-      scriptBody: 'if (args.city === "Atlantis") throw new Error("No such city"); return { ok: true };',
+      scriptBody:
+        'console.log("Looking up", args.city); if (args.city === "Atlantis") throw new Error("No such city"); return { ok: true };',
       parametersSchema,
       enabled: true,
     }))!;
@@ -219,6 +220,11 @@ try {
       "the newest five failures stay, newest first",
     );
     assert.match(scriptStats.recentFailures[1]!.error, /No such city/u);
+    assert.deepEqual(
+      scriptStats.recentFailures.map((failure) => failure.console),
+      [undefined, "Looking up Atlantis", undefined, undefined, undefined],
+      "a failure keeps what its script wrote to the console",
+    );
     assert.ok(scriptStats.recentFailures[0]!.arguments.length <= 1_000, "long arguments are cut");
     const webhookStats = (await statsOf(webhook.id))!;
     assert.match(webhookStats.recentFailures[0]!.error, /^HTTP 404: /u);

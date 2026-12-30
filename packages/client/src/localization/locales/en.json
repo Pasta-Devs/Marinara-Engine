@@ -11759,6 +11759,7 @@
   "ui.agents.toolUsage.clear": "Clear stats",
   "ui.agents.toolUsage.clearConfirm": "This deletes the tool's call counts and recent failures. This cannot be undone.",
   "ui.agents.toolUsage.clearFailed": "Couldn't clear the stats. Try again.",
+  "ui.agents.toolUsage.console": "Console output",
   "ui.agents.toolUsage.failures": "Failed calls",
   "ui.agents.toolUsage.help": "Counts this tool's calls from chats and agents while Lorebook and tool stats is on in Settings → Advanced → Features.",
   "ui.agents.toolUsage.lastCall": "Last call",

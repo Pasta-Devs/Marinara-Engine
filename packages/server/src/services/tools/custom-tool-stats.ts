@@ -12,10 +12,10 @@ import { clipText } from "../game/game-setup-blueprint.js";
 const FAILURES_KEPT = 5;
 const MAX_ARGUMENTS_LENGTH = 1_000;
 
-/** One finished call of a custom tool; `failure` says why it failed and what the model sent. */
+/** One finished call of a custom tool; `failure` says why it failed, what the model sent and what the script wrote. */
 export interface CustomToolCall {
   toolId: string;
-  failure?: { error: string; arguments: string };
+  failure?: Omit<CustomToolFailure, "at">;
   at?: string;
 }
 
@@ -30,9 +30,7 @@ export const flushCustomToolStats = queue.flush;
 export function recordCustomToolCall(db: DB, { toolId, failure, at = new Date().toISOString() }: CustomToolCall): void {
   queue.record(db, (pending) => {
     const current = pending.get(toolId);
-    const newest = failure
-      ? [{ at, error: failure.error, arguments: clipText(failure.arguments, MAX_ARGUMENTS_LENGTH) }]
-      : [];
+    const newest = failure ? [{ at, ...failure, arguments: clipText(failure.arguments, MAX_ARGUMENTS_LENGTH) }] : [];
     pending.set(toolId, {
       calls: (current?.calls ?? 0) + 1,
       failures: (current?.failures ?? 0) + newest.length,
@@ -53,7 +51,8 @@ function parseFailures(stored: string): CustomToolFailure[] {
           isJsonRecord(failure) &&
           typeof failure.at === "string" &&
           typeof failure.error === "string" &&
-          typeof failure.arguments === "string",
+          typeof failure.arguments === "string" &&
+          ["undefined", "string"].includes(typeof failure.console),
       )
       .slice(0, FAILURES_KEPT);
   } catch {
