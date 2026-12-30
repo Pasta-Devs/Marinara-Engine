@@ -227,7 +227,7 @@ MarinaraはGitHubを確認して、新しいバージョンがあるかを調べ
 - **Staging/UAT:** リリース前のテスター向けビルドで、未完成の場合があります。選ぶと「Staging builds are pre-release tester builds. Back up your app data before applying them.」という警告が表示されます。
 - Marinaraチームが一覧に加えたほかのプレリリースのブランチも、それぞれの警告付きでここに表示されます。一覧はリポジトリの `release-channels.json` です。コンテナのインストールでは、イメージがあるLatest stableとStaging/UATだけが表示されます。
 
-デスクトップアプリには独自の **Release channel** の選択肢があります。[プレリリースのチャンネルに切り替える](installation/desktop-app.md#switch-to-a-pre-release-channel)を参照してください。
+デスクトップアプリには独自の **Release channel** の選択肢があります。[プレリリースのチャンネルに切り替える](installation/desktop-app.md#switch-to-a-pre-release-channel)を参照してください。スマートフォンのアプリやGitのコマンドを含む、すべてのインストール方法については[リリースチャンネル](installation/release-channels.md)を参照してください。
 
 サーバーを動かしているコンピューター上のブラウザーで別のチャンネルを選ぶと、アップデートのボタンが**Switch to**とチャンネル名の表示に変わります。このボタンは通常のアプリ内アップデートがオフでも動き、実行中は**Switching…**と表示されます。別のデバイスからは、後述の**Apply update**(アップデートの適用)の条件を満たさないかぎり、この操作はできません。
 

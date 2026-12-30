@@ -227,7 +227,7 @@ Lista rozwijana **Release channel** (kanał wydań) określa, które wersje śle
 - **Staging/UAT**: przedpremierowe wersje testowe, które mogą być niedokończone. Wybór tej opcji wyświetla ostrzeżenie "Staging builds are pre-release tester builds. Back up your app data before applying them."
 - Pojawiają się tu też inne gałęzie przedpremierowe, gdy zespół Marinara je doda, każda z własnym ostrzeżeniem. Lista to plik `release-channels.json` w repozytorium. Instalacje w kontenerze pokazują tylko Latest stable i Staging/UAT, bo tylko te dwa mają obrazy.
 
-Aplikacja na komputer ma własny wybór **Release channel**. Zobacz [Przełącz na kanał przedpremierowy](installation/desktop-app.md#switch-to-a-pre-release-channel).
+Aplikacja na komputer ma własny wybór **Release channel**. Zobacz [Przełącz na kanał przedpremierowy](installation/desktop-app.md#switch-to-a-pre-release-channel). Wszystkie rodzaje instalacji, także aplikacje na telefon i polecenia Git, opisuje [Kanały wydań](installation/release-channels.md).
 
 Gdy wybierzesz inny kanał w przeglądarce na komputerze, na którym działa serwer, przycisk aktualizacji zmienia napis na **Switch to** (przełącz na) z nazwą kanału. Działa nawet wtedy, gdy zwykłe aktualizacje w aplikacji są wyłączone, a na czas pracy pokazuje **Switching…**. Urządzenia zdalne nie mogą tego zrobić, chyba że spełniają opisane niżej warunki przycisku **Apply update**.
 

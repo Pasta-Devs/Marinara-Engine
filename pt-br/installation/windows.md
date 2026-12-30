@@ -38,6 +38,8 @@ O instalador prepara uma instalação via Git da versão estável mais recente, 
 
 Se Marinara já estiver rodando, o atalho o abre de novo no navegador.
 
+<a id="install-from-source"></a>
+
 ## Instalar a partir do código-fonte
 
 Use este método se você prefere rodar os comandos por conta própria, ou se quer a versão staging (de teste).
