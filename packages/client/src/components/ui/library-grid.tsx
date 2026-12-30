@@ -1,6 +1,6 @@
 // The grid view of the sidebar libraries: the same rows, drawn as tiles.
 import { useCallback, useRef, type ComponentProps } from "react";
-import type { LucideIcon } from "lucide-react";
+import { Maximize2, type LucideIcon } from "lucide-react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { findScrollParent, readingPlace, returnToPlace, type ReadingPlace } from "../../lib/panel-virtual-list";
@@ -10,6 +10,7 @@ import { PanelVirtualList, type GridTiles } from "../panels/PanelVirtualList";
 import { cn } from "../../lib/utils";
 import { ListGridSwitch } from "./ListGridSwitch";
 import { Slider } from "./Slider";
+import { IconButton } from "./Button";
 
 /** As many tiles as fit at about this width: two in a narrow sidebar, four in a wide one, more in a floating window. */
 const GRID_TILE_PX = 110;
@@ -127,6 +128,27 @@ export function GridCaption({ name, detail }: { name: string; detail?: string | 
   );
 }
 
+/** The panel header's full screen button, shown while that panel is a card library in grid view. */
+export function LibraryFullscreenButton({ panel }: { panel: string }) {
+  const { t } = useTranslation();
+  const kind = panel === "characters" || panel === "personas" || panel === "lorebooks" ? panel : null;
+  const grid = useUIStore((s) => kind !== null && !!s.libraryGridView[kind]);
+  const open = useUIStore((s) => s.setLibraryFullscreen);
+  if (!kind || !grid) return null;
+  return (
+    <IconButton
+      onClick={() => open(kind)}
+      label={t("ui.libraryGrid.fullScreen")}
+      size="small"
+      data-library-fullscreen={kind}
+      // `!`: the unlayered small-button height beats plain utilities.
+      className="mari-accent-animated shrink-0 p-1.5 active:scale-90 [@media(pointer:coarse)]:h-11! [@media(pointer:coarse)]:w-11!"
+    >
+      <Maximize2 size="0.875rem" />
+    </IconButton>
+  );
+}
+
 /** Steps of the size slider closer together than this are one move. */
 const SLIDER_MOVE_MS = 1000;
 
@@ -135,6 +157,8 @@ function GridSizeSlider({ kind }: { kind: CardLibraryKind }) {
   const { t } = useTranslation();
   const size = useUIStore((s) => s.libraryGridSize[kind] ?? 100);
   const setSize = useUIStore((s) => s.setLibraryGridSize);
+  // The percentage needs room that a sidebar's heading does not have; a screen reader and the tooltip still say it.
+  const full = useUIStore((s) => s.libraryFullscreen === kind);
   const ref = useRef<HTMLInputElement>(null);
   // The steps of one move go back to the same place, so that they do not add up to a drift.
   const lastStep = useRef<{ place: ReadingPlace; at: number; scrollTop: number } | null>(null);
@@ -160,15 +184,19 @@ function GridSizeSlider({ kind }: { kind: CardLibraryKind }) {
       }}
       aria-label={t("ui.libraryGrid.pictureSize")}
       aria-valuetext={`${size}%`}
-      title={t("ui.libraryGrid.pictureSize")}
-      readout={`${size}%`}
-      rowClassName="ml-auto mt-1 max-w-sm px-1"
-      className="min-w-0 flex-1 [@media(pointer:coarse)]:h-11!"
+      title={`${t("ui.libraryGrid.pictureSize")}: ${size}%`}
+      readout={full ? `${size}%` : undefined}
+      rowClassName="min-w-0 normal-case"
+      // The thumb shows at rest too: without it the track reads as a progress bar.
+      className={cn(
+        "min-w-0 shrink [&::-moz-range-thumb]:!opacity-100 [&::-webkit-slider-thumb]:!opacity-100 [@media(pointer:coarse)]:h-11!",
+        full ? "w-40" : "w-16",
+      )}
     />
   );
 }
 
-/** The heading above a sidebar's items: what they are, how many, the list/grid switch and the grid's picture size. */
+/** The heading above a sidebar's items: what they are, how many, the grid's picture size and the list/grid switch. */
 export function LibrarySectionHeader({
   kind,
   icon: Icon,
@@ -188,27 +216,25 @@ export function LibrarySectionHeader({
   const grid = useUIStore((s) => !!s.libraryGridView[kind]);
   const toggle = useUIStore((s) => s.toggleLibraryGridView);
   return (
-    <div>
-      <div className="flex items-center gap-1.5 px-1 pt-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-        <Icon size="0.6875rem" />
-        <span>
-          {label} ({count})
+    <div className="flex items-center gap-1.5 px-1 pt-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+      <Icon size="0.6875rem" className="shrink-0" />
+      <span className="truncate">
+        {label} ({count})
+      </span>
+      {selected !== undefined && (
+        <span className="text-[0.625rem] font-normal normal-case">
+          · {t("ui.selection.selectedCount", { count: selected })}
         </span>
-        {selected !== undefined && (
-          <span className="text-[0.625rem] font-normal normal-case">
-            · {t("ui.selection.selectedCount", { count: selected })}
-          </span>
-        )}
-        <span className="ml-auto">
-          <ListGridSwitch
-            grid={grid}
-            onChange={(next) => {
-              if (next !== grid) toggle(kind);
-            }}
-          />
-        </span>
-      </div>
-      {grid && <GridSizeSlider kind={kind} />}
+      )}
+      <span className="ml-auto flex min-w-0 items-center gap-2">
+        {grid && <GridSizeSlider kind={kind} />}
+        <ListGridSwitch
+          grid={grid}
+          onChange={(next) => {
+            if (next !== grid) toggle(kind);
+          }}
+        />
+      </span>
     </div>
   );
 }

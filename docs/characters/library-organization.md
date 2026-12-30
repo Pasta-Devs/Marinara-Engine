@@ -17,7 +17,7 @@ Each row shows the avatar, name, an optional title line, the creator and version
 
 The **List view** and **Grid view** buttons sit at the end of the **Characters** heading, above the list. Marinara remembers your choice for each panel.
 
-The grid shows a picture for each character, with more columns as the panel gets wider. Drag the **Picture size** slider under the heading to make the pictures smaller or larger, from 10% to 300%. Click a picture to see the card larger. From there, **Edit character** opens the editor and **Chat now** starts a chat.
+The grid shows a picture for each character, with more columns as the panel gets wider. Drag the **Picture size** slider beside the **List view** and **Grid view** buttons to make the pictures smaller or larger, from 10% to 300%. The **Full screen** button in the panel's header opens the grid over the whole window. Press **Escape** or click the close button to go back. Opening an editor closes it too. Click a picture to see the card larger. From there, **Edit character** opens the editor and **Chat now** starts a chat.
 
 ### Float the Characters panel (computer)
 

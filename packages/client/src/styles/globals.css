@@ -9730,3 +9730,15 @@ html[data-marinara-reduced-effects="true"] .mari-window {
     -webkit-user-drag: none;
   }
 }
+
+/* A card library opened full screen (LibraryFullscreen) reaches the window's edges, past the dialog's usual margin. */
+.mari-modal[data-component="LibraryFullscreen"] {
+  padding: 0;
+}
+
+.mari-modal[data-component="LibraryFullscreen"] > .mari-modal-panel {
+  height: 100%;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+}
