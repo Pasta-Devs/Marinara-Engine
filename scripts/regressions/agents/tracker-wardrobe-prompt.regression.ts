@@ -10,6 +10,7 @@ import {
   wardrobeOutfitChoices,
 } from "../../../packages/shared/src/index.js";
 import { executeAgent, executeAgentBatch } from "../../../packages/server/src/services/agents/agent-executor.js";
+import { loadCharacterPromptInfo } from "../../../packages/server/src/services/generation/character-prompt-context.js";
 import { runNamedCases } from "../fixtures/named-cases.js";
 import {
   makeCapturingProvider,
@@ -46,6 +47,26 @@ async function promptOf(config: ReturnType<typeof tracker>, characters: unknown[
 }
 
 await runNamedCases([
+  {
+    name: "A card's long outfit look reaches the tracker whole",
+    run: async () => {
+      const prose = `${"A coat with silver thread. ".repeat(20)}The lining hides a map.`;
+      const data = {
+        name: "Raven",
+        description: "A courier.",
+        extensions: {
+          wardrobe: { items: [{ id: "coat", name: "Coat", mode: "outfit", prose, description: "", imageTags: "" }] },
+        },
+      };
+      const cast = await loadCharacterPromptInfo({
+        chars: { getById: async () => ({ data: JSON.stringify(data) }) },
+        characterIds: ["char-raven"],
+        chatMode: "roleplay",
+      });
+      const text = await promptOf(tracker({ changeOutfitsFromStory: true }), cast);
+      assert.ok(text.includes(`- Coat: ${prose}`), "the end of a long look is in the prompt");
+    },
+  },
   {
     name: "Forms are listed with the current one, also for a card with Forms only (#10153)",
     run: async () => {
