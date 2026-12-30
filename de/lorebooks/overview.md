@@ -101,7 +101,7 @@ Jede Zeile hat eine Schaltfläche, die das Lorebook zum offenen Chat hinzufügt,
 
 ### Rasteransicht
 
-Die Schaltflächen **List view** (Listenansicht) und **Grid view** (Rasteransicht) stehen am Ende der Überschrift **Lorebooks** über der Liste. Das Raster zeigt für jedes Lorebook ein Bild, mit mehr Spalten, je breiter das Panel ist. Mit dem Schieberegler **Picture size** (Bildgröße) neben den Schaltflächen machst du die Bilder kleiner oder größer, von 10 % bis 300 %. Die Schaltfläche **Full screen** (Vollbild) in der Kopfzeile des Panels öffnet das Raster über das ganze Fenster. Mit **Escape** oder der Schließen-Schaltfläche kehrst du zurück. Auch das Öffnen eines Editors schließt es.
+Die Schaltflächen **List view** (Listenansicht) und **Grid view** (Rasteransicht) stehen am Ende der Überschrift **Lorebooks** über der Liste. Das Raster zeigt für jedes Lorebook ein Bild, mit mehr Spalten, je breiter das Panel ist. Mit dem Schieberegler **Picture size** (Bildgröße) neben den Schaltflächen machst du die Bilder kleiner oder größer, von 10 % bis 300 %. Die Schaltfläche **Full screen** (Vollbild) in der Kopfzeile des Panels öffnet das Raster über das ganze Fenster. Auf dem Handy gibt es diese Schaltfläche nicht. Mit **Escape** oder der Schließen-Schaltfläche kehrst du zurück. Auch das Öffnen eines Editors schließt es.
 
 Klick auf ein Bild, um das Lorebook größer zu sehen. **Edit lorebook** (Lorebook bearbeiten) öffnet den Editor. **Active** (Aktiv) schaltet das Lorebook wie der Schalter **Enabled** für alle Chats ein oder aus.
 
