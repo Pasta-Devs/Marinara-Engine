@@ -883,7 +883,7 @@ export function fitMessagesToContext(
   }
 
   // An agent's last turn also holds its request. When that turn is too long, the reply gives way down to a quarter of
-  // the window and the chat text inside the turn is shortened after that, so the agent's instructions stay whole.
+  // the window. After that the chat text inside the turn loses its middle, so the agent's instructions stay whole.
   if (!keepWhole && keep?.scopedParts?.length && maxTokens !== undefined && estimatedTokensAfter > inputBudget) {
     maxTokens = Math.min(maxTokens, Math.max(Math.floor(usableWindow / 4), usableWindow - estimatedTokensAfter));
     inputBudget = Math.max(0, usableWindow - maxTokens);
@@ -900,7 +900,7 @@ export function fitMessagesToContext(
       if (estimatedTokensAfter <= inputBudget) break;
       const target = parts[targetIndex]!;
       const targetTokens = Math.max(8, estimateTextTokens(target.text) - (estimatedTokensAfter - inputBudget));
-      const shortened = truncateContent(target.text, targetTokens, true);
+      const shortened = truncateContent(target.text, targetTokens, keepWhole);
       const shift = shortened.length - target.text.length;
       keep.content =
         keep.content.slice(0, target.start) + shortened + keep.content.slice(target.start + target.text.length);

@@ -15,6 +15,7 @@ import {
   type LLMToolCall,
   type LLMUsage,
 } from "../llm/base-provider.js";
+import { type PromptPart, userMessageFromParts } from "../llm/prompt-parts.js";
 import {
   attachWriterReferencePictures,
   buildReferencePictureLine,
@@ -137,8 +138,6 @@ import {
 export { compactGameStateForAgentContext } from "./agent-tracker-context.js";
 
 const EXPRESSION_AGENT_RECENT_CONTEXT_MESSAGES = 2;
-const EXPRESSION_AGENT_CONTEXT_CHAR_LIMIT = 1200;
-const EXPRESSION_AGENT_RESPONSE_CHAR_LIMIT = 6000;
 const DEFAULT_AGENT_TEMPERATURE = 0.7;
 const AGENT_BATCH_FALLBACK_MAX_CONCURRENT = 4;
 
@@ -2587,13 +2586,13 @@ function buildKnowledgeRetrievalAgentMessages(
 
   const agentContextSize = normalizeAgentContextSize(config.settings.contextSize);
   const recent = context.recentMessages.slice(-agentContextSize).filter((message) => message.content.trim());
-  const userParts: string[] = [];
+  const userParts: PromptPart[] = [];
 
   if (recent.length > 0) {
     userParts.push(`<conversation_messages>`);
     for (const message of recent) {
       const speaker = knowledgeRetrievalSpeakerLabel(message, context);
-      userParts.push(`${speaker}: ${truncateAgentText(message.content, 2000)}`);
+      userParts.push(agentChatText(message.content, `${speaker}: `));
     }
     userParts.push(`</conversation_messages>`);
     userParts.push(``);
@@ -2612,10 +2611,7 @@ function buildKnowledgeRetrievalAgentMessages(
   userParts.push(``);
   userParts.push(buildAgentOutputFormatBlock([config], context, new Map([[config.type, template]])));
 
-  return [
-    { role: "system", content: systemParts.join("\n"), contextKind: "prompt" },
-    { role: "user", content: userParts.join("\n"), contextKind: "history" },
-  ];
+  return [{ role: "system", content: systemParts.join("\n"), contextKind: "prompt" }, userMessageFromParts(userParts)];
 }
 
 function knowledgeRetrievalSpeakerLabel(
@@ -2634,16 +2630,9 @@ function knowledgeRetrievalSpeakerLabel(
   return message.role || "Message";
 }
 
-function truncateAgentText(text: string, maxChars: number): string {
-  const cleaned = stripHtmlTags(text);
-  const chars = Array.from(cleaned);
-  if (chars.length <= maxChars) return cleaned;
-
-  const marker = "\n\n[Trimmed to keep this agent request compact]\n\n";
-  const available = Math.max(0, maxChars - marker.length);
-  const head = Math.floor(available * 0.4);
-  const tail = available - head;
-  return chars.slice(0, head).join("") + marker + chars.slice(-tail).join("");
+/** A message for an agent whose prompt holds the chat as one block: whole, without its HTML tags. */
+function agentChatText(text: string, prefix = ""): PromptPart {
+  return { chatText: `${prefix}${stripHtmlTags(text)}` };
 }
 
 function findLatestAssistantMessage(context: AgentContext): { index: number; content: string } | null {
@@ -2774,13 +2763,13 @@ function buildSpotifyAgentMessages(config: AgentExecConfig, template: string, co
   const latestGameTurn = context.mainResponse?.trim() || findLatestAssistantMessage(context)?.content || "";
   const agentContextSize = normalizeAgentContextSize(config.settings.contextSize);
   const recentContext = context.recentMessages.slice(-agentContextSize).filter((message) => message.content.trim());
-  const userParts: string[] = [];
+  const userParts: PromptPart[] = [];
 
   if (recentContext.length > 0) {
     userParts.push(`<recent_context>`);
     for (const message of recentContext) {
       const speaker = knowledgeRetrievalSpeakerLabel(message, context);
-      userParts.push(`${speaker}: ${truncateAgentText(message.content, 1200)}`);
+      userParts.push(agentChatText(message.content, `${speaker}: `));
     }
     userParts.push(`</recent_context>`);
     userParts.push(``);
@@ -2795,14 +2784,14 @@ function buildSpotifyAgentMessages(config: AgentExecConfig, template: string, co
 
   if (latestUser?.content) {
     userParts.push(`<last_user_input>`);
-    userParts.push(truncateAgentText(latestUser.content, 2000));
+    userParts.push(agentChatText(latestUser.content));
     userParts.push(`</last_user_input>`);
     userParts.push(``);
   }
 
   if (latestGameTurn) {
     userParts.push(isGame ? `<last_game_turn>` : `<last_roleplay_turn>`);
-    userParts.push(truncateAgentText(latestGameTurn, 5000));
+    userParts.push(agentChatText(latestGameTurn));
     userParts.push(isGame ? `</last_game_turn>` : `</last_roleplay_turn>`);
     userParts.push(``);
   }
@@ -2830,10 +2819,7 @@ function buildSpotifyAgentMessages(config: AgentExecConfig, template: string, co
   userParts.push(``);
   userParts.push(buildAgentOutputFormatBlock([config], context, new Map([[config.type, template]])));
 
-  return [
-    { role: "system", content: systemPrompt, contextKind: "prompt" },
-    { role: "user", content: userParts.join("\n"), contextKind: "history" },
-  ];
+  return [{ role: "system", content: systemPrompt, contextKind: "prompt" }, userMessageFromParts(userParts)];
 }
 
 function buildExpressionAgentMessages(config: AgentExecConfig, template: string, context: AgentContext): ChatMessage[] {
@@ -2870,12 +2856,12 @@ function buildExpressionAgentMessages(config: AgentExecConfig, template: string,
     .slice(-EXPRESSION_AGENT_RECENT_CONTEXT_MESSAGES)
     .filter((message) => message.content.trim());
 
-  const userParts: string[] = [];
+  const userParts: PromptPart[] = [];
   if (recentContext.length > 0) {
     userParts.push(`<recent_context>`);
     for (const message of recentContext) {
       const role = message.role === "assistant" ? "assistant" : "user";
-      userParts.push(`[${role}] ${truncateAgentText(message.content, EXPRESSION_AGENT_CONTEXT_CHAR_LIMIT)}`);
+      userParts.push(agentChatText(message.content, `[${role}] `));
     }
     userParts.push(`</recent_context>`);
     userParts.push(``);
@@ -2883,13 +2869,13 @@ function buildExpressionAgentMessages(config: AgentExecConfig, template: string,
 
   if (latestUser) {
     userParts.push(`<latest_user_message>`);
-    userParts.push(truncateAgentText(latestUser.content, EXPRESSION_AGENT_CONTEXT_CHAR_LIMIT));
+    userParts.push(agentChatText(latestUser.content));
     userParts.push(`</latest_user_message>`);
     userParts.push(``);
   }
 
   userParts.push(`<assistant_response>`);
-  userParts.push(truncateAgentText(responseText, EXPRESSION_AGENT_RESPONSE_CHAR_LIMIT));
+  userParts.push(agentChatText(responseText));
   userParts.push(`</assistant_response>`);
   userParts.push(``);
   userParts.push(
@@ -2898,10 +2884,7 @@ function buildExpressionAgentMessages(config: AgentExecConfig, template: string,
   userParts.push(``);
   userParts.push(buildAgentOutputFormatBlock([config], context, new Map([[config.type, template]])));
 
-  return [
-    { role: "system", content: systemParts.join("\n"), contextKind: "prompt" },
-    { role: "user", content: userParts.join("\n"), contextKind: "history" },
-  ];
+  return [{ role: "system", content: systemParts.join("\n"), contextKind: "prompt" }, userMessageFromParts(userParts)];
 }
 
 /** Extract a useful message from fetch/network errors (preserves err.cause). */
@@ -3428,8 +3411,6 @@ export function agentTrackingNotes(agentType: string, context: AgentContext): st
   ].flatMap((note) => note || []);
 }
 
-const MAX_CURRENT_LOCATION_DESCRIPTION_CHARS = 1_500;
-
 /**
  * The story's current Maps location for image prompts, gated by "Tracker data". The
  * prompt writer never sees the location's reference image, and image models without
@@ -3441,12 +3422,11 @@ export function buildAgentCurrentLocationBlock(
 ): string {
   const location = context.currentLocation;
   if (!sources.trackerData || !location?.path) return "";
-  const description = location.description.slice(0, MAX_CURRENT_LOCATION_DESCRIPTION_CHARS);
   return [
     "<current_location>",
     "The story's current location, from the chat's map. Use it for the image's setting and background. If it contradicts the scene, the scene wins: treat it as outdated and ignore it.",
     `Path: ${location.path}`,
-    ...(description ? [`Description: ${description}`] : []),
+    ...(location.description ? [`Description: ${location.description}`] : []),
     "</current_location>",
   ].join("\n");
 }

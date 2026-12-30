@@ -328,6 +328,37 @@ assert.equal(
   "a smaller reply comes before a shortened turn",
 );
 
+// Agents whose prompt holds the chat as one block had their own cuts at 1,200 to 6,000 characters.
+for (const type of ["knowledge-retrieval", "spotify", "expression"]) {
+  const blockProvider = new RecordingProvider();
+  const long = (name: string) => `${name}_START ${"word ".repeat(2_000)}${name}_END`;
+  await executeAgent(
+    makeAgent(type),
+    {
+      ...context,
+      mainResponse: long("REPLY"),
+      recentMessages: [
+        { role: "assistant", content: long("EARLIER") },
+        { role: "user", content: long("USER") },
+      ],
+    },
+    blockProvider,
+    "agent-model",
+  );
+  const [system, user] = blockProvider.messages[0]!;
+  for (const name of type === "knowledge-retrieval" ? ["EARLIER", "USER"] : ["EARLIER", "USER", "REPLY"]) {
+    assert.ok(user!.content.includes(long(name)), `${type} reads ${name} whole`);
+  }
+  const blockTokens = estimateMessagesTokens([system!, user!]);
+  const fittedBlock = fitMessagesToContext([system!, user!], {
+    maxContext: Math.floor(blockTokens * 0.7),
+    maxTokens: Math.floor(blockTokens * 0.2),
+  });
+  assert.equal(fittedBlock.messages[0]!.content, system!.content, `${type} keeps its instructions on a small window`);
+  assert.ok(fittedBlock.messages[1]!.content.endsWith(user!.content.slice(-200)), `${type} keeps its request`);
+  assert.ok(fittedBlock.estimatedTokensAfter <= fittedBlock.inputBudget, `${type} fits`);
+}
+
 const repairedJsonProvider = new RecordingProvider("```json\n{weather: 'rain', nested: {value: 1}");
 const repairedJsonResult = await executeAgent(
   makeAgent("world-state", "game_state_update"),
