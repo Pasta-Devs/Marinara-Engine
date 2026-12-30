@@ -2183,14 +2183,15 @@ export function useGenerate() {
         const quietFor = streamStarted ? STREAM_STALL_CHECK_MS : STREAM_START_STALL_CHECK_MS;
         if (Date.now() - lastStreamEventAt < quietFor) return;
         stallCheckPending = true;
+        // (an event that comes in while the question is on its way answers it)
+        const sent = Date.now();
         api
           .get<GenerationStatus>(`/generate/status/${encodeURIComponent(params.chatId)}`, {
             signal: requestTimeoutSignal(15_000),
           })
           .then((status) => {
             if (sawDoneEvent || streamController.signal.aborted) return;
-            // (an event that came in while the question was on its way answers it)
-            if (status.active || Date.now() - lastStreamEventAt < quietFor) {
+            if (status.active || lastStreamEventAt > sent) {
               lastStreamEventAt = Date.now();
               return;
             }
