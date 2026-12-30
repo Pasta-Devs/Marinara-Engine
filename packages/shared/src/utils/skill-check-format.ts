@@ -247,6 +247,11 @@ export interface SkillCheckTagExtras {
   criticalFailure?: boolean;
   /** `for="climb"` (1.752): what the check was made for, which a change narrowed to it read. */
   for?: string;
+  /** `buy="push"` and `stakes="1/1d6"` (1.880), only ever on an ask; `bought="…"` and `marked="…"`, the record. */
+  buy?: string;
+  stakes?: string;
+  bought?: string;
+  marked?: string;
   /** `duality="Hope"` (1.821): the named die that showed more, or "tie". */
   duality?: string;
   /** `plot="true"`, the ask; `plotFace="2" plotSymbol="complication" plotBonus="4" plotLabel="Plot die"`,
@@ -273,6 +278,11 @@ export interface SkillCheckTagExtras {
 /** A name in `from=`: no brackets, which would end the tag, and no semicolons, which part the names. */
 function fromName(name: string): string {
   return serializeSkillCheckAttribute(name.replace(/[[\];]/g, " ").replace(/\s+/g, " "));
+}
+
+/** Words of the ruleset on a tag: no brackets, which would end it. */
+function fromSaid(words: string): string {
+  return serializeSkillCheckAttribute(words.replace(/[[\]]/g, " ").replace(/\s+/g, " ")).slice(0, 300);
 }
 
 function serializeSkillCheckExtras(extras: SkillCheckTagExtras | undefined): string {
@@ -360,6 +370,10 @@ function serializeSkillCheckExtras(extras: SkillCheckTagExtras | undefined): str
     if (extras.darkHighest) parts.push(`darkHighest="true"`);
   }
   if (extras.for) parts.push(`for="${serializeSkillCheckAttribute(extras.for)}"`);
+  for (const key of ["buy", "stakes", "bought", "marked"] as const) {
+    const said = extras[key] && fromSaid(extras[key]);
+    if (said) parts.push(`${key}="${said}"`);
+  }
   if (extras.duality) parts.push(`duality="${serializeSkillCheckAttribute(extras.duality)}"`);
   if (extras.hunger != null && Number.isInteger(extras.hunger) && extras.hunger > 0) {
     parts.push(`hunger="${extras.hunger}"`);
@@ -430,6 +444,8 @@ export function serializeResolvedSkillCheckTag(result: SkillCheckResult, extras?
     ...(result.spent ? { spend: `${result.spent.pool}:${result.spent.amount}` } : {}),
     ...(result.autoSuccesses ? { auto: result.autoSuccesses } : {}),
     ...(result.used ? { use: result.used } : {}),
+    ...(result.bought ? { bought: result.bought } : {}),
+    ...(result.marked ? { marked: result.marked } : {}),
     ...(result.rerolled ? { rerolled: result.rerolled } : {}),
     ...(result.penalty != null ? { penalty: result.penalty } : {}),
     ...(result.explodeFrom != null ? { explode: result.explodeFrom } : {}),

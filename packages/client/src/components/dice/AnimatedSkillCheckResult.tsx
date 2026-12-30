@@ -134,6 +134,15 @@ export function AnimatedSkillCheckResult({
           </span>
         </div>
       )}
+      {/* What the ruleset sold on this roll, and what the roll wrote on the sheet by itself (1.880). */}
+      {(["bought", "marked"] as const).map(
+        (key) =>
+          result[key] && (
+            <div key={key} className="skill-check-roll-meta">
+              <span>{localizeUi(`ui.dice.animatedskillcheckresult.${key}`, { what: result[key] })}</span>
+            </div>
+          ),
+      )}
       {/* A face the check moved off the ruleset's own, so extra dice or doubled faces are explained. */}
       {result.explodeFrom !== undefined && (
         <div className="skill-check-roll-meta">

@@ -393,6 +393,44 @@ Some systems let a player pay for a roll they are about to make: a point of will
 
 **The spend goes on the check itself.** The Game Master writes `[skill_check: skill="Nerve" dc="2" spend="resolve:1"]`, not a separate `[sheet:]` command, because the dice are thrown before sheet commands are applied and there would be nothing left to change. One resolution rolls the dice and pays for what changed them.
 
+## Checks that move the sheet
+
+Some systems make the dice themselves cost something: Stress for a consequence resisted, Sanity for what was seen, Ruin when the dark die shows highest. Others let a player pay for a roll once it has failed. `resolution.marks` and `resolution.buys` say so, and the Engine moves the counters by itself, so nothing depends on the Game Master remembering it. Capability API 1.880.
+
+```json
+"marks": [
+  { "on": ["success", "failure"], "saves": ["sanity"], "track": "sanity", "goes": "down", "amount": "stakes" },
+  { "on": ["dark-highest"], "track": "ruin", "over": "ruin" }
+],
+"buys": [
+  { "id": "push", "label": "Push yourself", "track": "stress", "goes": "up", "cost": 2, "dice": 1 },
+  { "id": "luck", "label": "Luck", "track": "luck", "cost": 1, "bonus": 1, "most": 99 },
+  { "id": "hero", "label": "Hero Point", "track": "hero_points", "cost": 1, "reroll": true }
+]
+```
+
+Each mark:
+
+- `on`: what the roll came to: `always`, `success`, `failure`, `critical-success`, `critical-failure`, `complication`, `dark-highest`, or `exact` (once for each die that showed exactly the target). `bands` keeps it to some outcome bands, by id.
+- `skills`, `saves`, `abilities`: the checks it is for. Without any of them it is for every check.
+- `track` or `pool`: the counter it moves, `goes` `up` (the default) or `down`.
+- `amount`: a number (1 by default), dice (`{ "count": 1, "sides": 6, "flat": 0 }`), `{ "lessHighest": 6 }` (that number less the highest die), or `"stakes"`: what the Game Master wrote on the check, as `stakes="1/1d6"`, on a success and on a failure.
+- `over` and `under`: only when the highest die is more, or less, than this track stands at.
+
+Each buy:
+
+- `id` and `label`: what the Game Master writes (`buy="luck"`) and what the player reads. `text` is an optional line about when it may be used.
+- `track` or `pool`, `goes` and `cost`: what each one costs. A buy that cannot be paid is not made.
+- Exactly one of `dice` (more dice before the roll, on `dice-pool`, `dice-highest` and `symbol-pool`), `bonus` (added to a failed roll, only as often as makes it succeed, on `dice-sum` and `roll-against`; nothing is paid where it could not) and `reroll` (`true`: a failed roll is thrown again and the new one stands). `most` is how often it may be bought on one check.
+- `skills`, `saves`, `abilities`: the checks it may be bought on.
+- `asked`: a state of the sheet, `{ "state": "luck_next", "is": "ready" }`, that asks for the buy as well. The player sets it on the sheet, it waits for a failed roll, and it goes back to its default once the buy is made.
+
+A `bonus` or a `reroll` may also be paid for after the failure has been told. Game mode offers it as one more choice under that reply, and the Engine pays for the roll that was already made instead of throwing a new one.
+
+The record of the check then says `bought="Luck, 7 times (Luck 38)"` and `marked="Stress 5"`, and the dice card shows both. The Game Master is told which counters the Engine moves and writes no sheet command for them.
+
+What happens when a counter is full or empty is said on the track itself, with [`atMax` and `atMin`](ruleset-sheets.md#a-track-that-does-something-at-its-end).
+
 ## A charm that changes a roll
 
 `resolution.spend` is a rule of the system. An entry a character PICKED can change a check too, with `mechanics.check` on the catalog entry:

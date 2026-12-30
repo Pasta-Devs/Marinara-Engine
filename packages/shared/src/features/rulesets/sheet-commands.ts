@@ -419,6 +419,20 @@ export function applySheetCommandTags(
   const restWhole = new Map<string, RulesetSheetOp>();
   const restParts = new Map<string, Set<string>>();
   const restJoined = new Set<string>();
+  // A counter that a roll of this very reply brought to its end (their Ruin) says what comes of it. A command that puts it
+  // back in the same breath was written before the dice were known, and would lose that.
+  const rollsMarked = [...content.matchAll(/\bmarked="([^"]*)"/gu)].map((match) => match[1]!);
+  const justFilled = (card: SheetCommandCard, key: string, op: RulesetSheetOp): boolean => {
+    if (op.op !== "track" || rollsMarked.length === 0) return false;
+    const track = rulesetTrackNamed(
+      readRulesetLive(ctx.definition, card.build, ctx.live[key], card.items).tracks,
+      op.track,
+    );
+    const end = ctx.definition.sheet.live.tracks.find((one) => one.id === track?.id)?.atMax?.text;
+    if (!track || !end || track.value < track.max) return false;
+    if (op.to !== undefined ? op.to >= track.value : (op.by ?? 0) >= 0) return false;
+    return rollsMarked.some((words) => words.includes(end));
+  };
   const applyTo = (card: SheetCommandCard, said: RulesetSheetOp): RulesetSheetOpResult => {
     const key = normalizeCharacterLookupName(card.name);
     const rest = said.op === "rest" ? restNamed(said.rest) : undefined;
@@ -435,6 +449,7 @@ export function applySheetCommandTags(
         return { ok: false, reason: ctx.advancementRefusal };
       if (op.op === "use") return useOn(card, key, op);
       if (rest && restedAlready(key, rest.id)) return { ok: false, reason: "rested-already" };
+      if (justFilled(card, key, op)) return { ok: false, reason: "just-filled" };
       // Dice spent on a rest (1.335) take the party's best extra die (Song of Rest), whoever has it.
       const given = op.op === "rest" && op.dice && !op.extra ? { ...op, ...partyExtra(op.rest) } : op;
       let result: RulesetSheetOpResult;
