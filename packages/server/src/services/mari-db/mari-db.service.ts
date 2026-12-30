@@ -509,6 +509,7 @@ const JSON_COLUMNS: Record<string, readonly string[]> = {
   agent_runs: ["resultData"],
   agent_memory: ["value"],
   custom_tools: ["parametersSchema"],
+  custom_tool_stats: ["recentFailures"],
   installed_extensions: ["capabilities", "revisions"],
   game_state_snapshots: [
     "presentCharacters",

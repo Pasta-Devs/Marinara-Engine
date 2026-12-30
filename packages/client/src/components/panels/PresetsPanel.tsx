@@ -30,6 +30,7 @@ import {
   useUpdateCustomTool,
   useDeleteCustomTool,
   useCustomToolCapabilities,
+  useCustomToolStats,
   useReorderCustomTools,
   useSetCustomToolsEnabled,
   type CustomToolCapabilities,
@@ -57,6 +58,7 @@ import {
   FileText,
   Star,
   Trash2,
+  AlertCircle,
   Check,
   Copy,
   Code2,
@@ -2446,6 +2448,7 @@ function FunctionsSection({
   const [movingSelected, setMovingSelected] = useState(false);
   const [functionsImportOpen, setFunctionsImportOpen] = useState(false);
   const [functionsImportExportOpen, setFunctionsImportExportOpen] = useState(false);
+  const toolStats = useCustomToolStats(tabActive);
   const busy = deleting || setToolsEnabled.isPending || moveTools.isPending || movingSelected;
   const flat = showManualOrder || folders.length === 0;
   const query = search.trim().toLowerCase();
@@ -2622,6 +2625,10 @@ function FunctionsSection({
     const scriptUnavailable =
       tool.executionType === "script" && customToolCapabilities?.scriptExecutionEnabled === false;
     const parameterCount = getFunctionParameterCount(tool.parametersSchema);
+    const stats = toolStats?.find((entry) => entry.toolId === tool.id);
+    const failedCalls = stats?.failures
+      ? localizeUi("ui.panels.functionssection.failedCalls", { count: stats.calls, failed: stats.failures })
+      : null;
 
     return (
       <div
@@ -2716,6 +2723,16 @@ function FunctionsSection({
             {scriptUnavailable && (
               <span className="shrink-0 rounded bg-amber-500/10 px-1 py-0.5 text-[0.5rem] text-amber-400">
                 {localizeUi("ui.panels.functionssection.scriptDisabled")}
+              </span>
+            )}
+            {failedCalls && (
+              <span
+                role="img"
+                title={failedCalls}
+                aria-label={failedCalls}
+                className="shrink-0 text-[var(--destructive)]"
+              >
+                <AlertCircle size="0.6875rem" />
               </span>
             )}
           </div>

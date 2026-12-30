@@ -139,6 +139,7 @@ type ImageConnectionOption = {
   imageService?: string | null;
   defaultForAgents?: boolean | string;
   defaultParameters?: unknown;
+  referencePicturesDrawnBy?: string | null;
 };
 
 function isDefaultImageConnection(connection: ImageConnectionOption): boolean {
@@ -257,16 +258,22 @@ export function AvatarGenerationModal({
   }, [imageConnections, mode, open]);
   const effectiveConnectionId =
     connectionId ?? rememberedConnectionId ?? defaultImageConnectionId ?? imageConnections[0]?.id ?? null;
+  // The server hands a request with reference pictures to the connection the chosen one names for them.
+  const drawingConnection = useMemo(() => {
+    const chosen = imageConnections.find((row) => row.id === effectiveConnectionId);
+    const named = references.length > 0 ? chosen?.referencePicturesDrawnBy : null;
+    return (named && imageConnections.find((row) => row.id === named)) || chosen;
+  }, [effectiveConnectionId, imageConnections, references.length]);
   const isCharacterSheet = mode === "character-sheet";
   const isCover = mode === "cover";
   const isOutfit = mode === "outfit";
   const isBackground = mode === "background";
   const isStickerSheet = mode === "sticker-sheet" || mode === "emoji-sheet";
   const isWide = isCharacterSheet || isBackground;
-  const sheetDrawnEach = useMemo(() => {
-    const connection = imageConnections.find((row) => row.id === effectiveConnectionId);
-    return !!connection && rowUsesMediaSource(connection, "novelai");
-  }, [effectiveConnectionId, imageConnections]);
+  const sheetDrawnEach = useMemo(
+    () => !!drawingConnection && rowUsesMediaSource(drawingConnection, "novelai"),
+    [drawingConnection],
+  );
   const sheetNamesText = isStickerSheet ? (stickerNames[mode] ?? defaultSheetNames(mode, sheetDrawnEach)) : "";
   const sheetNames = useMemo(() => parseGallerySheetNames(sheetNamesText), [sheetNamesText]);
   const sheetGrid = gallerySheetGrid(sheetNames.length);
@@ -286,10 +293,7 @@ export function AvatarGenerationModal({
   const sheetCells = useGallerySheetCells(mode === "emoji-sheet" ? "emoji" : "sticker");
   const referenceLimit = useImageReferencePictureLimit(open ? effectiveConnectionId : null);
   const referenceModelName = imageConnections.find((connection) => connection.id === effectiveConnectionId)?.name;
-  const generationStyle = useGenerationStyle(
-    open,
-    imageConnections.find((connection) => connection.id === effectiveConnectionId)?.defaultParameters,
-  );
+  const generationStyle = useGenerationStyle(open, drawingConnection?.defaultParameters);
   // On a computer the chooser takes the right column and the form stays beside it; touch screens get a page.
   const picturesAlwaysShown = useMatchMedia("(min-width: 1024px) and (pointer: fine)");
   const picturesVisible = chooserOpen || (open && picturesAlwaysShown);
@@ -562,12 +566,24 @@ export function AvatarGenerationModal({
     promptOverrides,
   });
 
+  /** The pictures sent, read. Pictures past what the connection takes stay in the row, marked "Not sent". */
+  const readReferenceImages = async () => {
+    const sent = sentImageReferences(references, referenceLimit);
+    return sent.length
+      ? Promise.all(
+          sent.map((reference) =>
+            imageUrlToDataUrl(reference.url, localizeUi("ui.ui.avatargenerationmodal.referenceImageReadFailed")),
+          ),
+        )
+      : undefined;
+  };
+
   /** Build the prompt from the fields as it would be sent, and open it for editing. */
   const openFullPrompt = async () => {
     if (!effectiveConnectionId || fullPromptLoading) return;
     setFullPromptLoading(true);
     try {
-      // Reference pictures don't change the words, so the preview is built without them.
+      // The pictures' roles are enough for the preview: with them, the connection set for reference pictures writes it.
       const preview = await api.post<{ items: ImagePromptReviewItem[] }>(
         "/characters/avatar-generation/preview",
         buildPayload(undefined, undefined, { forPreview: true }),
@@ -594,15 +610,7 @@ export function AvatarGenerationModal({
     generationControllerRef.current = controller;
     try {
       let promptOverrides: ImagePromptOverride[] | undefined;
-      // Pictures past what the connection takes stay in the row, marked "Not sent", and are not read.
-      const sent = sentImageReferences(references, referenceLimit);
-      const referenceImages = sent.length
-        ? await Promise.all(
-            sent.map((reference) =>
-              imageUrlToDataUrl(reference.url, localizeUi("ui.ui.avatargenerationmodal.referenceImageReadFailed")),
-            ),
-          )
-        : undefined;
+      const referenceImages = await readReferenceImages();
       const payload = buildPayload(referenceImages);
       if (fullPrompt) {
         // The user wrote the prompt themselves, so it goes as written, with no second review.

@@ -77,7 +77,12 @@ export async function modelUsage(db: DB, row: ConnectionRow): Promise<ModelUsage
   const settings = createAppSettingsStorage(db);
   const usage: ModelUsage = { chats: [], agents: [], models: [], settings: [] };
   for (const other of (await db.select().from(apiConnections)) as ConnectionRow[]) {
-    if (other.id !== row.id && (other.embeddingConnectionId === row.id || other.credentialsFromConnectionId === row.id))
+    if (
+      other.id !== row.id &&
+      [other.embeddingConnectionId, other.imageReferenceConnectionId, other.credentialsFromConnectionId].includes(
+        row.id,
+      )
+    )
       usage.models.push({ id: other.id, name: other.name });
   }
   if ((await settings.get(DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY)) === row.id) usage.settings.push("embedding");

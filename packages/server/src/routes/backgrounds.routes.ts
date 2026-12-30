@@ -63,7 +63,10 @@ import {
 import { loadImageGenerationUserSettings } from "../services/image/image-generation-settings.js";
 import { imageConnectionTakesReferencePicture } from "../services/image/image-generation.js";
 import { parseThumbnailWidth, resolveThumbPath } from "../services/image/image-thumbnail.js";
-import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
+import {
+  resolveImageConnectionFallback,
+  resolveReferenceImageConnection,
+} from "../services/generation/media-connection-fallback.js";
 import {
   BACKGROUND_TIME_VERSIONS,
   BACKGROUND_WEATHER_VERSIONS,
@@ -248,13 +251,16 @@ async function resolveWeatherArtConnection(
   mode: unknown,
   metadata: Record<string, unknown>,
 ) {
-  const connection = await resolveSceneBackgroundImageConnection(
-    createConnectionsStorage(db),
+  const connections = createConnectionsStorage(db);
+  const chosen = await resolveSceneBackgroundImageConnection(
+    connections,
     createAgentsStorage(db),
     String(mode ?? ""),
     metadata,
   );
-  if (!connection) return { connection: null, error: "no-connection" as const };
+  if (!chosen) return { connection: null, error: "no-connection" as const };
+  // Every version repaints the saved picture, so the connection for reference pictures draws it.
+  const connection = await resolveReferenceImageConnection(connections, chosen);
   if (
     !imageConnectionTakesReferencePicture({
       source: (connection as any).imageGenerationSource || connection.model || "",

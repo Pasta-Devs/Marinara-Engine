@@ -1,7 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { LIBRARY_LIST_QUERY_OPTIONS } from "../lib/query-client";
+import type { CustomToolStats } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
 import { agentKeys } from "./use-agents";
+import { useFeatureEnabled } from "./use-feature-settings";
 import { libraryFolderKeys } from "../lib/library-folder-keys";
 
 export interface CustomToolRow {
@@ -36,6 +38,7 @@ export function isCustomToolSelectable(tool: CustomToolRow, capabilities?: Custo
 export const toolKeys = {
   all: ["custom-tools"] as const,
   capabilities: ["custom-tools", "capabilities"] as const,
+  stats: ["custom-tools", "stats"] as const,
 };
 
 /** `enabled`: false while nothing on screen lists them (Chat settings' Function Calling body not shown yet). */
@@ -56,6 +59,27 @@ export function useCustomToolCapabilities({ enabled = true, fresh = false } = {}
     enabled,
     // The server follows its .env at once, so a tool opened again must not show the answer from before.
     ...(fresh ? { staleTime: 0, refetchOnMount: "always" as const } : {}),
+  });
+}
+
+/** The statistics of every tool that was called, or undefined while "Lorebook and tool stats" is off in Settings. */
+export function useCustomToolStats(active = true) {
+  const enabled = useFeatureEnabled("usageAndActivationStats") && active;
+  const { data } = useQuery({
+    queryKey: toolKeys.stats,
+    queryFn: () => api.get<CustomToolStats[]>("/custom-tools/stats"),
+    enabled,
+    // Calls come from chats, which refresh nothing here.
+    refetchOnMount: "always",
+  });
+  return enabled ? data : undefined;
+}
+
+export function useClearCustomToolStats() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.delete(`/custom-tools/${id}/stats`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: toolKeys.stats }),
   });
 }
 

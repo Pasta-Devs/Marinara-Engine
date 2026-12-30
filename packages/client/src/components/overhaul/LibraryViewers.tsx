@@ -62,6 +62,7 @@ import { AssetsTitle } from "./AssetsTabs";
 import { LibraryHeadActions, selectHeadAction, type HeadAction } from "./HeadActions";
 import {
   useCreateCustomTool,
+  useCustomToolStats,
   useCustomTools,
   useDeleteCustomTool,
   useUpdateCustomTool,
@@ -674,6 +675,7 @@ export function OvToolsViewer({ children }: { children: ReactNode }) {
   const localize = useLocalizedUiText();
   const { t: localizeUi } = useTranslation();
   const { data } = useCustomTools();
+  const toolStats = useCustomToolStats();
   const createTool = useCreateCustomTool();
   const updateTool = useUpdateCustomTool();
   const deleteTool = useDeleteCustomTool();
@@ -697,14 +699,26 @@ export function OvToolsViewer({ children }: { children: ReactNode }) {
       .map((tool) => {
         const enabled = tool.enabled === "true" || tool.enabled === "1";
         const params = toolParamCount(tool);
+        const about = [
+          localize(TOOL_TYPE_LABEL[tool.executionType] ?? tool.executionType),
+          `${params} ${localize(params === 1 ? "parameter" : "parameters")}`,
+        ].join(" · ");
+        const stats = toolStats?.find((entry) => entry.toolId === tool.id);
         return {
           id: tool.id,
           name: tool.name,
           monoSub: false,
-          sub: [
-            localize(TOOL_TYPE_LABEL[tool.executionType] ?? tool.executionType),
-            `${params} ${localize(params === 1 ? "parameter" : "parameters")}`,
-          ].join(" · "),
+          // Failed calls come first, so a narrow list never cuts them off.
+          sub: stats?.failures ? (
+            <>
+              <span className="text-[var(--destructive)]">
+                {localizeUi("ui.panels.functionssection.failedCalls", { count: stats.calls, failed: stats.failures })}
+              </span>
+              {` · ${about}`}
+            </>
+          ) : (
+            about
+          ),
           dim: !enabled,
           trail: (
             <Toggle
@@ -716,7 +730,7 @@ export function OvToolsViewer({ children }: { children: ReactNode }) {
         };
       });
     return [{ id: "tools", label: "", rows }];
-  }, [localize, search, tools, updateTool]);
+  }, [localize, localizeUi, search, toolStats, tools, updateTool]);
 
   // Like Regex scripts, Custom tools opens on its landing page; pick a tool on the left.
 

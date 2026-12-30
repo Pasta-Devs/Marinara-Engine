@@ -7,9 +7,13 @@ import { format } from "node:util";
 import { Worker } from "node:worker_threads";
 import { assertHeld, HELD_SCRIPT, SCRIPT_ARGS, SCRIPT_CASES } from "../../../mobile/scripts/script-cases.mjs";
 import { logger } from "../../../packages/server/src/lib/logger.js";
+import { executeCustomToolScript } from "../../../packages/server/src/platform/custom-tool-script.js";
 import { executeCustomToolScript as onPhone } from "../../../packages/server/src/platform-web/custom-tool-script.js";
 import { provideScriptWorker, type ScriptWorker } from "../../../packages/server/src/platform-web/script-worker.js";
+import type { ScriptConsole } from "../../../packages/server/src/services/tools/custom-tool-script-console.js";
+import { runScriptWorker } from "../../../packages/server/src/services/tools/custom-tool-script-deadline.js";
 import { runScriptInSandbox } from "../../../packages/server/src/services/tools/custom-tool-script-sandbox.js";
+import type { CustomToolCall } from "../../../packages/server/src/services/tools/custom-tool-stats.js";
 import { executeToolCalls, type CustomToolDef } from "../../../packages/server/src/services/tools/tool-executor.js";
 import { buildScriptWorker, SCRIPT_WASM_FILE, SCRIPT_WORKER_FILE } from "../../build-web-core.mjs";
 
@@ -167,18 +171,168 @@ for (const [name, script, says] of FAILING_SCRIPTS) {
   assert.match(error, /^Script error: /u, name);
   assertSays(error.slice("Script error: ".length), says, name);
 }
-const inSandbox = { argsJson: "{}", contextJson: "null", timeoutMs: 1000 };
+const inSandbox = (scriptBody: string, timeoutMs = 1000) => ({
+  scriptBody,
+  argsJson: "{}",
+  contextJson: "null",
+  timeoutMs,
+  deadline: Date.now() + timeoutMs,
+});
 for (const [name, scriptBody, says] of ODD_ERRORS) {
-  const answer = await runScriptInSandbox({ ...inSandbox, scriptBody });
+  const answer = await runScriptInSandbox(inSandbox(scriptBody));
   assertSays(!answer.ok && answer.error, says, name);
 }
 // An interpreter that does not load names none of the Engine's files in the answer. The reason is for the log.
 const missing = () => Promise.reject(new Error("ENOENT: no such file or directory, open '/srv/engine/quickjs.wasm'"));
-const { reason, ...notLoaded } = (await runScriptInSandbox({ ...inSandbox, scriptBody: "return 1;" }, missing)) as {
-  reason?: string;
-};
+const { reason, ...notLoaded } = (await runScriptInSandbox(inSandbox("return 1;"), missing)) as { reason?: string };
 assert.deepEqual(notLoaded, { ok: false, error: "The script interpreter did not load" });
 assert.match(reason ?? "", /^Error: ENOENT: no such file or directory, open '\/srv\/engine\/quickjs\.wasm'/u);
+
+// What a script writes to its console (#12108): each is [what it writes, the script, the entries, how many were left out].
+type ConsoleScript = [name: string, script: string, entries: string[], leftOut?: Partial<ScriptConsole["leftOut"]>];
+const FILLED = Array.from({ length: 20 }, (_, index) => `debug: ${index}`);
+/** On the computer's runner and on the phone's. */
+const CONSOLE_SCRIPTS: ConsoleScript[] = [
+  ["nothing", "return 1;", []],
+  [
+    "each method",
+    'console.log("a", { b: [1] }, 2); console.info("i"); console.debug("d"); console.warn("w"); console.error("e");',
+    ['debug: a {"b":[1]} 2', "debug: i", "debug: d", "warn: w", "warn: e"],
+  ],
+  ["something, and throws", 'console.log("a");\nthrow new Error("x");', ["debug: a"]],
+  ["something, and calls without end", 'console.log("a"); const f = () => f(); return f();', ["debug: a"]],
+  [
+    "something, and fills the memory for good",
+    'console.log("a"); globalThis.all = []; while (true) all.push({ i: all.length });',
+    ["debug: a"],
+  ],
+  [
+    "too many entries",
+    "for (let i = 0; i < 25; i += 1) console.log(i); console.error(1);",
+    FILLED,
+    { debug: 5, warn: 1 },
+  ],
+  [
+    "long entries",
+    'console.log("x".repeat(512)); console.log("x".repeat(513)); console.log("x".repeat(9e6)); console.log({ x: "x".repeat(9e6) }, 1);',
+    [`debug: ${"x".repeat(512)}`, ...Array(2).fill(`debug: ${"x".repeat(511)}…`), `debug: {"x":"${"x".repeat(505)}…`],
+  ],
+  [
+    "values without JSON",
+    `const round = {}; round.round = round;
+     console.log(round, 1n, { big: 1n }, { get x() { throw 1; } }, new Proxy({}, { ownKeys() { throw 1; } }));
+     console.log(undefined, null, NaN, Symbol("s"), () => 1, new TypeError("bad"));
+     console.log(); console.log("a\\0b"); console.log({ toJSON() { console.log("inner"); } });`,
+    [
+      "debug: (an object that cannot be shown as JSON) 1".concat(" (an object that cannot be shown as JSON)".repeat(3)),
+      "debug: undefined null NaN symbol function TypeError: bad",
+      ...["debug: ", "debug: a\0b", "debug: inner", "debug: object"],
+    ],
+  ],
+  [
+    "something with everything replaced",
+    `Array.prototype.push = Array.prototype.join = JSON.stringify = String.prototype.slice = () => "y".repeat(5000);
+     Function.prototype.call = Function.prototype.apply = Function.prototype.bind = Reflect.apply = () => "y".repeat(5000);
+     Object.prototype.toJSON = String.prototype.toJSON = () => "y".repeat(5000);
+     for (const name of ["level", "text", "entries", "debug", "warn", "written"])
+       Object.defineProperty(Object.prototype, name, { get: () => "y", set() { throw 1; } });
+     try { console.log = 1; } catch {}
+     try { console.log.call(); } catch {}
+     Array.prototype[Symbol.iterator] = () => { throw 1; };
+     Object.freeze = globalThis.Object = globalThis.Error = globalThis.String = null;
+     for (let i = 0; i < 25; i += 1) console.log(i);`,
+    FILLED,
+    { debug: 5 },
+  ],
+];
+const said = ({ entries, leftOut }: ScriptConsole) => ({
+  entries: entries.map(({ level, text }) => `${level}: ${text}`),
+  leftOut,
+});
+async function assertWrites([name, script, entries, leftOut]: ConsoleScript, run: typeof onPhone) {
+  let written: ScriptConsole | undefined;
+  await run(script, {}, undefined, 60_000, (output) => (written = output)).catch(() => undefined);
+  assert.deepEqual(said(written!), { entries, leftOut: { debug: 0, warn: 0, ...leftOut } }, name);
+}
+for (const script of CONSOLE_SCRIPTS) await assertWrites(script, executeCustomToolScript);
+// The interpreter's own deadline leaves what the script wrote before it, and the worker is ended after that.
+const outOfTime = await runScriptInSandbox(inSandbox('console.log("a"); while (true) {}', 100));
+assert.deepEqual(outOfTime, {
+  ok: false,
+  error: "Script exceeded 100ms timeout",
+  console: { entries: [{ level: "debug", text: "a" }], leftOut: { debug: 0, warn: 0 } },
+});
+let late: ScriptConsole | undefined;
+const lateAnswer = runScriptWorker(
+  "",
+  {},
+  undefined,
+  100,
+  (output) => (late = output),
+  ({ deadline }, { answered }) => {
+    setTimeout(() => answered(outOfTime), deadline - Date.now() + 50);
+    return { terminate() {} };
+  },
+);
+await assert.rejects(lateAnswer, /^Error: Script exceeded 100ms timeout$/u);
+assert.deepEqual(late, outOfTime.console);
+// Whatever a worker says, the host holds it to the limits.
+let bounded: ScriptConsole | undefined;
+const flood = [null, { level: "fatal", text: 1 }, ...Array(1_000).fill({ level: "warn", text: "🎲".repeat(9_000) })];
+await runScriptWorker(
+  "",
+  {},
+  undefined,
+  100,
+  (output) => (bounded = output),
+  (_, { answered }) => {
+    setImmediate(answered, { ok: true, value: 1, console: { entries: flood, leftOut: { debug: -1, warn: "many" } } });
+    return { terminate() {} };
+  },
+);
+assert.deepEqual(said(bounded!), {
+  entries: ["debug: ", "debug: ", ...Array(18).fill(`warn: ${"🎲".repeat(255)}…`)],
+  leftOut: { debug: 0, warn: 0 },
+});
+
+// The server's log gets one line for each level, and a failure keeps the entries. The model gets neither.
+const consoleLogged: string[] = [];
+const recorded: CustomToolCall[] = [];
+const { debug: logDebug, warn: logWarn } = logger;
+for (const level of ["debug", "warn"] as const)
+  logger[level] = ((...line: unknown[]) =>
+    void consoleLogged.push(`${level} ${format(...line)}`)) as typeof logger.debug;
+const writes = 'console.log("whisper", args);\nconsole.info("two\\nlines");\nconsole.error("whisper too");\n';
+try {
+  const results = [];
+  for (const end of ["return { ok: true };", 'return { error: "refused" };', 'throw new Error("x");'])
+    results.push(
+      ...(await executeToolCalls([call], {
+        customTools: [tool(writes + end)],
+        recordCustomToolCall: (one) => recorded.push(one),
+      })),
+    );
+  assert.deepEqual(
+    results.map(({ result }) => JSON.parse(result)),
+    [{ ok: true }, { error: "refused" }, { error: "Script error: Error: x (line 4)" }],
+  );
+  assert.doesNotMatch(JSON.stringify(results), /whisper/u);
+} finally {
+  Object.assign(logger, { debug: logDebug, warn: logWarn });
+}
+const consoleLines = [
+  'debug [custom-tools] Console of isolated_script: whisper {"value":7} | two lines',
+  "warn [custom-tools] Console of isolated_script: whisper too",
+];
+assert.deepEqual(
+  consoleLogged.filter((line) => /whisper/u.test(line)),
+  [...consoleLines, ...consoleLines, ...consoleLines],
+);
+assert.deepEqual(
+  recorded.map(({ failure }) => failure?.console),
+  [undefined, ...Array(2).fill('whisper {"value":7}\ntwo\nlines\nwhisper too')],
+);
+
 delete process.env.CUSTOM_TOOL_SCRIPT_ENABLED;
 const [switchedOff] = await executeToolCalls([call], { customTools: [tool("return 1;")] });
 assert.deepEqual(JSON.parse(switchedOff?.result ?? ""), {
@@ -246,6 +400,7 @@ try {
     );
     assertSays(error, says, `${name} on a phone`);
   }
+  for (const script of CONSOLE_SCRIPTS) await assertWrites(script, onPhone);
   assert.deepEqual(await runOnPhone("return { context, args };", 60_000), {
     context: { allowed: "yes" },
     args: SCRIPT_ARGS,
@@ -272,7 +427,7 @@ try {
   const stuck = startThread();
   const byItself = new Promise<unknown>((resolve) => (stuck.onmessage = ({ data }) => resolve(data)));
   const stuckScript = 'return Array(2 ** 32 - 1).join("").length;';
-  stuck.postMessage({ scriptBody: stuckScript, argsJson: "{}", contextJson: "null", timeoutMs: 200 });
+  stuck.postMessage(inSandbox(stuckScript, 200));
   assert.match(JSON.stringify(await byItself), /^\{"ok":false,"error":"The script's time is over/u);
   stuck.terminate();
 

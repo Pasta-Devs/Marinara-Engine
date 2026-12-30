@@ -1011,6 +1011,7 @@ export function createConnectionsStorage(db: DB) {
         imageService: input.imageService ?? null,
         imageEndpointId: input.imageEndpointId ?? null,
         imagePromptInstructions: input.imagePromptInstructions ?? null,
+        imageReferenceConnectionId: input.imageReferenceConnectionId ?? null,
         imageGenerationQuality: input.imageGenerationQuality ?? "auto",
         videoGenerationSource: input.videoGenerationSource ?? null,
         videoService: input.videoService ?? null,
@@ -1337,6 +1338,9 @@ export function createConnectionsStorage(db: DB) {
       if (data.imagePromptInstructions !== undefined) {
         updateFields.imagePromptInstructions = data.imagePromptInstructions;
       }
+      if (data.imageReferenceConnectionId !== undefined) {
+        updateFields.imageReferenceConnectionId = data.imageReferenceConnectionId;
+      }
       if (data.imageGenerationQuality !== undefined) {
         updateFields.imageGenerationQuality = data.imageGenerationQuality;
       }
@@ -1528,6 +1532,7 @@ export function createConnectionsStorage(db: DB) {
         imageService: source.imageService,
         imageEndpointId: source.imageEndpointId,
         imagePromptInstructions: source.imagePromptInstructions,
+        imageReferenceConnectionId: source.imageReferenceConnectionId,
         imageGenerationQuality: source.imageGenerationQuality,
         videoGenerationSource: source.videoGenerationSource,
         videoService: source.videoService,

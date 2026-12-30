@@ -1188,8 +1188,12 @@ export function createRulesetFight(input: RulesetFightSeed): RulesetFightSeedRes
         return { ...opponent, tier };
       }
       if (tier === foes[index]!.tier || tier === undefined) return opponent;
+      // Raised by the budget's floor (1.879), or brought down to fit it.
+      const raised = scale.findIndex((one) => one.id === tier) > scale.findIndex((one) => one.id === foes[index]!.tier);
       adjustments.push(
-        `${opponent.name} was brought down from ${label(foes[index]!.tier)} to ${label(tier)}: the fight was worth more than this party's ${stepLabel} budget.`,
+        raised
+          ? `${opponent.name} was raised from ${label(foes[index]!.tier)} to ${label(tier)}: the fight was worth too little for this party's ${stepLabel} budget.`
+          : `${opponent.name} was brought down from ${label(foes[index]!.tier)} to ${label(tier)}: the fight was worth more than this party's ${stepLabel} budget.`,
       );
       const proposed =
         opponent.proposed && typeof opponent.proposed === "object" ? { ...opponent.proposed, tier } : opponent.proposed;

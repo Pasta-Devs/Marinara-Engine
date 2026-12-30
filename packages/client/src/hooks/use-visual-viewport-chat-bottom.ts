@@ -117,6 +117,11 @@ export function useKeepLatestChatMessageVisible(
       if (!keyboardOpen) pendingAnchor = null;
     };
 
+    // A turned phone lays the chat out anew with the keyboard still up, so find the bottom or the edited message again.
+    const handleTurn = () => {
+      keyboardOpen = false;
+    };
+
     const handleViewportChange = (event: Event) => {
       const detail = (event as CustomEvent<ChatVisualViewportChangeDetail>).detail;
       if (!detail?.keyboardOpen) {
@@ -262,7 +267,9 @@ export function useKeepLatestChatMessageVisible(
     document.addEventListener("focusin", handleComposerFocus, true);
     document.addEventListener("focusout", handleComposerBlur, true);
     window.addEventListener(CHAT_VISUAL_VIEWPORT_CHANGE_EVENT, handleViewportChange);
+    window.addEventListener("orientationchange", handleTurn);
     return () => {
+      window.removeEventListener("orientationchange", handleTurn);
       if (restoreFrame) cancelAnimationFrame(restoreFrame);
       if (settleFrame) cancelAnimationFrame(settleFrame);
       window.clearInterval(watchTimer);

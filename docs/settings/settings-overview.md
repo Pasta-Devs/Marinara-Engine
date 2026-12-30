@@ -226,7 +226,7 @@ See [Keyboard Shortcuts and Touch Gestures](../home/shortcuts-and-gestures.md) a
 | **Server** | **Restart server** | |
 | **Timeouts & retries** | How long to wait for slow backends, and **Retry failed provider calls** | [Server Configuration Reference](../CONFIGURATION.md) |
 | **Custom request parameters** | Reusable controls for provider-specific request fields | [Generation Parameters](../prompts/generation-parameters.md) |
-| **Lorebooks** | **Stable lorebook picks** and **Lorebook activation stats** | [Feature Switches](features.md) |
+| **Lorebooks** | **Stable lorebook picks** and **Lorebook and tool stats** | [Feature Switches](features.md) |
 | **Security** | The admin secret, **Allow custom agent imports**, **Allow third-party extension imports** and **Load images from other websites in messages** | [Remote Access](../REMOTE_ACCESS.md#the-admin-secret-and-privileged-actions) |
 | **Access** | The remote login, **Open on a phone or tablet** (the address and a QR code), **Add a device** and what this server lets in | [Remote Access](../REMOTE_ACCESS.md) |
 | **Multiplayer** | Playing one chat together across devices (work in progress) | [Server Configuration Reference](../CONFIGURATION.md) |

@@ -12,7 +12,10 @@ import type { DB } from "../../db/connection.js";
 import { GenerationTimeoutError } from "../../lib/app-error.js";
 import { logDebugOverride, logger } from "../../lib/logger.js";
 import { checkPicture, pictureDataUrl, resolvePictureDecisionBackend } from "../decision/picture-decisions.js";
-import type { resolveImageConnectionFallback } from "../generation/media-connection-fallback.js";
+import {
+  resolveReferenceImageConnection,
+  type resolveImageConnectionFallback,
+} from "../generation/media-connection-fallback.js";
 import { generateImage } from "../image/image-generation.js";
 import {
   resolveConnectionImageDefaults,
@@ -65,6 +68,27 @@ import {
 export type ConnectionsStorage = ReturnType<typeof createConnectionsStorage>;
 /** A connection as the sprite routes read it, with its key. */
 export type StoredConnection = NonNullable<Awaited<ReturnType<ConnectionsStorage["getWithKey"]>>>;
+
+/**
+ * The connection that draws a sprite request: the one `chosen` names for reference pictures when any goes along. The
+ * whole request stays on one, so its sprites match.
+ */
+export async function resolveSpriteImageConnection(
+  connections: ConnectionsStorage,
+  body: SpriteGenerateSheetBody,
+  chosen: StoredConnection,
+): Promise<StoredConnection> {
+  const pictures = [
+    ...(body.referenceImages?.length ? body.referenceImages : [body.referenceImage]),
+    ...(body.spriteType === "full-body" && body.fullBodyExpressionMode === true
+      ? [body.neutralFullBodyReference, ...(body.expressionReferences ?? []).map((entry) => entry.image)]
+      : []),
+  ];
+  for (const picture of pictures) {
+    if (await resolveReferenceImageBase64(picture)) return resolveReferenceImageConnection(connections, chosen);
+  }
+  return chosen;
+}
 
 export async function getSpriteCapabilities() {
   try {

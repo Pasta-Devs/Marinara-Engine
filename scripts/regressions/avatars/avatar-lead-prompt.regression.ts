@@ -369,6 +369,28 @@ try {
     false,
     false,
   ]);
+  // One that names another connection for them says which one draws (#12129), unless that one can't.
+  const readBack = async (id: string) => {
+    const rows = (await app.inject({ method: "GET", url: "/api/connections" })).json() as Array<
+      Record<string, unknown>
+    >;
+    const row = rows.find((entry) => entry.id === id);
+    return [row?.takesReferencePictures, row?.takesReferencePicturesItself, row?.referencePicturesDrawnBy];
+  };
+  for (const [target, expected] of [
+    [` ${gptImage.id} `, [true, false, gptImage.id]],
+    [clipsFromText.id, [false, false, null]],
+    ["gone", [false, false, null]],
+    [null, [false, false, null]],
+  ] as const) {
+    const saved = await app.inject({
+      method: "PATCH",
+      url: `/api/connections/${connection.id}`,
+      payload: { imageReferenceConnectionId: target },
+    });
+    assert.equal(saved.statusCode, 200, saved.body);
+    assert.deepEqual(await readBack(connection.id), expected, `names ${target}`);
+  }
   const fromSheet = (connectionId: string, purpose: string, extra: Record<string, unknown> = {}) =>
     app.inject({
       method: "POST",

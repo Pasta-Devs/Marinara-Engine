@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { prepareApp, seedUIState } from "./ui-state-fixture.js";
 import { clickTopbarPanel } from "./topbar-navigation.js";
 import { openEditorSection } from "./editor-sections.js";
 import { chooseMoreAction } from "./library-toolbar.js";
@@ -115,5 +115,51 @@ test("lorebook tools lint, preview scans, and bulk-enable selected books", async
     await page.close();
     await request.delete(`/api/lorebooks/${book.id}`).catch(() => undefined);
     await request.delete(`/api/lorebooks/${visibleBook.id}`).catch(() => undefined);
+  }
+});
+
+test("lorebook entry rows line up whatever their tokens, depth and marks", async ({ page, request }) => {
+  const book = await (
+    await request.post("/api/lorebooks", { data: { name: "Lined up entries" }, failOnStatusCode: true })
+  ).json();
+  try {
+    const words = (tokens: number) => "word".repeat(tokens);
+    const rows = [
+      { name: "No tokens", content: "" },
+      { name: "Many tokens", content: words(12_345) },
+      { name: "With depth", content: words(80), position: 2, depth: 4 },
+      { name: "Locked", content: words(900), locked: true },
+    ];
+    for (const row of rows) {
+      await request.post(`/api/lorebooks/${book.id}/entries`, { data: row, failOnStatusCode: true });
+    }
+    await prepareApp(page);
+    await page.goto("/");
+    await clickTopbarPanel(page, "lorebooks");
+    await page.getByText(book.name, { exact: true }).click();
+    await openEditorSection(page, "Entries");
+    const entries = page.locator("[data-lorebook-entry-row-id]");
+    await expect(entries).toHaveCount(rows.length);
+    await expect(entries.getByLabel("Locked entry", { exact: true })).toBeVisible();
+
+    /** Where the matching part of each row starts and ends, one text per different place. */
+    const places = (selector: string) =>
+      entries.locator(selector).evaluateAll((parts) => [
+        ...new Set(
+          parts.map((part) => {
+            const { left, right } = part.getBoundingClientRect();
+            return `${Math.round(left)} to ${Math.round(right)}`;
+          }),
+        ),
+      ]);
+    expect(await places('[data-mari-field$=".name"]')).toHaveLength(1);
+
+    await expect(entries.getByText("12,345", { exact: true })).toBeVisible();
+    expect(await places('label:has([aria-label="Order"])')).toHaveLength(1);
+    expect(await places('label:has([aria-label="Trigger probability"])')).toHaveLength(1);
+    expect(await places('[title$="(estimated)"]')).toHaveLength(1);
+  } finally {
+    await page.close();
+    await request.delete(`/api/lorebooks/${book.id}`).catch(() => undefined);
   }
 });

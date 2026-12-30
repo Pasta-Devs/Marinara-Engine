@@ -177,6 +177,7 @@ export const createConnectionSchema = z.object({
   imageService: z.string().nullable().default(null),
   imageEndpointId: z.string().nullable().default(null),
   imagePromptInstructions: z.string().trim().max(MAX_IMAGE_PROMPT_INSTRUCTIONS_LENGTH).nullable().default(null),
+  imageReferenceConnectionId: z.string().trim().nullable().default(null),
   imageGenerationQuality: imageGenerationQualitySchema.default("auto"),
   videoGenerationSource: z.string().nullable().default(null),
   videoService: z.string().nullable().default(null),

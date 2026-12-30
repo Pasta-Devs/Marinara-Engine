@@ -164,6 +164,8 @@ type GenerationConnectionOption = {
   imageService?: string | null;
   imageTransparency?: "supported" | "unsupported" | null;
   defaultParameters?: unknown;
+  takesReferencePictures?: boolean;
+  referencePicturesDrawnBy?: string | null;
 };
 
 interface SliceAdjustments {
@@ -886,8 +888,14 @@ export function SpriteGenerationModal({
         : (imageConnections.find((connection) => connection.id === effectiveConnectionId) ?? null),
     [animatedExpressionMode, effectiveConnectionId, imageConnections],
   );
-  const selectedImageModel = selectedImageConnection?.model?.trim().toLowerCase() ?? "";
-  const generationStyle = useGenerationStyle(open, selectedImageConnection?.defaultParameters);
+  // The server hands a request with reference pictures to the connection the chosen one names for them.
+  const referenceImageConnection =
+    references.length > 0 && selectedImageConnection?.referencePicturesDrawnBy
+      ? imageConnections.find((connection) => connection.id === selectedImageConnection.referencePicturesDrawnBy)
+      : undefined;
+  const drawingImageConnection = referenceImageConnection ?? selectedImageConnection;
+  const drawingImageModel = drawingImageConnection?.model?.trim().toLowerCase() ?? "";
+  const generationStyle = useGenerationStyle(open, drawingImageConnection?.defaultParameters);
   // The same limit Create with AI uses: what the chosen connection takes (all of them while it is unknown).
   const referenceLimit = useImageReferencePictureLimit(open && !animatedExpressionMode ? effectiveConnectionId : null);
   // Video models take up to 4 (and use the first); pictures past the limit stay in the row, marked "Not sent".
@@ -1076,25 +1084,25 @@ export function SpriteGenerationModal({
     }
   };
 
-  // Whether the chosen Model draws see-through pictures (its Transparent backgrounds setting, or a known model).
-  const selectedConnectionDrawsTransparency = selectedImageConnection
+  // Whether the Model that draws makes see-through pictures (its Transparent backgrounds setting, or a known model).
+  const drawsTransparency = drawingImageConnection
     ? imageConnectionMakesTransparentPicture({
-        source: selectedImageConnection.imageGenerationSource || selectedImageConnection.model || "",
-        baseUrl: selectedImageConnection.baseUrl || "https://image.pollinations.ai",
+        source: drawingImageConnection.imageGenerationSource || drawingImageConnection.model || "",
+        baseUrl: drawingImageConnection.baseUrl || "https://image.pollinations.ai",
         serviceHint:
-          selectedImageConnection.imageService ||
-          selectedImageConnection.imageGenerationSource ||
-          selectedImageConnection.model ||
+          drawingImageConnection.imageService ||
+          drawingImageConnection.imageGenerationSource ||
+          drawingImageConnection.model ||
           "",
-        model: selectedImageConnection.model || "",
-        imageTransparency: selectedImageConnection.imageTransparency,
+        model: drawingImageConnection.model || "",
+        imageTransparency: drawingImageConnection.imageTransparency,
       })
     : false;
   // Older GPT Image models and NovelAI (a tag model can't be held to a grid) draw every face as its own image, so
   // each request asks for one face: it stays within the request timeout and past the server's eight-face limit.
   const oneFacePerRequest =
-    (isOpenAIGptImageModel(selectedImageModel) && !supportsOpenAIImageCustomSize(selectedImageModel)) ||
-    (!!selectedImageConnection && rowUsesMediaSource(selectedImageConnection, "novelai"));
+    (isOpenAIGptImageModel(drawingImageModel) && !supportsOpenAIImageCustomSize(drawingImageModel)) ||
+    (!!drawingImageConnection && rowUsesMediaSource(drawingImageConnection, "novelai"));
   const faceBatches = useMemo(
     () => (faceBatchMode ? chunkItems(cappedSelectedExpressions, oneFacePerRequest ? 1 : generationCapacity) : []),
     [cappedSelectedExpressions, faceBatchMode, generationCapacity, oneFacePerRequest],
@@ -2004,8 +2012,8 @@ export function SpriteGenerationModal({
           title,
           details: [
             item.width && item.height ? `${item.width}x${item.height}` : "",
-            selectedImageConnection?.name,
-            selectedImageConnection?.model,
+            drawingImageConnection?.name,
+            drawingImageConnection?.model,
           ]
             .filter(Boolean)
             .join(" | "),
@@ -2048,7 +2056,7 @@ export function SpriteGenerationModal({
     generationGrid,
     localizeUi,
     openPromptReview,
-    selectedImageConnection,
+    drawingImageConnection,
     sheetRequestBody,
     spriteGenerationUnavailable,
   ]);
@@ -2834,10 +2842,10 @@ export function SpriteGenerationModal({
                         "ui.ui.spritegenerationmodal.usesNativeTransparencyWhenAvailableOtherwiseMarinaraChoosesA",
                       )}
                 </span>
-                {!animatedExpressionMode && selectedImageConnection && nativeTransparentPng && (
+                {!animatedExpressionMode && drawingImageConnection && nativeTransparentPng && (
                   <span className="mt-1 block text-[0.625rem] max-sm:text-[13px] leading-relaxed text-[var(--muted-foreground)]">
                     {localizeUi(
-                      selectedConnectionDrawsTransparency
+                      drawsTransparency
                         ? "ui.spriteGeneration.transparency.native"
                         : "ui.spriteGeneration.transparency.flatColor",
                     )}

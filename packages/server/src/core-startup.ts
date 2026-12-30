@@ -65,6 +65,7 @@ import { acceptAnyBodyOnWebRoutes } from "./services/capability-packages/capabil
 import { migrateLegacyCapabilities } from "./services/capability-packages/legacy-capability-migration.js";
 import { logger } from "./lib/logger.js";
 import { flushLorebookActivationStats } from "./services/lorebook/activation-stats.js";
+import { flushCustomToolStats } from "./services/tools/custom-tool-stats.js";
 import { startup } from "./lib/startup-timeline.js";
 import { openCodeSessionHook } from "./utils/opencode-session.js";
 import { isApiRequest } from "./utils/api-request.js";
@@ -114,6 +115,7 @@ export async function openCore(app: FastifyInstance, core: CoreStart): Promise<v
         { name: "personalExtensions", run: () => personalServerExtensionRuntime.stop() },
         ...localModels.shutdownSteps(),
         { name: "lorebookActivationStats", run: () => flushLorebookActivationStats() },
+        { name: "customToolStats", run: () => flushCustomToolStats() },
       ]);
       for (const { name, reason, elapsedMs } of failed) {
         app.log.error(

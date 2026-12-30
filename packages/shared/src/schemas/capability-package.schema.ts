@@ -1837,7 +1837,13 @@ const capabilityPackageManifestBaseSchema = z
 //        an Experience's `setup.defaults.combatStyle` may name it, and the game surface may read it as `combatStyle`:
 //        `combatActive` then stays false, and `requestCombat()` starts the fight with no encounter. An older Engine
 //        refuses that list and those defaults, so a package with either declares 1.878. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 878 } as const);
+// 1.879: three keys a 5e ruleset needs for grapples and fight sizing. A contest may need an item slot free
+//        (`combat.contests[].freeSlot`), and is not offered without one; a condition a contest applies may end once its
+//        holder is pushed or walks farther than a distance from the winner (`onWin.applies[].endsAway`); and an
+//        encounter budget may name the share of it a fight should be worth at least (`combat.threat.budget.floor`),
+//        to which invented opponents are raised a tier at a time. An older Engine refuses each, so a ruleset that
+//        uses one declares 1.879. No permission.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 879 } as const);
 
 const capabilityApiVersionSchema = z
   .object({

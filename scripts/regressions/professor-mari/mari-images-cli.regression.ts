@@ -27,18 +27,19 @@ const PNG = Buffer.from(
   "base64",
 );
 
-// A local AUTOMATIC1111 stand-in that records what Marinara sent it.
-const sent: Array<{ prompt?: string; negative_prompt?: string }> = [];
+// A local AUTOMATIC1111 stand-in that records what Marinara sent it. It answers as xAI too.
+const sent: Array<{ prompt?: string; negative_prompt?: string; image?: { url: string } }> = [];
 // Set by a test that answers in its own time; otherwise every request is answered at once.
 let onImageRequest: ((answer: () => void, response: ServerResponse) => void) | null = null;
 const imageServer = createServer((request, response) => {
   let body = "";
   request.on("data", (chunk) => (body += chunk));
   request.on("end", () => {
-    if (body) sent.push(JSON.parse(body) as { prompt?: string; negative_prompt?: string });
+    if (body) sent.push(JSON.parse(body) as (typeof sent)[number]);
     const answer = () => {
       response.setHeader("content-type", "application/json");
-      response.end(JSON.stringify({ images: [PNG.toString("base64")] }));
+      const picture = PNG.toString("base64");
+      response.end(JSON.stringify({ images: [picture], data: [{ b64_json: picture }] }));
     };
     if (onImageRequest) onImageRequest(answer, response);
     else answer();
@@ -154,6 +155,44 @@ try {
     "the manifest is not an image",
   );
   assert.ok(readFileSync(join(root, "gallery", "mari-images", generated.asset.filename)).length > 0);
+
+  // A connection that can't edit hands its edits to the one it names for reference pictures (#12129), and Mari is told.
+  const textOnly = (await connections.create(
+    createConnectionSchema.parse({
+      name: "Text only",
+      provider: "image_generation",
+      baseUrl: `${imageBaseUrl}/v1`,
+      model: "dall-e-3",
+      imageService: "openai",
+    }),
+  ))!;
+  const editAsked = ["--connection", textOnly.id, "--prompt", "a castle in snow", "--source", generated.asset.id];
+  await refused("edit", ...editAsked);
+  await connections.update(textOnly.id, { imageReferenceConnectionId: connection.id });
+  const shown = (await images("connections", "--connection", textOnly.id)) as {
+    capabilities: { canEdit: boolean };
+    editsDrawnBy?: { id: string };
+  };
+  assert.deepEqual([shown.capabilities.canEdit, shown.editsDrawnBy?.id], [true, connection.id]);
+  const edited = (await images("edit", ...editAsked)) as Generated;
+  assert.equal(edited.asset.connectionId, connection.id, "the edit is recorded with the connection that drew it");
+  await connections.remove(textOnly.id);
+
+  // xAI takes the picture to change as a reference, so its connection edits too.
+  const xai = (await connections.create(
+    createConnectionSchema.parse({
+      name: "xAI",
+      provider: "image_generation",
+      baseUrl: `${imageBaseUrl}/v1`,
+      model: "grok-imagine-image",
+      imageService: "xai",
+      imageGenerationSource: "xai",
+      apiKey: "fixture",
+    }),
+  ))!;
+  await images("edit", "--connection", xai.id, "--prompt", "a castle in snow", "--source", generated.asset.id);
+  assert.equal(sent.at(-1)!.image?.url, `data:image/png;base64,${PNG.toString("base64")}`, "xAI gets the picture");
+  await connections.remove(xai.id);
 
   // 2. No flag: the prompt and negative reach the image model exactly as written, connection prefixes included.
   const scenery = "a castle above a lake at dusk, no characters";

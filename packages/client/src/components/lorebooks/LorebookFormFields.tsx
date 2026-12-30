@@ -36,16 +36,40 @@ export function FieldGroup({
   );
 }
 
-export function KeysEditor({ keys, onChange }: { keys: string[]; onChange: (keys: string[]) => void }) {
+/** Chips with a field to add more, for lorebook keywords and for other lists of texts, such as a tool's allowed values. */
+export function KeysEditor({
+  keys,
+  onChange,
+  label,
+  placeholder,
+  show = (key) => key,
+  append = appendLorebookActivationKeys,
+}: {
+  keys: string[];
+  onChange: (keys: string[]) => void;
+  /** The input's accessible name. */
+  label?: string;
+  placeholder?: string;
+  /** What a chip reads, when a key is not its own text. */
+  show?: (key: string) => string;
+  /** Adds the typed text to the keys, or refuses it with a message; the text then stays in the input. */
+  append?: (keys: string[], input: string) => string[] | { refused: string };
+}) {
   const { t: localizeUi } = useUiTranslation();
   const [input, setInput] = useState("");
+  const [refused, setRefused] = useState("");
   const [expanded, setExpanded] = useState(false);
   const keywordListId = useId();
+  const refusedId = useId();
   const hiddenCount = keys.length - 10;
   const visibleKeys = expanded ? keys : keys.slice(0, 10);
 
   const addKey = () => {
-    const nextKeys = appendLorebookActivationKeys(keys, input);
+    const nextKeys = append(keys, input);
+    if (!Array.isArray(nextKeys)) {
+      setRefused(nextKeys.refused);
+      return;
+    }
     if (nextKeys.length !== keys.length) {
       setExpanded(true);
       onChange(nextKeys);
@@ -57,11 +81,14 @@ export function KeysEditor({ keys, onChange }: { keys: string[]; onChange: (keys
     <div>
       <div id={keywordListId} className="flex flex-wrap gap-1.5">
         {visibleKeys.map((key, i) => (
-          <span key={i} className="mari-editor-chip mari-editor-chip--accent px-2 py-1 text-[0.6875rem]">
-            {key}
+          <span
+            key={i}
+            className="mari-editor-chip mari-editor-chip--accent px-2 py-1 text-[0.6875rem] [overflow-wrap:anywhere]"
+          >
+            {show(key)}
             <button
               type="button"
-              aria-label={localizeUi("ui.agents.regexscripteditor.removeValue1", { value1: key })}
+              aria-label={localizeUi("ui.lorebooks.keyseditor.remove", { key: show(key) })}
               onClick={() => onChange(keys.filter((_, j) => j !== i))}
               className="ml-0.5 rounded-sm text-[var(--marinara-editor-muted)] hover:text-[var(--destructive)]"
             >
@@ -89,11 +116,17 @@ export function KeysEditor({ keys, onChange }: { keys: string[]; onChange: (keys
       <div className="mt-1.5 flex gap-1.5">
         <input
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(e) => {
+            setInput(e.target.value);
+            setRefused("");
+          }}
           onBlur={addKey}
           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addKey())}
+          aria-label={label}
+          aria-invalid={refused ? true : undefined}
+          aria-describedby={refused ? refusedId : undefined}
           className="mari-editor-field flex-1 px-2 py-1.5 text-xs"
-          placeholder={localizeUi("ui.lorebooks.keyseditor.typeKeywordsSeparatedByCommasThenPressEnter")}
+          placeholder={placeholder ?? localizeUi("ui.lorebooks.keyseditor.typeKeywordsSeparatedByCommasThenPressEnter")}
         />
         <button
           type="button"
@@ -103,6 +136,11 @@ export function KeysEditor({ keys, onChange }: { keys: string[]; onChange: (keys
           {localizeUi("ui.lorebooks.keyseditor.add")}
         </button>
       </div>
+      {refused && (
+        <p id={refusedId} role="alert" className="mt-1 text-[0.6875rem] text-[var(--destructive)]">
+          {refused}
+        </p>
+      )}
     </div>
   );
 }

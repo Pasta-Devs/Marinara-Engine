@@ -2,7 +2,7 @@
 
 Some server behaviours are optional. Every switch starts off except **Recover deleted chat messages**, which starts on so a deleted message can be brought back with **Undo**. They sit in different places in **Settings**:
 
-- **Stable lorebook picks**, **Lorebook activation stats** and **Vectors on for new lorebooks**: **Settings → Advanced → Lorebooks**.
+- **Stable lorebook picks**, **Lorebook and tool stats** and **Vectors on for new lorebooks**: **Settings → Advanced → Lorebooks**.
 - **Retry failed provider calls** and **Weighted shuffle**: **Settings → Advanced → Timeouts & retries**.
 - **Recover deleted chat messages**: **Settings → Data → Recently deleted**.
 
@@ -20,7 +20,7 @@ This is the one list of switches. Other guides link here.
 | --------------------------------- | ------- | -------------------------------------------- | --------------------------------- | -------------- |
 | **Stable lorebook picks**         | Off     | **Settings → Advanced → Lorebooks**          | `LOREBOOK_STABLE_GROUP_WINNERS`   | No             |
 | **Retry failed provider calls**   | Off     | **Settings → Advanced → Timeouts & retries** | `PROVIDER_RETRY_TRANSIENT_ERRORS` | No             |
-| **Lorebook activation stats**     | Off     | **Settings → Advanced → Lorebooks**          | none                              | No             |
+| **Lorebook and tool stats**       | Off     | **Settings → Advanced → Lorebooks**          | none                              | No             |
 | **Recover deleted chat messages** | On      | **Settings → Data → Recently deleted**       | none                              | No             |
 | **Vectors on for new lorebooks**  | Off     | **Settings → Advanced → Lorebooks**          | `LOREBOOK_NEW_BOOK_VECTORS`       | No             |
 | **Weighted shuffle**              | Off     | **Settings → Advanced → Timeouts & retries** | none                              | No             |
@@ -62,13 +62,15 @@ On: a refused or unreachable connection, or a gateway 502 or 503, is retried up 
 
 Off: only rate limits are retried.
 
-### Lorebook activation stats
+### Lorebook and tool stats
 
 Setting key: `usageAndActivationStats`. No environment variable.
 
 On: after a reply is successfully saved, Marinara records which lorebook entries were activated, so you can sort and filter entries by use in the lorebook editor. Text added with **Continue** does not add activation records.
 
-Off: nothing is recorded, and the lorebook editor hides its activation stats.
+Marinara also counts how often each custom tool is called and how often a call fails. The tool editor shows the counts and the last five errors. See [See how a tool does in your chats](../extending/custom-tools.md#see-how-a-tool-does-in-your-chats).
+
+Off: nothing is recorded, and the lorebook editor and the tool editor hide their stats.
 
 <a id="keep-deleted-conversation-messages"></a>
 
@@ -118,7 +120,7 @@ Environment variables are read on every check, so a `.env` change applies withou
 
 All switches are saved together in the `features` app setting, a JSON object of booleans. Only values that differ from the default are stored. A missing key, an empty object or an unreadable value all mean the default: every switch off except **Recover deleted chat messages**. The server keeps a copy in memory, and any write to the `features` row refreshes it at once. The API is `GET` and `PUT /api/app-settings/features`. `PUT` replaces the whole object and rejects unknown keys and values that are not booleans.
 
-The registry is `packages/shared/src/schemas/feature-settings.schema.ts`: the switch names and their defaults. Add a switch there (in `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS` and `featureSettingsSchema`), give it a label and help text under `settings.features.<key>` in the English locale, and list it in `SERVER_SWITCHES` in `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx` so it appears in Settings. On the server, check it with `isFeatureEnabled("<key>")` from `packages/server/src/services/features/feature-settings.ts`. In the client, use `useFeatureEnabled("<key>")` from `packages/client/src/hooks/use-feature-settings.ts`.
+The registry is `packages/shared/src/schemas/feature-settings.schema.ts`: the switch names and their defaults. Add a switch there (in `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS` and `featureSettingsSchema`), give it a label and help text under `settings.features.<key>` in the English locale (or under another name listed in `TEXT_KEYS` in `FeatureSwitchesSettings.tsx`), and list it in `SERVER_SWITCHES` in `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx` so it appears in Settings. On the server, check it with `isFeatureEnabled("<key>")` from `packages/server/src/services/features/feature-settings.ts`. In the client, use `useFeatureEnabled("<key>")` from `packages/client/src/hooks/use-feature-settings.ts`.
 
 ## Related guides
 

@@ -611,7 +611,7 @@ const DEEP: Partial<Record<GuideQuestGroupId, Row[]>> = {
       "DL7",
       "Activation stats",
       "settings/features.md",
-      "Lorebook activation stats",
+      "Lorebook and tool stats",
       "",
       "A switch that records which entries actually fired, so the lorebook editor can sort and filter by use. It finds dead entries that never trigger.",
       "Turn it on, chat a bit, then sort a lorebook by use.",

@@ -33,6 +33,11 @@ const SERVER_SWITCHES: ReadonlyArray<FeatureSwitchName> = [
   "weightedShuffle",
 ];
 
+/** Where a switch's texts are, when they are not under its own name. */
+const TEXT_KEYS: Partial<Record<FeatureSwitchName, string>> = {
+  usageAndActivationStats: "lorebookAndToolStats",
+};
+
 /**
  * Optional server behaviours, each shown in the Settings section it belongs to (Timeouts & retries, Lorebooks,
  * Backup & restore). A switch pinned by a server environment variable is shown locked.
@@ -73,6 +78,7 @@ export function FeatureSwitchesSettings({
         // A switch pinned by an environment variable shows the value in effect, not the saved one.
         const enabled = envEffective[name] ?? resolveFeatureEnabled(settings, name);
         const envVar = envOverrides[name];
+        const textKey = TEXT_KEYS[name] ?? name;
         const locked = envVar ? t("settings.features.envLocked", { name: envVar }) : null;
         return (
           <div
@@ -81,11 +87,11 @@ export function FeatureSwitchesSettings({
             className="flex scroll-mt-3 flex-col"
           >
             <ToggleSetting
-              label={t(`settings.features.${name}.label`)}
+              label={t(`settings.features.${textKey}.label`)}
               checked={enabled}
               disabled={disabled || !!locked}
               onChange={(value) => update({ [name]: value })}
-              help={t(`settings.features.${name}.help`)}
+              help={t(`settings.features.${textKey}.help`)}
             />
             {locked ? (
               <p className="px-1.5 pb-1 text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">{locked}</p>

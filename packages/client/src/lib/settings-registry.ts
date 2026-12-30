@@ -2308,12 +2308,20 @@ const ALL_SETTINGS_CONTROLS: readonly SettingsSearchableControlMeta[] = [
   {
     id: "lorebook-activation-stats",
     sectionId: "features",
-    labelKey: "settings.features.usageAndActivationStats.label",
-    label: "Lorebook activation stats",
+    labelKey: "settings.features.lorebookAndToolStats.label",
+    label: "Lorebook and tool stats",
     description:
-      "Records lorebook activations after generations so you can sort and filter entries by use. When off, nothing is recorded and the editor hides its activation stats.",
-    descriptionKey: "settings.features.usageAndActivationStats.help",
-    aliases: ["activations", "usage", "stats", "statistics"],
+      "Tracks which lorebook entries activate, and how often custom tools are called and fail. The lorebook editor and the tool editor show the numbers. Turn off to stop tracking and hide stats.",
+    descriptionKey: "settings.features.lorebookAndToolStats.help",
+    aliases: [
+      "lorebook activation stats",
+      "activations",
+      "usage",
+      "stats",
+      "statistics",
+      "custom tools",
+      "failed calls",
+    ],
     kind: "Toggle",
   },
   {

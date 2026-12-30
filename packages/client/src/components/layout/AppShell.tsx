@@ -68,6 +68,7 @@ import { isIntroductionOpen } from "../../lib/ai-introduction-state";
 import { cn } from "../../lib/utils";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { openGlobalSearch } from "../../lib/chat-insights";
+import { isInPhoneApp } from "../../lib/phone-app";
 import { requestChatSummaryOpen } from "../../lib/chat-floating-ui-events";
 import {
   resolveTrackerPanelContentScale,
@@ -559,6 +560,8 @@ export function AppShell({
     // step by step, which moved the chat behind in 5-8 jumps.
     let keyboardDismissed = false;
     let dismissTimer = 0;
+    // Set once an iPhone or iPad is turned with its keyboard up, until no text field has the focus any more.
+    let turnedWhileTyping = false;
     const supportsVirtualKeyboard = navigator.maxTouchPoints > 0 || matchesMediaQuery("(any-pointer: coarse)");
     const isIosWebKit = isIosWebKitBrowser(navigator.userAgent, navigator.platform, navigator.maxTouchPoints);
     // An iPhone Home Screen app: no browser toolbars, so the layout viewport is the whole screen the app may use.
@@ -566,6 +569,8 @@ export function AppShell({
       isIosWebKit &&
       (matchesMediaQuery("(display-mode: standalone)") ||
         (navigator as Navigator & { standalone?: boolean }).standalone === true);
+    // That app and the iPhone app have the window to themselves. Safari's outerHeight has its toolbars in it.
+    const ownsIosWindow = isIosHomeScreenApp || (isIosWebKit && isInPhoneApp());
     root.toggleAttribute("data-mari-ios-webkit", isIosWebKit);
     // Safari zooms the whole page into any field whose text is under 16 px and leaves it zoomed (Nov 15: the
     // chat setup zoomed in on its Name field). Its text fields stop at 16 px instead (overhaul.css); the page no
@@ -621,6 +626,10 @@ export function AppShell({
         }
         previousLayoutHeight = currentLayoutHeight;
         largestViewportHeight = Math.max(largestViewportHeight, unzoomedHeight);
+        // The keyboard stays up through a turn, and iOS 27 leaves it out of innerHeight and clientHeight too. Only
+        // outerHeight, the whole window, still tells the keyboard from a lower screen.
+        turnedWhileTyping &&= isTypingTarget(deepActiveElement());
+        if (turnedWhileTyping) largestViewportHeight = window.outerHeight;
         const keyboardReported = supportsVirtualKeyboard && largestViewportHeight - unzoomedHeight >= 80;
         // Stays set until the keyboard is fully down, so its last steps do not move the app either.
         if (largestViewportHeight - unzoomedHeight < 2 || isTypingTarget(deepActiveElement())) {
@@ -693,6 +702,7 @@ export function AppShell({
     const refreshAfterOrientationChange = () => {
       orientationTimers.forEach((timer) => window.clearTimeout(timer));
       orientationTimers = [];
+      turnedWhileTyping ||= ownsIosWindow && root.hasAttribute("data-mari-software-keyboard-open");
       const resetViewportBaseline = () => {
         // A shorter landscape viewport is not necessarily a software keyboard.
         // Re-establish the baseline while browser chrome and safe areas settle.

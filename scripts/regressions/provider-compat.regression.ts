@@ -3742,6 +3742,36 @@ try {
       );
       assert.equal(requests[0]?.url, `${modelsUrl}/gemini-4-argon:streamGenerateContent?alt=sse`);
 
+      // Gemini refuses the whole request over an enum that isn't all text, so only a text one is sent (#12105).
+      requests.length = 0;
+      const properties = {
+        unit: { type: "string", enum: ["celsius", "fahrenheit"] },
+        days: { type: "number", enum: [1, 3, 7] },
+        enum: { type: "string" },
+      };
+      await provider.chatComplete([{ role: "user", content: "test" }], {
+        model: "gemini-4-argon",
+        tools: [{ ...diceTool, function: { ...diceTool.function, parameters: { type: "object", properties } } }],
+        onToken: () => {},
+      });
+      assert.deepEqual(
+        (body(0).tools as typeof diceDeclarations)[0]?.functionDeclarations[0]?.parameters.properties,
+        { ...properties, days: { type: "number" } },
+        `${kind} must send only text enums`,
+      );
+      // Nothing checks a structured reply again, so its schema goes out with its list, whatever is in it.
+      requests.length = 0;
+      await provider.chatComplete([{ role: "user", content: "test" }], {
+        model: "gemini-4-argon",
+        responseFormat: { type: "json_schema", schema: { type: "object", properties } },
+        onToken: () => {},
+      });
+      assert.deepEqual(
+        (body(0).generationConfig as { responseSchema: unknown }).responseSchema,
+        { type: "object", properties },
+        `${kind} must keep a reply schema's enums`,
+      );
+
       // A reply cut at Argon's per-request output limit ends with CONTINUATION; report it as cut, not finished.
       finishReason = "CONTINUATION";
       const usage = await collectProviderUsage(provider, {

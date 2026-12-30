@@ -44,7 +44,7 @@ import {
   referencePictureRoom,
 } from "../../image/reference-budget.js";
 import { persistGeneratedImageToEntityGalleries } from "../../image/generated-image-entity-gallery.js";
-import { resolveImageConnectionFallback } from "../media-connection-fallback.js";
+import { resolveImageConnectionFallback, resolveReferenceImageConnection } from "../media-connection-fallback.js";
 import { readLorebookReferenceImages } from "../lorebook-image-prompt.js";
 import type { GenerationFallbackNotifier } from "../fallback-notification.js";
 import { createReplyFallbackNotifier } from "../../../routes/generate/fallback-notification.js";
@@ -54,6 +54,7 @@ import { createPendingGalleryImages, generatedGalleryPictureDataUrl } from "../.
 import {
   imageConnectionTakesEntryPictures,
   illustratorReferencePictures,
+  writtenStyleApplies,
 } from "../../image/writer-reference-pictures.js";
 import {
   generateCheckedPicture,
@@ -67,8 +68,7 @@ import {
   personaEntityId,
   readCharacterPrompts,
   readIllustratorImageAppearanceOverride,
-  resolveNovelAiCharacterPromptLimit,
-  supportsNovelAiCharacterPrompts,
+  writtenCaptionLimit,
 } from "../../image/character-prompts.js";
 import { resolveImagePromptReviewSize } from "../../image/image-prompt-review.js";
 import {
@@ -777,15 +777,15 @@ export async function applyRetryResultEffects(args: {
             : typeof imagePromptAgent?.resolved.settings?.imageConnectionId === "string"
               ? imagePromptAgent.resolved.settings.imageConnectionId.trim()
               : "";
-          let imgConnFull = imageConnectionOverride ? await conns.getWithKey(imageConnectionOverride) : null;
+          let chosenConnection = imageConnectionOverride ? await conns.getWithKey(imageConnectionOverride) : null;
           assertRetryActive();
-          if (imageConnectionOverride && !imgConnFull) {
+          if (imageConnectionOverride && !chosenConnection) {
             logger.warn(
               "[retry-agents] Illustrator image connection %s could not be resolved; falling back to the default Images connection",
               imageConnectionOverride,
             );
           }
-          imgConnFull ??= await conns.getDefaultForImageGeneration();
+          chosenConnection ??= await conns.getDefaultForImageGeneration();
           assertRetryActive();
           // Generated Videos: a re-run follows Illustrator makes and First frame, as a fresh reply does.
           // A still-only re-run draws the first frame for a clip its caller makes, so it never makes one of its own.
@@ -844,7 +844,7 @@ export async function applyRetryResultEffects(args: {
             });
           };
           // Clips only, starting from the avatar or from no picture: no picture is drawn at all.
-          const clipOnlyFrame = clipsOnly ? roleplayVideoFirstFrame(chatMeta, Boolean(imgConnFull)) : "picture";
+          const clipOnlyFrame = clipsOnly ? roleplayVideoFirstFrame(chatMeta, Boolean(chosenConnection)) : "picture";
           if (clipTools && clipOnlyFrame !== "picture" && retryMessageId) {
             try {
               // No picture shows this moment, so the Clip Director writes the whole clip (scene and motion).
@@ -886,94 +886,20 @@ export async function applyRetryResultEffects(args: {
                 data: { error: videoErr instanceof Error ? videoErr.message : String(videoErr) },
               });
             }
-          } else if (imgConnFull) {
+          } else if (chosenConnection) {
             assertRetryActive();
             const { createGalleryStorage } = await import("../../storage/gallery.storage.js");
             assertRetryActive();
             const galleryStore = createGalleryStorage(db);
             const notifyImageFallback = createReplyFallbackNotifier(reply);
 
-            const imgModel = imgConnFull.model || "";
-            const characterPromptLimit = supportsNovelAiCharacterPrompts(imgConnFull)
-              ? resolveNovelAiCharacterPromptLimit(imgModel)
-              : 0;
-            const illustratorCharacterPrompts = readCharacterPrompts(
-              illData,
-              illCharacters.filter((name): name is string => typeof name === "string"),
-              characterPromptLimit,
-            );
-            if (illustratorCharacterPrompts.length > 0) {
-              logger.debug(
-                "[retry-agents] Illustrator sending %d native NovelAI character caption(s): %s",
-                illustratorCharacterPrompts.length,
-                illustratorCharacterPrompts.map((entry) => entry.name).join(", "),
-              );
-            }
-            const imgBaseUrl = imgConnFull.baseUrl || "https://image.pollinations.ai";
-            const imgApiKey = imgConnFull.apiKey || "";
-            const imgSource = (imgConnFull as any).imageGenerationSource || imgModel;
-            const imgServiceHint = imgConnFull.imageService || imgSource;
-            const imageFallback = await resolveImageConnectionFallback(conns, imgConnFull.id);
-            assertRetryActive();
-            const suppressReferencePromptLine = suppressesReferencePromptLine(
-              {
-                model: imgModel,
-                baseUrl: imgBaseUrl,
-                imageService: imgServiceHint,
-                imageGenerationSource: imgSource,
-              },
-              imageFallback,
-            );
-            const imageDefaults = resolveConnectionImageDefaults(imgConnFull);
-            const imageSettings = await loadImageGenerationUserSettings(db);
-            assertRetryActive();
-
             const chatMeta = typeof chat.metadata === "string" ? JSON.parse(chat.metadata) : (chat.metadata ?? {});
-            const setupConfig = parseJsonRecord(chatMeta.gameSetupConfig);
-            const styleProfileId = resolveCustomAgentStyleProfileId({
-              usesChatIllustratorSettings,
-              agentSettings: imagePromptAgent?.resolved.settings,
-              availableProfiles: imageSettings.styleProfiles.profiles,
-              gameStyleProfileId: setupConfig.imageStyleProfileId,
-              chatStyleProfileId: chatMeta.imageStyleProfileId,
-            });
-            const illustrationSize = resolveIllustratorImageSize(
-              chat.mode === "game" ? imageSettings.game : imageSettings.illustration,
-              illData.aspectRatio,
-            );
-            const imgWidth = illustrationSize.width;
-            const imgHeight = illustrationSize.height;
-
-            const gameArtStylePrompt =
-              typeof agentContext.memory._gameImageStylePrompt === "string"
-                ? agentContext.memory._gameImageStylePrompt
-                : "";
-            // The writer follows the Style text and the connection's instructions; a sentence of
-            // them it copied word for word is not image-model text (#7357).
-            const writerGuidance = [
-              typeof agentContext.memory._illustratorImageStyleInstruction === "string"
-                ? agentContext.memory._illustratorImageStyleInstruction
-                : null,
-              resolveImagePromptWriterInstructions(imgConnFull),
-            ];
-            // A style that was only the copied Style text is dropped; the prompt keeps the subject.
-            const promptMode = findImageStyleProfile(
-              imageSettings.styleProfiles,
-              styleProfileId || imageDefaults?.styleProfileId,
-            ).promptMode;
-            const writerStyle = removeCopiedPromptGuidance(style, writerGuidance, { allowEmpty: true, promptMode });
-            const writerSources = buildIllustratorPromptSources({
-              gameArtStylePrompt,
-              generatedStyle: writerStyle,
-              imagePrompt: removeCopiedPromptGuidance(imagePrompt, writerGuidance, { promptMode }),
-              imagePositivePrompt,
-              promptMode,
-            });
-            let fullPrompt = writerSources.prompt;
-            const requestedNegativePrompt = [negativePrompt, savedNegativePrompt].filter(Boolean).join(", ");
-
+            // As on a live turn: the reference pictures come first, since they decide which connection draws (#12129).
+            const referenceConnection = await resolveReferenceImageConnection(conns, chosenConnection);
+            assertRetryActive();
             // Collect optional character visual context. Prefer avatar portraits
             // for references, then fall back to full-body sprites.
+            const subjectOnly = illustratorPromptReviewOverride?.subjectOnly === true;
             const {
               avatarReferencesOn,
               imageModelGetsReferences,
@@ -981,15 +907,9 @@ export async function applyRetryResultEffects(args: {
             } = illustratorReferencePictures({
               chatMeta,
               agentSettings: imagePromptAgent?.resolved.settings,
-              imageConnection: imgConnFull,
+              imageConnection: referenceConnection,
               usesChatSettings: usesChatIllustratorSettings,
             });
-            // A typed prompt has no writer to describe who is in it, so the named cast's look always comes along.
-            const includeCharacterAppearance =
-              subjectOnly ||
-              (usesChatIllustratorSettings && typeof chatMeta.illustratorIncludeCharacterAppearance === "boolean"
-                ? chatMeta.illustratorIncludeCharacterAppearance
-                : imagePromptAgent?.resolved.settings?.includeCharacterAppearance === true);
             const spatialLocationReferenceImage = subjectOnly
               ? null
               : await resolveSpatialLocationReferenceImage({
@@ -1001,7 +921,7 @@ export async function applyRetryResultEffects(args: {
             assertRetryActive();
             let referenceImages: string[] | undefined;
             let referenceRoles: ReturnType<typeof referenceRoleOf>[] | undefined;
-            const referenceRoom = referencePictureRoom(imageDefaults);
+            const referenceRoom = referencePictureRoom(resolveConnectionImageDefaults(referenceConnection));
             const chatScope =
               chat.mode === "roleplay"
                 ? {
@@ -1035,11 +955,130 @@ export async function applyRetryResultEffects(args: {
               includeReferenceImages: includeReferences,
               includePersonaWhenMentionedInPrompt: subjectOnly,
               ...(pickedCast ? { inferCharactersFromPrompt: false } : {}),
-              includeWardrobeExtras: imageConnectionTakesEntryPictures(imgConnFull),
+              includeWardrobeExtras: imageConnectionTakesEntryPictures(referenceConnection),
               // A reference budget picks among all of them (#10227); without one the location keeps a slot.
               maxReferences: spatialLocationReferenceImage && referenceRoom === null ? 5 : 6,
             });
             assertRetryActive();
+            // Location, cast, then activated entries' pictures in what the cap leaves (#9698), where the connection
+            // takes them; a NovelAI reference budget drops the least useful first (#10227). The stored scan does not
+            // record which Outlets were used, so Outlet pictures stay out of a retry. "Reference pictures go to"
+            // shows, and holds back lorebook pictures, only with avatar references on.
+            const references = await assembleReferencePictures({
+              location: spatialLocationReferenceImage,
+              cast: referenceResolution.referencePictures,
+              readLorebook:
+                !subjectOnly &&
+                (!avatarReferencesOn || imageModelGetsReferences) &&
+                imageConnectionTakesEntryPictures(referenceConnection)
+                  ? async (room) =>
+                      lorebookPictures(
+                        await readLorebookReferenceImages(
+                          await retryLorebookImageEntries(agentContext, lorebooksStore),
+                          room,
+                        ),
+                      )
+                  : null,
+              room: referenceRoom,
+            });
+            assertRetryActive();
+            if (references.images.length > 0) {
+              referenceImages = references.images;
+              referenceRoles = references.roles;
+            }
+
+            const imgConnFull = references.images.length > 0 ? referenceConnection : chosenConnection;
+            // The writer ran before that was known and wrote for this one (resolveWriterImageConnection).
+            const writerConnection =
+              avatarReferencesOn && imageModelGetsReferences ? referenceConnection : chosenConnection;
+
+            const imgModel = imgConnFull.model || "";
+            const characterPromptLimit = writtenCaptionLimit(imgConnFull, writerConnection);
+            const illustratorCharacterPrompts = readCharacterPrompts(
+              illData,
+              illCharacters.filter((name): name is string => typeof name === "string"),
+              characterPromptLimit,
+            );
+            if (illustratorCharacterPrompts.length > 0) {
+              logger.debug(
+                "[retry-agents] Illustrator sending %d native NovelAI character caption(s): %s",
+                illustratorCharacterPrompts.length,
+                illustratorCharacterPrompts.map((entry) => entry.name).join(", "),
+              );
+            }
+            const imgBaseUrl = imgConnFull.baseUrl || "https://image.pollinations.ai";
+            const imgApiKey = imgConnFull.apiKey || "";
+            const imgSource = (imgConnFull as any).imageGenerationSource || imgModel;
+            const imgServiceHint = imgConnFull.imageService || imgSource;
+            const imageFallback = await resolveImageConnectionFallback(conns, imgConnFull.id);
+            assertRetryActive();
+            const suppressReferencePromptLine = suppressesReferencePromptLine(
+              {
+                model: imgModel,
+                baseUrl: imgBaseUrl,
+                imageService: imgServiceHint,
+                imageGenerationSource: imgSource,
+              },
+              imageFallback,
+            );
+            const imageDefaults = resolveConnectionImageDefaults(imgConnFull);
+            const imageSettings = await loadImageGenerationUserSettings(db);
+            assertRetryActive();
+
+            const setupConfig = parseJsonRecord(chatMeta.gameSetupConfig);
+            const styleProfileId = resolveCustomAgentStyleProfileId({
+              usesChatIllustratorSettings,
+              agentSettings: imagePromptAgent?.resolved.settings,
+              availableProfiles: imageSettings.styleProfiles.profiles,
+              gameStyleProfileId: setupConfig.imageStyleProfileId,
+              chatStyleProfileId: chatMeta.imageStyleProfileId,
+            });
+            const illustrationSize = resolveIllustratorImageSize(
+              chat.mode === "game" ? imageSettings.game : imageSettings.illustration,
+              illData.aspectRatio,
+            );
+            const imgWidth = illustrationSize.width;
+            const imgHeight = illustrationSize.height;
+
+            const gameArtStylePrompt =
+              typeof agentContext.memory._gameImageStylePrompt === "string"
+                ? agentContext.memory._gameImageStylePrompt
+                : "";
+            // The writer follows the Style text and the connection's instructions; a sentence of
+            // them it copied word for word is not image-model text (#7357).
+            const writerGuidance = [
+              typeof agentContext.memory._illustratorImageStyleInstruction === "string"
+                ? agentContext.memory._illustratorImageStyleInstruction
+                : null,
+              resolveImagePromptWriterInstructions(writerConnection),
+            ];
+            // A style that was only the copied Style text is dropped; the prompt keeps the subject.
+            const promptMode = findImageStyleProfile(
+              imageSettings.styleProfiles,
+              styleProfileId || imageDefaults?.styleProfileId,
+            ).promptMode;
+            // The writer's style was written for its connection's Style Profile; a drawing connection with another one
+            // uses its own instead.
+            const writerStyleApplies = writtenStyleApplies(styleProfileId, writerConnection, imgConnFull);
+            const writerStyle = writerStyleApplies
+              ? removeCopiedPromptGuidance(style, writerGuidance, { allowEmpty: true, promptMode })
+              : "";
+            const writerSources = buildIllustratorPromptSources({
+              gameArtStylePrompt,
+              generatedStyle: writerStyle,
+              imagePrompt: removeCopiedPromptGuidance(imagePrompt, writerGuidance, { promptMode }),
+              imagePositivePrompt,
+              promptMode,
+            });
+            let fullPrompt = writerSources.prompt;
+            const requestedNegativePrompt = [negativePrompt, savedNegativePrompt].filter(Boolean).join(", ");
+
+            // A typed prompt has no writer to describe who is in it, so the named cast's look always comes along.
+            const includeCharacterAppearance =
+              subjectOnly ||
+              (usesChatIllustratorSettings && typeof chatMeta.illustratorIncludeCharacterAppearance === "boolean"
+                ? chatMeta.illustratorIncludeCharacterAppearance
+                : imagePromptAgent?.resolved.settings?.includeCharacterAppearance === true);
             if (includeCharacterAppearance) {
               const appearanceBlock = buildIllustratorAppearanceAppendix({
                 sources: [
@@ -1087,28 +1126,6 @@ export async function applyRetryResultEffects(args: {
                 logger.debug("[retry-agents] Illustrator Added appearance for characters without native captions");
               }
             }
-            // Location, cast, then activated entries' pictures in what the cap leaves (#9698), where the connection
-            // takes them; a NovelAI reference budget drops the least useful first (#10227). The stored scan does not
-            // record which Outlets were used, so Outlet pictures stay out of a retry. "Reference pictures go to"
-            // shows, and holds back lorebook pictures, only with avatar references on.
-            const references = await assembleReferencePictures({
-              location: spatialLocationReferenceImage,
-              cast: referenceResolution.referencePictures,
-              readLorebook:
-                !subjectOnly &&
-                (!avatarReferencesOn || imageModelGetsReferences) &&
-                imageConnectionTakesEntryPictures(imgConnFull)
-                  ? async (room) =>
-                      lorebookPictures(
-                        await readLorebookReferenceImages(
-                          await retryLorebookImageEntries(agentContext, lorebooksStore),
-                          room,
-                        ),
-                      )
-                  : null,
-              room: referenceRoom,
-            });
-            assertRetryActive();
             if (references.cast.length > 0) {
               if (references.castLine && !suppressReferencePromptLine) fullPrompt += `\n\n${references.castLine}`;
               logger.debug(
@@ -1129,10 +1146,6 @@ export async function applyRetryResultEffects(args: {
                 references.lorebook.map((picture) => picture.name).join("; "),
               );
             }
-            if (references.images.length > 0) {
-              referenceImages = references.images;
-              referenceRoles = references.roles;
-            }
 
             const compiledPrompt = compileImagePrompt({
               kind: "illustration",
@@ -1143,8 +1156,9 @@ export async function applyRetryResultEffects(args: {
               imageDefaults,
               generatedStyle: writerSources.generatedStyle,
               omitProfileStyleText:
-                illData._styleProfileInstructionApplied === true ||
-                typeof agentContext.memory._illustratorImageStyleInstruction === "string",
+                writerStyleApplies &&
+                (illData._styleProfileInstructionApplied === true ||
+                  typeof agentContext.memory._illustratorImageStyleInstruction === "string"),
               omitProfileSubjectTags: illustratorPromptTemplateOwnsComposition(
                 imagePromptAgent?.resolved.promptTemplate ?? "",
                 promptMode,
@@ -1172,8 +1186,9 @@ export async function applyRetryResultEffects(args: {
                   imageDefaults: imageFallback.imageDefaults,
                   generatedStyle: writerSources.generatedStyle,
                   omitProfileStyleText:
-                    illData._styleProfileInstructionApplied === true ||
-                    typeof agentContext.memory._illustratorImageStyleInstruction === "string",
+                    writerStyleApplies &&
+                    (illData._styleProfileInstructionApplied === true ||
+                      typeof agentContext.memory._illustratorImageStyleInstruction === "string"),
                   omitProfileSubjectTags: illustratorPromptTemplateOwnsComposition(
                     imagePromptAgent?.resolved.promptTemplate ?? "",
                     findImageStyleProfile(

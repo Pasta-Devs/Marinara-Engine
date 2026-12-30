@@ -61,6 +61,7 @@ import {
 } from "../image/character-prompts.js";
 import { getAgentFallbackPrompt, resolveEffectiveAgentSettings } from "../generation/agent-resolution.js";
 import type { GenerationFallbackNotifier } from "../generation/fallback-notification.js";
+import { resolveReferenceImageConnection } from "../generation/media-connection-fallback.js";
 import type { AvatarPromptOverride } from "../avatars/generation/pngtuber-variants.js";
 import { refuse } from "./card-refusal.js";
 import {
@@ -442,7 +443,17 @@ async function buildAvatarGenerationBasePrompt(
   };
 }
 
-/** The connection, the request with the appearance its prompt uses, and the fallback connection. */
+/** The request's reference pictures that can be sent: data URLs or plain base64. */
+function sentReferenceImages(body: AvatarGenerationBody): string[] {
+  return (
+    (body.referenceImages ?? [])
+      .map((image) => image.trim())
+      // A negative test walks the string; `^[A-Za-z0-9+/=\s]+$` recurses once per character in V8's regexp interpreter.
+      .filter((image) => image.startsWith("data:image/") || (image.length > 0 && !/[^A-Za-z0-9+/=\s]/.test(image)))
+  );
+}
+
+/** The connection that draws, the request with the appearance its prompt uses, and the fallback connection. */
 async function resolveAvatarGenerationRequest(db: DB, request: AvatarGenerationBody, drawing: boolean) {
   const body = { ...request };
   if (body.purpose !== undefined && !AVATAR_GENERATION_PURPOSES.includes(body.purpose)) {
@@ -462,10 +473,15 @@ async function resolveAvatarGenerationRequest(db: DB, request: AvatarGenerationB
   }
 
   const connections = createConnectionsStorage(db);
-  const conn = await connections.getWithKey(body.connectionId);
-  if (!conn || conn.provider !== "image_generation") {
+  const chosen = await connections.getWithKey(body.connectionId);
+  if (!chosen || chosen.provider !== "image_generation") {
     return { error: "Image generation connection not found or could not be decrypted" as const };
   }
+  // A preview may come with only the pictures' roles.
+  const takesPictures =
+    sentReferenceImages(body).length > 0 ||
+    (!drawing && Array.isArray(body.referenceRoles) && body.referenceRoles.length > 0);
+  const conn = takesPictures ? await resolveReferenceImageConnection(connections, chosen) : chosen;
   if (sheetReferenceUnsupported(body, conn)) {
     return { error: SHEET_REFERENCE_UNSUPPORTED_MESSAGE };
   }
@@ -629,12 +645,11 @@ export async function generateAvatarImage(
   const promptOverride = promptOverrideById.get(
     avatarGenerationPromptId(body.name ?? (isCover ? "lorebook" : "character"), body.purpose),
   );
-  const referenceImages = (body.referenceImages ?? [])
-    .map((image) => image.trim())
-    // A negative test walks the string; `^[A-Za-z0-9+/=\s]+$` recurses once per character in V8's regexp interpreter.
-    .filter((image) => image.startsWith("data:image/") || (image.length > 0 && !/[^A-Za-z0-9+/=\s]/.test(image)))
-    // Pictures past what the connection takes are not sent; the window shows them as "Not sent".
-    .slice(0, imageConnectionReferencePictureLimit(avatarImageService(conn)));
+  // Pictures past what the connection takes are not sent; the window shows them as "Not sent".
+  const referenceImages = sentReferenceImages(body).slice(
+    0,
+    imageConnectionReferencePictureLimit(avatarImageService(conn)),
+  );
   const referenceRoles = sentAvatarReferenceRoles(body, referenceImages.length, referenceImages.length);
   requireReadableSheet(request.appearance, referenceImages);
 

@@ -61,6 +61,7 @@ const connection = (
   imageService: null,
   imageEndpointId: null,
   imagePromptInstructions: null,
+  imageReferenceConnectionId: null,
   videoGenerationSource: null,
   videoService: null,
   videoPromptInstructions: null,
