@@ -113,6 +113,8 @@ type RetryAgentsOptions = {
   illustratorRetryTargets?: IllustratorRetryTarget[];
   /** Draw the picture only, never a clip: the caller animates it. A run paused for prompt review returns false. */
   illustratorStillOnly?: boolean;
+  /** Told when the run paused with its picture's prompt open for review. */
+  onPromptReview?: () => void;
   /** Told the Gallery id of each picture the Illustrator draws in this run. */
   onIllustration?: (galleryImageId: string) => void;
   illustratorMessageRange?: [string, string];
@@ -4386,6 +4388,7 @@ export function useGenerate() {
       const thinkingClears = useAgentStore.getState().thinkingClears;
       let hasError = false;
       let imagePromptReviewRequested = false;
+      let imagePromptReviewLost = false;
       let customLorebookBackfillEmpty = false;
       let finished = false;
       const reportStoppedBackfill = () => {
@@ -4785,8 +4788,10 @@ export function useGenerate() {
             }
             case "image_prompt_review": {
               imagePromptReviewRequested = true;
-              window.dispatchEvent(
+              // The open chat takes the review. One for a chat that was left goes nowhere, so its picture never comes.
+              const taken = !window.dispatchEvent(
                 new CustomEvent("marinara:image-prompt-review", {
+                  cancelable: true,
                   detail: {
                     ...(event.data as Record<string, unknown>),
                     illustratorMessageRange: options?.illustratorMessageRange,
@@ -4794,6 +4799,8 @@ export function useGenerate() {
                   },
                 }),
               );
+              if (taken) options?.onPromptReview?.();
+              else imagePromptReviewLost = true;
               break;
             }
             case "agent_error": {
@@ -4902,6 +4909,7 @@ export function useGenerate() {
       // A still-only picture waiting for prompt review isn't drawn yet; the review's Continue animates it.
       return (
         !hasError &&
+        !imagePromptReviewLost &&
         !(options?.illustratorStillOnly && imagePromptReviewRequested) &&
         !(options?.trackerBackfill && !finished)
       );

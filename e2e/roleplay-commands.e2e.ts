@@ -5,10 +5,12 @@ import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { createRequire } from "node:module";
 import { waitForPickerWindow } from "./character-picker.js";
+import { activeGame, createChat } from "./chat-fixture.js";
 import { chooseConnection } from "./connection-picker.js";
 import { showMessageActions } from "./message-actions.js";
 import { trackPageFetches, waitForPageFetchesToSettle } from "./page-fetch-fixture.js";
 import { chooseOption } from "./select-field.js";
+import { settled } from "./settle.js";
 import { ONE_THEME, prepareApp, type UIStateSeed } from "./ui-state-fixture.js";
 import { DEFAULT_MESSAGE_ACTION_PINS } from "../packages/client/src/lib/message-action-pins.js";
 import { TONE_ACCENT } from "../packages/client/src/components/dice/dice-tone.js";
@@ -211,6 +213,151 @@ for (const mode of ["roleplay", "conversation"] as const) {
     }
   });
 
+  test(`A refused command gives its text and file back to correct in ${mode} (#12141)`, async ({
+    page,
+    request,
+  }, info) => {
+    // Nothing here asks the model: the refused lines never reach it, and /as posts what it is given.
+    const fixture = await createFixture(request, "http://127.0.0.1:9/v1", ["Alice", "Bob"], mode);
+    const { chat, characters, cleanup } = fixture;
+    const other = await createChat(request, {
+      name: "Elsewhere",
+      mode,
+      messages: [{ role: "user", content: "Another place." }],
+    });
+    fixture.resources.push(`/api/chats/${other.id}`);
+    let releaseMessages = () => {};
+    let messagesHeld: Promise<void>;
+    const holdMessages = () => void (messagesHeld = new Promise<void>((resolve) => (releaseMessages = resolve)));
+    try {
+      await openChat(page, chat.id, {
+        chatHelpSeenModes: ["roleplay", "conversation"],
+        enterToSendRP: true,
+        enterToSendConvo: true,
+      });
+      const input = page.locator(".chat-input-container");
+      const composer = page.locator("textarea[data-chat-composer]");
+      const why = (text: RegExp) => input.getByRole("heading", { name: text });
+
+      // Manual Roleplay groups need a character to guide; Conversation refuses only a name it can't find.
+      const guided = `/guided ${mode === "roleplay" ? "" : "respond as Alise "}She hesitates before the door.`;
+      await composer.fill(guided);
+      await composer.press("Enter");
+      await expect(why(/^Usage: \/guided/u)).toBeVisible();
+      await expect(composer).toHaveValue(guided);
+      // It is the chat's draft again: a reload keeps it.
+      await page.reload();
+      await expect(composer).toHaveValue(guided);
+
+      await input.locator('input[type="file"]').setInputFiles({
+        name: "map-note.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("North gate."),
+      });
+      const file = input.getByText("map-note.txt", { exact: true });
+      await expect(file).toBeVisible();
+      await composer.fill("/as Alise Look at this map.");
+      await composer.press("Enter");
+      await expect(why(/"Alise" not found/u)).toBeVisible();
+      await expect(composer).toHaveValue("/as Alise Look at this map.");
+      await expect(file).toHaveCount(1);
+      await settled(why(/"Alise" not found/u));
+      await page.screenshot({ path: info.outputPath(`${mode}-refused.png`) });
+
+      await composer.fill("/as Alice Look at this map.");
+      await expect(why(/"Alise" not found/u)).toHaveCount(0);
+      await composer.press("Enter");
+      await expect
+        .poll(async () =>
+          ((await (await request.get(`/api/chats/${chat.id}/messages`)).json()) as any[])
+            .filter((message) => message.role === "assistant")
+            .map((message) => [
+              message.characterId,
+              message.content,
+              extra(message.extra).attachments?.map((attachment: { name: string }) => attachment.name),
+            ]),
+        )
+        .toEqual([[characters[0].id, "Look at this map.", ["map-note.txt"]]]);
+      await expect(composer).toHaveValue("");
+      await expect(file).toHaveCount(0);
+
+      // An answer leaves the box empty, and a refusal that takes a moment leaves alone what was typed since.
+      // The Send button: Enter would pick /macros from the list.
+      await composer.fill("/macros");
+      await input.getByRole("button", { name: "Send", exact: true }).click();
+      await expect(why(/^Supported macros/u)).toBeVisible();
+      await expect(composer).toHaveValue("");
+      const isLookup = (url: URL) => url.pathname === `/api/chats/${chat.id}/messages` && !url.search;
+      await page.route(isLookup, async (route) => {
+        await messagesHeld;
+        await route.continue();
+      });
+      holdMessages();
+      let lookup = page.waitForRequest((req) => isLookup(new URL(req.url())));
+      await composer.fill("/unhide 99");
+      await composer.press("Enter");
+      await lookup;
+      await expect(composer).toHaveValue("");
+      await composer.fill("A newer thought");
+      releaseMessages();
+      await expect(why(/^Message 99 does not exist/u)).toBeVisible();
+      await expect(composer).toHaveValue("A newer thought");
+
+      // Refused after the chat was left and opened again: text, file and reason come to the box that is open now.
+      const showChat = async (id: string, text: string) => {
+        await page.evaluate(async (chatId) => {
+          const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+          useChatStore.getState().setActiveChatId(chatId);
+        }, id);
+        await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
+      };
+      await input.locator('input[type="file"]').setInputFiles({
+        name: "map-note.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("North gate."),
+      });
+      await expect(file).toBeVisible();
+      holdMessages();
+      lookup = page.waitForRequest((req) => isLookup(new URL(req.url())));
+      await composer.fill("/unhide 98");
+      await composer.press("Enter");
+      await lookup;
+      await showChat(other.id, "Another place.");
+      await showChat(chat.id, "Begin the scene.");
+      await expect(composer).toHaveValue("");
+      await expect(file).toHaveCount(0);
+      releaseMessages();
+      await expect(why(/^Message 98 does not exist/u)).toBeVisible();
+      await expect(composer).toHaveValue("/unhide 98");
+      await expect(file).toHaveCount(1);
+
+      // With newer text saved in that box, the text stays and the file and the reason still come.
+      holdMessages();
+      lookup = page.waitForRequest((req) => isLookup(new URL(req.url())));
+      await composer.fill("/unhide 97");
+      await composer.press("Enter");
+      await lookup;
+      await showChat(other.id, "Another place.");
+      await showChat(chat.id, "Begin the scene.");
+      await composer.fill("The newest thought");
+      await expect
+        .poll(() =>
+          page.evaluate(async (chatId) => {
+            const { useChatStore } = await import("/src/stores/chat.store.ts" as string);
+            return useChatStore.getState().inputDrafts.get(chatId);
+          }, chat.id),
+        )
+        .toBe("The newest thought");
+      releaseMessages();
+      await expect(why(/^Message 97 does not exist/u)).toBeVisible();
+      await expect(composer).toHaveValue("The newest thought");
+      await expect(file).toHaveCount(1);
+    } finally {
+      releaseMessages();
+      await cleanup();
+    }
+  });
+
   test(`With Send on Enter off, Enter adds a line and Ctrl/Cmd+Enter sends in ${mode}`, async ({ page, request }) => {
     const response = await request.post("/api/chats", { data: { name: "Send keys", mode } });
     expect(response.ok(), await response.text()).toBeTruthy();
@@ -241,6 +388,165 @@ for (const mode of ["roleplay", "conversation"] as const) {
     }
   });
 }
+
+test("Game gives a refused /illustrate and its file back (#12141)", async ({ page, request }) => {
+  // No image connection is set up, so Game refuses to illustrate.
+  const chat = await createChat(request, {
+    name: "Refused illustration",
+    mode: "game",
+    metadata: activeGame("refused-illustration"),
+    messages: [{ role: "assistant", content: "Rain crosses the market square." }],
+  });
+  try {
+    await openChat(page, chat.id, { chatHelpSeenModes: ["game"], gameInstantTextReveal: true });
+    const composer = page.locator("textarea[data-chat-composer]");
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Attach files", exact: true }).click();
+    await (
+      await chooser
+    ).setFiles({
+      name: "map-note.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("North gate."),
+    });
+    await expect(page.getByText("map-note.txt", { exact: true })).toBeVisible();
+    await composer.fill("/illustrate");
+    await page.getByRole("button", { name: "Send game turn", exact: true }).click();
+    const refusal = page.getByText("Enable Game Illustrator and choose an image connection first.");
+    await expect(refusal).toBeVisible();
+    await expect(composer).toHaveValue("/illustrate");
+    await expect(page.getByText("map-note.txt", { exact: true })).toHaveCount(1);
+
+    // The same where the browser refuses to store the draft. The first notice closes by itself.
+    await expect(refusal).toHaveCount(0, { timeout: 20_000 });
+    await page.evaluate(() => {
+      for (const method of ["getItem", "setItem"] as const) {
+        const original = Storage.prototype[method] as (...args: string[]) => string | null;
+        Storage.prototype[method] = function (this: Storage, ...args: string[]) {
+          if (args[0]!.startsWith("game-input-draft:")) throw new DOMException("Blocked", "SecurityError");
+          return original.apply(this, args);
+        } as never;
+      }
+    });
+    await composer.fill("/ill");
+    await page.getByRole("button", { name: "Send game turn", exact: true }).click();
+    await expect(refusal).toBeVisible();
+    await expect(composer).toHaveValue("/ill");
+    await expect(page.getByText("map-note.txt", { exact: true })).toHaveCount(1);
+  } finally {
+    await request.delete(`/api/chats/${chat.id}`);
+  }
+});
+
+test("Game gives a failed /illustrate back to the box open after looking back (#12141)", async ({ page, request }) => {
+  const chat = await createChat(request, {
+    name: "Failed illustration",
+    mode: "game",
+    metadata: {
+      ...activeGame("failed-illustration"),
+      gameImageAutoGenerationEnabled: false,
+      enableSpriteGeneration: true,
+      gameImageConnectionId: "e2e-image-connection",
+    },
+    messages: [
+      { role: "assistant", content: "Rain crosses the market square." },
+      { role: "assistant", content: "A bell rings twice." },
+    ],
+  });
+  let failIllustration = () => {};
+  try {
+    let illustrationHeld: Promise<void>;
+    await page.route(/\/api\/game\/generate-assets(\?.*)?$/u, async (route) => {
+      await illustrationHeld;
+      await route.fulfill({ status: 500, json: { error: "Internal Server Error" } });
+    });
+    await openChat(page, chat.id, {
+      chatHelpSeenModes: ["game"],
+      gameInstantTextReveal: true,
+      gameMiddleMouseNav: true,
+      reviewImagePromptsBeforeSend: false,
+    });
+    const composer = page.locator("textarea[data-chat-composer]");
+    const file = page.getByText("map-note.txt", { exact: true });
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Attach files", exact: true }).click();
+    await (
+      await chooser
+    ).setFiles({
+      name: "map-note.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("North gate."),
+    });
+    await expect(file).toBeVisible();
+
+    // Cancelling the prompt review makes no picture either.
+    const reviewPrompts = (on: boolean) =>
+      page.evaluate(async (reviewImagePromptsBeforeSend) => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        useUIStore.setState({ reviewImagePromptsBeforeSend });
+      }, on);
+    await page.route("**/api/game/generate-assets/preview", (route) =>
+      route.fulfill({
+        json: { items: [{ id: "scene", kind: "illustration", title: "Scene", prompt: "A rainy market square" }] },
+      }),
+    );
+    await reviewPrompts(true);
+    await composer.fill("/illustrate");
+    await page.getByRole("button", { name: "Send game turn", exact: true }).click();
+    const review = page.getByRole("dialog").filter({ hasText: "A rainy market square" });
+    await settled(review);
+    await expect(file).toHaveCount(0);
+    await review.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(composer).toHaveValue("/illustrate");
+    await expect(file).toHaveCount(1);
+    await reviewPrompts(false);
+
+    const illustrateAndLookBack = async () => {
+      illustrationHeld = new Promise<void>((resolve) => (failIllustration = resolve));
+      const started = page.waitForRequest(/\/api\/game\/generate-assets/u);
+      await composer.fill("/illustrate");
+      await page.getByRole("button", { name: "Send game turn", exact: true }).click();
+      await started;
+      await expect(composer).toHaveValue("");
+      await expect(file).toHaveCount(0);
+      // Looking back takes the message box away, and coming back builds a new one.
+      await page.evaluate(() => document.body.dispatchEvent(new WheelEvent("wheel", { deltaY: -120, bubbles: true })));
+      await expect(composer).toHaveCount(0);
+    };
+    const comeBack = () => page.getByRole("button", { name: "Return to present", exact: true }).click();
+    const failed = () => page.waitForResponse(/\/api\/game\/generate-assets/u);
+
+    // Back before it fails, then it fails while still looking back.
+    await illustrateAndLookBack();
+    await comeBack();
+    await expect(composer).toHaveValue("");
+    failIllustration();
+    await expect(composer).toHaveValue("/illustrate");
+    await expect(file).toHaveCount(1);
+    await illustrateAndLookBack();
+    let answered = failed();
+    failIllustration();
+    await answered;
+    await comeBack();
+    await expect(composer).toHaveValue("/illustrate");
+    await expect(file).toHaveCount(1);
+
+    // Newer text keeps the box, here and in the stored draft; the file still comes back.
+    await illustrateAndLookBack();
+    await comeBack();
+    await composer.fill("I follow the bell.");
+    answered = failed();
+    failIllustration();
+    await answered;
+    await expect(file).toHaveCount(1);
+    await expect(composer).toHaveValue("I follow the bell.");
+    await page.reload();
+    await expect(composer).toHaveValue("I follow the bell.");
+  } finally {
+    failIllustration();
+    await request.delete(`/api/chats/${chat.id}?force=true`);
+  }
+});
 
 test("Roleplay interruptions trim the latest message and restore its original safely", async ({
   page,

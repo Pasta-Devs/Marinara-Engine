@@ -6644,18 +6644,22 @@ function GameSurfaceComponent({
     localizeUi,
   ]);
 
+  /**
+   * Resolves false when no picture was made, after a toast said why or its prompt review was cancelled, so a typed
+   * /illustrate comes back.
+   */
   const handleManualSceneIllustration = useCallback(async () => {
     if (!activeChatId) return;
     if (!gameImageGenerationEnabled) {
       toast.error(localizeUi("ui.game.gamesurfacecomponent.enableGameIllustratorAndChooseAnImageConnectionFirst"));
-      return;
+      return false;
     }
 
     const msg = latestAssistantMsgRef.current;
     const fullNarration = msg?.content ? parseGmTags(msg.content).cleanContent.trim() : "";
     if (!fullNarration) {
       toast.error(localizeUi("ui.game.gamesurfacecomponent.theGmNeedsToWriteASceneBeforeIllustrator"));
-      return;
+      return false;
     }
     const promptNarration = fullNarration.slice(0, 5000);
 
@@ -6707,16 +6711,18 @@ function GameSurfaceComponent({
     try {
       const result = await runGameAssetGeneration(assetPayload, { allowPromptReview: true });
       setPendingAssetGeneration(null);
-      if (!result) return;
+      if (!result) return false;
       await applyGeneratedAssets(result, { applyBackgroundToScene: false, applyIllustrationToScene: false });
       if (result.generatedIllustration) {
         toast.success(localizeUi("ui.game.gamesurfacecomponent.sceneIllustrated"), { duration: 1800 });
       } else {
         toast.error(localizeUi("ui.game.gamesurfacecomponent.illustratorDidNotReturnAnImageForThisScene"));
+        return false;
       }
     } catch (error) {
       setAssetGenerationFailure(toastError(error, localizeUi("ui.game.gamesurfacecomponent.sceneIllustrationFailed")));
       setAssetGenerationFailed(true);
+      return false;
     } finally {
       setAssetGenerationBlocksScene(false);
     }
@@ -7272,7 +7278,7 @@ function GameSurfaceComponent({
   const showStoryboardViewerAction = !!latestTurnStoryboard || storyboardGenerating;
   const galleryActions = useMemo(
     () => ({
-      onIllustrate: handleManualSceneIllustration,
+      onIllustrate: async () => void (await handleManualSceneIllustration()),
       onIllustrateWithAgent: handleIllustrateWithAgent,
       onGenerateStoryboard: handleGenerateTurnStoryboard,
       onViewStoryboard: showStoryboardViewerAction ? handleViewStoryboardFromGallery : undefined,

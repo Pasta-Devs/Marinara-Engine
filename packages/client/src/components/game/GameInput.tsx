@@ -64,8 +64,8 @@ interface GameInputProps {
   sendToken?: number;
   /** Called when a `sendToken` finds nothing the input can send (it was cleared, or the input is disabled). */
   onSendTokenUnsent?: () => void;
-  /** Trigger the same scene illustration action exposed in the Game Gallery. */
-  onIllustrate?: () => void | Promise<void>;
+  /** Trigger the same scene illustration action exposed in the Game Gallery. Resolves false when it made none. */
+  onIllustrate?: () => Promise<boolean | void>;
   spatialCapabilityEnabled?: boolean;
   /**
    * When set, the input renders in interrupt-commit mode. `risky` paints the bar red,
@@ -121,6 +121,13 @@ function clearGameInputDraft(storageKey: string | null): void {
   removeStoredValue(storageKey);
   removeLegacyGameInputDraft(storageKey);
 }
+
+/**
+ * A failed /illustrate gives its text and files back to the input that is open by then: looking back at the log
+ * rebuilds it. They wait here until an input for that draft opens. `text` is empty when something newer was typed.
+ */
+const returnedDrafts = new Map<string, { text: string; files: Attachment[] }>();
+const openInputs = new Map<string, () => void>();
 
 function formatDiceResultTag(result: DiceRollResult): string {
   // A ruleset's symbol dice tell the GM their net symbols and the verdict, not a sum of face numbers.
@@ -253,6 +260,22 @@ export function GameInput({
     [quoteFormat, storageKey],
   );
 
+  useEffect(() => {
+    if (!storageKey) return;
+    const takeBack = () => {
+      const returned = returnedDrafts.get(storageKey);
+      if (!returned) return;
+      returnedDrafts.delete(storageKey);
+      setAttachments((added) => [...returned.files, ...added]);
+      setText((current) => current || returned.text);
+    };
+    openInputs.set(storageKey, takeBack);
+    takeBack();
+    return () => {
+      if (openInputs.get(storageKey) === takeBack) openInputs.delete(storageKey);
+    };
+  }, [storageKey]);
+
   const clearDraft = useCallback(() => {
     clearGameInputDraft(storageKey);
   }, [storageKey]);
@@ -271,17 +294,23 @@ export function GameInput({
       trimmed.length > 0 || attachments.length > 0 || commitPendingMove || canSubmitSpatialMove || !!queuedDice;
     if (!hasTurnContent || disabled || rollingQueuedDice) return false;
 
+    const revision = draftRevision.current;
     if (isIllustrateSlashCommand(trimmed) && onIllustrate) {
       setText("");
       clearDraft();
       setAttachments([]);
       if (inputRef.current) inputRef.current.style.height = "auto";
       inputRef.current?.focus();
-      await onIllustrate();
+      if ((await onIllustrate()) === false && storageKey) {
+        // Refused or failed: the files come back, and the text too unless something was typed since.
+        const typedSince = revision !== draftRevision.current || !!readGameInputDraft(storageKey);
+        if (!typedSince) writeGameInputDraft(storageKey, text);
+        returnedDrafts.set(storageKey, { text: typedSince ? "" : text, files: attachments });
+        openInputs.get(storageKey)?.();
+      }
       return;
     }
 
-    const revision = draftRevision.current;
     let body = trimmed;
     if (commitPendingMove && pendingMoveLabel) {
       body = body ? `*moves to ${pendingMoveLabel}*\n${body}` : `*moves to ${pendingMoveLabel}*`;
