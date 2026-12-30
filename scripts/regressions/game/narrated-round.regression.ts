@@ -647,6 +647,15 @@ try {
           main: undefined,
           throws: [{ at: new Map(), own: [spend] }],
         });
+        // What comes to nothing for want of points is not counted as used either.
+        const once = structuredClone(ample);
+        Object.assign(
+          once.party[0]!.actions.find(({ label }) => label === "Surge")!,
+          { limited: "surge" },
+        );
+        assert.match(writeToldRound(once, surge).content, /used surge 1/u);
+        once.party[0]!.pools = new Map([["slots", { value: 0, max: 4 }]]);
+        assert.doesNotMatch(writeToldRound(once, surge).content, /used surge/u);
         const four = `${hit} ${hit} ${hit} ${hit}`;
         assert.equal(writeToldRound(ample, `${act("Buff")} ${act("Buff")} ${surge} ${four}`).shown.foes[0]!.left, 8);
         const back = '[sheet: who="Ada" op="restore" pool="Slots" amount="1"]';

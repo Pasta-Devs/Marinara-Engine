@@ -2310,16 +2310,7 @@ function writeRound(
       return "";
     }
     lines.push(line);
-    if (action.attack) attacked.add(who.name);
     usedBy.add(`${key(who.name)}/${key(action.label)}`);
-    if (action.limited && first === 0) {
-      const items = passing.get(who.name) ?? [];
-      const had = items.map(toldMemory).find((one) => one?.what === "used" && one.id === action.limited)?.count ?? 0;
-      passing.set(who.name, [
-        ...items.filter((item) => toldMemory(item)?.id !== action.limited),
-        `used ${action.limited} ${had + 1}`,
-      ]);
-    }
     for (let nth = first; nth < first + swings; nth++) {
       const thrown = thrownAt(nth);
       // (the note of what they hold on to stands once it holds one of those it is at)
@@ -2350,6 +2341,15 @@ function writeRound(
         break;
       }
       if (action.more) paid.add(who.id);
+      if (action.attack) attacked.add(who.name);
+      if (action.limited && nth === 0) {
+        const items = passing.get(who.name) ?? [];
+        const had = items.map(toldMemory).find((one) => one?.what === "used" && one.id === action.limited)?.count ?? 0;
+        passing.set(who.name, [
+          ...items.filter((item) => toldMemory(item)?.id !== action.limited),
+          `used ${action.limited} ${had + 1}`,
+        ]);
+      }
       // (a later throw is made with less left in it already: what is taken comes off what it held at first)
       if (item && takes) drawn.set(from!, { ...item, from: had, by: gone + takes, who: who.name });
       // Whoever holds on to something new lets go of what they held on to before: a Bless went on beside a Hold Person.
