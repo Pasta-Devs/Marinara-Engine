@@ -199,8 +199,8 @@
     },
     {
       "path": "chats/guided-and-impersonate.md",
-      "sha256": "7a9d0c3d61ab7e34cff7fb9815ab070a1c98447a3e01c76ad48ab10154fb0ae2",
-      "bytes": 13354
+      "sha256": "27cb7bc6e9529b43ab5a6235cf732dc12f8fc0c9acff1fb85d4f5efcc88e18e7",
+      "bytes": 13420
     },
     {
       "path": "chats/managing-chats.md",
@@ -229,8 +229,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "137296f9c7cd0b958f2d70272a7034089c4f1bdbc75a7d67927a23fce0db2d05",
-      "bytes": 16848
+      "sha256": "607adddd18c7ea062b3c26bac7030b2ba13e117756a0604ef6336aa0c66e428d",
+      "bytes": 17086
     },
     {
       "path": "chats/windows-and-layouts.md",

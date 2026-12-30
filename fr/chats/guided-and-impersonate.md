@@ -44,7 +44,7 @@ Marinara enregistre l'indication qui a façonné une réponse.
 1. Clique sur l'icône **Stored guidance** (consigne enregistrée), un parchemin, sur le message de l'IA.
 2. Une fenêtre intitulée **Stored guidance** affiche l'indication.
 
-La fenêtre précise d'où vient l'indication : **/guided**, **Régénération guidée** ou **Début du jeu** (la configuration de Game mode). Pour les indications issues de `/guided` et de la régénération guidée, **Copier /guided** copie une commande `/guided` prête à l'emploi, que tu peux coller dans un autre chat.
+La fenêtre précise d'où vient l'indication : **/guided**, **Régénération guidée** ou **Début du jeu** (la configuration de Game mode). Pour les indications issues de `/guided` et de la régénération guidée, **Copier /guided** copie une commande `/guided` prête à l'emploi, que tu peux coller dans un autre chat. Dans un chat de groupe, la commande nomme le personnage qui a répondu.
 
 <a id="remove-stored-guidance"></a>
 

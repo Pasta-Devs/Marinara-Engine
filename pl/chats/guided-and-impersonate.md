@@ -44,7 +44,7 @@ Marinara zapisuje wskazówkę, która pokierowała odpowiedzią.
 1. Kliknij ikonę **Stored guidance** (zapisana wskazówka, zwój) na wiadomości AI.
 2. Okno o tytule **Stored guidance** pokazuje wskazówkę.
 
-Okno podaje, skąd pochodzi wskazówka: **/guided**, **Guided regenerate** (sterowane ponowne generowanie) albo **Game start** (konfiguracja trybu Game mode). Przy wskazówkach z `/guided` i ze sterowanego ponownego generowania przycisk **Copy /guided** kopiuje gotową do użycia komendę `/guided`, którą możesz wkleić na innym czacie.
+Okno podaje, skąd pochodzi wskazówka: **/guided**, **Guided regenerate** (sterowane ponowne generowanie) albo **Game start** (konfiguracja trybu Game mode). Przy wskazówkach z `/guided` i ze sterowanego ponownego generowania przycisk **Copy /guided** kopiuje gotową do użycia komendę `/guided`, którą możesz wkleić na innym czacie. Na czacie grupowym komenda zawiera imię postaci, która odpowiedziała.
 
 <a id="remove-stored-guidance"></a>
 

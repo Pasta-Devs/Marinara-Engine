@@ -44,7 +44,7 @@ Marinara 会把影响过一条回复的方向说明保存下来。
 1. 点击 AI 消息上的 **Stored guidance**(已保存的引导) 图标（一卷卷轴）。
 2. 一个标题为 **Stored guidance** 的窗口会显示这条方向说明。
 
-窗口会标注方向说明的来源：**/guided**、**Guided regenerate**(引导式重新生成) 或 **Game start**(游戏开始，即 Game mode 的初始设置)。对于 `/guided` 和引导式重新生成产生的方向说明，**Copy /guided**(复制为 /guided) 会复制一条可以直接用的 `/guided` 命令，你可以把它粘贴到另一个聊天里。
+窗口会标注方向说明的来源：**/guided**、**Guided regenerate**(引导式重新生成) 或 **Game start**(游戏开始，即 Game mode 的初始设置)。对于 `/guided` 和引导式重新生成产生的方向说明，**Copy /guided**(复制为 /guided) 会复制一条可以直接用的 `/guided` 命令，你可以把它粘贴到另一个聊天里。在群聊里，命令会写明是哪个角色的回复。
 
 <a id="remove-stored-guidance"></a>
 

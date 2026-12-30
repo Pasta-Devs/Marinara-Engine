@@ -44,7 +44,7 @@ Marinara는 답변의 방향을 잡은 지침을 저장해 둡니다.
 1. AI 메시지에서 **Stored guidance**(저장된 지침) 아이콘(두루마리)을 클릭하세요.
 2. **Stored guidance** 창에 그 방향이 표시됩니다.
 
-창에는 방향이 어디에서 왔는지가 표시됩니다. **/guided**, **Guided regenerate**(유도 재생성), Game mode(게임 모드) 설정 단계를 뜻하는 **Game start**(게임 시작) 중 하나입니다. `/guided`와 유도 재생성으로 준 방향에서는 **Copy /guided**(/guided 복사)가 바로 쓸 수 있는 `/guided` 명령어를 복사합니다. 이 명령어는 다른 채팅에 붙여 넣을 수 있습니다.
+창에는 방향이 어디에서 왔는지가 표시됩니다. **/guided**, **Guided regenerate**(유도 재생성), Game mode(게임 모드) 설정 단계를 뜻하는 **Game start**(게임 시작) 중 하나입니다. `/guided`와 유도 재생성으로 준 방향에서는 **Copy /guided**(/guided 복사)가 바로 쓸 수 있는 `/guided` 명령어를 복사합니다. 이 명령어는 다른 채팅에 붙여 넣을 수 있습니다. 그룹 채팅에서는 답장한 캐릭터의 이름도 명령어에 들어갑니다.
 
 <a id="remove-stored-guidance"></a>
 
