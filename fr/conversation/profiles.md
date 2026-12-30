@@ -26,7 +26,7 @@ Les personnages ont aussi **Declare this name on the card in the prompt**. Quand
 Pour le remplir :
 
 - Écris-le toi-même. Le bouton emoji de la barre d'outils insère un emoji. **Revert** (rétablir) restaure le texte d'avant ta modification en cours.
-- Sur un personnage enregistré, clique sur le bouton baguette (**Generate about me from this card**, générer le About me à partir de cette fiche).
+- Sur un personnage enregistré, clique sur le bouton baguette (**Generate about me from this card**, générer le About me à partir de cette fiche). Si le champ contient du texte, la baguette en garde les faits et l'orientation. Pour retrouver ton texte précédent, clique sur **Undo** (annuler) dans le message qui s'affiche quand elle a terminé.
 - Demande à **Professor Mari** sur l'écran Home, par exemple `Write Luna's About Me as a cryptic one-line bio.` Elle lit le profil enregistré, écrit la bio avec la voix de cette personne et l'enregistre. Tu peux garder ou restaurer sa modification dans le flux de relecture habituel.
 
 Sur une fiche avec [Player setup](../characters/interactive-onboarding.md#character-questions), **À propos de moi** et **Comportement en Conversation** peuvent utiliser le `{{name}}` d'une question sur le personnage, pour que chaque chat utilise la réponse du joueur.

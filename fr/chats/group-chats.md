@@ -66,7 +66,7 @@ Avec l'ordre **Smart** (intelligent), le modèle peut mettre plusieurs personnag
 
 Si tu as choisi un [Decision model](../connections/decision-models.md) (modèle de décision), tu peux activer **Also use it to pick who speaks when Response order is Smart** (l'utiliser aussi pour choisir qui parle dans l'ordre Smart) juste en dessous. L'ordre Smart demande alors un score oui/non pour chaque candidat.
 
-- Les questions partagent les cinq derniers messages et une liste indiquant, pour chaque candidat, son nom, son statut, son activité, son niveau de bavardage et un court extrait de sa personnalité. Un service hébergé reçoit aussi cette liste. Voir [Ce que voit le modèle](../connections/decision-models.md#what-the-model-sees).
+- Les questions partagent les cinq derniers messages et une liste indiquant, pour chaque candidat, son nom, son statut, son activité, son niveau de bavardage et sa personnalité. Un service hébergé reçoit aussi cette liste. Voir [Ce que voit le modèle](../connections/decision-models.md#what-the-model-sees).
 - La vitesse et le coût dépendent du modèle et du nombre de candidats.
 - En Roleplay, Marinara choisit l'intervenant le plus probable. En Conversation, tous ceux qui ont une raison de répondre le font, les plus probables d'abord. Le personnage qui vient de parler attend si quelqu'un d'autre a une raison de répondre.
 - Si le Decision model ne donne aucune réponse, l'ordre Smart fait son appel habituel au modèle.

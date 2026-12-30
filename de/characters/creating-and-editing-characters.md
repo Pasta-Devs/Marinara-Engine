@@ -25,7 +25,7 @@ Wähl den Charakter aus, wenn du einen Chat startest. Siehe [Roleplay mode: Erst
 
 ## Der Character editor im Überblick
 
-Der Charakter-Editor ersetzt den Chatbereich durch eine ganzseitige Arbeitsfläche. Ein Seitenpanel listet seine Abschnitte in fünf Gruppen auf. Alle Abschnitte stehen auf einer Seite, durch die du scrollst, und ein Klick auf einen Abschnitt in der Liste bringt dich dorthin. Jeder Abschnitt in der Liste zeigt einen kurzen Status, etwa **Needs a name** oder **3 of 5**. Tippe oben in der Liste in **Find a setting**, um den Abschnitt mit einem bestimmten Feld zu finden. Auf einem schmalen Bildschirm klappt die Liste in ein Panel ein, das du über den Abschnittsnamen oberhalb des Formulars öffnest.
+Der Charakter-Editor ersetzt den Chatbereich durch eine ganzseitige Arbeitsfläche. Ein Seitenpanel listet seine Abschnitte in fünf Gruppen auf. Alle Abschnitte stehen auf einer Seite, durch die du scrollst, und ein Klick auf einen Abschnitt in der Liste bringt dich dorthin. Jeder Abschnitt in der Liste zeigt einen kurzen Status, etwa **Needs a name** oder **3 of 4**. Tippe oben in der Liste in **Find a setting**, um den Abschnitt mit einem bestimmten Feld zu finden. Auf einem schmalen Bildschirm klappt die Liste in ein Panel ein, das du über den Abschnittsnamen oberhalb des Formulars öffnest.
 
 | Gruppe | Abschnitte |
 | --- | --- |
@@ -90,7 +90,6 @@ Der Abschnitt **Personality & story** enthält die Felder, die festlegen, wie da
 
 | Feld | Was du schreibst | Geht an die KI |
 | --- | --- | --- |
-| **Summary** | Ein kurzer Überblick für deine Bibliothek und die Kartenvorschau. | Nein |
 | **Description** | Identität und Rolle des Charakters im Allgemeinen. | In jedem Prompt |
 | **Personality** | Temperament, Sprechgewohnheiten, Verhaltensmuster. | Ja |
 | **Backstory** | Vorgeschichte, Herkunft, wichtige Beziehungen. | Ja |
@@ -156,12 +155,22 @@ Bevor du anfängst: Richte eine funktionierende Textverbindung ein. Siehe [Verbi
 
 1. Schreib Ideen, die erhalten bleiben sollen, in das Feld, etwa `smart, scientist, handsome`, oder lass es leer.
 2. Füll andere Kartenfelder aus, die die KI als Referenz nutzen soll. Du musst vorher nicht speichern.
-3. Klick auf den Zauberstab des Feldes. Marinara fordert 100–300 Wörter für dieses Feld an und nutzt deinen Text als Ausgangspunkt. Für Beispieldialog werden beispielhafte Dialogwechsel angefordert. **Erste Nachricht** und jede **Alternative Begrüßung** fordern eine einzelne Eröffnungsnachricht an, die deine Antwort offenlässt. Für **Public face** gibt es keine Wortvorgabe: Der Zauberstab schreibt den Rest der Karte ohne die privaten Teile um, sodass die Länge deiner Karte folgt. Im Tab **Bild-Tags** unter **Aussehen** wandelt der Zauberstab das Aussehen der Karte stattdessen in eine Zeile mit Bild-Tags um. Siehe [Bild-Tags mit dem Zauberstab erstellen](#image-tags-from-the-wand).
-4. Bearbeite das Ergebnis und klick dann auf **Save**.
+3. Klick auf den Zauberstab des Feldes. Marinara schreibt dieses Feld und nutzt deinen Text als Ausgangspunkt. Die Länge richtet sich danach, wie viel dein Text und die Karte hergeben. Hat das Feld ein bestimmtes Format, etwa Aufzählungspunkte oder Zeilen mit Beschriftung, oder verlangt sein Text eines, hält sich der Zauberstab daran.
+4. Bearbeite das Ergebnis und klick dann auf **Save**. Willst du den früheren Text zurück, klick auf **Undo** (Rückgängig) in der Meldung, die erscheint, wenn der Zauberstab fertig ist.
+
+Einige Zauberstäbe schreiben etwas anderes:
+
+| Feld | Was der Zauberstab schreibt |
+| --- | --- |
+| **Zusammenfassung** | Ein oder zwei Sätze anhand des Namens der Karte und der Felder **Beschreibung**, **Persönlichkeit**, **Hintergrundgeschichte** und **Szenario**. Sie ersetzen den Text im Feld. |
+| **Beispieldialog** | Zwei oder drei kurze beispielhafte Dialogwechsel. |
+| **Erste Nachricht** und **Alternative Begrüßung** | Eine einzelne Eröffnungsnachricht von einem bis drei Absätzen, die deine Antwort offenlässt. In einem leeren Feld **Alternative Begrüßung** beginnt sie mit einer anderen Situation als deine übrigen Begrüßungen. |
+| **Public face** | Den Rest der Karte ohne die privaten Teile. |
+| **Bild-Tags** unter **Aussehen** | Eine Zeile mit Bild-Tags. Siehe [Bild-Tags mit dem Zauberstab erstellen](#image-tags-from-the-wand). |
 
 Der Zauberstab verwendet das Modell mit der Aufgabe **Agents** (Agenten) in **Connections** (Verbindungen) oder, falls es keines gibt, das **Main**-Modell. Schlägt dieses Modell fehl, springt das ein, das du unter **If it fails** (falls es fehlschlägt) festgelegt hast.
 
-Der Zauberstab ersetzt nur das gewählte Feld in deinem ungespeicherten Entwurf. Schlägt die Generierung fehl, bleibt dein Text erhalten. Bearbeitest du das Feld während des Wartens oder wechselst zu einer anderen Karte, überschreibt ein verspätetes Ergebnis deine Arbeit nicht. Für den Zauberstab brauchst du Professor Mari nicht.
+Der Zauberstab ersetzt nur das gewählte Feld in deinem ungespeicherten Entwurf. Schlägt die Generierung fehl, bleibt dein Text erhalten. Bearbeitest du das Feld während des Wartens oder wechselst zu einer anderen Karte, überschreibt ein verspätetes Ergebnis deine Arbeit nicht. Auch **Undo** lässt ein Feld unverändert, das du nach dem Zauberstab bearbeitet hast. Für den Zauberstab brauchst du Professor Mari nicht.
 
 <a id="image-tags-from-the-wand"></a>
 
@@ -230,11 +239,11 @@ Der Abschnitt **Regex-Skripte** enthält Suchen-und-Ersetzen-Skripte für genau 
 
 ## Ein alternatives Feld in ausgewählten Chats verwenden
 
-Ein alternatives Feld gibt demselben Charakter in ausgewählten Chats eine andere Beschreibung, ein anderes Aussehen, eine andere Vorgeschichte oder ein anderes Detail, während alle übrigen Chats beim Original bleiben. Unter jedem der acht Kartenfelder steht **Add alternative field** (alternatives Feld hinzufügen).
+Ein alternatives Feld gibt demselben Charakter in ausgewählten Chats eine andere Beschreibung, ein anderes Aussehen, eine andere Vorgeschichte oder ein anderes Detail, während alle übrigen Chats beim Original bleiben. Unter **Beschreibung**, **Persönlichkeit**, **Hintergrundgeschichte**, **Szenario**, **Public face**, **Aussehen** und **Beispieldialog** steht jeweils **Add alternative field** (alternatives Feld hinzufügen).
 
 1. Klick unter dem Feld, das du abwandeln willst, auf **Add alternative field**. Marinara kopiert den Text des Felds in eine neue Alternative.
 2. Optional: Klick auf ihren Titel, etwa **Backstory alternative 1** (Hintergrundgeschichte – Alternative 1), und gib einen Namen wie `Young` ein. Namen dürfen bis zu 60 Zeichen lang sein. Lässt du den Namen leer, bleibt der nummerierte Titel.
-3. Bearbeite die Alternative. Sie hat einen eigenen Zauberstab, der den Text der Alternative als Ausgangsdetails nimmt und das Originalfeld nicht ändert.
+3. Bearbeite die Alternative. Sie hat einen eigenen Zauberstab, der den Text und den Namen der Alternative als Ausgangsdetails nimmt und das Originalfeld nicht ändert. Fehlen Text und Name, schreibt er eine Fassung, die sich vom Original und von deinen anderen Alternativen unterscheidet.
 4. Öffne **Active in 0 chats** (in 0 Chats aktiv) und kreuz die Chats an, die sie verwenden sollen. Aufgelistet werden nur Chats, in denen dieser Charakter vorkommt.
 5. Klick auf **Save**.
 
@@ -247,7 +256,7 @@ Regeln:
 - Eine leere Alternative leert das Feld in ihren Chats.
 - Eine Alternative für **Aussehen** hat eigene Tabs **Prosa** und **Bild-Tags**, mit eigenen **Negative tags**. In ihren Chats ersetzen ihre Tags und negativen Tags die der Karte. Sind ihre Tags leer oder nicht angehakt, verwenden Bild-Prompts die Prosa der Alternative, niemals die Tags der Karte. Eine neue Alternative kopiert auch die Tags der Karte. Ihr Tab **Bild-Tags** hat einen eigenen Zauberstab, der die Prosa und Tags der Alternative liest.
 - Chatspezifische Überschreibungen für Szenario und Bildaussehen haben weiterhin Vorrang.
-- Alternativen für **Summary** bleiben Metadaten und gehen nicht an die KI.
+- Für **Summary** gibt es keine Alternativen. Solche, die du in einer früheren Marinara-Version angelegt hast, bleiben in der Karte und ihren Exporten, werden aber nirgends verwendet.
 - Verlässt der Charakter einen Chat, pausiert die Zuordnung und wird wieder aktiv, wenn du den Charakter erneut hinzufügst.
 - Kartenexport, Import, Duplizieren und die Umwandlung zwischen Charakteren und Personas behalten den alternativen Text, entfernen aber die Häkchen bei den Chats. Backups des gesamten Profils behalten die Häkchen.
 
@@ -261,11 +270,12 @@ Die **Garderobe** liegt unter dem Feld **Aussehen** im Abschnitt **Aussehen**. S
 
 ## Kartendetails
 
-Der Abschnitt **Card details** enthält die Angaben, mit denen du den Überblick über eine Karte behältst und sie teilst. Nichts davon geht an die KI.
+Der Abschnitt **Card details** enthält die Angaben, mit denen du den Überblick über eine Karte behältst und sie teilst. In Chats geht nichts davon an die KI.
 
 - **Character ID**. Schreibgeschützt. Sie erscheint, sobald die Karte gespeichert ist. Mit **Copy** kopierst du sie.
 - **Version**. Eine Versionsnummer, die du selbst festlegst, etwa `1.0`. Der Schalter **Automatische Versionierung** daneben behält frühere Versionen und erhöht diese Nummer, wenn sich die Karte ändert. Normales Speichern fügt nur dann eine Momentaufnahme zum Versionsverlauf hinzu, wenn dieser Schalter an ist.
 - **Beschreibung auf Felder aufteilen**. Eine Schaltfläche, die beschriftete Textteile (Persönlichkeit, Aussehen, Vorgeschichte, Szenario, Regeln, Beispieldialog) aus **Beschreibung** in eigene Felder verschiebt. Du siehst zuerst eine kurze Zusammenfassung. Beim Übernehmen wird die Karte als neue Version gespeichert. Die Schaltfläche ist aus, solange **Beschreibung** leer ist.
+- **Zusammenfassung**. Ein oder zwei Sätze über den Charakter, für dich gedacht. Sie erscheint auf dem Home-Bildschirm, in der Kartenvorschau und in Suchergebnissen. Ihr Zauberstab schreibt sie anhand der Karte. Siehe [Ein Kartenfeld mit dem Zauberstab schreiben](#write-a-card-field-with-the-wand).
 - **Notizen des Erstellers**. Notizen zur Karte, etwa Tipps zur Verwendung. Sie gehen nie an die KI.
 - Das Panel **Versionsverlauf**. Siehe [Versionsverlauf](#version-history).
 

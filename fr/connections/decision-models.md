@@ -299,9 +299,9 @@ Pour les questions d'activation et les énoncés des prompts et des lorebooks, l
 - Les macros de l'énoncé sont d'abord remplacées : `{{char}}` arrive donc sous forme du nom du personnage.
 - Quand les messages ne tiennent pas dans le budget du modèle, les plus anciens sont retirés en premier.
 
-Le réglage **Smart response order** (ordre de réponse Smart) envoie aussi une liste de personnages : le nom, le statut, l'activité et le niveau de bavardage de chaque candidat lorsqu'ils sont connus, plus jusqu'à 300 caractères de personnalité ou, si ce champ est vide, de description.
+Le réglage **Smart response order** (ordre de réponse Smart) envoie aussi une liste de personnages : le nom, le statut, l'activité et le niveau de bavardage de chaque candidat lorsqu'ils sont connus, plus sa personnalité ou, si ce champ est vide, sa description. Quand ces textes ne tiennent pas dans le budget du modèle, chaque candidat reçoit la même part de l'espace disponible.
 
-Le réglage **Automate active characters** (automatiser les personnages actifs) envoie aussi une liste de personnages : le nom de chaque personnage et jusqu'à 300 caractères de description ou, si ce champ est vide, de personnalité, ramenés à 100 caractères ou aux seuls noms quand un grand casting ne tient pas, plus les noms que Character Tracker a vus en dernier. Si les seuls noms laissent trop peu de place aux messages, le modèle n'est pas interrogé et Character Tracker prend le relais. Dans un groupe Merged, les réponses sont étiquetées "the narrator", puisqu'une seule réponse fait parler tout le monde.
+Le réglage **Automate active characters** (automatiser les personnages actifs) envoie aussi une liste de personnages : le nom et la description de chaque personnage ou, si ce champ est vide, sa personnalité, plus les noms que Character Tracker a vus en dernier. Quand l'entrée du modèle est trop petite pour la liste et les messages, les descriptions s'en partagent la moitié à parts égales, ou seuls les noms sont envoyés. Si les seuls noms laissent trop peu de place aux messages, le modèle n'est pas interrogé et Character Tracker prend le relais. Dans un groupe Merged, les réponses sont étiquetées "the narrator", puisqu'une seule réponse fait parler tout le monde.
 
 Un service de décision hébergé reçoit ces listes en plus des messages.
 

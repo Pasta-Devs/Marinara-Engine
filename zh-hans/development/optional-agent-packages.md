@@ -1335,7 +1335,7 @@ export async function activate({ api }) {
 - `data` 是这个场景自己的设置，是一个最多 4,000 字符的普通 JSON 对象。Engine 会把它随场景保存，并传给 `claim(originId, { sceneChatId, characterIds, data })`，以及以 `end.data` 的形式传给 `release`，这样每个场景都可以自行决定：`claim` 可以不加锁就接纳场景（返回 `true`，什么都不保存），`release` 可以解锁但不接收回顾摘要，或者按场景要求的范围接收它。
 - 只有 `getContext` 是必需的。只想启动场景的包可以省略 `claim` 和 `release`：这样什么都不会锁定，同一个起点可以同时运行任意数量的场景，场景结束时也不会传回任何内容（**Back**(返回) 仍会回到包）。只省略 `release` 可以加锁而不接收结果，只省略 `claim` 可以接收结果而不加锁。
 - 每个包只有一个提供者；再次注册会替换它，停用会移除它。
-- `characterIds` 必须是 Engine 中的角色；未知 ID 会被丢弃，没有任何已知角色的上下文会被拒绝。未知的 `personaId` 视为没有。`notes` 会截断到 8,000 字符，提供给规划器，并与对话记录一起作为隐藏上下文提供给场景编写者。
+- `characterIds` 必须是 Engine 中的角色；未知 ID 会被丢弃，没有任何已知角色的上下文会被拒绝。未知的 `personaId` 视为没有。`notes` 会提供给规划器，并与对话记录一起作为隐藏上下文提供给场景编写者。它没有固定的长度限制，只有放不进模型的上下文窗口时才会缩短。
 - `claim` 在场景聊天创建之后运行。返回 `false` 会以 409 丢弃场景聊天；抛出错误会以 503 丢弃它。`getContext`、`claim` 和 `release` 各有 8 秒时限：超时的 `getContext` 或 `claim` 算作失败（503，场景聊天会被移除），超时的 `release` 会记录日志后丢弃。
 - `release` 会收到 `concluded`(带 `summary`、`description`、`scenario`、`rating` 和角色阵容)、`abandoned`、`deleted` 或 `converted`。它必须是幂等的，并且必须忽略没有持有锁的场景。抛出错误的 release，或者在包未激活时到达的 release，会记录日志后丢弃：无论哪种情况，场景聊天都保持结束状态，所以要通过 `chat-read` 读取场景聊天来清理过期的锁。它的元数据中有 `sceneStatus`，已结束的场景还有 `sceneSummary`。
 - 对于来自包的起点，Engine 不会向任何 Conversation 写入内容。结束时的角色记忆与 Conversation 场景完全一样地保存。

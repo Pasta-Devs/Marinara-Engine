@@ -25,7 +25,7 @@ Wybierz postać przy rozpoczynaniu czatu. Zobacz [Tryb Roleplay: pierwsze kroki]
 
 ## Edytor postaci w skrócie
 
-Edytor postaci zastępuje obszar czatu pełnoekranowym obszarem pracy. Panel boczny wymienia jego sekcje w pięciu grupach. Wszystkie sekcje są na jednej przewijanej stronie, a kliknięcie sekcji na liście przenosi do niej. Przy każdej sekcji na liście widać krótki status, na przykład **Needs a name** lub **3 of 5**. Wpisz tekst w polu **Find a setting** (wyszukiwanie ustawienia) u góry listy, żeby znaleźć sekcję zawierającą dane pole. Na wąskim ekranie lista zwija się do wysuwanego panelu, który otworzysz nazwą sekcji nad formularzem.
+Edytor postaci zastępuje obszar czatu pełnoekranowym obszarem pracy. Panel boczny wymienia jego sekcje w pięciu grupach. Wszystkie sekcje są na jednej przewijanej stronie, a kliknięcie sekcji na liście przenosi do niej. Przy każdej sekcji na liście widać krótki status, na przykład **Needs a name** lub **3 of 4**. Wpisz tekst w polu **Find a setting** (wyszukiwanie ustawienia) u góry listy, żeby znaleźć sekcję zawierającą dane pole. Na wąskim ekranie lista zwija się do wysuwanego panelu, który otworzysz nazwą sekcji nad formularzem.
 
 | Grupa | Sekcje |
 | --- | --- |
@@ -90,7 +90,6 @@ Sekcja **Personality & story** zawiera pola określające, jak model postrzega i
 
 | Pole | Co wpisać | Trafia do AI |
 | --- | --- | --- |
-| **Summary** (podsumowanie) | Krótki opis do biblioteki i podglądu karty. | Nie |
 | **Description** | Ogólna tożsamość i rola postaci. | W każdym prompcie |
 | **Personality** | Temperament, sposób mówienia, typowe zachowania. | Tak |
 | **Backstory** | Historia, pochodzenie, ważne relacje. | Tak |
@@ -156,12 +155,22 @@ Zanim zaczniesz: skonfiguruj działające połączenie tekstowe. Zobacz [Łącze
 
 1. Wpisz w polu pomysły, które chcesz zachować, na przykład `smart, scientist, handsome`, albo zostaw je puste.
 2. Uzupełnij inne pola karty, które AI ma wykorzystać jako punkt odniesienia. Nie musisz najpierw zapisywać.
-3. Kliknij różdżkę danego pola. Marinara prosi o 100–300 słów dla tego pola, traktując twój tekst jako punkt wyjścia. Dla pola Example dialogue prosi o przykładowe wymiany zdań. **First message** i każde **Alternate greeting** proszą o jedną wiadomość otwierającą, która zostawia ci miejsce na odpowiedź. W polu **Public face** nie ma limitu słów. Różdżka przepisuje resztę karty, pomijając prywatne informacje, więc długość zależy od karty. Na zakładce **Tagi obrazów** pola **Wygląd** różdżka zamienia zamiast tego wygląd z karty na jeden wiersz tagów obrazów. Zobacz [Tagi obrazów z różdżki](#image-tags-from-the-wand).
-4. Popraw wynik, a potem kliknij **Save**.
+3. Kliknij różdżkę danego pola. Marinara pisze to pole, traktując twój tekst jako punkt wyjścia. Długość zależy od tego, ile mówią twój tekst i karta. Jeśli pole ma ustalony format, na przykład wypunktowanie albo wiersze z etykietami, lub jego tekst o taki format prosi, różdżka się go trzyma.
+4. Popraw wynik, a potem kliknij **Save**. Aby przywrócić wcześniejszy tekst, kliknij **Undo** (cofnięcie) w komunikacie, który pojawia się, gdy różdżka skończy.
+
+Niektóre różdżki piszą coś innego:
+
+| Pole | Co pisze różdżka |
+| --- | --- |
+| **Summary** (podsumowanie) | Jedno lub dwa zdania na podstawie nazwy karty oraz pól **Description**, **Personality**, **Backstory** i **Scenario**. Zastępują tekst w polu. |
+| **Example dialogue** | Dwie lub trzy krótkie przykładowe wymiany zdań. |
+| **First message** i **Alternate greeting** | Jedną wiadomość otwierającą, od jednego do trzech akapitów, która zostawia ci miejsce na odpowiedź. W pustym polu **Alternate greeting** wiadomość zaczyna się od innej sytuacji niż pozostałe powitania. |
+| **Public face** | Resztę karty bez prywatnych informacji. |
+| **Image tags** (Tagi obrazów) w polu **Appearance** (Wygląd) | Jeden wiersz tagów obrazów. Zobacz [Tagi obrazów z różdżki](#image-tags-from-the-wand). |
 
 Różdżka używa modelu, który ma zadanie **Agents** (agenci) w panelu **Connections** (połączenia), a jeśli takiego nie ma, modelu **Main** (główny). Gdy ten model zawiedzie, zastępuje go model ustawiony w **If it fails** (jeśli zawiedzie).
 
-Różdżka zastępuje tylko wybrane pole w niezapisanej wersji roboczej. Jeśli generowanie się nie powiedzie, twój tekst zostaje. Jeśli podczas oczekiwania edytujesz to pole albo przełączysz się na inną kartę, spóźniony wynik nie nadpisze twojej pracy. Do używania różdżki nie potrzebujesz asystentki Professor Mari.
+Różdżka zastępuje tylko wybrane pole w niezapisanej wersji roboczej. Jeśli generowanie się nie powiedzie, twój tekst zostaje. Jeśli podczas oczekiwania edytujesz to pole albo przełączysz się na inną kartę, spóźniony wynik nie nadpisze twojej pracy. **Undo** też nie rusza pola, które zmienisz po użyciu różdżki. Do używania różdżki nie potrzebujesz asystentki Professor Mari.
 
 <a id="image-tags-from-the-wand"></a>
 
@@ -230,11 +239,11 @@ Sekcja **Regex scripts** zbiera skrypty typu znajdź i zamień, działające tyl
 
 ## Alternatywne pola w wybranych czatach
 
-Alternatywne pole nadaje tej samej postaci inny opis, wygląd, historię lub inny szczegół w wybranych czatach, a wszystkie pozostałe czaty zachowują oryginał. Pod każdym z siedmiu pól karty jest przycisk **Add alternative field** (dodaj alternatywne pole).
+Alternatywne pole nadaje tej samej postaci inny opis, wygląd, historię lub inny szczegół w wybranych czatach, a wszystkie pozostałe czaty zachowują oryginał. Przycisk **Add alternative field** (dodaj alternatywne pole) jest pod polami **Description**, **Personality**, **Backstory**, **Scenario**, **Public face**, **Appearance** (Wygląd) i **Example dialogue**.
 
 1. Kliknij **Add alternative field** pod polem, które chcesz zmienić. Marinara kopiuje tekst pola do nowego wariantu.
 2. Opcjonalnie: kliknij jego tytuł, na przykład **Backstory alternative 1** (Historia postaci – alternatywa 1), i wpisz nazwę, na przykład `Young`. Nazwa może mieć najwyżej 60 znaków. Zostaw nazwę pustą, żeby zachować numerowany tytuł.
-3. Edytuj wariant. Ma własną różdżkę, która traktuje tekst wariantu jako punkt wyjścia i nie zmienia oryginalnego pola.
+3. Edytuj wariant. Ma własną różdżkę, która traktuje tekst i nazwę wariantu jako punkt wyjścia i nie zmienia oryginalnego pola. Gdy wariant nie ma ani tekstu, ani nazwy, różdżka pisze wersję inną niż oryginał i pozostałe warianty.
 4. Otwórz **Active in 0 chats** (aktywne w 0 czatach) i zaznacz czaty, które mają go używać. Lista zawiera tylko czaty z tą postacią.
 5. Kliknij **Save**.
 
@@ -247,7 +256,7 @@ Zasady:
 - Pusty wariant czyści to pole w swoich czatach.
 - Wariant pola **Wygląd** ma własne zakładki **Proza** i **Tagi obrazów** oraz własne **Negative tags**. W jego czatach jego tagi i negatywne tagi zastępują te z karty. Gdy tagi wariantu są puste lub odznaczone, prompty obrazów używają prozy wariantu, nigdy tagów karty. Nowy wariant kopiuje też tagi karty. Jego zakładka **Tagi obrazów** ma własną różdżkę, która odczytuje prozę i tagi wariantu.
 - Nadpisania scenariusza i wyglądu do obrazów ustawione dla konkretnego czatu nadal mają pierwszeństwo.
-- Warianty pola **Summary** pozostają metadanymi i nie trafiają do AI.
+- Pole **Summary** nie ma wariantów. Te z wcześniejszych wersji aplikacji zostają w karcie i jej eksportach, ale nic ich nie używa.
 - Jeśli postać opuści czat, jej przypisanie zostaje wstrzymane i wznawia się po ponownym dodaniu postaci.
 - Eksport, import i duplikowanie karty oraz konwersja między postaciami a personami zachowują tekst wariantów, ale czyszczą zaznaczenia czatów. Kopie zapasowe całego profilu zachowują zaznaczenia.
 
@@ -261,11 +270,12 @@ Sekcja **Wardrobe** znajduje się pod polem **Appearance**, w sekcji **Appearanc
 
 ## Szczegóły karty
 
-Sekcja **Card details** zawiera informacje potrzebne do śledzenia i udostępniania karty. Żadna z nich nie trafia do AI.
+Sekcja **Card details** zawiera informacje potrzebne do śledzenia i udostępniania karty. W czatach żadna z nich nie trafia do AI.
 
 - **Character ID**. Wartość tylko do odczytu. Pojawia się po zapisaniu karty. Kliknij **Copy** (kopiowanie), żeby ją skopiować.
 - **Version**. Numer wersji, który ustawiasz samodzielnie, na przykład `1.0`. Przełącznik **Automatic versioning** (automatyczne wersjonowanie) obok niego zachowuje wcześniejsze wersje i podnosi ten numer, gdy karta się zmienia. Zwykły zapis dodaje migawkę do historii wersji tylko wtedy, gdy ten przełącznik jest włączony.
 - **Split description into fields** (podział opisu na pola). Przenosi oznaczone etykietami fragmenty tekstu (osobowość, wygląd, historię, scenariusz, zasady, przykładowy dialog) z pola **Description** do osobnych pól. Najpierw widać krótkie podsumowanie, a zastosowanie zmian zapisuje kartę jako nową wersję. Przycisk jest nieaktywny, dopóki pole **Description** jest puste.
+- **Summary** (podsumowanie). Jedno lub dwa zdania o postaci, dla ciebie. Widać je na ekranie głównym, w podglądzie karty i w wynikach wyszukiwania. Różdżka tego pola pisze je na podstawie karty. Zobacz [Generowanie pola karty różdżką](#write-a-card-field-with-the-wand).
 - **Creator notes**. Notatki o karcie, na przykład wskazówki dotyczące użycia. Nigdy nie trafiają do AI.
 - Panel **Version history** (historia wersji). Zobacz [Historia wersji](#version-history).
 

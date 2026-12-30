@@ -26,7 +26,7 @@
 채우는 방법은 다음과 같습니다.
 
 - 직접 입력하세요. 툴바의 이모지 버튼은 이모지를 넣습니다. **Revert**(되돌리기)는 현재 편집을 시작하기 전의 텍스트로 되돌립니다.
-- 저장된 캐릭터에서 마술봉 버튼(**Generate about me from this card**(이 카드를 바탕으로 내 소개 생성))을 클릭하세요.
+- 저장된 캐릭터에서 마술봉 버튼(**Generate about me from this card**(이 카드를 바탕으로 내 소개 생성))을 클릭하세요. 필드에 텍스트가 있으면 마술봉은 그 사실과 방향을 유지합니다. 이전 텍스트로 되돌리려면 작성이 끝났을 때 나타나는 메시지에서 **Undo**(되돌리기)를 클릭하세요.
 - 홈 화면에서 **Professor Mari**에게 요청하세요. 예를 들어 `Write Luna's About Me as a cryptic one-line bio.`라고 하면 됩니다. Professor Mari는 저장된 프로필을 읽고, 그 캐릭터의 말투로 소개글을 쓴 다음 저장합니다. 평소와 같은 검토 흐름에서 그 변경을 그대로 두거나 되돌릴 수 있습니다.
 
 [Player setup](../characters/interactive-onboarding.md#character-questions)이 있는 카드에서는 **About me**와 **Convo behavior**에 캐릭터 질문의 `{{name}}`을 쓸 수 있어서, 각 채팅에서 플레이어가 입력한 답변을 사용합니다.

@@ -26,7 +26,7 @@ Os personagens também têm **Declare this name on the card in the prompt**. Qua
 Para preenchê-lo:
 
 - Digite você mesmo. O botão de emoji na barra de ferramentas insere um emoji. **Revert** restaura o texto de antes da sua edição atual.
-- Em um personagem salvo, clique no botão de varinha (**Generate about me from this card**).
+- Em um personagem salvo, clique no botão de varinha (**Generate about me from this card**). Se o campo já tiver texto, a varinha mantém os fatos e a direção dele. Para recuperar o texto anterior, clique em **Undo** (desfazer) na mensagem que aparece quando ela termina.
 - Peça à **Professor Mari** na tela inicial, por exemplo `Write Luna's About Me as a cryptic one-line bio.` Ela lê o perfil salvo, escreve a biografia na voz dessa pessoa e a salva. Você pode manter ou restaurar a mudança dela no fluxo de revisão de sempre.
 
 Em um card com [Player setup](../characters/interactive-onboarding.md#character-questions), **About me** e **Convo behavior** podem usar o `{{name}}` de uma pergunta do personagem, e assim cada chat usa a resposta do próprio jogador.

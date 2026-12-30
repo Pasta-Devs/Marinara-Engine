@@ -123,7 +123,7 @@ Esta sobrescritura solo cubre voz y tono. Las reglas que mantienen válido un re
 
 ## World / lore
 
-**Lorebook context** (Contexto de lorebook), **desactivado** de forma predeterminada, permite a un refresco usar entradas de lorebook. Cuando está activado, cada refresco escanea el texto reciente de publicaciones y respuestas de Noodle, más los perfiles de los personajes activos, en busca de coincidencias de palabras clave de lorebook. Las entradas coincidentes se añaden como contexto de mundo para las cuentas de ese refresco. Solo pueden activarse los lorebooks vinculados a un personaje activo o marcados como globales. El contenido activado recibe 400 tokens por cuenta activa, con un mínimo de 1.500 y un máximo de 8.192 por refresco.
+**Lorebook context** (Contexto de lorebook), **desactivado** de forma predeterminada, permite a un refresco usar entradas de lorebook. Cuando está activado, cada refresco escanea el texto reciente de publicaciones y respuestas de Noodle, más los perfiles de los personajes activos, en busca de coincidencias de palabras clave de lorebook. Las entradas coincidentes se añaden como contexto de mundo para las cuentas de ese refresco. Solo pueden activarse los lorebooks vinculados a un personaje activo o marcados como globales. Se envían todas las entradas coincidentes, hasta agotar el presupuesto de tokens de su propio lorebook.
 
 ## Carryover
 
@@ -133,7 +133,7 @@ Esta sobrescritura solo cubre voz y tono. Las reglas que mantienen válido un re
 - **Carry hours** (Horas de traspaso): de 1 a 720, predeterminado **48**. Cuánto tiempo atrás mira Noodle.
 - **Carry items** (Elementos de traspaso): de 1 a 50, predeterminado **8**. La mayor cantidad de resúmenes que se añaden a un turno de chat.
 
-El traspaso solo trae actividad de los personajes invitados en Noodle, más la persona activa del chat. La inclusión solo por carpeta no es suficiente. El bloque de traspaso completo tiene un presupuesto rígido de 8.192 tokens por generación de chat. Si el límite de elementos lo superara, Marinara conserva los resúmenes más recientes que caben y los muestra en orden cronológico.
+El traspaso solo trae actividad de los personajes invitados en Noodle, más la persona activa del chat. La inclusión solo por carpeta no es suficiente. Marinara añade los resúmenes más recientes, tantos como indique **Carry items**, cada uno completo, y los muestra en orden cronológico.
 
 ## Reset Noodle
 

@@ -1488,3 +1488,9 @@ Places that a native reader should look at first:
 - All _one forms are also used for 0 in Hindi, so 0 gets the singular (0 अक्षर मिला, 0 चुना गया). This is normal Hindi, but a native speaker may want to look at counters that can show 0.
 
 These are translation choices, not a native-reader review.
+
+## Whole texts and card wands (2026-12-30)
+
+- The **Undo** in the message after a card wand is glossed (पहले जैसा करें), the `ui/hi.json` string of its key `ui.cards.move.undo`. The other **Undo** buttons stay (वापस लें). `characters/personas.md` still glosses the same key as (वापस लें) in the paragraph about moving cards.
+- *Whole* (an item or a summary that is not cut) is **पूरा** (`हर सारांश पूरा जोड़ा जाता है`). *Labeled lines* are **लेबल वाली लाइनें**, and *bullet points* **बुलेट पॉइंट**.
+- *Too many sources* is **सोर्स बहुत ज़्यादा हैं**, not **बहुत बड़ा है**, because only the number of sources is limited now.

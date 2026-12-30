@@ -60,9 +60,8 @@ Si des entrées correspondantes ont été écartées, un avertissement en haut i
 | **lorebook budget** | L'entrée ne tenait pas dans le **Token budget** de ce lorebook. |
 | **chat budget** | L'entrée ne tenait pas dans le **Lorebook token budget** du chat. |
 | **lorebook and chat budgets** | Les deux plafonds étaient déjà pleins. |
-| **current-location context cap** | L'entrée est rattachée au lieu actuel de la carte, qui a son propre plafond fixe de 2 048 tokens. |
 
-Une entrée dont le texte est vide, ou réduit à rien par les macros, n'est pas listée. Ses macros s'exécutent quand même : un `{{setvar}}` qu'elle contient définit toujours la variable. Avec les deux budgets à 0, seul le plafond du lieu peut faire apparaître des entrées écartées.
+Une entrée dont le texte est vide, ou réduit à rien par les macros, n'est pas listée. Ses macros s'exécutent quand même : un `{{setvar}}` qu'elle contient définit toujours la variable. Avec les deux budgets à 0, aucune entrée n'est écartée.
 
 Si de gros lorebooks sont sans cesse écartés, **Contexte actif** suggère les agents **Knowledge Retrieval** ou **Knowledge Router**. Voir [Sources de connaissances](../agents/knowledge-sources.md). Pour les gros lorebooks, ces agents fonctionnent souvent mieux qu'un budget plus élevé.
 

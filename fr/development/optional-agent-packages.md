@@ -1532,8 +1532,9 @@ Règles à connaître :
   sans connaître l'issue, ou que `claim` pour connaître les issues sans verrou.
 - Un seul fournisseur par package ; un nouvel enregistrement le remplace, et la désactivation le retire.
 - `characterIds` doit contenir des personnages du moteur ; les identifiants inconnus sont écartés, et un contexte sans aucun personnage
-  connu est refusé. Un `personaId` inconnu est traité comme absent. `notes` est coupé à 8 000 caractères
-  et transmis au planificateur et, avec la transcription, à l'auteur de la scène comme contexte caché.
+  connu est refusé. Un `personaId` inconnu est traité comme absent. `notes` est transmis au planificateur
+  et, avec la transcription, à l'auteur de la scène comme contexte caché. Il n'a pas de limite de longueur fixe et
+  n'est raccourci que s'il ne tient pas dans la fenêtre de contexte du modèle.
 - `claim` s'exécute une fois le chat de scène créé. `false` l'écarte avec une erreur 409 ; une exception l'écarte avec
   une erreur 503. `getContext`, `claim` et `release` disposent chacun de 8 secondes : un `getContext` ou un `claim` en retard
   compte comme un échec (503, le chat de scène est supprimé), un `release` en retard est journalisé et ignoré.

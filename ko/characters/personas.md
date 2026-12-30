@@ -69,7 +69,7 @@ Persona editor는 [Character editor](creating-and-editing-characters.md#the-char
 | **Conversation** | Conversation 모드에서만 쓰이는 필드입니다. [Conversation mode 프로필](../conversation/profiles.md)을 참고하세요. |
 | **Lorebook**(로어북) | 이 페르소나가 채팅에 있을 때 작동하는 로어북을 연결합니다. [캐릭터와 페르소나에 로어북 연결하기](../lorebooks/linking-to-characters.md)를 참고하세요. |
 | **Game stats**(게임 능력치) | 상태 막대와 RPG 속성입니다. [페르소나 스탯](colors-and-stats.md#persona-stats)을 참고하세요. |
-| **Card details**(카드 세부 정보) | **Copy**(복사)가 있는 **Persona ID**(페르소나 ID), **Automatic versioning**(자동 버전 관리) 스위치가 있는 **Version**(버전, 기본값 `1.0`), **Creator notes**(제작자 노트, AI에 전송되지 않음), **Version history**(버전 히스토리)가 있습니다. |
+| **Card details**(카드 세부 정보) | **Copy**(복사)가 있는 **Persona ID**(페르소나 ID), **Automatic versioning**(자동 버전 관리) 스위치가 있는 **Version**(버전, 기본값 `1.0`), **Summary**(요약, 카드 미리보기와 **Personas** 검색에 쓰는 한두 문장, 채팅에서 AI에 전송되지 않음), **Creator notes**(제작자 노트, AI에 전송되지 않음), **Version history**(버전 히스토리)가 있습니다. |
 
 페르소나에는 **Greetings & dialogue**(인사말과 대화), **Player setup**(플레이어 설정), **Voice**(음성), **Prompts & scripts**(프롬프트와 스크립트) 섹션이 없습니다.
 
@@ -83,7 +83,6 @@ Persona editor는 [Character editor](creating-and-editing-characters.md#the-char
 
 | 필드 | 쓸 내용 | AI에 전송 |
 | --- | --- | --- |
-| **Summary**(요약) | 보관함과 미리보기에 표시하는 개요. | 아니요 |
 | **Description** | 전반적인 정체성과 역할. | 모든 프롬프트 |
 | **Personality**(성격) | 기질, 행동, 말버릇. | 예 |
 | **Backstory**(배경 이야기) | 이력, 출신, 인간관계. | 예 |

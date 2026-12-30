@@ -60,9 +60,8 @@ Wurden passende Einträge übersprungen, steht oben ein Hinweis: „N matching l
 | **lorebook budget** | Der Eintrag passte nicht ins **Token budget** dieses Lorebooks. |
 | **chat budget** | Der Eintrag passte nicht ins **Lorebook token budget** des Chats. |
 | **lorebook and chat budgets** | Beide Grenzen waren bereits ausgeschöpft. |
-| **current-location context cap** | Der Eintrag ist mit dem aktuellen Kartenort verknüpft, für den eine eigene, feste Grenze von 2.048 Tokens gilt. |
 
-Ein Eintrag mit leerem Text oder mit Text, den Makros zu nichts machen, steht nicht in der Liste. Seine Makros laufen trotzdem, ein `{{setvar}}` darin setzt die Variable also weiterhin. Stehen beide Budgets auf 0, kann nur die Grenze für den Ort übersprungene Einträge aufführen.
+Ein Eintrag mit leerem Text oder mit Text, den Makros zu nichts machen, steht nicht in der Liste. Seine Makros laufen trotzdem, ein `{{setvar}}` darin setzt die Variable also weiterhin. Stehen beide Budgets auf 0, wird kein Eintrag übersprungen.
 
 Werden große Lorebooks immer wieder übersprungen, empfiehlt **Aktiver Kontext** die Agenten **Knowledge Retrieval** oder **Knowledge Router**. Siehe [Wissensquellen](../agents/knowledge-sources.md). Für große Lorebooks eignen sie sich oft besser als eine höhere Grenze.
 

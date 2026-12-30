@@ -125,7 +125,7 @@ To nadpisanie obejmuje wyłącznie głos i ton. Reguły pilnujące poprawności 
 
 ## World / lore
 
-Przełącznik **Lorebook context**, domyślnie **off**, pozwala odświeżeniu korzystać z wpisów lorebooków. Po włączeniu każde odświeżenie przeszukuje tekst ostatnich wpisów i odpowiedzi w Noodle oraz profile aktywnych postaci pod kątem słów kluczowych z lorebooków. Pasujące wpisy lorebooków trafiają jako kontekst świata do kont biorących udział w tym odświeżeniu. Aktywować mogą się tylko lorebooki powiązane z aktywną postacią albo oznaczone jako globalne. Aktywowana treść dostaje 400 tokenów na każde aktywne konto, co najmniej 1500 i najwyżej 8192 na odświeżenie.
+Przełącznik **Lorebook context**, domyślnie **off**, pozwala odświeżeniu korzystać z wpisów lorebooków. Po włączeniu każde odświeżenie przeszukuje tekst ostatnich wpisów i odpowiedzi w Noodle oraz profile aktywnych postaci pod kątem słów kluczowych z lorebooków. Pasujące wpisy lorebooków trafiają jako kontekst świata do kont biorących udział w tym odświeżeniu. Aktywować mogą się tylko lorebooki powiązane z aktywną postacią albo oznaczone jako globalne. Wysyłane są wszystkie pasujące wpisy, o ile mieszczą się w limicie tokenów swojego lorebooka.
 
 ## Carryover
 
@@ -135,7 +135,7 @@ Sekcja **Carryover** (przeniesienie) przenosi ostatnią aktywność z Noodle do 
 - **Carry hours**: od 1 do 720, domyślnie **48**. Tyle godzin wstecz sięga Noodle.
 - **Carry items**: od 1 do 50, domyślnie **8**. Tyle najwyżej podsumowań trafia do jednej tury czatu.
 
-Przeniesienie obejmuje wyłącznie aktywność postaci zaproszonych w Noodle oraz aktywnej persony czatu. Samo dołączenie przez folder nie wystarczy. Cały blok przeniesienia ma sztywny limit 8192 tokenów na jedno generowanie w czacie. Jeśli limit liczby pozycji miałby go przekroczyć, Marinara zachowuje najnowsze podsumowania, które się mieszczą, i pokazuje je w kolejności chronologicznej.
+Przeniesienie obejmuje wyłącznie aktywność postaci zaproszonych w Noodle oraz aktywnej persony czatu. Samo dołączenie przez folder nie wystarczy. Marinara dodaje najnowsze podsumowania, tyle, ile wskazuje **Carry items**, każde w całości, i pokazuje je w kolejności chronologicznej.
 
 ## Reset Noodle
 

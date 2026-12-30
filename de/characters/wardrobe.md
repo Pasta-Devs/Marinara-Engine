@@ -71,10 +71,10 @@ Ein Standard-Outfit funktioniert wie ein gewähltes Outfit: Die KI liest es nach
 
 Der Zauberstab am Ende der Zeile mit **Prosa** und **Bild-Tags** eines geöffneten Eintrags schreibt diesen Eintrag um; er erstellt nie einen neuen. Lege einen Eintrag an, tippe ein paar Notizen ein, etwa den Namen `outfit a for beach` und eine Zeile Prosa, und klick dann auf den Zauberstab.
 
-- Unter **Prosa** schreibt er Name, **Beschreibung** und Prosa aus dem bisher Vorhandenen, mit **Beschreibung** und **Aussehen** der Karte als Referenz. Bei einem Outfit beschreibt der Zauberstab nur, was getragen und mitgeführt wird. Bei einer Verwandlung beschreibt er das gesamte veränderte Aussehen. Einen Namen, der fertig wirkt, wie `Beach bikini set`, behält er, einen vorläufigen ersetzt er.
+- Unter **Prosa** schreibt er Name, **Beschreibung** und Prosa aus dem bisher Vorhandenen, mit der Karte als Referenz. Er liest auch die Namen und Beschreibungen deiner anderen Einträge, damit er keinen davon wiederholt. Bei einem Outfit beschreibt der Zauberstab nur, was getragen und mitgeführt wird. Bei einer Verwandlung beschreibt er das gesamte veränderte Aussehen. Einen Namen, der fertig wirkt, wie `Beach bikini set`, behält er, einen vorläufigen ersetzt er.
 - Unter **Bild-Tags** schreibt er die Tags des Eintrags: Kleidungstags für ein Outfit, weil die Tags der Karte den Körper bereits abdecken, und den ganzen Look für eine Verwandlung, deren Tags die der Karte ersetzen. Vorhandene Tags, die nicht aus dem Text des Eintrags stammen, etwa ein LoRA-Auslöser, bleiben am Anfang. **Negative tags** bleiben unverändert.
 
-Er nutzt dieselbe Verbindung wie der Zauberstab der Karte (siehe [Ein Kartenfeld mit dem Zauberstab schreiben](creating-and-editing-characters.md#write-a-card-field-with-the-wand)) und ändert nur deine ungespeicherte Arbeitskopie. Wenn du während des Durchlaufs diese Felder bearbeitest oder die Karte wechselst, überschreibt das verspätete Ergebnis deine Arbeit nicht.
+Er nutzt dieselbe Verbindung wie der Zauberstab der Karte (siehe [Ein Kartenfeld mit dem Zauberstab schreiben](creating-and-editing-characters.md#write-a-card-field-with-the-wand)) und ändert nur deine ungespeicherte Arbeitskopie. Willst du den früheren Stand des Eintrags zurück, klick auf **Undo** (Rückgängig) in der Meldung, die erscheint, wenn er fertig ist. Wenn du während des Durchlaufs diese Felder bearbeitest oder die Karte wechselst, überschreibt das verspätete Ergebnis deine Arbeit nicht.
 
 <a id="generate-a-picture-of-an-item"></a>
 

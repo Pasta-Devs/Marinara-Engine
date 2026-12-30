@@ -66,7 +66,7 @@ Conversation에서 **Individual**로 바꾸면 **Individual replies can use many
 
 [Decision 모델](../connections/decision-models.md)을 골랐다면 그 아래의 **Also use it to pick who speaks when Response order is Smart**(스마트 응답 순서에서 발언자를 정하는 데도 사용)를 켤 수 있습니다. 그러면 Smart 순서는 후보마다 예/아니요 점수를 요청합니다.
 
-- 질문은 최근 메시지 5개와 함께, 후보마다 이름, 상태, 활동, 발언 빈도, 짧은 성격 발췌를 담은 명단을 공유합니다. 호스팅 서비스도 그 명단을 받습니다. [모델에 전달되는 정보](../connections/decision-models.md#what-the-model-sees)를 참고하세요.
+- 질문은 최근 메시지 5개와 함께, 후보마다 이름, 상태, 활동, 발언 빈도, 성격을 담은 명단을 공유합니다. 호스팅 서비스도 그 명단을 받습니다. [모델에 전달되는 정보](../connections/decision-models.md#what-the-model-sees)를 참고하세요.
 - 속도와 비용은 모델과 후보 수에 따라 달라집니다.
 - Roleplay에서는 Marinara가 가능성이 가장 높은 발언자를 고릅니다. Conversation에서는 답할 이유가 있는 모두가 가능성이 높은 순서로 답합니다. 다른 캐릭터에게 답할 이유가 있으면 방금 말한 캐릭터는 기다립니다.
 - Decision 모델이 답하지 않으면 Smart 순서는 평소의 모델 호출을 합니다.

@@ -60,9 +60,8 @@ Marinara 把还放得下的条目逐个加进去。某个条目放不下时，�
 | **lorebook budget** | 这个条目放不进那本世界书的 **Token budget**。 |
 | **chat budget** | 这个条目放不进聊天的 **Lorebook token budget**。 |
 | **lorebook and chat budgets** | 两个上限都已经满了。 |
-| **current-location context cap** | 这个条目挂在当前地图地点上，而这个地点有自己固定的 2,048 Token 上限。 |
 
-正文为空的条目，或者经宏处理后什么都不剩的条目，不会列在这里。它里面的宏照样会运行，所以其中的 `{{setvar}}` 依然会设置变量。两个预算都设为 0 时，只有地点上限还可能让这里列出被跳过的条目。
+正文为空的条目，或者经宏处理后什么都不剩的条目，不会列在这里。它里面的宏照样会运行，所以其中的 `{{setvar}}` 依然会设置变量。两个预算都设为 0 时，不会有条目被跳过。
 
 如果大世界书总是被跳过，**Active context** 会建议改用 **Knowledge Retrieval**(知识检索) 或 **Knowledge Router**(知识路由) 智能体。见[知识源](../agents/knowledge-sources.md)。对于大世界书，这些智能体通常比调高预算更有效。
 

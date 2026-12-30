@@ -1,6 +1,6 @@
 {
   "language": "ko",
-  "sourceCommit": "e09fb52596a01ebc38308a9747cac5e1c1ad135c",
+  "sourceCommit": "402562a6cee5fd6a3420f879a3746340b4908d25",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -79,13 +79,13 @@
     },
     {
       "path": "agents/memory.md",
-      "sha256": "36331170247a7495a8cca71c35ba0040f87597123790489540add2d279afab72",
-      "bytes": 36356
+      "sha256": "009a780339c4270b9be49b2a806f144db7ec0dff27663a45d0b3823cdd640c39",
+      "bytes": 36363
     },
     {
       "path": "agents/noodle-settings.md",
-      "sha256": "88e64f16bd66e5a1e41b018147929bcad9c0f1b4f30c13fc5514e806cad18c7c",
-      "bytes": 24063
+      "sha256": "2ba2b5b17ba4339736d7b267f4364a8cf9bec365d887bf3f620249df3e900566",
+      "bytes": 23938
     },
     {
       "path": "agents/noodle.md",
@@ -134,8 +134,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "f9a71092995ac38a415a2bb7a9c7c991ccc3fd1e5605d31ecd3c2e45662a9483",
-      "bytes": 33728
+      "sha256": "4322e51d5a9ebc2acb307dc057e8ca47ac0fd0450bf77a94709d7c147cf39a71",
+      "bytes": 35037
     },
     {
       "path": "characters/galleries.md",
@@ -159,8 +159,8 @@
     },
     {
       "path": "characters/personas.md",
-      "sha256": "1b3da31d8dacefef6ba64ee2b159c2ab8996e5660267679a6ac251a27a053d11",
-      "bytes": 17192
+      "sha256": "5782f4a55b0e91d47123de478a0f539ea71cf86e50e7b7443e909b1c3da65fec",
+      "bytes": 17233
     },
     {
       "path": "characters/sprites.md",
@@ -169,8 +169,8 @@
     },
     {
       "path": "characters/wardrobe.md",
-      "sha256": "1981fd9864b71cb20b76c408686bddf97972e812f1c125e117e78fea51b5ea4d",
-      "bytes": 22183
+      "sha256": "90436a02bf7884e1951498dda4d9bb660e240df32b187838aafd4227f1dd11b1",
+      "bytes": 22386
     },
     {
       "path": "chats/branches.md",
@@ -184,8 +184,8 @@
     },
     {
       "path": "chats/connected-chats.md",
-      "sha256": "f5da4c2d72e7fb182c4d51ac18b90353180ffefc88d431d63c09f42809beaade",
-      "bytes": 25820
+      "sha256": "0ad7a1d0bd1477cfd59d841d1eec791689d472b88d12bab861b8d51f3ed68de7",
+      "bytes": 25779
     },
     {
       "path": "chats/export-import.md",
@@ -194,8 +194,8 @@
     },
     {
       "path": "chats/group-chats.md",
-      "sha256": "a003b90d08d866952fd98ef026a657f6fa12cdceede0bf1bd08aa0cb826683cc",
-      "bytes": 17777
+      "sha256": "24d7a6a9803868f9d47ef1054150df8dc273fd188d9945f5b9ffa03b05f9aaba",
+      "bytes": 17763
     },
     {
       "path": "chats/guided-and-impersonate.md",
@@ -244,8 +244,8 @@
     },
     {
       "path": "connections/decision-models.md",
-      "sha256": "5d622c8b928d0d9e95756239c70f075d79c2a4f27cca0019c1e8cbd2ed28027f",
-      "bytes": 46679
+      "sha256": "48d9bb4b69aed0118a4171ccab19987371d8c2d3285f839f94e8ab66da8818f9",
+      "bytes": 46833
     },
     {
       "path": "connections/local-model.md",
@@ -289,8 +289,8 @@
     },
     {
       "path": "conversation/profiles.md",
-      "sha256": "b59dbb092faaa2e12c3405f350f8cb18e2c82902e601df305dab3b2dec7416cc",
-      "bytes": 8061
+      "sha256": "99c84fbac237448b246221c9b2d8b30a0261131a935c07b1fdaee6646235a445",
+      "bytes": 8280
     },
     {
       "path": "conversation/schedules.md",
@@ -374,13 +374,13 @@
     },
     {
       "path": "development/noodle-internals.md",
-      "sha256": "50f440b4460112c386c4b8c559c8c0a4a13ce91943b3d04fa53c92a0992e3865",
-      "bytes": 9559
+      "sha256": "b6e762cd323892d0ed42de26ad7ffb27c3424970c9de75fe7eebae442f463a66",
+      "bytes": 9459
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "ecc01ba2f47d431283a081bbe7a062dacfde2072119f6ca1275b77e128e94edd",
-      "bytes": 283663
+      "sha256": "8e44031bdcc161c96028c22689fc428c2091dfa7fc838b939705df07087fd7c9",
+      "bytes": 283746
     },
     {
       "path": "development/overworld-games.md",
@@ -649,8 +649,8 @@
     },
     {
       "path": "lorebooks/token-budgets.md",
-      "sha256": "17a3fee1b767e535a7e6fb8bd442eb8ba45c1b1d890172f1dd44b5708ef201a2",
-      "bytes": 6603
+      "sha256": "0f8deeb1df634e7743ef1a2b18d58cd6b2ea6abe14fc72f99d4095dbfbee8185",
+      "bytes": 6369
     },
     {
       "path": "media/animated-expressions.md",

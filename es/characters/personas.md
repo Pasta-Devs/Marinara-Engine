@@ -69,7 +69,7 @@ El editor de personas funciona como el [Character editor](creating-and-editing-c
 | **Conversation** | Campos que solo se usan en el modo Conversation. Consulta [Perfiles de Conversation mode](../conversation/profiles.md). |
 | **Lorebook** | Adjunta lorebooks (libros de trasfondo) que se activan cuando esta persona está en el chat. Consulta [Vincular lorebooks a personajes y personas](../lorebooks/linking-to-characters.md). |
 | **Game stats** (Estadísticas de juego) | Barras de estado y atributos RPG. Consulta [Estadísticas de la persona](colors-and-stats.md#persona-stats). |
-| **Card details** (Detalles de la tarjeta) | **Persona ID** (ID de persona) con **Copy** (Copiar), **Version** (Versión, predeterminada `1.0`) con un interruptor **Automatic versioning** (Control de versiones automático), **Creator notes** (Notas del creador, que nunca se envían a la IA) y **Version history** (Historial de versiones). |
+| **Card details** (Detalles de la tarjeta) | **Persona ID** (ID de persona) con **Copy** (Copiar), **Version** (Versión, predeterminada `1.0`) con un interruptor **Automatic versioning** (Control de versiones automático), **Summary** (Resumen, una o dos frases para la vista previa de la tarjeta y la búsqueda en **Personas**, que no se envían a la IA en los chats), **Creator notes** (Notas del creador, que nunca se envían a la IA) y **Version history** (Historial de versiones). |
 
 Una persona no tiene sección **Greetings & dialogue** (Saludos y diálogo), **Player setup** (Configuración del jugador), **Voice** (Voz) ni **Prompts & scripts** (Prompts y scripts).
 
@@ -83,7 +83,6 @@ La sección **Personality & story** contiene los campos que te describen ante la
 
 | Campo | Qué escribir | Se envía a la IA |
 | --- | --- | --- |
-| **Summary** (Resumen) | Una descripción general para la biblioteca y las vistas previas. | No |
 | **Description** | Tu identidad y tu rol generales. | En cada prompt |
 | **Personality** (Personalidad) | Temperamento, comportamiento, hábitos de habla. | Sí |
 | **Backstory** (Trasfondo) | Historia, origen, relaciones. | Sí |

@@ -60,9 +60,8 @@ Se entradas correspondentes foram puladas, um aviso no topo diz "N matching lore
 | **lorebook budget** | A entrada não coube no **Token budget** daquele lorebook. |
 | **chat budget** | A entrada não coube no **Lorebook token budget** do chat. |
 | **lorebook and chat budgets** | Os dois limites já estavam cheios. |
-| **current-location context cap** | A entrada está vinculada ao local atual do mapa, que tem um limite próprio e fixo de 2.048 tokens. |
 
-Uma entrada com texto vazio, ou com um texto que as macros transformam em nada, não aparece na lista. As macros dela continuam rodando; assim, um `{{setvar}}` nela ainda define a variável. Com os dois orçamentos em 0, só o limite do local pode listar entradas puladas.
+Uma entrada com texto vazio, ou com um texto que as macros transformam em nada, não aparece na lista. As macros dela continuam rodando; assim, um `{{setvar}}` nela ainda define a variável. Com os dois orçamentos em 0, nenhuma entrada é pulada.
 
 Se lorebooks grandes continuarem sendo pulados, **Active context** sugere os agentes **Knowledge Retrieval** ou **Knowledge Router**. Veja [Fontes de conhecimento](../agents/knowledge-sources.md). Para lorebooks grandes, esses agentes costumam funcionar melhor do que um orçamento maior.
 

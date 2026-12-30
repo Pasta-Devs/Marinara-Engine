@@ -25,7 +25,7 @@ Escolha o personagem quando começar um chat. Veja [Roleplay mode: primeiros pas
 
 ## O Character editor de relance
 
-O editor de personagens substitui a área do chat por um espaço de trabalho de página inteira. Um painel lateral lista as seções em cinco grupos. Todas as seções ficam em uma única página que você rola, e um clique em uma seção da lista leva você até ela. Cada seção da lista mostra um status curto, como **Needs a name** ou **3 of 5**. Digite em **Find a setting** (encontrar uma configuração) no topo da lista para encontrar a seção que contém um campo. Em uma tela estreita, a lista fica em um painel recolhido que você abre pelo nome da seção acima do formulário.
+O editor de personagens substitui a área do chat por um espaço de trabalho de página inteira. Um painel lateral lista as seções em cinco grupos. Todas as seções ficam em uma única página que você rola, e um clique em uma seção da lista leva você até ela. Cada seção da lista mostra um status curto, como **Needs a name** ou **3 of 4**. Digite em **Find a setting** (encontrar uma configuração) no topo da lista para encontrar a seção que contém um campo. Em uma tela estreita, a lista fica em um painel recolhido que você abre pelo nome da seção acima do formulário.
 
 | Grupo | Seções |
 | --- | --- |
@@ -90,7 +90,6 @@ A seção **Personality & story** reúne os campos que definem como o modelo vê
 
 | Campo | O que escrever | Enviado para a IA |
 | --- | --- | --- |
-| **Summary** | Uma visão geral curta para a sua biblioteca e para a prévia do card. | Não |
 | **Description** | A identidade geral e o papel do personagem. | Em todo prompt |
 | **Personality** | Temperamento, hábitos de fala, padrões de comportamento. | Sim |
 | **Backstory** | História, origem, relações importantes. | Sim |
@@ -156,12 +155,22 @@ Antes de começar: configure uma conexão de texto que funcione. Veja [Conectand
 
 1. Escreva no campo as ideias que deseja manter, como `smart, scientist, handsome`, ou deixe-o vazio.
 2. Preencha os outros campos do card que a IA deve usar como referência. Você não precisa salvar antes.
-3. Clique na varinha do campo. Marinara pede de 100 a 300 palavras para esse campo, usando o seu texto como ponto de partida. Example dialogue pede trocas de exemplo. **First message** e cada **Alternate greeting** pedem uma mensagem de abertura que deixa a sua resposta em aberto. O **Public face** não tem faixa de palavras: a varinha reescreve o restante do card sem as partes privadas, então o tamanho depende do card. Na aba **Tags de imagem** de **Aparência**, a varinha transforma a aparência do card em uma linha de tags de imagem. Veja [Tags de imagem pela varinha](#image-tags-from-the-wand).
-4. Edite o resultado e clique em **Save**.
+3. Clique na varinha do campo. Marinara escreve esse campo, usando o seu texto como ponto de partida. O tamanho depende de quanto o seu texto e o card dizem. Se o campo tiver um formato, como tópicos ou linhas com rótulos, ou se o texto dele pedir um, a varinha mantém esse formato.
+4. Edite o resultado e clique em **Save**. Para recuperar o texto anterior, clique em **Undo** (desfazer) na mensagem que aparece quando a varinha termina.
+
+Algumas varinhas escrevem outra coisa:
+
+| Campo | O que a varinha escreve |
+| --- | --- |
+| **Summary** (resumo) | Uma ou duas frases a partir do nome do card e dos campos **Description**, **Personality**, **Backstory** e **Scenario**. Elas substituem o texto do campo. |
+| **Example dialogue** | Duas ou três trocas curtas de exemplo. |
+| **First message** e **Alternate greeting** | Uma mensagem de abertura de um a três parágrafos que deixa a sua resposta em aberto. Em um **Alternate greeting** vazio, ela começa em uma situação diferente das outras saudações. |
+| **Public face** | O restante do card sem as partes privadas. |
+| **Image tags** (Tags de imagem) em **Appearance** (Aparência) | Uma linha de tags de imagem. Veja [Tags de imagem pela varinha](#image-tags-from-the-wand). |
 
 A varinha usa o modelo que tem a tarefa **Agents** (agentes) em **Connections** (conexões) ou, se não houver um, o modelo **Main** (principal). Se esse modelo falhar, entra o que você definiu em **If it fails** (se falhar).
 
-A varinha substitui apenas o campo escolhido no seu rascunho não salvo. Se a geração falhar, o seu texto continua lá. Se você editar esse campo enquanto espera, ou mudar para outro card, um resultado atrasado não sobrescreve o seu trabalho. Você não precisa da Professor Mari para usar a varinha.
+A varinha substitui apenas o campo escolhido no seu rascunho não salvo. Se a geração falhar, o seu texto continua lá. Se você editar esse campo enquanto espera, ou mudar para outro card, um resultado atrasado não sobrescreve o seu trabalho. **Undo** também não mexe em um campo que você mudou depois de usar a varinha. Você não precisa da Professor Mari para usar a varinha.
 
 <a id="image-tags-from-the-wand"></a>
 
@@ -230,11 +239,11 @@ A seção **Regex scripts** guarda scripts de busca e substituição só deste p
 
 ## Use um campo alternativo em chats selecionados
 
-Um campo alternativo dá ao mesmo personagem outra descrição, aparência, história ou outro detalhe nos chats escolhidos, enquanto todos os outros mantêm o original. Cada um dos sete campos do card tem **Add alternative field** (adicionar campo alternativo) abaixo dele.
+Um campo alternativo dá ao mesmo personagem outra descrição, aparência, história ou outro detalhe nos chats escolhidos, enquanto todos os outros mantêm o original. Os campos **Description**, **Personality**, **Backstory**, **Scenario**, **Public face**, **Appearance** (Aparência) e **Example dialogue** têm **Add alternative field** (adicionar campo alternativo) abaixo deles.
 
 1. Clique em **Add alternative field** abaixo do campo que deseja variar. Marinara copia o texto do campo para uma nova alternativa.
 2. Opcional: clique no título dela, como **Backstory alternative 1** (Alternativa 1 de História do personagem), e digite um nome, como `Young`. Os nomes têm até 60 caracteres. Deixe o nome vazio para manter o título numerado.
-3. Edite a alternativa. Ela tem a própria varinha, que usa o texto da alternativa como ponto de partida e não muda o campo original.
+3. Edite a alternativa. Ela tem a própria varinha, que usa o texto e o nome da alternativa como ponto de partida e não muda o campo original. Sem texto e sem nome, ela escreve uma versão diferente do original e das suas outras alternativas.
 4. Abra **Active in 0 chats** (ativo em 0 chats) e marque os chats que devem usá-la. Só aparecem os chats que incluem este personagem.
 5. Clique em **Save**.
 
@@ -247,7 +256,7 @@ Regras:
 - Uma alternativa vazia limpa esse campo nos chats dela.
 - Uma alternativa de **Aparência** tem suas próprias abas **Prosa** e **Tags de imagem**, com as próprias **Negative tags**. Nos chats dela, suas tags e tags negativas substituem as do card. Com as tags vazias ou desmarcadas, os prompts de imagem usam a prosa da alternativa, nunca as tags do card. Uma nova alternativa também copia as tags do card. Sua aba **Tags de imagem** tem uma varinha própria, que lê a prosa e as tags da alternativa.
 - As substituições de cenário e de aparência para imagens específicas do chat continuam tendo prioridade.
-- Alternativas de **Summary** continuam sendo metadados e não são enviadas para a IA.
+- **Summary** não tem alternativas. As que você criou em uma versão anterior do aplicativo continuam no card e nas exportações dele, mas nada as usa.
 - Se o personagem sair de um chat, a atribuição naquele chat fica suspensa e volta a valer quando você adicionar o personagem de novo.
 - Exportar, importar e duplicar cards e converter entre personagens e personas mantém o texto alternativo, mas limpa as marcações de chats. Backups do perfil completo mantêm as marcações.
 
@@ -261,11 +270,12 @@ O **Wardrobe** fica abaixo do campo **Appearance**, na seção **Appearance**. E
 
 ## Detalhes do card
 
-A seção **Card details** reúne as informações que você usa para acompanhar e compartilhar um card. Nada disso é enviado à IA.
+A seção **Card details** reúne as informações que você usa para acompanhar e compartilhar um card. Nada disso é enviado à IA nos chats.
 
 - **Character ID**. Somente leitura. Aparece depois que o card é salvo. Clique em **Copy** para copiá-lo.
 - **Version**. Um número de versão que você define, como `1.0`. O botão liga/desliga **Automatic versioning** ao lado mantém as versões anteriores e aumenta esse número quando o card muda. Salvamentos comuns só adicionam um instantâneo ao histórico de versões enquanto esse botão está ligado.
 - **Split description into fields** (dividir descrição em campos). Um botão que move o texto identificado por rótulos (personalidade, aparência, história do personagem, cenário, regras, diálogo de exemplo) de **Description** para os campos próprios. Você vê um resumo curto primeiro, e aplicar a mudança salva o card como uma nova versão. O botão fica desativado enquanto **Description** está vazio.
+- **Summary** (resumo). Uma ou duas frases sobre o personagem, para você. O resumo aparece na tela inicial, na prévia do card e nos resultados de busca. A varinha do campo o escreve a partir do card. Veja [Escreva um campo do card com a varinha](#write-a-card-field-with-the-wand).
 - **Creator notes**. Notas sobre o card, como dicas de uso. Elas nunca são enviadas à IA.
 - O painel **Version history**. Veja [Histórico de versões](#version-history).
 

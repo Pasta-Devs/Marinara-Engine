@@ -69,7 +69,7 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 | **Conversation**(对话模式) | 只在 Conversation 模式下使用的字段，见 [Conversation mode 个人资料](../conversation/profiles.md)。 |
 | **Lorebook**(世界书) | 挂上这个用户角色在聊天里时会激活的世界书。见[将世界书关联到角色和用户角色](../lorebooks/linking-to-characters.md)。 |
 | **Game stats**(游戏属性) | 状态条和角色扮演属性。见[用户角色属性](colors-and-stats.md#persona-stats)。 |
-| **Card details**(卡片详情) | **Persona ID**(用户角色 ID)，带 **Copy**(复制)；**Version**(版本)，默认 `1.0`，带 **Automatic versioning**(自动版本号) 开关；**Creator notes**(创作者备注)，永远不会发给 AI；以及 **Version history**(版本历史)。 |
+| **Card details**(卡片详情) | **Persona ID**(用户角色 ID)，带 **Copy**(复制)；**Version**(版本)，默认 `1.0`，带 **Automatic versioning**(自动版本号) 开关；**Summary**(摘要)，一两句话，用于角色卡预览和 **Personas** 里的搜索，不会在聊天里发给 AI；**Creator notes**(创作者备注)，永远不会发给 AI；以及 **Version history**(版本历史)。 |
 
 用户角色没有 **Greetings & dialogue**(开场白与对白)、**Player setup**(玩家设置)、**Voice**(声音) 或 **Prompts & scripts**(提示词与脚本) 分区。
 
@@ -83,7 +83,6 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 
 | 字段 | 写什么 | 是否发给 AI |
 | --- | --- | --- |
-| **Summary**(摘要) | 用于用户角色库和预览的概述。 | 否 |
 | **Description** | 你的总体身份和定位。 | 每一次提示词 |
 | **Personality**(性格) | 性情、行为方式、说话习惯。 | 是 |
 | **Backstory**(背景故事) | 经历、出身、人际关系。 | 是 |

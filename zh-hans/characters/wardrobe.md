@@ -71,10 +71,10 @@ Character Tracker(角色追踪器) 可以替你更换服装和形态。在它的
 
 展开项目后，**Prose** 和 **Image tags** 一行末尾的魔杖会重写该项目，不会创建新项目。先创建一个项目，简单写些内容，例如名字 `outfit a for beach` 和一行正文，然后点击魔杖。
 
-- 在 **Prose** 上，它会根据项目现有的内容编写名字、**Description** 和正文，并参考角色卡的 **Description** 与 **Appearance**。服装只写穿着和携带的东西；变身形态则写完整的变化后外观。像 `Beach bikini set` 这样看起来已定稿的名字会保留，草稿名字则会替换。
+- 在 **Prose** 上，它会根据项目现有的内容编写名字、**Description** 和正文，并参考角色卡。它还会读取其他项目的名字和描述，避免写出重复的项目。服装只写穿着和携带的东西；变身形态则写完整的变化后外观。像 `Beach bikini set` 这样看起来已定稿的名字会保留，草稿名字则会替换。
 - 在 **Image tags** 上，它会编写项目的标签：服装只写衣着标签，因为角色卡自身的标签已经描述身体；变身形态则写完整外观，其标签会替代角色卡的标签。不是来自项目文字的已有标签（例如 LoRA 触发词）会保留在最前面，**Negative tags** 保持不变。
 
-它使用与角色卡魔杖相同的连接（见[用魔杖编写角色卡字段](creating-and-editing-characters.md#write-a-card-field-with-the-wand)），只改动尚未保存的草稿。如果运行期间编辑了这些字段，或切换了角色卡，迟到的结果不会覆盖你的改动。
+它使用与角色卡魔杖相同的连接（见[用魔杖编写角色卡字段](creating-and-editing-characters.md#write-a-card-field-with-the-wand)），只改动尚未保存的草稿。想恢复项目之前的内容，就在写完时出现的提示消息里点击 **Undo**(撤销)。如果运行期间编辑了这些字段，或切换了角色卡，迟到的结果不会覆盖你的改动。
 
 <a id="generate-a-picture-of-an-item"></a>
 

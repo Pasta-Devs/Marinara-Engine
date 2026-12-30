@@ -26,7 +26,7 @@ Postacie mają też opcję **Declare this name on the card in the prompt**. Gdy 
 Aby go wypełnić:
 
 - Wpisz go samodzielnie. Przycisk emoji na pasku narzędzi wstawia emoji. Przycisk **Revert** (cofnij) przywraca tekst sprzed bieżącej edycji.
-- Przy zapisanej postaci kliknij przycisk różdżki (**Generate about me from this card**).
+- Przy zapisanej postaci kliknij przycisk różdżki (**Generate about me from this card**). Jeśli w polu jest tekst, różdżka zachowuje jego fakty i kierunek. Aby przywrócić wcześniejszy tekst, kliknij **Undo** (cofnięcie) w komunikacie, który pojawia się, gdy różdżka skończy.
 - Poproś asystentkę **Professor Mari** na ekranie głównym, na przykład `Write Luna's About Me as a cryptic one-line bio.` Professor Mari czyta zapisany profil, pisze biogram głosem tej postaci lub persony i go zapisuje. Jej zmianę możesz zachować albo cofnąć w zwykłym przeglądzie zmian.
 
 W karcie z funkcją [Player setup](../characters/interactive-onboarding.md#character-questions) pola **About me** i **Convo behavior** mogą używać `{{name}}` pytania o postać, dzięki czemu każdy czat korzysta z odpowiedzi udzielonej przez gracza.

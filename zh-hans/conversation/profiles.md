@@ -26,7 +26,7 @@
 要填写它，可以这样做：
 
 - 自己输入。工具栏里的 emoji 按钮可以插入 emoji。**Revert**(恢复) 会把文字恢复到你本次编辑之前的状态。
-- 对已保存的角色，点击魔杖按钮（**Generate about me from this card**(根据此卡生成自我介绍)）。
+- 对已保存的角色，点击魔杖按钮（**Generate about me from this card**(根据此卡生成自我介绍)）。字段里已有文字时，魔杖会保留其中的事实和方向。想恢复之前的文字，就在写完时出现的提示消息里点击 **Undo**(撤销)。
 - 在首页向 **Professor Mari** 提出请求，例如 `Write Luna's About Me as a cryptic one-line bio.`。她会读取已保存的资料，以该人物的口吻写出简介并保存。你可以按常规审核流程保留或恢复她的改动。
 
 带有 [Player setup](../characters/interactive-onboarding.md#character-questions) 的角色卡，可以在 **About me** 和 **Convo behavior** 里使用角色问题的 `{{name}}`，这样每个聊天读到的都是玩家自己的回答。

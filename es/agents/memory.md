@@ -96,7 +96,7 @@ La vista previa en vivo de [Ver el prompt](../chats/peek-prompt.md) no ejecuta M
 
 - Marinara crea fragmentos en segundo plano después de cada respuesta mientras **Enable memory recall** está activado. Si está desactivado, solo los crea cuando el chat usa un [agente personalizado](custom-agents.md) que tiene **Access vectors and embeddings** (Acceder a vectores y embeddings) y la fuente **Recalled memories** (Recuerdos recuperados).
 - Un fragmento necesita al menos 5 mensajes nuevos antes de crearse.
-- Las coincidencias débiles se omiten, así que la recuperación puede no devolver nada aunque existan memorias. Solo se usa una pequeña parte del prompt para las memorias recuperadas.
+- Las coincidencias débiles se omiten, así que la recuperación puede no devolver nada aunque existan memorias. Las memorias recuperadas ocupan como máximo el 15% de la ventana de contexto.
 - Después de cambiar el modelo de embeddings, los fragmentos antiguos dejan de coincidir. Reconstrúyelos.
 - Borrar los mensajes de un chat también borra sus fragmentos.
 

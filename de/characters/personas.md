@@ -69,7 +69,7 @@ Der Persona-Editor funktioniert wie der [Charakter-Editor](creating-and-editing-
 | **Conversation** | Felder, die nur in Conversation verwendet werden. Siehe [Conversation-Profile](../conversation/profiles.md). |
 | **Lorebook** | Hänge Lorebooks an, die aktiv werden, wenn diese Persona im Chat ist. Siehe [Lorebooks mit Charakteren und Personas verknüpfen](../lorebooks/linking-to-characters.md). |
 | **Game stats** | Statusleisten und RPG-Attribute. Siehe [Persona-Werte](colors-and-stats.md#persona-stats). |
-| **Card details** | **Persona-ID** mit **Kopieren**, **Version** (Standard `1.0`) mit einem Schalter **Automatische Versionierung**, **Notizen des Erstellers** (werden nie an die KI gesendet) und **Versionsverlauf**. |
+| **Card details** | **Persona-ID** mit **Kopieren**, **Version** (Standard `1.0`) mit einem Schalter **Automatische Versionierung**, **Zusammenfassung** (ein oder zwei Sätze für die Kartenvorschau und die Suche unter **Personas**, in Chats nicht an die KI gesendet), **Notizen des Erstellers** (werden nie an die KI gesendet) und **Versionsverlauf**. |
 
 Eine Persona hat keinen Abschnitt **Greetings & dialogue**, **Spieler-Setup**, **Stimme** oder **Prompts & scripts**.
 
@@ -83,7 +83,6 @@ Der Abschnitt **Personality & story** enthält die Felder, die dich der KI besch
 
 | Feld | Was du schreibst | An die KI gesendet |
 | --- | --- | --- |
-| **Summary** (Zusammenfassung) | Ein Überblick für die Bibliothek und Vorschauen. | Nein |
 | **Description** | Deine allgemeine Identität und Rolle. | In jedem Prompt |
 | **Personality** | Temperament, Verhalten, Sprechgewohnheiten. | Ja |
 | **Backstory** | Vorgeschichte, Herkunft, Beziehungen. | Ja |

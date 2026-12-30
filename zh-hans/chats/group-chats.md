@@ -64,7 +64,7 @@
 
 如果你选择了 [Decision 模型](../connections/decision-models.md)，可以开启它下方的 **Also use it to pick who speaks when Response order is Smart**(也用于 Smart 回复顺序的发言者选择)。之后 Smart 顺序会为每位候选人请求一个是/否评分。
 
-- 这些问题共享最近 5 条消息，以及一份名单，列出每位候选人的名字、状态、活动、话多程度和简短的性格摘录。托管服务也会收到这份名单。见[模型能看到什么](../connections/decision-models.md#what-the-model-sees)。
+- 这些问题共享最近 5 条消息，以及一份名单，列出每位候选人的名字、状态、活动、话多程度和性格。托管服务也会收到这份名单。见[模型能看到什么](../connections/decision-models.md#what-the-model-sees)。
 - 速度和成本取决于模型和候选人数。
 - 在 Roleplay 中，Marinara 选出最可能的发言者。在 Conversation 中，有理由回复的人都会回复，可能性最高的排在前面。如果其他人有理由回答，刚刚发言的角色会等待。
 - 如果 Decision 模型没有给出答案，Smart 顺序会改用平常的模型调用。
