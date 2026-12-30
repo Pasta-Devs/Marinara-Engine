@@ -675,7 +675,7 @@ export interface BudgetSkippedLorebookEntry {
   lorebookUsedTokens: number;
   chatBudget: number;
   chatUsedTokens: number;
-  blockedBy: "lorebook" | "chat" | "both" | "location";
+  blockedBy: "lorebook" | "chat" | "both";
 }
 
 export interface ActiveLorebookScan {

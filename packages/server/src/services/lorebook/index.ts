@@ -192,7 +192,7 @@ export async function scopeLorebookScanResultToCharacter(
   });
 }
 
-export type LorebookBudgetSkipReason = "lorebook" | "chat" | "both" | "location";
+export type LorebookBudgetSkipReason = "lorebook" | "chat" | "both";
 export type LorebookMatchType = "keyword" | "semantic" | "constant" | "sticky" | "decision";
 
 /** Answers entries' decision statements (#6570); see `resolveDecisions` on `processLorebooks`. */
@@ -752,8 +752,6 @@ function getLorebookMatchType(matchedKeys: string[]): LorebookMatchType {
   return "keyword";
 }
 
-const CURRENT_LOCATION_LORE_TOKEN_BUDGET = 2_048;
-
 function mergeActivatedEntries(...groups: ActivatedEntry[][]): ActivatedEntry[] {
   const merged = new Map<string, ActivatedEntry>();
   for (const candidate of groups.flat()) {
@@ -774,46 +772,6 @@ function mergeActivatedEntries(...groups: ActivatedEntry[][]): ActivatedEntry[] 
     });
   }
   return Array.from(merged.values()).sort(lorebookInjectionOrder);
-}
-
-function applyCurrentLocationLoreBudget(
-  candidates: ActivatedEntry[],
-  lorebooksById: ReadonlyMap<string, Pick<Lorebook, "name">>,
-  tokenBudget: number = CURRENT_LOCATION_LORE_TOKEN_BUDGET,
-): { selected: ActivatedEntry[]; skipped: LorebookBudgetSkippedEntry[] } {
-  const selected: ActivatedEntry[] = [];
-  const skipped: LorebookBudgetSkippedEntry[] = [];
-  let usedTokens = 0;
-  for (const candidate of [...candidates].sort(lorebookSelectionOrder)) {
-    const fitted = fitLorebookEntryToBudget(
-      candidate,
-      (tokens) => tokenBudget <= 0 || usedTokens + tokens <= tokenBudget,
-    );
-    if (!fitted) {
-      // An entry with nothing to add was not skipped by the cap (#7325).
-      if (!candidate.entry.content.trim() && !candidate.entry.images?.length) continue;
-      const estimatedTokens = estimateLorebookEntryTokens(candidate.entry);
-      skipped.push({
-        id: candidate.entry.id,
-        name: candidate.entry.name,
-        lorebookId: candidate.entry.lorebookId,
-        lorebookName: lorebooksById.get(candidate.entry.lorebookId)?.name ?? "Unknown lorebook",
-        matchedKeys: candidate.matchedKeys,
-        activationSources: candidate.activationSources,
-        matchType: getLorebookMatchType(candidate.matchedKeys),
-        estimatedTokens,
-        lorebookBudget: 0,
-        lorebookUsedTokens: 0,
-        chatBudget: tokenBudget,
-        chatUsedTokens: usedTokens,
-        blockedBy: "location",
-      });
-      continue;
-    }
-    selected.push(fitted.candidate);
-    usedTokens += fitted.tokens;
-  }
-  return { selected: selected.sort(lorebookInjectionOrder), skipped };
 }
 
 function trySelectBudgetedLorebookEntry(
@@ -1287,10 +1245,6 @@ async function scanLorebooks(
      *  budgets; the caller must check the completed prompt against model context.
      *  Omitted keeps the ordinary scan, so every existing caller is unchanged. */
     forcedEntriesOnly?: boolean;
-    /** Token ceiling for the forced entries alone. Omitted keeps the 2,048-token
-     *  current-location default, which is sized for a location's own lore rather
-     *  than for a caller that hands over a deliberate, player-made selection. */
-    currentLocationTokenBudget?: number;
     /** Let forced entries skip the probability roll. A caller that resolves ids
      *  from the world (a location's attached lore) still wants the roll; a caller
      *  passing a selection a person made by hand does not. Omitted keeps the roll. */
@@ -1878,24 +1832,14 @@ async function scanLorebooks(
       activationSources: ["current_location"],
       injectionOrder: entry.order,
     }));
-  // Undefined keeps the parameter's own CURRENT_LOCATION_LORE_TOKEN_BUDGET default.
-  const locationBudgetResult = applyCurrentLocationLoreBudget(
-    forcedActivatedEntries,
-    relevantLorebooksById,
-    forcedEntriesOnly ? 0 : options?.currentLocationTokenBudget,
-  );
-  // Declined constants must not bypass the location reserve automatically.
-  // Nonconstant entries may still earn an independent ordinary activation.
-  const locationBudgetSkippedIds = new Set(locationBudgetResult.skipped.map((entry) => entry.id));
-  const scannableEntries = allEntries.filter((entry) => !entry.constant || !locationBudgetSkippedIds.has(entry.id));
   const ordinaryActivatedEntries = forcedEntriesOnly
     ? []
-    : scanForActivatedEntries(messages, scannableEntries, scanOpts);
-  const initialActivatedEntries = mergeActivatedEntries(ordinaryActivatedEntries, locationBudgetResult.selected);
-  const baseBudgetResult = anyRecursive
+    : scanForActivatedEntries(messages, allEntries, scanOpts);
+  const initialActivatedEntries = mergeActivatedEntries(ordinaryActivatedEntries, forcedActivatedEntries);
+  const budgetResult = anyRecursive
     ? resolveBudgetAndRecursivelyActivateLorebookEntriesWithDiagnostics(
         messages,
-        scannableEntries,
+        allEntries,
         scanOpts,
         maxRecursionDepth,
         relevantLorebooksById,
@@ -1912,15 +1856,6 @@ async function scanLorebooks(
         0,
         resolveContent,
       );
-  const budgetResult = {
-    ...baseBudgetResult,
-    budgetSkippedEntries: [
-      ...locationBudgetResult.skipped.filter(
-        (entry) => !baseBudgetResult.selected.some((selected) => selected.entry.id === entry.id),
-      ),
-      ...baseBudgetResult.budgetSkippedEntries,
-    ],
-  };
   const finalActivated = budgetResult.selected;
 
   const resolvedProviderActivated = providerActivated.flatMap((activated) => {
