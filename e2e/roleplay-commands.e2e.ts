@@ -415,6 +415,22 @@ test("Game gives a refused /illustrate and its file back (#12141)", async ({ pag
     await expect(page.getByText("Enable Game Illustrator and choose an image connection first.")).toBeVisible();
     await expect(composer).toHaveValue("/illustrate");
     await expect(page.getByText("map-note.txt", { exact: true })).toHaveCount(1);
+
+    // The same where the browser refuses to store the draft.
+    await page.evaluate(() => {
+      for (const method of ["getItem", "setItem"] as const) {
+        const original = Storage.prototype[method] as (...args: string[]) => string | null;
+        Storage.prototype[method] = function (this: Storage, ...args: string[]) {
+          if (args[0]!.startsWith("game-input-draft:")) throw new DOMException("Blocked", "SecurityError");
+          return original.apply(this, args);
+        } as never;
+      }
+    });
+    await composer.fill("/ill");
+    await page.getByRole("button", { name: "Send game turn", exact: true }).click();
+    await expect(page.getByText("Enable Game Illustrator and choose an image connection first.")).toHaveCount(2);
+    await expect(composer).toHaveValue("/ill");
+    await expect(page.getByText("map-note.txt", { exact: true })).toHaveCount(1);
   } finally {
     await request.delete(`/api/chats/${chat.id}`);
   }

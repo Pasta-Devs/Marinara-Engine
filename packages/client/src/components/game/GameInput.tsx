@@ -124,9 +124,9 @@ function clearGameInputDraft(storageKey: string | null): void {
 
 /**
  * A failed /illustrate gives its text and files back to the input that is open by then: looking back at the log
- * rebuilds it. The text waits in the stored draft, the files here, until an input for that draft opens.
+ * rebuilds it. They wait here until an input for that draft opens. `text` is empty when something newer was typed.
  */
-const returnedFiles = new Map<string, Attachment[]>();
+const returnedDrafts = new Map<string, { text: string; files: Attachment[] }>();
 const openInputs = new Map<string, () => void>();
 
 function formatDiceResultTag(result: DiceRollResult): string {
@@ -263,10 +263,11 @@ export function GameInput({
   useEffect(() => {
     if (!storageKey) return;
     const takeBack = () => {
-      const files = returnedFiles.get(storageKey);
-      returnedFiles.delete(storageKey);
-      if (files) setAttachments((added) => [...files, ...added]);
-      setText((current) => current || readGameInputDraft(storageKey));
+      const returned = returnedDrafts.get(storageKey);
+      if (!returned) return;
+      returnedDrafts.delete(storageKey);
+      setAttachments((added) => [...returned.files, ...added]);
+      setText((current) => current || returned.text);
     };
     openInputs.set(storageKey, takeBack);
     takeBack();
@@ -302,10 +303,9 @@ export function GameInput({
       inputRef.current?.focus();
       if ((await onIllustrate()) === false && storageKey) {
         // Refused or failed: the files come back, and the text too unless something was typed since.
-        if (attachments.length > 0)
-          returnedFiles.set(storageKey, [...(returnedFiles.get(storageKey) ?? []), ...attachments]);
-        if (revision === draftRevision.current && !readGameInputDraft(storageKey))
-          writeGameInputDraft(storageKey, text);
+        const typedSince = revision !== draftRevision.current || !!readGameInputDraft(storageKey);
+        if (!typedSince) writeGameInputDraft(storageKey, text);
+        returnedDrafts.set(storageKey, { text: typedSince ? "" : text, files: attachments });
         openInputs.get(storageKey)?.();
       }
       return;
