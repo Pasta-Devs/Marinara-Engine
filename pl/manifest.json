@@ -1,6 +1,6 @@
 {
   "language": "pl",
-  "sourceCommit": "fbe76268667eee2e477def65702604850921bb5b",
+  "sourceCommit": "31ca7a686de3a7ca32cea968d176102f061153dc",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -549,13 +549,13 @@
     },
     {
       "path": "home/tutorial.md",
-      "sha256": "9ff965445a62abf5e6f3e1b7cac3581698e507ee863fdf72a336a31648ecccb9",
-      "bytes": 9042
+      "sha256": "e1e9139547d6018f92ea697875eca5db1c429ac819689d2666392026dedcf63b",
+      "bytes": 9694
     },
     {
       "path": "home/welcome.md",
-      "sha256": "85c5543039a99e8c99aee6bfd66d0a07c06bc80f281e0bcdd508a7f920f13bfb",
-      "bytes": 10776
+      "sha256": "3618beaa7e692c82b04c5ba672a4301bb6138fc601e290a7901ec7a800a39927",
+      "bytes": 11025
     },
     {
       "path": "installation/android-app.md",
