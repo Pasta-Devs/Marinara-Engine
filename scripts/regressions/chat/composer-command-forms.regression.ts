@@ -796,6 +796,9 @@ async function runTyped(line: string): Promise<FormRun> {
     ["Emma: Shall we?\nEmma Frost: Yes.", true],
     // Renamed since, or gone: nobody has this name now.
     ['<speaker="Companion">We should turn back.</speaker>', true],
+    // A tag left open marks no part, so the names before the colons count.
+    ['<speaker="Emma">Wait.\nEmma Frost: Yes.', true],
+    ['<speaker="Emma">Wait.', false],
   ] as const) {
     assert.equal(hasPartBySomeoneElse(content, "emma", idByName), shared, content);
   }

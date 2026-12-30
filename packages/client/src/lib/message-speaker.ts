@@ -4,6 +4,7 @@ import {
   messageSpeakerOverride,
   normalizeTextForMatch,
   parseNamePrefixFormat,
+  parseSpeakerTags,
 } from "@marinara-engine/shared";
 
 /**
@@ -31,9 +32,13 @@ export function hasPartBySomeoneElse(
   characterId: string | null | undefined,
   characterIdByName: ReadonlyMap<string, string>,
 ): boolean {
-  const tagged = [...decodeEncodedSpeakerTags(content).matchAll(/<speaker="([^"]+)">/gu)].map(([, name]) => name!);
-  const names = tagged.length
-    ? tagged
-    : (parseNamePrefixFormat(content, new Set(characterIdByName.keys())) ?? []).map(({ speaker }) => speaker);
-  return names.some((name) => name && characterIdByName.get(normalizeTextForMatch(name)) !== characterId);
+  // Every name in a tag counts as known, so the parser keeps the ones nobody in the chat has.
+  const tagNames = [...decodeEncodedSpeakerTags(content).matchAll(/<speaker="([^"]+)">/gu)].map(([, name]) =>
+    normalizeTextForMatch(name!.trim()),
+  );
+  const parts =
+    parseSpeakerTags(content, new Set(tagNames)) ?? parseNamePrefixFormat(content, new Set(characterIdByName.keys()));
+  return !!parts?.some(
+    ({ speaker }) => speaker && characterIdByName.get(normalizeTextForMatch(speaker)) !== characterId,
+  );
 }
