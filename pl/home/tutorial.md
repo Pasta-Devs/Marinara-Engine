@@ -18,7 +18,11 @@ Na każdej karcie jest przycisk pomijania. Na pierwszej karcie nosi nazwę **Ski
 
 ## Jak działa samouczek
 
-Samouczek pokazuje jedną kartę naraz. Każda karta ma tytuł, krótkie wyjaśnienie i kropki postępu. Obwódka podświetla przycisk, który opisuje dana karta. Na komputerze obwódka pulsuje, a na ekranie dotykowym jest nieruchoma.
+Samouczek ma dwie wersje: jedną na komputery, drugą na telefony i tablety. Gdy samouczek się zaczyna, Marinara wybiera wersję dla twojego urządzenia.
+
+Samouczek pokazuje jedną kartę naraz. Każda karta ma tytuł, krótkie wyjaśnienie i kropki postępu. Obwódka podświetla przycisk albo pasek, który opisuje dana karta. Na komputerze obwódka pulsuje, a na ekranie dotykowym jest nieruchoma.
+
+Druga karta dotyczy wyszukiwania. Dopóki jest otwarta, wyszukiwarka zwisa do połowy wysunięta z górnego paska aplikacji, żeby było widać, skąd pociągnąć. W wąskim oknie na komputerze karta pokazuje tylko klawisze do naciśnięcia. Wyszukiwarkę możesz otworzyć od razu. Gdy ją zamkniesz, wrócisz do karty.
 
 Niektóre kroki otwierają też za ciebie odpowiedni panel lub zakładkę. Na przykład krok **Connections** otwiera panel **Connections** (Połączenia).
 
@@ -61,23 +65,25 @@ Jeśli na karcie widać **This step is on another screen.** (ten krok jest na in
 
 ## Zestawienie: 19 kroków
 
+To wersja na komputery. Wersja na telefony i tablety pomija krok 7, więc ma 18 kroków.
+
 | # | Tytuł karty | Co obejmuje |
 | --- | --- | --- |
 | 1 | **Welcome to Marinara Engine!** | Wyśrodkowana karta powitalna. Professor Mari proponuje oprowadzenie po aplikacji. |
-| 2 | **Czaty** | Przycisk **Czaty**, pierwszy z przycisków paneli na komputerze. Otwiera **Czaty** w pasku bocznym, w którym otwierają się też panele z kolejnych kroków. Karta informuje też, że na komputerze możesz przypiąć pasek boczny po lewej stronie w sekcji **Ustawienia → Wygląd**. |
-| 3 | **Conversation mode** | Zakładka rozmowy, oznaczona **CONVO**. |
-| 4 | **Roleplay mode** | Zakładka roleplay, oznaczona **RP**. |
-| 5 | **Game mode** | Zakładka gry, oznaczona **GM**. |
-| 6 | **Floating windows** | Przycisk **Float Chats** (pływające okno czatów) w nagłówku panelu **Czaty**, na komputerze. **Czaty** i panele z kolejnych kroków mogą otwierać się we własnych oknach. Takie okno możesz przesunąć, zmienić jego rozmiar, zadokować przy krawędzi ekranu albo odłożyć z powrotem na pasek boczny. Na telefonie karta informuje, że to działa na komputerze. |
-| 7 | **Postacie** | Przycisk panelu **Postacie**, w którym są twoje postacie. |
-| 8 | **Persony** | Przycisk panelu **Persony**, w którym określasz, kim jesteś w czacie. |
-| 9 | **Księgi wiedzy** | Przycisk panelu **Księgi wiedzy**, zawierającego dodatkowe informacje o świecie i postaciach. |
-| 10 | **Presety** | Przycisk panelu **Presety**, który kontroluje sposób budowania promptu. |
-| 11 | **Połączenia** | Przycisk panelu **Połączenia**. Połączenia to pierwsza rzecz do skonfigurowania przed rozpoczęciem czatu. |
-| 12 | **Agenci** | Przycisk panelu **Agenci**. Karta wskazuje **Agent organizer** jako miejsce instalacji agentów. |
-| 13 | **Ustawienia** | Przycisk panelu **Ustawienia**. Otwiera **Ustawienia** na zakładce **Ogólne**. |
-| 14 | **Home: Your story hub** | Wraca do ekranu głównego. Na ekranie głównym można kontynuować czat, zacząć nowy i rozmieścić widgety. |
-| 15 | **Ask me where things are** | Pasek wyszukiwania u góry ekranu głównego. Na telefonie karta mówi, żeby przeciągnąć palcem w dół od górnego paska aplikacji. |
+| 2 | **The omnibar finds everything** | Omnibar, czyli wyszukiwarka aplikacji Marinara. Na komputerze karta pokazuje pasek wyszukiwania u góry ekranu głównego. Na telefonie lub tablecie pokazuje górny pasek aplikacji i podpowiada, żeby przeciągnąć stamtąd palcem w dół. |
+| 3 | **Czaty** | Przycisk **Czaty**, pierwszy z przycisków paneli na komputerze. Otwiera **Czaty** w pasku bocznym, w którym otwierają się też panele z kolejnych kroków. W szerokim oknie na komputerze karta informuje też, że możesz przypiąć pasek boczny po lewej stronie w sekcji **Ustawienia → Wygląd**. |
+| 4 | **Conversation mode** | Zakładka rozmowy, oznaczona **CONVO**. |
+| 5 | **Roleplay mode** | Zakładka roleplay, oznaczona **RP**. |
+| 6 | **Game mode** | Zakładka gry, oznaczona **GM**. |
+| 7 | **Floating windows** | Tylko na komputerze. Przycisk **Float Chats** (pływające okno czatów) w nagłówku panelu **Czaty**. **Czaty** i panele z kolejnych kroków mogą otwierać się we własnych oknach. Takie okno możesz przesunąć, zmienić jego rozmiar, zadokować przy krawędzi ekranu albo odłożyć z powrotem na pasek boczny. |
+| 8 | **Postacie** | Przycisk panelu **Postacie**, w którym są twoje postacie. |
+| 9 | **Persony** | Przycisk panelu **Persony**, w którym określasz, kim jesteś w czacie. |
+| 10 | **Księgi wiedzy** | Przycisk panelu **Księgi wiedzy**, zawierającego dodatkowe informacje o świecie i postaciach. |
+| 11 | **Presety** | Przycisk panelu **Presety**, który kontroluje sposób budowania promptu. |
+| 12 | **Połączenia** | Przycisk panelu **Połączenia**. Połączenia to pierwsza rzecz do skonfigurowania przed rozpoczęciem czatu. |
+| 13 | **Agenci** | Przycisk panelu **Agenci**. Karta wskazuje **Agent organizer** jako miejsce instalacji agentów. |
+| 14 | **Ustawienia** | Przycisk panelu **Ustawienia**. Otwiera **Ustawienia** na zakładce **Ogólne**. |
+| 15 | **Home: Your story hub** | Wraca do ekranu głównego. Na ekranie głównym można kontynuować czat, zacząć nowy i rozmieścić widgety. |
 | 16 | **Guides and Home controls** | Skróty **Documentation** (dokumentacja), **Tutorial**, **FAQ** (najczęstsze pytania) i **Widgets** (widgety). |
 | 17 | **Migrating from SillyTavern?** | Ponownie przycisk **Settings**. Otwiera panel **Settings** na zakładce **Data** (Dane). |
 | 18 | **You're all set!** | Jeszcze raz przycisk panelu **Connections**. |

@@ -1153,3 +1153,9 @@ Places that a native reader should look at first:
 - settings.notifications.paidAgentWarning.help: still says 'connexion d'agents par défaut' because its English says connection; the setting itself is now Fournisseur par défaut des agents.
 
 These are translation choices, not a native-reader review.
+
+## The omnibar in the first tutorial (2026-12-30)
+
+- The omnibar = **l'omnibar** (f., like *la barre*), a name that stays. Its first mention explains it: *la barre de recherche de Marinara*, or *la recherche de Marinara* on phones and tablets, where there is no bar to click.
+- The new card title **The omnibar finds everything** runs bare in the guide, like the other card titles. In the app it is *L'omnibar trouve tout*.
+- *Pull down from the top bar* = *tirer vers le bas depuis la barre supérieure*; *drag down from an empty spot on the bar* = *faire glisser vers le bas depuis un endroit vide de la barre*, as in `home/professor-mari.md`.

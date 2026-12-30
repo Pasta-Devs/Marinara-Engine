@@ -18,7 +18,11 @@ Cada tarjeta tiene un botón para saltar. En la primera tarjeta dice **Skip tuto
 
 ## Cómo funciona el recorrido
 
-El recorrido muestra una tarjeta a la vez. Cada tarjeta tiene un título, una explicación corta y puntos de progreso. Un anillo resalta el botón que describe la tarjeta. El anillo pulsa en una computadora y permanece quieto en una pantalla táctil.
+El recorrido tiene una versión para computadoras y otra para teléfonos y tabletas. Marinara elige la de tu dispositivo cuando empieza el recorrido.
+
+El recorrido muestra una tarjeta a la vez. Cada tarjeta tiene un título, una explicación corta y puntos de progreso. Un anillo resalta el botón o la barra que describe la tarjeta. El anillo pulsa en una computadora y permanece quieto en una pantalla táctil.
+
+La segunda tarjeta trata de la búsqueda. Mientras la tarjeta está abierta, la búsqueda asoma a medias por debajo de la barra superior de la app, para que veas desde dónde deslizar. En una computadora con una ventana estrecha, la tarjeta solo indica las teclas que hay que pulsar. Puedes abrir la búsqueda en ese mismo momento. Cuando la cierras, vuelves a la tarjeta.
 
 Algunos pasos también abren por ti el panel o la pestaña correspondiente. Por ejemplo, el paso **Connections** (Conexiones) abre el panel **Connections**.
 
@@ -61,23 +65,25 @@ Si la tarjeta dice **This step is on another screen.** (Este paso está en otra 
 
 ## Referencia: los 19 pasos
 
+Esta es la versión para computadoras. La versión para teléfonos y tabletas no incluye el paso 7, así que tiene 18 pasos.
+
 | # | Título de la tarjeta | Qué cubre |
 | --- | --- | --- |
 | 1 | **Welcome to Marinara Engine!** (¡Bienvenido a Marinara Engine!) | Una tarjeta de bienvenida centrada. Professor Mari se ofrece a mostrarte todo. |
-| 2 | **Chats** | El botón **Chats**, el primero de los botones de panel en una computadora. Abre **Chats** en la barra lateral, donde también se abren los paneles de los pasos siguientes. La tarjeta también indica que en una computadora puedes acoplar la barra lateral a la izquierda en **Settings → Appearance** (Configuración → Apariencia). |
-| 3 | **Conversation mode** | La pestaña de conversación, etiquetada como **CONVO**. |
-| 4 | **Roleplay mode** | La pestaña de roleplay, etiquetada como **RP**. |
-| 5 | **Game mode** | La pestaña de juego, etiquetada como **GM**. |
-| 6 | **Floating windows** (Ventanas flotantes) | El botón **Float Chats** (Hacer flotar los chats) en la cabecera de **Chats**, en una computadora. **Chats** y los paneles de los pasos siguientes pueden abrirse en sus propias ventanas, que puedes mover, cambiar de tamaño, acoplar a un borde de la pantalla o devolver a la barra lateral. En un teléfono, la tarjeta indica que esto funciona en una computadora. |
-| 7 | **Characters** | El botón del panel **Characters**, donde están tus personajes. |
-| 8 | **Personas** | El botón del panel **Personas**, donde defines quién eres en un chat. |
-| 9 | **Lorebooks** | El botón del panel **Lorebooks** (lorebooks, o libros de trasfondo), que guarda detalles adicionales del mundo y de los personajes. |
-| 10 | **Presets** | El botón del panel **Presets** (presets, o ajustes guardados), que controla cómo se construye el prompt (las instrucciones enviadas a la IA). |
-| 11 | **Connections** | El botón del panel **Connections**. Las conexiones son lo primero que hay que configurar antes de chatear. |
-| 12 | **Agents** | El botón del panel **Agents**. La tarjeta te indica **Agent organizer** (Organizador de agentes) para instalar agentes. |
-| 13 | **Settings** | El botón del panel **Settings**. Abre **Settings** en la pestaña **General**. |
-| 14 | **Home: Your story hub** (Inicio: tu centro de historias) | Vuelve a la pantalla de inicio. La pantalla de inicio es donde continúas un chat, empiezas uno nuevo y organizas los widgets. |
-| 15 | **Ask me where things are** (Pregúntame dónde están las cosas) | La barra de búsqueda de la parte superior de la pantalla de inicio. En un teléfono, la tarjeta te indica que deslices hacia abajo desde la barra superior de la app. |
+| 2 | **The omnibar finds everything** (La omnibar lo encuentra todo) | La omnibar, la búsqueda de Marinara. En una computadora, la tarjeta muestra la barra de búsqueda de la parte superior de la pantalla de inicio. En un teléfono o una tableta, muestra la barra superior de la app y te indica que deslices hacia abajo desde ahí. |
+| 3 | **Chats** | El botón **Chats**, el primero de los botones de panel en una computadora. Abre **Chats** en la barra lateral, donde también se abren los paneles de los pasos siguientes. En una computadora con una ventana ancha, la tarjeta también indica que puedes acoplar la barra lateral a la izquierda en **Settings → Appearance** (Configuración → Apariencia). |
+| 4 | **Conversation mode** | La pestaña de conversación, etiquetada como **CONVO**. |
+| 5 | **Roleplay mode** | La pestaña de roleplay, etiquetada como **RP**. |
+| 6 | **Game mode** | La pestaña de juego, etiquetada como **GM**. |
+| 7 | **Floating windows** (Ventanas flotantes) | Solo en una computadora. El botón **Float Chats** (Hacer flotar los chats) en la cabecera de **Chats**. **Chats** y los paneles de los pasos siguientes pueden abrirse en sus propias ventanas, que puedes mover, cambiar de tamaño, acoplar a un borde de la pantalla o devolver a la barra lateral. |
+| 8 | **Characters** | El botón del panel **Characters**, donde están tus personajes. |
+| 9 | **Personas** | El botón del panel **Personas**, donde defines quién eres en un chat. |
+| 10 | **Lorebooks** | El botón del panel **Lorebooks** (lorebooks, o libros de trasfondo), que guarda detalles adicionales del mundo y de los personajes. |
+| 11 | **Presets** | El botón del panel **Presets** (presets, o ajustes guardados), que controla cómo se construye el prompt (las instrucciones enviadas a la IA). |
+| 12 | **Connections** | El botón del panel **Connections**. Las conexiones son lo primero que hay que configurar antes de chatear. |
+| 13 | **Agents** | El botón del panel **Agents**. La tarjeta te indica **Agent organizer** (Organizador de agentes) para instalar agentes. |
+| 14 | **Settings** | El botón del panel **Settings**. Abre **Settings** en la pestaña **General**. |
+| 15 | **Home: Your story hub** (Inicio: tu centro de historias) | Vuelve a la pantalla de inicio. La pantalla de inicio es donde continúas un chat, empiezas uno nuevo y organizas los widgets. |
 | 16 | **Guides and Home controls** (Guías y controles de inicio) | Los marcadores **Documentation** (Documentación), **Tutorial**, **FAQ** y **Widgets**. |
 | 17 | **Migrating from SillyTavern?** (¿Migrando desde SillyTavern?) | De nuevo el botón **Settings**. Abre **Settings** en la pestaña **Data** (Datos). |
 | 18 | **You're all set!** (¡Todo listo!) | El botón del panel **Connections** una vez más. |

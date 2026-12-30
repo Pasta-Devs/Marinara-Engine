@@ -18,7 +18,11 @@
 
 ## 教程是怎么进行的
 
-教程一次只显示一张卡片。每张卡片包含一个标题、一段简短说明和一排进度圆点。卡片正在讲的那个按钮会用一圈光环高亮出来。光环在电脑上会脉动，在触屏上则静止不动。
+教程有两个版本：一个用于电脑，一个用于手机和平板。教程开始时，Marinara 会选用适合你设备的版本。
+
+教程一次只显示一张卡片。每张卡片包含一个标题、一段简短说明和一排进度圆点。卡片正在讲的那个按钮或那一栏会用一圈光环高亮出来。光环在电脑上会脉动，在触屏上则静止不动。
+
+第二张卡片讲的是搜索。这张卡片打开时，搜索会从应用的顶栏拉下一半，悬在那里，让你看到该从哪里拉。在电脑的窄窗口里，卡片只告诉你要按哪些键。你可以马上打开搜索。关闭搜索后，会回到这张卡片。
 
 有些步骤还会替你打开对应的面板或选项卡。比如 **Connections**(连接) 这一步会打开 **Connections** 面板。
 
@@ -61,23 +65,25 @@ Mari 的卡片就显示在真实界面旁边，光环会圈出接下来要点击
 
 ## 参考：19 个步骤
 
+这是电脑版本。手机和平板版本没有第 7 步，所以共有 18 步。
+
 | # | 卡片标题 | 讲解内容 |
 | --- | --- | --- |
 | 1 | **Welcome to Marinara Engine!** | 居中的欢迎卡片。Professor Mari 提出带你四处看看。 |
-| 2 | **Chats** | **Chats**(聊天) 按钮，在电脑上排在面板按钮的第一位。它会在侧边栏打开 **Chats**，后面几步介绍的面板也在这里打开。卡片还会说明：在电脑上，可以到 **Settings → Appearance**(设置 → 外观) 把侧边栏停靠在左侧。 |
-| 3 | **Conversation mode** | Conversation(对话模式) 选项卡，标签显示为 **CONVO**。 |
-| 4 | **Roleplay mode** | Roleplay(角色扮演) 选项卡，标签显示为 **RP**。 |
-| 5 | **Game mode** | Game mode(游戏模式) 选项卡，标签显示为 **GM**。 |
-| 6 | **Floating windows** | 在电脑上，**Chats** 标题栏里的 **Float Chats**(让 Chats 浮动) 按钮。**Chats** 和后面几步介绍的面板都可以在自己的窗口里打开，你可以移动窗口、调整大小、把它停靠在屏幕边缘，或者放回侧边栏。在手机上，卡片会说明这个功能在电脑上才能用。 |
-| 7 | **Characters** | **Characters**(角色) 面板按钮，角色都放在这里。 |
-| 8 | **Personas** | **Personas**(用户角色) 面板按钮，在这里定义你在聊天里的身份。 |
-| 9 | **Lorebooks** | **Lorebooks**(世界书) 面板按钮，里面存放额外的世界设定和角色细节。 |
-| 10 | **Presets** | **Presets**(预设) 面板按钮，它决定提示词怎么拼装。 |
-| 11 | **Connections** | **Connections** 面板按钮。开始聊天前，第一件要设置的就是连接。 |
-| 12 | **Agents** | **Agents**(智能体) 面板按钮。卡片会指引你到 **Agent organizer**(智能体管理器) 安装智能体。 |
-| 13 | **Settings** | **Settings**(设置) 面板按钮。打开 **Settings** 的 **General** 选项卡。 |
-| 14 | **Home: Your story hub** | 回到主页。主页是你继续聊天、开始新聊天和摆放小组件的地方。 |
-| 15 | **Ask me where things are** | 主页顶部的搜索栏。在手机上，卡片会提示你从应用的顶栏往下拉。 |
+| 2 | **The omnibar finds everything**(万能搜索栏，什么都能找到) | 万能搜索栏，也就是 Marinara 的搜索。在电脑上，卡片会指出主页顶部的搜索栏。在手机或平板上，卡片会指出应用的顶栏，并提示你从那里往下拉。 |
+| 3 | **Chats** | **Chats**(聊天) 按钮，在电脑上排在面板按钮的第一位。它会在侧边栏打开 **Chats**，后面几步介绍的面板也在这里打开。在电脑的宽窗口里，卡片还会说明：可以到 **Settings → Appearance**(设置 → 外观) 把侧边栏停靠在左侧。 |
+| 4 | **Conversation mode** | Conversation(对话模式) 选项卡，标签显示为 **CONVO**。 |
+| 5 | **Roleplay mode** | Roleplay(角色扮演) 选项卡，标签显示为 **RP**。 |
+| 6 | **Game mode** | Game mode(游戏模式) 选项卡，标签显示为 **GM**。 |
+| 7 | **Floating windows** | 只在电脑上有这一步。**Chats** 标题栏里的 **Float Chats**(让 Chats 浮动) 按钮。**Chats** 和后面几步介绍的面板都可以在自己的窗口里打开，你可以移动窗口、调整大小、把它停靠在屏幕边缘，或者放回侧边栏。 |
+| 8 | **Characters** | **Characters**(角色) 面板按钮，角色都放在这里。 |
+| 9 | **Personas** | **Personas**(用户角色) 面板按钮，在这里定义你在聊天里的身份。 |
+| 10 | **Lorebooks** | **Lorebooks**(世界书) 面板按钮，里面存放额外的世界设定和角色细节。 |
+| 11 | **Presets** | **Presets**(预设) 面板按钮，它决定提示词怎么拼装。 |
+| 12 | **Connections** | **Connections** 面板按钮。开始聊天前，第一件要设置的就是连接。 |
+| 13 | **Agents** | **Agents**(智能体) 面板按钮。卡片会指引你到 **Agent organizer**(智能体管理器) 安装智能体。 |
+| 14 | **Settings** | **Settings**(设置) 面板按钮。打开 **Settings** 的 **General** 选项卡。 |
+| 15 | **Home: Your story hub** | 回到主页。主页是你继续聊天、开始新聊天和摆放小组件的地方。 |
 | 16 | **Guides and Home controls** | **Documentation**(文档)、**Tutorial**、**FAQ**(常见问题) 和 **Widgets**(小组件) 书签。 |
 | 17 | **Migrating from SillyTavern?** | 又轮到 **Settings** 按钮。打开 **Settings** 的 **Data**(数据) 选项卡。 |
 | 18 | **You're all set!** | 再一次轮到 **Connections** 面板按钮。 |

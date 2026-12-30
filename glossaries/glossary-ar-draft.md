@@ -348,7 +348,7 @@ Names that were settled:
 - chunk = مقطع; memory chunk = جزء ذاكرة; Spotify track = مقطوعة; keyframe = إطار رئيسي; storyboard = لوحة القصة; batch sheet = ورقة دفعات
 - profile = ملف إعدادات; discovery = اكتشاف; revision = مراجعة
 - Decision model = نموذج القرار; agent provider = مزود الوكلاء; Sound effects account = حساب المؤثرات الصوتية
-- Overworld = العالم الخارجي; Omnibar = نافذة البحث; NPC (lorebook category) = شخصية ثانوية (NPC); World State Date = التاريخ
+- Overworld = العالم الخارجي; Omnibar = الأومنيبار (since 2026-12-30); NPC (lorebook category) = شخصية ثانوية (NPC); World State Date = التاريخ
 - Lines such as '{{done}}/{{total}} batches', '{{count}} selected', '{{count}} custom', dimensions, clip length and cached tokens use a label with a colon (الدفعات: 3/5, المحدد: 5), which is correct for every number
 - The dual is written as a word without the digit; where another placeholder must stay, the number follows in brackets, as in رمزان ({{tokens}})
 - The button and the option Shuffle stay Shuffle, like the pool (مجموعة Shuffle); they were عشوائي before
@@ -369,3 +369,7 @@ Places that a native reader should look at first:
 - ui.chat.homeprofessormarichat.attachChatHistorySelectedCount, ui.chat.summarypopover.summariesVectorized, ui.lorebooks.vectorizesection.vectorizedEntries, ui.lorebooks.vectorizesection.reVectorizeEntries: longer than the English; check that they fit on a phone
 
 These are translation choices, not a native-reader review.
+
+## The omnibar by name (2026-12-30)
+
+- The app's search has a name of its own now: الأومنيبار, masculine, in the interface texts (`onboarding.omnibar.*`, `home.browser.omnibar*`). The first mention explains it: شريط البحث في Marinara. The region of the UI Editor (`settings.appearance.uiStyles.regions.omnibar`) uses it too.

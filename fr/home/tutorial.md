@@ -18,7 +18,11 @@ Chaque carte a un bouton pour passer la visite. Sur la première carte, il affic
 
 ## Fonctionnement de la visite
 
-La visite affiche une carte à la fois. Chaque carte comporte un titre, une courte explication et des points de progression. Un anneau met en évidence le bouton dont parle la carte. L'anneau pulse sur un ordinateur et reste fixe sur un écran tactile.
+La visite existe en deux versions : une pour les ordinateurs, une pour les téléphones et les tablettes. Marinara choisit celle qui convient à ton appareil au début de la visite.
+
+La visite affiche une carte à la fois. Chaque carte comporte un titre, une courte explication et des points de progression. Un anneau met en évidence le bouton ou la barre dont parle la carte. L'anneau pulse sur un ordinateur et reste fixe sur un écran tactile.
+
+La deuxième carte présente la recherche. Tant que cette carte est ouverte, la recherche dépasse à moitié de la barre supérieure de l'application, pour que tu voies où tirer. Dans une fenêtre étroite sur ordinateur, la carte indique seulement les touches à utiliser. Tu peux ouvrir la recherche tout de suite. Quand tu la fermes, tu reviens à la carte.
 
 Certaines étapes ouvrent aussi pour toi le panneau ou l'onglet correspondant. Par exemple, l'étape **Connections** ouvre le panneau **Connections**.
 
@@ -61,23 +65,25 @@ Si la carte affiche **This step is on another screen.** (cette étape est sur un
 
 ## Référence : les 19 étapes
 
+Voici la version pour ordinateurs. La version pour téléphones et tablettes n'a pas l'étape 7 : elle compte donc 18 étapes.
+
 | # | Titre de la carte | Ce qu'elle présente |
 | --- | --- | --- |
 | 1 | **Welcome to Marinara Engine!** | Une carte de bienvenue centrée. Professor Mari te propose de te faire visiter. |
-| 2 | **Chats** | Le bouton **Chats**, le premier des boutons de panneaux sur ordinateur. Ouvre **Chats** dans la barre latérale, où s'ouvrent aussi les panneaux des étapes suivantes. La carte indique aussi que, sur ordinateur, tu peux ancrer la barre latérale à gauche dans **Paramètres → Apparence**. |
-| 3 | **Conversation mode** | L'onglet de conversation, intitulé **CONVO**. |
-| 4 | **Roleplay mode** | L'onglet de roleplay, intitulé **RP**. |
-| 5 | **Game mode** | L'onglet de jeu, intitulé **GM**. |
-| 6 | **Floating windows** | Le bouton **Float Chats** (faire flotter Chats) dans l'en-tête de **Chats**, sur ordinateur. **Chats** et les panneaux des étapes suivantes peuvent s'ouvrir dans leurs propres fenêtres, que tu peux déplacer, redimensionner, ancrer sur un bord de l'écran ou remettre dans la barre latérale. Sur téléphone, la carte indique que cela fonctionne sur ordinateur. |
-| 7 | **Characters** | Le bouton du panneau **Characters**, là où sont tes personnages. |
-| 8 | **Personas** | Le bouton du panneau **Personas**, où tu définis qui tu es dans un chat. |
-| 9 | **Lorebooks** | Le bouton du panneau **Lorebooks**, qui regroupe des détails supplémentaires sur l'univers et les personnages. |
-| 10 | **Presets** | Le bouton du panneau **Presets**, qui règle la façon dont le prompt est construit. |
-| 11 | **Connexions** | Le bouton du panneau **Connexions**. Les connexions sont la première chose à configurer avant de discuter. |
-| 12 | **Agents** | Le bouton du panneau **Agents**. La carte t'oriente vers **Agent organizer** (organisateur d'agents) pour installer des agents. |
-| 13 | **Settings** | Le bouton du panneau **Settings**. Ouvre **Settings** sur l'onglet **General**. |
-| 14 | **Home: Your story hub** | Revient à l'accueil. L'accueil sert à reprendre un chat, à en lancer un nouveau et à disposer les widgets. |
-| 15 | **Ask me where things are** | La barre de recherche en haut de l'accueil. Sur téléphone, la carte te dit de tirer vers le bas depuis la barre supérieure de l'application. |
+| 2 | **The omnibar finds everything** | L'omnibar, la recherche de Marinara. Sur ordinateur, la carte montre la barre de recherche en haut de l'accueil. Sur téléphone ou tablette, elle montre la barre supérieure de l'application et te dit de tirer vers le bas depuis cet endroit. |
+| 3 | **Chats** | Le bouton **Chats**, le premier des boutons de panneaux sur ordinateur. Ouvre **Chats** dans la barre latérale, où s'ouvrent aussi les panneaux des étapes suivantes. Dans une fenêtre large sur ordinateur, la carte indique aussi que tu peux ancrer la barre latérale à gauche dans **Paramètres → Apparence**. |
+| 4 | **Conversation mode** | L'onglet de conversation, intitulé **CONVO**. |
+| 5 | **Roleplay mode** | L'onglet de roleplay, intitulé **RP**. |
+| 6 | **Game mode** | L'onglet de jeu, intitulé **GM**. |
+| 7 | **Floating windows** | Seulement sur ordinateur. Le bouton **Float Chats** (faire flotter Chats) dans l'en-tête de **Chats**. **Chats** et les panneaux des étapes suivantes peuvent s'ouvrir dans leurs propres fenêtres, que tu peux déplacer, redimensionner, ancrer sur un bord de l'écran ou remettre dans la barre latérale. |
+| 8 | **Characters** | Le bouton du panneau **Characters**, là où sont tes personnages. |
+| 9 | **Personas** | Le bouton du panneau **Personas**, où tu définis qui tu es dans un chat. |
+| 10 | **Lorebooks** | Le bouton du panneau **Lorebooks**, qui regroupe des détails supplémentaires sur l'univers et les personnages. |
+| 11 | **Presets** | Le bouton du panneau **Presets**, qui règle la façon dont le prompt est construit. |
+| 12 | **Connexions** | Le bouton du panneau **Connexions**. Les connexions sont la première chose à configurer avant de discuter. |
+| 13 | **Agents** | Le bouton du panneau **Agents**. La carte t'oriente vers **Agent organizer** (organisateur d'agents) pour installer des agents. |
+| 14 | **Settings** | Le bouton du panneau **Settings**. Ouvre **Settings** sur l'onglet **General**. |
+| 15 | **Home: Your story hub** | Revient à l'accueil. L'accueil sert à reprendre un chat, à en lancer un nouveau et à disposer les widgets. |
 | 16 | **Guides and Home controls** | Les marque-pages **Documentation**, **Tutorial**, **FAQ** et **Widgets**. |
 | 17 | **Migrating from SillyTavern?** | De nouveau le bouton **Settings**. Ouvre **Settings** sur l'onglet **Données**. |
 | 18 | **You're all set!** | Une dernière fois le bouton du panneau **Connections**. |
