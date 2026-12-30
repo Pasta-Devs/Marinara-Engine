@@ -796,9 +796,13 @@ async function runTyped(line: string): Promise<FormRun> {
     ["Emma: Shall we?\nEmma Frost: Yes.", true],
     // Renamed since, or gone: nobody has this name now.
     ['<speaker="Companion">We should turn back.</speaker>', true],
-    // A tag left open marks no part, so the names before the colons count.
+    // Tags left open: their names count, and so do the names before the colons.
     ['<speaker="Emma">Wait.\nEmma Frost: Yes.', true],
     ['<speaker="Emma">Wait.', false],
+    ['<speaker="Emma Frost">Wait.', true],
+    ['<speaker="Emma"><speaker="Emma Frost">Wait.</speaker>', true],
+    // A complete tag's text is not searched for names.
+    ['<speaker="Emma">Look:\nEmma Frost: gone.</speaker>', false],
   ] as const) {
     assert.equal(hasPartBySomeoneElse(content, "emma", idByName), shared, content);
   }

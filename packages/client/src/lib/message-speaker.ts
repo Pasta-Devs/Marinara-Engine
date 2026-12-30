@@ -32,13 +32,13 @@ export function hasPartBySomeoneElse(
   characterId: string | null | undefined,
   characterIdByName: ReadonlyMap<string, string>,
 ): boolean {
-  // Every name in a tag counts as known, so the parser keeps the ones nobody in the chat has.
-  const tagNames = [...decodeEncodedSpeakerTags(content).matchAll(/<speaker="([^"]+)">/gu)].map(([, name]) =>
-    normalizeTextForMatch(name!.trim()),
+  // Tag names count also from a tag the model left open. Without a complete tag, "Name:" lines mark the parts.
+  const knownNames = new Set(characterIdByName.keys());
+  const names = [...decodeEncodedSpeakerTags(content).matchAll(/<speaker="([^"]+)">/gu)].map(([, name]) =>
+    name!.trim(),
   );
-  const parts =
-    parseSpeakerTags(content, new Set(tagNames)) ?? parseNamePrefixFormat(content, new Set(characterIdByName.keys()));
-  return !!parts?.some(
-    ({ speaker }) => speaker && characterIdByName.get(normalizeTextForMatch(speaker)) !== characterId,
-  );
+  if (!parseSpeakerTags(content, knownNames)) {
+    for (const { speaker } of parseNamePrefixFormat(content, knownNames) ?? []) if (speaker) names.push(speaker);
+  }
+  return names.some((name) => name && characterIdByName.get(normalizeTextForMatch(name)) !== characterId);
 }
