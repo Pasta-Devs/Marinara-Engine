@@ -630,6 +630,35 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    name: "Manual Illustrator over a small window leaves out its oldest turns and keeps the newest whole",
+    async run() {
+      const capture = makeCapturingProvider("not json");
+      const turns = Array.from({ length: 6 }, (_, index) => ({
+        role: index % 2 === 0 ? ("user" as const) : ("assistant" as const),
+        content: `TURN_${index} ${"word ".repeat(1_200)}END_${index}`,
+      }));
+      await assert.rejects(
+        writeManualIllustratorPromptPlan({
+          illustratorAgent: {
+            ...makeRegressionAgentConfig({ type: "illustrator", settings: { contextSize: 6, maxTokens: 256 } }),
+            provider: { ...capture.provider, maxContextValue: 8_192 },
+            model: "regression-model",
+          } as any,
+          context: makeRegressionAgentContext({ recentMessages: turns } as any),
+        }),
+        /Illustrator returned an invalid manual illustration prompt/u,
+      );
+      assert.equal(capture.calls.length, 2, "the request and its repair both fit");
+      for (const messages of capture.calls) {
+        const sent = messages.map((message: any) => message.content).join("\n");
+        assert.doesNotMatch(sent, /TURN_0/u, "the oldest turn is left out");
+        assert.match(sent, /TURN_5[\s\S]*END_5/u, "the newest reply is whole");
+        assert.match(sent, /TURN_4[\s\S]*END_4/u, "the turn before it is whole");
+        assert.match(sent, /<manual_gallery_illustration_request>/u);
+      }
+    },
+  },
+  {
     name: "Manual Illustrator call goes through the agent call core: debug events, retry, keepalive-only tokens",
     async run() {
       const events: any[] = [];
@@ -850,7 +879,7 @@ const cases: RegressionCase[] = [
       assert.ok(
         finalTurn.indexOf("</assistant_response>") < finalTurn.indexOf("<manual_gallery_illustration_request>"),
       );
-      // Older turns keep the agents' history cap, like the automatic Illustrator.
+      // Older turns are whole, like the automatic Illustrator's history.
       const olderLongMessages = buildManualIllustratorPromptMessages({
         context: {
           ...sharedWriterContext,
@@ -863,7 +892,7 @@ const cases: RegressionCase[] = [
         contextSize: 4,
       });
       const oldTurn = olderLongMessages.find((message) => message.content.includes("OLD_TURN"))!;
-      assert.ok(oldTurn.content.length < 2_100, "older history keeps the agents' 2,000-char cap");
+      assert.ok(oldTurn.content.endsWith("y".repeat(5_000)), "an older turn is sent whole");
       // A merged group reply keeps each line's speaker in <assistant_response>.
       const mergedReplyTurn = buildManualIllustratorPromptMessages({
         context: {

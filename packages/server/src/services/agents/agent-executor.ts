@@ -142,9 +142,6 @@ const EXPRESSION_AGENT_RESPONSE_CHAR_LIMIT = 6000;
 const DEFAULT_AGENT_TEMPERATURE = 0.7;
 const AGENT_BATCH_FALLBACK_MAX_CONCURRENT = 4;
 
-/** Per-message history cap for agent context. Beholder opts out: a truncated
- *  turn silently hides whatever state the rest of the message described. */
-const HISTORY_MESSAGE_MAX_CHARS = 2000;
 /** What a tracker backfill's step adds: tracker prompts speak of the latest reply, and a step reads many. */
 const STORY_STRETCH_INSTRUCTION =
   "The messages are one stretch of the story. Follow every change in them in order and return the state at its end.";
@@ -3017,7 +3014,7 @@ export function buildIllustratorLookBlocks(
 
 /**
  * The recent chat as multi-turn messages after the system message, for every agent and for the
- * manual Illustrator writer: HTML stripped, group speakers named before same-role turns merge,
+ * manual Illustrator writer: each message whole, HTML stripped, group speakers named before same-role turns merge,
  * and the committed tracker state of the last three assistant messages as read-only context.
  */
 export function appendAgentHistoryMessages(
@@ -3045,8 +3042,8 @@ export function appendAgentHistoryMessages(
     for (let msgIdx = 0; msgIdx < recent.length; msgIdx++) {
       const msg = recent[msgIdx]!;
       const role: "user" | "assistant" = msg.role === "assistant" ? "assistant" : "user";
+      // Whole messages: a cut turn silently hides what its end says. The context fit drops the oldest turns instead.
       let content = stripHtmlTags(msg.content, true);
-      if (!context.isStoryStretch) content = content.slice(0, HISTORY_MESSAGE_MAX_CHARS);
       // A turn that was only markup leaves nothing to read, and some providers reject an empty message.
       if (content.trim()) {
         // Consecutive same-role turns merge below, so group speakers must be named here.
