@@ -50,7 +50,7 @@ Los botones **Generate with AI** de los editores de personaje, persona, vestuari
 
 | Botón | Plantilla |
 | --- | --- |
-| Avatar → **Generate with AI** | **Character avatar portrait** |
+| **Basics** → **Generate** | **Character avatar portrait** |
 | **Wardrobe** (Vestuario) → **Images** (Imágenes) de un elemento → **Generate with AI** | **Wardrobe outfit picture** |
 | **Character sheet** (Hoja del personaje) → **Generate with AI**, o **Gallery** (Galería) → **Generate with AI** → **Character sheet** | **Character reference sheet** |
 | **Gallery** → **Generate with AI** → **Background** (Fondo) | **Character gallery Background** |

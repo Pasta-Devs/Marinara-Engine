@@ -1,6 +1,6 @@
 {
   "language": "de",
-  "sourceCommit": "b059b43e6b1c4c7fd67b22245acb284971cc81ef",
+  "sourceCommit": "fbe76268667eee2e477def65702604850921bb5b",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -669,8 +669,8 @@
     },
     {
       "path": "media/image-providers.md",
-      "sha256": "ba95f29d9c0af9d586ebc8ec9c67947d03a8b9407d7c750134fcd6504af36b7c",
-      "bytes": 32601
+      "sha256": "1ad5409ac4c90ab816302d50c72f895f39253527399eb8b3a147e2c331d79a1e",
+      "bytes": 32615
     },
     {
       "path": "media/ltx-2-3-storyboards.md",
@@ -684,8 +684,8 @@
     },
     {
       "path": "media/prompt-overrides.md",
-      "sha256": "6509f83799bf9c4e0e14dd30043e63710fcf5d4335794ce156a397c3db5d4794",
-      "bytes": 6425
+      "sha256": "c3e33d832729b22ea794240359a66080c9ddea4c34891528cef6a7150f58c7d7",
+      "bytes": 6421
     },
     {
       "path": "media/scene-backgrounds.md",

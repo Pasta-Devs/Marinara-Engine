@@ -161,7 +161,7 @@ Gdy usługa zwraca adres URL zamiast danych obrazu, Marinara pobiera publiczne a
 
 ## Edycja istniejącego obrazu
 
-Otwórz obraz w galerii i wybierz **Regenerate image** (ponowne wygenerowanie obrazu). W przypadku awatara wybierz **Edit avatar** (edycja awatara) w edytorze postaci lub persony. Wybierz model obrazów, a potem **Edit image** (edycja obrazu). Dostępne kontrolki zależą od wybranej usługi:
+Otwórz obraz w galerii i wybierz **Regenerate image** (ponowne wygenerowanie obrazu). W przypadku awatara kliknij **Edit** (edycja) w sekcji **Basics** edytora postaci lub persony. Wybierz model obrazów, a potem **Edit image** (edycja obrazu). Dostępne kontrolki zależą od wybranej usługi:
 
 | Usługa | Edycja całego obrazu | Edycja z namalowaną maską |
 | --- | --- | --- |

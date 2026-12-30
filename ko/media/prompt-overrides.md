@@ -50,7 +50,7 @@ Marinara가 그림이나 동영상 클립을 만들 때는 템플릿을 바탕�
 
 | 버튼 | 템플릿 |
 | --- | --- |
-| 아바타 → **Generate with AI** | **Character avatar portrait** |
+| **Basics** → **Generate** | **Character avatar portrait** |
 | **Wardrobe**(옷장) → 항목의 **Images**(이미지) → **Generate with AI** | **Wardrobe outfit picture** |
 | **Character sheet**(캐릭터 시트) → **Generate with AI** 또는 **Gallery**(갤러리) → **Generate with AI** → **Character sheet** | **Character reference sheet** |
 | **Gallery** → **Generate with AI** → **Background**(배경) | **Character gallery Background** |

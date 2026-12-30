@@ -50,7 +50,7 @@
 
 | Кнопка | Шаблон |
 | --- | --- |
-| Аватар → **Generate with AI** | **Character avatar portrait** |
+| **Basics** → **Generate** | **Character avatar portrait** |
 | **Wardrobe** (гардероб) → **Images** (изображения) предмета → **Generate with AI** | **Wardrobe outfit picture** |
 | **Character sheet** (лист персонажа) → **Generate with AI** или **Gallery** (галерея) → **Generate with AI** → **Character sheet** (лист персонажа) | **Character reference sheet** |
 | **Gallery** → **Generate with AI** → **Background** (фон) | **Character gallery Background** |
