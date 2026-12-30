@@ -29,7 +29,7 @@ Marinara 会在每一次提示词里把你的用户角色发给 AI。在聊天�
 | 控件 | 作用 |
 | --- | --- |
 | **Download**(下载) | 打开 [Card browser](bot-browser.md)，在那里也能找到 PlotLight 上的用户角色。 |
-| **List view**(列表视图) / **Grid view**(网格视图) | 位于 **Personas** 标题末尾。**Grid view** 显示图片。点击图片可以放大查看用户角色。按钮旁的 **Picture size**(图片大小)滑块可以缩小或放大图片。面板标题栏里的 **Full screen**(全屏)按钮会让网格占满整个窗口。 |
+| **List view**(列表视图) / **Grid view**(网格视图) | 位于 **Personas** 标题末尾。**Grid view** 显示图片。点击图片可以放大查看用户角色。按钮旁的 **Picture size**(图片大小)滑块可以缩小或放大图片。面板标题栏里的 **Full screen**(全屏)按钮会让网格占满整个窗口。手机上没有这个按钮。 |
 | **Add** | 创建用户角色。 |
 | **Import / Export**(导入 / 导出) | 打开 **Import / Export personas** 窗口。 |
 | **More actions**(更多操作，**⋯**) | **Select personas**(选择用户角色) 开启选择模式，可以一次移动、导出或删除多个。 |
