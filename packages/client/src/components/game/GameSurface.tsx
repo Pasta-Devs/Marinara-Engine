@@ -5210,17 +5210,35 @@ function GameSurfaceComponent({
     const chatId = activeChatId;
     if (!chatId) return;
     let gone = false;
+    let loads = 0;
     const loaded = () => {
+      const load = ++loads;
       const was = useCyaFightStore.getState().open?.chatId === chatId;
       closeCyaFight(chatId);
       combatStyleStartedMessageIdRef.current = null;
-      void api
-        .get<{ metadata: unknown }>(`/chats/${encodeURIComponent(chatId)}`)
+      // Only the last load counts, and a read that failed is tried again: nothing else opens the fight.
+      const read = async (tries: number): Promise<{ metadata: unknown } | null> => {
+        try {
+          return await api.get<{ metadata: unknown }>(`/chats/${encodeURIComponent(chatId)}`);
+        } catch (error) {
+          if (gone || load !== loads) return null;
+          if (tries <= 1) throw error;
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          return read(tries - 1);
+        }
+      };
+      void read(5)
         .then((chat) => {
-          if (gone) return;
+          if (!chat || gone || load !== loads) return;
           const meta = parseMessageExtraRecord(chat.metadata);
           const snapshot = meta.gameCombatState as GameCombatStateSnapshot | null | undefined;
           if (meta.gameActiveState === "combat" && snapshot?.combatStyle === "cya") {
+            // The battle that was on before is over, and is not saved over this one.
+            if (combatPersistTimer.current) clearTimeout(combatPersistTimer.current);
+            combatPersistTimer.current = null;
+            combatPendingSnapshotRef.current = null;
+            setCombatParty(null);
+            setCombatEnemies(null);
             styleOwnedFightFromSnapshot(snapshot, chatId);
             setCombatPinnedStyle("cya");
             setCombatStartMessageId(snapshot.startMessageId);
@@ -5233,9 +5251,7 @@ function GameSurfaceComponent({
               .setGameState((meta.gameActiveState as GameActiveState | undefined) ?? "exploration");
           }
         })
-        .catch(() => {
-          // The chat's own refresh follows; a fight still on opens again with the page.
-        });
+        .catch((error) => console.error("[game-surface] the loaded checkpoint could not be read", error));
     };
     window.addEventListener(GAME_CHECKPOINT_LOADED_EVENT, loaded);
     return () => {

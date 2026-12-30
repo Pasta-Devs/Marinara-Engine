@@ -154,6 +154,8 @@ export const CHECKPOINT_GAME_METADATA_KEYS = [
   "gameWidgetState",
   // Its own setting, not a count of the widgets: setup can keep widgets with it off.
   "enableCustomWidgets",
+  // The weak spots a party has learned in Choose Your Action.
+  "gameCyaKnown",
 ] as const;
 
 /**
@@ -560,7 +562,10 @@ export function createGameCheckpoints(
     // Both the experience and world writers take their own lock before the metadata queue.
     const capturedWorldEdits = parseJsonField<unknown>(cp.gameWorldEditsData, null);
     const restore = () =>
-      withChatMetadataPatchQueue(input.chatId, () => restoreCheckpoint(input, cp, capturedWorldEdits));
+      withChatMetadataPatchQueue(input.chatId, () =>
+        // Counted again once all of it is written: a fight begun while it was read what was there before.
+        restoreCheckpoint(input, cp, capturedWorldEdits).finally(() => countCheckpointLoad(input.chatId)),
+      );
     return withExperienceStateWriteLock(input.chatId, () =>
       capturedWorldEdits == null ? restore() : withWorldLock(`edits:${input.chatId}`, restore),
     );
