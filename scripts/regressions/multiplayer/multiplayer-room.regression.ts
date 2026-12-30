@@ -433,6 +433,15 @@ try {
     guest.guestAction(action(guestSequence, { type: "message", text: "After kick" })),
     expectCode("revoked"),
   );
+  await until(
+    () => guest.guestState(),
+    (value) => value?.state.phase === "ended",
+  );
+  await assert.rejects(
+    guest.guestAction(action(guestSequence, { type: "message", text: "After hearing of the kick" })),
+    expectCode("revoked"),
+    "a guest whose poll already ended the room still learns the reason",
+  );
   await guest.leaveGuest();
   const queuedInvite = decodeMultiplayerInvite((await host.hostAction({ type: "invite" }))!.invite!.code);
   const queuedAdmission = await requestMultiplayerPeer(queuedInvite, {
