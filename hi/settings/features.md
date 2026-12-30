@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | **Reuse lorebook group picks** (स्थिर लोरबुक चुनाव) | `stableLorebookGroupPicks` | बंद | `LOREBOOK_STABLE_GROUP_WINNERS` |
 | **Retry provider connection errors** (असफल प्रोवाइडर कॉल दोहराएँ) | `providerRetry` | बंद | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
-| **Lorebook activation stats** (लोरबुक सक्रियण के स्टैट) | `usageAndActivationStats` | बंद | कोई नहीं |
+| **Lorebook and tool stats** (लोरबुक और टूल के स्टैट) | `usageAndActivationStats` | बंद | कोई नहीं |
 | **Keep deleted Conversation messages** (डिलीट किए गए चैट संदेश वापस लाएँ) | `messageTrash` | बंद | कोई नहीं |
 | **Vectors on for new lorebooks** | `newLorebookVectors` | बंद | `LOREBOOK_NEW_BOOK_VECTORS` |
 | **Weighted shuffle** (वज़न वाला Shuffle) | `weightedShuffle` | बंद | कोई नहीं |
@@ -41,13 +41,15 @@
 
 बंद: सिर्फ़ रेट लिमिट पर दोबारा कोशिश होती है।
 
-### लोरबुक सक्रियण के स्टैट
+### लोरबुक और टूल के स्टैट
 
 सेटिंग कुंजी: `usageAndActivationStats`। कोई एनवायरनमेंट वेरिएबल नहीं।
 
 चालू: कोई जवाब ठीक से सेव हो जाने के बाद Marinara दर्ज करता है कि लोरबुक की कौन-सी एंट्री सक्रिय हुईं, ताकि आप लोरबुक एडिटर में एंट्री को इस्तेमाल के हिसाब से सॉर्ट और फ़िल्टर कर सकें। **Continue** (जारी रखें) से जोड़ा गया टेक्स्ट सक्रियण का कोई रिकॉर्ड नहीं जोड़ते।
 
-बंद: कुछ दर्ज नहीं होता, और लोरबुक एडिटर अपने सक्रियण स्टैट छिपा देता है।
+Marinara यह भी गिनता है कि हर कस्टम टूल को कितनी बार कॉल किया जाता है और कॉल कितनी बार फ़ेल होती है। टूल एडिटर ये गिनतियाँ और आखिरी पाँच एरर दिखाता है। [जाँचें कि टूल आपकी चैट में कैसा काम करता है](../extending/custom-tools.md#see-how-a-tool-does-in-your-chats) देखें।
+
+बंद: कुछ दर्ज नहीं होता, और लोरबुक एडिटर और टूल एडिटर अपने स्टैट छिपा देते हैं।
 
 <a id="recover-deleted-chat-messages"></a>
 
@@ -99,7 +101,7 @@
 
 सभी स्विच ऐप सेटिंग `features` में बूलियन का एक JSON ऑब्जेक्ट बनाकर साथ सेव होते हैं। सिर्फ़ डिफ़ॉल्ट से अलग मान रखे जाते हैं। गायब कुंजी, खाली ऑब्जेक्ट या न पढ़ा जा सकने वाला मान डिफ़ॉल्ट का मतलब देते हैं: सभी स्विच बंद। सर्वर मेमोरी में एक कॉपी रखता है, और `features` पंक्ति में कोई भी राइट उसे तुरंत ताज़ा करता है। API `GET` और `PUT /api/app-settings/features` है। `PUT` पूरा ऑब्जेक्ट बदलता है और अनजान कुंजी या गैर-बूलियन मान स्वीकार नहीं करता।
 
-रजिस्ट्री `packages/shared/src/schemas/feature-settings.schema.ts` में स्विच नाम और डिफ़ॉल्ट हैं। वहाँ `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS` और `featureSettingsSchema` में स्विच जोड़ें, अंग्रेज़ी कैटलॉग में `settings.features.<key>` के तहत लेबल और मदद दें, और `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx` की `SERVER_SWITCHES` सूची में रखें ताकि Settings में दिखे। सर्वर पर `packages/server/src/services/features/feature-settings.ts` का `isFeatureEnabled("<key>")` इस्तेमाल करें। क्लाइंट में `packages/client/src/hooks/use-feature-settings.ts` का `useFeatureEnabled("<key>")` लें।
+रजिस्ट्री `packages/shared/src/schemas/feature-settings.schema.ts` में स्विच नाम और डिफ़ॉल्ट हैं। वहाँ `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS` और `featureSettingsSchema` में स्विच जोड़ें, अंग्रेज़ी कैटलॉग में `settings.features.<key>` के तहत (या `FeatureSwitchesSettings.tsx` की `TEXT_KEYS` सूची में दिए गए किसी दूसरे नाम के तहत) लेबल और मदद दें, और `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx` की `SERVER_SWITCHES` सूची में रखें ताकि Settings में दिखे। सर्वर पर `packages/server/src/services/features/feature-settings.ts` का `isFeatureEnabled("<key>")` इस्तेमाल करें। क्लाइंट में `packages/client/src/hooks/use-feature-settings.ts` का `useFeatureEnabled("<key>")` लें।
 
 ## मिलती-जुलती गाइड
 

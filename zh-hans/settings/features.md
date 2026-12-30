@@ -12,7 +12,7 @@
 | --------------------------------- | -------------------------- | ------- | --------------------------------- |
 | **Reuse lorebook group picks**(稳定的世界书抽选) | `stableLorebookGroupPicks` | 关闭 | `LOREBOOK_STABLE_GROUP_WINNERS` |
 | **Retry provider connection errors**(重试失败的服务商调用) | `providerRetry` | 关闭 | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
-| **Lorebook activation stats**(世界书激活统计) | `usageAndActivationStats` | 关闭 | 无 |
+| **Lorebook and tool stats**(世界书与工具统计) | `usageAndActivationStats` | 关闭 | 无 |
 | **Keep deleted Conversation messages**(恢复已删除的聊天消息) | `messageTrash` | 关闭 | 无 |
 | **Vectors on for new lorebooks**(新世界书默认开启向量) | `newLorebookVectors` | 关闭 | `LOREBOOK_NEW_BOOK_VECTORS` |
 | **Weighted shuffle**(加权随机轮换) | `weightedShuffle` | 关闭 | 无 |
@@ -41,13 +41,15 @@
 
 关闭：只重试限流错误。
 
-### 世界书激活统计
+### 世界书与工具统计
 
 设置键：`usageAndActivationStats`。没有环境变量。
 
 开启：每条回复成功保存后，Marinara 会记录哪些世界书条目被激活了，这样你就能在世界书编辑器里按使用情况排序和筛选条目。通过 **Continue**(继续) 添加的文字不会增加激活记录。
 
-关闭：不记录任何内容，世界书编辑器也会隐藏激活统计。
+Marinara 还会统计每个自定义工具被调用的次数，以及调用失败的次数。工具编辑器会显示这些次数和最近五次错误。见[查看工具在聊天中的表现](../extending/custom-tools.md#see-how-a-tool-does-in-your-chats)。
+
+关闭：不记录任何内容，世界书编辑器和工具编辑器也会隐藏各自的统计。
 
 <a id="recover-deleted-chat-messages"></a>
 
@@ -99,7 +101,7 @@
 
 所有开关一起保存在应用设置 `features` 中，内容是布尔值组成的 JSON 对象。只保存不同于默认值的项。缺失键、空对象或无法读取的值都表示默认状态：全部关闭。服务器在内存中保留副本，任何写入 `features` 行的操作都会立即刷新副本。API 是 `GET` 和 `PUT /api/app-settings/features`。`PUT` 替换整个对象，拒绝未知键和非布尔值。
 
-注册表是 `packages/shared/src/schemas/feature-settings.schema.ts`，包含开关名称及默认值。将新开关加入 `FEATURE_SWITCH_NAMES`、`FEATURE_SWITCH_DEFAULTS` 和 `featureSettingsSchema`，在英文语言目录的 `settings.features.<key>` 下提供标签和帮助文本，并加入 `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx` 的 `SERVER_SWITCHES`，使其显示在 Settings。服务器使用 `packages/server/src/services/features/feature-settings.ts` 中的 `isFeatureEnabled("<key>")` 检查；客户端使用 `packages/client/src/hooks/use-feature-settings.ts` 中的 `useFeatureEnabled("<key>")`。
+注册表是 `packages/shared/src/schemas/feature-settings.schema.ts`，包含开关名称及默认值。将新开关加入 `FEATURE_SWITCH_NAMES`、`FEATURE_SWITCH_DEFAULTS` 和 `featureSettingsSchema`，在英文语言目录的 `settings.features.<key>` 下（或者用 `FeatureSwitchesSettings.tsx` 的 `TEXT_KEYS` 中列出的其他名称）提供标签和帮助文本，并加入 `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx` 的 `SERVER_SWITCHES`，使其显示在 Settings。服务器使用 `packages/server/src/services/features/feature-settings.ts` 中的 `isFeatureEnabled("<key>")` 检查；客户端使用 `packages/client/src/hooks/use-feature-settings.ts` 中的 `useFeatureEnabled("<key>")`。
 
 ## 相关指南
 

@@ -12,7 +12,7 @@ Manches Serververhalten ist optional. Du schaltest es unter **Einstellungen → 
 | --- | --- | --- | --- |
 | **Auswahl in Lorebook-Gruppen beibehalten** | `stableLorebookGroupPicks` | Aus | `LOREBOOK_STABLE_GROUP_WINNERS` |
 | **Bei Anbieter-Verbindungsfehlern erneut versuchen** | `providerRetry` | Aus | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
-| **Lorebook activation stats** (Lorebook-Aktivierungsstatistik) | `usageAndActivationStats` | Aus | keine |
+| **Lorebook and tool stats** (Lorebook- und Tool-Statistik) | `usageAndActivationStats` | Aus | keine |
 | **Gelöschte Conversation-Nachrichten behalten** | `messageTrash` | Aus | keine |
 | **Vektoren für neue Lorebooks einschalten** | `newLorebookVectors` | Aus | `LOREBOOK_NEW_BOOK_VECTORS` |
 | **Weighted shuffle** (gewichtete Zufallsauswahl) | `weightedShuffle` | Aus | keine |
@@ -41,13 +41,15 @@ An: Abgelehnte oder nicht erreichbare Verbindungen sowie Gateway-Fehler 502/503 
 
 Aus: Es werden nur Anfragen mit Ratenbegrenzung wiederholt.
 
-### Lorebook-Aktivierungsstatistik
+### Lorebook- und Tool-Statistik
 
 Einstellungsschlüssel: `usageAndActivationStats`. Keine Umgebungsvariable.
 
 An: Sobald eine Antwort erfolgreich gespeichert ist, hält Marinara fest, welche Lorebook-Einträge aktiviert wurden, sodass du Einträge im Lorebook-Editor nach ihrer Nutzung sortieren und filtern kannst. Text, der mit **Fortsetzen** hinzugefügt wird, legt keine Aktivierungseinträge an.
 
-Aus: Es wird nichts festgehalten, und der Lorebook-Editor blendet seine Aktivierungsstatistik aus.
+Außerdem zählt Marinara, wie oft jedes eigene Tool aufgerufen wird und wie oft ein Aufruf fehlschlägt. Der Tool-Editor zeigt die Zahlen und die letzten fünf Fehler. Siehe [So schlägt sich ein Tool in deinen Chats](../extending/custom-tools.md#see-how-a-tool-does-in-your-chats).
+
+Aus: Es wird nichts festgehalten, und der Lorebook-Editor und der Tool-Editor blenden ihre Statistik aus.
 
 <a id="recover-deleted-chat-messages"></a>
 
@@ -99,7 +101,7 @@ Umgebungsvariablen werden bei jeder Prüfung gelesen. Änderungen an `.env` gelt
 
 Alle Schalter werden zusammen in der App-Einstellung `features` gespeichert, einem JSON-Objekt aus booleschen Werten. Gespeichert werden nur Werte, die vom Standard abweichen. Ein fehlender Schlüssel, ein leeres Objekt oder ein unlesbarer Wert bedeuten immer den Standard: alle Schalter aus. Der Server hält eine Kopie im Arbeitsspeicher, und jeder Schreibzugriff auf die Zeile `features` aktualisiert sie sofort. Die API ist `GET` und `PUT /api/app-settings/features`. `PUT` ersetzt das gesamte Objekt und lehnt unbekannte Schlüssel sowie Werte ab, die nicht boolesch sind.
 
-Die Registry ist `packages/shared/src/schemas/feature-settings.schema.ts`: Namen und Standardwerte der Schalter. Ergänze einen Schalter dort in `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS` und `featureSettingsSchema`, füge Beschriftung und Hilfetext unter `settings.features.<key>` im englischen Sprachkatalog hinzu und trage ihn in `SERVER_SWITCHES` in `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx` ein, damit er in Settings erscheint. Serverseitig prüfst du ihn mit `isFeatureEnabled("<key>")` aus `packages/server/src/services/features/feature-settings.ts`. Im Client nutzt du `useFeatureEnabled("<key>")` aus `packages/client/src/hooks/use-feature-settings.ts`.
+Die Registry ist `packages/shared/src/schemas/feature-settings.schema.ts`: Namen und Standardwerte der Schalter. Ergänze einen Schalter dort in `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS` und `featureSettingsSchema`, füge Beschriftung und Hilfetext unter `settings.features.<key>` im englischen Sprachkatalog hinzu (oder unter einem anderen Namen, der in `TEXT_KEYS` in `FeatureSwitchesSettings.tsx` steht) und trage ihn in `SERVER_SWITCHES` in `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx` ein, damit er in Settings erscheint. Serverseitig prüfst du ihn mit `isFeatureEnabled("<key>")` aus `packages/server/src/services/features/feature-settings.ts`. Im Client nutzt du `useFeatureEnabled("<key>")` aus `packages/client/src/hooks/use-feature-settings.ts`.
 
 ## Verwandte Anleitungen
 

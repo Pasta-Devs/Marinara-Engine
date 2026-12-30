@@ -1,6 +1,6 @@
 {
   "language": "pt-br",
-  "sourceCommit": "db3ae223f",
+  "sourceCommit": "6754afe710311ab4276d64ec2e589523841ce47f",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -134,8 +134,8 @@
     },
     {
       "path": "characters/creating-and-editing-characters.md",
-      "sha256": "be7224d34e2faccd07990b3c3e18ea0cec5f09a4994be456a0a56eb51dff009c",
-      "bytes": 28539
+      "sha256": "b7adfca0a8e87f3641cce96885efbdc58fa67f3256c6ea1c7aadd74695feda6d",
+      "bytes": 28506
     },
     {
       "path": "characters/galleries.md",
@@ -154,13 +154,13 @@
     },
     {
       "path": "characters/library-organization.md",
-      "sha256": "6e2c5118ae959db6ee7c22fc496875e12ae259f042fb1a51ca847752fef1f03f",
-      "bytes": 11169
+      "sha256": "3304a25fc52faddc8a73645da46ff03c6ba97321a89b61fdccdb466418889ab3",
+      "bytes": 11316
     },
     {
       "path": "characters/personas.md",
-      "sha256": "497d33f895b18c16332eb819e14ca1cbb2ae03c80ed37d8e7f7c126087bc8719",
-      "bytes": 14577
+      "sha256": "87333f61887149885fdbc27cb77628abc1be685535c8314d8a11b0fe28257aeb",
+      "bytes": 14695
     },
     {
       "path": "characters/sprites.md",
@@ -399,8 +399,8 @@
     },
     {
       "path": "extending/custom-tools.md",
-      "sha256": "7d3f86d3f0a84fd8f04b46352b30987358fc474371253ade505c01334761fa6d",
-      "bytes": 17269
+      "sha256": "aa4924e562574c8fa70da5fe91c5ddaa3a9a94b9d10b506998da689864944226",
+      "bytes": 20982
     },
     {
       "path": "extending/personal-extensions.md",
@@ -634,8 +634,8 @@
     },
     {
       "path": "lorebooks/overview.md",
-      "sha256": "671075e990772772313d246b9d9675a0cc5f156e1f34a7b3ca80d8669a1ed75b",
-      "bytes": 11845
+      "sha256": "33e64fdbfd99c90f702b192ec5834687a03ccf4d7085dbf78ae66cacd7f6c0c9",
+      "bytes": 11992
     },
     {
       "path": "lorebooks/semantic-search.md",
@@ -769,8 +769,8 @@
     },
     {
       "path": "settings/features.md",
-      "sha256": "fb9845947549571772be80283d4054f91fc8f643cfac8a040d03714bf8f40d52",
-      "bytes": 7169
+      "sha256": "00a388199798a88472bcb57e39526d5b8acf0461bf39cd95fca64b2a05dc5091",
+      "bytes": 7561
     },
     {
       "path": "settings/multiplayer.md",

@@ -75,6 +75,11 @@ Parametry to dane wejściowe, które AI przesyła przy wywołaniu narzędzia. Ka
 3. Wybierz typ: `string`, `number`, `boolean`, `array` albo `object`.
 4. Włącz **Required** (wymagany), jeśli AI zawsze musi przesłać tę wartość.
 5. Napisz opis, który mówi AI, co ta wartość oznacza, np. `The city name to look up, such as Tokyo.`
+6. Opcjonalnie: dla parametru typu `string` lub `number` wymień wartości, które AI może przesłać, w polu **Allowed values** (dozwolone wartości). Wpisz je oddzielone przecinkami, np. `celsius, fahrenheit`, i naciśnij Enter. Zostaw pole puste, żeby dopuścić dowolną wartość.
+
+AI widzi tę listę, gdy wywołuje narzędzie. Jeśli prześle inną wartość, Marinara odrzuca wywołanie i informuje AI, które wartości są dozwolone, żeby mogło spróbować ponownie. Wielkość liter ma znaczenie: `Celsius` to nie `celsius`. Żeby usunąć wartość, kliknij **×** obok niej. Zmiana typu czyści listę.
+
+> **Uwaga:** Modele Gemini nie potrafią odczytać listy liczb. Wpisz te liczby także w opisie, żeby AI znało je przed pierwszym wywołaniem.
 
 Kolejne wiersze dodaje przycisk **Add parameter**, a wiersz usuwa jego przycisk z minusem. Wiersz z pustą nazwą znika przy zapisie.
 
@@ -152,6 +157,19 @@ return { sum: result };
 
 Gdy AI wywoła je z `x` równym 2 i `y` równym 3, narzędzie zwraca sumę 5. Jeśli skrypt zgłosi błąd, AI otrzymuje wynik z błędem.
 
+Żeby śledzić, co robi skrypt, zapisuj informacje w jego konsoli za pomocą `console.log`, `console.info`, `console.debug`, `console.warn` lub `console.error`:
+
+```js
+console.log("Adding", args);
+```
+
+AI nigdy nie widzi tych danych. Znajdziesz je w dwóch miejscach:
+
+- W logu serwera, razem z nazwą narzędzia. `console.warn` i `console.error` dają ostrzeżenie, które log domyślnie pokazuje. Pozostałe trzy pojawiają się tylko na poziomie `debug`. Zobacz [Poziomy logowania](../CONFIGURATION.md#logging-levels).
+- Przy błędzie na liście **Recent failures** (ostatnie błędy) narzędzia, jeśli wywołanie się nie powiodło. Zobacz [Jak narzędzie sprawdza się w twoich czatach](#see-how-a-tool-does-in-your-chats).
+
+Marinara zachowuje pierwsze 20 wpisów z każdego wywołania i do 512 znaków każdego wpisu, także wtedy, gdy skrypt zgłosi błąd albo osiągnie limit czasu. `args` i `context` mogą zawierać tekst z twojego czatu, więc przejrzyj log, zanim go udostępnisz.
+
 Skrypt uruchamia prawdziwy kod na twoim serwerze, wewnątrz piaskownicy (odgrodzonego obszaru, który ogranicza możliwości kodu):
 
 - Brak dostępu do sieci i do plików.
@@ -206,6 +224,24 @@ Narzędzie można też dać agentowi zamiast czatowi.
 3. Włącz narzędzia, z których ten agent może korzystać.
 
 Nadal trzeba włączyć **Enable tool use** w sekcji **Function calling** czatu. Przypomina o tym stopka edytora agenta. Agentów ogólnie opisuje przewodnik [Tworzenie własnych agentów](../agents/custom-agents.md).
+
+<a id="see-how-a-tool-does-in-your-chats"></a>
+
+## Jak narzędzie sprawdza się w twoich czatach
+
+Marinara może zliczać, jak często AI wywołuje każde własne narzędzie i jak często wywołanie się nie udaje. Dzięki temu sprawdzisz, czy to AI przesyła złe wartości, czy zawodzi samo narzędzie.
+
+1. Otwórz **Settings → Advanced → Features** (ustawienia, zaawansowane, funkcje) i włącz **Lorebook and tool stats** (statystyki lorebooków i narzędzi). Przełącznik jest domyślnie wyłączony, a zliczane są tylko wywołania wykonane wtedy, gdy jest włączony.
+2. Użyj narzędzia w czacie albo przez agenta.
+3. Otwórz **Presets → Tools** i kliknij narzędzie. Grupa **Usage** (użycie) na dole edytora pokazuje **Calls** (wywołania), **Failed calls** (nieudane wywołania) i **Last call** (ostatnie wywołanie).
+
+**Recent failures** to lista pięciu ostatnich błędów, od najnowszego. Przy każdym widać czas i argumenty, czyli wartości przesłane przez AI. Długie argumenty są skracane. Jeśli skrypt zapisał coś w konsoli, zanim wystąpił błąd, kliknij **Console output** (dane wyjściowe konsoli), żeby to przeczytać. Na liście narzędzi obok każdego narzędzia z nieudanymi wywołaniami pojawia się czerwony znacznik.
+
+Błąd zaczynający się od `Invalid arguments` oznacza, że AI przesłało złe wartości, więc narzędzie się nie uruchomiło. Opisz parametry jaśniej albo wyłącz **Required** dla wartości, bez której narzędzie może się obejść. Potem kliknij **Clear stats** (wyczyść statystyki), żeby zacząć liczenie od nowa.
+
+Usunięcie narzędzia usuwa też jego statystyki. Wyeksportowane narzędzie ich nie zawiera.
+
+Do logu serwera także trafia ostrzeżenie o każdym nieudanym wywołaniu, nawet gdy przełącznik jest wyłączony. Ostrzeżenie podaje nazwę narzędzia, jego typ i błąd, ale nigdy adres webhooka. Argumenty pojawiają się w logu tylko na poziomie `debug`. Zobacz [Poziomy logowania](../CONFIGURATION.md#logging-levels).
 
 ## Eksport i import narzędzi
 

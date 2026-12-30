@@ -75,6 +75,11 @@ Parameter sind die Eingaben, die die KI beim Aufruf an dein Tool schickt. Jeder 
 3. Wähle einen Typ: `string`, `number`, `boolean`, `array` oder `object`.
 4. Aktiviere **Required** (Pflichtfeld), wenn die KI diesen Wert immer mitschicken muss.
 5. Schreib eine Beschreibung, die der KI erklärt, was der Wert bedeutet, etwa `The city name to look up, such as Tokyo.`
+6. Optional: Führ bei einem `string`- oder `number`-Parameter unter **Allowed values** (Erlaubte Werte) die Werte auf, die die KI senden darf. Gib sie durch Kommas getrennt ein, etwa `celsius, fahrenheit`, und drück Enter. Lass das Feld leer, um jeden Wert zuzulassen.
+
+Die KI sieht die Liste, wenn sie das Tool aufruft. Sendet sie einen anderen Wert, lehnt Marinara den Aufruf ab und teilt der KI mit, welche Werte erlaubt sind, damit sie es noch einmal versuchen kann. Groß- und Kleinschreibung zählt: `Celsius` ist nicht `celsius`. Um einen Wert zu entfernen, klick auf das **×** daneben. Änderst du den Typ, wird die Liste geleert.
+
+> **Hinweis:** Gemini-Modelle können eine Liste von Zahlen nicht lesen. Schreib die Zahlen auch in die Beschreibung, damit die KI sie schon vor ihrem ersten Aufruf kennt.
 
 Mit **Add parameter** fügst du weitere Zeilen hinzu, mit der Minus-Schaltfläche einer Zeile entfernst du sie. Eine Zeile ohne Namen fällt beim Speichern weg.
 
@@ -152,6 +157,19 @@ return { sum: result };
 
 Ruft die KI es mit `x` = 2 und `y` = 3 auf, gibt das Tool die Summe 5 zurück. Wirft das Skript einen Fehler, bekommt die KI ein Fehlerergebnis.
 
+Um zu verfolgen, was ein Skript tut, schreib mit `console.log`, `console.info`, `console.debug`, `console.warn` oder `console.error` in seine Konsole:
+
+```js
+console.log("Adding", args);
+```
+
+Die KI sieht diese Ausgabe nie. Du findest sie an zwei Stellen:
+
+- Im Server-Log, zusammen mit dem Namen des Tools. `console.warn` und `console.error` erzeugen eine Warnung, die das Log standardmäßig zeigt. Die anderen drei erscheinen nur auf der Stufe `debug`. Siehe [Log-Stufen](../CONFIGURATION.md#logging-levels).
+- Beim Fehler in der Liste **Recent failures** (Letzte Fehler) des Tools, falls der Aufruf fehlgeschlagen ist. Siehe [So schlägt sich ein Tool in deinen Chats](#see-how-a-tool-does-in-your-chats).
+
+Marinara behält die ersten 20 Einträge jedes Aufrufs und bis zu 512 Zeichen pro Eintrag, auch wenn das Skript einen Fehler wirft oder sein Zeitlimit erreicht. `args` und `context` können Text aus deinem Chat enthalten. Sieh dir das Log deshalb an, bevor du es weitergibst.
+
 Ein Skript führt echten Code auf deinem Server aus, und zwar in einer Sandbox (einem abgeschotteten Bereich, der begrenzt, was Code darf):
 
 - Kein Netzwerkzugriff und kein Dateizugriff.
@@ -206,6 +224,24 @@ Du kannst ein Tool auch einem Agenten statt einem Chat geben.
 3. Schalte die Tools ein, die dieser Agent nutzen darf.
 
 **Enable tool use** im Bereich **Function calling** des Chats musst du trotzdem einschalten. Die Fußzeile des Agenten-Editors erinnert dich daran. Mehr zu Agenten allgemein findest du unter [Eigene Agenten erstellen](../agents/custom-agents.md).
+
+<a id="see-how-a-tool-does-in-your-chats"></a>
+
+## So schlägt sich ein Tool in deinen Chats
+
+Marinara kann zählen, wie oft die KI jedes eigene Tool aufruft und wie oft ein Aufruf fehlschlägt. So findest du heraus, ob die KI falsche Werte sendet oder ob das Tool selbst nicht funktioniert.
+
+1. Geh zu **Settings → Advanced → Features** (Einstellungen → Erweitert → Funktionen) und schalte **Lorebook and tool stats** (Lorebook- und Tool-Statistik) ein. Der Schalter ist standardmäßig aus, und gezählt werden nur Aufrufe, die erfolgen, während er an ist.
+2. Nutze das Tool in einem Chat oder über einen Agenten.
+3. Öffne **Presets → Tools** und klick auf das Tool. Die Gruppe **Usage** (Nutzung) unten im Editor zeigt **Calls** (Aufrufe), **Failed calls** (Fehlgeschlagene Aufrufe) und **Last call** (Letzter Aufruf).
+
+**Recent failures** führt die letzten fünf Fehler auf, den neuesten zuerst. Bei jedem stehen der Zeitpunkt und die Argumente, also die Werte, die die KI gesendet hat. Lange Argumente werden gekürzt. Hat ein Skript vor dem Fehler etwas in seine Konsole geschrieben, klick auf **Console output** (Konsolenausgabe), um es zu lesen. In der Tool-Liste erscheint neben jedem Tool mit fehlgeschlagenen Aufrufen eine rote Markierung.
+
+Beginnt ein Fehler mit `Invalid arguments`, hat die KI falsche Werte gesendet, und das Tool wurde deshalb nicht ausgeführt. Beschreib die Parameter klarer oder schalte **Required** bei einem Wert aus, auf den das Tool verzichten kann. Klick dann auf **Clear stats** (Statistik löschen), um neu zu zählen.
+
+Löschst du ein Tool, wird auch seine Statistik gelöscht. Ein exportiertes Tool enthält sie nicht.
+
+Im Server-Log erscheint außerdem für jeden fehlgeschlagenen Aufruf eine Warnung, selbst wenn der Schalter aus ist. Die Warnung nennt das Tool, seinen Typ und den Fehler, aber nie die Adresse eines Webhooks. Die Argumente erscheinen nur auf der Stufe `debug` im Log. Siehe [Log-Stufen](../CONFIGURATION.md#logging-levels).
 
 ## Tools exportieren und importieren
 

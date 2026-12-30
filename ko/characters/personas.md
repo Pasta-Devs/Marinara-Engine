@@ -29,7 +29,7 @@ Marinara는 모든 프롬프트에 페르소나를 담아 AI에 보냅니다. �
 | 컨트롤 | 하는 일 |
 | --- | --- |
 | **Download**(다운로드) | [Card browser](bot-browser.md)를 엽니다. 여기서 PlotLight의 페르소나도 찾을 수 있습니다. |
-| **List view**(목록 보기) / **Grid view**(그리드 보기) | **Personas** 제목의 끝에 있습니다. **Grid view**는 그림을 보여 줍니다. 그림을 클릭하면 페르소나를 더 크게 볼 수 있습니다. |
+| **List view**(목록 보기) / **Grid view**(그리드 보기) | **Personas** 제목의 끝에 있습니다. **Grid view**는 그림을 보여 줍니다. 그림을 클릭하면 페르소나를 더 크게 볼 수 있습니다. 제목 아래의 **Picture size**(이미지 크기) 슬라이더로 그림 크기를 줄이거나 늘릴 수 있습니다. |
 | **Add** | 페르소나를 만듭니다. |
 | **Import / Export**(가져오기 / 내보내기) | **Import / Export personas**(페르소나 가져오기 / 내보내기) 창을 엽니다. |
 | **More actions**(추가 작업, **⋯**) | **Select personas**(페르소나 선택)로 선택 모드를 켜서 여러 페르소나를 한꺼번에 이동하거나 내보내거나 삭제합니다. |

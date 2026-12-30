@@ -101,7 +101,7 @@ Chaque ligne comporte un bouton qui ajoute le lorebook au chat ouvert, **Copy** 
 
 ### Vue en grille
 
-Les boutons **List view** (vue en liste) et **Grid view** (vue en grille) se trouvent au bout du titre **Lorebooks**, au-dessus de la liste. La grille montre une image par lorebook, avec plus de colonnes quand le panneau s'élargit.
+Les boutons **List view** (vue en liste) et **Grid view** (vue en grille) se trouvent au bout du titre **Lorebooks**, au-dessus de la liste. La grille montre une image par lorebook, avec plus de colonnes quand le panneau s'élargit. Fais glisser le curseur **Picture size** (taille des images), sous le titre, pour réduire ou agrandir les images, de 10 % à 300 %.
 
 Clique sur une image pour voir le lorebook en plus grand. **Edit lorebook** (modifier le lorebook) ouvre l'éditeur. **Active** (actif) active ou désactive le lorebook pour tous les chats, comme son interrupteur **Enabled**.
 

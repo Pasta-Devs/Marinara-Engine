@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | **Reuse lorebook group picks**(안정적인 로어북 선택) | `stableLorebookGroupPicks` | 꺼짐 | `LOREBOOK_STABLE_GROUP_WINNERS` |
 | **Retry provider connection errors**(실패한 프로바이더 호출 재시도) | `providerRetry` | 꺼짐 | `PROVIDER_RETRY_TRANSIENT_ERRORS` |
-| **Lorebook activation stats**(로어북 활성화 통계) | `usageAndActivationStats` | 꺼짐 | 없음 |
+| **Lorebook and tool stats**(로어북 및 도구 통계) | `usageAndActivationStats` | 꺼짐 | 없음 |
 | **Keep deleted Conversation messages**(삭제된 채팅 메시지 복구) | `messageTrash` | 꺼짐 | 없음 |
 | **Vectors on for new lorebooks**(새 로어북의 벡터 켜기) | `newLorebookVectors` | 꺼짐 | `LOREBOOK_NEW_BOOK_VECTORS` |
 | **Weighted shuffle**(가중치 셔플) | `weightedShuffle` | 꺼짐 | 없음 |
@@ -43,15 +43,17 @@
 
 꺼짐: 속도 제한만 재시도합니다.
 
-<a id="lorebook-activation-stats"></a>
+<a id="lorebook-and-tool-stats"></a>
 
-### 로어북 활성화 통계
+### 로어북 및 도구 통계
 
 설정 키: `usageAndActivationStats`. 환경 변수는 없습니다.
 
 켜짐: 응답이 정상적으로 저장되면 Marinara가 어떤 로어북 항목이 활성화되었는지 기록하므로, 로어북 편집기에서 사용 빈도에 따라 항목을 정렬하고 필터링할 수 있습니다. **Continue**(계속하기)로 추가한 텍스트는 활성화 기록을 남기지 않습니다.
 
-꺼짐: 아무것도 기록하지 않으며, 로어북 편집기는 활성화 통계를 숨깁니다.
+Marinara는 사용자 지정 도구마다 호출된 횟수와 호출이 실패한 횟수도 셉니다. 도구 편집기에는 이 횟수와 최근 오류 5개가 표시됩니다. [채팅에서 도구가 잘 작동하는지 확인하기](../extending/custom-tools.md#see-how-a-tool-does-in-your-chats)를 참고하세요.
+
+꺼짐: 아무것도 기록하지 않으며, 로어북 편집기와 도구 편집기는 통계를 숨깁니다.
 
 <a id="recover-deleted-chat-messages"></a>
 
@@ -109,7 +111,7 @@
 
 모든 스위치는 앱 설정 `features`에 불리언 JSON 객체 하나로 함께 저장합니다. 기본값과 다른 값만 저장합니다. 누락된 키, 빈 객체, 읽을 수 없는 값은 모두 기본값, 즉 전체 꺼짐을 뜻합니다. 서버는 메모리에 사본을 유지하며, `features` 행에 쓰면 사본이 즉시 갱신됩니다. API는 `GET`과 `PUT /api/app-settings/features`입니다. `PUT`은 전체 객체를 대체하며 알 수 없는 키와 불리언이 아닌 값을 거부합니다.
 
-레지스트리는 스위치 이름과 기본값을 담은 `packages/shared/src/schemas/feature-settings.schema.ts`입니다. `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS`, `featureSettingsSchema`에 스위치를 추가하고 영어 카탈로그의 `settings.features.<key>`에 레이블과 도움말을 작성하세요. `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx`의 `SERVER_SWITCHES`에 넣으면 Settings에 표시됩니다. 서버는 `packages/server/src/services/features/feature-settings.ts`의 `isFeatureEnabled("<key>")`로 확인합니다. 클라이언트는 `packages/client/src/hooks/use-feature-settings.ts`의 `useFeatureEnabled("<key>")`를 사용합니다.
+레지스트리는 스위치 이름과 기본값을 담은 `packages/shared/src/schemas/feature-settings.schema.ts`입니다. `FEATURE_SWITCH_NAMES`, `FEATURE_SWITCH_DEFAULTS`, `featureSettingsSchema`에 스위치를 추가하고 영어 카탈로그의 `settings.features.<key>`(또는 `FeatureSwitchesSettings.tsx`의 `TEXT_KEYS`에 적은 다른 이름)에 레이블과 도움말을 작성하세요. `packages/client/src/components/panels/settings/FeatureSwitchesSettings.tsx`의 `SERVER_SWITCHES`에 넣으면 Settings에 표시됩니다. 서버는 `packages/server/src/services/features/feature-settings.ts`의 `isFeatureEnabled("<key>")`로 확인합니다. 클라이언트는 `packages/client/src/hooks/use-feature-settings.ts`의 `useFeatureEnabled("<key>")`를 사용합니다.
 
 ## 관련 가이드
 

@@ -101,7 +101,7 @@ Każdy wiersz ma przycisk dodający lorebook do otwartego czatu, **Copy** (kopio
 
 ### Widok siatki
 
-Przyciski **List view** (widok listy) i **Grid view** (widok siatki) znajdują się na końcu nagłówka **Lorebooks**, nad listą. Siatka pokazuje obraz każdego lorebooka, a im szerszy panel, tym więcej kolumn.
+Przyciski **List view** (widok listy) i **Grid view** (widok siatki) znajdują się na końcu nagłówka **Lorebooks**, nad listą. Siatka pokazuje obraz każdego lorebooka, a im szerszy panel, tym więcej kolumn. Przeciągnij suwak **Picture size** (rozmiar obrazów) pod nagłówkiem, żeby zmniejszyć lub powiększyć obrazy, od 10% do 300%.
 
 Kliknij obraz, żeby zobaczyć lorebook w powiększeniu. **Edit lorebook** (edytuj lorebook) otwiera edytor. **Active** (aktywny) włącza lub wyłącza lorebook we wszystkich czatach, tak jak jego przełącznik **Enabled**.
 

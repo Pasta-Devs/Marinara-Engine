@@ -75,6 +75,11 @@ Les paramètres sont les valeurs d'entrée que l'IA envoie quand elle appelle to
 3. Choisis un type : `string`, `number`, `boolean`, `array` ou `object`.
 4. Active **Required** (obligatoire) si l'IA doit toujours envoyer cette valeur.
 5. Rédige une description qui indique à l'IA ce que représente la valeur, comme `The city name to look up, such as Tokyo.`
+6. Facultatif : pour un paramètre `string` ou `number`, indique dans **Allowed values** (valeurs autorisées) les valeurs que l'IA peut envoyer. Saisis-les en les séparant par des virgules, comme `celsius, fahrenheit`, et appuie sur Enter. Laisse le champ vide pour accepter n'importe quelle valeur.
+
+L'IA voit la liste quand elle appelle l'outil. Si elle envoie une autre valeur, Marinara refuse l'appel et lui indique les valeurs autorisées, pour qu'elle puisse réessayer. Les majuscules comptent : `Celsius` n'est pas `celsius`. Pour retirer une valeur, clique sur le **×** à côté d'elle. Changer le type vide la liste.
+
+> **Remarque :** les modèles Gemini ne savent pas lire une liste de nombres. Écris aussi les nombres dans la description, pour que l'IA les connaisse avant son premier appel.
 
 Ajoute d'autres lignes avec **Add parameter**, ou supprime une ligne avec son bouton moins. Une ligne dont le nom est vide est écartée à l'enregistrement.
 
@@ -152,6 +157,19 @@ return { sum: result };
 
 Quand l'IA l'appelle avec `x` réglé sur 2 et `y` sur 3, l'outil renvoie une somme de 5. Si le script lève une erreur, l'IA reçoit un résultat d'erreur.
 
+Pour suivre ce que fait un script, écris dans sa console avec `console.log`, `console.info`, `console.debug`, `console.warn` ou `console.error` :
+
+```js
+console.log("Adding", args);
+```
+
+L'IA ne voit jamais cette sortie. Tu la trouves à deux endroits :
+
+- Dans le log du serveur, avec le nom de l'outil. `console.warn` et `console.error` produisent un avertissement, que le log affiche par défaut. Les trois autres n'apparaissent qu'au niveau `debug`. Voir [Niveaux de log](../CONFIGURATION.md#logging-levels).
+- Avec l'erreur, dans **Recent failures** (échecs récents) de l'outil, si l'appel a échoué. Consulte [Voir comment un outil se comporte dans tes chats](#see-how-a-tool-does-in-your-chats).
+
+Marinara garde les 20 premiers messages de console de chaque appel et jusqu'à 512 caractères de chaque message, même quand le script lève une erreur ou atteint son délai maximal. `args` et `context` peuvent contenir du texte de ton chat : relis donc le log avant de le partager.
+
 Un script exécute du vrai code sur ton serveur, dans un bac à sable (un espace cloisonné qui limite ce que le code peut faire) :
 
 - Aucun accès réseau et aucun accès aux fichiers.
@@ -206,6 +224,24 @@ Tu peux aussi confier un outil à un agent plutôt qu'à un chat.
 3. Active les outils que cet agent peut utiliser.
 
 Tu dois quand même activer **Enable tool use** dans la section **Function calling** du chat. Le pied de page de l'éditeur d'agent te le rappelle. Pour les agents en général, consulte [Créer des agents personnalisés](../agents/custom-agents.md).
+
+<a id="see-how-a-tool-does-in-your-chats"></a>
+
+## Voir comment un outil se comporte dans tes chats
+
+Marinara peut compter le nombre de fois où l'IA appelle chaque outil personnalisé et le nombre d'appels qui échouent. Tu peux ainsi savoir si l'IA envoie de mauvaises valeurs ou si c'est l'outil lui-même qui ne marche pas.
+
+1. Va dans **Settings → Advanced → Features** (Paramètres → Avancé → Fonctionnalités) et active **Lorebook and tool stats** (statistiques des lorebooks et des outils). Ce réglage est désactivé par défaut, et seuls les appels faits pendant qu'il est activé sont comptés.
+2. Utilise l'outil dans un chat ou par l'intermédiaire d'un agent.
+3. Ouvre **Presets → Tools** et clique sur l'outil. Le groupe **Usage** (utilisation), en bas de l'éditeur, affiche **Calls** (appels), **Failed calls** (appels en échec) et **Last call** (dernier appel).
+
+**Recent failures** liste les cinq dernières erreurs, de la plus récente à la plus ancienne. Chacune indique son heure et les arguments, c'est-à-dire les valeurs envoyées par l'IA. Les arguments longs sont coupés. Si un script a écrit dans sa console avant d'échouer, clique sur **Console output** (sortie de la console) pour lire ce texte. Dans la liste des outils, une marque rouge apparaît à côté de chaque outil qui a des appels en échec.
+
+Une erreur qui commence par `Invalid arguments` signifie que l'IA a envoyé de mauvaises valeurs et que l'outil ne s'est donc pas exécuté. Décris les paramètres plus clairement, ou désactive **Required** pour une valeur dont l'outil peut se passer. Clique ensuite sur **Clear stats** (effacer les statistiques) pour remettre les compteurs à zéro.
+
+Supprimer un outil supprime ses statistiques. Un outil exporté ne les contient pas.
+
+Le log du serveur reçoit aussi un avertissement pour chaque appel en échec, même quand l'interrupteur est désactivé. L'avertissement indique l'outil, son type et l'erreur, mais jamais l'adresse d'un webhook. Les arguments n'apparaissent dans le log qu'au niveau `debug`. Voir [Niveaux de log](../CONFIGURATION.md#logging-levels).
 
 ## Exporter et importer des outils
 

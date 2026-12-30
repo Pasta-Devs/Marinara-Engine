@@ -187,7 +187,7 @@ Un avatar es la imagen que se muestra para el personaje en el chat y en tu bibli
 1. Haz clic en la casilla del avatar en el encabezado del editor.
 2. Elige un archivo de imagen. La nueva imagen aparece de inmediato.
 
-También puedes subir, generar o editar el avatar desde la imagen de la sección **Basics**. Una vez que el personaje tiene un avatar, usa la herramienta de recorte que está ahí para mover o ampliar la imagen dentro de su círculo, o para quitar el avatar.
+También puedes subir, generar, editar o quitar el avatar en la sección **Basics**. Para recortarlo, haz clic ahí en la imagen, arrastra el cuadrado o sus esquinas y luego haz clic en **Done** (Listo).
 
 ### Generar un avatar con IA
 
