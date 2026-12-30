@@ -258,7 +258,7 @@ On V5, chat pictures (Illustrator, selfies, Regenerate) tell NovelAI what each r
 
 ## Use another model for pictures with references
 
-Some image models draw well from text alone, others copy a face or an outfit from reference images. You can use both: one model draws your ordinary pictures and hands every picture with references to the other.
+Some image models draw well from text alone. Others copy a face or an outfit from reference images. You can use both: one model draws your ordinary pictures and hands every picture with references to the other.
 
 Before you start, add both models. See [Add an image service](#add-an-image-service).
 
