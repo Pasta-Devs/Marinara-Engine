@@ -21,6 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "../../lib/utils";
+import { useUIStore } from "../../stores/ui.store";
 import { librarySortOptions } from "../../lib/library-sort-options";
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { SearchInput } from "./SearchInput";
@@ -405,6 +406,8 @@ export function LibraryToolbar({
 }: LibraryToolbarProps) {
   const { t: localizeUi } = useUiTranslation();
   const importBlocked = Boolean(importAction.disabledReason);
+  // A library filling the window has the width for one row of controls; stacked full-width bars would push the cards down.
+  const full = useUIStore((s) => s.libraryFullscreen === tone);
   const actionRowRef = useRef<HTMLDivElement>(null);
   const [moreMenu, setMoreMenu] = useState<{ x: number; y: number; keyboard: boolean } | null>(null);
   const isUnified = importAction.unified === true;
@@ -431,12 +434,16 @@ export function LibraryToolbar({
   ];
 
   return (
-    <>
+    <div className={full ? "contents md:flex md:shrink-0 md:flex-wrap md:items-center md:gap-2" : "contents"}>
       {library && (
         <Button
           onClick={library.download.onClick}
           variant="primary"
-          className={cn("w-full whitespace-nowrap text-xs", library.download.disabledReason && UNAVAILABLE_BUTTON)}
+          className={cn(
+            "w-full whitespace-nowrap text-xs",
+            full && "md:order-3 md:w-auto",
+            library.download.disabledReason && UNAVAILABLE_BUTTON,
+          )}
           data-component={library.dataComponent}
           data-tour={`download-${tone}`}
           // aria-disabled, not disabled: the click still reaches the handler, which says why.
@@ -454,7 +461,7 @@ export function LibraryToolbar({
       )}
 
       {/* Add and Import / Export: two equal halves aligned with the Download row above. */}
-      <div ref={actionRowRef} className="flex gap-2">
+      <div ref={actionRowRef} className={cn("flex gap-2", full && "md:order-2 md:w-80")}>
         <button
           type="button"
           onClick={create.onClick}
@@ -481,7 +488,7 @@ export function LibraryToolbar({
         </Button>
       </div>
 
-      <div className="flex gap-1.5">
+      <div className={cn("flex gap-1.5", full && "md:order-1 md:min-w-72 md:flex-1")}>
         <SearchInput
           value={search.value}
           onChange={search.onChange}
@@ -554,7 +561,7 @@ export function LibraryToolbar({
       </div>
 
       {folder && (
-        <div className="flex flex-col gap-0.5">
+        <div className={cn("flex flex-col gap-0.5", full && "md:order-4")}>
           <div className="flex items-center gap-1">
             <Button size="small" onClick={folder.onCreate} disabled={folder.disabled} className={FOLDER_BUTTON_LAYOUT}>
               <FolderPlus size="0.75rem" />
@@ -577,7 +584,9 @@ export function LibraryToolbar({
         </div>
       )}
 
-      {children}
-    </>
+      <div className={full ? "contents md:order-5 md:flex md:basis-full md:flex-col md:gap-2" : "contents"}>
+        {children}
+      </div>
+    </div>
   );
 }

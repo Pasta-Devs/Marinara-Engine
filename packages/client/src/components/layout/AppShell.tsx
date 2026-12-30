@@ -6,6 +6,7 @@ import { FLOAT_VIEW_CHANGE_EVENT } from "../ui/use-snap-float";
 import { GlobalOmnibar } from "./GlobalOmnibarHost";
 import { EditorFloatHost } from "./EditorFloatHost";
 import { PanelFloatHosts } from "./PanelFloatHosts";
+import { LibraryFullscreen } from "./LibraryFullscreen";
 import { usePanelFloatAvailable } from "./PanelFloatHost";
 import { PanelHomes, PanelSlot } from "./PanelHome";
 import { SpotifyMobileWidget } from "../spotify/SpotifyMiniPlayer";
@@ -2039,6 +2040,7 @@ export function AppShell({
         />
       ))}
       <PanelFloatHosts />
+      <LibraryFullscreen />
       <PanelHomes />
       <GlobalOmnibar />
       <div data-component="MobileMusicWidgetLayer" className="contents">

@@ -35,6 +35,7 @@ import { FLOATING_WINDOW_Z_BASE } from "../../stores/floating-window.store";
 import { PersonalExtensionContributionSlot } from "../extensions/PersonalExtensionContributionSlot";
 import { FloatZonePreview } from "../ui/FloatZonePreview";
 import { floatRemPx, SnapFloatResizeHandles, useSnapFloat, type SnapFloatPlace } from "../ui/use-snap-float";
+import { LibraryFullscreenButton } from "../ui/library-grid";
 import { FALLBACK_PANEL_CONFIG, PANEL_CONFIG, PANEL_CONTRIBUTION_SURFACES, PanelHeaderIdentity } from "./panel-config";
 import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
 import type { FloatLimits, FloatRect, FloatView } from "../../lib/snap-dock-layout";
@@ -436,6 +437,7 @@ export function PanelFloatHost<L extends string>({
             {headerSurface && (
               <PersonalExtensionContributionSlot surface={headerSurface} position="header" className="max-w-28" />
             )}
+            <LibraryFullscreenButton panel={id} />
             <IconButton
               onClick={() => useUIStore.getState().setPanelPresentation(id, "sidebar")}
               aria-pressed="true"
