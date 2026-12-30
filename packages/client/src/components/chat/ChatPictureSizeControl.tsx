@@ -117,7 +117,7 @@ export function ChatPictureSizeControl({
       if (!image) return;
       if (event.key === "Enter" && !image.closest("button, a")) {
         event.preventDefault(); // or the same press closes the viewer through its focused Close button
-        view(image);
+        if (!selectingRef.current) view(image);
       }
       if (event.key === "Tab" && !event.shiftKey && buttonRef.current) {
         event.preventDefault();
