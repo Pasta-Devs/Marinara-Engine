@@ -42,6 +42,7 @@ import {
   PackagePlus,
   Plug,
   RefreshCw,
+  Search,
   Sparkles,
   Star,
   Trash2,
@@ -2323,8 +2324,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
               <button
                 type="button"
                 onClick={() => useUIStore.getState().setOmnibarOpen(true)}
-                className="mari-home-browser-address flex h-7 min-w-0 flex-1 items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--marinara-app-accent-solid)_44%,var(--border))] px-2.5 text-left shadow-[inset_0_1px_0_color-mix(in_srgb,var(--foreground)_8%,transparent),0_0_18px_-14px_var(--marinara-app-accent-solid)] sm:h-9 sm:px-3"
-                aria-label={t("home.browser.searchLabel", { mod: formatShortcutKey("Mod") })}
+                className="mari-home-browser-address group/address flex h-7 min-w-0 flex-1 items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--marinara-app-accent-solid)_44%,var(--border))] px-2.5 text-left shadow-[inset_0_1px_0_color-mix(in_srgb,var(--foreground)_8%,transparent),0_0_18px_-14px_var(--marinara-app-accent-solid)] transition-colors hover:border-[var(--marinara-app-accent-solid)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.79_0.16_205)] sm:h-9 sm:px-3"
+                aria-label={t("home.browser.omnibarLabel", { mod: formatShortcutKey("Mod") })}
                 title={t("home.browser.addressLabel", { address })}
                 data-component="HomeBrowserHub.Address"
                 data-tour="home-address"
@@ -2337,8 +2338,13 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 <span className="truncate font-mono text-[0.67rem] text-[var(--foreground)] sm:text-[0.72rem]">
                   {address}
                 </span>
+                {/* It gets only the room the address and the shortcut leave, so in a narrow bar it is cut first. */}
+                <span className="flex min-w-0 flex-1 basis-0 items-center justify-end gap-1.5 overflow-hidden text-[0.67rem] text-[var(--muted-foreground)] transition-colors group-hover/address:text-[var(--foreground)] group-focus-visible/address:text-[var(--foreground)] sm:text-[0.72rem]">
+                  <Search size="0.8rem" className="shrink-0" aria-hidden="true" />
+                  <span className="truncate">{t("home.browser.omnibarHint")}</span>
+                </span>
                 <kbd
-                  className="ml-auto shrink-0 rounded border border-[var(--border)] bg-[var(--secondary)]/60 px-1 py-0.5 font-sans text-[0.6rem] text-[var(--muted-foreground)]"
+                  className="shrink-0 rounded border border-[var(--border)] bg-[var(--secondary)]/60 px-1 py-0.5 font-sans text-[0.6rem] text-[var(--muted-foreground)]"
                   aria-hidden="true"
                 >
                   {formatShortcutKey("Mod", isApplePlatform())}
