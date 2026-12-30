@@ -44,7 +44,7 @@ Marinaraは、返信を方向づけた指示を保存します。
 1. AIのメッセージにある、巻物の形をした**Stored guidance**(保存された指示)のアイコンをクリックします。
 2. **Stored guidance**というタイトルのウィンドウに、指示が表示されます。
 
-ウィンドウには、指示の出どころを示すラベルが付きます。**/guided**、**Guided regenerate**、**Game start**(Game modeの設定)のいずれかです。`/guided`とガイド付き再生成の指示では、**Copy /guided**で、そのまま使える`/guided`コマンドをコピーできます。別のチャットに貼り付けて使えます。
+ウィンドウには、指示の出どころを示すラベルが付きます。**/guided**、**Guided regenerate**、**Game start**(Game modeの設定)のいずれかです。`/guided`とガイド付き再生成の指示では、**Copy /guided**で、そのまま使える`/guided`コマンドをコピーできます。別のチャットに貼り付けて使えます。グループチャットでは、返信したキャラクターの名前もコマンドに入ります。
 
 <a id="remove-stored-guidance"></a>
 

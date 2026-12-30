@@ -1,6 +1,6 @@
 {
   "language": "hi",
-  "sourceCommit": "24be4c15671dbfcb20fd66750936fe08b33bdd4c",
+  "sourceCommit": "17568c75b8526077110f52b7e157449bfcc09c17",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -199,8 +199,8 @@
     },
     {
       "path": "chats/guided-and-impersonate.md",
-      "sha256": "5133223dfc246a6e5c9f6a083ee8fe0158eed604f011a031bdb51551abcd1e2d",
-      "bytes": 24411
+      "sha256": "bc4f8a8923d7c8327a11fc57c51eefd82cfe4b3925eeaef76a7d1f2b3c875a38",
+      "bytes": 24591
     },
     {
       "path": "chats/managing-chats.md",
@@ -229,8 +229,8 @@
     },
     {
       "path": "chats/slash-commands.md",
-      "sha256": "8f96ee179fbf29290df3f3c5ce14f04ae4f3a89abd97d009afe170600f7e5f51",
-      "bytes": 31329
+      "sha256": "841868c912a0fddc13489c59afecc6b613a0afdb6c2493e64af4b5bc69e9489b",
+      "bytes": 31798
     },
     {
       "path": "chats/windows-and-layouts.md",

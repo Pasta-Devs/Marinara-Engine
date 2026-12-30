@@ -44,7 +44,7 @@ Marinara salva a direção que moldou uma resposta.
 1. Clique no ícone **Stored guidance** (orientação salva), um pergaminho, na mensagem da IA.
 2. Uma janela com o título **Stored guidance** mostra a direção.
 
-A janela indica de onde a direção veio: **/guided**, **Guided regenerate** (nova geração guiada) ou **Game start** (início do jogo: a configuração do Game mode). Para direções de `/guided` e de regeneração guiada, **Copy /guided** (copiar /guided) copia um comando `/guided` pronto para usar, que você pode colar em outro chat.
+A janela indica de onde a direção veio: **/guided**, **Guided regenerate** (nova geração guiada) ou **Game start** (início do jogo: a configuração do Game mode). Para direções de `/guided` e de regeneração guiada, **Copy /guided** (copiar /guided) copia um comando `/guided` pronto para usar, que você pode colar em outro chat. Em um chat em grupo, o comando inclui o nome do personagem que respondeu.
 
 <a id="remove-stored-guidance"></a>
 
