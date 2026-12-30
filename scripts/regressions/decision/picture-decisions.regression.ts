@@ -127,6 +127,18 @@ assert.equal(pictures.normalizePictureCheckMode("sometimes"), "off");
   const cut = asked[3]!.questions[0]!.instructions;
   assert.ok(cut.startsWith("A lighthouse at dusk") && estimateTextTokens(cut) <= 4000 - 180, "fits beside the picture");
   assert.ok(estimateTextTokens(cut) > 3700, "and uses the room there is");
+
+  // All the lines go in one request, so they share that room, and the short one loses nothing.
+  await pictures.checkPicture({
+    backend,
+    picture,
+    lines: [{ statement: tooLong }, { statement: "A gull flies past" }, { statement: tooLong }],
+  });
+  const together = asked[4]!.questions.map((question) => question.instructions);
+  assert.equal(together[1], "A gull flies past");
+  assert.equal(together[0], together[2], "the long ones get the same share");
+  const total = together.reduce((sum, text) => sum + estimateTextTokens(text), 0);
+  assert.ok(total <= 4000 - 180 && total > 3600, `all lines fit beside the picture together: ${total}`);
 }
 
 // ── given pictures load first, only for a model that reads them ──────────────

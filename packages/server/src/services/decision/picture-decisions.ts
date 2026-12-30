@@ -98,6 +98,18 @@ export interface PictureStatement {
   statement: string;
 }
 
+/** The length, in tokens, down to which the longest of `texts` must go for all of them to fit `room` together. */
+function longestThatFits(texts: string[], room: number): number {
+  const sizes = texts.map(estimateTextTokens).sort((a, b) => a - b);
+  let left = room;
+  for (const [index, size] of sizes.entries()) {
+    const share = Math.floor(left / (sizes.length - index));
+    if (size > share) return share;
+    left -= size;
+  }
+  return sizes.at(-1) ?? 0;
+}
+
 /**
  * Ask statements about the given pictures. Returns each statement's probability, or
  * null when the backend does not read pictures or did not answer. Never throws.
@@ -112,17 +124,25 @@ export async function askAboutPictures(args: {
   if (!backendReadsPictures(args.backend) || args.pictures.length === 0 || args.statements.length === 0) return null;
   const about = args.context?.trim() || "The attached picture.";
   const state = attachDecisionPictures({ about } as Record<string, unknown>, args.pictures);
-  // A statement goes in whole. Only one longer than the model can read next to the pictures loses its end.
-  const room = Math.max(
-    64,
+  // A statement goes in whole. Only when they do not all fit next to the pictures do the longest lose their end.
+  const room =
     args.backend.maxStateTokens -
-      args.pictures.length * (args.backend.mediaTokens?.picture ?? 0) -
-      estimateTextTokens(about),
+    args.pictures.length * (args.backend.mediaTokens?.picture ?? 0) -
+    estimateTextTokens(about);
+  const longest = Math.max(
+    64,
+    longestThatFits(
+      args.statements.map((entry) => entry.statement),
+      room,
+    ),
   );
   try {
     const answers = await args.backend.ask(
       state,
-      args.statements.map((entry) => ({ id: entry.id, instructions: sliceTextToTokenBudget(entry.statement, room) })),
+      args.statements.map((entry) => ({
+        id: entry.id,
+        instructions: sliceTextToTokenBudget(entry.statement, longest),
+      })),
     );
     return answers && answers.size > 0 ? answers : null;
   } catch (error) {
