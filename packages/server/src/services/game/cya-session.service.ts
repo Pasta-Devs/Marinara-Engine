@@ -42,6 +42,8 @@ export type CyaAnswer =
   | { ok: true; fight: CyaSessionView | null }
   | { ok: false; code: 400 | 404 | 409 | 502; error: string; reason?: string; fight?: CyaSessionView };
 
+const MOVED_ON = { ok: false, code: 409, error: "The fight has moved on." } as const;
+
 export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}) {
   const chats = createChatsStorage(db);
   const store = createGameEngineStateStorage(db);
@@ -85,7 +87,7 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
     const state = JSON.parse(row.state) as CyaState;
     if (state?.v !== 1 || !Array.isArray(state.units) || !Array.isArray(state.order))
       throw new CyaRefused("This fight was saved by another version and cannot go on.");
-    return { rowId: row.id, state };
+    return { row, state };
   };
   const rulesOf = (game: CyaGame, state?: CyaState) =>
     CYA_RULES.find((rules) => (state ? rules.id === state.provider : rules.plays(game)));
@@ -104,17 +106,25 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
     state.data = { ...state.data, recap: earned };
   };
 
-  /** Saves a step with what it did to the sheets: both or neither. */
-  const save = (game: CyaGame, table: CyaTable, state: CyaState, rowId: string | null) =>
+  /** Saves a step with what it did to the sheets: both or neither. False, with nothing done, where the fight is no longer
+   *  the one this step was made on: a checkpoint loaded meanwhile. */
+  const save = (
+    game: CyaGame,
+    table: CyaTable,
+    state: CyaState,
+    from: { id: string; state: string } | null,
+  ): Promise<boolean> =>
     withChatMetadataPatchQueue(game.chatId, () =>
       db.transaction(async (tx) => {
+        const rows = createGameEngineStateStorage(tx);
+        const now = await rows.getByChatAndMessage(game.chatId, game.anchor, 0, CYA_NAMESPACE);
+        if (now?.id !== from?.id || now?.state !== from?.state) return false;
         await table.keep?.(tx, state);
         if (state.outcome && !state.data?.closed) {
           await close(tx, table, state);
           state.data = { ...state.data, closed: true };
         }
-        const rows = createGameEngineStateStorage(tx);
-        if (rowId) await rows.updateStateById(rowId, JSON.stringify(state));
+        if (from) await rows.updateStateById(from.id, JSON.stringify(state));
         else
           await rows.create({
             chatId: game.chatId,
@@ -125,6 +135,7 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
             state: JSON.stringify(state),
             committed: true,
           });
+        return true;
       }),
     );
 
@@ -170,7 +181,7 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
           const table = await rules.table(game, made);
           if (!table) return { ok: false, code: 409, error: "This fight's rules are no longer there." };
           const state = startCya(table.provider, made);
-          await save(game, table, state, null);
+          if (!(await save(game, table, state, null))) return MOVED_ON;
           logger.info("[game/cya] chatId=%s started %s with %d", chatId, rules.id, state.units.length);
           return { ok: true, fight: shown(table, state, anchor) };
         }),
@@ -193,13 +204,7 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
           if (!saved || !game || !table) return { ok: false, code: 404, error: "There is no such fight." };
           // A click made on what the fight looked like before is shown what it looks like now.
           if (saved.state.revision !== revision)
-            return {
-              ok: false,
-              code: 409,
-              error: "The fight has moved on.",
-              reason: "stale",
-              fight: shown(table, saved.state, anchor),
-            };
+            return { ...MOVED_ON, reason: "stale", fight: shown(table, saved.state, anchor) };
           table.refresh?.(saved.state);
           const done = commandCya(table.provider, saved.state, command);
           if (!done.ok)
@@ -210,7 +215,11 @@ export function createCyaSessions(db: DB, options: { ask?: CyaGame["ask"] } = {}
               reason: done.reason,
               fight: shown(table, saved.state, anchor),
             };
-          await save(game, table, done.state, saved.rowId);
+          if (!(await save(game, table, done.state, saved.row))) {
+            const [now, then] = [await load(chatId, anchor), await gameOf(chatId, anchor)];
+            const there = now && then && (await rulesOf(then, now.state)?.table(then, now.state));
+            return { ...MOVED_ON, reason: "stale", ...(there ? { fight: shown(there, now.state, anchor) } : {}) };
+          }
           return { ok: true, fight: shown(table, done.state, anchor) };
         }),
       ),

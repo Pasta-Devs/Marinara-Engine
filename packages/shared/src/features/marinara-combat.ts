@@ -4005,7 +4005,13 @@ function strikeOnce(
   }
   const targetHooks = hooksOf(target);
   // Elusive: a separate 50% dodge before the normal roll, so the first attack halves its hit chance.
-  if (targetHooks.evadeFirstHitEachRound && !target.evadedThisRound && !marinaraHelpless(target) && !effect.sureHit) {
+  if (
+    targetHooks.evadeFirstHitEachRound &&
+    !target.evadedThisRound &&
+    !marinaraHelpless(target) &&
+    !effect.sureHit &&
+    !target.cyaStance?.sure
+  ) {
     target.evadedThisRound = true;
     if (random() < 0.5) {
       ctx.events.push({ kind: "evade", actorId: actor.id, targetId: target.id, skillId });

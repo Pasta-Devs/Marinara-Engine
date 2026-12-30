@@ -12830,9 +12830,15 @@ function GameSurfaceComponent({
         // prefix. Solo play and the room each handle the state transition.
         const result = `${prefix}\n\n[combat_result]\n${recap}\n[/combat_result]`;
         const tell = async () => {
+          let undone = false;
+          const loadedSince = () => void (undone = true);
+          window.addEventListener(GAME_CHECKPOINT_LOADED_EVENT, loadedSince);
           // The same fight may have been ended in another tab: its result is told once.
-          if (cya && fightKey && activeChatId && (await cyaResultTold(activeChatId, fightKey)))
-            await queryClient.invalidateQueries({ queryKey: chatKeys.messages(activeChatId) });
+          const told = !!cya && !!fightKey && !!activeChatId && (await cyaResultTold(activeChatId, fightKey));
+          window.removeEventListener(GAME_CHECKPOINT_LOADED_EVENT, loadedSince);
+          // A checkpoint loaded meanwhile took the fight back.
+          if (undone) return;
+          if (told) await queryClient.invalidateQueries({ queryKey: chatKeys.messages(activeChatId) });
           else sendCombatResult(result, fight);
         };
         // The whole party fallen: both ways on offer, a checkpoint or the story, and the story told

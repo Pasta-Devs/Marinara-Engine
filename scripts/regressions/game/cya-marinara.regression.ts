@@ -30,6 +30,7 @@ import {
   marinaraRandom,
   registerMarinaraEnemySkills,
   startCya,
+  type CyaAction,
   type CyaCommand,
   type CyaMarinaraItem,
   type CyaMarinaraProfile,
@@ -303,8 +304,15 @@ await runNamedCases([
       assert.deepEqual(cyaMarinaraResult(drunk).spent.items, { p: 1 });
       assert.ok(!cyaMenu(cyaMarinaraProvider, drunk).some((one) => one.group === "item"), "the last one is gone");
       const whole = packed(potion).use;
-      assert.ok(
-        !whole.targets!.ids.includes("hound1") && (whole.off || whole.targets!.ids.length),
+      assert.ok(whole.off, "nobody is hurt");
+      const { state: hurt, use } = packed(potion, (every) => {
+        every.find((one) => one.id === "Bo")!.hp = 1;
+      });
+      assert.deepEqual(
+        use.targets!.ids,
+        fighters(hurt)
+          .filter((one) => one.side === "party" && one.hp < one.maxHp)
+          .map((one) => one.id),
         "only for the hurt",
       );
 
@@ -316,7 +324,8 @@ await runNamedCases([
         },
       );
       const risen = go(salts.state, { type: "act", unit: salts.state.turn!.unit, action: "item:r", targets: ["Di"] });
-      assert.ok(risen.log.some((one) => /Di is back up/u.test(one.text ?? "")));
+      assert.ok(fighters(risen).find((one) => one.id === "Di")!.hp > 0);
+      assert.equal(risen.units.find((one) => one.id === "Di")!.out, undefined);
 
       const thrown = packed({
         id: "b",
@@ -327,9 +336,12 @@ await runNamedCases([
       });
       const blast = go(thrown.state, { type: "act", unit: thrown.state.turn!.unit, action: "item:b" });
       const thrower = thrown.state.turn!.unit;
-      assert.ok(
-        blast.log.filter((one) => one.code === "marinara.hit" && one.actor === thrower).length >= 3,
-        "it hits every foe",
+      assert.deepEqual(
+        new Set(
+          blast.log.filter((one) => one.code === "marinara.hit" && one.actor === thrower).map((one) => one.target),
+        ),
+        new Set(thrown.state.units.filter((one) => one.side === "foe").map((one) => one.id)),
+        "it hits every foe once",
       );
     },
   },
@@ -373,7 +385,11 @@ await runNamedCases([
       process.env.MARINARA_ENV_FILE = join(dir, ".env");
       process.env.MARINARA_LITE = "true";
       const { getDB, closeDB } = await import("../../../packages/server/src/db/connection.js");
-      const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
+      const { createChatsStorage, withChatMetadataPatchQueue } =
+        await import("../../../packages/server/src/services/storage/chats.storage.js");
+      const { createGameEngineStateStorage } =
+        await import("../../../packages/server/src/services/storage/game-engine-state.storage.js");
+      const { CYA_NAMESPACE } = await import("../../../packages/server/src/services/game/cya-rules.js");
       const { createCyaSessions } = await import("../../../packages/server/src/services/game/cya-session.service.js");
       const { branchChat } = await import("../../../packages/server/src/services/chats/chat-branch.js");
       try {
@@ -443,17 +459,17 @@ await runNamedCases([
         assert.ok(branched && branched !== anchor, "a branch's fight is found by its own message");
         assert.equal((await createCyaSessions(db).state(branch.id, branched)).ok, true);
 
+        const move = (flask?: CyaAction): CyaCommand => {
+          const strike = flask ?? fight.actions.find((one) => one.id === "strike");
+          if (fight.asking) return { type: "answer", asking: fight.asking.id, option: fight.asking.options[0]!.id };
+          return strike
+            ? { type: "act", unit: fight.turn!.unit, action: strike.id, targets: [strike.targets!.ids[0]!] }
+            : { type: "pass", unit: fight.turn!.unit };
+        };
         let threw = false;
         for (let step = 0; step < 300 && !fight.outcome; step++) {
-          const strike = fight.actions.find((one) => one.id === "strike");
           const flask = threw ? undefined : fight.actions.find((one) => one.label === "Bitterroot Flask");
-          const command: CyaCommand = fight.asking
-            ? { type: "answer", asking: fight.asking.id, option: fight.asking.options[0]!.id }
-            : flask
-              ? { type: "act", unit: fight.turn!.unit, action: flask.id, targets: [flask.targets!.ids[0]!] }
-              : strike
-                ? { type: "act", unit: fight.turn!.unit, action: "strike", targets: [strike.targets!.ids[0]!] }
-                : { type: "pass", unit: fight.turn!.unit };
+          const command = move(flask);
           const early = fight.revision;
           const done = await sessions.command(chat.id, anchor, early, command);
           assert.ok(done.ok && done.fight, JSON.stringify(done).slice(0, 400));
@@ -465,6 +481,23 @@ await runNamedCases([
           if (step === 0) {
             const late = await sessions.command(chat.id, anchor, early, command);
             assert.ok(!late.ok && late.reason === "stale" && late.fight?.revision === fight.revision);
+            // A checkpoint loaded while a step waits for its turn: the step is not made on what came back.
+            const rows = createGameEngineStateStorage(db);
+            const row = (await rows.getByChatAndMessage(chat.id, anchor, 0, CYA_NAMESPACE))!;
+            const had = await bags();
+            const { waiting } = await withChatMetadataPatchQueue(chat.id, async () => {
+              const waiting = sessions.command(chat.id, anchor, fight.revision, move());
+              await new Promise((done) => setTimeout(done, 300));
+              await rows.updateStateById(
+                row.id,
+                JSON.stringify({ ...JSON.parse(row.state), scene: "The lane before." }),
+              );
+              return { waiting };
+            });
+            const refused = await waiting;
+            assert.ok(!refused.ok && refused.reason === "stale" && refused.fight?.scene === "The lane before.");
+            assert.deepEqual(await bags(), had);
+            fight = refused.fight;
           }
         }
         assert.equal(fight.outcome?.kind, "won");

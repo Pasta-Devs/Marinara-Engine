@@ -61,31 +61,37 @@ const WORDS: Readonly<Record<string, string>> = {
   MP: "game.cya.own.mp",
   Stamina: "game.cya.own.stamina",
 };
-/** The same with one number, or one name, in them. */
+/** The same with numbers or names in them, each by its group's name. */
 const WITH: ReadonlyArray<[RegExp, string]> = [
-  [/^\+(\d+) evasion (?:until your next turn|against this blow)\.$/u, "game.cya.own.dodgeText"],
+  [/^\+(?<n>\d+) evasion until your next turn\.$/u, "game.cya.own.dodgeText"],
+  [/^\+(?<n>\d+) evasion against this blow\.$/u, "game.cya.own.dodgeBlowText"],
+  [/^Take (?<n>\d+)% less until your next turn, but every attack lands\.$/u, "game.cya.own.braceText"],
+  [/^Take (?<n>\d+)% less against this blow, but every attack lands\.$/u, "game.cya.own.braceBlowText"],
   [
-    /^Take (\d+)% less (?:until your next turn|against this blow), but every attack lands\.$/u,
-    "game.cya.own.braceText",
-  ],
-  [
-    /^Burns the foes' front row, and that side for (\d+) rounds\. The fire can spread to yours\.$/u,
+    /^Burns the foes' front row, and that side for (?<n>\d+) rounds\. The fire can spread to yours\.$/u,
     "game.cya.own.fireText",
   ],
-  [/^Drives a foe in: soaked and weak to lightning for (\d+) turns\.$/u, "game.cya.own.waterText"],
-  [/^Hold it: foes have to come through you for (\d+) turns\.$/u, "game.cya.own.chokeText"],
-  [/^-(\d+) to ranged attacks on you until your next turn\.$/u, "game.cya.own.coverText"],
-  [/^(\d+) stamina$/u, "game.cya.own.staminaCost"],
-  [/^(\d+) MP$/u, "game.cya.own.mpCost"],
-  [/^(\d+) left$/u, "game.cya.own.left"],
-  [/^you have (\d+) coin$/u, "game.cya.own.coinCost"],
-  [/^Heals (\d+)% of their HP\.$/u, "game.cya.own.healText"],
-  [/^Heals everybody for (\d+)% of their HP\.$/u, "game.cya.own.healAllText"],
-  [/^Gives back (\d+)% of their MP\.$/u, "game.cya.own.mpText"],
-  [/^Gives back (\d+)% of their stamina\.$/u, "game.cya.own.staminaText"],
-  [/^Brings somebody who is down back at (\d+)% of their HP\.$/u, "game.cya.own.reviveText"],
-  [/^A shield worth (\d+)% of their HP\.$/u, "game.cya.own.shieldText"],
-  [/^Aim at: (.+)$/u, "game.cya.own.aimAt"],
+  [/^Drives a foe in: soaked and weak to lightning for (?<n>\d+) turns\.$/u, "game.cya.own.waterText"],
+  [/^Hold it: foes have to come through you for (?<n>\d+) turns\.$/u, "game.cya.own.chokeText"],
+  [/^-(?<n>\d+) to ranged attacks on you until your next turn\.$/u, "game.cya.own.coverText"],
+  [/^(?<n>\d+) stamina$/u, "game.cya.own.staminaCost"],
+  [/^(?<n>\d+) MP$/u, "game.cya.own.mpCost"],
+  [/^(?<n>\d+) left$/u, "game.cya.own.left"],
+  [/^you have (?<n>\d+) coin$/u, "game.cya.own.coinCost"],
+  [/^Heals (?<n>\d+)% of their HP\.$/u, "game.cya.own.healText"],
+  [/^Heals everybody for (?<n>\d+)% of their HP\.$/u, "game.cya.own.healAllText"],
+  [/^Gives back (?<n>\d+)% of their MP\.$/u, "game.cya.own.mpText"],
+  [/^Gives back (?<n>\d+)% of their stamina\.$/u, "game.cya.own.staminaText"],
+  [/^Brings somebody who is down back at (?<n>\d+)% of their HP\.$/u, "game.cya.own.reviveText"],
+  [/^A shield worth (?<n>\d+)% of their HP\.$/u, "game.cya.own.shieldText"],
+  [/^Takes off: (?<status>.+)\.$/u, "game.cya.own.cureText"],
+  [/^Their weapon also strikes with (?<type>\S+) for 5 turns\.$/u, "game.cya.own.coatText"],
+  [/^Throws (?<type>\S+) at every foe\.$/u, "game.cya.own.bombAllText"],
+  [/^Throws (?<type>\S+) at one foe\.$/u, "game.cya.own.bombText"],
+  [/^Deals (?<n>\d+)% more damage for (?<turns>\d+) turns\.$/u, "game.cya.own.mightText"],
+  [/^Takes (?<n>\d+)% less damage for (?<turns>\d+) turns\.$/u, "game.cya.own.guardText"],
+  [/^Hits (?<n>\d+)% more often for (?<turns>\d+) turns\.$/u, "game.cya.own.aimText"],
+  [/^Aim at: (?<n>.+)$/u, "game.cya.own.aimAt"],
 ];
 
 /** A fight's words in the player's language: the ruleset's translation first, then the Engine's own. */
@@ -97,8 +103,21 @@ export function useCyaText(): RulesetText {
     if (theirs !== english) return theirs;
     if (Object.hasOwn(WORDS, english)) return t(WORDS[english]!);
     for (const [pattern, key] of WITH) {
-      const n = pattern.exec(english)?.[1];
-      if (n !== undefined) return t(key, { n });
+      const found = pattern.exec(english)?.groups;
+      if (!found) continue;
+      const { type, status } = found;
+      return t(key, {
+        ...found,
+        ...(type ? { type: t(`game.combat.marinara.damageType.${type}`, { defaultValue: type }) } : {}),
+        ...(status
+          ? {
+              status: status
+                .split(", ")
+                .map((one) => t(`game.combat.marinara.status.${one}`, { defaultValue: one }))
+                .join(", "),
+            }
+          : {}),
+      });
     }
     return english;
   };

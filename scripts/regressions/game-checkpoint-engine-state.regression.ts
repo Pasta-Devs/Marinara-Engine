@@ -199,6 +199,24 @@ try {
       [[m1.id, 1]],
       "a fight goes back to its round under its own message, and one begun since is gone",
     );
+    // An older checkpoint loaded in between takes the fight away: this one brings it back.
+    await engineStore.deleteForChat(chat.id, CYA_NAMESPACE);
+    for (const _again of [1, 2]) {
+      const again = await app.inject({
+        method: "POST",
+        url: "/api/game/checkpoint/load",
+        payload: { chatId: chat.id, checkpointId: cpId },
+      });
+      assert.equal(again.statusCode, 200, again.body);
+      assert.deepEqual(
+        (await engineStore.listForChat(chat.id, CYA_NAMESPACE)).map((row) => [
+          row.messageId,
+          JSON.parse(row.state).round,
+        ]),
+        [[m1.id, 1]],
+        "a fight that is gone comes back with the checkpoint that has it",
+      );
+    }
   }
 
   console.log("Game checkpoint engine-state regression checks passed.");

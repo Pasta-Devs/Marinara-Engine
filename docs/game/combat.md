@@ -100,7 +100,7 @@ Your party fights with the same classes, skills, stats and gear as in any other 
 - **Mercy.** When the only enemies left have given up, you decide whether to spare or finish them.
 - **Items.** Potions, cures, bombs and other things in your bags that a fight has a use for are in the list too. Using one takes your action and leaves your bags at once.
 
-The fight is saved after every step, so you can reload the page or come back later. When it ends, experience and loot go to your party's sheets and bags, and the GM continues the story from the result. As in every MRPG battle, your party starts the next one with full health.
+The fight is saved after every step, so you can reload the page or come back later. When it ends, experience and loot go to your party's sheets and bags, and the GM continues the story from the result. As in every MRPG battle, everybody in your party who is still alive starts the next one with full health.
 
 In a multiplayer room, a game set to Choose Your Action plays its fights as Narrated battles.
 

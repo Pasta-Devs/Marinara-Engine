@@ -1,7 +1,8 @@
 // React Query: the two requests a Choose Your Action fight makes, and whether its end was already told
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { CombatSummary, CyaCommand, CyaView, Message } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
+import { invalidateChatRecords } from "../lib/chat-keys";
 import { useUIStore } from "../stores/ui.store";
 
 export type CyaFightView = CyaView & {
@@ -12,6 +13,7 @@ export type CyaFightView = CyaView & {
 
 /** Starts the fight of that message, or reads the one saved under it. */
 export function useCyaStart() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (from: { chatId: string; anchor: string }) =>
       (
@@ -20,14 +22,18 @@ export function useCyaStart() {
           debugMode: useUIStore.getState().debugMode,
         })
       ).fight,
+    // What the fight keeps in the chat, and what a step took out of the bags, shows on the other screens at once.
+    onSuccess: (_fight, { chatId }) => void invalidateChatRecords(queryClient, [chatId]),
   });
 }
 
 /** Plays one command on the fight as it was seen (`revision`). */
 export function useCyaCommand() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (step: { chatId: string; anchor: string; revision: number; command: CyaCommand }) =>
       (await api.post<{ fight: CyaFightView }>("/game/cya/command", step)).fight,
+    onSuccess: (_fight, { chatId }) => void invalidateChatRecords(queryClient, [chatId]),
   });
 }
 

@@ -1200,6 +1200,8 @@ const itemLeft = (state: CyaState, item: CyaMarinaraItem) => item.count - (mr(st
 const itemShare = (actor: MarinaraFighter, share: number) =>
   Math.min(1, share * (1 + (marinaraPassiveHooks(actor.skills).itemPowerPct ?? 0)));
 
+const itemBuff = (actor: MarinaraFighter, pct: number) => Math.sign(pct) * itemShare(actor, Math.abs(pct));
+
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 /** What it does, as its button says it. Null: nothing a fight has a use for. */
@@ -1217,13 +1219,21 @@ function itemText(actor: MarinaraFighter, item: CyaMarinaraItem): string | null 
     case "revive":
       return `Brings somebody who is down back at ${percent(itemShare(actor, effect.pct))} of their HP.`;
     case "cleanse":
-      return effect.statuses === "all" ? "Cures every status." : `Cures ${effect.statuses.join(", ")}.`;
+      return effect.statuses === "all" ? "Cures every status." : `Takes off: ${effect.statuses.join(", ")}.`;
     case "coat":
       return `Their weapon also strikes with ${effect.rider} for 5 turns.`;
     case "bomb":
-      return `${effect.type.charAt(0).toUpperCase()}${effect.type.slice(1)} damage to ${effect.area ? "every foe" : "one foe"}.`;
-    case "buff":
-      return `${effect.stat.replace(/-/g, " ")} ${effect.pct > 0 ? "+" : ""}${Math.round(effect.pct * 100)}% for ${effect.turns} turns.`;
+      return `Throws ${effect.type} at ${effect.area ? "every foe" : "one foe"}.`;
+    case "buff": {
+      const by = percent(Math.abs(itemBuff(actor, effect.pct)));
+      const does =
+        effect.stat === "damage-taken"
+          ? `Takes ${by} ${effect.pct > 0 ? "more" : "less"} damage`
+          : effect.stat === "hit"
+            ? `Hits ${by} ${effect.pct > 0 ? "more" : "less"} often`
+            : `Deals ${by} ${effect.pct > 0 ? "more" : "less"} damage`;
+      return `${does} for ${effect.turns} turns.`;
+    }
     case "shield":
       return `A shield worth ${percent(itemShare(actor, effect.pctOfMax))} of their HP.`;
     default:
@@ -1342,8 +1352,18 @@ function useItem(ctx: CyaContext, actor: MarinaraFighter, id: string, target: Ma
         break;
       case "buff":
         one.mods = one.mods.filter((mod) => mod.source !== `item:${effect.stat}`);
-        one.mods.push({ stat: effect.stat, pct: effect.pct, turns: effect.turns, source: `item:${effect.stat}` });
-        says(one, itemText(actor, item)!.replace(/\.$/u, ""));
+        one.mods.push({
+          stat: effect.stat,
+          pct: itemBuff(actor, effect.pct),
+          turns: effect.turns,
+          source: `item:${effect.stat}`,
+        });
+        says(
+          one,
+          itemText(actor, item)!
+            .replace(/^./u, (first) => first.toLowerCase())
+            .replace(/\.$/u, ""),
+        );
         break;
       case "shield": {
         const amount = Math.round(one.maxHp * itemShare(actor, effect.pctOfMax));
@@ -1365,7 +1385,15 @@ function useItem(ctx: CyaContext, actor: MarinaraFighter, id: string, target: Ma
     // It runs on nobody's stats: a hand of its own throws it, and nothing the user carries changes it.
     const power = 1 + (marinaraPassiveHooks(actor.skills).itemPowerPct ?? 0);
     const magic = Math.round(marinaraBombMagic(item.tier ?? 1) * power);
-    const { classId: _class, gear: _gear, coating: _coat, companion: _beast, ...rest } = structuredClone(actor);
+    const {
+      classId: _class,
+      gear: _gear,
+      coating: _coat,
+      companion: _beast,
+      critNext: _crit,
+      exposeNext: _expose,
+      ...rest
+    } = structuredClone(actor);
     const hand: MarinaraFighter = { ...rest, stats: { ...rest.stats, magic }, skills: [], mods: [], statuses: [] };
     const mctx = fightContext(ctx);
     const blow: MarinaraEffect = {

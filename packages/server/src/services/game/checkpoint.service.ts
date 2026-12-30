@@ -704,6 +704,19 @@ export function createGameCheckpoints(
       if (fight?.messageId) {
         const row = await engineStore.getByChatAndMessage(input.chatId, fight.messageId, 0, CYA_NAMESPACE);
         if (row) await engineStore.updateStateById(row.id, fight.state);
+        // An older checkpoint loaded before this one had taken the fight away. It counts as begun no later than this
+        // checkpoint, so loading that older one again takes it away again.
+        else if ((await chats.getMessage(fight.messageId))?.chatId === input.chatId)
+          await engineStore.create({
+            chatId: input.chatId,
+            messageId: fight.messageId,
+            swipeIndex: 0,
+            gameType: CYA_NAMESPACE,
+            schemaVersion: fight.schemaVersion,
+            state: fight.state,
+            committed: true,
+            createdAt: cp.createdAt,
+          });
       }
       if (capturedEngineStates.length > 0) {
         for (const captured of capturedEngineStates) {

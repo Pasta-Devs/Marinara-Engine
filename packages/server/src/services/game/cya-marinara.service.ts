@@ -101,20 +101,15 @@ const castSchema = z.object({
     .max(6)
     .optional()
     .catch(undefined),
-  items: z
-    .array(
-      z.object({
-        name: said,
-        does: z.enum(["heal", "mana", "stamina", "revive", "cure", "bomb"]),
-        strong: z.boolean().optional().catch(undefined),
-        type: z.enum(MARINARA_DAMAGE_TYPES).optional().catch(undefined),
-      }),
-    )
-    .max(20)
-    .optional()
-    .catch(undefined),
+  items: z.array(z.unknown()).optional().catch(undefined),
 });
-type ToldItem = NonNullable<z.infer<typeof castSchema>["items"]>[number];
+const toldItemSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  does: z.enum(["heal", "mana", "stamina", "revive", "cure", "bomb"]),
+  strong: z.boolean().optional().catch(undefined),
+  type: z.enum(MARINARA_DAMAGE_TYPES).optional().catch(undefined),
+});
+type ToldItem = z.infer<typeof toldItemSchema>;
 
 export interface MarinaraCyaCast {
   briefs: MarinaraFoeBrief[];
@@ -191,6 +186,13 @@ export function readMarinaraCyaCast(answer: unknown, menu: readonly MenuEntry[])
     };
   });
   if (!briefs.length) return null;
+  // One entry nobody can read takes none of the others along.
+  const items = (read.data.items ?? [])
+    .flatMap((one) => {
+      const item = toldItemSchema.safeParse(one);
+      return item.success ? [item.data] : [];
+    })
+    .slice(0, 30);
   // Two of one name are told apart: "Bandit", "Bandit 2".
   const called = new Map<string, number>();
   for (const brief of briefs) {
@@ -208,7 +210,7 @@ export function readMarinaraCyaCast(answer: unknown, menu: readonly MenuEntry[])
       label: one.label,
       ...(one.hidden ? { hidden: true } : {}),
     })),
-    ...(read.data.items?.length ? { items: read.data.items } : {}),
+    ...(items.length ? { items } : {}),
   };
 }
 
@@ -235,7 +237,7 @@ function thingsOf(meta: Record<string, unknown>, stacks: readonly GameInventoryS
         !CONSUMABLE_BY_NAME.has(gameInventoryNameKey(stack.name)) &&
         !marinaraItemIdByName(stack.name, place),
     )
-    .map((stack) => stack.name.slice(0, 80));
+    .map((stack) => stack.name);
   return [...new Set(names)].slice(0, 30);
 }
 
@@ -668,6 +670,9 @@ async function finishMarinaraCya(tx: DB, chatId: string, state: CyaState): Promi
             {
               ...fighter,
               hp: 0,
+              // What was stolen from it is in the plan above already.
+              stolenBy: undefined,
+              stolen: undefined,
               windfall: { xp: 0, fleeAfterRounds: 0, gold: (fighter.windfall?.gold ?? 1) * foe.spilled },
             },
           ]
