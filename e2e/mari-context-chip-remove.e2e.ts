@@ -58,22 +58,38 @@ async function mariWithFixture(request: APIRequestContext) {
   });
   await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
 
-  const address = provider.address();
-  if (!address || typeof address === "string") throw new Error("Missing fixture provider address");
-  const connection = await request.post("/api/connections", {
-    data: {
-      name: `Context chip fixture ${Date.now().toString(36)}`,
-      provider: "custom",
-      baseUrl: `http://127.0.0.1:${address.port}/v1`,
-      apiKey: "fixture",
-      model: "fixture",
-      maxContext: 65536,
-    },
-  });
-  expect(connection.ok(), await connection.text()).toBeTruthy();
-  const { id: connectionId } = (await connection.json()) as { id: string };
-  const mariChat = await request.get(`/api/chats/internal/professor-mari?connectionId=${connectionId}`);
-  expect(mariChat.ok(), await mariChat.text()).toBeTruthy();
+  let connectionId = "";
+  const close = async () => {
+    const threads: Array<{ id: string }> = await request
+      .get("/api/chats/internal/professor-mari/chats")
+      .then((response) => response.json())
+      .catch(() => []);
+    for (const thread of threads)
+      await request.delete(`/api/chats/internal/professor-mari/chats/${thread.id}`).catch(() => undefined);
+    if (connectionId) await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
+    await new Promise<void>((resolve) => provider.close(() => resolve()));
+  };
+  try {
+    const address = provider.address();
+    if (!address || typeof address === "string") throw new Error("Missing fixture provider address");
+    const connection = await request.post("/api/connections", {
+      data: {
+        name: `Context chip fixture ${Date.now().toString(36)}`,
+        provider: "custom",
+        baseUrl: `http://127.0.0.1:${address.port}/v1`,
+        apiKey: "fixture",
+        model: "fixture",
+        maxContext: 65536,
+      },
+    });
+    expect(connection.ok(), await connection.text()).toBeTruthy();
+    connectionId = ((await connection.json()) as { id: string }).id;
+    const mariChat = await request.get(`/api/chats/internal/professor-mari?connectionId=${connectionId}`);
+    expect(mariChat.ok(), await mariChat.text()).toBeTruthy();
+  } catch (error) {
+    await close();
+    throw error;
+  }
   return {
     /** Sends `text` in her pane and returns what the model got. */
     async send(page: Page, text: string) {
@@ -86,15 +102,7 @@ async function mariWithFixture(request: APIRequestContext) {
       await expect(mariPane.locator('.mari-work-timeline[data-active="true"]')).toHaveCount(0, { timeout: 20_000 });
       return bodies.slice(before).join("\n");
     },
-    async close() {
-      const threads = (await (await request.get("/api/chats/internal/professor-mari/chats")).json()) as Array<{
-        id: string;
-      }>;
-      for (const thread of threads)
-        await request.delete(`/api/chats/internal/professor-mari/chats/${thread.id}`).catch(() => undefined);
-      await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
-      await new Promise<void>((resolve) => provider.close(() => resolve()));
-    },
+    close,
   };
 }
 
