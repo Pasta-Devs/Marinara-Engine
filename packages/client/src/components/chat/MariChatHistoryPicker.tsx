@@ -382,7 +382,7 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
                                 value={lastN}
                                 onFocus={() => setMode("last")}
                                 onChange={(event) => setLastN(Math.max(1, Number(event.target.value) || 1))}
-                                className="w-16 px-1 text-center tabular-nums"
+                                className="w-20 text-center tabular-nums"
                               />
                             ),
                           }}
@@ -399,7 +399,7 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
                           value={rangeFrom}
                           onFocus={() => setMode("range")}
                           onChange={(event) => setRangeFrom(Math.max(1, Number(event.target.value) || 1))}
-                          className="w-14 px-1 text-center tabular-nums"
+                          className="w-20 text-center tabular-nums"
                         />
                         {localizeUi("ui.chat.homeprofessormarichat.attachChatHistoryRangeTo")}
                         <Input
@@ -409,7 +409,7 @@ export function MariChatHistoryPicker({ open, onClose, workspaceChatId }: Props)
                           value={rangeTo}
                           onFocus={() => setMode("range")}
                           onChange={(event) => setRangeTo(Math.max(1, Number(event.target.value) || 1))}
-                          className="w-14 px-1 text-center tabular-nums"
+                          className="w-20 text-center tabular-nums"
                         />
                       </span>
                     )}

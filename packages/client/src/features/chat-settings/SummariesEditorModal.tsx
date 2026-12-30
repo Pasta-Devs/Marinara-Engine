@@ -40,7 +40,7 @@ function AutoSizingTextarea({ value, onChange, className }: AutoSizingTextareaPr
       value={value}
       onChange={(e) => onChange(e.target.value)}
       rows={1}
-      className={cn("resize-none overflow-hidden py-1.5", className)}
+      className={cn("resize-none overflow-hidden", className)}
     />
   );
 }
