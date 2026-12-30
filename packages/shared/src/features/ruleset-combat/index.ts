@@ -76,6 +76,7 @@ export {
   rulesetDroppedHeldDefense,
   rulesetThingsToDrop,
   rulesetFightItemChanges,
+  rulesetItemUseLeft,
   rulesetLoaded,
   rulesetStackLeft,
   rulesetStoredNow,

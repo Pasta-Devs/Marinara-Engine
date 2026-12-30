@@ -435,7 +435,6 @@ export function applySheetCommandTags(
         return { ok: false, reason: ctx.advancementRefusal };
       if (op.op === "use") return useOn(card, key, op);
       if (rest && restedAlready(key, rest.id)) return { ok: false, reason: "rested-already" };
-      if (joined) restJoined.add(restKey);
       // Dice spent on a rest (1.335) take the party's best extra die (Song of Rest), whoever has it.
       const given = op.op === "rest" && op.dice && !op.extra ? { ...op, ...partyExtra(op.rest) } : op;
       let result: RulesetSheetOpResult;
@@ -451,6 +450,12 @@ export function applySheetCommandTags(
           : prepared;
       } else result = applyRulesetSheetOp(ctx.definition, card.build, live[key], given, ctx.roll, card.items);
       if (result.ok && op.op === "rest" && op.use) result = restEnds(card, op, result);
+      // Dice they do not have cost nobody the rest itself: each of the two is taken as it was written.
+      if (!result.ok && joined) {
+        restParts.delete(restKey);
+        return applyTo(card, said);
+      }
+      if (joined) restJoined.add(restKey);
       // When it was taken, for the next.
       if (result.ok && rest) {
         const taken = { ...(ctx.clock !== undefined ? { at: ctx.clock } : {}), fresh: true as const };

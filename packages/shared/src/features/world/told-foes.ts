@@ -65,7 +65,7 @@ export function toldFoeLeft(name: string): number {
   const counted = /(?<!\d)(\d{1,6}) {0,3}(?:of|\/) {0,3}(\d{1,6})/u.exec(said);
   const part = counted && Number(counted[2]) > 0 ? Number(counted[1]) / Number(counted[2]) : 1;
   // ("7 of 7 health left, badly hurt" is badly hurt)
-  if (part < 1) return Math.max(0.05, part);
+  if (part < 1) return part > 0 ? part : 0.05;
   if (/bad|near|dying|barely|grave/iu.test(said)) return 0.25;
   return /hurt|wound|bleed|injur/iu.test(said) ? 0.6 : 1;
 }
@@ -192,7 +192,8 @@ function toldByComma(list: string): string[] {
 
 /** "3 raiders; Vance the Red", split by semicolons, else by commas. */
 export function readToldFoeList(list: string): ToldFoe[] {
-  const body = list.slice(0, 400);
+  // (eight long names, each with its health behind it)
+  const body = list.slice(0, 1600);
   const out: ToldFoe[] = [];
   let left = TOLD_FOES_MAX;
   const split = splitOutside(body, ";");
@@ -200,7 +201,9 @@ export function readToldFoeList(list: string): ToldFoe[] {
     const said = part
       .replace(/["\p{Cc}\s]+/gu, " ")
       .trim()
-      .slice(0, 80)
+      // (a long name is cut, and never the health the Engine wrote behind it)
+      .replace(/^([^(]{80})[^(]*/u, "$1")
+      .slice(0, 180)
       // ("2-3 goblins" and "whatever goblins still stand" say how many in the story's words)
       .replace(/^\d{1,3}\s*(?:-|–|to|or)\s*(?=\d{1,3}\s)/iu, "")
       .replace(/^(?:whatever|whichever|any|all|the remaining|remaining|the rest of the)\s+(?=\p{L})/iu, "")

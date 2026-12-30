@@ -320,6 +320,19 @@ function signedModifier(modifier: number): string {
 /** The text just before a placeholder written as a sheet command's amount: `[sheet: ... amount="`. */
 const SHEET_AMOUNT_BEFORE_PLACEHOLDER = /\[sheet:[^\]\n]*\bamount\s*=\s*["']?\s*$/i;
 
+/** Whom the sheet command around a placeholder is for, without case. */
+function sheetCommandWho(content: string, at: number): string {
+  const start = content.lastIndexOf("[sheet:", at);
+  const end = content.indexOf("]]", at);
+  const close = content.indexOf("]", end < 0 ? at : end + 2);
+  return (
+    /\bwho\s*=\s*"([^"\n]*)"/i
+      .exec(content.slice(start, close < 0 ? undefined : close))?.[1]
+      ?.trim()
+      .toLowerCase() ?? ""
+  );
+}
+
 /**
  * Roll every readable placeholder and replace every unreadable one.
  *
@@ -345,19 +358,29 @@ export function resolveRollPlaceholders(content: string, deps: RollPlaceholderDe
   // narration that repeats the amount of a command before it: the player reads one number, so the sheet takes
   // the same one. Each narrated roll pairs with one amount.
   const narrated: Array<{ key: string; text: string }> = [];
-  const commanded: Array<{ key: string; text: string }> = [];
-  for (const span of spans) {
+  const commanded: Array<{ key: string; text: string; who?: string }> = [];
+  const keyOf = (body: string) => body.toLowerCase().replace(/\s+/g, "");
+  const isSheetAmount = (start: number) =>
+    SHEET_AMOUNT_BEFORE_PLACEHOLDER.test(content.slice(content.lastIndexOf("\n", start) + 1, start));
+  // The story of one character's roll before that character's own command is not the roll of the command before it.
+  const tellsOfNext = (at: number, before: string | undefined) => {
+    const span = spans[at]!;
+    const next = spans[at + 1];
+    if (!next || keyOf(next.body) !== keyOf(span.body) || !isSheetAmount(next.start)) return false;
+    const who = sheetCommandWho(content, next.start);
+    const told = content.slice(spans[at - 1]?.end ?? 0, span.start).toLowerCase();
+    return !!who && who !== before && told.includes(who);
+  };
+  for (const [at, span] of spans.entries()) {
     result += content.slice(cursor, span.start);
     cursor = span.end;
 
-    const key = span.body.toLowerCase().replace(/\s+/g, "");
-    const inSheetAmount = SHEET_AMOUNT_BEFORE_PLACEHOLDER.test(
-      content.slice(content.lastIndexOf("\n", span.start) + 1, span.start),
-    );
+    const key = keyOf(span.body);
+    const inSheetAmount = isSheetAmount(span.start);
     if (!span.refusal) {
       const pairs = inSheetAmount ? narrated : commanded;
       const pairIndex = pairs.map((entry) => entry.key).lastIndexOf(key);
-      if (pairIndex >= 0) {
+      if (pairIndex >= 0 && (inSheetAmount || !tellsOfNext(at, commanded[pairIndex]!.who))) {
         result += pairs.splice(pairIndex, 1)[0]!.text;
         continue;
       }
@@ -419,7 +442,8 @@ export function resolveRollPlaceholders(content: string, deps: RollPlaceholderDe
       index: result.length,
     });
     result += text;
-    (inSheetAmount ? commanded : narrated).push({ key, text });
+    if (inSheetAmount) commanded.push({ key, text, who: sheetCommandWho(content, span.start) });
+    else narrated.push({ key, text });
   }
   result += content.slice(cursor);
   return { content: result, changed: true, records, refusals, clamps };

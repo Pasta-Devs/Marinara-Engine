@@ -2768,7 +2768,13 @@ function GameSurfaceComponent({
         signal: controller.signal,
       })
       .then((gs) => {
-        if (gs && !controller.signal.aborted && currentRead()) useGameStateStore.getState().setGameState(gs);
+        if (!gs || controller.signal.aborted || !currentRead()) return;
+        // Sheets a rest or a reply wrote while this was under way are newer than what it read.
+        const now = useGameStateStore.getState().current;
+        const before = existing?.chatId === activeChatId ? existing : undefined;
+        const newer = now?.chatId === activeChatId && (!!now.id || now.rulesetLive !== before?.rulesetLive);
+        if (roomRevision === undefined && newer) return;
+        useGameStateStore.getState().setGameState(gs);
       })
       .catch(() => {
         // Aborted or offline: keep the state the store already holds.

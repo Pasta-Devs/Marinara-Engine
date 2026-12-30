@@ -57,7 +57,11 @@ export function rulesetFightTold(
       said.push(text(event.dealt));
     } else if (event.type === "heal") {
       const back = event.amount;
-      if (back > 0) say(`${who(event.sourceId ?? event.targetId)} healed ${who(event.targetId)} (${back})`);
+      // (the roll may have been more than they had lost)
+      if (back > 0)
+        say(
+          `${who(event.sourceId ?? event.targetId)} healed ${who(event.targetId)} (by up to ${back}, now ${event.health} of ${event.maxHealth})`,
+        );
     } else if (event.type === "condition") {
       const label = event.active && event.reason === "applied" ? conditionOf?.(event.condition) : undefined;
       if (label) say(`${who(event.targetId)} is now: ${label}`);

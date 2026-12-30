@@ -117,11 +117,11 @@ export function rulesetSheetAttacks(
 }
 
 /** What a reply takes from the party's bags with its own [inventory: action="remove"] or "use" tags. */
-function gameToldRemovals(content: string): Array<{ name: string; count: number }> {
+function gameToldRemovals(content: string): Array<{ name: string; count: number; who?: string }> {
   return [...content.matchAll(createInventoryTagRegex())].flatMap((match) => {
     const tag = parseInventoryTagBody(match[1] ?? "");
     if (tag?.action !== "remove" && tag?.action !== "use") return [];
-    return tag.items.map((name) => ({ name, count: tag.count }));
+    return tag.items.map((name) => ({ name, count: tag.count, ...(tag.who ? { who: tag.who } : {}) }));
   });
 }
 
@@ -132,19 +132,36 @@ export function rulesetShotTags(
   shots: ReadonlyArray<{ who: string; attack: RulesetSheetAttack; items: readonly RulesetSheetItem[] }>,
   content: string,
 ): string {
-  const told = new Set(gameToldRemovals(content).map((one) => one.name.toLowerCase()));
+  // Each arrow the reply takes out is one of its shooter's, or of anybody's where it names none of them.
+  const taken = new Map<string, number>();
+  for (const { name, count, who } of gameToldRemovals(content)) {
+    const shooter = who && shots.find((shot) => shot.who.toLowerCase() === who.trim().toLowerCase())?.who;
+    const key = JSON.stringify([shooter || "", name.toLowerCase()]);
+    taken.set(key, (taken.get(key) ?? 0) + Math.max(1, count));
+  }
   const used = new Map<string, { who: string; item: string; count: number }>();
   for (const { who, attack, items } of shots) {
     if (!attack.ammo) continue;
     const carried = items.filter((held) => held.quantity > 0 && held.item.tags?.includes(attack.ammo!.tag));
     const stack = carried.find((held) => !held.item.ammoRider) ?? carried[0];
     const item = stack?.name?.replace(/["[\]]/gu, "");
-    if (!stack || !item || told.has(item.toLowerCase())) continue;
+    if (!stack || !item) continue;
     const key = JSON.stringify([who, item]);
     const count = Math.min(stack.quantity, (used.get(key)?.count ?? 0) + attack.ammo.per);
     used.set(key, { who, item, count });
   }
   return [...used.values()]
+    .map((one) => {
+      let { count } = one;
+      for (const who of [one.who, ""]) {
+        const key = JSON.stringify([who, one.item.toLowerCase()]);
+        const told = Math.min(count, taken.get(key) ?? 0);
+        count -= told;
+        taken.set(key, (taken.get(key) ?? 0) - told);
+      }
+      return { ...one, count };
+    })
+    .filter(({ count }) => count > 0)
     .map(
       ({ who, item, count }) =>
         `\n[inventory: action="remove" item="${item}" count="${count}" who="${who.replace(/["[\]]/gu, "")}"]`,

@@ -400,8 +400,9 @@ export function rulesetCheckEffects(
   /** What the save is made against, where the Engine knows (1.364): a modifier narrowed with `against`
    *  applies outside a fight too when it matches. */
   against?: RulesetSaveAgainst,
-  /** An attack told in the story and rolled like a check: only what changes attacks counts. */
-  attack = false,
+  /** An attack told in the story and rolled like a check, with a weapon or a spell: only what changes such attacks
+   *  counts. */
+  attack?: "weapon" | "spell",
 ): RulesetCheckEffects {
   const found: RulesetCheckEffects = { modifiers: [], advantage: [], disadvantage: [], fails: [] };
   const lean = (side: "advantage" | "disadvantage", from: string) => {
@@ -425,7 +426,7 @@ export function rulesetCheckEffects(
       if (effects.includes("own-attacks-disadvantage")) lean("disadvantage", source.name);
       for (const modifier of source.modifiers ?? []) {
         // Narrowed to a kind of blow, a target or a distance, it is for the Game Master to weigh.
-        if (modifier.to !== "attacks" || modifier.attacks === "spell") continue;
+        if (modifier.to !== "attacks" || ![undefined, "any", attack].includes(modifier.attacks)) continue;
         if (Object.keys(modifier).some((key) => !TOLD_ATTACK_KEYS.has(key))) continue;
         if (modifier.mode) lean(modifier.mode, source.name);
         if (modifier.flat !== undefined || modifier.dice !== undefined || modifier.add !== undefined)

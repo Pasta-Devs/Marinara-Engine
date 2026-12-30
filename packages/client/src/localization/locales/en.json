@@ -6612,6 +6612,7 @@
   "game.ruleset.sheet.wound.clear": "clear",
   "game.ruleset.sheet.wound.dyingSave": "{{who}} rolled {{roll}} to stay alive. {{of}}: {{now}}.",
   "game.ruleset.sheet.wound.healed": "{{who}} recovers {{amount}}. {{of}}: {{now}}.",
+  "game.ruleset.sheet.wound.healedFull": "{{who}} recovers fully. {{of}}: {{now}}.",
   "game.ruleset.sheet.wound.hurt": "{{who}} takes {{amount}} damage. {{of}}: {{now}}.",
   "game.ruleset.sheet.wound.hurtBy": "{{from}} hits {{who}} for {{amount}} damage. {{of}}: {{now}}.",
   "game.ruleset.sheet.wound.kindAria": "Mark {{name}} with {{kind}}",

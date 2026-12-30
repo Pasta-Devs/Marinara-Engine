@@ -200,7 +200,15 @@ export function describeSheetWounds(content: string, t: TFunction): string[] {
       return [t("game.ruleset.sheet.wound.dyingSave", { who, roll: save.roll, of: save.of, now: now ?? "" })];
     if (!change || !who || change.amount === 0) return [];
     const healed = change.op === "restore" || change.amount < 0;
-    const key = healed ? "healed" : change.from ? "hurtBy" : "hurt";
+    // At the full, the command may have asked for more than was missing: no number is claimed.
+    const [value, full] = (now ?? "").match(/\d+/gu) ?? [];
+    const key = healed
+      ? change.op === "restore" && value !== undefined && value === full
+        ? "healedFull"
+        : "healed"
+      : change.from
+        ? "hurtBy"
+        : "hurt";
     return [
       t(`game.ruleset.sheet.wound.${key}`, {
         who,

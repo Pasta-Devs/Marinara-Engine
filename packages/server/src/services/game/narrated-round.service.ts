@@ -16,6 +16,8 @@ import {
   rulesetCombatOptions,
   rulesetKeptMoment,
   rulesetCombatStanding,
+  rulesetItemUseLeft,
+  rulesetLoaded,
   rulesetOptionTargets,
   rulesetWindowOptions,
   serializeResolvedSkillCheckTag,
@@ -29,6 +31,7 @@ import {
   type RulesetCombatOption,
   type RulesetDefinition,
   type RulesetEncounterState,
+  type RulesetFightItemChange,
   type RulesetLiveState,
   type SkillCheckResult,
 } from "@marinara-engine/shared";
@@ -46,6 +49,8 @@ const FOE_ACTS = 4;
 const PASSING = 360;
 /** Rounds left that are worth telling. */
 const COUNTED = 20;
+/** Rounds that something on a foe with no end of its own lasts, and that a spell somebody holds on to does. */
+const [ENDLESS, HELD_ON] = [3, COUNTED / 2];
 
 type Card = RulesetSheetReader;
 interface RulesetSheetReader {
@@ -86,6 +91,20 @@ export interface ToldThrow {
   gains?: Omit<GameFightResult, "to">;
   /** The same in words for the Game Master: a footing lost, strength got back. */
   self?: string;
+  /** What it took out of the item it was done with: a charge, a shot of its magazine. */
+  item?: ToldItemSpent;
+}
+
+/** What is left in an item before a throw, and what the throw takes. */
+interface ToldItemSpent {
+  stack: RulesetFightItemChange["stack"];
+  name: string;
+  counts: "charges" | "loaded" | "usesLeft";
+  /** Which of its further uses, by place. */
+  more?: string;
+  from: number;
+  /** Below nothing for a reload. */
+  by: number;
 }
 
 /** What one move of a foe writes. */
@@ -95,6 +114,8 @@ interface ToldBlow {
   passing?: Array<{ to: string; items: string[] }>;
   /** What the foe itself lost by it. */
   self?: number;
+  /** What it did to foes, itself among them: harm, or below nothing what it healed. */
+  mends?: Array<{ id: string; harm: number }>;
   /** For the player's own list of the round. */
   lines?: GameFightLine[];
   /** What the party did in answer to it, out of turn. */
@@ -179,6 +200,8 @@ export interface ToldRound {
     holds?: { note: string; conditions: string[] };
     /** Their health as the round begins. */
     health?: number;
+    /** Every pool on their sheet but their health as the round begins, by its label. */
+    pools?: Map<string, { value: number; max: number }>;
     /** What the player asks of them that they have and cannot do now, with why. */
     cannot?: string[];
     actions: ToldAction[];
@@ -222,9 +245,36 @@ function shotOf(
   if (!ammo || action?.clip) return {};
   const carried = (items ?? []).filter((held) => held.quantity > 0 && held.item.tags?.includes(ammo.tag));
   const stack = carried.find((held) => !held.item.ammoRider) ?? carried[0];
-  return stack?.name
-    ? { shoots: { item: quoted(stack.name), per: action?.shots ?? ammo.per, held: stack.quantity } }
-    : {};
+  if (!stack?.name) return {};
+  const held = sum(carried.map(({ name, quantity }) => (name === stack.name ? quantity : 0)));
+  return { shoots: { item: quoted(stack.name), per: action?.shots ?? ammo.per, held } };
+}
+
+/** What an action took out of the item it is done with, by how it stood before and after. */
+function itemSpent(
+  own: RulesetCombatant["actions"][number] | undefined,
+  before: RulesetCombatant | undefined,
+  after: RulesetCombatant | undefined,
+): ToldItemSpent | undefined {
+  if (!own || !before || !after) return undefined;
+  const { clip, itemUse } = own;
+  const [at, counts, left] = clip
+    ? [clip.item, "loaded" as const, (one: RulesetCombatant) => rulesetLoaded(one, clip)]
+    : itemUse && !itemUse.consumes && (itemUse.ownUses || itemUse.charges)
+      ? [
+          itemUse.item,
+          itemUse.ownUses ? ("usesLeft" as const) : ("charges" as const),
+          (one: RulesetCombatant) => rulesetItemUseLeft(one, itemUse),
+        ]
+      : [];
+  const held = at === undefined ? undefined : before.sheet?.items?.[at];
+  if (!held?.stack || !left || !counts) return undefined;
+  const from = left(before);
+  const by = from - left(after);
+  const more = counts === "usesLeft" ? String(itemUse!.ownUses!.more) : undefined;
+  return by
+    ? { stack: held.stack, name: held.name ?? held.stack.ref, counts, from, by, ...(more ? { more } : {}) }
+    : undefined;
 }
 
 const quoted = (text: string) => text.replace(/["[\]]/gu, "").trim();
@@ -424,6 +474,8 @@ function effects(
           return by + paid ? [{ label, by: by + paid }] : [];
         })
       : [];
+    const buffer = card ? bufferGained(definition, card, was, now) : null;
+    if (buffer) points.push({ label: `Temporary ${buffer.label}`, by: buffer.by });
     const down = events.some(
       (event) => (event.type === "down" || event.type === "defeated") && event.actorId === was.id,
     );
@@ -567,17 +619,18 @@ function effects(
       ...(card && was.down && !now.defeated && (!now.down || now.stable) ? { saved: true as const } : {}),
       ...(on.length && !card
         ? {
-            now: on.map((id) =>
-              heldText(
+            now: on.map((id) => {
+              const entry = now.tracked.find(({ condition }) => condition === id);
+              const does = definition.combat?.conditions?.find(({ condition }) => condition === id)?.effects;
+              // (what says no end and has no save would be on it for the whole fight or for no turn at all)
+              const endless = !!entry && entry.rounds === null && !entry.saveEnds && !does?.includes("cannot-act");
+              return heldText(
                 labels.get(id)!,
-                now.tracked.find(({ condition }) => condition === id),
-                now.dazed?.condition === id ||
-                  !!definition.combat?.conditions
-                    ?.find(({ condition }) => condition === id)
-                    ?.effects?.includes("half-move-to-stand"),
-                againstOf(now.tracked.find(({ condition }) => condition === id)),
-              ),
-            ),
+                endless ? { ...entry, rounds: entry.concentration ? HELD_ON : ENDLESS } : entry,
+                now.dazed?.condition === id || !!does?.includes("half-move-to-stand"),
+                againstOf(entry),
+              );
+            }),
             ...(stopped?.(was.id, after) ? { stops: true as const } : {}),
           }
         : {}),
@@ -598,22 +651,32 @@ const heldText = (
   against?: string,
 ) =>
   // (a daze costs one turn, the one it takes in this reply, and who was knocked down stands up in it)
-  `${quoted(label).replace(/[,;=]/gu, " ")}${dazed ? " for 1 rounds" : entry?.rounds ? ` for ${entry.rounds} rounds` : ""}${entry?.saveEnds ? ` with a save each round${against ?? ""}` : ""}`;
+  `${quoted(label).replace(/[,;=]/gu, " ")}${dazed ? " for 1 rounds" : entry?.rounds ? ` for ${entry.rounds} rounds` : ""}${saveText(entry, against)}`;
 
-const HELD = /^(.+?)(?: for (\d+) rounds)?( with a save each round(?: \((.+) (\d+)\))?)?$/u;
+/** The save that ends it: at every turn, or only once whoever has it is hurt. */
+const saveText = (entry: RulesetCombatant["tracked"][number] | undefined, against = "") =>
+  entry?.saveEnds ? ` with a save ${entry.saveEnds.at === "damaged" ? "when hurt" : "each round"}${against}` : "";
+/** Such a save comes due with a wound, and waits for the next one once it is made. */
+const saveDue = (item: string) => item.replace(" with a save when hurt", " with a save once hurt");
+export const saveWaits = (item: string) => item.replace(" with a save once hurt", " with a save when hurt");
+
+const HELD = /^(.+?)(?: for (\d+) rounds)?( with a save (each round|when hurt|once hurt)(?: \((.+) (\d+)\))?)?$/u;
 /** That line read back. */
 export function heldRead(item: string): {
   label: string;
   rounds?: number;
   saves: boolean;
+  /** The save waits until whoever has it is hurt. */
+  waits?: true;
   /** The save that ends it, by its name, and the number it is made against. */
   save?: { label: string; against: number };
 } {
-  const [, label = item, rounds, saves, save, against] = HELD.exec(item) ?? [];
+  const [, label = item, rounds, saves, when, save, against] = HELD.exec(item) ?? [];
   return {
     label,
     ...(rounds ? { rounds: Number(rounds) } : {}),
     saves: !!saves,
+    ...(when === "when hurt" ? { waits: true as const } : {}),
     ...(save && against ? { save: { label: save, against: Number(against) } } : {}),
   };
 }
@@ -629,7 +692,7 @@ export function toldMemory(item: string): { what: string; id: string; count: num
  *  taken once stayed on for a whole fight. */
 const ATTACK_ENDS = " or one attack";
 const passingText = (label: string, entry: RulesetCombatant["tracked"][number], against = "") =>
-  `${quoted(label).replace(/[,;=]/gu, " ")}${entry.rounds ? ` for ${entry.endsAfter === "own-attack" ? Math.max(2, entry.rounds) : entry.rounds} rounds` : ""}${entry.saveEnds ? ` with a save each round${against}` : ""}${entry.endsAfter === "own-attack" ? ATTACK_ENDS : ""}`;
+  `${quoted(label).replace(/[,;=]/gu, " ")}${entry.rounds ? ` for ${entry.endsAfter === "own-attack" ? Math.max(2, entry.rounds) : entry.rounds} rounds` : ""}${saveText(entry, against)}${entry.endsAfter === "own-attack" ? ATTACK_ENDS : ""}`;
 const passingLabel = (item: string) => heldRead(item.replace(ATTACK_ENDS, "")).label;
 
 /** The line a round later, or nothing where its time is up. */
@@ -643,6 +706,22 @@ function heldLater(item: string): string[] {
 const steadied = (definition: RulesetDefinition, was: RulesetCombatant, now: RulesetCombatant) =>
   definition.combat?.dying?.kind === "saves" && !!was.dying && !was.stable && !!now.stable && !now.defeated;
 
+/** What each pool that is not their health holds, by its label. */
+const poolsOf = (definition: RulesetDefinition, card: Card, one: RulesetCombatant) => {
+  const health = definition.combat?.health;
+  const { pools } = readRulesetLive(
+    definition,
+    card.build,
+    one.sheet?.live as RulesetLiveState | undefined,
+    card.items,
+  );
+  return new Map(
+    pools.flatMap(({ key: pool, label, value, max }) =>
+      health && "pool" in health && health.pool === pool ? [] : [[key(quoted(label)), { value, max }] as const],
+    ),
+  );
+};
+
 /** How far each pool that is not their health moved. */
 function pointsMoved(definition: RulesetDefinition, card: Card, was: RulesetCombatant, now: RulesetCombatant) {
   const read = (one: RulesetCombatant) =>
@@ -653,6 +732,19 @@ function pointsMoved(definition: RulesetDefinition, card: Card, was: RulesetComb
     const by = value - (old.find((one) => one.key === pool)?.value ?? value);
     return by && !(health && "pool" in health && health.pool === pool) ? [{ key: pool, label, by }] : [];
   });
+}
+
+/** The buffer their health got: temporary hit points, which stand on the sheet beside the rest. */
+function bufferGained(definition: RulesetDefinition, card: Card, was: RulesetCombatant, now: RulesetCombatant) {
+  const health = definition.combat?.health;
+  const read = (one: RulesetCombatant) =>
+    readRulesetLive(definition, card.build, one.sheet?.live as RulesetLiveState | undefined, card.items).pools.find(
+      (pool) => !!health && "pool" in health && pool.key === health.pool,
+    );
+  const [old, next] = [read(was), read(now)];
+  return next && next.temp > (old?.temp ?? 0)
+    ? { label: next.label, by: next.temp - (old?.temp ?? 0), temp: next.temp }
+    : null;
 }
 
 /** The commands that bring one party member's sheet to where the fight left them. */
@@ -709,6 +801,8 @@ function sheetTags(
         tags.push(`[sheet: ${who} op="damage" track="${trackLabel}" kind="${kind}" amount="${-less}"]`);
     }
   }
+  const buffer = bufferGained(definition, card, was, now);
+  if (buffer) tags.push(`[sheet: ${who} op="temp" pool="${quoted(buffer.label)}" amount="${buffer.temp}"]`);
   for (const one of next.pools) {
     if (one.key === pool) continue;
     const less = (old.pools.find((each) => each.key === one.key)?.value ?? one.value) - one.value;
@@ -1169,7 +1263,11 @@ export async function throwToldRound(input: {
           const own = (origin.combatants.find(({ id }) => id === one.id) ?? one).actions.find(
             (action) => action.id === option.id,
           );
-          const strikes = option.kind === "attack" ? Math.max(1, own?.strikes ?? 1) : 1;
+          // Nobody shoots more than they carry.
+          const ammunition = shotOf(own, cards.get(one.id)!.items);
+          const { held = Infinity, per = 1 } = ammunition.shoots ?? {};
+          const shots = Math.max(1, Math.floor(held / Math.max(1, per)));
+          const strikes = option.kind === "attack" ? Math.min(shots, Math.max(1, own?.strikes ?? 1)) : 1;
           // (nothing thrown is read in the memo: healing a friend read the health from before it)
           const may = withRulesetPlanMemo(() => rulesetOptionTargets(definition, origin, one.id, option));
           const enemies = may.filter((id) => foes.some((foe) => foe.id === id));
@@ -1219,7 +1317,7 @@ export async function throwToldRound(input: {
             }),
           ];
           let limited = false;
-          for (let nth = 0; nth < uses; nth++) {
+          for (let nth = 0; nth < Math.min(uses, shots); nth++) {
             let last: RulesetEncounterState | undefined;
             const at = new Map<string, ToldEffect>();
             let cost: string[] = [];
@@ -1317,6 +1415,8 @@ export async function throwToldRound(input: {
                 logger.debug(error, "[game/narrated] A party member's action could not be thrown");
               }
             }
+            const me = (from: RulesetEncounterState | undefined) => from?.combatants.find(({ id }) => id === one.id);
+            const item = itemSpent(own, me(start), me(last));
             if (nth === 0 && once.length && !several && option.kind === "attack")
               start = withoutConditions(definition, origin, one.id, once);
             if (at.size || cost.length)
@@ -1326,6 +1426,7 @@ export async function throwToldRound(input: {
                 ...(new Set([...costs.values()].map((tags) => tags.join())).size > 1 ? { ownAt: costs } : {}),
                 ...(gains ? { gains } : {}),
                 ...(selfSaid ? { self: selfSaid } : {}),
+                ...(item ? { item } : {}),
               });
             const after = several && last?.combatants.find(({ id }) => id === one.id);
             if (after)
@@ -1357,7 +1458,7 @@ export async function throwToldRound(input: {
               ...(option.budget === "action" || option.budget === main?.id ? { main: true as const } : {}),
               ...(option.kind === "attack" ? { attack: true as const } : {}),
               ...(gives(option.id) ? { more: true as const } : {}),
-              ...shotOf(own, cards.get(one.id)!.items),
+              ...ammunition,
               cost: costText(option.cost),
               throws,
             },
@@ -1372,6 +1473,7 @@ export async function throwToldRound(input: {
         down,
         actions,
         health: rulesetCombatHealth(definition, definition.combat!, one).value,
+        pools: poolsOf(definition, cards.get(one.id)!, one),
         ...(up ? { raised: true as const } : {}),
         ...(counted.length ? { ready: counted.map(({ label }) => label) } : {}),
         ...(cannot.length ? { cannot } : {}),
@@ -1574,18 +1676,21 @@ export async function throwToldRound(input: {
           ),
         }));
         const passing = [...did].flatMap(([id, { passing: items }]) => (items ? [{ to: nameOf(id), items }] : []));
-        return { said: [answers, outcome].filter(Boolean).join(" "), lines, sheet, harm, answers: paid, passing };
+        const mends = [...did].flatMap(([id, { harm }]) => (harm && !cards.has(id) ? [{ id, harm }] : []));
+        const said = [answers, outcome].filter(Boolean).join(" ");
+        return { said, lines, sheet, harm, answers: paid, passing, mends };
       };
       const plain = told(now, done);
       const bare = (before: RulesetEncounterState, thrown: typeof plain): ToldBlow => {
         const without = thrown.answers.some(({ uses }) => uses) && play(before, choice, `${foe.id}:${act}`, true);
-        const { sheet, lines, passing } = without ? told(before, without) : thrown;
+        const { sheet, lines, passing, mends } = without ? told(before, without) : thrown;
         return {
           sheet: thrown.sheet,
           passing: thrown.passing,
           lines: thrown.lines,
+          mends: thrown.mends,
           ...(thrown.answers.length ? { answers: thrown.answers } : {}),
-          ...(without ? { tired: { sheet, lines, passing } } : {}),
+          ...(without ? { tired: { sheet, lines, passing, mends } } : {}),
         };
       };
       // What the party does first in the same reply, a raised shield, a blessing, counts against it: the same dice again.
@@ -1671,7 +1776,7 @@ export async function throwToldRound(input: {
     const labels = new Map(definition.sheet.live.conditions.map((one) => [one.id, one.label]));
     const gets = last.tracked.flatMap((entry) =>
       (entry.rounds === null || entry.rounds > 1) && !foe.tracked.some(({ condition }) => condition === entry.condition)
-        ? [heldText(labels.get(entry.condition) ?? entry.condition, { ...entry, rounds: entry.rounds ?? COUNTED / 2 })]
+        ? [heldText(labels.get(entry.condition) ?? entry.condition, { ...entry, rounds: entry.rounds ?? HELD_ON })]
         : [],
     );
     const memory = [
@@ -1902,6 +2007,8 @@ export interface ToldRoundWritten {
   over: boolean;
   /** Who was brought back from dying in this reply, by name: no dying save of theirs counts. */
   raised?: string[];
+  /** What the party's items hold now, for the bag. */
+  items: RulesetFightItemChange[];
   /** The round as the player may read it: who did what, and how it came out. */
   shown: GameFightRound;
 }
@@ -1951,12 +2058,36 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
   const out = new Set<string>();
   const hurt = (id: string, harm: number) => {
     left.set(id, Math.max(0, left.get(id)! - harm));
-    if (harm > 0 && round.wakes)
-      held.set(
-        id,
-        (held.get(id) ?? []).filter((item) => !round.wakes!.includes(heldRead(item).label)),
-      );
+    if (harm > 0)
+      held.set(id, (held.get(id) ?? []).filter((item) => !round.wakes?.includes(heldRead(item).label)).map(saveDue));
   };
+  // What each of the party has left to pay with, as the reply spends it: two actions were each paid with the last slot.
+  const pools = new Map(
+    round.party.map(({ name, pools: had }) => [
+      key(quoted(name)),
+      new Map([...(had ?? [])].map(([pool, one]) => [pool, { ...one }])),
+    ]),
+  );
+  const poolOf = (tag: string) => pools.get(key(attribute(tag, "who")))?.get(key(attribute(tag, "pool")));
+  const lacks = (tags: readonly string[]) => {
+    const asks = new Map<{ value: number }, number>();
+    for (const tag of tags) {
+      const pool = attribute(tag, "op") === "spend" ? poolOf(tag) : undefined;
+      if (pool) asks.set(pool, (asks.get(pool) ?? 0) + Number(attribute(tag, "amount")));
+    }
+    return [...asks].some(([{ value }, amount]) => amount > value);
+  };
+  const writes = (tags: readonly string[]) => {
+    for (const tag of tags) {
+      const [pool, op, amount] = [poolOf(tag), attribute(tag, "op"), Number(attribute(tag, "amount"))];
+      if (!pool || !amount) continue;
+      if (op === "spend" || op === "damage") pool.value = Math.max(0, pool.value - amount);
+      if (op === "restore") pool.value = Math.max(pool.value, Math.min(pool.max, pool.value + amount));
+    }
+    sheet.push(...tags);
+  };
+  /** What was taken out of the party's items, by the item and what of it is counted. */
+  const drawn = new Map<string, ToldItemSpent & { who: string }>();
   const wellness = new Map(
     round.party.flatMap(({ id, health }) => (health === undefined ? [] : [[id, health] as const])),
   );
@@ -2051,6 +2182,7 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
   const alone = (id: string, action: { attack?: unknown; main?: true }) =>
     !round.turns && !!action.attack && !!action.main && furthered.has(id) && acting.get(id) === 1;
   const mainsOf = new Map<string, string[]>();
+  const actionsOf = new Map<string, number>();
   for (const [, body] of content.matchAll(ACT)) {
     const does = doing(body!);
     if (!does) continue;
@@ -2076,6 +2208,12 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     // (what somebody gets ready with does its work once, and is paid for once)
     const same = action.side === "self" && !action.more && !action.throws.some(({ at }) => at.get(who.id)?.harm);
     if (first > 0 && (same || who.ready?.includes(action.label))) return "";
+    // Where a turn has several actions, no more of them than it has.
+    if (round.turns && action.main) {
+      const taken = (actionsOf.get(who.id) ?? 0) + (action.price ?? 1);
+      if (taken > round.turns + (furthered.has(who.id) ? 1 : 0)) return "";
+      actionsOf.set(who.id, taken);
+    }
     // One action a turn, and one more where something gives it: a reply that told its round twice healed and paid twice.
     if (!round.turns && action.main && !(action.strike && who.actions.some(({ strikes }) => strikes > 1))) {
       const mains = mainsOf.get(who.id) ?? [];
@@ -2164,6 +2302,22 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
         byTarget.find((tags) => tags.some((tag) => attribute(tag, "op") === "note" && attribute(tag, "value"))) ??
         byTarget[0] ??
         thrown.own;
+      const pays = action.strikes < 2 || nth % action.strikes === 0;
+      const { item } = thrown;
+      const from = item && `${item.stack.id}/${item.counts}/${item.more ?? ""}`;
+      const gone = (from && drawn.get(from)?.by) || 0;
+      const takes = item && (pays || item.counts === "loaded") ? item.by : 0;
+      const bag = action.shoots && `${who.id}/${key(action.shoots.item)}`;
+      // Nobody does what they have nothing left for.
+      if (
+        (pays && lacks(own)) ||
+        (item && gone + takes > item.from) ||
+        (action.shoots && (shot.get(bag!)?.count ?? 0) + action.shoots.per > action.shoots.held)
+      ) {
+        if (nth === first) line.results.push({ to: who.name, note: "notPossible" as const });
+        break;
+      }
+      if (item && takes) drawn.set(from!, { ...item, by: gone + takes, who: who.name });
       // Whoever holds on to something new lets go of what they held on to before: a Bless went on beside a Hold Person.
       if (
         own.some(
@@ -2173,7 +2327,7 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
       )
         letsGo(who);
       // The later attacks of one action cost nothing again.
-      if (action.strikes < 2 || nth % action.strikes === 0) sheet.push(...own);
+      if (pays) writes(own);
       for (const tag of own) {
         // What they hold on to by concentrating is over with the fight too.
         const [field, value] = [attribute(tag, "field"), attribute(tag, "value").replace(/[,;=]/gu, " ")];
@@ -2222,8 +2376,8 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
           if (effect.now) held.set(id, [...new Set([...(held.get(id) ?? []), ...effect.now])]);
           if (effect.stops) out.add(id);
         } else {
-          sheet.push(
-            ...(gives === heals
+          writes(
+            gives === heals
               ? effect.sheet
               : effect.sheet.flatMap((tag) =>
                   attribute(tag, "op") !== "restore" || Number(attribute(tag, "amount")) !== heals
@@ -2231,7 +2385,7 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
                     : gives
                       ? [tag.replace(/amount="\d+"/u, `amount="${gives}"`)]
                       : [],
-                )),
+                ),
           );
           if (effect.sheet.some((tag) => /op="restore"/u.test(tag)))
             healed.add(key(round.party.find((one) => one.id === id)?.name ?? ""));
@@ -2293,20 +2447,29 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
         let blow: ToldBlow = one.unless?.find(({ by }) => did.has(by)) ?? one;
         const answers = blow.answers ?? [];
         const hit = round.party.find(({ id }) => id === one.member);
-        const harmed = (by: ToldBlow) =>
+        const harmed = (by: ToldBlow, name = hit?.name) =>
           sum(
-            (by.lines ?? []).flatMap(({ results }) =>
-              results.map(({ to, harm }) => (to === hit?.name ? (harm ?? 0) : 0)),
-            ),
+            (by.lines ?? []).flatMap(({ results }) => results.map(({ to, harm }) => (to === name ? (harm ?? 0) : 0))),
           );
         const has = hit && wellness.get(hit.id);
         if (blow.healed && has && has > harmed(blow.healed)) blow = blow.healed;
-        if (hit && has !== undefined) wellness.set(hit.id, Math.max(0, has - harmed(blow)));
-        if (blow.tired && answers.some(({ by, uses }) => uses && busy.has(`${key(by)}/${uses}`))) blow = blow.tired;
+        // (one reaction a round, and none that cannot be paid for any more)
+        if (
+          blow.tired &&
+          answers.some((one) => (one.uses && busy.has(`${key(one.by)}/${one.uses}`)) || lacks(one.sheet))
+        )
+          blow = blow.tired;
+        // Everybody it catches is that much nearer to falling, not only the one it was aimed at.
+        for (const { id, name } of round.party) {
+          const harm = harmed(blow, name);
+          if (!harm) continue;
+          if (wellness.has(id)) wellness.set(id, Math.max(0, wellness.get(id)! - harm));
+          passing.set(name, (passing.get(name) ?? []).map(saveDue));
+        }
         // What went up against a foe who fell before it could strike goes up against the next: a wizard's armor was five
         // higher for a Shield nobody saw cast.
         const at = round.party.find(({ id }) => id === one.member)?.name;
-        const now = raised.filter(({ by }) => at !== undefined && key(by) === key(at));
+        const now = raised.filter(({ by, sheet }) => at !== undefined && key(by) === key(at) && !lacks(sheet));
         for (const answer of now) raised.splice(raised.indexOf(answer), 1);
         // (it was thrown against what they held on to as the round began: a wound cannot shake what they let go of since)
         const free = at !== undefined && released.has(at) ? round.party.find(({ name }) => name === at) : undefined;
@@ -2317,7 +2480,7 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
             attribute(tag, "field") !== free.holds?.note ||
             attribute(tag, "value"),
         );
-        sheet.push(...now.flatMap((answer) => answer.sheet), ...written);
+        writes([...now.flatMap((answer) => answer.sheet), ...written]);
         // What a wound made somebody let go of is over for everybody it was on.
         for (const one of round.party) {
           const gone = (tag: string) =>
@@ -2340,6 +2503,12 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
         for (const { by, uses } of [...now, ...(blow.answers ?? [])]) if (uses) busy.add(`${key(by)}/${uses}`);
         for (const { to, items } of blow.passing ?? []) begins(to, items);
         if (blow.self) left.set(foe.id, Math.max(0, left.get(foe.id)! - blow.self));
+        for (const { id, harm } of blow.mends ?? []) {
+          const now = left.get(id) ?? 0;
+          if (now <= 0) continue;
+          hurt(id, harm);
+          if (harm < 0) left.set(id, Math.max(now, Math.min(round.foes.find((one) => one.id === id)!.max, now - harm)));
+        }
       }
   }
   // Nobody of the party was up in it: the fight is lost, its foes stand, and whoever lies dying is asked all the same.
@@ -2364,12 +2533,20 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     if (op === "restore" && healed.has(who)) return "";
     return tag;
   });
+  // A charge the round took is not used up again by the reply's own word for it.
+  written = written.replace(createInventoryTagRegex(), (all, body: string) => {
+    const tag = parseInventoryTagBody(body ?? "");
+    const by = tag?.who ? named(tag.who, round.party)?.name : undefined;
+    const taken = [...drawn.values()].filter(({ who }) => !tag?.who || who === by).map(({ name }) => key(name));
+    return tag?.action === "use" && tag.items.length && tag.items.every((name) => taken.includes(key(name))) ? "" : all;
+  });
   // What was shot leaves the bag, unless the reply takes it out itself.
   const removed = new Map<string, number>();
   for (const [, body] of written.matchAll(createInventoryTagRegex())) {
     const tag = parseInventoryTagBody(body ?? "");
     if (tag?.action !== "remove" && tag?.action !== "use") continue;
-    const whose = tag.who ? key(named(tag.who, round.party)?.name ?? tag.who) : "";
+    // (who is none of the party counts as nobody named)
+    const whose = key((tag.who && named(tag.who, round.party)?.name) || "");
     for (const item of tag.items) {
       const from = `${whose}/${key(item)}`;
       removed.set(from, (removed.get(from) ?? 0) + Math.max(1, tag.count ?? 1));
@@ -2396,6 +2573,10 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     });
   written = written.replace(/\[(?:foes|foe_state):[^\]]*\]/giu, "");
   const raised = round.party.filter(({ id, name }) => saved.has(id) || healed.has(key(name))).map(({ name }) => name);
+  const items = [...drawn.values()].map(({ stack, name, counts, more, from, by }): RulesetFightItemChange => {
+    const now = Math.max(0, from - by);
+    return { stack, name, taken: 0, ...(counts === "usesLeft" ? { usesLeft: { [more!]: now } } : { [counts]: now }) };
+  });
   const shown: GameFightRound = {
     lines,
     // (once the story has ended the fight, whoever still stood has left it)
@@ -2421,6 +2602,7 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
       sheet: sheet.join(" "),
       over: true,
       raised,
+      items,
       shown,
     };
   }
@@ -2473,6 +2655,7 @@ export function writeToldRound(round: ToldRound, told: string): ToldRoundWritten
     sheet: sheet.join(" "),
     over: false,
     raised,
+    items,
     shown,
   };
 }

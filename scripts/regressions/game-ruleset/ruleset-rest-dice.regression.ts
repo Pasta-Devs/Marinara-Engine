@@ -291,3 +291,15 @@ for (const [first, second] of [
   assert.equal(turn.live.pell?.pools?.hit_dice, undefined, "nobody spent for Pell");
   assert.equal(turn.rests.length, 2, "one rest each");
 }
+// Dice nobody has cost nobody the rest itself.
+{
+  const turn = applySheetCommandTags(
+    '[sheet: who="party" op="rest" rest="short"][sheet: who="Ada" op="rest" rest="short" dice="99"]',
+    { definition, cards: [{ name: "Ada", build: ada }], live: { ada: hurt }, roll } as never,
+  );
+  assert.deepEqual(
+    turn.outcomes.map(({ ok }) => ok),
+    [true, false],
+  );
+  assert.equal(turn.rests.length, 1);
+}
