@@ -278,30 +278,42 @@ try {
   );
   writerCharacters = undefined;
 
-  // #7357: a sentence of the connection's instructions that the writer copied never reaches the image service.
+  // #7357: a sentence of the connection's instructions that the writer copied never reaches the image service, except
+  // with the Off style, which sends the writer's words as they are.
   copiedGuidance = "Write everything in capital letters and describe the light first.";
   for (const connection of [illustratorImages, painterImages])
     await connections.update(connection.id, { imagePromptInstructions: copiedGuidance });
-  const checkCopiedGuidance = (label: string, agents: string[]) => {
-    const pictures = byConnection();
-    assert.deepEqual(Object.keys(pictures).sort(), agents, `${label}: one picture per image agent`);
-    for (const { prompt } of Object.values(pictures)) {
-      assert.match(prompt, /a rainy street at dusk/u, `${label}: the subject stays`);
-      assert.match(prompt, /cel shading/u, `${label}: the writer's own style stays`);
-      assert.doesNotMatch(prompt, /capital letters|describe the light/iu, `${label}: the copied guidance is gone`);
-    }
-  };
-  await run("/api/generate/", { chatId: roleplay.id, userMessage: "Brin waits.", streaming: false });
-  checkCopiedGuidance("reply", ["painter"]);
-  const guidedReply = (await chats.listMessages(roleplay.id)).filter((message) => message.role === "assistant").at(-1);
-  assert.ok(guidedReply);
-  await run("/api/generate/retry-agents", {
-    chatId: roleplay.id,
-    agentTypes: [painter.type, "illustrator"],
-    forMessageId: guidedReply.id,
-    streaming: false,
-  });
-  checkCopiedGuidance("retry", ["illustrator", "painter"]);
+  for (const styleProfileId of ["auto", "off"]) {
+    await chats.patchMetadata(roleplay.id, { imageStyleProfileId: styleProfileId });
+    const checkCopiedGuidance = (route: string, agents: string[]) => {
+      const label = `${route}, ${styleProfileId} style`;
+      const pictures = byConnection();
+      assert.deepEqual(Object.keys(pictures).sort(), agents, `${label}: one picture per image agent`);
+      for (const { prompt } of Object.values(pictures)) {
+        assert.match(prompt, /a rainy street at dusk/u, `${label}: the subject stays`);
+        assert.match(prompt, /cel shading/u, `${label}: the writer's own style stays`);
+        assert.equal(
+          prompt.split(copiedGuidance.slice(0, -1)).length - 1,
+          styleProfileId === "off" ? 2 : 0,
+          `${label}: copies of the guidance in the prompt and the style`,
+        );
+      }
+    };
+    await run("/api/generate/", { chatId: roleplay.id, userMessage: "Brin waits.", streaming: false });
+    checkCopiedGuidance("reply", ["painter"]);
+    const guidedReply = (await chats.listMessages(roleplay.id))
+      .filter((message) => message.role === "assistant")
+      .at(-1);
+    assert.ok(guidedReply);
+    await run("/api/generate/retry-agents", {
+      chatId: roleplay.id,
+      agentTypes: [painter.type, "illustrator"],
+      forMessageId: guidedReply.id,
+      streaming: false,
+    });
+    checkCopiedGuidance("retry", ["illustrator", "painter"]);
+  }
+  await chats.patchMetadata(roleplay.id, { imageStyleProfileId: null });
   for (const connection of [illustratorImages, painterImages])
     await connections.update(connection.id, { imagePromptInstructions: null });
   copiedGuidance = "";
