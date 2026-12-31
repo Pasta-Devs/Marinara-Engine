@@ -408,15 +408,27 @@ const cases: RegressionCase[] = [
       };
       const busy = () => Response.json({ code: 1302, message: "Too fast" }, { status: 429 });
       const down = () => new Response("Bad gateway", { status: 502 });
-      const refused = () => Response.json({ code: 1002, message: "Wrong key" }, { status: 401 });
+      const says = (code: number, status: number) => () => Response.json({ code, message: "No" }, { status });
+      const asked = () => sent.filter((call) => /tasks/.test(call.url)).length;
+      const downloads = () => sent.filter((call) => call.url === `${CDN}/kling.mp4`).length;
 
-      assert.equal((await answers([dropped, busy, down])).polls.length, 4);
-      assert.equal((await answers([], [down, dropped])).polls.length, 3, "a dropped download is tried again");
+      assert.equal((await answers([dropped, busy, down, says(5001, 200)])).polls.length, 5);
+      assert.equal((await answers([], [down, dropped])).polls.length, 1);
+      assert.equal(downloads(), 3, "a dropped download is tried again, without asking about the clip again");
 
-      await assert.rejects(answers([refused]), /Kling did not accept this API key/);
-      assert.equal(sent.length, 2, "a refusal ends the wait at once");
+      // Kling can refuse by status or, with status 200, by its error number.
+      for (const refused of [says(1002, 401), says(1201, 200)]) {
+        await assert.rejects(answers([refused]), /Kling (did not accept|could not use)/);
+        assert.equal(asked(), 1, "a refusal ends the wait at once");
+      }
+      for (const lost of [() => new Response("gone", { status: 403 }), () => new Response("not a clip at all")]) {
+        await assert.rejects(answers([], [lost]), /\(403\)|non-MP4/);
+        assert.equal(downloads(), 1, "an address that hands over no clip is not asked again");
+      }
       await assert.rejects(answers(Array(20).fill(down)), /Kling returned an error \(502\)/);
-      assert.equal(sent.length, 7, "a long outage ends the wait after six attempts");
+      assert.equal(asked(), 6, "a long outage ends the wait after six attempts");
+      await assert.rejects(answers([], Array(20).fill(dropped)), /fetch failed/);
+      assert.deepEqual([asked(), downloads()], [1, 6]);
     },
   },
   {

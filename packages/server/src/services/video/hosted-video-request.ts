@@ -35,6 +35,17 @@ export function hostedVideoJsonHeaders(
   };
 }
 
+/** A finished clip that its address did not hand over, with the HTTP status of the answer. */
+export class HostedVideoDownloadError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "HostedVideoDownloadError";
+  }
+}
+
 /** Downloads a finished clip from a hosted provider. `auth` holds the key headers, when the address may receive them. */
 export async function downloadHostedVideo(
   url: string | URL,
@@ -49,7 +60,10 @@ export async function downloadHostedVideo(
   );
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    throw new Error(`Failed to download ${provider} video (${res.status}): ${formatProviderError(text)}`);
+    throw new HostedVideoDownloadError(
+      `Failed to download ${provider} video (${res.status}): ${formatProviderError(text)}`,
+      res.status,
+    );
   }
   return mp4Result(Buffer.from(await res.arrayBuffer()), `${provider} returned a non-MP4 video payload`);
 }
