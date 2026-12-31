@@ -297,6 +297,11 @@ try {
     const published: Record<string, unknown> = {
       "https://openrouter.ai/api/v1/videos/models": {
         data: [
+          // Longer clips than the Engine's own list of models has for it.
+          {
+            ...listed("minimax/hailuo-3-max", ["first_frame"], ["text", "image"]),
+            supported_durations: [5, 10, 15, 20],
+          },
           listed("fixture/frames", ["first_frame"], ["text", "image"]),
           listed("fixture/reference", [], ["text", "image"]),
           listed("fixture/words", [], ["text"]),
@@ -325,7 +330,10 @@ try {
       return new Response(JSON.stringify({ error: "fixture stops before generation" }), { status: 400 });
     };
     try {
-      const usual = { promptMaxLength: null, startsFromPicture: true, instructions: "" };
+      const usual = { promptMaxLength: 20_000, startsFromPicture: true, instructions: "" };
+      const newer = await connect("openrouter", "minimax/hailuo-3-max");
+      const newest = { ...usual, minSeconds: 5, maxSeconds: 20 };
+      assert.deepEqual(await videos.describe!(newer), newest, "the first answer has OpenRouter's current lengths");
       const frames = await connect("openrouter", "fixture/frames");
       assert.deepEqual(await videos.describe!(frames), { ...usual, minSeconds: 4, maxSeconds: 8 });
       await assert.rejects(animateCapabilityGalleryImage(db, { ...input, connectionId: frames, durationSeconds: 40 }));

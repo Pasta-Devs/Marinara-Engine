@@ -19,11 +19,12 @@ import { readGalleryReferenceImage } from "../../platform/capability-gallery-ref
 
 const SHORTEST_REQUEST_SECONDS = 1;
 const LONGEST_REQUEST_SECONDS = 60;
+const LONGEST_PROMPT = 20_000;
 
 const inputSchema = z.object({
   connectionId: z.string().trim().min(1).max(200),
   galleryImageId: z.string().trim().min(1).max(200),
-  prompt: z.string().trim().min(1).max(20_000),
+  prompt: z.string().trim().min(1).max(LONGEST_PROMPT),
   durationSeconds: z.number().int().min(SHORTEST_REQUEST_SECONDS).max(LONGEST_REQUEST_SECONDS).optional(),
   aspectRatio: z.enum(["16:9", "9:16"]).optional(),
   loop: z.boolean().default(false),
@@ -36,7 +37,7 @@ async function readVideoConnection(connections: ReturnType<typeof createConnecti
   if (!connection) throw new ChatVideoError(404, "Video generation connection not found");
   if (connection.provider !== "video_generation")
     throw new ChatVideoError(400, "The selected connection is not a video generation connection.");
-  return { runtime: resolveGameVideoRuntime(connection), instructions: connection.videoPromptInstructions };
+  return connection;
 }
 
 /** The length to ask the service for, for a clip of `seconds` that starts from a picture. */
@@ -55,16 +56,18 @@ export async function describeCapabilityVideoConnection(
   connectionId: string,
 ): Promise<CapabilityVideoConnectionInfo> {
   const id = inputSchema.shape.connectionId.parse(connectionId);
-  const { runtime, instructions } = await readVideoConnection(createConnectionsStorage(db), id);
-  const model = await readVideoModelFit(runtime);
+  const connection = await readVideoConnection(createConnectionsStorage(db), id);
+  const model = await readVideoModelFit(resolveGameVideoRuntime(connection));
+  // Only now, because the lookup above may have brought newer limits for the model than the built-in ones.
+  const runtime = resolveGameVideoRuntime(connection);
   const clipSeconds = (seconds: number) =>
     model.fitSeconds(resolveClipSeconds(runtime, seconds, { base64: "", mimeType: "image/png" }));
   return {
     minSeconds: clipSeconds(SHORTEST_REQUEST_SECONDS),
     maxSeconds: clipSeconds(LONGEST_REQUEST_SECONDS),
-    promptMaxLength: runtime.promptLimits.finalPrompt,
+    promptMaxLength: Math.min(runtime.promptLimits.finalPrompt ?? LONGEST_PROMPT, LONGEST_PROMPT),
     startsFromPicture: model.startsFromPicture,
-    instructions: normalizeVideoPromptInstructionsText(instructions),
+    instructions: normalizeVideoPromptInstructionsText(connection.videoPromptInstructions),
   };
 }
 
@@ -77,7 +80,7 @@ export async function animateCapabilityGalleryImage(
   const input = inputSchema.parse(value);
   input.signal?.throwIfAborted();
   const connections = createConnectionsStorage(db);
-  const { runtime } = await readVideoConnection(connections, input.connectionId);
+  const runtime = resolveGameVideoRuntime(await readVideoConnection(connections, input.connectionId));
   const referenceImage = await readGalleryReferenceImage(db, input, runtime);
   input.signal?.throwIfAborted();
   const durationSeconds = resolveClipSeconds(

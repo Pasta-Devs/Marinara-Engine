@@ -559,8 +559,8 @@ export interface CapabilityVideoConnectionInfo {
   /** The shortest and longest clip in whole seconds, as animateGalleryImage would fit a request. */
   minSeconds: number;
   maxSeconds: number;
-  /** The longest prompt the Engine sends to it, or null without a limit. */
-  promptMaxLength: number | null;
+  /** The most characters of a prompt that reach it. */
+  promptMaxLength: number;
   /** Whether a clip starts from the picture animateGalleryImage is given. */
   startsFromPicture: boolean;
   /** The connection's Video prompting instructions, "" when it has none. */

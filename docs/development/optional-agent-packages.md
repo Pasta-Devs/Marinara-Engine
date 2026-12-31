@@ -3026,7 +3026,7 @@ Shared request/result types are exported by `@marinara-engine/shared`. Keep pack
 A package that animates a saved Global Gallery picture with `api.runtime.integrations.videos.animateGalleryImage` writes the prompt itself. `api.runtime.integrations.videos.describe(connectionId)` tells it what to write for. It takes the id of a saved video connection and resolves:
 
 - `minSeconds` and `maxSeconds`: the shortest and longest clip in whole seconds. These are the lengths `animateGalleryImage` gets when it asks for 1 second and for 60. A length between them can still change to the nearest one the model has. Both are the same when the service makes only one length from a picture.
-- `promptMaxLength`: the most characters the Engine sends as a prompt, or `null` without a limit. The Engine shortens a longer prompt.
+- `promptMaxLength`: the most characters of a prompt that reach the service. The Engine shortens a longer prompt, and `animateGalleryImage` refuses one of more than 20,000 characters.
 - `startsFromPicture`: `false` when the clip does not open on the picture. The model may take no picture or use it only as a reference, or the ComfyUI or SwarmUI workflow may have no slot for it. Describe the whole scene in the prompt then.
 - `instructions`: the user's **Video prompting instructions** on that connection, or `""`. They are for the model that writes the prompt, so give them to that model and do not copy them into the prompt.
 
