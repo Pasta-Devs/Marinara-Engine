@@ -139,16 +139,20 @@ for (const mode of ["conversation", "roleplay"] as const) {
       );
       expect(await distanceFromBottom()).toBeGreaterThan(300);
 
-      // A reader can move into history without being pulled back down.
+      // A reader can move into history without being pulled back down. Reaching the top also loads an older page
+      // (#12235), which lands above the message they are on.
       await scroller.dispatchEvent("wheel", { deltaY: -600 });
-      await scroller.evaluate((element) => {
+      const firstMessageId = await scroller.evaluate((element) => {
         element.scrollTop = 0;
-        const firstMessage = element.querySelector<HTMLElement>("[data-message-id]");
-        if (firstMessage) firstMessage.style.paddingBottom = "80px";
+        const firstMessage = element.querySelector<HTMLElement>("[data-message-id]")!;
+        firstMessage.style.paddingBottom = "80px";
+        return firstMessage.dataset.messageId;
       });
+      const rows = scroller.locator("[data-message-id]");
+      await expect(rows.first()).not.toHaveAttribute("data-message-id", firstMessageId!);
       // A fixed wait: the app must not pull the list back down in this time.
       await page.waitForTimeout(350);
-      expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
+      await expect(scroller.locator(`[data-message-id="${firstMessageId}"]`)).toBeInViewport();
       await clickTopbarChats(page);
       const sidebar = page.locator('[data-component="ChatSidebar"]');
       await sidebar.locator(`[data-tour="chat-mode-${mode}"]`).click();
