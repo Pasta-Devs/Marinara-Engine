@@ -279,7 +279,8 @@ export function ImageStyleProfilesEditor({
             label={localizeUi("search.panels.profiles")}
             placeholder={localizeUi("search.panels.profiles")}
           />
-          <div ref={listRef} className="relative flex max-h-96 flex-col gap-0.5 overflow-y-auto">
+          {/* As tall as Settings shows it in the window's first size, so the footer does not cut off its last row. */}
+          <div ref={listRef} className="relative flex max-h-88 flex-col gap-0.5 overflow-y-auto">
             {listedProfiles.map((profile) => {
               const current = profile.id === selected.id;
               return (

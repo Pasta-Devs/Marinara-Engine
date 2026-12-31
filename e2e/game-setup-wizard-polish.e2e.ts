@@ -102,8 +102,9 @@ test("goals and preferences kept from the last game say so and can be cleared", 
   let answerLorebooks = () => {};
   const wizard = await mountWizard(page, testInfo, new Promise((resolve) => (answerLorebooks = resolve)));
   await stepTo(wizard, "Goals");
+  // The story's box comes before these two (#12221), so each is found by its own words.
   const goals = wizard.getByPlaceholder("What do you want to achieve?");
-  const preferences = wizard.locator("textarea").nth(1);
+  const preferences = wizard.getByPlaceholder("Any extra details for the GM?");
   await expect(goals).toHaveValue(LAST_GOALS);
   await expect(preferences).toHaveValue(LAST_PREFERENCES);
   const notes = wizard.getByText("From your last game.", { exact: true });

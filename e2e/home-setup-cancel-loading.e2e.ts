@@ -91,7 +91,12 @@ test("Home cancel and Skip discard only the untouched new chat in every mode", a
       // The character search moved into the CharacterSelect window (#8763); browsing it still picks nothing.
       await wizard.getByRole("button", { name: "Choose a character", exact: true }).click();
       const picker = page.getByRole("dialog", { name: "Characters", exact: true });
-      await picker.getByRole("searchbox").fill("Just browsing, no selection");
+      const search = picker.getByRole("searchbox");
+      await search.fill("Just browsing, no selection");
+      // The first Escape clears the search and keeps the picker open, the next one closes it (#12194).
+      await page.keyboard.press("Escape");
+      await expect(search).toHaveValue("");
+      await expect(picker).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(picker).toHaveCount(0);
       await wizard.getByRole("button", { name: "Skip", exact: true }).click();
