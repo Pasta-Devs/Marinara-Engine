@@ -151,7 +151,7 @@ Isto vale para **Only prompt** e **Both** em um chat **Roleplay** com o modo de 
 
 ## Mostrar HTML em uma mensagem
 
-Um script pode transformar parte de uma mensagem em HTML, como um painel de status com abas. As mensagens de Roleplay mostram esse HTML, tanto as suas quanto as respostas. Mantenha **Apply mode** (modo de aplicação) em **Only display**, para que o modelo não leia o HTML.
+Um script pode transformar parte de uma mensagem em HTML, como um painel de status com abas. As mensagens de Roleplay mostram esse HTML. Um script novo muda só as respostas, então selecione também **User input** em **Apply to** (aplicar a) para as suas próprias mensagens. Mantenha **Apply mode** (modo de aplicação) em **Only display**, para que o modelo não leia o HTML.
 
 Este texto de **Replace with** (substituir por) coloca o texto capturado em uma caixa com um menu suspenso que muda as cores:
 
@@ -171,11 +171,11 @@ Este texto de **Replace with** (substituir por) coloca o texto capturado em uma 
 | Pop-ups e os botões que os abrem | Um elemento com `popover` e um `id`, e `<button popovertarget="the-id">` |
 | Cores e layout | Um bloco `<style>` ou um atributo `style` |
 
-O CSS define o que muda com cada caixa de seleção, aba ou menu suspenso, usando `:checked` e `:has()`, como no exemplo.
+O CSS define o que muda com cada caixa de seleção, aba ou menu suspenso, usando `:checked` e `:has()`, como no exemplo. O Card CSS não pode usar `:has()`, mas uma mensagem pode.
 
 Estas partes são removidas das mensagens:
 
-- Scripts e tudo o que executa código, como `onclick`.
+- JavaScript e qualquer outra coisa que execute código, como `onclick`.
 - Formulários, campos de texto, controles deslizantes e todos os outros tipos de `<input>`.
 - `!important`, `position: fixed` e qualquer outro CSS que possa cobrir o aplicativo.
 

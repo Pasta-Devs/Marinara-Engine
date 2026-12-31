@@ -151,7 +151,7 @@ Esto se aplica a **Only prompt** y **Both** en un chat de **Roleplay** con el mo
 
 ## Mostrar HTML en un mensaje
 
-Un script puede convertir parte de un mensaje en HTML, como un panel de estado con pestañas. Los mensajes de Roleplay muestran ese HTML, tanto los tuyos como las respuestas. Deja **Apply mode** (Modo de aplicación) en **Only display** (Solo pantalla), para que el modelo no lea el HTML.
+Un script puede convertir parte de un mensaje en HTML, como un panel de estado con pestañas. Los mensajes de Roleplay muestran ese HTML. Un script nuevo solo cambia las respuestas, así que selecciona también **User input** (Entrada del usuario) en **Apply to** (Aplicar a) para tus propios mensajes. Deja **Apply mode** (Modo de aplicación) en **Only display** (Solo pantalla), para que el modelo no lea el HTML.
 
 Este texto de **Replace with** (Reemplazar por) pone el texto capturado en un recuadro con un menú desplegable que cambia los colores:
 
@@ -171,11 +171,11 @@ Este texto de **Replace with** (Reemplazar por) pone el texto capturado en un re
 | Ventanas emergentes y sus botones | Un elemento con `popover` y un `id`, y `<button popovertarget="the-id">` |
 | Colores y diseño | Un bloque `<style>` o un atributo `style` |
 
-El CSS decide qué cambia con cada casilla, pestaña o menú desplegable, mediante `:checked` y `:has()`, como en el ejemplo.
+El CSS decide qué cambia con cada casilla, pestaña o menú desplegable, mediante `:checked` y `:has()`, como en el ejemplo. Card CSS no puede usar `:has()`, pero un mensaje sí.
 
 Estas partes se eliminan de los mensajes:
 
-- Los scripts y todo lo que ejecute código, como `onclick`.
+- JavaScript y cualquier otra cosa que ejecute código, como `onclick`.
 - Los formularios, los campos de texto, los controles deslizantes y todos los demás tipos de `<input>`.
 - `!important`, `position: fixed` y cualquier otro CSS que pueda tapar la app.
 

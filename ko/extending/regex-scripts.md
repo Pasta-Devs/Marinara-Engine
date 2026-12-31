@@ -151,7 +151,7 @@ SillyTavern에서 가져온 스크립트는 **Matched text**를 사용합니다.
 
 ## 메시지에 HTML 표시하기
 
-스크립트를 쓰면 메시지의 일부를 탭이 있는 상태 패널 같은 HTML로 바꿀 수 있습니다. Roleplay 메시지에서는 내 메시지와 답변 모두에 그 HTML이 표시됩니다. 모델이 HTML을 읽지 않도록 **Apply mode**(적용 모드)는 **Only display**로 두세요.
+스크립트를 쓰면 메시지의 일부를 탭이 있는 상태 패널 같은 HTML로 바꿀 수 있습니다. Roleplay 메시지에는 그 HTML이 표시됩니다. 새 스크립트는 답변만 바꾸므로, 내 메시지에도 쓰려면 **Apply to**(적용 대상)에서 **User input**도 선택하세요. 모델이 HTML을 읽지 않도록 **Apply mode**(적용 모드)는 **Only display**로 두세요.
 
 **Replace with**(교체할 내용)에 다음 텍스트를 입력하면, 색을 바꾸는 드롭다운이 달린 상자 안에 붙잡은 텍스트가 들어갑니다.
 
@@ -171,11 +171,11 @@ SillyTavern에서 가져온 스크립트는 **Matched text**를 사용합니다.
 | 팝업과 팝업을 여는 버튼 | `popover`와 `id`가 있는 요소, 그리고 `<button popovertarget="the-id">` |
 | 색과 레이아웃 | `<style>` 블록 또는 `style` 속성 |
 
-체크박스, 탭, 드롭다운이 무엇을 바꿀지는 위 예시처럼 CSS의 `:checked`와 `:has()`로 정합니다.
+체크박스, 탭, 드롭다운이 무엇을 바꿀지는 위 예시처럼 CSS의 `:checked`와 `:has()`로 정합니다. Card CSS에서는 `:has()`를 쓸 수 없지만, 메시지에서는 쓸 수 있습니다.
 
 다음 항목은 메시지에서 제거됩니다.
 
-- 스크립트나 `onclick`처럼 코드를 실행하는 모든 것.
+- JavaScript나 `onclick`처럼 코드를 실행하는 모든 것.
 - 양식, 텍스트 입력란, 슬라이더와 그 밖의 모든 `<input>` 종류.
 - `!important`, `position: fixed`처럼 앱 화면을 가릴 수 있는 CSS.
 

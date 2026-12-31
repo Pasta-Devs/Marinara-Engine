@@ -151,7 +151,7 @@ Ceci s'applique à **Only prompt** et **Both** dans un chat **Roleplay** en mode
 
 ## Afficher du HTML dans un message
 
-Un script peut transformer une partie d'un message en HTML, par exemple en un panneau d'état avec des onglets. En Roleplay, ce HTML s'affiche dans tes propres messages comme dans les réponses. Laisse **Apply mode** sur **Only display** pour que le modèle ne lise pas le HTML.
+Un script peut transformer une partie d'un message en HTML, par exemple en un panneau d'état avec des onglets. En Roleplay, ce HTML s'affiche dans les messages. Un nouveau script ne modifie que les réponses : pour tes propres messages, sélectionne aussi **User input** dans **Apply to**. Laisse **Apply mode** sur **Only display** pour que le modèle ne lise pas le HTML.
 
 Ce texte de remplacement, à saisir dans **Replace with**, met le texte capturé dans un cadre avec un menu déroulant qui change les couleurs :
 
@@ -171,11 +171,11 @@ Ce texte de remplacement, à saisir dans **Replace with**, met le texte capturé
 | Fenêtres contextuelles et leurs boutons | Un élément avec `popover` et un `id`, et `<button popovertarget="the-id">` |
 | Couleurs et mise en page | Un bloc `<style>` ou un attribut `style` |
 
-Le CSS détermine ce que change une case à cocher, un onglet ou un menu déroulant, avec `:checked` et `:has()` comme dans l'exemple.
+Le CSS détermine ce que change une case à cocher, un onglet ou un menu déroulant, avec `:checked` et `:has()` comme dans l'exemple. Le CSS de fiche ne peut pas utiliser `:has()`, mais un message le peut.
 
 Ces éléments sont retirés des messages :
 
-- Les scripts et tout ce qui exécute du code, comme `onclick`.
+- Le JavaScript et tout autre élément qui exécute du code, comme `onclick`.
 - Les formulaires, les champs de texte, les curseurs et tous les autres types de `<input>`.
 - `!important`, `position: fixed` et tout autre CSS qui pourrait recouvrir l'application.
 

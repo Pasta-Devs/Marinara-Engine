@@ -147,7 +147,7 @@ She smiles Hello there.
 
 ## 在消息中显示 HTML
 
-脚本可以把消息的一部分变成 HTML，例如带选项卡的状态面板。Roleplay 消息会显示这些 HTML，你自己的消息和回复都一样。让 **Apply mode** 保持为 **Only display**，这样模型就不会读到 HTML。
+脚本可以把消息的一部分变成 HTML，例如带选项卡的状态面板。Roleplay 消息会显示这些 HTML。新脚本只改变回复，如果要对你自己的消息也生效，请在 **Apply to** 中同时选中 **User input**。让 **Apply mode** 保持为 **Only display**，这样模型就不会读到 HTML。
 
 下面这段 **Replace with** 内容会把捕获到的文字放进一个方框，框里还有一个用来切换颜色的下拉菜单：
 
@@ -167,11 +167,11 @@ She smiles Hello there.
 | 弹窗，以及打开弹窗的按钮 | 带有 `popover` 和 `id` 的元素，以及 `<button popovertarget="the-id">` |
 | 颜色和布局 | `<style>` 块或 `style` 属性 |
 
-复选框、选项卡或下拉菜单会改变什么，由 CSS 决定。像示例那样使用 `:checked` 和 `:has()` 即可。
+复选框、选项卡或下拉菜单会改变什么，由 CSS 决定。像示例那样使用 `:checked` 和 `:has()` 即可。角色卡 CSS 不能使用 `:has()`，但消息里可以用。
 
 以下内容会从消息中移除：
 
-- 脚本，以及任何会运行代码的内容，例如 `onclick`。
+- JavaScript，以及其他任何会运行代码的内容，例如 `onclick`。
 - 表单、文本框、滑块，以及其他所有类型的 `<input>`。
 - `!important`、`position: fixed`，以及其他可能遮住应用的 CSS。
 

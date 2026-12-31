@@ -151,7 +151,7 @@ Dotyczy to trybów **Only prompt** i **Both** w czacie **Roleplay** z grupowym t
 
 ## Wyświetlanie HTML w wiadomości
 
-Skrypt może zamienić część wiadomości na HTML, na przykład na panel statusu z zakładkami. W trybie Roleplay taki HTML wyświetla się w twoich wiadomościach i w odpowiedziach. W ustawieniu **Apply mode** zostaw **Only display**, żeby model nie czytał kodu HTML.
+Skrypt może zamienić część wiadomości na HTML, na przykład na panel statusu z zakładkami. W trybie Roleplay taki HTML wyświetla się w wiadomościach. Nowy skrypt zmienia tylko odpowiedzi, więc jeśli ma działać także na twoich wiadomościach, zaznacz w polu **Apply to** również **User input**. W ustawieniu **Apply mode** zostaw **Only display**, żeby model nie czytał kodu HTML.
 
 Taki tekst w polu **Replace with** umieszcza przechwycony tekst w ramce z listą rozwijaną, która zmienia kolory:
 
@@ -171,11 +171,11 @@ Taki tekst w polu **Replace with** umieszcza przechwycony tekst w ramce z listą
 | Wyskakujące okna i przyciski do nich | Element z atrybutami `popover` i `id` oraz `<button popovertarget="the-id">` |
 | Kolory i układ | Blok `<style>` lub atrybut `style` |
 
-O tym, co zmienia pole wyboru, zakładka lub lista rozwijana, decyduje CSS za pomocą `:checked` i `:has()`, tak jak w przykładzie.
+O tym, co zmienia pole wyboru, zakładka lub lista rozwijana, decyduje CSS za pomocą `:checked` i `:has()`, tak jak w przykładzie. W CSS karty nie można używać `:has()`, ale w wiadomości można.
 
 Z wiadomości usuwane są:
 
-- Skrypty i wszystko, co uruchamia kod, na przykład `onclick`.
+- JavaScript i wszystko inne, co uruchamia kod, na przykład `onclick`.
 - Formularze, pola tekstowe, suwaki i wszystkie inne rodzaje `<input>`.
 - `!important`, `position: fixed` i inny kod CSS, który mógłby zasłonić aplikację.
 

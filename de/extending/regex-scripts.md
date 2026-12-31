@@ -151,7 +151,7 @@ Das gilt für **Only prompt** und **Both** in einem **Roleplay**-Chat mit dem Gr
 
 ## HTML in einer Nachricht anzeigen
 
-Ein Skript kann einen Teil einer Nachricht in HTML verwandeln, etwa in ein Statuspanel mit Tabs. In Roleplay wird dieses HTML in deinen eigenen Nachrichten und in den Antworten dargestellt. Lass **Apply mode** auf **Only display** stehen, damit das Modell das HTML nicht liest.
+Ein Skript kann einen Teil einer Nachricht in HTML verwandeln, etwa in ein Statuspanel mit Tabs. In Roleplay wird dieses HTML in den Nachrichten dargestellt. Ein neues Skript ändert nur die Antworten. Wähl deshalb für deine eigenen Nachrichten unter **Apply to** zusätzlich **User input** aus. Lass **Apply mode** auf **Only display** stehen, damit das Modell das HTML nicht liest.
 
 Dieser Text für **Replace with** setzt den erfassten Text in einen Kasten mit einem Dropdown-Menü, das die Farben ändert:
 
@@ -171,11 +171,11 @@ Dieser Text für **Replace with** setzt den erfassten Text in einen Kasten mit e
 | Pop-ups und die Schaltflächen dafür | Ein Element mit `popover` und einer `id`, dazu `<button popovertarget="the-id">` |
 | Farben und Layout | Ein `<style>`-Block oder ein `style`-Attribut |
 
-Was ein Kontrollkästchen, ein Tab oder ein Dropdown-Menü ändert, bestimmt das CSS mit `:checked` und `:has()`, wie im Beispiel.
+Was ein Kontrollkästchen, ein Tab oder ein Dropdown-Menü ändert, bestimmt das CSS mit `:checked` und `:has()`, wie im Beispiel. Card CSS kann `:has()` nicht verwenden, eine Nachricht dagegen schon.
 
 Diese Teile werden aus einer Nachricht entfernt:
 
-- Skripte und alles, was Code ausführt, etwa `onclick`.
+- JavaScript und alles andere, was Code ausführt, etwa `onclick`.
 - Formulare, Textfelder, Schieberegler und alle anderen Arten von `<input>`.
 - `!important`, `position: fixed` und anderes CSS, das die App verdecken könnte.
 
