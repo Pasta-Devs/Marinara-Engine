@@ -18,6 +18,7 @@ import { dataPath } from "../../platform/data-layout.js";
 import { parseGameJsonish } from "../game/jsonish.js";
 import { createAgentsStorage } from "../storage/agents.storage.js";
 import { capabilityPackageManager } from "./package-manager.service.js";
+import { untilAborted } from "../media/kept-model-list.js";
 import {
   listCapabilityConversationCommandInstructions,
   parseCapabilityConversationCommands,
@@ -254,6 +255,11 @@ export interface CapabilityActivationErrorRecord {
 
 class CapabilityModuleRuntime {
   private cleanups = new Map<string, Cleanup>();
+  // Installed packages that start() has not settled yet, ready or failed.
+  private starting = new Map<
+    string,
+    { installed: InstalledCapabilityPackage; settled: Promise<void>; settle: () => void }
+  >();
   // Last activation failure per package in this process, cleared by the next
   // successful activation. Read-only diagnostics state.
   private activationErrors = new Map<string, CapabilityActivationErrorRecord>();
@@ -261,6 +267,25 @@ class CapabilityModuleRuntime {
   /** Read-only view for diagnostics: which package runtimes are live now, and recent activation failures. */
   runtimeState(): { live: string[]; activationErrors: Record<string, CapabilityActivationErrorRecord> } {
     return { live: [...this.cleanups.keys()].sort(), activationErrors: Object.fromEntries(this.activationErrors) };
+  }
+
+  startingPackages(): InstalledCapabilityPackage[] {
+    return [...this.starting.values()].map((entry) => entry.installed);
+  }
+
+  /** Resolves when none of these packages (all of them for null) is still starting. Rejects when `signal` aborts. */
+  async waitForPackages(packageIds: readonly string[] | null, signal?: AbortSignal): Promise<void> {
+    const waiting = [...this.starting].filter(([id]) => !packageIds || packageIds.includes(id));
+    if (waiting.length === 0) return;
+    const names = waiting.map(([id]) => id).join(", ");
+    logger.info("Waiting for capability packages to start: %s", names);
+    await untilAborted(Promise.all(waiting.map(([, entry]) => entry.settled)), signal);
+    logger.info("Continuing, capability packages have finished starting: %s", names);
+  }
+
+  private settleStarting(packageId: string): void {
+    this.starting.get(packageId)?.settle();
+    this.starting.delete(packageId);
   }
 
   async start(app: FastifyInstance): Promise<void> {
@@ -272,10 +297,21 @@ class CapabilityModuleRuntime {
     prepareCapabilityRuntimeEnvironment();
     await linkCapabilityRuntimeDependencies();
     try {
-      for (const runtimePackage of await capabilityPackageManager.runtimePackages()) {
+      const runtimePackages = await capabilityPackageManager.runtimePackages();
+      // All before the first activation, so the last run's "ready" is never read for a package that has not started.
+      for (const { installed } of runtimePackages) {
+        capabilityPackageManager.markRuntimeReadiness(installed.id, "pending");
+        let settle = () => {};
+        const settled = new Promise<void>((resolve) => (settle = resolve));
+        this.starting.set(installed.id, { installed, settled, settle });
+      }
+      for (const runtimePackage of runtimePackages) {
         await this.activateOne(app, runtimePackage, true, false, false);
+        this.settleStarting(runtimePackage.installed.id);
       }
     } finally {
+      // A start that threw leaves nothing to wait for.
+      for (const packageId of [...this.starting.keys()]) this.settleStarting(packageId);
       // One write for all that started, and none when every package ended as installed.json already says.
       await capabilityPackageManager.saveRuntimeStates();
     }
