@@ -1359,13 +1359,36 @@ export function rulesetItemBook(
       families.set(read.item, members);
     }
   }
-  /** The coins some price of the book is written in, which change is given in where they make it. */
-  let pricedIn: Set<string> | undefined;
+  /** The coins some price of the book is written in, which change is given in where they make it. A price in a coin
+   *  a layer took out counts in the biggest coin left that makes it exactly, the coin `itemPrice` says it in. */
+  const unitValue = new Map(
+    (definition.items?.currencies ?? []).flatMap((each) => each.units.map((unit) => [unit.id, unit.value] as const)),
+  );
+  const pricedIn = new Map<readonly GameInventoryCoin[], Set<string>>();
   const usualOf = (family: readonly GameInventoryCoin[]) => {
-    pricedIn ??= new Set(
-      visible.flatMap((one) => (one.entry.item?.cost?.unit ? [gameInventoryCoinRef(one.entry.item.cost.unit)] : [])),
-    );
-    const usual = family.filter((coin) => pricedIn!.has(coin.item)).map((coin) => coin.item);
+    let priced = pricedIn.get(family);
+    if (!priced) {
+      const largestFirst = [...family].sort((a, b) => b.value - a.value);
+      priced = new Set(
+        visible.flatMap((one) => {
+          const cost = one.entry.item?.cost;
+          if (!cost?.unit) return [];
+          const ref = gameInventoryCoinRef(cost.unit);
+          const value = unitValue.get(cost.unit);
+          const ours = (definition.items?.currencies ?? []).some(
+            (each) =>
+              each.units.some((unit) => unit.id === cost.unit) &&
+              each.units.some((unit) => family.some((coin) => coin.item === gameInventoryCoinRef(unit.id))),
+          );
+          if (left.has(cost.unit) || value === undefined || !ours) return [ref];
+          const worth = cost.amount * value;
+          const shown = largestFirst.find((coin) => coin.value > 0 && worth % coin.value === 0);
+          return shown ? [shown.item] : [];
+        }),
+      );
+      pricedIn.set(family, priced);
+    }
+    const usual = family.filter((coin) => priced!.has(coin.item)).map((coin) => coin.item);
     return usual.length > 0 && usual.length < family.length ? { usual } : {};
   };
   /** The coin a name is: its id or label, one of it or many ("penny", "pennies"), any case. */

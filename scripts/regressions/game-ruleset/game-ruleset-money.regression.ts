@@ -713,6 +713,32 @@ const withoutMarket = (doc: Record<string, any>) => {
   ];
   assert.equal(gameInventoryCoinsSaid(6, odd, ["coin:four", "coin:three"]), "2 threes");
   assert.equal(gameInventoryCoinsSaid(5, odd, ["coin:four", "coin:three"]), "1 fours 1 ones");
+  // A big purse no price coins can make is still told at once.
+  const started = performance.now();
+  const decimal = [
+    { item: "coin:hundred", name: "hundreds", value: 100 },
+    { item: "coin:ten", name: "tens", value: 10 },
+    { item: "coin:unit", name: "units", value: 1 },
+  ];
+  assert.equal(gameInventoryCoinsSaid(1_000_007, decimal, ["coin:hundred", "coin:ten"]), "10000 hundreds 7 units");
+  assert.ok(performance.now() - started < 500, "the split is bounded");
+  // Where a layer took out the coin prices are written in, they count in the coin they are now said in.
+  const inCrowns = parsedOrThrow(
+    variant(gravewatchText, (doc) => {
+      const walk = (value: unknown): void => {
+        if (Array.isArray(value)) return value.forEach(walk);
+        if (!value || typeof value !== "object") return;
+        const cost = (value as { cost?: { unit?: string; amount?: number } }).cost;
+        if (cost && typeof cost === "object" && cost.unit) Object.assign(cost, { unit: "crown", amount: 1 });
+        Object.values(value).forEach(walk);
+      };
+      walk(doc);
+    }),
+    "Gravewatch priced in crowns",
+  );
+  assert.deepEqual(rulesetItemBook(inCrowns, entriesOf(inCrowns)).coinNamed?.("shillings")?.usual, ["coin:crown"]);
+  const nightOnly = rulesetItemBook(inCrowns, entriesOf(inCrowns), { layerOptions: night });
+  assert.deepEqual(nightOnly.coinNamed?.("shillings")?.usual, ["coin:shilling"]);
   // The book's family keeps a coin's name for one.
   const singular = parsedOrThrow(
     variant(gravewatchText, (doc) => (doc.items.currencies[0].units[2].one = "crown")),
