@@ -431,7 +431,7 @@ test("the texts of a game widget stay as typed, and are cleaned with the setup (
   await type(wizard.getByPlaceholder("Stat", { exact: true }), "Iron will ");
   await type(wizard.getByPlaceholder("Value", { exact: true }), "very high ");
   await chooseType("List");
-  await type(wizard.getByRole("textbox", { name: "Items", exact: true }), "find the key\nopen the old gate ");
+  await type(wizard.getByRole("textbox", { name: "Items", exact: true }), "find the key\n open the old gate ");
   await chooseType("Inventory grid");
   await type(wizard.getByRole("textbox", { name: "Contents", exact: true }), "iron sword\n old lantern \n");
 

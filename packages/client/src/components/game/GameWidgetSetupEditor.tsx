@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Copy, Download, Plus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
@@ -137,8 +137,16 @@ function nextStatBlockName(stats: readonly { name?: unknown }[]) {
   return candidate;
 }
 
-function buildInventoryGridContentsFromText(
-  value: string,
+/** The entries of a text with one on each line. */
+function parseLines(value: string): string[] {
+  return value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function buildInventoryGridContents(
+  names: string[],
   previousContents: NonNullable<HudWidgetConfig["contents"]>,
 ): NonNullable<HudWidgetConfig["contents"]> {
   const previousByName = new Map<string, NonNullable<HudWidgetConfig["contents"]>>();
@@ -150,26 +158,14 @@ function buildInventoryGridContentsFromText(
     previousByName.set(key, bucket);
   }
 
-  return value
-    .split(/\r?\n/)
-    .map((name) => name.trim())
-    .filter(Boolean)
-    .map((name) => {
-      const previous = previousByName.get(normalizeTextForMatch(name))?.shift();
-      return {
-        ...previous,
-        name,
-        quantity: previous?.quantity ?? 1,
-      };
-    });
-}
-
-function parseListItemsDraft(value: string): string[] {
-  return value
-    .split(/\r?\n/)
-    .map((item) => item.trim())
-    .filter(Boolean)
-    .slice(0, 5);
+  return names.map((name) => {
+    const previous = previousByName.get(normalizeTextForMatch(name))?.shift();
+    return {
+      ...previous,
+      name,
+      quantity: previous?.quantity ?? 1,
+    };
+  });
 }
 
 function defaultWidgetConfig(type: HudWidgetType): HudWidgetConfig {
@@ -798,8 +794,9 @@ function WidgetConfigFields({
       <LinesField
         label={localizeUi("ui.game.widgeteditormodal.items")}
         lines={items.map((item) => String(item))}
+        max={5}
         disabled={disabled}
-        onChange={(text) => onConfigChange({ items: parseListItemsDraft(text) })}
+        onChange={(items) => onConfigChange({ items })}
         className="mt-2 block"
       />
     );
@@ -831,7 +828,7 @@ function WidgetConfigFields({
           label={localizeUi("ui.game.widgetconfigfields.contents")}
           lines={contents.map((item) => item.name)}
           disabled={disabled}
-          onChange={(text) => onConfigChange({ contents: buildInventoryGridContentsFromText(text, contents) })}
+          onChange={(names) => onConfigChange({ contents: buildInventoryGridContents(names, contents) })}
         />
       </div>
     );
@@ -865,37 +862,39 @@ function WidgetConfigFields({
   );
 }
 
-/** One entry a line. The text stays as typed, also a space or an empty line at its end that the entries don't have. */
+/** One entry on each line. The text stays as typed, with the spaces and empty lines that the entries don't have. */
 function LinesField({
   label,
   lines,
+  max,
   disabled,
   onChange,
   className,
 }: {
   label: string;
   lines: string[];
+  /** The most entries it takes. */
+  max?: number;
   disabled?: boolean;
-  onChange: (text: string) => void;
+  onChange: (lines: string[]) => void;
   className?: string;
 }) {
-  const externalValue = lines.join("\n");
-  const [draft, setDraft] = useState(externalValue);
-
-  useEffect(() => {
-    setDraft(externalValue);
-  }, [externalValue]);
+  const parse = (text: string) => parseLines(text).slice(0, max);
+  const saved = lines.join("\n");
+  const [draft, setDraft] = useState(saved);
+  // Entries that changed elsewhere (another widget type, Reset) take the place of what was typed.
+  const value = parse(draft).join("\n") === saved ? draft : saved;
 
   return (
     <label className={cn("space-y-1", className)}>
       <span className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">{label}</span>
       <Textarea
-        value={draft}
+        value={value}
         disabled={disabled}
         rows={3}
         onChange={(event) => {
           setDraft(event.target.value);
-          onChange(event.target.value);
+          onChange(parse(event.target.value));
         }}
         compact
         className="w-full"
