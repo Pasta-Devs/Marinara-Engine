@@ -1877,10 +1877,9 @@ export const capabilityPackageManager = {
       try {
         // A restart-required update still has its previous package runtime active. Keep
         // its agent definitions visible until restart, just like the active client module.
-        servable =
-          this.startingIds.has(installed.id) && !(await isCodeFromElsewhere(installed.manifest))
-            ? installed
-            : await resolveServableInstalledPackage(installed);
+        servable = await resolveServableInstalledPackage(installed);
+        // A package still starting is listed with the version about to run.
+        if (this.startingIds.has(installed.id) && !(await isCodeFromElsewhere(installed.manifest))) servable = installed;
         if (!servable) continue;
         parsed = await readInstalledAgentDefinitions(servable);
       } catch (error) {

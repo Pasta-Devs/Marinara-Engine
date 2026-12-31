@@ -108,12 +108,14 @@ export async function capabilityRouteHandover(request: FastifyRequest, reply: Fa
   }
   const couldOwn = capabilityModuleRuntime
     .startingPackages()
-    .some(({ id, manifest }) => (!isPackageId || id === segment) && manifest.permissions?.includes("routes") === true);
-  if (!couldOwn) return;
+    .filter(({ id, manifest }) => (!isPackageId || id === segment) && manifest.permissions?.includes("routes"));
+  if (couldOwn.length === 0) return;
+  // Outside a package's own prefix several could own the path, and naming one would be a guess.
+  const name = couldOwn.length === 1 ? couldOwn[0]!.manifest.name : "A package";
   return reply
     .header("Retry-After", "2")
     .status(503)
-    .send({ error: "This package is still starting. Try again in a moment.", code: "CAPABILITY_PACKAGE_STARTING" });
+    .send({ error: `${name} is still starting. Try again in a moment.`, code: "CAPABILITY_PACKAGE_STARTING" });
 }
 
 /** Aborts when the client goes away before it has its answer. */
