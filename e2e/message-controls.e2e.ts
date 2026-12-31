@@ -613,3 +613,48 @@ test("a checkbox in a masked phrase leaves the mask closed, and new CSS reaches 
     await remove();
   }
 });
+
+test("a control in the preview of a greeting does not choose that greeting @desktop-only", async ({
+  page,
+  request,
+}) => {
+  const created = await request.post("/api/characters", {
+    data: {
+      data: {
+        name: "Keeper of the Log",
+        first_mes: "The lamp is lit.",
+        alternate_greetings: ["<p>The lamp is out.</p><label><input type='checkbox'> Light it</label>"],
+      },
+    },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const character = (await created.json()) as { id: string };
+  const chat = await createChat(request, { name: "Greeting", mode: "roleplay", metadata: { enableAgents: false } });
+  try {
+    await openChat(page, chat.id);
+    await page.evaluate(async () => {
+      const { useChatStore } = (await import(
+        "/src/stores/chat.store.ts" as string
+      )) as typeof import("../packages/client/src/stores/chat.store");
+      useChatStore.getState().setShouldOpenSettings(true);
+    });
+    const drawer = page.locator(".mari-chat-settings-drawer");
+    await drawer.getByText("Characters", { exact: true }).first().click();
+    await drawer.getByRole("button", { name: "Add character", exact: true }).click();
+    const picker = page.getByRole("dialog", { name: "Characters", exact: true });
+    await picker.locator("[data-pick-row]", { hasText: "Keeper of the Log" }).click();
+
+    const greetings = page.getByRole("dialog", { name: "Choose a greeting", exact: true });
+    const first = greetings.getByRole("button", { name: /First message/u });
+    const other = greetings.getByRole("button", { name: /Alternate greeting #1/u });
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+    await other.locator("input").click();
+    await nextFrames(page);
+    await expect(first).toHaveAttribute("aria-pressed", "true");
+    await other.getByText("The lamp is out.").click();
+    await expect(other).toHaveAttribute("aria-pressed", "true");
+  } finally {
+    await request.delete(`/api/chats/${chat.id}?force=true`);
+    await request.delete(`/api/characters/${character.id}`);
+  }
+});
