@@ -1061,6 +1061,8 @@ function dropLootRepeats(reply: string, recap: string): string {
     const asked = parseInventoryTagBody(body);
     const item = (asked?.items.length === 1 ? asked.items[0] : asked?.whole)?.toLowerCase();
     if (!asked || (asked.action !== "add" && asked.action !== "earn") || !item) return tag;
+    // An add to somebody hands over what is already in a bag.
+    if (asked.action === "add" && asked.to) return tag;
     const { count } = asked;
     const drop = `, ${count > 1 ? `${item} ×${count}` : item},`;
     const found = left.indexOf(drop);

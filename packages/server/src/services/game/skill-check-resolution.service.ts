@@ -190,7 +190,7 @@ export interface SkillCheckModifierContext {
 }
 
 /** Works a card's sheet and wound penalty out again once a check moved something on it, for the checks after it. */
-function readSheetAgain(ruleset: SkillCheckRulesetContext, key: string): void {
+export function readSheetAgain(ruleset: SkillCheckRulesetContext, key: string): void {
   const { definition, live } = ruleset;
   const build = ruleset.builds.get(key);
   if (!build || !ruleset.sheets.has(key)) return;
@@ -2001,6 +2001,8 @@ function resolveRulesetCheckAndSheet(
       request.pushOf?.paid ?? request.rolled ?? resolveRulesetSkillCheck(ruleset, request, rollD20, onSpend, issued)
     );
   let live: RulesetLiveState = ruleset.live[key] ?? {};
+  // A roll bought again is thrown with the numbers of the first, whatever its price was taken from.
+  const first = { sheets: new Map(ruleset.sheets), penalties: new Map(ruleset.penalties) };
   const kept: SheetSpend = (who, now, ended) => {
     if (who === key) live = now;
     // What the roll itself spends starts from what was paid here.
@@ -2097,7 +2099,7 @@ function resolveRulesetCheckAndSheet(
           ...(paidLate?.against ? { target: paidLate.dc } : paidLate ? { dc: paidLate.dc } : {}),
           ...(paidLate && request.pushOf?.threshold !== undefined ? { threshold: request.pushOf.threshold } : {}),
         };
-        result = resolveRulesetSkillCheck(ruleset, again, undefined, kept, undefined, () => dice);
+        result = resolveRulesetSkillCheck({ ...ruleset, ...first }, again, undefined, kept, undefined, () => dice);
         thrownAgain.add(result.rolls);
         bought.push(`${buy.label} (${paid})`);
       }

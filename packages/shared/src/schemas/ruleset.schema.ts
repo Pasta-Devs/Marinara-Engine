@@ -20729,9 +20729,8 @@ function refineRulesetDefinition(
             (catalog.entries ?? []).flatMap((entry) => (entry.item ? [`${catalog.id}/${entry.id}`] : [])),
           ),
         ),
-        files: idsOf(
-          (def.catalogs ?? []).filter((one) => (one.asset ?? one.from) !== undefined && one.holds !== "creatures"),
-        ),
+        files: idsOf((def.catalogs ?? []).filter((one) => one.asset !== undefined && one.holds !== "creatures")),
+        borrowed: idsOf((def.catalogs ?? []).filter((one) => one.from !== undefined)),
         steps: new Set(
           "difficultyLadder" in def.resolution ? def.resolution.difficultyLadder?.map((s) => s.label) : [],
         ),

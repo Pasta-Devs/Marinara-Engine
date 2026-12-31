@@ -753,8 +753,10 @@ export function rulesetCyaIssues(
     /** Tracks of boxes, and what is written on the sheet in play. */
     | "wounds"
     | "notes"
-    /** Catalogs whose entries lie in a file or in another ruleset that is not read yet. */
-    | "files",
+    /** Catalogs whose entries lie in a file that is not read yet. */
+    | "files"
+    /** Catalogs of another ruleset: a fight never reads their entries. */
+    | "borrowed",
     Set<string>
   > & {
     states: Map<string, readonly string[]>;
@@ -897,8 +899,13 @@ export function rulesetCyaIssues(
       need(known.skills, one.skill, "skill", ["weapons", "known", at - 1]);
       if (kinds.size) need(kinds, one.kind, "kind of harm", ["weapons", "known", at - 1, "kind"]);
       amount(one.damage, ["weapons", "known", at - 1, "damage"]);
-      if (!known.files.has(one.ammo?.split("/")[0] ?? ""))
-        need(known.items, one.ammo, "item", ["weapons", "known", at - 1, "ammo"]);
+      const from = one.ammo?.split("/")[0] ?? "";
+      if (known.borrowed.has(from))
+        issue(
+          ["cya", "weapons", "known", at - 1, "ammo"],
+          `"${from}" is borrowed: ammunition is the ruleset's own item`,
+        );
+      else if (!known.files.has(from)) need(known.items, one.ammo, "item", ["weapons", "known", at - 1, "ammo"]);
       if (one.ammo && !one.shots) issue(["cya", "weapons", "known", at - 1, "ammo"], "It holds no shots to load");
     });
     twice([bare, ...table], ["weapons", "known"]);

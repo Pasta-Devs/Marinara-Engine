@@ -927,6 +927,8 @@ try {
     const two = "[inventory: action=add item='Rope' item='Staff']";
     assert.equal(dropGameLootRepeats(two, recap), two, "a tag is read as the bags read it: this one adds the rope");
     assert.equal(dropGameLootRepeats("[inventory: action=add item='Staff']", recap), "");
+    const handed = "[inventory: action=add item='Staff' to='Bram']";
+    assert.equal(dropGameLootRepeats(handed, recap), handed, "handing it over is no second one");
   }
 
   console.log(
