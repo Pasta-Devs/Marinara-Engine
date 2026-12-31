@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { mock } from "node:test";
 import { startFakeProvider } from "../fixtures/fake-provider.js";
 import { makeTempStore } from "../fixtures/temp-store.js";
 
@@ -17,19 +18,29 @@ const hooks: Hooks = { entered: new Set(), hold: {} };
 const release: Record<string, () => void> = {};
 
 // Activation runs in this order, one at a time.
-const packages = [
-  { id: "my-agent", permissions: ["agent-runtime"] },
-  { id: "broken", permissions: ["agent-runtime"] },
-  { id: "hierarchical-maps", permissions: ["agent-runtime", "prompt-context"] },
-  { id: "slurp-like", permissions: ["prompt-context"] },
-  { id: "other-agent", permissions: ["agent-runtime"] },
-];
+const packages = ["my-agent", "broken", "hierarchical-maps", "slurp-like", "other-agent"];
+const shapes: Record<string, { permissions: string[]; kind?: string[] }> = {
+  "my-agent": { permissions: ["agent-runtime"] },
+  broken: { permissions: ["agent-runtime"] },
+  "hierarchical-maps": { permissions: ["agent-runtime", "prompt-context"] },
+  "slurp-like": { permissions: ["prompt-context"] },
+  "other-agent": { permissions: ["agent-runtime"] },
+  // Noodle's shape: neither an agent nor a prompt-context package.
+  noodle: { permissions: ["ui"] },
+  uno: { permissions: ["agent-runtime"], kind: ["agent", "turn-game"] },
+  "conversation-calls": { permissions: ["agent-runtime"] },
+  "my-experience": { permissions: ["ui"] },
+};
 // World Maps releases before file-native storage are refused at start.
 const VERSION = "9.0.0";
 const packagesRoot = join(store.dir, "capability-packages");
-const records = packages.map(({ id, permissions }) => {
-  hooks.hold[id] = new Promise<void>((resolve) => (release[id] = resolve));
-  const source = `export async function activate({ app }) {
+/** Writes these packages' files and makes them the installed ones, each held in activate() until released. */
+const install = (...ids: string[]) => {
+  hooks.entered.clear();
+  const records = ids.map((id) => {
+    const { permissions, kind = ["agent"] } = shapes[id]!;
+    hooks.hold[id] = new Promise<void>((resolve) => (release[id] = resolve));
+    const source = `export async function activate({ app }) {
   const hooks = globalThis.__packages;
   if (${JSON.stringify(id)} === "my-agent") {
     // A gated route called from activate() must fail at once, or the start would wait for itself.
@@ -43,34 +54,35 @@ const records = packages.map(({ id, permissions }) => {
   if (${JSON.stringify(id)} === "broken") throw new Error("broken on purpose");
 }
 `;
-  const root = join(packagesRoot, "versions", id, VERSION);
-  mkdirSync(root, { recursive: true });
-  writeFileSync(join(root, "server.mjs"), source, "utf8");
-  const bytes = Buffer.from(source, "utf8");
-  return {
-    id,
-    version: VERSION,
-    manifest: {
-      schemaVersion: 1,
+    const root = join(packagesRoot, "versions", id, VERSION);
+    mkdirSync(root, { recursive: true });
+    writeFileSync(join(root, "server.mjs"), source, "utf8");
+    const bytes = Buffer.from(source, "utf8");
+    return {
       id,
-      name: id,
       version: VERSION,
-      description: "Starting-state fixture.",
-      engine: { min: "2.0.0", maxExclusive: "99.0.0" },
-      kind: ["agent"],
-      entrypoints: { server: "server.mjs" },
-      files: [{ path: "server.mjs", sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length }],
-      permissions,
-      restartRequired: false,
-    },
-    installedAt: "2026-01-01T00:00:00.000Z",
-    status: "active",
-    readiness: "ready",
-    error: null,
-    legacy: false,
-  };
-});
-writeFileSync(join(packagesRoot, "installed.json"), JSON.stringify({ schemaVersion: 1, packages: records }), "utf8");
+      manifest: {
+        schemaVersion: 1,
+        id,
+        name: id,
+        version: VERSION,
+        description: "Starting-state fixture.",
+        engine: { min: "2.0.0", maxExclusive: "99.0.0" },
+        kind,
+        entrypoints: { server: "server.mjs" },
+        files: [{ path: "server.mjs", sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length }],
+        permissions,
+        restartRequired: false,
+      },
+      installedAt: "2026-01-01T00:00:00.000Z",
+      status: "active",
+      readiness: "ready",
+      error: null,
+      legacy: false,
+    };
+  });
+  writeFileSync(join(packagesRoot, "installed.json"), JSON.stringify({ schemaVersion: 1, packages: records }), "utf8");
+};
 
 const provider = await startFakeProvider((_body, response) => {
   response.writeHead(200, { "content-type": "application/json" });
@@ -88,6 +100,9 @@ const { capabilityPackageManager } = await import(`${server}/services/capability
 const { createChatsStorage } = await import(`${server}/services/storage/chats.storage.js`);
 const { createConnectionsStorage } = await import(`${server}/services/storage/connections.storage.js`);
 
+const { waitForChatPackages } = await import(`${server}/services/capability-packages/capability-package-gates.js`);
+const { createAgentsStorage } = await import(`${server}/services/storage/agents.storage.js`);
+const { createGameEngineStateStorage } = await import(`${server}/services/storage/game-engine-state.storage.js`);
 const { createGameStateStorage } = await import(`${server}/services/storage/game-state.storage.js`);
 const db = await getDB();
 const app = Fastify();
@@ -100,6 +115,7 @@ for (const [file, name, prefix] of [
   ["chats", "chatsRoutes", "/api/chats"],
   ["game", "gameRoutes", "/api/game"],
   ["generate", "generateRoutes", "/api/generate"],
+  ["import", "importRoutes", "/api/import"],
   ["scene", "sceneRoutes", "/api/scene"],
 ]) {
   await app.register((await import(`${server}/routes/${file}.routes.js`))[name!], { prefix });
@@ -114,7 +130,7 @@ const connection = await createConnectionsStorage(db).create({
   apiKey: "x",
   model: "fake-model",
 });
-const newChat = async (mode: "roleplay" | "game", metadata: Record<string, unknown> = {}) => {
+const newChat = async (mode: "roleplay" | "game" | "conversation", metadata: Record<string, unknown> = {}) => {
   const chat = await chats.create({ name: "c", mode, characterIds: [], connectionId: connection!.id });
   await chats.patchMetadata(chat!.id, metadata);
   return chat!.id as string;
@@ -169,7 +185,184 @@ const held = async (request: Promise<unknown>, label: string) => {
 };
 const dryRun = (chatId: string) => call("POST", "/api/generate/dryRun", { chatId, returnPrompt: true });
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** True when `promise` settles within `ms`. */
+const settlesWithin = (promise: Promise<unknown>, ms: number) =>
+  Promise.race([
+    promise.then(
+      () => true,
+      () => true,
+    ),
+    sleep(ms).then(() => false),
+  ]);
+/** Starts a runtime with only this package and holds it in activate(). Returns what releases it. */
+const startHeld = async (id: string) => {
+  install(id);
+  const started = runtime.start(app);
+  await until(() => hooks.entered.has(id));
+  return async () => {
+    release[id]!();
+    await started;
+  };
+};
+
+// Every gated route with the package that has to hold it, null for "all of them". What the route answers afterwards
+// does not matter here: most get too little to do anything. Each request builds its own fixture.
+type Request = [method: string, path: string, body?: unknown];
+type Row = [holder: string | null, name: string, request: () => Request | Promise<Request>];
+// The row of the package's own agent type: a second row of one type gets a suffixed, custom type.
+const agentRow = async () => {
+  const agents = createAgentsStorage(db);
+  const saved =
+    (await agents.getByType("other-agent")) ??
+    (await agents.create({
+      type: "other-agent",
+      name: "Other",
+      description: "",
+      phase: "parallel",
+      enabled: true,
+      connectionId: null,
+      promptTemplate: "",
+      imagePath: null,
+      settings: {},
+    }));
+  return saved!.id;
+};
+const threadOrigin = { packageId: "slurp-like", originId: "thread" };
+const scene = () => newChat("roleplay", { scenePackageOrigin: threadOrigin, sceneStatus: "active" });
+const maps = "hierarchical-maps";
+const other = "other-agent";
+const rows: Row[] = [
+  [maps, "chat branch", () => ["POST", `/api/chats/${plainChat}/branch`, {}]],
+  [maps, "chat export", () => ["GET", `/api/chats/${plainChat}/export`]],
+  [maps, "bulk export", () => ["POST", "/api/chats/export/bulk", { chatIds: [plainChat] }]],
+  [maps, "new session", () => ["POST", "/api/game/session/start", {}]],
+  [maps, "checkpoint create", () => ["POST", "/api/game/checkpoint", {}]],
+  [maps, "checkpoint load", () => ["POST", "/api/game/checkpoint/load", {}]],
+  [maps, "SillyTavern import", () => ["POST", "/api/import/st-chat", {}]],
+  [maps, "SillyTavern group import", () => ["POST", "/api/import/st-chat-into-group", {}]],
+  [maps, "SillyTavern bulk import", () => ["POST", "/api/import/st-bulk/run", {}]],
+  ["slurp-like", "scene create", () => ["POST", "/api/scene/create", { packageOrigin: threadOrigin }]],
+  ["slurp-like", "scene plan", () => ["POST", "/api/scene/plan", { packageOrigin: threadOrigin }]],
+  ["slurp-like", "scene conclude", async () => ["POST", "/api/scene/conclude", { sceneChatId: await scene() }]],
+  ["slurp-like", "scene abandon", async () => ["POST", "/api/scene/abandon", { sceneChatId: await scene() }]],
+  ["slurp-like", "scene fork", async () => ["POST", "/api/scene/fork", { sceneChatId: await scene() }]],
+  ["slurp-like", "chat delete", async () => ["DELETE", `/api/chats/${await scene()}`]],
+  [other, "agent create", () => ["POST", "/api/agents", { type: other, name: "Other", phase: "parallel" }]],
+  [other, "agent change by type", () => ["PATCH", `/api/agents/type/${other}`, {}]],
+  [other, "agent change", async () => ["PATCH", `/api/agents/${await agentRow()}`, {}]],
+  [other, "agent image", async () => ["POST", `/api/agents/${await agentRow()}/image`, {}]],
+  [other, "agent delete", async () => ["DELETE", `/api/agents/${await agentRow()}`]],
+  [other, "agent toggle", () => ["PUT", `/api/agents/toggle/${other}`, {}]],
+  [other, "agent import", () => ["POST", "/api/agents/import", { agent: { type: other } }]],
+  [other, "package install", () => ["POST", `/api/capability-packages/${other}/install`, {}]],
+  [other, "package uninstall", () => ["DELETE", `/api/capability-packages/${other}`]],
+  [null, "backup create", () => ["POST", "/api/backup", {}]],
+  [null, "backup download", () => ["POST", "/api/backup/download", {}]],
+  [null, "backup download start", () => ["POST", "/api/backup/download/start", {}]],
+  [null, "profile export", () => ["GET", "/api/backup/export-profile"]],
+  [null, "profile import", () => ["POST", "/api/backup/import-profile", {}]],
+  [null, "profile import undo", () => ["POST", "/api/backup/import-profile/undo", {}]],
+];
+const sendRow = async (row: Row) => call(...(await row[2]()));
+
+async function checkRouteGates() {
+  const failures: string[] = [];
+  for (const holder of [maps, "slurp-like", other, null]) {
+    const group = rows.filter((row) => row[0] === holder);
+    if (holder !== null) {
+      const finish = await startHeld("my-agent");
+      for (const row of group) {
+        if (!(await settlesWithin(sendRow(row), 5000))) failures.push(`${row[1]}: waited for an unrelated package`);
+      }
+      await finish();
+    }
+    const finish = await startHeld(holder ?? other);
+    const requests = await Promise.all(group.map(async (row) => ({ name: row[1], answer: sendRow(row) })));
+    const early = await Promise.all(requests.map(({ answer }) => settlesWithin(answer, 1000)));
+    requests.forEach(({ name }, index) => early[index] && failures.push(`${name}: did not wait`));
+    await finish();
+    for (const { name, answer } of requests) {
+      if (!(await settlesWithin(answer, 10_000))) failures.push(`${name}: never answered`);
+    }
+  }
+  assert.deepEqual(failures, []);
+}
+
+// The other rules that decide whether a chat waits.
+async function checkChatRules() {
+  const rule = async (id: string, chatId: string, holds: boolean, label: string) => {
+    const finish = await startHeld(id);
+    const waiting = waitForChatPackages(db, await chats.getById(chatId));
+    assert.equal(!(await settlesWithin(waiting, 300)), holds, label);
+    await finish();
+    await waiting;
+  };
+  await rule("noodle", plainChat, false, "Noodle holds no chat");
+  await rule("conversation-calls", await newChat("conversation"), true, "an enabled conversation command");
+  await rule(
+    "conversation-calls",
+    await newChat("conversation", { conversationCommandToggles: { call: false } }),
+    false,
+    "a disabled conversation command",
+  );
+  const playing = await newChat("roleplay");
+  await createGameEngineStateStorage(db).create({
+    chatId: playing,
+    messageId: "",
+    swipeIndex: 0,
+    gameType: "uno",
+    schemaVersion: 1,
+    state: "{}",
+  });
+  await rule("uno", playing, true, "a turn game in progress");
+  await rule("uno", plainChat, false, "no turn game");
+  const experience = await newChat("game", { gameExperienceId: "my-experience" });
+  await rule("my-experience", experience, true, "the chat's game experience");
+  await rule("my-experience", gameChat, false, "another game");
+
+  const finish = await startHeld(maps);
+  const move = call("POST", "/api/generate", {
+    chatId: plainChat,
+    pendingSpatialTransition: {
+      destinationId: "there",
+      expectedDefinitionRevision: 0,
+      expectedCurrentLocationId: null,
+      commandId: "move",
+    },
+  });
+  await held(move, "a map move");
+  await finish();
+  await move;
+}
+
+// A start that throws leaves nothing waiting for the packages it never reached.
+async function checkThrowingStart() {
+  install("broken", other);
+  release.broken!();
+  mock.method(
+    capabilityPackageManager,
+    "saveRuntimeStates",
+    async () => {
+      throw new Error("disk full");
+    },
+    { times: 1 },
+  );
+  const started = runtime.start(app);
+  const queued = until(() => runtime.startingPackages().length > 0).then(() => runtime.waitForPackages([other]));
+  await assert.rejects(started, /disk full/u);
+  assert.equal(await settlesWithin(queued, 1000), true, "the queued package is not waited for");
+  assert.deepEqual(runtime.startingPackages(), []);
+  mock.restoreAll();
+}
+
 try {
+  await checkRouteGates();
+  await checkChatRules();
+  await checkThrowingStart();
+
+  install(...packages);
+  hooks.injected = undefined;
   const started = runtime.start(app);
   await until(() => hooks.entered.has("my-agent"));
   assert.equal(hooks.injected, "InjectDuringRegistrationError", "activation cannot deadlock on a gated route");

@@ -19,7 +19,7 @@ type ChatRequestUse = { agentTypes?: readonly string[]; spatialTransition?: bool
 
 /**
  * Whether a reply in this chat would be wrong without the package. A package that is neither a listed agent nor reached
- * by name (Slurp2's prompt context) never holds a reply.
+ * by name (the prompt context of Slurp2 or Noodle) never holds a reply.
  */
 async function chatUsesPackage(
   db: DB,
@@ -34,7 +34,7 @@ async function chatUsesPackage(
     if (await providesAny(id, [...active, ...agentTypes])) return true;
   }
   // Features the Engine reaches by name. Long-Term Memory needs no line: it is a listed agent.
-  if (id === "noodle" || metadata.gameExperienceId === id) return true;
+  if (metadata.gameExperienceId === id) return true;
   if (id === "hierarchical-maps") return spatialTransition || isHierarchicalMapsEnabledForChat(metadata);
   if (
     chat.mode === "conversation" &&
