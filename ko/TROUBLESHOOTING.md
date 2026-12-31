@@ -614,11 +614,30 @@ Windows, Android를 비롯해 지원되지 않는 호스트에서는 Server exte
 
 ## 도움 더 받기
 
+<a id="report-a-problem-in-the-app"></a>
+
+### 앱에서 문제 신고하기
+
+이 양식은 GitHub나 Discord 계정이 없어도 쓸 수 있지만, 신고에는 아무도 답장할 수 없습니다.
+
+1. **Settings**(설정)를 열고 맨 아래의 **Report a problem**(문제 신고)을 클릭하세요. 홈에서는 북마크의 **FAQ** 옆에도 있습니다.
+2. 문제의 종류를 고르고 무슨 일이 있었는지 쓰세요. 비밀번호, 키, 개인 정보는 쓰지 마세요.
+3. **Check before sending**(보내기 전에 확인)을 클릭하세요. 신고에 들어가는 내용이 모두 표시됩니다. 바꾸고 싶은 것이 있으면 **Go back**(뒤로)을 클릭하세요.
+4. **Send**(전송)를 클릭하세요.
+
+보내지 못하면 양식에 이유가 표시되고, 쓴 내용은 그대로 남습니다. **Try again**(다시 시도)을 클릭하세요.
+
+신고는 Discord의 Marinara 팀에 전달되고 90일 뒤에 삭제됩니다. 웹사이트를 열 때와 마찬가지로 요청을 보내면 인터넷 주소와 Marinara를 열 때 쓰는 주소도 상대에게 보입니다.
+
+### 커뮤니티에 질문하기
+
+GitHub와 Discord에서는 다른 사람들의 답변을 받을 수 있습니다. 먼저 질문을 준비하세요.
+
 1. **Settings → Advanced → Debug & support**(설정 → 고급 → 디버그 및 지원)를 열고 **Debug mode**를 켜세요. 프롬프트와 응답이 서버 콘솔에 기록됩니다.
 2. 운영 체제, Node.js 버전, 콘솔의 오류 전문을 적어 두세요.
 3. 무엇이든 공유하기 전에 API 키, 접근 토큰, 관리자 시크릿, 비공개 채팅 내용을 지우세요.
 
-그런 다음 커뮤니티에 문의하세요.
+그런 다음 질문할 곳을 고르세요.
 
 - [열려 있는 이슈](https://github.com/Pasta-Devs/Marinara-Engine/issues)를 읽어 보세요.
 - [Discord](https://discord.com/invite/KdAkTg94ME)에 참여하세요.

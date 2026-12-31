@@ -143,7 +143,7 @@ Home स्क्रीन पर बुकमार्क में **Documenta
 
 ## मदद कहाँ से लें या बग कहाँ बताएँ?
 
-शुरुआत [Marinara Engine की समस्याएँ सुलझाना](TROUBLESHOOTING.md) से करें। Home पर **Discord** कम्युनिटी चैट खोलता है और **Support** प्रोजेक्ट का सपोर्ट पेज। बग और नए फ़ीचर की माँग प्रोजेक्ट के GitHub पेज पर बताएँ। [Android ऐप](installation/android-app.md#report-a-problem) और [iPhone और iPad के ऐप](installation/iphone-app.md#report-a-problem) में आप GitHub अकाउंट के बिना भी समस्या की रिपोर्ट कर सकते हैं।
+शुरुआत [Marinara Engine की समस्याएँ सुलझाना](TROUBLESHOOTING.md) से करें। Home पर **Discord** कम्युनिटी चैट खोलता है और **Support** प्रोजेक्ट का सपोर्ट पेज। बग और नए फ़ीचर की माँग प्रोजेक्ट के GitHub पेज पर बताएँ। आप [ऐप के अंदर से समस्या की रिपोर्ट](TROUBLESHOOTING.md#report-a-problem-in-the-app) GitHub अकाउंट के बिना भी कर सकते हैं, लेकिन उस रिपोर्ट का जवाब कोई नहीं दे सकता।
 
 ## मिलती-जुलती गाइड
 

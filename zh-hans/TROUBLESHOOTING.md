@@ -614,11 +614,30 @@ Windows、Android 和其他不受支持的宿主环境会拒绝执行服务器�
 
 ## 获取更多帮助
 
+<a id="report-a-problem-in-the-app"></a>
+
+### 在应用里报告问题
+
+使用这个表单不需要 GitHub 或 Discord 账号，但没有人能回复这份报告。
+
+1. 打开 **Settings**(设置)，点击最下面的 **Report a problem**(报告问题)。在主页的书签里也能找到它，就在 **FAQ** 旁边。
+2. 选择问题的类型，写下发生了什么。不要填写密码、密钥或个人信息。
+3. 点击 **Check before sending**(发送前检查)。你会看到报告包含的全部内容。想修改什么，就点击 **Go back**(返回)。
+4. 点击 **Send**(发送)。
+
+如果没有成功，表单会说明原因，并保留你写的内容。点击 **Try again**(再试一次)。
+
+报告会发给 Discord 上的 Marinara 团队，90 天后删除。和打开任何网站一样，这个请求也会显示你的网络地址，以及你打开 Marinara 时所用的地址。
+
+### 向社区提问
+
+在 GitHub 和 Discord 上，别人可以回复你。先准备好你的问题：
+
 1. 打开 **Settings → Advanced → Debug & support**(设置 → 高级 → 调试与支持)，开启 **Debug mode**。它会把提示词和回复记录到服务器控制台。
 2. 记下操作系统、Node.js 版本，以及控制台里完整的报错文本。
 3. 分享任何内容之前，先删掉 API 密钥、访问 Token、管理员密钥和私密聊天内容。
 
-然后到社区求助：
+然后选择在哪里提问：
 
 - 阅读[已有的 issue](https://github.com/Pasta-Devs/Marinara-Engine/issues)。
 - 加入 [Discord](https://discord.com/invite/KdAkTg94ME)。

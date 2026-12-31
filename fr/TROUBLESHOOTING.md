@@ -610,11 +610,30 @@ Pour signaler une erreur de connexion, indique le mode, la plateforme, l'erreur 
 
 ## Obtenir de l'aide
 
+<a id="report-a-problem-in-the-app"></a>
+
+### Signaler un problème depuis l'application
+
+Tu n'as pas besoin d'un compte GitHub ou Discord pour utiliser ce formulaire, mais personne ne peut répondre au signalement.
+
+1. Ouvre **Settings** (Paramètres) et clique sur **Report a problem** (signaler un problème) tout en bas. Sur l'accueil, il se trouve aussi dans les marque-pages, à côté de **FAQ**.
+2. Choisis le type de problème et écris ce qui s'est passé. N'indique pas de mots de passe, de clés ni de données personnelles.
+3. Clique sur **Check before sending** (vérifier avant l'envoi). Tu vois tout ce que contient le signalement. Pour modifier quelque chose, clique sur **Go back** (retour).
+4. Clique sur **Send** (envoyer).
+
+Si ça n'a pas marché, le formulaire te dit pourquoi et garde ce que tu as écrit. Clique sur **Try again** (réessayer).
+
+Le signalement est envoyé à l'équipe de Marinara sur Discord et supprimé après 90 jours. Comme pour tout site web que tu ouvres, la requête montre aussi ton adresse internet et l'adresse à laquelle tu ouvres Marinara.
+
+### Demander à la communauté
+
+Sur GitHub et Discord, on peut te répondre. Prépare d'abord ta question :
+
 1. Ouvre **Settings → Advanced → Debug & support** (Paramètres → Avancé → Débogage et support) et active le **Debug mode**. Il écrit le prompt et la réponse dans la console du serveur.
 2. Note ton système d'exploitation, ta version de Node.js et le texte complet de l'erreur affichée dans la console.
 3. Retire les clés API, les jetons d'accès, les secrets d'administration et le contenu privé des chats avant de partager quoi que ce soit.
 
-Contacte ensuite la communauté :
+Choisis ensuite où poser ta question :
 
 - Lis les [tickets ouverts](https://github.com/Pasta-Devs/Marinara-Engine/issues).
 - Rejoins le [Discord](https://discord.com/invite/KdAkTg94ME).

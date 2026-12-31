@@ -143,7 +143,7 @@ Professor Mariは、ホーム画面に組み込まれたアシスタントです
 
 ## 助けを求めたり、バグを報告したりするには?
 
-まずは[トラブルシューティング](TROUBLESHOOTING.md)を確認してください。ホーム画面では、**Discord**でコミュニティのチャットが、**Support**でプロジェクトのサポートページが開きます。バグの報告と機能の要望は、プロジェクトのGitHubページで行ってください。[Androidアプリ](installation/android-app.md#report-a-problem)と[iPhoneとiPadのアプリ](installation/iphone-app.md#report-a-problem)では、GitHubのアカウントがなくても問題を報告できます。
+まずは[トラブルシューティング](TROUBLESHOOTING.md)を確認してください。ホーム画面では、**Discord**でコミュニティのチャットが、**Support**でプロジェクトのサポートページが開きます。バグの報告と機能の要望は、プロジェクトのGitHubページで行ってください。[アプリで問題を報告する](TROUBLESHOOTING.md#report-a-problem-in-the-app)こともできます。GitHubのアカウントは必要ありませんが、その報告には誰も返信できません。
 
 ## 関連ガイド
 

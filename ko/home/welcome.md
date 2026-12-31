@@ -52,7 +52,7 @@ Marinara Engine은 성인만 사용할 수 있습니다. 무엇보다 먼저 만
 
 - **탭.** **Professor**(교수님)는 Professor Mari를 엽니다. 설치한 에이전트 중 일부는 자체 탭을 추가합니다. 어느 탭에서든 메인 페이지로 돌아가려면 상단 바 왼쪽 위의 **Home**(홈)을 클릭하세요. **Settings → Appearance → App style**(설정 → 모양 → 앱 스타일)에서 **Sidebar side**(사이드바 위치)를 **Left**(왼쪽)로 설정했다면 **Home**은 오른쪽 위에 있습니다.
 - **검색 바.** Marinara의 검색은 옴니바(omnibar)라고 합니다. 컴퓨터에서는 탭 아래의 바를 클릭하거나 <kbd>Ctrl</kbd>+<kbd>K</kbd>(Mac에서는 <kbd>⌘</kbd>+<kbd>K</kbd>)를 눌러 채팅, 캐릭터, 로어북, 설정, 메시지 등을 찾을 수 있습니다. 좁은 창에서는 이 바가 표시되지 않지만 단축키는 그대로 쓸 수 있습니다. 휴대폰과 태블릿에서도 이 바가 표시되지 않습니다. 대신 앱의 상단 바 왼쪽 절반에서 아래로 당기세요. 오른쪽 절반에서 당기면 Professor Mari가 열립니다.
-- **북마크.** **Discord**, **Support**(지원), **Credits**(크레딧), **Documentation**(문서), **Tutorial**(튜토리얼), **Introduction to AI roleplay**(AI 롤플레이 입문), **FAQ**, **Achievements**(업적), **Widgets**(위젯)로 바로 가는 링크입니다. **Achievements**는 Achievements 설정이 켜져 있을 때만 보입니다. 휴대폰 앱에는 **Report a problem**(문제 신고)도 있습니다. 휴대폰 앱이 Marinara를 휴대폰에서 직접 실행할 때는 **Support** 링크가 없습니다. 북마크는 메인 페이지에서만 표시됩니다. 휴대폰, 태블릿, 좁은 창에서는 탭 왼쪽의 북마크 버튼인 **Open bookmarks**(북마크 열기)를 탭하면 북마크를 목록으로 볼 수 있습니다.
+- **북마크.** **Discord**, **Support**(지원), **Credits**(크레딧), **Documentation**(문서), **Tutorial**(튜토리얼), **Introduction to AI roleplay**(AI 롤플레이 입문), **FAQ**, **Report a problem**(문제 신고), **Achievements**(업적), **Widgets**(위젯)로 바로 가는 링크입니다. **Achievements**는 Achievements 설정이 켜져 있을 때만 보입니다. 휴대폰 앱이 Marinara를 휴대폰에서 직접 실행할 때는 **Support** 링크가 없습니다. 북마크는 메인 페이지에서만 표시됩니다. 휴대폰, 태블릿, 좁은 창에서는 탭 왼쪽의 북마크 버튼인 **Open bookmarks**(북마크 열기)를 탭하면 북마크를 목록으로 볼 수 있습니다.
 
 가운데에는 로고, **Marinara Engine**이라는 글자, 버전 번호가 있습니다. 그 아래의 **Conversation**(대화), **Roleplay**(롤플레이), **Game**(게임) 버튼은 각각 해당 모드로 새 채팅을 시작합니다.
 

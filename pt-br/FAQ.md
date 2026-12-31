@@ -143,7 +143,7 @@ Na tela inicial, clique em **Documentation** (documentação) nos favoritos. No 
 
 ## Onde consigo ajuda ou relato um problema?
 
-Comece por [Solução de problemas](TROUBLESHOOTING.md). Na tela inicial, **Discord** abre o chat da comunidade e **Support** abre a página de suporte do projeto. Relate bugs e peça recursos novos na página do projeto no GitHub. No [aplicativo Android](installation/android-app.md#report-a-problem) e no [aplicativo para iPhone e iPad](installation/iphone-app.md#report-a-problem), você também pode relatar um problema sem uma conta no GitHub.
+Comece por [Solução de problemas](TROUBLESHOOTING.md). Na tela inicial, **Discord** abre o chat da comunidade e **Support** abre a página de suporte do projeto. Relate bugs e peça recursos novos na página do projeto no GitHub. Você também pode [relatar um problema pelo aplicativo](TROUBLESHOOTING.md#report-a-problem-in-the-app) sem uma conta no GitHub, mas ninguém pode responder a esse relato.
 
 ## Guias relacionados
 

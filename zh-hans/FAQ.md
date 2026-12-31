@@ -143,7 +143,7 @@ Professor Mari 是主页上的内置助手。她能讲解这个应用，也能�
 
 ## 去哪里求助或者报 Bug？
 
-先看[故障排查](TROUBLESHOOTING.md)。在主页上，**Discord** 通向社区聊天，**Support**(支持) 打开项目的支持页面。Bug 和功能需求请到项目的 GitHub 页面提交。在 [Android 应用](installation/android-app.md#report-a-problem)和 [iPhone 和 iPad 应用](installation/iphone-app.md#report-a-problem)里，没有 GitHub 账号也可以报告问题。
+先看[故障排查](TROUBLESHOOTING.md)。在主页上，**Discord** 通向社区聊天，**Support**(支持) 打开项目的支持页面。Bug 和功能需求请到项目的 GitHub 页面提交。没有 GitHub 账号，也可以[在应用里报告问题](TROUBLESHOOTING.md#report-a-problem-in-the-app)，但没有人能回复那份报告。
 
 ## 相关指南
 
