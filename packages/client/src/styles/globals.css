@@ -9843,14 +9843,15 @@ html[data-marinara-reduced-effects="true"] .mari-window {
   pointer-events: none;
 }
 /* The trunk runs on past a row only while another row follows it. Trunk and elbow are both drawn by ::before (a
-   masked fill), because the drag insertion marker owns ::after. */
+   masked fill), because the drag insertion marker owns ::after. "Another row follows" is not :has(~ …): with that,
+   Safari checks all earlier siblings of every element added anywhere in the app, and long lists take seconds. */
 .mari-tree
   :is(
     .mari-tree-list
-      > :not([data-virtual-list], [data-tree-group], [data-tree-skip], p):has(
-        ~ :not([data-count="0"], [data-tree-skip], p)
+      > :not([data-virtual-list], [data-tree-group], [data-tree-skip], p):not(
+        :nth-last-child(1 of :not([data-count="0"], [data-tree-skip], p))
       ),
-    .mari-tree-list > [data-tree-group]:has(~ :not([data-count="0"], [data-tree-skip], p)) > *,
+    .mari-tree-list > [data-tree-group]:not(:nth-last-child(1 of :not([data-count="0"], [data-tree-skip], p))) > *,
     .mari-tree-list > [data-tree-group] > :not(:last-child),
     .mari-tree-list > [data-virtual-list] > [data-index]:not([data-last])
   )::before {
@@ -9902,10 +9903,10 @@ html[data-marinara-reduced-effects="true"] .mari-window {
   .mari-tree
   :is(
     .mari-tree-list
-      > :not([data-virtual-list], [data-tree-group], [data-tree-skip], p):has(
-        ~ :not([data-count="0"], [data-tree-skip], p)
+      > :not([data-virtual-list], [data-tree-group], [data-tree-skip], p):not(
+        :nth-last-child(1 of :not([data-count="0"], [data-tree-skip], p))
       ),
-    .mari-tree-list > [data-tree-group]:has(~ :not([data-count="0"], [data-tree-skip], p)) > *,
+    .mari-tree-list > [data-tree-group]:not(:nth-last-child(1 of :not([data-count="0"], [data-tree-skip], p))) > *,
     .mari-tree-list > [data-tree-group] > :not(:last-child),
     .mari-tree-list > [data-virtual-list] > [data-index]:not([data-last])
   )::before {
