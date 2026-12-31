@@ -401,6 +401,7 @@ async function checkChatRules() {
   await held(retried, "an Illustrator retry");
   gone.abort();
   await assert.rejects(retried);
+  await pause(); // The server has to see the closed connection before the package is ready.
   const before = asked;
   await releaseIllustrator();
   await until(() => asked > before);
