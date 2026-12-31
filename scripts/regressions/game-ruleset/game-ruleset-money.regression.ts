@@ -760,6 +760,18 @@ const withoutMarket = (doc: Record<string, any>) => {
   assert.deepEqual(rulesetItemBook(inCrowns, entriesOf(inCrowns)).coinNamed?.("shillings")?.usual, ["coin:crown"]);
   const nightOnly = rulesetItemBook(inCrowns, entriesOf(inCrowns), { layerOptions: night });
   assert.deepEqual(nightOnly.coinNamed?.("shillings")?.usual, ["coin:shilling"]);
+  // A price that comes to two of the coins left counts in both (a crown of 64 pennies is 5 shillings and a groat).
+  const groats = parsedOrThrow(
+    variant(JSON.stringify(inCrowns), (doc) => {
+      doc.items.currencies[0].units.push({ id: "groat", label: "groats", value: 4 });
+      doc.items.currencies[0].units.find((unit: { id: string }) => unit.id === "crown").value = 64;
+    }),
+    "Gravewatch with groats and a crown of 64 pennies",
+  );
+  assert.deepEqual(
+    rulesetItemBook(groats, entriesOf(groats), { layerOptions: night }).coinNamed?.("shillings")?.usual,
+    ["coin:shilling", "coin:groat"],
+  );
   // The book's family keeps a coin's name for one.
   const singular = parsedOrThrow(
     variant(gravewatchText, (doc) => (doc.items.currencies[0].units[2].one = "crown")),
