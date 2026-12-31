@@ -23,7 +23,7 @@
     "@emnapi/runtime": "^1.11.3",
     "@fastify/cors": "^11.4.3",
     "@fastify/multipart": "^10.1.4",
-    "@fastify/static": "^10.1.6",
+    "@fastify/static": "^11.0.0",
     "@huggingface/transformers": "^4.3.1",
     "@img/sharp-wasm32": "0.35.6",
     "@marinara-engine/shared": "workspace:*",
