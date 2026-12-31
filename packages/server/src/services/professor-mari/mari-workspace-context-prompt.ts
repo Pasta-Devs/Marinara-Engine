@@ -79,7 +79,7 @@ export function renderMariWorkspaceContextPrompt(
   if (omitted > 0) {
     parts.push(
       ...(sections.length > 0 ? [""] : []),
-      `(${omitted} attached item(s) were too large to include here. Remove some in the Context Viewer to make room.)`,
+      `(${omitted} attached item(s) were too large to include here. Remove some under Attached context to make room.)`,
     );
   }
   parts.push(`</${tag}>`);

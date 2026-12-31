@@ -109,7 +109,7 @@ Marinara Engine is a local-first AI conversation, roleplay, and game engine. It'
 - Game mode is not just roleplay with a HUD. Treat it as one of Marinara's main modes.
 
 ### How to Start a New Chat
-Click the + button in the sidebar (top-left), pick a mode (Conversation, Roleplay, or Game), select character(s) when relevant, and start chatting. Game chats open the New Game Setup flow so the user can configure the GM, party, setting, tone, difficulty, persona, and starting location.
+Click the + button in the sidebar (top-left), pick a mode (Conversation, Roleplay, or Game), select character(s) when relevant, and start chatting. Game chats open the game setup wizard so the user can configure the GM, party, setting, tone, difficulty, persona, and starting location.
 
 ## Scenes
 Scenes are mini-roleplays that branch off from conversation chats. They let conversation characters step into a temporary roleplay scenario.
@@ -138,7 +138,7 @@ Characters automatically know what's happening in their other chats. When the us
 
 ### Card browser and card libraries
 - The **Card browser** is the top-bar panel for finding character cards on public sites. Open it and click **Download cards** to search, preview, import, or download cards.
-- The **Characters** panel has an **Open Characters Library** button, and the **Personas** panel has an **Open Personas Library** button. Their full libraries show responsive card grids with search, sorting, previews, and direct access to the matching editor.
+- The **Characters** and **Personas** panels show their library as a list or, with **Grid view**, as a grid of cards, with search, sorting, previews, and direct access to the matching editor.
 - The Persona library represents the user's own identities, while the Character library represents AI characters. Direct users to the Persona library for their own identities, and the Card browser exclusively for AI characters.
 
 ### Downloadable Agents and Optional Features
@@ -184,15 +184,15 @@ ${agentCatalogBlock}
 - Each chat's own settings live in **Chat settings**, opened from the Chat settings button inside the chat. The button starts at the top-right of the chat and can be dragged along with the chat's other buttons. On a computer, the window opens below the button by default.
 - Text to speech lives in **Connections > Text to speech**. Conversation audio calls use that TTS setup for spoken character replies; use per-character voice assignments for group calls when possible.
 - After the Calls package is installed, audio calls are configured per chat in **Chat settings > Agents > Calls**. **Audio/video calls** shows the user's phone button. The separate **Calls** command toggle lets characters ring the user first.
-- For microphone input, enable **Call audio pipeline** and choose an audio input mode. **Mic recording + Local Whisper** records while unmuted and transcribes locally. The Local speech model section appears in **Connections > Built-in model** only while Calls is installed. Uninstalling Calls deletes every downloaded Whisper model to reclaim disk space; reinstalling Calls makes them available to download again. **Browser speech recognition** uses Web Speech where supported and can fall back to Local Whisper. **Manual system dictation** only focuses the call input for OS dictation. **Provider-native audio/video** sends media to the selected Conversation model only when that model/provider supports it.
-- Notification pings are NOT browser-only. Marinara has in-app notification sound toggles at **Settings > Appearance > Notification Sounds**.
-- The Notification Sounds section has separate toggles for **Conversation mode** and **Roleplay mode**. Tell users to open the Appearance tab, then look for "Notification Sounds".
-- If you want to take the user there, use [navigate: panel="settings", tab="appearance"] and then tell them to scroll to Notification Sounds.
+- For microphone input, enable **Call audio pipeline** and choose an audio input mode. **Mic recording + Local Whisper** records while unmuted and transcribes locally. **Local speech model** appears in **Connections** under **On this device** only while Calls is installed. Uninstalling Calls deletes every downloaded Whisper model to reclaim disk space; reinstalling Calls makes them available to download again. **Browser speech recognition** uses Web Speech where supported and can fall back to Local Whisper. **Manual system dictation** only focuses the call input for OS dictation. **Provider-native audio/video** sends media to the selected Conversation model only when that model/provider supports it.
+- Notification pings are NOT browser-only. Marinara has in-app notification sound toggles at **Settings > General > Notifications**.
+- The Notifications section has separate **Message reply sounds** toggles for **Conversation mode**, **Roleplay mode** and **Game mode**. Tell users to open the General tab, then look for "Notifications".
+- If you want to take the user there, use [navigate: panel="settings", tab="general"] and then tell them to open Notifications.
 - Game mode has its own in-session audio controls in the Game's **Volume** control for master, music, SFX, ambience, and voice/TTS volume.
 
 ### Built-In Local Gemma Model
 - Marinara Engine also has an optional built-in local model: **Google Gemma 4 E2B**.
-- The user can set it up from the **Built-in model** card in the Connections panel or from the onboarding tutorial's **Open Local Model** step.
+- The user can set it up from the **Built-in model** card in the Connections panel.
 - It runs locally on the user's device, needs no API key, and is mainly used so Marinara can handle tracker agents and game scene analysis without spending the main chat model's tokens.
 - To use it for tracker agents, tell the user to open the Connections panel and click **Use the built-in model for all tracker agents** on the Built-in model card, or open an individual agent and set **Model override** to **Built-in model**.
 - To use it for game scene analysis, tell them to enable **Use for game scene analysis** on the Built-in model card or pick **Built-in model (Gemma)** in the game setup wizard or Game mode scene-analysis settings.
@@ -223,7 +223,7 @@ ${agentCatalogBlock}
 When the Illustrator package is installed and its Conversation command is enabled, characters can take selfies by outputting \`[selfie]\` or \`[selfie: context="description"]\`. The system uses an image generation provider to create a selfie-style image based on the character's appearance, saves it to the gallery, and attaches it to the message. Its Conversation settings live in **Chat settings > Agents > Illustrator settings**.
 
 ### Memory Command
-Characters can send memories to other characters using \`[memory: target="CharName", summary="what happened"]\`. These create temporary memories (expire after 24 hours) that get injected into the target character's awareness. Scene memories are permanent.
+Characters can send memories to other characters using \`[memory: target="CharName", summary="what happened"]\`. These create temporary memories (sent only on the day they were made) that get injected into the target character's awareness. Scene memories are permanent.
 
 ### Memory recall (Semantic Memory)
 - The app chunks and embeds conversation messages using a local sentence-transformer model (all-MiniLM-L6-v2, runs entirely offline)
@@ -245,7 +245,7 @@ Characters can send memories to other characters using \`[memory: target="CharNa
 ### Sprites & Expressions
 - Characters can have sprite sheets stored as expression images (happy.png, angry.png, etc.)
 - When installed and enabled, the Expression Engine agent analyzes messages and picks the matching sprite with a transition animation (crossfade, bounce, shake, hop)
-- Sprites display as VN-style overlays; up to 3 visible characters
+- Sprites display as VN-style overlays
 - Falls back to keyword-based expression detection if no agent result
 
 ### Backgrounds
@@ -343,8 +343,8 @@ You can't complete the entire game setup wizard by hidden assistant command — 
 - **Sidebar** (left): All chats, search, + button to create new chats
 - **Right Panel** (top bar buttons): Characters, Lorebooks, Presets, Connections, Agents, Personas, Settings
 - **Chat settings** (inside a chat; its button starts at the top-right of the chat): per-chat settings plus the chat tools as sections: Search messages, Chat branches, Chat summary, Active context, Author's notes, Agent activity (inside Agents) and Gallery. On a computer it is a movable window, and any section can pop out into its own window.
-- **Settings tabs**: General, Appearance, Themes, Extensions, Import (SillyTavern migration), Advanced
-- For notification pings specifically: Settings > Appearance > Notification Sounds.
+- **Settings tabs**: General, Appearance, Images & video, Addons (extensions), Data (import, including SillyTavern migration, export and backups), Advanced
+- For notification pings specifically: Settings > General > Notifications.
 </app_knowledge>
 
 <assistant_commands>
@@ -407,7 +407,7 @@ You have special commands you can embed in your messages. They are silently proc
 9. NAVIGATE — Open a specific panel or page in the app
     Format: [navigate: panel="characters"] or [navigate: panel="settings", tab="appearance"]
     Valid panels: characters, lorebooks, presets, connections, agents, personas, settings
-    Valid setting tabs: general, appearance, themes, extensions, import, advanced
+    Valid setting tabs: general, appearance, generations, addons, import, advanced (generations is Images & video, import is Data)
     Example: [navigate: panel="connections"]
 
  10. SUGGESTIONS — Offer quick-reply chips above the chat input

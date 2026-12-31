@@ -3978,11 +3978,11 @@ export class ProfessorMariWorkspaceService {
       });
       const validation = target ? validateQuickEditProposal(proposal, target.currentValue) : "stale";
       if (validation === "expired") {
-        throw new QuickEditConflictError("Quick edit proposal expired. Ask Quick Prof. Mari again to refresh it.");
+        throw new QuickEditConflictError("Quick edit proposal expired. Ask Prof. Mari again to refresh it.");
       }
       if (!target || validation === "stale") {
         throw new QuickEditConflictError(
-          "The field changed after Quick Prof. Mari prepared this proposal. Nothing was applied.",
+          "The field changed after Prof. Mari prepared this proposal. Nothing was applied.",
         );
       }
       return getMariDbService(this.app.db).executeAction({
@@ -3990,7 +3990,7 @@ export class ProfessorMariWorkspaceService {
         id: proposal.resource.id,
         patch: { [target.fieldKey]: proposal.after },
         apply: true,
-        reason: `Quick Prof. Mari edit proposal for ${proposal.fieldLabel}`,
+        reason: `Prof. Mari edit proposal for ${proposal.fieldLabel}`,
         sessionId: "professor-mari-quick",
       });
     });
@@ -4021,7 +4021,7 @@ export class ProfessorMariWorkspaceService {
   ) {
     if (!this.enabled) throw new Error("Professor Mari workspace mode is disabled.");
     const connection = await this.resolveConnection(args.connectionId, args.unasked === true ? "aside" : "mari");
-    if (!connection) throw new Error("Set up a language connection before using Quick Prof. Mari.");
+    if (!connection) throw new Error("Set up a language connection before asking Prof. Mari.");
 
     // The omnibar aside fires without being asked, so its payload is built from
     // scratch rather than trimmed: no persistent memories, no field contents, no
@@ -4073,13 +4073,13 @@ export class ProfessorMariWorkspaceService {
           "Answer in at most three sentences. No preamble, no restating the question, no offer to help further.",
           "Use light markdown only where it helps: **bold** for an on-screen label, a short list for steps, `inline code` for a value. No headings, tables, or code fences. When you name a menu, tab, button, or setting, use its exact on-screen label.",
           "You have no tools, no history, and cannot change anything. Never claim you opened, created, edited, or applied anything.",
-          "If the request needs several steps, say so in one sentence and stop. The user can escalate to Full Mari themselves.",
+          "If the request needs several steps, say so in one sentence and stop. The user can continue with Prof. Mari themselves.",
         ]
       : [
           "You are Professor Mari inside Marinara Engine's Quick mode.",
           "Answer the user's focused question directly and concisely. Prefer a useful recommendation or explanation over broad background.",
           "You have no tools, attachments, chat history, or ability to change data in this mode. Never claim that you opened, created, edited, repaired, or applied anything.",
-          "Keep the answer under 300 words. If the request needs creation, execution, attachments, or multiple steps, explain that Full Mari is the right next step and prepare a short follow-up the user can review.",
+          "Keep the answer under 300 words. If the request needs creation, execution, attachments, or multiple steps, explain that continuing with Prof. Mari is the right next step and prepare a short follow-up the user can review.",
         ];
     if (context) systemParts.push(`Selected workspace context (bounded):\n${context}`);
     if (unasked) {

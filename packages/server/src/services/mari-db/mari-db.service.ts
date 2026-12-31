@@ -10118,7 +10118,7 @@ export class MariDbService {
           level: "error",
           table: "agent_configs",
           id: change.id,
-          message: "Professor Mari cannot change agent Home widgets. Edit them in Agent Editor.",
+          message: "Professor Mari cannot change agent Home widgets. Edit them in the Agent editor.",
         });
       }
     }
