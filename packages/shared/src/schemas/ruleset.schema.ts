@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { RULESET_GAME_COMBAT_STYLES, GAME_COMBAT_STYLE_ID_PATTERN } from "../types/game.js";
+import { promptSafeText } from "./prompt-safe-text.js";
+import { rulesetCheckBuySchema, rulesetCheckMarkSchema, rulesetTrackEndSchema } from "./ruleset-check-rules.schema.js";
 import { GAME_INVENTORY_MAX_NEW_STACKS, GAME_INVENTORY_MAX_QUANTITY } from "../utils/game-inventory-stacks.js";
 import { COMBAT_MINDS, COMBAT_ROLES, COMBAT_SHIFT_TRIGGERS, COMBAT_TEMPERAMENTS } from "../features/combat-minds.js";
 import {
@@ -8,6 +10,8 @@ import {
   rulesetCatalogAssetPath,
   rulesetLocaleAssetPath,
 } from "./ruleset-storage.js";
+
+export { promptSafeText };
 
 export {
   RULESET_ASSET_PATH,
@@ -106,29 +110,6 @@ export const rulesetRefSchema = z
 export type RulesetRef = z.infer<typeof rulesetRefSchema>;
 
 // Text that reaches the GM prompt
-
-/** Every label and guidance string can end up inside the GM prompt, so they all follow the
- *  gm-verbs description hygiene: one line, no control characters, no square brackets (the shape of
- *  a GM tag), no macro braces. */
-export function promptSafeText(max: number) {
-  return z
-    .string()
-    .min(1)
-    .max(max)
-    .superRefine((value, ctx) => {
-      if (/[\r\n\u0085\u2028\u2029]/.test(value)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Text cannot contain line breaks" });
-      } else if (/[\u0000-\u001F\u007F]/.test(value)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Text cannot contain control characters" });
-      }
-      if (/[[\]]/.test(value)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Text cannot contain square brackets" });
-      }
-      if (/\{\{|\}\}/.test(value)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Text cannot contain macro braces" });
-      }
-    });
-}
 
 const SHEET_ID_MESSAGE = "An id must use only lowercase letters, digits and underscores, and must start with a letter";
 const SHEET_ID_PATTERN = /^[a-z][a-z0-9_]*$/;
@@ -514,6 +495,15 @@ const resolutionOverrideSchema = z
   .strict();
 export type RulesetResolutionOverride = z.infer<typeof resolutionOverrideSchema>;
 
+/** The checks a rule is for; naming none, it is for all. */
+type RulesetCheckNames = Pick<RulesetResolutionOverride, "skills" | "saves" | "abilities">;
+/** Whether both name checks and no check is named by both. */
+function namesOtherChecks(one: RulesetCheckNames, other: RulesetCheckNames): boolean {
+  const kinds = ["skills", "saves", "abilities"] as const;
+  const limited = (rule: RulesetCheckNames) => kinds.some((kind) => rule[kind]);
+  return limited(one) && limited(other) && !kinds.some((kind) => one[kind]?.some((id) => other[kind]?.includes(id)));
+}
+
 /** The resolution keys an override may not replace: the kind, the sheet math every check shares,
  *  the ladder the Game Master names steps from, and the overrides themselves. */
 export const RULESET_OVERRIDE_LOCKED_KEYS = Object.freeze([
@@ -524,6 +514,8 @@ export const RULESET_OVERRIDE_LOCKED_KEYS = Object.freeze([
   "penaltyFrom",
   "spend",
   "adjust",
+  "marks",
+  "buys",
   "difficultyLadder",
   "overrides",
   "symbols",
@@ -550,6 +542,11 @@ const sheetMathShape = {
    *  catalog entry to hang on, so it lives beside the rest of the sheet math. `perCheck` is what
    *  stops a full pool buying an unlosable roll. Up to four, one per pool. */
   spend: z.array(resolutionSpendSchema).max(4).optional(),
+  /** What a check writes on the roller's sheet by itself, by what came of it (Capability API 1.880). */
+  marks: z.array(rulesetCheckMarkSchema).min(1).max(12).optional(),
+  /** What a player may pay for on a check beside `spend`, on any kind of dice: more dice, a bonus or a new roll,
+   *  from a track or a pool (Capability API 1.880). */
+  buys: z.array(rulesetCheckBuySchema).min(1).max(8).optional(),
   /** What the sheet itself adds to or takes off a check, with no word from the Game Master. Applied
    *  where the wound penalty is: dice on a pool, a flat number on a sum. */
   adjust: z.array(resolutionAdjustSchema).max(8).optional(),
@@ -1479,6 +1476,9 @@ const liveTrackSchema = z
     display: z.enum(["counter", "bar", "dots"]).optional(),
     /** Where a plain track starts instead of `default`, read off the sheet (Capability API 1.158). */
     startFrom: (rulesetValueRefSchema as z.ZodType<RulesetValueRef, unknown>).optional(),
+    /** What comes of a plain track that reaches its last number, or its first (Capability API 1.880). */
+    atMax: rulesetTrackEndSchema.optional(),
+    atMin: rulesetTrackEndSchema.optional(),
     levels: z.array(liveTrackLevelSchema).min(1).max(RULESET_TRACK_LEVELS_MAX).optional(),
     kinds: z.array(liveTrackKindSchema).min(1).max(RULESET_TRACK_KINDS_MAX).optional(),
     /** A wound track of numbered BOXES instead of named `levels`: as many as the track's own `max`
@@ -18115,7 +18115,13 @@ function rulesetValueRefIssues(
  *  the field no longer lists, which is the whole point, so re-running that one would refuse the
  *  Engine's own result. Everything else holds, because applying a layer does not change what the
  *  layer declared. */
-function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCtx, layersApplied = false): void {
+function refineRulesetDefinition(
+  def: RulesetDefinitionBase,
+  ctx: z.RefinementCtx,
+  layersApplied = false,
+  /** The override whose resolution is being read, where it is one. */
+  overriding?: RulesetResolutionOverride,
+): void {
   const issue = (path: PropertyKey[], message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, path, message });
 
   if ((RESERVED_RULESET_IDS as readonly string[]).includes(def.id)) {
@@ -18164,7 +18170,7 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
       addIssue: (found: z.IssueData) => nested.push({ ...found, path: found.path ?? [] } as z.ZodIssue),
       path: [],
     } as unknown as z.RefinementCtx;
-    refineRulesetDefinition({ ...def, resolution: made.resolution }, nestedCtx, layersApplied);
+    refineRulesetDefinition({ ...def, resolution: made.resolution }, nestedCtx, layersApplied, override);
     for (const found of nested) {
       if (found.path[0] === "resolution") issue([...path, "set", ...found.path.slice(1)], found.message);
     }
@@ -18483,6 +18489,73 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
   if (resolution.spend && new Set(resolution.spend.map((spend) => spend.pool)).size !== resolution.spend.length) {
     issue(["resolution", "spend"], "Two spends on one pool: a check could not say which it meant");
   }
+
+  // What a check marks and what may be bought on it (1.880): counters of this sheet, and rolls it has.
+  const plainTrack = (id: string, path: (string | number)[]) => {
+    if (!tracks.has(id)) issue(path, `Unknown track "${id}"`);
+    else if (woundTracks.has(id)) issue(path, `"${id}" is a wound track, which holds marks instead of a number`);
+  };
+  const checkSaves = new Set((sheet.saves ?? []).map((save) => save.id));
+  const checkSkills = new Set(sheet.skills.map((skill) => skill.id));
+  const checkAbilities = new Set(sheet.abilities.map((ability) => ability.id));
+  (["marks", "buys"] as const).forEach((key) => {
+    (resolution[key] ?? []).forEach((rule, index) => {
+      const path = ["resolution", key, index];
+      if (rule.track !== undefined) plainTrack(rule.track, [...path, "track"]);
+      if (rule.pool !== undefined && !pools.has(rule.pool))
+        issue([...path, "pool"], `Unknown live pool "${rule.pool}"`);
+      const named = (ids: string[] | undefined, known: Set<string>, what: string) =>
+        ids?.forEach((id, at) => {
+          if (!known.has(id)) issue([...path, what, at], `Unknown ${what.slice(0, -1)} "${id}"`);
+        });
+      named(rule.skills, checkSkills, "skills");
+      named(rule.saves, checkSaves, "saves");
+      named(rule.abilities, checkAbilities, "abilities");
+    });
+  });
+  const bandIds = new Set(resolution.outcomes?.tiers.map((tier) => tier.id));
+  resolution.marks?.forEach((mark, index) => {
+    mark.bands?.forEach((band, at) => {
+      if (!bandIds.has(band)) issue(["resolution", "marks", index, "bands", at], `Unknown outcome band "${band}"`);
+    });
+    if (mark.over !== undefined) plainTrack(mark.over, ["resolution", "marks", index, "over"]);
+    if (mark.under !== undefined) plainTrack(mark.under, ["resolution", "marks", index, "under"]);
+  });
+  const throwsPool = ["dice-pool", "dice-highest", "symbol-pool"].includes(resolution.kind);
+  // While an override is read, a buy that is only for checks the override does not name.
+  const elsewhere = (buy: RulesetCheckNames) => !!overriding && namesOtherChecks(buy, overriding);
+  resolution.buys?.forEach((buy, index) => {
+    const path = ["resolution", "buys", index];
+    if (buy.dice !== undefined && !throwsPool)
+      issue([...path, "dice"], `A ${resolution.kind} check throws no pool of dice`);
+    if (buy.bonus !== undefined && throwsPool)
+      issue([...path, "bonus"], `A ${resolution.kind} check is not read as a sum, so nothing can be added to it`);
+    if (buy.reroll && resolution.kind === "dice-sum" && resolution.dice.count === 0 && !elsewhere(buy))
+      issue([...path, "reroll"], "A check with no dice has nothing to throw again");
+    if (buy.asked && !sheet.live.states.some((s) => s.id === buy.asked!.state && s.values.includes(buy.asked!.is)))
+      issue([...path, "asked"], "It names no state of the sheet with such a value");
+  });
+  if (resolution.buys && new Set(resolution.buys.map((buy) => buy.id)).size !== resolution.buys.length) {
+    issue(["resolution", "buys"], "Two buys with one id: a check could not say which it meant");
+  }
+  sheet.live.tracks.forEach((track, index) => {
+    (["atMax", "atMin"] as const).forEach((end) => {
+      const rule = track[end];
+      if (!rule) return;
+      const path = ["sheet", "live", "tracks", index, end];
+      if (woundTracks.has(track.id)) return issue(path, "Only a plain track has an end that does something");
+      rule.marks?.forEach((mark, at) => {
+        if (mark.track === track.id) issue([...path, "marks", at, "track"], "A track does not mark itself: use resets");
+        else plainTrack(mark.track, [...path, "marks", at, "track"]);
+      });
+      if (rule.state) {
+        const state = sheet.live.states.find((entry) => entry.id === rule.state!.state);
+        if (!state) issue([...path, "state", "state"], `Unknown live state "${rule.state.state}"`);
+        else if (!state.values.includes(rule.state.value))
+          issue([...path, "state", "value"], `"${rule.state.state}" has no value "${rule.state.value}"`);
+      }
+    });
+  });
 
   // The track whose penalty rides on every roll. A plain track has no penalty to read, so naming
   // one is an author saying something the resolver could never honour.

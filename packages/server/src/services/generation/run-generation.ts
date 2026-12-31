@@ -7,6 +7,7 @@ import {
   type NarratedSave,
   tellFoeRolls,
 } from "../game/narrated-foes.service.js";
+import { withAskedBuy, withPaidCheckOnce } from "../game/asked-buys.js";
 import { type ToldRound, writeToldRound } from "../game/narrated-round.service.js";
 import type { ToldFightAttacks } from "../game/ruleset-attack-check.service.js";
 import { isDeepStrictEqual } from "../../platform/deep-equal.js";
@@ -1096,6 +1097,8 @@ import {
   checkIssuedD20s,
   checkRecordsAsHistoryNotes,
   loadSkillCheckModifierContext,
+  noteEndedTracks,
+  type EndedTracks,
   type SkillCheckModifierContext,
   playerSubmittedD20Faces,
   submittedRoomTurn,
@@ -11039,6 +11042,8 @@ export function createGenerationRunner(
           /** Live sheet state after any check in this turn bought something with a pool. Set by the
            *  check pass and read by the sheet-command pass, which is the order they happened in. */
           let checkSpendLive: RulesetLiveStates | null = null;
+          // The counters its checks brought to an end they stay at.
+          const checkEnded: EndedTracks = {};
           /**
            * The live sheet state THIS TURN starts from, read once and shared by both passes.
            *
@@ -11501,6 +11506,25 @@ export function createGenerationRunner(
           // The outcome rewrite must see the commands it is asked to retain or reject.
           const gameDraftWithCommands = fullResponse;
 
+          // What the player said they pay on a roll goes on the check, where the reply forgot it.
+          if (
+            chatMode === "game" &&
+            !input.impersonate &&
+            chatMeta.gameRuleset &&
+            /\[skill_check:/iu.test(fullResponse)
+          ) {
+            const sheets = await loadGameRulesetSheetContext(db, input.chatId);
+            const paid =
+              sheets &&
+              withAskedBuy(
+                fullResponse,
+                sheets.definition,
+                (await gameRepliesBefore(db, input.chatId, input.regenerateMessageId ?? null)).player ?? "",
+                sheets.playerName ?? "",
+              );
+            if (paid) fullResponse = withPaidCheckOnce(paid, sheets.playerName ?? "");
+          }
+
           // One-request dice: the chance pass, branch arm (#6215)
           // One session per turn, two insertion points. This is the first: before spatial
           // extraction and before the package-verb strip, so a discarded half's commands are
@@ -11508,14 +11532,28 @@ export function createGenerationRunner(
           // table is not fetched until below — so it runs immediately after that strip instead.
           // The wrapper never throws out: on an internal failure the turn is saved with a notice
           // and the affected tags are left sparse.
+          // A failed roll that is paid for now is in the reply before this one.
+          const replyBefore = () => {
+            const last = chatMessages.filter((message: any) => message.role === "assistant").at(-1);
+            return typeof last?.content === "string" ? last.content : undefined;
+          };
           const gameChanceSession =
             chatMode === "game" && !input.impersonate && isOneRequestDiceEnabled(chatMeta)
               ? createGameTurnChanceSession({
                   db,
                   chatId: input.chatId,
+                  lastReply: replyBefore,
                   playerD20s,
                   roomD20s: roomTurn?.byName,
-                  loadModifierContext: () => withToldFight(loadSkillCheckModifierContext(db, input.chatId)),
+                  loadModifierContext: async () =>
+                    withToldFight(
+                      loadSkillCheckModifierContext(
+                        db,
+                        input.chatId,
+                        await turnStartRulesetLive(),
+                        input.regenerateMessageId,
+                      ),
+                    ),
                 })
               : null;
           if (gameChanceSession) {
@@ -11619,7 +11657,9 @@ export function createGenerationRunner(
                   loadSkillCheckModifierContext(
                     db,
                     input.chatId,
-                    await turnStartRulesetLive(),
+                    gameChanceSession?.spentLive
+                      ? { ...(await turnStartRulesetLive()), ...gameChanceSession.spentLive }
+                      : await turnStartRulesetLive(),
                     input.regenerateMessageId,
                   ),
                 ),
@@ -11635,6 +11675,7 @@ export function createGenerationRunner(
                     engineRecords: gameChanceSession.engineRecords,
                     engineDice: gameChanceSession.engineDice,
                     branchResults: gameChanceSession.branchResults,
+                    pushesUsed: gameChanceSession.pushesUsed,
                   }
                 : {}),
               // Keyed on the pin being PRESENT, not on it resolving. A pin the install cannot
@@ -11669,7 +11710,13 @@ export function createGenerationRunner(
             // A check that BOUGHT something (a point of will for an automatic success) paid for it
             // before the dice were thrown, so the points are already gone. That state is what the
             // sheet-command pass below has to start from, or its own writes would put them back.
-            if (rolled.live) checkSpendLive = rolled.live;
+            if (rolled.live || gameChanceSession?.spentLive)
+              checkSpendLive = { ...gameChanceSession?.spentLive, ...rolled.live };
+            for (const [who, tracks] of [
+              ...Object.entries(gameChanceSession?.endedTracks ?? {}),
+              ...Object.entries(rolled.ended ?? {}),
+            ])
+              noteEndedTracks(checkEnded, who, tracks);
             const generalRolls = resolveGameDiceRequests(
               rolled.content,
               toolDiceRollResults,
@@ -11913,6 +11960,7 @@ export function createGenerationRunner(
                   party: inventoryParty,
                 },
               );
+              if (sheetContext) sheetContext.ended = checkEnded;
               turnSheetContext = sheetContext;
               if (sheetContext) {
                 // What the places the party has been in did to it (1.362), applied with the reply's own.

@@ -96,6 +96,10 @@ export interface SkillCheckTag {
   /** `for=` as the GM wrote it (1.752): what the check is made for, "climb" or "swim", for a change
    *  narrowed to that purpose. Carried, never judged. */
   purpose?: string;
+  /** `buy="push, luck"` (1.880): the ruleset's buys the player asked for on this check, by id. */
+  buy?: string;
+  /** `stakes="1/1d6"` (1.880): what a mark of the ruleset costs here, on a success and on a failure. */
+  stakes?: string;
   /**
    * `bonus=` as a whole number, when the GM wrote a readable one: dice a pool ruleset adds or
    * takes for this one check. Read like `threshold=` and held to the same rule — `Number` rather
@@ -525,6 +529,16 @@ export function parseSkillCheckTagBody(
   if (withAbility) tag.withAbility = withAbility.slice(0, 100);
   const purpose = values.get("for")?.trim();
   if (purpose) tag.purpose = purpose.slice(0, 40);
+  // Up to four purchases, each cut where a label is, so a long one costs no other its name.
+  const buy = (values.get("buy") ?? "")
+    .split(/[,|]/u)
+    .map((name) => name.trim().slice(0, 80))
+    .filter(Boolean)
+    .slice(0, 4)
+    .join(",");
+  if (buy) tag.buy = buy;
+  const stakes = values.get("stakes")?.trim();
+  if (stakes) tag.stakes = stakes.slice(0, 30);
   if (values.has("pool")) {
     tag.poolDeclared = true;
     tag.poolRaw = values.get("pool")!;
@@ -634,6 +648,8 @@ export function parseSkillCheckTagBody(
       ? { dark: darkCount, ...(darkLabel ? { darkLabel } : {}), ...(darkHighest ? { darkHighest: true } : {}) }
       : {}),
     ...(dualityLabel ? { duality: dualityLabel } : {}),
+    ...(values.get("bought")?.trim() ? { bought: values.get("bought")!.trim().slice(0, 300) } : {}),
+    ...(values.get("marked")?.trim() ? { marked: values.get("marked")!.trim().slice(0, 300) } : {}),
     ...(Number.isInteger(plotFace) && plotFace > 0 && plotFace <= 20
       ? {
           plotFace,

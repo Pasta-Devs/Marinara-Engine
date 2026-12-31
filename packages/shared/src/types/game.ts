@@ -591,6 +591,10 @@ export interface SkillCheckResult {
    * cover it, so a record never claims a charm that did nothing.
    */
   used?: string;
+  /** What was bought on it by the ruleset's `buys` and what that left (1.880): "Luck, 7 times (Luck 38)". */
+  bought?: string;
+  /** What the roll wrote on the sheet by itself, by the ruleset's `marks` (1.880): "Stress 5; Trauma 1". */
+  marked?: string;
   /** How many dice a bought re-throw replaced. Absent when none were. */
   rerolled?: number;
   /**

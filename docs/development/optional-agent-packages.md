@@ -1,6 +1,6 @@
 # Optional Agent and Capability Packages
 
-Status: implemented; first shipped in the v2.3.0 development cycle (issue #3612). The current Capability API is the `supportedCapabilityApi` constant in `packages/shared/src/schemas/capability-package.schema.ts` (1.879 when this line was checked). The version sections below are not in numeric order.
+Status: implemented; first shipped in the v2.3.0 development cycle (issue #3612). The current Capability API is the `supportedCapabilityApi` constant in `packages/shared/src/schemas/capability-package.schema.ts` (1.881 when this line was checked). The version sections below are not in numeric order.
 
 ## Objective
 
@@ -1070,6 +1070,16 @@ await api.registerRoutes(
 - `media: true` on a route of any other method makes `registerRoutes` throw.
 - A path the package first registered with `registerPrivilegedRoutes` in the same Engine run keeps the admin check until the Engine restarts, because Fastify keeps the hooks of a route's first registration.
 - A package does not need to declare 1.869. An Engine before 1.869 ignores `media` and keeps the admin check, so the file loads only where the package's other routes work.
+
+### Capability API 1.880: checks that move the sheet
+
+Three optional parts of a ruleset, for systems whose dice cost something:
+
+- `resolution.marks`: what a roll writes on the roller's sheet by itself. Each has `on` (`always`, `success`, `failure`, `critical-success`, `critical-failure`, `complication`, `dark-highest`, `exact`), may be held to outcome `bands` or to some `skills`, `saves` or `abilities`, and moves one `track` or `pool` `up` or `down` by an `amount`: a number, dice, a number less the highest die (`{ "lessHighest": 6 }`), or `"stakes"`, which the Game Master writes on the check as `stakes="1/1d6"` (on a success, on a failure).
+- `resolution.buys`: what a player may pay for, from a track or a pool. `dice` are bought before the roll, on kinds that throw a pool. `bonus` is added to a failed roll as often as makes it succeed, up to `most`, and costs nothing where it could not. `reroll` throws a failed check again. The Game Master writes `buy="id"` on the check.
+- `atMax` and `atMin` on a plain track: other tracks it moves, a state it sets, where it `resets` to, and words for the Game Master.
+
+The record then has `bought="…"` and `marked="…"`, and the Game Master writes no sheet command for either. Install refuses a definition with any of them under a declaration older than 1.880.
 
 ### Capability API 1.879: free hands, grips that end with distance, and a budget floor
 
@@ -3010,6 +3020,21 @@ Server packages can call `api.runtime.integrations` to use the current Engine's 
 - `speech.transcribe(audio, { filename, mimeType, signal })` sends recorded audio to the speech-to-text server the user set in the **Dictation** job settings in **Connections** and resolves the transcript, or `null` while that server is off, so the package keeps its own transcription. It applies the host's URL policy (`STT_LOCAL_URLS_ENABLED`), size and time limits, and never exposes the saved key. `speech` is optional and needs no newer capability API: check `typeof api.runtime.integrations?.speech?.transcribe === "function"` and fall back on older Engines.
 
 Shared request/result types are exported by `@marinara-engine/shared`. Keep package-specific prompt building and orchestration in the package; call these host entrypoints for provider I/O instead of copying Engine service implementations. Pure helpers and types may still be bundled.
+
+### Capability API 1.881: what a video connection makes
+
+A package that animates a saved Global Gallery picture with `api.runtime.integrations.videos.animateGalleryImage` writes the prompt itself. `api.runtime.integrations.videos.describe(connectionId)` tells it what to write for. It takes the id of a saved video connection and resolves:
+
+- `minSeconds` and `maxSeconds`: the shortest and longest clip in whole seconds. These are the lengths `animateGalleryImage` gets when it asks for 1 second and for 60. A length between them can still change to the nearest one the model has. Both are the same when the service makes only one length from a picture.
+- `promptMaxLength`: the most characters of a prompt that reach the service. The Engine shortens a longer prompt, and `animateGalleryImage` refuses one of more than 20,000 characters.
+- `startsFromPicture`: `false` when the clip does not open on the picture. The model may take no picture or use it only as a reference, or the ComfyUI or SwarmUI workflow may have no slot for it. Describe the whole scene in the prompt then.
+- `instructions`: the user's **Video prompting instructions** on that connection, or `""`. They are for the model that writes the prompt, so give them to that model and do not copy them into the prompt.
+
+It needs only the `network` permission: it opens no picture, and it may ask OpenRouter or Atlas Cloud what the model takes. It rejects a connection that is missing or is not for videos, as `animateGalleryImage` does. The key, the address and the model stay in the Engine.
+
+Some services, such as NanoGPT, do not tell the Engine how long their clips can be. `maxSeconds` is then 60, the longest length the Engine asks for, and the clip may be shorter.
+
+Call it before you write each prompt, because the user can change the connection at any time. Older Engines leave the method out, so check `typeof api.runtime.integrations?.videos.describe === "function"` and choose a length yourself there. A package need not declare 1.881.
 
 ### Package audio
 
