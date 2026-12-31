@@ -1482,7 +1482,6 @@ function RoleplayContent({
     setTranscriptAnchor(null);
   }, [activeChatId]);
 
-  const messagesLength = messages?.length ?? 0;
   const messagesPerPage = useUIStore((s) => s.messagesPerPage);
   const maxMountedMessages = resolveTranscriptRenderWindowSize(messagesPerPage);
   // The window size follows the "Messages per page" setting, which can change while

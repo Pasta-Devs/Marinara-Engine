@@ -849,6 +849,14 @@ export function ConversationView({
   useLayoutEffect(() => {
     setTranscriptWindowStart(null);
   }, [maxMountedMessages]);
+  // A pinned window is an index, so move it with an older page that lands before it: the reader keeps their place.
+  const oldestMessageId = messages?.[0]?.id;
+  const [knownOldestId, setKnownOldestId] = useState(oldestMessageId);
+  if (oldestMessageId !== knownOldestId) {
+    setKnownOldestId(oldestMessageId);
+    const added = messages?.findIndex((message) => message.id === knownOldestId) ?? -1;
+    if (added > 0) setTranscriptWindowStart((start) => (start === null ? null : start + added));
+  }
   const transcriptWindow = useMemo(
     () => getTranscriptRenderWindow(messages, { maxMountedMessages, startIndex: transcriptWindowStart }),
     [maxMountedMessages, messages, transcriptWindowStart],
