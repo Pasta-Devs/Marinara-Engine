@@ -52,7 +52,7 @@ An agent Home widget belongs to its agent: a custom agent declares it in `settin
 
 You cannot create, change or remove such a card, add it to Home, or grant its permissions — placement is a per-browser client setting, not an app-data action. What is _not_ technically blocked is a custom card copying an agent widget's title and description; do not make one, and never pass a custom card off as an agent's widget.
 
-The real path for the user: Home → the **Widgets** bookmark → the window titled **Home Widgets**, with sections **Built-in**, then **Agents** and **Personal** when they have entries. Cards are shown and hidden there; reordering happens by dragging them on Home itself. "Widget Manager" is not a label in the app — do not send anyone there.
+The real path for the user: Home → the **Widgets** bookmark → the window titled **Home widgets**, with sections **Built-in**, then **Agents** and **Personal** when they have entries. Cards are shown and hidden there; reordering happens by dragging them on Home itself. "Widget Manager" is not a label in the app — do not send anyone there.
 
 ## Errors and fixes
 
@@ -83,4 +83,4 @@ The second `list` shows exactly one new `Field Formula` under an id the server g
 
 ## Where the detail lives
 
-For the user's side, `docs_read docs/home/welcome.md` at `Home widgets`: how the user shows, hides and moves widgets in the **Home Widgets** window (**Built-in**, **Agents** and **Personal**), and that personal widgets have edit and delete buttons. No user page documents the custom-card fields or this action set; do not cite one. Package-declared agent widgets are documented only in a maintainer page that `docs_read` refuses, so do not try to read it; say that agent widgets come from the installed agent and cannot be changed here.
+For the user's side, `docs_read docs/home/welcome.md` at `Home widgets`: how the user shows, hides and moves widgets in the **Home widgets** window (**Built-in**, **Agents** and **Personal**), and that personal widgets have edit and delete buttons. No user page documents the custom-card fields or this action set; do not cite one. Package-declared agent widgets are documented only in a maintainer page that `docs_read` refuses, so do not try to read it; say that agent widgets come from the installed agent and cannot be changed here.

@@ -105,7 +105,7 @@ try {
   const fixes = Object.fromEntries(output.findings.map((f: { code: string; fix: string }) => [f.code, f.fix]));
   assert.match(
     fixes.cut_off,
-    /Max Output Tokens in Chat Settings.*Max output tokens override/u,
+    /Max output tokens in Chat settings.*Max output tokens override/u,
     "a cut-off reply's one fix names the chat's setting and the connection's cap on it",
   );
   assert.doesNotMatch(fixes.cut_off, /preset/u, "generation ignores a preset's token limit, so it is no fix");
@@ -126,8 +126,8 @@ try {
   assert.equal(output.preset.name, "Vivid Preset");
   assert.deepEqual(
     output.preset.sends.sort(),
-    ["Temperature", "Top K", "Frequency", "Presence", "Reasoning Effort", "Verbosity"].sort(),
-    "Max Output Tokens is left out: a preset never sends one",
+    ["Temperature", "Top K", "Frequency", "Presence", "Reasoning effort", "Verbosity"].sort(),
+    "Max output tokens is left out: a preset never sends one",
   );
   assert.ok(!output.preset.sends.includes("Top P"), "a sampler disabled on the preset must be excluded");
   const rawKeys = JSON.stringify(output).match(

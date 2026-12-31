@@ -1,11 +1,11 @@
 ---
-name: Player Setup (interactive onboarding)
-description: Read before writing, editing, reviewing or debugging a character's Player Setup (interactive onboarding): its persona template and questions.
+name: Player setup (interactive onboarding)
+description: Read before writing, editing, reviewing or debugging a character's Player setup (interactive onboarding): its persona template and questions.
 ---
 
-# Player Setup
+# Player setup
 
-Purpose: build or change a character's **Player Setup** (called interactive onboarding before; the card's
+Purpose: build or change a character's **Player setup** (called interactive onboarding before; the card's
 `onboarding` block) — the persona template and
 questions a player answers when a Roleplay or Conversation chat with this card starts. The answers become the
 player's persona.
