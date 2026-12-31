@@ -217,7 +217,7 @@ Seedance needs a public link to your picture. On a local server, turn on **Uploa
 
 ### Kling refuses a clip
 
-The message starts with the reason in plain words, followed by Kling's own message. If your units are used up or expired, buy more on [Kling's pricing page](https://kling.ai/dev/pricing). If Kling refuses the picture, use one with at least 300 pixels on each side.
+The message usually starts with the reason in plain words, followed by Kling's own message. If your units are used up or expired, buy more on [Kling's pricing page](https://kling.ai/dev/pricing). If Kling refuses the picture, use one with at least 300 pixels on each side.
 
 ### A video request keeps failing
 
