@@ -431,17 +431,26 @@ test("what the reader ticked stays when the chat redraws, and is not saved", asy
     await ticked("after a theme change");
     expect(await before!.evaluate((element) => element.isConnected), "the HTML was written anew").toBe(false);
 
-    // A new message below, with the same names in it.
-    await page.evaluate(
-      async ({ chatId, content }) => {
-        const { useChatStore } = (await import(
-          "/src/stores/chat.store.ts" as string
-        )) as typeof import("../packages/client/src/stores/chat.store");
-        useChatStore.getState().setStreaming(true, chatId);
-        useChatStore.getState().setStreamBuffer(content, chatId);
-      },
-      { chatId, content: PANEL },
-    );
+    // A new message below, with the same names in it. Its sheet is another one with every piece that arrives.
+    const stream = (content: string) =>
+      page.evaluate(
+        async ({ chatId, content }) => {
+          const { useChatStore } = (await import(
+            "/src/stores/chat.store.ts" as string
+          )) as typeof import("../packages/client/src/stores/chat.store");
+          useChatStore.getState().setStreaming(true, chatId);
+          useChatStore.getState().setStreamBuffer(content, chatId);
+        },
+        { chatId, content },
+      );
+    const sheets = page.locator("style[data-message-css]");
+    for (const width of [100, 200, 300]) {
+      await stream(PANEL.replace("</style>", `.log .strip { max-width: ${width}px }</style>`));
+      await expect(panels.last().locator(".strip")).toHaveCSS("max-width", `${width}px`);
+      await expect(sheets, "the sheet of the piece before is gone").toHaveCount(2);
+    }
+    await stream(PANEL);
+    await expect(sheets, "both messages have the same sheet now").toHaveCount(1);
     await expect(panels).toHaveCount(2);
     await ticked("while a reply streams in");
     await expect(partsOf(panels.last()).watch, "the new message starts as it is written").toBeChecked();
