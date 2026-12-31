@@ -977,23 +977,29 @@ async function refreshMessagesAuthoritatively(
  * Keeps what a stopped regeneration or continuation had written so far: as a new swipe, or added to the continued
  * message. `before` is the message as it was when the run started. Returns the message as it is now.
  */
-async function saveStoppedRewrite(before: Message, text: string, continuation: boolean): Promise<Message> {
+async function saveStoppedRewrite(
+  before: Message,
+  text: string,
+  continuation: { addsNewline: boolean } | null,
+): Promise<Message> {
   const { chatId } = before;
   const path = `/chats/${chatId}/messages/${before.id}`;
   // The server may have stored the finished text just before the Stop reached it, so let it write first.
   const settled = await waitForServerGenerationToSettle(chatId, AbortSignal.timeout(5_000));
   if (!settled && continuation) throw new Error("the server is still writing this message");
+  // The chat shows the stream until this is done, so a request that hangs must not hold it.
+  const init = { signal: requestTimeoutSignal(20_000) };
   // Read from the server: the cached row can show a recent edit or continuation over newer saved text.
-  const current = await api.get<Message>(path);
+  const current = await api.get<Message>(path, init);
   if (current.content !== before.content || (current.activeSwipeIndex ?? 0) !== (before.activeSwipeIndex ?? 0)) {
     return current;
   }
   if (continuation) {
-    const content = appendContinuationMessageContent(current.content, text, useUIStore.getState().continueAddsNewline);
-    return { ...before, ...(await api.patch<Message>(path, { content })) };
+    const content = appendContinuationMessageContent(current.content, text, continuation.addsNewline);
+    return { ...before, ...(await api.patch<Message>(path, { content }, init)) };
   }
-  const swipe = await api.post<{ index: number }>(`${path}/swipes`, { content: text.trim() });
-  return { ...before, ...(await api.get<Message>(path)), swipeCount: swipe.index + 1 };
+  const swipe = await api.post<{ index: number }>(`${path}/swipes`, { content: text.trim() }, init);
+  return { ...before, ...(await api.get<Message>(path, init)), swipeCount: swipe.index + 1 };
 }
 
 function parseChatMetadata(metadata: Chat["metadata"] | string | null | undefined): Record<string, unknown> {
@@ -1778,11 +1784,12 @@ export function useGenerate() {
         ? getCachedMessages(qc, params.chatId).find((message) => message.id === rewrittenMessageId)
         : undefined;
       const continuedMessage = params.continueMessageId ? rewrittenMessage : undefined;
+      const continueAddsNewline = useUIStore.getState().continueAddsNewline;
       if (chatModeForGeneration === "roleplay" && continuedMessage) {
         useChatStore.getState().setContinuationStream(params.chatId, {
           messageId: continuedMessage.id,
           content: continuedMessage.content,
-          addNewline: useUIStore.getState().continueAddsNewline,
+          addNewline: continueAddsNewline,
         });
       }
       const smoothRoleplayTypewriter = chatModeForGeneration === "roleplay";
@@ -2243,7 +2250,6 @@ export function useGenerate() {
           userActivity,
           debugMode,
           trimIncompleteModelOutput,
-          continueAddsNewline,
           musicPlayerEnabled,
           musicPlayerSource,
         } = useUIStore.getState();
@@ -4240,7 +4246,7 @@ export function useGenerate() {
             const saved = await saveStoppedRewrite(
               rewrittenMessage,
               normalizeLineBreakSpacing(fullBuffer + pendingText),
-              !!params.continueMessageId,
+              params.continueMessageId ? { addsNewline: continueAddsNewline } : null,
             );
             rememberContinuedMessageContent(saved);
             persistedMessages.set(saved.id, saved);
