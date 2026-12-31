@@ -121,8 +121,8 @@ function tableFilePath(rootDir: string, table: string) {
 
 /** The one row file a grouped table keeps: rows without a text key, written whole. */
 const ORPHAN_ROWS_FILE = `${UNASSIGNED_SHARD_KEY}.json`;
-/** Leftover row files deleted before the next chance for a backup to start. */
-const ROW_FILES_DELETED_AT_ONCE = 100;
+/** Row files handled before requests get a turn, and deleted before the next chance for a backup to start. */
+const ROW_FILES_PER_STRETCH = 100;
 
 /** How a package table's folder is laid out. The folder decides; `groupRows` only starts a conversion. */
 function tableFolderLayout(entries: string[]) {
@@ -1060,10 +1060,13 @@ export class FileTableDiskStore extends FileTableStore {
     const files = this.groupedFiles(table, getMeta(table).primaryKey!);
     const conversion = { files, noted: new Set<string>(), ready: false };
     try {
-      const bytes = rowFiles.reduce(
-        (sum, name) => sum + existingFileBytes(join(dir, name), `${join(dir, name)}.bak`),
-        0,
-      );
+      let bytes = 0;
+      for (const [index, name] of rowFiles.entries()) {
+        // Requests are served while this runs, and a table has a file per row.
+        if (index % ROW_FILES_PER_STRETCH === 0) await yieldToEventLoop();
+        if (this.writesClosed) return;
+        bytes += existingFileBytes(join(dir, name), `${join(dir, name)}.bak`);
+      }
       // The archive and both copies of every group go beside the row files.
       assertFreeSpaceForMigration(
         this.rootDir,
@@ -1203,7 +1206,9 @@ export class FileTableDiskStore extends FileTableStore {
     const dir = shardDirPath(this.rootDir, table);
     const marked = Math.max(...LAYOUT_MARKER_FILES.map((name) => fileStamp(join(dir, name))?.mtimeMs ?? 0));
     const paths: string[] = [];
-    for (const name of tableFolderLayout(this.shardDirEntries(table)).rowFiles) {
+    for (const [index, name] of tableFolderLayout(this.shardDirEntries(table)).rowFiles.entries()) {
+      if (index % ROW_FILES_PER_STRETCH === 0) await yieldToEventLoop();
+      if (this.writesClosed) return;
       const pair = [join(dir, name), `${join(dir, name)}.bak`];
       if (marked && pair.some((path) => (fileStamp(path)?.mtimeMs ?? 0) > marked)) {
         logger.warn("[file-storage] %s is newer than its converted table and was not read; it is kept", pair[0]);
@@ -1213,8 +1218,8 @@ export class FileTableDiskStore extends FileTableStore {
     }
     for (let start = 0; start < paths.length && (await this.waitForStorageCopies()); ) {
       await unlessCopyingStorage(async () => {
-        for (const path of paths.slice(start, start + ROW_FILES_DELETED_AT_ONCE)) await unlinkIgnoringMissing(path);
-        start += ROW_FILES_DELETED_AT_ONCE;
+        for (const path of paths.slice(start, start + ROW_FILES_PER_STRETCH)) await unlinkIgnoringMissing(path);
+        start += ROW_FILES_PER_STRETCH;
       });
     }
   }
