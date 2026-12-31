@@ -111,11 +111,11 @@ function stance(reputation: number | undefined): "hostile" | "unfriendly" | "neu
 }
 const STANCE_COLOR: Record<ReturnType<typeof stance>, string> = {
   // Darker text on light themes, so each badge stays readable on both.
-  hostile: "bg-red-500/15 text-red-700 dark:text-red-300",
-  unfriendly: "bg-orange-500/15 text-orange-700 dark:text-orange-300",
+  hostile: "bg-[var(--destructive)]/15 text-[var(--destructive)]",
+  unfriendly: "bg-[var(--warning)]/15 text-[var(--warning)]",
   neutral: "bg-[var(--accent)] text-[var(--muted-foreground)]",
-  friendly: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  close: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  friendly: "bg-[var(--primary)]/10 text-[var(--primary)]",
+  close: "bg-[var(--primary)]/25 text-[var(--foreground)]",
 };
 
 /** A place name as words: lowercase, punctuation gone, no leading "the". */
@@ -400,12 +400,12 @@ export function GameDmScreen({
                 </span>
                 <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/30" aria-hidden="true">
                   <div
-                    className={cn("h-full rounded-full", low ? "bg-orange-400" : "bg-emerald-400")}
+                    className={cn("h-full rounded-full", low ? "bg-[var(--warning)]" : "bg-[var(--primary)]")}
                     style={{ width: `${Math.max(0, Math.min(100, (member.hp.value / member.hp.max) * 100))}%` }}
                   />
                 </div>
                 <span
-                  className={cn("text-xs font-semibold tabular-nums", low ? "text-orange-300" : "text-emerald-300")}
+                  className={cn("text-xs font-semibold tabular-nums", low ? "text-[var(--warning)]" : "text-[var(--primary)]")}
                 >
                   {t("game.dm.screen.hpValue", { value: member.hp.value, max: member.hp.max })}
                 </span>
