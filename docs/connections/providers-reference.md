@@ -177,9 +177,11 @@ The model list shows the models that volunteers run at the moment, so it changes
 
 ## Images and video
 
-In **Add account**, click **Image** or **Video** to list these tiles. Each one has its own address and its own rule about whether a key is needed. The tiles are NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy, and servers you run: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), and Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI, and RunPod are tagged **Self-hosted**.
+In **Add account**, click **Image** or **Video** to list these tiles. Each one has its own address and its own rule about whether a key is needed. The tiles are NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Kling, Block Entropy, and servers you run: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), and Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI, and RunPod are tagged **Self-hosted**.
 
 Image and video models from OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI, and Google come from your chat account for that service. Add the chat account, then pick **Image** or **Video** models on it.
+
+**Kling** needs an API key from [kling.ai/dev/api-key](https://kling.ai/dev/api-key) and prepaid units. A subscription to the Kling app does not include them. See [Kling models](../media/scene-video.md#kling-models).
 
 See [Image Generation Providers and Setup](../media/image-providers.md) and [Scene Video Generation](../media/scene-video.md).
 
