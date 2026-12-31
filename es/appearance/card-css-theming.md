@@ -246,7 +246,7 @@ El saneador elimina lo siguiente por seguridad.
 | Selectores `:has()` | Podrían comprobar elementos fuera del chat. |
 | Reglas anidadas, `@scope` dentro de una regla, declaraciones escritas directamente en `@scope` y selectores que empiezan por `~` o `+` | Se eliminan, para que el Card CSS no pueda salir de su ámbito. Escribe selectores normales. |
 | Corchetes, llaves o un punto y coma en la condición de `@media`, `@supports` o `@container`, fuera de las comillas | Se elimina el bloque entero, como con `@supports selector([data-grouped])`. Los paréntesis sí se permiten. |
-| HTML en `content:` | Se permite texto decorativo, pero `<` y `>` se eliminan y el texto se limita a 200 caracteres. Se permiten `attr()` y `counter()`. |
+| HTML en `content:` | Se permite texto decorativo, pero `<` se elimina y el texto se limita a 200 caracteres. Se permiten `attr()` y `counter()`. |
 | `position: fixed`, o un `position` que no es un valor simple | `fixed` pasa a ser `absolute`, así que no hay superposiciones a pantalla completa. Una variable, una función o una palabra clave como `inherit` pasa a ser `static`. Escribe `static`, `relative`, `absolute` o `sticky`. |
 | `!important` | Se elimina, para que el Card CSS no pueda forzar la anulación de los estilos de la app. |
 | Tokens del tema de la app | Los tokens como `--primary` y `--background` se eliminan, para que el Card CSS no pueda cambiar los colores de la interfaz de la app. |

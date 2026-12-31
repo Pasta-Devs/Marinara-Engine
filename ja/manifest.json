@@ -98,8 +98,8 @@
     },
     {
       "path": "appearance/card-css-theming.md",
-      "sha256": "193cb9893022e10d62eabf1b3bf6f48a85cd5e1dbdaf72ab5efa19fd5342fc13",
-      "bytes": 24374
+      "sha256": "44f3479bfe66693d2418a422752c66da5fdaa4bdb856c4f11486038a01ad8adc",
+      "bytes": 24368
     },
     {
       "path": "appearance/chat-backgrounds.md",
@@ -408,8 +408,8 @@
     },
     {
       "path": "extending/regex-scripts.md",
-      "sha256": "602252e93cffe084560f1db3031b6ecab6fe3fd3c548cd689603b39c8295589b",
-      "bytes": 25035
+      "sha256": "a97cc00b02005a96935d01682b7c3ce8f402196518ed2dac278a227e08fa1ea5",
+      "bytes": 27824
     },
     {
       "path": "extending/ruleset-catalogs.md",
