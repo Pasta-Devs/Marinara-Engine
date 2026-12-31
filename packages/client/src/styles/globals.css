@@ -9805,3 +9805,86 @@ html[data-marinara-reduced-effects="true"] .mari-window {
   border: 0;
   border-radius: 0;
 }
+
+/* Folder tree lines (TreeFolderContent). The trunk sits under the folder's chevron. Solid colors, so the trunk and an
+   elbow do not add up where they overlap. */
+.mari-tree {
+  --mari-tree-line: color-mix(in srgb, var(--border) 45%, var(--sidebar));
+  margin-left: 0.875rem;
+  padding-left: 0.4375rem;
+}
+.mari-tree
+  :is(
+    .mari-tree-list > :not([data-virtual-list], [data-tree-group], [data-tree-skip], p),
+    .mari-tree-list > [data-tree-group] > *,
+    .mari-tree-list > [data-virtual-list] > [data-index]
+  ) {
+  --mari-tree-elbow: 1.125rem;
+  position: relative;
+}
+.mari-tree .mari-tree-list > [data-virtual-list] > [data-index] {
+  --mari-tree-elbow: 1.5rem;
+}
+.mari-tree
+  :is(
+    .mari-tree-list > :not([data-virtual-list], [data-tree-group], [data-tree-skip], p),
+    .mari-tree-list > [data-tree-group] > *,
+    .mari-tree-list > [data-virtual-list] > [data-index]
+  )::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -0.4375rem;
+  width: 0.3125rem;
+  height: var(--mari-tree-elbow);
+  border-bottom: 1px solid var(--mari-tree-line);
+  border-left: 1px solid var(--mari-tree-line);
+  border-bottom-left-radius: 0.25rem;
+  pointer-events: none;
+}
+/* The trunk runs on past a row only while another row follows it. */
+.mari-tree
+  :is(
+    .mari-tree-list
+      > :not([data-virtual-list], [data-tree-group], [data-tree-skip], p):has(~ :not([data-count="0"], p)),
+    .mari-tree-list > [data-tree-group]:has(~ :not([data-count="0"], p)) > *,
+    .mari-tree-list > [data-tree-group] > :not(:last-child),
+    .mari-tree-list > [data-virtual-list] > [data-index]:not([data-last])
+  )::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: -0.125rem;
+  left: -0.4375rem;
+  border-left: 1px solid var(--mari-tree-line);
+  pointer-events: none;
+}
+/* A grid of tiles has no rows to join: a plain line beside it. */
+.mari-tree .mari-tree-list > [data-virtual-list]:not([data-count="0"], :has(> [data-index]))::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -0.4375rem;
+  border-left: 1px solid var(--mari-tree-line);
+}
+[dir="rtl"] .mari-tree {
+  margin-left: 0;
+  margin-right: 0.875rem;
+  padding-left: 0;
+  padding-right: 0.4375rem;
+}
+[dir="rtl"] .mari-tree .mari-tree-list :is(*, [data-index])::before {
+  left: auto;
+  right: -0.4375rem;
+  border-left: 0;
+  border-right: 1px solid var(--mari-tree-line);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0.25rem;
+}
+[dir="rtl"] .mari-tree .mari-tree-list :is(*, [data-index])::after {
+  left: auto;
+  right: -0.4375rem;
+  border-left: 0;
+  border-right: 1px solid var(--mari-tree-line);
+}

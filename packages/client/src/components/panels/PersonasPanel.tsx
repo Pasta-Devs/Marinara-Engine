@@ -58,7 +58,7 @@ import { EXPORT_FAILED_TOAST_ID } from "../../lib/file-download";
 import { ExportFormatDialog, type ExportFormatChoice } from "../ui/ExportFormatDialog";
 import { CharacterExportPicker, ImportExportModal } from "../modals/ImportExportModal";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
-import { SmoothFolderContent } from "../ui/SmoothFolderContent";
+import { TreeFolderContent } from "../ui/TreeFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
 import { LibraryFolderHeader } from "../ui/LibraryFolderHeader";
 import {
@@ -837,11 +837,7 @@ export function PersonasPanel() {
         />
 
         {/* Expanded member list */}
-        <SmoothFolderContent
-          open={isExpanded}
-          className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
-          innerClassName="flex flex-col gap-0.5"
-        >
+        <TreeFolderContent open={isExpanded} className="pb-1">
           {subfolders.map(renderFolder)}
           {folderMemberIds.length === 0 ? (
             subfolders.length === 0 && (
@@ -1036,7 +1032,7 @@ export function PersonasPanel() {
               }}
             />
           )}
-        </SmoothFolderContent>
+        </TreeFolderContent>
       </div>
     );
   };

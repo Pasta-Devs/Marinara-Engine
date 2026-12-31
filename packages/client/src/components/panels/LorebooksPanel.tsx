@@ -80,7 +80,7 @@ import { ImportExportModal } from "../modals/ImportExportModal";
 import { LIBRARY_ROW_ART, LibraryArt } from "../ui/LibraryPickers";
 import { Avatar } from "../ui/Avatar";
 import { SelectionActionBar } from "../ui/SelectionActionBar";
-import { SmoothFolderContent } from "../ui/SmoothFolderContent";
+import { TreeFolderContent } from "../ui/TreeFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
 import { LibraryFolderHeader } from "../ui/LibraryFolderHeader";
 import {
@@ -970,11 +970,7 @@ export function LorebooksPanel() {
           onMove={() => void handleMoveFolder(folder)}
           onDelete={() => handleDeleteFolder(folder)}
         />
-        <SmoothFolderContent
-          open={isExpanded}
-          className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
-          innerClassName="flex flex-col gap-0.5"
-        >
+        <TreeFolderContent open={isExpanded} className="pb-1">
           {subfolders.map(renderLorebookFolder)}
           {folderItems.length === 0 ? (
             subfolders.length === 0 && (
@@ -994,7 +990,7 @@ export function LorebooksPanel() {
               renderRow={(index, tiles) => renderLorebookRow(folderItems[index]!, tiles)}
             />
           )}
-        </SmoothFolderContent>
+        </TreeFolderContent>
       </div>
     );
   };

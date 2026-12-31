@@ -131,7 +131,7 @@ import {
   type LibraryFolder,
 } from "../../hooks/use-library-folders";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
-import { SmoothFolderContent } from "../ui/SmoothFolderContent";
+import { TreeFolderContent } from "../ui/TreeFolderContent";
 import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
@@ -1365,11 +1365,7 @@ export function PresetsPanel() {
           onMove={() => void handleMovePresetFolder(folder)}
           onDelete={() => void handleDeletePresetFolder(folder)}
         />
-        <SmoothFolderContent
-          open={isExpanded}
-          className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
-          innerClassName="flex flex-col gap-0.5"
-        >
+        <TreeFolderContent open={isExpanded} className="pb-1">
           {subfolders}
           {folderItems.length > 0 ? (
             <VirtualRows
@@ -1385,7 +1381,7 @@ export function PresetsPanel() {
               {localizeUi("ui.panels.presetspanel.dropPresetsHere")}
             </p>
           ) : null}
-        </SmoothFolderContent>
+        </TreeFolderContent>
       </div>
     );
   };

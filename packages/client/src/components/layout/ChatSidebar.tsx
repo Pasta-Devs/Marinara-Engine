@@ -133,6 +133,7 @@ import { PickerWindow } from "../ui/PickerWindow";
 import { PickerFolderList } from "../ui/PickerFolderList";
 import { useProfilePickerItems } from "../chat/ProfilePickerField";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
+import { TreeFolderContent } from "../ui/TreeFolderContent";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { useTranslation, useTranslation as useUiTranslation } from "react-i18next";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
@@ -1794,6 +1795,7 @@ export function ChatSidebar() {
           subfolders.length > 0 ? (
             // Every level shares the folder order: Reorder writes a group's new order into its own folders' slots.
             <Reorder.Group
+              data-tree-group
               axis="y"
               values={folderOrder}
               onReorder={handleFolderReorder}
@@ -2663,11 +2665,7 @@ function FolderRow({
         />
       </div>
       {/* Folder contents: its subfolders, then its chats */}
-      <SmoothFolderContent
-        open={isExpanded && (entries.length > 0 || subfolders != null)}
-        className="ml-4 border-l border-[var(--border)]/20 pl-1"
-        innerClassName="flex flex-col gap-0.5"
-      >
+      <TreeFolderContent open={isExpanded && (entries.length > 0 || subfolders != null)}>
         {subfolders}
         <PanelVirtualList
           listKey={`chat-sidebar:folder:${folder.id}`}
@@ -2685,7 +2683,7 @@ function FolderRow({
             return i >= 0 ? i : undefined;
           })()}
         />
-      </SmoothFolderContent>
+      </TreeFolderContent>
     </Reorder.Item>
   );
 }
