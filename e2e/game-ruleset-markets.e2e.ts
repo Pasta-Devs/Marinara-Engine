@@ -283,7 +283,7 @@ test("a game with no ruleset buys, pays and earns in its setting kit's money", a
     expect(prompt).toContain("First-Aid Kit 25 dollar");
     // The purse shows the setting's money.
     await inventoryButton(page).click();
-    await expect(page.getByText("money: dollar x10 (worth 1000 cent)", { exact: true })).toBeVisible();
+    await expect(page.getByText("money: dollar x10", { exact: true })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("kit-market.png") });
   } finally {
     if (chatId) await request.delete(`/api/chats/${chatId}`).catch(() => undefined);

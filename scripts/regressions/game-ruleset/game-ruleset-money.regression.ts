@@ -24,6 +24,7 @@ import {
   gameInventoryLoad,
   parseRulesetDefinition,
   payGameInventoryCoins,
+  gameInventoryCoinsSaid,
   resolveRulesetLayers,
   rollRulesetLootTable,
   rulesetItemBook,
@@ -680,6 +681,29 @@ const withoutMarket = (doc: Record<string, any>) => {
   assert.deepEqual(
     tagged.stacks.map((stack) => stack.item),
     ["coin:shilling"],
+  );
+}
+
+{
+  // The bag's coin total is told in the biggest coins prices are written in (#12216): never in platinum nobody
+  // asked for, every coin where the usual ones can't make it, and a coin's name for one where it has one.
+  const family = [
+    { item: "coin:pp", name: "platinum", value: 1000 },
+    { item: "coin:gp", name: "gold", value: 100 },
+    { item: "coin:sp", name: "silver", value: 10 },
+    { item: "coin:cp", name: "copper", value: 1 },
+  ];
+  assert.equal(gameInventoryCoinsSaid(528, family, ["coin:gp", "coin:sp", "coin:cp"]), "5 gold 2 silver 8 copper");
+  assert.equal(gameInventoryCoinsSaid(2500, family, ["coin:gp", "coin:sp", "coin:cp"]), "25 gold");
+  assert.equal(gameInventoryCoinsSaid(2500, family), "2 platinum 5 gold");
+  assert.equal(gameInventoryCoinsSaid(7, family, ["coin:gp", "coin:sp"]), "7 copper");
+  assert.equal(gameInventoryCoinsSaid(0, family), "0 copper");
+  assert.equal(
+    gameInventoryCoinsSaid(72, [
+      { item: "coin:crown", name: "crowns", one: "crown", value: 60 },
+      { item: "coin:penny", name: "pennies", one: "penny", value: 1 },
+    ]),
+    "1 crown 12 pennies",
   );
 }
 
