@@ -167,7 +167,9 @@ export class GroupedTableFiles {
       const backup = wantsBackup ? readGroupFile(`${path}.bak`) : null;
       const files = [primary, backup].filter((file): file is ReadFile => file !== null);
       if (files.length === 0) continue;
-      if (files.every((file) => file.error)) throw files[0]!.error;
+      // A copy that can't be read may be the only whole one: nothing is written over it while the other is damaged.
+      const unread = files.find((file) => file.error);
+      if (unread && files.every((file) => file.bad > 0)) throw unread.error;
 
       // A rewritten file is complete up to `upTo`: what only an older copy still says from before then was
       // dropped on purpose (a delete leaves no record behind). Kept when the newer file is damaged.
