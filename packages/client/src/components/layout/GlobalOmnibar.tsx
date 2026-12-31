@@ -277,7 +277,7 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
   // Which review the last request targeted, or null for "any" (the generic continue
   // row and the completion action's "Review changes" button, which have no one review in mind).
   const [mariPendingReviewId, setMariPendingReviewId] = useState<string | null>(null);
-  // Every arrival-door open (⌘J, the pull, the drag, Home's "Ask Professor Mari") bumps this,
+  // Every arrival-door open (⌘J, the drag, her head in the header, Home's "Ask Professor Mari") bumps this,
   // so the chat can show the arrival at the bottom of her existing transcript when she already has
   // history — the door's whole promise ("ask Mari about this") otherwise goes unmet on return visits.
   const [mariArrivalAppendRequest, setMariArrivalAppendRequest] = useState(0);
@@ -1358,6 +1358,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
       return false;
     }
     if (!(await confirmLeaveEditor())) return false;
+    // As in the chat list: a full-page editor closes, or it would stay over the picked chat.
+    if (target.kind === "chat" && ui().hasAnyDetailOpen()) ui().revealChat();
     executeStateNavigation(target);
     return true;
   };
@@ -2338,7 +2340,8 @@ export function GlobalOmnibarDialog({ onClose }: { onClose: () => void }) {
             ) : null}
             {!mariSurface ? (
               <OmnibarMariDoor
-                onClick={() => askMariAbout(null)}
+                // With nothing typed she arrives like ⌘J. On a phone this is the way to her after a pull.
+                onClick={() => (query.trim() ? askMariAbout(null) : openProfessorMari(null, { arrival: true }))}
                 working={mariWorkingInBackground}
                 portrait={appearance.portraits.idle}
                 hover={appearance.portraits.hover}
