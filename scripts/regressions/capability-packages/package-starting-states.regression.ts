@@ -542,13 +542,12 @@ try {
   await backups.saveSettings({ ...(await backups.loadSettings()), enabled: true, lastBackupAt: null });
   install(other);
   const { buildApp } = await import(`${server}/app.js`);
-  const building = buildApp();
+  const built = await buildApp();
+  await built.listen({ port: 0, host: "127.0.0.1" });
   await until(() => hooks.entered.has(other));
   await pause();
   assert.equal((await backups.loadSettings()).lastBackupAt, null, "no backup while a package activates");
   release[other]!();
-  const built = await building;
-  await built.ready();
   await until(async () => !!(await backups.loadSettings()).lastBackupAt);
   await built.close();
   console.info("ok - package starting states and gates");
