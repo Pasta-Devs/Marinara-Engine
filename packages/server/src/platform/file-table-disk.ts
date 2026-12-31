@@ -1061,6 +1061,8 @@ export class FileTableDiskStore extends FileTableStore {
 
   /** Converts a table from one file per row. Until the switch the row files are the truth and saves write them. */
   private async convertTable(table: string) {
+    // A second registration queued this before the first conversion switched the table.
+    if (this.grouped.has(table)) return;
     if (!(await this.waitForStorageCopies())) return;
     const dir = shardDirPath(this.rootDir, table);
     const { rowFiles } = tableFolderLayout(this.shardDirEntries(table));
