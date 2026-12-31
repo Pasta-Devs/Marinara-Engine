@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { ChevronUp } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { isInMessagePopover } from "../../lib/message-controls";
 import { Spinner } from "../ui/Spinner";
 import { HISTORY_PAGER_BUTTON_CLASS } from "./TranscriptWindowControls";
 
@@ -138,6 +139,7 @@ export function HistoryPullLoader(props: HistoryPullLoaderProps) {
       release = setTimeout(finish, 180);
     };
     const inNestedScroller = (target: EventTarget | null) => {
+      if (isInMessagePopover(target)) return true;
       for (let node = target as Element | null; node && node !== scroller; node = node.parentElement) {
         if (node.scrollHeight > node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY)) return true;
       }

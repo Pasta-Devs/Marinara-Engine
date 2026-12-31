@@ -557,12 +557,12 @@ for (const [declaration, expected] of [
   }
 }
 
-const chatMessageSource = readFileSync(
-  new URL("../../packages/client/src/components/chat/ChatMessage.tsx", import.meta.url),
+const messageBoxSource = readFileSync(
+  new URL("../../packages/client/src/components/chat/MessageHtml.tsx", import.meta.url),
   "utf8",
 );
 assert.match(
-  chatMessageSource,
+  messageBoxSource,
   /relative !overflow-hidden !contain-paint/u,
   "the rendered message box enforces clipping and a fixed-position containing block",
 );

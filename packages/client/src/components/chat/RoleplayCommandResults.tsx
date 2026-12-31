@@ -324,10 +324,16 @@ export function replaceRoleplayCommandMarkers(content: ReactNode, slots: Map<str
       });
     if (Array.isArray(node)) return node.map(visit);
     if (
-      !isValidElement<{ children?: ReactNode; className?: string; dangerouslySetInnerHTML?: { __html: string } }>(node)
+      !isValidElement<{
+        children?: ReactNode;
+        className?: string;
+        dangerouslySetInnerHTML?: { __html: string };
+        html?: string;
+      }>(node)
     )
       return node;
-    const html = node.props.dangerouslySetInnerHTML?.__html;
+    // `html` is that of a MessageHtml.
+    const html = node.props.dangerouslySetInnerHTML?.__html ?? node.props.html;
     if (html !== undefined) {
       for (const marker of slots.keys()) used.add(marker);
       blocks++;

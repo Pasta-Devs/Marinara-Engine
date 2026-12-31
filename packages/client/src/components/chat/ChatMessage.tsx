@@ -142,6 +142,7 @@ import {
   useId,
   useLayoutEffect,
   useCallback,
+  cloneElement,
   isValidElement,
   type ComponentProps,
   type ReactNode,
@@ -197,8 +198,10 @@ import {
 import { DIALOGUE_QUOTE_PATTERN_SOURCE, HTML_SAFE_DIALOGUE_QUOTE_PATTERN_SOURCE } from "../../lib/dialogue-quotes";
 import { resolveMessageRewriteVersions } from "../../lib/message-rewrite-versions";
 import { convertChatHtmlNewlines } from "../../lib/chat-html-newlines";
-import { scopeChatMessageCss } from "../../lib/chat-message-css";
-import { currentRemoteImagePolicy, handleRemoteImageClick, useRemoteImagePolicy } from "../../lib/remote-image-policy";
+import { isMessageControl } from "../../lib/message-controls";
+import { messageStyleSheet } from "../../lib/message-style-sheets";
+import { MessageHtml } from "./MessageHtml";
+import { currentRemoteImagePolicy, useRemoteImagePolicy } from "../../lib/remote-image-policy";
 import type { RemoteImagePolicy } from "../../lib/remote-images";
 import {
   HTML_TAG_RE,
@@ -370,6 +373,7 @@ function getRoleplayPanelBubbleBackground(opacity: number, maxPanelStrength: num
 }
 
 function isMessageQuickEditIgnoredTarget(target: EventTarget | null): boolean {
+  if (isMessageControl(target)) return true;
   if (!(target instanceof HTMLElement)) return false;
   return Boolean(
     target.closest(
@@ -1615,7 +1619,8 @@ function renderContent(
   dialogueColor?: string,
   speakerColorMap?: Map<string, string>,
   boldDialogue = true,
-  htmlScopeClass = "mari-html-message-content",
+  /** Goes in front of the names in the HTML of a message, so no two texts on screen may share it. */
+  htmlId = "mari-html-message-content",
   quoteFormat: QuoteFormat = "straight",
   selfCharacterId?: string | null,
   galleryIndex?: ChatGalleryIndex | null,
@@ -1631,7 +1636,9 @@ function renderContent(
   // character owns the file when the speaker does not.
   const selfResolved = resolveSelfCardAssets(text, selfCharacterId, galleryIndex);
   const code = protectMarkdownCode(selfResolved);
-  const normalized = decodeEncodedSpeakerTags(decodeEncodedChatHtmlTags(formatTextQuotes(code.text, quoteFormat)));
+  // The CSS comes out first: the steps below change quotes and color names, which would break it.
+  const { html: withoutCss, css: rawStyleBlocks } = extractChatStyleBlocks(decodeEncodedChatHtmlTags(code.text));
+  const normalized = decodeEncodedSpeakerTags(formatTextQuotes(withoutCss, quoteFormat));
 
   // Strip speaker tags before HTML detection (they aren't real HTML)
   const withoutSpeakerTags = normalized.replace(/<\/?speaker(?:="[^"]*")?>/g, "");
@@ -1669,9 +1676,7 @@ function renderContent(
     })
     .join("");
 
-  const { html: strippedWithoutStyleBlocks, css: rawStyleBlocks } = extractChatStyleBlocks(stripped);
-
-  const withBreaks = convertChatHtmlNewlines(strippedWithoutStyleBlocks);
+  const withBreaks = convertChatHtmlNewlines(stripped);
 
   // Convert markdown images to <img> before sanitization so DOMPurify validates them.
   // Keep tags minimal (no class, only loading/decoding attrs) — styling is via .mari-message-content img in CSS
@@ -1688,7 +1693,8 @@ function renderContent(
   const sizable = markChatPictures(withImages);
 
   // Images from other sites are held in the final pass below, after the dialogue and Markdown steps.
-  const clean = sanitizeChatHtml(sizable, { allowStyle: true, remoteImages: "keep" });
+  const controlIdPrefix = `${htmlId}-`;
+  const clean = sanitizeChatHtml(sizable, { allowStyle: true, remoteImages: "keep", controlIdPrefix });
 
   // Apply dialogue bolding inside sanitised HTML with per-speaker color support.
   const withDialogue = (() => {
@@ -1731,17 +1737,10 @@ function renderContent(
   })();
 
   const withMarkdown = applyInlineMarkdownHTML(withDialogue);
-  const finalHtml = sanitizeChatHtml(code.restoreHtml(withMarkdown), { allowStyle: true, remoteImages });
-  const scopedCss = scopeChatMessageCss(rawStyleBlocks, `.${htmlScopeClass}`, { remoteUrls: remoteImages.loadAll });
-  const html = scopedCss ? `<style>${scopedCss}</style>${finalHtml}` : finalHtml;
+  const html = sanitizeChatHtml(code.restoreHtml(withMarkdown), { allowStyle: true, remoteImages, controlIdPrefix });
+  const sheet = messageStyleSheet(rawStyleBlocks, { remoteUrls: remoteImages.loadAll });
 
-  return (
-    <div
-      className={cn("mari-html-content relative !overflow-hidden !contain-paint", htmlScopeClass)}
-      onClick={handleRemoteImageClick}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
-  );
+  return <MessageHtml html={html} sheet={sheet} id={controlIdPrefix} text={text} />;
 }
 
 /**
@@ -1800,7 +1799,7 @@ export function RoleplayMessagePreview({
     );
   const remoteImages = useRemoteImagePolicy();
   const resolvedDialogueColor = dialogueColor || defaultDialogueColor || getDefaultChatTextColor(theme);
-  const htmlScopeClass = `mari-html-greeting-${previewId.replace(/[^a-zA-Z0-9_-]/g, "") || "preview"}`;
+  const htmlId = `mari-html-greeting-${previewId.replace(/[^a-zA-Z0-9_-]/g, "") || "preview"}`;
   const isHtmlContent = containsChatHtml(content);
   const previewStyle = useMemo<React.CSSProperties>(
     () => ({
@@ -1817,7 +1816,7 @@ export function RoleplayMessagePreview({
       resolvedDialogueColor,
       undefined,
       boldDialogue,
-      htmlScopeClass,
+      htmlId,
       quoteFormat,
       selfCharacterId,
       undefined, // galleryIndex
@@ -1837,7 +1836,7 @@ export function RoleplayMessagePreview({
     boldDialogue,
     content,
     dialogueColor,
-    htmlScopeClass,
+    htmlId,
     quoteFormat,
     remoteImages,
     resolvedDialogueColor,
@@ -2190,7 +2189,7 @@ export const ChatMessage = memo(function ChatMessage({
 
   const handleMobileTap = useCallback(
     (e: React.MouseEvent) => {
-      if (matchesMediaQuery(COARSE_POINTER_QUERY) && hasActiveTextSelection()) {
+      if (isMessageControl(e.target) || (matchesMediaQuery(COARSE_POINTER_QUERY) && hasActiveTextSelection())) {
         lastQuickTapRef.current = null;
         return;
       }
@@ -3551,7 +3550,7 @@ export const ChatMessage = memo(function ChatMessage({
       : vnParagraphs.length - 1;
 
   const text = visualNovel ? (vnParagraphs.length > 0 ? (vnParagraphs[activeVnParagraphIndex] ?? "") : "") : fullText;
-  const htmlScopeClass = useMemo(() => {
+  const htmlId = useMemo(() => {
     const suffix = message.id.replace(/[^a-zA-Z0-9_-]/g, "");
     return `mari-html-message-${suffix || "content"}`;
   }, [message.id]);
@@ -3778,7 +3777,7 @@ export const ChatMessage = memo(function ChatMessage({
         <RoleplayArtifact
           key={`artifact-${message.id}-${message.activeSwipeIndex}-${command.index}`}
           html={command.html}
-          scopeClass={`${htmlScopeClass}-artifact-${message.activeSwipeIndex}-${command.index}`}
+          scopeClass={`${htmlId}-artifact-${message.activeSwipeIndex}-${command.index}`}
         />
       ) : command.kind === "check" ? (
         <RoleplayRulesetCheckCard
@@ -3825,7 +3824,7 @@ export const ChatMessage = memo(function ChatMessage({
       ),
     [
       rollToneMode,
-      htmlScopeClass,
+      htmlId,
       message.chatId,
       message.id,
       message.activeSwipeIndex,
@@ -3846,7 +3845,7 @@ export const ChatMessage = memo(function ChatMessage({
         dialogueColor,
         speakerColorMap,
         boldDialogue,
-        htmlScopeClass,
+        htmlId,
         quoteFormat,
         selfCharacterId,
         galleryIndex,
@@ -3859,12 +3858,9 @@ export const ChatMessage = memo(function ChatMessage({
     const renderPhrase = ({ index, start, end }: { index: number; start: number; end: number }) => {
       const phrase = fullText.slice(start, end);
       const node = HTML_TAG_RE.test(phrase) && renderPart(phrase);
-      const html = isValidElement<ComponentProps<"span">>(node) && node.props.dangerouslySetInnerHTML;
-      return html ? (
-        <span onClick={handleRemoteImageClick} dangerouslySetInnerHTML={html} />
-      ) : (
-        applyInlineMarkdown(phrase, `mask-${index}-${start}`)
-      );
+      return isValidElement<ComponentProps<typeof MessageHtml>>(node) && node.type === MessageHtml
+        ? cloneElement(node, { inline: true })
+        : applyInlineMarkdown(phrase, `mask-${index}-${start}`);
     };
     let markerPrefix = "\uE000";
     while (text.includes(markerPrefix)) markerPrefix = "\uE000" + markerPrefix;
@@ -3896,7 +3892,7 @@ export const ChatMessage = memo(function ChatMessage({
     dialogueColor,
     speakerColorMap,
     boldDialogue,
-    htmlScopeClass,
+    htmlId,
     quoteFormat,
     selfCharacterId,
     galleryIndex,
@@ -3912,7 +3908,7 @@ export const ChatMessage = memo(function ChatMessage({
         dialogueColor,
         speakerColorMap,
         boldDialogue,
-        htmlScopeClass,
+        htmlId,
         quoteFormat,
         selfCharacterId,
         galleryIndex,
@@ -3926,7 +3922,7 @@ export const ChatMessage = memo(function ChatMessage({
       boldDialogue,
       dialogueColor,
       galleryIndex,
-      htmlScopeClass,
+      htmlId,
       quoteFormat,
       selfCharacterId,
       speakerColorMap,
@@ -3968,7 +3964,7 @@ export const ChatMessage = memo(function ChatMessage({
             dialogueColor,
             speakerColorMap,
             boldDialogue,
-            htmlScopeClass,
+            `${htmlId}-translation`,
             quoteFormat,
             selfCharacterId,
             galleryIndex,
@@ -3983,7 +3979,7 @@ export const ChatMessage = memo(function ChatMessage({
       dialogueColor,
       speakerColorMap,
       boldDialogue,
-      htmlScopeClass,
+      htmlId,
       quoteFormat,
       selfCharacterId,
       galleryIndex,

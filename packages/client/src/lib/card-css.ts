@@ -330,9 +330,7 @@ const CARD_GLOBAL_AT_RULES: ReadonlySet<string> = new Set(["font-face", "keyfram
 export const CARD_CSS_POLICY: CssPolicy = {
   loadsOnlyAllowed: (css) => loadsOnlyAllowedUrls(css, (url) => EMBEDDED_URL_START.test(url), false),
   allowsDeclaration: (property, value) =>
-    property === "content"
-      ? isAllowedContent(value)
-      : !THEME_TOKEN_BLOCKLIST.includes(property),
+    property === "content" ? isAllowedContent(value) : !THEME_TOKEN_BLOCKLIST.includes(property),
   refusesCustomProperties: true,
   safePosition: (value) => safePosition(value, "card"),
   allowsFontFace: hasOnlyEmbeddedFontSources,

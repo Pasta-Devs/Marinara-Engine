@@ -47,6 +47,7 @@ import {
 } from "../../hooks/use-chats";
 
 import { generationTargetMessageId, getCurrentInputSnapshot, useChatStore } from "../../stores/chat.store";
+import { isMessageControl, scrollsSidewaysInMessage } from "../../lib/message-controls";
 import { hasActiveTextSelection } from "../../lib/text-selection";
 import {
   keepTranscriptPlace,
@@ -382,7 +383,7 @@ const shouldIgnoreIntuitiveSwipeTarget = (
   target: EventTarget | null,
   { allowEmptyMainComposer = false }: { allowEmptyMainComposer?: boolean } = {},
 ): boolean => {
-  if (hasActiveTextSelection()) return true;
+  if (hasActiveTextSelection() || isMessageControl(target)) return true;
   if (!(target instanceof Element)) return false;
   if (
     allowEmptyMainComposer &&
@@ -3558,6 +3559,7 @@ const LocalChatArea = memo(function LocalChatArea({
       if (isTextStreaming || (agentProcessing && !isBackgroundIllustration)) return;
 
       const target = event.target;
+      if (isMessageControl(target)) return;
       if (target instanceof Element) {
         // Allow recall when the chat input textarea is focused but empty
         // (shell-style). Otherwise leave typing/editing alone.
@@ -3601,7 +3603,12 @@ const LocalChatArea = memo(function LocalChatArea({
     const handleTouchStart = (event: TouchEvent) => {
       const target = event.target;
       const surface = closestChatScrollSurface(target);
-      if (event.touches.length !== 1 || !surface || shouldIgnoreIntuitiveSwipeTarget(target)) {
+      if (
+        event.touches.length !== 1 ||
+        !surface ||
+        shouldIgnoreIntuitiveSwipeTarget(target) ||
+        scrollsSidewaysInMessage(target)
+      ) {
         intuitiveTouchStartRef.current = null;
         return;
       }

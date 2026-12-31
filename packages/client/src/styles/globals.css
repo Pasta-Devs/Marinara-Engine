@@ -5448,6 +5448,80 @@ strong {
   }
 }
 
+/* Controls in a message's own HTML. `:where()` gives these rules no weight, so every rule of the author wins. */
+:where([data-message-html]) :where(button, input, label, select, summary) {
+  cursor: pointer;
+}
+:where([data-message-html]) :where(input) {
+  width: 1rem;
+  height: 1rem;
+  margin: 0 0.25rem;
+  vertical-align: middle;
+  accent-color: var(--marinara-chat-chrome-accent);
+}
+:where([data-message-html]) :where(button, select) {
+  max-width: 100%;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid color-mix(in srgb, currentcolor 30%, transparent);
+  border-radius: 0.5rem;
+  background-color: color-mix(in srgb, currentcolor 8%, transparent);
+}
+:where([data-message-html]) :where(option, optgroup) {
+  background-color: var(--mari-modal-opaque-bg, var(--background));
+  color: var(--foreground);
+}
+:where([data-message-html]) :where(fieldset) {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid color-mix(in srgb, currentcolor 30%, transparent);
+  border-radius: 0.5rem;
+}
+:where([data-message-html]) :where(legend) {
+  padding: 0 0.25rem;
+}
+:where([data-message-html]) :where(:disabled) {
+  cursor: default;
+  opacity: 0.5;
+}
+:where([data-message-html]) :where(button, input, select, summary):where(:focus-visible) {
+  outline: 2px solid var(--marinara-chat-chrome-accent);
+  outline-offset: 1px;
+}
+:where([data-message-html]) :where([popover]) {
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, currentcolor 30%, transparent);
+  border-radius: 0.75rem;
+  background-color: var(--mari-modal-opaque-bg, var(--background));
+  color: var(--foreground);
+}
+/* The browser draws an open pop-up above the whole app. A message has no `!important`, so whatever the author wrote, there is
+   always a strip beside the pop-up to press, which closes it. What does not fit is cut off at its edge. */
+[data-message-html] [popover]:popover-open {
+  position: fixed !important;
+  inset: calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px)) !important;
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  max-width: calc(100% - 2rem) !important;
+  min-height: 0 !important;
+  max-height: calc(100% - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+  margin: auto !important;
+  offset: none !important;
+  position-area: none !important;
+  transform: none !important;
+  translate: none !important;
+  rotate: none !important;
+  scale: none !important;
+  zoom: 1 !important;
+  contain: paint !important;
+}
+/* A phone turned sideways has its camera at one of these sides. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  [data-message-html] [popover]:popover-open {
+    right: 4.5rem !important;
+    left: 4.5rem !important;
+    max-width: calc(100% - 9rem) !important;
+  }
+}
+
 /* Chat picture size: ChatPictureSizeControl sets the attribute for the open chat. */
 [data-picture-size] {
   --chat-picture-width: 100%;
