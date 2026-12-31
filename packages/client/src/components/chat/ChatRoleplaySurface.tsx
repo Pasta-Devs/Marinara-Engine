@@ -2142,7 +2142,6 @@ function RoleplayContent({
                   key={activeChatId}
                   scrollRef={scrollRef}
                   hiddenCount={transcriptWindow.hiddenBeforeCount}
-                  loadedCount={transcriptWindow.totalLoadedCount}
                   hasNextPage={!!hasNextPage}
                   isFetching={!!isFetchingNextPage}
                   isError={isFetchNextPageError}

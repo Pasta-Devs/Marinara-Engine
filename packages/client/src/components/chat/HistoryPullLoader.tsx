@@ -16,7 +16,6 @@ interface HistoryPullLoaderProps {
   scrollRef: RefObject<HTMLDivElement | null>;
   /** Loaded messages not drawn yet. They are revealed before anything is fetched. */
   hiddenCount: number;
-  loadedCount: number;
   hasNextPage: boolean;
   isFetching: boolean;
   /** The last older page failed. Read from the query: a live reply can change the count in the same render. */
@@ -30,13 +29,13 @@ interface HistoryPullLoaderProps {
  * fills a ring and loads. The button stays for mouse and keyboard. Mount it with `key={chatId}`.
  */
 export function HistoryPullLoader(props: HistoryPullLoaderProps) {
-  const { scrollRef, hiddenCount, loadedCount, hasNextPage, isFetching, isError } = props;
+  const { scrollRef, hiddenCount, hasNextPage, isFetching, isError } = props;
   const { t } = useUiTranslation();
   const [pull, setPull] = useState(0);
   const latest = useRef(props);
   latest.current = props;
   const autoPages = useRef(0);
-  const countAtFetch = useRef<number | null>(null);
+  const awaitingPage = useRef(false);
   // The message the reader was on when a fetch started.
   const startedAt = useRef<Element | null>(null);
   // The first message on screen before a reveal, so the reader stays on it.
@@ -56,13 +55,13 @@ export function HistoryPullLoader(props: HistoryPullLoaderProps) {
 
   const load = useCallback(
     (step?: number) => {
-      const { isFetching: busy, hiddenCount: hidden, loadedCount: count, onLoad } = latest.current;
+      const { isFetching: busy, hiddenCount: hidden, onLoad } = latest.current;
       if (busy) return;
       setPull(0);
       if (hidden > 0) {
         anchor.current = firstVisible();
       } else {
-        countAtFetch.current = count;
+        awaitingPage.current = true;
         startedAt.current = firstVisible()?.node ?? null;
       }
       onLoad(step);
@@ -78,19 +77,21 @@ export function HistoryPullLoader(props: HistoryPullLoaderProps) {
   }, [hiddenCount, scrollRef]);
 
   useEffect(() => {
-    if (isFetching || countAtFetch.current === null) return;
-    const added = loadedCount - countAtFetch.current;
-    countAtFetch.current = null;
+    if (isFetching || !awaitingPage.current) return;
+    awaitingPage.current = false;
     const scroller = scrollRef.current;
-    if (added <= 0 || latest.current.hiddenCount <= 0 || !scroller) return;
+    // A fetch starts with nothing hidden, so what is hidden now is what it brought. Counting the loaded messages
+    // instead would be off when one is deleted or a reply lands meanwhile.
+    const { hiddenCount: brought, isError: failed } = latest.current;
+    if (failed || brought <= 0 || !scroller) return;
     // Past the render window the new page arrives hidden: draw all of it, so one pull is enough. A reader who has
     // gone back down is left where they are.
     const from = startedAt.current;
     const left =
       from?.isConnected &&
       scroller.getBoundingClientRect().top - from.getBoundingClientRect().top > scroller.clientHeight;
-    if (!left) load(added);
-  }, [isFetching, load, loadedCount, scrollRef]);
+    if (!left) load(brought);
+  }, [isFetching, load, scrollRef]);
 
   useEffect(() => {
     const scroller = scrollRef.current;
@@ -115,7 +116,7 @@ export function HistoryPullLoader(props: HistoryPullLoaderProps) {
       lastTop = scroller.scrollTop;
       const { isFetching: busy, hiddenCount: hidden } = latest.current;
       if (!goingUp || scroller.scrollTop > 8 || busy || hidden > 0) return;
-      if (autoPages.current >= AUTO_PAGES || countAtFetch.current !== null) return;
+      if (autoPages.current >= AUTO_PAGES || awaitingPage.current) return;
       autoPages.current += 1;
       load();
     };

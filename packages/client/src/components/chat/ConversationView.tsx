@@ -1412,7 +1412,6 @@ export function ConversationView({
           key={chatId}
           scrollRef={scrollRef}
           hiddenCount={transcriptWindow.hiddenBeforeCount}
-          loadedCount={transcriptWindow.totalLoadedCount}
           hasNextPage={!!hasNextPage}
           isFetching={!!isFetchingNextPage}
           isError={isFetchNextPageError}
