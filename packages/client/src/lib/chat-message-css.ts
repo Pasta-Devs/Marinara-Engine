@@ -747,6 +747,58 @@ export function sanitizePositionDeclarations(css: string, surface: CssSurface, k
   );
 }
 
+/** A `content` declaration, up to its end. Only for `replaceInCss`: a `;` or `}` in the quoted text is not that end. */
+const CONTENT_DECLARATION = /(?<![-\w\u0080-\uffff])content[ \t]*:([^;}]*)([;}]?)/gi;
+const MAX_CONTENT_TEXT = 200;
+const QUOTED_TEXT = /(['"])((?:\\.|(?!\1)[^])*)\1/g;
+const CONTENT_TOKEN_RE =
+  /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|(?:counter|counters|attr)[ \t]*\([^)]*\)|open-quote|close-quote|no-open-quote|no-close-quote|none|normal)[ \t]*/gi;
+
+function sanitizeContentText(text: string): string {
+  return text.replace(/[<>]/g, "").slice(0, MAX_CONTENT_TEXT);
+}
+
+function isAllowedContentExpression(value: string): boolean {
+  return trimCss(value.replace(CONTENT_TOKEN_RE, "")).length === 0;
+}
+
+/** Text of a limited length, counters and attributes. No address, and nothing that a browser only knows later. */
+export function isAllowedContent(value: string): boolean {
+  return (
+    isAllowedContentExpression(value) &&
+    [...value.matchAll(QUOTED_TEXT)].every(([, , text]) => decodeCssEscapes(text!).length <= MAX_CONTENT_TEXT)
+  );
+}
+
+function sanitizeContentValue(value: string): string {
+  const normalized = trimCss(value);
+  // Allow empty string content (pseudo-element clearing)
+  if (/^(['"])[ \t]*\1$/.test(normalized)) return normalized;
+  // Allow quoted text with sanitization
+  const quoted = normalized.match(/^(['"])((?:\\.|(?!\1).)*)\1$/);
+  if (quoted) {
+    // Text that holds a double quote keeps its own quotes, or it would end early.
+    const text = quoted[2]!;
+    const quote = text.includes('"') ? quoted[1]! : '"';
+    return `${quote}${sanitizeContentText(text)}${quote}`;
+  }
+  // Allow CSS functions like counter(), attr(), etc.
+  if (!isAllowedContentExpression(normalized)) return "''";
+  return normalized.replace(
+    QUOTED_TEXT,
+    (_match, quote: string, text: string) => `${quote}${sanitizeContentText(text)}${quote}`,
+  );
+}
+
+/** Keep `content` as a decorative label: its text is cleaned and has a limited length. */
+export function sanitizeContentDeclarations(css: string): string {
+  return replaceInCss(
+    css,
+    CONTENT_DECLARATION,
+    (_match, value, terminator) => `content: ${sanitizeContentValue(value!)}${terminator}`,
+  );
+}
+
 const EMBEDDED_IMAGE = /^(?:url[ \t\n\r\f]*\([ \t\n\r\f]*)?["']?data:image\/[^")' \t\n\r\f]+["']?[ \t\n\r\f]*\)?$/iu;
 
 /**
@@ -929,9 +981,9 @@ function removeUnsafeText(css: string, options: ChatMessageCssOptions): string {
     .replace(/(?<!x)-moz-binding[ \t]*:/gi, "x-moz-binding:")
     .replace(/url[ \t]*\([ \t]*(?!['"]?(?:data:image\/|https?:\/\/))(['"]?)[^)]+\)/gi, "none")
     .replace(/![ \t]*important/gi, " ")
-    .replace(/(?<![-\w\u0080-\uffff])content[ \t]*:[^;}]*/gi, " ")
     .replace(/</g, "\\3c ");
-  return options.remoteUrls === false ? dropRemoteCssUrls(sanitized) : dropCssUrls(sanitized, isAllowedCssUrl);
+  const labelled = replaceInCss(sanitized, CONTENT_DECLARATION, (_match, _value, terminator) => ` ${terminator}`);
+  return options.remoteUrls === false ? dropRemoteCssUrls(labelled) : dropCssUrls(labelled, isAllowedCssUrl);
 }
 
 function sanitizeChatMessageText(css: string, options: ChatMessageCssOptions, keepSpacing = false): string {

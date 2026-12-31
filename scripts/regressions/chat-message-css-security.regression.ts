@@ -296,8 +296,9 @@ for (const [name, path, expected] of [
   ["escape made of two escapes", attribute, "position:absolute"],
   ["url( made of two escapes", attribute, "background:none"],
   ["content made of two escapes", block, ".message-scope .a::before{ }"],
-  ["content that ends inside a string, in an attribute", attribute, '; position:absolute; --y:"'],
-  ["remote url in a string cut open", attribute, '; background:none; --y:"'],
+  // The string is the whole value, so the declaration goes with all of its text.
+  ["content that ends inside a string, in an attribute", attribute, ""],
+  ["remote url in a string cut open", attribute, ""],
   [
     "double quote in single-quoted content",
     "card",
@@ -442,6 +443,19 @@ for (const [style, loads] of [
     const second = sanitizeChatMessageCss(text, { remoteUrls: false });
     if (loads) assert.doesNotMatch(second, /e\.example/u, text);
     else assert.equal(second, first, text);
+  }
+}
+// A `;` or a `}` in quoted text is part of the text. Ending the declaration there left a loose quote, and the whole sheet
+// went as malformed.
+for (const text of ["a; b", "a } b", "a{;}b", `\\"; b`]) {
+  for (const quote of [`"`, `'`]) {
+    const css = `.a::after { content: ${quote}${text}${quote}; color: red } .b { color: blue }`;
+    assert.equal(
+      scopeChatMessageCss(css, SCOPE),
+      `${SCOPE} .a::after {  ; color: red } ${SCOPE} .b { color: blue }`,
+      `content with ${text}`,
+    );
+    assert.match(scopeChatCss(css, SCOPE), /content: ["'][^]*b["']; color: red \} [^]*color: blue/u, `card, ${text}`);
   }
 }
 // CSS white space is the space, the tab and the line breaks. JavaScript's `trim()` and `\s` take more.
