@@ -108,17 +108,23 @@ export function readGameDmFight(value: unknown): GameDmFightTracker | null {
 
 /** Foes named as "3 bandits, 1 bandit captain" or "2 × Wolf" (a Fight tool or prepared fight's line), one row each. */
 export function gameDmFoesFromText(text: string): GameDmFoe[] {
-  const line = /^\s*foes\s*:\s*(.+)$/imu.exec(text)?.[1] ?? text.split("\n")[0] ?? "";
+  // Plain string steps, no backtracking patterns: the text is whatever the DM or a model wrote.
+  const lines = text.split("\n").map((entry) => entry.trim());
+  const labelled = lines.map((entry) => /^foes\s*:/iu.exec(entry)?.[0].length ?? -1);
+  const at = labelled.findIndex((length) => length >= 0);
+  const line = at >= 0 ? lines[at]!.slice(labelled[at]).trim() : (lines[0] ?? "");
   const foes: GameDmFoe[] = [];
   // "2 × Wolf, Ogre. They wait at the ford." names the foes before the first full stop.
   for (const part of (line.split(/\.\s/u)[0] ?? "").split(/[,;]|\band\b/u)) {
-    const match = /^\s*(\d{1,2})?\s*(?:x|×)?\s*(.+?)\s*$/iu.exec(part);
-    const name = match?.[2]
-      ?.replace(/[.:]+$/u, "")
-      .replace(/^(?:an?|the)\s+/iu, "")
-      .trim();
+    let rest = part.trim();
+    const digits = /^\d{1,2}/u.exec(rest)?.[0];
+    if (digits) rest = rest.slice(digits.length).trimStart();
+    // "2 x Wolf", "2x Wolf", "× Wolf": the sign only when a space follows, so "Xenomorph" keeps its X.
+    rest = rest.replace(/^[x×]\s+/iu, "").replace(/^×/u, "");
+    while (/[.:\s]$/u.test(rest)) rest = rest.slice(0, -1);
+    const name = rest.replace(/^(?:an?|the)\s+/iu, "").trim();
     if (!name || name.length > 60) continue;
-    const count = Math.min(8, Math.max(1, Number(match?.[1] ?? 1)));
+    const count = Math.min(8, Math.max(1, Number(digits ?? 1)));
     const single = count > 1 ? name.replace(/(?<=[a-z])s$/iu, "") : name;
     for (let i = 1; i <= count; i++)
       foes.push({ id: `${single}-${foes.length + 1}`, name: count > 1 ? `${single} ${i}` : single });
@@ -127,13 +133,13 @@ export function gameDmFoesFromText(text: string): GameDmFoe[] {
   return foes;
 }
 
-const GAME_DM_STORY_STEP = /^\s*(?:[-*•]|\d+[.)]|#{1,6})\s+(.+)$/u;
+const GAME_DM_STORY_STEP = /^(?:[-*•]|\d+[.)]|#{1,6})\s+(\S.*)$/u;
 
 /** The steps of the DM's story: its list items and headings, in order (at most 30). */
 export function gameDmStorySteps(story: string | null | undefined): string[] {
   return (story ?? "")
     .split("\n")
-    .map((line) => GAME_DM_STORY_STEP.exec(line)?.[1]?.trim() ?? "")
+    .map((line) => GAME_DM_STORY_STEP.exec(line.trim())?.[1]?.trim() ?? "")
     .filter(Boolean)
     .slice(0, 30);
 }
