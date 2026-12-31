@@ -3859,7 +3859,8 @@ export const ChatMessage = memo(function ChatMessage({
       const phrase = fullText.slice(start, end);
       const node = HTML_TAG_RE.test(phrase) && renderPart(phrase);
       return isValidElement<ComponentProps<typeof MessageHtml>>(node) && node.type === MessageHtml
-        ? cloneElement(node, { inline: true })
+        ? // Two phrases with the same text are told apart by their place, or what is ticked in one would come back in both.
+          cloneElement(node, { inline: true, text: `${index} ${start} ${node.props.text}` })
         : applyInlineMarkdown(phrase, `mask-${index}-${start}`);
     };
     let markerPrefix = "\uE000";

@@ -291,6 +291,7 @@ function RoleplayCommandHtml({ element, slots }: { element: ReactElement; slots:
       for (const part of parts) {
         if (slots.has(part)) {
           const target = document.createElement("span");
+          target.dataset.messageSlot = "";
           target.style.display = isInlineMarker(part) ? "inline" : "block";
           fragment.append(target);
           next.push({ marker: part, element: target });

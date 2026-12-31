@@ -544,7 +544,7 @@ test("a checkbox in a masked phrase leaves the mask closed, and new CSS reaches 
     const write = async (width: number, coat: string, map: string) => {
       const edit = await request.patch(`/api/chats/${chatId}/messages/${messageId}`, {
         data: {
-          content: `<style>.note { border-top: ${width}px solid }</style><p class="note">He hides ${coat} and ${map}.</p>`,
+          content: `<style>.note { border-top: ${width}px solid }</style><p class="note"><input type="checkbox" class="wet"> He hides ${coat}, ${map} and ${coat}.</p><p>"Quiet," he says.</p>`,
         },
       });
       expect(edit.ok(), await edit.text()).toBeTruthy();
@@ -555,11 +555,13 @@ test("a checkbox in a masked phrase leaves the mask closed, and new CSS reaches 
         await queryClient.invalidateQueries();
       });
     };
-    const coat = "<label><input type=checkbox> a lamp</label> <i>under his coat</i>";
+    const coat =
+      "<label><input type=checkbox> a lamp</label> <i>under his coat</i> <button popovertarget=pin>Look</button><span id=pin popover><b>A pin</b></span>";
     await write(1, `[mask: show="${coat}" truth="A bomb"]`, '[mask: show="a map" truth="A forgery"]');
     const note = page.locator(".note");
     await expect(note).toHaveCSS("border-top-width", "1px");
-    const [mask, map] = [page.locator("[data-roleplay-mask]").first(), page.locator("[data-roleplay-mask]").last()];
+    const masks = page.locator("[data-roleplay-mask]");
+    const [mask, map] = [masks.first(), masks.nth(1)];
     const box = mask.locator("input");
     const truth = page.getByRole("dialog", { name: "Truth", exact: true });
     await box.click();
@@ -579,6 +581,30 @@ test("a checkbox in a masked phrase leaves the mask closed, and new CSS reaches 
       await page.keyboard.press("Escape");
       await expect(truth).toHaveCount(0);
     }
+
+    // Text in a pop-up of the phrase is not the phrase.
+    await mask.getByRole("button", { name: "Look" }).click();
+    await mask.locator("[popover] b").click();
+    await nextFrames(page);
+    await expect(truth).toHaveCount(0);
+    await expect(mask.locator("[popover]")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(mask.locator("[popover]")).toBeHidden();
+
+    // A redraw keeps what is ticked beside the masks and in one of two equal phrases.
+    const wet = page.locator(".wet");
+    await wet.click();
+    await masks.last().locator("input").click();
+    const before = await note.elementHandle();
+    await page.evaluate(async () => {
+      const { useUIStore } = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
+      useUIStore.getState().setBoldDialogue(false);
+      useUIStore.getState().setTheme("light");
+    });
+    await expect.poll(() => before!.evaluate((element) => element.isConnected)).toBe(false);
+    await expect(wet).toBeChecked();
+    await expect(masks.last().locator("input")).toBeChecked();
+    await expect(box).not.toBeChecked();
 
     await write(2, coat, "a map");
     await expect(mask).toBeVisible();

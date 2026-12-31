@@ -1,7 +1,7 @@
 // The box that shows a chat message made of HTML. `renderContent` in ChatMessage.tsx has cleaned the HTML and its CSS.
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useDismiss } from "../../hooks/use-dismiss";
-import { isPopoverOpen, leaveMessageControls, returnToMessageControls } from "../../lib/message-controls";
+import { isPopoverOpen, leaveMessageControls, ownElements, returnToMessageControls } from "../../lib/message-controls";
 import { showMessageStyleSheet, type MessageStyleSheet } from "../../lib/message-style-sheets";
 import { handleRemoteImageClick } from "../../lib/remote-image-policy";
 import { cn } from "../../lib/utils";
@@ -72,7 +72,7 @@ function useOpenPopovers(box: RefObject<HTMLElement | null>): HTMLElement[] {
     const element = box.current;
     if (!element?.querySelector("[popover]")) return;
     const update = () => {
-      const now = [...element.querySelectorAll<HTMLElement>("[popover]")].filter(isPopoverOpen);
+      const now = ownElements(element, "[popover]").filter(isPopoverOpen);
       setOpen((before) =>
         now.length === before.length && now.every((popover, at) => popover === before[at]) ? before : now,
       );

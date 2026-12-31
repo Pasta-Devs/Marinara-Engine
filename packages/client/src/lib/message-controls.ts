@@ -29,7 +29,10 @@ export function isMessageControl(target: EventTarget | null, own?: Element): boo
   const message = element?.closest("[data-message-html]");
   if (!element || !message) return false;
   const control = element.closest(CONTROL);
-  if (own && control === own) return false;
+  if (own && control === own) {
+    const popover = element.closest("[popover]");
+    return popover !== null && own.contains(popover) && isPopoverOpen(popover);
+  }
   return (control !== null && message.contains(control)) || isInMessagePopover(target);
 }
 
@@ -45,10 +48,19 @@ export function scrollsSidewaysInMessage(target: EventTarget | null): boolean {
   return false;
 }
 
+/** What the message itself brings along, without what the app has put into it, such as a card or a masked phrase. */
+export function ownElements(message: Element, selector: string): HTMLElement[] {
+  return [...message.querySelectorAll<HTMLElement>(selector)].filter((element) => {
+    const slot = element.closest("[data-message-slot]");
+    return !slot || !message.contains(slot);
+  });
+}
+
+const WITH_STATE = "details, input, option, [popover]";
 type ControlStates = Array<{ kind: string; on: boolean; isPopoverOpen: boolean }>;
 
-function readControlStates(message: ParentNode): ControlStates {
-  return [...message.querySelectorAll("details, input, option, [popover]")].map((element) => ({
+function readControlStates(message: Element): ControlStates {
+  return ownElements(message, WITH_STATE).map((element) => ({
     kind: element.localName,
     on:
       element.localName === "input"
@@ -60,8 +72,8 @@ function readControlStates(message: ParentNode): ControlStates {
   }));
 }
 
-function writeControlStates(message: ParentNode, states: ControlStates): void {
-  const elements = [...message.querySelectorAll<HTMLElement>("details, input, option, [popover]")];
+function writeControlStates(message: Element, states: ControlStates): void {
+  const elements = ownElements(message, WITH_STATE);
   if (elements.length !== states.length || elements.some(({ localName }, at) => localName !== states[at]!.kind)) return;
   elements.forEach((element, at) => {
     const { kind, on, isPopoverOpen } = states[at]!;
@@ -76,7 +88,7 @@ function writeControlStates(message: ParentNode, states: ControlStates): void {
 const leaving = new Set<{ id: string; text: string; states: ControlStates }>();
 
 /** Remember what is ticked, chosen and open in a message before its HTML goes. */
-export function leaveMessageControls(message: ParentNode, id: string, text: string): void {
+export function leaveMessageControls(message: Element, id: string, text: string): void {
   const states = readControlStates(message);
   if (states.length === 0) return;
   const entry = { id, text, states };
@@ -85,7 +97,7 @@ export function leaveMessageControls(message: ParentNode, id: string, text: stri
 }
 
 /** Put it back into the new HTML of the same message, unless its text is another one, as after a swipe or an edit. */
-export function returnToMessageControls(message: ParentNode, id: string, text: string): void {
+export function returnToMessageControls(message: Element, id: string, text: string): void {
   const entry = [...leaving].find((candidate) => candidate.id === id && candidate.text === text);
   if (entry) writeControlStates(message, entry.states);
 }
