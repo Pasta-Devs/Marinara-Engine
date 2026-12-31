@@ -1,6 +1,6 @@
 # Choose Your Action for ruleset games (2026-12-31)
 
-English source: Pasta-Devs/Marinara-Engine#12205 (for #12206), translated from its head fef1644ce7 before it merged; the manifests name its merge commit once it is in `staging`.
+English source: Pasta-Devs/Marinara-Engine#12205 (for #12206), translated from its head fef1644ce7, whose docs match its merge commit fdc21fa4a5 in `staging`, which the manifests name.
 
 All ten documentation packs now carry its changes:
 
