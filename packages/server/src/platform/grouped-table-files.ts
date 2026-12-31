@@ -43,7 +43,15 @@ export function rowGroup(key: string): number {
 
 type Line = { n: number; k: string; r?: Row };
 type ReadLine = Line & { bytes: number };
-type ReadFile = { path: string; size: number; lines: ReadLine[]; upTo: number; maxN: number; bad: number; torn: boolean };
+type ReadFile = {
+  path: string;
+  size: number;
+  lines: ReadLine[];
+  upTo: number;
+  maxN: number;
+  bad: number;
+  torn: boolean;
+};
 /** What the file holds for one key: the number of its newest record and that line's size. */
 type Kept = { n: number; bytes: number };
 type Group = { size: number; live: number; rows: Map<string, Kept>; rewrite: boolean };
@@ -77,7 +85,7 @@ function readGroupFile(path: string): ReadFile | null {
     throw error;
   }
   const file: ReadFile = { path, size: bytes.length, lines: [], upTo: 0, maxN: 0, bad: 0, torn: false };
-  for (let start = 0; start < bytes.length; ) {
+  for (let start = 0; start < bytes.length;) {
     const newline = bytes.indexOf(10, start);
     const end = newline < 0 ? bytes.length : newline;
     const line = decodeLine(bytes.subarray(start, end));
@@ -283,7 +291,7 @@ export class GroupedTableFiles {
     // Not the "a" flag: Windows refuses to sync a handle opened that way.
     const handle = await open(join(this.dir, name), "r+", PRIVATE_FILE_MODE);
     try {
-      for (let done = 0; done < data.length; ) {
+      for (let done = 0; done < data.length;) {
         done += (await handle.write(data, done, data.length - done, position + done)).bytesWritten;
       }
       await this.beforeWrite?.(`${this.table}/${name}:sync`, "");

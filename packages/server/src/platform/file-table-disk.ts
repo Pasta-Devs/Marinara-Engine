@@ -1005,6 +1005,9 @@ export class FileTableDiskStore extends FileTableStore {
       const { value } = parseJsonFile<Row[]>(orphans, [], Array.isArray);
       rows.push(...(value ?? []).filter(isRecord).map((row) => normalizeRow(meta, row as Row)));
     }
+    // Key order, as the row files load: a query without an order must not change with the layout.
+    const key = (row: Row) => String(row[meta.primaryKey!]);
+    rows.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
     if (tableFolderLayout(this.shardDirEntries(meta.name)).marker) {
       this.queueStorageWork(meta.name, () => this.deleteRowFiles(meta.name));
     } else {
@@ -1041,7 +1044,11 @@ export class FileTableDiskStore extends FileTableStore {
         .then(() => new Promise<void>((resolve) => setImmediate(resolve)))
         .then(() => (this.writesClosed ? undefined : work()))
         .catch((error: unknown) => {
-          logger.warn(error, "[file-storage] Background work on package table %s failed; it retries next start.", table);
+          logger.warn(
+            error,
+            "[file-storage] Background work on package table %s failed; it retries next start.",
+            table,
+          );
         });
     });
   }
@@ -1216,7 +1223,7 @@ export class FileTableDiskStore extends FileTableStore {
       }
       paths.push(...pair);
     }
-    for (let start = 0; start < paths.length && (await this.waitForStorageCopies()); ) {
+    for (let start = 0; start < paths.length && (await this.waitForStorageCopies());) {
       await unlessCopyingStorage(async () => {
         for (const path of paths.slice(start, start + ROW_FILES_PER_STRETCH)) await unlinkIgnoringMissing(path);
         start += ROW_FILES_PER_STRETCH;

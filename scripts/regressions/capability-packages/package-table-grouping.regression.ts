@@ -66,8 +66,7 @@ async function contents(db: DB, table: Notes) {
   return Object.fromEntries(rows.map((row) => [row.id, row.body]).sort());
 }
 
-const set = (db: DB, table: Notes, id: string, body: string) =>
-  db.update(table).set({ body }).where(eq(table.id, id));
+const set = (db: DB, table: Notes, id: string, body: string) => db.update(table).set({ body }).where(eq(table.id, id));
 const drop = (db: DB, table: Notes, id: string) => db.delete(table).where(eq(table.id, id));
 
 /** A per-row table with 40 rows, saved and closed, as an Engine before this change left it. */
@@ -190,12 +189,18 @@ async function converts() {
   assert.deepEqual(versions, [14, 14], "no older build accepts the folder once a group file exists");
   assert.equal(groupFiles(dir, name).length, 64, "32 files and their .bak");
   assert.deepEqual(await contents(db, table), fortyRows());
+  await db._fileStore.close();
+  const reopened = await open(dir);
+  const ids = ((await reopened.select().from(table)) as Array<{ id: string }>).map((row) => row.id);
+  assert.deepEqual(ids, [...ids].sort(), "rows load in key order, as the row files do");
+  await reopened._fileStore.close();
+  const next = await open(dir);
   const archive = readFileSync(join(dir, "tables", `${name}.json.pre-v14`), "utf8");
   assert.match(archive, /"later_column":"kept"/, "the archive keeps the rows as they were on disk");
   assert.equal((JSON.parse(archive) as unknown[]).length, 40);
 
-  await change(db, table, "after");
-  await db._fileStore.close();
+  await change(next, table, "after");
+  await next._fileStore.close();
   assert.equal(rowFiles(dir, name).length, 0);
   assert.deepEqual(spawn({ mode: "read", dir, name }), changed(fortyRows(), "after"), "read without the option");
   assert.deepEqual(spawn({ mode: "read", dir, name }), changed(fortyRows(), "after"));
@@ -401,7 +406,8 @@ async function failedWritesAreRetried() {
   rmSync(manifest);
   mkdirSync(manifest);
   await set(db, table, "k1", (expected.k1 = "manifest"));
-  const bytes = () => groupFiles(dir, name).reduce((sum, file) => sum + statSync(join(folder(dir, name), file)).size, 0);
+  const bytes = () =>
+    groupFiles(dir, name).reduce((sum, file) => sum + statSync(join(folder(dir, name), file)).size, 0);
   await assert.rejects(() => db._fileStore.flush());
   const once = bytes();
   for (let i = 0; i < 5; i += 1) await assert.rejects(() => db._fileStore.flush());
@@ -447,7 +453,10 @@ async function survivesCutAndDamagedFiles() {
   const read = (store = files()) => Object.fromEntries(store.load([]).map((r) => [r.id, r.body]));
 
   const store = files();
-  await store.save([a, b, c, d].map((id) => row(id, "old")), new Set([a, b, c, d]));
+  await store.save(
+    [a, b, c, d].map((id) => row(id, "old")),
+    new Set([a, b, c, d]),
+  );
   const before = readFileSync(primary);
   await store.save([row(a, "old"), row(b, "new"), row(d, "old"), row(e, "new")], new Set([b, c, e]));
   const after = readFileSync(primary);
@@ -466,7 +475,12 @@ async function survivesCutAndDamagedFiles() {
     if (whole >= 3) expected[e] = "new";
     const held = files();
     assert.deepEqual(read(held), expected, `cut at byte ${cut}`);
-    await held.save(Object.entries(expected).map(([id, body]) => row(id, body as string)).concat(row(f, "next")), new Set([f]));
+    await held.save(
+      Object.entries(expected)
+        .map(([id, body]) => row(id, body as string))
+        .concat(row(f, "next")),
+      new Set([f]),
+    );
     assert.deepEqual(read(), { ...expected, [f]: "next" }, `saved after a cut at byte ${cut}`);
   }
 

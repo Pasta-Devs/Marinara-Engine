@@ -251,7 +251,8 @@ export async function createBackupFolder(db: DB, backupName: string): Promise<st
             src,
             join(backupDir, dirName),
             (path) =>
-              isTemporaryFile(basename(path)) || (dirName === DATA_FOLDERS.storage && ofThisProcess(relative(src, path))),
+              isTemporaryFile(basename(path)) ||
+              (dirName === DATA_FOLDERS.storage && ofThisProcess(relative(src, path))),
           );
         }
       }

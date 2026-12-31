@@ -2477,12 +2477,16 @@ const item = (await wardrobe?.list(villagerId))?.find((entry) => entry.name === 
 if (item) {
   save.villagers[villagerId].outfitId = item.id;
   const picture = await sprites?.resolve(villagerId, {
-    kind: "expression", expression: "happy", wardrobeItem: item.id,
+    kind: "expression",
+    expression: "happy",
+    wardrobeItem: item.id,
   });
   if (picture?.source === "selected" || picture?.source === "library") return picture.sprite.url;
-  const references = (await Promise.all(item.pictures.map(({ index }) =>
-    wardrobe!.readPicture(villagerId, item.id, index),
-  ))).filter((image) => image !== null).map((image) => image.base64);
+  const references = (
+    await Promise.all(item.pictures.map(({ index }) => wardrobe!.readPicture(villagerId, item.id, index)))
+  )
+    .filter((image) => image !== null)
+    .map((image) => image.base64);
   // Pass `referenceImages: references` when generating the missing happy picture.
 }
 ```
