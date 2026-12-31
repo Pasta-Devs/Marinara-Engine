@@ -178,9 +178,11 @@ kudos가 없으면 AI Horde는 답변과 프롬프트(메시지와 함께 Marina
 
 ## 이미지와 동영상
 
-**Add account**에서 **Image** 또는 **Video**를 클릭하면 다음 타일이 나열됩니다. 각 타일은 주소와 키 필요 여부에 대한 규칙이 따로 있습니다. 타일에는 NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy와 직접 실행하는 서버인 ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things가 있습니다. Draw Things, ComfyUI, SwarmUI, SD Web UI, RunPod에는 **Self-hosted**(자체 호스팅) 태그가 붙습니다.
+**Add account**에서 **Image** 또는 **Video**를 클릭하면 다음 타일이 나열됩니다. 각 타일은 주소와 키 필요 여부에 대한 규칙이 따로 있습니다. 타일에는 NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Kling, Block Entropy와 직접 실행하는 서버인 ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things가 있습니다. Draw Things, ComfyUI, SwarmUI, SD Web UI, RunPod에는 **Self-hosted**(자체 호스팅) 태그가 붙습니다.
 
 OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI, Google의 이미지 및 동영상 모델은 해당 서비스의 채팅 계정에서 가져옵니다. 채팅 계정을 추가한 다음 그 계정에서 **Image**나 **Video**(비디오) 모델을 고르세요.
+
+**Kling**에는 [kling.ai/dev/api-key](https://kling.ai/dev/api-key)에서 만든 API 키와 선불 유닛이 필요합니다. Kling 앱 구독에는 유닛이 포함되지 않습니다. [Kling 모델](../media/scene-video.md#kling-models)을 참고하세요.
 
 [이미지 생성 제공자와 설정](../media/image-providers.md)과 [장면 동영상 생성](../media/scene-video.md)을 참고하세요.
 

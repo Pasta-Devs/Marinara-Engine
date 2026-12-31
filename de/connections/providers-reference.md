@@ -178,9 +178,11 @@ Die Modellliste zeigt die Modelle, die Freiwillige gerade betreiben, deshalb än
 
 ## Bilder und Video
 
-Klick in **Konto hinzufügen** auf **Bild** oder **Video**, um diese Kacheln aufzulisten. Jede hat eine eigene Adresse und eigene Regeln dafür, ob ein Schlüssel nötig ist. Die Kacheln sind NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy sowie selbst betriebene Server: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI) und Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI und RunPod tragen die Kennzeichnung **Selbst gehostet**.
+Klick in **Konto hinzufügen** auf **Bild** oder **Video**, um diese Kacheln aufzulisten. Jede hat eine eigene Adresse und eigene Regeln dafür, ob ein Schlüssel nötig ist. Die Kacheln sind NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Kling, Block Entropy sowie selbst betriebene Server: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI) und Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI und RunPod tragen die Kennzeichnung **Selbst gehostet**.
 
 Bild- und Videomodelle von OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI und Google kommen aus deinem Chat-Konto für diesen Dienst. Füge das Chat-Konto hinzu und wähle darin Modelle vom Typ **Image** oder **Video**.
+
+**Kling** braucht einen API-Key von [kling.ai/dev/api-key](https://kling.ai/dev/api-key) und Einheiten, die du im Voraus kaufst. In einem Abonnement der Kling-App sind sie nicht enthalten. Siehe [Kling-Modelle](../media/scene-video.md#kling-models).
 
 Siehe [Anbieter für Bildgenerierung und Einrichtung](../media/image-providers.md) und [Szenenvideos generieren](../media/scene-video.md).
 

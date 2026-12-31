@@ -26,6 +26,7 @@ Game mode 和 **Animate illustration**(让插图动起来) 始终从图片开始
 | **NanoGPT** | 无，需自行选择 | 通过 NanoGPT 调用视频模型。 |
 | **Atlas Cloud** | `google/veo3.1/text-to-video` | 托管的文生视频和图生视频模型。 |
 | **Seedance 2.0** | `seedance-2-0` | 支持纯文本、首帧以及首尾帧模式。 |
+| **Kling** | `kling-4.5-preview` | Kling 自家的模型，使用来自 Kling 的 API 密钥。 |
 | **ComfyUI** | 由工作流决定 | 本地 WAN 及其他 API 格式的视频工作流。 |
 | **SwarmUI** | 由工作流决定 | 通过你的 SwarmUI 服务器运行的 ComfyUI 视频工作流。 |
 
@@ -43,7 +44,7 @@ Google 已于 2026 年 10 月 22 日停用 Veo 模型和 `gemini-omni-flash-prev
 
 ### 视频提示词指令
 
-每个视频模型都有一个 **Video prompting instructions**(视频提示词指令) 输入框。用它告诉撰写视频提示词的 AI，你的视频模型需要什么，比如运镜、提示词长度或声音。这些指令会指导 Roleplay 的 Gallery 动画、Conversation 的视频消息，以及 Storyboard 的 **Image-aware shot planning**(图像感知镜头规划)。如果 AI 把其中完整的一句话照抄进提示词，Marinara 会删掉那句话。Game mode 的场景视频、通话片段和动态表情会另行撰写提示词，不受它影响。
+每个视频模型都有一个 **Video prompting instructions**(视频提示词说明) 输入框。用它告诉撰写视频提示词的 AI，你的视频模型需要什么，比如运镜、提示词长度或声音。这些指令会指导 Roleplay 的 Gallery 动画、Conversation 的视频消息，以及 Storyboard 的 **Image-aware shot planning**(图像感知镜头规划)。如果 AI 把其中完整的一句话照抄进提示词，Marinara 会删掉那句话。Game mode 的场景视频、通话片段和动态表情会另行撰写提示词，不受它影响。
 
 ### 每个模型的视频默认值
 
@@ -56,6 +57,7 @@ Google 已于 2026 年 10 月 22 日停用 Veo 模型和 `gemini-omni-flash-prev
 - OpenRouter：10s，16:9，720p。面板提供 OpenRouter 为该模型列出的时长和分辨率。如果 OpenRouter 没有列出该模型，则可选 1 到 60s。
 - Atlas Cloud：8s，1 到 60s，16:9，720p。
 - Seedance 2.0：5s，4 到 15s，16:9，720p。
+- Kling：10s，16:9，1080p。面板提供所选模型的时长和分辨率。见 [Kling 模型](#kling-models)。
 - ComfyUI 和 SwarmUI：5s，1 到 60s，16:9，720p。
 
 <a id="seedance-reference-frames"></a>
@@ -112,14 +114,15 @@ Gallery 顶部操作行里的 **Video** 会为最新回复生成一段短片，�
 
 ## 选择服务
 
-八种服务都能根据你的图片生成短片。
+九种服务都能根据你的图片生成短片。
 
 - **Google Gemini**：使用 Gemini Omni，3 到 15 秒，分辨率为 720p 或 1080p。
-- **xAI / Grok**：1 到 15 秒，提示词长度上限比其他服务短。
+- **xAI / Grok**：1 到 15 秒，提示词长度上限比大多数其他服务短。
 - **OpenRouter**：一个账号就能使用许多视频模型。Marinara 会读取 OpenRouter 自己的列表，了解每个模型接受哪些内容，并把你设置的时长改为列表中最接近的时长。如果模型不提供你设置的分辨率，Marinara 会采用再高一档的分辨率。你的图片会作为首帧或参考图发送，取决于模型接受哪一种。
 - **NanoGPT**：1 到 60 秒，没有默认模型。
 - **Atlas Cloud**：加载 Atlas Cloud 当前的视频模型目录，图生视频模型排在前面，每个模型都标出按输出视频每秒计算的起始价格。加载失败时，Marinara 会显示 Veo 3.1 和 Seedance 2.0 的初始模型。你可以输入准确的模型 ID。模型自身的限制仍然适用。
 - **Seedance 2.0**：4 到 15 秒，支持首帧和首尾帧两种模式。需要参考图的公网链接。
+- **Kling**：3 到 45 秒，取决于模型。见 [Kling 模型](#kling-models)。
 - **ComfyUI**：通过你的 API 格式工作流在本地生成。工作流用到 `%reference_image_name%` 时，Marinara 会直接上传参考图。
 - **SwarmUI**：通过你的工作流和 SwarmUI 服务器在本地生成。参考图通过 `%reference_image%` 传入。
 
@@ -147,6 +150,26 @@ Atlas Cloud 的模型接受的设置并不完全相同。每次请求前，Marin
 **Model options** 顶部列出模型接受的时长、分辨率、帧尺寸和宽高比。文生视频模型还会显示一条警告。每个选项都使用 Atlas Cloud 自己的名称和说明，初始为 **Model default**(模型默认值)，括号里显示默认值。保持 **Model default** 的选项不会发送。改动某个选项后，这个模型生成的每个视频都会带上你设置的值，包括 **Test video**。列表和对象输入（例如 LoRA）使用 JSON。
 
 选择按模型分别保存。**Reset model options**(重置模型选项) 会清除当前模型的选择。点击 **Save**(保存) 保留改动。如果某个已保存的选项不再适合该模型，Marinara 会省略它，并在那行日志里写出它的名称。
+
+<a id="kling-models"></a>
+
+### Kling 模型
+
+**Kling** 使用你自己的 API 密钥，通过 Kling 自家的 API 生成短片。在 [kling.ai/dev/api-key](https://kling.ai/dev/api-key) 创建密钥。由 Access Key 和 Secret Key 组成的旧式密钥对不能用。
+
+Kling 的 API 用点数付费，点数要在 [Kling 的定价页面](https://kling.ai/dev/pricing)提前购买。Kling 应用的订阅不包含这些点数。
+
+| 模型 | 时长 | 分辨率 | 图片 |
+| --- | --- | --- | --- |
+| `kling-4.5-preview` | 3 到 45s | 480p、1080p | 首帧和尾帧 |
+| `kling-4.0` | 3 到 30s | 720p、1080p | 首帧和尾帧 |
+| `kling-4.0-flash` | 3 到 20s | 720p | 首帧 |
+| `kling-3.0-turbo` | 3 到 15s | 720p、1080p | 首帧 |
+
+- 如果模型不提供你设置的时长或分辨率，Marinara 会采用它提供的最接近的值。
+- 从图片开始的短片会保持那张图片的宽高比。宽高比设置只用于不使用图片的短片。
+- `kling-3.0-turbo` 最多读取 2,500 个字符的提示词。更长的提示词会由 Marinara 缩短。
+- **Connect** 和账号 **⋯** 菜单里的 **Test**(测试) 会检查你的 API 密钥，不花钱。**Test video** 会生成一段短片并消耗点数。
 
 ## 在 Game assets 里生成视频
 
@@ -194,11 +217,15 @@ Game mode 的 **Video** 按钮需要一张场景插图。用 **Illustrate** 生�
 
 ### 视频生成很慢
 
-这是正常的。Google、xAI、OpenRouter、NanoGPT、Atlas Cloud 和 Seedance 都是先启动任务，再由 Marinara 等待它完成。一段短片可能要几分钟。
+这是正常的。Google、xAI、OpenRouter、NanoGPT、Atlas Cloud、Seedance 和 Kling 都是先启动任务，再由 Marinara 等待它完成。一段短片可能要几分钟。
 
 ### Seedance 读不到参考图
 
 Seedance 需要你的图片的公网链接。在本地服务器上，打开 Seedance 模型的 **Upload Seedance reference frames temporarily**。见 [Seedance 参考帧](#seedance-reference-frames)。
+
+### Kling 拒绝生成短片
+
+消息开头通常用通俗的语言说明原因，后面是 Kling 自己的消息。如果点数已用完或已过期，就在 [Kling 的定价页面](https://kling.ai/dev/pricing)再买一些。如果 Kling 拒绝的是图片，请换一张宽和高都至少为 300 像素的图片。
 
 ### 视频请求一直失败
 

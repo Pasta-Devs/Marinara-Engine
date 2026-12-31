@@ -3345,6 +3345,8 @@
   "connections.mediaSources.fal.apiKeyLink": "fal.ai API 키 발급받기",
   "connections.mediaSources.fal.configured": "fal.ai 계정이 구성되었습니다. '이미지 테스트'를 사용해 키를 확인하고 크레딧으로 이미지를 생성해 보세요.",
   "connections.mediaSources.fal.imageDescription": "FLUX 및 기타 fal.ai 텍스트-투-이미지 모델로 이미지를 생성합니다.",
+  "connections.mediaSources.kling.videoDefaultsNote": "길이와 크기는 선택한 Kling 모델을 따릅니다. 시작 이미지가 있으면 클립은 그 이미지의 비율을 그대로 유지합니다.",
+  "connections.mediaSources.kling.videoDescription": "Kling의 자체 동영상 모델입니다. 요금은 Kling API 유닛으로 결제합니다.",
   "connections.mediaSources.spicyapi.apiKeyLink": "SpicyAPI 키 받기",
   "connections.mediaSources.spicyapi.imageDescription": "SpicyAPI의 무검열 이미지 모델로 이미지를 생성합니다.",
   "connections.mediaSources.swarmui.imageDescription": "SwarmUI를 통해 이미지를 생성합니다. 백엔드 대기열에 분산된 ComfyUI 워크플로도 포함됩니다.",

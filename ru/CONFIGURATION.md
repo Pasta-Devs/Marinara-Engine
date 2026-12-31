@@ -49,7 +49,7 @@ Marinara следит за файлом `.env` во время работы. Б�
 - `AUTO_OPEN_BROWSER` и `AUTO_CREATE_DEFAULT_CONNECTION`
 - `LOG_DISABLE_REQUEST_LOGGING` и `LOG_FORMAT`
 - `STORAGE_CACHE_WINDOWS_BOOT_ID`, `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` и `SHUTDOWN_FORCE_EXIT_ON_REPEAT`
-- Тайм-ауты и настройки опроса для изображений, видео, спрайтов и ComfyUI: `IMAGE_GEN_TIMEOUT_MS`, `IMAGE_GEN_MAX_RESPONSE_BYTES`, `VIDEO_GEN_TIMEOUT_MS`, `VIDEO_GEN_MAX_RESPONSE_BYTES`, `SPRITE_GENERATION_TIMEOUT_MS`, `SPRITE_ANIMATED_FFMPEG_TIMEOUT_MS`, `COMFYUI_GEN_TIMEOUT` и четыре настройки `*_VIDEO_POLL_INTERVAL_MS`
+- Тайм-ауты и настройки опроса для изображений, видео, спрайтов и ComfyUI: `IMAGE_GEN_TIMEOUT_MS`, `IMAGE_GEN_MAX_RESPONSE_BYTES`, `VIDEO_GEN_TIMEOUT_MS`, `VIDEO_GEN_MAX_RESPONSE_BYTES`, `SPRITE_GENERATION_TIMEOUT_MS`, `SPRITE_ANIMATED_FFMPEG_TIMEOUT_MS`, `COMFYUI_GEN_TIMEOUT` и пять настроек `*_VIDEO_POLL_INTERVAL_MS`
 
 Скрипты запуска читают `AUTO_UPDATE_ENABLED` до старта сервера, поэтому изменение применяется со следующего запуска, и журнал о нем не предупреждает.
 
@@ -327,6 +327,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | `XAI_VIDEO_POLL_INTERVAL_MS` | `5000` | Как часто он проверяет задачу xAI Imagine. |
 | `OPENROUTER_VIDEO_POLL_INTERVAL_MS` | `10000` | Как часто он проверяет задачу видео в OpenRouter. |
 | `SEEDANCE_VIDEO_POLL_INTERVAL_MS` | `10000` | Как часто он проверяет задачу Seedance. |
+| `KLING_VIDEO_POLL_INTERVAL_MS` | `10000` | Как часто он проверяет задачу Kling. |
 | `VIDEO_REFERENCE_PUBLIC_BASE_URL` | пусто | Публичный HTTPS-адрес этого сервера для сервисов, которым нужно скачать образец изображения по ссылке. |
 
 <a id="lorebooks"></a>

@@ -3345,6 +3345,8 @@
   "connections.mediaSources.fal.apiKeyLink": "अपनी fal.ai API कुंजी पाएँ",
   "connections.mediaSources.fal.configured": "fal.ai अकाउंट कॉन्फ़िगर हो गया। अपनी कुंजी जाँचने और क्रेडिट से इमेज जेनरेट करने के लिए \"टेस्ट इमेज\" इस्तेमाल करें।",
   "connections.mediaSources.fal.imageDescription": "FLUX और fal.ai के दूसरे टेक्स्ट-टू-इमेज मॉडल से इमेज जेनरेट करें।",
+  "connections.mediaSources.kling.videoDefaultsNote": "लंबाई और फ़्रेम का आकार चुने गए Kling मॉडल के हिसाब से होते हैं। शुरुआती तस्वीर हो, तो क्लिप का आस्पेक्ट रेशियो उसी तस्वीर जैसा रहता है।",
+  "connections.mediaSources.kling.videoDescription": "Kling के अपने वीडियो मॉडल, जिनका भुगतान Kling API यूनिट से होता है।",
   "connections.mediaSources.spicyapi.apiKeyLink": "अपनी SpicyAPI कुंजी पाएँ",
   "connections.mediaSources.spicyapi.imageDescription": "SpicyAPI के बिना सेंसर वाले इमेज मॉडल से इमेज जेनरेट करें।",
   "connections.mediaSources.swarmui.imageDescription": "SwarmUI से इमेज जेनरेट करें, जिसमें उसकी बैकएंड कतार में बँटे ComfyUI वर्कफ़्लो भी शामिल हैं।",

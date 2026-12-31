@@ -178,9 +178,11 @@ Lista modeli pokazuje modele, które wolontariusze uruchamiają w tej chwili, wi
 
 ## Obrazy i wideo
 
-W oknie **Dodaj konto** kliknij **Obraz** albo **Wideo**, żeby wyświetlić te kafelki. Każdy z nich ma własny adres i własną zasadę co do tego, czy potrzebny jest klucz. Kafelki to NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy oraz serwery, które uruchamiasz: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI i RunPod mają oznaczenie **Self-hosted** (samodzielnie hostowane).
+W oknie **Dodaj konto** kliknij **Obraz** albo **Wideo**, żeby wyświetlić te kafelki. Każdy z nich ma własny adres i własną zasadę co do tego, czy potrzebny jest klucz. Kafelki to NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Kling, Block Entropy oraz serwery, które uruchamiasz: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI i RunPod mają oznaczenie **Self-hosted** (samodzielnie hostowane).
 
 Modele obrazów i wideo od OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI i Google pochodzą z twojego konta czatu w danej usłudze. Dodaj konto czatu, a potem wybierz na nim modele **Image** albo **Video** (wideo).
+
+**Kling** wymaga klucza API ze strony [kling.ai/dev/api-key](https://kling.ai/dev/api-key) i jednostek opłaconych z góry. Subskrypcja aplikacji Kling ich nie obejmuje. Zobacz [Modele Kling](../media/scene-video.md#kling-models).
 
 Zobacz [Dostawcy generowania obrazów i konfiguracja](../media/image-providers.md) oraz [Generowanie wideo sceny](../media/scene-video.md).
 

@@ -3959,6 +3959,8 @@
   "connections.mediaSources.fal.apiKeyLink": "احصل على مفتاح API من fal.ai",
   "connections.mediaSources.fal.configured": "تم إعداد حساب fal.ai. استخدم «صورة تجريبية» للتحقق من مفتاحك وتوليد صورة باستخدام الأرصدة.",
   "connections.mediaSources.fal.imageDescription": "أنشئ صورًا باستخدام FLUX ونماذج fal.ai الأخرى لتحويل النص إلى صورة.",
+  "connections.mediaSources.kling.videoDefaultsNote": "يعتمد طول المقطع وحجم الإطار على نموذج Kling المحدد. إذا بدأ المقطع من صورة، فإنه يحتفظ بنسبة أبعادها.",
+  "connections.mediaSources.kling.videoDescription": "نماذج الفيديو الخاصة بـ Kling، ويكون الدفع بوحدات Kling API.",
   "connections.mediaSources.spicyapi.apiKeyLink": "احصل على مفتاح SpicyAPI",
   "connections.mediaSources.spicyapi.imageDescription": "أنشئ صورًا باستخدام نماذج الصور غير الخاضعة للرقابة من SpicyAPI.",
   "connections.mediaSources.swarmui.imageDescription": "أنشئ صورًا عبر SwarmUI، بما في ذلك سير عمل ComfyUI الموزعة على طابور الخلفية الخاص به.",

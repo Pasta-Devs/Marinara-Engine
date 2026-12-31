@@ -3345,6 +3345,8 @@
   "connections.mediaSources.fal.apiKeyLink": "Obtenha a sua chave de API do fal.ai",
   "connections.mediaSources.fal.configured": "Conta do fal.ai configurada. Use Testar imagem para verificar a sua chave e gerar uma imagem usando créditos.",
   "connections.mediaSources.fal.imageDescription": "Gere imagens com o FLUX e outros modelos de texto para imagem do fal.ai.",
+  "connections.mediaSources.kling.videoDefaultsNote": "As durações e os tamanhos dependem do modelo do Kling selecionado. Com uma imagem inicial, o clipe mantém as proporções dessa imagem.",
+  "connections.mediaSources.kling.videoDescription": "Gere vídeos com os modelos do próprio Kling, pagos com unidades da API do Kling.",
   "connections.mediaSources.spicyapi.apiKeyLink": "Obtenha a sua chave do SpicyAPI",
   "connections.mediaSources.spicyapi.imageDescription": "Gere imagens com os modelos de imagem sem censura do SpicyAPI.",
   "connections.mediaSources.swarmui.imageDescription": "Gere imagens pelo SwarmUI, inclusive com fluxos de trabalho do ComfyUI distribuídos pela fila de back-end dele.",

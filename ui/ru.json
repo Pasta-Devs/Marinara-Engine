@@ -3651,6 +3651,8 @@
   "connections.mediaSources.fal.apiKeyLink": "Получить API-ключ fal.ai",
   "connections.mediaSources.fal.configured": "Аккаунт fal.ai настроен. Нажмите \"Проверить изображение\", чтобы проверить ключ и создать изображение за кредиты.",
   "connections.mediaSources.fal.imageDescription": "Создавайте изображения с помощью FLUX и других моделей fal.ai для преобразования текста в изображение.",
+  "connections.mediaSources.kling.videoDefaultsNote": "Длина и размер зависят от выбранной модели Kling. Если есть начальное изображение, клип сохраняет его пропорции.",
+  "connections.mediaSources.kling.videoDescription": "Собственные видеомодели Kling с оплатой юнитами Kling API.",
   "connections.mediaSources.spicyapi.apiKeyLink": "Получить ключ SpicyAPI",
   "connections.mediaSources.spicyapi.imageDescription": "Создавайте изображения с помощью моделей SpicyAPI без цензуры.",
   "connections.mediaSources.swarmui.imageDescription": "Создавайте изображения через SwarmUI, включая рабочие процессы ComfyUI, распределенные по его очереди бэкендов.",
