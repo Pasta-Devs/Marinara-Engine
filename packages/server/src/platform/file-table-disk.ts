@@ -1019,8 +1019,13 @@ export class FileTableDiskStore extends FileTableStore {
       rows.push(...(value ?? []).filter(isRecord).map((row) => normalizeRow(meta, row as Row)));
     }
     // Key order, as the row files load: a query without an order must not change with the layout.
-    const key = (row: Row) => String(row[meta.primaryKey!]);
-    rows.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+    const names = new Map(
+      rows.map((row) => {
+        const key = row[meta.primaryKey!];
+        return [row, `${encodeShardKey(isGroupKey(key) ? key : "")}.json`];
+      }),
+    );
+    rows.sort((a, b) => (names.get(a)! < names.get(b)! ? -1 : names.get(a)! > names.get(b)! ? 1 : 0));
     if (tableFolderLayout(this.shardDirEntries(meta.name)).marker) {
       this.queueStorageWork(meta.name, () => this.deleteRowFiles(meta.name));
     } else {
