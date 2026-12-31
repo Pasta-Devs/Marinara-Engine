@@ -866,32 +866,34 @@ export class RulesetCyaProvider implements CyaProvider {
   private price(cost: RulesetCyaMark): string {
     return `${this.counter(cost)} ${cost.by < 0 ? "−" : "+"}${Math.abs(cost.by)}`;
   }
-  /** Whether a counter has as much to give, or as much room left to take it. */
-  private affords(unit: CyaUnit, cost: RulesetCyaMark): boolean {
+  /** Whether a counter has as much to give, or as much room left to take it, `moved` by what was paid before. */
+  private affords(unit: CyaUnit, cost: RulesetCyaMark, moved = 0): boolean {
     const live = this.fighters.live(unit);
     if (!live || !cost.by) return true;
     if (cost.pool) {
       const pool = live.pools.find((one) => one.key === cost.pool);
-      if (cost.by < 0) return (pool?.value ?? 0) + cost.by >= 0;
-      return !!pool && pool.value + cost.by <= pool.max - pool.sealed;
+      const left = (pool?.value ?? 0) + moved + cost.by;
+      return cost.by < 0 ? left >= 0 : !!pool && left <= pool.max - pool.sealed;
     }
     const track = live.tracks.find((one) => one.id === cost.track);
-    return !!track && track.value + cost.by >= track.min && track.value + cost.by <= track.max;
+    const at = (track?.value ?? 0) + moved + cost.by;
+    return !!track && at >= track.min && at <= track.max;
   }
 
-  /** Whether what an action and the extras picked with it cost can be paid together. */
+  /** Whether what an action and the extras picked with it cost can be paid, one after the other as `act` pays them. */
   covers(ctx: CyaContext, unit: CyaUnit, action: CyaAction, pick: { extras?: string[] }): boolean {
     const def = this.offers(ctx, unit).find((one) => one.menu.id === action.id)?.def;
     const costs = [
       ...(def?.cost ?? []),
       ...(def?.extras ?? []).flatMap((one) => (one.cost && pick.extras?.includes(one.id) ? [one.cost] : [])),
     ];
-    const whole = new Map<string, RulesetCyaMark>();
-    for (const cost of costs) {
+    const moved = new Map<string, number>();
+    return costs.every((cost) => {
       const key = `${cost.track ?? ""}~${cost.pool ?? ""}`;
-      whole.set(key, { ...cost, by: cost.by + (whole.get(key)?.by ?? 0) });
-    }
-    return [...whole.values()].every((cost) => this.affords(unit, cost));
+      const before = moved.get(key) ?? 0;
+      moved.set(key, before + cost.by);
+      return this.affords(unit, cost, before);
+    });
   }
 
   /** How often somebody could pay it. */

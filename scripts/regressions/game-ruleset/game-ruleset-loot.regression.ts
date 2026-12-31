@@ -919,6 +919,11 @@ try {
       shot,
       "what was fired goes once, with a comma in its name",
     );
+    assert.equal(
+      dropGameLootRepeats(shot.replace("]", ' result="ok"]'), spent),
+      "",
+      "whatever result the reply claims",
+    );
   }
 
   console.log(

@@ -189,6 +189,18 @@ export interface SkillCheckModifierContext {
   >;
 }
 
+/** Works a card's sheet and wound penalty out again once a check moved something on it, for the checks after it. */
+function readSheetAgain(ruleset: SkillCheckRulesetContext, key: string): void {
+  const { definition, live } = ruleset;
+  const build = ruleset.builds.get(key);
+  if (!build || !ruleset.sheets.has(key)) return;
+  ruleset.sheets.set(key, evaluateRulesetSheetLive(definition, build, live[key], ruleset.items.get(key)));
+  if (!definition.resolution.penaltyFrom) return;
+  const penalty = readRulesetWoundPenalty(definition, build, live[key], definition.resolution.penaltyFrom);
+  if (penalty !== 0) ruleset.penalties.set(key, penalty);
+  else ruleset.penalties.delete(key);
+}
+
 export interface SkillCheckRulesetContext {
   definition: RulesetDefinition;
   /** Normalized card name of the player, whose sheet answers a check that names nobody. */
@@ -2899,7 +2911,9 @@ export async function resolveSkillCheckTagsInContent(
   const onSpend: SheetSpend = (key, live, tracks) => {
     noteEndedTracks(ended, key, tracks);
     spentLive = { ...(spentLive ?? {}), [key]: live };
-    if (spendContext) spendContext.live = { ...spendContext.live, [key]: live };
+    if (!spendContext) return;
+    spendContext.live = { ...spendContext.live, [key]: live };
+    readSheetAgain(spendContext, key);
   };
   /** Set once a ruleset context is in hand, so every rewrite keeps the `who=` it rolled for. */
   // Starts from the hint, so a context that fails to load on ANY path (the pool's included) still

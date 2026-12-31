@@ -4,6 +4,7 @@
 import type { CombatTemperament } from "../combat-ai.js";
 import { cyaLeanWords, cyaRulesOf, rollsOver } from "./throws.js";
 import type { RulesetDefinition } from "../../schemas/ruleset.schema.js";
+import { cyaAmountTerms } from "../../schemas/ruleset-cya.schema.js";
 import type {
   RulesetCya,
   RulesetCyaCheck,
@@ -344,7 +345,7 @@ export class CyaFighters {
 
   /** Whether an amount is one: dice, numbers and words the ruleset has. */
   reads(amount: string): boolean {
-    return amountTerms(amount).every(
+    return cyaAmountTerms(amount).every(
       ({ term }) =>
         /^\d+$/u.test(term) ||
         /^\d*d\d+$/u.test(term) ||
@@ -389,7 +390,7 @@ export class CyaFighters {
         Math.round(this.value(unit, word.flat ?? 0))
       );
     };
-    const total = amountTerms(amount).reduce((sum, { term, sign }) => sum + sign * one(term, sign), 0);
+    const total = cyaAmountTerms(amount).reduce((sum, { term, sign }) => sum + sign * one(term, sign), 0);
     return { total, faces };
   }
 
@@ -624,14 +625,6 @@ export const cyaThrowOf = (of: CyaCheckOf) => ({
   isSave: of.type === "save",
   ...(of.over === undefined ? {} : { over: of.over }),
 });
-
-function amountTerms(amount: string): Array<{ term: string; sign: 1 | -1 }> {
-  const words = amount.toLowerCase().replace(/\s+/gu, "");
-  return [...words.matchAll(/([+-]?)(half\([^()]*\)|[^+-]+)/gu)].map((found) => ({
-    term: found[2]!,
-    sign: found[1] === "-" ? -1 : 1,
-  }));
-}
 
 /** Zones one can get to, by how many moves it takes. */
 export function cyaDistance(state: CyaState, from: string | undefined, to: string | undefined): number {

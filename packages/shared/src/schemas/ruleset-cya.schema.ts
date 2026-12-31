@@ -43,6 +43,14 @@ export const cyaAmountSchema = z
   .max(60)
   .regex(/^[0-9a-z+\-() _]+$/iu, "An amount is dice, numbers and words added up, such as 1d10+2 or margin");
 
+export function cyaAmountTerms(amount: string): Array<{ term: string; sign: 1 | -1 }> {
+  const words = amount.toLowerCase().replace(/\s+/gu, "");
+  return [...words.matchAll(/([+-]?)(half\([^()]*\)|[^+-]+)/gu)].map((found) => ({
+    term: found[2]!,
+    sign: found[1] === "-" ? -1 : 1,
+  }));
+}
+
 /** A word an amount may use: one the sums above read as a single word, and none of their own. */
 const amountWord = z
   .string()
@@ -790,6 +798,13 @@ export function rulesetCyaIssues(
     if (one && !(one.skills ?? one.saves ?? one.abilities ?? one.derived))
       issue(["cya", ...path], "No weapon is in hand here: name a skill, a save, an ability or a derived number");
   };
+  const amount = (sum: string | undefined, path: Array<string | number>) => {
+    for (const { term } of sum === undefined ? [] : cyaAmountTerms(sum)) {
+      const word = /^half\((.+)\)$/u.exec(term)?.[1] ?? term;
+      if (!/^(?:\d+|\d*d\d+|margin)$/u.test(word) && !Object.hasOwn(cya.amounts ?? {}, word))
+        issue(["cya", ...path], `"${word}" is neither dice nor a number nor one of the ruleset's amounts`);
+    }
+  };
   const marked = (one: RulesetCyaMark | undefined, path: Array<string | number>) => {
     need(known.tracks, one?.track, "track", path);
     if (one?.track && known.wounds.has(one.track))
@@ -806,6 +821,8 @@ export function rulesetCyaIssues(
       need(conditions, one.condition?.id, "condition", [...path, at, "condition"]);
       if (kinds.size) need(kinds, one.kind, "kind of harm", [...path, at, "kind"]);
       marked(one.mark, [...path, at, "mark"]);
+      if (one.harm !== "weapon") amount(one.harm, [...path, at, "harm"]);
+      amount(one.heal, [...path, at, "heal"]);
       if (one.chase && !cya.chase) issue(["cya", ...path, at, "chase"], "The ruleset has no chase");
     });
   const column = (list: string, columns: Array<string | undefined>, path: Array<string | number>) => {
@@ -865,7 +882,7 @@ export function rulesetCyaIssues(
   } else if (health.how === "boxes") {
     for (const kind of health.kinds) need(known.wounds, kind.boxes, "wound track", ["health", "kinds"]);
     for (const one of health.consequences) {
-      need(known.tracks, one.track, "track", ["health", "consequences"]);
+      marked({ track: one.track, by: 1 }, ["health", "consequences"]);
       need(known.notes, one.note, "text field in play", ["health", "consequences"]);
     }
     ended(health.zero, ["health", "zero"]);
@@ -878,6 +895,7 @@ export function rulesetCyaIssues(
     [bare, ...table].forEach((one, at) => {
       need(known.skills, one.skill, "skill", ["weapons", "known", at - 1]);
       if (kinds.size) need(kinds, one.kind, "kind of harm", ["weapons", "known", at - 1, "kind"]);
+      amount(one.damage, ["weapons", "known", at - 1, "damage"]);
       if (!known.files.has(one.ammo?.split("/")[0] ?? ""))
         need(known.items, one.ammo, "item", ["weapons", "known", at - 1, "ammo"]);
       if (one.ammo && !one.shots) issue(["cya", "weapons", "known", at - 1, "ammo"], "It holds no shots to load");
@@ -917,6 +935,7 @@ export function rulesetCyaIssues(
   if (cya.dread) {
     need(known.saves, cya.dread.save, "save", ["dread", "save"]);
     alone(cya.dread.breaks?.check, ["dread", "breaks"]);
+    amount(cya.dread.breaks?.rounds, ["dread", "breaks", "rounds"]);
     ended(cya.dread.breaks, ["dread", "breaks"]);
     cya.dread.limits?.forEach((one, at) => {
       need(known.tracks, one.track, "track", ["dread", "limits", at]);
@@ -947,6 +966,7 @@ export function rulesetCyaIssues(
         need(actions, move.action, "action", [...path, "moves", index, "action"]);
         need(known.skills, move.skill, "skill", [...path, "moves", index, "skill"]);
         if (kinds.size) need(kinds, move.kind, "kind of harm", [...path, "moves", index, "kind"]);
+        amount(move.damage, [...path, "moves", index, "damage"]);
         befell(move.also, [...path, "moves", index, "also"]);
       });
     });
