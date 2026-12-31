@@ -14,6 +14,7 @@ import {
   GAME_VIOLENCE_LEVELS,
   GAME_CONTENT_BOUNDARIES_MAX_CHARS,
 } from "../constants/game-story-style.js";
+import { GAME_DM_MODES, GAME_DM_OPENING_MAX_CHARS, GAME_DM_STORY_MAX_CHARS } from "../constants/game-dm-mode.js";
 import { rulesetRefSchema, RULESET_REF_MAX_OPTIONS } from "./ruleset.schema.js";
 import { storyScriptSchema } from "../features/world/story.js";
 import {
@@ -157,6 +158,16 @@ export const gameRouteStateTransitionSchema = z.object({
   chatId: z.string().min(1),
   newState: z.enum(["exploration", "dialogue", "combat", "travel_rest"]),
 });
+
+/** A human DM's AI tool (constants/game-dm-mode.ts): a scene draft from notes, a polish of the DM's own scene,
+ *  ideas for what could happen next, a new person, a fight that fits the party, or a recap of the story so far. */
+export const gameRouteDmAssistSchema = z.object({
+  chatId: z.string().min(1),
+  kind: z.enum(["draft", "polish", "ideas", "npc", "encounter", "recap"]),
+  text: z.string().max(GAME_DM_STORY_MAX_CHARS).default(""),
+  debugMode: z.boolean().optional(),
+});
+export type GameRouteDmAssistInput = z.infer<typeof gameRouteDmAssistSchema>;
 
 export const gameRouteWorldKitWriteSchema = z.object({
   connectionId: z.string().min(1).optional(),
@@ -334,6 +345,11 @@ export const gameRouteSetupConfigSchema = z.object({
   storyStyle: z.enum(GAME_STORY_STYLES).optional(),
   violence: z.enum(GAME_VIOLENCE_LEVELS).optional(),
   contentBoundaries: z.string().max(GAME_CONTENT_BOUNDARIES_MAX_CHARS).nullable().optional(),
+  dmMode: z.enum(GAME_DM_MODES).optional(),
+  dmAiStartsFights: z.boolean().optional(),
+  dmAiPlaysParty: z.boolean().optional(),
+  dmStory: z.string().max(GAME_DM_STORY_MAX_CHARS).nullable().optional(),
+  dmOpening: z.string().max(GAME_DM_OPENING_MAX_CHARS).nullable().optional(),
   gmCharacterId: z.string().nullable().optional(),
   gmVoice: z
     .object({ id: z.string().trim().min(1).max(TTS_VOICE_MAX_LENGTH), source: z.string().trim().min(1).max(200) })

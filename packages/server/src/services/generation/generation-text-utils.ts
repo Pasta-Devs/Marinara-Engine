@@ -1,6 +1,7 @@
 import type { GenerationPromptMessage } from "./prompt-message-scope.js";
 import type { LLMUsage } from "../llm/base-provider.js";
 import { stripGmCommandTags } from "../game/segment-edits.js";
+import { gameDmPublicText } from "@marinara-engine/shared";
 
 /** Preserve turn-wide billing counters across every completed request. */
 export function addGenerationUsage(total: LLMUsage | undefined, next: LLMUsage | undefined): LLMUsage | undefined {
@@ -111,7 +112,8 @@ export function getVisibleCompletionTokens(usage: LLMUsage | undefined): number 
 }
 
 export function sanitizeConnectedGameTranscript(content: string): string {
-  return stripGmCommandTags(content)
+  // A DM's scene and directions are the DM's own: a connected chat sees only the story the Game Master told.
+  return stripGmCommandTags(gameDmPublicText(content))
     .replace(/^\[(?:To the party|To the GM)\]\s*/i, "")
     .trim();
 }
@@ -137,8 +139,13 @@ export function prefixRoomSpeakers(messages: GenerationPromptMessage[], game: bo
     latest = message.content;
     if (!message.personaSnapshotName) continue;
     const address = game ? (latest.match(/^\s*\[To the (?:GM|party)\]\s*/u)?.[0] ?? "") : "";
+    const rest = latest.slice(address.length);
+    // A DM tag must keep starting its own line, or the turn reminder no longer finds the DM's scene: the
+    // speaker's name then goes on a line of its own above it.
     message.content =
-      address + formatConversationPromptTurn(latest.slice(address.length), "user", message.personaSnapshotName);
+      game && /^\s*\[DM (?:narration|direction)\]/iu.test(rest)
+        ? `${address}${formatConversationPromptTurn("", "user", message.personaSnapshotName)}\n${rest.trim()}`
+        : address + formatConversationPromptTurn(rest, "user", message.personaSnapshotName);
   }
   return latest;
 }

@@ -51,6 +51,8 @@ interface GameDataEditorModalProps {
   open: boolean;
   onClose: () => void;
   chatId: string;
+  /** Opens on this section (e.g. "storyScript" from the DM screen). */
+  initialSectionId?: string;
 }
 
 /** Waits for queued metadata writes, so the editor shows what the server will hold. */
@@ -71,7 +73,7 @@ function readablePath(path: string): string {
 const NOTICE_CLASS =
   "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-[var(--marinara-app-accent-static)]/10 px-3 py-2 text-xs text-[var(--marinara-app-accent-static)] ring-1 ring-[var(--marinara-app-accent-static)]/30";
 
-export function GameDataEditorModal({ open, onClose, chatId }: GameDataEditorModalProps) {
+export function GameDataEditorModal({ open, onClose, chatId, initialSectionId }: GameDataEditorModalProps) {
   const { t: localizeUi } = useUiTranslation();
   const qc = useQueryClient();
   const queryKey = useMemo(() => ["state-editor", "game-data", chatId] as const, [chatId]);
@@ -461,6 +463,7 @@ export function GameDataEditorModal({ open, onClose, chatId }: GameDataEditorMod
         <StateEditor
           key={editorKey}
           sections={sections}
+          initialSectionId={initialSectionId}
           onSave={save}
           onDirtyChange={handleDirtyChange}
           notice={

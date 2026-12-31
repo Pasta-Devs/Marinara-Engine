@@ -58,7 +58,14 @@ export function useStoryJournal(chatId: string | null, turnKey: string | null) {
     queryKey: gameKeys.storyJournal(chatId, turnKey),
     queryFn: async () => {
       const journal = (await api.get<{ journal: WorldJournal | null }>(`/game/${chatId}/world-journal`)).journal;
-      return { clocks: journal?.clocks ?? [], ending: journal?.ending ?? null, music: journal?.music ?? null };
+      return {
+        clocks: journal?.clocks ?? [],
+        ending: journal?.ending ?? null,
+        music: journal?.music ?? null,
+        // The DM screen reads where the party is and the story's objectives.
+        where: journal?.where ?? [],
+        objectives: journal?.story ?? [],
+      };
     },
     enabled: Boolean(chatId),
     // A new turn reads afresh, but the last turn's clocks and music cue hold until it has: an empty

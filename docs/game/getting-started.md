@@ -11,6 +11,7 @@ You do not have to use every mechanic. You can skip combat and dice and play for
 - [Game Mode: Combat](combat.md): encounters, the action menu, damage math and quick-time events.
 - [Game Mode: MRPG Classes](mrpg-classes.md): choosing classes, stats, levels and promotions, the class sheet, shared games, and moving a Legacy game over.
 - [Game Mode: Story Settings](story-settings.md): content rating, story style, violence and content boundaries.
+- [Game Mode: Running a Game as the DM](running-as-dm.md): write the scenes yourself while the AI handles the rules, as DM or Co-DM.
 - [Game Mode: Party and NPCs](party-and-npcs.md): Character profiles, sheets and the Adventure journal.
 - [Game Mode: Sessions and Saves](sessions-and-saves.md): ending and starting sessions, history and checkpoints.
 - [Game Mode: Map, Time, and Weather](map-time-weather.md): map views, the clock, weather and morale.

@@ -1,6 +1,7 @@
 // What a combat encounter's prompts say about the party: the characters, the player, the tracked game state and the
 // spellbook.
 import {
+  gameDmSettingsFromMetadata,
   normalizeCharacterLookupName,
   normalizeRpgStatPools,
   omitCharacterTrackerFields,
@@ -64,13 +65,28 @@ export function withStandIn(
   identity: { personaName: string; personaCtx: string; found: boolean },
   chatMeta: Record<string, unknown> | null,
 ): { personaName: string; personaCtx: string } {
-  const firstCard = Array.isArray(chatMeta?.gameCharacterCards)
-    ? (chatMeta.gameCharacterCards as Array<{ name?: unknown }>)[0]?.name
+  const cards = Array.isArray(chatMeta?.gameCharacterCards)
+    ? (chatMeta.gameCharacterCards as Array<{ name?: unknown; multiplayerParticipantId?: unknown }>)
+    : [];
+  const nameOf = (card: { name?: unknown } | undefined) =>
+    typeof card?.name === "string" && card.name.trim() ? card.name.trim() : undefined;
+  const firstCard = nameOf(cards[0]);
+  // A human Dungeon Master is no combatant: the party's first member leads the fight in their place. In a room the
+  // host is the DM, so a card still bound to the host is passed over.
+  const dmRun = gameDmSettingsFromMetadata(chatMeta).mode === "player";
+  const participants = (chatMeta?.multiplayer as { participants?: unknown } | undefined)?.participants;
+  const hostId = Array.isArray(participants)
+    ? (participants as Array<{ id?: unknown; isHost?: unknown }>).find((p) => p?.isHost === true)?.id
     : undefined;
-  const standIn =
-    !identity.found && chatMeta?.gameRuleset != null && typeof firstCard === "string" && firstCard.trim()
-      ? firstCard.trim()
-      : undefined;
+  const leader = dmRun
+    ? nameOf(cards.find((card) => nameOf(card) && (!hostId || card.multiplayerParticipantId !== hostId)))
+    : firstCard;
+  if (dmRun && leader)
+    return {
+      personaName: leader,
+      personaCtx: `Name: ${leader}\nA human Dungeon Master runs this game and is not in the fight: the party, which ${leader} leads, are the protagonists.`,
+    };
+  const standIn = !identity.found && chatMeta?.gameRuleset != null ? leader : undefined;
   if (!standIn) return { personaName: identity.personaName, personaCtx: identity.personaCtx };
   return {
     personaName: standIn,

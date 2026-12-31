@@ -25,6 +25,7 @@ import {
   gameRouteWorldBriefWriteSchema,
   gameRouteWorldCanonReadSchema,
   gameRouteWorldKitWriteSchema,
+  gameRouteDmAssistSchema,
   gameRouteMarinaraJoinBodySchema,
   gameRouteMarinaraUpgradeLegacyPreviewQuerySchema,
   gameRouteMarinaraUpgradeLegacyBodySchema,
@@ -111,6 +112,7 @@ import { createGameStateActions } from "../services/game/game-state-actions.serv
 import { createGameCombat } from "../services/game/game-combat.service.js";
 import { createGameJournal } from "../services/game/game-journal.service.js";
 import { createWorldWriting } from "../services/game/world-writing.service.js";
+import { createDmAssist } from "../services/game/dm-assist.service.js";
 import { createGameMaps, createGamePlaces } from "../services/game/game-map.service.js";
 import { EXPERIENCE_STATE_KEEP_ANCHORS, createExperienceState } from "../services/game/experience-state.service.js";
 import { createExperienceGeneration } from "../services/game/experience-generation.service.js";
@@ -492,6 +494,17 @@ export async function gameRoutes(app: FastifyInstance, options: GameRouteOptions
       "game/world-canon",
       "the world wizard",
       readWorldCanon(input, (timeoutMs, label) => createResponseAbortSignal(reply, timeoutMs, label)),
+    );
+  });
+
+  const assistDm = createDmAssist(app.db);
+
+  // POST /game/dm-assist {chatId, kind, text}: a human DM's AI tool. Nothing is stored; the text goes back to the DM.
+  app.post("/dm-assist", async (req, reply) => {
+    const input = gameRouteDmAssistSchema.parse(req.body);
+    return sendGameServiceResult(
+      reply,
+      await assistDm(input, (timeoutMs, label) => createResponseAbortSignal(reply, timeoutMs, label)),
     );
   });
 

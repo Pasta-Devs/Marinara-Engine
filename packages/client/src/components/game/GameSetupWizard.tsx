@@ -1,6 +1,7 @@
 import { chosenGameSetting, filledInGameSetting } from "../../lib/game-setting";
 import { withChatPersona } from "../../lib/chat-cards";
 import { GameStoryBoundariesFields } from "./GameStoryBoundariesFields";
+import { GameDmFields, gameDmConfigFields, gameDmFieldsFromConfig, type GameDmFieldsValue } from "./GameDmFields";
 import {
   audioConnectionSupportsGeneration,
   defaultGameRatingGuidelines,
@@ -683,6 +684,14 @@ export function GameSetupWizard({
   const [gmMode, setGmMode] = useState<GameGmMode>("standalone");
   // The GM intro message (1.339): null follows the Experience's own.
   const [gameIntro, setGameIntro] = useState<GameIntroChoice | null>(null);
+  // Who runs the game (constants/game-dm-mode.ts) and the story the human wrote.
+  const [dmFields, setDmFields] = useState<GameDmFieldsValue>(() => gameDmFieldsFromConfig(null));
+  const changeDmFields = (patch: Partial<GameDmFieldsValue>) => {
+    setDmFields((current) => ({ ...current, ...patch }));
+    // A Dungeon Master opens the game with their own first scene, unless they pick an intro.
+    if (patch.dmMode === "player") setGameIntro((current) => current ?? { mode: "none" });
+  };
+  const dmWrites = dmFields.dmMode === "player";
   // The picked Experience's art style (1.372); a setup file's own art style settings come first.
   const [experienceArtStylePrompt, setExperienceArtStylePrompt] = useState<string | null>(null);
   const [gmCharacterId, setGmCharacterId] = useState<string | null>(null);
@@ -1554,6 +1563,7 @@ export function GameSetupWizard({
     setAutoTranslate(config.autoTranslate === true);
     setTranslationLanguage(config.translationOutputTargetLang?.trim() || "en");
     setGmMode(config.gmMode);
+    setDmFields(gameDmFieldsFromConfig(config as unknown as Record<string, unknown>));
     setGameIntro(config.gameIntro ?? null);
     setGmCharacterId(config.gmCharacterId ?? null);
     // Only this game's own snapshot can restore a voice. A pick or reset while the lists loaded wins.
@@ -1753,12 +1763,14 @@ export function GameSetupWizard({
       ...(violence ? { violence } : {}),
       ...(contentBoundaries.trim() ? { contentBoundaries: contentBoundaries.trim() } : {}),
       gmMode,
+      ...gameDmConfigFields(dmFields),
       ...(gmVoice ? { gmVoice } : {}),
       gmCharacterId: gmMode === "character" && gmCharacterId ? gmCharacterId : undefined,
       ...(gameIntroForSetup(gameIntro) ? { gameIntro: gameIntroForSetup(gameIntro) } : {}),
       partyCharacterIds,
       playerGoals: playerGoals || "Have an adventure",
-      personaId: multiplayerPlayers ? undefined : (personaId ?? undefined),
+      // A Dungeon Master is no character in the story.
+      personaId: multiplayerPlayers || dmWrites ? undefined : (personaId ?? undefined),
       sceneConnectionId: sceneModelValue && sceneModelValue !== "local" ? sceneModelValue : undefined,
       enableAgents: enableAgents || undefined,
       enableQuickTimeEvents: enableQuickTimeEvents ? undefined : false,
@@ -2864,6 +2876,14 @@ export function GameSetupWizard({
                       </div>
                     </div>
 
+                    {/* Who runs the game: the AI Game Master, a Co-DM, or the player as Dungeon Master */}
+                    <GameDmFields
+                      value={dmFields}
+                      onChange={changeDmFields}
+                      multiplayer={!!multiplayerPlayers}
+                      hideStory
+                    />
+
                     {/* The GM intro message (1.339) */}
                     <GameSetupGmIntro
                       value={gameIntro}
@@ -2957,7 +2977,7 @@ export function GameSetupWizard({
                       )}
                     </div>
 
-                    {!multiplayerPlayers && (
+                    {!multiplayerPlayers && !dmWrites && (
                       <div>
                         <label className={GAME_SETUP_FIELD_LABEL}>
                           <User size={12} className="mr-1 inline" />
@@ -3541,6 +3561,8 @@ export function GameSetupWizard({
 
                 {step === 3 && (
                   <>
+                    <GameDmFields value={dmFields} onChange={changeDmFields} storyOnly />
+
                     <div>
                       <label className="mb-1.5 block text-xs font-medium text-[var(--foreground)]">
                         {localizeUi("ui.game.gamesetupwizard.playerGoals")}
