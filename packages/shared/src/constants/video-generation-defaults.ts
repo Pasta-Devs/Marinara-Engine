@@ -6,6 +6,8 @@ import type {
   AtlasCloudVideoDefaults,
   OpenRouterVideoDefaults,
   ComfyUiVideoDefaults,
+  KlingVideoDefaults,
+  KlingVideoModelLimits,
   SeedanceVideoDefaults,
   VideoAspectRatio,
   VideoDefaultsService,
@@ -32,6 +34,7 @@ export const VIDEO_DEFAULTS_SERVICES: VideoDefaultsService[] = [
   "openrouter",
   "atlas",
   "seedance",
+  "kling",
   "comfyui",
 ];
 
@@ -142,6 +145,63 @@ export const DEFAULT_SEEDANCE_VIDEO_DEFAULTS: SeedanceVideoDefaults = {
   temporaryPublicReferenceUploadExpiry: "12h",
 };
 
+export const DEFAULT_KLING_VIDEO_MODEL = "kling-4.5-preview";
+export const DEFAULT_KLING_VIDEO_BASE_URL = "https://api-singapore.klingai.com";
+
+export const DEFAULT_KLING_VIDEO_DEFAULTS: KlingVideoDefaults = {
+  durationSeconds: 10,
+  aspectRatio: "16:9",
+  resolution: "1080p",
+};
+
+/** From https://kling.ai/document-api/api/video/4-5-preview and its neighbours. Kling 4.0 also makes 4K, which the app does not offer. */
+const KLING_VIDEO_MODEL_LIMITS: Record<string, KlingVideoModelLimits> = {
+  [DEFAULT_KLING_VIDEO_MODEL]: {
+    durations: secondsBetween(3, 45),
+    resolutions: ["480p", "1080p"],
+    lastFrame: true,
+    promptMaxLength: null,
+  },
+  "kling-4.0": {
+    durations: secondsBetween(3, 30),
+    resolutions: ["720p", "1080p"],
+    lastFrame: true,
+    promptMaxLength: null,
+  },
+  "kling-4.0-flash": {
+    durations: secondsBetween(3, 20),
+    resolutions: ["720p"],
+    lastFrame: false,
+    promptMaxLength: null,
+  },
+  "kling-3.0-turbo": {
+    durations: secondsBetween(3, 15),
+    resolutions: ["720p", "1080p"],
+    lastFrame: false,
+    promptMaxLength: 2500,
+  },
+};
+
+/** What one of Kling's models takes; an empty name is the default model. Null for a model Marinara does not know. */
+export function getKlingVideoModelLimits(model: string): KlingVideoModelLimits | null {
+  return KLING_VIDEO_MODEL_LIMITS[model.trim().toLowerCase() || DEFAULT_KLING_VIDEO_MODEL] ?? null;
+}
+
+/** Moves a length and size to the nearest ones a Kling model makes, the smaller of two that are equally near. */
+export function resolveKlingVideoModelDefaults(model: string, defaults: KlingVideoDefaults): KlingVideoDefaults {
+  const limits = getKlingVideoModelLimits(model);
+  if (!limits) return defaults;
+  const wanted = resolutionRank(defaults.resolution) ?? 0;
+  const distance = (name: string) => Math.abs((resolutionRank(name) ?? 0) - wanted);
+  return {
+    ...defaults,
+    durationSeconds: fitVideoDuration(defaults.durationSeconds, limits.durations),
+    resolution: limits.resolutions.reduce((best, name) =>
+      distance(name) < distance(best) ? name : best,
+    ) as VideoResolution,
+  };
+}
+
 export const DEFAULT_COMFYUI_VIDEO_DEFAULTS: ComfyUiVideoDefaults = {
   durationSeconds: 5,
   fps: 16,
@@ -162,6 +222,7 @@ export function createDefaultVideoGenerationProfile(
     openrouter: { ...DEFAULT_OPENROUTER_VIDEO_DEFAULTS },
     atlas: { ...DEFAULT_ATLAS_CLOUD_VIDEO_DEFAULTS, modelOptions: {} },
     seedance: { ...DEFAULT_SEEDANCE_VIDEO_DEFAULTS },
+    kling: { ...DEFAULT_KLING_VIDEO_DEFAULTS },
     comfyui: { ...DEFAULT_COMFYUI_VIDEO_DEFAULTS, loras: [] },
   };
 }
@@ -226,6 +287,12 @@ export function normalizeVideoGenerationProfile(rawProfile: unknown): {
       rawSeedance.temporaryPublicReferenceUploadExpiry,
       DEFAULT_SEEDANCE_VIDEO_DEFAULTS.temporaryPublicReferenceUploadExpiry,
     ),
+  };
+  const rawKling = isJsonRecord(raw.kling) ? raw.kling : rawService === "kling" ? raw : {};
+  profile.kling = {
+    durationSeconds: readInteger(rawKling.durationSeconds, DEFAULT_KLING_VIDEO_DEFAULTS.durationSeconds, 3, 60),
+    aspectRatio: readAspectRatio(rawKling.aspectRatio, DEFAULT_KLING_VIDEO_DEFAULTS.aspectRatio),
+    resolution: readResolution(rawKling.resolution, DEFAULT_KLING_VIDEO_DEFAULTS.resolution),
   };
   const rawComfyUi = isJsonRecord(raw.comfyui) ? raw.comfyui : rawService === "comfyui" ? raw : {};
   profile.comfyui = {
@@ -318,6 +385,7 @@ function readService(value: unknown): VideoDefaultsService {
     value === "openrouter" ||
     value === "atlas" ||
     value === "seedance" ||
+    value === "kling" ||
     value === "google_veo" ||
     value === "comfyui" ||
     value === "gemini_omni"

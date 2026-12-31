@@ -13,6 +13,8 @@ import {
   VIDEO_DEFAULTS_STORAGE_KEY,
   chatRequestBaseUrl,
   createDefaultVideoGenerationProfile,
+  DEFAULT_KLING_VIDEO_BASE_URL,
+  DEFAULT_KLING_VIDEO_MODEL,
   decisionTestTimeoutMs,
   imageServiceEnd,
   imageServiceEndMessage,
@@ -54,6 +56,7 @@ import { buildAtlasCloudTestReferenceImage } from "../media/atlas-cloud-video-sc
 import { resolveConnectionTestEmbeddingSource } from "../memory-recall-embedding.js";
 import type { ConnectionAccountRow } from "../storage/connection-accounts.storage.js";
 import type { createConnectionsStorage } from "../storage/connections.storage.js";
+import { checkKlingKey, KlingApiError } from "../video/kling-video.js";
 import { normalizeVideoService } from "../video/video-generation.js";
 import { discoverQuietly, type KeyedConnection } from "./model-discovery.js";
 import { isProviderRefused } from "./provider-permission.js";
@@ -348,6 +351,28 @@ export async function testConnection(storage: ConnectionsStorage, conn: KeyedCon
       };
     }
     if (conn.provider === "video_generation") {
+      const videoAddress = conn.baseUrl || "";
+      if (resolveVideoGenerationSource(conn as any, videoAddress) === "kling") {
+        // Kling's account page is free, so this checks the key without making a clip.
+        try {
+          await checkKlingKey(videoAddress, conn.apiKey || "");
+        } catch (err) {
+          if (!(err instanceof KlingApiError)) throw err;
+          return {
+            success: false,
+            message: err.message,
+            errorCode: connectionTestAuthError(err.status),
+            latencyMs: Date.now() - start,
+            modelName: null,
+          };
+        }
+        return {
+          success: true,
+          message: "Kling accepted the API key. Use Test video to make a clip with your units.",
+          latencyMs: Date.now() - start,
+          modelName: conn.model,
+        };
+      }
       return {
         success: true,
         message: "Video generation connection configured. Use Test video to verify MP4 generation.",
@@ -701,6 +726,7 @@ export async function testVideoGeneration(conn: KeyedConnection, debugMode: bool
   const isOpenRouterVideo = !isNanoGptVideo && (videoSource === "openrouter" || videoServiceHint === "openrouter");
   const isAtlasVideo = videoSource === "atlas" || videoServiceHint === "atlas";
   const isSeedanceVideo = videoSource === "seedance" || videoServiceHint === "seedance";
+  const isKlingVideo = videoSource === "kling" || videoServiceHint === "kling";
   const isSwarmUiVideo = videoSource === "swarmui" || videoServiceHint === "swarmui";
   const isComfyUiVideo = videoSource === "comfyui" || videoServiceHint === "comfyui" || isSwarmUiVideo;
   const baseUrl = (
@@ -717,11 +743,13 @@ export async function testVideoGeneration(conn: KeyedConnection, debugMode: bool
               ? DEFAULT_ATLAS_CLOUD_VIDEO_BASE_URL
               : isSeedanceVideo
                 ? DEFAULT_SEEDANCE_VIDEO_BASE_URL
-                : isSwarmUiVideo
-                  ? DEFAULT_SWARMUI_VIDEO_BASE_URL
-                  : isComfyUiVideo
-                    ? DEFAULT_COMFYUI_VIDEO_BASE_URL
-                    : providerDef?.defaultBaseUrl || DEFAULT_GEMINI_OMNI_VIDEO_BASE_URL)
+                : isKlingVideo
+                  ? DEFAULT_KLING_VIDEO_BASE_URL
+                  : isSwarmUiVideo
+                    ? DEFAULT_SWARMUI_VIDEO_BASE_URL
+                    : isComfyUiVideo
+                      ? DEFAULT_COMFYUI_VIDEO_BASE_URL
+                      : providerDef?.defaultBaseUrl || DEFAULT_GEMINI_OMNI_VIDEO_BASE_URL)
   ).replace(/\/+$/, "");
   const videoModel =
     conn.model ||
@@ -737,9 +765,11 @@ export async function testVideoGeneration(conn: KeyedConnection, debugMode: bool
               ? DEFAULT_ATLAS_CLOUD_VIDEO_MODEL
               : isSeedanceVideo
                 ? DEFAULT_SEEDANCE_VIDEO_MODEL
-                : isComfyUiVideo
-                  ? ""
-                  : DEFAULT_GOOGLE_VIDEO_MODEL);
+                : isKlingVideo
+                  ? DEFAULT_KLING_VIDEO_MODEL
+                  : isComfyUiVideo
+                    ? ""
+                    : DEFAULT_GOOGLE_VIDEO_MODEL);
   const activeDefaults = isXaiVideo
     ? defaults.xai
     : isGoogleVeoVideo
@@ -752,9 +782,11 @@ export async function testVideoGeneration(conn: KeyedConnection, debugMode: bool
             ? defaults.atlas
             : isSeedanceVideo
               ? defaults.seedance
-              : isComfyUiVideo
-                ? defaults.comfyui
-                : defaults.geminiOmni;
+              : isKlingVideo
+                ? defaults.kling
+                : isComfyUiVideo
+                  ? defaults.comfyui
+                  : defaults.geminiOmni;
 
   const prompt =
     "Create a concise cinematic 16:9 game scene video: a plate of spaghetti with marinara sauce on a table, gentle steam rising, warm kitchen light, slow push-in camera, no text or logos.";
@@ -785,9 +817,11 @@ export async function testVideoGeneration(conn: KeyedConnection, debugMode: bool
                 ? defaults.atlas.resolution
                 : isSeedanceVideo
                   ? defaults.seedance.resolution
-                  : isComfyUiVideo
-                    ? defaults.comfyui.resolution
-                    : defaults.geminiOmni.resolution,
+                  : isKlingVideo
+                    ? defaults.kling.resolution
+                    : isComfyUiVideo
+                      ? defaults.comfyui.resolution
+                      : defaults.geminiOmni.resolution,
       comfyWorkflow: conn.comfyuiWorkflow || undefined,
       comfyLoras: isComfyUiVideo ? defaults.comfyui.loras : [],
       customHeaders: decryptCustomHeaders(defaults.customHeaders),

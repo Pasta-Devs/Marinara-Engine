@@ -6,6 +6,8 @@ import {
   clampVideoDuration,
   createDefaultVideoGenerationProfile,
   DEFAULT_GOOGLE_VIDEO_MODEL,
+  DEFAULT_KLING_VIDEO_BASE_URL,
+  DEFAULT_KLING_VIDEO_MODEL,
   inferVideoSource,
   normalizeVideoGenerationProfile,
   normalizeVideoGenerationUserSettings,
@@ -102,6 +104,7 @@ function resolveVideoConnection(connection: VideoGenerationConnection) {
   const isOpenRouterVideo = !isNanoGptVideo && (source === "openrouter" || serviceHint === "openrouter");
   const isAtlasVideo = source === "atlas" || serviceHint === "atlas";
   const isSeedanceVideo = source === "seedance" || serviceHint === "seedance";
+  const isKlingVideo = source === "kling" || serviceHint === "kling";
   const isSwarmUiVideo = source === "swarmui" || serviceHint === "swarmui";
   const isComfyUiVideo = source === "comfyui" || serviceHint === "comfyui" || isSwarmUiVideo;
   return {
@@ -121,11 +124,13 @@ function resolveVideoConnection(connection: VideoGenerationConnection) {
                 ? "https://api.atlascloud.ai/api/v1"
                 : isSeedanceVideo
                   ? "https://api.seedance2.ai"
-                  : isSwarmUiVideo
-                    ? "http://127.0.0.1:7801"
-                    : isComfyUiVideo
-                      ? "http://127.0.0.1:8188"
-                      : "https://generativelanguage.googleapis.com/v1beta"),
+                  : isKlingVideo
+                    ? DEFAULT_KLING_VIDEO_BASE_URL
+                    : isSwarmUiVideo
+                      ? "http://127.0.0.1:7801"
+                      : isComfyUiVideo
+                        ? "http://127.0.0.1:8188"
+                        : "https://generativelanguage.googleapis.com/v1beta"),
     model:
       connection.model ||
       (isXaiVideo
@@ -140,9 +145,11 @@ function resolveVideoConnection(connection: VideoGenerationConnection) {
                 ? "google/veo3.1/text-to-video"
                 : isSeedanceVideo
                   ? "seedance-2-0"
-                  : isComfyUiVideo
-                    ? ""
-                    : DEFAULT_GOOGLE_VIDEO_MODEL),
+                  : isKlingVideo
+                    ? DEFAULT_KLING_VIDEO_MODEL
+                    : isComfyUiVideo
+                      ? ""
+                      : DEFAULT_GOOGLE_VIDEO_MODEL),
     resolution: isXaiVideo
       ? videoDefaults.xai.resolution
       : isGoogleVeoVideo
@@ -155,9 +162,11 @@ function resolveVideoConnection(connection: VideoGenerationConnection) {
               ? videoDefaults.atlas.resolution
               : isSeedanceVideo
                 ? videoDefaults.seedance.resolution
-                : isComfyUiVideo
-                  ? videoDefaults.comfyui.resolution
-                  : videoDefaults.geminiOmni.resolution,
+                : isKlingVideo
+                  ? videoDefaults.kling.resolution
+                  : isComfyUiVideo
+                    ? videoDefaults.comfyui.resolution
+                    : videoDefaults.geminiOmni.resolution,
     comfyWorkflow: connection.comfyuiWorkflow || undefined,
     comfyLoras: isComfyUiVideo ? videoDefaults.comfyui.loras : [],
     comfyFps: isComfyUiVideo ? videoDefaults.comfyui.fps : undefined,

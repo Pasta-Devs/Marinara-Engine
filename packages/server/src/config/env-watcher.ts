@@ -48,6 +48,7 @@ const RESTART_REQUIRED_KEYS = new Set<string>([
   "XAI_VIDEO_POLL_INTERVAL_MS",
   "OPENROUTER_VIDEO_POLL_INTERVAL_MS",
   "SEEDANCE_VIDEO_POLL_INTERVAL_MS",
+  "KLING_VIDEO_POLL_INTERVAL_MS",
   "COMFYUI_GEN_TIMEOUT",
   // Fastify reads the LogController configuration once at boot (app.ts), so
   // toggling this after startup has no effect until a restart.

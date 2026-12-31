@@ -401,6 +401,7 @@ export const MEDIA_KEY_URLS: Record<string, string> = {
   runpod_comfyui: "https://www.runpod.io/console/user/settings",
   blockentropy: "https://blockentropy.ai/",
   seedance: "https://seedance2.ai/",
+  kling: "https://kling.ai/dev/api-key",
   elevenlabs: "https://elevenlabs.io/app/settings/api-keys",
   sunoapi: "https://sunoapi.org/",
 };
