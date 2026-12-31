@@ -132,7 +132,7 @@
 | **Use widget shape in chat**(プリセットの形を適用) | Roleplayのメッセージ(クラシックとVisual novel)、Gameのセリフ欄、入力欄、操作部品に枠の形を適用します。Conversationのメッセージは独自の形のままです。 |
 | **Use widget colors in chat**(プリセットの色を適用) | Conversationのメッセージも含め、これらの領域に枠線、背景、文字の色を適用します。独自の色とグラデーションも適用されます。引用符で囲まれたセリフは、各キャラクターやペルソナのDialogue highlight colorを保ちます。エージェントの装飾付きカードなど、HTMLで作られたメッセージは、自身で指定した文字色を保ちます。 |
 
-履歴のボタン(**Load more**(さらに読み込む)、**Show older**(古いものを表示))も、ほかのチャットの操作部品と同じようにスイッチに従います。Game modeでは、脇の発言、HUDウィジェット、マップパネル、キャラクターシート、ログ、Inventory、戦闘パネル、ダイアログにも適用されます。Professor Mariは、これらの領域のカスタムテーマも作れます。
+履歴のボタン(**Load more**(さらに読み込む)、**Show newer**(新しいものを表示))も、ほかのチャットの操作部品と同じようにスイッチに従います。Game modeでは、脇の発言、HUDウィジェット、マップパネル、キャラクターシート、ログ、Inventory、戦闘パネル、ダイアログにも適用されます。Professor Mariは、これらの領域のカスタムテーマも作れます。
 
 カスタムテーマはこれらのスタイルを上書きできます。[既製のチャットウィンドウのスタイル](custom-css-themes.md#ready-made-chat-window-styles)を参照してください。
 

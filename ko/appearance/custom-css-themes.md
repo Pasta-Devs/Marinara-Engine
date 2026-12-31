@@ -311,7 +311,7 @@ Game controls, Session, Volume, Game assets, 연결된 채팅과 패키지 컨�
 | Conversation 메시지(글꼴과 색상만 적용) | `.mari-chat-style-conversation` |
 | 상자 없는 Conversation 메시지 텍스트 | `.mari-chat-style-text` |
 | Calls와 Conversation 그룹 컨트롤을 포함한 채팅 컨트롤 | `.mari-chat-style-control` |
-| 기록 버튼: **Load more**, **Show older**, **Show newer**(최신 보기), **Latest**(최신), Game 로그의 **Older**, **All**(전체), **Show more older logs**. `.mari-chat-style-control`도 함께 붙습니다 | `.mari-chat-history-pager` |
+| 기록 버튼: **Load more**, **Show newer**(최신 보기), **Latest**(최신), Game 로그의 **Older**, **All**(전체), **Show more older logs**. `.mari-chat-style-control`도 함께 붙습니다 | `.mari-chat-history-pager` |
 | 에이전트의 스타일 카드처럼 HTML로 된 메시지. **Use widget colors in chat**을 켜도 그 안에서 지정한 글자 색상은 유지됩니다 | `.mari-html-content` |
 
 | 변수 | 제어 대상 |

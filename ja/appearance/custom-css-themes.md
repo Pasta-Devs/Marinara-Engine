@@ -311,7 +311,7 @@ Game controls、Session、Volume、Game assets、接続したチャット、パ�
 | Conversationメッセージ(フォントと色のみ) | `.mari-chat-style-conversation` |
 | 枠のないConversationメッセージの文字 | `.mari-chat-style-text` |
 | CallsとConversationのグループ操作を含むチャットの操作部品 | `.mari-chat-style-control` |
-| 履歴のボタン: **Load more**、**Show older**、**Show newer**、**Latest**と、Gameのログの**Older**、**All**、**Show more older logs**。これらには`.mari-chat-style-control`も付いています | `.mari-chat-history-pager` |
+| 履歴のボタン: **Load more**、**Show newer**、**Latest**と、Gameのログの**Older**、**All**、**Show more older logs**。これらには`.mari-chat-style-control`も付いています | `.mari-chat-history-pager` |
 | エージェントの装飾付きカードのようにHTMLでできたメッセージ。**Use widget colors in chat**がオンのときも、その中で指定した文字の色が保たれます | `.mari-html-content` |
 
 | 変数 | 制御するもの |

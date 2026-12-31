@@ -38,7 +38,7 @@ Le panneau **Personas** est ta bibliothèque de personas. En **List view**, cliq
 | **New folder** (nouveau dossier) | Crée un dossier. Un dossier peut contenir d'autres dossiers : voir [Sous-dossiers](library-organization.md#folders-inside-folders). |
 | **Tags** | Ouvre la liste des tags pour filtrer. Voir [Tags](library-organization.md#tags). |
 
-En **Manual order**, fais glisser une ligne, ou appuie sur <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd> sur une ligne qui a le focus. Sur écran tactile, appuie longuement sur une ligne pour la saisir. Passe le pointeur sur une ligne pour voir **Duplicate** (dupliquer) et **Delete** (supprimer). Un bouton **Load more** (charger plus) apparaît quand tes personas ne tiennent pas sur une seule page. Sans aucun persona, le panneau affiche **No personas yet**.
+En **Manual order**, fais glisser une ligne, ou appuie sur <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd> sur une ligne qui a le focus. Sur écran tactile, appuie longuement sur une ligne pour la saisir. Passe le pointeur sur une ligne pour voir **Duplicate** (dupliquer) et **Delete** (supprimer). Si tu as beaucoup de personas, le panneau en charge davantage à mesure que tu fais défiler. Sans aucun persona, le panneau affiche **No personas yet**.
 
 ### Faire flotter le panneau Personas (ordinateur)
 

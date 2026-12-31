@@ -11,7 +11,7 @@ Z górnej części panelu możesz:
 - Kliknąć **Import / Export** (import i eksport), żeby zaimportować pliki postaci albo wyeksportować kilka postaci. Zobacz [Importowanie i eksportowanie kart postaci](import-export.md).
 - Kliknąć **More actions** (więcej działań, przycisk **⋯** obok menu sortowania) i wybrać **Select characters** (zaznaczanie postaci), żeby włączyć tryb zaznaczania do działań zbiorczych.
 
-Każdy wiersz pokazuje awatar, nazwę, opcjonalną linię z tytułem, autora i wersję, do 3 tagów oraz przybliżoną liczbę tokenów. Mała plakietka z gwiazdką oznacza ulubioną postać. Po najechaniu na wiersz pojawiają się **Duplicate** (duplikowanie) i **Delete** (usuwanie). Przy dużej liczbie postaci kliknij **Load more** (wczytanie kolejnych) na dole, żeby wczytać następną stronę.
+Każdy wiersz pokazuje awatar, nazwę, opcjonalną linię z tytułem, autora i wersję, do 3 tagów oraz przybliżoną liczbę tokenów. Mała plakietka z gwiazdką oznacza ulubioną postać. Po najechaniu na wiersz pojawiają się **Duplicate** (duplikowanie) i **Delete** (usuwanie).
 
 ### Widok siatki
 

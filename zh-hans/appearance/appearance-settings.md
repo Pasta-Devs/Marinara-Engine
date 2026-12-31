@@ -130,7 +130,7 @@
 | **Use widget shape in chat**(应用预设形状) | 为 Roleplay 消息（经典和视觉小说）、Game 对白框、输入框和控件使用边框形状。Conversation 消息保留自己的形状。 |
 | **Use widget colors in chat**(应用预设颜色) | 为这些区域（包括 Conversation 消息）使用边框、背景和文字颜色，自定义颜色和渐变也会生效。引号中的对白保留各角色或用户角色自己的 Dialogue highlight color。由 HTML 构成的消息（例如智能体生成的带样式卡片）保留自身设置的文字颜色。 |
 
-历史记录按钮（**Load more**(加载更多)、**Show older**(显示更早内容)）和其他聊天控件一样遵循这些开关。在 Game mode 中，它们还覆盖插话、HUD 小组件、地图面板、人物卡、日志、物品栏、战斗面板和对话框。Professor Mari 也能为这些区域创建自定义主题。
+历史记录按钮（**Load more**(加载更多)、**Show newer**(显示更新内容)）和其他聊天控件一样遵循这些开关。在 Game mode 中，它们还覆盖插话、HUD 小组件、地图面板、人物卡、日志、物品栏、战斗面板和对话框。Professor Mari 也能为这些区域创建自定义主题。
 
 自定义主题可以覆盖这些样式。见[现成的聊天窗口样式](custom-css-themes.md#ready-made-chat-window-styles)。
 

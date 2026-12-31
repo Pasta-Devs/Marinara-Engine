@@ -11,7 +11,7 @@ No topo do painel, você pode:
 - Clicar em **Import / Export** (importar / exportar) para importar arquivos de personagem ou exportar vários personagens. Veja [Importar e exportar cards de personagem](import-export.md).
 - Clicar em **More actions** (mais ações, o botão **⋯** ao lado do menu de ordenação) e escolher **Select characters** (selecionar personagens) para ligar o modo de seleção e agir em lote.
 
-Cada linha mostra o avatar, o nome, uma linha de título opcional, o criador e a versão, até 3 tags e uma estimativa aproximada de tokens. Um pequeno selo de estrela marca um favorito. Passe o mouse sobre uma linha para ver **Duplicate** (duplicar) e **Delete** (excluir). Se você tiver muitos personagens, clique em **Load more** (carregar mais), no rodapé, para carregar a próxima página.
+Cada linha mostra o avatar, o nome, uma linha de título opcional, o criador e a versão, até 3 tags e uma estimativa aproximada de tokens. Um pequeno selo de estrela marca um favorito. Passe o mouse sobre uma linha para ver **Duplicate** (duplicar) e **Delete** (excluir).
 
 ### Visualização em grade
 

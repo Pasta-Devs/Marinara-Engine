@@ -38,7 +38,7 @@ O painel **Personas** é a sua biblioteca de personas. Em **List view**, clique 
 | **New folder** (nova pasta) | Cria uma pasta. As pastas podem conter pastas: veja [Pastas dentro de pastas](library-organization.md#folders-inside-folders). |
 | **Tags** | Abre a lista de tags para filtrar. Veja [Tags](library-organization.md#tags). |
 
-Em **Manual order**, arraste uma linha ou pressione <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd> em uma linha com foco. Em uma tela sensível ao toque, mantenha uma linha pressionada para pegá-la. Passe o mouse sobre uma linha para ver **Duplicate** (duplicar) e **Delete** (excluir). Um botão **Load more** (carregar mais) aparece quando há mais personas do que cabe em uma página. Sem nenhuma persona, o painel mostra **No personas yet**.
+Em **Manual order**, arraste uma linha ou pressione <kbd>Alt</kbd>+<kbd>Up</kbd> ou <kbd>Alt</kbd>+<kbd>Down</kbd> em uma linha com foco. Em uma tela sensível ao toque, mantenha uma linha pressionada para pegá-la. Passe o mouse sobre uma linha para ver **Duplicate** (duplicar) e **Delete** (excluir). Com muitas personas, o painel carrega mais conforme você rola. Sem nenhuma persona, o painel mostra **No personas yet**.
 
 ### Deixar o painel Personas flutuando (computador)
 
