@@ -3721,7 +3721,10 @@ function GameSurfaceComponent({
   const assetsWindowRestored = useFloatingWindowStore((state) =>
     selectWindowRestored(state, CHAT_CONTROL_WINDOW_IDS.assets, assetsSectionExpanded),
   );
+  // The full DM screen covers the game, so the story waits behind it (declared here for the pause flags).
+  const [dmScreenOpen, setDmScreenOpen] = useState(false);
   const narrationAutoPlayBlocked =
+    dmScreenOpen ||
     !!activeReadable ||
     (!!activeQte && !roomTurnBlocked) ||
     sessionWindowRestored ||
@@ -3732,6 +3735,7 @@ function GameSurfaceComponent({
     chatHelpOpen ||
     confirmEndSessionOpen;
   const narrationVoicePlaybackBlocked =
+    dmScreenOpen ||
     !!activeReadable ||
     sessionWindowRestored ||
     assetsWindowRestored ||
@@ -9577,7 +9581,6 @@ function GameSurfaceComponent({
     [activeChatId, t, updateChatMetadata],
   );
   // The DM screen opens over the whole game; Shift+D opens it and Esc closes it.
-  const [dmScreenOpen, setDmScreenOpen] = useState(false);
   const openDmScreen = useCallback(() => setDmScreenOpen(true), []);
   const openDmSettings = useCallback(() => {
     setDmScreenOpen(false);
@@ -12312,7 +12315,11 @@ function GameSurfaceComponent({
   const sessionInteractive = sessionStatus !== "concluded";
   const handleCombatCustomInstruction = useCallback(
     (instruction: string) => {
-      const cleanInstruction = instruction.trim();
+      // With a human DM, ((notes)) in the maneuver are the DM's secret, the same as in the composer.
+      const { text: maneuver, asides } = dmInputMode
+        ? splitGameDmAsides(instruction)
+        : { text: instruction, asides: [] as string[] };
+      const cleanInstruction = maneuver.trim();
       if (!cleanInstruction) return;
       if (!sessionInteractive || isStreaming) {
         toast.error(localizeUi("ui.game.gamesurfacecomponent.waitForTheCurrentGmResponseBeforeAttemptingA"));
@@ -12330,17 +12337,16 @@ function GameSurfaceComponent({
       const partySnapshot = combatParty?.map(formatCombatant).join("; ") || "unknown";
       const enemySnapshot = combatEnemies?.map(formatCombatant).join("; ") || "unknown";
 
-      sendMessage(
-        [
-          `I attempt a special combat maneuver: ${cleanInstruction}`,
-          ``,
-          `GM combat adjudication: Resolve this in your GM role using the current fiction and tactical state. If the maneuver creates a real combat condition, emit [status: target="Exact Name" effect="Effect Name" turns=1-3 stat="hp|attack|defense|speed" modifier="+/-N"]. ${gameElements.elements.length ? `If it applies an element, emit [element_attack: element="${gameElements.elements.map((element) => element.id).join("|")}" target="Exact Name"]. ` : ""}Keep [state: combat] unless this action truly ends the fight.`,
-          ``,
-          `Current combat snapshot: Party: ${partySnapshot}. Enemies: ${enemySnapshot}.`,
-        ].join("\n"),
-      );
+      const request = [
+        `I attempt a special combat maneuver: ${cleanInstruction}`,
+        ``,
+        `GM combat adjudication: Resolve this in your GM role using the current fiction and tactical state. If the maneuver creates a real combat condition, emit [status: target="Exact Name" effect="Effect Name" turns=1-3 stat="hp|attack|defense|speed" modifier="+/-N"]. ${gameElements.elements.length ? `If it applies an element, emit [element_attack: element="${gameElements.elements.map((element) => element.id).join("|")}" target="Exact Name"]. ` : ""}Keep [state: combat] unless this action truly ends the fight.`,
+        ``,
+        `Current combat snapshot: Party: ${partySnapshot}. Enemies: ${enemySnapshot}.`,
+      ].join("\n");
+      sendMessage(dmInputMode ? writeGameDmTurn({ action: request, directions: asides }) : request);
     },
-    [combatEnemies, combatParty, gameElements, isStreaming, sendMessage, sessionInteractive, localizeUi],
+    [combatEnemies, combatParty, dmInputMode, gameElements, isStreaming, sendMessage, sessionInteractive, localizeUi],
   );
   const sessionSummaries = Array.isArray(chatMeta.gamePreviousSessionSummaries)
     ? (chatMeta.gamePreviousSessionSummaries as SessionSummary[])
