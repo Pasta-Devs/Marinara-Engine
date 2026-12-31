@@ -293,7 +293,15 @@ export function GameDmTools({
   useEffect(() => {
     publishDmDraft({ chatId, text, setText: (next) => onTextRef.current(next) });
   }, [chatId, text]);
-  useEffect(() => () => publishDmDraft(null), []);
+  // A result that comes back after these tools closed (the game left DM mode, or another game opened) is dropped.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      publishDmDraft(null);
+    };
+  }, []);
 
   useEffect(() => {
     // A move left for another chat waits for that chat; it is never opened here.
@@ -325,7 +333,7 @@ export function GameDmTools({
       // Polish rewrites the scene only: the DM's ((secret notes)) stay as they were.
       const { text: scene, asides } = kind === "polish" ? splitGameDmAsides(text) : { text, asides: [] };
       const result = await onAssist(kind, kind === "polish" ? scene.trim() : text);
-      if (!result) return;
+      if (!result || !mounted.current) return;
       const next = kind === "polish" ? [result.trim(), ...asides.map((aside) => `((${aside}))`)].join("\n") : result;
       // Text typed while the AI wrote is never thrown away: the result is shown to use by choice instead.
       if ((kind === "polish" || kind === "draft") && textRef.current === text) onText(next);

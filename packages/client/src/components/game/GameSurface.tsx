@@ -9245,30 +9245,20 @@ function GameSurfaceComponent({
   const handleEditMessage = useCallback(
     (messageId: string, content: string) => {
       invalidateTranslation(messageId);
-      // A DM turn is edited as it shows (the action and the direction notes): the edit changes the action, and the
-      // DM's scene and directions are written back unchanged.
+      // A DM turn's editor holds only its action: the edit changes the action, and the DM's scene and directions are
+      // written back unchanged.
       const edited = messages.find((m) => m.id === messageId);
       const original = edited?.content;
       if (original && hasGameDmTag(original)) {
         const parts = readGameDmTurn(original);
-        // The editor shows the action first and then each note as "DM note: ...". Everything from the first note
-        // line on is the notes: the action is what comes before it. Any line that is a line of a note is left out
-        // too (a note line the DM partly deleted), so a note's words never turn into the public action. The saved
-        // notes are written back unchanged.
-        const prefix = t("game.dm.log.direction", { text: "" }).trim();
-        const noteLines = new Set<string>();
-        for (const direction of parts.directions) {
-          const shown = t("game.dm.log.direction", { text: direction }).trim();
-          for (const line of `${shown}\n${direction}`.split("\n")) if (line.trim()) noteLines.add(line.trim());
-        }
-        const lines = content.split("\n");
-        const first = lines.findIndex((line) => line.trim().startsWith(prefix));
-        const action = (first >= 0 ? lines.slice(0, first) : lines)
-          .filter((line) => !noteLines.has(line.trim()))
-          .join("\n")
-          .replace(/\n{3,}/gu, "\n\n")
-          .trim();
-        content = writeGameDmTurn({ action, narration: parts.narration, directions: parts.directions });
+        // The editor starts from the action alone (editContent), so the edited text is the whole new action. A
+        // ((note)) typed into it joins the DM's notes.
+        const { text: action, asides } = splitGameDmAsides(content);
+        content = writeGameDmTurn({
+          action,
+          narration: parts.narration,
+          directions: [...parts.directions, ...asides],
+        });
       } else if (dmInputMode && edited?.role === "user" && findGameDmAsides(content).length) {
         // A ((note)) the DM adds while editing a plain message is a secret note too, the same as in the composer:
         // written as a direction, so the story's readers and the guests never see it.
@@ -12298,7 +12288,10 @@ function GameSurfaceComponent({
       visibleNarrationMessages.map((m) => ({
         ...m,
         // A DM's scene shows as the Game Master's staged reply; their directions show as a short note.
-        ...(m.role === "user" && hasGameDmTag(m.content) ? { content: gameDmDisplayText(m.content, t) } : {}),
+        // Editing it changes only the action, so the editor starts from the action alone.
+        ...(m.role === "user" && hasGameDmTag(m.content)
+          ? { content: gameDmDisplayText(m.content, t), editContent: readGameDmTurn(m.content).action }
+          : {}),
         characterName: m.characterId ? characterMap.get(m.characterId)?.name : undefined,
       })),
     [visibleNarrationMessages, characterMap, t],

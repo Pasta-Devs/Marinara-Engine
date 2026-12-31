@@ -150,6 +150,8 @@ type NarrationMessage = Pick<
   "id" | "chatId" | "role" | "content" | "characterId" | "extra" | "activeSwipeIndex"
 > & {
   characterName?: string;
+  /** What the editor starts from when it isn't the shown text (a DM turn: only the action, never the DM's notes). */
+  editContent?: string;
 };
 
 type LogEntry = { messageId: string; segments: NarrationSegment[] };
@@ -4939,7 +4941,9 @@ export function GameNarration({
               event.preventDefault();
               event.stopPropagation();
               if (!sourceMessageId) return;
-              const initialContent = seg.type === "readable" ? (seg.readableContent ?? seg.content) : seg.content;
+              const initialContent =
+                (canEditMessage ? sourceMessagesById.get(sourceMessageId)?.editContent : undefined) ??
+                (seg.type === "readable" ? (seg.readableContent ?? seg.content) : seg.content);
               const initialSpeaker = canEditSegment && seg.type === "dialogue" ? (seg.speaker ?? "") : undefined;
               logEditDraftRef.current = {
                 content: initialContent,
@@ -6471,7 +6475,8 @@ export function GameNarration({
                                 if (!sourceMessageId) return;
                                 const scrollTop = logScrollContainerRef.current?.scrollTop ?? null;
                                 const initialContent =
-                                  seg.type === "readable" ? (seg.readableContent ?? seg.content) : seg.content;
+                                  (canEditMessage ? sourceMessagesById.get(sourceMessageId)?.editContent : undefined) ??
+                                  (seg.type === "readable" ? (seg.readableContent ?? seg.content) : seg.content);
                                 const initialSpeaker =
                                   canEditSegment && seg.type === "dialogue" ? (seg.speaker ?? "") : undefined;
                                 logEditDraftRef.current = {
