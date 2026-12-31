@@ -1,6 +1,6 @@
 # Paquetes opcionales de agentes y capacidades
 
-Estado: implementado para el ciclo de desarrollo v2.3.0 en el issue #3612. La versión actual de Capability API es la constante `supportedCapabilityApi` de `packages/shared/src/schemas/capability-package.schema.ts` (1.879 cuando se comprobó esta línea). Las secciones de versiones que siguen no están en orden numérico.
+Estado: implementado para el ciclo de desarrollo v2.3.0 en el issue #3612. La versión actual de Capability API es la constante `supportedCapabilityApi` de `packages/shared/src/schemas/capability-package.schema.ts` (1.881 cuando se comprobó esta línea). Las secciones de versiones que siguen no están en orden numérico.
 
 ## Objetivo
 
@@ -702,6 +702,16 @@ await api.registerRoutes(
 - `media: true` en una ruta de cualquier otro método hace que `registerRoutes` lance un error.
 - Una ruta que el paquete registró primero con `registerPrivilegedRoutes` en la misma ejecución del Engine mantiene la comprobación de administrador hasta que el Engine se reinicia, porque Fastify conserva los hooks del primer registro de una ruta.
 - Un paquete no necesita declarar 1.869. Un Engine anterior a 1.869 ignora `media` y mantiene la comprobación de administrador, así que el archivo solo carga donde funcionan las demás rutas del paquete.
+
+### Capability API 1.880: pruebas que cambian la ficha
+
+Tres partes opcionales de un conjunto de reglas, para sistemas en los que tirar los dados cuesta algo:
+
+- `resolution.marks`: lo que una tirada anota por sí sola en la ficha de quien tira. Cada entrada tiene `on` (`always`, `success`, `failure`, `critical-success`, `critical-failure`, `complication`, `dark-highest`, `exact`), puede limitarse a ciertas franjas de resultado (`bands`) o a algunas habilidades (`skills`), salvaciones (`saves`) o atributos (`abilities`), y sube (`up`) o baja (`down`) un contador (`track`) o una reserva (`pool`) según `amount`: un número, dados, un número menos el dado más alto (`{ "lessHighest": 6 }`) o `"stakes"`, que el Game Master escribe en la prueba como `stakes="1/1d6"` (primero para un éxito, después para un fracaso).
+- `resolution.buys`: lo que un jugador puede comprar, pagando con un contador o una reserva. Los dados (`dice`) se compran antes de la tirada, en los tipos de resolución que tiran una reserva de dados. La bonificación (`bonus`) se suma a una tirada fallida tantas veces como haga falta para que tenga éxito, hasta `most`, y no cuesta nada si no bastaría para lograrlo. `reroll` vuelve a tirar una prueba fallida. El Game Master escribe `buy="id"` en la prueba.
+- `atMax` y `atMin` en un contador simple: otros contadores que mueve, un estado que fija, el valor al que vuelve (`resets`) y un texto para el Game Master.
+
+El registro lleva entonces `bought="…"` y `marked="…"`, y el Game Master no escribe ningún comando de ficha para ellos. La instalación rechaza una definición que tenga cualquiera de estas partes con una declaración anterior a 1.880.
 
 ### Capability API 1.879: manos libres, agarres que terminan con la distancia y un presupuesto mínimo
 
@@ -2232,6 +2242,23 @@ Los paquetes del servidor pueden usar `api.runtime.integrations` para acceder a 
 - `speech.transcribe(audio, { filename, mimeType, signal })` envía el audio grabado al servidor de voz a texto que el usuario configuró en los ajustes de la tarea **Dictation** (Dictado) de **Connections** y se resuelve con la transcripción, o con `null` mientras ese servidor está desactivado, para que el paquete conserve su propia transcripción. Aplica la política de URL del host (`STT_LOCAL_URLS_ENABLED`) y sus límites de tamaño y tiempo, y nunca expone la clave guardada. `speech` es opcional y no requiere una API de capacidades más reciente: comprueba `typeof api.runtime.integrations?.speech?.transcribe === "function"` y recurre a tu alternativa en los motores anteriores.
 
 `@marinara-engine/shared` exporta los tipos compartidos de solicitud y resultado. Conserva en el paquete la construcción de prompts y la orquestación propias; usa estos puntos del host para E/S de proveedores en vez de copiar servicios del motor. Los tipos y auxiliares puros pueden seguir empaquetándose.
+
+<a id="capability-api-1881-what-a-video-connection-makes"></a>
+
+### Capability API 1.881: qué crea una conexión de video
+
+Un paquete que anima una imagen guardada de la Global gallery con `api.runtime.integrations.videos.animateGalleryImage` escribe el prompt por su cuenta. `api.runtime.integrations.videos.describe(connectionId)` le dice a qué debe ajustarlo. Recibe el id de una conexión de video guardada y se resuelve con:
+
+- `minSeconds` y `maxSeconds`: el clip más corto y el más largo, en segundos enteros. Son las duraciones que obtiene `animateGalleryImage` cuando pide 1 segundo y cuando pide 60. Una duración intermedia aún puede cambiar a la más cercana que tenga el modelo. Los dos valores son iguales cuando el servicio solo ofrece una duración para los clips creados a partir de una imagen.
+- `promptMaxLength`: el máximo de caracteres de un prompt que llegan al servicio. El Engine acorta un prompt más largo, y `animateGalleryImage` rechaza uno de más de 20.000 caracteres.
+- `startsFromPicture`: `false` cuando el clip no empieza con la imagen. Puede que el modelo no acepte ninguna imagen o la use solo como referencia, o que el flujo de trabajo de ComfyUI o SwarmUI no tenga un espacio para ella. En ese caso, describe la escena completa en el prompt.
+- `instructions`: las **Video prompting instructions** (Instrucciones para prompts de video) del usuario en esa conexión, o `""`. Son para el modelo que escribe el prompt, así que pásaselas a ese modelo y no las copies en el prompt.
+
+Solo necesita el permiso `network`: no abre ninguna imagen y puede preguntar a OpenRouter o a Atlas Cloud qué acepta el modelo. Rechaza una conexión que no existe o que no es de video, igual que `animateGalleryImage`. La clave, la dirección y el modelo se quedan en el Engine.
+
+Algunos servicios, como NanoGPT, no le indican al Engine cuánto pueden durar sus clips. En ese caso, `maxSeconds` es 60, la duración más larga que pide el Engine, y el clip puede ser más corto.
+
+Llama al método antes de escribir cada prompt, porque el usuario puede cambiar la conexión en cualquier momento. Los Engines anteriores no lo tienen, así que comprueba `typeof api.runtime.integrations?.videos.describe === "function"` y, si falta, elige tú la duración. Un paquete no necesita declarar 1.881.
 
 <a id="package-audio"></a>
 

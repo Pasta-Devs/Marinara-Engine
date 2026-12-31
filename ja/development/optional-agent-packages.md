@@ -1,6 +1,6 @@
 # 任意のエージェントパッケージと機能パッケージ
 
-ステータス: issue #3612として、v2.3.0の開発サイクルで実装済みです。現在のCapability APIは、`packages/shared/src/schemas/capability-package.schema.ts`の`supportedCapabilityApi`定数です(この行を確認した時点では1.879)。以下のバージョン別セクションは番号順ではありません。
+ステータス: issue #3612として、v2.3.0の開発サイクルで実装済みです。現在のCapability APIは、`packages/shared/src/schemas/capability-package.schema.ts`の`supportedCapabilityApi`定数です(この行を確認した時点では1.881)。以下のバージョン別セクションは番号順ではありません。
 
 ## 目的
 
@@ -695,6 +695,16 @@ await api.registerRoutes(
 - ほかのメソッドのルートに`media: true`を付けると、`registerRoutes`がエラーを投げます。
 - 同じEngineの実行中にパッケージが最初に`registerPrivilegedRoutes`で登録したパスは、Fastifyがルートの最初の登録のフックを保持するため、Engineが再起動するまで管理者の確認が続きます。
 - パッケージは1.869を宣言する必要はありません。1.869より前のEngineは`media`を無視して管理者の確認を続けるので、ファイルはパッケージのほかのルートが動く場所でだけ読み込まれます。
+
+### Capability API 1.880: シートの値を動かす判定
+
+ダイスを振ることに代償が伴うシステムのために、ルールセットに指定できる3つの任意の項目です。
+
+- `resolution.marks`: ロールの結果として、振ったキャラクターのシートに自動で書き込まれる内容です。それぞれ`on`(`always`、`success`、`failure`、`critical-success`、`critical-failure`、`complication`、`dark-highest`、`exact`)を持ち、特定の結果帯(`bands`)や一部の`skills`、`saves`、`abilities`に限定できます。1つの`track`または`pool`を、`amount`の分だけ`up`または`down`の方向に動かします。`amount`は、数値、ダイス、指定した数値から最大の出目を引いた値(`{ "lessHighest": 6 }`)、または`"stakes"`です。`"stakes"`の値は、Game Masterが判定に`stakes="1/1d6"`(成功時、失敗時の順)の形で書きます。
+- `resolution.buys`: プレイヤーがトラックまたはプールから支払って購入できるものです。`dice`は、プールを振る判定方式で、ロールの前に購入します。`bonus`は、失敗したロールが成功になるのに必要な回数だけ、`most`を上限として加えます。それでも成功にできない場合は、何も支払いません。`reroll`は、失敗した判定を振り直します。Game Masterは判定に`buy="id"`と書きます。
+- 普通のトラックの`atMax`と`atMin`: 連動して動かすほかのトラック、設定するライブステート、トラックが戻る先の値(`resets`)、Game Masterに伝える文章です。
+
+このとき記録には`bought="…"`と`marked="…"`が付き、Game Masterはどちらについてもシートコマンドを書きません。これらのいずれかを含む定義は、1.880より古い宣言ではインストール時に拒否されます。
 
 ### Capability API 1.879: 空いている手、距離で解ける拘束、行動枠の下限
 
@@ -2056,6 +2066,23 @@ Engineはパッケージのクライアント要素を`view="widget"`でマウ�
 - `speech.transcribe(audio, { filename, mimeType, signal })`は、録音した音声をユーザーが**Connections**(接続)の**Jobs**(役割)ボックスにある**Dictation**(音声入力)の設定で設定した音声認識サーバーへ送り、文字起こしの結果を返します。そのサーバーがオフのあいだは`null`を返すので、パッケージは自前の文字起こしを使い続けます。ホストのURLポリシー(`STT_LOCAL_URLS_ENABLED`)とサイズ・時間の制限を適用し、保存されたキーは公開しません。`speech`は任意で、新しいCapability APIを宣言する必要はありません。`typeof api.runtime.integrations?.speech?.transcribe === "function"`を確認し、古いEngineではフォールバックしてください。
 
 共有の要求・結果型は`@marinara-engine/shared`からエクスポートされます。パッケージ固有のプロンプト構築と処理の調整はパッケージに置き、プロバイダーI/OにはEngineのサービス実装をコピーせず、これらのホスト入口を呼んでください。純粋なヘルパーや型は引き続きバンドルできます。
+
+<a id="capability-api-1881-what-a-video-connection-makes"></a>
+
+### Capability API 1.881: 動画用の接続で作れるもの
+
+保存済みのGlobal galleryの画像を`api.runtime.integrations.videos.animateGalleryImage`で動かすパッケージは、プロンプトを自分で書きます。`api.runtime.integrations.videos.describe(connectionId)`を使うと、何に合わせて書けばよいかがわかります。保存済みの動画用の接続のIDを受け取り、次の値を返します。
+
+- `minSeconds`と`maxSeconds`: 最も短いクリップと最も長いクリップの長さ(秒単位の整数)です。`animateGalleryImage`で1秒と60秒をそれぞれ要求したときに、実際に使われる長さです。その間の長さを指定しても、モデルが対応する最も近い長さに変わることがあります。サービスが画像から1種類の長さのクリップしか作らない場合、両方の値は同じになります。
+- `promptMaxLength`: プロンプトのうち、サービスに届く最大文字数です。これより長いプロンプトはEngineが短くします。`animateGalleryImage`は、20,000文字を超えるプロンプトを受け付けません。
+- `startsFromPicture`: クリップがその画像から始まらない場合は`false`です。モデルが画像を受け取らないか参照としてしか使わない場合や、ComfyUIまたはSwarmUIのワークフローに画像を入れる場所がない場合があります。そのときは、シーン全体をプロンプトで説明してください。
+- `instructions`: ユーザーがその接続に設定した**Video prompting instructions**(動画プロンプトの指示)です。なければ`""`です。プロンプトを書くモデルに向けた指示なので、そのモデルに渡し、プロンプトにそのまま写さないでください。
+
+必要な権限は`network`だけです。画像は開きませんが、モデルが何を受け付けるかをOpenRouterやAtlas Cloudに問い合わせることがあります。存在しない接続や動画用ではない接続を指定すると、`animateGalleryImage`と同じくエラーになります。キー、アドレス、モデルはEngine内にとどまります。
+
+NanoGPTなど、作れるクリップの長さをEngineに知らせないサービスもあります。その場合、`maxSeconds`はEngineが要求する最大の長さである60になり、実際のクリップはそれより短くなることがあります。
+
+ユーザーはいつでも接続を変更できるので、プロンプトを書く前に毎回呼び出してください。古いEngineにはこのメソッドがないため、`typeof api.runtime.integrations?.videos.describe === "function"`を確認し、ない場合は長さを自分で決めてください。パッケージが1.881を宣言する必要はありません。
 
 <a id="package-audio"></a>
 

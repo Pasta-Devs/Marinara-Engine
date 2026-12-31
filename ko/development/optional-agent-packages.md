@@ -1,6 +1,6 @@
 # 선택 설치 에이전트 및 기능 패키지
 
-상태: v2.3.0 개발 주기에 이슈 #3612로 구현되었습니다. 현재 Capability API는 `packages/shared/src/schemas/capability-package.schema.ts`의 `supportedCapabilityApi` 상수입니다(이 문장을 확인했을 때는 1.879). 아래 버전별 섹션은 번호순으로 정렬되어 있지 않습니다.
+상태: v2.3.0 개발 주기에 이슈 #3612로 구현되었습니다. 현재 Capability API는 `packages/shared/src/schemas/capability-package.schema.ts`의 `supportedCapabilityApi` 상수입니다(이 문장을 확인했을 때는 1.881). 아래 버전별 섹션은 번호순으로 정렬되어 있지 않습니다.
 
 ## 목표
 
@@ -698,6 +698,16 @@ await api.registerRoutes(
 - 다른 메서드의 라우트에 `media: true`를 설정하면 `registerRoutes`가 오류를 던집니다.
 - 같은 Engine 실행 중에 패키지가 처음 `registerPrivilegedRoutes`로 등록한 경로는 Fastify가 라우트의 첫 등록에 있던 훅을 유지하므로, Engine이 다시 시작될 때까지 관리자 확인이 유지됩니다.
 - 패키지가 1.869를 선언할 필요는 없습니다. 1.869 이전의 Engine은 `media`를 무시하고 관리자 확인을 유지하므로, 파일은 패키지의 다른 라우트가 동작하는 곳에서만 로드됩니다.
+
+### Capability API 1.880: 시트의 값을 바꾸는 판정
+
+주사위를 굴리는 데 대가가 따르는 시스템을 위해 규칙 집합에 넣을 수 있는 선택적 항목 세 가지입니다.
+
+- `resolution.marks`: 굴림의 결과로, 굴린 캐릭터의 시트에 자동으로 기록되는 내용입니다. 각각 `on`(`always`, `success`, `failure`, `critical-success`, `critical-failure`, `complication`, `dark-highest`, `exact`)을 가지며, 특정 결과 구간(`bands`)이나 일부 `skills`, `saves`, `abilities`로 한정할 수 있습니다. `track`이나 `pool` 하나를 `amount`만큼 `up` 또는 `down` 방향으로 움직입니다. `amount`는 숫자, 주사위, 지정한 숫자에서 가장 높은 눈을 뺀 값(`{ "lessHighest": 6 }`) 또는 `"stakes"`입니다. `"stakes"`의 값은 Game Master가 판정에 `stakes="1/1d6"`(성공 시, 실패 시 순서) 형식으로 씁니다.
+- `resolution.buys`: 플레이어가 트랙이나 풀에서 비용을 내고 살 수 있는 것입니다. `dice`는 풀을 던지는 판정 종류에서 굴리기 전에 삽니다. `bonus`는 실패한 굴림이 성공하는 데 필요한 횟수만큼, `most`를 한도로 더합니다. 그래도 성공할 수 없으면 비용이 들지 않습니다. `reroll`은 실패한 판정을 다시 굴립니다. Game Master는 판정에 `buy="id"`를 씁니다.
+- 일반 트랙의 `atMax`와 `atMin`: 함께 움직일 다른 트랙, 설정할 실시간 상태, 트랙이 되돌아갈 값(`resets`), Game Master에게 전할 문구입니다.
+
+이때 기록에는 `bought="…"`와 `marked="…"`가 남으며, Game Master는 둘 중 어느 것에 대해서도 시트 명령을 쓰지 않습니다. 이 중 하나라도 있는 정의는 1.880보다 오래된 선언에서는 설치 시 거부됩니다.
 
 ### Capability API 1.879: 빈손, 거리가 멀어지면 풀리는 붙잡기, 예산 하한
 
@@ -2065,6 +2075,23 @@ Engine은 패키지 클라이언트 요소를 `view="widget"`으로 마운트합
 - `speech.transcribe(audio, { filename, mimeType, signal })`는 녹음한 오디오를 사용자가 **Connections**(연결)의 **Jobs**(작업) 상자에 있는 **Dictation**(받아쓰기) 작업 설정에서 설정한 음성 인식 서버로 보내고, 변환된 텍스트를 반환합니다. 그 서버가 꺼져 있으면 `null`을 반환하므로 패키지는 자체 음성 변환을 그대로 사용합니다. 호스트의 URL 정책(`STT_LOCAL_URLS_ENABLED`)과 크기, 시간 제한을 적용하며 저장된 키는 절대 노출하지 않습니다. `speech`는 선택적이며 더 새로운 Capability API를 요구하지 않습니다. `typeof api.runtime.integrations?.speech?.transcribe === "function"`을 확인하고, 오래된 Engine에서는 대체 경로를 사용하세요.
 
 공유 요청·결과 타입은 `@marinara-engine/shared`에서 내보냅니다. 패키지별 프롬프트 구성과 작업 조정은 패키지에 두고, 제공자 입출력은 Engine 서비스 구현을 복사하지 말고 이 호스트 진입점을 호출하세요. 순수 헬퍼와 타입은 여전히 번들에 포함할 수 있습니다.
+
+<a id="capability-api-1881-what-a-video-connection-makes"></a>
+
+### Capability API 1.881: 동영상 연결로 만들 수 있는 것
+
+Global gallery에 저장된 이미지를 `api.runtime.integrations.videos.animateGalleryImage`로 움직이게 만드는 패키지는 프롬프트를 직접 작성합니다. `api.runtime.integrations.videos.describe(connectionId)`는 무엇에 맞춰 작성해야 하는지 알려 줍니다. 저장된 동영상 연결의 ID를 받아 다음 값을 반환합니다.
+
+- `minSeconds`와 `maxSeconds`: 가장 짧은 클립과 가장 긴 클립의 길이이며, 초 단위 정수입니다. `animateGalleryImage`로 1초와 60초를 각각 요청했을 때 실제로 적용되는 길이입니다. 그 사이의 길이도 모델이 지원하는 가장 가까운 길이로 바뀔 수 있습니다. 서비스가 이미지로 한 가지 길이의 클립만 만들면 두 값은 같습니다.
+- `promptMaxLength`: 프롬프트에서 서비스에 전달되는 최대 글자 수입니다. 이보다 긴 프롬프트는 Engine이 줄이고, `animateGalleryImage`는 20,000자를 넘는 프롬프트를 거부합니다.
+- `startsFromPicture`: 클립이 그 이미지로 시작하지 않으면 `false`입니다. 모델이 이미지를 받지 않거나 참조로만 쓸 수도 있고, ComfyUI나 SwarmUI 워크플로에 이미지를 넣을 자리가 없을 수도 있습니다. 이때는 프롬프트에 장면 전체를 묘사하세요.
+- `instructions`: 사용자가 그 연결에 적어 둔 **Video prompting instructions**(동영상 프롬프트 지시문)이며, 없으면 `""`입니다. 프롬프트를 작성하는 모델을 위한 지시문이므로, 그 모델에 전달하고 프롬프트에 그대로 옮겨 쓰지 마세요.
+
+`network` 권한만 필요합니다. 이미지는 열지 않으며, 모델이 무엇을 받는지 OpenRouter나 Atlas Cloud에 확인하는 경우가 있습니다. 없는 연결이나 동영상용이 아닌 연결을 지정하면 `animateGalleryImage`와 마찬가지로 오류가 발생합니다. 키, 주소, 모델은 Engine 안에 남습니다.
+
+NanoGPT처럼 클립을 얼마나 길게 만들 수 있는지 Engine에 알려 주지 않는 서비스도 있습니다. 이때 `maxSeconds`는 Engine이 요청하는 최대 길이인 60이 되며, 실제 클립은 더 짧을 수 있습니다.
+
+사용자가 언제든지 연결을 바꿀 수 있으므로 프롬프트를 작성하기 전에 매번 호출하세요. 오래된 Engine에는 이 메서드가 없으므로 `typeof api.runtime.integrations?.videos.describe === "function"`을 확인하고, 없으면 길이를 직접 정하세요. 패키지가 1.881을 선언할 필요는 없습니다.
 
 <a id="package-audio"></a>
 
