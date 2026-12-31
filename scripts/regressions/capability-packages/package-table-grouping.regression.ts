@@ -175,9 +175,19 @@ async function converts() {
   const [row] = JSON.parse(readFileSync(file, "utf8")) as Array<Record<string, unknown>>;
   writeFileSync(file, JSON.stringify([{ ...row, later_column: "kept" }]));
 
-  const db = await open(dir);
+  const manifests = ["manifest.json", "manifest.json.bak"].map((copy) => join(dir, copy));
+  for (const path of manifests) writeFileSync(path, JSON.stringify({ version: 13, tables: {} }));
+  let versions: number[] = [];
+  const db = await open(dir, {
+    beforeTableWrite: (label) => {
+      if (versions.length === 0 && label.endsWith(".jsonl:rewrite")) {
+        versions = manifests.map((path) => (JSON.parse(readFileSync(path, "utf8")) as { version: number }).version);
+      }
+    },
+  });
   await db._fileStore.registerTables([table], { groupRows: true });
   await until(() => isConverted(dir, name), "the conversion");
+  assert.deepEqual(versions, [14, 14], "no older build accepts the folder once a group file exists");
   assert.equal(groupFiles(dir, name).length, 64, "32 files and their .bak");
   assert.deepEqual(await contents(db, table), fortyRows());
   const archive = readFileSync(join(dir, "tables", `${name}.json.pre-v14`), "utf8");
@@ -297,6 +307,11 @@ async function closeStopsConversion() {
   assert.ok(!listed(dir, name).includes("layout.marker"), "close does not finish the conversion");
   assert.equal(rowFiles(dir, name).filter((file) => file.endsWith(".json")).length, 40);
   assert.equal(spawn({ mode: "read", dir, name })["row-1"], "last words");
+
+  // Every row then deleted, with the unfinished group files still there: they must not come back.
+  assert.ok(groupFiles(dir, name).length > 0);
+  for (const file of rowFiles(dir, name)) rmSync(join(folder(dir, name), file));
+  assert.deepEqual(spawn({ mode: "read", dir, name }), {});
 }
 
 async function waitsForBackups() {
@@ -481,16 +496,14 @@ async function survivesCutAndDamagedFiles() {
   assert.ok(quarantined.length > 0, "a line no copy can replace leaves a copy of the file");
 
   // Deleted before a rewrite that only reached the first copy: the older copy must not bring the row back.
-  writeFileSync(primary, after);
+  // A cut tail makes the next save rewrite, which leaves no record of the delete.
+  writeFileSync(primary, Buffer.concat([after, Buffer.from("cut")]));
   writeFileSync(backup, after);
   const rewriting = files();
   rewriting.load([]);
-  const grown = "y".repeat(70_000);
-  await rewriting.save([row(a, grown), row(b, "new"), row(e, "new")], new Set([a, d]));
+  await rewriting.save([row(a, "old"), row(b, "new"), row(e, "new")], new Set([d]));
   writeFileSync(backup, after);
-  assert.deepEqual(read(), { [a]: grown, [b]: "new", [e]: "new" });
-  appendFileSync(primary, "x");
-  assert.equal(read()[d], undefined);
+  assert.deepEqual(read(), { [a]: "old", [b]: "new", [e]: "new" });
 }
 
 async function keepsRowsWithoutTextKeys() {
