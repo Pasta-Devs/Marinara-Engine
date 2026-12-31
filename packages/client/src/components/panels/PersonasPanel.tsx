@@ -72,7 +72,7 @@ import {
 } from "../ui/library-grid";
 import { CardPreviewModal } from "../characters/CardPreviewModal";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { PanelLoadMoreBar } from "./PanelLoadMoreBar";
+import { PanelPagingFooter } from "./PanelPagingFooter";
 import { PanelListSkeleton } from "../ui/PanelStates";
 import { EmptyState } from "../ui/EmptyState";
 import {
@@ -1189,7 +1189,7 @@ export function PersonasPanel() {
                 hasNextPage: personaPages.hasNextPage,
                 isFetchingNextPage: personaPages.isFetchingNextPage,
                 isFetchNextPageError: personaPages.isFetchNextPageError,
-                onNearEnd: () => void personaPages.fetchNextPage(),
+                onNearEnd: () => personaPages.fetchNextPage(),
               }
         }
         className="min-h-8 rounded-xl transition-colors"
@@ -1428,15 +1428,14 @@ export function PersonasPanel() {
       />
 
       {!clientOnlyPersonaFilterActive && personaPages.hasNextPage && (
-        <PanelLoadMoreBar
+        <PanelPagingFooter
+          kind="personas"
+          grid={grid}
+          empty={visibleRootPersonas.length === 0}
+          isFetchingNextPage={personaPages.isFetchingNextPage}
+          isFetchNextPageError={personaPages.isFetchNextPageError}
           onLoadMore={() => void personaPages.fetchNextPage()}
-          disabled={personaPages.isFetchingNextPage}
-          autoLoad={false}
-        >
-          {personaPages.isFetchingNextPage
-            ? localizeUi("ui.characters.characterlibraryview.loading")
-            : localizeUi("ui.panels.characterspanel.loadMoreValue1Loaded", { value1: personas.length })}
-        </PanelLoadMoreBar>
+        />
       )}
 
       {preview && (
