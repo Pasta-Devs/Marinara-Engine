@@ -11889,7 +11889,14 @@ function GameSurfaceComponent({
         const card = partyCards[member.id];
         const sheetHp = card?.gameCard?.rpgStats?.hp;
         const statHp = card?.stats?.find((stat) => /^(hp|health|hit points)$/iu.test(stat.name.trim()));
-        const hp = sheetHp ?? (statHp && statHp.max != null ? { value: statHp.value, max: statHp.max } : null);
+        // During a fight the combat screen holds the live health; the sheet catches up afterwards.
+        const fighter =
+          gameState === "combat"
+            ? combatParty?.find((combatant) => combatant.name.trim().toLowerCase() === member.name.trim().toLowerCase())
+            : undefined;
+        const hp = fighter
+          ? { value: fighter.hp, max: fighter.maxHp }
+          : (sheetHp ?? (statHp && statHp.max != null ? { value: statHp.value, max: statHp.max } : null));
         const role = [
           card?.gameCard?.class,
           card?.level != null ? t("game.dm.screen.level", { level: card.level }) : "",
@@ -11925,6 +11932,8 @@ function GameSurfaceComponent({
       tracker: readGameDmFight(chatMeta.gameDmFight),
     };
   }, [
+    combatParty,
+    gameState,
     fightsNarrated,
     inNarratedFight,
     chatMeta.gameDmFight,
@@ -12320,7 +12329,8 @@ function GameSurfaceComponent({
         ? splitGameDmAsides(instruction)
         : { text: instruction, asides: [] as string[] };
       const cleanInstruction = maneuver.trim();
-      if (!cleanInstruction) return;
+      // A note on its own still goes to the GM, so the fight never waits on a turn that was not sent.
+      if (!cleanInstruction && asides.length === 0) return;
       if (!sessionInteractive || isStreaming) {
         toast.error(localizeUi("ui.game.gamesurfacecomponent.waitForTheCurrentGmResponseBeforeAttemptingA"));
         return;
@@ -12338,7 +12348,9 @@ function GameSurfaceComponent({
       const enemySnapshot = combatEnemies?.map(formatCombatant).join("; ") || "unknown";
 
       const request = [
-        `I attempt a special combat maneuver: ${cleanInstruction}`,
+        cleanInstruction
+          ? `I attempt a special combat maneuver: ${cleanInstruction}`
+          : `The DM directs this combat turn (see the DM directions).`,
         ``,
         `GM combat adjudication: Resolve this in your GM role using the current fiction and tactical state. If the maneuver creates a real combat condition, emit [status: target="Exact Name" effect="Effect Name" turns=1-3 stat="hp|attack|defense|speed" modifier="+/-N"]. ${gameElements.elements.length ? `If it applies an element, emit [element_attack: element="${gameElements.elements.map((element) => element.id).join("|")}" target="Exact Name"]. ` : ""}Keep [state: combat] unless this action truly ends the fight.`,
         ``,
