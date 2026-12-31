@@ -26,6 +26,7 @@ Each service fills in a default address and, where it applies, a default model. 
 | **NanoGPT** | none, pick one | Video models through NanoGPT. |
 | **Atlas Cloud** | `google/veo3.1/text-to-video` | Hosted text-to-video and image-to-video models. |
 | **Seedance 2.0** | `seedance-2-0` | Text, first-frame, and first and last frame modes. |
+| **Kling** | `kling-4.5-preview` | Kling's own models, with an API key from Kling. |
 | **ComfyUI** | set by the workflow | Local WAN and other video workflows in API format. |
 | **SwarmUI** | set by the workflow | ComfyUI video workflows through your SwarmUI server. |
 
@@ -54,6 +55,7 @@ Default length, range, aspect ratio and resolution for each service:
 - OpenRouter: 10s, 16:9, 720p. The panel offers the lengths and resolutions that OpenRouter lists for the model. For a model OpenRouter does not list, it offers 1 to 60s.
 - Atlas Cloud: 8s, 1 to 60s, 16:9, 720p.
 - Seedance 2.0: 5s, 4 to 15s, 16:9, 720p.
+- Kling: 10s, 16:9, 1080p. The panel offers the lengths and resolutions of the chosen model. See [Kling models](#kling-models).
 - ComfyUI and SwarmUI: 5s, 1 to 60s, 16:9, 720p.
 
 ### Seedance reference frames
@@ -106,14 +108,15 @@ Each clip under **Videos** plays inline with its length and model name. Use **Pi
 
 ## Choose a service
 
-All eight services make short clips from your image.
+All nine services make short clips from your image.
 
 - **Google Gemini**: Gemini Omni, 3 to 15 seconds in 720p or 1080p.
-- **xAI / Grok**: 1 to 15 seconds, with a shorter prompt limit than the others.
+- **xAI / Grok**: 1 to 15 seconds, with a shorter prompt limit than most others.
 - **OpenRouter**: many video models on one account. Marinara reads OpenRouter's own list of what each model takes and changes your length to the nearest listed one. If the model does not offer your resolution, Marinara takes the next higher one. It sends your picture as a first frame or as a reference picture, whichever the model takes.
 - **NanoGPT**: 1 to 60 seconds, no default model.
 - **Atlas Cloud**: loads Atlas Cloud's current video catalog, image-to-video models first, each with its starting price per second of output. If it cannot, Marinara shows Veo 3.1 and Seedance 2.0 starter models. You can type an exact model ID. Model limits still apply.
 - **Seedance 2.0**: 4 to 15 seconds, with first-frame and first-and-last-frame modes. It needs a public link to your reference image.
+- **Kling**: 3 to 45 seconds, depending on the model. See [Kling models](#kling-models).
 - **ComfyUI**: local, through your API-format workflow. Marinara uploads the reference image directly when the workflow uses `%reference_image_name%`.
 - **SwarmUI**: local, through your workflow and SwarmUI server. The reference image goes in through `%reference_image%`.
 
@@ -141,6 +144,24 @@ Many Atlas Cloud models have inputs of their own, such as `negative_prompt`, `se
 The top of **Model options** lists the lengths, resolutions, frame sizes and aspect ratios the model accepts. A text-to-video model also shows a warning. Each option uses Atlas Cloud's own name and description, and starts on **Model default**, with the default in brackets. An option left on **Model default** is not sent. Change one to send your value with every video from this model, including **Test video**. List and object inputs, such as LoRAs, take JSON.
 
 Choices are saved per model. **Reset model options** clears them for the current model. Click **Save** to keep your changes. If a saved option no longer fits the model, Marinara leaves it out and names it in the log line.
+
+### Kling models
+
+**Kling** makes clips through Kling's own API, with your own API key. Create the key at [kling.ai/dev/api-key](https://kling.ai/dev/api-key). An older pair of an access key and a secret key does not work.
+
+Kling's API is paid with units that you buy in advance, on [Kling's pricing page](https://kling.ai/dev/pricing). A subscription to the Kling app does not include them.
+
+| Model | Length | Resolution | Pictures |
+| --- | --- | --- | --- |
+| `kling-4.5-preview` | 3 to 45s | 480p, 1080p | First and last frame |
+| `kling-4.0` | 3 to 30s | 720p, 1080p | First and last frame |
+| `kling-4.0-flash` | 3 to 20s | 720p | First frame |
+| `kling-3.0-turbo` | 3 to 15s | 720p, 1080p | First frame |
+
+- If the model does not offer your length or resolution, Marinara takes the nearest one it offers.
+- A clip that starts from a picture keeps the shape of that picture. The aspect ratio setting is for clips without a picture.
+- `kling-3.0-turbo` reads prompts of up to 2,500 characters. Marinara shortens a longer one.
+- **Connect**, and **Test** in the account's **⋯** menu, check your API key and cost nothing. **Test video** makes a clip and uses units.
 
 ## Make a video in Game assets
 
@@ -188,11 +209,15 @@ In Game mode, the **Video** button needs a scene illustration. Use **Illustrate*
 
 ### The video takes a long time
 
-This is normal. Google, xAI, OpenRouter, NanoGPT, Atlas Cloud and Seedance all start a job and Marinara waits for it. A clip can take several minutes.
+This is normal. Google, xAI, OpenRouter, NanoGPT, Atlas Cloud, Seedance and Kling all start a job and Marinara waits for it. A clip can take several minutes.
 
 ### Seedance fails to read the reference image
 
 Seedance needs a public link to your picture. On a local server, turn on **Upload Seedance reference frames temporarily** on the Seedance model. See [Seedance reference frames](#seedance-reference-frames).
+
+### Kling refuses a clip
+
+The message usually starts with the reason in plain words, followed by Kling's own message. If your units are used up or expired, buy more on [Kling's pricing page](https://kling.ai/dev/pricing). If Kling refuses the picture, use one with at least 300 pixels on each side.
 
 ### A video request keeps failing
 

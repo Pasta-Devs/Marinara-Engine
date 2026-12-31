@@ -113,6 +113,10 @@ import {
   ZAI_IMAGE_MODELS,
   SPICYAPI_IMAGE_MODELS,
   VIDEO_GENERATION_SOURCES,
+  KLING_VIDEO_MODELS,
+  DEFAULT_KLING_VIDEO_MODEL,
+  getKlingVideoModelLimits,
+  resolveKlingVideoModelDefaults,
   imageServiceEnd,
   inferImageSource,
   imageConnectionMakesTransparentPicture,
@@ -194,6 +198,7 @@ const DEFAULT_VIDEO_MODELS: Record<VideoDefaultsService, string> = {
   openrouter: "google/veo-3.1",
   atlas: "google/veo3.1/text-to-video",
   seedance: "seedance-2-0",
+  kling: DEFAULT_KLING_VIDEO_MODEL,
   comfyui: "",
 };
 const VIDEO_REFERENCE_UPLOAD_EXPIRY_OPTIONS: Array<{ value: VideoReferenceUploadExpiry; label: string }> = [
@@ -210,6 +215,7 @@ function videoSourceToDefaultsService(value: string | null | undefined): VideoDe
     value === "openrouter" ||
     value === "atlas" ||
     value === "seedance" ||
+    value === "kling" ||
     value === "google_veo" ||
     value === "comfyui"
     ? value
@@ -1023,16 +1029,21 @@ export function ConnectionEditor({
                         label: t("ui.connections.connectioneditor.seedanceApiKeyLink"),
                         url: "https://seedance2.ai/api-docs",
                       }
-                    : localProvider === "video_generation" &&
-                        (selectedVideoProvider === "comfyui" || selectedVideoProvider === "swarmui")
-                      ? undefined
-                      : localProvider === "image_generation" && selectedImageService === "spicyapi"
-                        ? {
-                            label: t("connections.mediaSources.spicyapi.apiKeyLink"),
-                            url: "https://spicyapi.ai/console/keys",
-                          }
-                        : // Gemini and Veo clips use a Google AI Studio key.
-                          keyLink(localProvider === "video_generation" ? "google" : localProvider);
+                    : localProvider === "video_generation" && selectedVideoDefaultsService === "kling"
+                      ? {
+                          label: t("connections.add.getKey", { service: "Kling" }),
+                          url: "https://kling.ai/dev/api-key",
+                        }
+                      : localProvider === "video_generation" &&
+                          (selectedVideoProvider === "comfyui" || selectedVideoProvider === "swarmui")
+                        ? undefined
+                        : localProvider === "image_generation" && selectedImageService === "spicyapi"
+                          ? {
+                              label: t("connections.mediaSources.spicyapi.apiKeyLink"),
+                              url: "https://spicyapi.ai/console/keys",
+                            }
+                          : // Gemini and Veo clips use a Google AI Studio key.
+                            keyLink(localProvider === "video_generation" ? "google" : localProvider);
 
   const apiKeyLink =
     localProvider === "audio_generation" && localAudioGenerationSource === "sunoapi"
@@ -1080,6 +1091,7 @@ export function ConnectionEditor({
       return MODEL_LISTS.audio.filter((model) => !isEndingOpenAiTtsModel(localBaseUrl, model.id));
     // Their own lists are read live; OpenRouter's falls back to the built-in one on the server.
     if (localProvider === "video_generation" && ["nanogpt", "openrouter"].includes(selectedVideoProvider)) return [];
+    if (localProvider === "video_generation" && selectedVideoProvider === "kling") return KLING_VIDEO_MODELS;
     if (localProvider === "image_generation" && selectedImageService === "novelai")
       return (MODEL_LISTS[localProvider] ?? []).filter((m) => m.id.startsWith("nai-"));
     return MODEL_LISTS[localProvider] ?? [];
@@ -3566,7 +3578,9 @@ export function ConnectionEditor({
                       ? t("connections.mediaSources.atlas.videoDescription")
                       : src.id === "swarmui"
                         ? t("connections.mediaSources.swarmui.videoDescription")
-                        : src.description;
+                        : src.id === "kling"
+                          ? t("connections.mediaSources.kling.videoDescription")
+                          : src.description;
                   if (videoLocked)
                     return <LockedService key={src.id} id={src.id} name={sourceName} description={sourceDescription} />;
                   return (
@@ -5214,22 +5228,27 @@ function VideoGenerationDefaultsPanel({
     saved.service === "openrouter" ||
     saved.service === "atlas" ||
     saved.service === "seedance" ||
+    saved.service === "kling" ||
     saved.service === "comfyui" ||
     saved.service === "google_veo"
       ? saved.service
       : "gemini_omni";
   const openRouterLimits =
     service === "openrouter" && !isNanoGpt ? (listedLimits ?? getOpenRouterVideoModelLimits(model)) : null;
+  const klingLimits = service === "kling" ? getKlingVideoModelLimits(model) : null;
+  const modelLimits = openRouterLimits ?? klingLimits;
   // Shows what the model makes of the saved values, as the server does. They stay as they are until one is changed.
   const value =
     service === "openrouter"
       ? { ...saved, openrouter: resolveOpenRouterVideoModelDefaults(model, saved.openrouter, openRouterLimits) }
-      : saved;
+      : service === "kling"
+        ? { ...saved, kling: resolveKlingVideoModelDefaults(model, saved.kling) }
+        : saved;
   const resolutionOptions = VIDEO_RESOLUTIONS.filter(
     (name) =>
       (service !== "google_veo" || name !== "480p") &&
       (service !== "comfyui" || name !== "1080p") &&
-      (openRouterLimits ? openRouterLimits.resolutions.includes(name) : name !== "768p"),
+      (modelLimits ? modelLimits.resolutions.includes(name) : name !== "768p"),
   ).map((name) => ({ value: name as string, label: name as string }));
   // A model that only makes another size, such as 2K, shows that one.
   if (openRouterLimits && resolutionOptions.length === 0) {
@@ -5250,14 +5269,16 @@ function VideoGenerationDefaultsPanel({
             ? `${value.atlas.durationSeconds}s, ${value.atlas.aspectRatio}, ${value.atlas.resolution}`
             : service === "seedance"
               ? `${value.seedance.durationSeconds}s, ${value.seedance.aspectRatio}, ${value.seedance.resolution}`
-              : service === "comfyui"
-                ? t("ui.connections.connectioneditor.videoComfyuiSummary", {
-                    durationSeconds: value.comfyui.durationSeconds,
-                    fps: value.comfyui.fps,
-                    aspectRatio: value.comfyui.aspectRatio,
-                    resolution: value.comfyui.resolution,
-                  })
-                : `${value.geminiOmni.durationSeconds}s, ${value.geminiOmni.aspectRatio}, ${value.geminiOmni.resolution}`;
+              : service === "kling"
+                ? `${value.kling.durationSeconds}s, ${value.kling.aspectRatio}, ${value.kling.resolution}`
+                : service === "comfyui"
+                  ? t("ui.connections.connectioneditor.videoComfyuiSummary", {
+                      durationSeconds: value.comfyui.durationSeconds,
+                      fps: value.comfyui.fps,
+                      aspectRatio: value.comfyui.aspectRatio,
+                      resolution: value.comfyui.resolution,
+                    })
+                  : `${value.geminiOmni.durationSeconds}s, ${value.geminiOmni.aspectRatio}, ${value.geminiOmni.resolution}`;
   const serviceLabel =
     service === "xai"
       ? "xAI Imagine"
@@ -5271,9 +5292,11 @@ function VideoGenerationDefaultsPanel({
             ? t("connections.mediaSources.atlas.name")
             : service === "seedance"
               ? "Seedance 2.0"
-              : service === "comfyui"
-                ? "ComfyUI"
-                : "Google AI Studio Gemini Omni";
+              : service === "kling"
+                ? "Kling"
+                : service === "comfyui"
+                  ? "ComfyUI"
+                  : "Google AI Studio Gemini Omni";
 
   const updateGeminiOmni = (patch: Partial<VideoGenerationDefaultsProfile["geminiOmni"]>) => {
     onChange({
@@ -5317,6 +5340,13 @@ function VideoGenerationDefaultsPanel({
       ...value,
       service: "seedance",
       seedance: { ...value.seedance, ...patch },
+    });
+  };
+  const updateKling = (patch: Partial<VideoGenerationDefaultsProfile["kling"]>) => {
+    onChange({
+      ...value,
+      service: "kling",
+      kling: { ...value.kling, ...patch },
     });
   };
   const updateComfyUi = (patch: Partial<VideoGenerationDefaultsProfile["comfyui"]>) => {
@@ -5372,6 +5402,7 @@ function VideoGenerationDefaultsPanel({
             service === "openrouter" ||
             service === "atlas" ||
             service === "seedance" ||
+            service === "kling" ||
             service === "comfyui" ? (
               <>
                 <div className={cn("grid gap-2", service === "comfyui" ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
@@ -5386,19 +5417,23 @@ function VideoGenerationDefaultsPanel({
                             ? value.atlas.durationSeconds
                             : service === "seedance"
                               ? value.seedance.durationSeconds
-                              : service === "comfyui"
-                                ? value.comfyui.durationSeconds
-                                : value.openrouter.durationSeconds
+                              : service === "kling"
+                                ? value.kling.durationSeconds
+                                : service === "comfyui"
+                                  ? value.comfyui.durationSeconds
+                                  : value.openrouter.durationSeconds
                     }
-                    min={service === "google_veo" || service === "seedance" ? 4 : 1}
+                    min={service === "google_veo" || service === "seedance" ? 4 : service === "kling" ? 3 : 1}
                     max={service === "xai" || service === "seedance" ? 15 : service === "google_veo" ? 8 : 60}
-                    allowed={openRouterLimits?.durations}
+                    allowed={modelLimits?.durations}
                     onCommit={(durationSeconds) => {
                       if (service === "xai") updateXai({ durationSeconds });
                       else if (service === "google_veo") {
                         updateGoogleVeo({ durationSeconds: durationSeconds <= 5 ? 4 : durationSeconds <= 7 ? 6 : 8 });
                       } else if (service === "seedance") {
                         updateSeedance({ durationSeconds });
+                      } else if (service === "kling") {
+                        updateKling({ durationSeconds });
                       } else if (service === "atlas") {
                         updateAtlas({ durationSeconds });
                       } else if (service === "comfyui") {
@@ -5430,9 +5465,11 @@ function VideoGenerationDefaultsPanel({
                               ? value.atlas.aspectRatio
                               : service === "seedance"
                                 ? value.seedance.aspectRatio
-                                : service === "comfyui"
-                                  ? value.comfyui.aspectRatio
-                                  : value.openrouter.aspectRatio
+                                : service === "kling"
+                                  ? value.kling.aspectRatio
+                                  : service === "comfyui"
+                                    ? value.comfyui.aspectRatio
+                                    : value.openrouter.aspectRatio
                       }
                       onChange={(next) => {
                         const aspectRatio = next === "9:16" ? "9:16" : "16:9";
@@ -5440,6 +5477,7 @@ function VideoGenerationDefaultsPanel({
                         else if (service === "google_veo") updateGoogleVeo({ aspectRatio });
                         else if (service === "atlas") updateAtlas({ aspectRatio });
                         else if (service === "seedance") updateSeedance({ aspectRatio });
+                        else if (service === "kling") updateKling({ aspectRatio });
                         else if (service === "comfyui") updateComfyUi({ aspectRatio });
                         else updateOpenRouter({ aspectRatio });
                       }}
@@ -5465,9 +5503,11 @@ function VideoGenerationDefaultsPanel({
                               ? value.atlas.resolution
                               : service === "seedance"
                                 ? value.seedance.resolution
-                                : service === "comfyui"
-                                  ? value.comfyui.resolution
-                                  : value.openrouter.resolution
+                                : service === "kling"
+                                  ? value.kling.resolution
+                                  : service === "comfyui"
+                                    ? value.comfyui.resolution
+                                    : value.openrouter.resolution
                       }
                       onChange={(next) => {
                         const resolution = next as VideoResolution;
@@ -5475,6 +5515,7 @@ function VideoGenerationDefaultsPanel({
                         else if (service === "google_veo") updateGoogleVeo({ resolution });
                         else if (service === "atlas") updateAtlas({ resolution });
                         else if (service === "seedance") updateSeedance({ resolution });
+                        else if (service === "kling") updateKling({ resolution });
                         else if (service === "comfyui") updateComfyUi({ resolution });
                         else updateOpenRouter({ resolution });
                       }}
@@ -5517,15 +5558,17 @@ function VideoGenerationDefaultsPanel({
                           ? localizeUi(
                               "ui.connections.videogenerationdefaultspanel.seedanceAccepts415SecondsReferenceImageJobsSend",
                             )
-                          : service === "comfyui"
-                            ? localizeUi(
-                                "ui.connections.videogenerationdefaultspanel.comfyuiReceivesDimensionsDurationFpsAndFrameCount",
-                              )
-                            : localizeUi(
-                                isNanoGpt
-                                  ? "ui.connections.videogenerationdefaultspanel.theseValuesAreSentToNanogptSAsynchronousVideoApi"
-                                  : "ui.connections.videogenerationdefaultspanel.theseValuesAreSentToOpenrouterSAsynchronousVideos",
-                              )}
+                          : service === "kling"
+                            ? t("connections.mediaSources.kling.videoDefaultsNote")
+                            : service === "comfyui"
+                              ? localizeUi(
+                                  "ui.connections.videogenerationdefaultspanel.comfyuiReceivesDimensionsDurationFpsAndFrameCount",
+                                )
+                              : localizeUi(
+                                  isNanoGpt
+                                    ? "ui.connections.videogenerationdefaultspanel.theseValuesAreSentToNanogptSAsynchronousVideoApi"
+                                    : "ui.connections.videogenerationdefaultspanel.theseValuesAreSentToOpenrouterSAsynchronousVideos",
+                                )}
                 </p>
               </>
             ) : (

@@ -8,6 +8,7 @@ import {
   type CyaMoveFacts,
   type CyaUnit,
 } from "../../../packages/shared/src/index.js";
+import { runNamedCases } from "../fixtures/named-cases.js";
 
 const unit = (id: string, side: "party" | "foe") =>
   ({ id, name: id, side, run: "auto", meters: [], marks: [], data: {} }) as unknown as CyaUnit;
@@ -35,39 +36,57 @@ const chance = (action: string, target?: string) => {
   );
 };
 
-setMind("person", "cruel");
-assert.equal(decide()[0]!.target?.id, "bo", "a cruel one goes for the wounded");
-setMind("person", "honourable");
-assert.equal(decide()[0]!.target?.id, "ada", "an honourable one leaves them be");
-
-// Not the same thing over and over.
-setMind("person");
-const fresh = chance("claw");
-cyaDid(foe, "claw");
-cyaDid(foe, "claw");
-assert.equal(fighterData(foe).last?.times, 2);
-assert.ok(chance("claw") < fresh * 0.75, "what it just did twice is less likely");
-setMind("mindless");
-const dull = chance("claw");
-cyaDid(foe, "claw");
-assert.ok(chance("claw") > dull * 0.85, "a mindless thing hardly minds");
-
-// Whoever is already held is struck, not held again.
-setMind("leader");
-const holds = chance("seize", "ada");
-fighterData(ada).lost = 1;
-assert.ok(chance("seize", "ada") < holds / 3);
-assert.equal(decide().find((one) => one.target?.id === "ada" && one.action.id === "claw")!.why, "opening");
-delete fighterData(ada).lost;
-
-// Whoever does it the most harm is dealt with; the proud pay back the last blow.
-left.bo = 1;
-setMind("person", "protective");
-Object.assign(foe.data!, { struck: { ada: 4, bo: 1 } });
-assert.equal(decide()[0]!.target?.id, "ada");
-setMind("person", "arrogant");
-Object.assign(foe.data!, { by: "bo" });
-assert.equal(decide()[0]!.target?.id, "bo");
-assert.equal(decide()[0]!.why, "revenge");
-assert.deepEqual(decide([]), []);
-console.log("cya minds: ok");
+await runNamedCases([
+  {
+    name: "temperament picks whom to go for",
+    run: () => {
+      setMind("person", "cruel");
+      assert.equal(decide()[0]!.target?.id, "bo", "a cruel one goes for the wounded");
+      setMind("person", "honourable");
+      assert.equal(decide()[0]!.target?.id, "ada", "an honourable one leaves them be");
+    },
+  },
+  {
+    name: "the same thing over and over is less likely",
+    run: () => {
+      // Not the same thing over and over.
+      setMind("person");
+      const fresh = chance("claw");
+      cyaDid(foe, "claw");
+      cyaDid(foe, "claw");
+      assert.equal(fighterData(foe).last?.times, 2);
+      assert.ok(chance("claw") < fresh * 0.75, "what it just did twice is less likely");
+      setMind("mindless");
+      const dull = chance("claw");
+      cyaDid(foe, "claw");
+      assert.ok(chance("claw") > dull * 0.85, "a mindless thing hardly minds");
+    },
+  },
+  {
+    name: "somebody already held is struck, not held again",
+    run: () => {
+      // Whoever is already held is struck, not held again.
+      setMind("leader");
+      const holds = chance("seize", "ada");
+      fighterData(ada).lost = 1;
+      assert.ok(chance("seize", "ada") < holds / 3);
+      assert.equal(decide().find((one) => one.target?.id === "ada" && one.action.id === "claw")!.why, "opening");
+      delete fighterData(ada).lost;
+    },
+  },
+  {
+    name: "whoever does the most harm, or struck last, is dealt with",
+    run: () => {
+      // Whoever does it the most harm is dealt with; the proud pay back the last blow.
+      left.bo = 1;
+      setMind("person", "protective");
+      Object.assign(foe.data!, { struck: { ada: 4, bo: 1 } });
+      assert.equal(decide()[0]!.target?.id, "ada");
+      setMind("person", "arrogant");
+      Object.assign(foe.data!, { by: "bo" });
+      assert.equal(decide()[0]!.target?.id, "bo");
+      assert.equal(decide()[0]!.why, "revenge");
+      assert.deepEqual(decide([]), []);
+    },
+  },
+]);

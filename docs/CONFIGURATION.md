@@ -45,7 +45,7 @@ These settings are read only at startup. Changing one needs a restart, and the l
 - `AUTO_OPEN_BROWSER`, `AUTO_CREATE_DEFAULT_CONNECTION`
 - `LOG_DISABLE_REQUEST_LOGGING`, `LOG_FORMAT`
 - `STORAGE_CACHE_WINDOWS_BOOT_ID`, `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`, `SHUTDOWN_FORCE_EXIT_ON_REPEAT`
-- Image, video, sprite and ComfyUI timeouts and poll settings: `IMAGE_GEN_TIMEOUT_MS`, `IMAGE_GEN_MAX_RESPONSE_BYTES`, `VIDEO_GEN_TIMEOUT_MS`, `VIDEO_GEN_MAX_RESPONSE_BYTES`, `SPRITE_GENERATION_TIMEOUT_MS`, `SPRITE_ANIMATED_FFMPEG_TIMEOUT_MS`, `COMFYUI_GEN_TIMEOUT` and the four `*_VIDEO_POLL_INTERVAL_MS` settings
+- Image, video, sprite and ComfyUI timeouts and poll settings: `IMAGE_GEN_TIMEOUT_MS`, `IMAGE_GEN_MAX_RESPONSE_BYTES`, `VIDEO_GEN_TIMEOUT_MS`, `VIDEO_GEN_MAX_RESPONSE_BYTES`, `SPRITE_GENERATION_TIMEOUT_MS`, `SPRITE_ANIMATED_FFMPEG_TIMEOUT_MS`, `COMFYUI_GEN_TIMEOUT` and the five `*_VIDEO_POLL_INTERVAL_MS` settings
 
 The launchers read `AUTO_UPDATE_ENABLED` before the server starts, so a change applies from the next launch and the log does not warn about it.
 
@@ -305,6 +305,7 @@ Video accounts are set up in the app. These settings only tune the jobs. Values 
 | `XAI_VIDEO_POLL_INTERVAL_MS` | `5000` | How often it checks an xAI Imagine job. |
 | `OPENROUTER_VIDEO_POLL_INTERVAL_MS` | `10000` | How often it checks an OpenRouter video job. |
 | `SEEDANCE_VIDEO_POLL_INTERVAL_MS` | `10000` | How often it checks a Seedance job. |
+| `KLING_VIDEO_POLL_INTERVAL_MS` | `10000` | How often it checks a Kling job. |
 | `VIDEO_REFERENCE_PUBLIC_BASE_URL` | empty | Public HTTPS address of this server, for services that must fetch a reference image by URL. |
 
 ### Lorebooks

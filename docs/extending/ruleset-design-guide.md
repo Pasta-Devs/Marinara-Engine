@@ -102,10 +102,10 @@ A game on your ruleset is played in one of four combat types. The player chooses
 
 Then add every other type that your rules can play honestly. Limit your ruleset to one type only when the others would break or hide its rules, because each type you leave out is one fewer way for players to use your ruleset.
 
-**Write the limit.** List the ids in `combat.styles`. For example, a ruleset for fights without a board writes:
+**Write the limit.** Add the ids as `styles` to the `combat` block you already have. The block still needs its other keys, such as `kind`, `health` and `defense`. For example, a ruleset for fights without a board adds:
 
 ```json
-"combat": { "styles": ["classic", "narrated"] }
+"styles": ["classic", "narrated"]
 ```
 
 - Without `styles`, a ruleset with a `combat` block offers Turn-based, Tactical and Narrated, and Choose Your Action if it also has a `cya` block. A Tactical game has no board if `combat` has no `distance`.

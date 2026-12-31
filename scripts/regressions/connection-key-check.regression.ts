@@ -2,6 +2,7 @@
 // and stored without it.
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
+import { promises as dns } from "node:dns";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -194,6 +195,49 @@ try {
     });
   } finally {
     await google.close();
+  }
+
+  // Kling: Test connection asks for the account's unit packs, which is free, and never starts a clip.
+  const { fetch: realFetch } = globalThis;
+  const { lookup: realLookup } = dns;
+  const klingCalls: string[] = [];
+  dns.lookup = (async () => [{ address: "8.8.8.8", family: 4 }]) as typeof dns.lookup;
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(String(input));
+    klingCalls.push(`${init?.method} ${url.origin}${url.pathname}`);
+    const from = Number(url.searchParams.get("start_time"));
+    assert.ok(from > 0 && from < Number(url.searchParams.get("end_time")));
+    return new Headers(init?.headers).get("authorization") === "Bearer good"
+      ? Response.json({ code: 0, message: "SUCCEED", data: { code: 0, resource_pack_subscribe_infos: [] } })
+      : Response.json({ code: 1002, message: "Authorization is invalid" }, { status: 401 });
+  }) as typeof fetch;
+  try {
+    const testKling = async (apiKey: string) => {
+      const { id } = await storage.create({
+        name: "Kling",
+        provider: "video_generation",
+        videoGenerationSource: "kling",
+        videoService: "kling",
+        baseUrl: "https://api-singapore.klingai.com",
+        apiKey,
+        model: "kling-4.0",
+      });
+      const listed = await app.inject({ method: "GET", url: `/api/connections/${id}/models?refresh=true` });
+      assert.deepEqual(
+        listed.json().models.map((model: { id: string }) => model.id),
+        ["kling-4.5-preview", "kling-4.0", "kling-4.0-flash", "kling-3.0-turbo"],
+      );
+      return (await app.inject({ method: "POST", url: `/api/connections/${id}/test` })).json();
+    };
+    assert.equal((await testKling("good")).success, true);
+    const refused = await testKling("bad-key");
+    assert.equal(refused.success, false);
+    assert.equal(refused.errorCode, "AUTH_REJECTED");
+    assert.equal(refused.message, "Kling did not accept this API key. Kling says: Authorization is invalid (1002)");
+    assert.deepEqual(klingCalls, Array(2).fill("GET https://api-singapore.klingai.com/account/costs"));
+  } finally {
+    globalThis.fetch = realFetch;
+    dns.lookup = realLookup;
   }
 
   // Test and the live check send a typed key without its line break.

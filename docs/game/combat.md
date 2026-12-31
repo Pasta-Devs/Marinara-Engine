@@ -111,7 +111,7 @@ With a ruleset, the ruleset decides which actions there are, what a target can a
 - **Harm.** Being hurt can mean lost health, marked boxes, lasting consequences or a condition. An enemy can also be a danger that you overcome in steps, with no health at all.
 - **Giving in.** Some rulesets let your party concede a fight on their own terms.
 
-Everything a character loses, spends or gains is written on their sheet at once. What comes back, and when, is decided by the ruleset's own rests and healing.
+Everything a character loses, spends or gains is written on their sheet at once. Ammunition is the exception: a fight counts it as it is fired, and it leaves your bags when the fight ends. What comes back, and when, is decided by the ruleset's own rests and healing.
 
 ### Choose Your Action in a multiplayer room
 

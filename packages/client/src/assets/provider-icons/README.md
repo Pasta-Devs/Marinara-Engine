@@ -33,6 +33,7 @@ Lobe Icons:
 - `drawthings.svg` — Draw Things (the horse)
 - `blockentropy.svg` — Block Entropy (a cube; no logo to follow)
 - `pockettts.svg` — PocketTTS by Kyutai (the "/k")
+- `kling.svg` — Kling (the letter K; not based on a logo)
 
 ## Trademarks
 

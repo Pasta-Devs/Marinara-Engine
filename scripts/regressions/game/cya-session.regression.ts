@@ -170,7 +170,11 @@ try {
   assert.equal((await sessions.start(chat.id, "no-such")).ok, false);
 
   // Two requests at once are one fight.
+  // Its dice are the same every time, and it is one the party wins.
+  const { random } = Math;
+  Math.random = () => 0.5;
   const [one, two] = await Promise.all([sessions.start(chat.id, anchor), sessions.start(chat.id, anchor)]);
+  Math.random = random;
   assert.ok(one.ok && two.ok && one.fight && two.fight);
   assert.equal(asked, 1, "the story is read once");
   assert.equal(one.fight.id, two.fight.id);

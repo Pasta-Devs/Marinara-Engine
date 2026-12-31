@@ -1,6 +1,6 @@
 # Optional Agent and Capability Packages
 
-Status: implemented; first shipped in the v2.3.0 development cycle (issue #3612). The current Capability API is the `supportedCapabilityApi` constant in `packages/shared/src/schemas/capability-package.schema.ts` (1.879 when this line was checked). The version sections below are not in numeric order.
+Status: implemented; first shipped in the v2.3.0 development cycle (issue #3612). The current Capability API is the `supportedCapabilityApi` constant in `packages/shared/src/schemas/capability-package.schema.ts` (1.882 when this line was checked). The version sections below are not in numeric order.
 
 ## Objective
 
@@ -1089,7 +1089,7 @@ A number on a sheet is written `{ "skill": "dodge" }` (also `save`, `ability`, `
 
 Somebody can fight with the weapons on their sheet and with any in their bags that `weapons.known` has a name for.
 
-A weapon may name the `ammo` it is loaded with, which comes out of the bags. `weapons.take` is the action that picks up a fallen friend's weapon, and `weapons.crossfire` makes a shot at somebody a friend is fighting hand to hand harder.
+A weapon may name the `ammo` it is loaded with, which comes out of the bags. It starts a fight holding as many as the party carries for it, up to its `shots`, so a gun nobody has rounds for is empty. `weapons.take` is the action that picks up a fallen friend's weapon, and `weapons.crossfire` makes a shot at somebody a friend is fighting hand to hand harder.
 
 Install refuses a definition with `cya` under a declaration older than 1.882.
 
@@ -3042,6 +3042,21 @@ Server packages can call `api.runtime.integrations` to use the current Engine's 
 - `speech.transcribe(audio, { filename, mimeType, signal })` sends recorded audio to the speech-to-text server the user set in the **Dictation** job settings in **Connections** and resolves the transcript, or `null` while that server is off, so the package keeps its own transcription. It applies the host's URL policy (`STT_LOCAL_URLS_ENABLED`), size and time limits, and never exposes the saved key. `speech` is optional and needs no newer capability API: check `typeof api.runtime.integrations?.speech?.transcribe === "function"` and fall back on older Engines.
 
 Shared request/result types are exported by `@marinara-engine/shared`. Keep package-specific prompt building and orchestration in the package; call these host entrypoints for provider I/O instead of copying Engine service implementations. Pure helpers and types may still be bundled.
+
+### Capability API 1.881: what a video connection makes
+
+A package that animates a saved Global Gallery picture with `api.runtime.integrations.videos.animateGalleryImage` writes the prompt itself. `api.runtime.integrations.videos.describe(connectionId)` tells it what to write for. It takes the id of a saved video connection and resolves:
+
+- `minSeconds` and `maxSeconds`: the shortest and longest clip in whole seconds. These are the lengths `animateGalleryImage` gets when it asks for 1 second and for 60. A length between them can still change to the nearest one the model has. Both are the same when the service makes only one length from a picture.
+- `promptMaxLength`: the most characters of a prompt that reach the service. The Engine shortens a longer prompt, and `animateGalleryImage` refuses one of more than 20,000 characters.
+- `startsFromPicture`: `false` when the clip does not open on the picture. The model may take no picture or use it only as a reference, or the ComfyUI or SwarmUI workflow may have no slot for it. Describe the whole scene in the prompt then.
+- `instructions`: the user's **Video prompting instructions** on that connection, or `""`. They are for the model that writes the prompt, so give them to that model and do not copy them into the prompt.
+
+It needs only the `network` permission: it opens no picture, and it may ask OpenRouter or Atlas Cloud what the model takes. It rejects a connection that is missing or is not for videos, as `animateGalleryImage` does. The key, the address and the model stay in the Engine.
+
+Some services, such as NanoGPT, do not tell the Engine how long their clips can be. `maxSeconds` is then 60, the longest length the Engine asks for, and the clip may be shorter.
+
+Call it before you write each prompt, because the user can change the connection at any time. Older Engines leave the method out, so check `typeof api.runtime.integrations?.videos.describe === "function"` and choose a length yourself there. A package need not declare 1.881.
 
 ### Package audio
 

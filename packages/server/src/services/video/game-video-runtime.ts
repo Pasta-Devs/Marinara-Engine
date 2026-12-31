@@ -1,10 +1,14 @@
 import { decryptCustomHeaders } from "../../utils/stored-secrets.js";
 import {
   DEFAULT_GOOGLE_VIDEO_MODEL,
+  DEFAULT_KLING_VIDEO_BASE_URL,
+  DEFAULT_KLING_VIDEO_MODEL,
   VIDEO_DEFAULTS_STORAGE_KEY,
   createDefaultVideoGenerationProfile,
   fitVideoDuration,
+  getKlingVideoModelLimits,
   inferVideoSource,
+  resolveKlingVideoModelDefaults,
   resolveOpenRouterVideoModelDefaults,
   normalizeVideoGenerationProfile,
   type VideoAspectRatio,
@@ -100,6 +104,7 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
   const isOpenRouter = !isNanoGpt && (source === "openrouter" || serviceHint === "openrouter");
   const isAtlas = source === "atlas" || serviceHint === "atlas";
   const isSeedance = source === "seedance" || serviceHint === "seedance";
+  const isKling = source === "kling" || serviceHint === "kling";
   const isSwarmUi = source === "swarmui" || serviceHint === "swarmui";
   const isComfyUi = source === "comfyui" || serviceHint === "comfyui" || isSwarmUi;
   const openRouterLimits = isOpenRouter
@@ -115,6 +120,8 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
       openRouterLimits,
     );
   }
+  const klingLimits = isKling ? getKlingVideoModelLimits(connection.model ?? "") : null;
+  if (isKling) videoDefaults.kling = resolveKlingVideoModelDefaults(connection.model ?? "", videoDefaults.kling);
   const activeDefaults = isXai
     ? videoDefaults.xai
     : isGoogleVeo
@@ -127,9 +134,11 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
             ? videoDefaults.atlas
             : isSeedance
               ? videoDefaults.seedance
-              : isComfyUi
-                ? videoDefaults.comfyui
-                : videoDefaults.geminiOmni;
+              : isKling
+                ? videoDefaults.kling
+                : isComfyUi
+                  ? videoDefaults.comfyui
+                  : videoDefaults.geminiOmni;
   const resolution = isXai
     ? videoDefaults.xai.resolution
     : isGoogleVeo
@@ -142,14 +151,16 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
             ? videoDefaults.atlas.resolution
             : isSeedance
               ? videoDefaults.seedance.resolution
-              : isComfyUi
-                ? videoDefaults.comfyui.resolution
-                : videoDefaults.geminiOmni.resolution;
+              : isKling
+                ? videoDefaults.kling.resolution
+                : isComfyUi
+                  ? videoDefaults.comfyui.resolution
+                  : videoDefaults.geminiOmni.resolution;
   const runsOmni =
     activeDefaults === videoDefaults.geminiOmni || (isGoogleVeo && runsGeminiOmni("google_veo", connection.model));
-  const minDurationSeconds = openRouterLimits?.durations[0] ?? (runsOmni ? 3 : isGoogleVeo || isSeedance ? 4 : 1);
-  const maxDurationSeconds =
-    openRouterLimits?.durations.at(-1) ?? (isXai || isSeedance || runsOmni ? 15 : isGoogleVeo ? 8 : 60);
+  const listedDurations = openRouterLimits?.durations ?? klingLimits?.durations ?? [];
+  const minDurationSeconds = listedDurations[0] ?? (runsOmni ? 3 : isGoogleVeo || isSeedance ? 4 : 1);
+  const maxDurationSeconds = listedDurations.at(-1) ?? (isXai || isSeedance || runsOmni ? 15 : isGoogleVeo ? 8 : 60);
 
   return {
     source,
@@ -168,11 +179,13 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
                 ? DEFAULT_ATLAS_CLOUD_VIDEO_BASE_URL
                 : isSeedance
                   ? DEFAULT_SEEDANCE_VIDEO_BASE_URL
-                  : isSwarmUi
-                    ? DEFAULT_SWARMUI_VIDEO_BASE_URL
-                    : isComfyUi
-                      ? DEFAULT_COMFYUI_VIDEO_BASE_URL
-                      : DEFAULT_GEMINI_OMNI_BASE_URL),
+                  : isKling
+                    ? DEFAULT_KLING_VIDEO_BASE_URL
+                    : isSwarmUi
+                      ? DEFAULT_SWARMUI_VIDEO_BASE_URL
+                      : isComfyUi
+                        ? DEFAULT_COMFYUI_VIDEO_BASE_URL
+                        : DEFAULT_GEMINI_OMNI_BASE_URL),
     apiKey: connection.apiKey || "",
     model:
       connection.model ||
@@ -188,9 +201,11 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
                 ? DEFAULT_ATLAS_CLOUD_VIDEO_MODEL
                 : isSeedance
                   ? DEFAULT_SEEDANCE_VIDEO_MODEL
-                  : isComfyUi
-                    ? ""
-                    : DEFAULT_GOOGLE_VIDEO_MODEL),
+                  : isKling
+                    ? DEFAULT_KLING_VIDEO_MODEL
+                    : isComfyUi
+                      ? ""
+                      : DEFAULT_GOOGLE_VIDEO_MODEL),
     comfyWorkflow: connection.comfyuiWorkflow || undefined,
     comfyLoras: isComfyUi ? videoDefaults.comfyui.loras : [],
     comfyFps: isComfyUi ? videoDefaults.comfyui.fps : undefined,
@@ -199,11 +214,13 @@ export function resolveGameVideoRuntime(connection: VideoRuntimeConnection): Gam
       ? videoDefaults.atlas.modelOptions[connection.model?.trim() || DEFAULT_ATLAS_CLOUD_VIDEO_MODEL]
       : undefined,
     resolution,
-    promptLimits: getSceneVideoPromptLimits(isXai, isGeminiOmni || runsOmni),
+    promptLimits: isKling
+      ? { ...getSceneVideoPromptLimits(false, true), finalPrompt: klingLimits?.promptMaxLength ?? null }
+      : getSceneVideoPromptLimits(isXai, isGeminiOmni || runsOmni),
     fitDuration: (seconds) =>
       fitVideoDuration(
         Math.min(maxDurationSeconds, Math.max(minDurationSeconds, Math.trunc(seconds))),
-        openRouterLimits?.durations ?? [],
+        listedDurations,
       ),
     publicReferenceUpload: resolveVideoReferencePublicUploadOptions(isSeedance, videoDefaults.seedance),
     activeDefaults,

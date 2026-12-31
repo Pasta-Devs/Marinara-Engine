@@ -1,7 +1,7 @@
 import type { ComfyUiLoraSetting } from "./image-generation-defaults.js";
 
 export type VideoDefaultsService =
-  "gemini_omni" | "google_veo" | "xai" | "openrouter" | "atlas" | "seedance" | "comfyui";
+  "gemini_omni" | "google_veo" | "xai" | "openrouter" | "atlas" | "seedance" | "kling" | "comfyui";
 
 export type VideoAspectRatio = "16:9" | "9:16";
 export type VideoResolution = "480p" | "720p" | "768p" | "1080p";
@@ -39,6 +39,20 @@ export interface OpenRouterVideoDefaults {
 export interface VideoModelLimits {
   durations: number[];
   resolutions: string[];
+}
+
+export interface KlingVideoDefaults {
+  /** At least 3 seconds; the longest clip depends on the model. */
+  durationSeconds: number;
+  aspectRatio: VideoAspectRatio;
+  resolution: VideoResolution;
+}
+
+export interface KlingVideoModelLimits extends VideoModelLimits {
+  /** Whether a clip can also end on a picture. */
+  lastFrame: boolean;
+  /** The longest prompt in characters, for a model short enough to reach it. */
+  promptMaxLength: number | null;
 }
 
 /** A value for one model-specific Atlas Cloud input, as declared by that model's published schema. */
@@ -120,5 +134,6 @@ export interface VideoGenerationDefaultsProfile {
   openrouter: OpenRouterVideoDefaults;
   atlas: AtlasCloudVideoDefaults;
   seedance: SeedanceVideoDefaults;
+  kling: KlingVideoDefaults;
   comfyui: ComfyUiVideoDefaults;
 }
