@@ -16,6 +16,7 @@ import {
   utimesSync,
   writeFileSync,
 } from "node:fs";
+import { open as openFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,6 +34,7 @@ const { GroupedTableFiles, rowGroup, groupFileName } =
 const { whileCopyingStorage } = await import("../../../packages/server/src/db/storage-copy-hold.js");
 const { setMigrationFreeSpaceProbeForTests } = await import("../../../packages/server/src/db/migration-free-space.js");
 const { writeStoredZipArchive } = await import("../../../packages/server/src/platform/backup/stored-zip.js");
+const { encodeShardKey } = await import("../../../packages/server/src/platform/shard-file-names.js");
 const { collectDirectoryZipSources, writeFullBackupArchive } =
   await import("../../../packages/server/src/platform/backup/profile-archive.js");
 const { createBackupFolder } = await import("../../../packages/server/src/platform/backup/backup-route-files.js");
@@ -213,7 +215,7 @@ async function converts() {
   // Restore: an emptied folder with the archive in it.
   rmSync(folder(dir, name), { recursive: true });
   mkdirSync(folder(dir, name));
-  cpSync(join(dir, "tables", `${name}.json.pre-v14`), join(folder(dir, name), "restored.json"));
+  cpSync(join(dir, "tables", `${name}.json.pre-v14`), join(folder(dir, name), "restored_archive.json"));
   assert.deepEqual(spawn({ mode: "read", dir, name }), fortyRows(), "the archive restores the table");
 }
 
@@ -637,6 +639,217 @@ async function waitsForPhoneFiles() {
   }
 }
 
+/** A table of 40 rows that has been converted and closed. */
+async function groupedTable(dir: string, name: string) {
+  const table = await perRowTable(dir, name);
+  const db = await open(dir);
+  await db._fileStore.registerTables([table], { groupRows: true });
+  await until(() => isConverted(dir, name), "the conversion");
+  await db._fileStore.close();
+  return table;
+}
+
+const pause = () => new Promise((resolve) => setTimeout(resolve, 500));
+
+async function registeredTwiceConvertsOnce() {
+  const dir = join(sandbox, "twice");
+  const name = "package_grouping_twice";
+  const table = await perRowTable(dir, name);
+  let rewrites = 0;
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const db = await open(dir, {
+    beforeTableWrite: async (label) => {
+      if (label === `${name}/group_0000.jsonl:rewrite` && (rewrites += 1) === 2) await held;
+    },
+  });
+  await db._fileStore.registerTables([table], { groupRows: true });
+  await db._fileStore.registerTables([table], { groupRows: true });
+  await until(() => isConverted(dir, name), "the conversion");
+  await pause();
+  await change(db, table, "twice");
+  release();
+  await pause();
+  await db._fileStore.close();
+  assert.deepEqual(spawn({ mode: "read", dir, name }), changed(fortyRows(), "twice"));
+}
+
+async function savesWithoutFsync() {
+  const dir = join(sandbox, "nosync");
+  const names = ["package_grouping_nosync", "package_grouping_nosync_later"] as const;
+  const tables = names.map(define);
+  const db = await open(dir);
+  await db._fileStore.registerTables(tables, { groupRows: true });
+  for (const table of tables) await db.insert(table).values({ id: "a", body: "first" });
+  await db._fileStore.flush();
+  const handle = await openFile(join(dir, "manifest.json"));
+  const proto = Object.getPrototypeOf(handle) as { sync(): Promise<void> };
+  await handle.close();
+  const sync = proto.sync;
+  proto.sync = async () => {
+    throw Object.assign(new Error("fsync not supported"), { code: "EINVAL" });
+  };
+  try {
+    for (const table of tables) await set(db, table, "a", "second");
+    await db._fileStore.flush();
+    for (const table of tables) await set(db, table, "a", "last");
+    await db._fileStore.close();
+  } finally {
+    proto.sync = sync;
+  }
+  for (const name of names) assert.deepEqual(spawn({ mode: "read", dir, name }), { a: "last" });
+}
+
+async function closeSavesBeforeTheArchive() {
+  const dir = join(sandbox, "close-archive");
+  const name = "package_grouping_close_archive";
+  const table = await perRowTable(dir, name);
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let reached = false;
+  const db = await open(dir, {
+    beforeTableWrite: async (label) => {
+      if (label !== `${name}.json.pre-v14`) return;
+      reached = true;
+      await held;
+    },
+  });
+  await db._fileStore.registerTables([table], { groupRows: true });
+  await until(() => reached, "the archive");
+  await set(db, table, "row-1", "last words");
+  const closing = db._fileStore.close();
+  const file = join(folder(dir, name), "row-1.json");
+  await until(() => readFileSync(file, "utf8").includes("last words"), "the edit, while the archive is written");
+  release();
+  await closing;
+  assert.ok(!listed(dir, name).includes("layout.marker"));
+}
+
+async function restoredArchiveLosesToRowFiles() {
+  for (const key of [
+    "restored_archive",
+    "_",
+    "a_b".repeat(60),
+    "CON",
+    ...Array.from({ length: 0x3000 }, (_, i) => String.fromCharCode(i)),
+  ]) {
+    assert.ok(!encodeShardKey(key).includes("_"), "no key can have the restored archive's name");
+  }
+  for (const option of [false, true]) {
+    const dir = join(sandbox, `archive-${option}`);
+    const name = `package_grouping_archive_${option}`;
+    const table = await perRowTable(dir, name);
+    rmSync(folder(dir, name), { recursive: true });
+    mkdirSync(folder(dir, name));
+    const archive = join(folder(dir, name), "restored_archive.json");
+    writeFileSync(archive, JSON.stringify(Object.entries(fortyRows()).map(([id, body]) => ({ id, body }))));
+    writeFileSync(join(folder(dir, name), "row-3.json"), JSON.stringify([{ id: "row-3", body: "newer" }]));
+    let fail = true;
+    const db = await open(dir, {
+      beforeTableWrite: (label) => {
+        if (fail && label === `${name}/row-7`) throw Object.assign(new Error("injected"), { code: "EIO" });
+      },
+    });
+    await db._fileStore.registerTables([table], option ? { groupRows: true } : undefined);
+    await set(db, table, "row-1", "edited");
+    await drop(db, table, "row-2");
+    await assert.rejects(() => db._fileStore.flush(), /injected/);
+    assert.ok(existsSync(archive), "kept until every row is a row file");
+    fail = false;
+    await db._fileStore.flush();
+    assert.ok(!existsSync(archive), "gone once its rows are row files");
+    await drop(db, table, "row-4");
+    if (option) await until(() => isConverted(dir, name), "the conversion");
+    await db._fileStore.close();
+    const expected: Record<string, string> = { ...fortyRows(), "row-1": "edited", "row-3": "newer" };
+    delete expected["row-2"];
+    delete expected["row-4"];
+    assert.deepEqual(spawn({ mode: "read", dir, name }), expected);
+  }
+}
+
+async function removesALeftConversionFile() {
+  const dir = join(sandbox, "converting-left");
+  const name = "package_grouping_converting_left";
+  await groupedTable(dir, name);
+  writeFileSync(join(folder(dir, name), "layout.converting"), "");
+  spawn({ mode: "read", dir, name, deleted: "layout.converting" });
+  assert.ok(!listed(dir, name).includes("layout.converting"));
+}
+
+async function readsPastAnUnreadableCopy() {
+  const dir = join(sandbox, "unreadable");
+  const name = "package_grouping_unreadable";
+  const table = await groupedTable(dir, name);
+  const primary = join(folder(dir, name), groupFileName(rowGroup("row-1")));
+  rmSync(primary);
+  mkdirSync(primary);
+  const db = await open(dir);
+  await db._fileStore.registerTables([table]);
+  rmSync(primary, { recursive: true });
+  assert.deepEqual(await contents(db, table), fortyRows());
+  await db._fileStore.close();
+  assert.ok(statSync(primary).isFile(), "and the copy is written again");
+}
+
+async function repairsADamagedGroupOnce() {
+  const dir = join(sandbox, "repair");
+  const name = "package_grouping_repair";
+  const table = await groupedTable(dir, name);
+  const primary = join(folder(dir, name), groupFileName(rowGroup("row-1")));
+  for (const path of [primary, `${primary}.bak`]) writeFileSync(path, `damaged line\n${readFileSync(path, "utf8")}`);
+  const copies = () => listed(dir, name).filter((file) => file.includes(".corrupt")).length;
+  const start = async () => {
+    const db = await open(dir);
+    await db._fileStore.registerTables([table]);
+    assert.deepEqual(await contents(db, table), fortyRows());
+    await db._fileStore.close();
+    return copies();
+  };
+  const first = await start();
+  assert.ok(first > 0);
+  assert.equal(await start(), first, "no more copies at the next start");
+  assert.ok(!readFileSync(primary, "utf8").includes("damaged line"));
+}
+
+/** A row file the disk will not remove, after the switch. */
+async function keepsGroupFilesWhenDeletionFails() {
+  const dir = join(sandbox, "undeletable");
+  const name = "package_grouping_undeletable";
+  const table = await perRowTable(dir, name);
+  mkdirSync(join(folder(dir, name), "row-5.json.bak"), { recursive: true });
+  const db = await open(dir);
+  await db._fileStore.registerTables([table], { groupRows: true });
+  await until(() => listed(dir, name).includes("layout.marker"), "the switch");
+  await pause();
+  await db._fileStore.close();
+  assert.equal(groupFiles(dir, name).length, 64);
+}
+
+async function keepsRowOrder() {
+  const dir = join(sandbox, "order");
+  const name = "package_grouping_order";
+  const table = define(name);
+  const db = await open(dir);
+  await db._fileStore.registerTables([table]);
+  for (const id of ["b", "a", "B", "a-1"]) await db.insert(table).values({ id, body: id });
+  await db._fileStore.close();
+  // Each read is of a name this process has not registered, so it takes the path a package's first start does.
+  const read = async (from: string, as: string, options?: { groupRows: true }) => {
+    cpSync(folder(dir, from), folder(dir, as), { recursive: true });
+    const copy = define(as);
+    const store = await open(dir);
+    await store._fileStore.registerTables([copy], options);
+    const ids = ((await store.select().from(copy)) as Array<{ id: string }>).map((row) => row.id);
+    if (options) await until(() => isConverted(dir, as), "the conversion");
+    await store._fileStore.close();
+    return ids;
+  };
+  const perRow = await read(name, `${name}_per`);
+  await read(name, `${name}_converting`, { groupRows: true });
+  assert.deepEqual(await read(`${name}_converting`, `${name}_grouped`), perRow);
+}
+
 try {
   await unchangedWithoutOption();
   await converts();
@@ -651,6 +864,15 @@ try {
   await keepsRowsWithoutTextKeys();
   await backupsRestore();
   await waitsForPhoneFiles();
+  await registeredTwiceConvertsOnce();
+  await savesWithoutFsync();
+  await closeSavesBeforeTheArchive();
+  await restoredArchiveLosesToRowFiles();
+  await removesALeftConversionFile();
+  await readsPastAnUnreadableCopy();
+  await repairsADamagedGroupOnce();
+  await keepsGroupFilesWhenDeletionFails();
+  await keepsRowOrder();
   console.info("Package table grouping regressions passed.");
 } finally {
   rmSync(sandbox, { recursive: true, force: true });
