@@ -71,10 +71,12 @@ export function ownMessageNames(root: ParentNode, prefix: string): void {
 }
 
 const CSS_NAME = String.raw`(?:[-\w\u0080-\uffff]|\\(?:[0-9a-f]{1,6}[ \t]?|[^]))+`;
-const ID_SELECTOR = new RegExp(`#(${CSS_NAME})`, "gi");
-/** The start of an attribute selector: its name, and the namespace that may stand before it. */
-const ATTRIBUTE_SELECTOR = new RegExp(String.raw`(\[[ \t]*(?:(?:\*|[-\w]*)\|(?!=))?)(${CSS_NAME})`, "gi");
-const HREF_SELECTOR = /\[[ \t]*(?:(?:\*|[-\w]*)\|(?!=))?href(?![-\w\\\u0080-\uffff])([^\]]*)\]/gi;
+/** The start of an attribute selector, with the namespace that may stand before its name. */
+const ATTRIBUTE_START = String.raw`\[[ \t]*(?:(?:\*|[-\w]*)\|(?!=))?`;
+// Each of these takes an escape first and leaves it alone: the `#` in `.a\#b` starts no id.
+const ID_SELECTOR = new RegExp(String.raw`\\[^]|#(${CSS_NAME})`, "gi");
+const ATTRIBUTE_SELECTOR = new RegExp(String.raw`\\[^]|(${ATTRIBUTE_START})(${CSS_NAME})`, "gi");
+const HREF_SELECTOR = new RegExp(String.raw`\\[^]|${ATTRIBUTE_START}href(?![-\w\\\u0080-\uffff])([^\]]*)\]`, "gi");
 const DATA_IN_ATTR = new RegExp(String.raw`((?<![-\w\u0080-\uffff])attr\([ \t]*)(${CSS_NAME})`, "gi");
 
 function cssAttributeName(name: string): string {
@@ -84,15 +86,20 @@ function cssAttributeName(name: string): string {
 }
 
 /**
- * Point a selector of the author at the rewritten names. The text of its strings and escapes has to be held already
- * (`holdInertCss`), so every `#` and `[` in it is one that a browser reads. `#mari-none` matches nothing: it only keeps
- * the weight of an id.
+ * Point a selector of the author at the rewritten names. The text of its strings has to be held already (`holdInertCss`),
+ * so every `#` and `[` in it is one that a browser reads. `#mari-none` matches nothing: it only keeps the weight of an id.
  */
 export function renameMessageSelector(heldSelector: string): string {
   return heldSelector
-    .replace(HREF_SELECTOR, (selector, rest: string) => `:is(${selector}, [data-msghref${rest}])`)
-    .replace(ATTRIBUTE_SELECTOR, (_match, start: string, name: string) => start + cssAttributeName(name))
-    .replace(ID_SELECTOR, ':is([data-msgid="$1"], #mari-none)');
+    .replace(HREF_SELECTOR, (selector, rest?: string) =>
+      rest === undefined ? selector : `:is(${selector}, [data-msghref${rest}])`,
+    )
+    .replace(ATTRIBUTE_SELECTOR, (selector, start?: string, name?: string) =>
+      start === undefined ? selector : start + cssAttributeName(name!),
+    )
+    .replace(ID_SELECTOR, (selector, name?: string) =>
+      name === undefined ? selector : `:is([data-msgid="${name}"], #mari-none)`,
+    );
 }
 
 /** The same for `attr(data-x)` in a value. Its text has to be held as well. */

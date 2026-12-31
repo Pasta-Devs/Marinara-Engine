@@ -346,6 +346,13 @@ assert.equal(
   '<blockquote class="mari-md-blockquote"></blockquote><hr class="mari-md-rule"><blockquote class="mari-md-blockquote"></blockquote>',
   "empty quotes remain distinct from adjacent horizontal rules and work at the end of input",
 );
+assert.equal(
+  applyInlineMarkdownHTML(
+    '<i id="__a__" class="card__title card__body" title="\\* `x` ==y==" hidden="">*b*</i> `<b class="_c_">`',
+  ),
+  '<i id="__a__" class="card__title card__body" title="\\* `x` ==y==" hidden=""><em>b</em></i> <code class="mari-md-inline-code"><b class="_c_"></code>',
+  "Markdown leaves the names and values in a tag alone",
+);
 
 const markdownSource = readFileSync(join(repositoryRoot, "packages/client/src/lib/markdown.tsx"), "utf8");
 assert.match(
