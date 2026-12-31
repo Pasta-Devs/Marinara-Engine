@@ -554,6 +554,19 @@ export interface CapabilityGalleryImageAnimationInput {
   signal?: AbortSignal;
 }
 
+/** What a saved video connection makes of `animateGalleryImage`'s requests. */
+export interface CapabilityVideoConnectionInfo {
+  /** The shortest and longest clip in whole seconds, as animateGalleryImage would fit a request. */
+  minSeconds: number;
+  maxSeconds: number;
+  /** The most characters of a prompt that reach it. */
+  promptMaxLength: number;
+  /** Whether a clip starts from the picture animateGalleryImage is given. */
+  startsFromPicture: boolean;
+  /** The connection's Video prompting instructions, "" when it has none. */
+  instructions: string;
+}
+
 export type FallbackConnection = {
   id: string;
   name?: string | null;
@@ -644,6 +657,9 @@ export interface CapabilityIntegrationHost {
     /** Capability API 1.384. Animate a saved Global Gallery image using a saved video connection.
      *  Requires `network` and `storage`; credentials stay in the host. The package owns the returned video. */
     animateGalleryImage?(input: CapabilityGalleryImageAnimationInput): Promise<VideoGenerationResult>;
+    /** Capability API 1.881. What a saved video connection makes, for a package that writes the prompt itself.
+     *  Requires `network`; may read the provider's list of models. */
+    describe?(connectionId: string): Promise<CapabilityVideoConnectionInfo>;
     generate(
       source: string,
       baseUrl: string,

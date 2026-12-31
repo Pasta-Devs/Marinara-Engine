@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { promises as dns } from "node:dns";
 import { existsSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -264,6 +265,121 @@ try {
     else process.env.VIDEO_REFERENCE_PUBLIC_BASE_URL = originalPublicBase;
     await connections.update(fallback.id, { fallbackForAgents: true });
   }
+
+  // What a package is told a connection makes, before it writes the prompt for it.
+  {
+    const { videos } = createCapabilityIntegrationHost(["network"], db);
+    const denied = createCapabilityIntegrationHost(["storage"], db).videos;
+    assert.throws(() => denied.describe!(primary.id), /network permission/);
+    const connect = async (service: string, model: string, more: object = {}) => {
+      const saved = await connections.create(
+        createConnectionSchema.parse({
+          name: `Described ${service} ${model}`,
+          provider: "video_generation",
+          videoGenerationSource: service,
+          videoService: service,
+          apiKey: "described-secret",
+          model,
+          ...more,
+        }),
+      );
+      return saved.id as string;
+    };
+    const listed = (id: string, frames: string[], inputs: string[]) => ({
+      id,
+      supported_durations: [4, 6, 8],
+      supported_frame_images: frames,
+      input_modalities: inputs.map((type) => ({ type })),
+    });
+    const atlasSchema = (duration: object | null, image: object) => ({
+      components: { schemas: { Input: { properties: { prompt: {}, ...(duration ? { duration } : {}), ...image } } } },
+    });
+    const published: Record<string, unknown> = {
+      "https://openrouter.ai/api/v1/videos/models": {
+        data: [
+          // Longer clips than the Engine's own list of models has for it.
+          {
+            ...listed("minimax/hailuo-3-max", ["first_frame"], ["text", "image"]),
+            supported_durations: [5, 10, 15, 20],
+          },
+          listed("fixture/frames", ["first_frame"], ["text", "image"]),
+          listed("fixture/reference", [], ["text", "image"]),
+          listed("fixture/words", [], ["text"]),
+        ],
+      },
+      "https://static.atlascloud.ai/model/schema/fixture-frames.json": atlasSchema(
+        { type: "string", enum: ["5", "10"] },
+        { image: { type: "string" } },
+      ),
+      "https://static.atlascloud.ai/model/schema/fixture-reference.json": atlasSchema(
+        { type: "integer", minimum: 3, maximum: 12 },
+        { reference_images: { type: "array" } },
+      ),
+      "https://static.atlascloud.ai/model/schema/fixture-words.json": atlasSchema(null, {}),
+    };
+    const sent: Array<Record<string, unknown>> = [];
+    const describedFetch = globalThis.fetch;
+    const lookup = dns.lookup;
+    dns.lookup = (async () => [{ address: "8.8.8.8", family: 4 }]) as typeof dns.lookup;
+    await connections.update(fallback.id, { fallbackForAgents: false });
+    globalThis.fetch = async (url, options) => {
+      const answer = published[String(url)];
+      if (answer) return new Response(JSON.stringify(answer), { headers: { "Content-Type": "application/json" } });
+      assert.equal(String(url), "https://openrouter.ai/api/v1/videos");
+      sent.push(JSON.parse(String(options?.body)));
+      return new Response(JSON.stringify({ error: "fixture stops before generation" }), { status: 400 });
+    };
+    try {
+      const usual = { promptMaxLength: 20_000, startsFromPicture: true, instructions: "" };
+      const newer = await connect("openrouter", "minimax/hailuo-3-max");
+      const newest = { ...usual, minSeconds: 5, maxSeconds: 20 };
+      assert.deepEqual(await videos.describe!(newer), newest, "the first answer has OpenRouter's current lengths");
+      const frames = await connect("openrouter", "fixture/frames");
+      assert.deepEqual(await videos.describe!(frames), { ...usual, minSeconds: 4, maxSeconds: 8 });
+      await assert.rejects(animateCapabilityGalleryImage(db, { ...input, connectionId: frames, durationSeconds: 40 }));
+      assert.equal(sent.at(-1)!.duration, 8, "the length a package is told is the one its request gets");
+      const expected: Array<[id: string, info: object]> = [
+        [
+          await connect("xai", "grok-imagine-video-1.5", { videoPromptInstructions: "  One slow shot.\n" }),
+          { minSeconds: 1, maxSeconds: 15, promptMaxLength: 3800, instructions: "One slow shot." },
+        ],
+        [await connect("gemini_omni", "gemini-omni-1.2-flash"), { minSeconds: 3, maxSeconds: 15 }],
+        [await connect("google_veo", "veo-fixture"), { minSeconds: 8, maxSeconds: 8 }],
+        [await connect("seedance", "seedance-2-0"), { minSeconds: 4, maxSeconds: 15 }],
+        [await connect("nanogpt", "fixture"), { minSeconds: 1, maxSeconds: 60 }],
+        [await connect("openrouter", "fixture/reference"), { minSeconds: 4, maxSeconds: 8, startsFromPicture: false }],
+        [await connect("openrouter", "fixture/words"), { minSeconds: 4, maxSeconds: 8, startsFromPicture: false }],
+        [await connect("atlas", "fixture/frames"), { minSeconds: 5, maxSeconds: 10 }],
+        [await connect("atlas", "fixture/reference"), { minSeconds: 3, maxSeconds: 12, startsFromPicture: false }],
+        [await connect("atlas", "fixture/words"), { minSeconds: 1, maxSeconds: 60, startsFromPicture: false }],
+        [
+          await connect("comfyui", "", { comfyuiWorkflow: '{"1":{"inputs":{"image":"%reference_image_name%"}}}' }),
+          { minSeconds: 1, maxSeconds: 60 },
+        ],
+        [
+          await connect("comfyui", "", { comfyuiWorkflow: '{"1":{"inputs":{"text":"%prompt%"}}}' }),
+          { minSeconds: 1, maxSeconds: 60, startsFromPicture: false },
+        ],
+      ];
+      for (const [id, info] of expected) {
+        const { name } = (await connections.getById(id))!;
+        assert.deepEqual(await videos.describe!(id), { ...usual, ...info }, name);
+      }
+      for (const connectionId of ["missing", wrong.id, quarantined.id, " "]) {
+        const refusal = await animateCapabilityGalleryImage(db, { ...input, connectionId }, provider).catch(
+          (error: Error) => error,
+        );
+        assert(refusal instanceof Error);
+        if (connectionId.trim()) await assert.rejects(videos.describe!(connectionId), { message: refusal.message });
+        else await assert.rejects(videos.describe!(connectionId));
+      }
+    } finally {
+      globalThis.fetch = describedFetch;
+      dns.lookup = lookup;
+      await connections.update(fallback.id, { fallbackForAgents: true });
+    }
+  }
+
   let finish!: () => void, started!: () => void;
   const generating = new Promise<void>((resolve) => {
     started = resolve;
@@ -293,5 +409,5 @@ try {
   rmSync(outside, { recursive: true, force: true });
 }
 console.info(
-  "Gallery animation uses saved credentials/defaults/fallback, validated artwork, loop frames and queued media without exposing secrets or creating chat records.",
+  "Gallery animation uses saved credentials/defaults/fallback, validated artwork, loop frames and queued media without exposing secrets or creating chat records, and a package can ask what a connection makes.",
 );

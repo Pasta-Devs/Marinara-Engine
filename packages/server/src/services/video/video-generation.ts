@@ -180,6 +180,53 @@ export function videoConnectionTakesReferencePicture(connection: {
   );
 }
 
+/**
+ * What the connection's own model makes of a clip that starts from a picture, read where generateVideo reads it when the
+ * clip is made: the seconds it gives for the ones asked for, and whether the picture is the clip's first frame.
+ * OpenRouter and Atlas Cloud publish this for each model.
+ */
+export async function readVideoModelFit(connection: {
+  source: string;
+  serviceHint: string;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  comfyWorkflow?: string;
+}): Promise<{ fitSeconds: (seconds: number) => number; startsFromPicture: boolean }> {
+  const { baseUrl, apiKey, model } = connection;
+  const service = resolveVideoService(connection.source, connection.serviceHint);
+  if (service === "openrouter") {
+    const listed = (await fetchOpenRouterVideoModels(baseUrl, apiKey))?.get(model.trim().toLowerCase());
+    const durations = openRouterVideoLimits(baseUrl, model)?.durations ?? [];
+    return {
+      fitSeconds: (seconds) => fitVideoDuration(seconds, durations),
+      startsFromPicture: listed?.pictures !== "reference" && listed?.pictures !== "none",
+    };
+  }
+  if (service === "atlas") {
+    const schema = await fetchAtlasCloudModelSchema(model);
+    const requestBody = (durationSeconds: number) => {
+      const input = {
+        model,
+        prompt: "",
+        durationSeconds,
+        aspectRatio: "16:9",
+        referenceImageDataUrl: "data:",
+      } as const;
+      return schema ? adaptAtlasCloudVideoRequest(input, schema).body : buildAtlasCloudVideoRequest(input);
+    };
+    return {
+      // A model without a length to choose has its own, which its schema doesn't say.
+      fitSeconds: (seconds) => Number(requestBody(seconds).duration ?? seconds),
+      startsFromPicture: ["image", "image_url", "images"].some((key) => key in requestBody(1)),
+    };
+  }
+  return {
+    fitSeconds: (seconds) => seconds,
+    startsFromPicture: videoConnectionTakesReferencePicture(connection),
+  };
+}
+
 async function generatePrimaryVideo(
   source: string,
   baseUrl: string,

@@ -1846,7 +1846,10 @@ const capabilityPackageManifestBaseSchema = z
 // 1.880: a ruleset's checks move the sheet by themselves: `resolution.marks` (by what came of the roll), `resolution.buys`
 //        (dice, a bonus or a new roll paid from a track or a pool, `buy="id"` on the check), and a plain track's `atMax`
 //        and `atMin`. An older Engine refuses the keys, so a ruleset that has any declares 1.880. No permission.
-export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 880 } as const);
+// 1.881: `runtime.integrations.videos.describe(connectionId)` says what a saved video connection makes: the shortest and
+//        longest clip, the longest prompt, whether a clip starts from the picture, and the user's video prompting
+//        instructions. Soft seam: an older Engine leaves it out, so a package feature-detects it. Requires `network`.
+export const supportedCapabilityApi = Object.freeze({ major: 1, minor: 881 } as const);
 
 const capabilityApiVersionSchema = z
   .object({
