@@ -82,6 +82,8 @@ export async function startVivaldi() {
   };
 }
 
+const CRASHED = "the tab crashed";
+
 export async function openTab(base, url) {
   // The tab Vivaldi opened at start (about:blank). A tab made over the protocol stays in the background, where
   // Vivaldi never answers for it.
@@ -98,9 +100,16 @@ export async function openTab(base, url) {
     socket.onerror = () => fail(new Error("could not reach the Vivaldi tab"));
   });
   let next = 0;
+  let crashed = false;
   const waiting = new Map();
   socket.onmessage = (event) => {
     const message = JSON.parse(event.data);
+    // A crashed tab never answers what it was asked, or anything after that.
+    if (message.method === "Inspector.targetCrashed") {
+      crashed = true;
+      for (const call of waiting.values()) call.fail(new Error(CRASHED));
+      waiting.clear();
+    }
     const call = waiting.get(message.id);
     if (!call) return;
     waiting.delete(message.id);
@@ -109,6 +118,7 @@ export async function openTab(base, url) {
   };
   const send = (method, params = {}) =>
     new Promise((ok, fail) => {
+      if (crashed) return fail(new Error(CRASHED));
       const id = ++next;
       waiting.set(id, { ok, fail });
       socket.send(JSON.stringify({ id, method, params }));
@@ -125,8 +135,11 @@ export async function openTab(base, url) {
   // The start tab answers nothing until it has loaded a page.
   await send("Page.navigate", { url });
   await sleep(1000);
+  // Says when the tab crashes.
+  await send("Inspector.enable");
   return {
     send,
+    crashed: () => crashed,
     evaluate,
     async size({ width, height, zoom }) {
       await send("Emulation.setDeviceMetricsOverride", {
@@ -155,6 +168,7 @@ export async function openTab(base, url) {
       writeFileSync(file, Buffer.from(data, "base64"));
       return file;
     },
+    disconnect: () => socket.close(),
     async close() {
       socket.close();
       await fetch(`${base}/json/close/${target.id}`).catch(() => undefined);
@@ -190,7 +204,7 @@ export async function runVivaldi(appUrl, allow, results, out, screens) {
   console.log(`[ui-check] Vivaldi ${browser.version}`);
   const detect = `(${detectLayoutProblems.toString()})(${JSON.stringify({ allow: allow.checks ?? {} })})`;
   try {
-    const tab = await openTab(browser.base, appUrl);
+    let tab = await openTab(browser.base, appUrl);
     await tab.load(appUrl).catch(() => undefined);
     await tab.evaluate(PREPARE);
     for (const [sizeName, size] of Object.entries(VIVALDI_SIZES)) {
@@ -198,22 +212,38 @@ export async function runVivaldi(appUrl, allow, results, out, screens) {
       for (const screen of screens.filter((s) => s.group === "core" && !s.then)) {
         const key = `vivaldi/${sizeName}/${screen.id}`;
         const entry = { key, theme: "default", size: sizeName, screen: screen.id, findings: [], shots: [], errors: [] };
-        try {
-          await tab.load(appUrl);
-          await sleep(800);
-          await tab.evaluate(SKIP_INTRO);
-          if (screen.run) await tab.evaluate(`(${screen.run[0]})(${JSON.stringify(screen.run[1] ?? null)})`);
-          await sleep(1500);
-          await tab.evaluate(SKIP_INTRO);
-          await tab.evaluate(
-            `document.head.append(Object.assign(document.createElement("style"), { textContent: "[data-sonner-toaster]{display:none!important}" }))`,
-          );
-          entry.findings = (await tab.evaluate(detect)).map((f) => ({ ...f, at: "page" }));
-          if (screen.id === "home") entry.findings.push(...(await tab.evaluate(HOME_STABLE)));
-          if (entry.findings.length)
-            entry.shots.push(await tab.screenshot(join(out, "shots", `${key.replaceAll("/", "__")}.png`)));
-        } catch (error) {
-          entry.failed = String(error.message ?? error).split("\n")[0];
+        // A tab that crashes is opened again for one more try; twice on one screen is a failure of that screen.
+        for (let attempt = 1; ; attempt++) {
+          try {
+            await tab.load(appUrl);
+            await sleep(800);
+            await tab.evaluate(SKIP_INTRO);
+            if (screen.run) await tab.evaluate(`(${screen.run[0]})(${JSON.stringify(screen.run[1] ?? null)})`);
+            await sleep(1500);
+            await tab.evaluate(SKIP_INTRO);
+            await tab.evaluate(
+              `document.head.append(Object.assign(document.createElement("style"), { textContent: "[data-sonner-toaster]{display:none!important}" }))`,
+            );
+            entry.findings = (await tab.evaluate(detect)).map((f) => ({ ...f, at: "page" }));
+            if (screen.id === "home") entry.findings.push(...(await tab.evaluate(HOME_STABLE)));
+            if (entry.findings.length)
+              entry.shots.push(await tab.screenshot(join(out, "shots", `${key.replaceAll("/", "__")}.png`)));
+            break;
+          } catch (error) {
+            const crashed = tab.crashed();
+            if (crashed) {
+              // Loading a page brings the same tab back. Closing it would close the window with it.
+              tab.disconnect();
+              tab = await openTab(browser.base, appUrl);
+              await tab.size(size);
+            }
+            if (crashed && attempt === 1) {
+              console.log(`[ui-check] ${key}: the tab crashed; trying once more in a new one`);
+              continue;
+            }
+            entry.failed = String(error.message ?? error).split("\n")[0];
+            break;
+          }
         }
         results.push(entry);
         console.log(

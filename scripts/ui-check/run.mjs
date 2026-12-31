@@ -29,7 +29,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, devices } from "@playwright/test";
-import { FIRST_START_STORAGE } from "../first-start-terms.mjs";
+import { FIRST_START_STORAGE, skipLanguageScreen } from "../first-start-terms.mjs";
 import { detectLayoutProblems } from "./detectors.mjs";
 import { screenList, seedFixtures } from "./screens.mjs";
 import { DESKTOP_FAMILY, chooseChecks, themeTouches } from "./affected.mjs";
@@ -294,7 +294,15 @@ async function markAndShoot(page, findings, file) {
   await page.evaluate(() => document.getElementById("ui-check-marks")?.remove());
 }
 
-async function check(page, label) {
+/** The known exceptions per check, with the ones that count in this starter theme only. */
+function allowIn(theme) {
+  const all = { ...allow.checks };
+  for (const [check, selectors] of Object.entries(allow.themes?.[theme] ?? {}))
+    all[check] = [...(all[check] ?? []), ...selectors];
+  return all;
+}
+
+async function check(page, label, theme) {
   // The pointer rests mid-page, where a person reading it would leave it: at 0,0 it would hold the auto-hiding
   // top bar open over the sidebar.
   const size = page.viewportSize();
@@ -316,7 +324,7 @@ async function check(page, label) {
     };
   });
   if (crash) return [{ ...crash, at: label }];
-  const findings = await page.evaluate(detectLayoutProblems, { allow: allow.checks ?? {} });
+  const findings = await page.evaluate(detectLayoutProblems, { allow: allowIn(theme) });
   return findings.map((f) => ({ ...f, at: label }));
 }
 
@@ -375,7 +383,7 @@ async function runScreen(browser, base, sizeName, screen, theme, results, mapRes
     }
     await noteTokens();
     if (entry.skipped) throw Object.assign(new Error("skipped"), { skipped: true });
-    const steps = [{ label: "page", findings: await check(page, "page") }];
+    const steps = [{ label: "page", findings: await check(page, "page", theme) }];
     if (screen.walkTabs !== false) {
       // Every tab of the page (an editor's Description / Advanced / …): each is its own layout.
       const tabs = page
@@ -389,7 +397,7 @@ async function runScreen(browser, base, sizeName, screen, theme, results, mapRes
         await tab.click({ timeout: 3000 }).catch(() => undefined);
         await settle(page);
         await noteTokens();
-        steps.push({ label: `tab "${name}"`, findings: await check(page, `tab "${name}"`) });
+        steps.push({ label: `tab "${name}"`, findings: await check(page, `tab "${name}"`, theme) });
       }
     }
     for (const step of steps) {
@@ -653,6 +661,9 @@ async function main() {
       : screens;
     const wantVivaldi = flag("vivaldi") || (!flag("quick") && !updateMapOnly && !flag("no-vivaldi"));
     const wantWebKit = flag("webkit") || (!flag("quick") && !updateMapOnly && !flag("no-webkit"));
+    // Those browsers have nothing saved, so a new Engine would ask them for the language instead of opening the app.
+    if ((wantVivaldi || wantWebKit) && (!external || flag("seed")))
+      await skipLanguageScreen(`${server.url.replace(/\/$/, "")}/api/app-settings/ui`);
     if (wantVivaldi && !vivaldiScreens.some((s) => s.group === "core"))
       log("Vivaldi: no core screen chosen at a computer size, so no Vivaldi pass");
     if (wantVivaldi && vivaldiScreens.some((s) => s.group === "core")) {

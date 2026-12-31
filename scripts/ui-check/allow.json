@@ -1,5 +1,5 @@
 {
-  "_readme": "Known, intended exceptions to the UI check, per check: CSS selectors whose elements (and everything in them) are skipped. Each needs a reason. Prefer data-ui-check-allow=\"<check>\" on the element itself.",
+  "_readme": "Known, intended exceptions to the UI check, per check: CSS selectors whose elements (and everything in them) are skipped. Each needs a reason. Prefer data-ui-check-allow=\"<check>\" on the element itself. `themes` holds the ones that count in one starter theme only, by its id.",
   "checks": {
     "covered": [],
     "clipped": [],
@@ -9,9 +9,13 @@
     "stretched": [".ov-card__art", ".ov-rail__portrait-empty"],
     "column-sideways": [".mari-suggestion-chips"]
   },
+  "themes": {
+    "sanguine-keep": { "off-center": [".mari-chat-send-btn"] }
+  },
   "reasons": {
     ".ov-card__art": "stretched: a card picture keeps the card shape even when it is the empty New character tile",
     ".ov-rail__portrait-empty": "stretched: the empty portrait keeps the size of the picture it stands in for",
-    ".mari-suggestion-chips": "column-sideways: on phones Mari's suggestion chips are one row that scrolls sideways on purpose (with edge fades)"
+    ".mari-suggestion-chips": "column-sideways: on phones Mari's suggestion chips are one row that scrolls sideways on purpose (with edge fades)",
+    ".mari-chat-send-btn": "off-center, Sanguine Keep only: its Send button is a pointed arch, and the icon sits 3px low to look centred in it"
   }
 }
