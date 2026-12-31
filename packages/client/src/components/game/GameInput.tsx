@@ -105,9 +105,9 @@ interface GameInputProps {
   /** The party members a DM move can name. */
   dmPartyNames?: string[];
   /** Add text to the DM's private notes. */
-  onDmNote?: (text: string) => void;
+  onDmNote?: (text: string) => void | Promise<boolean>;
   /** Keep a fight the Fight tool designed for later, on the DM screen. */
-  onKeepDmFight?: (text: string) => void;
+  onKeepDmFight?: (text: string) => void | Promise<boolean>;
   /** Open the DM screen. */
   onOpenDmScreen?: () => void;
 }
@@ -711,6 +711,8 @@ export function GameInput({
       {/* Kept mounted while the DM talks to the party or the GM, so the DM screen still reaches the composer. */}
       {dmMode && onDmAssist && (
         <GameDmTools
+          // One set of tools per game: an answer or a half-made move never carries over to another game.
+          key={activeChat?.id ?? "none"}
           dmMode={dmMode}
           chatId={activeChat?.id ?? null}
           hidden={dmMode === "player" && addressMode !== "dmNarrate" && addressMode !== "dmDirect"}

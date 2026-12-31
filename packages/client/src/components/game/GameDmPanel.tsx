@@ -54,10 +54,14 @@ export function GameDmPanel({
   // settings, and never over typing that isn't saved yet.
   const savedKey = JSON.stringify(gameDmFieldsFromConfig(setupConfig));
   const lastSavedKey = useRef(savedKey);
+  // While a save is out, the saved settings change twice (the optimistic copy, then the real one or the rollback):
+  // the draft is left alone, so a failed save keeps what the DM wrote for another try.
+  const saving = useRef(false);
   useEffect(() => {
     if (savedKey === lastSavedKey.current) return;
     const before = lastSavedKey.current;
     lastSavedKey.current = savedKey;
+    if (saving.current) return;
     setDraft((current) => (JSON.stringify(current) === before ? (JSON.parse(savedKey) as GameDmFieldsValue) : current));
   }, [savedKey]);
   const humanDm = resolveGameDmMode(setupConfig) !== "ai";
@@ -86,11 +90,17 @@ export function GameDmPanel({
         ([key]) => !["dmMode", "dmAiStartsFights", "dmAiPlaysParty", "dmStory", "dmOpening"].includes(key),
       ),
     );
+    saving.current = true;
     try {
       await updateChatMetadata.mutateAsync({ id: chatId, gameSetupConfig: { ...rest, ...gameDmConfigFields(draft) } });
       toast.success(t("game.dm.panel.saved"));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("game.dm.panel.saveFailed"));
+    } finally {
+      // After the render that shows the save's outcome.
+      requestAnimationFrame(() => {
+        saving.current = false;
+      });
     }
   };
   return (

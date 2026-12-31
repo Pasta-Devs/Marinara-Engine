@@ -461,7 +461,8 @@ export async function injectGameGmPromptRuntime(args: {
     partyCards,
     playerName: args.personaName,
     playerCard,
-    playerIsParty: !playerCard && args.hasPlayerIdentity === false && partyNames.length > 0,
+    // With a human DM there is no player character, whatever persona is set: checks name the party member.
+    playerIsParty: !playerCard && (args.hasPlayerIdentity === false || dm.mode === "player") && partyNames.length > 0,
     gmCharacterCard,
     difficulty: (setupConfig?.difficulty as string) || "normal",
     combatStyle: resolvedCombatStyle,

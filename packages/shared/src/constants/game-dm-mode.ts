@@ -84,7 +84,8 @@ export function readGameDmFight(value: unknown): GameDmFightTracker | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const raw = value as { round?: unknown; foes?: unknown };
   const number = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.round(n) : undefined);
-  const foes = (Array.isArray(raw.foes) ? raw.foes : []).slice(0, 24).flatMap((foe): GameDmFoe[] => {
+  const seen = new Set<string>();
+  const foes = (Array.isArray(raw.foes) ? raw.foes : []).slice(0, 24).flatMap((foe, index): GameDmFoe[] => {
     if (!foe || typeof foe !== "object") return [];
     const f = foe as Record<string, unknown>;
     const name = typeof f.name === "string" ? f.name.replace(/\s+/gu, " ").trim().slice(0, 80) : "";
@@ -92,9 +93,13 @@ export function readGameDmFight(value: unknown): GameDmFightTracker | null {
     const hp = number(f.hp);
     const max = number(f.max);
     const status = typeof f.status === "string" ? f.status.replace(/\s+/gu, " ").trim().slice(0, 60) : "";
+    // Every row keeps an id of its own, or one change would hit two foes.
+    let id = typeof f.id === "string" && f.id ? f.id.slice(0, 60) : name.slice(0, 60);
+    if (seen.has(id)) id = `${id.slice(0, 54)}-${index + 1}`;
+    seen.add(id);
     return [
       {
-        id: typeof f.id === "string" && f.id ? f.id.slice(0, 40) : name,
+        id,
         name,
         ...(hp !== undefined ? { hp: Math.max(0, hp) } : {}),
         ...(max !== undefined && max > 0 ? { max } : {}),
@@ -132,7 +137,7 @@ export function gameDmFoesFromText(text: string): GameDmFoe[] {
     const count = Math.min(8, Math.max(1, Number(digits ?? 1)));
     const single = count > 1 ? name.replace(/(?<=[a-z])s$/iu, "") : name;
     for (let i = 1; i <= count; i++)
-      foes.push({ id: `${single}-${foes.length + 1}`, name: count > 1 ? `${single} ${i}` : single });
+      foes.push({ id: `${single.slice(0, 40)}-${foes.length + 1}`, name: count > 1 ? `${single} ${i}` : single });
     if (foes.length >= 16) break;
   }
   return foes;

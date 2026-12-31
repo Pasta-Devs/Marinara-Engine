@@ -341,6 +341,9 @@ const cases: RegressionCase[] = [
       const told = formatGameTranscript(rows, { dmNotes: "drop" });
       assert.equal(told, "[user] I knock.\n\n[assistant] The door opens.");
       assert.match(formatGameTranscript(rows), /innkeeper is the killer/u);
+      // An edited message can carry a ((note)) inside the scene: it stays out too.
+      const edited = [{ role: "user", content: "[DM narration] The innkeeper smiles. ((He is the killer.))" }];
+      assert.equal(formatGameTranscript(edited, { dmNotes: "drop" }), "[user] The innkeeper smiles.");
     },
   },
   {

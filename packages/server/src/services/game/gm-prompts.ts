@@ -446,12 +446,16 @@ function buildMapStateLines(map: GameMap, playerMoved?: boolean, turnNumber?: nu
 }
 
 function buildTrackedNpcLines(npcs: GameNpc[]): string[] {
-  const sorted = [...npcs].sort((left, right) => Math.abs(right.reputation) - Math.abs(left.reputation));
+  // People the DM made up are listed apart from the capped list: the GM has nothing else on them.
+  const dmPeople = npcs.filter((npc) => npc.dmAdded).slice(0, MAX_PROMPT_NPCS);
+  const sorted = npcs
+    .filter((npc) => !npc.dmAdded)
+    .sort((left, right) => Math.abs(right.reputation) - Math.abs(left.reputation));
 
   // People who share a name are told apart by what they are, and by id for the tags that name them.
   const nameCounts = new Map<string, number>();
   for (const npc of npcs) nameCounts.set(npc.name.toLowerCase(), (nameCounts.get(npc.name.toLowerCase()) ?? 0) + 1);
-  const lines = sorted.slice(0, MAX_PROMPT_NPCS).map((npc) => {
+  const lines = [...dmPeople, ...sorted.slice(0, MAX_PROMPT_NPCS)].map((npc) => {
     const shared = (nameCounts.get(npc.name.toLowerCase()) ?? 0) > 1;
     const who = [npc.role, shared ? npc.description : "", shared ? `id ${npc.worldId ?? npc.id}` : ""].filter(Boolean);
     const parts = [

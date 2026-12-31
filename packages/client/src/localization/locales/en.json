@@ -6381,7 +6381,7 @@
   "game.dm.moves.field.skill": "Skill",
   "game.dm.moves.field.who": "Who",
   "game.dm.moves.forWho": "{{move}}: {{name}}",
-  "game.dm.moves.hidden": "Hidden roll: the players don't see it",
+  "game.dm.moves.hidden": "Hidden check: no roll, and the players don't see it",
   "game.dm.moves.hint": "Tell the GM to make something happen",
   "game.dm.moves.kind.check": "Call for a check",
   "game.dm.moves.kind.end": "End the session",
