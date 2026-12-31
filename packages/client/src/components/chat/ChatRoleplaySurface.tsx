@@ -853,6 +853,7 @@ type RoleplaySurfaceProps = {
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   isFetchNextPageError: boolean;
+  pageCount: number;
   isStreaming: boolean;
   generationVisualsPaused: boolean;
   agentProcessing: boolean;
@@ -1007,6 +1008,7 @@ function RoleplayContent({
   hasNextPage,
   isFetchingNextPage,
   isFetchNextPageError,
+  pageCount,
   isStreaming,
   generationVisualsPaused,
   agentProcessing,
@@ -2145,6 +2147,7 @@ function RoleplayContent({
                   hasNextPage={!!hasNextPage}
                   isFetching={!!isFetchingNextPage}
                   isError={isFetchNextPageError}
+                  pageCount={pageCount}
                   onLoad={transcriptWindow.hiddenBeforeCount > 0 ? showOlderTranscriptMessages : onLoadMore}
                 />
 

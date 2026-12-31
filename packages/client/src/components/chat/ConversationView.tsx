@@ -1423,6 +1423,7 @@ export function ConversationView({
           hasNextPage={!!hasNextPage}
           isFetching={!!isFetchingNextPage}
           isError={isFetchNextPageError}
+          pageCount={pageCount}
           onLoad={transcriptWindow.hiddenBeforeCount > 0 ? showOlderTranscriptMessages : handleLoadMore}
         />
 

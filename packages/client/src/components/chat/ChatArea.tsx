@@ -4706,6 +4706,7 @@ const LocalChatArea = memo(function LocalChatArea({
               hasNextPage={!!hasNextPage}
               isFetchingNextPage={isFetchingNextPage}
               isFetchNextPageError={isFetchNextPageError}
+              pageCount={pageCount}
               isStreaming={isTextStreaming}
               generationVisualsPaused={isStreaming || agentProcessing}
               agentProcessing={agentProcessing}

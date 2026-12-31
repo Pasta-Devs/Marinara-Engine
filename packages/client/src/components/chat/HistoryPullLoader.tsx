@@ -17,6 +17,8 @@ interface HistoryPullLoaderProps {
   /** Loaded messages not drawn yet. They are revealed before anything is fetched. */
   hiddenCount: number;
   hasNextPage: boolean;
+  /** How many pages are loaded. It grows when an older page arrives. */
+  pageCount: number;
   isFetching: boolean;
   /** The last older page failed. Read from the query: a live reply can change the count in the same render. */
   isError: boolean;
@@ -29,7 +31,7 @@ interface HistoryPullLoaderProps {
  * fills a ring and loads. The button stays for mouse and keyboard. Mount it with `key={chatId}`.
  */
 export function HistoryPullLoader(props: HistoryPullLoaderProps) {
-  const { scrollRef, hiddenCount, hasNextPage, isFetching, isError } = props;
+  const { scrollRef, hiddenCount, hasNextPage, pageCount, isFetching, isError } = props;
   const { t } = useUiTranslation();
   const [pull, setPull] = useState(0);
   const latest = useRef(props);
@@ -91,7 +93,9 @@ export function HistoryPullLoader(props: HistoryPullLoaderProps) {
       from?.isConnected &&
       scroller.getBoundingClientRect().top - from.getBoundingClientRect().top > scroller.clientHeight;
     if (!left) load(brought);
-  }, [isFetching, load, scrollRef]);
+    // A quick answer on a busy device arrives before `isFetching` was ever drawn as true. Then only the page count or
+    // the error changes.
+  }, [isFetching, pageCount, isError, load, scrollRef]);
 
   useEffect(() => {
     const scroller = scrollRef.current;
