@@ -4,6 +4,7 @@
 import { mkdirSync, readFileSync, statSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { join } from "node:path";
+import { ShardFilesNotReadyError } from "../db/shard-file-wait.js";
 import { logger } from "../lib/logger.js";
 import { isRecord } from "../utils/large-json.js";
 import { crc32Buffer } from "../utils/crc32.js";
@@ -53,6 +54,8 @@ type ReadFile = {
   maxN: number;
   bad: number;
   torn: boolean;
+  /** Why the file could not be read at all. */
+  error?: unknown;
 };
 /** What the file holds for one key: the number of its newest record and that line's size. */
 type Kept = { n: number; bytes: number };
@@ -84,7 +87,9 @@ function readGroupFile(path: string): ReadFile | null {
     bytes = readFileSync(path);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw error;
+    if (error instanceof ShardFilesNotReadyError) throw error;
+    // An unreadable copy counts as damaged, so the other one is read.
+    return { path, size: -1, lines: [], upTo: 0, maxN: 0, bad: 1, torn: false, error };
   }
   const file: ReadFile = { path, size: bytes.length, lines: [], upTo: 0, maxN: 0, bad: 0, torn: false };
   for (let start = 0; start < bytes.length;) {
@@ -157,6 +162,7 @@ export class GroupedTableFiles {
       const backup = wantsBackup ? readGroupFile(`${path}.bak`) : null;
       const files = [primary, backup].filter((file): file is ReadFile => file !== null);
       if (files.length === 0) continue;
+      if (files.every((file) => file.error)) throw files[0]!.error;
 
       // A rewritten file is complete up to `upTo`: what only an older copy still says from before then was
       // dropped on purpose (a delete leaves no record behind). Kept when the newer file is damaged.
@@ -174,6 +180,10 @@ export class GroupedTableFiles {
 
       for (const file of files) {
         if (file.bad === 0) continue;
+        if (file.error) {
+          logger.warn(file.error, "[file-storage] Couldn't read %s; using its other copy.", file.path);
+          continue;
+        }
         const other = files.find((candidate) => candidate !== file);
         const replaceable = !!other && other.bad === 0 && other.maxN >= file.maxN && other.upTo >= file.upTo;
         const kept = replaceable ? [] : preserveMalformedRowSourceSync(file.path, this.table);
