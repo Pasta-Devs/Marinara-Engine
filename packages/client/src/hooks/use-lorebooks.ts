@@ -50,7 +50,7 @@ export const lorebookKeys = {
     [...lorebookKeys.vectorStatusRoot(lorebookId), defaultConnectionId, storedVectorCount] as const,
   active: (chatId?: string | null) =>
     chatId ? ([...lorebookKeys.all, "active", chatId] as const) : ([...lorebookKeys.all, "active"] as const),
-  /** The Chat Summary part of Active Context (#11136): under `active`, so its refreshes reach it too. */
+  /** The Chat summary part of Active context (#11136): under `active`, so its refreshes reach it too. */
   activeSummaries: (chatId?: string | null) => [...lorebookKeys.active(chatId), "summaries"] as const,
 };
 
@@ -265,7 +265,7 @@ export function useDeleteLorebook() {
       // marking them stale. `useLorebook`/`useLorebookEntries` set
       // staleTime to 5 minutes, and TanStack returns cached `data` even
       // after a refetch errors — so without explicit removal the next
-      // "Edit Embedded Lorebook" click would render a ghost editor with
+      // "Edit embedded lorebook" click would render a ghost editor with
       // the deleted lorebook's name and metadata while the entries
       // query reports 0 entries from the server.
       qc.removeQueries({ queryKey: lorebookKeys.detail(id) });
@@ -279,7 +279,7 @@ export function useDeleteLorebook() {
       // characterId client-side (the detail cache may already be gone
       // by this point), so blanket-invalidate character queries —
       // missing this lets the character editor keep rendering stale
-      // entries and a broken "Edit Embedded Lorebook" button.
+      // entries and a broken "Edit embedded lorebook" button.
       qc.invalidateQueries({ queryKey: characterKeys.all });
       // The server also drops the deleted book from library folders and saved lorebook sets.
       qc.invalidateQueries({ queryKey: libraryFolderKeys.list("lorebooks") });
@@ -331,19 +331,12 @@ export function useEligibleLorebookEntries(entryIds: string[]) {
 }
 
 /**
- * Fetch entries across multiple lorebooks in parallel. Each per-lorebook query
- * is cached independently, so repeated calls with overlapping IDs reuse cached
- * data. Returns the flattened entry array plus loading/error state — useful
- * for the Knowledge Router's description-coverage badge.
+ * Fetch entries across multiple lorebooks in parallel, one cached query per lorebook. IDs are
+ * deduplicated first: a duplicate would register the same query twice and inflate the consumer's
+ * counts.
  *
- * Deduplicates IDs defensively before issuing queries — duplicates can't reach
- * this hook through the current UI, but a duplicate would otherwise register
- * the same query twice and inflate aggregate counts in the consumer.
- *
- * **`entries` is `undefined` until every query has succeeded.** That's a
- * deliberate API choice: returning a partial array on error would silently
- * mislead any consumer that forgot to check `isError`. The type system now
- * forces consumers to handle the unknown case.
+ * **`entries` is `undefined` until every query has succeeded.** A partial array on error would
+ * silently mislead a consumer that forgot to check `isError`.
  */
 export function useEntriesAcrossLorebooks(lorebookIds: string[]): {
   entries: LorebookEntry[] | undefined;
@@ -486,7 +479,7 @@ export function useDuplicateLorebookEntry() {
     // fields (id/createdAt/updatedAt) and the route re-derives lorebookId, so each other
     // field — keys, filters, position/depth/order, timing, etc. — carries over verbatim.
     mutationFn: ({ lorebookId, entry }: { lorebookId: string; entry: LorebookEntry }) => {
-      const clone: Record<string, unknown> = { ...entry, name: `${entry.name} (Copy)` };
+      const clone: Record<string, unknown> = { ...entry, name: `${entry.name} (copy)` };
       delete clone.id;
       delete clone.createdAt;
       delete clone.updatedAt;
@@ -682,7 +675,7 @@ export interface BudgetSkippedLorebookEntry {
   lorebookUsedTokens: number;
   chatBudget: number;
   chatUsedTokens: number;
-  blockedBy: "lorebook" | "chat" | "both" | "location";
+  blockedBy: "lorebook" | "chat" | "both";
 }
 
 export interface ActiveLorebookScan {
@@ -702,7 +695,7 @@ export function useActiveLorebookEntries(chatId: string | null, enabled = false)
 }
 
 /**
- * The Chat Summary entries the latest Roleplay reply used (#11136). Its key sits under the Active Context key, so
+ * The Chat summary entries the latest Roleplay reply used (#11136). Its key sits under the Active context key, so
  * whatever refreshes the lorebook scan (a reply, a swipe, a summary edit) refreshes this too; summary writes that
  * don't touch lorebooks (Generate, Combine, Backfill, an automatic summary) refresh only this key.
  */
@@ -715,13 +708,13 @@ export function useActiveChatSummaries(chatId: string | null, enabled = false) {
   });
 }
 
-/** Whether Active Context has a Chat Summary part to show for this answer. */
+/** Whether Active context has a Chat summary part to show for this answer. */
 export function hasActiveChatSummaryContent(data: ChatSummaryActiveContext | undefined) {
   if (!data || data.status === "none") return false;
   return data.entries.length > 0 || data.enabledCount > 0;
 }
 
-/** The count a Chat Summary source row shows: what the last reply used, or what Advanced Memory manages. */
+/** The count a Chat summary source row shows: what the last reply used, or what Advanced Memory manages. */
 export function activeChatSummaryCount(data: ChatSummaryActiveContext) {
   return data.status === "advanced-memory" ? data.enabledCount : data.entries.length;
 }

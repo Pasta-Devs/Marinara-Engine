@@ -1,4 +1,4 @@
-// The gallery file half of animating a Global Gallery image: the image is read only from inside the gallery folder, after
+// The gallery file half of animating a global gallery image: the image is read only from inside the gallery folder, after
 // following links, and only up to the size limit. services/capability-packages/capability-gallery-animation.service.ts
 // builds the video request.
 import { realpath } from "node:fs/promises";
@@ -28,12 +28,12 @@ export async function readGalleryReferenceImage(
     const path = storedPath?.startsWith("global/")
       ? resolveFlatMediaFile(globalGalleryRoot, storedPath.slice("global/".length))
       : null;
-    if (!path) throw new ChatVideoError(404, "Global Gallery image not found");
+    if (!path) throw new ChatVideoError(404, "Global gallery image not found");
     let canonicalPath: string;
     try {
       canonicalPath = assertInsideDir(await realpath(globalGalleryRoot), await realpath(path));
     } catch {
-      throw new ChatVideoError(404, "Global Gallery image not found");
+      throw new ChatVideoError(404, "Global gallery image not found");
     }
     const file = await validateImageAssetFile(canonicalPath);
     if (!file) throw new ChatVideoError(400, "The selected gallery image cannot be read.");

@@ -17,13 +17,13 @@ export const TRACKER_SECTION_AGENT_TYPES: Partial<Record<TrackerPanelSection, st
   custom: "custom-tracker",
 };
 
-export const TRACKER_SECTION_RERUN_TITLES: Partial<Record<TrackerPanelSection, string>> = {
-  world: "Re-run world state tracker",
-  persona: "Re-run persona tracker",
-  characters: "Re-run character tracker",
-  inventory: "Re-run inventory tracker",
-  quests: "Re-run quest tracker",
-  custom: "Re-run custom tracker",
+export const TRACKER_SECTION_RERUN_TITLES: Record<TrackerPanelSection, string> = {
+  world: "ui.trackerPanel.trackersectionlist.rerunWorld",
+  persona: "ui.trackerPanel.trackersectionlist.rerunPersona",
+  characters: "ui.trackerPanel.trackersectionlist.rerunCharacters",
+  inventory: "ui.chat.inventoryTracker.reRun",
+  quests: "ui.trackerPanel.trackersectionlist.rerunQuests",
+  custom: "ui.trackerPanel.trackersectionlist.rerunCustom",
 };
 
 export const TRACKER_FEATURED_CHARACTER_META_KEY = "trackerFeaturedCharacterKeys";

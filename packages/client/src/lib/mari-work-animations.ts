@@ -1,4 +1,5 @@
 import type { MariPresetId } from "@marinara-engine/shared";
+import { RUNS_ON_PHONE } from "./build-flags";
 import type { SeasonalThemeId } from "./seasonal-themes";
 
 export const MARI_STORY_STATES = [
@@ -23,9 +24,11 @@ export type MariWorkAnimation = { id: MariStoryState; src: string };
 export const MARI_POSES = [
   "wave",
   "greet",
+  "point-straight-up",
   "point-up",
   "point-middle",
   "point-down",
+  "point-straight-down",
   "explaining",
   "thinking",
   "head",
@@ -80,7 +83,7 @@ const packPoses = (packId: string) =>
     string
   >;
 
-export const MARI_APPEARANCE_PACKS: readonly MariAppearancePack[] = [
+const ALL_MARI_APPEARANCE_PACKS: readonly MariAppearancePack[] = [
   {
     id: "basic",
     label: "Classic Mari",
@@ -210,6 +213,11 @@ export const MARI_APPEARANCE_PACKS: readonly MariAppearancePack[] = [
   },
 ];
 
+/** A phone's app comes without Dottore's pictures (mobile/phone-client.mjs), so a saved choice of his shows Classic. */
+export const MARI_APPEARANCE_PACKS = RUNS_ON_PHONE
+  ? ALL_MARI_APPEARANCE_PACKS.filter((pack) => pack.id !== "dottore")
+  : ALL_MARI_APPEARANCE_PACKS;
+
 /**
  * Loading tiers apply only to the selected pack.
  * 1. main.tsx preloads the navigation head and Home greeting at high priority for first paint.
@@ -239,9 +247,11 @@ export const MARI_ASSET_TIER: {
     chibi: 3,
     wave: 3,
     greet: 1,
+    "point-straight-up": 3,
     "point-up": 3,
     "point-middle": 3,
     "point-down": 3,
+    "point-straight-down": 3,
     explaining: 3,
     thinking: 3,
   },

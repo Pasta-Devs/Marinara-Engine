@@ -79,8 +79,10 @@ import {
 } from "./SettingControls";
 import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
+import { Input, Textarea } from "../../ui/Input";
 import { Select } from "../../ui/Select";
 import { IconButton } from "../../ui/Button";
+import { translate } from "../../../localization/i18n";
 
 type EditorDraft = PersonalExtensionImportDraft;
 
@@ -101,8 +103,8 @@ function shortHash(hash: string) {
 
 function sourceLabel(source: PersonalExtensionListItem["source"], t: TFunction) {
   if (source === "professor_mari") return "Professor Mari";
-  if (source === "profile_import") return "Profile import";
-  if (source === "legacy") return "Recovered legacy";
+  if (source === "profile_import") return t("ui.panels.extensionsettings.sourceProfileImport");
+  if (source === "legacy") return t("ui.panels.extensionsettings.sourceRecovered");
   return t("settings.externalExtensions.source");
 }
 
@@ -120,10 +122,11 @@ function extensionDraft(extension: PersonalExtensionListItem): EditorDraft {
 }
 
 function validateDraft(draft: EditorDraft) {
-  if (!draft.name.trim()) return "Name is required.";
-  if (draft.runtime === "server" && !draft.serverJs?.trim()) return "Server JavaScript is required.";
+  if (!draft.name.trim()) return translate("settings.customGenerationParameters.validation.nameRequired");
+  if (draft.runtime === "server" && !draft.serverJs?.trim())
+    return translate("ui.panels.extensionsettings.serverCodeRequired");
   if (draft.runtime === "client" && !draft.css?.trim() && !draft.js?.trim()) {
-    return "Add CSS or browser JavaScript.";
+    return translate("ui.panels.extensionsettings.browserCodeRequired");
   }
   return null;
 }
@@ -174,8 +177,9 @@ export function ExtensionRevisionHistorySettings({ anchorId }: { anchorId?: stri
     const confirmRemoval = () =>
       showConfirmDialog({
         title: t("settings.extensions.revisionHistory.confirmTitle"),
-        message: t("settings.extensions.revisionHistory.confirmMessage", { limit }),
+        message: t("settings.extensions.revisionHistory.confirmMessage", { count: limit, limit }),
         confirmLabel: t("settings.extensions.revisionHistory.confirmLabel"),
+        tone: "destructive",
       });
     if (reducing && !(await confirmRemoval())) return;
     try {
@@ -222,7 +226,7 @@ export function ExtensionRevisionHistorySettings({ anchorId }: { anchorId?: stri
           disabled={!data || update.isPending}
           onChange={(value) => void changeLimit(Number(value))}
           label={t("settings.extensions.revisionHistory.limit")}
-          className="rounded-lg bg-[var(--secondary)] px-3 py-2 ring-1 ring-[var(--border)] disabled:opacity-50"
+          className="mari-chrome-field mari-chrome-field--compact"
         />
       </div>
       {error && (
@@ -466,6 +470,7 @@ function ExtensionSettings({
           value1: extension.name,
         }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
+        tone: "destructive",
       });
       if (!confirmed) return;
       try {
@@ -560,27 +565,22 @@ function ExtensionSettings({
         }
         working = [saved, ...working.filter((candidate) => candidate.id !== saved.id)];
       }
-      if (installed === 0 && skipped === 0) throw new Error("No Personal Extensions were found.");
+      if (installed === 0 && skipped === 0) throw new Error(t("ui.panels.extensionsettings.noExtensionsFound"));
       if (installed > 0) {
-        toast.success(
-          localizeUi("ui.panels.extensionsettings.value1PersonalExtensionValue2SavedAsDisabledDrafts", {
-            value1: installed,
-            value2: installed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.success(localizeUi("ui.panels.extensionsettings.extensionsSavedAsDrafts", { count: installed }));
       }
       if (skipped > 0) {
         toast.warning(localizeUi("ui.panels.extensionsettings.invalidExtensionEntriesSkipped", { count: skipped }));
       }
     },
-    [extensions, installDraft, localizeUi],
+    [extensions, installDraft, localizeUi, t],
   );
 
   const importFile = useCallback(
     async (file: File) => {
       setImporting(true);
       try {
-        const fallbackName = normalizeImportedName(file.name) || "Personal Extension";
+        const fallbackName = normalizeImportedName(file.name) || t("ui.panels.extensionsettings.untitledExtension");
         if (isZipFile(file)) {
           const files = await readTextFilesFromZip(file);
           const entries = collectFolderPackageEntries(files, {
@@ -595,7 +595,7 @@ function ExtensionSettings({
           await importEntries(personalExtensionEntriesFromJson(JSON.parse(await file.text()), file.name), fallbackName);
         } else {
           const entry = personalExtensionEntryFromSourceFile(file.name, await file.text());
-          if (!entry) throw new Error("Unsupported file type.");
+          if (!entry) throw new Error(t("ui.panels.extensionsettings.unsupportedFileType"));
           await importEntries([entry], fallbackName);
         }
       } catch (importError) {
@@ -609,7 +609,7 @@ function ExtensionSettings({
         setImporting(false);
       }
     },
-    [importEntries, localizeUi],
+    [importEntries, localizeUi, t],
   );
 
   const importFolder = useCallback(
@@ -617,10 +617,10 @@ function ExtensionSettings({
       setImporting(true);
       try {
         const textFiles = await readTextFilesFromFileList(files);
-        const firstPath = textFiles[0]?.path ?? "Personal Extension";
+        const firstPath = textFiles[0]?.path ?? t("ui.panels.extensionsettings.untitledExtension");
         const fallbackName = firstPath.includes("/")
           ? firstPath.slice(0, firstPath.indexOf("/"))
-          : "Personal Extension";
+          : t("ui.panels.extensionsettings.untitledExtension");
         const entries = collectFolderPackageEntries(textFiles, {
           rootFilenames: ["marinara-extensions.json", "marinara-extension.json", "marinara-personal-extensions.json"],
           collectionKeys: ["extensions", "personalExtensions"],
@@ -640,7 +640,7 @@ function ExtensionSettings({
         setImporting(false);
       }
     },
-    [importEntries, localizeUi],
+    [importEntries, localizeUi, t],
   );
 
   if (editorId) {
@@ -761,6 +761,7 @@ function ExtensionSettings({
                 <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.625rem]">
                   <Activity size="0.6875rem" aria-hidden="true" />
                   {t("settings.personalExtensions.traffic.summary", {
+                    count: currentTraffic.requests,
                     requests: currentTraffic.requests,
                     bytes: formatBytes(currentTraffic.bytes),
                     rate: currentTraffic.requestsLastMinute,
@@ -779,21 +780,23 @@ function ExtensionSettings({
         <div className="grid gap-2">
           <label className="flex flex-col gap-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.panels.imagestyleprofileseditor.name")}
-            <input
+            <Input
+              compact
               value={draft.name}
               readOnly={!isExternal}
               onChange={(event) => setDraft((value) => ({ ...value, name: event.target.value }))}
-              className="min-h-10 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 text-xs text-[var(--foreground)] outline-none focus:border-[var(--primary)]/60"
+              className="pointer-coarse:min-h-11"
             />
           </label>
           <label className="flex flex-col gap-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.panels.extensionsettings.version")}
-            <input
+            <Input
+              compact
               value={draft.version ?? ""}
               readOnly={!isExternal}
               onChange={(event) => setDraft((value) => ({ ...value, version: event.target.value || null }))}
               placeholder="1.0.0"
-              className="min-h-10 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 text-xs text-[var(--foreground)] outline-none focus:border-[var(--primary)]/60"
+              className="pointer-coarse:min-h-11"
             />
           </label>
           <div className="flex flex-col gap-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
@@ -813,19 +816,20 @@ function ExtensionSettings({
                 }))
               }
               label={localizeUi("ui.panels.extensionsettings.runtime")}
-              className="min-h-10 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 text-xs text-[var(--foreground)] outline-none focus:border-[var(--primary)]/60"
+              className="mari-chrome-field mari-chrome-field--compact pointer-coarse:min-h-11"
             />
           </div>
         </div>
 
         <label className="flex flex-col gap-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
           {localizeUi("chat.settings.inlineEditor.fields.description")}
-          <textarea
+          <Textarea
+            compact
             value={draft.description}
             readOnly={!isExternal}
             onChange={(event) => setDraft((value) => ({ ...value, description: event.target.value }))}
             rows={2}
-            className="resize-y rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs leading-relaxed text-[var(--foreground)] outline-none focus:border-[var(--primary)]/60"
+            className="resize-y"
           />
         </label>
 
@@ -912,37 +916,40 @@ function ExtensionSettings({
               {fullPageAccess
                 ? t("settings.personalExtensions.fullPageCssLabel")
                 : localizeUi("ui.panels.extensionsettings.cssSanitizedBeforeUse")}
-              <textarea
+              <Textarea
+                compact
                 value={draft.css ?? ""}
                 readOnly={!isExternal}
                 onChange={(event) => setDraft((value) => ({ ...value, css: event.target.value }))}
                 spellCheck={false}
                 placeholder={localizeUi("ui.panels.extensionsettings.optionalExtensionCss")}
-                className="min-h-72 resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 font-mono text-[0.6875rem] leading-relaxed text-[var(--foreground)] outline-none focus:border-[var(--primary)]/60"
+                className="min-h-72 resize-y font-mono"
               />
             </label>
             <label className="flex min-w-0 flex-col gap-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
               {localizeUi("ui.panels.extensionsettings.browserJavascript")}
-              <textarea
+              <Textarea
+                compact
                 value={draft.js ?? ""}
                 readOnly={!isExternal}
                 onChange={(event) => setDraft((value) => ({ ...value, js: event.target.value }))}
                 spellCheck={false}
                 placeholder={localizeUi("ui.panels.extensionsettings.optionalBrowserJavascript")}
-                className="min-h-72 resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 font-mono text-[0.6875rem] leading-relaxed text-[var(--foreground)] outline-none focus:border-[var(--primary)]/60"
+                className="min-h-72 resize-y font-mono"
               />
             </label>
           </div>
         ) : (
           <label className="flex min-w-0 flex-col gap-1 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.panels.extensionsettings.serverJavascript")}
-            <textarea
+            <Textarea
+              compact
               value={draft.serverJs ?? ""}
               readOnly={!isExternal}
               onChange={(event) => setDraft((value) => ({ ...value, serverJs: event.target.value }))}
               spellCheck={false}
               placeholder={localizeUi("ui.panels.extensionsettings.trustedServerJavascript")}
-              className="min-h-96 resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 font-mono text-[0.6875rem] leading-relaxed text-[var(--foreground)] outline-none focus:border-[var(--primary)]/60"
+              className="min-h-96 resize-y font-mono"
             />
           </label>
         )}
@@ -1077,12 +1084,12 @@ function ExtensionSettings({
                 const status = extension.enabled
                   ? extension.runtime === "server"
                     ? extension.serverStatus === "error"
-                      ? "Error"
-                      : "Running"
-                    : "Enabled"
+                      ? t("ui.panels.extensionsettings.statusError")
+                      : t("ui.panels.extensionsettings.statusRunning")
+                    : t("ui.panels.extensionsettings.statusEnabled")
                   : approved
-                    ? "Disabled"
-                    : "Needs approval";
+                    ? t("ui.panels.extensionsettings.statusDisabled")
+                    : t("ui.panels.extensionsettings.statusNeedsApproval");
                 const runtimeLabel =
                   extension.runtime === "server"
                     ? localizeUi("ui.panels.extensionsettings.server")

@@ -30,7 +30,7 @@ import {
 } from "@marinara-engine/shared";
 import { Modal } from "../ui/Modal.js";
 import { useBackDismiss } from "../../hooks/use-back-dismiss";
-import { GEMMA_RESTART_MESSAGE, useSidecarStore, type SidecarTestMessageResult } from "../../stores/sidecar.store.js";
+import { useSidecarStore, type SidecarTestMessageResult } from "../../stores/sidecar.store.js";
 import { cn } from "../../lib/utils";
 import { SettingsSwitch } from "../panels/settings/SettingControls";
 import { PRIMARY_CLASS as PRIMARY, SECONDARY_CLASS } from "./create-connection/shared";
@@ -40,8 +40,10 @@ import { api } from "../../lib/api-client.js";
 import { EditorTabNavigation } from "../ui/EditorTabNavigation";
 import { Select } from "../ui/Select";
 import { Spinner } from "../ui/Spinner";
+import { Input } from "../ui/Input";
 import { useLocalModels } from "../../hooks/use-local-models";
 import { formatBytes } from "../../lib/format";
+import { translate } from "../../localization/i18n.js";
 
 interface Props {
   open: boolean;
@@ -253,7 +255,9 @@ function TestResult({ result: testMessageResult }: { result: SidecarTestMessageR
         </div>
       ) : (
         <div className="mt-3 flex flex-col gap-1 text-xs text-red-200/90">
-          <span>{testMessageResult.error || "No response received from the local runtime."}</span>
+          <span>
+            {testMessageResult.error || translate("ui.modals.modeldownloadmodal.noResponseReceivedFromTheLocalRuntime")}
+          </span>
           {testMessageResult.failedRuntimeVariant && (
             <span>
               {localizeUi("connections.device.runtimeVariant", {
@@ -470,7 +474,9 @@ export function ModelDownloadModal({ open, onClose, embedded }: Props) {
   const handleCuratedDownload = async () => {
     markPrompted();
     if (!(await startDownload(selectedQuant))) return false;
-    toast.success(GEMMA_RESTART_MESSAGE);
+    toast.success(
+      localizeUi("ui.modals.modeldownloadmodal.localModelDownloadedCompletelyRestartMarinaraEngineBeforeUsing"),
+    );
     return true;
   };
 
@@ -755,7 +761,7 @@ export function ModelDownloadModal({ open, onClose, embedded }: Props) {
     decimal = false,
     onEnter?: () => void,
   ) => (
-    <input
+    <Input
       value={value}
       onChange={(event) => set(event.target.value.replace(decimal ? /[^0-9.]/g : /[^\d]/g, ""))}
       onKeyDown={(event) => {
@@ -764,7 +770,7 @@ export function ModelDownloadModal({ open, onClose, embedded }: Props) {
       inputMode={decimal ? "decimal" : "numeric"}
       placeholder={placeholder}
       aria-label={label}
-      className="mari-editor-field w-full px-3 py-2 text-sm tabular-nums"
+      className="w-full tabular-nums"
     />
   );
   const isGroup = view === "speed" || view === "memory" || view === "replies" || view === "expert";
@@ -939,12 +945,12 @@ export function ModelDownloadModal({ open, onClose, embedded }: Props) {
               />
               {ownTab === "file" ? (
                 <>
-                  <input
+                  <Input
                     value={localModelPath}
                     onChange={(event) => setLocalModelPath(event.target.value)}
                     placeholder={localizeUi("ui.modals.modeldownloadmodal.localGgufPathPlaceholder")}
                     aria-label={localizeUi("ui.modals.modeldownloadmodal.localGgufPath")}
-                    className="mari-editor-field w-full px-3 py-2 font-mono text-sm"
+                    className="w-full"
                     disabled={selectingLocalModel || isBlockingSetup}
                   />
                   <p className="text-xs text-[var(--muted-foreground)]">
@@ -954,7 +960,7 @@ export function ModelDownloadModal({ open, onClose, embedded }: Props) {
               ) : (
                 <>
                   <div className="flex gap-2">
-                    <input
+                    <Input
                       value={repoInput}
                       onChange={(event) => {
                         setRepoInput(event.target.value);
@@ -968,7 +974,7 @@ export function ModelDownloadModal({ open, onClose, embedded }: Props) {
                       }}
                       placeholder={localizeUi("ui.modals.modeldownloadmodal.ownerRepo")}
                       aria-label={localizeUi("ui.modals.modeldownloadmodal.ownerRepo")}
-                      className="mari-editor-field min-w-0 flex-1 px-3 py-2 font-mono text-sm"
+                      className="min-w-0 flex-1"
                     />
                     <button
                       type="button"
@@ -1232,7 +1238,7 @@ export function ModelDownloadModal({ open, onClose, embedded }: Props) {
                     value={config.runtimePreference}
                     label={localizeUi("ui.modals.modeldownloadmodal.runtimeTarget")}
                     onChange={(next) => handleRuntimePreferenceChange(next as SidecarRuntimePreference)}
-                    className="mari-editor-field w-full px-3 py-2 text-sm"
+                    className="mari-chrome-field w-full"
                     options={runtimePreferenceOptions.map((option) => ({
                       value: option,
                       label: formatRuntimePreferenceLabel(option, localizeUi, platform),
@@ -1317,7 +1323,7 @@ export function ModelDownloadModal({ open, onClose, embedded }: Props) {
                   label={localizeUi("ui.modals.modeldownloadmodal.kvCacheType")}
                   onChange={(next) => void updateConfig({ kvCacheType: next as "f16" | "q8_0" | "q4_0" })}
                   disabled={isBlockingSetup}
-                  className="mari-editor-field w-full px-3 py-2 text-sm"
+                  className="mari-chrome-field w-full"
                   options={(["f16", "q8_0", "q4_0"] as const).map((type) => ({ value: type, label: type }))}
                 />
                 <p className={HINT}>{localizeUi("ui.modals.modeldownloadmodal.kvCacheTypeHint")}</p>
@@ -1423,7 +1429,7 @@ export function ModelDownloadModal({ open, onClose, embedded }: Props) {
                 value={maxParallelJobsInput}
                 onChange={(next) => setMaxParallelJobsInput(next)}
                 label={localizeUi("connections.localModels.atOnce")}
-                className="mari-editor-field w-full max-w-[14rem] px-3 py-2 text-sm max-sm:max-w-none"
+                className="mari-chrome-field w-full max-w-[14rem] max-sm:max-w-none"
                 options={[
                   {
                     value: "0",
@@ -1452,7 +1458,7 @@ export function ModelDownloadModal({ open, onClose, embedded }: Props) {
                   value={config.embeddingPooling}
                   onChange={(next) => handleEmbeddingPoolingChange(next as SidecarEmbeddingPooling)}
                   label={localizeUi("ui.modals.modeldownloadmodal.poolingType")}
-                  className="mari-editor-field w-full px-3 py-2 text-sm"
+                  className="mari-chrome-field w-full"
                   options={SIDECAR_EMBEDDING_POOLING_TYPES.map((pooling) => ({
                     value: pooling,
                     label: formatEmbeddingPoolingLabel(pooling, localizeUi),

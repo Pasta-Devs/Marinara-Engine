@@ -11,7 +11,7 @@ import {
   type UpdateConnectionAccountInput,
 } from "@marinara-engine/shared";
 import { useAccessCheck, useCachedCatalogFacts, useConnections, useTestConnection } from "../../hooks/use-connections";
-import { accessCheckFields, CheckIcon, CheckLine, checkBorderClass, type FieldCheck } from "./AccessCheck";
+import { accessCheckFields, CheckIcon, CheckLine, ImageServiceEndLine, type FieldCheck } from "./AccessCheck";
 import {
   useConnectionAccounts,
   useDeleteConnectionAccount,
@@ -40,6 +40,7 @@ import { ModelRow, ModelTile, menuAt, modelRoleLabels, type MenuAt } from "./Mod
 import { PICTURE_MENU_SELECTOR, PictureMenu } from "./PictureMenu";
 import { StateWord, type EngineTone } from "./DeviceDetail";
 import { ProviderIcon } from "./ProviderIcon";
+import { ProviderPermissionLines } from "./ProviderPermission";
 import { ConnectionUsageSection, SECTION_HEADING_CLASS } from "./ConnectionBalance";
 import { starAnchorOf } from "../../hooks/use-model-star";
 import { useVoiceRowId } from "../../hooks/use-tts";
@@ -59,7 +60,7 @@ type Draft = {
 const capValue = (value: string) => (value.trim() ? Number(value) : null);
 const STATE_TONE: Record<ConnectionAccountState, EngineTone> = { ok: "ok", off: "off", needs_key: "warn" };
 const labelClass = "mb-1 block text-xs font-semibold text-[var(--foreground)]";
-const fieldClass = "mari-chrome-field h-11 w-full px-3 text-xs max-sm:text-base md:h-9";
+const fieldClass = "w-full pointer-coarse:min-h-11";
 
 function SecretField({
   label,
@@ -94,27 +95,22 @@ function SecretField({
       <Wrapper className="block">
         <span className={labelClass}>{label}</span>
         {masked ? (
-          <span
-            className={cn(
-              "mari-chrome-field flex h-11 items-center gap-2 pl-3 pr-1 md:h-9",
-              checkBorderClass(check.state),
-            )}
-          >
-            <span className="min-w-0 flex-1 truncate font-mono text-xs text-[var(--muted-foreground)]">
+          <span className="mari-chrome-field flex h-9 items-center gap-2 py-0 pr-1 pointer-coarse:h-11">
+            <span className="min-w-0 flex-1 truncate text-[var(--muted-foreground)]">
               {last4 ? t("connections.accounts.editor.keyEnding", { last4 }) : "••••••••"}
             </span>
             <CheckIcon state={check.state} inline />
             <button
               type="button"
               onClick={() => onChange("")}
-              className="min-h-11 shrink-0 rounded-md px-2 text-xs font-semibold text-[var(--primary)] hover:underline md:min-h-7"
+              className="min-h-7 shrink-0 rounded-md px-2 text-xs font-semibold text-[var(--primary)] hover:underline pointer-coarse:min-h-11"
             >
               {t("connections.accounts.editor.replace")}
             </button>
           </span>
         ) : (
           <span className="relative block">
-            <input
+            <Input
               ref={inputRef}
               type="password"
               autoComplete="off"
@@ -123,7 +119,8 @@ function SecretField({
               onChange={(event) => onChange(event.target.value)}
               placeholder={t("connections.accounts.editor.keyPlaceholder")}
               aria-describedby="account-key-check"
-              className={cn(fieldClass, "font-mono pr-10", checkBorderClass(check.state))}
+              aria-invalid={check.state === "bad"}
+              className={cn(fieldClass, "pr-10")}
             />
             <CheckIcon state={check.state} />
           </span>
@@ -326,7 +323,7 @@ export function ConnectionAccountEditor({
   const capInput = (key: "maxRequestsPerMinute" | "maxParallelJobs", max: number, text: string) => (
     <label className="block min-w-0">
       <span className={labelClass}>{text}</span>
-      <input
+      <Input
         type="number"
         inputMode="numeric"
         min={1}
@@ -416,7 +413,7 @@ export function ConnectionAccountEditor({
                 onChange={(event) => set("name", event.target.value)}
                 aria-label={t("connections.accounts.editor.name")}
                 data-account-name
-                className="h-10 w-full px-3 text-[0.9375rem] max-sm:text-base font-semibold"
+                className="w-full font-semibold pointer-coarse:min-h-11"
               />
               <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[0.6875rem] max-sm:text-[13px] text-[var(--muted-foreground)]">
                 <span className="min-w-0 truncate">
@@ -481,6 +478,12 @@ export function ConnectionAccountEditor({
         </p>
       ) : (
         <div className="flex flex-col gap-4">
+          {account.provider === "image_generation" && (
+            <ImageServiceEndLine
+              source={getConnectionIdentity(account, models).service ?? ""}
+              baseUrl={draft.baseUrl}
+            />
+          )}
           <h3 className={`${SECTION_HEADING_CLASS} max-sm:text-[13px]`}>{t("connections.accounts.editor.access")}</h3>
           {addressFirst && (
             <div className="block">
@@ -488,7 +491,7 @@ export function ConnectionAccountEditor({
                 {t("connections.accounts.editor.address")}
               </label>
               <span className="relative block">
-                <input
+                <Input
                   value={draft.baseUrl}
                   onChange={(event) => {
                     set("baseUrl", event.target.value);
@@ -501,7 +504,8 @@ export function ConnectionAccountEditor({
                   id="account-address"
                   data-account-address
                   aria-describedby="account-address-check"
-                  className={cn(fieldClass, "pr-10", checkBorderClass(check.address.state))}
+                  aria-invalid={check.address.state === "bad"}
+                  className={cn(fieldClass, "pr-10")}
                 />
                 <CheckIcon state={check.address.state} />
               </span>
@@ -557,6 +561,8 @@ export function ConnectionAccountEditor({
               </p>
             </div>
           )}
+
+          <ProviderPermissionLines owner={{ accountId }} />
 
           <section>
             <h3 className={cn("mb-2 flex items-baseline gap-1.5", SECTION_HEADING_CLASS, "max-sm:!text-[13px]")}>
@@ -631,7 +637,7 @@ export function ConnectionAccountEditor({
                       {t("connections.accounts.editor.address")}
                     </label>
                     <span className="relative block">
-                      <input
+                      <Input
                         value={draft.baseUrl}
                         onChange={(event) => {
                           set("baseUrl", event.target.value);
@@ -644,7 +650,8 @@ export function ConnectionAccountEditor({
                         id="account-address"
                         data-account-address
                         aria-describedby="account-address-check"
-                        className={cn(fieldClass, "pr-10", checkBorderClass(check.address.state))}
+                        aria-invalid={check.address.state === "bad"}
+                        className={cn(fieldClass, "pr-10")}
                       />
                       <CheckIcon state={check.address.state} />
                     </span>

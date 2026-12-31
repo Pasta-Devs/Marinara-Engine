@@ -1,14 +1,12 @@
 // What a ruleset fight's log says, in the ruleset's own words and the server's own numbers.
 //
-// One module, because the log, the recap and the refusal toasts must never spell the same fight two
-// ways. Everything here is pure: it takes the definition the game pinned, the view the server sent
-// and a translator, and gives back strings. No arithmetic of its own is done anywhere in it. Every
-// number printed was computed by the resolver and carried in the event, which is the whole point of
-// the events carrying their rolls: a screen that recomputed a total could disagree with the fight.
+// One module, so the log, the recap and the refusal toasts never spell the same fight two ways.
+// Everything here is pure: it takes the definition the game pinned, the view the server sent and a
+// translator, and gives back strings. Every number printed was computed by the resolver and carried
+// in the event: a screen that recomputed a total could disagree with the fight.
 //
-// Nothing here is shaped around one game system. Budget names, condition names, save names, track
-// names and tier names all come out of the definition, so a fight on Ember Roads reads in Ember
-// Roads' words and a fight on 5e reads in 5e's.
+// Budget, condition, save, track and tier names all come out of the definition; nothing here is
+// shaped around one game system.
 import type {
   DirectedRulesetEvent,
   DirectedRulesetReason,
@@ -380,7 +378,9 @@ export function rulesetFightNoteText(line: string, t: TFunction, named: (text: s
   const note = readRulesetFightNote(line);
   if (!note) return line;
   const params = Object.fromEntries(Object.entries(note.params).map(([name, value]) => [name, named(value)]));
-  const said = t(`game.combat.ruleset.note.${note.key}`, { ...params, defaultValue: "" });
+  // The number a line counts, read back as a number: it decides between "1 row" and "2 rows".
+  const count = Number(note.params.count ?? note.params.points);
+  const said = t(`game.combat.ruleset.note.${note.key}`, { ...params, count, defaultValue: "" });
   if (!said) return line;
   return note.of ? t("game.combat.ruleset.note.of", { name: named(note.of), line: said }) : said;
 }
@@ -652,8 +652,13 @@ export function rulesetCombatEventLine(
       });
     case "temporary":
       // Lost with the condition that gave them (1.274): Heroism's.
-      if (event.lost) return key("temporaryLost", { target: names.combatant(event.targetId), amount: event.amount });
-      return key("temporary", { target: names.combatant(event.targetId), amount: event.amount });
+      if (event.lost)
+        return key("temporaryLost", {
+          count: event.amount,
+          target: names.combatant(event.targetId),
+          amount: event.amount,
+        });
+      return key("temporary", { count: event.amount, target: names.combatant(event.targetId), amount: event.amount });
     case "restored":
       return key("restored", {
         target: names.combatant(event.targetId),
@@ -925,7 +930,12 @@ export function rulesetCombatEventLine(
     case "headsGrow":
       return event.burned
         ? key("headsBurned", { actor: names.combatant(event.actorId) })
-        : key("headsGrow", { actor: names.combatant(event.actorId), grown: event.grown, heads: event.heads });
+        : key("headsGrow", {
+            count: event.grown,
+            actor: names.combatant(event.actorId),
+            grown: event.grown,
+            heads: event.heads,
+          });
     case "rampage":
       return key("rampage", { actor: names.combatant(event.actorId), label: event.label });
     case "goesAt":
@@ -978,6 +988,7 @@ export function rulesetCombatEventLine(
     // A foe's entry taken in by its only target (1.522): a Rod of Absorption's.
     case "absorbed":
       return key(event.charges ? "absorbedCharges" : "absorbed", {
+        count: event.charges?.max ?? 0,
         target: names.combatant(event.targetId),
         label: event.label,
         by: event.by,
@@ -1003,7 +1014,11 @@ export function rulesetCombatEventLine(
       });
     case "sphere":
       return event.how === "rolled"
-        ? key("sphereRolled", { actor: names.combatant(event.actorId), cells: event.cells ?? 0 })
+        ? key("sphereRolled", {
+            count: event.cells ?? 0,
+            actor: names.combatant(event.actorId),
+            cells: event.cells ?? 0,
+          })
         : key(event.how === "lifted" ? "sphereLifted" : "spherePutDown", {
             actor: names.combatant(event.actorId),
             target: names.combatant(event.targetId ?? ""),
@@ -1184,10 +1199,11 @@ export function rulesetCombatEventLine(
       });
     // Lifted by a condition they now hold (1.566): Reverse Gravity.
     case "lifted":
-      return key("lifted", { target: names.combatant(event.targetId), levels: event.to });
+      return key("lifted", { count: event.to, target: names.combatant(event.targetId), levels: event.to });
     // Moved where whoever won them over picked (1.565): Telekinesis.
     case "carried":
       return key(event.rises ? "carriedUp" : "carried", {
+        count: event.rises ?? 0,
         label: event.label,
         actor: names.combatant(event.actorId),
         target: names.combatant(event.targetId),
@@ -1318,7 +1334,7 @@ export function rulesetCombatEventLine(
     case "boardEvent": {
       const line = event.tell
         ? key("boardEventTell", { tell: event.tell })
-        : key("boardEvent", { label: event.label ?? event.id, cells: event.cells });
+        : key("boardEvent", { count: event.cells, label: event.label ?? event.id, cells: event.cells });
       // Who it carried (1.329).
       if (!event.pushed?.length) return line;
       const carried = event.pushed.map((one) => names.combatant(one.id)).join(", ");
@@ -1365,7 +1381,7 @@ export function rulesetCombatEventLine(
     // What was made vanishing as its time runs out (1.760).
     case "itemsVanished":
       return key("itemsVanished", { actor: names.combatant(event.actorId), label: event.label, count: event.count });
-    // Losing heart (1.762), and getting away once broken: what set it off first (re-test 14).
+    // Losing heart (1.762), and getting away once broken: what set it off first.
     case "moraleCheck":
       return key(`moraleCheck.${keySegment(event.trigger)}`, { actor: names.combatant(event.actorId) });
     // A temperament turning, and a territorial one keeping its ground.
@@ -1443,7 +1459,7 @@ export function rulesetCombatEventLine(
         ? key("brokeBecomes", { label: event.label, roll: event.roll, becomes: event.becomes })
         : key("broke", { label: event.label, roll: event.roll });
     case "recharged":
-      return key("recharged", { label: event.label, roll: event.roll, amount: event.amount });
+      return key("recharged", { count: event.amount, label: event.label, roll: event.roll, amount: event.amount });
     case "conjured":
       return event.gone
         ? key("conjuredGone", { actor: names.combatant(event.actorId), item: event.item })
@@ -1590,7 +1606,8 @@ export function rulesetCombatEventLine(
           });
     case "casting": {
       // A cast taking rounds (1.461).
-      const said = { actor: names.combatant(event.actorId), label: event.label, left: event.left ?? 0 };
+      const left = event.left ?? 0;
+      const said = { count: left, actor: names.combatant(event.actorId), label: event.label, left };
       if (event.outcome === "started") return key("castingStarted", said);
       if (event.outcome === "continued") return key("castingContinued", said);
       if (event.outcome === "completed") return key("castingCompleted", said);
@@ -1676,6 +1693,7 @@ export function rulesetCombatEventLine(
       });
     case "timeStop":
       return key(event.ended === "affected" ? "timeStopEnded" : event.ended ? "timeStopOver" : "timeStopped", {
+        count: event.turns ?? 0,
         actor: names.combatant(event.actorId),
         label: event.label,
         turns: event.turns ?? 0,
@@ -1770,7 +1788,7 @@ export function rulesetCombatEventLine(
         }) +
           // A walk past the free allowance: how many actions it bought.
           (event.bought ? ` ${t("game.combat.ruleset.log.moveBought", { count: event.bought })}` : ""),
-        // Whoever came along (re-test 14): a crocodile's prey, so their token does not jump unsaid.
+        // Name dragged combatants so the log explains why their tokens moved.
         ...(event.dragged?.length
           ? [key("moveDragged", { names: event.dragged.map((id) => names.combatant(id)).join(", ") })]
           : []),
@@ -1912,6 +1930,7 @@ export function rulesetCombatEventLine(
     }
     case "hardness":
       return key("hardness", {
+        count: event.dice,
         actor: names.combatant(event.sourceId),
         target: names.combatant(event.targetId),
         label: event.label,
@@ -2122,8 +2141,7 @@ function rulesetReasonText(
     case "healing":
     case "support":
       // Untargeted, it is its own (healing) or its side's (support): never "its target". On itself it
-      // is said as its own, not as helping itself by name (a Rage read
-      // "helps Ulfgar").
+      // is said as its own, not as helping itself by name.
       if (reason.targetId && reason.targetId === actorId)
         return say(reason.why === "healing" ? "healingSelf" : "supportSelf");
       return reason.targetId
@@ -2188,7 +2206,8 @@ function poolHarmLines(
       count: harm.flat,
     }),
   ];
-  if (harm.pool.minimum !== undefined) lines.push(key("damageMinimum", { minimum: harm.pool.minimum }));
+  if (harm.pool.minimum !== undefined)
+    lines.push(key("damageMinimum", { count: harm.pool.minimum, minimum: harm.pool.minimum }));
   if (harm.pool.remappedFrom !== undefined && harm.pool.kind) {
     lines.push(
       key("damageRemapped", {
@@ -2279,10 +2298,10 @@ export function rulesetCombatLogLines(
   return lines;
 }
 
-/** Each foe's one fate when a fight ends, which the end card's count and its names both read: gave
- *  itself up (a prisoner, beaten alive), gone from the fight (fled, sent away), felled (down when it
- *  ended counts, since the fight is over for it), or still on its feet. `beaten` is exactly the felled
- *  and surrendered lists, so the tally names nobody the lines file elsewhere (a Big Grakka that surrendered was listed as having left the fight). */
+/** Each foe's one fate when a fight ends, which the end card's count and its names both read: gave itself up (a
+ *  prisoner, beaten alive), gone from the fight (fled, sent away), felled (down when it ended counts, since the fight
+ *  is over for it), or still on its feet. `beaten` is exactly the felled and surrendered lists, so the tally names
+ *  nobody the lines file elsewhere. */
 export type RulesetFoeFate = "endDefeated" | "endSurrendered" | "endGone" | "endStanding";
 export function rulesetFoeFates(view: DirectedRulesetView): {
   fates: Array<[RulesetFoeFate, DirectedRulesetView["combatants"]]>;

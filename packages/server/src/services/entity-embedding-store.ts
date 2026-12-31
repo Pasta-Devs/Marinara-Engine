@@ -8,9 +8,8 @@
 //    a hash of the exact embed-text. On read, a stored embedding whose hash no
 //    longer matches the current embed-text is treated as absent, so it is
 //    re-embedded on the next search. This means NO invalidation hooks in any
-//    entity's create/update path, and it is structurally immune to the class of
-//    bug where an explicit invalidation field-set drifts from the embed-text
-//    builder (which is exactly what left stale lorebook-entry embeddings).
+//    entity's create/update path, and it is structurally immune to an explicit
+//    invalidation field-set drifting from the embed-text builder.
 //  - The setter writes ONLY the embedding column via a direct update — it never
 //    routes through the entity's update() path (no version snapshot, no JSON
 //    merge) and never touches updatedAt (so recency-ordered lists and the chat
@@ -21,6 +20,7 @@ import type { DB } from "../db/connection.js";
 import { characters, chats, lorebooks, promptPresets } from "../db/schema/index.js";
 import { personaRowFromStored, storedPersonaFromRow, type StoredPersonaRow } from "./personas/persona-card-storage.js";
 import { logger } from "../lib/logger.js";
+import { shortVector } from "../utils/short-vector.js";
 import type { EntityCandidate, EntitySearchType } from "./entity-semantic-search.js";
 
 type Row = Record<string, unknown>;
@@ -60,7 +60,7 @@ function resolveStoredEmbedding(raw: unknown, embedText: string, sourceId: strin
 }
 
 function serializeEmbedding(vector: number[], embedText: string, sourceId: string): string {
-  return JSON.stringify({ h: hashText(embedText), v: vector, m: sourceId });
+  return JSON.stringify({ h: hashText(embedText), v: shortVector(vector), m: sourceId });
 }
 
 function buildText(parts: Array<[string, string | string[] | undefined | null]>): string {

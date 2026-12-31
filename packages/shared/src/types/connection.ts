@@ -87,11 +87,14 @@ export const AUDIO_SOURCE_OPTIONS: Array<{
   defaultBaseUrl: string;
   defaultModel: string;
   defaultVoice: string;
+  /** The company's own privacy policy, unless its entry in PROVIDERS has it. */
+  privacyUrl?: string;
 }> = [
   {
     id: "elevenlabs",
     name: "ElevenLabs",
     defaultBaseUrl: "https://api.elevenlabs.io",
+    privacyUrl: "https://elevenlabs.io/privacy-policy",
     defaultModel: "eleven_multilingual_v2",
     defaultVoice: "",
   },
@@ -125,11 +128,22 @@ export const GENERATIVE_AUDIO_DEFAULTS = {
   elevenlabs: {
     baseUrl: "https://api.elevenlabs.io",
     model: "music_v2_5",
-    soundEffectsModel: "eleven_text_to_sound_v2",
+    soundEffectsModel: "eleven_text_to_sound_v3",
   },
   sunoapi: { baseUrl: "https://apibox.erweima.ai", model: "V6", soundEffectsModel: "V6" },
   custom: { baseUrl: "", model: "", soundEffectsModel: "" },
 } as const;
+
+/**
+ * The model asked for in place of one ElevenLabs removes: music_v1 ends on January 31, 2027 and eleven_text_to_sound_v2
+ * on March 1, 2027 (https://elevenlabs.io/docs/overview/models). A saved connection keeps the old name, because the
+ * file names of the tracks it has made come from it.
+ */
+export function currentElevenLabsAudioModel(model: string): string {
+  if (model === "music_v1") return GENERATIVE_AUDIO_DEFAULTS.elevenlabs.model;
+  if (model === "eleven_text_to_sound_v2") return GENERATIVE_AUDIO_DEFAULTS.elevenlabs.soundEffectsModel;
+  return model;
+}
 
 /** Explicit capabilities: compatible endpoints must be configured before Game can use them. */
 export function audioConnectionSupportsGeneration(
@@ -180,7 +194,7 @@ export function parsePinnedModels(value: unknown): string[] {
 }
 
 /**
- * Search rank of a model (decision 27): 0 starred, 1 saved, 2 the query starts the id, the name or one of their
+ * Search rank of a model: 0 starred, 1 saved, 2 the query starts the id, the name or one of their
  * words ("sonnet" in "anthropic/claude-sonnet-4"), 3 the query is anywhere in them. -1: no match. Lower first.
  */
 export function rankModelMatch(
@@ -254,6 +268,8 @@ export interface APIConnection {
   imageEndpointId: string | null;
   /** Instructions applied by an extra default-language-model call before image generation. */
   imagePromptInstructions: string | null;
+  /** Optional image connection that draws the requests that carry reference pictures. Empty = this one does. */
+  imageReferenceConnectionId: string | null;
   /** OpenAI GPT Image quality saved for this connection. */
   imageGenerationQuality: ImageGenerationQuality;
   /** Explicit video backend selection for video-generation connections (e.g. Gemini Omni). */
@@ -397,7 +413,7 @@ export interface ConnectionTestResult {
  *
  * Used only when the connection in play sets neither an embedding model nor an Embedding
  * Connection of its own, so per-connection settings keep winning. Empty means no default:
- * those connections fall back to the built-in local embedder as before.
+ * those connections fall back to the built-in local embedder.
  */
 export const DEFAULT_EMBEDDING_CONNECTION_SETTINGS_KEY = "default-embedding-connection";
 

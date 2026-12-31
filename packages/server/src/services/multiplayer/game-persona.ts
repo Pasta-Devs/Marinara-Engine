@@ -98,13 +98,13 @@ export async function validateRoomPersonaChange(db: DB, chatId: string, change: 
   if (current) assertPersonaChangeAvailable(current, change);
 }
 
-/** A newly admitted human must not take over a generated NPC's sheet, live state or possessions. */
 /** A human card whose player is no longer seated in the room (the host removed them). */
 function removedPlayerCard(card: Record<string, unknown>, participants: readonly Record<string, unknown>[]) {
   const owner = card.multiplayerParticipantId;
   return typeof owner === "string" && !!owner && !participants.some((participant) => participant.id === owner);
 }
 
+/** A newly admitted human must not take over a generated NPC's sheet, live state or possessions. */
 export async function validateNewRoomHumanGameName(db: DB, chatId: string, name: string): Promise<void> {
   const current = await readGamePersonaState(db, chatId);
   if (!current) return;

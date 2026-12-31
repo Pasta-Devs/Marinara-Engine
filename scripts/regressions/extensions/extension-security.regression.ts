@@ -77,16 +77,16 @@ const professorMariSource = readSource(
 const localization = JSON.parse(localizationSource) as Record<string, string>;
 assert.equal(
   localization["settings.personalExtensions.safety"],
-  "Marinara runs only approved versions of Personal Extensions.",
+  "Marinara runs only approved versions of personal extensions.",
 );
 assert.match(clientSettingsSource, /t\("settings\.personalExtensions\.safety"\)/u);
 assert.match(
   localization["settings.personalExtensions.approval.browser"]!,
-  /read-only active chat and Character IDs\./u,
+  /read-only active chat and character IDs\./u,
 );
 assert.match(localizationSource, /It also requests: \{\{permissions\}\}\./u);
-assert.match(localizationSource, /Read active Character cards/u);
-assert.match(localizationSource, /Read active Persona/u);
+assert.match(localizationSource, /Read active character cards/u);
+assert.match(localizationSource, /Read active persona/u);
 assert.match(localizationSource, /Full page access/u);
 assert.match(localizationSource, /call same-origin Marinara APIs with your current session/u);
 assert.match(clientSettingsSource, /mode="personal"/u);
@@ -419,7 +419,7 @@ try {
   assert.equal(rawApprovalAttempt.ok, false);
   assert.match(
     JSON.stringify(rawApprovalAttempt.validation),
-    /cannot mutate Personal Extensions through raw DB actions/u,
+    /cannot mutate personal extensions through raw DB actions/u,
   );
 
   const sandbox = getPersonalExtensionSandboxStatus();

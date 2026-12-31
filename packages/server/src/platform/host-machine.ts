@@ -2,7 +2,7 @@
 // its network interfaces, with the routing table and interface links Docker leaves under /proc and /sys on Linux.
 // middleware/ip-allowlist.ts decides what the network facts mean for access.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, readlinkSync } from "node:fs";
 import { arch, homedir, hostname, networkInterfaces, platform, release } from "node:os";
 
 /** Node's IP literal check: 4 or 6 for an IPv4 or IPv6 address, 0 for anything else. */
@@ -37,6 +37,19 @@ export function describeServerOs(): string {
 
 export function hostName(): string {
   return hostname();
+}
+
+/**
+ * Linux's process namespace, "" elsewhere. Each container has its own, and gets another when it is started again. One
+ * that can't be read gives a new value on each call, so nobody takes it for their own.
+ */
+export function processNamespace(): string {
+  if (platform() !== "linux") return "";
+  try {
+    return readlinkSync("/proc/self/ns/pid");
+  } catch {
+    return crypto.randomUUID();
+  }
 }
 
 /** The home folder of the account the server runs as. */

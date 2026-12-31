@@ -42,13 +42,14 @@ export function dataFolderOf(settings) {
 export async function startCore({ handOver, policy, opened }) {
   await Promise.all([checkPolicy(policy), opened]);
   /** @type {[any, HandOver]} */
-  const [entry, { settings, http, files }] = await Promise.all([loadBundle(), handOver]);
+  const [entry, { settings, http, files, secretsKey }] = await Promise.all([loadBundle(), handOver]);
   entry.provideHostSettings(settings);
   entry.provideHostHttp(http);
   entry.provideShippedFiles({ manifest: await fetchOwn(SHIPPED_LIST, "json"), read: readShipped });
   entry.provideScriptWorker(
     () => new Worker(new URL(SCRIPT_WORKER, import.meta.url), { type: "module", name: "Marinara Engine script" }),
   );
+  if (secretsKey) entry.provideHostSecrets((await import("./ios-secrets.mjs")).openAppSecrets(secretsKey));
   await entry.openDeviceFiles(files, dataFolderOf(settings));
   return entry.startCore();
 }

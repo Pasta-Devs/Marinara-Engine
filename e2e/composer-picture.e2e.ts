@@ -171,7 +171,7 @@ const description = (page: Page) => form(page).getByLabel("What it shows", { exa
 const generateButton = (page: Page) => form(page).getByRole("button", { name: "Generate", exact: true });
 const writeSwitch = (page: Page) => form(page).getByRole("switch", { name: /^Write the prompt for me/ });
 const referencesHint = (page: Page) =>
-  form(page).getByText("Avatars were sent as reference pictures, as this chat's settings ask.", { exact: true });
+  form(page).getByText("Avatars or character sheets were sent as reference pictures.", { exact: true });
 /** On a phone the menu and the form are sheets, which take a press only once they have slid up. */
 const openMenu = async (page: Page) => {
   await plusButton(page).click();

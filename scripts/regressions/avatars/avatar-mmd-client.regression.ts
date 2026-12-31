@@ -164,6 +164,14 @@ renderer.update({ ...happy, blink: 1 }, 100);
 assert.equal(mesh.morphTargetInfluences![0], 1);
 renderer.update({ ...happy, blink: 0 }, 100);
 assert.equal(mesh.morphTargetInfluences![0], 0.4, "a shared emotion binding keeps its eased weight after reopening");
+// A quiet avatar beside a model on the device is drawn every 100 to 200 ms, and its motion keeps its speed.
+features.idleMotion = true;
+for (const dtMs of [100, 150, 200]) {
+  const before = Reflect.get(renderer, "time") as number;
+  renderer.update(AVATAR_NEUTRAL_FRAME, dtMs);
+  const moved = (Reflect.get(renderer, "time") as number) - before;
+  assert.equal(Math.round(moved * 1000), dtMs);
+}
 Reflect.set(renderer, "mesh", null);
 renderer.dispose();
 mixer.stopAllAction();

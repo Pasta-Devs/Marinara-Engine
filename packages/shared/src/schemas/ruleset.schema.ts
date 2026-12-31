@@ -1,7 +1,37 @@
 import { z } from "zod";
+import { rulesetCyaIssues, rulesetCyaSchema } from "./ruleset-cya.schema.js";
 import { BUILT_IN_GAME_COMBAT_STYLES, GAME_COMBAT_STYLE_ID_PATTERN } from "../types/game.js";
+import { promptSafeText } from "./prompt-safe-text.js";
+import { rulesetCheckBuySchema, rulesetCheckMarkSchema, rulesetTrackEndSchema } from "./ruleset-check-rules.schema.js";
 import { GAME_INVENTORY_MAX_NEW_STACKS, GAME_INVENTORY_MAX_QUANTITY } from "../utils/game-inventory-stacks.js";
 import { COMBAT_MINDS, COMBAT_ROLES, COMBAT_SHIFT_TRIGGERS, COMBAT_TEMPERAMENTS } from "../features/combat-minds.js";
+import {
+  RULESET_CATALOG_ASSET_PATTERN,
+  RULESET_REF_ID_PATTERN,
+  rulesetCatalogAssetPath,
+  rulesetLocaleAssetPath,
+} from "./ruleset-storage.js";
+
+export { promptSafeText };
+
+export {
+  RULESET_ASSET_PATH,
+  rulesetCatalogAssetPath,
+  isRulesetCatalogAssetPath,
+  isRulesetLocaleCode,
+  rulesetLocaleOfAssetPath,
+  isRulesetLocaleAssetPath,
+  rulesetLocaleAssetPath,
+  rulesetTranslationLanguages,
+  rulesetLocalePackFileName,
+  RULESET_LOCALE_MAX_BYTES,
+  RULESET_LOCALE_MAX_FILES,
+  RULESET_SHEET_MAX_BYTES,
+  RULESET_SHEETS_MAX,
+  storedRulesetSheetsSchema,
+  type StoredRulesetSheets,
+  capImportedRulesetSheets,
+} from "./ruleset-storage.js";
 
 // Game Mode rulesets. A ruleset is validated DATA: it parameterises one of a closed set of
 // Engine-owned resolution kinds and declares a character sheet from a closed set of primitives.
@@ -12,20 +42,13 @@ import { COMBAT_MINDS, COMBAT_ROLES, COMBAT_SHIFT_TRIGGERS, COMBAT_TEMPERAMENTS 
 // table, pools and rests are all named by the ruleset; the Engine never looks for "level", "dex"
 // or "slots". The first-party 5e file is one instance of this format, not its definition.
 
-/** Reserved filename a package ships its ruleset under, discovered by convention exactly like
- *  `gm-verbs.json`: declared in `contributions.assets.paths`, hash-pinned in `files[]`. */
-export const RULESET_ASSET_PATH = "ruleset.json";
-
 /** Byte ceiling checked against the manifest's declared `files[].bytes` BEFORE the asset is read. 512 KB
  *  since Capability API 1.340; a package whose ruleset is over the earlier ceiling declares 1.340. */
 export const RULESET_MAX_BYTES = 512 * 1024;
 /** The ruleset ceiling before Capability API 1.340, which an older Engine still holds a package to. */
 export const RULESET_EARLIER_MAX_BYTES = 256 * 1024;
 
-/** A stored character sheet (`{ v, build }`) is refused above this many serialized bytes. */
-export const RULESET_SHEET_MAX_BYTES = 64 * 1024;
-
-/** The id a game resolves to when nothing is pinned: today's behaviour, byte for byte. */
+/** The id a game resolves to when nothing is pinned: the Engine's own rules. */
 export const ENGINE_LEGACY_RULESET_ID = "engine-legacy";
 
 /** Ids a ruleset file may not claim. `engine-legacy` is the no-pin behaviour and `traditional` is
@@ -33,9 +56,6 @@ export const ENGINE_LEGACY_RULESET_ID = "engine-legacy";
 export const RESERVED_RULESET_IDS = Object.freeze([ENGINE_LEGACY_RULESET_ID, "traditional"] as const);
 
 const RULESET_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-/** A pinned id is a bare official id, or a community id namespaced by its source
- *  (`<owner>/<id>` for a repository, `local/<id>` for a file) so nothing can shadow an official one. */
-const RULESET_REF_ID_PATTERN = /^(?:[A-Za-z0-9][A-Za-z0-9._-]{0,63}\/)?[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RULESET_NAMESPACE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 /** The namespace of a community ruleset imported from a file rather than from a repository. */
@@ -92,30 +112,7 @@ export type RulesetRef = z.infer<typeof rulesetRefSchema>;
 
 // Text that reaches the GM prompt
 
-/** Every label and guidance string can end up inside the GM prompt, so they all follow the
- *  gm-verbs description hygiene: one line, no control characters, no square brackets (the shape of
- *  a GM tag), no macro braces. */
-export function promptSafeText(max: number) {
-  return z
-    .string()
-    .min(1)
-    .max(max)
-    .superRefine((value, ctx) => {
-      if (/[\r\n\u0085\u2028\u2029]/.test(value)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Text cannot contain line breaks" });
-      } else if (/[\u0000-\u001F\u007F]/.test(value)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Text cannot contain control characters" });
-      }
-      if (/[[\]]/.test(value)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Text cannot contain square brackets" });
-      }
-      if (/\{\{|\}\}/.test(value)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Text cannot contain macro braces" });
-      }
-    });
-}
-
-const SHEET_ID_MESSAGE = "An id is lowercase letters, digits and underscores, starting with a letter";
+const SHEET_ID_MESSAGE = "An id must use only lowercase letters, digits and underscores, and must start with a letter";
 const SHEET_ID_PATTERN = /^[a-z][a-z0-9_]*$/;
 const sheetId = z.string().max(40).regex(SHEET_ID_PATTERN, SHEET_ID_MESSAGE);
 const label = promptSafeText(80);
@@ -499,6 +496,24 @@ const resolutionOverrideSchema = z
   .strict();
 export type RulesetResolutionOverride = z.infer<typeof resolutionOverrideSchema>;
 
+/** The checks a rule is for; naming none, it is for all. */
+type RulesetCheckNames = Pick<RulesetResolutionOverride, "skills" | "saves" | "abilities">;
+/** Whether both name checks and no check is named by both. */
+function namesOtherChecks(one: RulesetCheckNames, other: RulesetCheckNames): boolean {
+  const kinds = ["skills", "saves", "abilities"] as const;
+  const limited = (rule: RulesetCheckNames) => kinds.some((kind) => rule[kind]);
+  return limited(one) && limited(other) && !kinds.some((kind) => one[kind]?.some((id) => other[kind]?.includes(id)));
+}
+
+/** Whether a rule names its checks and each of them rolls by an override whatever the sheet says. */
+function alwaysOverridden(rule: RulesetCheckNames, overrides: RulesetResolutionOverride[] | undefined): boolean {
+  const kinds = ["skills", "saves", "abilities"] as const;
+  return (
+    kinds.some((kind) => rule[kind]) &&
+    kinds.every((kind) => rule[kind]?.every((id) => overrides?.some((o) => !o.when && o[kind]?.includes(id))) ?? true)
+  );
+}
+
 /** The resolution keys an override may not replace: the kind, the sheet math every check shares,
  *  the ladder the Game Master names steps from, and the overrides themselves. */
 export const RULESET_OVERRIDE_LOCKED_KEYS = Object.freeze([
@@ -509,6 +524,8 @@ export const RULESET_OVERRIDE_LOCKED_KEYS = Object.freeze([
   "penaltyFrom",
   "spend",
   "adjust",
+  "marks",
+  "buys",
   "difficultyLadder",
   "overrides",
   "symbols",
@@ -526,7 +543,7 @@ const sheetMathShape = {
   /** The first tier is the untrained default for a skill or save the sheet does not mention. */
   proficiencyTiers: z.array(proficiencyTierSchema).min(1).max(12),
   /** The wound track whose penalty applies to this ruleset's rolls, named rather than assumed. A
-   *  ruleset that leaves it out rolls exactly as it did before wound tracks existed. What the
+   *  ruleset that leaves it out rolls without one. What the
    *  penalty DOES is the kind's business, the same way the sheet's own number is: `dice-sum` adds
    *  it to the roll, `dice-pool` takes that many dice off the pool and never below `pool.min`. */
   penaltyFrom: sheetId.optional(),
@@ -535,6 +552,11 @@ const sheetMathShape = {
    *  catalog entry to hang on, so it lives beside the rest of the sheet math. `perCheck` is what
    *  stops a full pool buying an unlosable roll. Up to four, one per pool. */
   spend: z.array(resolutionSpendSchema).max(4).optional(),
+  /** What a check writes on the roller's sheet by itself, by what came of it (Capability API 1.880). */
+  marks: z.array(rulesetCheckMarkSchema).min(1).max(12).optional(),
+  /** What a player may pay for on a check beside `spend`, on any kind of dice: more dice, a bonus or a new roll,
+   *  from a track or a pool (Capability API 1.880). */
+  buys: z.array(rulesetCheckBuySchema).min(1).max(8).optional(),
   /** What the sheet itself adds to or takes off a check, with no word from the Game Master. Applied
    *  where the wound penalty is: dice on a pool, a flat number on a sum. */
   adjust: z.array(resolutionAdjustSchema).max(8).optional(),
@@ -1464,6 +1486,9 @@ const liveTrackSchema = z
     display: z.enum(["counter", "bar", "dots"]).optional(),
     /** Where a plain track starts instead of `default`, read off the sheet (Capability API 1.158). */
     startFrom: (rulesetValueRefSchema as z.ZodType<RulesetValueRef, unknown>).optional(),
+    /** What comes of a plain track that reaches its last number, or its first (Capability API 1.880). */
+    atMax: rulesetTrackEndSchema.optional(),
+    atMin: rulesetTrackEndSchema.optional(),
     levels: z.array(liveTrackLevelSchema).min(1).max(RULESET_TRACK_LEVELS_MAX).optional(),
     kinds: z.array(liveTrackKindSchema).min(1).max(RULESET_TRACK_KINDS_MAX).optional(),
     /** A wound track of numbered BOXES instead of named `levels`: as many as the track's own `max`
@@ -1870,7 +1895,7 @@ const builderCostSchema = z.union([
     .strict(),
 ]);
 export type RulesetBuilderCost = z.infer<typeof builderCostSchema>;
-// ponytail: list purchases await F4's stable row IDs; extend the target union with that contract.
+// ponytail: list purchases await stable row IDs; extend the target union with that contract.
 export interface RulesetBuilderSpendOffer {
   id: string;
   label: string;
@@ -2806,67 +2831,6 @@ export const RULESET_CATALOG_EARLIER_MAX_BYTES = 1024 * 1024;
 
 /** How many entries one catalog may hold, inline or in its asset. */
 export const RULESET_CATALOG_MAX_ENTRIES = 2000;
-
-/** The reserved asset path a package ships one catalog under. */
-export function rulesetCatalogAssetPath(catalogId: string): string {
-  return `catalogs/${catalogId}.json`;
-}
-
-/** The catalog asset family (Capability API 1.21). The file name is the catalog's own id, so the
- *  shape mirrors `sheetId`. One pattern, so the path check and the editor schema cannot drift. */
-const RULESET_CATALOG_ASSET_PATTERN = /^catalogs\/[a-z][a-z0-9_]{0,39}\.json$/;
-
-/** Whether a declared package asset path belongs to the catalog family. */
-export function isRulesetCatalogAssetPath(path: string): boolean {
-  return RULESET_CATALOG_ASSET_PATTERN.test(path);
-}
-
-/** A ruleset's translation into one language: what a language pack holds (Capability API 1.811), and what a
- *  ruleset package file a player shares may carry as `locales/<lang>.json`. Named by the language's code as
- *  the Engine's own language packs name theirs ("ru", "pt-BR", "zh-Hans"). */
-const RULESET_LOCALE_CODE = "[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}";
-const RULESET_LOCALE_ASSET_PATTERN = new RegExp(`^locales\\/(${RULESET_LOCALE_CODE})\\.json$`);
-const RULESET_LOCALE_CODE_PATTERN = new RegExp(`^${RULESET_LOCALE_CODE}$`);
-
-/** Whether a code is one a ruleset translation is named by. */
-export function isRulesetLocaleCode(code: string): boolean {
-  return RULESET_LOCALE_CODE_PATTERN.test(code);
-}
-
-/** The language a ruleset translation asset is in, or null for a path that is none. */
-export function rulesetLocaleOfAssetPath(path: string): string | null {
-  return RULESET_LOCALE_ASSET_PATTERN.exec(path)?.[1] ?? null;
-}
-
-/** Whether a declared package asset path is one of a ruleset file's translations (1.811). */
-export function isRulesetLocaleAssetPath(path: string): boolean {
-  return RULESET_LOCALE_ASSET_PATTERN.test(path);
-}
-
-/** The asset path a ruleset package file carries its translation into `locale` under. */
-export function rulesetLocaleAssetPath(locale: string): string {
-  return `locales/${locale}.json`;
-}
-
-/** The languages a translation for a reader of `language` may be under: the language, then the one it is
- *  a kind of ("pt" for "pt-BR"). None for English, which a ruleset is written in. */
-export function rulesetTranslationLanguages(language: string): string[] {
-  const base = language.split("-")[0]!;
-  return base === "en" ? [] : base !== language ? [language, base] : [language];
-}
-
-/** A catalog ruleset's language pack (1.811): `<id>-<version>.<lang>.json`, published beside its
- *  `<id>-<version>.ruleset.json` and fetched only in the language the Engine is set to. */
-export function rulesetLocalePackFileName(packageId: string, version: string, locale: string): string {
-  return `${packageId}-${version}.${locale}.json`;
-}
-
-/** How large one translation may be: every display string of the 5e SRD, its English as the keys and a
- *  language that takes two or three bytes a letter as the values, with room to spare. */
-export const RULESET_LOCALE_MAX_BYTES = 8 * 1024 * 1024;
-
-/** How many languages one ruleset may ship. */
-export const RULESET_LOCALE_MAX_FILES = 40;
 
 /** The longest English string a translation keys by, and the longest translation of it. */
 export const RULESET_LOCALE_KEY_MAX = 8000;
@@ -6077,7 +6041,7 @@ const catalogAppliesSchema: z.ZodType<RulesetCatalogApplies, unknown> = z
       .optional(),
     /** Put on only when its action's save lands in one of these result bands (Capability API 1.860), a
      *  successful one included, as `resolution.outcomes.tiers` names them: Fear's frightened 1 on a
-     *  success. Without it, as before, on a failed save. */
+     *  success. Without it, on a failed save. */
     on: uniqueIds(8).optional(),
     /** With `duration: "until-dispelled"`, it lasts this many days, read off the sheet of whoever
      *  applies it as it goes on (Capability API 1.663): no clock in the fight, and on a sheet it is
@@ -6207,7 +6171,7 @@ function linkedApplies(list: RulesetCatalogApplies[], ctx: z.RefinementCtx): voi
  *  `oncePer` "own-turn" (Capability API 1.393) fires only on its holder's own turn, once in it:
  *  "once on each of your turns" (Divine Strike), never on an opportunity attack between. */
 const riderCoreShape = {
-  /** The one moment a rider fires. More of them arrive with the slice that builds windows. */
+  /** The one moment a rider fires. */
   on: z.literal("hit"),
   when: z
     .array(
@@ -6389,9 +6353,8 @@ const catalogAreaSchema: z.ZodType<RulesetCatalogArea, unknown> = z
     { message: "Only a single burst held at a point is one cell", path: ["oneCell"] },
   );
 
-/** What an entry DOES. The Engine does not act on it in this slice: it validates it and the client
- *  shows one compact line. A later combat bridge turns it into the Engine's own `CombatSkill`, so
- *  the vocabulary is closed and strict, and a typo is refused now rather than ignored then. */
+/** What an entry DOES, from here down: the vocabulary is closed and strict, so a typo is refused
+ *  when the ruleset loads rather than ignored in play. */
 /** The entries of a catalog whose declared filter reads this (Capability API 1.414): a word, a
  *  number, or one of a list of words. 5e's wizard evocation spells, `{"filter": "school", "equals":
  *  "evocation"}`, and its cantrips, `{"filter": "level", "equals": 0}`. */
@@ -9402,7 +9365,7 @@ const creatureActionFullSchema = z
      *  does, a kind for any of it: a deva's and a unicorn's Healing Touch. */
     ends: catalogEndsSchema.optional(),
     /** Who it may be pointed at, relative to the creature (Capability API 1.121). Without it, the
-     *  other side, as before. */
+     *  other side. */
     targets: z.enum(["ally", "any"]).optional(),
     save: creatureSaveSchema.optional(),
     /** Whoever it lands on is pushed this far straight away from the creature, in the ruleset's own
@@ -9753,7 +9716,7 @@ const creatureActionFullSchema = z
     chance: creatureChanceSchema.optional(),
     /** Creatures it calls into the fight (Capability API 1.325), on its side: `creature` names a
      *  bestiary entry as `"<catalogId>/<entryId>"`, from this ruleset's catalogs or the fight's
-     *  bestiary, and `count` how many (`{"dice": "1d4"}`, or `{"flat": 2}`), eight at most. They
+     *  bestiary, and `count` how many (`{"dice": "1d4"}`, or `{"flat": 2}`), 32 at most. They
      *  appear in the action's `area` where it is aimed, or beside it without one, and roll their
      *  own initiative, or with `"initiative": "after"` act right after it. The Owed's Jars Burst,
      *  Shelves Lean's specters. Or (Capability API 1.446) up to 8 `options` its user picks among as
@@ -10499,7 +10462,7 @@ export const RULESET_WILD_HABITATS = [
 const creatureFields = {
   health: creatureHealthSchema,
   defense: z.number().int().min(0).max(1000),
-  /** In the ruleset's own distance unit, read by the slice that gives a fight positions. */
+  /** In the ruleset's own distance unit. */
   speed: z.number().finite().min(0).max(10000).optional(),
   /** How fast it moves other than walking, in the ruleset's own distance (Capability API 1.113): on a
    *  board a flier crosses water and steps of any height, a swimmer crosses water, and a climber
@@ -10544,8 +10507,7 @@ const creatureFields = {
     })
     .optional(),
   initiativeModifier: z.number().int().min(-50).max(100),
-  /** Scores, keyed by the sheet's own ability ids. Shown to the Game Master; a later slice asks a
-   *  creature for a check with them. */
+  /** Scores, keyed by the sheet's own ability ids. */
   abilities: z.record(z.string(), z.number().int().min(-1000).max(1000)).optional(),
   /** What it adds when it saves, keyed by the sheet's own save ids. One it does not name is zero. */
   saves: z.record(z.string(), z.number().int().min(-50).max(50)).optional(),
@@ -11111,8 +11073,8 @@ const currencyUnitSchema = z
   })
   .strict();
 
-/** An amount of a coin as said: "1 penny", "3 pennies". A coin that names no `one` says its `label` for
- *  one too, as it always has. */
+/** An amount of a coin as said: "1 penny", "3 pennies". A coin that names no `one` says its `label`
+ *  for one too. */
 export function rulesetCoinAmount(unit: { label: string; one?: string }, amount: number): string {
   return `${amount} ${amount === 1 && unit.one ? unit.one : unit.label}`;
 }
@@ -13301,10 +13263,10 @@ const battleSkillsSchema = z
   .strict();
 
 /** Optional, and absent rather than empty when a ruleset does not opt in: with no `battle` block a
- *  battle behaves exactly as it did before the block existed. It does NOT make combat follow the
- *  ruleset. It lends the Engine's own combat model the sheet's numbers: hit points, an energy pool,
- *  slots, and the catalog-marked rows that become skills. The damage math stays the Engine's, which
- *  is why `coverage.combat` keeps its own meaning and nothing here reads it. */
+ *  battle reads nothing off the sheet. It does NOT make combat follow the ruleset. It lends the
+ *  Engine's own combat model the sheet's numbers: hit points, an energy pool, slots, and the
+ *  catalog-marked rows that become skills. The damage math stays the Engine's, which is why
+ *  `coverage.combat` keeps its own meaning and nothing here reads it. */
 const battleSchema = z
   .object({
     health: combatHealthSchema,
@@ -13353,8 +13315,8 @@ const combatBudgetSchema = z
   })
   .strict();
 
-/** A number that comes from one column of the row it belongs to. Its own object so a later slice
- *  can add another source beside `column` without rewriting the rules that read one. */
+/** A number that comes from one column of the row it belongs to. Its own object so another source
+ *  can be added beside `column` without rewriting the rules that read one. */
 const combatColumnSchema = z.object({ column: sheetId }).strict();
 
 /** A distance one row of an attack list carries: a number column of that same list, or the same
@@ -13385,7 +13347,7 @@ const combatAttackSourceSchema = z
     /** How many strikes ONE spend of this list's budget buys, read off the sheet or written down.
      *  A row taken with no strikes in hand spends the budget and puts the rest in hand; while any
      *  are in hand every row of a list that declares this costs no budget at all. A list that says
-     *  nothing buys one strike a spend, which is what every fight did before this existed. */
+     *  nothing buys one strike a spend. */
     strikes: rulesetValueRefSchema.optional(),
     /** A boolean column that holds ITS OWN row to a single strike, whatever `strikes` says. Some
      *  weapons are one shot a turn however many attacks their wielder has: SRD 5.1's Loading is
@@ -13468,7 +13430,7 @@ const combatAbilitySourceSchema = battleSkillsSchema.extend({
   actions: z.object({ column: sheetId }).strict().optional(),
   /** `false`: an opponent the Game Master invents gets none of this list, boss or not, and is never
    *  shown it (Capability API 1.874). A bestiary creature's sheet and the party's keep it. Absent,
-   *  an invented opponent may hold it as before. */
+   *  an invented opponent may hold it. */
   invented: z.literal(false).optional(),
   /** A row's column selects its own spellcasting references (1.108); other rows keep the source's. */
   byColumn: (
@@ -13510,7 +13472,7 @@ const combatConditionEffectSchema = z.enum([
   /** No attack roll against the holder has advantage, whatever gave it, while the holder can act
    *  (Capability API 1.417); a disadvantage still counts: 5e's Elusive. */
   "attacks-against-no-advantage",
-  /** By distance, so they wait for the slice that gives a fight positions. */
+  /** By distance, so they mean something only in a fight with a board. */
   "attacks-against-adjacent-advantage",
   "attacks-against-far-disadvantage",
   "attacks-from-adjacent-critical",
@@ -13518,7 +13480,6 @@ const combatConditionEffectSchema = z.enum([
    *  Adamantine Armor, worn. */
   "criticals-against-normal",
   "cannot-act",
-  /** Reactions and movement are later slices; both are validated now so a ruleset can say it once. */
   "cannot-react",
   "speed-zero",
   "half-move-to-stand",
@@ -15967,7 +15928,7 @@ const itemAbilityChangeSchema = z.union([
       /** It goes on top of whatever the score is after every item's `set`, and lifts it to no more
        *  than this (Capability API 1.313): an Ioun Stone of Strength's +2 to at most 20, a Hammer of
        *  Thunderbolts' +4 to at most 30. A score already above it stays. Without `max` an add goes on
-       *  the character's own score, a set higher still winning, as before. */
+       *  the character's own score, a set higher still winning. */
       max: z.number().int().min(-1000).max(1000).optional(),
     })
     .strict(),
@@ -16232,6 +16193,12 @@ const contestAppliesSchema = z
     condition: sheetId,
     rounds: z.number().int().min(1).max(100).optional(),
     value: z.number().int().min(1).max(100).optional(),
+    /** Over once its holder is farther than this from whoever won, in the ruleset's own distance unit (Capability
+     *  API 1.879): a grapple whose two are shoved apart. */
+    endsAway: z
+      .object({ beyond: z.number().min(0).max(1000) })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -16285,7 +16252,12 @@ const contestResultSchema = z
     both: z
       .object({
         applies: z
-          .array(z.union([sheetId, contestAppliesSchema.omit({ rounds: true })]))
+          .array(
+            z.union([
+              sheetId,
+              z.object({ condition: sheetId, value: z.number().int().min(1).max(100).optional() }).strict(),
+            ]),
+          )
           .min(1)
           .max(4),
         whileTargetHolds: sheetId,
@@ -16380,6 +16352,9 @@ const combatContestBaseSchema = z
     pulls: z.literal(true).optional(),
     /** Who takes a tie. */
     ties: z.enum(["defender", "attacker"]).default("defender"),
+    /** The actor needs one of this item slot free (Capability API 1.879), 5e's free hand to grapple with: without
+     *  one it is not offered. A creature with no sheet always has one. */
+    freeSlot: z.object({ slot: sheetId }).strict().optional(),
     /** Aimed only at whoever put this condition on the actor, and offered only while it holds: how
      *  breaking free is said. */
     from: z
@@ -16403,7 +16378,11 @@ const combatContestBaseSchema = z
      *  1.862): the one who tried to trip somebody falls instead. A plain failure does nothing. */
     onCriticalLoss: z
       .object({
-        appliesToActor: z.array(contestAppliesSchema).min(1).max(8).optional(),
+        appliesToActor: z
+          .array(contestAppliesSchema.omit({ endsAway: true }))
+          .min(1)
+          .max(8)
+          .optional(),
         /** The target's dying goes up by this much (Capability API 1.876), where dying is a value: first
          *  aid botched on the dying. Only on a contest with `targetDying`. */
         raisesDying: z.number().int().min(1).max(10).optional(),
@@ -16864,6 +16843,9 @@ const combatThreatBudgetSchema = z
     smallParty: z.number().int().min(1).max(100).optional(),
     largeParty: z.number().int().min(1).max(100).optional(),
     forGame: z.partialRecord(z.enum(["casual", "normal", "hard", "brutal"]), sheetId).optional(),
+    /** The share of the budget a fight should be worth at least (Capability API 1.879). Under it, invented opponents
+     *  go up a tier at a time, the lowest first, never past the budget. */
+    floor: z.number().min(0.1).max(1).optional(),
   })
   .strict();
 
@@ -16987,9 +16969,9 @@ const combatSymbolsSchema = z
   .strict();
 
 /** Optional, and absent rather than empty, for the same reason as `catalogs`: a ruleset that says
- *  nothing about combat is read exactly as it was before this block existed. A ruleset may carry
- *  both `combat` and `battle`; the bridge simply never runs for one whose fights follow its own
- *  rules, so an author can keep the older block for an Engine that lacks this one. */
+ *  nothing about combat fights by the Engine's own model, with the numbers `battle` lends it. A ruleset
+ *  may carry both `combat` and `battle`; the bridge simply never runs for one whose fights follow its
+ *  own rules, so an author can keep the older block for an Engine that lacks this one. */
 const combatObjectSchema = z
   .object({
     /** The closed registry of combat kinds. Adding one is an Engine PR with regressions.
@@ -17044,7 +17026,8 @@ const combatObjectSchema = z
          *  (`resolution.outcomes`, by margin) in place of a hit or a miss. A band that is a critical
          *  success is a critical hit, a success is a hit, anything else a miss; a save's
          *  `onSuccess: "basic"` reads them too. Needs a single die with no natural results
-         *  (`naturals` none and none) and no `criticalFrom`. Without it, attacks work as before. */
+         *  (`naturals` none and none) and no `criticalFrom`. Without it, an attack is a hit or a miss
+         *  against the defense, and `naturals` and `criticalFrom` decide a critical. */
         outcomes: z.literal("resolution").optional(),
         /** A penalty on each attack after the first of a turn (Capability API 1.856): the second takes
          *  `steps[0]`, the third `steps[1]`, and the last step repeats. `lighter` has the steps of an
@@ -17177,13 +17160,13 @@ const combatObjectSchema = z
       .optional(),
     /**
      * What standing behind something adds to the defense an attack is rolled against (Capability API
-     * 1.74 for everything past `bonus`). Cover is graded by corner lines from the attacker (combat
-     * C6a-2): `bonus` is half cover's, and `threeQuarters` the bigger one when the ruleset has it. A
-     * target out of sight is total cover and cannot be aimed at, so it needs no number. `saves` names
-     * the saves cover helps too, against an action's own save, from where the action comes; `creatures`
-     * makes anybody standing in the way half cover, friend or foe. `groundUnderTarget: false`
-     * (Capability API 1.770) drops the half cover a target has from the ground it stands on (a forest,
-     * ruins), leaving only what stands between: 5e's cover is what is in the way, not underfoot.
+     * 1.74 for everything past `bonus`). Cover is graded by corner lines from the attacker: `bonus` is
+     * half cover's, and `threeQuarters` the bigger one when the ruleset has it. A target out of sight
+     * is total cover and cannot be aimed at, so it needs no number. `saves` names the saves cover helps
+     * too, against an action's own save, from where the action comes; `creatures` makes anybody
+     * standing in the way half cover, friend or foe. `groundUnderTarget: false` (Capability API 1.770)
+     * drops the half cover a target has from the ground it stands on (a forest, ruins), leaving only
+     * what stands between: 5e's cover is what is in the way, not underfoot.
      */
     cover: z
       .object({
@@ -17645,12 +17628,11 @@ const layerItemsSchema = z
   });
 
 /** A variant of this ruleset the player turns on when a game is created (Low magic, Hard winter),
- *  frozen into the pin for that game's lifetime. The effects are a closed set and every one of them
- *  narrows or appends, so a layer can never teach the Engine a mechanic the ruleset itself could
- *  not declare: guidance is added, enum values are taken away, the ladder is swapped for another
- *  ladder of the same kind, and catalog entries are hidden from the picker. Layers shipped by
- *  OTHER authors are a later slice; these live in the ruleset's own file, so a pinned game can
- *  never lose one. */
+ *  frozen into the pin for that game's lifetime. The effects are a closed set and every one of
+ *  them narrows or appends, so a layer can never teach the Engine a mechanic the ruleset itself
+ *  could not declare: guidance is added, enum values are taken away, the ladder is swapped for
+ *  another ladder of the same kind, and catalog entries are hidden from the picker. They live in
+ *  the ruleset's own file, so a pinned game can never lose one. */
 const rulesetLayerSchema = z
   .object({
     id: sheetId,
@@ -17753,6 +17735,9 @@ const rulesetDefinitionBaseSchema = z
       .strict()
       .optional(),
     rests: z.array(restSchema).max(12).default([]),
+    /** Fights without a board (Capability API 1.882): Choose Your Action by this ruleset's own rules. Beside `combat`
+     *  it is one more style; alone it is how the ruleset fights. */
+    cya: rulesetCyaSchema.optional(),
     gm: gmSchema,
     /** The ruleset's full rules reference for the Game Master, in the cached system prompt. */
     gmReference: promptSafeText(16000).optional(),
@@ -18143,7 +18128,13 @@ function rulesetValueRefIssues(
  *  the field no longer lists, which is the whole point, so re-running that one would refuse the
  *  Engine's own result. Everything else holds, because applying a layer does not change what the
  *  layer declared. */
-function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCtx, layersApplied = false): void {
+function refineRulesetDefinition(
+  def: RulesetDefinitionBase,
+  ctx: z.RefinementCtx,
+  layersApplied = false,
+  /** The override whose resolution is being read, where it is one. */
+  overriding?: RulesetResolutionOverride,
+): void {
   const issue = (path: PropertyKey[], message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, path, message });
 
   if ((RESERVED_RULESET_IDS as readonly string[]).includes(def.id)) {
@@ -18192,7 +18183,7 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
       addIssue: (found: z.IssueData) => nested.push({ ...found, path: found.path ?? [] } as z.ZodIssue),
       path: [],
     } as unknown as z.RefinementCtx;
-    refineRulesetDefinition({ ...def, resolution: made.resolution }, nestedCtx, layersApplied);
+    refineRulesetDefinition({ ...def, resolution: made.resolution }, nestedCtx, layersApplied, override);
     for (const found of nested) {
       if (found.path[0] === "resolution") issue([...path, "set", ...found.path.slice(1)], found.message);
     }
@@ -18511,6 +18502,75 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
   if (resolution.spend && new Set(resolution.spend.map((spend) => spend.pool)).size !== resolution.spend.length) {
     issue(["resolution", "spend"], "Two spends on one pool: a check could not say which it meant");
   }
+
+  // What a check marks and what may be bought on it: counters of this sheet, and rolls it has.
+  const plainTrack = (id: string, path: (string | number)[]) => {
+    if (!tracks.has(id)) issue(path, `Unknown track "${id}"`);
+    else if (woundTracks.has(id)) issue(path, `"${id}" is a wound track, which holds marks instead of a number`);
+  };
+  const checkSaves = new Set((sheet.saves ?? []).map((save) => save.id));
+  const checkSkills = new Set(sheet.skills.map((skill) => skill.id));
+  const checkAbilities = new Set(sheet.abilities.map((ability) => ability.id));
+  (["marks", "buys"] as const).forEach((key) => {
+    (resolution[key] ?? []).forEach((rule, index) => {
+      const path = ["resolution", key, index];
+      if (rule.track !== undefined) plainTrack(rule.track, [...path, "track"]);
+      if (rule.pool !== undefined && !pools.has(rule.pool))
+        issue([...path, "pool"], `Unknown live pool "${rule.pool}"`);
+      const named = (ids: string[] | undefined, known: Set<string>, what: string) =>
+        ids?.forEach((id, at) => {
+          if (!known.has(id)) issue([...path, what, at], `Unknown ${what.slice(0, -1)} "${id}"`);
+        });
+      named(rule.skills, checkSkills, "skills");
+      named(rule.saves, checkSaves, "saves");
+      named(rule.abilities, checkAbilities, "abilities");
+    });
+  });
+  const bandIds = new Set(resolution.outcomes?.tiers.map((tier) => tier.id));
+  resolution.marks?.forEach((mark, index) => {
+    mark.bands?.forEach((band, at) => {
+      if (!bandIds.has(band)) issue(["resolution", "marks", index, "bands", at], `Unknown outcome band "${band}"`);
+    });
+    if (mark.over !== undefined) plainTrack(mark.over, ["resolution", "marks", index, "over"]);
+    if (mark.under !== undefined) plainTrack(mark.under, ["resolution", "marks", index, "under"]);
+  });
+  const throwsPool = ["dice-pool", "dice-highest", "symbol-pool"].includes(resolution.kind);
+  // While an override is read, a buy that is only for checks the override does not name.
+  // While the base is read, one whose every check always rolls by an override: that one is read on its own.
+  const elsewhere = (buy: RulesetCheckNames) =>
+    overriding ? namesOtherChecks(buy, overriding) : alwaysOverridden(buy, resolution.overrides);
+  resolution.buys?.forEach((buy, index) => {
+    const path = ["resolution", "buys", index];
+    if (buy.dice !== undefined && !throwsPool)
+      issue([...path, "dice"], `A ${resolution.kind} check throws no pool of dice`);
+    if (buy.bonus !== undefined && throwsPool)
+      issue([...path, "bonus"], `A ${resolution.kind} check is not read as a sum, so nothing can be added to it`);
+    if (buy.reroll && resolution.kind === "dice-sum" && resolution.dice.count === 0 && !elsewhere(buy))
+      issue([...path, "reroll"], "A check with no dice has nothing to throw again");
+    if (buy.asked && !sheet.live.states.some((s) => s.id === buy.asked!.state && s.values.includes(buy.asked!.is)))
+      issue([...path, "asked"], "It names no state of the sheet with such a value");
+  });
+  if (resolution.buys && new Set(resolution.buys.map((buy) => buy.id)).size !== resolution.buys.length) {
+    issue(["resolution", "buys"], "Two buys with one id: a check could not say which it meant");
+  }
+  sheet.live.tracks.forEach((track, index) => {
+    (["atMax", "atMin"] as const).forEach((end) => {
+      const rule = track[end];
+      if (!rule) return;
+      const path = ["sheet", "live", "tracks", index, end];
+      if (woundTracks.has(track.id)) return issue(path, "Only a plain track has an end that does something");
+      rule.marks?.forEach((mark, at) => {
+        if (mark.track === track.id) issue([...path, "marks", at, "track"], "A track does not mark itself: use resets");
+        else plainTrack(mark.track, [...path, "marks", at, "track"]);
+      });
+      if (rule.state) {
+        const state = sheet.live.states.find((entry) => entry.id === rule.state!.state);
+        if (!state) issue([...path, "state", "state"], `Unknown live state "${rule.state.state}"`);
+        else if (!state.values.includes(rule.state.value))
+          issue([...path, "state", "value"], `"${rule.state.state}" has no value "${rule.state.value}"`);
+      }
+    });
+  });
 
   // The track whose penalty rides on every roll. A plain track has no penalty to read, so naming
   // one is an author saying something the resolver could never honour.
@@ -19469,7 +19529,10 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
   });
   if (
     def.combat?.styles &&
-    !def.combat.styles.some((id) => (BUILT_IN_GAME_COMBAT_STYLES as readonly string[]).includes(id))
+    // (Choose Your Action is one every client has, where the ruleset has rules for it)
+    !def.combat.styles.some(
+      (id) => (BUILT_IN_GAME_COMBAT_STYLES as readonly string[]).includes(id) && (id !== "cya" || !!def.cya),
+    )
   ) {
     issue(
       ["combat", "styles"],
@@ -20640,6 +20703,43 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
   // Combat. Everything the block names has to exist and be the right sort of thing, because a fight
   // runs on these numbers and a dangling name would be a missing attack bonus in the middle of a
   // turn rather than a message an author can act on.
+  // Choose Your Action: its dice are ones the Engine can hold against each other.
+  if (def.cya) {
+    if (def.resolution.kind === "symbol-pool") issue(["cya"], "Choose Your Action cannot read a symbol pool yet");
+    const idsOf = (list: ReadonlyArray<{ id: string }>) => new Set(list.map((one) => one.id));
+    rulesetCyaIssues(
+      def.cya,
+      {
+        skills: idsOf(sheet.skills),
+        saves: idsOf(sheet.saves),
+        abilities: idsOf(sheet.abilities),
+        derived: idsOf(sheet.derived),
+        fields: idsOf(sheet.fields),
+        tracks: idsOf(sheet.live.tracks),
+        wounds: idsOf(sheet.live.tracks.filter((one) => one.levels ?? one.boxes)),
+        notes: idsOf(sheet.live.text),
+        pools: idsOf(sheet.live.pools),
+        lists: idsOf(sheet.lists),
+        conditions: idsOf(sheet.live.conditions),
+        bands: idsOf(def.resolution.outcomes?.tiers ?? []),
+        buys: idsOf(def.resolution.buys ?? []),
+        rests: idsOf(def.rests),
+        items: new Set(
+          (def.catalogs ?? []).flatMap((catalog) =>
+            (catalog.entries ?? []).flatMap((entry) => (entry.item ? [`${catalog.id}/${entry.id}`] : [])),
+          ),
+        ),
+        files: idsOf((def.catalogs ?? []).filter((one) => one.asset !== undefined && one.holds !== "creatures")),
+        steps: new Set(
+          "difficultyLadder" in def.resolution ? def.resolution.difficultyLadder?.map((s) => s.label) : [],
+        ),
+        states: new Map(sheet.live.states.map((state) => [state.id, state.values])),
+        columns: new Map(sheet.lists.map((list) => [list.id, idsOf(list.columns)])),
+      },
+      issue,
+    );
+  }
+
   if (def.combat) {
     const combat = def.combat;
     const at = (...path: (string | number)[]) => ["combat", ...path];
@@ -21174,6 +21274,9 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
         });
       }
       if (contest.from) conditionId(contest.from.holding, [...path, "from", "holding"]);
+      if (contest.freeSlot && !def.items?.slots?.some((slot) => slot.id === contest.freeSlot!.slot)) {
+        issue([...path, "freeSlot", "slot"], `Unknown item slot "${contest.freeSlot.slot}"`);
+      }
       if (contest.targetHolds) conditionId(contest.targetHolds, [...path, "targetHolds"]);
       contest.actorHolds?.forEach((id, holdIndex) => conditionId(id, [...path, "actorHolds", holdIndex]));
       // A size of the fight's own (1.587).
@@ -27283,8 +27386,7 @@ export function rulesetCatalogEntryIssues(
     const declaredTypes = definition.combat?.damageTypes
       ? new Set(definition.combat.damageTypes.map((type) => type.trim().toLowerCase()))
       : null;
-    // The entry's OWN damage type is held to the same names its clauses are. It was not, which read
-    // as the first amount being freer than the second one on the very same blow.
+    // The entry's OWN damage type is held to the same names its clauses are.
     if (mechanics?.damageType && declaredTypes && !declaredTypes.has(mechanics.damageType.trim().toLowerCase())) {
       add([index, "mechanics", "damageType"], `Unknown damage type "${mechanics.damageType}"`);
     }
@@ -28287,69 +28389,6 @@ export type RulesetSheetBuild = z.infer<typeof rulesetSheetBuildSchema>;
 export type RulesetSheetEnvelope = z.infer<typeof rulesetSheetEnvelopeSchema>;
 export type RulesetSheetMigration = z.infer<typeof sheetMigrationSchema>;
 export type RulesetSheetMigrationStep = z.infer<typeof sheetMigrationStepSchema>;
-
-// Sheets as they travel on a character card or a persona
-
-/** How many rulesets one card or persona may hold a sheet for. */
-export const RULESET_SHEETS_MAX = 32;
-
-function storedRulesetSheetIssue(rulesetId: string, sheet: unknown): string | null {
-  if (!RULESET_REF_ID_PATTERN.test(rulesetId) || rulesetId.length > 140) return `"${rulesetId}" is not a ruleset id`;
-  if (!sheet || typeof sheet !== "object" || Array.isArray(sheet))
-    return `The sheet for "${rulesetId}" is not an object`;
-  let bytes: number;
-  try {
-    bytes = new TextEncoder().encode(JSON.stringify(sheet)).length;
-  } catch {
-    return `The sheet for "${rulesetId}" cannot be serialized`;
-  }
-  return bytes > RULESET_SHEET_MAX_BYTES
-    ? `The sheet for "${rulesetId}" is ${bytes} bytes, over the ${RULESET_SHEET_MAX_BYTES}-byte limit`
-    : null;
-}
-
-/** `rulesetSheets`: starting builds keyed by ruleset id, on `character.data.extensions` and on
- *  `persona.personaStats`. The boundary checks only what must hold for ANY ruleset (a usable key, an
- *  object, the size cap), never the sheet's shape: a sheet for a ruleset this install lacks is kept
- *  dormant under its key and validated against that ruleset only once it is installed and used.
- *  Dropping it would destroy the sheet for everyone downstream of a re-export. */
-export const storedRulesetSheetsSchema = z.record(z.string(), z.unknown()).superRefine((sheets, ctx) => {
-  const ids = Object.keys(sheets);
-  if (ids.length > RULESET_SHEETS_MAX) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: `At most ${RULESET_SHEETS_MAX} ruleset sheets can be stored`,
-    });
-  }
-  for (const id of ids) {
-    const message = storedRulesetSheetIssue(id, sheets[id]);
-    if (message) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [id], message });
-  }
-});
-
-export type StoredRulesetSheets = Record<string, unknown>;
-
-/** For importers: keep every sheet the boundary would accept and drop the rest, so one oversized
- *  or malformed sheet costs the import that sheet and not the whole card. Returns what was dropped
- *  so the caller can say so. Anything that is not a plain object reads as no sheets at all, and so
- *  does a map with nothing left in it, so a caller never writes an empty key. */
-export function capImportedRulesetSheets(value: unknown): {
-  sheets: StoredRulesetSheets | undefined;
-  dropped: string[];
-} {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return { sheets: undefined, dropped: value === undefined || value === null ? [] : ["(not an object)"] };
-  }
-  const sheets: StoredRulesetSheets = {};
-  const dropped: string[] = [];
-  for (const [id, sheet] of Object.entries(value as Record<string, unknown>)) {
-    const message =
-      Object.keys(sheets).length >= RULESET_SHEETS_MAX ? "too many sheets" : storedRulesetSheetIssue(id, sheet);
-    if (message) dropped.push(id.slice(0, 140));
-    else sheets[id] = sheet;
-  }
-  return { sheets: Object.keys(sheets).length > 0 ? sheets : undefined, dropped };
-}
 
 /** What is wrong with somebody's own ways of hiding (1.292): read only where hiding is real, behind
  *  somebody larger only where there are sizes, and lost only with conditions the sheet has. */

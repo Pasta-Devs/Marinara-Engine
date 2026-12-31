@@ -35,8 +35,8 @@ function errorMessage(error: unknown): string {
 async function requireImportPolicy(app: FastifyInstance, reply: FastifyReply): Promise<boolean> {
   if ((await getCustomAgentImportPolicy(app.db)).enabled) return true;
   void reply.status(403).send({
-    error: "Custom Agent imports are disabled",
-    message: "Enable Agent imports in Advanced Settings → Danger Zone first.",
+    error: "Custom agent imports are disabled",
+    message: "Enable agent imports in Advanced settings → Danger zone first.",
   });
   return false;
 }

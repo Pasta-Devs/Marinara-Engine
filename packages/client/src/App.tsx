@@ -36,6 +36,7 @@ import { ChibiProfessorMariEasterEgg } from "./components/ui/ChibiProfessorMariE
 import { AppBannerHost } from "./components/layout/AppBannerHost";
 import { APP_BANNER_BOTTOM_VARIABLE } from "./components/ui/AppBanner";
 import { AgentUpdatePrompter } from "./components/agents/AgentUpdatePrompter";
+import { AppChannelUpdatePrompt } from "./components/panels/settings/PhoneChannelSettings";
 import { Toaster, toast } from "sonner";
 import { i18n } from "./localization/i18n";
 import {
@@ -51,6 +52,8 @@ import {
 import { normalizeUiStyleOverride } from "./lib/ui-style-overrides";
 import { useSidecarStore } from "./stores/sidecar.store";
 import { useDialogStore } from "./stores/dialog.store";
+import { useProviderPermissionStore } from "./stores/provider-permission.store";
+import { accentMotion, createAccentClock, gradientAccentAt, solidAccentAt } from "./lib/accent-animation";
 import { api, requestTimeoutSignal } from "./lib/api-client";
 import {
   forceRefreshSpa,
@@ -58,7 +61,7 @@ import {
   reloadBrowser,
   subscribeMissingScriptRecovery,
 } from "./lib/browser-runtime";
-import { recordClientError } from "./lib/client-runtime-diagnostics";
+import { describeRenderError, recordClientError } from "./lib/client-runtime-diagnostics";
 import { showAppUpdatePrompt } from "./lib/app-update-prompt";
 import { UI_PERSISTENCE_HOST_COPY } from "./lib/ui-persistence";
 import { formatRuntimeBuild, getServerRuntimeBuild, isRuntimeBuildCurrent } from "./lib/runtime-build";
@@ -81,6 +84,7 @@ import {
 import { getChatWidgetFontFamily, stripFontFamilyQuotes, toCssFontFamilyValue } from "./lib/font-family";
 import { useLegacyThemeMigration, useThemes } from "./hooks/use-themes";
 import { useSettingsSync } from "./hooks/use-settings-sync";
+import { useFirstStartTerms } from "./hooks/use-first-start-terms";
 import { useStorageMigrationNotice } from "./hooks/use-storage-migration-notice";
 import { useSeasonalTheme } from "./hooks/use-seasonal-theme";
 import { useCustomNotificationSoundStatus } from "./hooks/use-custom-notification-sound";
@@ -92,8 +96,9 @@ import { setCustomNotificationSoundUrl } from "./lib/notification-sound";
 import { PHONE_TOAST_TOP_VARIABLE, watchPhoneToastTop } from "./lib/phone-toast-top";
 import { useCombatScreenStore } from "./stores/combat-screen.store";
 import { REDUCED_MOTION_QUERY } from "./hooks/use-match-media";
-import { BUILD_COMMIT, HAS_LOCAL_MODELS } from "./lib/build-flags";
+import { BUILD_COMMIT, HAS_LOCAL_MODELS, RUNS_ON_PHONE } from "./lib/build-flags";
 import { customFontKeys } from "./lib/query-keys";
+import { introductionStatus, isIntroductionOpen } from "./lib/ai-introduction-state";
 
 const VERSION_CHECK_INTERVAL_MS = 5 * 60_000;
 // Against a frozen host the connection opens but is never answered; without a
@@ -104,8 +109,24 @@ const CLIENT_BUILD = formatRuntimeBuild(APP_VERSION, BUILD_COMMIT);
 const LazyModalRenderer = lazy(() =>
   import("./components/layout/ModalRenderer").then((module) => ({ default: module.ModalRenderer })),
 );
-const LazyAppShell = lazy(() =>
-  import("./components/layout/AppShell").then((module) => ({ default: module.AppShell })),
+const loadAppShell = () => import("./components/layout/AppShell");
+const LazyAppShell = lazy(() => loadAppShell().then((module) => ({ default: module.AppShell })));
+const LazyProviderPermissionSheet = RUNS_ON_PHONE
+  ? lazy(() =>
+      import("./components/connections/ProviderPermission").then((module) => ({
+        default: module.ProviderPermissionSheet,
+      })),
+    )
+  : null;
+const LazyFirstStartTermsScreen = lazy(() =>
+  import("./components/onboarding/FirstStartTermsScreen").then((module) => ({
+    default: module.FirstStartTermsScreen,
+  })),
+);
+const LazyFirstStartLanguageScreen = lazy(() =>
+  import("./components/onboarding/FirstStartLanguageScreen").then((module) => ({
+    default: module.FirstStartLanguageScreen,
+  })),
 );
 
 type HealthResponse = {
@@ -137,31 +158,23 @@ const APP_ACCENT_CUSTOM_VARIABLES = [
   "--marinara-chat-chrome-accent",
   "--marinara-chat-chrome-accent-gradient",
 ] as const;
+// How long a browser with nothing saved waits for the server's settings before the app opens without them.
+const FIRST_START_WAIT_MS = 8_000;
 const ACCENT_RGB_TICK_MS = 500;
 const SHELL_PANEL_ACCENT_QUIET_MS = 600;
-const ACCENT_RGB_SOLID_CYCLE_MS = 7_200;
-const ACCENT_RGB_GRADIENT_STOP_MS = 6_000;
 const CUSTOM_CURSOR_RECOLOR_SCROLL_FREEZE_MS = 360;
 const TOAST_DURATION_MS = 6_000;
 const TOAST_VISIBLE_LIMIT = 3;
 // After this long without input the app's decorative loops rest (data-marinara-idle-rest in globals.css).
 const IDLE_REST_MS = 30_000;
 const IDLE_REST_INPUT_EVENTS = ["pointermove", "pointerdown", "keydown", "wheel"] as const;
+const IDLE_REST_CHANGE_EVENT = "marinara:idle-rest";
+const accentClock = createAccentClock();
 const THEME_ACCENT_PULSE_VARIABLE = "--marinara-theme-accent-pulse";
 const THEME_ACCENT_PULSE_SOURCE_VARIABLE = "--marinara-theme-accent-pulse-source";
 const THEME_ACCENT_PULSE_ENABLED_VALUES = new Set(["1", "true", "yes", "on", "enabled", "enable", "pulse"]);
 const ACCENT_SOURCE_SELF_REFERENCE_RE =
   /var\(\s*--(?:primary|ring|accent|sidebar-accent|sidebar-accent-foreground|marinara-app-accent-solid|marinara-app-accent-gradient|marinara-chat-chrome-accent|marinara-chat-chrome-accent-gradient)\b/i;
-
-function formatRecoveryError(error: unknown) {
-  if (error instanceof Error) return error.message;
-  if (typeof error === "string") return error;
-  try {
-    return JSON.stringify(error) ?? "Unknown render error";
-  } catch {
-    return String(error);
-  }
-}
 
 function getRecoveryChromeStyle(): CSSProperties {
   const { appAccentColor, chatChromeTextColor, theme } = useUIStore.getState();
@@ -185,15 +198,18 @@ function getRecoveryChromeStyle(): CSSProperties {
   } as CSSProperties;
 }
 
-export class AppRecoveryBoundary extends Component<{ children: ReactNode }, { error: unknown; hasError: boolean }> {
-  state: { error: unknown; hasError: boolean } = { error: null, hasError: false };
+type RecoveryState = { error: unknown; hasError: boolean; componentStack?: string | null };
+
+export class AppRecoveryBoundary extends Component<{ children: ReactNode }, RecoveryState> {
+  state: RecoveryState = { error: null, hasError: false };
 
   static getDerivedStateFromError(error: unknown) {
     return { error, hasError: true };
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
-    recordClientError("render-error", error);
+    recordClientError("render-error", error, info.componentStack);
+    this.setState({ componentStack: info.componentStack });
     console.error("[AppRecoveryBoundary] Unhandled render error", error, info.componentStack);
   }
 
@@ -212,11 +228,22 @@ export class AppRecoveryBoundary extends Component<{ children: ReactNode }, { er
 
   render() {
     if (!this.state.hasError) return this.props.children;
-    return <AppRecoveryPage error={this.state.error} onResetLocalUiState={this.resetLocalUiState} />;
+    const { error, componentStack } = this.state;
+    return (
+      <AppRecoveryPage error={error} componentStack={componentStack} onResetLocalUiState={this.resetLocalUiState} />
+    );
   }
 }
 
-function AppRecoveryPage({ error, onResetLocalUiState }: { error: unknown; onResetLocalUiState: () => void }) {
+function AppRecoveryPage({
+  error,
+  componentStack,
+  onResetLocalUiState,
+}: {
+  error: unknown;
+  componentStack?: string | null;
+  onResetLocalUiState: () => void;
+}) {
   const { t } = useTranslation();
   const missingScript = useSyncExternalStore(subscribeMissingScriptRecovery, () => getMissingScriptRecovery(error));
   const serverUnreachable = missingScript === "unreachable";
@@ -240,7 +267,7 @@ function AppRecoveryPage({ error, onResetLocalUiState }: { error: unknown; onRes
           </p>
           {!serverUnreachable && (
             <pre className="mari-chrome-accent-text-muted mari-accent-animated mt-3 max-h-32 overflow-auto rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] p-2 text-xs">
-              {formatRecoveryError(error)}
+              {describeRenderError(error, componentStack)}
             </pre>
           )}
           <div className="mt-4 flex flex-wrap gap-2">
@@ -461,28 +488,6 @@ function applyAppAccentVariables({
   if (updateCursor) setAccentCursorVariable(root, accent, theme);
 }
 
-function getSolidRgbAccent(accent: string) {
-  const wave = Math.sin((performance.now() / ACCENT_RGB_SOLID_CYCLE_MS) * Math.PI * 2);
-  const mixAmount = Math.abs(wave) * 36;
-  const target = wave >= 0 ? "var(--foreground)" : "var(--background)";
-  return `color-mix(in srgb, ${accent} ${(100 - mixAmount).toFixed(2)}%, ${target} ${mixAmount.toFixed(2)}%)`;
-}
-
-function getGradientRgbAccent(stops: string[]) {
-  if (stops.length <= 1) return stops[0] ?? "var(--primary)";
-
-  const cycleMs = Math.max(ACCENT_RGB_GRADIENT_STOP_MS * stops.length, 9_000);
-  const position = ((performance.now() % cycleMs) / cycleMs) * stops.length;
-  const fromIndex = Math.floor(position) % stops.length;
-  const toIndex = (fromIndex + 1) % stops.length;
-  const rawProgress = position - Math.floor(position);
-  const easedProgress = (1 - Math.cos(rawProgress * Math.PI)) / 2;
-  const fromPercent = (100 - easedProgress * 100).toFixed(2);
-  const toPercent = (easedProgress * 100).toFixed(2);
-
-  return `color-mix(in srgb, ${stops[fromIndex]} ${fromPercent}%, ${stops[toIndex]} ${toPercent}%)`;
-}
-
 function clearCustomAppAccentVariables(root: HTMLElement) {
   APP_ACCENT_CUSTOM_VARIABLES.forEach((variable) => root.style.removeProperty(variable));
 }
@@ -559,6 +564,12 @@ export function App() {
   const fightOnScreen = useCombatScreenStore((state) => state.round !== null || state.tacticalShowing);
   const chatChromeTextColor = useUIStore((s) => s.chatChromeTextColor);
   const hasModalOpen = useUIStore((s) => s.modal !== null);
+  // The question about the introduction to AI roleplay, or one of its cards (#11696): the other first windows wait.
+  const introductionOpen = useUIStore(isIntroductionOpen);
+  // A card of the introduction leads on to the first chat, which needs the answer. The tour and the question do not.
+  const introductionQuestion = useUIStore(
+    (s) => !s.hasCompletedOnboarding || introductionStatus(s.aiIntroduction) === "new",
+  );
   useRestartSheetFromOtherTabs();
   const restartModal = useUIStore((s) => (s.modal?.type === "server-restart" ? s.modal : null));
   const settingsTab = useUIStore((s) => s.settingsTab);
@@ -573,11 +584,32 @@ export function App() {
   );
   useLegacyThemeMigration();
   useSettingsSync();
+  // Before anything else the app asks whether the person is an adult and shows the terms of use.
+  const { status: termsStatus, confirmAdult, acceptTerms } = useFirstStartTerms();
+  // A new install then chooses its language, on a screen of its own. A browser that has nothing saved waits for the
+  // server's settings, which say whether the install is new; the app then opens as always when they do not arrive.
+  // Settings that come later still apply, and a screen that is due waits for the next start.
+  const [stoppedWaiting, setStoppedWaiting] = useState(false);
+  const languageStatus = useUIStore((s) => {
+    if (stoppedWaiting || s.firstStartLanguage === "done") return "over";
+    if (!s.settingsSyncReady) return "waiting";
+    return s.firstStartLanguage === "ask" ? "ask" : "over";
+  });
+  const firstStart = termsStatus === "over" ? languageStatus : "terms";
+  useEffect(() => {
+    // Ahead of time, so the app opens at once afterwards. A failure shows when the app is opened.
+    if (firstStart !== "over") loadAppShell().catch(() => undefined);
+    // An Engine on this phone may still be starting behind this page. Its relay answers or refuses every request.
+    if (firstStart !== "waiting" || RUNS_ON_PHONE) return;
+    const timer = setTimeout(() => setStoppedWaiting(true), FIRST_START_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [firstStart]);
   useMigrateFeatureModels();
   const showDownloadModal = useSidecarStore((s) => s.showDownloadModal);
   const setShowDownloadModal = useSidecarStore((s) => s.setShowDownloadModal);
   const fetchSidecarStatus = useSidecarStore((s) => s.fetchStatus);
-  const hasAppDialogOpen = useDialogStore((s) => s.dialog !== null);
+  const askingPermission = useProviderPermissionStore((s) => s.host !== null);
+  const hasAppDialogOpen = useDialogStore((s) => s.dialog !== null) || askingPermission;
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   const [whatsNewResolved, setWhatsNewResolved] = useState(false);
   const [agentUpdateOpen, setAgentUpdateOpen] = useState(false);
@@ -602,8 +634,10 @@ export function App() {
     installLongTaskWarner();
   }, []);
 
-  // The lockdown page's setup form lands here with ?loginSet=1 after the first login is set.
+  // The lockdown page's setup form lands here with ?loginSet=1 after the first login is set. A new install shows its
+  // language screen then, and toasts only after it.
   useEffect(() => {
+    if (firstStart !== "over") return;
     const url = new URL(window.location.href);
     if (!url.searchParams.has("loginSet")) return;
     url.searchParams.delete("loginSet");
@@ -615,7 +649,7 @@ export function App() {
         if (sessions.some((session) => session.current)) toast.success(i18n.t("ui.app.loginSet"));
       })
       .catch(() => undefined);
-  }, []);
+  }, [firstStart]);
 
   // While the omnibar is open the toast moves to bottom-right on desktop and to the top, under the
   // omnibar header, on the mobile shell, so it covers neither the search field nor Mari's
@@ -642,7 +676,7 @@ export function App() {
   useLayoutEffect(() => {
     if (!phoneToastsAtTop || !toasterHostRef.current) return;
     return watchPhoneToastTop(toasterHostRef.current);
-  }, [phoneToastsAtTop]);
+  }, [phoneToastsAtTop, firstStart]);
 
   // Hardware / gesture back dismisses the topmost overlay instead of exiting.
   useEffect(() => {
@@ -867,12 +901,14 @@ export function App() {
       }
       timer = undefined;
       root.dataset.marinaraIdleRest = "true";
+      window.dispatchEvent(new Event(IDLE_REST_CHANGE_EVENT));
     };
     const wake = () => {
       lastInput = performance.now();
       if (timer !== undefined) return;
       delete root.dataset.marinaraIdleRest;
       timer = window.setTimeout(restWhenQuiet, IDLE_REST_MS);
+      window.dispatchEvent(new Event(IDLE_REST_CHANGE_EVENT));
     };
 
     timer = window.setTimeout(restWhenQuiet, IDLE_REST_MS);
@@ -980,10 +1016,11 @@ export function App() {
     };
 
     const applyLiveAccent = () => {
+      const time = accentClock.tick();
       const mixedAccent =
         animatedAccentIsGradient && animatedGradientStops.length > 1
-          ? getGradientRgbAccent(animatedGradientStops)
-          : getSolidRgbAccent(animatedSolidAccent);
+          ? gradientAccentAt(animatedGradientStops, time)
+          : solidAccentAt(animatedSolidAccent, time);
       // Resolve on the small probe before changing inherited tokens. Nested
       // color-mix() values can abort WebKit while it resolves control backgrounds.
       const liveAccent = resolveCssColor(mixedAccent, defaultSolidAccent);
@@ -1082,18 +1119,29 @@ export function App() {
     };
 
     const syncAccentAnimationState = () => {
-      if (accentAnimationEnabled && canRunAccentAnimation(reducedMotionQuery, reduceAmbientEffects || fightOnScreen)) {
-        if (isTextEntryFocused()) {
-          // Root accent ticks invalidate styles across the entire Roleplay
-          // surface in Firefox. Freeze the current accent while the user is
-          // typing, then resume from the next tick after focus leaves.
-          pauseAccentAnimation();
-        } else {
-          startAccentAnimation();
-        }
+      const motion = accentMotion({
+        canRun:
+          accentAnimationEnabled && canRunAccentAnimation(reducedMotionQuery, reduceAmbientEffects || fightOnScreen),
+        typing: isTextEntryFocused(),
+        resting: root.dataset.marinaraIdleRest === "true",
+      });
+      if (motion === "run") {
+        startAccentAnimation();
+      } else if (motion === "hold") {
+        // Root accent ticks invalidate styles across the entire Roleplay
+        // surface in Firefox. Freeze the current accent while the user is
+        // typing, then resume from the next tick after focus leaves. The same
+        // while the app rests: two restyles a second for nobody.
+        pauseAccentAnimation();
       } else if (!staticAccentApplied || accentAnimationTimer !== null) {
         stopAccentAnimation();
       }
+    };
+
+    const handleIdleRestChange = () => {
+      if (root.dataset.marinaraIdleRest === "true") accentClock.rest();
+      else accentClock.wake();
+      syncAccentAnimationState();
     };
 
     const handleVisibilityChange = () => {
@@ -1124,6 +1172,7 @@ export function App() {
     window.addEventListener("pagehide", syncAccentAnimationState);
     document.addEventListener("focusin", syncAccentAnimationState);
     document.addEventListener("focusout", syncAccentAnimationState);
+    window.addEventListener(IDLE_REST_CHANGE_EVENT, handleIdleRestChange);
     if (customCursorEnabled) {
       window.addEventListener("wheel", freezeCursorRecolorDuringScroll, { capture: true, passive: true });
     }
@@ -1138,6 +1187,7 @@ export function App() {
       window.removeEventListener("pagehide", syncAccentAnimationState);
       document.removeEventListener("focusin", syncAccentAnimationState);
       document.removeEventListener("focusout", syncAccentAnimationState);
+      window.removeEventListener(IDLE_REST_CHANGE_EVENT, handleIdleRestChange);
       if (customCursorEnabled) {
         window.removeEventListener("wheel", freezeCursorRecolorDuringScroll, true);
       }
@@ -1269,11 +1319,8 @@ export function App() {
     const rootStyle = document.documentElement.style;
     if (family) {
       rootStyle.setProperty("--font-user", toCssFontFamilyValue(family));
-      // Prompt fields (mari-prompt-font) stay monospace until a font is picked, then use the full app stack.
-      rootStyle.setProperty("--font-prompt", "var(--font-y2k)");
     } else {
       rootStyle.removeProperty("--font-user");
-      rootStyle.removeProperty("--font-prompt");
     }
   }, [fontFamily]);
 
@@ -1384,6 +1431,26 @@ export function App() {
     });
   }, [customFonts]);
 
+  // Nothing else that shows is mounted meanwhile: no tour, notice, banner or toast can open over the screen or behind it.
+  if (firstStart !== "over") {
+    return (
+      <div className="mari-app-background-paint fixed inset-0">
+        {/* The effects above read the theme's colors from the page, and do not run again when the app opens. */}
+        <CustomThemeInjector />
+        {(termsStatus === "age" || termsStatus === "terms") && (
+          <Suspense fallback={null}>
+            <LazyFirstStartTermsScreen ask={termsStatus} onAdult={confirmAdult} onAccept={acceptTerms} />
+          </Suspense>
+        )}
+        {firstStart === "ask" && (
+          <Suspense fallback={null}>
+            <LazyFirstStartLanguageScreen />
+          </Suspense>
+        )}
+      </div>
+    );
+  }
+
   return (
     <>
       <CustomThemeInjector />
@@ -1395,6 +1462,7 @@ export function App() {
       <Suspense fallback={null}>
         <LazyAppShell
           chatWindowIntroAllowed={
+            !introductionOpen &&
             whatsNewResolved &&
             !hasModalOpen &&
             !hasAppDialogOpen &&
@@ -1410,12 +1478,15 @@ export function App() {
         />
       </Suspense>
       <WhatsNewModal
-        presentationAllowed={!hasModalOpen && !hasAppDialogOpen && (!HAS_LOCAL_MODELS || !showDownloadModal)}
+        presentationAllowed={
+          !introductionOpen && !hasModalOpen && !hasAppDialogOpen && (!HAS_LOCAL_MODELS || !showDownloadModal)
+        }
         onOpenChange={setWhatsNewOpen}
         onResolved={handleWhatsNewResolved}
       />
       <StorageMigrationNoticeModal
         presentationAllowed={
+          !introductionOpen &&
           whatsNewResolved &&
           !hasModalOpen &&
           !hasAppDialogOpen &&
@@ -1423,10 +1494,27 @@ export function App() {
           (!HAS_LOCAL_MODELS || !showDownloadModal)
         }
       />
+      {RUNS_ON_PHONE && (
+        <AppChannelUpdatePrompt
+          allowed={
+            !introductionOpen &&
+            whatsNewResolved &&
+            !hasModalOpen &&
+            !hasAppDialogOpen &&
+            !whatsNewOpen &&
+            !migrationNoticePending &&
+            !migrationNotice &&
+            !agentUpdateOpen &&
+            !seasonalGreetingOpen &&
+            !chatWindowIntroOpen
+          }
+        />
+      )}
       <AgentUpdatePrompter
         onOpenChange={setAgentUpdateOpen}
         onResolved={handleAgentUpdatesResolved}
         presentationAllowed={
+          !introductionOpen &&
           whatsNewResolved &&
           !hasModalOpen &&
           !hasAppDialogOpen &&
@@ -1445,6 +1533,7 @@ export function App() {
         onTurnOff={seasonal.turnOff}
         onOpenChange={setSeasonalGreetingOpen}
         presentationAllowed={
+          !introductionOpen &&
           whatsNewResolved &&
           !hasModalOpen &&
           !hasAppDialogOpen &&
@@ -1469,6 +1558,22 @@ export function App() {
         )
       )}
       <AppDialogRenderer />
+      {LazyProviderPermissionSheet && (
+        <Suspense fallback={null}>
+          <LazyProviderPermissionSheet
+            presentationAllowed={
+              !introductionQuestion &&
+              !hasModalOpen &&
+              !hasAppDialogOpen &&
+              !whatsNewOpen &&
+              !migrationNotice &&
+              !agentUpdateOpen &&
+              !seasonalGreetingOpen &&
+              !chatWindowIntroOpen
+            }
+          />
+        </Suspense>
+      )}
       <AppBannerHost />
       <div
         ref={toasterHostRef}
@@ -1521,7 +1626,7 @@ export function App() {
             // it sits below the window, editor, panel or chat header rows, and
             // never higher than under the top bar.
             top: phoneToastOffsetTop,
-            bottom: "1rem",
+            bottom: "max(1rem, var(--mari-bottom-clearance))",
           }}
           theme={theme}
           closeButton

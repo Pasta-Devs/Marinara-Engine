@@ -5,7 +5,7 @@ import { prepareApp } from "./ui-state-fixture.js";
 import { chooseFiles } from "./file-chooser.js";
 
 const ACCENT = "#36cdde";
-type Kind = "character" | "persona" | "lorebook" | "preset" | "connection" | "agent";
+type Kind = "character" | "persona" | "lorebook" | "preset" | "connection" | "agent" | "regex";
 const paths: Record<Kind, string> = {
   character: "/api/characters",
   persona: "/api/characters/personas",
@@ -13,6 +13,7 @@ const paths: Record<Kind, string> = {
   preset: "/api/prompts",
   connection: "/api/connections",
   agent: "/api/agents",
+  regex: "/api/regex-scripts",
 };
 
 async function prepare(page: Page) {
@@ -47,6 +48,7 @@ async function open(page: Page, kind: Kind, id: string) {
       else if (kind === "lorebook") state.openLorebookDetail(id);
       else if (kind === "preset") state.openPresetDetail(id);
       else if (kind === "connection") state.openConnectionDetail(id);
+      else if (kind === "regex") state.openRegexDetail(id);
       else state.openAgentDetail(id);
     },
     { kind, id },
@@ -233,19 +235,42 @@ for (const kind of ["character", "persona"] as const) {
       expect(image.ok(), await image.text()).toBeTruthy();
       await prepare(page);
       const editor = await open(page, kind, id);
-      // Basics shows the picture band; the crop controls (Full, Reset) open with Adjust crop.
+      // Basics shows the picture band: one word and one icon on each button, all of one size, in even rows.
+      const actions = editor.locator('[data-editor-section="metadata"] .mari-editor-band-actions').getByRole("button");
+      const buttons = actions.filter({ has: page.locator("svg + span") });
+      await expect(buttons).toHaveText(["Upload", "Generate", "Crop", "Edit", "Gallery", "Remove"]);
+      const boxes = await buttons.evaluateAll((elements) =>
+        elements.map((element) => {
+          const { top, width, height } = element.getBoundingClientRect();
+          const label = element.querySelector("span")!;
+          return {
+            top,
+            width,
+            height,
+            icons: element.querySelectorAll("svg").length,
+            cut: label.scrollWidth > label.clientWidth,
+            color: getComputedStyle(element).color,
+          };
+        }),
+      );
+      for (const box of boxes) {
+        expect(box.width).toBeCloseTo(boxes[0]!.width, 0);
+        expect(box.height).toBeCloseTo(boxes[0]!.height, 0);
+        expect(box.icons).toBe(1);
+        expect(box.cut).toBe(false);
+      }
+      const tops = boxes.map((box) => Math.round(box.top));
+      expect(new Set(tops.slice(0, 3)).size, "three in the first row").toBe(1);
+      expect(new Set(tops.slice(3)).size, "three in the second row").toBe(1);
+      expect(tops[3]!).toBeGreaterThan(tops[0]!);
+      // Remove looks like the others.
+      expect(boxes[5]!.color).toBe(boxes[0]!.color);
+      // The crop controls (Full image, Reset, Done) open with Crop.
       await editor.getByRole("button", { name: "Adjust crop", exact: true }).click();
-      const full = editor.getByRole("button", { name: "Full", exact: true });
-      // The band's Remove button has no title. In the band it is a destructive action with a trash icon, like the
-      // band's other actions, which each carry one icon.
-      const remove = editor.locator('[data-editor-section="metadata"] .mari-editor-band-actions button').filter({
-        hasText: "Remove",
-      });
+      const full = editor.getByRole("button", { name: "Full image", exact: true });
       await full.scrollIntoViewIfNeeded();
       await expect(full).toBeVisible();
       await expect(full.locator("svg")).toHaveCount(0);
-      await expectAccent(remove, "--destructive");
-      await expect(remove.locator("svg")).toHaveCount(1);
       const geometry = await full.evaluate((element) => {
         const range = document.createRange();
         range.selectNodeContents(element);
@@ -256,7 +281,7 @@ for (const kind of ["character", "persona"] as const) {
       expect(geometry.left).toBeGreaterThanOrEqual(0);
       expect(geometry.right).toBeLessThanOrEqual(geometry.viewport);
       await page.screenshot({ path: info.outputPath(`${kind}-avatar.png`), animations: "disabled" });
-      const tags = editor.getByRole("button", { name: "Remove All", exact: true });
+      const tags = editor.getByRole("button", { name: "Remove all", exact: true });
       await tags.scrollIntoViewIfNeeded();
       await expect(tags).toBeVisible();
       // The version history sits in Card details.
@@ -265,9 +290,9 @@ for (const kind of ["character", "persona"] as const) {
       await deleteVersion.scrollIntoViewIfNeeded();
       await expectAccent(deleteVersion);
       await openEditorSection(page, "Personality & story");
-      const summary = editor.locator(`#${kind}-card-summary`);
-      await summary.getByRole("button", { name: "Add Alternative Field", exact: true }).click();
-      const status = summary.locator("summary").filter({ hasText: "Active in 0 chats" });
+      const description = editor.locator(`#${kind}-card-description`);
+      await description.getByRole("button", { name: "Add alternative field", exact: true }).click();
+      const status = description.locator("summary").filter({ hasText: "Active in 0 chats" });
       await expect(status).toBeVisible();
       const centers = await status.evaluate((element) => {
         const outer = element.getBoundingClientRect();
@@ -278,7 +303,7 @@ for (const kind of ["character", "persona"] as const) {
       await page.screenshot({ path: info.outputPath(`${kind}-alternative.png`), animations: "disabled" });
       if (kind === "character") {
         await openEditorSection(page, "Greetings & dialogue");
-        const add = editor.getByRole("button", { name: "Add Alternate Greeting", exact: true });
+        const add = editor.getByRole("button", { name: "Add alternate greeting", exact: true });
         await add.scrollIntoViewIfNeeded();
         await expect(add).toHaveClass(/mari-editor-action/u);
         const deleteGreeting = editor.getByRole("button", { name: "Remove alternate greeting 1", exact: true });
@@ -311,15 +336,14 @@ test("persona avatar removal preserves unsaved fields and survives reload @deskt
     await prepare(page);
     const editor = await open(page, "persona", id);
     const name = editor.locator(".mari-editor-title-input");
-    // The picture band's Remove button has no title; it is the only destructive button in the band.
     const removeButton = (scope: Locator) =>
-      scope.locator(".mari-editor-band-actions button.mari-chrome-control--danger");
+      scope.locator(".mari-editor-band-actions").getByRole("button", { name: /^Remov/u });
     const remove = removeButton(editor);
     let releaseSave = () => {};
     const pendingSave = new Promise<void>((resolve) => {
       releaseSave = resolve;
     });
-    // Persona saves go through the card door (#10015 D4d-2a), like character saves.
+    // Persona saves go through the card door (#10015), like character saves.
     const saveUrl = `**${paths.character}/${id}`;
     await page.route(saveUrl, async (route) => {
       if (route.request().method() === "PATCH") await pendingSave;
@@ -395,7 +419,7 @@ test("persona avatar removal progress belongs to the active editor session", asy
     const next = ids[1]!;
     await prepare(page);
     // Load the next persona's card once, so the forced switch below renders its editor in the first frame instead
-    // of the loading view (personas read their card per id since #10015 D4d-2a).
+    // of the loading view (personas read their card per id since #10015).
     await open(page, "persona", next);
     const editor = await open(page, "persona", owner);
     await expect(editor.locator(".mari-editor-title-input")).toHaveValue("Removal owner");
@@ -403,7 +427,7 @@ test("persona avatar removal progress belongs to the active editor session", asy
       if (route.request().method() === "DELETE") await pendingRemoval;
       await route.continue();
     });
-    const remove = editor.locator(".mari-editor-band-actions button.mari-chrome-control--danger");
+    const remove = editor.locator(".mari-editor-band-actions").getByRole("button", { name: /^Remov/u });
     await remove.click();
     await waitForPickerWindow(page.getByRole("dialog").filter({ hasText: "Remove the avatar from" }));
     await page
@@ -411,7 +435,7 @@ test("persona avatar removal progress belongs to the active editor session", asy
       .filter({ hasText: "Remove the avatar from" })
       .getByRole("button", { name: "Remove", exact: true })
       .click();
-    await expect(remove).toHaveText(/Removing/u);
+    await expect(remove).toHaveAccessibleName(/Removing/u);
     await expect(remove).toBeDisabled();
     // The one fieldset holds the whole picture band, Go to Gallery included.
     const replace = editor
@@ -431,18 +455,17 @@ test("persona avatar removal progress belongs to the active editor session", asy
           const fields = document.querySelectorAll<HTMLFieldSetElement>('[data-editor-section="metadata"] fieldset');
           resolve({
             disabled: [...fields].map((field) => field.disabled),
-            removeLabel: document.querySelector(".mari-editor-band-actions button.mari-chrome-control--danger")
-              ?.textContent,
+            removeLabel: document.querySelector('.mari-editor-band-actions button[aria-label^="Remov"]')?.ariaLabel,
           });
         });
       });
     }, next);
     expect(firstFrame.disabled).toEqual([false]);
-    expect(firstFrame.removeLabel).toBe("Remove");
+    expect(firstFrame.removeLabel).toBe("Remove avatar");
     const nextEditor = await open(page, "persona", next);
     await expect(nextEditor.locator(".mari-editor-title-input")).toHaveValue("Next persona");
-    const nextRemove = nextEditor.locator(".mari-editor-band-actions button.mari-chrome-control--danger");
-    await expect(nextRemove).toHaveText("Remove");
+    const nextRemove = nextEditor.locator(".mari-editor-band-actions").getByRole("button", { name: /^Remov/u });
+    await expect(nextRemove).toHaveAccessibleName("Remove avatar");
     await expect(nextRemove).toBeEnabled();
     const nextAvatarFieldsets = nextEditor.locator('[data-editor-section="metadata"] fieldset');
     await expect(nextAvatarFieldsets).toHaveCount(1);
@@ -455,7 +478,7 @@ test("persona avatar removal progress belongs to the active editor session", asy
     await expect
       .poll(async () => (await (await request.get(`${paths.persona}/${owner}`)).json()).avatarPath)
       .toBeNull();
-    await expect(nextRemove).toHaveText("Remove");
+    await expect(nextRemove).toHaveAccessibleName("Remove avatar");
     await expect(nextRemove).toBeEnabled();
     expect((await (await request.get(`${paths.persona}/${next}`)).json()).avatarPath).toBeTruthy();
     await page.route(`**${paths.persona}/${next}/avatar`, async (route) => {
@@ -473,13 +496,13 @@ test("persona avatar removal progress belongs to the active editor session", asy
         "base64",
       ),
     });
-    await expect(nextReplace).toHaveText("Uploading avatar…");
+    await expect(nextReplace).toHaveAccessibleName("Uploading avatar…");
     await expect(nextReplace).toBeDisabled();
     await expect(nextReplace).toHaveAttribute("aria-busy", "true");
-    await expect(nextRemove).toHaveText("Remove");
+    await expect(nextRemove).toHaveAccessibleName("Remove avatar");
     await expect(nextRemove).toBeDisabled();
     releaseUpload();
-    await expect(nextReplace).toHaveText("Upload avatar");
+    await expect(nextReplace).toHaveAccessibleName("Upload avatar");
     await expect(nextReplace).toBeEnabled();
     await expect(nextRemove).toBeEnabled();
   } finally {
@@ -508,6 +531,11 @@ test("character picture band is locked while its avatar uploads, as for personas
     // A fieldset is not a form control to Playwright, so its own disabled state is read from the DOM.
     const bandDisabled = () => band.evaluate((element) => (element as HTMLFieldSetElement).disabled);
     expect(await bandDisabled()).toBe(false);
+    // Without a picture there are three buttons, in one row.
+    const buttons = band.locator(".mari-editor-band-actions button").filter({ has: page.locator("svg + span") });
+    await expect(buttons).toHaveText(["Upload", "Generate", "Gallery"]);
+    const tops = await buttons.evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
     await chooseFiles(band.getByRole("button", { name: "Upload avatar", exact: true }), {
       name: "avatar.png",
       mimeType: "image/png",
@@ -516,10 +544,10 @@ test("character picture band is locked while its avatar uploads, as for personas
         "base64",
       ),
     });
-    await expect(band.getByRole("button", { name: /^Upload(ing)? avatar/u })).toHaveText("Uploading avatar…");
+    await expect(band.getByRole("button", { name: /^Upload(ing)? avatar/u })).toHaveAccessibleName("Uploading avatar…");
     await expect.poll(bandDisabled).toBe(true);
     releaseUpload();
-    await expect(band.getByRole("button", { name: /^Upload(ing)? avatar/u })).toHaveText("Upload avatar");
+    await expect(band.getByRole("button", { name: /^Upload(ing)? avatar/u })).toHaveAccessibleName("Upload avatar");
     await expect.poll(bandDisabled).toBe(false);
   } finally {
     releaseUpload();
@@ -659,3 +687,172 @@ for (const peer of ["privateNetwork", "internet"] as const) {
     await page.screenshot({ path: info.outputPath(`access-${peer}-settings.png`), animations: "disabled" });
   });
 }
+
+const FIELD_LOOK = [
+  "fontFamily",
+  "fontSize",
+  "lineHeight",
+  "borderTopLeftRadius",
+  "borderTopWidth",
+  "borderTopColor",
+  "backgroundColor",
+  "color",
+] as const;
+
+/**
+ * The computed look of every visible field to write in under `scope`, as [label, look]. The editor's title is no such
+ * field, and an input inside a box that carries the field class is skipped: the box has the look.
+ */
+const fieldLooks = (scope: Locator) =>
+  scope.evaluate((root, names) => {
+    const other =
+      "[type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], .mari-editor-title-input, .mari-editor-subtitle-input";
+    return [...root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")]
+      .filter(
+        (field) =>
+          !field.matches(other) &&
+          field.getClientRects().length > 0 &&
+          !field.parentElement!.closest(".mari-chrome-field, .mari-editor-field"),
+      )
+      .map((field): [string, Record<string, string>] => {
+        const style = getComputedStyle(field);
+        const look: Record<string, string> = Object.fromEntries(names.map((name) => [name, style[name]]));
+        // A single line needs less room around it than a text of several.
+        if (field.tagName === "TEXTAREA") look.padding = `${style.paddingTop} ${style.paddingLeft}`;
+        return [field.getAttribute("aria-label") || field.placeholder || field.value, look];
+      });
+  }, FIELD_LOOK);
+
+test("every field in the editors looks like First message", async ({ page, request }) => {
+  const entries: [Kind, string][] = [];
+  try {
+    const character = await create(request, "character", {
+      data: { name: "Field look character", mes_example: "<START>\n{{char}}: Hi.", alternate_greetings: ["Hello."] },
+    });
+    entries.push(["character", character]);
+    const preset = await create(request, "preset", { name: "Field look preset" });
+    entries.push(["preset", preset]);
+    for (const [path, data] of [
+      ["sections", { identifier: "field_look", name: "Field look section", content: "Hello.", role: "system" }],
+      [
+        "variables",
+        { variableName: "genre", question: "Choose the genre", options: [{ id: "a", label: "Mystery", value: "a" }] },
+      ],
+    ] as const) {
+      const response = await request.post(`${paths.preset}/${preset}/${path}`, { data });
+      expect(response.ok(), await response.text()).toBeTruthy();
+    }
+    const lorebook = await create(request, "lorebook", { name: "Field look lorebook" });
+    entries.push(["lorebook", lorebook]);
+    const entry = await request.post(`${paths.lorebook}/${lorebook}/entries`, {
+      data: { lorebookId: lorebook, name: "Field look entry", content: "Hello.", keys: ["hello"] },
+    });
+    expect(entry.ok(), await entry.text()).toBeTruthy();
+    const agent = await create(request, "agent", {
+      name: "Field look agent",
+      type: "field-look-fixture",
+      phase: "pre_generation",
+      promptTemplate: "Fixture.",
+    });
+    entries.push(["agent", agent]);
+    const regex = await create(request, "regex", {
+      name: "Field look regex",
+      findRegex: "foo",
+      replaceString: "bar",
+      placement: ["ai_output"],
+    });
+    entries.push(["regex", regex]);
+    await prepare(page);
+
+    let editor = await open(page, "character", character);
+    await openEditorSection(page, "Greetings & dialogue");
+    const firstMessage = editor.getByPlaceholder("What is the character's first message when a new chat starts?");
+    await expect(firstMessage).toBeVisible();
+    const model = (await fieldLooks(firstMessage.locator("xpath=..")))[0]![1];
+    /** What makes the fields in `scope` look different from First message. Custom parameters are code (JSON). */
+    const differences = async (scope: Locator) =>
+      (await fieldLooks(scope)).flatMap(([label, look]) =>
+        Object.entries(look)
+          .filter(([name, value]) =>
+            label === "Custom parameters" && name === "fontFamily"
+              ? !value.startsWith("ui-monospace,")
+              : value !== model[name],
+          )
+          .map(([name, value]) => `${label}: ${name} is ${value}, not ${model[name]}`),
+      );
+    /** Opens `section`, waits for one of its fields and compares every field in `scope` with First message. */
+    const expectSameLook = async (section: string, field: Locator, scope = editor) => {
+      await openEditorSection(page, section);
+      await expect(field).toBeVisible();
+      await expect.poll(() => differences(scope)).toEqual([]);
+    };
+    await expectSameLook(
+      "Greetings & dialogue",
+      editor.getByPlaceholder("〈START〉 {{user}}: Hello!", { exact: false }),
+    );
+    await expectSameLook("Basics", editor.getByPlaceholder("Your name", { exact: true }));
+
+    editor = await open(page, "preset", preset);
+    await openEditorSection(page, "Sections");
+    const sections = editor.locator('[data-editor-section="sections"]');
+    await sections.getByText("Field look section", { exact: true }).click();
+    await sections.getByText("genre", { exact: true }).first().click();
+    await expectSameLook("Sections", editor.getByPlaceholder("Prompt content… (supports", { exact: false }));
+    await expectSameLook(
+      "Prompts",
+      editor.getByPlaceholder("Leave empty to use Marinara's built-in conversation prompt."),
+    );
+
+    editor = await open(page, "lorebook", lorebook);
+    await expectSameLook(
+      "Overview",
+      editor.locator('[data-mari-field="description"] textarea'),
+      editor.locator('[data-editor-section="overview"]'),
+    );
+    await openEditorSection(page, "Entries");
+    await editor.getByRole("button", { name: "Expand entry", exact: true }).click();
+    // The open entry's own fields; the row above them holds small cells.
+    const entryFields = editor.locator("[data-lorebook-entry-row-id] > :last-child");
+    await expectSameLook(
+      "Entries",
+      entryFields.getByPlaceholder("The content that will be injected", { exact: false }),
+      entryFields,
+    );
+
+    editor = await open(page, "agent", agent);
+    const prompt = editor.locator('[data-mari-field="promptTemplate"] textarea');
+    await expectSameLook("Prompt", prompt);
+    // A custom theme's editor text color reaches the fields.
+    const theme = await page.addStyleTag({ content: ":root { --marinara-editor-text: rgb(1, 2, 3); }" });
+    await expect(prompt).toHaveCSS("color", "rgb(1, 2, 3)");
+    await theme.evaluate((style) => style.parentNode?.removeChild(style));
+
+    // Regular expressions are code: only the font of their fields differs.
+    editor = await open(page, "regex", regex);
+    const pattern = editor.getByPlaceholder("e.g. \\*", { exact: false });
+    await expect(pattern).toHaveValue("foo");
+    const codeFont = await pattern.evaluate((field) => getComputedStyle(field).fontFamily);
+    expect(codeFont).toMatch(/^ui-monospace,/u);
+    for (const field of [pattern, editor.getByPlaceholder("Paste sample text to test", { exact: false })])
+      await expect
+        .poll(async () => (await differences(field.locator("xpath=.."))).map((line) => line.split(": ").pop()))
+        .toEqual([`fontFamily is ${codeFont}, not ${model.fontFamily}`]);
+    // A pattern that does not work has a red border, also while the cursor is in it.
+    await pattern.fill("(");
+    await expect(pattern).toBeFocused();
+    await expect
+      .poll(() =>
+        pattern.evaluate((field) => {
+          const red = document.createElement("span");
+          red.style.color = "var(--destructive)";
+          field.after(red);
+          const matches = getComputedStyle(field).borderTopColor === getComputedStyle(red).color;
+          red.remove();
+          return matches;
+        }),
+      )
+      .toBe(true);
+  } finally {
+    for (const [kind, id] of entries) await request.delete(`${paths[kind]}/${id}`);
+  }
+});

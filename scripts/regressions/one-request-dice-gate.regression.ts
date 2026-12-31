@@ -13,6 +13,7 @@
 // ──────────────────────────────────────────────
 
 import assert from "node:assert/strict";
+import { stripGameBranchDelimiters } from "../../packages/shared/src/utils/dice-branch.js";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -41,7 +42,6 @@ const {
   resolveGameTurnPlaceholders,
   runGameTurnChancePass,
   shouldNarrateGameDiceOutcome,
-  stripBranchDelimiters,
   summarizeGameDiceTurn,
 } = await import("../../packages/server/src/services/game/one-request-dice.js");
 const { rollDieSecurely } = await import("../../packages/server/src/services/game/dice-rng.js");
@@ -124,11 +124,12 @@ assert.equal(
 // ── The branch delimiters ──
 // None of these four is reachable by a removable-tag set: `[on success]` and
 // `[/branch]` are not `[name:` or `[name]` heads at all.
-const stripped = stripBranchDelimiters("[branch: crates]\n[on success]Up.\n[on failure]Down.\n[/branch]");
-assert.equal(stripped.changed, true);
-assert.doesNotMatch(stripped.content, /\[branch:|\[on\s|\[\/branch\]/i, stripped.content);
-assert.match(stripped.content, /Up\./);
-assert.equal(stripBranchDelimiters("No delimiters here.").changed, false);
+const branches = "[branch: crates]\n[on success]Up.\n[on failure]Down.\n[/branch]";
+const stripped = stripGameBranchDelimiters(branches);
+assert.notEqual(stripped, branches);
+assert.doesNotMatch(stripped, /\[branch:|\[on\s|\[\/branch\]/i, stripped);
+assert.match(stripped, /Up\./);
+assert.equal(stripGameBranchDelimiters("No delimiters here."), "No delimiters here.");
 
 // ── The throw-safe wrapper ──
 const session = createGameTurnChanceSession({

@@ -184,8 +184,6 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
   const toolDetailId = useUIStore((s) => s.toolDetailId);
   const personaDetailId = useUIStore((s) => s.personaDetailId);
   const regexDetailId = useUIStore((s) => s.regexDetailId);
-  const characterLibraryOpen = useUIStore((s) => s.characterLibraryOpen);
-  const cardLibraryKind = useUIStore((s) => s.cardLibraryKind);
   const headerRef = useRef<HTMLElement | null>(null);
   const leftControlsRef = useRef<HTMLDivElement | null>(null);
   const rightNavRef = useRef<HTMLElement | null>(null);
@@ -199,15 +197,9 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     (capability) => capability.id === "spotify" && capability.status === "active",
   );
 
-  const isCharactersPanelActive =
-    (rightPanelOpen && rightPanel === "characters") ||
-    Boolean(characterDetailId) ||
-    (characterLibraryOpen && cardLibraryKind === "characters");
+  const isCharactersPanelActive = (rightPanelOpen && rightPanel === "characters") || Boolean(characterDetailId);
   const panelContextActive: Record<RightPanelButtonPanel, boolean> = {
-    lorebooks:
-      (rightPanelOpen && rightPanel === "lorebooks") ||
-      Boolean(lorebookDetailId) ||
-      (characterLibraryOpen && cardLibraryKind === "lorebooks"),
+    lorebooks: (rightPanelOpen && rightPanel === "lorebooks") || Boolean(lorebookDetailId),
     presets:
       (rightPanelOpen && rightPanel === "presets") ||
       Boolean(presetDetailId) ||
@@ -216,10 +208,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
       Boolean(toolDetailId),
     connections: (rightPanelOpen && rightPanel === "connections") || Boolean(connectionDetailId),
     agents: (rightPanelOpen && rightPanel === "agents") || Boolean(agentDetailId),
-    personas:
-      (rightPanelOpen && rightPanel === "personas") ||
-      Boolean(personaDetailId) ||
-      (characterLibraryOpen && cardLibraryKind === "personas"),
+    personas: (rightPanelOpen && rightPanel === "personas") || Boolean(personaDetailId),
   };
   const isHomeSurface = useUIStore((s) => selectIsHomeSurfaceVisible(s, activeChatId, mobileTopbarNavigation));
   const isHomeActive = homeTab === "home" && isHomeSurface;
@@ -555,6 +544,7 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
     <header
       ref={headerRef}
       data-component="TopBar"
+      data-tour="topbar"
       data-sidebar-side={sidebarOnLeft ? "left" : undefined}
       {...(portaledBarControls ? { [pull.zoneAttribute]: "" } : pull.handlers)}
       data-compact-app-header={compactAppHeader ? "" : undefined}
@@ -707,7 +697,6 @@ export function TopBar({ mobileTopbarNavigation }: { mobileTopbarNavigation: boo
           );
         })}
 
-        {/* Settings */}
         <button
           onClick={(event) => handleRightPanelClick("settings", event)}
           // Dragged, a floating panel's button hands you its window (#10047); a click still toggles it.

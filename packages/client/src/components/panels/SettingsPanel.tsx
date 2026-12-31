@@ -31,9 +31,11 @@ import {
 import { UILanguageSetting } from "./settings/UILanguageSetting";
 import { LanguagePicker } from "../ui/LanguagePicker";
 import { Select } from "../ui/Select";
+import { CHAT_PICTURE_SIZES, CHAT_PICTURE_SIZE_LABEL_KEYS, resolveChatPictureSize } from "../../lib/chat-picture-size";
 import { Slider } from "../ui/Slider";
 import { Tabs } from "../ui/Tabs";
 import { MultiplayerSettings } from "../../features/multiplayer/MultiplayerSettings";
+import { translate } from "../../localization/i18n";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import {
   SETTINGS_SEARCHABLE_CONTROLS,
@@ -50,10 +52,11 @@ import {
   type SettingsTabId,
 } from "../../lib/settings-registry";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
+import { canReportProblem } from "../../lib/problem-report";
 import { APP_CHANGE_ENGINE_URL, PHONE_PROFILE_JSON_LIMIT_BYTES } from "../../lib/phone-app";
 import { pickFiles } from "../../lib/pick-files";
 import { cn, copyToClipboard } from "../../lib/utils";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ApiError,
   api,
@@ -67,15 +70,14 @@ import {
   isPhoneWindowLayout,
   useFloatingWindowStore,
 } from "../../stores/floating-window.store";
-import {
-  ANDROID_BRIDGE_READY_EVENT,
-  getAndroidBridgeToken,
-  getMarinaraAndroidBridge,
-  isMarinaraAndroidShell,
-} from "../../lib/android-bridge";
+import { ANDROID_BRIDGE_READY_EVENT, getAndroidBridgeToken, getMarinaraAndroidBridge } from "../../lib/android-bridge";
 import { chatBackgroundUrlToMetadata } from "../../lib/backgrounds";
 import { normalizeThemeCss, sanitizeAppCss } from "../../lib/theme-css";
 import { getChatWidgetFontFamily } from "../../lib/font-family";
+import { HARDWARE_ACCELERATION } from "../../lib/hardware-acceleration";
+import { availableMusicSources, musicSourcesVersion, subscribeMusicSources } from "../../lib/music-sources";
+import { areSeasonalThemesOn } from "../../lib/seasonal-themes";
+import { useUIStoreAtMinute } from "../../hooks/use-seasonal-theme";
 import { forceRefreshSpa } from "@/lib/browser-runtime";
 import {
   formatProfileImportWarningDetails,
@@ -84,7 +86,16 @@ import {
   type ProfileImportWarningCopy,
   type ProfileImportWarning,
 } from "@/lib/profile-import-warnings";
-import React, { Activity, useContext, useRef, useState, useCallback, useEffect, useMemo } from "react";
+import React, {
+  Activity,
+  useContext,
+  useRef,
+  useState,
+  useCallback,
+  useEffect,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
 import { SettingsLayoutContext } from "./settings/settings-layout";
 import { useCardPacking } from "../ui/card-packing";
 import type { TFunction } from "i18next";
@@ -135,6 +146,7 @@ import {
   Check,
   ChevronDown,
   ChevronLeft,
+  Bug,
   ChevronRight,
   Search,
   Palette,
@@ -214,6 +226,7 @@ import {
 import { TrackerCardColorSettings } from "./settings/TrackerCardColorSettings";
 import { PushNotificationSettings } from "./settings/PushNotificationSettings";
 import { UiStyleSettings } from "./settings/UiStyleSettings";
+import { AppIconSetting } from "./settings/AppIconSetting";
 import { ImageStyleProfilesEditor } from "./settings/ImageStyleProfilesEditor";
 import { PromptOverridesEditor } from "./settings/PromptOverridesEditor";
 import { BackgroundPicker } from "./settings/BackgroundPicker";
@@ -221,6 +234,8 @@ import { AccessStatusSettings, AdminAccessHeading, AdminSecretMaker } from "./se
 import { PhoneSwitchesSettings } from "./settings/PhoneSwitchesSettings";
 import { RequestTimeoutSettings } from "./settings/RequestTimeoutSettings";
 import { SourceModeSettings } from "./settings/SourceModeSettings";
+import { DesktopChannelSettings } from "./settings/DesktopChannelSettings";
+import { PhoneChannelSettings } from "./settings/PhoneChannelSettings";
 import { FEATURE_SWITCHES_CONTROL_ID, FeatureSwitchesSettings } from "./settings/FeatureSwitchesSettings";
 import { CustomGenerationParametersSettings } from "./settings/CustomGenerationParametersSettings";
 import {
@@ -231,8 +246,10 @@ import {
 import { usePersonalExtensionPolicy, useSetExternalExtensionsEnabled } from "../../hooks/use-personal-extensions";
 import { useAgentImportPolicy, useSetAgentImportsEnabled } from "../../hooks/use-agents";
 import { useCanRestartServer, useRestartServer } from "../../hooks/use-server-restart";
+import { professorMariWorkspaceStatusKeys } from "../../hooks/use-professor-mari-workspace-status";
 import { useHiddenSettings, useSourceMode } from "../../hooks/use-source-mode";
 import { useServerIsDesktopApp, useUpdateChannel } from "../../hooks/use-update-channel";
+import { OldInstallLinks } from "../layout/use-old-install-banner";
 import {
   askProfileImportUndoOffer,
   findLostProfileImport,
@@ -251,9 +268,11 @@ import {
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { describeChatImportNotes, type STChatImportNote } from "../../lib/st-import-report";
 import { downloadJsonFile, sanitizeExportFilenamePart } from "../../lib/download-json";
-import { exportRequestHeaders, savedByApp, saveExportFile } from "../../lib/file-download";
+import { savePreparedFile } from "../../lib/file-download";
+import { prepareDownload, type PreparedDownload } from "../../lib/prepared-download";
+import { updateChannelLabel } from "../../lib/update-channel-label";
 import {
-  HOST_DEVICE_FILE_MANAGER_MESSAGE,
+  hostDeviceFileManagerMessage,
   HostDeviceFileManagerError,
   isHostDeviceBrowser,
   isPrivateConnection,
@@ -263,7 +282,7 @@ import { LocalModelUnavailable } from "../connections/LocalModelUnavailable";
 import { Spinner } from "@/components/ui/Spinner";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { REDUCED_MOTION_QUERY, matchesMediaQuery } from "../../hooks/use-match-media";
-import { Input } from "../ui/Input";
+import { Input, Textarea } from "../ui/Input";
 import { Button, IconButton } from "../ui/Button";
 import {
   accessKeys,
@@ -287,50 +306,38 @@ type CustomFontFace = {
 const TABS = [
   {
     id: "general",
-    label: "General",
     labelKey: "settings.tabs.general.label",
     icon: Settings2,
-    description: "App behavior, responses, input, and playback.",
     descriptionKey: "settings.tabs.general.description",
   },
   {
     id: "appearance",
-    label: "Appearance",
     labelKey: "settings.tabs.appearance.label",
     icon: Palette,
-    description: "Theme, chat display, art, motion, and backgrounds.",
     descriptionKey: "settings.tabs.appearance.description",
   },
   {
     id: "generations",
-    label: "Generations",
     labelKey: "settings.tabs.generations.label",
     icon: WandSparkles,
-    description: "Image/video defaults and prompt templates.",
     descriptionKey: "settings.tabs.generations.description",
   },
   {
     id: "addons",
-    label: "Addons",
     labelKey: "settings.tabs.addons.label",
     icon: Puzzle,
-    description: "Personal Extensions and custom themes.",
     descriptionKey: "settings.tabs.addons.description",
   },
   {
     id: "import",
-    label: "Imports",
     labelKey: "settings.tabs.imports.label",
     icon: Download,
-    description: "Imports, asset folders, and data transfer.",
     descriptionKey: "settings.tabs.imports.description",
   },
   {
     id: "advanced",
-    label: "Advanced",
     labelKey: "settings.tabs.advanced.label",
     icon: Terminal,
-    description: "Admin access, updates, tools, backups, and danger zone.",
     descriptionKey: RUNS_ON_PHONE ? "settings.tabs.advanced.phoneDescription" : "settings.tabs.advanced.description",
   },
 ] as const satisfies readonly { id: SettingsTabId; [key: string]: unknown }[];
@@ -397,13 +404,6 @@ function AndroidStatusBarSetting() {
     [t],
   );
 
-  let help = t("settings.application.androidStatusBar.unavailable");
-  if (supported) {
-    help = t("settings.application.androidStatusBar.help");
-  } else if (isMarinaraAndroidShell()) {
-    help = t("settings.application.androidStatusBar.updateRequired");
-  }
-
   return (
     <>
       <ToggleSetting
@@ -411,7 +411,11 @@ function AndroidStatusBarSetting() {
         label={t("settings.application.androidStatusBar.label")}
         checked={visible}
         onChange={handleChange}
-        help={help}
+        help={t(
+          supported
+            ? "settings.application.androidStatusBar.help"
+            : "settings.application.androidStatusBar.updateRequired",
+        )}
         disabled={!supported}
       />
       {typeof getMarinaraAndroidBridge()?.openLauncher === "function" && (
@@ -504,27 +508,43 @@ function toPreviewRem(value: number) {
 const EXPUNGE_SCOPE_OPTIONS: Array<{ id: ExpungeScope; label: string; description: string }> = [
   {
     id: "chats",
-    label: "Chats & Messages",
-    description: "Chats, folders, messages, scene/OOC data, and chat runtime state.",
+    label: "ui.panels.advancedsettings.expungeScope.chats.label",
+    description: "ui.panels.advancedsettings.expungeScope.chats.description",
   },
   {
     id: "characters",
-    label: "Characters",
-    description: "Characters and character groups. Professor Mari is always preserved.",
+    label: "ui.chat.panelshell.characters",
+    description: "ui.panels.advancedsettings.expungeScope.characters.description",
   },
-  { id: "personas", label: "Personas", description: "Personas and persona groups." },
-  { id: "lorebooks", label: "Lorebooks", description: "Lorebooks and lorebook entries." },
-  { id: "presets", label: "Presets", description: "Prompt presets, groups, sections, and variables." },
-  { id: "connections", label: "Connections", description: "API connections and model endpoints." },
+  {
+    id: "personas",
+    label: "ui.panels.advancedsettings.expungeScope.personas.label",
+    description: "ui.panels.advancedsettings.expungeScope.personas.description",
+  },
+  {
+    id: "lorebooks",
+    label: "ui.panels.advancedsettings.expungeScope.lorebooks.label",
+    description: "ui.panels.advancedsettings.expungeScope.lorebooks.description",
+  },
+  {
+    id: "presets",
+    label: "ui.panels.advancedsettings.expungeScope.presets.label",
+    description: "ui.panels.advancedsettings.expungeScope.presets.description",
+  },
+  {
+    id: "connections",
+    label: "ui.panels.advancedsettings.expungeScope.connections.label",
+    description: "ui.panels.advancedsettings.expungeScope.connections.description",
+  },
   {
     id: "automation",
-    label: "Automation & Addons",
-    description: "Agents, tools, regex scripts, synced themes, and automation state.",
+    label: "ui.panels.advancedsettings.expungeScope.automation.label",
+    description: "ui.panels.advancedsettings.expungeScope.automation.description",
   },
   {
     id: "media",
-    label: "Media & Assets",
-    description: "Backgrounds, avatars, sprites, gallery items, fonts, and knowledge-source files.",
+    label: "ui.panels.advancedsettings.expungeScope.media.label",
+    description: "ui.panels.advancedsettings.expungeScope.media.description",
   },
 ];
 
@@ -563,42 +583,42 @@ const SIDEBAR_SIDES: SidebarSide[] = ["left", "right"];
 const ROLEPLAY_AVATAR_STYLE_OPTIONS: Array<{ id: RoleplayAvatarStyle; label: string }> = [
   {
     id: "none",
-    label: "None",
+    label: "ui.panels.appearancesettings.avatarNone",
   },
   {
     id: "circles",
-    label: "Small Circles",
+    label: "ui.panels.appearancesettings.avatarSmallCircles",
   },
   {
     id: "rectangles",
-    label: "Small Rectangles",
+    label: "ui.panels.appearancesettings.avatarSmallRectangles",
   },
   {
     id: "panel",
-    label: "Glued Side Panel",
+    label: "ui.panels.appearancesettings.avatarGluedSidePanel",
   },
 ];
 
 const CHAT_LIST_BACKGROUND_OPTIONS: Array<{ id: ChatListBackgroundMode; label: string }> = [
   {
     id: "hover",
-    label: "Active & Hovered",
+    label: "ui.panels.appearancesettings.chatListActiveAndHovered",
   },
   {
     id: "always",
-    label: "Every Row",
+    label: "ui.panels.appearancesettings.chatListEveryRow",
   },
-  { id: "off", label: "Off" },
+  { id: "off", label: "ui.panels.appearancesettings.chatListOff" },
 ];
 
 const GAME_DIALOGUE_DISPLAY_OPTIONS: Array<{ id: GameDialogueDisplayMode; label: string }> = [
   {
     id: "classic",
-    label: "Classic Dialogue Box",
+    label: "ui.panels.appearancesettings.classicDialogueBox",
   },
   {
     id: "stacked",
-    label: "History Above Dialogue Box",
+    label: "ui.panels.appearancesettings.historyAboveDialogueBox",
   },
 ];
 
@@ -608,11 +628,11 @@ const TRACKER_THOUGHT_BUBBLE_DISPLAY_OPTIONS: Array<{
 }> = [
   {
     id: "inline",
-    label: "Docked",
+    label: "ui.panels.appearancesettings.thoughtBubblesDocked",
   },
   {
     id: "floating",
-    label: "Floating",
+    label: "ui.panels.appearancesettings.thoughtBubblesFloating",
   },
 ];
 
@@ -624,82 +644,86 @@ const TRACKER_PANEL_SIZE_PROFILE_OPTIONS: Array<{
 }> = [
   {
     id: "compact",
-    label: "Compact",
+    label: "ui.panels.appearancesettings.trackerSizeCompact",
   },
   {
     id: "standard",
-    label: "Standard",
+    label: "ui.panels.appearancesettings.trackerSizeStandard",
   },
   {
     id: "expanded",
-    label: "Expanded",
+    label: "ui.panels.appearancesettings.trackerSizeExpanded",
   },
 ];
 
 const TRACKER_PANEL_CARD_OPTIONS: Record<TrackerDataPanelSection, { label: string; desc: string }> = {
   world: {
-    label: "World State",
-    desc: "Date, time, location, weather, and temperature.",
+    label: "ui.panels.appearancesettings.worldState",
+    desc: "ui.panels.appearancesettings.trackerWorldDescription",
   },
   persona: {
-    label: "Persona",
-    desc: "Persona status, stats, portrait, and inventory.",
+    label: "ui.panels.backgroundpicker.persona",
+    desc: "ui.panels.appearancesettings.trackerPersonaHelp",
   },
   characters: {
-    label: "Characters",
-    desc: "Present character cards, stats, portraits, and thoughts.",
+    label: "ui.panels.backgroundpicker.characters",
+    desc: "ui.panels.appearancesettings.trackerCharactersDescription",
   },
   inventory: {
     label: "ui.panels.trackerOrder.inventoryTracker",
     desc: "ui.panels.trackerOrder.inventoryTrackerDescription",
   },
   quests: {
-    label: "Quests",
-    desc: "Active quest progress and objectives.",
+    label: "ui.agents.agenteditor.trackerDataSection.quests",
+    desc: "ui.panels.appearancesettings.trackerQuestsDescription",
   },
   custom: {
-    label: "Custom",
-    desc: "Extra tracker fields from custom tracker agents.",
+    label: "ui.panels.appearancesettings.trackerCustom",
+    desc: "ui.panels.appearancesettings.trackerCustomDescription",
   },
 };
 
 const QUOTE_FORMAT_OPTIONS: Array<{ id: QuoteFormat; label: string; sample: string }> = [
-  { id: "straight", label: "Straight", sample: '"Hello," it\'s me.' },
-  { id: "typographic", label: "Typographic", sample: "\u201cHello,\u201d it\u2019s me." },
+  { id: "straight", label: "ui.panels.appearancesettings.quotesStraight", sample: '"Hello," it\'s me.' },
+  {
+    id: "typographic",
+    label: "ui.panels.appearancesettings.quotesTypographic",
+    sample: "\u201cHello,\u201d it\u2019s me.",
+  },
 ];
 
 const GAME_ASSET_CATEGORIES = [
   {
     id: "music",
-    label: "Music",
+    label: "connections.add.type.music",
     defaultFolder: "exploration/fantasy/calm",
     accept: "audio/*,.mp3,.ogg,.wav,.flac,.m4a,.aac,.webm",
     formatsKey: "settings.gameAssets.formats.audio",
   },
   {
     id: "ambient",
-    label: "Ambient",
+    label: "game.toolbar.volume.ambient",
     defaultFolder: "nature",
     accept: "audio/*,.mp3,.ogg,.wav,.flac,.m4a,.aac,.webm",
     formatsKey: "settings.gameAssets.formats.audio",
   },
   {
     id: "sfx",
-    label: "Sound Effects",
+    label: "game.toolbar.volume.sfx",
     defaultFolder: "exploration",
     accept: "audio/*,.mp3,.ogg,.wav,.flac,.m4a,.aac,.webm",
     formatsKey: "settings.gameAssets.formats.audio",
   },
   {
     id: "sprites",
-    label: "Sprites",
+    label: "connections.picker.job.sprites",
     defaultFolder: "generic-fantasy",
     accept: "image/*,.svg",
     formatsKey: "settings.gameAssets.formats.sprites",
   },
   {
     id: "backgrounds",
-    label: "Backgrounds",
+    label: "settings.controls.backgroundGeneration.label",
     defaultFolder: "custom",
     accept: "image/*",
     formatsKey: "settings.gameAssets.formats.backgrounds",
@@ -722,12 +746,12 @@ const VIDEO_PROMPT_TEMPLATE_KEYS = [
 ] as const;
 
 const CONVERSATION_CALL_VIDEO_CLIP_LABELS: Record<ConversationCallCharacterVideoClipKind, string> = {
-  idle: "Idle loop",
-  talking: "Talking loop",
-  laughing: "Laughing",
-  angry: "Angry",
-  crying: "Crying",
-  sighing: "Sighing",
+  idle: "ui.panels.videogenerationsettings.clipIdle",
+  talking: "ui.panels.videogenerationsettings.clipTalking",
+  laughing: "ui.ui.callclipgenerationmodal.kindLaughing",
+  angry: "ui.ui.callclipgenerationmodal.kindAngry",
+  crying: "ui.ui.callclipgenerationmodal.kindCrying",
+  sighing: "ui.ui.callclipgenerationmodal.kindSighing",
 };
 
 type GameAssetCategoryId = (typeof GAME_ASSET_CATEGORIES)[number]["id"];
@@ -771,7 +795,7 @@ function ImageDimensionRow({
           max={4096}
           commitOnValidChange
           onCommit={(nextWidth) => onCommit(nextWidth, height)}
-          className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
+          className="mari-chrome-field mari-chrome-field--compact min-w-0"
         />
         <span className="text-[0.625rem] text-[var(--muted-foreground)]">
           {localizeUi("ui.panels.imagedimensionrow.x")}
@@ -783,7 +807,7 @@ function ImageDimensionRow({
           max={4096}
           commitOnValidChange
           onCommit={(nextHeight) => onCommit(width, nextHeight)}
-          className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
+          className="mari-chrome-field mari-chrome-field--compact min-w-0"
         />
       </div>
     </div>
@@ -947,12 +971,12 @@ function TrackerPanelAppearanceDrawer() {
           anchorId={getSettingsControlAnchorId("tracker-panel")}
           checked={trackerPanelEnabled}
           onChange={setTrackerPanelEnabled}
-          ariaLabel={trackerPanelEnabled ? "Disable Tracker Panel" : "Enable Tracker Panel"}
+          ariaLabel={localizeUi("ui.panels.trackerpanelappearancedrawer.trackerPanel")}
           className="p-0 hover:bg-transparent"
         />
       </div>
 
-      {/* Phones only, where the Tracker Panel never shows, so it stays outside the fieldset the switch disables. */}
+      {/* Phones only, where the Tracker panel never shows, so it stays outside the fieldset the switch disables. */}
       <div className="border-t border-[var(--border)] px-3 py-1">
         <ToggleSetting
           anchorId={getSettingsControlAnchorId("world-state-in-top-bar")}
@@ -995,7 +1019,7 @@ function TrackerPanelAppearanceDrawer() {
             emptyText={localizeUi("ui.panels.trackerpanelappearancedrawer.defaultValue1", {
               value1: TRACKER_PANEL_DEFAULT_BACKGROUND_COLOR,
             })}
-            clearLabel="Reset"
+            clearLabel={localizeUi("ui.panels.imagestyleprofileseditor.reset")}
           />
         </div>
         <div id={getSettingsControlAnchorId("tracker-desktop-size")} className="mt-2 grid scroll-mt-3 gap-1.5">
@@ -1024,7 +1048,7 @@ function TrackerPanelAppearanceDrawer() {
                     <span className="inline-flex">
                       <TrackerSizeTierIcon sizeProfile={opt.id} />
                     </span>
-                    {opt.label}
+                    {localizeUi(opt.label)}
                   </span>
                 </SettingsButton>
               );
@@ -1052,7 +1076,7 @@ function TrackerPanelAppearanceDrawer() {
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <Icon size="0.75rem" />
-                    {opt.label}
+                    {localizeUi(opt.label)}
                   </span>
                 </SettingsButton>
               );
@@ -1226,24 +1250,32 @@ export function SettingsPanel() {
   useEffect(() => {
     if (!searchJump || searchJump.section.id !== focusedSection?.id || searching) return;
     let observer: MutationObserver | undefined;
+    let frame = 0;
     const stopWatching = () => {
+      // Here and not only when the effect is cleaned up: a frame can come before React gets to that.
+      window.cancelAnimationFrame(frame);
       observer?.disconnect();
       document.removeEventListener("focusin", cancelOutsideFocus);
-      document.removeEventListener("focusin", cancelForDialog);
+      document.removeEventListener("focusin", cancelForEarlierFocus);
     };
-    const cancelOutsideFocus = (event: FocusEvent) => {
-      if (!(event.target instanceof Node) || settingsRootRef.current?.contains(event.target)) return;
+    const cancel = () => {
       stopWatching();
       setSearchJump(null);
     };
-    // A dialog that takes focus before the jump lands keeps it. WebKit can hold the frames below back until the
-    // section has loaded, past the loading check further down, so this listens from the start.
-    const cancelForDialog = (event: FocusEvent) => {
-      if (!(event.target instanceof Element) || !event.target.closest('[aria-modal="true"]')) return;
-      cancelOutsideFocus(event);
+    const cancelOutsideFocus = (event: FocusEvent) => {
+      if (!(event.target instanceof Node) || settingsRootRef.current?.contains(event.target)) return;
+      cancel();
     };
-    document.addEventListener("focusin", cancelForDialog);
-    let frame = window.requestAnimationFrame(() => {
+    // What takes focus before the jump lands keeps it: a dialog, or a field of the section that someone is typing in
+    // already, whose next keys the jump would lose (#11727). WebKit can hold the frames below back until the section
+    // has loaded, past the loading check further down, so this listens from the start.
+    const cancelForEarlierFocus = (event: FocusEvent) => {
+      if (!(event.target instanceof Element)) return;
+      if (activePanelRef.current?.contains(event.target)) cancel();
+      else if (event.target.closest('[aria-modal="true"]')) cancelOutsideFocus(event);
+    };
+    document.addEventListener("focusin", cancelForEarlierFocus);
+    frame = window.requestAnimationFrame(() => {
       frame = window.requestAnimationFrame(() => {
         const panel = activePanelRef.current;
         if (!panel) return;
@@ -1292,10 +1324,7 @@ export function SettingsPanel() {
         focus();
       });
     });
-    return () => {
-      window.cancelAnimationFrame(frame);
-      stopWatching();
-    };
+    return stopWatching;
   }, [focusedSection, searchJump, searching]);
 
   useEffect(() => {
@@ -1363,7 +1392,8 @@ export function SettingsPanel() {
             aria-label={t("settings.navigation.searchAll")}
             aria-controls={searching ? "settings-search-results" : undefined}
             placeholder={t("settings.navigation.searchAll")}
-            className="h-10 w-full rounded-lg pl-9 pr-9 text-xs"
+            compact
+            className="h-10 w-full pl-9 pr-9"
           />
           {settingsSearch && (
             <Button
@@ -1602,6 +1632,18 @@ export function SettingsPanel() {
           );
         })}
       </div>
+
+      {canReportProblem() && (
+        <div className="shrink-0 border-t border-[var(--border)]/60 px-3 py-2">
+          <SettingsButton
+            className="min-h-11 w-full text-xs"
+            onClick={() => useUIStore.getState().openModal("report-problem")}
+          >
+            <Bug size="0.875rem" />
+            {t("reportProblem.title")}
+          </SettingsButton>
+        </div>
+      )}
     </div>
   );
 }
@@ -1740,11 +1782,12 @@ function CustomQuickRepliesManager() {
                   icon={entry.icon}
                   onSelect={(icon) => updateCustomQuickReply(entry.id, { icon })}
                 />
-                <input
+                <Input
+                  compact
                   value={entry.label}
                   onChange={(event) => updateCustomQuickReply(entry.id, { label: event.target.value })}
                   placeholder={localize("Button label")}
-                  className="min-w-0 flex-1 rounded bg-[var(--secondary)]/60 px-2 py-1 text-xs outline-none ring-1 ring-transparent focus:ring-[var(--primary)]/40"
+                  className="min-w-0 flex-1"
                 />
                 <IconButton
                   onClick={() => removeCustomQuickReply(entry.id)}
@@ -1755,12 +1798,13 @@ function CustomQuickRepliesManager() {
                   <Trash2 size="0.75rem" aria-hidden="true" />
                 </IconButton>
               </div>
-              <textarea
+              <Textarea
+                compact
                 value={entry.content}
                 onChange={(event) => updateCustomQuickReply(entry.id, { content: event.target.value })}
                 placeholder={localize("Message, macro, or /slash command to send")}
                 rows={2}
-                className="min-w-0 max-w-full resize-y rounded bg-[var(--secondary)]/60 px-2 py-1 text-xs outline-none ring-1 ring-transparent focus:ring-[var(--primary)]/40"
+                className="min-w-0 max-w-full resize-y"
               />
             </div>
           ))}
@@ -1771,7 +1815,7 @@ function CustomQuickRepliesManager() {
 }
 
 /**
- * Documentation Language row (Settings › General › App Behavior). Separate from
+ * Documentation language row (Settings › General › App behavior). Separate from
  * the UI-language selector above it: this controls which docs/i18n/<code> tree
  * the in-app guides are served from. The choice is server-authoritative (a
  * data-dir app-setting), so it survives updates and applies to every device.
@@ -1792,7 +1836,7 @@ function DocsLanguageSetting() {
   const activeInfo = options.find((option) => option.code === active);
   const integrityOk = status ? status.integrity.ok : true;
   // A language without a downloaded pack needs a download first — the button
-  // becomes "Download & Replace" and the switch may take a short while.
+  // becomes "Download & replace" and the switch may take a short while.
   const needsDownload = pendingSwitch && selection !== "en" && !(selectionInfo?.installed ?? false);
   const installProgress = status?.install ?? null;
 
@@ -1852,6 +1896,7 @@ function DocsLanguageSetting() {
       {activeInfo && active !== "en" ? (
         <p className="text-[0.625rem] text-[var(--muted-foreground)]">
           {localizeUi("settings.application.docsLanguage.active", {
+            count: activeInfo.total,
             language: activeInfo.label,
             translated: activeInfo.translated,
             total: activeInfo.total,
@@ -1954,6 +1999,8 @@ function GeneralSettings() {
   const enableStreaming = useUIStore((s) => s.enableStreaming);
   const notificationPosition = useUIStore((s) => s.notificationPosition);
   const setNotificationPosition = useUIStore((s) => s.setNotificationPosition);
+  const showPaidAgentConnectionWarning = useUIStore((s) => s.showPaidAgentConnectionWarning);
+  const setShowPaidAgentConnectionWarning = useUIStore((s) => s.setShowPaidAgentConnectionWarning);
   const showIllustratorReasonToasts = useUIStore((s) => s.showIllustratorReasonToasts);
   const setShowIllustratorReasonToasts = useUIStore((s) => s.setShowIllustratorReasonToasts);
   const setEnableStreaming = useUIStore((s) => s.setEnableStreaming);
@@ -1975,8 +2022,6 @@ function GeneralSettings() {
   const setKeepGuidanceAfterRegenerate = useUIStore((s) => s.setKeepGuidanceAfterRegenerate);
   const addCyoaChoicesToMessage = useUIStore((s) => s.addCyoaChoicesToMessage);
   const setAddCyoaChoicesToMessage = useUIStore((s) => s.setAddCyoaChoicesToMessage);
-  const confirmBeforeDelete = useUIStore((s) => s.confirmBeforeDelete);
-  const setConfirmBeforeDelete = useUIStore((s) => s.setConfirmBeforeDelete);
   const chatHelpButtonHidden = useUIStore((s) => s.chatHelpButtonHidden ?? false);
   const setChatHelpButtonHidden = useUIStore((s) => s.setChatHelpButtonHidden);
   const achievementsEnabled = useUIStore((s) => s.achievementsEnabled);
@@ -1994,6 +2039,12 @@ function GeneralSettings() {
   const setSpeechToTextEnabled = useUIStore((s) => s.setSpeechToTextEnabled);
   const musicPlayerEnabled = useUIStore((s) => s.musicPlayerEnabled);
   const setMusicPlayerEnabled = useUIStore((s) => s.setMusicPlayerEnabled);
+  const musicPlayerSource = useUIStore((s) => s.musicPlayerSource);
+  const setMusicPlayerSource = useUIStore((s) => s.setMusicPlayerSource);
+  useSyncExternalStore(subscribeMusicSources, musicSourcesVersion, musicSourcesVersion);
+  // The players that can show: Music DJ's own, and any an installed music package adds.
+  const musicSources = availableMusicSources(musicDjInstalled);
+  const musicPlayerShows = musicPlayerEnabled && musicSources.includes(musicPlayerSource);
   const intuitiveSwipeNavigation = useUIStore((s) => s.intuitiveSwipeNavigation);
   const setIntuitiveSwipeNavigation = useUIStore((s) => s.setIntuitiveSwipeNavigation);
   const intuitiveSwipeRerollLatest = useUIStore((s) => s.intuitiveSwipeRerollLatest);
@@ -2022,20 +2073,13 @@ function GeneralSettings() {
           </div>
 
           <ToggleSetting
-            anchorId={getSettingsControlAnchorId("confirm-before-delete")}
-            label={localizeUi("settings.controls.confirmBeforeDelete.label")}
-            checked={confirmBeforeDelete}
-            onChange={setConfirmBeforeDelete}
-            help={localizeUi("settings.controls.confirmBeforeDelete.help")}
-          />
-          <ToggleSetting
             anchorId={getSettingsControlAnchorId("hide-chat-help-button")}
-            label={localizeUi("settings.controls.hideChatHelpButton.label")}
-            checked={chatHelpButtonHidden}
-            onChange={setChatHelpButtonHidden}
-            help={localizeUi("settings.controls.hideChatHelpButton.help")}
+            label={localizeUi("settings.controls.chatHelpButton.label")}
+            checked={!chatHelpButtonHidden}
+            onChange={(shown) => setChatHelpButtonHidden(!shown)}
+            help={localizeUi("settings.controls.chatHelpButton.help")}
           />
-          <AndroidStatusBarSetting />
+          {hasSetting("android-status-bar") && <AndroidStatusBarSetting />}
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("achievements")}
             label={localizeUi("home.achievements.title")}
@@ -2046,12 +2090,18 @@ function GeneralSettings() {
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("music-player")}
             label={localizeUi("settings.controls.musicPlayer.label")}
-            checked={musicDjInstalled && musicPlayerEnabled}
-            onChange={setMusicPlayerEnabled}
+            checked={musicPlayerShows}
+            onChange={(on) => {
+              // A saved player that no installed agent has gives way to one that can show.
+              if (on && !musicSources.includes(musicPlayerSource)) setMusicPlayerSource(musicSources[0]!);
+              else setMusicPlayerEnabled(on);
+            }}
             help={localizeUi(
-              musicDjInstalled ? "settings.controls.musicPlayer.help" : "settings.controls.musicPlayer.requiresMusicDj",
+              musicSources.length
+                ? "settings.controls.musicPlayer.help"
+                : "settings.controls.musicPlayer.requiresMusicAgent",
             )}
-            disabled={!musicDjInstalled}
+            disabled={!musicSources.length}
           />
         </div>
 
@@ -2088,9 +2138,16 @@ function GeneralSettings() {
             ]}
             onChange={setNotificationPosition}
             label={localizeUi("settings.notifications.position.label")}
-            className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 ring-1 ring-[var(--border)]"
+            className="mari-chrome-field mari-chrome-field--compact w-full"
           />
         </div>
+        <ToggleSetting
+          anchorId={getSettingsControlAnchorId("paid-agent-connection-warning")}
+          label={localizeUi("connections.defaults.paidWarning")}
+          checked={showPaidAgentConnectionWarning}
+          onChange={setShowPaidAgentConnectionWarning}
+          help={localizeUi("settings.notifications.paidAgentWarning.help")}
+        />
         <ToggleSetting
           anchorId={getSettingsControlAnchorId("illustrator-reason-toasts")}
           label={localizeUi("settings.notifications.illustratorReasonToasts.label")}
@@ -2163,7 +2220,7 @@ function GeneralSettings() {
               min={0}
               max={500}
               onCommit={(nextValue) => setMessagesPerPage(Math.max(0, Math.min(500, nextValue)))}
-              className="w-16 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
+              className="mari-chrome-field mari-chrome-field--compact w-16"
             />
           </label>
         </div>
@@ -2606,6 +2663,7 @@ function VideoGenerationSettings() {
                 {localizeUi("ui.panels.videogenerationsettings.durationRange", {
                   min: VIDEO_SCENE_DURATION_MIN,
                   max: VIDEO_SCENE_DURATION_MAX,
+                  count: VIDEO_SCENE_DURATION_MAX,
                 })}
               </div>
             </div>
@@ -2615,11 +2673,11 @@ function VideoGenerationSettings() {
                 min={VIDEO_SCENE_DURATION_MIN}
                 max={VIDEO_SCENE_DURATION_MAX}
                 onCommit={handleSceneDurationChange}
-                className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
+                className="mari-chrome-field mari-chrome-field--compact min-w-0"
                 ariaLabel={localizeUi("ui.panels.videogenerationsettings.sceneVideoLengthLabel")}
               />
               <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                {localizeUi("ui.noodle.stageprofileview.s")}
+                {localizeUi("settings.units.secondsAfterField")}
               </span>
             </div>
           </div>
@@ -2644,7 +2702,7 @@ function VideoGenerationSettings() {
                     className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md bg-[var(--secondary)]/60 px-2.5 py-2 ring-1 ring-[var(--border)]/80"
                   >
                     <span className="truncate text-xs text-[var(--foreground)]">
-                      {CONVERSATION_CALL_VIDEO_CLIP_LABELS[kind]}
+                      {localizeUi(CONVERSATION_CALL_VIDEO_CLIP_LABELS[kind])}
                     </span>
                     <span className="grid w-[3.75rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-1">
                       <DraftNumberInput
@@ -2652,11 +2710,13 @@ function VideoGenerationSettings() {
                         min={VIDEO_CALL_CLIP_DURATION_MIN}
                         max={VIDEO_CALL_CLIP_DURATION_MAX}
                         onCommit={(duration) => handleCallClipDurationChange(kind, duration)}
-                        className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 text-xs"
-                        ariaLabel={`${CONVERSATION_CALL_VIDEO_CLIP_LABELS[kind]} length in seconds`}
+                        className="mari-chrome-field mari-chrome-field--compact min-w-0"
+                        ariaLabel={localizeUi("ui.panels.videogenerationsettings.clipLengthInSeconds", {
+                          clip: localizeUi(CONVERSATION_CALL_VIDEO_CLIP_LABELS[kind]),
+                        })}
                       />
                       <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                        {localizeUi("ui.noodle.stageprofileview.s")}
+                        {localizeUi("settings.units.secondsAfterField")}
                       </span>
                     </span>
                   </label>
@@ -2677,11 +2737,11 @@ function VideoGenerationSettings() {
                     min={VIDEO_CALL_CLIP_DURATION_MIN}
                     max={VIDEO_CALL_CLIP_DURATION_MAX}
                     onCommit={handleCustomClipDurationChange}
-                    className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--background)] px-1.5 py-1 text-xs"
-                    ariaLabel="Custom call clip length in seconds"
+                    className="mari-chrome-field mari-chrome-field--compact min-w-0"
+                    ariaLabel={localizeUi("ui.panels.videogenerationsettings.customClipLengthInSeconds")}
                   />
                   <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                    {localizeUi("ui.noodle.stageprofileview.s")}
+                    {localizeUi("settings.units.secondsAfterField")}
                   </span>
                 </span>
               </label>
@@ -2689,6 +2749,7 @@ function VideoGenerationSettings() {
                 {localizeUi("ui.panels.videogenerationsettings.durationRange", {
                   min: VIDEO_CALL_CLIP_DURATION_MIN,
                   max: VIDEO_CALL_CLIP_DURATION_MAX,
+                  count: VIDEO_CALL_CLIP_DURATION_MAX,
                 })}
                 {saveVideoSettings.isPending && <> · {localizeUi("chat.settings.inlineEditor.saving")}</>}
               </div>
@@ -2713,6 +2774,7 @@ function VideoGenerationSettings() {
                   {localizeUi("ui.panels.videogenerationsettings.durationRange", {
                     min: VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN,
                     max: VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX,
+                    count: VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX,
                   })}
                 </div>
               </div>
@@ -2722,11 +2784,11 @@ function VideoGenerationSettings() {
                   min={VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MIN}
                   max={VIDEO_ANIMATED_EXPRESSION_CLIP_DURATION_MAX}
                   onCommit={handleAnimatedExpressionDurationChange}
-                  className="min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
-                  ariaLabel="Animated expression clip length in seconds"
+                  className="mari-chrome-field mari-chrome-field--compact min-w-0"
+                  ariaLabel={localizeUi("ui.panels.videogenerationsettings.animatedExpressionLengthInSeconds")}
                 />
                 <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.noodle.stageprofileview.s")}
+                  {localizeUi("settings.units.secondsAfterField")}
                 </span>
               </div>
             </div>
@@ -2754,7 +2816,7 @@ function VideoGenerationSettings() {
                 min={VIDEO_PER_REPLY_MIN}
                 max={VIDEO_PER_REPLY_MAX}
                 onCommit={handleVideosPerReplyChange}
-                className="w-16 min-w-0 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-1 text-xs"
+                className="mari-chrome-field mari-chrome-field--compact w-16 min-w-0"
                 ariaLabel={localizeUi("ui.panels.videogenerationsettings.videosPerReply")}
               />
             </div>
@@ -2838,21 +2900,13 @@ function GameAssetsSettings() {
       const failed = uploads.length - succeeded;
       await rescanGameAssets.mutateAsync();
       if (succeeded > 0) {
-        toast.success(
-          localizeUi("ui.panels.gameassetssettings.uploadedValue1GameAssetValue2", {
-            value1: succeeded,
-            value2: succeeded === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
-        );
+        toast.success(localizeUi("ui.panels.gameassetssettings.uploadedGameAssets", { count: succeeded }));
       }
       if (failed > 0) {
         const reason = uploads.find((result) => result.status === "rejected");
         toastError(
           reason?.status === "rejected" ? reason.reason : null,
-          localizeUi("ui.panels.gameassetssettings.value1AssetUploadValue2Failed", {
-            value1: failed,
-            value2: failed === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-          }),
+          localizeUi("ui.panels.gameassetssettings.assetUploadsFailed", { count: failed }),
         );
       }
       setAssetFiles([]);
@@ -2925,11 +2979,14 @@ function GameAssetsSettings() {
             </span>
             <Select
               value={assetCategory}
-              options={GAME_ASSET_CATEGORIES.map((category) => ({ value: category.id, label: category.label }))}
+              options={GAME_ASSET_CATEGORIES.map((category) => ({
+                value: category.id,
+                label: localizeUi(category.label),
+              }))}
               onChange={handleAssetCategoryChange}
               label={localizeUi("ui.panels.gameassetssettings.type")}
               aria-describedby={formatsId}
-              className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
+              className="mari-chrome-field mari-chrome-field--compact w-full pointer-coarse:min-h-9"
             />
             <p id={formatsId} className="text-[0.625rem] text-[var(--muted-foreground)]">
               {localizeUi(assetCategoryMeta.formatsKey)}
@@ -2939,13 +2996,14 @@ function GameAssetsSettings() {
             <label htmlFor={folderId} className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
               {localizeUi("ui.panels.gameassetssettings.folder")}
             </label>
-            <input
+            <Input
+              compact
               id={folderId}
               aria-describedby={assetCategory === "music" ? folderId + "-hint" : undefined}
               value={assetSubcategory}
               onChange={(e) => setAssetSubcategory(e.target.value)}
               placeholder={assetCategoryMeta.defaultFolder}
-              className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
+              className="w-full pointer-coarse:min-h-9"
             />
             {assetCategory === "music" && (
               <p id={folderId + "-hint"} className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -2976,7 +3034,7 @@ function GameAssetsSettings() {
             <span className="truncate text-[0.625rem] text-[var(--muted-foreground)]">
               {assetFiles.length === 1
                 ? assetFiles[0]?.name
-                : localizeUi("ui.panels.gameassetssettings.value1FilesSelected", { value1: assetFiles.length })}
+                : localizeUi("ui.gameAssets.gameassetsbrowserview.selectedFiles", { count: assetFiles.length })}
             </span>
           )}
         </div>
@@ -3078,6 +3136,7 @@ function AppearanceSettings() {
   const customCursorEnabled = useUIStore((s) => s.customCursorEnabled);
   const setCustomCursorEnabled = useUIStore((s) => s.setCustomCursorEnabled);
   const reduceAmbientEffects = useUIStore((s) => s.reduceAmbientEffects);
+  const reduceAmbientEffectsSetBy = useUIStore((s) => s.reduceAmbientEffectsSetBy);
   const setReduceAmbientEffects = useUIStore((s) => s.setReduceAmbientEffects);
   const diceRollsAsText = useUIStore((s) => s.diceRollsAsText);
   const setDiceRollsAsText = useUIStore((s) => s.setDiceRollsAsText);
@@ -3121,7 +3180,7 @@ function AppearanceSettings() {
   const setActiveSyncedTheme = useSetActiveTheme();
   const handleOpenFontsFolder = async () => {
     if (!isHostDeviceBrowser()) {
-      toast.info(HOST_DEVICE_FILE_MANAGER_MESSAGE);
+      toast.info(hostDeviceFileManagerMessage());
       return;
     }
     try {
@@ -3260,6 +3319,8 @@ function AppearanceSettings() {
   const fontSize = useUIStore((s) => s.fontSize);
   const setFontSize = useUIStore((s) => s.setFontSize);
   const chatFontSize = useUIStore((s) => s.chatFontSize);
+  const chatPictureSize = useUIStore((s) => s.chatPictureSize);
+  const setChatPictureSize = useUIStore((s) => s.setChatPictureSize);
   const setChatFontSize = useUIStore((s) => s.setChatFontSize);
   const conversationMessageStyle = useUIStore((s) => s.conversationMessageStyle);
   const setConversationMessageStyle = useUIStore((s) => s.setConversationMessageStyle);
@@ -3333,7 +3394,7 @@ function AppearanceSettings() {
   const setTextStrokeWidth = useUIStore((s) => s.setTextStrokeWidth);
   const textStrokeColor = useUIStore((s) => s.textStrokeColor);
   const setTextStrokeColor = useUIStore((s) => s.setTextStrokeColor);
-  const { data: customFonts } = useQuery<CustomFontFace[]>({
+  const { data: customFonts, refetch: refetchCustomFonts } = useQuery<CustomFontFace[]>({
     queryKey: customFontKeys.all,
     queryFn: () => api.get("/fonts"),
     staleTime: Infinity,
@@ -3415,7 +3476,7 @@ function AppearanceSettings() {
   const disableInlineNameGradients = useUIStore((s) => s.disableInlineNameGradients);
   const setBoldDialogue = useUIStore((s) => s.setBoldDialogue);
   const boldDialogue = useUIStore((s) => s.boldDialogue);
-  const seasonalThemesDisabled = useUIStore((s) => s.seasonalThemesDisabled);
+  const seasonalThemesOn = useUIStoreAtMinute(areSeasonalThemesOn);
   const setSeasonalThemesDisabled = useUIStore((s) => s.setSeasonalThemesDisabled);
   return (
     <div className="flex flex-col gap-3">
@@ -3435,7 +3496,7 @@ function AppearanceSettings() {
               {localizeUi("ui.panels.appearancesettings.resetAppearance")}
             </SettingsButton>
           </div>
-          {/* Visual Style */}
+          {/* Visual style */}
           <div className="flex min-w-0 flex-col gap-2" id={getSettingsControlAnchorId("desktop-sidebar-width")}>
             <span className="inline-flex items-center gap-1.5 text-xs font-medium">
               <label htmlFor="desktop-sidebar-width">{localizeUi("settings.appearance.sidebarWidth")}</label>
@@ -3522,7 +3583,7 @@ function AppearanceSettings() {
                 [
                   {
                     id: "default" as VisualTheme,
-                    label: "Default (Marinara)",
+                    label: localizeUi("ui.panels.appearancesettings.defaultMarinara"),
                     descriptionKey: "settings.appearance.visualStyle.marinaraDescription",
                   },
                   {
@@ -3561,16 +3622,18 @@ function AppearanceSettings() {
               ]}
               onChange={setTheme}
               label={localizeUi("ui.panels.appearancesettings.colorScheme")}
-              className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
+              className="mari-chrome-field mari-chrome-field--compact"
             />
           </div>
 
+          <AppIconSetting anchorId={getSettingsControlAnchorId("app-icon")} />
+
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("disable-seasonal-themes")}
-            label={localizeUi("settings.controls.disableSeasonalThemes.label")}
-            checked={seasonalThemesDisabled}
-            onChange={setSeasonalThemesDisabled}
-            help={localizeUi("settings.controls.disableSeasonalThemes.help")}
+            label={localizeUi("settings.controls.seasonalThemes.label")}
+            checked={seasonalThemesOn}
+            onChange={(on) => setSeasonalThemesDisabled(!on)}
+            help={localizeUi("settings.controls.seasonalThemes.help")}
           />
           <ToggleSetting
             anchorId={getSettingsControlAnchorId("custom-cursor")}
@@ -3585,6 +3648,11 @@ function AppearanceSettings() {
             label={localizeUi("settings.controls.reduceAmbientEffects.label")}
             checked={reduceAmbientEffects}
             onChange={setReduceAmbientEffects}
+            description={
+              HARDWARE_ACCELERATION === false && reduceAmbientEffects && reduceAmbientEffectsSetBy === "app"
+                ? localizeUi("settings.controls.reduceAmbientEffects.hardwareAccelerationOff")
+                : undefined
+            }
             help={localizeUi("settings.controls.reduceAmbientEffects.help")}
           />
 
@@ -3613,7 +3681,7 @@ function AppearanceSettings() {
                 value1: localizeUi("ui.ui.colorpicker.marinaraGradient"),
               })}
               emptyPreviewValue={defaultAppAccentColor}
-              clearLabel="Reset to default"
+              clearLabel={localizeUi("ui.panels.appearancesettings.resetToDefault")}
             />
           </SearchableSettingTarget>
 
@@ -3657,7 +3725,12 @@ function AppearanceSettings() {
             <p className="mb-3 text-xs leading-relaxed text-[var(--muted-foreground)]">
               {localizeUi("settings.controls.chatWidgetStyle.help")}
             </p>
-            <div className="grid grid-cols-1 gap-2 @min-[34rem]:grid-cols-3">
+            <div
+              className={cn(
+                "grid grid-cols-1 gap-2",
+                RUNS_ON_PHONE ? "@min-[34rem]:grid-cols-2" : "@min-[34rem]:grid-cols-3",
+              )}
+            >
               {(
                 [
                   {
@@ -3677,6 +3750,8 @@ function AppearanceSettings() {
                   },
                 ] as const
               ).map((preset) => {
+                // A phone's app comes without his pictures.
+                if (RUNS_ON_PHONE && preset.id === "dottore") return null;
                 const selected = chatWidgetPreset === preset.id;
                 const descriptionId = `chat-widget-preset-${preset.id}-description`;
                 return (
@@ -3747,8 +3822,9 @@ function AppearanceSettings() {
                       : []),
                   ]}
                   onChange={setChatWidgetFont}
+                  onOpen={refetchCustomFonts}
                   label={localizeUi("settings.controls.chatWidgetFont.label")}
-                  className="min-w-0 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
+                  className="mari-chrome-field mari-chrome-field--compact min-w-0"
                 />
               </div>
               <div
@@ -3768,7 +3844,7 @@ function AppearanceSettings() {
                   ]}
                   onChange={setChatWidgetShape}
                   label={localizeUi("settings.controls.chatWidgetShape.label")}
-                  className="min-w-0 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
+                  className="mari-chrome-field mari-chrome-field--compact min-w-0"
                 />
               </div>
             </div>
@@ -3786,7 +3862,7 @@ function AppearanceSettings() {
                   max={96}
                   onCommit={setChatWidgetButtonSize}
                   placeholder={localizeUi("settings.controls.chatWidgetButtonSize.default")}
-                  className="min-w-0 flex-1 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent focus:ring-[var(--primary)]"
+                  className="mari-chrome-field mari-chrome-field--compact min-w-0 flex-1"
                 />
                 <IconButton
                   onClick={() => setChatWidgetButtonSize(null)}
@@ -3889,8 +3965,10 @@ function AppearanceSettings() {
                 ...customFontOptions.map((f) => ({ value: f.family, label: f.family })),
               ]}
               onChange={setFontFamily}
+              // Also finds a file copied into the fonts folder since.
+              onOpen={refetchCustomFonts}
               label={localizeUi("ui.panels.appearancesettings.font")}
-              className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
+              className="mari-chrome-field mari-chrome-field--compact"
             />
             {!RUNS_ON_PHONE && (
               <SettingsButton onClick={handleOpenFontsFolder} className="mt-1 self-start">
@@ -3907,7 +3985,7 @@ function AppearanceSettings() {
                 text={localizeUi("ui.panels.appearancesettings.downloadAFontDirectlyFromGoogleFontsByName")}
               />
             </span>
-            {/* Keep this field out of the browser's inferred login form when Admin Access is mounted. */}
+            {/* Keep this field out of the browser's inferred login form when Admin access is mounted. */}
             <form
               className="flex gap-1.5"
               autoComplete="off"
@@ -3917,7 +3995,8 @@ function AppearanceSettings() {
                 if (family && !googleFontMutation.isPending) googleFontMutation.mutate(family);
               }}
             >
-              <input
+              <Input
+                compact
                 type="text"
                 name="google-font-query"
                 aria-label={localizeUi("ui.panels.appearancesettings.googleFonts")}
@@ -3925,7 +4004,7 @@ function AppearanceSettings() {
                 value={googleFontName}
                 onChange={(e) => setGoogleFontName(e.target.value)}
                 placeholder={localizeUi("settings.placeholders.fontFamily")}
-                className="flex-1 rounded-lg bg-[var(--secondary)] px-3 py-1.5 text-xs outline-none ring-1 ring-transparent transition-shadow placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)] autofill:inset-shadow-[0_0_0_1000px_var(--secondary)] autofill:caret-[var(--foreground)] autofill:[-webkit-text-fill-color:var(--foreground)]"
+                className="min-w-0 flex-1 autofill:inset-shadow-[0_0_0_1000px_var(--background)] autofill:caret-[var(--foreground)] autofill:[-webkit-text-fill-color:var(--foreground)]"
               />
               <SettingsButton type="submit" disabled={!googleFontName.trim() || googleFontMutation.isPending}>
                 {googleFontMutation.isPending ? <Spinner size="sm" /> : <Download size="0.75rem" />}
@@ -3964,7 +4043,7 @@ function AppearanceSettings() {
               ]}
               onChange={(value) => setFontSize(Number(value) as Parameters<typeof setFontSize>[0])}
               label={localizeUi("ui.panels.appearancesettings.displaySize")}
-              className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
+              className="mari-chrome-field mari-chrome-field--compact"
             />
           </div>
 
@@ -3991,6 +4070,22 @@ function AppearanceSettings() {
             />
           </label>
 
+          <div id={getSettingsControlAnchorId("chat-picture-size")} className="flex scroll-mt-3 flex-col gap-1">
+            <span className="text-xs font-medium inline-flex items-center gap-1">
+              {localizeUi("chat.pictureSize.setting")} <HelpTooltip text={localizeUi("chat.pictureSize.help")} />
+            </span>
+            <Select
+              value={chatPictureSize}
+              options={CHAT_PICTURE_SIZES.map((value) => ({
+                value,
+                label: localizeUi(CHAT_PICTURE_SIZE_LABEL_KEYS[value]),
+              }))}
+              onChange={(value) => setChatPictureSize(resolveChatPictureSize(value, "l"))}
+              label={localizeUi("chat.pictureSize.setting")}
+              className="rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]"
+            />
+          </div>
+
           <SearchableSettingTarget controlId="chat-text-color">
             <ColorPicker
               value={chatFontColor}
@@ -4003,7 +4098,7 @@ function AppearanceSettings() {
                 value1: getDefaultChatTextColor(theme),
               })}
               emptyPreviewValue={getDefaultChatTextColor(theme)}
-              clearLabel="Reset to default"
+              clearLabel={localizeUi("ui.panels.appearancesettings.resetToDefault")}
             />
           </SearchableSettingTarget>
 
@@ -4018,7 +4113,7 @@ function AppearanceSettings() {
                 value1: getDefaultChatTextColor(theme),
               })}
               emptyPreviewValue={getDefaultChatTextColor(theme)}
-              clearLabel="Reset to scheme default"
+              clearLabel={localizeUi("ui.panels.appearancesettings.resetToSchemeDefault")}
             />
           </SearchableSettingTarget>
 
@@ -4034,7 +4129,7 @@ function AppearanceSettings() {
                 value1: getDefaultChatChromeTextColor(theme),
               })}
               emptyPreviewValue={getDefaultChatChromeTextColor(theme)}
-              clearLabel="Reset to default"
+              clearLabel={localizeUi("ui.panels.appearancesettings.resetToDefault")}
             />
           </SearchableSettingTarget>
 
@@ -4124,7 +4219,7 @@ function AppearanceSettings() {
                     variant="card"
                     className="text-xs"
                   >
-                    <span className="font-semibold">{localize(option.label)}</span>
+                    <span className="font-semibold">{localizeUi(option.label)}</span>
                     <span className="text-[0.625rem] opacity-80">{option.sample}</span>
                   </Button>
                 );
@@ -4191,10 +4286,10 @@ function AppearanceSettings() {
               <Select
                 id={getSettingsControlAnchorId("chat-list-backgrounds")}
                 value={chatListBackgrounds}
-                options={CHAT_LIST_BACKGROUND_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }))}
+                options={CHAT_LIST_BACKGROUND_OPTIONS.map((opt) => ({ value: opt.id, label: localizeUi(opt.label) }))}
                 onChange={setChatListBackgrounds}
                 label={localizeUi("ui.panels.appearancesettings.chatListBackgrounds")}
-                className="h-7 min-w-0 flex-1 scroll-mt-3 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 text-xs"
+                className="mari-chrome-field mari-chrome-field--compact min-w-0 flex-1 scroll-mt-3"
               />
             </div>
             <SearchableSettingTarget controlId="chat-background-picker">
@@ -4235,8 +4330,16 @@ function AppearanceSettings() {
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
-                  { id: "classic" as ConversationMessageStyle, label: "Linear", desc: "Chat-style rows" },
-                  { id: "bubble" as ConversationMessageStyle, label: "Bubbles", desc: "Messenger-style bubbles" },
+                  {
+                    id: "classic" as ConversationMessageStyle,
+                    label: localizeUi("ui.panels.appearancesettings.layoutLinear"),
+                    desc: localizeUi("ui.panels.appearancesettings.layoutLinearDescription"),
+                  },
+                  {
+                    id: "bubble" as ConversationMessageStyle,
+                    label: localizeUi("ui.panels.appearancesettings.layoutBubbles"),
+                    desc: localizeUi("ui.panels.appearancesettings.layoutBubblesDescription"),
+                  },
                 ] as const
               ).map((opt) => (
                 <Button
@@ -4763,7 +4866,7 @@ function AppearanceSettings() {
                       </div>
                     )}
                   </div>
-                  <span className="font-semibold">{opt.label}</span>
+                  <span className="font-semibold">{localizeUi(opt.label)}</span>
                 </Button>
               ))}
             </div>
@@ -4943,7 +5046,7 @@ function AppearanceSettings() {
                   variant="card"
                   className="text-xs"
                 >
-                  <span className="font-semibold">{opt.label}</span>
+                  <span className="font-semibold">{localizeUi(opt.label)}</span>
                 </Button>
               ))}
             </div>
@@ -5126,7 +5229,7 @@ function ThemesSettings() {
 
   const handleSave = useCallback(async () => {
     try {
-      const name = themeName.trim() || "Untitled Theme";
+      const name = themeName.trim() || localizeUi("ui.panels.themessettings.untitledTheme");
       const css = normalizeThemeCss(themeCss);
       if (editingId) {
         await updateTheme.mutateAsync({ id: editingId, name, css });
@@ -5169,7 +5272,7 @@ function ThemesSettings() {
         for (const [index, entry] of entries.entries()) {
           const source = getFolderManifestConfig(entry);
           if (!source || typeof source !== "object" || Array.isArray(source)) {
-            recordSkippedTheme(`Entry ${index + 1} is not a theme object.`);
+            recordSkippedTheme(localizeUi("ui.panels.themessettings.entryNotATheme", { number: index + 1 }));
             continue;
           }
           const record = source as Record<string, unknown>;
@@ -5178,17 +5281,17 @@ function ThemesSettings() {
               ? record.name.trim()
               : file.name.replace(/\.json$/i, "");
           if (typeof record.css !== "string") {
-            recordSkippedTheme(`"${importedThemeName}" is missing a css field.`);
+            recordSkippedTheme(localizeUi("ui.panels.themessettings.themeMissingCss", { name: importedThemeName }));
             continue;
           }
           const importedThemeCss = normalizeThemeCss(record.css);
           if (!importedThemeCss.trim()) {
-            recordSkippedTheme(`"${importedThemeName}" has empty css.`);
+            recordSkippedTheme(localizeUi("ui.panels.themessettings.themeEmptyCss", { name: importedThemeName }));
             continue;
           }
           const duplicate = findDuplicateTheme(workingThemes, importedThemeName, importedThemeCss);
           if (duplicate) {
-            recordSkippedTheme(`"${importedThemeName}" is already synced.`);
+            recordSkippedTheme(localizeUi("ui.panels.themessettings.themeAlreadyAdded", { name: importedThemeName }));
             continue;
           }
           try {
@@ -5202,7 +5305,12 @@ function ThemesSettings() {
           } catch (err) {
             failed++;
             failureMessages.push(
-              err instanceof Error ? `"${importedThemeName}" failed: ${err.message}` : `"${importedThemeName}" failed.`,
+              err instanceof Error
+                ? localizeUi("ui.panels.themessettings.themeFailedWithReason", {
+                    name: importedThemeName,
+                    reason: err.message,
+                  })
+                : localizeUi("ui.panels.themessettings.themeFailed", { name: importedThemeName }),
             );
             console.warn("[ThemesSettings] Failed to import theme entry:", importedThemeName, err);
           }
@@ -5212,7 +5320,7 @@ function ThemesSettings() {
         const importedThemeCss = normalizeThemeCss(text);
         const duplicate = findDuplicateTheme(workingThemes, importedThemeName, importedThemeCss);
         if (duplicate) {
-          recordSkippedTheme(`"${importedThemeName}" is already synced.`);
+          recordSkippedTheme(localizeUi("ui.panels.themessettings.themeAlreadyAdded", { name: importedThemeName }));
         } else {
           await createTheme.mutateAsync({
             name: importedThemeName,
@@ -5225,11 +5333,11 @@ function ThemesSettings() {
 
       if (imported > 0 || skipped > 0 || failed > 0) {
         const summary = [
-          imported > 0 ? `${imported} imported` : null,
-          skipped > 0 ? `${skipped} skipped` : null,
-          failed > 0 ? `${failed} failed` : null,
+          imported > 0 ? localizeUi("ui.panels.themessettings.importedCount", { count: imported }) : null,
+          skipped > 0 ? localizeUi("ui.panels.themessettings.skippedCount", { count: skipped }) : null,
+          failed > 0 ? localizeUi("ui.panels.themessettings.failedCount", { count: failed }) : null,
         ].filter(Boolean);
-        const message = `Theme import: ${summary.join(", ")}`;
+        const message = localizeUi("ui.panels.themessettings.themeImportSummary", { summary: summary.join(", ") });
         const description = [...failureMessages, ...skipMessages].slice(0, 3).join(" ");
         if (failed > 0) toast.warning(message, { description, duration: 12_000 });
         else if (skipped > 0) toast.warning(message, { description, duration: 12_000 });
@@ -5292,20 +5400,21 @@ function ThemesSettings() {
         </div>
 
         {/* Theme name */}
-        <input
+        <Input
+          compact
           type="text"
           value={themeName}
           onChange={(e) => setThemeName(e.target.value)}
           placeholder={localizeUi("settings.placeholders.themeName")}
-          className="rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/50"
         />
 
         {/* CSS textarea */}
-        <textarea
+        <Textarea
+          compact
           value={themeCss}
           onChange={(e) => setThemeCss(e.target.value)}
           spellCheck={false}
-          className="min-h-[22.5rem] resize-y rounded-lg border border-[var(--border)] bg-[var(--marinara-editor-control-bg)] p-3 font-mono text-[0.6875rem] leading-relaxed text-[var(--marinara-editor-text)] outline-none transition-colors focus:border-[var(--primary)]/50 placeholder:text-[var(--marinara-editor-muted)]"
+          className="min-h-[22.5rem] resize-y font-mono"
           placeholder={localizeUi("settings.placeholders.themeCss")}
         />
 
@@ -5316,17 +5425,30 @@ function ThemesSettings() {
           </summary>
           <div className="border-t border-[var(--border)] px-3 py-2 font-mono text-[0.625rem] leading-relaxed text-[var(--muted-foreground)]">
             <p className="mb-2">
-              {localizeUi("ui.panels.themessettings.cssThemesCanOverrideAnyCssVariableEG")}{" "}
-              <code className="rounded bg-[var(--secondary)] px-1">{"--background"}</code>,{" "}
-              <code className="rounded bg-[var(--secondary)] px-1">{"--primary"}</code>,{" "}
-              <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-app-accent-solid"}</code>,{" "}
-              <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-theme-accent-pulse"}</code>,{" "}
-              <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-chat-chrome-accent"}</code>,{" "}
-              <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-chat-chrome-accent-gradient"}</code>,{" "}
-              <code className="rounded bg-[var(--secondary)] px-1">{"--marinara-chat-chrome-surface-bg"}</code>
-              {localizeUi("ui.panels.themessettings.orAddCustomStylesJsonThemesShouldHave")}{" "}
-              <code className="rounded bg-[var(--secondary)] px-1">{'{ "name": "...", "css": "..." }'}</code>{" "}
-              {localizeUi("settings.themes.jsonFormat")}
+              <Trans
+                i18nKey="ui.panels.themessettings.cssAndJsonThemes"
+                components={{
+                  variables: (
+                    <>
+                      {[
+                        "--background",
+                        "--primary",
+                        "--marinara-app-accent-solid",
+                        "--marinara-theme-accent-pulse",
+                        "--marinara-chat-chrome-accent",
+                        "--marinara-chat-chrome-accent-gradient",
+                        "--marinara-chat-chrome-surface-bg",
+                      ].map((name, index) => (
+                        <React.Fragment key={name}>
+                          {index > 0 && ", "}
+                          <code className="rounded bg-[var(--secondary)] px-1">{name}</code>
+                        </React.Fragment>
+                      ))}
+                    </>
+                  ),
+                  json: <code className="rounded bg-[var(--secondary)] px-1">{'{ "name": "...", "css": "..." }'}</code>,
+                }}
+              />
             </p>
             <div className="grid grid-cols-2 gap-x-4 gap-y-0.5">
               <span>{localizeUi("ui.panels.themessettings.background")}</span>
@@ -5732,23 +5854,23 @@ function getProfileImportPercent(progress: ProfileImportProgressState) {
 function formatProfileImportStats(stats: ProfileImportStats | undefined, localizeUi: TFunction) {
   if (!stats) return "";
   const entries: Array<[number | undefined, string]> = [
-    [stats.characters, "characters"],
-    [stats.personas, "personas"],
-    [stats.lorebooks, "lorebooks"],
-    [stats.presets, "presets"],
-    [stats.agents, "agents"],
-    [stats.themes, "themes"],
-    [stats.chats, "chats"],
-    [stats.messages, "messages"],
-    [stats.connections, "connections"],
-    [stats.customTools, localizeUi("ui.panels.importsettings.customTools")],
-    [stats.mariInstructions, localizeUi("ui.panels.importsettings.professorMariMemories")],
-    [stats.personalExtensions, localizeUi("ui.panels.importsettings.personalExtensions")],
-    [stats.files, "files"],
+    [stats.characters, "ui.panels.importsettings.count.characters"],
+    [stats.personas, "ui.panels.importsettings.count.personas"],
+    [stats.lorebooks, "ui.panels.importsettings.count.lorebooks"],
+    [stats.presets, "ui.panels.importsettings.count.presets"],
+    [stats.agents, "ui.panels.importsettings.count.agents"],
+    [stats.themes, "ui.panels.importsettings.count.themes"],
+    [stats.chats, "ui.panels.importsettings.count.chats"],
+    [stats.messages, "ui.panels.importsettings.count.messages"],
+    [stats.connections, "ui.panels.importsettings.count.connections"],
+    [stats.customTools, "ui.panels.importsettings.count.customTools"],
+    [stats.mariInstructions, "ui.panels.importsettings.count.mariMemories"],
+    [stats.personalExtensions, "ui.panels.importsettings.count.personalExtensions"],
+    [stats.files, "ui.panels.importsettings.count.files"],
   ];
   return entries
     .filter(([count]) => typeof count === "number" && count > 0)
-    .map(([count, label]) => `${count} ${label}`)
+    .map(([count, countKey]) => localizeUi(countKey, { count }))
     .join(", ");
 }
 
@@ -5791,9 +5913,14 @@ class ProfileImportAnswerError extends Error {}
  * The error for an import or undo that got a failure in place of its stream. The Engine refuses in JSON. Something else,
  * or a 502 to 504, is from what stands before it, a proxy or the phone app, and leaves open what the Engine did.
  */
-async function profileImportRefusal(res: Response, translate?: (reply: unknown) => string | null) {
+async function profileImportRefusal(res: Response, refusal?: (reply: unknown) => string | null) {
   const data = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
-  const message = translate?.(data) ?? data?.message ?? data?.error ?? res.statusText ?? "Unknown error";
+  const message =
+    refusal?.(data) ??
+    data?.message ??
+    data?.error ??
+    res.statusText ??
+    translate("ui.panels.importbutton.unknownError");
   const fromEngine = data && ![502, 503, 504].includes(res.status);
   return fromEngine ? new ProfileImportAnswerError(message) : new Error(message);
 }
@@ -5805,12 +5932,12 @@ function getProfileImportErrorMessage(data: unknown) {
     if (typeof record.message === "string") return record.message;
     if (typeof record.error === "string") return record.error;
   }
-  return "Unknown error";
+  return translate("ui.panels.importbutton.unknownError");
 }
 
 function formatProfileImportConfirmationMessage(preview: ProfileImportPreviewResult, localizeUi: TFunction) {
   const warnings = normalizeProfileImportWarnings(preview.warnings);
-  const found = formatProfileImportStats(preview.imported, localizeUi) || "no counted records";
+  const found = formatProfileImportStats(preview.imported, localizeUi);
   const warningCopy = getProfileImportWarningCopy(localizeUi);
   const warningDetail =
     warnings.length > 0
@@ -5821,45 +5948,10 @@ function formatProfileImportConfirmationMessage(preview: ProfileImportPreviewRes
     : preview.undoable === false
       ? localizeUi("ui.panels.importsettings.profileImportAddOnlyWarning")
       : localizeUi("ui.panels.importsettings.profileImportReplaceWarning");
-  return [`Found: ${found}.`, warningDetail, effect].filter(Boolean).join("\n");
-}
-
-function getDownloadFilename(res: Response, fallback: string) {
-  const disposition = res.headers.get("Content-Disposition");
-  const match = disposition?.match(/filename="?([^";\n]+)"?/);
-  return match?.[1] ? decodeURIComponent(match[1]) : fallback;
-}
-
-type ProfileExportFailure = {
-  code?: string;
-  message: string;
-  fallbackFormat?: string;
-};
-
-async function readProfileExportFailure(res: Response, fallback: string): Promise<ProfileExportFailure> {
-  const contentType = res.headers.get("content-type") ?? "";
-
-  try {
-    if (contentType.includes("application/json")) {
-      const payload = (await res.json()) as {
-        code?: unknown;
-        error?: unknown;
-        message?: unknown;
-        fallbackFormat?: unknown;
-      };
-      const message = typeof payload.message === "string" ? payload.message : payload.error;
-      return {
-        code: typeof payload.code === "string" ? payload.code : undefined,
-        fallbackFormat: typeof payload.fallbackFormat === "string" ? payload.fallbackFormat : undefined,
-        message: typeof message === "string" && message.trim() ? message : fallback,
-      };
-    }
-
-    const text = (await res.text()).trim();
-    return { message: text ? text.slice(0, 500) : fallback };
-  } catch {
-    return { message: fallback };
-  }
+  const foundLine = found
+    ? localizeUi("ui.panels.importsettings.profileImportFound", { found })
+    : localizeUi("ui.panels.importsettings.profileImportFoundNothing");
+  return [foundLine, warningDetail, effect].filter(Boolean).join("\n");
 }
 
 async function isZipFile(file: File) {
@@ -5869,7 +5961,7 @@ async function isZipFile(file: File) {
 }
 
 async function* readProfileImportStream(res: Response): AsyncGenerator<ProfileImportStreamEvent> {
-  if (!res.body) throw new Error("Import started but no progress stream was returned.");
+  if (!res.body) throw new Error(translate("ui.panels.importsettings.profileImportNoStream"));
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -5946,7 +6038,7 @@ function ProfileImportSettings() {
     };
     setProfileImportProgress({
       status: "reading",
-      label: "Reading profile file",
+      label: localizeUi("ui.panels.importsettings.readingProfileFile"),
       completedItems: 0,
       totalItems: 1,
       startedAt,
@@ -5971,12 +6063,12 @@ function ProfileImportSettings() {
         if (envelope.type !== "marinara_profile") {
           setProfileImportProgress({
             status: "error",
-            label: "Profile import failed",
+            label: localizeUi("ui.panels.importsettings.profileImportFailed"),
             completedItems: 0,
             totalItems: 1,
             startedAt,
             elapsedSeconds: Math.floor((Date.now() - startedAt) / 1000),
-            error: "Not a valid profile export file.",
+            error: localizeUi("ui.panels.importsettings.notAValidProfileExportFile"),
           });
           toast.error(localizeUi("ui.panels.importsettings.notAValidProfileExportFile"));
           return;
@@ -5988,7 +6080,9 @@ function ProfileImportSettings() {
           ? {
               ...current,
               status: "preview",
-              label: isZip ? "Scanning profile archive" : "Scanning profile file",
+              label: isZip
+                ? localizeUi("ui.panels.importsettings.scanningProfileArchive")
+                : localizeUi("ui.panels.importsettings.scanningProfileFile"),
               elapsedSeconds: Math.floor((Date.now() - startedAt) / 1000),
             }
           : current,
@@ -6000,18 +6094,20 @@ function ProfileImportSettings() {
       });
       if (!previewRes.ok) {
         const data = (await previewRes.json().catch(() => ({}))) as { error?: string; message?: string };
-        throw new Error(data.message ?? data.error ?? previewRes.statusText ?? "Unknown error");
+        throw new Error(
+          data.message ?? data.error ?? previewRes.statusText ?? localizeUi("ui.panels.importbutton.unknownError"),
+        );
       }
       const preview = (await previewRes.json()) as ProfileImportPreviewResult;
       if (preview.success === false) {
-        throw new Error(preview.message ?? preview.error ?? "Unknown error");
+        throw new Error(preview.message ?? preview.error ?? localizeUi("ui.panels.importbutton.unknownError"));
       }
       previewToken = preview.previewToken;
       const previewWarnings = normalizeProfileImportWarnings(preview.warnings);
       const previewTotalItems = Math.max(1, getProfileImportItemCount(preview.imported));
       setProfileImportProgress({
         status: "preview",
-        label: "Review profile import",
+        label: localizeUi("ui.panels.importsettings.reviewProfileImport"),
         completedItems: 0,
         totalItems: previewTotalItems,
         startedAt,
@@ -6040,12 +6136,12 @@ function ProfileImportSettings() {
         if (envelope.type !== "marinara_profile") {
           setProfileImportProgress({
             status: "error",
-            label: "Profile import failed",
+            label: localizeUi("ui.panels.importsettings.profileImportFailed"),
             completedItems: 0,
             totalItems: 1,
             startedAt,
             elapsedSeconds: Math.floor((Date.now() - startedAt) / 1000),
-            error: "Not a valid profile export file.",
+            error: localizeUi("ui.panels.importsettings.notAValidProfileExportFile"),
           });
           toast.error(localizeUi("ui.panels.importsettings.notAValidProfileExportFile"));
           return;
@@ -6057,10 +6153,10 @@ function ProfileImportSettings() {
               ...current,
               status: "starting",
               label: previewToken
-                ? "Starting profile import"
+                ? localizeUi("ui.panels.importsettings.startingProfileImport")
                 : isZip
-                  ? "Uploading profile archive"
-                  : "Starting profile import",
+                  ? localizeUi("ui.panels.importsettings.uploadingProfileArchive")
+                  : localizeUi("ui.panels.importsettings.startingProfileImport"),
               elapsedSeconds: Math.floor((Date.now() - startedAt) / 1000),
             }
           : current,
@@ -6083,20 +6179,23 @@ function ProfileImportSettings() {
       await releaseProfilePreview();
       const lost = sent ? await askAboutLostProfileImport(err, undoOfferBefore, false) : null;
       if (lost === "finished") return showProfileImportFinished(startedAt, false);
-      const message =
+      const reason =
         err instanceof SyntaxError
-          ? "Import failed. Make sure this is a valid profile JSON or ZIP file."
-          : `Import failed: ${withLostProfileImportAdvice(err instanceof Error ? err.message : "network/server error", lost)}`;
+          ? localizeUi("ui.panels.importsettings.profileImportNotValidFile")
+          : withLostProfileImportAdvice(
+              err instanceof Error ? err.message : localizeUi("ui.panels.importsettings.networkOrServerError"),
+              lost,
+            );
       setProfileImportProgress({
         status: "error",
-        label: "Profile import failed",
+        label: localizeUi("ui.panels.importsettings.profileImportFailed"),
         completedItems: 0,
         totalItems: 1,
         startedAt,
         elapsedSeconds: Math.floor((Date.now() - startedAt) / 1000),
-        error: message.replace(/^Import failed:\s*/, ""),
+        error: reason,
       });
-      toast.error(message);
+      toast.error(localizeUi("ui.panels.importsettings.profileImportFailedValue", { value: reason }));
       refreshAfterFailedImport(lost);
     }
   };
@@ -6150,7 +6249,7 @@ function ProfileImportSettings() {
           ? localizeUi("ui.panels.importsettings.undoLastImportComplete")
           : warnings.length > 0
             ? localizeUi("ui.panels.importsettings.profileImportCompleteWithWarnings")
-            : "Profile import complete",
+            : localizeUi("ui.panels.importsettings.profileImportComplete"),
         completedItems: totalItems,
         totalItems,
         startedAt,
@@ -6194,7 +6293,7 @@ function ProfileImportSettings() {
           status: "running",
           label: undo
             ? localizeUi("ui.panels.importsettings.undoingLastImport")
-            : (event.data?.label ?? "Profile import started"),
+            : (event.data?.label ?? localizeUi("ui.panels.importsettings.profileImportStarted")),
           completedItems: 0,
           totalItems: Math.max(1, event.data?.totalItems ?? current?.totalItems ?? 1),
           startedAt,
@@ -6209,7 +6308,7 @@ function ProfileImportSettings() {
             ? localizeUi("ui.panels.importsettings.undoingLastImport")
             : event.data?.phase === "safety-copy"
               ? localizeUi("ui.panels.importsettings.savingSafetyCopy")
-              : (event.data?.label ?? "Importing profile"),
+              : (event.data?.label ?? localizeUi("ui.panels.importsettings.importingProfile")),
           completedItems: event.data?.completedItems ?? current?.completedItems ?? 0,
           totalItems: Math.max(1, event.data?.totalItems ?? current?.totalItems ?? 1),
           startedAt,
@@ -6223,13 +6322,15 @@ function ProfileImportSettings() {
       }
       if (event.type === "done") {
         if (event.data?.success === false) {
-          throw new ProfileImportAnswerError(event.data.error ?? event.data.message ?? "Unknown error");
+          throw new ProfileImportAnswerError(
+            event.data.error ?? event.data.message ?? localizeUi("ui.panels.importbutton.unknownError"),
+          );
         }
         // Nothing follows, so a connection that breaks now takes nothing away.
         return showProfileImportFinished(startedAt, undo, event.data ?? {});
       }
     }
-    throw new Error("Profile import stream closed before completion.");
+    throw new Error(localizeUi("ui.panels.importsettings.profileImportStreamClosed"));
   };
 
   const undoOffer = useProfileImportUndoOffer().data;
@@ -6281,7 +6382,10 @@ function ProfileImportSettings() {
     } catch (err) {
       const lost = await askAboutLostProfileImport(err, undoOfferBefore, true);
       if (lost === "finished") return showProfileImportFinished(startedAt, true);
-      const message = withLostProfileImportAdvice(err instanceof Error ? err.message : "network/server error", lost);
+      const message = withLostProfileImportAdvice(
+        err instanceof Error ? err.message : localizeUi("ui.panels.importsettings.networkOrServerError"),
+        lost,
+      );
       setProfileImportProgress({
         status: "error",
         label: localizeUi("ui.panels.importsettings.undoLastImportFailed"),
@@ -6318,7 +6422,8 @@ function ProfileImportSettings() {
       toast.success(localizeUi("ui.panels.importsettings.deleteSafetyCopyComplete"));
     } catch (err) {
       const refusal = err instanceof ApiError ? safetyCopyRefusal(err.payload) : null;
-      const message = refusal ?? (err instanceof Error ? err.message : "network/server error");
+      const message =
+        refusal ?? (err instanceof Error ? err.message : localizeUi("ui.panels.importsettings.networkOrServerError"));
       toast.error(localizeUi("ui.panels.importsettings.deleteSafetyCopyFailedValue", { value: message }));
     } finally {
       void qc.invalidateQueries({ queryKey: backupKeys.importProfileUndo() });
@@ -6428,8 +6533,10 @@ function ProfileImportSettings() {
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 text-[0.6875rem] text-[var(--muted-foreground)]">
                 <span>
-                  {profileImportProgress.completedItems}/{profileImportProgress.totalItems}{" "}
-                  {localizeUi("ui.panels.importsettings.items")}
+                  {localizeUi("ui.panels.importsettings.itemsDone", {
+                    completed: profileImportProgress.completedItems,
+                    count: profileImportProgress.totalItems,
+                  })}
                 </span>
                 {estimateProfileImportRemainingSeconds(profileImportProgress) !== null && (
                   <span>
@@ -6511,7 +6618,7 @@ function ImportSettings() {
                 // messages) and what didn't.
                 const notes = describeChatImportNotes(data.importNotes, localizeUi);
                 toast.success(
-                  localizeUi("ui.layout.chatsidebar.importedValue1Messages", { value1: data.messagesImported ?? 0 }),
+                  localizeUi("ui.layout.chatsidebar.importedMessages", { count: data.messagesImported ?? 0 }),
                   notes.length > 0 ? { description: notes.join(" "), duration: 8000 } : undefined,
                 );
                 qc.invalidateQueries({ queryKey: chatKeys.list() });
@@ -6617,64 +6724,50 @@ function ManualUpdateCommand({ command }: { command: string }) {
 
 function BackupRestoreSettings() {
   const { t: localizeUi } = useUiTranslation();
-  const [exportingProfile, setExportingProfile] = useState(false);
   const [exportProfileDialogOpen, setExportProfileDialogOpen] = useState(false);
   type ProfileExportFormat = "native" | "compatible" | "zip";
-  const profileExportFallbackNames: Record<ProfileExportFormat, string> = {
-    native: "marinara-profile.json",
-    compatible: "marinara-compatible-export.zip",
-    zip: "marinara-profile.zip",
-  };
-  const profileExportSuccessKeys = {
-    native: "settings.transfer.exportProfile.savedNative",
-    compatible: "settings.transfer.exportProfile.savedCompatible",
-    zip: "settings.transfer.exportProfile.savedZip",
-  } satisfies Record<ProfileExportFormat, string>;
-  const handleExportProfile = async (format: ProfileExportFormat) => {
-    setExportingProfile(true);
-    setExportProfileDialogOpen(false);
-    try {
-      const res = await api.raw(`/backup/export-profile?format=${format}`, {
-        headers: exportRequestHeaders(profileExportFallbackNames[format]),
+  const prepareProfileExport = async (format: ProfileExportFormat): Promise<PreparedDownload | null> => {
+    const file = await prepareDownload(`/backup/export-profile/start?format=${format}`);
+    if (!file) throw new Error(localizeUi("settings.transfer.exportProfile.timedOut"));
+    if (format === "native" && file.code === "PROFILE_EXPORT_JSON_TOO_LARGE" && file.fallbackFormat === "zip") {
+      const confirmed = await showConfirmDialog({
+        title: localizeUi("ui.panels.advancedsettings.exportProfileAsZip"),
+        message: file.error ?? "",
+        confirmLabel: localizeUi("ui.panels.advancedsettings.exportZip"),
+        cancelLabel: localizeUi("ui.dialogs.cancel"),
       });
-      if (!res.ok) {
-        const failure = await readProfileExportFailure(
-          res,
-          localizeUi("ui.panels.advancedsettings.failedToExportProfile"),
-        );
-        if (
-          format === "native" &&
-          failure.code === "PROFILE_EXPORT_JSON_TOO_LARGE" &&
-          failure.fallbackFormat === "zip"
-        ) {
-          const confirmed = await showConfirmDialog({
-            title: localizeUi("ui.panels.advancedsettings.exportProfileAsZip"),
-            message: failure.message,
-            confirmLabel: localizeUi("ui.panels.advancedsettings.exportZip"),
-            cancelLabel: localizeUi("ui.dialogs.cancel"),
-          });
-          if (confirmed) {
-            await handleExportProfile("zip");
-          }
-          return;
-        }
-        throw new Error(failure.message);
-      }
-      if (await savedByApp(res)) return;
-      const saveStatus = await saveExportFile(
-        await res.blob(),
-        getDownloadFilename(res, profileExportFallbackNames[format]),
-      );
-      if (saveStatus === "saved") toast.success(localizeUi(profileExportSuccessKeys[format]));
-    } catch (err) {
-      toastError(err, localizeUi("ui.panels.advancedsettings.failedToExportProfile"));
-    } finally {
-      setExportingProfile(false);
+      return confirmed ? prepareProfileExport("zip") : null;
     }
+    if (file.code === "PROFILE_EXPORT_TOO_LARGE") {
+      throw new Error(localizeUi("settings.transfer.exportProfile.tooManyFiles"));
+    }
+    if (file.status === "handed-over") {
+      toast.info(localizeUi("settings.transfer.downloadStartedElsewhere"));
+      return null;
+    }
+    if (!file.downloadUrl) {
+      throw new Error(file.error || localizeUi("ui.panels.advancedsettings.failedToExportProfile"));
+    }
+    return file;
   };
+  const exportProfile = useMutation({
+    mutationKey: backupKeys.exportProfile(),
+    // The Engine may run on this device, where it answers without a network.
+    networkMode: "always",
+    mutationFn: async (format: ProfileExportFormat) => {
+      const file = await prepareProfileExport(format);
+      if (!file?.downloadUrl) return;
+      await savePreparedFile(file.downloadUrl, file.filename);
+      toast.success(localizeUi("settings.transfer.exportProfile.downloadStarted"));
+    },
+    onError: (error) => toastError(error, localizeUi("ui.panels.advancedsettings.failedToExportProfile")),
+  });
+  // The export goes on when the panel closes, and the button still says so when it opens again.
+  const exportingProfile = useIsMutating({ mutationKey: backupKeys.exportProfile() }) > 0;
   const handleExportProfileChoice = (format: ExportFormatChoice) => {
     if (format === "compatible-png") return;
-    void handleExportProfile(format);
+    setExportProfileDialogOpen(false);
+    exportProfile.mutate(format);
   };
   const qc = useQueryClient();
   const [creatingBackup, setCreatingBackup] = useState(false);
@@ -6686,27 +6779,19 @@ function BackupRestoreSettings() {
   const handleCreateBackup = async () => {
     setCreatingBackup(true);
     try {
-      const started = await api.post<{ jobId: string; status: "preparing" }>("/backup/download/start");
-      const deadline = Date.now() + 60 * 60 * 1_000;
-      let status: {
-        status: "preparing" | "ready" | "failed";
-        error?: string;
-        downloadUrl?: string;
-      } = { status: started.status };
-      while (status.status === "preparing") {
-        if (Date.now() >= deadline) {
-          throw new Error(localizeUi("ui.panels.advancedsettings.backupPreparationTimedOut"));
-        }
-        await new Promise((resolve) => window.setTimeout(resolve, 2_000));
-        status = await api.get(`/backup/download/status/${encodeURIComponent(started.jobId)}`);
-      }
+      const status = await prepareDownload("/backup/download/start");
+      if (!status) throw new Error(localizeUi("ui.panels.advancedsettings.backupPreparationTimedOut"));
       if (status.status === "failed") {
         throw new Error(status.error || localizeUi("ui.panels.advancedsettings.failedToCreateBackup"));
+      }
+      if (status.status === "handed-over") {
+        toast.info(localizeUi("settings.transfer.downloadStartedElsewhere"));
+        return;
       }
       if (!status.downloadUrl) {
         throw new Error(localizeUi("ui.panels.advancedsettings.failedToCreateBackup"));
       }
-      window.location.assign(status.downloadUrl);
+      await savePreparedFile(status.downloadUrl, status.filename);
       toast.success(localizeUi("ui.panels.advancedsettings.backupDownloadStarted"));
       qc.invalidateQueries({ queryKey: backupKeys.all });
     } catch (err) {
@@ -6769,8 +6854,8 @@ function BackupRestoreSettings() {
         open={exportProfileDialogOpen}
         title={localizeUi("settings.transfer.exportProfile.title")}
         description={localizeUi("settings.transfer.exportProfile.description")}
-        nativeDescription="Keeps Marinara fields, lorebook folders, character/persona metadata, presets, agents, themes, and inline assets for re-import."
-        compatibleDescription="Exports direct character JSON, simple persona JSON, and folderless lorebooks for other roleplay tools."
+        nativeDescription={localizeUi("ui.panels.advancedsettings.exportNativeDescription")}
+        compatibleDescription={localizeUi("ui.panels.advancedsettings.exportCompatibleDescription")}
         onClose={() => setExportProfileDialogOpen(false)}
         onSelect={handleExportProfileChoice}
       />
@@ -6854,7 +6939,7 @@ function BackupRestoreSettings() {
                   disabled={automaticBackupMutation.isPending}
                   onCommit={(retentionCount) => updateAutomaticBackup({ retentionCount })}
                   ariaLabel={localizeUi("ui.panels.advancedsettings.automaticBackupsKeptAriaLabel")}
-                  className="mari-chrome-field h-9 w-full px-2 text-right text-xs tabular-nums"
+                  className="mari-chrome-field mari-chrome-field--compact w-full text-right tabular-nums"
                 />
               </div>
               {(automaticBackupQuery.data.lastError ||
@@ -7026,6 +7111,7 @@ function StorageOptimizationSettings() {
 }
 
 function AdvancedSettings() {
+  const localize = useLocalizedUiText();
   const { t: localizeUi } = useUiTranslation();
   const { t } = useTranslation();
   const activeChatId = useChatStore((state) => state.activeChatId);
@@ -7263,6 +7349,10 @@ function AdvancedSettings() {
         toast.info(localizeUi("ui.panels.advancedsettings.adminSecretCleared"));
       }
       void qc.invalidateQueries({ queryKey: accessKeys.status });
+      // A refusal stopped the heartbeat, and her open window follows it.
+      void qc.invalidateQueries({ queryKey: professorMariWorkspaceStatusKeys.all });
+      // Only the owner is told which start script runs the server.
+      void qc.invalidateQueries({ queryKey: appUpdateKeys.channel });
     },
   });
 
@@ -7276,7 +7366,8 @@ function AdvancedSettings() {
     if (confirmed) restartServer.mutate();
   }, [localizeUi, restartServer]);
 
-  type UpdateChannelId = "stable" | "staging";
+  // "stable", "staging" or another channel the repository's release-channels.json lists.
+  type UpdateChannelId = string;
   const [updateChannel, setUpdateChannel] = useState<UpdateChannelId | null>(null);
   const installedChannel = useUpdateChannel();
   const updateCheck = useQuery<{
@@ -7286,6 +7377,8 @@ function AdvancedSettings() {
     channel: UpdateChannelId;
     channelLabel: string;
     currentBranch?: string | null;
+    // The checkout is on a branch that release-channels.json no longer lists.
+    channelDelisted?: boolean;
     channels: Array<{
       id: UpdateChannelId;
       label: string;
@@ -7305,7 +7398,7 @@ function AdvancedSettings() {
     publishedAt?: string;
     releaseTag?: string;
     dockerImage?: string;
-    dockerImageTag?: string;
+    dockerImageTag?: string | null;
     dockerLiteImageTag?: string | null;
     installType: "git" | "docker" | "standalone" | "desktop-app";
     serverPlatform?: "windows" | "macos" | "linux" | "android-termux" | "unknown";
@@ -7314,7 +7407,13 @@ function AdvancedSettings() {
     channelSwitch?: boolean;
     updatesApplyEnabled?: boolean;
     applyUnavailableReason?:
-      "disabled" | "hard-disabled" | "dev-branch" | "unsupported-install" | "container-install" | null;
+      | "disabled"
+      | "hard-disabled"
+      | "dev-branch"
+      | "unsupported-install"
+      | "container-install"
+      | "launcher-retired"
+      | null;
     manualUpdateCommand?: string | null;
     manualUpdateHint?: string | null;
   }>({
@@ -7340,6 +7439,8 @@ function AdvancedSettings() {
     onSuccess: (data) => {
       if (data.status === "already_up_to_date") {
         toast.info(data.message);
+        // A move off a dropped branch at the same commit needs no restart, so the check shows where it is now.
+        void updateCheck.refetch();
       } else {
         toast.success(data.message);
       }
@@ -7354,25 +7455,40 @@ function AdvancedSettings() {
           ? err.payload.message
           : err instanceof Error
             ? err.message
-            : "Update failed";
+            : t("ui.panels.advancedsettings.updateFailed");
       toast.error(message);
     },
   });
 
-  const updateChannelOptions = updateCheck.data?.channels ?? [
-    { id: "stable" as const, label: "Latest Stable", branch: "main", targetRef: "origin/main", warning: null },
-    {
-      id: "staging" as const,
-      label: "Staging/UAT",
-      branch: "staging",
-      targetRef: "origin/staging",
-      warning: "Staging builds are pre-release tester builds. Back up your app data before applying them.",
-    },
-  ];
+  // A check for another channel starts with no answer: the list the last check gave stays until it has one, so a channel
+  // only that list had stays picked.
+  const [lastCheckedChannels, setLastCheckedChannels] = useState<
+    NonNullable<typeof updateCheck.data>["channels"] | null
+  >(null);
+  useEffect(() => {
+    if (updateCheck.data?.channels) setLastCheckedChannels(updateCheck.data.channels);
+  }, [updateCheck.data?.channels]);
+  const updateChannelOptions = updateCheck.data?.channels ??
+    lastCheckedChannels ??
+    installedChannel.data?.channels ?? [
+      { id: "stable", label: "Latest Stable", branch: "main", targetRef: "origin/main", warning: null },
+      {
+        id: "staging",
+        label: "Staging/UAT",
+        branch: "staging",
+        targetRef: "origin/staging",
+        warning: "Staging builds are pre-release tester builds. Back up your app data before applying them.",
+      },
+    ];
   const selectedUpdateChannel = updateChannelOptions.find((channel) => channel.id === selectedUpdateChannelId);
+  const checkedChannelLabel = updateCheck.data
+    ? updateChannelLabel({ id: updateCheck.data.channel, label: updateCheck.data.channelLabel }, localizeUi, localize)
+    : "";
   const currentReleaseLabel = `v${health.data?.version ?? updateCheck.data?.currentVersion ?? APP_VERSION}`;
   const currentCommit = health.data?.commit ?? updateCheck.data?.currentCommit ?? null;
-  const currentBuildLabel = currentCommit ? `Build: ${currentCommit.slice(0, 7)}` : "Build: unavailable";
+  const currentBuildLabel = currentCommit
+    ? t("ui.panels.advancedsettings.buildCommit", { commit: currentCommit.slice(0, 7) })
+    : t("ui.panels.advancedsettings.buildUnavailable");
   const commitsBehind = updateCheck.data?.commitsBehind ?? 0;
   const installType = updateCheck.data?.installType ?? "standalone";
   // The check names the app too, for when the channel could not be read.
@@ -7380,6 +7496,8 @@ function AdvancedSettings() {
   const hasSourceMode = useSourceMode() !== undefined;
   const isIosClient = updateCheck.data?.clientPlatform === "ios";
   const applyUnavailableReason = updateCheck.data?.applyUnavailableReason ?? null;
+  const serverLauncher = installedChannel.data?.launcher;
+  const launcherRetired = applyUnavailableReason === "launcher-retired";
   const manualUpdateCommand = updateCheck.data?.manualUpdateCommand ?? null;
   const manualUpdateHint = updateCheck.data?.manualUpdateHint ?? null;
   const applyUnavailableCopy =
@@ -7391,16 +7509,19 @@ function AdvancedSettings() {
           ? localizeUi("settings.updates.branchHelp")
           : applyUnavailableReason === "disabled"
             ? localizeUi("settings.updates.manualGitHelp")
-            : localizeUi("settings.updates.manualHelp");
+            : launcherRetired
+              ? localizeUi("settings.updates.oldInstall.ended", { version: updateCheck.data?.currentVersion })
+              : localizeUi("settings.updates.manualHelp");
   const expungeJob = expungeStatus.job;
   const expungeRunning = expungeJob?.state === "running";
   const isClearing = clearAllData.isPending || expungeData.isPending || backingUpBeforeExpunge || expungeRunning;
   const isAllScopesSelected = selectedScopes.length === EXPUNGE_SCOPE_OPTIONS.length;
   const interruptedExpunge = expungeStatus.status?.interrupted ?? null;
   const expungeStepLabel = (step: ExpungeScope | "finishing") =>
-    step === "finishing"
-      ? localizeUi("ui.panels.advancedsettings.expungeStepFinishing")
-      : (EXPUNGE_SCOPE_OPTIONS.find((scope) => scope.id === step)?.label ?? step);
+    localizeUi(
+      EXPUNGE_SCOPE_OPTIONS.find((scope) => scope.id === step)?.label ??
+        "ui.panels.advancedsettings.expungeStepFinishing",
+    );
 
   const toggleScope = (scope: ExpungeScope) => {
     setSelectedScopes((current) =>
@@ -7501,7 +7622,8 @@ function AdvancedSettings() {
           {!RUNS_ON_PHONE && (
             <div className="flex min-w-0 flex-col gap-2">
               <AdminAccessHeading />
-              <input
+              <Input
+                compact
                 type="password"
                 aria-label={localizeUi("settings.sections.adminAccess.title")}
                 autoComplete="off"
@@ -7512,7 +7634,7 @@ function AdvancedSettings() {
                   setAdminSecret(e.target.value);
                 }}
                 placeholder={localizeUi("ui.panels.advancedsettings.adminSecret")}
-                className="w-full min-w-0 rounded-lg bg-[var(--background)] px-3 py-2 text-xs outline-none ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)] autofill:inset-shadow-[0_0_0_1000px_var(--background)] autofill:caret-[var(--foreground)] autofill:[-webkit-text-fill-color:var(--foreground)]"
+                className="w-full min-w-0 autofill:inset-shadow-[0_0_0_1000px_var(--background)] autofill:caret-[var(--foreground)] autofill:[-webkit-text-fill-color:var(--foreground)]"
               />
               <SettingsPrimaryButton
                 onClick={() => saveAdminSecret.mutate(adminSecret)}
@@ -7538,7 +7660,13 @@ function AdvancedSettings() {
             </div>
           )}
           <div className="flex flex-col gap-2">
-            {hasSetting("release-channel") && !serverIsDesktopApp && (
+            {hasSetting("release-channel") && serverIsDesktopApp && (
+              <DesktopChannelSettings anchorId={getSettingsControlAnchorId("release-channel")} />
+            )}
+            {hasSetting("release-channel") && RUNS_ON_PHONE && (
+              <PhoneChannelSettings anchorId={getSettingsControlAnchorId("release-channel")} />
+            )}
+            {hasSetting("release-channel") && !serverIsDesktopApp && !RUNS_ON_PHONE && (
               <>
                 <div
                   id={getSettingsControlAnchorId("release-channel")}
@@ -7547,11 +7675,14 @@ function AdvancedSettings() {
                   {localizeUi("ui.panels.advancedsettings.releaseChannel")}
                   <Select
                     value={selectedUpdateChannelId ?? null}
-                    options={updateChannelOptions.map((channel) => ({ value: channel.id, label: channel.label }))}
+                    options={updateChannelOptions.map((channel) => ({
+                      value: channel.id,
+                      label: updateChannelLabel(channel, localizeUi, localize),
+                    }))}
                     onChange={setUpdateChannel}
                     label={localizeUi("ui.panels.advancedsettings.releaseChannel")}
                     placeholder={localizeUi("settings.updates.channelPending")}
-                    className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs font-medium normal-case tracking-normal text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] focus:ring-[var(--primary)]"
+                    className="mari-chrome-field mari-chrome-field--compact w-full normal-case tracking-normal"
                   />
                 </div>
                 <SettingsPrimaryButton
@@ -7583,6 +7714,17 @@ function AdvancedSettings() {
                   {localizeUi("ui.panels.advancedsettings.branch")} {updateCheck.data.currentBranch}
                 </span>
               )}
+              {!serverIsDesktopApp && updateCheck.data?.channelDelisted && updateCheck.data.currentBranch && (
+                <span>{localizeUi("settings.updates.delisted", { branch: updateCheck.data.currentBranch })}</span>
+              )}
+              <a
+                href="https://marinaraengine.net/privacy-policy/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-flex items-center gap-1 self-start text-[var(--primary)] hover:underline max-md:min-h-11"
+              >
+                {localizeUi("settings.updates.privacyPolicy")} <ExternalLink size="0.6875rem" />
+              </a>
             </div>
           </div>
 
@@ -7606,10 +7748,21 @@ function AdvancedSettings() {
             </div>
           )}
 
-          {!serverIsDesktopApp && selectedUpdateChannel?.warning && (
+          {serverLauncher && (
+            <div className="flex flex-col gap-2 rounded-lg bg-[var(--secondary)] px-2.5 py-2 text-[0.6875rem] leading-relaxed ring-1 ring-[var(--border)]">
+              <p>
+                {localizeUi("settings.updates.oldInstall.notice")} {localizeUi("ui.app.oldInstall.headless")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <OldInstallLinks launcher={serverLauncher} />
+              </div>
+            </div>
+          )}
+
+          {!serverIsDesktopApp && !RUNS_ON_PHONE && selectedUpdateChannel?.warning && (
             <div className="flex items-start gap-1.5 rounded-lg bg-[var(--primary)]/10 px-2.5 py-2 text-[0.6875rem] text-[var(--primary)] ring-1 ring-[var(--primary)]/30">
               <AlertTriangle size="0.8125rem" className="mt-0.5 shrink-0" />
-              <span>{selectedUpdateChannel.warning}</span>
+              <span>{localize(selectedUpdateChannel.warning)}</span>
             </div>
           )}
 
@@ -7618,9 +7771,10 @@ function AdvancedSettings() {
               <Check size="0.8125rem" className="text-green-500 shrink-0" />
               <div className="flex flex-col gap-0.5">
                 <span className="text-xs">
-                  {localizeUi("ui.panels.advancedsettings.youReOnTheLatest")}{" "}
-                  {updateCheck.data.channelLabel ?? "release"} {localizeUi("ui.panels.advancedsettings.target")}
-                  {currentReleaseLabel})
+                  {localizeUi("ui.panels.advancedsettings.latestTarget", {
+                    channel: checkedChannelLabel,
+                    release: currentReleaseLabel,
+                  })}
                 </span>
                 <span className="text-[0.6875rem] text-[var(--muted-foreground)]">{currentBuildLabel}</span>
               </div>
@@ -7633,16 +7787,15 @@ function AdvancedSettings() {
                 <span className="text-xs font-medium">
                   {updateCheck.data.channelSwitch
                     ? localizeUi("ui.panels.advancedsettings.switchToValue1", {
-                        value1: updateCheck.data.channelLabel,
+                        value1: checkedChannelLabel,
                       })
                     : updateCheck.data.versionUpdate
                       ? localizeUi("ui.panels.advancedsettings.vValue1Available", {
                           value1: updateCheck.data.latestVersion,
                         })
-                      : localizeUi("ui.panels.advancedsettings.value1CommitValue2BehindValue3", {
-                          value1: commitsBehind,
-                          value2: commitsBehind !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : "",
-                          value3: updateCheck.data.targetRef ?? localizeUi("ui.panels.advancedsettings.originMain"),
+                      : localizeUi("ui.panels.advancedsettings.commitsBehind", {
+                          count: commitsBehind,
+                          target: updateCheck.data.targetRef ?? localizeUi("ui.panels.advancedsettings.originMain"),
                         })}
                 </span>
                 {updateCheck.data.versionUpdate && (
@@ -7663,9 +7816,9 @@ function AdvancedSettings() {
               )}
               {commitsBehind > 0 && (
                 <p className="text-[0.625rem] text-[var(--muted-foreground)]">
-                  {localizeUi("ui.panels.advancedsettings.commitCountsCompareThisBuildWith")}{" "}
-                  {updateCheck.data.targetRef ?? "origin/main"}{" "}
-                  {localizeUi("ui.panels.advancedsettings.andMayIncludeUnreleasedDevelopmentCommitsNotJustTagged")}
+                  {localizeUi("ui.panels.advancedsettings.commitCountsNote", {
+                    target: updateCheck.data.targetRef ?? localizeUi("ui.panels.advancedsettings.originMain"),
+                  })}
                 </p>
               )}
               {isIosClient && (
@@ -7691,7 +7844,7 @@ function AdvancedSettings() {
                       <Download size="0.8125rem" />
                       {updateCheck.data.channelSwitch
                         ? localizeUi("ui.panels.advancedsettings.switchToValue1", {
-                            value1: updateCheck.data.channelLabel,
+                            value1: checkedChannelLabel,
                           })
                         : localizeUi("ui.panels.advancedsettings.applyUpdate")}
                     </>
@@ -7703,7 +7856,7 @@ function AdvancedSettings() {
                     <AlertTriangle size="0.8125rem" className="mt-0.5 shrink-0 text-amber-500" />
                     <span className="text-[0.6875rem] text-[var(--muted-foreground)]">{applyUnavailableCopy}</span>
                   </div>
-                  {updateCheck.data.versionUpdate && (
+                  {updateCheck.data.versionUpdate && !launcherRetired && (
                     <a
                       href={updateCheck.data.releaseUrl}
                       target="_blank"
@@ -7711,13 +7864,14 @@ function AdvancedSettings() {
                       className={SETTINGS_PRIMARY_FULL_BUTTON_CLASS}
                     >
                       <Download size="0.8125rem" />
-                      {localizeUi("ui.panels.advancedsettings.downloadV")}
-                      {updateCheck.data.latestVersion}
+                      {localizeUi("ui.panels.advancedsettings.downloadVersion", {
+                        version: updateCheck.data.latestVersion,
+                      })}
                     </a>
                   )}
-                  {updateCheck.data.versionUpdate && (
+                  {updateCheck.data.versionUpdate && !launcherRetired && (
                     <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-                      {localizeUi("ui.panels.advancedsettings.androidApkAssetsAreWebviewShellsNotStandaloneApps")}
+                      {localizeUi("ui.panels.advancedsettings.termuxApkNeedsServer")}
                     </span>
                   )}
                   {manualUpdateHint && (
@@ -8001,9 +8155,11 @@ function AdvancedSettings() {
                   />
                   <span className="min-w-0">
                     <span className="block text-xs font-medium text-[var(--marinara-chat-chrome-panel-text)]">
-                      {scope.label}
+                      {localizeUi(scope.label)}
                     </span>
-                    <span className="block text-[0.625rem] text-[var(--muted-foreground)]">{scope.description}</span>
+                    <span className="block text-[0.625rem] text-[var(--muted-foreground)]">
+                      {localizeUi(scope.description)}
+                    </span>
                   </span>
                 </label>
               );
@@ -8024,7 +8180,7 @@ function AdvancedSettings() {
             <SettingsButton
               onClick={() => setConfirmAction("selected")}
               disabled={selectedScopes.length === 0 || isClearing}
-              // Accent, not red: these only open the confirm step below, whose Confirm Delete stays red.
+              // Accent, not red: these only open the confirm step below, whose Confirm delete stays red.
               variant="primary"
               className="w-full"
             >
@@ -8097,15 +8253,17 @@ function AdvancedSettings() {
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                   {backingUpBeforeExpunge || !expungeJob
                     ? localizeUi("ui.panels.advancedsettings.expungeBackingUp")
-                    : expungeJob.total > 0
-                      ? localizeUi("ui.panels.advancedsettings.expungeProgressCounted", {
-                          step: expungeStepLabel(expungeJob.step),
-                          done: formatNumber(expungeJob.done),
-                          total: formatNumber(expungeJob.total),
-                        })
-                      : localizeUi("ui.panels.advancedsettings.expungeProgress", {
-                          step: expungeStepLabel(expungeJob.step),
-                        })}
+                    : expungeJob.step === "finishing"
+                      ? expungeStepLabel(expungeJob.step)
+                      : expungeJob.total > 0
+                        ? localizeUi("ui.panels.advancedsettings.expungeProgressCounted", {
+                            step: expungeStepLabel(expungeJob.step),
+                            done: formatNumber(expungeJob.done),
+                            total: formatNumber(expungeJob.total),
+                          })
+                        : localizeUi("ui.panels.advancedsettings.expungeProgress", {
+                            step: expungeStepLabel(expungeJob.step),
+                          })}
                 </span>
               </div>
               {expungeJob && !backingUpBeforeExpunge && (

@@ -1,4 +1,4 @@
-// Routes: creature packs (design-game-creature-art.md)
+// Routes: creature packs
 //
 // Art for the creatures Game Mode fights, made in Pixelforge or imported from a file, filed under
 // `local/<id>` as tile packs are; one is chosen for every fight (the library's "creatures" selection),

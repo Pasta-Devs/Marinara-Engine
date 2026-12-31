@@ -24,10 +24,10 @@ import {
   MultiplayerPersonaFields,
   MULTIPLAYER_BUTTON_CLASS,
   MULTIPLAYER_BUTTON_LAYOUT_CLASS,
-  MULTIPLAYER_INPUT_CLASS,
 } from "./MultiplayerFields";
 import { multiplayerGuestErrorLabelKey } from "./multiplayer-guest-labels";
 import { Checkbox } from "../../components/ui/Checkbox";
+import { Input, Textarea } from "../../components/ui/Input";
 import { uiLocale } from "../../lib/format";
 
 export function MultiplayerSettings() {
@@ -192,7 +192,7 @@ function MultiplayerJoin() {
       <label htmlFor={`${id}-invite`} className="block text-xs font-medium">
         {t("multiplayer.inviteCode")}
       </label>
-      <textarea
+      <Textarea
         id={`${id}-invite`}
         rows={3}
         maxLength={4096}
@@ -209,7 +209,7 @@ function MultiplayerJoin() {
           setPassword("");
           setConsent(false);
         }}
-        className={MULTIPLAYER_INPUT_CLASS}
+        className="w-full"
       />
       <button
         type="button"
@@ -243,12 +243,12 @@ function MultiplayerJoin() {
           <label htmlFor={`${id}-display`} className="block text-xs font-medium">
             {t("multiplayer.displayName")}
           </label>
-          <input
+          <Input
             id={`${id}-display`}
             maxLength={80}
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
-            className={MULTIPLAYER_INPUT_CLASS}
+            className="w-full"
           />
           <MultiplayerPersonaFields value={persona} onChange={setPersona} game={preview.data.mode === "game"} />
           <label className="flex items-start gap-2 text-xs leading-relaxed">

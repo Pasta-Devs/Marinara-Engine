@@ -12,6 +12,8 @@ export interface ProviderDefinition {
   apiKeyHeader: string | null;
   /** Where a user gets a key for this service (Add connection and the connection editor link to it). */
   keyUrl?: string;
+  /** The company's own privacy policy. A phone links to it before it sends the first chat there. */
+  privacyUrl?: string;
   /** How the service is paid for, shown as a badge when adding a connection. No prices: they change. */
   billing?: ProviderBilling;
   /** Set when it serves OpenAI-style `/chat/completions`; a decision Model on it reads log-probabilities there. */
@@ -98,7 +100,7 @@ export function localAuthProviderBaseUrl(provider: string | null | undefined): s
 export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
   audio_generation: {
     id: "audio_generation",
-    name: "Music & Sound Effects",
+    name: "Music & sound effects",
     defaultBaseUrl: "https://api.elevenlabs.io",
     modelsEndpoint: "",
     supportsStreaming: false,
@@ -115,6 +117,7 @@ export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
     usesAuthHeader: true,
     apiKeyHeader: null,
     keyUrl: "https://platform.openai.com/api-keys",
+    privacyUrl: "https://openai.com/policies/privacy-policy/",
     billing: "pay_per_use",
   },
   openai_chatgpt: {
@@ -127,6 +130,7 @@ export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
     supportsStreaming: true,
     usesAuthHeader: false,
     apiKeyHeader: null,
+    privacyUrl: "https://openai.com/policies/privacy-policy/",
     billing: "plan",
   },
   anthropic: {
@@ -138,6 +142,7 @@ export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
     usesAuthHeader: false,
     apiKeyHeader: "x-api-key",
     keyUrl: "https://console.anthropic.com/settings/keys",
+    privacyUrl: "https://www.anthropic.com/legal/privacy",
     billing: "pay_per_use",
   },
   claude_subscription: {
@@ -151,6 +156,7 @@ export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
     supportsStreaming: true,
     usesAuthHeader: false,
     apiKeyHeader: null,
+    privacyUrl: "https://www.anthropic.com/legal/privacy",
     billing: "plan",
   },
   grok_subscription: {
@@ -174,6 +180,7 @@ export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
     usesAuthHeader: false,
     apiKeyHeader: "x-goog-api-key",
     keyUrl: "https://aistudio.google.com/apikey",
+    privacyUrl: "https://policies.google.com/privacy",
     billing: "free_tier",
   },
   google_vertex: {
@@ -185,6 +192,7 @@ export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
     usesAuthHeader: false,
     apiKeyHeader: null,
     keyUrl: "https://cloud.google.com/vertex-ai/docs/authentication",
+    privacyUrl: "https://policies.google.com/privacy",
     billing: "pay_per_use",
   },
   mistral: {
@@ -197,6 +205,7 @@ export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
     usesAuthHeader: true,
     apiKeyHeader: null,
     keyUrl: "https://console.mistral.ai/api-keys",
+    privacyUrl: "https://legal.mistral.ai/terms/privacy-policy",
     billing: "pay_per_use",
   },
   cohere: {
@@ -209,6 +218,7 @@ export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
     usesAuthHeader: true,
     apiKeyHeader: null,
     keyUrl: "https://dashboard.cohere.com/api-keys",
+    privacyUrl: "https://cohere.com/privacy",
     billing: "pay_per_use",
   },
   openrouter: {
@@ -222,6 +232,7 @@ export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
     usesAuthHeader: true,
     apiKeyHeader: null,
     keyUrl: "https://openrouter.ai/keys",
+    privacyUrl: "https://openrouter.ai/privacy",
     billing: "free_tier",
   },
   nanogpt: {
@@ -235,6 +246,7 @@ export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
     usesAuthHeader: true,
     apiKeyHeader: null,
     keyUrl: "https://nano-gpt.com/api",
+    privacyUrl: "https://nano-gpt.com/legal/privacy-policy",
     billing: "pay_per_use",
     subscriptionUsage: true,
   },
@@ -260,6 +272,7 @@ export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
     usesAuthHeader: true,
     apiKeyHeader: null,
     keyUrl: "https://www.arliai.com/account",
+    privacyUrl: "https://www.arliai.com/privacy",
     // Flat monthly plans: every model is in the plan, the tier limits size and speed.
     billing: "plan",
   },
@@ -275,6 +288,7 @@ export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
     usesAuthHeader: true,
     apiKeyHeader: null,
     keyUrl: "https://z.ai/manage-apikey/apikey-list",
+    privacyUrl: "https://docs.z.ai/legal-agreement/privacy-policy",
     billing: "pay_per_use",
   },
   deepseek: {
@@ -289,6 +303,7 @@ export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
     usesAuthHeader: true,
     apiKeyHeader: null,
     keyUrl: "https://platform.deepseek.com/api_keys",
+    privacyUrl: "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html",
     billing: "pay_per_use",
   },
   custom: {
@@ -304,7 +319,7 @@ export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
   },
   image_generation: {
     id: "image_generation",
-    name: "Image Generation",
+    name: "Image generation",
     defaultBaseUrl: "",
     modelsEndpoint: "",
     supportsStreaming: false,
@@ -313,7 +328,7 @@ export const PROVIDERS: Record<APIProvider, ProviderDefinition> = {
   },
   video_generation: {
     id: "video_generation",
-    name: "Video Generation",
+    name: "Video generation",
     defaultBaseUrl: "https://generativelanguage.googleapis.com/v1beta",
     modelsEndpoint: "",
     supportsStreaming: false,

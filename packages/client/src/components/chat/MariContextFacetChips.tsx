@@ -59,7 +59,8 @@ export function MariContextFacetChips({
       ) : null}
       {facets.map((facet) => {
         const later = Boolean(onRemove) && professorMariFacetSendsContentLater(facet.kind);
-        const values = { label: facetLabel[facet.kind], text: facet.text };
+        const text = facet.textKey ? t(facet.textKey, { defaultValue: facet.text }) : facet.text;
+        const values = { label: facetLabel[facet.kind], text };
         return (
           <span
             key={facet.kind}
@@ -85,7 +86,7 @@ export function MariContextFacetChips({
               glyph
               className={cn("size-2.5", later ? "text-[var(--muted-foreground)]" : "text-[var(--primary)]")}
             />
-            <span className="min-w-0 truncate">{facet.text}</span>
+            <span className="min-w-0 truncate">{text}</span>
             {onRemove ? (
               <button
                 type="button"

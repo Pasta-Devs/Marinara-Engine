@@ -536,7 +536,7 @@ try {
     });
     assert.match(
       shipped,
-      /When the rules let a roll be thrown again, add reroll="id": careful \(dice showing 6 or less, once\)\./,
+      /When the rules allow a reroll, add reroll="id", using one of these: careful \(dice showing 6 or less, once\)\./,
     );
     assert.match(shipped, /every 1 Resolve buys 1 automatic success, up to 2 times per check\./);
     const summed = buildGmFormatReminder({ ...base, ruleset: parsedOrThrow(JSON.parse(emberText), "Ember Roads") });
@@ -558,7 +558,7 @@ try {
     });
     assert.match(
       bought,
-      /every 1 Resolve buys 1 extra die and a throw again of dice showing 9 or less, until they show more, up to as many times per check as the check has dice\./,
+      /every 1 Resolve buys 1 extra die and a reroll of dice showing 9 or less, until they show more than that, up to as many times per check as the check has dice\./,
     );
     assert.match(
       bought,
@@ -571,7 +571,7 @@ try {
     );
     assert.match(
       bought,
-      /reroll="id": sure \(dice showing 6 or less, until they show more\), careful \(dice showing 3 or less, once\)\./,
+      /reroll="id", using one of these: sure \(dice showing 6 or less, until they show more than that\), careful \(dice showing 3 or less, once\)\./,
     );
   }
 

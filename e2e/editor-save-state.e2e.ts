@@ -13,7 +13,7 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
   expect(res.ok(), await res.text()).toBeTruthy();
   const { id } = await res.json();
   const path = "/api/characters/personas/" + id;
-  // The persona editor saves through the card route, like the character editor (#10015 D4d-2a).
+  // The persona editor saves through the card route, like the character editor (#10015).
   const savePath = "/api/characters/" + id;
   try {
     await seedUIState(page, { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false });
@@ -89,10 +89,19 @@ test("editor save states: clean, unsaved, reverted, failed and retried", async (
     await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Synthetic save failure" })).toHaveCount(0);
     await expect(status).toHaveAttribute("data-state", "failed");
     await expect(title).toHaveValue(finalName);
+    await expect(save).not.toHaveAttribute("data-just-saved");
+    await expect(save).toHaveText("Save");
 
     fail = false;
     await banner.getByRole("button", { name: "Try again", exact: true }).click();
+    // The button says so itself for a moment, word and check mark, then it is Save again (#11687).
+    await expect(save).toHaveAttribute("data-just-saved", "true");
+    await expect(save.getByText("Saved", { exact: true })).toBeVisible();
+    await expect(save.locator("svg.lucide-check")).toBeVisible();
     await expect(status).toHaveAttribute("data-state", "saved");
+    await expect(status).toHaveAttribute("aria-live", "polite");
+    await expect(save).not.toHaveAttribute("data-just-saved");
+    await expect(save).toHaveText("Save");
     await expect(banner).toHaveCount(0);
     await expect(save).toBeDisabled();
     expect((await (await request.get(path)).json()).name).toBe(finalName);

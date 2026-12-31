@@ -37,12 +37,12 @@ COPY scripts/pnpm-runner.mjs scripts/pnpm-runner.mjs
 
 # Install all build dependencies. --ignore-scripts is what prevents
 # onnxruntime-node's GPU postinstall (the Lite-mode requirement); optional
-# deps are kept so Rollup and esbuild's platform-native binaries land in
+# deps are kept so Rolldown and esbuild's platform-native binaries land in
 # node_modules. We then rebuild native packages used in Lite mode to register
 # their bindings, which --ignore-scripts skipped at install time.
 RUN --mount=type=cache,target=/app/.pnpm-store \
     pnpm install --frozen-lockfile --ignore-scripts && \
-    pnpm rebuild esbuild rollup sharp
+    pnpm rebuild esbuild sharp
 
 # Copy source code
 COPY tsconfig.base.json ./
@@ -82,8 +82,6 @@ RUN --mount=type=cache,target=/app/.pnpm-store \
     pnpm rebuild sharp && \
     rm -rf .pnpm/onnxruntime-node@* \
            .pnpm/onnxruntime-web@* \
-           node_modules/.pnpm/onnxruntime-node@* \
-           node_modules/.pnpm/onnxruntime-web@* \
            packages/server/node_modules/onnxruntime-node \
            packages/server/node_modules/onnxruntime-web
 

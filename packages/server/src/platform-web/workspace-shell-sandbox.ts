@@ -27,6 +27,7 @@ export const workspacePolicyPaths: typeof Platform.workspacePolicyPaths = async 
 export const snapshotSensitiveWorkspaceFiles: typeof Platform.snapshotSensitiveWorkspaceFiles = async () =>
   refuse(FEATURE);
 export const restoreReplacedStoreLinks: typeof Platform.restoreReplacedStoreLinks = async () => refuse(FEATURE);
+export const quarantineByRename: typeof Platform.quarantineByRename = async () => refuse(FEATURE);
 export const quarantineNewRootSecrets: typeof Platform.quarantineNewRootSecrets = async () => refuse(FEATURE);
 export const detectUnreviewedSensitiveChanges: typeof Platform.detectUnreviewedSensitiveChanges = async () =>
   refuse(FEATURE);

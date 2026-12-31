@@ -2,41 +2,26 @@ import { useEffect, useState } from "react";
 import { useChatStore } from "../stores/chat.store";
 import { rafThrottle } from "../lib/raf-throttle";
 
-// Subscribe to the live stream buffer but re-render the caller at most once per
-// animation frame for bursty *growth* that drives streaming lag, while
-// delivering resets and typewriter-sized advances immediately.
+// Subscribe to the live stream buffer but re-render the caller at most once per animation frame for
+// bursty *growth*, so the growing message is not re-parsed for every token (#2878).
 //
-// The cost #2878 is about is the per-token re-parse of the growing message, so
-// only monotonic growth (buffer getting longer, the same string plus the next
-// token) is throttled. Every other transition — the buffer clearing to "" at a
-// turn boundary, the first token after a clear, or any shrink/rewrite — is
-// delivered synchronously. This keeps the throttled buffer coherent with the
-// fields that are NOT throttled (notably `streamingCharacterId`): a group-turn
-// boundary does `setStreamBuffer("")` and then `setStreamingCharacterId(next)`
-// back to back, so delivering the clear in the same render as the id flip stops
-// the new speaker's row from briefly (or, in the bubble layout's monotonic
-// preview, persistently) showing the previous speaker's text.
+// Only growth (the same string plus more) is throttled. A clear to "", the first token after it,
+// and any shrink or rewrite are delivered synchronously, which keeps the buffer coherent with
+// fields that are NOT throttled: a group-turn boundary calls `setStreamBuffer("")` and
+// `setStreamingCharacterId(next)` back to back, and a late clear would show the previous speaker's
+// text in the new speaker's row. One-character growth is not throttled either: the typewriter
+// already rate-limits it, and coalescing it again makes letters land in chunks.
 //
-// The store's `streamBuffer` itself is still written on every token, so
-// token-exact consumers such as ChatArea's auto-scroll subscriber are
-// unaffected. The committed message is rendered from the React Query cache once
-// streaming ends, so burst growth being up to ~16ms behind is never visible.
-// The main typewriter path already rate-limits text before writing it here, so
-// one-character growth should not be coalesced again or letters visually land in
-// chunks.
+// The store's `streamBuffer` is still written on every token, so token-exact consumers such as
+// ChatArea's auto-scroll are unaffected.
 
-// True when `next` is the previous buffer plus more appended tokens (ongoing
-// growth) and should be throttled; false for resets, the first token after a
-// clear, shrinks, and any non-append change, which are delivered immediately.
+// True when `next` is the previous buffer plus more appended tokens, which is throttled; false for
+// resets, the first token after a clear, shrinks and any non-append change, which are delivered
+// immediately.
 //
-// The `startsWith` prefix check is what makes a non-append swap a reset: a
-// per-token stream always appends (`next === lastSeen + token`), but switching
-// the active chat into a *different* chat that is also streaming replaces the
-// buffer with unrelated text. Without the prefix check, if that other chat's
-// buffer happened to be longer it would be misclassified as growth and held a
-// frame, briefly showing the previous chat's text in the new chat. Requiring
-// the prefix delivers cross-chat swaps synchronously instead. Exported for
-// unit testing.
+// The `startsWith` check makes a switch to a *different* chat that is also streaming count as a
+// reset. By length alone it could pass for growth, and the previous chat's text would show in the
+// new chat for a frame. Exported for the regression.
 export function isOngoingStreamGrowth(lastSeen: string, next: string): boolean {
   return lastSeen.length > 0 && next.length > lastSeen.length && next.startsWith(lastSeen);
 }
@@ -45,10 +30,14 @@ export function isTypewriterSizedStreamGrowth(lastSeen: string, next: string): b
   return isOngoingStreamGrowth(lastSeen, next) && next.length - lastSeen.length === 1;
 }
 
-export function useThrottledStreamBuffer(): string {
-  const [value, setValue] = useState(() => useChatStore.getState().streamBuffer);
+export function useThrottledStreamBuffer(enabled = true): string {
+  const [value, setValue] = useState(() => (enabled ? useChatStore.getState().streamBuffer : undefined));
 
   useEffect(() => {
+    if (!enabled) {
+      setValue(undefined);
+      return;
+    }
     let lastSeen = useChatStore.getState().streamBuffer;
     // Catch up on any change between the initial render and this effect.
     setValue(lastSeen);
@@ -71,7 +60,8 @@ export function useThrottledStreamBuffer(): string {
       throttle.cancel();
       unsubscribe();
     };
-  }, []);
+  }, [enabled]);
 
-  return value;
+  // A saved row can start streaming in place, before its subscription is installed.
+  return enabled ? (value ?? useChatStore.getState().streamBuffer) : "";
 }

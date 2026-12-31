@@ -53,7 +53,7 @@ export async function dispatchCombatResult(
     await options.post("/multiplayer/host/actions", {
       type: "fight-result",
       origin,
-      text: result.slice(0, 8000),
+      text: result,
     });
     return true;
   } catch {

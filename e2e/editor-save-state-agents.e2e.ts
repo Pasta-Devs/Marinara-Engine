@@ -254,6 +254,92 @@ for (const editor of editors) {
   }
 }
 
+// A parameter's `enum` (#12105): shown, changed and saved, with the values an import brought left as they are.
+test("tool editor shows and saves a parameter's allowed values", async ({ page, request }, testInfo) => {
+  const res = await request.post("/api/custom-tools", {
+    data: {
+      name: `allowed_values_${testInfo.project.name.replace(/\W/g, "_")}`,
+      description: "Reads the weather.",
+      parametersSchema: {
+        type: "object",
+        properties: {
+          unit: { type: "string", description: "Unit.", enum: ["celsius", null, "5", 5], default: "celsius" },
+          days: { type: "number", description: "Days.", enum: [1, 3, 3] },
+          city: { type: "string", description: "City." },
+        },
+        required: [],
+      },
+      executionType: "static",
+      staticResult: "ok",
+    },
+  });
+  expect(res.ok(), await res.text()).toBeTruthy();
+  const { id } = await res.json();
+  const path = `/api/custom-tools/${id}`;
+  const saved = async () => JSON.parse((await (await request.get(path)).json()).parametersSchema).properties;
+  try {
+    await seed(page);
+    await page.goto("/");
+    await page.evaluate(async (toolId) => {
+      const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+      useUIStore.getState().openToolDetail(toolId);
+    }, id);
+    const fields = page.getByRole("textbox", { name: "Allowed values", exact: true });
+    await expect(fields).toHaveCount(3);
+    const status = page.locator(".mari-editor-header .mari-editor-status");
+    const chips = (index: number) => fields.nth(index).locator("xpath=../..").locator(".mari-editor-chip");
+    await expect(chips(0)).toHaveText([/^"celsius"/, /^null/, /^"5"/, /^5/]);
+    await expect(chips(1)).toHaveText([/^1/, /^3/, /^3/]);
+    await expect(chips(2)).toHaveCount(0);
+
+    // A row wraps where it is narrow, so the button that removes it stays on a phone's screen.
+    for (const button of await page.getByRole("button", { name: "Remove parameter", exact: true }).all()) {
+      const box = (await button.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    }
+
+    // Text that is no number stays in the field with the reason, and nothing is added.
+    await fields.nth(1).fill("7, soon");
+    await fields.nth(1).press("Enter");
+    await expect(page.getByRole("alert").filter({ hasText: "“soon” is not a number." })).toBeVisible();
+    await expect(chips(1)).toHaveCount(3);
+    await fields.nth(1).fill("3, 7, 7.0");
+    await fields.nth(1).press("Enter");
+    await expect(chips(1)).toHaveText([/^1/, /^3/, /^3/, /^7/]);
+
+    await fields.nth(0).fill("kelvin, celsius");
+    await fields.nth(0).press("Enter");
+    await page.getByRole("button", { name: 'Remove "5"', exact: true }).click();
+    await fields.nth(2).fill("Rome, Oslo, Rome");
+    await fields.nth(2).press("Enter");
+    await expect(chips(2)).toHaveText([/^Rome/, /^Oslo/]);
+    await page.keyboard.press("Control+s");
+    await expect(status).toHaveAttribute("data-state", "saved");
+    // The server can't use a list with a value in it twice, so the save drops the double.
+    expect(await saved()).toEqual({
+      unit: { type: "string", description: "Unit.", enum: ["celsius", null, 5, "kelvin"], default: "celsius" },
+      days: { type: "number", description: "Days.", enum: [1, 3, 7] },
+      city: { type: "string", description: "City.", enum: ["Rome", "Oslo"] },
+    });
+
+    // Nor can it use an empty list, so none is left behind. A new type starts without values.
+    for (const city of ["Rome", "Oslo"]) {
+      await page.getByRole("button", { name: `Remove ${city}`, exact: true }).click();
+    }
+    await page.getByRole("combobox", { name: "Parameter type" }).nth(1).press("ArrowUp");
+    await expect(chips(1)).toHaveCount(0);
+    await page.keyboard.press("Control+s");
+    await expect(status).toHaveAttribute("data-state", "saved");
+    const { days, city } = await saved();
+    expect({ days, city }).toEqual({
+      days: { type: "string", description: "Days." },
+      city: { type: "string", description: "City." },
+    });
+  } finally {
+    await request.delete(path);
+  }
+});
+
 test("a new regex script opened from a preset keeps that preset scope after Revert", async ({ page }) => {
   await seed(page);
   await page.goto("/");
@@ -268,7 +354,7 @@ test("a new regex script opened from a preset keeps that preset scope after Reve
   await page.locator(".mari-editor-header").getByRole("button", { name: "Revert", exact: true }).click();
   await waitForPickerWindow(page.getByRole("dialog"));
   await page.getByRole("dialog").getByRole("button", { name: "Discard changes", exact: true }).click();
-  await expect(title).toHaveValue("New Regex Script");
+  await expect(title).toHaveValue("New regex script");
   await expect(scope).toBeChecked();
 });
 
@@ -379,7 +465,7 @@ test("agent editor save states: clean, unsaved, reverted, failed and retried", a
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
       useUIStore.getState().openAgentDetail("__new__");
     });
-    await expect(name).toHaveValue("New Agent");
+    await expect(name).toHaveValue("New agent");
     await expect(status).toHaveAttribute("data-state", "clean");
     await expect(banner).toHaveCount(0);
   } finally {
@@ -904,7 +990,7 @@ test("the agent editor shows the knowledge upload limit and keeps the draft clea
     const { status } = await openAgent(page, id);
     const error = "File exceeds the 256 MiB upload limit.";
     await page.route("**/api/knowledge-sources/upload", (route) => route.fulfill({ status: 413, json: { error } }));
-    await chooseFiles(page.getByRole("button", { name: "Upload File", exact: true }), {
+    await chooseFiles(page.getByRole("button", { name: "Upload file", exact: true }), {
       name: "notes.txt",
       mimeType: "text/plain",
       buffer: Buffer.from("Notes"),
@@ -938,7 +1024,7 @@ test("a knowledge file upload that finishes after Revert leaves the agent clean"
       (response) => new URL(response.url()).pathname === "/api/knowledge-sources/upload",
     );
     const fileName = `e2e-upload-late-${stamp}.txt`;
-    await chooseFiles(page.getByRole("button", { name: "Upload File", exact: true }), {
+    await chooseFiles(page.getByRole("button", { name: "Upload file", exact: true }), {
       name: fileName,
       mimeType: "text/plain",
       buffer: Buffer.from("Late notes."),
@@ -965,7 +1051,7 @@ test("a Music DJ folder picked after Revert leaves the agent clean", async ({ pa
   const pickGate = new Promise<void>((resolve) => (releasePick = resolve));
   try {
     const { status, revert } = await openAgent(page, id);
-    const useGameAssets = page.getByRole("switch", { name: "Use Game Assets music folder" });
+    const useGameAssets = page.getByRole("switch", { name: "Use game assets music folder" });
     await expect(useGameAssets).toBeChecked();
     await useGameAssets.click();
     await expect(status).toHaveAttribute("data-state", "dirty");
@@ -979,7 +1065,7 @@ test("a Music DJ folder picked after Revert leaves the agent clean", async ({ pa
     const picked = page.waitForResponse(
       (response) => new URL(response.url()).pathname === "/api/game-assets/pick-local-music-folder",
     );
-    await page.getByRole("button", { name: "Select Folder", exact: true }).click();
+    await page.getByRole("button", { name: "Select folder", exact: true }).click();
     await pendingPick;
     await revert();
     await expect(useGameAssets).toBeChecked();

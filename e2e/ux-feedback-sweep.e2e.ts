@@ -1,22 +1,9 @@
 import { clickTopbarPanel, waitForSidebar } from "./topbar-navigation.js";
-import { expect, test, type Page, type Locator } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { chooseBackgroundCardAction, openBackgroundCardMenu } from "./background-card-actions.js";
 import { readFileSync } from "node:fs";
 import { openEditorSection } from "./editor-sections.js";
 import { seedUIState } from "./ui-state-fixture.js";
-
-// Since #8719 the pick shows in the big preview (named Browse library), with a small round Clear selection button
-// over its top right corner instead of a button styled like Browse library beside it.
-async function expectClearOverPreview(scope: Page | Locator) {
-  const clear = scope.getByRole("button", { name: "Clear selection", exact: true });
-  await expect(clear).toBeVisible();
-  const box = (await clear.boundingBox())!;
-  const preview = (await scope.getByRole("button", { name: "Browse library", exact: true }).boundingBox())!;
-  expect(box.x).toBeGreaterThanOrEqual(preview.x + preview.width / 2);
-  expect(box.x + box.width).toBeLessThanOrEqual(preview.x + preview.width);
-  expect(box.y).toBeGreaterThanOrEqual(preview.y);
-  expect(box.y + box.height).toBeLessThanOrEqual(preview.y + preview.height / 2);
-}
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version as string;
 test.use({ actionTimeout: 10_000 });
@@ -267,7 +254,7 @@ test("UX sweep: Character Voice names a same-name card's voice and keeps typing 
     await page.route("**/api/tts/voices", (route) =>
       route.fulfill({ json: { voices: ["echo"], voiceOptions: [{ id: "echo", name: "echo" }], fromProvider: false } }),
     );
-    // A cloud voice source has no Text to Speech card On this device since #8678, so the server shows each save.
+    // A cloud voice source has no Text to speech card On this device since #8678, so the server shows each save.
     const savedVoice = async () =>
       ((await (await request.get("/api/tts/config")).json()).voiceAssignments as Array<Record<string, unknown>>).find(
         (assignment) => assignment.characterId === auId,
@@ -351,7 +338,7 @@ test("UX sweep: Appearance topics, groups, width and hidden-panel state", async 
   await expect(panel.locator("#settings-section-chat-backgrounds")).toBeInViewport();
   await page.getByRole("button", { name: "All settings", exact: true }).click();
   await expect(panel.locator("#settings-section-roleplay-tracker")).toBeVisible();
-  for (const topic of ["Conversation Presentation", "Roleplay Presentation", "Game Presentation"]) {
+  for (const topic of ["Conversation presentation", "Roleplay presentation", "Game presentation"]) {
     await expect(panel.getByText(topic, { exact: true })).toBeVisible();
   }
   const slider = panel.getByLabel("Desktop sidebar width", { exact: true });
@@ -461,10 +448,10 @@ test("UX sweep: home library cards fit equally and widgets open their destinatio
     const bookmarks = page.getByRole("button", { name: "Open bookmarks", exact: true });
     if (testInfo.project.name.includes("mobile")) await bookmarks.click();
     await page.getByRole("button", { name: "Widgets", exact: true }).click();
-    const libraryOption = page.getByRole("switch", { name: /Show Character Library/ });
+    const libraryOption = page.getByRole("switch", { name: /Show Character library/ });
     await libraryOption.click();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog", { name: "Home Widgets" })).toBeHidden();
+    await expect(page.getByRole("dialog", { name: "Home widgets" })).toBeHidden();
     const widget = page.locator('[data-home-widget-id="character-library"]');
     await expect(widget).toBeVisible();
     await expect(widget.locator("[data-card-library-card]")).toHaveCount(4);
@@ -476,7 +463,6 @@ test("UX sweep: home library cards fit equally and widgets open their destinatio
     await widget.locator(".mari-home-widget__drag-handle").press("ArrowRight");
     await widget.locator(".mari-home-widget__drag-handle").click();
     await expect(widget.locator(".mari-home-widget__drag-handle")).toBeFocused();
-    await expect(page.locator('[data-component="CharacterLibraryView"]')).toHaveCount(0);
     await widget.scrollIntoViewIfNeeded();
     const recent = page.locator('[data-home-widget-id="recent"]');
     expect(Math.abs((await widget.boundingBox())!.height - (await recent.boundingBox())!.height)).toBeLessThan(2);
@@ -517,90 +503,30 @@ test("UX sweep: home library cards fit equally and widgets open their destinatio
       )
       .toEqual(ids);
     const selectedId = ids[0]!;
-    // Keep the selected character out of the first library page to prove a
-    // shortcut reaches it without downloading every intervening page.
-    await page.route("**/api/characters/catalog?**", async (route) => {
-      if (!new URL(route.request().url()).searchParams.has("sort")) return route.continue();
-      const response = await route.fetch();
-      const data = await response.json();
-      const items = data.items.filter((card: { id: string }) => card.id !== selectedId);
-      // The next page starts at offset + items.length: count the hidden card, or that page repeats a card and the
-      // library shows it twice.
-      const offset = data.offset + data.items.length - items.length;
-      await route.fulfill({ response, json: { ...data, items, offset, hasMore: true } });
-    });
+    const storeValue = (key: string) =>
+      page.evaluate(async (key) => {
+        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
+        return useUIStore.getState()[key];
+      }, key);
+    // A card opens its editor.
     await widget.locator(`[data-card-library-card="${selectedId}"]`).click();
-    const library = page.locator('[data-component="CharacterLibraryView"]');
-    // How far an opened card's top is from the bottom of the sticky header (the library's first child). Where the whole
-    // library scrolls (phones), the card lands right at the header's bottom unless the library is at its end; where it
-    // does not (desktop), the card only must not be under the header.
-    const cardOffHeader = (id: string) =>
-      library.evaluate((root, cardId) => {
-        const header = root.firstElementChild;
-        const card = root.querySelector(`[data-card-library-card="${CSS.escape(cardId)}"]`);
-        // A row the list has not mounted yet keeps the poll going.
-        if (!header || !card) return Number.POSITIVE_INFINITY;
-        const gap = card.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
-        const rootScrolls = getComputedStyle(root).overflowY !== "hidden";
-        const atEnd = root.scrollTop >= root.scrollHeight - root.clientHeight - 1;
-        return rootScrolls && !atEnd ? Math.abs(gap) : Math.max(-gap, 0);
-      }, id);
-    await expect(library).toBeVisible();
-    await expect(library.locator(`[data-card-library-card="${selectedId}"]`)).toBeInViewport();
-    await expect.poll(() => cardOffHeader(selectedId)).toBeLessThanOrEqual(1);
-    await expect
-      .poll(() =>
-        page.evaluate(async () => {
-          const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-          return useUIStore.getState().characterLibrarySelectedId;
-        }),
-      )
-      .toBe(selectedId);
-    await expect(
-      library.getByRole("button", { name: "Chat Now", exact: true }).filter({ visible: true }),
-    ).toBeVisible();
-    const viewport = page.viewportSize()!;
-    await page.setViewportSize({ width: 390, height: 400 });
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const currentId = await page.evaluate(async () => {
-        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-        return useUIStore.getState().characterLibraryInitialId;
-      });
-      const nextId = await library.locator("[data-card-library-card]").evaluateAll((cards, current) => {
-        // A card behind the sticky header is out of sight too.
-        const header = cards[0]!.closest('[data-component="CharacterLibraryView"]')!.firstElementChild!;
-        const top = header.getBoundingClientRect().bottom;
-        const offscreen = cards.find((card) => {
-          const bounds = card.getBoundingClientRect();
-          return (
-            card.getAttribute("data-card-library-card") !== current &&
-            (bounds.bottom <= top || bounds.top >= window.innerHeight)
-          );
-        });
-        return offscreen?.getAttribute("data-card-library-card");
-      }, currentId);
-      expect(nextId, "The small window must contain an offscreen card to exercise a new scroll target").toBeTruthy();
-      await page.evaluate(async (id) => {
-        const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-        useUIStore.getState().openCharacterLibrary(id!);
-      }, nextId);
-      await expect(library.locator(`[data-card-library-card="${nextId}"]`)).toBeInViewport();
-      await expect.poll(() => cardOffHeader(nextId!)).toBeLessThanOrEqual(1);
-    }
-    await page.setViewportSize(viewport);
+    await expect.poll(() => storeValue("characterDetailId")).toBe(selectedId);
+    await expect(page.locator(".mari-editor-shell").filter({ visible: true })).toBeVisible();
     await page.evaluate(async () => {
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-      useUIStore.getState().closeCharacterLibrary();
+      useUIStore.getState().closeCharacterDetail();
     });
     await expect(widget).toBeVisible();
     await widget.scrollIntoViewIfNeeded();
-    const libraryOpen = widget.getByRole("button", { name: "Open Character Library", exact: true });
+    const libraryOpen = widget.getByRole("button", { name: "Open Character library", exact: true });
     if (testInfo.project.name.includes("mobile")) await libraryOpen.tap({ position: { x: 24, y: 48 } });
     else await libraryOpen.click({ position: { x: 24, y: 48 } });
-    await expect(library).toBeVisible();
+    await expect.poll(() => storeValue("rightPanel")).toBe("characters");
+    await expect.poll(() => storeValue("rightPanelOpen")).toBe(true);
+    await expect(page.locator('[data-component="CharacterLibraryActions"]').filter({ visible: true })).toBeVisible();
     await page.evaluate(async () => {
       const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
-      useUIStore.getState().closeCharacterLibrary();
+      useUIStore.getState().closeRightPanel();
     });
     await recent.scrollIntoViewIfNeeded();
     const recentOpen = recent.getByRole("button", { name: "Open Chats tab", exact: true });
@@ -665,7 +591,7 @@ for (const mode of ["roleplay", "game", "conversation"] as const) {
           // In Roleplay both composer pickers sit on the card surface: the model chip's (#8456) and Personas (#8763).
           for (const [trigger, name] of [
             [page.getByRole("button", { name: /^Model: / }), "Model for this chat"],
-            [page.getByTitle("Quick Persona Switcher", { exact: true }), "Personas"],
+            [page.getByTitle("Quick persona switcher", { exact: true }), "Personas"],
           ] as const) {
             await trigger.click();
             const picker = page.getByRole("dialog", { name, exact: true });
@@ -1082,7 +1008,7 @@ test("UX sweep: adding a lorebook entry reveals the new row in a long list", asy
     const response = page.waitForResponse(
       (r) => r.url().endsWith(`/api/lorebooks/${book.id}/entries`) && r.request().method() === "POST",
     );
-    await page.getByRole("button", { name: "Add Entry", exact: true }).click();
+    await page.getByRole("button", { name: "Add entry", exact: true }).click();
     const entry = (await (await response).json()) as { id: string };
     const row = page.locator(`[data-lorebook-entry-row-id="${entry.id}"]`);
     await expect(row).toBeInViewport();

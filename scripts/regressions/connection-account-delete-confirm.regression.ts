@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { createRequire, registerHooks } from "node:module";
-import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
+import "./fixtures/english-ui.js";
 import { useDialogStore } from "../../packages/client/src/stores/dialog.store.js";
-import { resolveActiveDialog } from "../../packages/client/src/lib/app-dialogs.js";
+import { resolveActiveDialog, showConfirmDialog } from "../../packages/client/src/lib/app-dialogs.js";
+import { i18n } from "../../packages/client/src/localization/i18n.js";
 import { api } from "../../packages/client/src/lib/api-client.js";
 import { groupModelsByAccount } from "../../packages/client/src/lib/connection-groups.js";
 
@@ -19,19 +20,6 @@ const { confirmAccountDelete, deleteAccountModels, loadAccountDeletionRows } =
   await import("../../packages/client/src/components/connections/ConnectionRow.js");
 hooks.deregister();
 
-const require = createRequire(new URL("../../packages/client/package.json", import.meta.url));
-const i18n = require("i18next").createInstance();
-await i18n.init({
-  lng: "en",
-  keySeparator: false,
-  resources: {
-    en: {
-      translation: JSON.parse(
-        readFileSync(new URL("../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
-      ),
-    },
-  },
-});
 const originalGet = api.get;
 const originalDelete = api.delete;
 const deleted: string[] = [];
@@ -93,11 +81,21 @@ try {
       count === 0
         ? "Delete Custom?"
         : count === 1
-          ? "Delete Custom? Its 1 model goes too.\nSaved rows to delete: Model 0"
-          : "Delete Custom? Its 3 models go too.\nSaved rows to delete: Model 0, Model 1, Model 2",
+          ? "Delete Custom? Its 1 model will be deleted too.\nSaved rows to delete: Model 0"
+          : "Delete Custom? Its 3 models will be deleted too.\nSaved rows to delete: Model 0, Model 1, Model 2",
     );
     resolveActiveDialog(false);
     assert.equal(await pending, false, "Cancel stops deletion");
+  }
+
+  // The Engine's own confirms must name their button; a downloaded package's may come without one, through the host.
+  for (const labels of [{}, { confirmLabel: undefined, cancelLabel: undefined }]) {
+    const answer = showConfirmDialog({ title: "Package question", message: "Go on?", ...labels } as never);
+    const dialog = useDialogStore.getState().dialog;
+    assert.ok(dialog?.kind === "confirm");
+    assert.deepEqual([dialog.confirmLabel, dialog.cancelLabel], ["Confirm", "Cancel"]);
+    resolveActiveDialog(true);
+    assert.equal(await answer, true);
   }
 } finally {
   api.get = originalGet;

@@ -1,7 +1,7 @@
 // #7036: shared floating windows keep a valid, on-screen layout and a stable theming contract.
-// #7034 step 4: drawers pop out into windows, and each chat saves its own layout.
-// #7034 step 3: chat control windows minimize to bubbles that snap into line and save with the chat.
-// #7034 step 6: phones show those windows, popped-out drawers and the Tracker Panel as bubbles whose
+// #7034: drawers pop out into windows, and each chat saves its own layout.
+// #7034: chat control windows minimize to bubbles that snap into line and save with the chat.
+// #7034: phones show those windows, popped-out drawers and the Tracker Panel as bubbles whose
 // places save apart from the computer's.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -395,7 +395,7 @@ const authorNotesPanel = read("packages/client/src/components/chat/ChatRoleplayP
   "export function AuthorNotesPanel",
 )[1]!;
 assert.match(authorNotesPanel, /wrapperClassName="mari-author-notes-field flex min-w-0 flex-auto flex-col"/u);
-assert.match(authorNotesPanel, /className="mari-chrome-field !min-h-24 flex-auto /u);
+assert.match(authorNotesPanel, /className="!min-h-24 flex-auto /u);
 assert.doesNotMatch(authorNotesPanel, /resize-none/u);
 const variables = [...globals.matchAll(/^\s+(--mari-(?:window|drawer)-[a-z-]+)\s/gmu)].map((match) => match[1]!);
 assert.ok(variables.length >= 30, "globals.css must document the window and drawer variables");

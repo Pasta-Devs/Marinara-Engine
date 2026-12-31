@@ -1,5 +1,5 @@
 {
-  "about": "The web features the phone apps' code uses, with the first iOS and the first Android WebView that have each (null: none yet), and the packages the phone bundle holds with what a search of their bundled code found them to need. That code is what the phone bundle loads and the apps' own scripts in mobile/core/ and mobile/connect/. scripts/check-web-features.mjs keeps it equal to what the code uses, and fails for what a floor lacks unless a 'covered' says how the phone build copes without it. Versions are MDN's first full support in safari_ios and webview_android, unless a 'note' says why the code needs another. 'syntax' holds what the check names in the apps' own scripts, used or not: all that an engine which runs a module script may lack.",
+  "about": "The web features the phone apps' code uses, with the first iOS and the first Android WebView that have each (null: none yet), and the packages the phone bundle holds with what a search of their bundled code found them to need. That code is what the phone bundle loads and the apps' own scripts in mobile/core/ and mobile/connect/. scripts/check-web-features.mjs keeps it equal to what the code uses, and fails for what a floor lacks unless a 'covered' says how the phone build copes without it. Versions are MDN's first full support in safari_ios and webview_android, unless a 'note' says why the code needs another. 'loadsCode' says what a package's own code compiles at run time. 'syntax' holds what the check names in the apps' own scripts, used or not: all that an engine which runs a module script may lack.",
   "read": "2026-12-22, from @mdn/browser-compat-data 8.1.14 (its data of 2026-12-17)",
   "floor": {
     "ios": "17.4",
@@ -113,6 +113,8 @@
     },
     "HTMLAnchorElement.prototype.hash": { "mdn": "api.HTMLAnchorElement.hash", "ios": "1", "webview": "4.4" },
     "HTMLAnchorElement.prototype.href": { "mdn": "api.HTMLAnchorElement.href", "ios": "1", "webview": "4.4" },
+    "HTMLAnchorElement.prototype.rel": { "mdn": "api.HTMLAnchorElement.rel", "ios": "1", "webview": "4.4" },
+    "HTMLAnchorElement.prototype.target": { "mdn": "api.HTMLAnchorElement.target", "ios": "1", "webview": "4.4" },
     "HTMLAnchorElement.prototype.textContent": { "mdn": "api.Node.textContent", "ios": "1", "webview": "4.4" },
     "HTMLButtonElement.prototype.addEventListener": {
       "mdn": "api.EventTarget.addEventListener",
@@ -128,6 +130,7 @@
     "HTMLCanvasElement.prototype.height": { "mdn": "api.HTMLCanvasElement.height", "ios": "1", "webview": "4.4" },
     "HTMLCanvasElement.prototype.width": { "mdn": "api.HTMLCanvasElement.width", "ios": "1", "webview": "4.4" },
     "HTMLElement.prototype.addEventListener": { "mdn": "api.EventTarget.addEventListener", "ios": "1", "webview": "1" },
+    "HTMLElement.prototype.appendChild": { "mdn": "api.Node.appendChild", "ios": "1", "webview": "4.4" },
     "HTMLElement.prototype.clientHeight": { "mdn": "api.Element.clientHeight", "ios": "1", "webview": "4.4" },
     "HTMLElement.prototype.clientWidth": { "mdn": "api.Element.clientWidth", "ios": "1", "webview": "4.4" },
     "HTMLElement.prototype.dataset": { "mdn": "api.HTMLElement.dataset", "ios": "5", "webview": "3" },
@@ -163,6 +166,7 @@
     "HTMLInputElement.prototype.readOnly": { "mdn": "api.HTMLInputElement.readOnly", "ios": "1", "webview": "4.4" },
     "HTMLInputElement.prototype.setAttribute": { "mdn": "api.Element.setAttribute", "ios": "1", "webview": "4.4" },
     "HTMLInputElement.prototype.value": { "mdn": "api.HTMLInputElement.value", "ios": "1", "webview": "4.4" },
+    "HTMLLIElement.prototype.textContent": { "mdn": "api.Node.textContent", "ios": "1", "webview": "4.4" },
     "HTMLOrSVGElement.prototype.focus": { "mdn": "api.HTMLElement.focus", "ios": "1", "webview": "4.4" },
     "HTMLScriptElement.prototype.onerror": { "mdn": "api.HTMLElement.error_event", "ios": "1", "webview": "4.4" },
     "HTMLScriptElement.prototype.onload": { "mdn": "api.HTMLElement.load_event", "ios": "1", "webview": "4.4" },
@@ -312,6 +316,12 @@
       "mdn": "javascript.builtins.Intl.DisplayNames.DisplayNames",
       "ios": "14.5",
       "webview": "81"
+    },
+    "Intl.PluralRules": { "mdn": "javascript.builtins.Intl.PluralRules", "ios": "13", "webview": "63" },
+    "Intl.PluralRules.prototype.resolvedOptions": {
+      "mdn": "javascript.builtins.Intl.PluralRules.resolvedOptions",
+      "ios": "13",
+      "webview": "63"
     },
     "Intl.Segmenter": { "mdn": "javascript.builtins.Intl.Segmenter", "ios": "14.5", "webview": "87" },
     "Intl.Segmenter.prototype.segment": {
@@ -492,6 +502,8 @@
       "note": "MDN gives iOS 15.2 in a cross-origin isolated page only (COOP and COEP headers, which mobile/ does not make the app's pages) and no Android WebView",
       "covered": "platform/atomic-write.ts tests for it and retries at once without it; scripts/regressions/server/shared-route-helpers.regression.ts runs that with it taken away"
     },
+    "Storage.prototype.getItem": { "mdn": "api.Storage.getItem", "ios": "3.2", "webview": "4.4" },
+    "Storage.prototype.setItem": { "mdn": "api.Storage.setItem", "ios": "3.2", "webview": "4.4" },
     "SubmitEvent.prototype.preventDefault": { "mdn": "api.Event.preventDefault", "ios": "1", "webview": "4.4" },
     "Symbol.dispose": {
       "mdn": "javascript.builtins.Symbol.dispose",
@@ -574,12 +586,19 @@
     "XMLHttpRequest.prototype": { "mdn": "api.XMLHttpRequest", "ios": "1", "webview": "3" },
     "XMLHttpRequest.prototype.abort": { "mdn": "api.XMLHttpRequest.abort", "ios": "1", "webview": "4.4" },
     "XMLHttpRequest.prototype.open": { "mdn": "api.XMLHttpRequest.open", "ios": "1", "webview": "4.4" },
+    "XMLHttpRequest.prototype.response": { "mdn": "api.XMLHttpRequest.response", "ios": "5", "webview": "3" },
+    "XMLHttpRequest.prototype.responseType": {
+      "mdn": "api.XMLHttpRequest.responseType",
+      "ios": "5",
+      "webview": "4.4.3"
+    },
     "XMLHttpRequest.prototype.send": { "mdn": "api.XMLHttpRequest.send", "ios": "1", "webview": "4.4" },
     "XMLHttpRequest.prototype.setRequestHeader": {
       "mdn": "api.XMLHttpRequest.setRequestHeader",
       "ios": "1",
       "webview": "4.4"
     },
+    "XMLHttpRequest.prototype.status": { "mdn": "api.XMLHttpRequest.status", "ios": "1", "webview": "4.4" },
     "addEventListener": { "mdn": "api.EventTarget.addEventListener", "ios": "1", "webview": "1" },
     "atob": { "mdn": "api.atob", "ios": "1", "webview": "4.4" },
     "btoa": { "mdn": "api.btoa", "ios": "1", "webview": "4.4" },
@@ -597,6 +616,7 @@
     "reportError": { "mdn": "api.reportError", "ios": "15.4", "webview": "95" },
     "requestAnimationFrame": { "mdn": "api.Window.requestAnimationFrame", "ios": "7", "webview": "4.4" },
     "scrollTo": { "mdn": "api.Window.scrollTo", "ios": "1", "webview": "4.4" },
+    "sessionStorage": { "mdn": "api.Window.sessionStorage", "ios": "3.2", "webview": "4.4" },
     "setInterval": { "mdn": "api.setInterval", "ios": "1", "webview": "4.4" },
     "setTimeout": { "mdn": "api.setTimeout", "ios": "1", "webview": "4.4" },
     "structuredClone": { "mdn": "api.structuredClone", "ios": "15.4", "webview": "98" },
@@ -637,7 +657,7 @@
     }
   },
   "packages": {
-    "@eslint-community/regexpp": { "version": "4.12.2", "sure": "medium: a search found nothing" },
+    "@eslint-community/regexpp": { "version": "4.12.4", "sure": "medium: a search found nothing" },
     "@jitl/quickjs-ffi-types": {
       "version": "0.32.0",
       "sure": "high: small and older than the features in question; a search found nothing"
@@ -655,7 +675,8 @@
     "@pinojs/redact": { "version": "0.4.0", "sure": "medium: a search found nothing" },
     "ajv": {
       "version": "8.20.0",
-      "sure": "medium: a search found nothing; it compiles schemas with new Function, which a page's Content-Security-Policy can refuse"
+      "sure": "medium: a search found nothing",
+      "loadsCode": "each schema, with new Function, which the policy in mobile/core/index.html allows"
     },
     "ajv-formats": { "version": "3.0.1", "sure": "medium: a search found nothing" },
     "base64-js": {
@@ -712,6 +733,7 @@
     "pdf-parse": {
       "version": "2.4.5",
       "sure": "high: pdf.js's legacy build, which states Chrome 110 and Safari 16.4 (ENV_TARGETS in pdf.js's gulpfile.mjs at v5.4.296) and loads core-js for what those lack (Promise.withResolvers and Promise.try, URL.parse, Uint8Array's base64, Set and Iterator methods); its own polyfills cover AbortSignal.any and Math.sumPrecise",
+      "loadsCode": "nothing: pdf.js calls new Function once, to test whether the page allows it",
       "needs": { "pdf.js legacy build": { "ios": "16.4", "webview": "110" } }
     },
     "pino": { "version": "10.4.0", "sure": "medium: a search found nothing" },

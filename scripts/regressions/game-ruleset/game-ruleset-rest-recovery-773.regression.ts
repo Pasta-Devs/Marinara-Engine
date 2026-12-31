@@ -141,7 +141,7 @@ assert.equal(pool(picked.live[key], "slots_3")!.value, 1);
 const { rested: _rested, ...later } = byDefault.live[key]!;
 const again = tagged(`[sheet: op="rest" rest="Short rest" use="Arcane Recovery"]`, later);
 assert.ok(again.outcomes[0]!.ok);
-assert.match(again.outcomes[0]!.now!, /Arcane Recovery: nothing it can give back now$/);
+assert.match(again.outcomes[0]!.now!, /Arcane Recovery: nothing to recover right now$/);
 const greedy = tagged(`[sheet: op="rest" rest="Short rest" use="Arcane Recovery" recover="slots_3:2"]`);
 assert.ok(greedy.outcomes[0]!.ok);
 assert.match(greedy.outcomes[0]!.now!, /Arcane Recovery refused: /);

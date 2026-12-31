@@ -49,7 +49,7 @@ export function IconPackSelect({
           })),
         ]}
         onChange={(next) => onChange(next || null)}
-        className="mari-chrome-field w-full px-3 py-2 text-xs"
+        className="mari-chrome-field mari-chrome-field--compact w-full"
       />
     </div>
   );

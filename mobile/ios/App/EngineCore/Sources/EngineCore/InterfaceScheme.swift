@@ -66,6 +66,7 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
     let files: InterfaceFiles
     private let relay: CoreRelay
     private let cookies: CookieJar
+    private let youTube: YouTubePlayer
     private let note: (String) -> Void
     private var replies: [ObjectIdentifier: CoreReply] = [:]
     /// Bodies whose pieces are on their way, by the id the page's script gave them.
@@ -78,13 +79,16 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
     /// For the checks: how many of the interface's own files were asked for.
     private(set) var filesAsked = 0
 
-    init(key: String, files: InterfaceFiles, relay: CoreRelay, cookies: CookieJar, note: @escaping (String) -> Void) {
-        (self.key, self.files, self.relay, self.cookies, self.note) = (key, files, relay, cookies, note)
+    init(
+        key: String, files: InterfaceFiles, relay: CoreRelay, cookies: CookieJar, youTube: YouTubePlayer,
+        note: @escaping (String) -> Void
+    ) {
+        (self.key, self.files, self.relay, self.cookies, self.youTube, self.note) = (key, files, relay, cookies, youTube, note)
     }
 
     /// The same for the next web view, with a key of its own.
     func renewed(key: String) -> InterfaceScheme {
-        InterfaceScheme(key: key, files: files, relay: relay, cookies: cookies, note: note)
+        InterfaceScheme(key: key, files: files, relay: relay, cookies: cookies, youTube: youTube, note: note)
     }
 
     func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
@@ -106,7 +110,9 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
             note("Refused a request that did not come from the interface's own page")
             return refuse(reply)
         }
-        if path.hasPrefix(Self.app) { return own ? answerScript(String(path.dropFirst(Self.app.count)), request, reply) : refuse(reply) }
+        if path.hasPrefix(Self.app) {
+            return own ? answerScript(String(path.dropFirst(Self.app.count)), request, reply, in: webView) : refuse(reply)
+        }
         // The main frame's own load, which alone may end as a saved file.
         let isPage = url == going && request.mainDocumentURL == url
         if isPage {
@@ -115,6 +121,7 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
             streams.values.forEach { $0.leave() }
             streams = [:]
             bodies = [:]
+            youTube.leave()
         }
         let bare = String(path.prefix { $0 != "?" })
         guard bare == "/api" || bare.hasPrefix("/api/") else {
@@ -183,6 +190,7 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
         saving.values.forEach { $0.cancel() }
         streams.values.forEach { $0.leave() }
         (saving, streams) = ([:], [:])
+        youTube.leave()
     }
 
     /// The file an answer is saved in, named as WebKit names a download: by the link, the answer or the address. A name
@@ -222,8 +230,9 @@ final class InterfaceScheme: NSObject, WKURLSchemeHandler {
     }
 
     /// What the interface's script asks of the app itself.
-    private func answerScript(_ call: String, _ request: URLRequest, _ reply: CoreReply) {
+    private func answerScript(_ call: String, _ request: URLRequest, _ reply: CoreReply, in webView: WKWebView) {
         let bytes = request.httpBody ?? Data()
+        if call == "youtube" { return reply.send(youTube.answer(bytes, from: webView) ? 204 : 400) }
         if call == "name" {
             // Of the link clicked last alone: a name is asked for right after.
             let link = (try? JSONSerialization.jsonObject(with: bytes)) as? [String: String]

@@ -58,7 +58,6 @@ function parseWeather(weather?: string | null): {
 
   const w = weather.toLowerCase();
 
-  // Thunderstorm / lightning
   if (w.includes("thunder") || w.includes("lightning")) {
     return { type: "rain", count: 120, overlay: "rgba(50,80,120,0.10)", lightning: true };
   }
@@ -310,7 +309,20 @@ export function paintedWeatherRenderConfig(config: WeatherRenderConfig, shelter:
   return { ...config, ...sky, count: Math.round(config.count / 3) };
 }
 
-// Create particle
+/**
+ * Whether the drawn weather changes from one drawing to the next. The colour washes, the moon and a sun without rays
+ * look the same every time, so a picture of nothing else is drawn once.
+ */
+export function weatherPictureMoves(config: WeatherRenderConfig, showCelestial: boolean): boolean {
+  return (
+    config.count > 0 ||
+    config.addFireflies ||
+    config.addStars ||
+    config.lightning ||
+    (showCelestial && config.isClearSky && config.celestial === "sun" && config.sunRays)
+  );
+}
+
 export function createWeatherParticle(
   type: WeatherParticle["type"],
   w: number,

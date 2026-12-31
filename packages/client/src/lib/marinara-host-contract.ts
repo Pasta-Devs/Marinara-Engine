@@ -272,7 +272,6 @@ export const MARINARA_HOST_STORE_FIELDS = {
     "toolDetailId",
     "personaDetailId",
     "regexDetailId",
-    "characterLibraryOpen",
     "botBrowserOpen",
     "gameAssetsBrowserOpen",
     "modal",

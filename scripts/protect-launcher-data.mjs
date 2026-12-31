@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { execFileSync } from "node:child_process";
+import { realpathSync } from "node:fs";
 import { chmod, cp, lstat, mkdir, open, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, resolve, sep } from "node:path";
 import { parseEnv } from "node:util";
@@ -137,6 +138,29 @@ export async function checkTargetStorageFormat({
   return { compatible: targetFormat >= onDiskFormat, verified: true, onDiskFormat, targetFormat };
 }
 
+/** The start scripts, by the name each one sets in MARINARA_LAUNCHER. */
+export const LAUNCHERS = ["start.bat", "start.sh", "start-termux.sh"];
+
+// A release that drops a start script either deletes it or leaves a stub under the old name that says where to go. The
+// stub carries this text. No start script that still starts the Engine may contain it.
+const RETIRED_MARKER = "MARINARA_LAUNCHER_RETIRED";
+
+/**
+ * Whether the Engine at targetRef can still be started with `launcher` (#11682): false when that commit has no such
+ * file or its copy carries RETIRED_MARKER, null when git could not say. In a shallow or damaged checkout a git failure
+ * must not read as "gone", hence ls-tree first, as above. platform/update-checkout.ts holds the server's twin.
+ */
+export function targetSupportsLauncher({ root = repositoryRoot, targetRef, launcher }) {
+  const git = (...args) =>
+    execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 15_000 });
+  try {
+    if (!git("ls-tree", "--name-only", targetRef, "--", launcher).trim()) return false;
+    return !git("show", `${targetRef}:${launcher}`).includes(RETIRED_MARKER);
+  } catch {
+    return null;
+  }
+}
+
 // Kept in sync with FILE_BACKED_TABLES in packages/server/src/db/file-table-rows.ts.
 // Every file-backed table is sharded as of storage format 5.
 // (this script must run offline, so it cannot import server code).
@@ -196,6 +220,7 @@ const SHARDED_TABLES = [
   "agent_runs",
   "agent_memory",
   "custom_tools",
+  "custom_tool_stats",
   "game_state_snapshots",
   "spatial_context_snapshots",
   "capability_documents",
@@ -239,6 +264,7 @@ const SHARDED_TABLES = [
 ];
 const PRIMARY_KEY_COLUMNS = {
   lorebook_entry_activation_stats: "entryId",
+  custom_tool_stats: "toolId",
   app_settings: "key",
   prompt_overrides: "key",
 };
@@ -704,14 +730,27 @@ async function main() {
     // Exit-code contract, relied on by every launcher and the installer:
     //   0 = compatible target, proceed
     //   2 = REAL format block (the target cannot read the on-disk data)
-    //   1 = the check itself failed (usage error, an unverifiable target's
-    //       format, or an unexpected exception via main().catch) — consumers
-    //       must fail safe but report it as a verification failure, not as a
-    //       downgrade block.
+    //   3 = the target no longer has the start script that asks, which names
+    //       itself in MARINARA_LAUNCHER. The installers and the Termux APK set
+    //       no name, so they never see this code.
+    //   1 = the check itself failed (usage error, an unverifiable target, or
+    //       an unexpected exception via main().catch) — consumers must fail
+    //       safe but report it as a verification failure, not as a downgrade
+    //       block.
     const targetRef = process.argv[3];
     if (!targetRef) throw new Error("Usage: node scripts/protect-launcher-data.mjs check-target <ref>");
     const result = await checkTargetStorageFormat({ targetRef });
     if (result.compatible) {
+      const launcher = process.env.MARINARA_LAUNCHER;
+      if (!LAUNCHERS.includes(launcher)) return;
+      const supported = targetSupportsLauncher({ targetRef, launcher });
+      if (supported === null) {
+        console.error(`  [WARN] Could not verify that the update target still has ${launcher} (git error).`);
+        process.exitCode = 1;
+      } else if (!supported) {
+        console.log(`  [OK] Not updating: newer versions no\n       longer run from ${launcher}.`);
+        process.exitCode = 3;
+      }
       return;
     }
     if (!result.verified) {
@@ -748,9 +787,24 @@ async function main() {
   throw new Error("Usage: node scripts/protect-launcher-data.mjs <snapshot|restore-if-missing|check-target <ref>|unshard>");
 }
 
-// pathToFileURL handles Windows drive letters; new URL(path, "file:") parses
-// "D:" as a URL scheme and crashes fileURLToPath with ERR_INVALID_URL_SCHEME.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Whether Node was started with this file. Node names a module by its real path, so when the install is opened through a
+// folder link (a junction on Windows), the path it was started with has to be resolved before the two are the same.
+// Without that main() never runs, and the start scripts read the exit code 0 as success (#11741).
+// Every other script that a launcher runs and another file imports carries the same function. It is no shared module,
+// because the Docker images and the desktop app copy single files out of scripts/.
+function startedDirectly() {
+  if (!process.argv[1]) return false;
+  // pathToFileURL handles Windows drive letters; new URL(path, "file:") parses
+  // "D:" as a URL scheme and crashes fileURLToPath with ERR_INVALID_URL_SCHEME.
+  if (import.meta.url === pathToFileURL(process.argv[1]).href) return true;
+  try {
+    return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+}
+
+if (startedDirectly()) {
   main().catch((error) => {
     console.error(`  [ERROR] Could not protect launcher data: ${error instanceof Error ? error.message : error}`);
     process.exitCode = 1;

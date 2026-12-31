@@ -20,6 +20,7 @@ import { usePanelKeyboardFocus } from "./use-panel-keyboard-focus";
 import { PanelSlot } from "./PanelHome";
 import { PanelFallback } from "./panel-fallback";
 import { IconButton, Button } from "../ui/Button";
+import { LibraryFullscreenButton } from "../ui/library-grid";
 
 // Panels load through right-panel-panels so the top bar can preload them on hover.
 
@@ -107,6 +108,7 @@ export function RightPanel() {
           {contributionSurface && (
             <PersonalExtensionContributionSlot surface={contributionSurface} position="header" className="max-w-28" />
           )}
+          <LibraryFullscreenButton panel={panel} />
           {isFloatPanel(panel) && floatAvailable && (
             <IconButton
               onClick={() => floatFromSidebar(panel)}

@@ -1,6 +1,7 @@
 import {
   MARI_AUTHORIZATION_ACCEPT_CHIP,
   SETTINGS_TABS,
+  chatIdForMariSession,
   type MariHeldChange,
   type MariSuggestionChip,
   type ProfessorMariAskContext,
@@ -30,6 +31,25 @@ export function isMariReviewWaiting(review: {
 
 export function countBlockingReviews(reviews: readonly Parameters<typeof isMariReviewWaiting>[0][]): number {
   return reviews.filter(isMariReviewWaiting).length;
+}
+
+/** The latest requested of these reviews. The server lists database reviews before change reviews, so
+ *  list order is not time order. */
+export function newestReview<T extends { requestedAt: string }>(reviews: readonly T[]): T | undefined {
+  let newest: T | undefined;
+  for (const review of reviews)
+    if (!newest || Date.parse(review.requestedAt) >= Date.parse(newest.requestedAt)) newest = review;
+  return newest;
+}
+
+/** The newest review that waits on you, and the thread that shows its card (null: every thread does). */
+export function mariReviewToOpen(
+  reviews: ReadonlyArray<
+    Parameters<typeof isMariReviewWaiting>[0] & { id: string; requestedAt: string; sessionId: string }
+  >,
+): { id: string; chatId: string | null } | undefined {
+  const review = newestReview(reviews.filter(isMariReviewWaiting));
+  return review && { id: review.id, chatId: chatIdForMariSession(review.sessionId) };
 }
 
 /** Whose card an Accept answers (#11453). A Retry keeps the card it was pressed on: a newer one may be on screen. */
@@ -126,6 +146,8 @@ export type ProfessorMariContextFacetKind = "resource" | "chat" | "field" | "set
 export interface ProfessorMariContextFacet {
   kind: ProfessorMariContextFacetKind;
   text: string;
+  /** The text key of a settings page's name, which `text` holds in English. */
+  textKey?: string;
   /** What the resource, chat or settings page is, so its chip shows that kind's icon. */
   type?: ResultType;
 }
@@ -148,9 +170,13 @@ export function professorMariContextFacets(
     facets.push({ kind: "chat", text: context.activeChat.label, type: chatResultType(context.activeChat.mode) });
   if (context.field) facets.push({ kind: "field", text: context.field });
   if (context.settingsLocation?.tab) {
-    const tabLabel =
-      SETTINGS_TABS.find((tab) => tab.id === context.settingsLocation!.tab)?.label ?? context.settingsLocation.tab;
-    facets.push({ kind: "settings", text: tabLabel, type: "setting" });
+    const tabId = context.settingsLocation.tab;
+    facets.push({
+      kind: "settings",
+      text: SETTINGS_TABS.find((tab) => tab.id === tabId)?.label ?? tabId,
+      textKey: `settings.tabs.${tabId === "import" ? "imports" : tabId}.label`,
+      type: "setting",
+    });
   }
   if (context.error?.message) facets.push({ kind: "error", text: context.error.message });
   if (context.asideAnswer?.answer) facets.push({ kind: "asideAnswer", text: context.asideAnswer.answer });

@@ -19,6 +19,13 @@ import { logSuppressed } from "../../lib/best-effort.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import type { BaseLLMProvider, ChatMessage, LLMToolDefinition } from "../llm/base-provider.js";
 import { createLLMProvider } from "../llm/provider-registry.js";
+import {
+  fitSystemPrompt,
+  freePromptTokens,
+  linkedTextBudget,
+  newestLinesWithin,
+  type PromptWindow,
+} from "../conversation/prompt-window.js";
 import { sendSseEvent } from "../../routes/generate/sse.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
@@ -48,9 +55,31 @@ interface RunBotTurnsArgs {
   model?: string;
 }
 
-function truncate(value: unknown, max: number): string {
-  const text = typeof value === "string" ? value : "";
-  return text.length > max ? `${text.slice(0, max)}…` : text;
+/**
+ * A bot's prompt: its card, the rules, the table talk and what is asked, whole when the window holds them. When it does
+ * not, the older talk and then the card give way: the context fit would cut the rules after the card.
+ */
+function buildBotMessages(args: {
+  persona: string;
+  rules: string;
+  board?: string;
+  recent?: string[];
+  ask?: string;
+  window: PromptWindow;
+}): ChatMessage[] {
+  const { persona, rules, recent = [], window } = args;
+  const promptOf = (card: string, talk: string[]): [ChatMessage, ...ChatMessage[]] => [
+    { role: "system", content: `${card}\n\n${rules}` },
+    ...(args.board ? [{ role: "system" as const, content: args.board }] : []),
+    ...(talk.length > 0 ? [{ role: "user" as const, content: `Recent table talk:\n${talk.join("\n")}` }] : []),
+    ...(args.ask ? [{ role: "user" as const, content: args.ask }] : []),
+  ];
+  const whole = promptOf(persona, recent);
+  if (freePromptTokens(whole, window) >= 0) return whole;
+  // The talk gets what the whole card leaves, or at least its share of what the rules leave.
+  const room = Math.max(freePromptTokens(promptOf(persona, [""]), window), linkedTextBudget(promptOf("", []), window));
+  const [system, ...others] = promptOf(persona, newestLinesWithin(recent, room));
+  return [{ ...system, content: fitSystemPrompt(system.content, [{ text: persona }], others, window) }, ...others];
 }
 
 /** Map a model-supplied display name on a move onto the matching seatId. */
@@ -88,8 +117,8 @@ async function buildPersonaBlock(
       const name = typeof data.name === "string" && data.name.trim() ? data.name.trim() : fallbackName;
       return [
         `You are ${name}.`,
-        data.description ? `About you: ${truncate(data.description, 700)}` : "",
-        data.personality ? `Your personality: ${truncate(data.personality, 500)}` : "",
+        data.description ? `About you: ${data.description}` : "",
+        data.personality ? `Your personality: ${data.personality}` : "",
       ]
         .filter(Boolean)
         .join("\n");
@@ -104,20 +133,18 @@ async function buildRecentContext(
   chats: ReturnType<typeof createChatsStorage>,
   chatId: string,
   seatNames: Record<string, string>,
-): Promise<string> {
+): Promise<string[]> {
   try {
     const messages = await chats.listMessages(chatId);
     const tail = messages.slice(-4);
-    const lines = tail
+    return tail
       .map((m: { role: string; characterId: string | null; content: string }) => {
         const who = m.role === "user" ? "You" : (seatNames[m.characterId ?? ""] ?? "Someone");
-        const text = truncate(m.content, 200);
-        return text ? `${who}: ${text}` : "";
+        return m.content ? `${who}: ${m.content}` : "";
       })
       .filter(Boolean);
-    return lines.join("\n");
   } catch {
-    return "";
+    return [];
   }
 }
 
@@ -126,7 +153,7 @@ async function buildRecentContext(
  * poker's hand-start / street-deal / showdown / blinds-up / game-over milestones)
  * and persist the queue-cleared snapshot. Game-agnostic: engines that don't
  * implement `drainAnnouncements` (UNO, chess) make this a no-op via the optional-
- * method guard below, so nothing about their behavior changes.
+ * method guard below.
  *
  * When the engine names a dealer character (`announcerCharacterId`), the queued
  * events are voiced as ONE short in-character line and persisted as a real
@@ -135,17 +162,12 @@ async function buildRecentContext(
  * (`announcerCharacterId` returns null) still drains + persists the state and
  * pushes the board patch — it just never creates a message.
  *
- * STALL-GUARD NOTE: this is called at the very top of every loop iteration,
- * before the loop's `lastSignature` stall-detection signature is computed. That
- * is safe from a live-lock: draining clears `pendingAnnouncements`, which is
- * itself part of the state the signature hashes, so the FIRST drain after a
- * move always changes the signature (queue: [...] -> []) and the loop proceeds
- * normally. `drainAnnouncements` is idempotent once the queue is empty — it
- * returns `null` and this function no-ops — so a second consecutive iteration
- * on the same (already-drained) state reproduces the SAME signature as before,
- * which is exactly what should trip the stall guard for a genuinely stuck seat.
- * Draining can therefore never itself be the cause of an infinite loop; it can
- * only ever make the existing stall guard fire one iteration later than before.
+ * STALL-GUARD NOTE: this is called at the very top of every loop iteration, before the loop's
+ * `lastSignature` stall-detection signature is computed. It cannot live-lock the loop: draining
+ * clears `pendingAnnouncements`, which the signature hashes, so the FIRST drain after a move
+ * changes the signature and the loop proceeds, while a second iteration on the drained state gives
+ * the SAME signature, which trips the stall guard for a genuinely stuck seat. Draining can only
+ * make that guard fire one iteration later.
  */
 async function drainAndVoiceAnnouncements(args: {
   chatId: string;
@@ -364,24 +386,23 @@ export async function runTurnGameBotTurns(args: RunBotTurnsArgs): Promise<void> 
     const persona = await buildPersonaBlock(characters, seatId, seatName, chatId);
     const recent = await buildRecentContext(chats, chatId, state.seatNames ?? {});
 
-    const moveMessages: ChatMessage[] = [
-      {
-        role: "system",
-        content:
-          `${persona}\n\nYou are playing a friendly game of ${engine.label}. Choose exactly ONE legal move by calling the matching tool.\n` +
-          `Play AS this character, not as a game engine: let your personality, mood, and skill decide the move. ` +
-          `A bold or hot-headed character attacks and takes risks; a cautious one plays safe and holds strong cards back; ` +
-          `a cunning one sets traps and saves the best play for the perfect moment; a playful or scatterbrained one may ` +
-          `pick a whimsical, suboptimal move. Grudges and table talk matter too — it is perfectly in character to target ` +
-          `whoever just wronged you. When several legal moves are reasonable, pick the one THIS character would actually ` +
-          `choose, not necessarily the objectively strongest.\n` +
-          `Never invent cards or board state. Follow the tool descriptions and the board instructions exactly. ` +
-          `Call the tool ONLY — do not write any words, reasoning, or narration; your spoken reaction is handled separately.`,
-      },
-      { role: "system", content: `${view.boardSummary}\n\n${view.instructions ?? ""}` },
-      ...(recent ? [{ role: "user" as const, content: `Recent table talk:\n${recent}` }] : []),
-      { role: "user", content: "It's your turn. Make your move now by calling a tool." },
-    ];
+    const moveMessages = buildBotMessages({
+      persona,
+      rules:
+        `You are playing a friendly game of ${engine.label}. Choose exactly ONE legal move by calling the matching tool.\n` +
+        `Play AS this character, not as a game engine: let your personality, mood, and skill decide the move. ` +
+        `A bold or hot-headed character attacks and takes risks; a cautious one plays safe and holds strong cards back; ` +
+        `a cunning one sets traps and saves the best play for the perfect moment; a playful or scatterbrained one may ` +
+        `pick a whimsical, suboptimal move. Grudges and table talk matter too — it is perfectly in character to target ` +
+        `whoever just wronged you. When several legal moves are reasonable, pick the one THIS character would actually ` +
+        `choose, not necessarily the objectively strongest.\n` +
+        `Never invent cards or board state. Follow the tool descriptions and the board instructions exactly. ` +
+        `Call the tool ONLY — do not write any words, reasoning, or narration; your spoken reaction is handled separately.`,
+      board: `${view.boardSummary}\n\n${view.instructions ?? ""}`,
+      recent,
+      ask: "It's your turn. Make your move now by calling a tool.",
+      window: { maxContext: provider.maxContextValue ?? undefined, maxTokens: 220, tools },
+    });
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let proposed: any = null;
@@ -581,26 +602,24 @@ async function narrateOutcome(
   name: string,
   gameLabel: string,
   eventSummary: string,
-  recent: string,
+  recent: string[],
   signal?: AbortSignal,
 ): Promise<string> {
   const did = eventSummary.startsWith(`${name} `)
     ? eventSummary.slice(name.length + 1)
     : eventSummary || "made your move";
   try {
-    const messages: ChatMessage[] = [
-      {
-        role: "system",
-        content:
-          `${persona}\n\n` +
-          `You are playing ${gameLabel} with friends. Speak ONE short, natural line as ${name}, fully in character. ` +
-          `You may react to the table talk and/or to your own move — like a real person at the table (a quip, a taunt, a groan, a little flourish). ` +
-          `Hard rules: do NOT reveal your hand or any hidden information, do NOT recite the board state, and do NOT explain the rules or your strategy. ` +
-          `Reply with the spoken line ONLY — no reasoning, no preamble, no notes about what you are doing. Just talk.`,
-      },
-      ...(recent ? [{ role: "user" as const, content: `Recent table talk:\n${recent}` }] : []),
-      { role: "user", content: `(You just ${did}.) Say your one line.` },
-    ];
+    const messages = buildBotMessages({
+      persona,
+      rules:
+        `You are playing ${gameLabel} with friends. Speak ONE short, natural line as ${name}, fully in character. ` +
+        `You may react to the table talk and/or to your own move — like a real person at the table (a quip, a taunt, a groan, a little flourish). ` +
+        `Hard rules: do NOT reveal your hand or any hidden information, do NOT recite the board state, and do NOT explain the rules or your strategy. ` +
+        `Reply with the spoken line ONLY — no reasoning, no preamble, no notes about what you are doing. Just talk.`,
+      recent,
+      ask: `(You just ${did}.) Say your one line.`,
+      window: { maxContext: provider.maxContextValue ?? undefined, maxTokens: 300 },
+    });
     // maxTokens leaves headroom for reasoning models that think before the line;
     // stripInlineThinking removes what they emit inline.
     const res = await provider.chatComplete(messages, {
@@ -626,16 +645,14 @@ async function narrateAnnouncements(
   signal?: AbortSignal,
 ): Promise<string> {
   try {
-    const messages: ChatMessage[] = [
-      {
-        role: "system",
-        content:
-          `${persona}\n\n` +
-          `You are the dealer at this table's game of ${gameLabel}. Announce the following to the table in ONE ` +
-          `short line, fully in character — you may add flourish, teasing, or ceremony, but every fact below must ` +
-          `come through accurately. Reply with the announcement ONLY — no reasoning, no preamble. Facts: ${eventSummary}`,
-      },
-    ];
+    const messages = buildBotMessages({
+      persona,
+      rules:
+        `You are the dealer at this table's game of ${gameLabel}. Announce the following to the table in ONE ` +
+        `short line, fully in character — you may add flourish, teasing, or ceremony, but every fact below must ` +
+        `come through accurately. Reply with the announcement ONLY — no reasoning, no preamble. Facts: ${eventSummary}`,
+      window: { maxContext: provider.maxContextValue ?? undefined, maxTokens: 300 },
+    });
     // Prompt visibility for the new dealer-narration call: honors DEBUG_AGENTS
     // (elevated via logDebugOverride so it shows even at the default warn level).
     logDebugOverride(

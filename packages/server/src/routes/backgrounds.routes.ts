@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyReply } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { extname, basename, parse as parsePath, relative } from "../platform/host-path.js";
 import { z } from "zod";
 import { makeFolderSync, pathExists } from "../platform/files.js";
@@ -25,10 +25,7 @@ import { createAgentsStorage } from "../services/storage/agents.storage.js";
 import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { createConnectionsStorage } from "../services/storage/connections.storage.js";
 import { createGameStateStorage } from "../services/storage/game-state.storage.js";
-import { createPromptOverridesStorage } from "../services/storage/prompt-overrides.storage.js";
 import {
-  buildBackgroundProviderPrompt,
-  generateChatBackground,
   replacedGeneratedChatBackgroundPath,
   chatBackgroundWindowMaskPath,
   chatBackgroundPlainPicture,
@@ -47,14 +44,15 @@ import {
 } from "../services/image/image-generation-defaults.js";
 import { loadImageGenerationUserSettings } from "../services/image/image-generation-settings.js";
 import { imageConnectionTakesReferencePicture } from "../services/image/image-generation.js";
-import { resolveImagePromptReviewSize } from "../services/image/image-prompt-review.js";
 import { parseThumbnailWidth, resolveThumbPath } from "../services/image/image-thumbnail.js";
-import { resolveImageConnectionFallback } from "../services/generation/media-connection-fallback.js";
+import {
+  resolveImageConnectionFallback,
+  resolveReferenceImageConnection,
+} from "../services/generation/media-connection-fallback.js";
 import {
   BACKGROUND_TIME_VERSIONS,
   BACKGROUND_WEATHER_VERSIONS,
   parseBackgroundWeatherVersionName,
-  resolveGameSetupArtStylePrompt,
   sceneShelter,
 } from "@marinara-engine/shared";
 import { parseJsonRecord, trimmedStringOrNull } from "../utils/large-json.js";
@@ -65,7 +63,6 @@ const backgrounds = openMediaStore("backgrounds");
 const gameAssets = openMediaStore("gameAssets");
 const BG_DIR = backgrounds.root;
 
-// Ensure directory exists
 function ensureDir() {
   if (!pathExists(BG_DIR)) {
     makeFolderSync(BG_DIR);
@@ -129,27 +126,6 @@ function fileCreatedAt(store: MediaStore, path: string): string {
 
 const ALLOWED_EXTS = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif"]);
 const BACKGROUND_UPLOAD_MAX_BYTES = 20 * 1024 * 1024;
-const SCENE_BACKGROUND_MODES = new Set(["roleplay", "game"]);
-
-const generateSceneBackgroundSchema = z.object({
-  chatId: z.string().min(1),
-  sceneDescription: z.string().min(1).max(1200),
-  locationSlug: z.string().max(180).optional(),
-  reason: z.string().max(300).optional(),
-  force: z.boolean().optional().default(false),
-  promptOverrides: z
-    .array(
-      z.object({
-        id: z.string().min(1).max(200),
-        prompt: z.string().min(1).max(7000),
-        negativePrompt: z.string().max(7000).optional(),
-      }),
-    )
-    .max(1)
-    .optional(),
-  debugMode: z.boolean().optional().default(false),
-});
-
 const backgroundFolderNameSchema = z.object({
   name: z.string().trim().min(1).max(80),
 });
@@ -169,7 +145,6 @@ function sanitizeFilename(name: string): string {
   return name.replace(/[^a-zA-Z0-9 _.\-]/g, "").trim();
 }
 
-/** Given a desired filename, return a unique filename that doesn't collide with existing files. */
 function uniqueFilename(desired: string): string {
   if (!backgrounds.existsSync(desired)) return desired;
   const { name, ext } = parsePath(desired);
@@ -217,15 +192,6 @@ async function resolveSceneBackgroundImageConnection(
   }
 
   return connections.getDefaultForImageGeneration();
-}
-
-function backgroundTagForFilename(filename: string): string {
-  return `backgrounds:user:${parsePath(filename).name}`;
-}
-
-function sceneBackgroundPromptReviewId(input: { chatId: string; locationSlug?: string; reason?: string }): string {
-  const suffix = input.locationSlug?.trim() || input.reason?.trim() || "current-scene";
-  return `background:${input.chatId}:${suffix}`.slice(0, 200);
 }
 
 export async function backgroundsRoutes(app: FastifyInstance) {
@@ -292,19 +258,6 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       });
 
     return [...userBackgrounds, ...gameAssetBackgrounds];
-  });
-
-  // List all unique tags (for autocomplete)
-  app.get("/tags", async () => {
-    const meta = readMeta();
-    const tagSet = new Set<string>();
-    for (const entry of Object.values(meta)) {
-      for (const t of entry.tags) tagSet.add(t);
-    }
-    for (const entry of getAssetManifest().byCategory.backgrounds ?? []) {
-      if (!entry.path.startsWith("__user_bg__/") && entry.subcategory) tagSet.add(entry.subcategory);
-    }
-    return [...tagSet].sort();
   });
 
   app.get("/folders", async () => readOrganization().folders);
@@ -414,7 +367,6 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     readMetaForUpdate();
     await backgrounds.write(safeName, buffer);
 
-    // Store metadata
     const meta = readMetaForUpdate();
     meta[safeName] = { tags: [] };
     writeMeta(meta);
@@ -427,183 +379,6 @@ export async function backgroundsRoutes(app: FastifyInstance) {
       filename: safeName,
       url: `/api/backgrounds/file/${encodeURIComponent(safeName)}`,
       tags: [],
-    };
-  });
-
-  async function resolveSceneBackgroundRequest(
-    input: z.infer<typeof generateSceneBackgroundSchema>,
-    reply: FastifyReply,
-  ) {
-    const debugOverrideEnabled = input.debugMode === true || isDebugAgentsEnabled();
-    const debugLog = (message: string, ...args: any[]) => {
-      logDebugOverride(debugOverrideEnabled, message, ...args);
-    };
-    const chats = createChatsStorage(app.db);
-    const chat = await chats.getById(input.chatId);
-    if (!chat) return { response: notFound(reply, "Chat not found") };
-
-    const mode = String(chat.mode ?? "");
-    if (!SCENE_BACKGROUND_MODES.has(mode)) {
-      return {
-        response: reply
-          .status(400)
-          .send({ error: "Scene background generation is available in Roleplay and Game modes." }),
-      };
-    }
-
-    const metadata = parseJsonRecord(chat.metadata);
-    const connections = createConnectionsStorage(app.db);
-    const agents = createAgentsStorage(app.db);
-    const imgConn = await resolveSceneBackgroundImageConnection(connections, agents, mode, metadata);
-    if (!imgConn) {
-      return {
-        response: reply.status(400).send({
-          error:
-            "Choose an image generation connection for the Illustrator agent, or mark one as the default image connection.",
-        }),
-      };
-    }
-
-    const setupConfig = parseJsonRecord(metadata.gameSetupConfig);
-    const gameState =
-      mode === "game"
-        ? await createGameStateStorage(app.db)
-            .getLatest(input.chatId)
-            .catch(() => null)
-        : null;
-    const imageSettings = await loadImageGenerationUserSettings(app.db);
-    const imageFallback = await resolveImageConnectionFallback(connections, imgConn.id);
-    const styleProfileId =
-      trimmedStringOrNull(setupConfig.imageStyleProfileId) ?? trimmedStringOrNull(metadata.imageStyleProfileId);
-    const locationSlug = input.locationSlug?.trim() || input.reason?.trim() || chat.name || "current-scene";
-    const promptOverride = (input.promptOverrides ?? []).find(
-      (item) => item.id === sceneBackgroundPromptReviewId(input),
-    );
-
-    return {
-      context: {
-        chat,
-        metadata,
-        mode,
-        imageSettings,
-        imageFallback,
-        imgConn,
-        gameState,
-        setupConfig,
-        styleProfileId,
-        locationSlug,
-        promptOverride,
-        debugLog,
-      },
-    };
-  }
-
-  app.post("/generate-scene/preview", async (req, reply) => {
-    const input = generateSceneBackgroundSchema.parse(req.body);
-    const resolved = await resolveSceneBackgroundRequest(input, reply);
-    if ("response" in resolved) return resolved.response;
-    const { context } = resolved;
-
-    const compiled = await buildBackgroundProviderPrompt({
-      chatId: input.chatId,
-      locationSlug: context.locationSlug,
-      sceneDescription: input.sceneDescription.trim(),
-      genre: trimmedStringOrNull(context.setupConfig.genre) ?? undefined,
-      setting: trimmedStringOrNull(context.setupConfig.setting) ?? undefined,
-      currentLocation: context.gameState?.location ?? null,
-      currentWeather: context.gameState?.weather ?? null,
-      currentTimeOfDay: context.gameState?.time ?? null,
-      worldOverview: trimmedStringOrNull(context.metadata.gameWorldOverview),
-      artStyle: resolveGameSetupArtStylePrompt(context.setupConfig) || undefined,
-      imgModel: context.imgConn.model || "",
-      imgBaseUrl: context.imgConn.baseUrl || "https://image.pollinations.ai",
-      imgApiKey: context.imgConn.apiKey || "",
-      imgSource: (context.imgConn as any).imageGenerationSource || context.imgConn.model || "",
-      imgService: context.imgConn.imageService || (context.imgConn as any).imageGenerationSource || "",
-      imgEndpointId: context.imgConn.imageEndpointId || undefined,
-      imgComfyWorkflow: context.imgConn.comfyuiWorkflow || undefined,
-      imgDefaults: resolveConnectionImageDefaults(context.imgConn),
-      imgQuality: resolveConnectionImageQuality(context.imgConn),
-      imgFallback: context.imageFallback,
-      styleProfiles: context.imageSettings.styleProfiles,
-      styleProfileId: context.styleProfileId,
-      promptOverridesStorage: createPromptOverridesStorage(app.db),
-      size: context.imageSettings.background,
-      promptOverride: context.promptOverride?.prompt,
-      negativePromptOverride: context.promptOverride?.negativePrompt,
-    });
-    const previewSize = resolveImagePromptReviewSize({
-      connection: context.imgConn,
-      prompt: compiled.prompt,
-      width: context.imageSettings.background.width,
-      height: context.imageSettings.background.height,
-      imageDefaults: resolveConnectionImageDefaults(context.imgConn),
-    });
-
-    return {
-      items: [
-        {
-          id: sceneBackgroundPromptReviewId(input),
-          kind: "background",
-          title: "Scene background",
-          prompt: compiled.prompt,
-          negativePrompt: compiled.negativePrompt,
-          width: previewSize.width,
-          height: previewSize.height,
-        },
-      ],
-    };
-  });
-
-  app.post("/generate-scene", async (req, reply) => {
-    const input = generateSceneBackgroundSchema.parse(req.body);
-    const resolved = await resolveSceneBackgroundRequest(input, reply);
-    if ("response" in resolved) return resolved.response;
-    const { context } = resolved;
-
-    const filename = await generateChatBackground({
-      chatId: input.chatId,
-      locationSlug: context.locationSlug,
-      sceneDescription: input.sceneDescription.trim(),
-      genre: trimmedStringOrNull(context.setupConfig.genre) ?? undefined,
-      setting: trimmedStringOrNull(context.setupConfig.setting) ?? undefined,
-      currentLocation: context.gameState?.location ?? null,
-      currentWeather: context.gameState?.weather ?? null,
-      currentTimeOfDay: context.gameState?.time ?? null,
-      worldOverview: trimmedStringOrNull(context.metadata.gameWorldOverview),
-      artStyle: resolveGameSetupArtStylePrompt(context.setupConfig) || undefined,
-      reason: input.reason?.trim() || "Manual Gallery background request",
-      sourceMode: context.mode === "game" ? "game" : "roleplay",
-      imgModel: context.imgConn.model || "",
-      imgBaseUrl: context.imgConn.baseUrl || "https://image.pollinations.ai",
-      imgApiKey: context.imgConn.apiKey || "",
-      imgSource: (context.imgConn as any).imageGenerationSource || context.imgConn.model || "",
-      imgService: context.imgConn.imageService || (context.imgConn as any).imageGenerationSource || "",
-      imgEndpointId: context.imgConn.imageEndpointId || undefined,
-      imgComfyWorkflow: context.imgConn.comfyuiWorkflow || undefined,
-      imgDefaults: resolveConnectionImageDefaults(context.imgConn),
-      imgQuality: resolveConnectionImageQuality(context.imgConn),
-      imgFallback: context.imageFallback,
-      styleProfiles: context.imageSettings.styleProfiles,
-      styleProfileId: context.styleProfileId,
-      debugLog: context.debugLog,
-      promptOverridesStorage: createPromptOverridesStorage(app.db),
-      size: context.imageSettings.background,
-      force: input.force,
-      promptOverride: context.promptOverride?.prompt,
-      negativePromptOverride: context.promptOverride?.negativePrompt,
-    });
-
-    if (!filename) {
-      return reply.status(500).send({ error: "Background image generation failed. Check the image connection." });
-    }
-
-    const url = `/api/backgrounds/file/${encodeURIComponent(filename)}`;
-    return {
-      success: true,
-      filename,
-      url,
-      tag: backgroundTagForFilename(filename),
     };
   });
 
@@ -670,17 +445,19 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     }
     const mode = String(chat.mode ?? "");
     const connections = createConnectionsStorage(app.db);
-    const imgConn = await resolveSceneBackgroundImageConnection(
+    const chosen = await resolveSceneBackgroundImageConnection(
       connections,
       createAgentsStorage(app.db),
       mode,
       metadata,
     );
-    if (!imgConn) {
+    if (!chosen) {
       return reply.status(400).send({
         error: "Choose an image connection for the Illustrator agent, or mark one as the default image connection.",
       });
     }
+    // Every request here repaints the saved picture.
+    const imgConn = await resolveReferenceImageConnection(connections, chosen);
     if (
       !imageConnectionTakesReferencePicture({
         source: (imgConn as any).imageGenerationSource || imgConn.model || "",
@@ -744,7 +521,6 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     return { success: true, filename, shown };
   });
 
-  // Set tags for a background
   app.patch("/:filename/tags", async (req, reply) => {
     const { filename } = req.params as { filename: string };
     if (filename.includes("..") || filename.includes("/")) {
@@ -782,7 +558,6 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     return { success: true, tags };
   });
 
-  // Rename a background file
   app.patch("/:filename/rename", async (req, reply) => {
     const { filename } = req.params as { filename: string };
     if (filename.includes("..") || filename.includes("/")) {
@@ -816,7 +591,6 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     const meta = readMetaForUpdate();
     backgrounds.moveSync(filename, newFilename);
 
-    // Move metadata entry
     if (meta[filename]) {
       meta[newFilename] = meta[filename];
       delete meta[filename];
@@ -839,7 +613,6 @@ export async function backgroundsRoutes(app: FastifyInstance) {
     };
   });
 
-  // Serve a background file
   app.get("/file/:filename", async (req, reply) => {
     ensureDir();
     const { filename } = req.params as { filename: string };

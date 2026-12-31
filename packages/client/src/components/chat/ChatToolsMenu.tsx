@@ -170,7 +170,7 @@ export function ChatToolsMenu() {
 
   if (!hasEntries) return null;
 
-  // Keep the same single column of icons as the old mobile toolbar, with enough
+  // Keep the same single column of icons as on a phone's toolbar, with enough
   // space around their 44px touch targets to scroll past an unlocked drag button.
   // Split the snap gap across rows so focus rings and 44px touch targets stay inside the scroller.
   const rowSize = Math.max(44, size + PHONE_BUBBLE_GAP_PX);

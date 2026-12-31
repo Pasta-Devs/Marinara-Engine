@@ -7,13 +7,13 @@ Achievements are cosmetic badges that unlock as you use Marinara Engine, for exa
 1. Go to the Home screen.
 2. Click the **Achievements** bookmark (trophy icon). On a phone, tap the bookmark button at the left of the tabs first.
 
-The **Achievements** window opens. At the top is a summary such as **12 of 24 achievements unlocked in this profile.** A profile is your saved set of Marinara data. Below it is a grid of cards.
+The **Achievements** window opens. At the top is a summary such as **12 of 24 achievements unlocked in this profile.** A profile is your saved set of Marinara data. Below the summary is a grid of cards.
 
-- A locked card shows **?????** and a lock icon. You cannot read it until you unlock it.
+- A locked card shows **?????** and a lock icon. You cannot read the card until you unlock its achievement.
 - An unlocked card shows an **unlocked** tag.
-- A card with a target also shows a **Progress** row and bar.
+- A card for an achievement that has a target number also shows a **Progress** row and bar.
 
-You can also add the **Achievements** widget to Home. Click **Widgets** in the bookmarks and turn it on. It shows a count like **12 of 24 unlocked**, your **Last obtained** achievement and your **Closest next** one. While it loads, it reads **Checking the collection...**. Click it to open the window. See [Home widgets](welcome.md#home-widgets).
+You can also add the **Achievements** widget to Home. Click **Widgets** in the bookmarks and turn it on. The widget shows a count like **12 of 24 unlocked**, your **Last obtained** achievement and your **Closest next** one. While it loads, it reads **Checking the collection...**. Click it to open the window. See [Home widgets](welcome.md#home-widgets).
 
 If it did not work: the bookmark, widget and window show only when the **Achievements** setting is on. See [Turn achievements on or off](#turn-achievements-on-or-off).
 
@@ -29,7 +29,7 @@ There are 24, in four categories: **Milestone**, **Community**, **Creation** and
 | **Hello World** | Milestone | Send your first message to Professor Mari. |
 | **Please Handle With Care** | Milestone | Drag Professor Mari's picture around the screen. |
 | **One Of Us** | Community | Click the **Discord** bookmark, or the **Discord** link in the **Community** widget. |
-| **Based Backer** | Community | Click **Support** (it opens Ko-fi) in the bookmarks or the **Community** widget. |
+| **Based Backer** | Community | Click **Support** (it opens Ko-fi) in the bookmarks or the **Community** widget. When the phone app runs Marinara on the phone itself, it has no **Support** link and leaves this achievement out, unless you already have it. |
 | **Backseat Appreciator** | Community | Click **Credits** in the bookmarks or the **Community** widget. |
 | **Who Needs IRL Friends** | Creation | Create Conversation chats (5, 25, 100). |
 | **They Feel Real To Me** | Creation | Create Roleplay chats (5, 25, 100). |
@@ -46,12 +46,12 @@ There are 24, in four categories: **Milestone**, **Community**, **Creation** and
 
 Installed agents can add their own achievements. They show in the same window, after the built-in ones, under a heading such as **From Noodle**. They follow the same rules, and an agent can show its own badge art.
 
-If you remove an agent, its section goes away and your unlocks are kept. If you install it again, they show as unlocked again. The count at the top includes the agents you have installed.
+If you remove an agent, its section goes away and your unlocks are kept. If you install the agent again, its achievements show as unlocked again. The count at the top includes the agents you have installed.
 
 ## Turn achievements on or off
 
 1. Open **Settings → General**.
-2. In the **App Behavior** section, turn the **Achievements** toggle on or off. It is on by default.
+2. In the **App behavior** section, turn the **Achievements** toggle on or off. It is on by default.
 
 - On: the bookmark and window are available, and a pop-up appears when something unlocks.
 - Off: the bookmark, widget and pop-ups are hidden. The app still records unlocks in the background, so nothing is lost when you turn it back on.
@@ -61,9 +61,9 @@ If you remove an agent, its section goes away and your unlocks are kept. If you 
 Marinara checks your counts when a tracked action happens, such as creating a chat or clicking a bookmark, and when you open the window.
 
 - When an action unlocks a badge and the setting is on, a pop-up titled **Achievement unlocked** names the badge, for example **Hoarder II**.
-- Opening the window can unlock badges you already earned another way. These are silent: the card shows as unlocked with no pop-up.
+- Opening the window can unlock badges you already earned another way. No pop-up appears for these badges; the card shows as unlocked.
 - An unlocked badge stays unlocked, even if you later delete chats, characters, lorebooks or personas.
-- The **Progress** bar on an unlocked card shows your current count, so a card can read **2 / 5** while the badge is earned. That is normal.
+- The **Progress** bar on an unlocked card shows your current count, so a card can read **2 / 5** even though you have earned the badge. That is normal.
 
 There is no button to reset achievements.
 

@@ -21,10 +21,10 @@ for (const query of ["phone", "tablet", "qr", "QR code", "address"]) {
   );
 }
 assert.ok(!search("wip").some((result) => result.type === "section" && result.section.id === "multiplayer"));
-const font = search("Chat Font Size")[0];
+const font = search("Chat font size")[0];
 assert.equal(font?.type, "control");
 assert.ok(
-  font?.type === "control" && font.control.label === "Chat Font Size",
+  font?.type === "control" && font.control.label === "Chat font size",
   "an exact control label outranks broad section text",
 );
 assert.deepEqual(
@@ -35,6 +35,10 @@ assert.deepEqual(
 assert.ok(controlIds(search("TYPEWRITER SPEED")).includes("streaming-speed"), "case-insensitive keyword phrases work");
 assert.ok(controlIds(search("font size")).includes("chat-font-size"), "multiword search still works");
 assert.deepEqual(search("a-setting-that-does-not-exist-92817"), []);
+assert.ok(
+  !controlIds(search("Android status bar")).includes("android-status-bar"),
+  "the switch that only the old Android app has is not found anywhere else",
+);
 const chatFont = SETTINGS_SEARCHABLE_CONTROLS.find((control) => control.id === "chat-font-size")!;
 const translated = searchSettings(
   "Schriftgröße",
@@ -63,7 +67,7 @@ for (const [query, id] of [
   ["Desktop sidebar side", "desktop-sidebar-side"],
   ["Turn context placement", "mari-context-depth"],
   ["Chat Chrome Text Color", "chat-chrome-text-color"],
-  ["Background Blur", "background-blur"],
+  ["Background blur", "background-blur"],
   ["Conversation background image opacity", "conversation-background-image-opacity"],
   ["Narrator's Avatar Borders", "narrator-avatar-borders"],
   ["Expose media prompts before sending", "image-prompt-review"],

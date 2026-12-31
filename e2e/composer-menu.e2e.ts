@@ -72,12 +72,6 @@ const formLine = (page: Page, title: string) => form(page, title).locator("[data
 /** Focus sits inside the form, so the keyboard and a screen reader start there (on a phone too). */
 const focusInside = (page: Page, title: string) =>
   expect.poll(() => form(page, title).evaluate((dialog) => dialog.contains(document.activeElement)));
-/** The draft the composer saved for a chat, as a reload would restore it. */
-const storedDraft = (page: Page, chatId: string) =>
-  page.evaluate((id) => {
-    const entries = JSON.parse(localStorage.getItem("marinara-input-drafts") ?? "[]") as Array<[string, string]>;
-    return new Map(entries).get(id) ?? "";
-  }, chatId);
 
 /** The command rows each mode offers, by section, in order. */
 const ROWS = {
@@ -308,7 +302,7 @@ for (const mode of MODES) {
       await openMenu(page);
       await row(page, "Help").click();
       await expect(menu(page)).toHaveCount(0);
-      await expect(page.getByRole("heading", { name: /Available Commands/ })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /Available commands/ })).toBeVisible();
       await expect(composer(page)).toHaveValue("hello there");
     });
 
@@ -405,9 +399,9 @@ for (const mode of MODES) {
       await composer(page).fill("keep this");
       await openMenu(page);
       await row(page, "Peek prompt").click();
-      const viewer = page.getByRole("dialog", { name: "Assembled Prompt", exact: true });
+      const viewer = page.getByRole("dialog", { name: "Assembled prompt", exact: true });
       await expect(viewer).toBeVisible();
-      await expect(viewer.getByText("Live Preview", { exact: true })).toBeVisible();
+      await expect(viewer.getByText("Live preview", { exact: true })).toBeVisible();
       await expect(composer(page)).toHaveValue("keep this");
     });
 
@@ -417,7 +411,7 @@ for (const mode of MODES) {
         await openMenu(page);
         await row(page, "Impersonate").click();
         await expect(row(page, "Impersonate").first()).toContainText("Back");
-        for (const name of ["Write it as a draft", "Post it", "Impersonate prompt"]) {
+        for (const name of ["Write it as a draft", "Post", "Impersonate prompt"]) {
           await expect(row(page, name)).toBeVisible();
         }
         // Picture for the PR (test-results is gitignored).
@@ -435,10 +429,10 @@ for (const mode of MODES) {
 
         await openMenu(page);
         await row(page, "Impersonate").click();
-        await row(page, "Post it").click();
-        await waitForPickerWindow(form(page, "Post it"));
-        await expect(formLine(page, "Post it")).toHaveText("/impersonate_post");
-        await form(page, "Post it").getByRole("button", { name: "Cancel", exact: true }).click();
+        await row(page, "Post").click();
+        await waitForPickerWindow(form(page, "Post"));
+        await expect(formLine(page, "Post")).toHaveText("/impersonate_post");
+        await form(page, "Post").getByRole("button", { name: "Cancel", exact: true }).click();
 
         await openMenu(page);
         await row(page, "Impersonate").click();
@@ -474,6 +468,33 @@ for (const mode of MODES) {
         await expect(formLine(page, "New scene")).toHaveText("/scene");
         await scene.getByLabel("What happens (optional)").fill("A rainy night");
         await expect(formLine(page, "New scene")).toHaveText("/scene A rainy night");
+      });
+
+      // The menu hands focus back one frame after it closes, and WebKit can hold that frame back (#11901).
+      test("a form's field keeps the focus when the closed menu's frame comes late", async ({ page }) => {
+        await openChat(page, chatId);
+        await openMenu(page);
+        await page.evaluate(() => {
+          const request = window.requestAnimationFrame;
+          const late: FrameRequestCallback[] = [];
+          window.requestAnimationFrame = (frame) => late.push(frame);
+          window.addEventListener(
+            "late-frames",
+            () => {
+              window.requestAnimationFrame = request;
+              late.forEach((frame) => request(frame));
+            },
+            { once: true },
+          );
+        });
+        await row(page, "New scene").click();
+        const scene = form(page, "New scene");
+        const field = scene.getByLabel("What happens (optional)");
+        await field.focus();
+        await page.evaluate(() => window.dispatchEvent(new Event("late-frames")));
+        // The sheet slides up in a frame after the menu's.
+        await waitForPickerWindow(scene);
+        await expect(field).toBeFocused();
       });
 
       test("Speak as and HTML panel build their lines", async ({ page, request }, testInfo) => {

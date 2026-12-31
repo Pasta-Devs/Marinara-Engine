@@ -4,6 +4,7 @@ import { useChats } from "./use-chats";
 import { useCharacterSummaries } from "./use-characters";
 import { normalizeChatCharacterIds, parseChatMetadata } from "../lib/chat-display";
 import { useChatStore } from "../stores/chat.store";
+import { translate } from "../localization/i18n";
 
 /**
  * Unread counts and the notification bubbles from the server's chat list (#10065). They lived in the chat list
@@ -40,7 +41,7 @@ export function useChatUnreadHydration() {
         return {
           chatId: chat.id,
           count,
-          characterName: character?.name ?? "Someone",
+          characterName: character?.name ?? translate("chat.notifications.someone"),
           avatarUrl: character?.avatarUrl ?? null,
           avatarCrop: character ? normalizeAvatarCrop(character.avatarCrop) : null,
         };

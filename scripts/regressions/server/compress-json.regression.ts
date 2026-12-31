@@ -1,10 +1,13 @@
+import { windowSecret } from "../fixtures/app-window-secret.js";
 import assert from "node:assert/strict";
 import { request } from "node:http";
 import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
 import { Readable } from "node:stream";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
-import { compressJsonHook } from "../../../packages/server/src/platform/compress-json.js";
+import { WINDOW_SECRET_HEADER } from "../../../desktop/window-secret.mjs";
+import { appWindowHook } from "../../../packages/server/src/middleware/app-window.js";
+import { compressJsonHook, prepareJsonResponse } from "../../../packages/server/src/platform/compress-json.js";
 
 const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));
 const Fastify = requireServer("fastify") as typeof import("fastify").default;
@@ -16,6 +19,7 @@ const big = {
 };
 const json = JSON.stringify(big);
 const app = Fastify();
+app.addHook("onRequest", appWindowHook);
 app.addHook("onSend", compressJsonHook);
 app.get("/api/big", async () => big);
 // Game setup's shape: an async handler that sends, then returns nothing.
@@ -27,6 +31,7 @@ app.get("/api/small", async () => ({ ok: true }));
 // Above the cap, compressing on the main thread would stall other requests.
 const huge = { blob: "x".repeat(4 * 1024 * 1024 + 1) };
 app.get("/api/huge", async () => huge);
+app.get("/api/prepared", async (req, reply) => prepareJsonResponse(req, reply, huge));
 app.get("/big", async () => big);
 app.get("/api/stream", async (_req, reply) => reply.type("application/json").send(Readable.from([json])));
 app.get("/api/sse", (_req, reply) => {
@@ -37,10 +42,18 @@ await app.listen({ port: 0, host: "127.0.0.1" });
 const { port } = app.server.address() as AddressInfo;
 
 /** Raw bytes and headers, without the client decompressing them. */
-function get(path: string, encoding?: string) {
+function get(path: string, encoding?: string, secret?: string) {
   return new Promise<{ headers: Record<string, string | string[] | undefined>; body: Buffer }>((resolve, reject) => {
     const req = request(
-      { host: "127.0.0.1", port, path, headers: encoding ? { "accept-encoding": encoding } : {} },
+      {
+        host: "127.0.0.1",
+        port,
+        path,
+        headers: {
+          ...(encoding && { "accept-encoding": encoding }),
+          ...(secret && { [WINDOW_SECRET_HEADER]: secret }),
+        },
+      },
       (res) => {
         const chunks: Buffer[] = [];
         res.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -59,6 +72,18 @@ try {
   assert.equal(brotliDecompressSync(br.body).toString(), json);
   assert.ok(br.body.length < json.length / 5, "the body shrinks");
   assert.equal(Number(br.headers["content-length"]), br.body.length);
+
+  for (const [path, text] of [
+    ["/api/big", json],
+    ["/api/prepared", JSON.stringify(huge)],
+  ] as const) {
+    const desktop = await get(path, "br, gzip", windowSecret);
+    assert.equal(desktop.headers["content-encoding"], undefined, `${path} stays plain in the desktop window`);
+    assert.equal(desktop.body.toString(), text);
+    const browser = await get(path, "br, gzip", "wrong");
+    assert.equal(browser.headers["content-encoding"], "br");
+    assert.equal(brotliDecompressSync(browser.body).toString(), text);
+  }
 
   const sent = await get("/api/sent", "gzip, deflate, br");
   assert.equal(sent.headers["content-encoding"], "br", "a handler that sends without returning reply gets its body");

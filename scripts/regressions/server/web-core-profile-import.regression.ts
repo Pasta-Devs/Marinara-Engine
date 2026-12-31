@@ -2,7 +2,7 @@
 // modules run there unchanged now: package-file-store.ts, profile-import-staging.ts and backup/safety-copy-files.ts.
 // The whole core runs as the phone app gets it (scripts/build-web-core.mjs), over an in-memory store for the phone's
 // files (fixtures/device-files-backend.ts), and each feature is compared with the same feature on Node:
-// - the three modules are on platform-web/runs-unchanged.txt, none is left out, and no module is on both lists;
+// - the three modules are on platform-web/runs-unchanged.txt and the phone bundle uses them unchanged;
 // - adoptLegacyFolder is reached only through a package's server code: on Node a start copies the package's old
 //   folder, on the phone the same start runs no package code and copies nothing;
 // - a profile exported on Node, holding every kind of file an archive carries and a package's files with its copy
@@ -40,7 +40,7 @@ import { fileURLToPath } from "node:url";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 import { crc32, deflateSync } from "node:zlib";
-import { buildWebCore, LEFT_OUT_OF_PHONE_BUILD, SHIPPED_FOLDER, writeShippedFiles } from "../../build-web-core.mjs";
+import { buildWebCore, DEFAULT_PRESET, SHIPPED_FOLDER, writeShippedFiles } from "../../build-web-core.mjs";
 import { bundleWithSwitch, modulesRunningUnchanged, PLATFORM } from "../../web-core-switch.mjs";
 import { openZipArchive } from "../../../packages/server/src/lib/zip-reader.ts";
 import { MemoryBackend } from "../fixtures/device-files-backend.ts";
@@ -204,8 +204,8 @@ function changes(before: Tree, after: Tree) {
 const { buildApp } = await import("../../../packages/server/src/app.ts");
 const { capabilityModuleRuntime } =
   await import("../../../packages/server/src/services/capability-packages/capability-module-runtime.service.ts");
-const { inspectStoredBackupArchiveForRegression, readProfileImportArchive } =
-  await import("../../../packages/server/src/platform/backup/profile-archive.ts");
+const { readProfileZipArchive } = await import("../../../packages/server/src/platform/backup/stored-zip.ts");
+const { readProfileImportArchive } = await import("../../../packages/server/src/platform/backup/profile-archive.ts");
 const { BACKUP_FOLDERS } = await import("../../../packages/server/src/platform/data-layout.ts");
 const { MESSAGE_INDEX_CACHE_FILENAME } = await import("../../../packages/server/src/platform/message-index-cache.ts");
 const { PROFILE_ASSET_DIRS } = await import("../../../packages/server/src/services/backup/profile-archive-rules.ts");
@@ -292,10 +292,22 @@ const watchPackageCode = {
 };
 // Minified, as the app gets it.
 const built = await buildWebCore({ root, minify: true, plugins: [watchPackageCode] }).catch((error: Error) => error);
+// With the default preset as Node has it. The phone's own lacks a choice, so a start on Node's data would replace it.
+const presetOnNode = readFileSync(join(root, DEFAULT_PRESET));
+const shippedManifest = await writeShippedFiles({ root, out: scratch });
 const appFiles = {
-  manifest: await writeShippedFiles({ root, out: scratch }),
+  manifest: {
+    ...shippedManifest,
+    files: shippedManifest.files.map((file) =>
+      file.path === DEFAULT_PRESET ? { ...file, size: presetOnNode.length } : file,
+    ),
+  },
   read: async (path: string) =>
-    new Uint8Array(await fsPromises.readFile(join(scratch, SHIPPED_FOLDER, ...path.split("/")))),
+    new Uint8Array(
+      path === DEFAULT_PRESET
+        ? presetOnNode
+        : await fsPromises.readFile(join(scratch, SHIPPED_FOLDER, ...path.split("/"))),
+    ),
 };
 function loadBundle(): Promise<Entry> {
   if (built instanceof Error) throw new Error(`The phone build did not bundle: ${built.message}`);
@@ -748,7 +760,7 @@ async function bundleSmallPhone(): Promise<string> {
       logLevel: "silent",
       plugins: [handOver],
     },
-    { root, mode: "build", leftOut: LEFT_OUT_OF_PHONE_BUILD },
+    { root },
   );
   assert.deepEqual(found.missing, []);
   (globalThis as Any).__shippedFiles = appFiles;
@@ -812,27 +824,16 @@ const HELD_BOUND = 4 * PART_BYTES;
 try {
   await runNamedCases([
     {
-      name: "the three modules run unchanged in the phone build, none is left out, and no module is on both lists",
+      name: "the three modules run unchanged in the phone build",
       run: () => {
         if (built instanceof Error) throw built;
         assert.deepEqual(built.found.missing, []);
         const unchanged = new Set(modulesRunningUnchanged(root));
-        const leftOut = Object.keys(LEFT_OUT_OF_PHONE_BUILD);
-        assert.deepEqual(
-          leftOut.filter((module) => unchanged.has(module)),
-          [],
-          "a module on both lists would be bundled as it is while the list says every use throws",
-        );
         for (const module of MODULES) {
           assert.ok(unchanged.has(module), `${module} is on runs-unchanged.txt`);
-          assert.ok(!leftOut.includes(module), `${module} is not left out`);
           assert.ok(
             built.found.unchanged.some((use: Any) => use.module === `${PLATFORM}${module}`),
             `the core reaches ${module} and bundles it as it is`,
-          );
-          assert.ok(
-            !built.found.leftOut.some((use: Any) => use.module === `${PLATFORM}${module}`),
-            `${module} is not bundled as a left-out module`,
           );
         }
       },
@@ -1497,11 +1498,12 @@ try {
           assert.ok(count.exportIn >= SIZE, "the export read the large file in parts");
           const onDisk = join(scratch, "large-profile.zip");
           writeFileSync(onDisk, exported.bytes);
-          const { entries } = await inspectStoredBackupArchiveForRegression(onDisk);
+          const { entries } = await readProfileZipArchive(onDisk);
           rmSync(onDisk);
           const large = entries.find(({ entryName }) => `/${entryName}`.endsWith(`/${LARGE}`));
           assert.ok(large, "the export holds the large file");
-          Object.assign(entry, { start: large.dataOffset, end: large.dataOffset + large.compressedSize });
+          const { dataOffset, compressedSize } = large.header;
+          Object.assign(entry, { start: dataOffset, end: dataOffset + compressedSize });
           importing = true;
           // The archive goes up as a browser sends a file: in parts, each as the core asks for it.
           const boundary = "----large-profile";

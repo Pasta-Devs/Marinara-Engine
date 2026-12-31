@@ -40,8 +40,8 @@ export function ImageUploadDropzone({
   onFilesSelected,
   icon,
   pending = false,
-  pendingLabel = "Uploading...",
-  dragLabel = "Drop images to upload",
+  pendingLabel: pendingLabelProp,
+  dragLabel: dragLabelProp,
   className,
   labelClassName,
   accept = "image/*",
@@ -51,6 +51,8 @@ export function ImageUploadDropzone({
   fileKind = "image",
 }: ImageUploadDropzoneProps) {
   const { t: localizeUi } = useUiTranslation();
+  const pendingLabel = pendingLabelProp ?? localizeUi("editor.save.uploading");
+  const dragLabel = dragLabelProp ?? localizeUi("ui.chat.chatgallery.dropImagesToUpload");
   const dragDepthRef = useRef(0);
   const [isDragging, setIsDragging] = useState(false);
   const isDisabled = disabled || pending;

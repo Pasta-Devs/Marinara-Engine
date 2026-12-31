@@ -51,9 +51,6 @@ export function tryNormalizeArchivePath(path: string): string | null {
   }
 }
 
-/** Whether any row of these entries names a column the ruleset keeps up to date. Read structurally
- *  rather than parsed: the install gate looks at documents nothing has validated yet, and a shape it
- *  does not recognise is not its problem to report. */
 /** An entry with a scaled row beside any other row of its list, told apart by name (1.92): an older
  *  Engine refused a scaled row that was not its entry's only one there, scaled or not. */
 function entriesCarrySeveralScaledRows(entries: unknown): boolean {
@@ -74,6 +71,9 @@ function entriesCarrySeveralScaledRows(entries: unknown): boolean {
   );
 }
 
+/** Whether any row of these entries names a column the ruleset keeps up to date. Read structurally
+ *  rather than parsed: the install gate looks at documents nothing has validated yet, and a shape it
+ *  does not recognise is not its problem to report. */
 function entriesCarryScaledRows(entries: unknown): boolean {
   if (!Array.isArray(entries)) return false;
   return entries.some((entry) => {
@@ -251,13 +251,6 @@ function entriesCarryCreatureRanges(entries: unknown): boolean {
   });
 }
 
-/** `rulesetDocument` is the package's own `ruleset.json`, parsed, when the install already has its
- *  verified bytes. Catalogs live INSIDE that file, so the manifest alone cannot show them, and the
- *  gate that keeps a package off an Engine too old to serve them has to read it. `catalogDocuments`
- *  are the package's own `catalogs/<id>.json` files, by their normalized path, which install also
- *  holds by then: a scaled row can sit in one of those instead. A document that is absent or
- *  unparseable simply skips the catalog check: install has never validated a ruleset's contents, and
- *  an unusable one is the registry's story to tell, with a log line. */
 /** One reason for every 1.37 key, wherever it sits: they arrived together and an older Engine refuses
  *  each of them the same way. */
 const SHEET_1_37_ISSUE =
@@ -692,13 +685,13 @@ function carriesTrackCosts213(ruleset: unknown, depth = 0): boolean {
   return Object.values(record).some((each) => carriesTrackCosts213(each, depth + 1));
 }
 
-/** The 1.219 ceiling: an advancement list over 24 fields (up to 64). */
 /** The 1.220 key: a catalog borrowed from another installed ruleset. */
 function carriesBorrowedCatalog215(ruleset: unknown): boolean {
   const catalogs = plainRecord(ruleset)?.catalogs;
   return Array.isArray(catalogs) && catalogs.some((catalog) => plainRecord(catalog)?.from !== undefined);
 }
 
+/** The 1.219 ceiling: an advancement list over 24 fields (up to 64). */
 function carriesLongAdvancement214(ruleset: unknown): boolean {
   const fields = plainRecord(plainRecord(plainRecord(ruleset)?.sheet)?.advancement)?.fields;
   return Array.isArray(fields) && fields.length > 24;
@@ -808,11 +801,11 @@ const ID_KEYED_MAPS = new Set([
   "values",
 ]);
 
-/** What a feature scan reads further into: every value but an id-keyed map's. */
 /** While one install check runs, each record's values are listed once: the check walks the same document for every
  *  gate, and listing them anew each time made it slow on a large ruleset. Nothing in a check changes the document. */
 let featureValuesMemo: WeakMap<object, unknown[]> | null = null;
 
+/** What a feature scan reads further into: every value but an id-keyed map's. */
 function featureValues(record: Record<string, unknown>): unknown[] {
   const known = featureValuesMemo?.get(record);
   if (known) return known;
@@ -1534,9 +1527,6 @@ function carriesFrenzy(ruleset: unknown): boolean {
   });
 }
 
-/** Attack rows changed by what a sheet holds, strikes it grants, entries only after the attack action,
- *  or a condition's granted attacks narrowed by name or to after the attack action (1.242), in
- *  catalogs too. */
 /** An entry that changes how another is used (1.253), in catalogs too. */
 function carriesMetamagic(value: unknown, depth = 0): boolean {
   if (!value || depth > 40) return false;
@@ -1808,9 +1798,6 @@ function carriesUntrainedAdd403(ruleset: unknown): boolean {
   );
 }
 
-/** What ends a catalog's entries' conditions on its target (1.424): Dispel Magic, Cleansing Touch. */
-/** A weapon struck over an area, and a strike again near the first (1.428): Whirlwind Attack,
- *  Volley, Horde Breaker. */
 /** A condition that keeps its holder from harming anybody, or a behavior measured from a point
  *  (1.457): Symbol of Hopelessness and Fear. */
 function carriesHarmlessOrPoint441(value: unknown, depth = 0): boolean {
@@ -2367,7 +2354,6 @@ function carriesTakesAllField757(value: unknown, depth = 0): boolean {
   return featureValues(record).some((one) => carriesTakesAllField757(one, depth + 1));
 }
 
-/** Help against an opponent beside the helper (1.771): `combat.standardEffects.help`. */
 /** A catalog entry that is its exclusive group's default (1.772): the ability score improvement. */
 function carriesExclusiveDefault756(value: unknown, depth = 0): boolean {
   if (!value || depth > 40) return false;
@@ -2378,6 +2364,7 @@ function carriesExclusiveDefault756(value: unknown, depth = 0): boolean {
   return featureValues(record).some((one) => carriesExclusiveDefault756(one, depth + 1));
 }
 
+/** Help against an opponent beside the helper (1.771): `combat.standardEffects.help`. */
 function carriesHelpBeside755(ruleset: unknown): boolean {
   const effects = plainRecord(plainRecord(plainRecord(ruleset)?.combat)?.standardEffects);
   return effects?.help !== undefined;
@@ -2604,7 +2591,6 @@ function carriesSoloRole760(value: unknown, depth = 0): boolean {
   return featureValues(record).some((one) => carriesSoloRole760(one, depth + 1));
 }
 
-/** Losing heart (1.762): `combat.morale`, or a stat block's `morale` score or `leader`. */
 /** A guided-builder rows step that asks for a count of rows read off the sheet (1.799): `countFrom` on a
  *  `kind: "rows"` step, as 5e's hit point rolls, one per level after 1st. */
 function carriesRowsCountFrom788(ruleset: unknown): boolean {
@@ -2655,6 +2641,7 @@ function carriesCreatureInventory784(value: unknown, depth = 0): boolean {
   return featureValues(record).some((one) => carriesCreatureInventory784(one, depth + 1));
 }
 
+/** Losing heart (1.762): `combat.morale`, or a stat block's `morale` score or `leader`. */
 function carriesMorale746(value: unknown, depth = 0): boolean {
   if (!value || depth > 40) return false;
   if (Array.isArray(value)) return value.some((one) => carriesMorale746(one, depth + 1));
@@ -5841,6 +5828,8 @@ function carriesSheetChoices413(value: unknown, depth = 0): boolean {
   return featureValues(record).some((one) => carriesSheetChoices413(one, depth + 1));
 }
 
+/** A weapon struck over an area, and a strike again near the first (1.428): Whirlwind Attack,
+ *  Volley, Horde Breaker. */
 function carriesAreaStrikes412(value: unknown, depth = 0): boolean {
   if (!value || depth > 40) return false;
   if (Array.isArray(value)) return value.some((one) => carriesAreaStrikes412(one, depth + 1));
@@ -5891,6 +5880,7 @@ function carriesFoeCasts409(value: unknown, depth = 0): boolean {
   return featureValues(record).some((one) => carriesFoeCasts409(one, depth + 1));
 }
 
+/** What ends a catalog's entries' conditions on its target (1.424): Dispel Magic, Cleansing Touch. */
 function carriesEndsSpells408(value: unknown, depth = 0): boolean {
   if (!value || depth > 40) return false;
   if (Array.isArray(value)) return value.some((one) => carriesEndsSpells408(one, depth + 1));
@@ -7225,6 +7215,9 @@ function carriesWeaponMatch(value: unknown, depth = 0): boolean {
   return Object.values(record).some((one) => carriesWeaponMatch(one, depth + 1));
 }
 
+/** Attack rows changed by what a sheet holds, strikes it grants, entries only after the attack action,
+ *  or a condition's granted attacks narrowed by name or to after the attack action (1.242), in
+ *  catalogs too. */
 function carriesMartialArts(value: unknown, depth = 0): boolean {
   if (!value || depth > 40) return false;
   if (Array.isArray(value)) return value.some((one) => carriesMartialArts(one, depth + 1));
@@ -8188,6 +8181,13 @@ function rulesetCarriesSections141Keys(ruleset: { sheet?: unknown } | undefined)
   );
 }
 
+/** `rulesetDocument` is the package's own `ruleset.json`, parsed, when the install already has its
+ *  verified bytes. Catalogs live INSIDE that file, so the manifest alone cannot show them, and the
+ *  gate that keeps a package off an Engine too old to serve them has to read it. `catalogDocuments`
+ *  are the package's own `catalogs/<id>.json` files, by their normalized path, which install also
+ *  holds by then: a scaled row can sit in one of those instead. A document that is absent or
+ *  unparseable simply skips the catalog check: install has never validated a ruleset's contents, and
+ *  an unusable one is the registry's story to tell, with a log line. */
 export function getCapabilityPackageInstallIssue(
   manifest: CapabilityCatalogPackage["manifest"],
   rulesetDocument?: unknown,
@@ -9092,6 +9092,22 @@ function capabilityPackageInstallIssueFor(
   if (!declaresApi(873) && items870?.supplies !== undefined) {
     return 'A ruleset with supplies ("items.supplies") requires schemaVersion 2 and capabilityApi 1.873 or newer';
   }
+  // Choose Your Action, 1.882: a strict key on the ruleset, which only the ruleset itself writes.
+  if (!declaresApi(882) && plainRecord(ruleset)?.cya !== undefined) {
+    return 'A ruleset with Choose Your Action rules ("cya") requires schemaVersion 2 and capabilityApi 1.882 or newer';
+  }
+  // What a check marks and what may be bought on it, and what a full or empty track does, 1.880.
+  const checkRules = plainRecord(plainRecord(ruleset)?.resolution);
+  const tracks880 = plainRecord(plainRecord(plainRecord(ruleset)?.sheet)?.live)?.tracks;
+  if (
+    !declaresApi(880) &&
+    (checkRules?.marks !== undefined ||
+      checkRules?.buys !== undefined ||
+      (Array.isArray(tracks880) &&
+        tracks880.some((track) => plainRecord(track)?.atMax !== undefined || plainRecord(track)?.atMin !== undefined)))
+  ) {
+    return 'A ruleset whose checks mark the sheet ("marks") or sell dice, a bonus or a new roll ("buys"), or whose tracks do something at their end ("atMax", "atMin"), requires schemaVersion 2 and capabilityApi 1.880 or newer';
+  }
   // Builder grant chains, 1.871: strict keys on a catalog entry's grants, inline or in a catalog file.
   if (!declaresApi(871) && inRulesetOrCatalogs(carriesGrantChains871)) {
     return 'A ruleset whose builder grants apply the given entries\' own grants ("applyGrants"), give an entry once per source ("stacks") or raise earlier choices ("fromChoices") requires schemaVersion 2 and capabilityApi 1.871 or newer';
@@ -9108,6 +9124,25 @@ function capabilityPackageInstallIssueFor(
   // Extra targets spaced out, 1.874: a strict key on a catalog entry's mechanics, in catalog files too.
   if (!declaresApi(874) && inRulesetOrCatalogs(carriesTargetsStepsEvery874)) {
     return 'A ruleset whose entry spaces out its extra targets ("targetsPerCostStepsEvery") requires schemaVersion 2 and capabilityApi 1.874 or newer';
+  }
+  // Free hands, grips that end with distance and a budget floor, 1.879: strict keys only the ruleset writes.
+  const combat879 = plainRecord(plainRecord(ruleset)?.combat);
+  const contests879 = Array.isArray(combat879?.contests) ? combat879.contests : [];
+  if (
+    !declaresApi(879) &&
+    (plainRecord(plainRecord(combat879?.threat)?.budget)?.floor !== undefined ||
+      contests879.some((contest) => {
+        const one = plainRecord(contest);
+        return (
+          one?.freeSlot !== undefined ||
+          [one?.onWin, one?.onCriticalWin].some((result) => {
+            const applies = plainRecord(result)?.applies;
+            return Array.isArray(applies) && applies.some((entry) => plainRecord(entry)?.endsAway !== undefined);
+          })
+        );
+      }))
+  ) {
+    return 'A ruleset whose contest needs a free slot ("freeSlot") or applies a condition that ends with distance ("endsAway"), or whose encounter budget has a floor (threat.budget.floor), requires schemaVersion 2 and capabilityApi 1.879 or newer';
   }
   // Narrated as the only built-in style a ruleset lists, 1.878: an older Engine knows only classic and tactical.
   const styles878 = plainRecord(plainRecord(ruleset)?.combat)?.styles;

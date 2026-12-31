@@ -96,9 +96,7 @@
 .mari-editor-section-search > input {
   width: 100%;
   height: 2.25rem;
-  border-radius: 0.65625rem;
   padding: 0 0.75rem 0 2rem;
-  font-size: 0.8125rem;
 }
 
 .mari-editor-section-nav {
@@ -357,20 +355,108 @@
   color: var(--marinara-editor-muted);
 }
 
-.mari-editor-band-portrait img {
+.mari-editor-band-portrait,
+.mari-editor-band-crop {
+  /* What a scroll to the picture leaves free above and below it (CardPictureBand). */
+  scroll-margin-block: 0.5rem;
+}
+
+.mari-editor-band-portrait > img {
   height: 100%;
   width: 100%;
   object-fit: cover;
   object-position: top;
 }
 
+/* Cropping: the same box, larger, with its buttons under it, or beside it where the editor is low. CardPictureBand
+   measures its size. */
+.mari-editor-band-portrait[data-cropping] {
+  overflow: visible;
+}
+
+.mari-editor-band-crop {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.625rem;
+  border-radius: 0.875rem;
+  outline: none;
+}
+
+/* Only turns the browser's own scroll anchoring off while the box changes size (a changed min-height does that): it would
+   hold on to what stands under the picture and scroll the picture away. CardPictureBand keeps the place. */
+.mari-editor-content-inner:has(.mari-editor-band-crop) {
+  min-height: 1px;
+}
+
+.mari-editor-band-crop[data-beside] {
+  flex: 1 1 100%;
+  flex-direction: row;
+  gap: 1.25rem;
+}
+
+.mari-editor-band-crop:focus-visible {
+  outline: 2px solid var(--marinara-editor-focus-ring);
+  outline-offset: 4px;
+}
+
+.mari-editor-band-crop-actions {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0%;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+/* The corner handles reach a little past the crop box; these stay on top of them. */
+.mari-editor-band-crop-actions,
 .mari-editor-band-actions {
+  position: relative;
+}
+
+.mari-editor-band-actions {
+  container: mari-editor-band-actions / inline-size;
   display: flex;
   min-width: 0;
   flex: 1 1 14rem;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.625rem;
+}
+
+/* Equal buttons in rows of three. Where a word has no room beside its icon, as on a phone, the icon goes above it. */
+.mari-editor-band-buttons {
+  display: grid;
+  width: 100%;
+  max-width: 24rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+/* Little padding, so that longer words of other languages fit too. */
+.mari-editor-band-buttons > .mari-chrome-control {
+  padding-inline: 0.375rem;
+}
+
+@media (pointer: coarse) {
+  .mari-editor-band-buttons > .mari-chrome-control {
+    min-height: 2.75rem;
+  }
+}
+
+@container mari-editor-band-actions (width < 19.375rem) {
+  .mari-editor-band-buttons > .mari-chrome-control {
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem 0.25rem;
+  }
+}
+
+/* Very large text. */
+@container mari-editor-band-actions (width < 13rem) {
+  .mari-editor-band-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .mari-editor-band-eyebrow {
@@ -397,14 +483,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.375rem;
-  border: 1px solid var(--marinara-editor-border);
-  border-radius: 0.65625rem;
-  background: var(--marinara-editor-control-bg);
   padding: 0.3125rem 0.625rem;
-}
-
-.mari-editor-chipbox:focus-within {
-  border-color: var(--marinara-editor-border-strong);
 }
 
 .mari-editor-chipbox .mari-editor-chipbox-input {
@@ -413,16 +492,7 @@
   border: 0;
   background: transparent;
   padding: 0.25rem 0;
-  font-size: 0.8125rem;
   outline: none;
-  box-shadow: none;
-}
-
-/* Touch: the text size of every other field, so iOS does not zoom into the field. */
-@media (pointer: coarse) {
-  .mari-editor-chipbox .mari-editor-chipbox-input {
-    font-size: max(1rem, 16px);
-  }
 }
 
 .mari-editor-band-divider {

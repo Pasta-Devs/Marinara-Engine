@@ -2,9 +2,9 @@
 //
 // Reads every installed package's `ruleset.json` plus every community ruleset the user imported,
 // validates them as data, and resolves the ruleset a game pinned at creation
-// (`chat.metadata.gameRuleset`). No pin means `engine-legacy`: today's behaviour, untouched. A pin
-// this install cannot honour is reported, never reinterpreted — the game's arithmetic must not
-// change silently because a package went away or is older than the pin.
+// (`chat.metadata.gameRuleset`). No pin means `engine-legacy`, the Engine's own rules. A pin this
+// install cannot honour is reported, never reinterpreted — the game's arithmetic must not change
+// silently because a package went away or is older than the pin.
 //
 // Official rulesets are keyed by their bare id and community ones by their NAMESPACED id, so an
 // import can never shadow a package's ruleset and two authors' `v20` are two entries. The import
@@ -27,9 +27,7 @@ import {
   type RulesetDefinition,
   type RulesetRef,
   utf8ByteLength,
-  bytesToBase64,
 } from "@marinara-engine/shared";
-import { sha256Bytes } from "../../utils/sha256.js";
 import { getDB, type DB } from "../../db/connection.js";
 import { logger } from "../../lib/logger.js";
 import { createGameRulesetsStorage } from "../storage/game-rulesets.storage.js";
@@ -118,22 +116,26 @@ type RegistryLog = (message: string) => void;
  * sheet, a fight's menu) be remembered from one request to the next instead of from scratch each
  * time. Bytes that change are another key; the least recently read are let go.
  *
+ * As many are kept as one read of the registry goes through, and some to spare: with fewer, a read
+ * that takes them all in order would miss every one of them each time.
+ *
  * A definition handed out is shared: nothing changes it.
  */
 const parsedByBytes = new Map<
   string,
   { json: true; parsed: ReturnType<typeof parseRulesetDefinition> } | { json: false }
 >();
-const PARSED_KEPT = 24;
+const PARSED_SPARE = 24;
+let parsedKept = PARSED_SPARE;
 const freezesShared =
   (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.MARINARA_MEMO_FREEZE === "1";
 
 function parsedRuleset(text: string) {
-  const key = bytesToBase64(sha256Bytes(text));
-  const kept = parsedByBytes.get(key);
+  // The text is its own key: finding a long one compares it with those of its length, far less work than a digest.
+  const kept = parsedByBytes.get(text);
   if (kept) {
-    parsedByBytes.delete(key);
-    parsedByBytes.set(key, kept);
+    parsedByBytes.delete(text);
+    parsedByBytes.set(text, kept);
     return kept;
   }
   let made: { json: true; parsed: ReturnType<typeof parseRulesetDefinition> } | { json: false };
@@ -144,8 +146,8 @@ function parsedRuleset(text: string) {
   }
   // In tests, a shared definition that something changes throws where it is changed.
   if (freezesShared && made.json && made.parsed.ok) deepFreeze(made.parsed.definition);
-  parsedByBytes.set(key, made);
-  if (parsedByBytes.size > PARSED_KEPT) parsedByBytes.delete(parsedByBytes.keys().next().value!);
+  parsedByBytes.set(text, made);
+  if (parsedByBytes.size > parsedKept) parsedByBytes.delete(parsedByBytes.keys().next().value!);
   return made;
 }
 
@@ -177,6 +179,7 @@ export function buildRulesetRegistry(
   log: RegistryLog,
   community: readonly CommunityRulesetRow[] = [],
 ): RulesetRegistry {
+  parsedKept = Math.max(parsedKept, sources.length + community.length + PARSED_SPARE);
   const registry = new Map<string, RegisteredRuleset>();
   // Code-point order, not localeCompare: the winner must not depend on the host's locale either.
   // A source with no package sorts last, so it can never take an id from an installed package.
@@ -394,11 +397,9 @@ export function createRulesetRef(registered: RegisteredRuleset): RulesetRef {
  *  invalidation. Throws when the sources cannot be read, for a caller that must tell "none
  *  installed" from "could not look".
  *
- *  `db` defaults to the process's own connection — the same instance `app.db` is decorated with —
- *  because this function is already the wrapper that reaches for live state (it does the same with
- *  `capabilityPackageManager`). Resolving it here rather than at each call site is what guarantees
- *  that every path which resolves a pin sees imported rulesets; `buildRulesetRegistry` stays the
- *  pure, injectable core. */
+ *  `db` defaults to the process's own connection, the same instance `app.db` is decorated with, so
+ *  every path that resolves a pin sees imported rulesets; `buildRulesetRegistry` stays the pure,
+ *  injectable core. */
 export async function readRulesetRegistry(db?: DB): Promise<RulesetRegistry> {
   const [sources, community, overlayFiles] = await Promise.all([
     capabilityPackageManager.rulesetSources(),

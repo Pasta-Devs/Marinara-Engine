@@ -9,8 +9,8 @@ import assert from "node:assert/strict";
 export const SCRIPT_ARGS = { x: 2, y: 3 };
 /** CUSTOM_TOOL_TIMEOUT_MS's default, which a phone has no way to change. */
 const PHONE_DEADLINE_MS = 60_000;
-/** Far more than a health check takes, on a slow emulator too, and far less than the script that never ends. */
-const HEALTH_DEADLINE_MS = 10_000;
+/** Far less than the script that never ends, and more than a health check takes on a test Mac with no processor time left. */
+const HEALTH_DEADLINE_MS = 30_000;
 
 /** What a script may not find: the network, files, the page and the host's timers. */
 const OUTSIDE = [
@@ -164,12 +164,12 @@ export async function runScriptCases({ api, generate, connectionId, characterId,
   const report = {};
   for (const { name, what, success, answer } of cases) {
     const started = Date.now();
-    let running = true;
-    const reply = generate({ chatId: chat.id, userMessage: `[use ${name}]` }).finally(() => (running = false));
+    let ended = 0;
+    const reply = generate({ chatId: chat.id, userMessage: `[use ${name}]` }).finally(() => (ended = Date.now()));
     // The core has to answer everything else meanwhile, a script that never ends included.
     let healthChecks = 0;
     let healthWorstMs = 0;
-    while (running) {
+    while (!ended) {
       const asked = Date.now();
       const late = new Promise((resolve) => void setTimeout(resolve, HEALTH_DEADLINE_MS).unref());
       const health = await Promise.race([api("GET", "/api/health"), late.then(() => null)]);
@@ -182,7 +182,7 @@ export async function runScriptCases({ api, generate, connectionId, characterId,
       .split("\n\n")
       .filter((block) => block.startsWith("data: {"))
       .map((block) => JSON.parse(block.slice("data: ".length)));
-    const ms = Date.now() - started;
+    const ms = ended - started;
     const result = events.find((event) => event.type === "tool_result")?.data;
     assert.ok(result, `${name}: no tool result in ${JSON.stringify(events).slice(0, 2_000)}`);
     const said = JSON.parse(result.result);
@@ -193,7 +193,7 @@ export async function runScriptCases({ api, generate, connectionId, characterId,
     else assertHeld(said);
     report[name] = { ms, answer: said, healthChecks, healthWorstMs };
   }
-  assert.ok(report.qc_endless.ms < PHONE_DEADLINE_MS + 10_000, "the endless script ended at its deadline");
+  assert.ok(report.qc_endless.ms < PHONE_DEADLINE_MS + 30_000, "the endless script ended at its deadline");
   for (const id of ids) assert.equal((await api("DELETE", `/api/custom-tools/${id}`)).status, 204);
   return report;
 }

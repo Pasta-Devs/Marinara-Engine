@@ -233,23 +233,24 @@ export const CHAT_PRESET_EXCLUDED_PACKAGE_METADATA_KEYS: readonly string[] = [
 ] as const;
 
 /**
- * The only chat settings "Save and update N other chats" copies from a profile (#7409). Each is a
- * setting Chat Settings controls in Conversation or Roleplay that should match across the chats
- * using one profile. A chat updated this way keeps every other key exactly as it is: its story, cast,
- * lorebooks, files, background, notes, progress, and anything agents or packages keep in it. Each
- * listed key gets what applying the profile by hand gives it, so a key the profile has no value for
- * goes back to its default. Applying a profile by hand still sets everything the profile holds. Game
- * mode has no profiles, so its keys are not listed.
+ * The only chat settings "Save and update N other chats" copies from a profile (#7409): settings Chat
+ * Settings controls in Conversation or Roleplay that should match across the chats using one profile.
+ * A chat updated this way keeps every other key exactly as it is (its story, cast, lorebooks, files,
+ * background, notes, progress, and anything agents or packages keep in it). A listed key the profile
+ * has no value for goes back to its default, as when the profile is applied by hand. Game mode has no
+ * profiles, so its keys are not listed.
  *
  * Left off on purpose: who may use narrator-only Roleplay commands (it only works with the chat's own
  * narrator) and Noodle's permission to use the chat's messages (each chat gives that itself).
  *
- * Some keys copy only in part (see syncFollowerMetadata in chat-presets.storage.ts). Advanced
- * Parameters and image captioning's switch and connection reach only chats on the profile's
- * connection, because they are edited against it and otherwise use each chat's own connection's
- * defaults. Character schedules change only when the profile has a value, because without one they
- * follow each chat's own characters. The agents each chat sets up itself (knowledge sources, a target
- * lorebook, sprite characters) stay on or off, with their prompt templates, as the chat has them.
+ * Some keys copy only in part (see syncFollowerMetadata in chat-presets.storage.ts):
+ * - Advanced Parameters and image captioning's switch and connection reach only chats on the profile's
+ *   connection, because they are edited against it.
+ * - Character schedules change only when the profile has a value; without one they follow each chat's
+ *   own characters.
+ * - The agents each chat sets up itself (knowledge sources, a target lorebook, sprite characters) stay
+ *   on or off, with their prompt templates, as the chat has them.
+ *
  * Older names of listed settings are listed too, so a chat's old value cannot come back. Preset
  * variable choices are not listed: they reach only chats on the profile's prompt preset, and only when
  * the profile saved some (see applyToChat).
@@ -305,6 +306,7 @@ export const CHAT_PROFILE_FOLLOWER_SYNC_KEYS: readonly string[] = [
   "roleplayDmCommandsEnabled", // Older switch for character DMs, read when roleplayCommandsEnabled is missing
   "roleplayCommandNoticeDisplay", // How roleplay command notices are shown under messages
   "roleplayCommandToggles", // Which Roleplay commands are on
+  "roleplayMaskDisplay", // Whether masked phrases are marked in the message
   "roleplaySoundConnectionId", // Connection for sound effects
   "roleplaySoundSource", // Sound cues from the Game Assets library only, or the library and then generation
   "roleplayIllustrateInline", // Illustrate command images shown where the command was written

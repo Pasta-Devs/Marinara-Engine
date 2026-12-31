@@ -23,7 +23,6 @@ import {
 } from "../storage/game-engine-state.storage.js";
 import { parseJsonRecord, trimmedStringOrNull } from "../../utils/large-json.js";
 
-/** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 

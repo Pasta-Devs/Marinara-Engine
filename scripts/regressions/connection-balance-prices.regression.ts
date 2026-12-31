@@ -2,7 +2,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { connectionBalanceSource, modelCost, upstreamBalanceSource } from "../../packages/shared/src/index.js";
+import {
+  connectionBalanceSource,
+  deepSeekPriceAt,
+  isDeepSeekApi,
+  modelCost,
+  upstreamBalanceSource,
+} from "../../packages/shared/src/index.js";
+import "./fixtures/english-ui.js";
+import { priceBadge, priceHoursLine } from "../../packages/client/src/components/connections/CostBadge.js";
+import { i18n } from "../../packages/client/src/localization/i18n.js";
 import {
   fetchConnectionBalance,
   fetchUpstreamBalance,
@@ -20,6 +29,7 @@ import {
   parseLinkApiPricing,
   parseLinkApiStatus,
   parseModelsDev,
+  withCatalogPrices,
 } from "../../packages/server/src/services/connections/price-catalog.js";
 
 // All HTTP answers below are made up; no credential is used.
@@ -47,6 +57,64 @@ assert.deepEqual(
   ["nanogpt", "openrouter", "linkapi", "moonshot", "deepseek", "arliai", "toString"].map(upstreamBalanceSource),
   ["nanogpt", "openrouter", "linkapi", "moonshot", "deepseek", null, null],
 );
+
+// ── DeepSeek's half-price hours: Monday to Friday 01:00-04:00 and 06:00-10:00 UTC cost full price ──
+for (const [now, half, until] of [
+  // December 28, 2026 is a Monday.
+  ["2026-12-28T00:59:59Z", true, "2026-12-28T01:00:00Z"],
+  ["2026-12-28T01:00:00Z", false, "2026-12-28T04:00:00Z"],
+  ["2026-12-28T03:59:59Z", false, "2026-12-28T04:00:00Z"],
+  ["2026-12-28T04:00:00Z", true, "2026-12-28T06:00:00Z"],
+  ["2026-12-28T06:00:00Z", false, "2026-12-28T10:00:00Z"],
+  ["2026-12-28T10:00:00Z", true, "2026-12-29T01:00:00Z"],
+  // Friday after 10:00 until Monday 01:00, across New Year.
+  ["2027-01-01T09:59:59Z", false, "2027-01-01T10:00:00Z"],
+  ["2027-01-01T10:00:00Z", true, "2027-01-04T01:00:00Z"],
+  ["2027-01-02T02:00:00Z", true, "2027-01-04T01:00:00Z"],
+  ["2027-01-03T23:30:00Z", true, "2027-01-04T01:00:00Z"],
+] as const) {
+  const price = deepSeekPriceAt(new Date(now));
+  assert.deepEqual([price.half, price.until], [half, new Date(until)], now);
+}
+// The line reads in the reader's own time zone, whose weekday can differ from the one in UTC.
+const originalTimeZone = process.env.TZ;
+try {
+  for (const [zone, now, line] of [
+    ["UTC", "2026-12-28T04:00:00Z", "Half price until 6:00 AM"],
+    ["UTC", "2027-01-01T10:00:00Z", "Half price until Monday, 1:00 AM"],
+    ["America/New_York", "2026-12-28T00:59:00Z", "Half price until 8:00 PM"],
+    ["America/New_York", "2027-01-01T10:00:00Z", "Half price until Sunday, 8:00 PM"],
+    ["America/New_York", "2026-12-28T06:00:00Z", "Full price until 5:00 AM, then half price"],
+    ["America/Sao_Paulo", "2026-12-29T02:00:00Z", "Full price until Tuesday, 1:00 AM, then half price"],
+  ] as const) {
+    process.env.TZ = zone;
+    // Intl puts a narrow no-break space before AM and PM.
+    assert.equal(priceHoursLine(new Date(now), i18n.t, "en").replace(/\s/gu, " "), line, `${now} in ${zone}`);
+  }
+} finally {
+  if (originalTimeZone === undefined) delete process.env.TZ;
+  else process.env.TZ = originalTimeZone;
+}
+// Only DeepSeek's own address has these hours, and not with a Bifrost key, which only the server can see.
+for (const [provider, baseUrl, official, apiKey] of [
+  ["deepseek", "", true],
+  ["deepseek", "https://api.deepseek.com/v1", true],
+  ["custom", "https://API.deepseek.com/v1", true],
+  ["deepseek", "https://proxy.example/v1", false],
+  ["deepseek", "https://api.deepseek.com.example/v1", false],
+  ["deepseek", "", false, "sk-bf-x"],
+  ["custom", "", false],
+  ["custom", "http://127.0.0.1:4000/v1", false],
+  ["openrouter", "https://openrouter.ai/api/v1", false],
+  ["nanogpt", "", false],
+] as const) {
+  const balanceSource = connectionBalanceSource({ provider, baseUrl, apiKey });
+  assert.equal(
+    isDeepSeekApi({ balanceSource, baseUrl }),
+    official,
+    `${provider} at ${baseUrl || "its default address"}`,
+  );
+}
 
 // ── LinkAPI prices ──
 const pricing = parseLinkApiPricing({
@@ -135,6 +203,61 @@ assert.equal(
   modelsDevPrice(index, { provider: "custom", baseUrl: "http://localhost:8080/v1" }, "anthropic/claude-x")?.prompt,
   3,
 );
+
+// ── DeepSeek's own prices follow its hours; models.dev lists the half price ──
+const originalFetch = globalThis.fetch;
+globalThis.fetch = (async () =>
+  new Response(
+    JSON.stringify({
+      deepseek: {
+        models: { "deepseek-flash": { cost: { input: 0.15, output: 0.6, cache_read: 0.003, cache_write: 0.2 } } },
+      },
+      openrouter: { models: { "deepseek/deepseek-flash": { cost: { input: 0.15, output: 0.6 } } } },
+    }),
+  )) as typeof fetch;
+const priced = async (conn: Parameters<typeof withCatalogPrices>[0], model: Record<string, unknown>) =>
+  (await withCatalogPrices(conn, [model]))[0]?.pricing as Parameters<typeof priceBadge>[0];
+try {
+  const flash = await priced({ provider: "deepseek", baseUrl: "" }, { id: "deepseek-flash" });
+  for (const [now, short] of [
+    // December 28, 2026 is a Monday.
+    ["2026-12-28T00:59:59Z", "$0.15 · $0.60"],
+    ["2026-12-28T01:00:00Z", "$0.30 · $1.20"],
+    ["2026-12-28T03:59:59Z", "$0.30 · $1.20"],
+    ["2026-12-28T04:00:00Z", "$0.15 · $0.60"],
+    // Saturday, in the hours that are peak on a weekday.
+    ["2027-01-02T02:00:00Z", "$0.15 · $0.60"],
+  ] as const)
+    assert.equal(priceBadge(flash, i18n.t, "en", new Date(now))?.short, short, now);
+  const peak = new Date("2026-12-28T01:00:00Z");
+  const hover = priceBadge(flash, i18n.t, "en", peak)?.full.split("\n") ?? [];
+  assert.deepEqual(hover.slice(0, 4), [
+    "Input: $0.30 per 1M tokens",
+    "Output: $1.20 per 1M tokens",
+    "Cache read: $0.006 per 1M tokens",
+    "Cache write: $0.40 per 1M tokens",
+  ]);
+  assert.equal(hover.at(-1), priceHoursLine(peak, i18n.t, "en"));
+
+  // Only DeepSeek itself charges by the hour, and a price it sends itself is already the one it charges.
+  const own = { pricing: { prompt: 0.15, completion: 0.6 } };
+  for (const [provider, baseUrl, id, short, apiKey, sent] of [
+    ["custom", "https://api.deepseek.com/v1", "deepseek-flash", "$0.30 · $1.20", "sk-x"],
+    ["deepseek", "https://proxy.example/v1", "deepseek-flash", "$0.15 · $0.60"],
+    ["deepseek", "", "deepseek-flash", "$0.15 · $0.60", "sk-bf-x"],
+    ["deepseek", "", "deepseek/deepseek-flash", "$0.15 · $0.60"],
+    ["deepseek", "", "deepseek-flash", "$0.15 · $0.60", "sk-x", own],
+    ["openrouter", "", "deepseek/deepseek-flash", "$0.15 · $0.60"],
+    ["custom", "http://127.0.0.1:4000/v1", "deepseek/deepseek-flash", "$0.15 · $0.60"],
+  ] as const) {
+    const badge = priceBadge(await priced({ provider, baseUrl, apiKey }, { id, ...sent }), i18n.t, "en", peak);
+    const label = `${id} from ${provider} at ${baseUrl || "its default address"} with ${apiKey ?? "no key"}`;
+    assert.equal(badge?.short, short, label);
+    assert.equal(badge.full.includes("Full price until"), short === "$0.30 · $1.20", label);
+  }
+} finally {
+  globalThis.fetch = originalFetch;
+}
 
 // ── Balance parsers ──
 const keyUsage = parseLinkApiKeyUsage(
@@ -294,6 +417,8 @@ const { getDB, closeDB } = await import("../../packages/server/src/db/connection
 const { connectionAccountsRoutes } = await import("../../packages/server/src/routes/connection-accounts.routes.js");
 const { migrateOutsideReadsSetting } = await import("../../packages/server/src/routes/app-settings.routes.js");
 const { createAppSettingsStorage } = await import("../../packages/server/src/services/storage/app-settings.storage.js");
+const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
+const { createModelListService } = await import("../../packages/server/src/services/connections/model-lists.js");
 const { withoutUsageKeyTokens } =
   await import("../../packages/server/src/services/storage/connection-accounts.storage.js");
 const { default: Fastify } = await import("../../packages/server/node_modules/fastify/fastify.js");
@@ -337,6 +462,25 @@ try {
   const own = await request("GET", `/accounts/${proxy.id}/balance`);
   assert.equal(own.data.balance.left, 15);
   assert.equal(sent.at(-1)?.url, "http://127.0.0.1:4000/api/governance/virtual-keys/quota");
+
+  // A model list sees the kind of the stored key, so DeepSeek's hours do not reach a Bifrost key. The price list was
+  // read above and is kept.
+  const lists = createModelListService(db);
+  for (const [apiKey, doublesAtPeak] of [
+    ["fixture-deepseek-key", true],
+    ["sk-bf-fixture-deepseek-key", undefined],
+  ] as const) {
+    const { connectionId } = (
+      await request("POST", "/accounts", { provider: "deepseek", apiKey, model: "deepseek-flash" })
+    ).data;
+    const conn = await createConnectionsStorage(db).getForKeyCheck(connectionId);
+    assert.ok(conn);
+    const [model] = (await lists.withCosts(conn, { models: [{ id: "deepseek-flash" }] })).models;
+    assert.deepEqual(
+      [model?.cost, (model?.pricing as { doublesAtPeak?: true }).doublesAtPeak],
+      ["paid", doublesAtPeak],
+    );
+  }
 
   // Linked Connection: its own key, to NanoGPT.
   assert.equal((await request("PUT", `/accounts/${proxy.id}/usage-keys/nanogpt`, { accountId: proxy.id })).status, 400);

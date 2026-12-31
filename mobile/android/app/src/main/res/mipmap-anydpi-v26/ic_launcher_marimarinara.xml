@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- scripts/art/build-app-icons.mjs writes this file. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <background>
+        <vector
+            android:width="108dp"
+            android:height="108dp"
+            android:viewportWidth="1536"
+            android:viewportHeight="1536">
+            <group
+                android:translateX="256"
+                android:translateY="256">
+                <path
+                    android:fillAlpha="1"
+                    android:fillType="evenOdd"
+                    android:pathData="M-256,-256H1280V1280H-256Z">
+                    <aapt:attr name="android:fillColor">
+                        <gradient
+                            android:startX="120"
+                            android:startY="0"
+                            android:endX="904"
+                            android:endY="1024"
+                            android:type="linear">
+                            <item android:offset="0" android:color="#F2593C" />
+                            <item android:offset="0.5" android:color="#C4202F" />
+                            <item android:offset="1" android:color="#7E1128" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
+            </group>
+        </vector>
+    </background>
+    <foreground>
+        <vector
+            android:width="108dp"
+            android:height="108dp"
+            android:viewportWidth="1536"
+            android:viewportHeight="1536">
+            <group
+                android:translateX="256"
+                android:translateY="256">
+                <path
+                    android:fillAlpha="0.18"
+                    android:fillType="evenOdd"
+                    android:pathData="@string/app_icon_noodles_fill">
+                    <aapt:attr name="android:fillColor">
+                        <gradient
+                            android:startX="512"
+                            android:startY="190"
+                            android:endX="512"
+                            android:endY="830"
+                            android:type="linear">
+                            <item android:offset="0" android:color="#FFF6E6" />
+                            <item android:offset="1" android:color="#FFE3C2" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
+                <path
+                    android:fillAlpha="1"
+                    android:fillType="evenOdd"
+                    android:pathData="@string/app_icon_noodles_lines">
+                    <aapt:attr name="android:fillColor">
+                        <gradient
+                            android:startX="512"
+                            android:startY="190"
+                            android:endX="512"
+                            android:endY="830"
+                            android:type="linear">
+                            <item android:offset="0" android:color="#FFF6E6" />
+                            <item android:offset="1" android:color="#FFE3C2" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
+                <path
+                    android:fillAlpha="0.18"
+                    android:fillType="evenOdd"
+                    android:pathData="@string/app_icon_bow_fill">
+                    <aapt:attr name="android:fillColor">
+                        <gradient
+                            android:startX="512"
+                            android:startY="190"
+                            android:endX="512"
+                            android:endY="830"
+                            android:type="linear">
+                            <item android:offset="0" android:color="#FFF6E6" />
+                            <item android:offset="1" android:color="#FFE3C2" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
+                <path
+                    android:fillAlpha="1"
+                    android:fillType="evenOdd"
+                    android:pathData="@string/app_icon_bow_lines">
+                    <aapt:attr name="android:fillColor">
+                        <gradient
+                            android:startX="512"
+                            android:startY="190"
+                            android:endX="512"
+                            android:endY="830"
+                            android:type="linear">
+                            <item android:offset="0" android:color="#FFF6E6" />
+                            <item android:offset="1" android:color="#FFE3C2" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
+                <path
+                    android:fillAlpha="0.18"
+                    android:fillType="evenOdd"
+                    android:pathData="@string/app_icon_plate_fill">
+                    <aapt:attr name="android:fillColor">
+                        <gradient
+                            android:startX="512"
+                            android:startY="190"
+                            android:endX="512"
+                            android:endY="830"
+                            android:type="linear">
+                            <item android:offset="0" android:color="#FFF6E6" />
+                            <item android:offset="1" android:color="#FFE3C2" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
+                <path
+                    android:fillAlpha="1"
+                    android:fillType="evenOdd"
+                    android:pathData="@string/app_icon_plate_lines">
+                    <aapt:attr name="android:fillColor">
+                        <gradient
+                            android:startX="512"
+                            android:startY="190"
+                            android:endX="512"
+                            android:endY="830"
+                            android:type="linear">
+                            <item android:offset="0" android:color="#FFF6E6" />
+                            <item android:offset="1" android:color="#FFE3C2" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
+            </group>
+        </vector>
+    </foreground>
+    <monochrome>
+        <vector
+            android:width="108dp"
+            android:height="108dp"
+            android:viewportWidth="1536"
+            android:viewportHeight="1536">
+            <group
+                android:translateX="256"
+                android:translateY="256">
+                <path
+                    android:fillAlpha="0.18"
+                    android:fillType="evenOdd"
+                    android:pathData="@string/app_icon_noodles_fill">
+                    <aapt:attr name="android:fillColor">
+                        <gradient
+                            android:startX="512"
+                            android:startY="190"
+                            android:endX="512"
+                            android:endY="830"
+                            android:type="linear">
+                            <item android:offset="0" android:color="#FFF6E6" />
+                            <item android:offset="1" android:color="#FFE3C2" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
+                <path
+                    android:fillAlpha="1"
+                    android:fillType="evenOdd"
+                    android:pathData="@string/app_icon_noodles_lines">
+                    <aapt:attr name="android:fillColor">
+                        <gradient
+                            android:startX="512"
+                            android:startY="190"
+                            android:endX="512"
+                            android:endY="830"
+                            android:type="linear">
+                            <item android:offset="0" android:color="#FFF6E6" />
+                            <item android:offset="1" android:color="#FFE3C2" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
+                <path
+                    android:fillAlpha="0.18"
+                    android:fillType="evenOdd"
+                    android:pathData="@string/app_icon_bow_fill">
+                    <aapt:attr name="android:fillColor">
+                        <gradient
+                            android:startX="512"
+                            android:startY="190"
+                            android:endX="512"
+                            android:endY="830"
+                            android:type="linear">
+                            <item android:offset="0" android:color="#FFF6E6" />
+                            <item android:offset="1" android:color="#FFE3C2" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
+                <path
+                    android:fillAlpha="1"
+                    android:fillType="evenOdd"
+                    android:pathData="@string/app_icon_bow_lines">
+                    <aapt:attr name="android:fillColor">
+                        <gradient
+                            android:startX="512"
+                            android:startY="190"
+                            android:endX="512"
+                            android:endY="830"
+                            android:type="linear">
+                            <item android:offset="0" android:color="#FFF6E6" />
+                            <item android:offset="1" android:color="#FFE3C2" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
+                <path
+                    android:fillAlpha="0.18"
+                    android:fillType="evenOdd"
+                    android:pathData="@string/app_icon_plate_fill">
+                    <aapt:attr name="android:fillColor">
+                        <gradient
+                            android:startX="512"
+                            android:startY="190"
+                            android:endX="512"
+                            android:endY="830"
+                            android:type="linear">
+                            <item android:offset="0" android:color="#FFF6E6" />
+                            <item android:offset="1" android:color="#FFE3C2" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
+                <path
+                    android:fillAlpha="1"
+                    android:fillType="evenOdd"
+                    android:pathData="@string/app_icon_plate_lines">
+                    <aapt:attr name="android:fillColor">
+                        <gradient
+                            android:startX="512"
+                            android:startY="190"
+                            android:endX="512"
+                            android:endY="830"
+                            android:type="linear">
+                            <item android:offset="0" android:color="#FFF6E6" />
+                            <item android:offset="1" android:color="#FFE3C2" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
+            </group>
+        </vector>
+    </monochrome>
+</adaptive-icon>

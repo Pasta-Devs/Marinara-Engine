@@ -9,7 +9,7 @@ const ownSelfieConnectionId = (chatMeta: Record<string, unknown>) =>
 
 /**
  * Whether the chat asked for selfies: the Selfies command turned on, or (older chats, never toggled) a Selfie model
- * picked. Chat Settings shows the switch on for the same two cases.
+ * picked. Chat settings shows the switch on for the same two cases.
  */
 export function conversationSelfiesTurnedOn(chatMeta: Record<string, unknown>): boolean {
   const toggle = readConversationCommandToggles(chatMeta.conversationCommandToggles).selfie;
@@ -36,4 +36,4 @@ export async function resolveConversationSelfieConnectionId(
 
 /** Shown when a selfie is asked for and neither the chat nor the Images job has an image model. */
 export const NO_SELFIE_CONNECTION_ERROR =
-  "No image model for selfies. Pick a Selfie model in Chat Settings, or a default Images model in Connections → Jobs.";
+  "No image model for selfies. Pick a Selfie model in Chat settings, or a default Images model in Connections → Jobs.";

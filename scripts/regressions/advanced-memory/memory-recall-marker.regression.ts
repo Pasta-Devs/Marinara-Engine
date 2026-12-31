@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import type { DB } from "../../../packages/server/src/db/connection.js";
 import {
   fillMemoryRecallSlot,
-  MEMORY_RECALL_SLOT_TOKEN,
   stripMemoryRecallSlot,
 } from "../../../packages/server/src/services/prompt/memory-recall-slot.js";
+import { memoryRecallSlot } from "../../../packages/server/src/services/prompt/prompt-slot.js";
 import { assemblePrompt, type AssemblerInput } from "../../../packages/server/src/services/prompt/index.js";
 import { type RegressionCase, runNamedCases } from "../fixtures/named-cases.js";
 import { promptSection } from "../fixtures/prompt-helpers.js";
@@ -69,7 +69,7 @@ const cases: RegressionCase[] = [
     name: "the Memory Recall marker holds the memories where the preset puts it",
     async run() {
       const deferred = await assembleWithMemoryMarker({}, { deferMemoryRecall: true });
-      const slotIndex = deferred.messages.findIndex((message) => message.content.includes(MEMORY_RECALL_SLOT_TOKEN));
+      const slotIndex = deferred.messages.findIndex((message) => message.content.includes(memoryRecallSlot.token));
       assert.ok(slotIndex >= 0, "generation gets the slot");
       assert.ok(slotIndex < deferred.messages.findIndex((message) => message.content.includes("LIVE_WORDS")));
       const filled = deferred.messages.map((message) => ({ ...message }));
@@ -84,7 +84,7 @@ const cases: RegressionCase[] = [
         { deferMemoryRecall: true },
       );
       const atDepthOrder = order(atDepth.messages);
-      const slot = atDepthOrder.findIndex((content) => content.includes(MEMORY_RECALL_SLOT_TOKEN));
+      const slot = atDepthOrder.findIndex((content) => content.includes(memoryRecallSlot.token));
       assert.ok(slot > atDepthOrder.findIndex((content) => content.includes("OLD_REPLY")));
       assert.ok(slot < atDepthOrder.findIndex((content) => content.includes("LIVE_WORDS")));
 

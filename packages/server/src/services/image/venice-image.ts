@@ -41,15 +41,16 @@ function scaledVeniceDimensions(width: number, height: number): { width: number;
   return { width: roundDimension(width), height: roundDimension(height) };
 }
 
-function veniceResolution(width: number, height: number): "1K" | "2K" | "4K" {
+function veniceResolution(model: string, width: number, height: number): "1K" | "2K" | "4K" {
   const largestDimension = Math.max(width, height);
-  if (largestDimension >= 3072) return "4K";
+  // Muse Image 2 goes up to 2K.
+  if (largestDimension >= 3072 && !/^muse-image-2/i.test(model)) return "4K";
   if (largestDimension >= 1536) return "2K";
   return "1K";
 }
 
 function isVeniceResolutionTierModel(model: string): boolean {
-  return /^(?:gpt-image-2|nano-banana-(?:2|pro))(?:$|-)/i.test(model);
+  return /^(?:gpt-image-2|nano-banana-(?:2|3|pro)|flux-3-1-image|muse-image-2)(?:$|-)/i.test(model);
 }
 
 function isVeniceAspectRatioModel(model: string): boolean {
@@ -90,7 +91,7 @@ export function buildVeniceImageRequest(input: VeniceImageRequestInput): Record<
 
   if (isVeniceResolutionTierModel(model)) {
     body.aspect_ratio = veniceAspectRatio(width, height);
-    body.resolution = veniceResolution(width, height);
+    body.resolution = veniceResolution(model, width, height);
   } else if (isVeniceAspectRatioModel(model)) {
     body.aspect_ratio = veniceAspectRatio(width, height);
   } else {

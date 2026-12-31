@@ -46,6 +46,7 @@ for (const name of [
 }
 
 // ── Gallery pictures are candidates, by place and description ──
+const bedroomDescription = `A dark bedroom with a big window. ${"Posters cover the walls. ".repeat(18)}A red door.`;
 const gallery = await loadGalleryBackgroundAgentCandidates({
   characters: [{ id: "zion", name: "Zion" }],
   persona: { id: "alyssa", name: "Alyssa" },
@@ -58,7 +59,7 @@ const gallery = await loadGalleryBackgroundAgentCandidates({
           filePath: "characters/zion/b.png",
           customKind: "background",
           customName: "{{char}}'s bedroom, {{char}}'s room",
-          description: "A dark bedroom with a big window.",
+          description: bedroomDescription,
         },
         { id: "selfie", filePath: "characters/zion/s.png", customKind: "selfie", customName: "kitchen" },
         { id: "nothing", filePath: "characters/zion/n.png", customKind: "background", customName: "" },
@@ -84,6 +85,7 @@ assert.deepEqual(
   "only background pictures; {{char}}/{{user}} name the owner",
 );
 assert.equal(gallery[0]!.background, "/api/characters/zion/gallery/file/k.png");
+assert.equal(gallery[1]!.description, bedroomDescription, "a long description is listed whole");
 
 const library = [
   { filename: "70c60b32-6b8c-4047-9b79-197df0a6e126.jpg", tags: [] },
@@ -152,7 +154,7 @@ const result = await executeAgent(
 );
 const prompt = capture.calls[0]!.map((message: { content: string }) => message.content).join("\n");
 assert.match(prompt, /- gallery:kitchen \[source: Zion's gallery\] \[shows the place: dorm kitchen\]/u);
-assert.match(prompt, /\[looks like: A dark bedroom with a big window\.\]/u);
+assert.ok(prompt.includes(`[looks like: ${bedroomDescription}]`));
 assert.match(
   prompt,
   /return \{"chosen": null\}: keeping the current background is better than showing the wrong place/u,

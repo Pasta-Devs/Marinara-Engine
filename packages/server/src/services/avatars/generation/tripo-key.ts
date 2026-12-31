@@ -1,4 +1,4 @@
-// Avatar generation: a stored Tripo API key (lane: 3D generation)
+// Avatar generation: a stored Tripo API key
 // One-click 3D models with Tripo were withdrawn: Tripo models have no face
 // rig, so their mouth can't move. A key saved for that generator stays where it is, in one app setting
 // encrypted at rest: nothing shows it, uses it or sends it anywhere, it is never logged, profile exports leave

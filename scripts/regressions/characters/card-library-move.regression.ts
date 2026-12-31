@@ -344,7 +344,7 @@ try {
     assert.equal(personaFile.statusCode, 200, personaFile.body);
   }
 
-  // 13. Gallery pictures follow the card, not the route (pre-D4c). Pictures stay where they were saved, new
+  // 13. Gallery pictures follow the card, not the route. Pictures stay where they were saved, new
   //     ones go to the folder of the card's library now, "Undo clean up" finds an original kept before the
   //     move, and a delete leaves no gallery or video folder in either library.
   {
@@ -421,7 +421,7 @@ try {
     }
   }
 
-  // 14. A Game read of the chat's player passes the chat id (pre-D4c), so a persona moved to Characters is still
+  // 14. A Game read of the chat's player passes the chat id, so a persona moved to Characters is still
   //     the player there: the party's Descriptions (read for temperaments) keep it.
   {
     const { partyLibraryDescriptions } =

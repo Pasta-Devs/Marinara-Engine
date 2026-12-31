@@ -1,21 +1,17 @@
 // Watches the active runtime .env file and runs the reload in config/env-watcher.ts when it changes.
 //
-// #4707: the watcher previously stat-polled the file every 2s (`watchFile`),
-// making it the highest-frequency permanent timer on an idle server — a real
-// cost on phone-hosted (Termux) installs. It now uses an event-driven
-// `fs.watch` on the PARENT DIRECTORY, filtered to the env file's basename:
-// directory-watching survives atomic-replace editors (which rename a new
-// inode over the file, detaching file-level watchers) and works when the file
-// does not exist yet. If the watch cannot be ESTABLISHED (setup throws or the
-// watcher errors), it falls back to stat-polling at a 30s interval — env
-// edits are human-timescale, so worst-case latency stays acceptable at 1/15th
-// the wakeups. Note the limits of that fallback: on setups where the watch
-// registers but change events never arrive (e.g. the file is edited from
-// another machine across a network mount, or from the host into a container
-// bind mount), nothing fails and nothing falls back — set
-// `MARINARA_ENV_WATCH=poll` there to force the 30s stat-poll, which sees
-// every write. `MARINARA_ENV_WATCH=0` disables the watcher entirely; manual
-// reloads (`reloadNow`) keep working regardless.
+// #4707: stat-polling the file every 2s would be the highest-frequency permanent timer on an idle
+// server, a real cost on phone-hosted (Termux) installs. So it uses an event-driven `fs.watch` on
+// the PARENT DIRECTORY, filtered to the env file's basename: directory-watching survives
+// atomic-replace editors (which rename a new inode over the file, detaching file-level watchers) and
+// works when the file does not exist yet. If the watch cannot be ESTABLISHED (setup throws or the
+// watcher errors), it falls back to stat-polling at a 30s interval — env edits are human-timescale,
+// so worst-case latency stays acceptable. Note the limits of that fallback: on setups where the
+// watch registers but change events never arrive (e.g. the file is edited from another machine
+// across a network mount, or from the host into a container bind mount), nothing fails and nothing
+// falls back — set `MARINARA_ENV_WATCH=poll` there to force the 30s stat-poll, which sees every
+// write. `MARINARA_ENV_WATCH=0` disables the watcher entirely; manual reloads (`reloadNow`) keep
+// working regardless.
 
 import { existsSync, statSync, watch, watchFile, unwatchFile, type FSWatcher } from "node:fs";
 import { basename, dirname } from "node:path";
@@ -82,10 +78,9 @@ export function startEnvWatcher(): EnvWatcherHandle {
     processStats(curr, { mtimeMs: prevMtimeMs });
   };
 
-  // Stat-polling path, at a human-timescale interval instead of the old 2s
-  // (#4707). Used when directory watching cannot be established, or always
-  // when the operator forces it with MARINARA_ENV_WATCH=poll (the remedy for
-  // setups where watch events never arrive, e.g. remote edits over a mount).
+  // Stat-polling path, at a human-timescale interval (#4707). Used when directory watching cannot
+  // be established, or always when the operator forces it with MARINARA_ENV_WATCH=poll (the remedy
+  // for setups where watch events never arrive, e.g. remote edits over a mount).
   const startPolling = () => {
     watchFile(envPath, { interval: ENV_WATCH_FALLBACK_POLL_MS, persistent: false }, processStats);
   };

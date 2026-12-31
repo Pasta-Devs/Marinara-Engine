@@ -1,6 +1,7 @@
 #if DEBUG
 import EngineCore
 import UIKit
+import UserNotifications
 import WebKit
 
 /// A test hook for the checks (AppUITests, mobile/scripts/ios-device-files.mjs, ios-http.mjs and ios-interface.mjs), in
@@ -12,6 +13,7 @@ import WebKit
 ///                runs it in that page, like the page's own script, and answers {"value": ...} or {"error": "..."}
 ///   GET  /state  what the app shows, its log lines, its processes and when it started, the files that reached the save
 ///                dialog and the status bar
+///   GET  /notifications  the app's notifications that iOS shows now (ReplyNotifications)
 ///   POST /kill   {"target": ...}  ends that page's process, as iOS does when memory runs short
 ///   POST /show-connect  shows the connect screen, as Change server does (the test checks the quick action itself once)
 ///   POST /download {"url": "..."}  downloads that address in the Engine's web view as the app's own download, past
@@ -44,7 +46,8 @@ enum DebugDriver {
         if path.hasPrefix("/core/") {
             guard #available(iOS 17.4, *) else { return reply(404, ["error": "The core needs iOS 17.4"]) }
             let core = core as? CoreDriver ?? CoreDriver(
-                files: .app, http: .app, own: Bundle.main.url(forResource: "core", withExtension: nil), note: Trace.note,
+                files: .app, http: .app, secrets: .app, own: Bundle.main.url(forResource: "core", withExtension: nil),
+                note: Trace.note,
                 show: { [weak main] page in main?.holdCore(page.webView) })
             self.core = core
             return core.answer(method, path, input, reply)
@@ -54,7 +57,7 @@ enum DebugDriver {
             let interface = interface as? InterfaceDriver ?? InterfaceDriver(
                 make: {
                     EngineFiles.app.flatMap {
-                        LocalEngine(files: $0, plugins: [DeviceFilesPlugin.app, HostHttpPlugin.app], note: Trace.note)
+                        LocalEngine(files: $0, plugins: LocalEngine.appPlugins, note: Trace.note)
                     }
                 },
                 show: { [weak main] engine in main?.openThisPhone(engine) },
@@ -65,6 +68,11 @@ enum DebugDriver {
         switch (method, path) {
         case ("GET", "/state"):
             reply(200, state(main))
+        case ("GET", "/notifications"):
+            Task {
+                let shown = await UNUserNotificationCenter.current().deliveredNotifications().map(\.request)
+                reply(200, ["shown": shown.map { ["id": $0.identifier, "title": $0.content.title, "body": $0.content.body] }])
+            }
         case ("POST", "/js"):
             guard let webView = page(input, of: main), input["script"] is String else {
                 return reply(404, ["error": "That page is not open"])
@@ -102,6 +110,8 @@ enum DebugDriver {
     private static func state(_ main: MainViewController) -> [String: Any] {
         let style = main.view.window?.windowScene?.statusBarManager?.statusBarStyle
         let insets = main.view.safeAreaInsets
+        let size = main.engine?.webView.bounds.size ?? .zero
+        let fullscreen = main.engine?.webView.fullscreenState ?? .notInFullscreen
         var presented = ""
         if var top = main.presentedViewController ?? main.engine?.presentedViewController {
             while let next = top.presentedViewController { top = next }
@@ -113,7 +123,10 @@ enum DebugDriver {
             "launchedAt": launchedAt,
             "processes": ["app": Int(getpid()), "core": process(of: main.core), "interface": process(of: main.engine?.webView)],
             "engineUserScripts": main.engine?.webView.configuration.userContentController.userScripts.count ?? -1,
+            "fraudWarning": main.engine?.webView.configuration.preferences.isFraudulentWebsiteWarningEnabled ?? false,
             "engineTop": main.engine.map { $0.webView.convert(CGPoint.zero, to: nil).y } ?? -1,
+            "engineSize": ["width": size.width, "height": size.height],
+            "engineFullscreen": fullscreen == .inFullscreen ? "yes" : fullscreen == .notInFullscreen ? "no" : "changing",
             "statusBarText": style == .darkContent ? "dark" : style == .lightContent ? "light" : "default",
             "presented": presented,
             "safeArea": ["top": insets.top, "left": insets.left, "bottom": insets.bottom, "right": insets.right],

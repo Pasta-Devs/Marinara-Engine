@@ -400,6 +400,21 @@ assert.ok(
   "the oldest turns are the ones dropped",
 );
 
+// #12150: an agent reads each message of its history whole. A cut at 2,000 characters hid the rest of a long one.
+const wholeMessagePrompt: ChatMessage[] = [{ role: "system", content: "Agent instructions." }];
+appendAgentHistoryMessages(
+  wholeMessagePrompt,
+  {
+    ...historicalContext,
+    recentMessages: [{ id: "long", role: "assistant", content: `${"word ".repeat(2_000)}and the door was locked.` }],
+  },
+  { contextSize: 5, includeTrackerData: false, trackerSections: trackerSectionsForAgentTypes(["custom"]) },
+);
+assert.ok(
+  wholeMessagePrompt[1]?.content.endsWith("and the door was locked."),
+  "the end of a long message reaches the agent",
+);
+
 const composedAgent = makeAgent("composed", "custom-composed", {
   enabledTools: [
     "roll_dice",

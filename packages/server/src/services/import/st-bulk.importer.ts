@@ -128,7 +128,6 @@ export interface STNotBroughtOver {
 }
 
 export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> {
-  // Validate
   if (!pathExists(rootPath)) {
     return {
       success: false,
@@ -323,7 +322,7 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
       try {
         const raw = JSON.parse(await readTextFile(f));
         const gId = raw.id ?? basename(f, extname(f));
-        const gName = raw.name ?? "Unnamed Group";
+        const gName = raw.name ?? "Unnamed group";
         // Members can be an array of filenames (e.g. "char.png") or character names
         const members = Array.isArray(raw.members)
           ? raw.members
@@ -433,7 +432,6 @@ export async function scanSTFolder(rootPath: string): Promise<STBulkScanResult> 
         // Use display name from settings, fall back to filename without extension
         const fallbackName = basename(e.name, ext);
         const displayName = stPersonaNames[e.name] ?? fallbackName;
-        // Get description from settings
         const descEntry = stPersonaDescs[e.name];
         const description = typeof descEntry === "string" ? descEntry : (descEntry?.description ?? "");
         const fullPath = join(avatarDir, e.name);
@@ -1017,7 +1015,7 @@ export async function runSTBulkImport(
     let idx = 0;
     for (const gc of selectedGroupChats) {
       idx++;
-      onProgress?.({ category: "Group Chats", item: gc.groupName, current: idx, total, imported });
+      onProgress?.({ category: "Group chats", item: gc.groupName, current: idx, total, imported });
       try {
         const content = await readChatFile(gc.path);
         const fileInfo = await fileTimes(gc.path);

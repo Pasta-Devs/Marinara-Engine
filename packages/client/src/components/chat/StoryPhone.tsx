@@ -76,7 +76,7 @@ export function StoryPhone({
       dataComponent="StoryPhone"
       initialFocusRef={close}
       width="max-w-[24rem]"
-      panelClassName="h-[44rem] self-center overflow-hidden! rounded-[2.4rem]! border-[5px]! border-[color-mix(in_srgb,var(--foreground)_55%,var(--background))]! shadow-2xl max-sm:mb-[var(--mari-safe-area-inset-bottom,0px)] max-sm:max-h-[calc(100%-1rem-var(--mari-safe-area-inset-bottom,0px))]! max-sm:w-[calc(100%-1rem)]! max-sm:max-w-[24rem]! max-sm:pb-0!"
+      panelClassName="h-[44rem] self-center overflow-hidden! rounded-[2.4rem]! border-[5px]! border-[color-mix(in_srgb,var(--foreground)_55%,var(--background))]! shadow-2xl max-sm:mb-(--mari-bottom-clearance) max-sm:max-h-[calc(100%-1rem-var(--mari-bottom-clearance))]! max-sm:w-[calc(100%-1rem)]! max-sm:max-w-[24rem]! max-sm:pb-0!"
       contentClassName="flex flex-col overflow-hidden! p-0!"
     >
       <div className="flex min-h-0 flex-1 flex-col bg-[var(--background)] text-[var(--foreground)]">

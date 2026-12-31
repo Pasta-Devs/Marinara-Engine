@@ -1,5 +1,6 @@
 import { waitForPickerWindow } from "./character-picker.js";
 import { clickTopbarPanel, waitForSidebar } from "./topbar-navigation.js";
+import { openCardPreview } from "./library-preview.js";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { CONVERSATION_SCHEDULE_DAYS, type WeekSchedule } from "@marinara-engine/shared";
@@ -118,10 +119,10 @@ for (const theme of ONE_THEME) {
     try {
       await page.goto("/");
       await waitForSidebar(page);
-      await page.getByRole("button", { name: "Character Schedule Manager", exact: true }).click();
+      await page.getByRole("button", { name: "Character schedule manager", exact: true }).click();
       const manager = page.getByRole("dialog", { name: "Character schedule manager", exact: true });
       await manager.getByRole("button", { name: `Edit ${name} schedule`, exact: true }).click();
-      const dialog = page.getByRole("dialog", { name: `Edit ${name} Schedule`, exact: true });
+      const dialog = page.getByRole("dialog", { name: `Edit ${name} schedule`, exact: true });
       await waitForPickerWindow(dialog);
       await dialog.getByText("Schedule AI", { exact: true }).click();
       const weekButton = dialog.getByRole("button", { name: "Adjust week", exact: true });
@@ -346,17 +347,16 @@ test("Character card schedules explain missing connections and allow manual edit
     const rightPanel = page.locator(
       `[data-component="${info.project.name.includes("mobile") ? "RightPanelMobile" : "RightPanelDesktop"}"]`,
     );
-    await rightPanel.getByRole("button", { name: "Open Library", exact: true }).click();
-    const library = page.locator('[data-component="CharacterLibraryView"]');
-    await library.getByPlaceholder("Search characters").fill(name);
-    await library.getByRole("button", { name: "Edit Character", exact: true }).click();
+    await rightPanel.getByPlaceholder("Search characters/tags").fill(name);
+    const preview = await openCardPreview(page, name, rightPanel);
+    await preview.getByRole("button", { name: "Edit Character", exact: true }).click();
     // The editor holds its opening section in place while lazy sections grow, until the user touches it
     // (use-editor-sections.ts). A click's own scroll is no touch, so on WebKit each grown section scrolled the
     // form back to the top before the click landed; touch it first, as a user scrolling down does.
     await openEditorSection(page, "Conversation");
     await page.locator(".mari-editor-content").filter({ visible: true }).dispatchEvent("pointerdown");
     await page.getByRole("button", { name: "Create schedule", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: `Edit ${name} Schedule`, exact: true });
+    const dialog = page.getByRole("dialog", { name: `Edit ${name} schedule`, exact: true });
     await expect(dialog.getByRole("button", { name: "Generation model", exact: true })).toHaveAttribute(
       "data-connection-value",
       "",

@@ -44,6 +44,8 @@ export type CharacterCatalogSummaryEntry = Omit<
   CharacterCatalogEntry,
   "explicitSummary" | "description" | "personality" | "scenario" | "firstMessage" | "creatorNotes"
 > & {
+  /** Imported through the Bot Browser. The source URL stays on the card. */
+  fromBotBrowser?: boolean;
   cardSpec: string;
   cardSpecVersion: string;
 };

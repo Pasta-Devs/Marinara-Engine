@@ -96,7 +96,7 @@ export function LorebookBulkEditPanel({ lorebookId, selectedIds, folders, busy =
 
   const buttonClass =
     "mari-editor-action mari-editor-action--compact px-2.5 py-1 text-[0.625rem] disabled:opacity-40 max-sm:flex-1";
-  const fieldClass = "mari-editor-field px-2 py-1 text-[0.6875rem]";
+  const fieldClass = "mari-editor-field mari-chrome-field--compact";
 
   return (
     <div className="mari-editor-panel w-full overflow-hidden">
@@ -221,7 +221,7 @@ export function LorebookBulkEditPanel({ lorebookId, selectedIds, folders, busy =
               onChange={(event) => setProbability(event.target.value)}
               placeholder={t("lorebook.editor.bulk.probabilityPlaceholder")}
               aria-label={t("lorebook.editor.bulk.probability")}
-              className={cn(fieldClass, "w-28")}
+              className={cn(fieldClass, "w-32")}
             />
             <button
               type="button"

@@ -1,4 +1,4 @@
-// #10505: on phones, Appearance can dock Chat Settings and World State in the top bar instead of floating
+// #10505: on phones, Appearance can dock Chat settings and World State in the top bar instead of floating
 // them over the chat. Desktop keeps the floating buttons whatever the settings say.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { prepareApp } from "./ui-state-fixture.js";
@@ -43,7 +43,7 @@ async function pullFrom(button: Locator, pointerId: number) {
   await button.dispatchEvent("click");
 }
 
-test("phones dock Chat Settings and World State in the top bar; desktop keeps them floating", async ({
+test("phones dock Chat settings and World State in the top bar; desktop keeps them floating", async ({
   page,
   request,
 }, testInfo) => {
@@ -63,14 +63,14 @@ test("phones dock Chat Settings and World State in the top bar; desktop keeps th
       return;
     }
 
-    // Chat Settings sits in the top bar, the floating button is gone, and Chat tools still float.
+    // Chat settings sits in the top bar, the floating button is gone, and Chat tools still float.
     await expect(settingsButton).toHaveCount(1);
     await expect(topBar.locator('[data-topbar-dock="chat-settings"]')).toBeVisible();
     // Chat tools (when the chat has any) keep floating; they never move into the bar.
     await expect(topBar.locator('[data-window="chat-tools-menu"]')).toHaveCount(0);
     await expect(worldState).toHaveCount(1);
     await expect(topBar.locator('[data-topbar-dock="world-state"]')).toBeVisible();
-    // Phone order: Home, World State, Chat Settings, menu. Polled: World State's launcher mounts a moment later.
+    // Phone order: Home, World State, Chat settings, menu. Polled: World State's launcher mounts a moment later.
     const order = [
       topBar.getByRole("button", { name: "Home" }),
       topBar.locator('[data-topbar-dock="world-state"]'),
@@ -112,7 +112,7 @@ test("phones dock Chat Settings and World State in the top bar; desktop keeps th
       useUIStore.getState().setCompactAppHeader(false);
     });
 
-    // Tapping Chat Settings opens and closes its window.
+    // Tapping Chat settings opens and closes its window.
     const dockedSettings = topBar.locator('[data-topbar-dock="chat-settings"]');
     await dockedSettings.click();
     await expect(chatSettingsWindow(page)).toBeVisible();
@@ -154,7 +154,7 @@ test("phones dock Chat Settings and World State in the top bar; desktop keeps th
       });
     const dockedShape = await pillShape(dockedWorld);
 
-    // With only Chat Settings docked, it still sits against the menu button instead of drifting left.
+    // With only Chat settings docked, it still sits against the menu button instead of drifting left.
     await page.evaluate(async () => {
       const module = (await import("/src/stores/ui.store.ts" as string)) as PageUiStoreModule;
       module.useUIStore.getState().setWorldStateInTopBar(false);
@@ -293,7 +293,7 @@ test("a panel over the chat takes the docked buttons out of the phone top bar", 
       );
 
     if (!mobile) {
-      // A wide window shows Settings beside the chat, so its floating Chat Settings button stays.
+      // A wide window shows Settings beside the chat, so its floating Chat settings button stays.
       await ui("openRightPanel", "settings");
       await expect(settingsSearch).toBeVisible();
       await expect(settingsButton).toHaveCount(1);
@@ -306,7 +306,7 @@ test("a panel over the chat takes the docked buttons out of the phone top bar", 
     await expect(topBar.locator('[data-topbar-dock="chat-settings"]')).toBeVisible();
 
     // Settings from the menu, as on a phone: both docked buttons leave, the menu keeps the bar's end, and the
-    // chat's own Chat Settings button stays hidden under the panel.
+    // chat's own Chat settings button stays hidden under the panel.
     const more = topBar.locator("[data-topbar-more]");
     await more.click();
     await page

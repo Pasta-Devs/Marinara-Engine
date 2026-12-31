@@ -12,10 +12,11 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { RefObject, Dispatch, SetStateAction, useCallback } from "react";
 import { professorMariWorkspaceStatusKeys } from "../../../hooks/use-professor-mari-workspace-status";
-import { api, isPassiveStreamDisconnect } from "../../../lib/api-client";
+import { api, ApiError, isPassiveStreamDisconnect } from "../../../lib/api-client";
 import { awaitMariPermissionsModeWrites } from "../../../lib/mari-permissions-write-chain";
 import { describeProfessorMariError } from "../../../lib/professor-mari-errors";
 import { RafThrottle, rafThrottle } from "../../../lib/raf-throttle";
+import { createTextBatch } from "../../../lib/stream-pacing";
 import { mariPatchFieldId, reviewRank, mariWorkingFieldFromTool } from "../../../lib/mari-editor-fields";
 import { useAgentStore } from "../../../stores/agent.store";
 import { useChatStore } from "../../../stores/chat.store";
@@ -41,9 +42,9 @@ import {
   outputValue,
   markNarrationTimeline,
   isMariWorkspaceActionResult,
-  getMessageWorkspaceTrace,
-  timelineItemsFromTrace,
+  newestReplyTimeline,
 } from "./mari-tool-presentation";
+import { translate } from "../../../localization/i18n";
 
 /** Her run: send one message to the workspace agent, stream its timeline, and refresh what it changed after. */
 type MariWorkspaceRunInput = {
@@ -106,6 +107,7 @@ export function useMariWorkspaceRun({
         | "replacement"
         | "pendingMessageId"
         | "savedUserMessageId"
+        | "lostRequestId"
       >,
       // The chat this send created or used: the captured `chatId` is still null on a first send.
       runChatId: string | null = chatId,
@@ -113,7 +115,14 @@ export function useMariWorkspaceRun({
       if (isProfessorMariAbortError(error)) return;
       console.error("[Professor Mari] Run failed", error);
       void refreshWorkspaceStatus().catch(() => undefined);
-      setRecovery({ ...retry, kind: classifyProfessorMariFailure(error), detail: describeProfessorMariError(error) });
+      setRecovery({
+        ...retry,
+        kind: classifyProfessorMariFailure(error),
+        detail: describeProfessorMariError(error),
+        // When the server itself said so, there is nothing to wait for.
+        lostRequestId:
+          error instanceof MariWorkspaceRunError || error instanceof ApiError ? undefined : retry.lostRequestId,
+      });
       // The server already saved this failure on the message; without a reload the local copy
       // still lacks mariRunError, so an OLDER failure in the same session loses its quiet line until
       // the next full reload.
@@ -125,6 +134,8 @@ export function useMariWorkspaceRun({
 
   const sendWorkspaceMessage = useCallback(
     async (
+      /** The server says with it whether this request is over, also when its stream broke. */
+      requestId: string,
       chat: Pick<Chat, "id">,
       text: string,
       mariPresetId: string,
@@ -133,6 +144,8 @@ export function useMariWorkspaceRun({
       context: ProfessorMariAskContext | null = handoffContext,
       references: readonly MariComposerReference[] = [],
       queue?: {
+        /** Her connection, when the send found it before her window did. */
+        connectionId?: string;
         /** Send on a held message: the server takes it (files included) from the queue. */
         pendingMessageId?: string;
         retrySavedMessage?: boolean;
@@ -175,8 +188,17 @@ export function useMariWorkspaceRun({
       useChatStore.getState().setMariPhase(chat.id, "thinking");
       let received = false;
       let sawDone = false;
+      // The server's first event says that it has the request. Without one, a broken connection is a failure at once.
+      let started = false;
+      // The message she answers now: yours, then each queued one that follows on the same stream.
+      let openRequestId = requestId;
       // The tool call whose field glows; only its own end clears the glow.
       let workingToolId: string | null = null;
+      // Her reasoning reaches the page ten times a second, and always before what follows it.
+      const thoughts = createTextBatch((text) => {
+        setWorkspaceTimeline((current) => appendThinkingTimeline(current, text));
+        useChatStore.getState().appendThinkingBuffer(text, chat.id);
+      });
       // Her provisional words for the round she is writing reach the store at most once a frame.
       let draft = "";
       // The round's draft has ended: it stays up until her real words (or other work) take its place.
@@ -228,9 +250,10 @@ export function useMariWorkspaceRun({
         for await (const event of api.streamEvents(
           "/professor-mari/workspace/prompt",
           {
+            requestId,
             chatId: chat.id,
             message: text,
-            connectionId: effectiveConnectionId,
+            connectionId: queue?.connectionId ?? effectiveConnectionId,
             debugMode: useUIStore.getState().debugMode,
             attachments,
             context: context ?? undefined,
@@ -249,6 +272,8 @@ export function useMariWorkspaceRun({
           // (and pending approvals) on return instead of hanging.
           { disconnectOnResume: true },
         )) {
+          started = true;
+          if (event.type !== "thinking") thoughts.flush();
           if (event.type === "draft") {
             if (typeof event.data === "string") {
               // A handoff still waiting for its frame belongs to the earlier round; it must not clear this one.
@@ -256,8 +281,8 @@ export function useMariWorkspaceRun({
               draftEnded = false;
               draftThrottle.call((draft = event.data));
             } else if (draft) {
-              // Keep her last words showing until the audited text replaces them (clearing here left a
-              // blank gap, then the whole reply popped in at once).
+              // Keep her last words showing until the audited text replaces them (clearing here would
+              // leave a blank gap and then pop the whole reply in at once).
               draftThrottle.flush();
               draftEnded = true;
             }
@@ -295,8 +320,7 @@ export function useMariWorkspaceRun({
             clearDraft();
           workspaceTextThrottle.flush();
           if (event.type === "thinking" && typeof event.data === "string") {
-            setWorkspaceTimeline((current) => appendThinkingTimeline(current, event.data as string));
-            useChatStore.getState().appendThinkingBuffer(event.data, chat.id);
+            thoughts.push(event.data);
           } else if (event.type === "blocked_draft" && typeof event.data === "string") {
             clearDraft();
             const content = event.data;
@@ -308,7 +332,7 @@ export function useMariWorkspaceRun({
                 ? event.data
                 : typeof data?.content === "string"
                   ? data.content
-                  : "Working...";
+                  : translate("ui.chat.mari.usemariworkspacerun.working");
             setWorkspaceTimeline((current) => appendStatusTimeline(current, content));
           } else if (event.type === "tool_start") {
             const data = asRecord(event.data);
@@ -393,6 +417,7 @@ export function useMariWorkspaceRun({
                 });
               }
             } else if (typeof data?.id === "string" && typeof data.text === "string") {
+              openRequestId = data.id;
               await queue?.onQueueNext?.({
                 id: data.id,
                 text: data.text,
@@ -418,7 +443,9 @@ export function useMariWorkspaceRun({
             // The SERVER reported this over a live stream — the run itself
             // failed. It must never be mistaken for a transport death below.
             throw new MariWorkspaceRunError(
-              typeof event.data === "string" ? event.data : "Workspace generation failed",
+              typeof event.data === "string"
+                ? event.data
+                : translate("ui.chat.mari.usemariworkspacerun.workspaceGenerationFailed"),
             );
           }
         }
@@ -426,21 +453,37 @@ export function useMariWorkspaceRun({
           // The stream closed CLEANLY without her "done" — mobile browsers and
           // proxies can shut a socket down without an error while the server
           // keeps running (#5719), also after her first round already spoke.
-          // If the status endpoint confirms a live run, this was a passive
+          // If the status endpoint knows the request, this was a passive
           // disconnect: wait it out and let the caller reload what the server
           // saved (her reply, or the failure it recorded) instead of
           // ending the turn as if she had simply stopped.
-          received = (await waitForWorkspaceRunToSettle(effectiveConnectionId, controller.signal)) || received;
+          received =
+            (await waitForWorkspaceRunToSettle(
+              effectiveConnectionId,
+              controller.signal,
+              openRequestId,
+              pageWasHiddenDuringStream,
+            )) || received;
         }
       } catch (error) {
         if (error instanceof MariWorkspaceRunError) throw error;
-        if (!isPassiveStreamDisconnect(error, pageWasHiddenDuringStream, controller.signal)) throw error;
+        const passive = isPassiveStreamDisconnect(error, pageWasHiddenDuringStream, controller.signal);
+        // The connection can also break while you look at the page. She goes on all the same, so that is a
+        // failure only when the server is gone or does not know the request.
+        if (!passive && !(started && isPassiveStreamDisconnect(error, true, controller.signal))) throw error;
         // Detached by backgrounding (the resume watchdog, or the browser
         // killing the hidden tab's socket outright), not a failure — the run
         // continues and persists server-side. Wait for it to actually settle
         // before reporting success, so handleSubmit reloads the finished
         // reply and approvals rather than a half-written state.
-        await waitForWorkspaceRunToSettle(effectiveConnectionId, controller.signal);
+        const settled = await waitForWorkspaceRunToSettle(
+          effectiveConnectionId,
+          controller.signal,
+          openRequestId,
+          passive,
+        );
+        if (!passive) controller.signal.throwIfAborted();
+        if (!passive && !settled) throw error;
         received = true;
       } finally {
         if (canTrackVisibility) {
@@ -448,6 +491,7 @@ export function useMariWorkspaceRun({
           window.removeEventListener("pagehide", markPageHidden);
         }
         workspaceTextThrottle.flush();
+        thoughts.flush();
         clearDraft();
         clearFieldStream();
         workspaceAbortRef.current = null;
@@ -496,12 +540,8 @@ export function useMariWorkspaceRun({
       }
       if (workspaceRunIdRef.current !== runId || activeChatIdRef.current !== completedChatId) return;
       if (savedMessages) {
-        const reply = savedMessages.at(-1);
-        if (reply?.role === "assistant") {
-          // The mounted timeline renders the reply, so it needs the saved text even if the stream missed it.
-          const trace = getMessageWorkspaceTrace(reply);
-          setWorkspaceTimeline(trace ? timelineItemsFromTrace(trace, reply) : []);
-        }
+        // The mounted timeline renders the reply, so it needs the saved text even if the stream missed it.
+        setWorkspaceTimeline(newestReplyTimeline(savedMessages));
         useChatStore.getState().clearStreamBuffer(completedChatId);
         useChatStore.getState().clearThinkingBuffer(completedChatId);
         // The saved row carries her list now; dropping the live one in the same tick leaves no flicker.

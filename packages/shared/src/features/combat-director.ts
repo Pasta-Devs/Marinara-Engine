@@ -1,3 +1,4 @@
+import type { MarinaraFightGrowth } from "./marinara-combat.js";
 import type { RulesetCheckSource } from "./rulesets/check-effects.js";
 import type { RulesetItemEffectFact } from "./rulesets/item-book.js";
 import type { CombatWeather } from "./combat-conditions.js";
@@ -208,15 +209,14 @@ export interface DirectedRulesetCombatant {
   id: string;
   name: string;
   side: RulesetCombatSide;
-  /** The bestiary entry an opponent was made from: what its art is found by (design-game-creature-art.md). */
+  /** The bestiary entry an opponent was made from: what its art is found by. */
   creature?: { catalogId: string; entryId: string };
   initiative: number;
   health: { value: number; max: number; temp: number };
   /** What an attack is rolled against. Sent for both sides: every option's forecast already carries
    *  the chance it would land against this combatant, so the number is not a secret to keep. */
   defense: number;
-  /** How much of `defense` is the cover it stands in (a War-Chief's 21
-   *  with nothing to say 2 of it was cover); left out with none. */
+  /** How much of `defense` is the cover it stands in; left out with none. */
   cover?: number;
   /** `trait` marks one only what they are or carry keeps on them for the whole fight (a halfling's
    *  Lucky, a worn ring's): it is listed, never badged, so it does not hide what the fight did.
@@ -399,8 +399,8 @@ export type DirectedRulesetReason =
   | { why: "keptBack"; label: string; targetId?: string }
   /** An answer it held to an opponent using something, which it could not give: a Counterspell out of reach, or with no line to the caster. */
   | { why: "couldNotAnswer"; label: string; because: RulesetUnansweredBecause }
-  /** The Game Master's own pick: which of the Engine's suggestions it was, and, when it was not the
-   *  first, what the first was ("choice number 3" told the player nothing). */
+  /** The Game Master's own pick: which of the Engine's suggestions it was, and, when it was not
+   *  the first, what the first was. */
   | { why: "gmPick"; rank?: number; over?: { label: string; targetId?: string; ends?: true } };
 type InspectedDamage = RulesetCombatAmount & { type?: string };
 
@@ -449,7 +449,7 @@ export interface DirectedRulesetOption extends RulesetCombatOption {
   /** An attack's chance to land on each of `targetIds`, by id: the forecast reads only the first,
    *  and a player picking a target wants the odds for the one they pick. */
   hitChances?: Record<string, number>;
-  /** The chance each target fails the option's save, for one that calls for a save (playtest). */
+  /** Chance of failure per target when this option requires a save. */
   saveChances?: Record<string, number>;
   /** How far each of `targetIds` is, in cells, on a board. */
   distances?: Record<string, number>;
@@ -648,4 +648,18 @@ export interface DirectedCombatView {
   /** Classic Marinara: only foes who yielded are left, and the fight waits on the party's `mercy`
    *  command (spare or finish). No turns are taken meanwhile. */
   mercy?: { foeIds: string[] };
+  /** What a won fight gave, once it is over: the items added to the bags, and for a Classic party each
+   *  member's XP and levels. */
+  spoils?: {
+    loot: Array<{ name: string; quantity: number }>;
+    growth?: Array<{
+      name: string;
+      xp: number;
+      level: number;
+      levelUps: number;
+      ups?: MarinaraFightGrowth["levelUps"];
+      tamed?: string;
+      fallen?: boolean;
+    }>;
+  };
 }

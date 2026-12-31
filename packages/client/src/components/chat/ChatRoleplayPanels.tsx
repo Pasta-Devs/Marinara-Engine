@@ -11,6 +11,7 @@ import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/ui.store";
 import { NEUTRAL_PANEL_SUBTITLE } from "../ui/neutral-surface-styles";
 import { useTranslation as useUiTranslation } from "react-i18next";
+import { Input } from "../ui/Input";
 import { MacroTextarea } from "../ui/MacroTextarea";
 import { Spinner } from "../ui/Spinner";
 import { formatNumber } from "../../lib/format";
@@ -180,7 +181,6 @@ function ActiveLorebookEntryRow({ entry }: { entry: ActiveLorebookEntry }) {
 function formatBudgetName(blockedBy: BudgetSkippedLorebookEntry["blockedBy"], t: TFunction) {
   if (blockedBy === "lorebook") return t("chat.activeContext.budget.lorebook");
   if (blockedBy === "chat") return t("chat.activeContext.budget.chat");
-  if (blockedBy === "location") return t("chat.activeContext.budget.location");
   return t("chat.activeContext.budget.both");
 }
 
@@ -190,11 +190,6 @@ function formatBudgetCap(entry: BudgetSkippedLorebookEntry, t: TFunction) {
   }
   if (entry.blockedBy === "chat") {
     return `${formatNumber(entry.chatUsedTokens)} / ${formatNumber(entry.chatBudget)}`;
-  }
-  if (entry.blockedBy === "location") {
-    return t("chat.activeContext.budget.locationUsage", {
-      count: formatNumber(entry.chatUsedTokens),
-    });
   }
   return t("chat.activeContext.budget.combinedUsage", {
     lorebookUsed: formatNumber(entry.lorebookUsedTokens),
@@ -248,8 +243,10 @@ function BudgetSkippedEntryRow({ entry }: { entry: BudgetSkippedLorebookEntry })
             </p>
           )}
           <p>
-            {localizeUi("ui.chat.budgetskippedentryrow.entryEstimate")}
-            {formatNumber(entry.estimatedTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
+            {localizeUi("ui.chat.budgetskippedentryrow.entryTokens", {
+              count: entry.estimatedTokens,
+              tokens: formatNumber(entry.estimatedTokens),
+            })}
           </p>
           <p>
             {localizeUi("ui.chat.budgetskippedentryrow.budgetUsedBeforeEntry")} {formatBudgetCap(entry, localizeUi)}
@@ -273,10 +270,6 @@ function budgetSkipHints(entries: BudgetSkippedLorebookEntry[], t: TFunction): s
   );
   if (lorebooks.size > 0) {
     hints.push(t("chat.activeContext.budgetHint.lorebook", { lorebooks: [...lorebooks].join(", ") }));
-  }
-  const location = entries.find((entry) => entry.blockedBy === "location");
-  if (location) {
-    hints.push(t("chat.activeContext.budgetHint.location", { tokens: formatNumber(location.chatBudget) }));
   }
   return hints;
 }
@@ -352,8 +345,10 @@ export function ActiveLorebookEntriesContent({ chatId }: { chatId: string }) {
   return (
     <>
       <p className="mb-2 text-[0.625rem] text-[var(--muted-foreground)]">
-        {localizeUi("chat.activeContext.activeEntries", {
-          count: entries.length,
+        {localizeUi("chat.activeContext.activeCount", { count: entries.length })}
+        {" • "}
+        {localizeUi("ui.tokens.estimate", {
+          count: data?.totalTokens ?? 0,
           tokens: formatNumber(data?.totalTokens ?? 0),
         })}
       </p>
@@ -451,6 +446,7 @@ export function AuthorNotesPanel({ chatId, chatMeta }: { chatId: string; chatMet
         {localizeUi("ui.chat.authornotespanel.textHereIsInjectedIntoThePromptAtThe")}
       </p>
       <MacroTextarea
+        compact
         showTokenCount
         value={notes}
         tokenCountAlign="start"
@@ -467,7 +463,8 @@ export function AuthorNotesPanel({ chatId, chatMeta }: { chatId: string; chatMet
             <span className="shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
               {localizeUi("ui.chat.authornotespanel.injectionDepth")}
             </span>
-            <input
+            <Input
+              compact
               type="text"
               inputMode="numeric"
               value={depthStr}
@@ -477,11 +474,11 @@ export function AuthorNotesPanel({ chatId, chatMeta }: { chatId: string; chatMet
                 setDepthStr(String(nextDepth));
                 updateMeta.mutate({ id: chatId, authorNotes: notes, authorNotesDepth: nextDepth });
               }}
-              className="mari-chrome-field mari-chrome-field--compact w-14 !rounded-md px-2 py-0.5 text-center text-[0.625rem] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              className="w-14 text-center"
             />
           </div>
         }
-        className="mari-chrome-field !min-h-24 flex-auto !rounded-md px-2.5 py-2 text-xs leading-relaxed"
+        className="!min-h-24 flex-auto pr-8"
       />
 
       <p className="mt-1 text-[0.5625rem] text-[var(--muted-foreground)]/60">

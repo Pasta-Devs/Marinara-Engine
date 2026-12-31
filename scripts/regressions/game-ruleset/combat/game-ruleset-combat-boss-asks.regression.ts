@@ -375,7 +375,7 @@ const pass = (state: RulesetEncounterState, id: string) =>
   const state = fight({}, { bard: { x: 5, y: 7 }, ally: { x: 6, y: 7 }, cat: { x: 20, y: 7 }, foe: { x: 12, y: 7 } });
   who(state, "bard").tracked.push({ condition: "hopper_held", rounds: null, source: "foe" });
   const own = rulesetCombatOptions(definition, state, "bard").find((one) => one.id === "shake:hopper_held@bard");
-  assert.equal(own?.label, "Tear free of Held by the Seed Hopper");
+  assert.equal(own?.label, "Break free of Held by the Seed Hopper");
   const torn = act(state, { actorId: "bard", optionId: own!.id, targetIds: [] });
   assert.ok(!has(torn.state, "bard", "hopper_held"));
   assert.equal(of(torn.events, "check").length, 0, "no check");

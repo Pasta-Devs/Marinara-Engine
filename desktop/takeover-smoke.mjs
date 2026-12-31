@@ -1,46 +1,20 @@
 // @ts-check
-// The installed app's first run on a packaged app (take-over.mjs, README "First run"): node takeover-smoke.mjs
-// <executable>. Only a packaged app has a first run, so this runs on the packaged folder (the Desktop Shell workflow)
-// and on the installed app (install-smoke.mjs). Each case starts the app with a user-data folder of its own.
+// The installed app's first run and the move of its data folder on a packaged app (take-over.mjs and move-data.mjs,
+// README "First run" and "Moving the data folder"): node takeover-smoke.mjs <executable>. Only a packaged app has a
+// first run, so this runs on the packaged folder (the Desktop Shell workflow) and on the installed app
+// (install-smoke.mjs). Each case starts the app with a user-data folder of its own. Every start loads a stub through
+// the inspector before the app's first line, which keeps every window hidden and answers the dialogs.
 //
 // Two old installs are made by running the packaged server as a checkout's server would, through the API: a character
 // with an avatar, a persona, a chat with messages, a background and a connection whose API key goes to a stand-in
 // provider. One keeps its encryption key in the data folder's key file, the other as ENCRYPTION_KEY in its .env with
 // its data folder named by a relative DATA_DIR. After each takeover the app's server must give all of it back, the API
-// key included (the stand-in provider receives it), and in every case the old install's folder must be the same file
-// by file, contents included, before and after. Every start loads a stub through the inspector before the app's first
-// line, which keeps every window hidden. The cases:
-// - the dialogs, answered by the stub: Start fresh, then a second start with data that asks nothing; a folder with no data refused, then a copy
-//   cancelled from the progress window part-way, which leaves nothing behind, then the whole copy with its notice. The
-//   old install there has links out of its data folder, which are left out;
-// - --take-over-from: the install with ENCRYPTION_KEY and a relative DATA_DIR; then a DATA_DIR line added to the app's
-//   .env, which must not move the data at the reload (a backup made after it lands in the app's data folder) nor at a
-//   new start, with a line in the log both times;
-// - refused, with nothing copied: no data, a newer storage format, the old server running (its writer lease), an Engine
-//   answering on the old install's address, over HTTP and over TLS with its own certificate (skipped without
-//   openssl), the app's data folder inside the old one, and not enough room (a sparse file; skipped where the disk
-//   cannot make one);
-// - an older storage format, taken and brought up to date in the copy while the old folder keeps its format;
-// - the app killed part-way through a copy: no half copy in the data folder, and the next start removes the leftover.
+// key included (the stand-in provider receives it), and in every case the old install's folder must be the same file by
+// file, contents included, before and after.
 //
-// Then the same data moves to another folder (move-data.mjs, README "Moving the data folder"). The stub compares the
-// folders in the app's own process when a server stops and before the next one starts, so the bytes are read before a
-// server changes them. The cases:
-// - the tray menu and its dialogs: the current folder refused, a move cancelled from the progress window part-way, then
-//   a move into the new folder the app offers in one that is not empty, answered Yes: the data is there byte for byte,
-//   links and paths into the old folder point into the new one, the old folder is gone, what its links pointed to is
-//   not, and the next start uses the new folder;
-// - --move-data-to answered no, with the store outside the data folder: the old folder is unchanged and the store stays;
-// - a store behind a link in the data folder, answered yes: the store stays, and the old folder goes;
-// - the app killed part-way through the copy: the old folder is unchanged and in force, and the next start removes the
-//   copy;
-// - every refusal, with nothing copied;
-// - a server that does not start on the new folder: the app goes back to the old one, and the copy stays;
-// - the app killed once the copy is in place, before the server started on it: the old folder is in force;
-// - a question left open after each of two moves: a third move answers for its own folder only, and the next start asks
-//   about both old folders; one that cannot all be removed says what is left, one that was written to after the copy
-//   says so, and one with a store that another computer may have open stays;
-// - a remembered folder that is not there, or is empty: nothing is made at its path, whatever the person chooses.
+// The same data then moves to another folder. The stub compares the folders in the app's own process when a server
+// stops and before the next one starts, so the bytes are read before a server changes them. README, "Smoke test and
+// checks", lists the cases of both.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
@@ -69,6 +43,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { parseEnv } from "node:util";
 import { setTimeout as sleep } from "node:timers/promises";
+import { answerFirstStartOnServer } from "../scripts/first-start-terms.mjs";
+import { t } from "./language.mjs";
 import { freePort, launchApp, NO_UPDATES, ownFolders, quitApp as quit } from "./smoke-app.mjs";
 
 const packaged = resolve(process.argv[2] ?? "");
@@ -223,6 +199,9 @@ async function seed(old) {
 
 /** Fills an old install through its server's API: what allThere reads back. @param {string} origin */
 async function fill(origin) {
+  // As a version from before the first start's language screen saved them: the app must not ask an old install.
+  await api(origin, "/app-settings/ui", "PUT", { value: JSON.stringify({ hasCompletedOnboarding: true }) });
+  await answerFirstStartOnServer(origin);
   const character = await api(origin, "/characters", "POST", { data: { name: "Smoke Alice", first_mes: "Hello." } });
   await api(origin, `/characters/${character.id}/avatar`, "POST", {
     avatar: `data:image/png;base64,${icon.toString("base64")}`,
@@ -378,11 +357,12 @@ async function serverAnswers(run, origin, timeout = 120_000) {
  * @param {string} origin
  */
 async function pageRendered(run, origin) {
-  const check = `location.origin === ${JSON.stringify(origin)} && document.querySelector('main[data-component="CenterContent"]') !== null`;
+  const check = `location.origin === ${JSON.stringify(origin)} && document.querySelector('main[data-component="CenterContent"]') !== null
+    ? "shown" : "not rendered; it says: " + document.body.innerText.trim().slice(0, 300)`;
   const expression = `((electron) => {
     const window = electron.BrowserWindow.getAllWindows().find((each) => each.webContents.getURL().startsWith(${JSON.stringify(origin)}));
     if (!window) return "no window there";
-    return window.webContents.executeJavaScript(${JSON.stringify(check)}).then((shown) => (shown ? "shown" : "not rendered"), String);
+    return window.webContents.executeJavaScript(${JSON.stringify(check)}).catch(String);
   })(require("electron"))`;
   const deadline = Date.now() + 120_000;
   const left = () => Math.max(0, deadline - Date.now());
@@ -503,7 +483,7 @@ app.on("browser-window-created", (_event, window) => {
   const contents = window.webContents;
   const send = contents.executeJavaScript.bind(contents);
   contents.executeJavaScript = (code, ...rest) => {
-    const shown = /\\((\\d[\\d,]*) of [\\d,]+ files\\)/u.exec(code);
+    const shown = /Files: (\\d[\\d,]*) of [\\d,]+/u.exec(code);
     const copied = shown ? Number(shown[1].replaceAll(",", "")) : 0;
     if (!cancelled && copied >= 20) {
       cancelled = true;
@@ -629,6 +609,20 @@ try {
   writeFileSync(join(outside, "secret.txt"), "Not part of the data.\n");
   symlinkSync(outside, join(fData, "outside-folder"), process.platform === "win32" ? "junction" : "dir");
   if (process.platform !== "win32") symlinkSync(join(outside, "secret.txt"), join(fData, "outside-file.txt"));
+  const outsideLinks = process.platform === "win32" ? ["outside-folder"] : ["outside-folder", "outside-file.txt"];
+  /** Directory order varies. Check the whole warning with every expected name in the order shown.
+   * @param {string} detail
+   * @param {"desktop.firstRun.foundLinks" | "desktop.move.linksStay"} key
+   * @param {string[]} links
+   */
+  function assertLinks(detail, key, links) {
+    const found = detail.split("\n").some((line) => {
+      if (!links.every((link) => line.includes(link))) return false;
+      const names = links.toSorted((a, b) => line.indexOf(a) - line.indexOf(b)).join(", ");
+      return line === t(key, { names });
+    });
+    assert.ok(found, detail);
+  }
 
   // ── The dialogs: Start fresh, then a later start that asks nothing ──
   {
@@ -695,7 +689,7 @@ try {
     assert.ok(shown[5].cancelledAt >= 20, `the copy was cancelled part-way: ${messages[5]}`);
     assert.match(shown[2].detail, /There is no Marinara Engine data in/u);
     assert.equal(shown[3].defaultPath, empty, "the picker opens where the person was");
-    assert.match(shown[4].detail, /Links are left out, because the app never follows one: outside-f/u);
+    assertLinks(shown[4].detail, "desktop.firstRun.foundLinks", outsideLinks);
     assert.doesNotMatch(shown[4].detail, /No encryption key/u);
     // The question after the cancelled copy: nothing was left, beside or in the data folder.
     assert.equal(shown[6].copy, false, "a cancelled copy is removed");
@@ -968,16 +962,18 @@ try {
     return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
   };
   const notLogs = (/** @type {string} */ name) => name === "logs" || name.startsWith(`logs${sep}`);
-  /** Waits for a line of the app, or for a server that names its data folder. @param {RegExp | { usesFolder: string }} line */
+  /** Waits for a line of the app, or for a server that names its data folder. @param {string | RegExp | { usesFolder: string }} line */
   const says = async (line, timeout = 60_000) => {
+    const expected =
+      typeof line === "object" && "usesFolder" in line
+        ? `DATA_DIR=${JSON.stringify(line.usesFolder).slice(1, -1)}"`
+        : line;
     const there = () => {
       const output = running?.output() ?? "";
-      return line instanceof RegExp
-        ? line.test(output)
-        : output.includes(`DATA_DIR=${JSON.stringify(line.usesFolder).slice(1, -1)}"`);
+      return expected instanceof RegExp ? expected.test(output) : output.includes(expected);
     };
     for (let waited = 0; !there() && waited < timeout; waited += 100) await sleep(100);
-    assert.ok(there(), `the app says ${line instanceof RegExp ? line : `that it uses ${line.usesFolder}`}`);
+    assert.ok(there(), `the app says ${expected}`);
   };
   /**
    * A profile whose data folder holds the first old install's data, or the data in `source`, which moves there.
@@ -1041,7 +1037,7 @@ try {
       );
     const run = (running = await launchWithDialogs(
       profile,
-      [...[data, "Choose another folder", chosen, "Move"], ...[full, "Make the folder", "Move", "Yes"]],
+      [...[data, "Choose another folder", chosen, "Move"], ...[full, "Make the folder", "Move", "Remove old folder"]],
       { SMOKE_CANCEL: "1", SMOKE_WATCH: JSON.stringify([data, to]) },
     ));
     await serverAnswers(run, origin);
@@ -1075,9 +1071,9 @@ try {
     const [refusal, , offer, plan, question] = shown.filter((entry) => entry.buttons);
     assert.match(refusal.detail, /are the same folder, or one is inside the other/u);
     assert.ok(offer.detail.includes(`${full} is not empty`) && offer.detail.endsWith(to), offer.detail);
-    assert.match(plan.detail, /The data folder has links, and what they point to outside it stays where it is: /u);
-    assert.deepEqual(question.buttons, ["Yes", "No"]);
-    assert.equal(question.buttons[question.defaultId], "No", "No is the default");
+    assertLinks(plan.detail, "desktop.move.linksStay", [...outsideLinks, "inside-folder"]);
+    assert.deepEqual(question.buttons, ["Remove old folder", "Keep old folder"]);
+    assert.equal(question.buttons[question.defaultId], "Keep old folder", "keeping it is the default");
     assert.ok(question.detail.includes(`The old folder is ${data} (`), question.detail);
     assert.ok(!question.detail.includes("changed after the copy"), question.detail);
 
@@ -1156,8 +1152,11 @@ try {
     const to = join(places, "no");
     running = await launch(profile, ["--hidden", `--move-data-to=${to}`, "--remove-old-data=no"]);
     await serverAnswers(running, origin);
-    await says(/The old folder stays where it is\. It is in /u);
-    assert.ok(running.output().includes(`in ${store}. It stays there.`), "the store outside is named before the copy");
+    await says(`${t("desktop.oldFolder.kept")}. ${t("desktop.oldFolder.keptDetail", { folder: data })}`);
+    assert.ok(
+      running.output().includes(t("desktop.move.storeStays", { folder: store })),
+      "the store outside is named before the copy",
+    );
     unchanged(before, contents(data, notLogs), "a move answered no");
     await allThere(origin, seededA.made);
     await quit(running);
@@ -1369,7 +1368,12 @@ try {
     mkdirSync(lease);
     const elsewhere = { pid: process.pid, hostId: "another computer", acquiredAt: "2020-01-01T00:00:00.000Z" };
     writeFileSync(join(lease, "owner.json"), JSON.stringify(elsewhere));
-    const asks = (running = await launchWithDialogs(profile, ["Yes", ...(lock ? ["OK"] : []), "Yes", "OK"]));
+    const asks = (running = await launchWithDialogs(profile, [
+      "Remove old folder",
+      ...(lock ? ["OK"] : []),
+      "Remove old folder",
+      "OK",
+    ]));
     await serverAnswers(asks, origin);
     const all = lock ? 4 : 3;
     for (let waited = 0; asks.shown().length < all && waited < 60_000; waited += 100) await sleep(100);
@@ -1384,7 +1388,10 @@ try {
     if (lock) {
       const { message, detail } = asks.shown()[1];
       assert.equal(message, "Part of the old folder could not be removed");
-      assert.ok(detail.startsWith(`${lockedFiles} files (`) && detail.includes(` are still in ${data}. `), detail);
+      assert.ok(
+        detail.startsWith(`Part of it is still in ${data} (`) && detail.includes(`files: ${lockedFiles})`),
+        detail,
+      );
       assert.deepEqual(readdirSync(data), ["backgrounds"], "everything else is removed");
       chmodSync(locked, 0o755);
     } else assert.equal(existsSync(data), false);
@@ -1401,7 +1408,7 @@ try {
     mkdirSync(ownLease, { recursive: true });
     for (const record of [null, { ...elsewhere, hostId }]) {
       if (record) writeFileSync(join(ownLease, "owner.json"), JSON.stringify(record));
-      const unread = (running = await launchWithDialogs(profile, ["Yes", "OK"], {
+      const unread = (running = await launchWithDialogs(profile, ["Remove old folder", "OK"], {
         FILE_STORAGE_DIR: join(last, "storage"),
       }));
       await serverAnswers(unread, origin);
@@ -1417,7 +1424,7 @@ try {
     appendFileSync(join(open, ".env"), "FILE_STORAGE_DIR=alias\n");
     mkdirSync(lease);
     writeFileSync(join(lease, "owner.json"), JSON.stringify({ ...elsewhere, hostId, token: "a crash" }));
-    const removes = (running = await launchWithDialogs(profile, ["Yes"]));
+    const removes = (running = await launchWithDialogs(profile, ["Remove old folder"]));
     await serverAnswers(removes, origin);
     await says(/Removed the old folder/u);
     assert.equal(existsSync(open), false);
@@ -1435,11 +1442,13 @@ try {
     const gone = join(drive, "data");
     const remember = (/** @type {string} */ dataDir) =>
       writeFileSync(join(profile, "desktop-settings.json"), JSON.stringify({ dataDir }));
-    const question = "Marinara Engine cannot find its data folder";
+    const question = t("desktop.dataFolder.gone");
+    const chooseWhere = t("desktop.dataFolder.chooseWhere");
     remember(gone);
     const { code, output } = await runToExit(profile, []);
     assert.equal(code, 2, output);
-    assert.ok(output.includes(`${question}. The app keeps its data in ${gone}. It is not there.`), output);
+    const missing = t("desktop.dataFolder.goneDetail", { folder: gone, problem: t("desktop.dataFolder.missing") });
+    assert.ok(output.includes(`${question}. ${missing}`), output);
     assert.equal(existsSync(drive), false, "nothing is made at the missing folder's path");
 
     // Quit, on the empty folder a drive's mount point leaves.
@@ -1453,13 +1462,16 @@ try {
       [question, question],
     );
     const [{ detail, buttons }] = quits.shown();
-    assert.ok(detail.includes(`${gone}. It holds no data.`), detail);
-    assert.ok(detail.includes(`The default folder, ${data}, holds whatever was left there, possibly nothing.`), detail);
-    assert.deepEqual(buttons, ["Try again", "Choose where it is now", "Use the default folder", "Quit"]);
+    assert.ok(
+      detail.includes(t("desktop.dataFolder.goneDetail", { folder: gone, problem: t("desktop.dataFolder.empty") })),
+      detail,
+    );
+    assert.ok(detail.includes(t("desktop.dataFolder.defaultHolds", { folder: data })), detail);
+    assert.deepEqual(buttons, ["Try again", chooseWhere, "Use the default folder", "Quit"]);
     assert.deepEqual(readdirSync(gone), [], "nothing is made in the empty folder");
     rmSync(drive, { recursive: true });
 
-    // Choose where it is now: a folder without data is refused first, also when the environment names the store.
+    // Choosing the current location refuses a folder without data, including when the environment names the store.
     const found = join(places, "found");
     copyInstall(data, found);
     for (const store of ["", join(profile, "store")]) {
@@ -1467,7 +1479,7 @@ try {
       remember(gone);
       const chooses = (running = await launchWithDialogs(
         profile,
-        [...["Choose where it is now", outside, "Back"], ...["Choose where it is now", found]],
+        [chooseWhere, outside, "Back", chooseWhere, found],
         store ? { FILE_STORAGE_DIR: store } : {},
       ));
       await serverAnswers(chooses, origin);

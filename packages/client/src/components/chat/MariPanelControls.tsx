@@ -1,10 +1,11 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
-import { ChevronLeft, Search, X } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
 
 import { type MariPanelSortMode } from "../../stores/ui.store";
 import { librarySortOptions } from "../../lib/library-sort-options";
 import { Select } from "../ui/Select";
+import { SearchInput } from "../ui/SearchInput";
 
 /**
  * Shared controls for Professor Mari's management panels (Skills, Memories, and
@@ -12,9 +13,9 @@ import { Select } from "../ui/Select";
  * the sort control too, so it stays in the eager chunk.
  */
 
-// #4868: client-side sort for the Skills/Memories panels. Deliberately keyed on name or
-// createdAt, never updatedAt, so saving or toggling a row does NOT reorder it (which used to
-// snap the open editor out of view). Persistent memories are pinned above the rest by the caller.
+// #4868: client-side sort for the Skills/Memories panels. Deliberately keyed on name or createdAt,
+// never updatedAt, so saving or toggling a row does NOT reorder it (which would snap the open
+// editor out of view). Persistent memories are pinned above the rest by the caller.
 export function compareMariPanelItems(
   a: { name: string; createdAt: string },
   b: { name: string; createdAt: string },
@@ -53,7 +54,7 @@ export function MariPanelSortSelect({
       onChange={onChange}
       label={localizeUi("ui.chat.homeprofessormarichat.sortLabel")}
       title={localizeUi("ui.chat.homeprofessormarichat.sortLabel")}
-      className="h-9 shrink-0 rounded-[0.65rem] border border-[var(--mari-hairline)] bg-[var(--mari-group-bg)] px-1.5 text-xs text-[var(--foreground)] outline-none transition-colors focus:border-[var(--primary)]/55"
+      className="mari-chrome-field mari-chrome-field--compact min-h-9 shrink-0 md:min-h-8"
     />
   );
 }
@@ -159,9 +160,13 @@ export function MariSideSearch({
   label: string;
 }) {
   return (
-    <label className="mari-side-search">
-      <Search size="0.875rem" aria-hidden="true" />
-      <input value={value} onChange={(event) => onChange(event.target.value)} placeholder={label} aria-label={label} />
-    </label>
+    <SearchInput
+      size="compact"
+      value={value}
+      onChange={onChange}
+      label={label}
+      placeholder={label}
+      className="flex-1"
+    />
   );
 }

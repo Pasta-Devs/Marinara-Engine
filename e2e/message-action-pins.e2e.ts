@@ -76,9 +76,8 @@ async function settled(more: Locator) {
   await more.evaluate((element) =>
     Promise.all(
       element
-        .closest("body")!
-        .getAnimations({ subtree: true })
-        // An endless animation (a spinner, the accent pulse) never finishes.
+        .getAnimations()
+        // An unrelated paused animation elsewhere on the page may never finish.
         .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
         .map((animation) => animation.finished.catch(() => undefined)),
     ),
@@ -153,7 +152,7 @@ test("Roleplay: the default bar, pin and reorder from More, and a reload keeps t
     // A row acts like the icon: Model thoughts opens its window and More closes.
     await more.getByRole("button", { name: "View model thoughts" }).click();
     await expect(more).toBeHidden();
-    await expect(page.getByRole("dialog", { name: "Model Thoughts" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Model thoughts" })).toBeVisible();
     await page.keyboard.press("Escape");
 
     await page.reload();

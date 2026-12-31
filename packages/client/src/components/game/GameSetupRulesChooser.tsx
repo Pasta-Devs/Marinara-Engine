@@ -3,8 +3,8 @@
 // where the persona and the party are picked, shows GameSetupRulesetSheetStatus: which members
 // already have a sheet for the chosen ruleset. A member without one starts the game on a blank
 // sheet, never on invented numbers.
-import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
-import { useCardsByIds } from "../../hooks/use-chat-cards";
+import { withChatPersona } from "../../lib/chat-cards";
+import { useCardDetails } from "../../hooks/use-chat-cards";
 import { useMemo } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import {
@@ -13,12 +13,13 @@ import {
   type GameCombatStyle,
   type InstalledRuleset,
 } from "@marinara-engine/shared";
-import { useCharacters, usePersona, usePersonas } from "../../hooks/use-characters";
+import { usePersona, usePersonas } from "../../hooks/use-characters";
 import { useRulesetDefinitionText } from "../../hooks/use-ruleset-text";
 import { rulesetLayerChoices, type RulesetLayerChoice } from "../../lib/ruleset-layers";
 import { rulesetRulesSummary } from "../../lib/ruleset-resolution";
 import { rulesetRepositoryLabel } from "../../lib/ruleset-source";
 import { cn } from "../../lib/utils";
+import { CardDetailsError } from "../characters/CardDetailsError";
 import { Checkbox } from "../ui/Checkbox";
 
 function readRecord(value: unknown): Record<string, unknown> | null {
@@ -49,15 +50,10 @@ export function GameSetupRulesetSheetStatus({
   personaId: string | null;
 }) {
   const { t } = useUiTranslation();
-  const { data: libraryCharacters } = useCharacters(true);
   const { data: libraryPersonas } = usePersonas();
 
-  const chatCards = useCardsByIds(partyCharacterIds);
+  const { data: characters, isLoading, failed, retryFailed } = useCardDetails(partyCharacterIds);
   const { data: chatPersona } = usePersona(personaId, { inChat: true });
-  const characters = useMemo(
-    () => mergeCardsById(libraryCharacters as Array<{ id: string; data?: unknown }> | undefined, chatCards),
-    [libraryCharacters, chatCards],
-  );
   const personas = useMemo(() => withChatPersona(libraryPersonas, chatPersona), [libraryPersonas, chatPersona]);
 
   const members = useMemo(() => {
@@ -71,7 +67,7 @@ export function GameSetupRulesetSheetStatus({
     const persona = personas?.find((entry) => entry.id === personaId);
     if (persona) rows.push({ key: `persona:${persona.id}`, name: persona.name });
     for (const id of partyCharacterIds) {
-      const row = (characters as Array<{ id?: unknown; data?: unknown }> | undefined)?.find((entry) => entry.id === id);
+      const row = characters.find((entry) => entry.id === id);
       const data = readRecord(row?.data);
       if (!data) continue;
       const name = typeof data.name === "string" ? data.name : id;
@@ -87,6 +83,14 @@ export function GameSetupRulesetSheetStatus({
     }));
   }, [ruleset, characters, personas, partyCharacterIds, personaId]);
 
+  if (failed.length > 0) return <CardDetailsError onRetry={retryFailed} />;
+  if (isLoading) {
+    return (
+      <p role="status" className="text-xs text-[var(--muted-foreground)]">
+        {t("ui.chat.characterswidget.loadingCharacters")}
+      </p>
+    );
+  }
   if (members.length === 0) return null;
   return (
     <div className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 text-xs">
@@ -129,8 +133,7 @@ export function GameSetupRulesChooser({
 }) {
   const { t } = useUiTranslation();
   const active = rulesets.find((entry) => entry.definition.id === activeId) ?? null;
-  // A ruleset that ships no layers produces no rows and the block is not drawn at all, so the Rules
-  // step reads exactly as it did before layers existed.
+  // A ruleset that ships no layers produces no rows and the block is not drawn at all.
   const layerChoices = active ? rulesetLayerChoices(active.definition, layerIds) : [];
 
   const cardClass = (selected: boolean) =>

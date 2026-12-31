@@ -10,36 +10,88 @@ import { logger } from "../lib/logger.js";
 import { getBuildCommit } from "../config/build-info.js";
 import { getFileStorageDir, getMonorepoRoot, isDockerRuntime, isPackagedDesktopApp } from "../config/runtime-config.js";
 import { getHostCapabilities } from "./host.js";
+import type { Launcher } from "./launcher.js";
+import {
+  BUILT_IN_UPDATE_CHANNELS,
+  RELEASE_CHANNELS_FILE,
+  RELEASE_CHANNELS_URL,
+  UPDATE_REMOTE,
+  parseReleaseChannelsText,
+  updateChannelInfo,
+  type ParsedReleaseChannels,
+  type UpdateChannelInfo,
+} from "../services/updates/release-channels.js";
 
 const execFileAsync = promisify(execFile);
 
-export const UPDATE_REMOTE = "origin";
-export type UpdateChannel = "stable" | "staging";
-export type UpdateChannelInfo = {
-  id: UpdateChannel;
-  label: string;
-  branch: "main" | "staging";
-  targetRef: string;
-  fetchRef: string;
-  warning?: string;
-};
-export const UPDATE_CHANNELS: Record<UpdateChannel, UpdateChannelInfo> = {
-  stable: {
-    id: "stable",
-    label: "Latest Stable",
-    branch: "main",
-    targetRef: `${UPDATE_REMOTE}/main`,
-    fetchRef: `+refs/heads/main:refs/remotes/${UPDATE_REMOTE}/main`,
-  },
-  staging: {
-    id: "staging",
-    label: "Staging/UAT",
-    branch: "staging",
-    targetRef: `${UPDATE_REMOTE}/staging`,
-    fetchRef: `+refs/heads/staging:refs/remotes/${UPDATE_REMOTE}/staging`,
-    warning: "Staging builds are pre-release tester builds. Back up your app data before applying them.",
-  },
-};
+export { UPDATE_REMOTE };
+/** A channel's id from release-channels.json (services/updates/release-channels.ts): "stable", "staging" or another. */
+export type UpdateChannel = string;
+export type { UpdateChannelInfo };
+/** The two channels every install has, whatever the list says. */
+export const UPDATE_CHANNELS = BUILT_IN_UPDATE_CHANNELS;
+
+let listedChannels: UpdateChannelInfo[] | null = null;
+/** Whether the channels came from a list that could be read, not only the two built in. */
+let listedChannelsRead = false;
+let listedChannelsFetchedAt = 0;
+const LISTED_CHANNELS_TTL_MS = 15 * 60_000;
+
+function useChannelList(parsed: ParsedReleaseChannels, source: string): UpdateChannelInfo[] {
+  if (parsed.problems.length > 0) {
+    logger.warn("[Update] Parts of %s were left out: %s", source, parsed.problems.join("; "));
+  }
+  listedChannels = parsed.channels.map(updateChannelInfo);
+  listedChannelsRead = !parsed.unreadable;
+  return listedChannels;
+}
+
+/**
+ * The channels this install offers, without asking GitHub: the last list read from GitHub, else the install's own
+ * release-channels.json (a checkout's, or the copy the desktop app carries), else Latest Stable and Staging.
+ */
+export function getUpdateChannels(): UpdateChannelInfo[] {
+  if (listedChannels) return listedChannels;
+  const file = resolve(getMonorepoRoot(), RELEASE_CHANNELS_FILE);
+  try {
+    return useChannelList(parseReleaseChannelsText(readFileSync(file, "utf8"), APP_VERSION), file);
+  } catch {
+    listedChannels = [UPDATE_CHANNELS.stable, UPDATE_CHANNELS.staging];
+    listedChannelsRead = false;
+    return listedChannels;
+  }
+}
+
+/**
+ * Reads the list from the staging branch on GitHub, at most once in 15 minutes. Only an update check asks, which a
+ * person starts. A failed read keeps the list this install had.
+ */
+export async function refreshUpdateChannels(now = Date.now()): Promise<UpdateChannelInfo[]> {
+  if (now - listedChannelsFetchedAt < LISTED_CHANNELS_TTL_MS && listedChannels) return listedChannels;
+  listedChannelsFetchedAt = now;
+  try {
+    const response = await fetch(RELEASE_CHANNELS_URL, {
+      headers: { Accept: "application/json", "User-Agent": `Marinara-Engine/${APP_VERSION}` },
+      redirect: "error",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+    const parsed = parseReleaseChannelsText(await response.text(), APP_VERSION);
+    // A list that cannot be read drops no channel: one that a checkout follows would look removed.
+    if (parsed.unreadable) throw new Error(parsed.problems.join("; "));
+    return useChannelList(parsed, RELEASE_CHANNELS_URL);
+  } catch (err) {
+    logger.warn(err, "[Update] Could not read the list of release channels from GitHub; keeping this install's list");
+    return getUpdateChannels();
+  }
+}
+
+/** The listed channel with this id, or null. */
+export function findUpdateChannel(id: unknown): UpdateChannelInfo | null {
+  if (typeof id !== "string") return null;
+  return getUpdateChannels().find((channel) => channel.id === id) ?? null;
+}
+
 export const DEFAULT_PNPM_DESCRIPTOR =
   "12.15.0+sha512.b3951d6d6ff4a9f13dc7cf56cd28d2b8eb37dbcc9c68e52e1e1191873ea9f82a017287ab50baadc5ccc494f036c67c0e47eb13608c2fa36f47711b61ea128e61";
 const DEFAULT_PNPM_VERSION = DEFAULT_PNPM_DESCRIPTOR.slice(0, DEFAULT_PNPM_DESCRIPTOR.indexOf("+"));
@@ -98,8 +150,53 @@ async function isDetachedStagingCheckout(root: string): Promise<boolean> {
   return !isOnStableHistory;
 }
 
+/** Where a checkout keeps the listed branch it followed: its own git config, which no update or clone carries over. */
+const FOLLOWED_BRANCH_KEY = "marinara.followedBranch";
+
+/**
+ * Whether the checkout is on a branch that release-channels.json listed once and no longer lists. Each look at a checkout
+ * on a listed channel other than the built-in ones remembers that branch, so a checkout that a de-listing leaves behind
+ * is told apart from a development branch: it may move to a listed channel, and the page says why it should.
+ */
+const gitConfig = (root: string, args: string[]) =>
+  execFileAsync("git", ["config", "--local", ...args], { cwd: root, timeout: 5_000 });
+
+/**
+ * Remembers the listed branch the checkout is on now, read here so that a branch read before an update moved the checkout
+ * is never written. False when the branch could not be read or written: then the list this install has is kept, so a
+ * newer list that drops the branch does not turn it into a development branch.
+ */
+export async function rememberFollowedBranch(root: string): Promise<boolean> {
+  const branch = await getCurrentBranch(root).catch(() => undefined);
+  if (branch === undefined) return false;
+  if (!branch || branch === "main" || branch === "master" || branch === "staging") return true;
+  if (!getUpdateChannels().some((channel) => channel.branch === branch)) return true;
+  try {
+    const { stdout } = await gitConfig(root, ["--get", FOLLOWED_BRANCH_KEY]).catch(() => ({ stdout: "" }));
+    if (stdout.trim() !== branch) await gitConfig(root, [FOLLOWED_BRANCH_KEY, branch]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function isDelistedCheckout(root: string, branch: string | null | undefined): Promise<boolean> {
+  if (!branch || branch === "main" || branch === "master" || branch === "staging") return false;
+  const git = (args: string[]) => gitConfig(root, args);
+  try {
+    if (getUpdateChannels().some((channel) => channel.branch === branch)) return false;
+    // Without a list that could be read, nothing says the branch was dropped.
+    if (!listedChannelsRead) return false;
+    return (await git(["--get", FOLLOWED_BRANCH_KEY])).stdout.trim() === branch;
+  } catch {
+    // No such key, or no git: a branch that is not listed is a development branch, as before.
+    return false;
+  }
+}
+
 export async function getUpdateChannelForCheckout(root: string, branch: string | null | undefined) {
-  if (branch === UPDATE_CHANNELS.staging.branch) return UPDATE_CHANNELS.staging;
+  const listed = branch ? getUpdateChannels().find((channel) => channel.branch === branch) : undefined;
+  if (listed) return listed;
   if (!branch && isGitInstall() && (await isDetachedStagingCheckout(root))) return UPDATE_CHANNELS.staging;
   return UPDATE_CHANNELS.stable;
 }
@@ -227,6 +324,27 @@ export async function checkTargetStorageFormat(
   }
   if (targetFormat === null) return { compatible: false, verified: false, onDiskFormat, targetFormat: null };
   return { compatible: targetFormat >= onDiskFormat, verified: true, onDiskFormat, targetFormat };
+}
+
+/**
+ * Whether the Engine at targetRef can still be started with `launcher` (#11682): false when that commit has no such
+ * file or its copy carries MARINARA_LAUNCHER_RETIRED, null when git could not say. Kept in sync with the launchers'
+ * own guard, targetSupportsLauncher in scripts/protect-launcher-data.mjs; the retired-launcher regression runs both on
+ * the same commits.
+ */
+export async function targetSupportsLauncher(
+  root: string,
+  targetRef: string,
+  launcher: Launcher,
+): Promise<boolean | null> {
+  const git = async (...args: string[]) => (await execFileAsync("git", args, { cwd: root, timeout: 15_000 })).stdout;
+  try {
+    if (!(await git("ls-tree", "--name-only", targetRef, "--", launcher)).trim()) return false;
+    return !(await git("show", `${targetRef}:${launcher}`)).includes("MARINARA_LAUNCHER_RETIRED");
+  } catch (err) {
+    logger.warn(err, "[Update] Could not check for %s at %s", launcher, targetRef);
+    return null;
+  }
 }
 
 async function checkoutOrCreateUpdateBranch(
@@ -532,15 +650,18 @@ export async function moveCheckoutToUpdateTarget(
   // Installer-created release checkouts are shallow detached HEADs, so
   // they cannot reliably merge a remote-tracking branch. A detached
   // checkout is expected there; normal main-branch clones still fast-forward.
-  const shouldAttachStagingBranch = channel.id === "staging" && currentBranch !== channel.branch;
+  const shouldAttachStagingBranch = channel.id !== "stable" && currentBranch !== channel.branch;
+  // A checkout left on a branch that the list dropped leaves it for Latest Stable even when it is at the same commit.
+  const shouldLeaveBranch =
+    channel.id === "stable" && currentBranch !== null && currentBranch !== channel.branch && currentBranch !== "master";
   try {
-    if (oldHead !== targetHead || shouldAttachStagingBranch) {
+    if (oldHead !== targetHead || shouldAttachStagingBranch || shouldLeaveBranch) {
       if (currentBranch === channel.branch) {
         await execFileAsync("git", ["merge", "--ff-only", targetHead], {
           cwd: root,
           timeout: 60_000,
         });
-      } else if (channel.id === "staging") {
+      } else if (channel.id !== "stable") {
         await checkoutOrCreateUpdateBranch(root, channel, targetHead);
       } else {
         await execFileAsync("git", ["checkout", "--detach", targetHead], {

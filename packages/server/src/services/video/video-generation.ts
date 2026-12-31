@@ -1,5 +1,4 @@
 import {
-  getVideoGenMaxResponseBytes,
   getVideoGenTimeoutMs,
   getVideoReferencePublicBaseUrl,
   isDebugAgentsEnabled,
@@ -21,15 +20,27 @@ import { runSharedGpuTurn } from "../generation/shared-gpu-turns.js";
 import { resolveLocalBackendHeaders } from "../image/image-generation.js";
 import {
   COMFYUI_MAX_REFERENCE_IMAGES,
+  comfyWorkflowTakesReference,
   numberedComfyReferencePlaceholder,
 } from "../image/comfyui-reference-placeholders.js";
 import { buildAtlasCloudVideoRequest, runAtlasCloudPrediction } from "../media/atlas-cloud.js";
 import { adaptAtlasCloudVideoRequest, fetchAtlasCloudModelSchema } from "../media/atlas-cloud-video-schema.js";
+import {
+  keptModelList,
+  MODEL_LIST_MAX_BYTES,
+  MODEL_LIST_TIMEOUT_MS,
+  modelListEntries,
+  untilAborted,
+} from "../media/kept-model-list.js";
 import { generateToAPIsVideo, isToAPIsMediaUrl, ToAPIsSubmittedTaskError } from "../media/toapis-media.js";
 import {
   buildComfyUiLoraWorkflowReplacements,
+  DEFAULT_GOOGLE_VIDEO_MODEL,
+  fitVideoDuration,
+  fitResolution,
+  getKlingVideoModelLimits,
   getOpenRouterVideoModelLimits,
-  resolveOpenRouterVideoModelDefaults,
+  isAtHost,
   recordOrEmpty as asRecord,
 } from "@marinara-engine/shared";
 
@@ -40,7 +51,23 @@ import type {
   LtxDirectorPromptInput,
   VideoGenerationRequest,
   VideoGenerationResult,
+  VideoModelLimits,
 } from "@marinara-engine/shared";
+import { requireProviderPermission } from "../connections/provider-permission.js";
+import { requestEndpoint } from "../storage/connection-accounts.storage.js";
+import {
+  delayWithSignal,
+  downloadHostedVideo,
+  formatProviderError,
+  hostedVideoJsonHeaders,
+  isMp4Buffer,
+  joinHostedVideoUrl,
+  MAX_VIDEO_API_RESPONSE_BYTES,
+  MAX_VIDEO_RESPONSE_BYTES,
+  mp4Result,
+  stripDataUrl,
+} from "./hosted-video-request.js";
+import { generateKlingVideo } from "./kling-video.js";
 export type {
   VideoReferenceImage,
   VideoReferencePublicUploadOptions,
@@ -49,12 +76,7 @@ export type {
 export { removeSavedVideoFromDisk } from "../../platform/game-scene-video-files.js";
 
 const VIDEO_GEN_TIMEOUT = getVideoGenTimeoutMs();
-const MAX_VIDEO_RESPONSE_BYTES = getVideoGenMaxResponseBytes();
 const MAX_VIDEO_JSON_RESPONSE_BYTES = Math.ceil((MAX_VIDEO_RESPONSE_BYTES * 4) / 3) + 1024 * 1024;
-/** A hosted or local video API's job and status replies. */
-const MAX_VIDEO_API_RESPONSE_BYTES = 2 * 1024 * 1024;
-const DEFAULT_GEMINI_OMNI_MODEL = "gemini-omni-flash-preview";
-const DEFAULT_GOOGLE_VEO_MODEL = "veo-3.1-generate-preview";
 const DEFAULT_XAI_VIDEO_MODEL = "grok-imagine-video-1.5";
 const DEFAULT_OPENROUTER_VIDEO_MODEL = "google/veo-3.1";
 const DEFAULT_ATLAS_CLOUD_VIDEO_MODEL = "google/veo3.1/text-to-video";
@@ -151,6 +173,70 @@ function resolveVideoService(source: string, serviceHint: string): string {
     : normalizeVideoService(serviceHint || source);
 }
 
+/**
+ * Whether a video connection, given as generateVideo receives it, sends a reference picture to its model. Only a
+ * workflow without a slot for one is known not to: an Atlas Cloud model's schema is read when the clip is made.
+ */
+export function videoConnectionTakesReferencePicture(connection: {
+  source: string;
+  serviceHint: string;
+  comfyWorkflow?: string;
+}): boolean {
+  const service = resolveVideoService(connection.source, connection.serviceHint);
+  if (service !== "comfyui" && service !== "swarmui") return true;
+  return comfyWorkflowTakesReference(
+    connection.comfyWorkflow ?? "",
+    service === "swarmui" ? ["reference_image"] : undefined,
+  );
+}
+
+/**
+ * What the connection's own model makes of a clip that starts from a picture, read where generateVideo reads it when the
+ * clip is made: the seconds it gives for the ones asked for, and whether the picture is the clip's first frame.
+ * OpenRouter and Atlas Cloud publish this for each model.
+ */
+export async function readVideoModelFit(connection: {
+  source: string;
+  serviceHint: string;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  comfyWorkflow?: string;
+}): Promise<{ fitSeconds: (seconds: number) => number; startsFromPicture: boolean }> {
+  const { baseUrl, apiKey, model } = connection;
+  const service = resolveVideoService(connection.source, connection.serviceHint);
+  if (service === "openrouter") {
+    const listed = (await fetchOpenRouterVideoModels(baseUrl, apiKey))?.get(model.trim().toLowerCase());
+    const durations = openRouterVideoLimits(baseUrl, model)?.durations ?? [];
+    return {
+      fitSeconds: (seconds) => fitVideoDuration(seconds, durations),
+      startsFromPicture: listed?.pictures !== "reference" && listed?.pictures !== "none",
+    };
+  }
+  if (service === "atlas") {
+    const schema = await fetchAtlasCloudModelSchema(model);
+    const requestBody = (durationSeconds: number) => {
+      const input = {
+        model,
+        prompt: "",
+        durationSeconds,
+        aspectRatio: "16:9",
+        referenceImageDataUrl: "data:",
+      } as const;
+      return schema ? adaptAtlasCloudVideoRequest(input, schema).body : buildAtlasCloudVideoRequest(input);
+    };
+    return {
+      // A model without a length to choose has its own, which its schema doesn't say.
+      fitSeconds: (seconds) => Number(requestBody(seconds).duration ?? seconds),
+      startsFromPicture: ["image", "image_url", "images"].some((key) => key in requestBody(1)),
+    };
+  }
+  return {
+    fitSeconds: (seconds) => seconds,
+    startsFromPicture: videoConnectionTakesReferencePicture(connection),
+  };
+}
+
 async function generatePrimaryVideo(
   source: string,
   baseUrl: string,
@@ -159,7 +245,10 @@ async function generatePrimaryVideo(
   request: VideoGenerationRequest,
 ): Promise<VideoGenerationResult> {
   const resolvedService = resolveVideoService(source, serviceHint);
-  if (resolvedService === "gemini_omni") {
+  requireProviderPermission(
+    requestEndpoint({ provider: "video_generation", videoGenerationSource: resolvedService, baseUrl }),
+  );
+  if (runsGeminiOmni(resolvedService, request.model)) {
     return await withVideoGenerationDeadline(request.signal, VIDEO_GEN_TIMEOUT, (signal) =>
       generateGeminiOmniVideo(baseUrl, apiKey, { ...request, signal }),
     );
@@ -194,6 +283,11 @@ async function generatePrimaryVideo(
       generateSeedanceVideo(baseUrl, apiKey, { ...request, signal }),
     );
   }
+  if (resolvedService === "kling") {
+    return await withVideoGenerationDeadline(request.signal, VIDEO_GEN_TIMEOUT, (signal) =>
+      generateKlingVideo(baseUrl, apiKey, { ...request, signal }),
+    );
+  }
   if (resolvedService === "comfyui") {
     return await withVideoGenerationDeadline(request.signal, VIDEO_GEN_TIMEOUT, (signal) =>
       generateComfyUiVideo(baseUrl, { ...request, signal }, apiKey),
@@ -224,13 +318,24 @@ export function resolveVideoReferencePublicUploadOptions(
   };
 }
 
+/** Omni also runs what was saved as a Veo connection once it has no Veo model: Google serves none any more. */
+export function runsGeminiOmni(service: string, model: string | null | undefined): boolean {
+  return (
+    service === "gemini_omni" ||
+    (service === "google_veo" && /^(?:models\/)?gemini-omni-/i.test(model?.trim() || DEFAULT_GOOGLE_VIDEO_MODEL))
+  );
+}
+
 export function resolveVideoRequestDuration(
   source: string,
   serviceHint: string,
-  request: Pick<VideoGenerationRequest, "durationSeconds" | "referenceImage" | "resolution">,
+  request: Pick<VideoGenerationRequest, "durationSeconds" | "referenceImage" | "resolution"> & { model?: string },
 ): number {
   const resolvedService = normalizeVideoService(serviceHint || source);
   const durationSeconds = Math.max(1, Math.trunc(request.durationSeconds));
+  if (runsGeminiOmni(resolvedService, request.model)) {
+    return normalizeGeminiOmniDuration(durationSeconds);
+  }
   if (resolvedService === "google_veo") {
     return normalizeGoogleVeoDuration(
       durationSeconds,
@@ -243,6 +348,9 @@ export function resolveVideoRequestDuration(
   }
   if (resolvedService === "seedance") {
     return Math.min(15, Math.max(4, durationSeconds));
+  }
+  if (resolvedService === "kling") {
+    return fitVideoDuration(durationSeconds, getKlingVideoModelLimits(request.model ?? "")?.durations ?? []);
   }
   if (resolvedService === "atlas") {
     return Math.min(60, durationSeconds);
@@ -285,6 +393,9 @@ export function normalizeVideoService(value: string): string {
   }
   if (normalized === "seedance" || normalized === "seedance2" || normalized === "seedance-2") {
     return "seedance";
+  }
+  if (normalized === "kling" || normalized === "klingai" || normalized === "kling-ai") {
+    return "kling";
   }
   if (normalized === "comfyui" || normalized === "comfy-ui") {
     return "comfyui";
@@ -782,7 +893,7 @@ async function generateGeminiOmniVideo(
 ): Promise<VideoGenerationResult> {
   if (!apiKey.trim()) throw new Error("Gemini Omni requires a Google AI Studio API key");
   const endpoint = buildGeminiInteractionsUrl(baseUrl);
-  const model = request.model?.trim() || DEFAULT_GEMINI_OMNI_MODEL;
+  const model = request.model?.trim() || DEFAULT_GOOGLE_VIDEO_MODEL;
   const input = request.referenceImage
     ? [
         {
@@ -800,6 +911,10 @@ async function generateGeminiOmniVideo(
     response_format: {
       type: "video",
       aspect_ratio: request.aspectRatio,
+      duration: `${normalizeGeminiOmniDuration(request.durationSeconds)}s`,
+      resolution: request.resolution === "1080p" ? "1080p" : "720p",
+      // Google puts only clips up to 4 MB in the answer itself. Another address may not serve files, so it is not asked.
+      ...(isAtHost(endpoint, "googleapis.com") ? { delivery: "uri" } : {}),
     },
     generation_config: {
       video_config: {
@@ -821,7 +936,7 @@ async function generateGeminiOmniVideo(
 
   const text = await res.text();
   if (!res.ok) {
-    throw new Error(`Gemini Omni returned ${res.status}: ${formatProviderError(text)}`);
+    throw googleVideoError("Gemini Omni", endpoint, model, res.status, text);
   }
 
   let json: unknown;
@@ -832,11 +947,76 @@ async function generateGeminiOmniVideo(
   }
 
   const video = extractMp4(json);
-  if (!video) {
+  if (video) {
+    return mp4Result(Buffer.from(stripDataUrl(video), "base64"), "Gemini Omni returned a non-MP4 video payload");
+  }
+  const uri = findGeminiOmniVideoUri(json);
+  if (!uri) {
     logger.debug("[video-gen/gemini-omni] response without MP4: %s", text.slice(0, 2000));
     throw new Error("Gemini Omni response did not include a video/mp4 payload");
   }
-  return mp4Result(Buffer.from(stripDataUrl(video), "base64"), "Gemini Omni returned a non-MP4 video payload");
+  return downloadGeminiOmniVideo(uri, endpoint, apiKey, request.signal);
+}
+
+function findGeminiOmniVideoUri(value: unknown): string | null {
+  const root = asRecord(value);
+  const steps = Array.isArray(root.steps) ? root.steps : [];
+  const parts = steps.flatMap((step) => {
+    const content = asRecord(step).content;
+    return Array.isArray(content) && asRecord(step).type !== "user_input" ? content : [];
+  });
+  return (
+    [root.output_video, ...parts.map(asRecord).filter((part) => part.type === "video")]
+      .map((part) => readString(asRecord(part).uri))
+      .find((uri) => uri !== null) ?? null
+  );
+}
+
+/** Downloads a clip Gemini Omni left in the Files API, once Google has finished writing it. */
+async function downloadGeminiOmniVideo(
+  uri: string,
+  interactionsUrl: string,
+  apiKey: string,
+  signal: AbortSignal | undefined,
+): Promise<VideoGenerationResult> {
+  const auth = { "x-goog-api-key": apiKey };
+  const fileId = uri.match(/(?:^|\/)files\/([\w-]+)/)?.[1];
+  if (!fileId) return downloadHostedVideo(uri, "Gemini Omni", signal);
+  // Built from the connection's own address, so the key goes nowhere else.
+  const fileUrl = interactionsUrl.replace(/\/interactions\/?$/i, `/files/${fileId}`);
+  while (true) {
+    const res = await publicHttpsFetch(
+      fileUrl,
+      { method: "GET", headers: hostedVideoJsonHeaders("x-goog-api-key", apiKey), signal },
+      MAX_VIDEO_API_RESPONSE_BYTES,
+    );
+    const text = await res.text();
+    if (!res.ok) throw new Error(`Gemini Omni clip check returned ${res.status}: ${formatProviderError(text)}`);
+    let file: Record<string, unknown>;
+    try {
+      file = asRecord(JSON.parse(text) as unknown);
+    } catch {
+      throw new Error(`Gemini Omni clip check returned non-JSON response: ${text.slice(0, 300)}`);
+    }
+    if (file.state === "FAILED") {
+      throw new Error(`Gemini Omni could not finish the clip: ${formatOperationError(file.error)}`);
+    }
+    if (file.state !== "PROCESSING") break;
+    await delayWithSignal(GOOGLE_VEO_POLL_INTERVAL_MS, signal);
+  }
+  return downloadHostedVideo(`${fileUrl}:download?alt=media`, "Gemini Omni", signal, auth);
+}
+
+/** Google's answer for a model it switched off is only "not found", so this one names the model to use instead. */
+function googleVideoError(provider: string, endpoint: string, model: string, status: number, text: string): Error {
+  // Every Veo model and the first Omni preview are gone from the Gemini API (ai.google.dev/gemini-api/docs/deprecations).
+  const switchedOff = /^(?:models\/)?(?:veo-|gemini-omni-flash-preview$)/i.test(model);
+  if (switchedOff && (status === 400 || status === 404) && isAtHost(endpoint, "googleapis.com")) {
+    return new Error(
+      `Google switched off ${model}. Open this connection and choose ${DEFAULT_GOOGLE_VIDEO_MODEL} as its model.`,
+    );
+  }
+  return new Error(`${provider} returned ${status}: ${formatProviderError(text)}`);
 }
 
 async function generateGoogleVeoVideo(
@@ -845,7 +1025,7 @@ async function generateGoogleVeoVideo(
   request: VideoGenerationRequest,
 ): Promise<VideoGenerationResult> {
   if (!apiKey.trim()) throw new Error("Google Veo requires a Google AI Studio API key");
-  const model = request.model?.trim() || DEFAULT_GOOGLE_VEO_MODEL;
+  const model = request.model?.trim() || DEFAULT_GOOGLE_VIDEO_MODEL;
   const endpoint = buildGoogleVeoPredictUrl(baseUrl, model);
   const resolution = normalizeGoogleVeoResolution(request.resolution);
   const durationSeconds = normalizeGoogleVeoDuration(request.durationSeconds, !!request.referenceImage, resolution);
@@ -871,7 +1051,7 @@ async function generateGoogleVeoVideo(
   }
 
   if (!start.ok) {
-    throw new Error(`Google Veo returned ${start.status}: ${formatProviderError(start.text)}`);
+    throw googleVideoError("Google Veo", endpoint, model, start.status, start.text);
   }
   let startJson: unknown;
   try {
@@ -1020,6 +1200,83 @@ async function generateXaiVideo(
   }
 }
 
+interface OpenRouterVideoModel {
+  id: string;
+  name: string;
+  limits: VideoModelLimits;
+  aspectRatios: string[];
+  /** How the model takes a picture: as the first (and last) frame, only as a reference, or not at all. */
+  pictures: "first_frame" | "first_and_last_frame" | "reference" | "none";
+  /** Whether sound can be switched off. A model without the switch refuses a request that has it. */
+  soundSwitch: boolean;
+}
+
+const readStrings = (value: unknown) =>
+  Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+
+/** Null for a model that works on a clip or a voice recording of the person's own, which a scene has not got. */
+function readOpenRouterVideoModel(entry: Record<string, unknown>): OpenRouterVideoModel | null {
+  const id = readString(entry.id);
+  if (!id || readStrings(entry.required_input_modalities).some((input) => input !== "text" && input !== "image")) {
+    return null;
+  }
+  const modality = (list: unknown, type: string) =>
+    Array.isArray(list) ? list.map(asRecord).find((item) => item.type === type) : undefined;
+  const frames = readStrings(entry.supported_frame_images);
+  const output = modality(entry.output_modalities, "video");
+  return {
+    id,
+    name: readString(entry.name) ?? id,
+    limits: {
+      durations: (Array.isArray(entry.supported_durations) ? entry.supported_durations : [])
+        // -1 lets the model choose.
+        .filter((seconds): seconds is number => typeof seconds === "number" && seconds > 0)
+        .sort((a, b) => a - b),
+      resolutions: readStrings(entry.supported_resolutions),
+    },
+    aspectRatios: readStrings(entry.supported_aspect_ratios),
+    pictures: frames.includes("first_frame")
+      ? frames.includes("last_frame")
+        ? "first_and_last_frame"
+        : "first_frame"
+      : modality(entry.input_modalities, "image")
+        ? "reference"
+        : "none",
+    soundSwitch: !output || "generate_audio" in asRecord(output.supported_parameters),
+  };
+}
+
+const openRouterVideoModels = keptModelList("video-gen/openrouter", readOpenRouterVideoModel);
+const openRouterVideoListUrl = (baseUrl: string) => buildOpenRouterVideosUrl(baseUrl, "videos/models");
+
+/** OpenRouter's own list of video models, or null when it can't be read. */
+export async function fetchOpenRouterVideoModels(
+  baseUrl: string,
+  apiKey: string,
+  refresh = false,
+): Promise<Map<string, OpenRouterVideoModel> | null> {
+  return openRouterVideoModels.load(
+    openRouterVideoListUrl(baseUrl),
+    (url) =>
+      publicHttpsFetch(
+        url,
+        {
+          method: "GET",
+          headers: hostedVideoJsonHeaders("Authorization", apiKey),
+          signal: AbortSignal.timeout(MODEL_LIST_TIMEOUT_MS),
+        },
+        MODEL_LIST_MAX_BYTES,
+      ),
+    refresh,
+  );
+}
+
+/** The lengths and sizes of an OpenRouter video model: from its list once that has been read, else the built-in ones. */
+export function openRouterVideoLimits(baseUrl: string, model: string): VideoModelLimits | null {
+  const listed = openRouterVideoModels.kept(openRouterVideoListUrl(baseUrl))?.get(model.trim().toLowerCase());
+  return listed?.limits ?? getOpenRouterVideoModelLimits(model);
+}
+
 async function generateOpenRouterVideo(
   baseUrl: string,
   apiKey: string,
@@ -1027,47 +1284,54 @@ async function generateOpenRouterVideo(
 ): Promise<VideoGenerationResult> {
   if (!apiKey.trim()) throw new Error("OpenRouter video generation requires an OpenRouter API key");
   const model = request.model?.trim() || DEFAULT_OPENROUTER_VIDEO_MODEL;
-  if (getOpenRouterVideoModelLimits(model) || request.resolution === "768p") {
-    request = {
-      ...request,
-      ...resolveOpenRouterVideoModelDefaults(model, {
-        durationSeconds: request.durationSeconds,
-        aspectRatio: request.aspectRatio,
-        resolution: request.resolution ?? "720p",
-      }),
-    };
-  }
+  const listed = (await untilAborted(fetchOpenRouterVideoModels(baseUrl, apiKey), request.signal))?.get(
+    model.toLowerCase(),
+  );
+  const limits = listed?.limits ?? getOpenRouterVideoModelLimits(model);
   const startUrl = buildOpenRouterVideosUrl(baseUrl, "videos");
   const body: Record<string, unknown> = {
     model,
     prompt: request.prompt,
-    duration: Math.max(1, Math.trunc(request.durationSeconds)),
-    aspect_ratio: request.aspectRatio,
-    generate_audio: false,
+    duration: fitVideoDuration(Math.max(1, Math.trunc(request.durationSeconds)), limits?.durations ?? []),
   };
-  if (request.resolution) body.resolution = request.resolution;
-  if (request.referenceImage) {
-    const frameImages = [
-      {
-        type: "image_url",
-        image_url: { url: referenceImageToDataUri(request.referenceImage) },
-        frame_type: "first_frame",
-      },
+  if (!listed?.aspectRatios.length || listed.aspectRatios.includes(request.aspectRatio)) {
+    body.aspect_ratio = request.aspectRatio;
+  }
+  if (!listed || listed.soundSwitch) body.generate_audio = false;
+  const resolution = request.resolution ?? (limits ? "720p" : undefined);
+  if (resolution) {
+    // Only MiniMax takes 768p, and its list says so.
+    body.resolution = fitResolution(
+      resolution,
+      limits?.resolutions ?? (resolution === "768p" ? ["720p"] : [resolution]),
+    );
+  }
+  const pictures = listed?.pictures ?? "first_and_last_frame";
+  const picture = (image: VideoReferenceImage) => ({
+    type: "image_url",
+    image_url: { url: referenceImageToDataUri(image) },
+  });
+  if (request.referenceImage && pictures === "reference") {
+    body.input_references = [picture(request.referenceImage)];
+  } else if (request.referenceImage && pictures !== "none") {
+    body.frame_images = [
+      { ...picture(request.referenceImage), frame_type: "first_frame" },
+      ...(request.lastFrameImage && pictures === "first_and_last_frame"
+        ? [{ ...picture(request.lastFrameImage), frame_type: "last_frame" }]
+        : []),
     ];
-    if (request.lastFrameImage) {
-      frameImages.push({
-        type: "image_url",
-        image_url: { url: referenceImageToDataUri(request.lastFrameImage) },
-        frame_type: "last_frame",
-      });
-    }
-    body.frame_images = frameImages;
+  } else if (request.referenceImage) {
+    logger.warn("[video-gen/openrouter] %s takes no picture; making the clip from the prompt alone", model);
   }
 
   logDebugOverride(
     request.debugMode === true || isDebugAgentsEnabled(),
     "[video-gen/openrouter] final request payload:\n%s",
-    debugJson(body.frame_images ? { ...body, frame_images: "[redacted reference images]" } : body),
+    debugJson({
+      ...body,
+      ...(body.frame_images ? { frame_images: "[redacted reference images]" } : {}),
+      ...(body.input_references ? { input_references: "[redacted reference images]" } : {}),
+    }),
   );
 
   const started = await publicHttpsFetch(
@@ -1146,18 +1410,9 @@ async function generateOpenRouterVideo(
 }
 
 export function parseNanoGptVideoModels(value: unknown): Array<{ id: string; name: string }> {
-  const root = asRecord(value);
-  const candidates = Array.isArray(value)
-    ? value
-    : Array.isArray(root.data)
-      ? root.data
-      : Array.isArray(root.models)
-        ? root.models
-        : [];
   const seen = new Set<string>();
   const models: Array<{ id: string; name: string }> = [];
-  for (const candidate of candidates) {
-    const record = asRecord(candidate);
+  for (const record of modelListEntries(value) ?? []) {
     const id = readString(record.id) ?? readString(record.model);
     if (!id || seen.has(id)) continue;
     seen.add(id);
@@ -1166,24 +1421,39 @@ export function parseNanoGptVideoModels(value: unknown): Array<{ id: string; nam
   return models;
 }
 
-export async function fetchNanoGptVideoModels(
-  baseUrl: string,
-  apiKey: string,
-  signal?: AbortSignal,
-): Promise<Array<{ id: string; name: string }>> {
-  const url = new URL(buildNanoGptVideoUrl(baseUrl, "v1/video-models"));
-  url.searchParams.set("detailed", "true");
+function requestNanoGptVideoModels(baseUrl: string, apiKey: string, signal?: AbortSignal): Promise<Response> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (apiKey.trim()) headers["x-api-key"] = apiKey.trim();
-  const response = await publicHttpsFetch(
-    url.toString(),
+  return publicHttpsFetch(
+    nanoGptVideoListUrl(baseUrl),
     {
       method: "GET",
       headers,
       signal,
     },
-    5 * 1024 * 1024,
+    MODEL_LIST_MAX_BYTES,
   );
+}
+
+function nanoGptVideoListUrl(baseUrl: string): string {
+  const url = new URL(buildNanoGptVideoUrl(baseUrl, "v1/video-models"));
+  url.searchParams.set("detailed", "true");
+  return url.toString();
+}
+
+/** The sizes NanoGPT lists for each video model, as plain values or as the options of a menu. */
+const nanoGptVideoResolutions = keptModelList("video-gen/nanogpt", (entry) => {
+  const { resolution } = asRecord(asRecord(entry.supported_parameters).parameters);
+  const { enum: values, options } = asRecord(resolution);
+  return readStrings(values ?? (Array.isArray(options) ? options.map((option) => asRecord(option).value) : []));
+});
+
+export async function fetchNanoGptVideoModels(
+  baseUrl: string,
+  apiKey: string,
+  signal?: AbortSignal,
+): Promise<Array<{ id: string; name: string }>> {
+  const response = await requestNanoGptVideoModels(baseUrl, apiKey, signal);
   const text = await response.text();
   if (!response.ok) {
     throw new Error(`NanoGPT video model discovery returned ${response.status}: ${formatProviderError(text)}`);
@@ -1212,7 +1482,17 @@ async function generateNanoGptVideo(
     duration: `${Math.max(1, Math.trunc(request.durationSeconds))}s`,
     aspect_ratio: request.aspectRatio,
   };
-  if (request.resolution) body.resolution = request.resolution === "768p" ? "720p" : request.resolution;
+  if (request.resolution) {
+    const listed = await untilAborted(
+      nanoGptVideoResolutions.load(nanoGptVideoListUrl(baseUrl), () =>
+        requestNanoGptVideoModels(baseUrl, apiKey, AbortSignal.timeout(MODEL_LIST_TIMEOUT_MS)),
+      ),
+      request.signal,
+    );
+    body.resolution =
+      fitResolution(request.resolution, listed?.get(model.toLowerCase()) ?? []) ??
+      (request.resolution === "768p" ? "720p" : request.resolution);
+  }
   if (request.referenceImage) body.imageDataUrl = referenceImageToDataUri(request.referenceImage);
   const debugBody = request.referenceImage ? { ...body, imageDataUrl: "[redacted reference image]" } : body;
   logDebugOverride(
@@ -1511,21 +1791,6 @@ function buildGoogleVeoOperationUrl(baseUrl: string, operationName: string): str
   return buildGoogleVeoUrl(baseUrl, operationName);
 }
 
-/** Joins `path` to a hosted video API's base URL, first dropping an `endpoint` path pasted with it. */
-function joinHostedVideoUrl(baseUrl: string, fallback: string, endpoint: RegExp, path: string): string {
-  const raw = (baseUrl || fallback).trim().replace(/\/+$/, "") || fallback;
-  try {
-    const url = new URL(raw);
-    const root = url.pathname.replace(/\/+$/, "").replace(endpoint, "");
-    url.pathname = `${root}/${path.replace(/^\/+/, "")}`;
-    url.search = "";
-    url.hash = "";
-    return url.toString();
-  } catch {
-    return `${fallback}/${path.replace(/^\/+/, "")}`;
-  }
-}
-
 function buildGoogleVeoUrl(baseUrl: string, path: string): string {
   return joinHostedVideoUrl(baseUrl, "https://generativelanguage.googleapis.com/v1beta", /\/models(?:\/.*)?$/i, path);
 }
@@ -1590,25 +1855,6 @@ function isTrustedSeedanceDownloadOrigin(url: string, baseUrl: string): boolean 
   }
 }
 
-/** Downloads a finished clip from a hosted provider. `auth` holds the key headers, when the address may receive them. */
-async function downloadHostedVideo(
-  url: string | URL,
-  provider: string,
-  signal: AbortSignal | undefined,
-  auth: Record<string, string> = {},
-): Promise<VideoGenerationResult> {
-  const res = await publicHttpsFetch(
-    url,
-    { method: "GET", headers: { Accept: "video/mp4,video/*;q=0.9,*/*;q=0.1", ...auth }, signal },
-    MAX_VIDEO_RESPONSE_BYTES,
-  );
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Failed to download ${provider} video (${res.status}): ${formatProviderError(text)}`);
-  }
-  return mp4Result(Buffer.from(await res.arrayBuffer()), `${provider} returned a non-MP4 video payload`);
-}
-
 async function downloadOpenRouterVideo(
   url: string,
   apiKey: string,
@@ -1626,18 +1872,6 @@ async function downloadOpenRouterVideo(
   }
   const auth = target.origin === new URL(apiUrl).origin ? { Authorization: `Bearer ${apiKey}` } : undefined;
   return downloadHostedVideo(target, "OpenRouter", signal, auth);
-}
-
-/** JSON request headers for a hosted video API, with the key in the header that API reads. */
-function hostedVideoJsonHeaders(
-  keyHeader: "Authorization" | "x-api-key" | "x-goog-api-key",
-  apiKey: string,
-): Record<string, string> {
-  return {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-    [keyHeader]: keyHeader === "Authorization" ? `Bearer ${apiKey}` : apiKey,
-  };
 }
 
 function referenceImageToDataUri(image: VideoReferenceImage): string {
@@ -1695,8 +1929,7 @@ async function seedanceReferenceImageUrl(
     }
   }
 
-  // Single upload fallback for both the raw-URL and no-URL paths (previously
-  // the raw-URL path attempted the identical upload twice).
+  // Single upload fallback for both the raw-URL and no-URL paths.
   const uploaded = await maybeUploadSeedanceReferenceImage(image, label, publicUpload, signal);
   if (uploaded) return uploaded;
 
@@ -1704,7 +1937,7 @@ async function seedanceReferenceImageUrl(
     throw new Error(
       `Seedance ${label} reference has no public HTTPS URL. ` +
         "Converted images, such as WebP illustrations prepared as PNG, require Upload Seedance reference frames temporarily " +
-        "to be enabled in this Video Generation connection, even when VIDEO_REFERENCE_PUBLIC_BASE_URL is configured. " +
+        "to be enabled in this video generation connection, even when VIDEO_REFERENCE_PUBLIC_BASE_URL is configured. " +
         "Alternatively, select a PNG/JPEG illustration with a publicly reachable HTTPS URL.",
     );
   }
@@ -1713,7 +1946,7 @@ async function seedanceReferenceImageUrl(
     `Seedance image-to-video references require a publicly reachable HTTPS image URL for the ${label}. ` +
       "Expose Marinara through a public HTTPS tunnel such as Cloudflare Tunnel or ngrok, then set " +
       "VIDEO_REFERENCE_PUBLIC_BASE_URL to that origin, or turn on Upload Seedance reference frames temporarily " +
-      "in this Video Generation connection before generating first/last-frame Seedance clips.",
+      "in this video generation connection before generating first/last-frame Seedance clips.",
   );
 }
 
@@ -1901,6 +2134,10 @@ function googleVeoImage(
   };
 }
 
+function normalizeGeminiOmniDuration(value: number): number {
+  return Math.min(15, Math.max(3, Math.trunc(value)));
+}
+
 function normalizeGoogleVeoResolution(value: VideoGenerationRequest["resolution"]): GoogleVeoResolution {
   return value === "1080p" ? "1080p" : DEFAULT_GOOGLE_VEO_RESOLUTION;
 }
@@ -2067,37 +2304,6 @@ function collectGoogleVeoReasonStrings(value: unknown, reasons: Set<string>, dep
   }
 }
 
-function isMp4Buffer(buffer: Buffer): boolean {
-  return buffer.length >= 12 && buffer.subarray(4, 8).toString("ascii") === "ftyp";
-}
-
-function mp4Result(buffer: Buffer, nonMp4Message: string): VideoGenerationResult {
-  if (!isMp4Buffer(buffer)) throw new Error(nonMp4Message);
-  return { base64: buffer.toString("base64"), mimeType: "video/mp4", ext: "mp4" };
-}
-
-function stripDataUrl(value: string): string {
-  const comma = value.indexOf(",");
-  return value.startsWith("data:") && comma >= 0 ? value.slice(comma + 1) : value;
-}
-
-function delayWithSignal(ms: number, signal: AbortSignal | undefined): Promise<void> {
-  if (signal?.aborted) return Promise.reject(signal.reason ?? new Error("Video generation aborted"));
-  return new Promise((resolve, reject) => {
-    let timeout: ReturnType<typeof setTimeout>;
-    const onAbort = () => {
-      clearTimeout(timeout);
-      signal?.removeEventListener("abort", onAbort);
-      reject(signal?.reason ?? new Error("Video generation aborted"));
-    };
-    timeout = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, ms);
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
-}
-
 function readFirstString(value: unknown): string | null {
   if (!Array.isArray(value)) return null;
   for (const item of value) {
@@ -2132,24 +2338,6 @@ function readSeedanceStatus(value: unknown): string | null {
       readString(data.task_status)
     )?.toLowerCase() ?? null
   );
-}
-
-function formatProviderError(text: string): string {
-  const trimmed = text.trim();
-  if (!trimmed) return "No response body";
-  try {
-    const json = JSON.parse(trimmed) as { error?: { message?: unknown } | string; message?: unknown };
-    const nested = json.error;
-    if (nested && typeof nested === "object" && typeof nested.message === "string") return nested.message.slice(0, 500);
-    if (typeof nested === "string") return nested.slice(0, 500);
-    if (typeof json.message === "string") return json.message.slice(0, 500);
-  } catch {
-    /* use raw text */
-  }
-  return trimmed
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .slice(0, 500);
 }
 
 function formatOperationError(value: unknown): string {

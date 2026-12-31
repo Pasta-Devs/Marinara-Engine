@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import {
   dispatchCapabilityConversationAction,
+  listCapabilityConversationCommandInstructions,
   parseCapabilityConversationCommands,
   registerCapabilityConversationCommand,
   stripCapabilityConversationCommands,
 } from "../../packages/server/src/services/capability-packages/capability-command-registry.service.js";
-import { engineEventOwner, visibleTo } from "../../packages/server/src/services/capability-packages/capability-roleplay-events.service.js";
+import {
+  engineEventOwner,
+  visibleTo,
+} from "../../packages/server/src/services/capability-packages/capability-roleplay-events.service.js";
 
 // Audience filter: public always shows; user-only never reaches a model; a private event shows only when
 // every character the turn can write is in its audience (so a group turn cannot leak it).
@@ -19,6 +23,23 @@ assert.equal(visibleTo({ characterIds: ["a"] }, []), false);
 // idempotency check on write never scans across chats either.
 assert.equal(engineEventOwner("chat-a"), "__engine__:chat-a");
 assert.notEqual(engineEventOwner("chat-a"), engineEventOwner("chat-b"));
+
+// A package's instructions for its command reach the model whole, the example payload too.
+{
+  const description = `${"Use this when somebody picks up the phone. ".repeat(20)}DESCRIPTION-END`;
+  const payloadExample = JSON.stringify({ action: "send_message", body: "on my way ".repeat(80) });
+  const releaseLong = registerCapabilityConversationCommand({
+    commandType: "long_phone",
+    tags: ["long_phone"],
+    description,
+    payloadExample,
+    handler: () => {},
+  });
+  assert.deepEqual(listCapabilityConversationCommandInstructions(), [
+    `- [long_phone:<JSON payload>] — ${description} Example: [long_phone:${payloadExample}]`,
+  ]);
+  releaseLong();
+}
 
 let handled = 0;
 const release = registerCapabilityConversationCommand({

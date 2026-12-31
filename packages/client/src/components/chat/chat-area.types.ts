@@ -94,7 +94,7 @@ export type PeekPromptData = {
     finishReason?: string | null;
   } | null;
   agentNote?: string;
-  /** R2: the checkup of the reply this prompt produced, shown in the Peek header. */
+  /** The checkup of the reply this prompt produced, shown in the Peek header. */
   checkup?: { findings: ReplyCheckupFinding[]; onLink: (link: ReplyCheckupLink) => void };
 };
 

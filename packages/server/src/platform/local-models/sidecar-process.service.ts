@@ -390,12 +390,12 @@ class SidecarProcessService {
 
     const backend = sidecarModelService.getResolvedBackend();
     if (!this.isRuntimeInstalled(backend)) {
-      return new Error("Install the local runtime from Local AI Model before using the local sidecar.");
+      return new Error("Install the local runtime in Built-in model before using the local sidecar.");
     }
 
     if (!options.forceStart && !sidecarModelService.isEnabled()) {
       return new Error(
-        "Enable the local model for trackers or game scene analysis, or start it manually from Local AI Model.",
+        "Enable the local model for trackers or game scene analysis, or start it manually in Built-in model.",
       );
     }
 

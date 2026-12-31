@@ -1,24 +1,23 @@
 // Game: Marinara's own items and gear (Classic Marinara)
 //
-// The weapons, armour, accessories and consumables a game on Marinara's own rules (no ruleset) is
-// equipped and stocked from, in every combat mode (Classic menu battles and Tactical boards), and the
-// loot, steal and shop tables that hand them out. Pure data and math: nothing here reads storage or
-// calls a model.
+// The weapons, armour, accessories and consumables of a game on Marinara's own rules (no ruleset), in
+// every combat mode, and the loot, steal and shop tables that hand them out. Pure data and math:
+// nothing here reads storage or calls a model.
 //
 //   - Six power tiers, one per five levels (T1 = levels 1-5 ... T6 = 26-30), shared with the
 //     bestiary: what a fight drops and a town sells follows the party's tier.
 //   - Gear stays inside the class lab's budget (TUNING.powerPerLevel 0.2: about +1 power a tier, +6
 //     at level 30), so equipping it does not move class balance. A tier's weapons trade might for
-//     hit, crit and weight around that budget, Fire Emblem style; armour adds about a tier's worth
-//     of Defense and Resistance between them.
+//     hit, crit and weight around that budget; armour adds about a tier's worth of Defense and
+//     Resistance between them.
 //   - Every item has a name in each setting family the Engine knows (fantasy, scifi, modern, wuxia,
-//     jazz_age, wasteland) and a neutral one; an item that does not belong in a setting is left
-//     out of it (`settings`, `excludeKits`). A game may rename anything in its own words.
-//   - Weapons follow the overhaul's rule that the equipped weapon decides the physical damage type;
-//     coatings and enchantments ride on top (`MARINARA_WEAPON_COATINGS`).
+//     jazz_age, wasteland) and a neutral one; an item that does not belong in a setting is left out
+//     of it (`settings`, `excludeKits`).
+//   - The equipped weapon decides the physical damage type; coatings and enchantments ride on top
+//     (`MARINARA_WEAPON_COATINGS`).
 //
-// Names are original: nothing is lifted from another game's item list (no borrowed material ladders,
-// potion grades or named weapons). Western take on traditional JRPG.
+// Names are original: take none from another game's item list (no borrowed material ladders, potion
+// grades or named weapons).
 
 import {
   MARINARA_DAMAGE_TYPES,
@@ -2634,4 +2633,230 @@ export function marinaraLegacyGearFor(
   const id = `${best.family}-t${tier}`;
   if (!marinaraItemInPlace(id, place)) return undefined;
   return { id, slot: marinaraItem(id)!.kind === "weapon" ? "weapon" : "armor", name: marinaraItemName(id, place) };
+}
+
+// Story gear
+// A weapon, armour piece or accessory the story hands the party (a chest, a reward) arrives as a free-text
+// name, and only an item's own MRPG name can be equipped. A story name that clearly says what the item is
+// becomes that MRPG item, at the party's tier, and keeps the story name as its nickname.
+
+/** Words that make a name an accessory (worn jewellery, a charm), so a stat word in it can say which. */
+const STORY_ACCESSORY_WORDS = [
+  ...new Set([
+    ...Object.values(ACCESSORY_NOUN).map((noun) => noun.toLowerCase()),
+    "ring",
+    "amulet",
+    "talisman",
+    "pendant",
+    "necklace",
+    "brooch",
+    "bracelet",
+    "bangle",
+    "circlet",
+    "earring",
+    "anklet",
+    "locket",
+    "medallion",
+    "totem",
+    "token",
+    "band",
+  ]),
+];
+
+/** Words that make a name something other than gear, whatever else it says ("Leather Pouch", "Sword Manual"). */
+const STORY_NOT_GEAR_WORDS = [
+  "pouch",
+  "bag",
+  "sack",
+  "satchel",
+  "backpack",
+  "purse",
+  "wallet",
+  "case",
+  "box",
+  "crate",
+  "manual",
+  "book",
+  "tome",
+  "scroll",
+  "map",
+  "letter",
+  "note",
+  "painting",
+  "drawing",
+  "statue",
+  "statuette",
+  "figurine",
+  "toy",
+  "model",
+  "sheath",
+  "scabbard",
+  "quiver",
+  "holster",
+  "oil",
+  "polish",
+  "whetstone",
+  "kit",
+  "tool",
+  "mold",
+  "mould",
+  "pattern",
+  "fragment",
+  "shard",
+  "hilt",
+];
+
+/** Words that say what an accessory does, and the accessory kind each points at (ranked kinds end in "-"). */
+const STORY_ACCESSORY_KINDS: ReadonlyArray<readonly [string, string]> = [
+  // The specific effects first: a "Ring of Fire Resistance" wards off fire, not every spell.
+  ...ELEMENT_WARDS.flatMap(([element, word]) => [
+    [element, `ward-${element}`] as const,
+    [word.toLowerCase(), `ward-${element}`] as const,
+  ]),
+  ...STATUS_GUARDS.flatMap(([status, word]) => [
+    [status, `guard-${status}`] as const,
+    [word.toLowerCase(), `guard-${status}`] as const,
+  ]),
+  ...Object.entries(STAT_WORDS).flatMap(([stat, word]) => [
+    [stat, `charm-${stat}-`] as const,
+    [word!.toLowerCase(), `charm-${stat}-`] as const,
+  ]),
+  ["might", "charm-strength-"],
+  ["power", "charm-strength-"],
+  ["sorcery", "charm-magic-"],
+  ["arcana", "charm-magic-"],
+  ["dexterity", "charm-skill-"],
+  ["precision", "charm-skill-"],
+  ["swiftness", "charm-speed-"],
+  ["haste", "charm-speed-"],
+  ["agility", "charm-speed-"],
+  ["protection", "charm-defense-"],
+  ["warding", "charm-resistance-"],
+  ["fortune", "charm-luck-"],
+  ["health", "charm-vigor-"],
+  ["vitality", "charm-vigor-"],
+  ["life", "charm-vigor-"],
+  ["mana", "charm-deepwell-"],
+  ["stamina", "charm-second-wind-"],
+  ["endurance", "charm-second-wind-"],
+  ["accuracy", "charm-hawkeye-"],
+  ["aim", "charm-hawkeye-"],
+];
+
+/**
+ * The MRPG item a story-given weapon, armour piece or accessory is, by its name, at the tier given, if
+ * this place has it: a weapon or armour by the family its name points at (as a Legacy one upgrades), an
+ * accessory by a jewellery or charm word plus a word for what it does ("Ring of Strength"). Undefined for
+ * a name that is already an MRPG item, and for anything the name does not say clearly enough.
+ */
+export function marinaraStoryGearFor(
+  name: string,
+  tier: MarinaraTier,
+  place: MarinaraItemPlace,
+): { id: string; slot: "weapon" | "armor" | "accessory"; name: string } | undefined {
+  if (marinaraItemIdByName(name, place)) return undefined;
+  const wordsOf = (text: string) =>
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, " ")
+      .split(" ")
+      .filter(Boolean)
+      // Plurals too ("Rings of Haste"), but never a word's own final s ("swiftness"), and the parts of a
+      // hyphenated word ("fire-resistant") beside the whole ("steady-hand").
+      .flatMap((word) => (word.includes("-") ? [word, ...word.split("-").filter(Boolean)] : [word]))
+      .flatMap((word) => (/[^s]s$/.test(word) ? [word, word.slice(0, -1)] : [word]));
+  // Words in brackets are a note on the item, not what it is: they never veto it ("Amulet of Fire (in a
+  // pouch)") or make it jewellery ("Longsword (ring)"). They may still say what jewellery does
+  // ("Leather Bracelet (Strength)").
+  const bare = name.replace(/\([^()]*\)/g, " ");
+  // A catalog name with a note ("Bluesteel Broadsword (old)") is that item.
+  const exact = marinaraItemIdByName(bare.replace(/\s+/g, " "), place);
+  if (exact) {
+    const item = marinaraItem(exact)!;
+    if (item.kind !== "consumable")
+      return {
+        id: exact,
+        slot: item.kind === "armour" ? "armor" : item.kind,
+        name: marinaraItemName(exact, place),
+      };
+  }
+  const words = wordsOf(bare);
+  const noted = wordsOf(name);
+  if (words.some((word) => STORY_NOT_GEAR_WORDS.includes(word))) return undefined;
+  // Armour first when it is what the name is: "Fire-resistant Ring Mail" is mail, whatever its rings are
+  // said to do, and a "Leather Bracelet" is still a bracelet.
+  // The head noun is the last word before "of", "from" or "with" ("Leather Bracelet of Strength").
+  const plain = bare
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, " ")
+    .trim()
+    .split(" ");
+  const cut = plain.findIndex((word, index) => index > 0 && ["of", "from", "with"].includes(word));
+  const head = (cut > 0 ? plain.slice(0, cut) : plain).at(-1)?.replace(/([^s])s$/, "$1") ?? "";
+  if (!STORY_ACCESSORY_WORDS.includes(head) && head !== "shield" && head !== "buckler") {
+    const armour = marinaraLegacyGearFor(bare, tier, place);
+    if (armour?.slot === "armor") return armour;
+  }
+  // A shield is a Guard's accessory; jewellery and charms need a word for what they do. A name that
+  // says neither (ring mail) is left to the weapon and armour words.
+  const kind = words.some((word) => word === "shield" || word === "buckler")
+    ? "shield-"
+    : words.some((word) => STORY_ACCESSORY_WORDS.includes(word))
+      ? STORY_ACCESSORY_KINDS.find(([word]) => noted.includes(word))?.[1]
+      : undefined;
+  if (kind) {
+    // A ranked kind at the best rank the tier has reached; any other is its one item.
+    const def = kind.endsWith("-")
+      ? MARINARA_ACCESSORIES.filter((each) => each.id.startsWith(kind) && each.tier <= tier).at(-1)
+      : marinaraAccessory(kind);
+    if (!def || def.tier > tier || !marinaraItemInPlace(def.id, place)) return undefined;
+    return { id: def.id, slot: "accessory", name: marinaraItemName(def.id, place) };
+  }
+  return marinaraLegacyGearFor(bare, tier, place);
+}
+
+/**
+ * An MRPG weapon, armour piece or accessory named as another setting names it ("Hare Charm" in a sci-fi
+ * game, where it is the "Hare Mod"), with its name in this place. Undefined for a name this place already
+ * uses, for one no setting uses, and for an item this place doesn't have.
+ */
+export function marinaraOtherSettingGear(
+  name: string,
+  place: MarinaraItemPlace,
+): { id: string; name: string } | undefined {
+  const wanted = name.trim().toLowerCase();
+  if (!wanted || marinaraItemIdByName(wanted, place)) return undefined;
+  const settings: MarinaraItemPlace[] = [{ setting: null }, ...MARINARA_ITEM_SETTINGS.map((setting) => ({ setting }))];
+  for (const id of marinaraAllItemIds()) {
+    const item = marinaraItem(id);
+    if (!item || item.kind === "consumable" || !marinaraItemInPlace(id, place)) continue;
+    if (settings.some((other) => marinaraItemName(id, other).toLowerCase() === wanted))
+      return { id, name: marinaraItemName(id, place) };
+  }
+  return undefined;
+}
+
+/**
+ * The gear the Game Master can hand out at a tier in this place, by name: every weapon and armour family
+ * and the accessories of that tier band (what a won fight can drop), each accessory with what it does.
+ */
+export function marinaraStoryGearNames(
+  tier: MarinaraTier,
+  place: MarinaraItemPlace,
+): {
+  weapons: string[];
+  armour: string[];
+  accessories: string[];
+} {
+  const out = { weapons: [] as string[], armour: [] as string[], accessories: [] as string[] };
+  for (const id of marinaraGearTable(tier, place)) {
+    const item = marinaraItem(id);
+    if (!item || !marinaraItemInPlace(id, place)) continue;
+    const name = marinaraItemName(id, place);
+    if (item.kind === "weapon") out.weapons.push(name);
+    else if (item.kind === "armour") out.armour.push(name);
+    else if (item.accessory && !item.accessory.found)
+      out.accessories.push(`${name} (${item.accessory.summary.replace(/\.$/, "")})`);
+  }
+  return out;
 }

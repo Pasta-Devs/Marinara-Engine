@@ -263,13 +263,13 @@ try {
   await setInStory(group.id, false);
   await say(group.id, "user", "ooc: brb, dinner");
   await setInStory(group.id, true);
-  // One message has one limit, also when two characters speak in it.
-  await say(group.id, "assistant", `Raven: ${"r".repeat(400)}\nMia: ${"m".repeat(400)}`, raven.id);
+  // A long message is carried whole, also when two characters speak in it.
+  await say(group.id, "assistant", `Raven: ${"r".repeat(700)}\nMia: ${"m".repeat(400)}`, raven.id);
   await turn({ userMessage: "*I order tea.*" });
   assert.equal((await cards()).length, 4);
   const shared = (await cards()).at(-1)!.content;
   assert.ok(!shared.includes("dinner"), shared);
-  assert.match(shared, /\[Raven\]: r{400}\n\[Mia\]: m{100}…\n/);
+  assert.match(shared, /\[Raven\]: r{700}\n\[Mia\]: m{400}\n/);
 
   // Retrying a failed reply answers the message that is already there; new texts wait for the next one.
   await say(group.id, "user", "are you coming?");
@@ -299,6 +299,16 @@ try {
   assert.equal(saved, 1, "the open chat still gets the card that was saved");
   await turn({ userMessage: "*I nod.*" });
   assert.equal((await cards()).filter((row) => row.content.includes("said once")).length, 1);
+
+  // A Conversation's notes stay until the user clears them, however much they hold.
+  for (const label of ["first", "second", "third"])
+    await chats.createNote(group.id, roleplay.id, `${label} ${"n".repeat(3000)}`);
+  assert.deepEqual((await chats.listNotes(roleplay.id)).map((note) => note.content.split(" ")[0]).sort(), [
+    "first",
+    "second",
+    "third",
+  ]);
+  await chats.clearNotes(roleplay.id);
 
   // A scene is its own story.
   await chats.patchMetadata(roleplay.id, { sceneStatus: "active" });

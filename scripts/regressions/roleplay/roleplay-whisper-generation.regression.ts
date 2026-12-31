@@ -463,8 +463,158 @@ try {
   await generate('Merged. [whisper: character="Bob" text="MERGED_SECRET"]');
   assert(!prompts.at(-1)!.includes("[whisper:"));
   assert.equal(getRoleplayWhispers(JSON.parse((await chats.listMessages(chat.id)).at(-1)!.extra)).length, 0);
+  // [mask] (#11970): the reply shows a phrase, and the truth goes only to the prompts of those who know it.
+  const maskChat = await chats.create({
+    name: "Mask proof",
+    mode: "roleplay",
+    characterIds: [alice.id, bob.id, narrator.id],
+    personaId: persona.id,
+    connectionId: connection.id,
+    promptPresetId: preset.id,
+  });
+  assert(maskChat);
+  await chats.patchMetadata(maskChat.id, {
+    enableAgents: false,
+    enableTools: false,
+    enableMemoryRecall: false,
+    roleplayCommandsEnabled: true,
+    roleplayCommandToggles: { mask: true, whisper: true },
+    roleplayCommandNarratorId: narrator.id,
+    groupChatMode: "individual",
+    groupResponseOrder: "manual",
+  });
+  await chats.createMessage({ chatId: maskChat.id, role: "user", content: "Begin." });
+  const maskOptions = { chatId: maskChat.id };
+  /** The mask commands a prompt holds, apart from the reminder's own form. */
+  const masksIn = (prompt: string) =>
+    [
+      ...(JSON.parse(prompt) as Array<{ content: string }>)
+        .map(({ content }) => content)
+        .join("\n")
+        .matchAll(/\[mask: show="([^"]*)" truth="([^"]*)"\]/gu),
+    ].flatMap(([, show, truth]) => (show === "visible phrase" ? [] : [`${show}=${truth}`]));
+  /** One turn, with its preview checked against the prompt the provider really got. */
+  const maskTurn = async (output: string, forCharacterId: string, options: Record<string, unknown> = {}) => {
+    const dry = await preview(forCharacterId, { ...maskOptions, ...options });
+    const response = await generate(output, forCharacterId, { ...maskOptions, ...options });
+    const live = prompts.at(-1)!;
+    // A preview has no continue: it shows the next reply, with the later messages in it.
+    if (!options.continueMessageId)
+      assert.deepEqual(masksIn(dry), masksIn(live), "the preview holds the masks of the real prompt");
+    return { live, response, message: (await chats.listMessages(maskChat.id)).at(-1)! };
+  };
+  const maskedReply = await maskTurn(
+    'Rain. [mask: show="a tall guest" truth="King Oren"] sits by [mask: show="a box" truth="A bomb" known="Bob, Nobody"]. [whisper: character="Bob" text="MASKED_WHISPER"] He waits.',
+    alice.id,
+  );
+  assert(maskedReply.live.includes('known=\\"name, name\\"'), "an Individual group hears about known");
+  assert.equal(maskedReply.message.content, "Rain. a tall guest sits by a box.  He waits.");
+  const maskTokens = maskedReply.response.body
+    .split("\n")
+    .flatMap((line) => (line.startsWith('data: {"type":"token"') ? [JSON.parse(line.slice(6)).data] : []))
+    .join("");
+  assert(maskTokens.includes("a tall guest sits by a box."), maskTokens);
+  assert(!/King Oren|A bomb|\[mask/u.test(maskTokens), "the truth never streams");
+  assert(!maskedReply.response.body.includes('"invalid":true'));
+  const guest = "a tall guest=King Oren";
+  const box = "a box=A bomb";
+  assert.deepEqual(masksIn((await maskTurn("Bob nods.", bob.id)).live), [box], "Bob knows only what names him");
+  const narratorTurn = (await maskTurn("The wind howls.", narrator.id)).live;
+  assert.deepEqual(masksIn(narratorTurn), [guest, box]);
+  assert(
+    narratorTurn.indexOf("Rain.") < narratorTurn.indexOf("King Oren") &&
+      narratorTurn.indexOf("A bomb") < narratorTurn.indexOf("MASKED_WHISPER") &&
+      narratorTurn.indexOf("MASKED_WHISPER") < narratorTurn.indexOf("He waits."),
+    "masks and whispers keep their places next to each other",
+  );
+  assert.deepEqual(masksIn((await maskTurn("Alice smiles.", alice.id)).live), [guest, box], "the sender knows");
+  const asPersona = (await maskTurn("I look around.", alice.id, { impersonate: true })).live;
+  assert.deepEqual(masksIn(asPersona), []);
+  assert(asPersona.includes("a tall guest sits by a box.") && !/King Oren|A bomb/u.test(asPersona));
+  // The user's own mask is the narrator's and the named character's, never the other's.
+  const ownMask = { userMessage: 'I bring [mask: show="a cake" truth="Poison" known="Alice"].' };
+  assert.deepEqual(masksIn((await maskTurn("Bob eats.", bob.id, ownMask)).live), [box]);
+  assert.equal((await chats.listMessages(maskChat.id)).at(-2)!.content, "I bring a cake.");
+  assert((await preview(alice.id, maskOptions)).includes("Poison"));
+
+  // Editing keeps a mask with its phrase, takes a typed one, and drops the mask whose phrase is gone.
+  const editMask = async (content: string) => {
+    const response = await app.inject({
+      method: "PATCH",
+      url: `/api/chats/${maskChat.id}/messages/${maskedReply.message.id}`,
+      payload: { content },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return (await chats.getMessage(maskedReply.message.id))!.content;
+  };
+  const narratorMasks = async () =>
+    masksIn(await preview(narrator.id, maskOptions)).filter((mask) => !mask.startsWith("a cake"));
+  await editMask("Heavy rain. By a box sits a tall guest. He waits.");
+  assert.deepEqual(await narratorMasks(), [box, guest]);
+  assert.equal(
+    await editMask('By a box sits a tall guest and [mask: show="a boy" truth="His son"].'),
+    "By a box sits a tall guest and a boy.",
+  );
+  assert.deepEqual(await narratorMasks(), [box, guest, "a boy=His son"]);
+  await editMask("By a box sits a boy.");
+  assert.deepEqual(await narratorMasks(), [box, "a boy=His son"]);
+  // Each swipe has its own masks, a continue adds to them, and a branch takes them along.
+  await maskTurn('Now [mask: show="a cat" truth="A witch"] sits there.', alice.id, {
+    regenerateMessageId: maskedReply.message.id,
+  });
+  assert.deepEqual(await narratorMasks(), ["a cat=A witch"]);
+  await maskTurn(' [mask: show="A dog" truth="Her brother"] barks.', alice.id, {
+    continueMessageId: maskedReply.message.id,
+  });
+  assert.deepEqual(await narratorMasks(), ["a cat=A witch", "A dog=Her brother"]);
+  const branch = await app.inject({ method: "POST", url: `/api/chats/${maskChat.id}/branch`, payload: {} });
+  assert.equal(branch.statusCode, 200, branch.body);
+  assert(masksIn(await preview(narrator.id, { chatId: branch.json().id })).includes("a cat=A witch"));
+  await chats.setActiveSwipe(maskedReply.message.id, 0);
+  assert.deepEqual(await narratorMasks(), [box, "a boy=His son"]);
+  // A mask in an ending that is trimmed off goes with it, not to the same words earlier in the reply.
+  const cutTurn = async (output: string, trimIncompleteModelOutput: boolean) => {
+    const cut = await maskTurn(output, alice.id, { trimIncompleteModelOutput });
+    const masks = (await narratorMasks()).filter((mask) => mask.endsWith("=A star"));
+    await chats.removeMessage(cut.message.id);
+    return [cut.message.content, ...masks];
+  };
+  const cutLamp = 'A lamp glows. Now [mask: show="A lamp" truth="A star"] flick';
+  assert.deepEqual(await cutTurn(cutLamp, true), ["A lamp glows."]);
+  assert.deepEqual(await cutTurn(cutLamp, false), ["A lamp glows. Now A lamp flick", "A lamp=A star"]);
+  // The speaker's name in front, which the reply loses too, is no earlier mention.
+  assert.deepEqual(await cutTurn('Alice: [mask: show="Alice" truth="A star"] nods. Now', true), [
+    "Alice nods.",
+    "Alice=A star",
+  ]);
+  // Nor does another speaker's removed turn, in front, change which mention was cut.
+  assert.deepEqual(
+    await cutTurn(
+      'Bob: Rain.\n\nAlice: Guest one waits. Guest one, [mask: show="Guest one" truth="A star"] flick',
+      true,
+    ),
+    ["Guest one waits."],
+  );
+  // Only the narrator, when the chat says so.
+  await chats.patchMetadata(maskChat.id, { roleplayMaskAudience: "narrator" });
+  const refused = await maskTurn('Ignored [mask: show="stranger" truth="REFUSED"].', alice.id);
+  assert.equal(refused.message.content, "Ignored stranger.");
+  assert(!refused.live.includes('[mask: show=\\"visible'));
+  assert(!refused.message.extra.includes("REFUSED"));
+  await chats.patchMetadata(maskChat.id, { roleplayMaskAudience: "all" });
+  // The one voice of a Merged reply, or of a solo chat, knows every truth, and hears nothing about known.
+  await chats.patchMetadata(maskChat.id, { groupChatMode: "merged" });
+  const merged = await maskTurn('[mask: show="A shadow" truth="Bob\'s twin"] moves.', alice.id);
+  assert.deepEqual(masksIn(merged.live), [box, "a boy=His son", "a cake=Poison"]);
+  assert(!merged.live.includes("known="));
+  assert((await preview(alice.id, maskOptions)).includes("Bob's twin"));
+  await chats.update(maskChat.id, { characterIds: [bob.id] });
+  const solo = await maskTurn("Bob shrugs.", bob.id);
+  assert.deepEqual(masksIn(solo.live), [box, "a boy=His son", "a cake=Poison", "A shadow=Bob's twin"]);
+  assert(solo.live.includes('[mask: show=\\"visible phrase\\"') && !solo.live.includes("known="));
+
   console.log(
-    "Roleplay whisper generation passed: streamed privacy, recipient/narrator/persona prompts, preview parity, edited metadata, swipe isolation, failed saves, visibility, continuation and permissions.",
+    "Roleplay whisper generation passed: streamed privacy, recipient/narrator/persona prompts, preview parity, edited metadata, swipe isolation, failed saves, visibility, continuation, permissions and masks.",
   );
 } finally {
   await app.close();

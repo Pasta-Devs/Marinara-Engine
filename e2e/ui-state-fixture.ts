@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { BrowserContext, Page, Route } from "@playwright/test";
+import { FIRST_START_STORAGE } from "../scripts/first-start-terms.mjs";
 import type { pickPersistedUIState } from "../packages/client/src/stores/ui.store.js";
 import { UI_PERSISTENCE } from "../packages/client/src/lib/ui-persistence.js";
 import {
@@ -110,7 +111,9 @@ export async function seedUIState(
     await context.route(UI_SETTINGS_URL, serveNoSavedUISettings);
   }
   await page.addInitScript(
-    ({ name, version, state, mode }) => {
+    ({ name, version, state, mode, firstStart }) => {
+      // The server has the answers too (global-setup.mjs), but a test may answer for the server.
+      for (const [key, answer] of Object.entries(firstStart)) localStorage.setItem(key, answer);
       const stored = localStorage.getItem(name);
       if (mode === "if-missing" && stored) return;
       let previous = {};
@@ -123,14 +126,16 @@ export async function seedUIState(
       }
       localStorage.setItem(name, JSON.stringify({ state: { ...previous, ...state }, version }));
     },
-    // Keep unrelated proofs clear of surprise visits, the one-time chat introduction, on its holiday the seasonal
-    // theme greeting, and the reply pings. Every message action sits on the bar, as it did before More (#10502), so a
+    // Keep unrelated proofs clear of surprise visits, the one-time chat introduction, the question about the
+    // introduction to AI roleplay after the tour (#11696), on its holiday the seasonal theme greeting, and the reply
+    // pings. Every message action sits on the bar, as it did before More (#10502), so a
     // spec clicks an action directly. A spec about one of these turns it back on.
     {
       ...UI_PERSISTENCE,
       state: {
         chibiProfessorMariEnabled: false,
         chatWindowIntroDismissed: true,
+        aiIntroduction: { status: "no", card: null, choices: {}, made: {}, trail: [] },
         seasonalThemesDisabled: true,
         convoNotificationSound: false,
         rpNotificationSound: false,
@@ -142,6 +147,7 @@ export async function seedUIState(
         ...state,
       },
       mode,
+      firstStart: FIRST_START_STORAGE,
     },
   );
 }

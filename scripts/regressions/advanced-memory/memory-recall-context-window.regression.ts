@@ -51,7 +51,11 @@ let chatCounter = 0;
 async function windowFixture(
   count: number,
   size: number,
-  { imported = [], chunkSize = 0 }: { imported?: Array<{ content: string }>; chunkSize?: number } = {},
+  {
+    imported = [],
+    chunkSize = 0,
+    newestFirst = false,
+  }: { imported?: Array<{ content: string }>; chunkSize?: number; newestFirst?: boolean } = {},
 ) {
   const chatId = `window-chat-${++chatCounter}`;
   const history: MemoryRecallWindowMessage[] = Array.from({ length: count }, (_, index) => ({
@@ -67,8 +71,9 @@ async function windowFixture(
     rows.push({
       id: `${chatId}-chunk-${start}`,
       chatId,
-      content: `CHUNK_${chunkNames[start / 5]} covers M${start}-M${start + 4}.`.padEnd(chunkSize, "."),
-      embedding: JSON.stringify([1, 0]),
+      content: `CHUNK_${chunkNames[start / 5] ?? start / 5} covers M${start}-M${start + 4}.`.padEnd(chunkSize, "."),
+      // The query is [1, 0], so a smaller second number is a better match.
+      embedding: JSON.stringify([1, newestFirst ? (count - start) / count : 0]),
       embeddingSpaceId: spaceId,
       messageCount: 5,
       sourceChatId: null,
@@ -111,9 +116,11 @@ const charFit =
     return kept;
   };
 
+/** `contextLimit` 6,827 gives memories 15% of the window: 1,024 tokens. */
 async function recallInto(
   fixture: Awaited<ReturnType<typeof windowFixture>>,
   fit: ((messages: MemoryRecallWindowMessage[]) => MemoryRecallWindowMessage[]) | null,
+  contextLimit: number | undefined = 6_827,
 ) {
   return injectMemoryRecallContext({
     db,
@@ -121,7 +128,7 @@ async function recallInto(
     currentInputMessages: [{ role: "user", content: "Where is the lantern?" }],
     chatId: fixture.chatId,
     embeddingSource,
-    contextLimit: undefined,
+    contextLimit,
     ...(fit ? { promptWindow: { prompt: fixture.prompt, messageCreatedAt: fixture.messageCreatedAt, fit } } : {}),
     sendProgress: () => {},
     wrapFormat: "none",
@@ -242,12 +249,18 @@ const unitCases = [
       const fixture = await windowFixture(20, 800, { chunkSize: 5 * 800 });
       const fit = charFit(50 + 15 * 800);
       assert.equal(fit(fixture.prompt).filter((message) => message.contextKind === "history").length, 15);
-      const lines = await recallInto(fixture, fit);
+      // 15% of this window is 2,400 tokens: room for both chunks of 1,000 tokens.
+      const lines = await recallInto(fixture, fit, 16_000);
       assert.ok(
         lines.some((line) => line.startsWith("CHUNK_B")),
         `chunk B, pushed out only to make room for the memories, is recalled: ${lines.join(" | ")}`,
       );
       assert.ok(lines.some((line) => line.startsWith("CHUNK_A")));
+      assert.deepEqual(
+        lines.slice(0, 2).map((line) => line.length),
+        [5 * 800, 5 * 800],
+        "memories arrive whole while they fit their share of the window",
+      );
       assertNoRepeats(fixture, lines, fit);
       const blockIndex = fixture.prompt.findIndex((message) => message.content.includes("recalled fragments"));
       assert.equal(blockIndex, 1, "memories go right before the chat history");
@@ -276,10 +289,21 @@ const unitCases = [
     },
   },
   {
+    name: "better matches that history covers after all do not use up the places of older memories",
+    async run() {
+      // The room held for memories covers M41 to M87, so the eight best matches come from there. The real block is
+      // small, that history is sent after all, and the next eight matches take their places.
+      const fixture = await windowFixture(100, 800, { newestFirst: true });
+      const fit = charFit(50 + 60 * 800);
+      const lines = await recallInto(fixture, fit, 64_000);
+      assert.equal(lines.length, 8);
+      assertNoRepeats(fixture, lines, fit);
+    },
+  },
+  {
     name: "with a Memory Recall marker, the fit is measured with the memories in the marker, not beside it",
     async run() {
-      const { MEMORY_RECALL_SLOT_TOKEN } =
-        await import("../../../packages/server/src/services/prompt/memory-recall-slot.js");
+      const { memoryRecallSlot } = await import("../../../packages/server/src/services/prompt/prompt-slot.js");
       // The same chat with and without a marker message must keep the same history at every limit: the marker is
       // replaced by the block, so it takes no room of its own.
       const differences: string[] = [];
@@ -287,13 +311,13 @@ const unitCases = [
         const kept: number[] = [];
         for (const marker of [false, true]) {
           const fixture = await windowFixture(20, 800, { chunkSize: 5 * 800 });
-          if (marker) fixture.prompt.splice(1, 0, { role: "system", content: MEMORY_RECALL_SLOT_TOKEN });
+          if (marker) fixture.prompt.splice(1, 0, { role: "system", content: memoryRecallSlot.token });
           const fit = charFit(50 + 15 * 800 + slack);
           await recallInto(fixture, fit);
           kept.push(fixture.prompt.filter((message) => message.contextKind === "history").length);
           if (marker) {
             assert.ok(fixture.prompt[1]!.content.includes("recalled fragments"), "the memories fill the marker");
-            assert.ok(!fixture.prompt.some((message) => message.content.includes(MEMORY_RECALL_SLOT_TOKEN)));
+            assert.ok(!fixture.prompt.some((message) => message.content.includes(memoryRecallSlot.token)));
           }
         }
         if (kept[0] !== kept[1]) differences.push(`slack ${slack}: ${kept[0]} without, ${kept[1]} with the marker`);

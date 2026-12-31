@@ -71,7 +71,7 @@ function SortSelect({ value, keys, onChange }: { value: SortKey; keys: SortKey[]
         onChange={(next) => onChange(next as SortKey)}
         title={localizeUi("ui.panels.agentspanel.sortOrder")}
         label={localizeUi("ui.panels.agentspanel.sortOrder")}
-        className="mari-chrome-field mari-chrome-sort-field mari-accent-animated h-9 py-0 pl-2.5 pr-7 text-xs [&>svg]:hidden"
+        className="mari-chrome-field mari-chrome-field--compact mari-chrome-sort-field mari-accent-animated h-9 pr-7 [&>svg]:hidden"
         searchable={false}
         options={keys.map((key) =>
           key === "name-asc" || key === "name-desc" || key === "newest"

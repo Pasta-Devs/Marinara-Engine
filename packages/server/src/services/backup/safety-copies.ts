@@ -1,4 +1,4 @@
-// Safety copies and Undo Last Import: the record naming what an import wrote, and the functions that read, keep or
+// Safety copies and Undo last import: the record naming what an import wrote, and the functions that read, keep or
 // delete it. platform/backup/safety-copy-files.ts writes, lists and deletes the copies themselves.
 import type { DB } from "../../db/connection.js";
 import { isLazyUnitTable } from "../../db/file-backed-store.js";
@@ -64,7 +64,7 @@ export function startProfileImport(): () => void {
   };
 }
 
-/** Whether a profile import, an undo or Delete Safety Copy is running. */
+/** Whether a profile import, an undo or Delete safety copy is running. */
 export const isProfileImportRunning = () => importsRunning > 0;
 
 /** The record is data anyone with database access could change, so only a well-formed one counts. */
@@ -91,7 +91,7 @@ export function parseUndoRecord(value: string | null | undefined): ProfileImport
 }
 
 /**
- * What Undo Last Import can run from. The newest copy's journal comes first: it is there only while an import or undo
+ * What Undo last import can run from. The newest copy's journal comes first: it is there only while an import or undo
  * replaces data, so one found with none running was left by a stop. Without a journal it is the record, when that names
  * the newest copy. A newer copy means an older version's import stopped, and the record no longer describes the last one.
  */
@@ -106,7 +106,7 @@ export async function readUndoRecord(db: DB): Promise<ProfileImportUndoRecord | 
 
 /**
  * At start, before any import can run: deletes the files a stopped import or undo left that nothing needs. It puts
- * nothing back by itself; Undo Last Import does, when the person chooses it.
+ * nothing back by itself; Undo last import does, when the person chooses it.
  */
 export async function clearStoppedImports(db: DB): Promise<void> {
   try {
@@ -119,7 +119,7 @@ export async function clearStoppedImports(db: DB): Promise<void> {
     await removeLeftoverStagedAssets(getDataDir(), record !== null);
     if (record?.unfinished) {
       logger.warn(
-        "[backup] The last profile import or undo did not finish; Undo Last Import can put back what it replaced",
+        "[backup] The last profile import or undo did not finish; Undo last import can put back what it replaced",
       );
     }
   } catch (error) {
@@ -128,7 +128,7 @@ export async function clearStoppedImports(db: DB): Promise<void> {
 }
 
 /**
- * Delete Safety Copy, for the newest copy as the person confirmed it: `unfinished` says that the dialog told them what an
+ * Delete safety copy, for the newest copy as the person confirmed it: `unfinished` says that the dialog told them what an
  * import or undo that did not finish loses with it. Returns false when that is not how things are now, and deletes
  * nothing. An older import that did not finish keeps its copy, which is offered next with its own warning.
  */

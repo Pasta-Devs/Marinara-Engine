@@ -599,7 +599,7 @@ export function rulesetUntrainedRule(
 
 /** Abilities, skills or saves under the section headings they sit in: the sheet's sections in their
  *  own order, then the ones that name none under no heading. When nothing names a section there is
- *  one group with no heading, so a sheet with no sections reads exactly as it always has. */
+ *  one group with no heading. */
 export function rulesetSectionGroups<T extends { section?: string }>(
   definition: RulesetDefinition,
   entries: readonly T[],
@@ -1691,6 +1691,61 @@ export function rollDiceSumCheckKept(
     }),
     ...(single ? { natural } : {}),
   };
+}
+
+/** Which face a single die's roll counts by: the first of the set that was kept, where it was thrown twice. */
+export function rulesetKeptFace(
+  resolution: RulesetDefinition["resolution"],
+  { rolls, rollMode }: Pick<RulesetCheckRoll, "rolls" | "rollMode">,
+): number | undefined {
+  if (resolution.kind !== "dice-sum" || rollMode === "normal" || rolls.length < 2) return rolls[0];
+  const { faces } = resolution.dice;
+  const { high = Infinity, low = -Infinity } = resolution.openEnded ?? {};
+  const signOf = (face: number) => (face >= high ? 1 : face <= low ? -1 : 0);
+  // The first set ends where its chain does.
+  let second = 1;
+  for (let again = signOf(rolls[0]!) !== 0; again && second < RULESET_OPEN_ENDED_MAX_ROLLS; second++)
+    again = rolls[second]! >= high;
+  const worth = ([first = 0, ...chain]: readonly number[]) =>
+    chain.reduce((sum, face) => sum + signOf(first) * face, faces ? (faces[first - 1] ?? 0) : first);
+  const [one, two] = [worth(rolls.slice(0, second)), worth(rolls.slice(second))];
+  return rolls[(rollMode === "advantage" ? two > one : two < one) ? second : 0];
+}
+
+/** How many dice of its own a pool throws with that many bought, inside the ruleset's floor and ceiling. */
+export function rulesetPoolSize(
+  { resolution }: RulesetDefinition,
+  input: {
+    modifier: number;
+    bonusDice?: number;
+    gear?: number;
+    ability?: number;
+    rank?: number;
+    upgradeOwn?: number;
+    bought: number;
+  },
+): number {
+  const whole = (value: number | undefined) => (Number.isFinite(value) ? Math.round(value!) : 0);
+  if (resolution.kind === "dice-pool") {
+    const { pool, situationalDice, groups } = resolution;
+    const bonus = situationalDice ? clampInteger(whole(input.bonusDice), situationalDice.min, situationalDice.max) : 0;
+    const gear = groups?.some((group) => group.from === "gear") ? Math.max(0, whole(input.gear)) : 0;
+    return clampInteger(whole(input.modifier) + bonus + gear + input.bought, pool.min, pool.max);
+  }
+  if (resolution.kind === "symbol-pool") {
+    const { pool } = resolution;
+    const ability = clampInteger(whole(input.ability), 0, pool.max);
+    const rank = clampInteger(whole(input.rank), 0, pool.max);
+    const size = Math.min(
+      pool.max,
+      (pool.build === "sum" ? ability + rank : Math.max(ability, rank)) + Math.max(0, input.bought),
+    );
+    const own = resolution.allowOwnUpgrade && pool.upgrade ? clampInteger(whole(input.upgradeOwn), 0, pool.max) : 0;
+    const upgraded = pool.build === "larger-upgraded" && pool.upgrade ? Math.min(size, ability, rank) : 0;
+    return Math.max(size, Math.min(pool.max, upgraded + own));
+  }
+  // Dice kept by the highest are bought on top of the pool.
+  return input.bought;
 }
 
 export interface RulesetPoolRoll extends RulesetCheckRoll {

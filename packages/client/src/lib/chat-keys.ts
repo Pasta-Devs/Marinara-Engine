@@ -19,6 +19,8 @@ export const chatKeys = {
   /** Under `messages`, so whatever refreshes the transcript refreshes this count too. */
   summaryBacklog: (chatId: string, coverageKey: string) =>
     [...chatKeys.messages(chatId), "summaryBacklog", coverageKey] as const,
+  /** Under `messages`: how many messages a tracker backfill can read. */
+  trackerBackfillCount: (chatId: string) => [...chatKeys.messages(chatId), "trackerBackfillCount"] as const,
   /** Under `messages`, so an edit, swipe or delete rechecks which summaries no longer match their messages. */
   summaryStale: (chatId: string, entriesKey: string) =>
     [...chatKeys.messages(chatId), "summaryStale", entriesKey] as const,

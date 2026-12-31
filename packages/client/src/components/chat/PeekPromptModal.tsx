@@ -26,6 +26,7 @@ import { DecisionDebugPanel } from "./DecisionDebugPanel";
 import { ReplyCheckupFacts } from "./ReplyCheckup";
 import { Button } from "../ui/Button";
 import { formatNumber } from "../../lib/format";
+import { translate } from "../../localization/i18n";
 
 const PROMPT_TAG_CLASS =
   "border border-[var(--marinara-chat-chrome-button-border)] bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-highlight-text)]";
@@ -66,17 +67,17 @@ interface PeekPromptModalProps {
     gameToolPlanning?: GameToolPlanningInfo | null;
     agentNote?: string;
     decisions?: { unanswered: string[]; dropped?: string[]; decisionModelSet: boolean };
-    /** R2: the checkup of the reply this prompt produced. */
+    /** The checkup of the reply this prompt produced. */
     checkup?: { findings: ReplyCheckupFinding[]; onLink: (link: ReplyCheckupLink) => void };
   };
   onClose: () => void;
 }
 
 function sourceLabel(data: PeekPromptModalProps["data"]): string {
-  if (data.exact) return "Exact Text Model Request";
-  if (data.source === "live_preview") return "Live Preview";
-  if (data.source === "raw_messages") return "Raw Messages";
-  return "Prompt Preview";
+  if (data.exact) return translate("ui.chat.peekpromptmodal.exactTextModelRequest");
+  if (data.source === "live_preview") return translate("ui.chat.peekpromptmodal.livePreview");
+  if (data.source === "raw_messages") return translate("ui.chat.peekpromptmodal.rawMessages");
+  return translate("ui.chat.peekpromptmodal.promptPreview");
 }
 
 function sourceBadgeClass(data: PeekPromptModalProps["data"]): string {
@@ -528,8 +529,7 @@ function CollapsibleBlock({
           {plainLabel ? label : prettifyTag(label)}
         </span>
         <span className="ml-auto text-[0.625rem] text-[var(--muted-foreground)]">
-          ~{formatNumber(tokens)} {localizeUi("ui.chat.collapsibleblock.token")}
-          {tokens !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
+          {localizeUi("ui.tokens.estimate", { count: tokens, tokens: formatNumber(tokens) })}
         </span>
       </button>
       {open && (
@@ -591,17 +591,13 @@ function ChatHistorySection({
           {localizeUi("ui.chat.chathistorysection.chatHistory")}
         </span>
         <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-          {localizeUi("ui.chat.chathistorysection.value1Value2Value3", {
-            value1: messages.length,
-            value2: providerBlocks
-              ? localizeUi("ui.chat.chathistorysection.providerBlock")
-              : localizeUi("ui.chat.chathistorysection.message"),
-            value3: messages.length !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : "",
-          })}
+          {localizeUi(
+            providerBlocks ? "ui.chat.chathistorysection.providerBlockCount" : "chat.summary.source.messageCount",
+            { count: messages.length },
+          )}
         </span>
         <span className="ml-auto text-[0.625rem] text-[var(--muted-foreground)]">
-          ~{formatNumber(tokens)} {localizeUi("ui.chat.collapsibleblock.token")}
-          {tokens !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
+          {localizeUi("ui.tokens.estimate", { count: tokens, tokens: formatNumber(tokens) })}
         </span>
       </button>
       {open && (
@@ -804,32 +800,78 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
   const paramPills = useMemo(() => {
     const pills: Array<{ label: string; value: string }> = [];
     if (gen) {
-      if (gen.temperature != null) pills.push({ label: "Temperature", value: String(gen.temperature) });
-      if (gen.maxTokens != null) pills.push({ label: "Max Output Tokens", value: formatNumber(gen.maxTokens) });
-      if (gen.showThoughts) pills.push({ label: "Thinking", value: "On" });
+      if (gen.temperature != null)
+        pills.push({
+          label: localizeUi("ui.ui.generationparametersfields.temperature"),
+          value: String(gen.temperature),
+        });
+      if (gen.maxTokens != null)
+        pills.push({ label: localizeUi("chat.replyCheckup.link.maxTokens"), value: formatNumber(gen.maxTokens) });
+      if (gen.showThoughts)
+        pills.push({ label: localizeUi("connections.decision.thinkingLabel"), value: localizeUi("editor.status.on") });
       if (gen.reasoningEffort)
-        pills.push({ label: "Reasoning", value: generationLevelLabel(gen.reasoningEffort, localizeUi) });
-      if (gen.verbosity) pills.push({ label: "Verbosity", value: generationLevelLabel(gen.verbosity, localizeUi) });
-      if (gen.serviceTier) pills.push({ label: "Service Tier", value: gen.serviceTier });
-      if (gen.assistantPrefill) pills.push({ label: "Assistant Prefill", value: "On" });
+        pills.push({
+          label: localizeUi("connections.modelPicker.detail.reasoning"),
+          value: generationLevelLabel(gen.reasoningEffort, localizeUi),
+        });
+      if (gen.verbosity)
+        pills.push({
+          label: localizeUi("ui.ui.generationparametersfields.verbosity"),
+          value: generationLevelLabel(gen.verbosity, localizeUi),
+        });
+      if (gen.serviceTier)
+        pills.push({ label: localizeUi("settings.generation.serviceTier.label"), value: gen.serviceTier });
+      if (gen.assistantPrefill)
+        pills.push({
+          label: localizeUi("ui.ui.generationparametersfields.assistantPrefill"),
+          value: localizeUi("editor.status.on"),
+        });
     } else if (params) {
-      if (params.temperature != null) pills.push({ label: "Temperature", value: String(params.temperature) });
-      if (params.topP != null && params.topP !== 1) pills.push({ label: "Top P", value: String(params.topP) });
-      if (params.topK != null && params.topK !== 0) pills.push({ label: "Top K", value: String(params.topK) });
-      if (params.minP != null && params.minP !== 0) pills.push({ label: "Min P", value: String(params.minP) });
+      if (params.temperature != null)
+        pills.push({
+          label: localizeUi("ui.ui.generationparametersfields.temperature"),
+          value: String(params.temperature),
+        });
+      if (params.topP != null && params.topP !== 1)
+        pills.push({ label: localizeUi("ui.ui.generationparametersfields.topP"), value: String(params.topP) });
+      if (params.topK != null && params.topK !== 0)
+        pills.push({ label: localizeUi("ui.ui.generationparametersfields.topK"), value: String(params.topK) });
+      if (params.minP != null && params.minP !== 0)
+        pills.push({ label: localizeUi("ui.ui.generationparametersfields.minP"), value: String(params.minP) });
       if (params.maxTokens != null)
-        pills.push({ label: "Max Output Tokens", value: formatNumber(params.maxTokens as number) });
+        pills.push({
+          label: localizeUi("chat.replyCheckup.link.maxTokens"),
+          value: formatNumber(params.maxTokens as number),
+        });
       if (params.frequencyPenalty != null && params.frequencyPenalty !== 0)
-        pills.push({ label: "Freq Penalty", value: String(params.frequencyPenalty) });
+        pills.push({
+          label: localizeUi("ui.import.streport.param.frequencyPenalty"),
+          value: String(params.frequencyPenalty),
+        });
       if (params.presencePenalty != null && params.presencePenalty !== 0)
-        pills.push({ label: "Pres Penalty", value: String(params.presencePenalty) });
-      if (params.showThoughts) pills.push({ label: "Thinking", value: "On" });
+        pills.push({
+          label: localizeUi("ui.import.streport.param.presencePenalty"),
+          value: String(params.presencePenalty),
+        });
+      if (params.showThoughts)
+        pills.push({ label: localizeUi("connections.decision.thinkingLabel"), value: localizeUi("editor.status.on") });
       if (params.reasoningEffort)
-        pills.push({ label: "Reasoning", value: generationLevelLabel(String(params.reasoningEffort), localizeUi) });
+        pills.push({
+          label: localizeUi("connections.modelPicker.detail.reasoning"),
+          value: generationLevelLabel(String(params.reasoningEffort), localizeUi),
+        });
       if (params.verbosity)
-        pills.push({ label: "Verbosity", value: generationLevelLabel(String(params.verbosity), localizeUi) });
-      if (params.serviceTier) pills.push({ label: "Service Tier", value: String(params.serviceTier) });
-      if (params.assistantPrefill) pills.push({ label: "Assistant Prefill", value: "On" });
+        pills.push({
+          label: localizeUi("ui.ui.generationparametersfields.verbosity"),
+          value: generationLevelLabel(String(params.verbosity), localizeUi),
+        });
+      if (params.serviceTier)
+        pills.push({ label: localizeUi("settings.generation.serviceTier.label"), value: String(params.serviceTier) });
+      if (params.assistantPrefill)
+        pills.push({
+          label: localizeUi("ui.ui.generationparametersfields.assistantPrefill"),
+          value: localizeUi("editor.status.on"),
+        });
     }
     return pills;
   }, [gen, params, localizeUi]);
@@ -914,10 +956,8 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
               {showTest ? localizeUi("decisionDebug.testedPrompt") : sourceLabel(data)}
             </span>
             <span className="min-w-0 text-[0.625rem] text-[var(--muted-foreground)]">
-              {sections.length} {localizeUi("ui.chat.peekpromptmodal.section")}
-              {sections.length !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}{" "}
-              {localizeUi("ui.chat.peekpromptmodal.middot")}
-              {formatNumber(totalTokens)} {localizeUi("ui.agents.agenteditor.tokens")}
+              {localizeUi("ui.chat.peekpromptmodal.sectionCount", { count: sections.length })} ·{" "}
+              {localizeUi("ui.tokens.estimate", { count: totalTokens, tokens: formatNumber(totalTokens) })}
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -942,7 +982,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
         </div>
         <div data-phone-toast-header className={cn(NEUTRAL_PANEL_HEADER, "shrink-0 px-4 py-2")}>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex min-w-0 flex-1 basis-48 items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--background)] px-3 focus-within:ring-2 focus-within:ring-[var(--primary)]">
+            <label className="mari-chrome-field flex min-h-10 min-w-0 flex-1 basis-48 items-center gap-2">
               <Search aria-hidden="true" size="0.875rem" className="shrink-0 text-[var(--muted-foreground)]" />
               <span className="text-xs font-medium">{localizeUi("ui.chat.peekpromptmodal.find.label")}</span>
               <input
@@ -960,7 +1000,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   }
                 }}
                 aria-label={localizeUi("ui.chat.peekpromptmodal.find.input")}
-                className="min-h-10 min-w-0 flex-1 bg-transparent text-xs text-[var(--foreground)] outline-none"
+                className="min-w-0 flex-1 bg-transparent outline-none"
               />
             </label>
             <div className="ml-auto flex items-center gap-1">
@@ -1126,27 +1166,41 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   </span>
                 )}
                 <span className="text-[var(--muted-foreground)]">
-                  ~{formatNumber(totalTokens)} {localizeUi("ui.chat.peekpromptmodal.estTokens")}
+                  {localizeUi("ui.chat.peekpromptmodal.estimatedTokens", {
+                    count: totalTokens,
+                    tokens: formatNumber(totalTokens),
+                  })}
                   {gen?.tokensPrompt != null && (
                     <>
                       {" "}
-                      · {formatNumber(gen.tokensPrompt)}{" "}
-                      {(gen.requestCount ?? 0) > 1
-                        ? localizeUi("ui.chat.peekpromptmodal.turnPromptTokens", { count: gen.requestCount })
-                        : localizeUi("ui.chat.peekpromptmodal.reportedPromptTokens")}
+                      ·{" "}
+                      {localizeUi("ui.chat.peekpromptmodal.reportedTokens", {
+                        count: gen.tokensPrompt,
+                        tokens: formatNumber(gen.tokensPrompt),
+                      })}
+                      {gen.requestCount != null &&
+                        gen.requestCount > 1 &&
+                        ` · ${localizeUi("chat.trackers.backfill.requests", { count: gen.requestCount, value: formatNumber(gen.requestCount) })}`}
                     </>
                   )}
                   {(gen?.tokensCachedPrompt ?? 0) > 0 && (
                     <>
                       {" "}
-                      · {formatNumber(gen?.tokensCachedPrompt ?? 0)} {localizeUi("ui.chat.peekpromptmodal.cached")}
+                      ·{" "}
+                      {localizeUi("ui.chat.peekpromptmodal.cachedTokens", {
+                        count: gen?.tokensCachedPrompt ?? 0,
+                        tokens: formatNumber(gen?.tokensCachedPrompt ?? 0),
+                      })}
                     </>
                   )}
                   {(gen?.tokensCacheWritePrompt ?? 0) > 0 && (
                     <>
                       {" "}
-                      · {formatNumber(gen?.tokensCacheWritePrompt ?? 0)}{" "}
-                      {localizeUi("ui.chat.peekpromptmodal.cacheWrite")}
+                      ·{" "}
+                      {localizeUi("ui.chat.peekpromptmodal.cacheWriteTokens", {
+                        count: gen?.tokensCacheWritePrompt ?? 0,
+                        tokens: formatNumber(gen?.tokensCacheWritePrompt ?? 0),
+                      })}
                     </>
                   )}
                 </span>
@@ -1155,6 +1209,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
               {gen?.tokensLastRequestInput != null && (
                 <p className="text-[0.6875rem] text-[var(--muted-foreground)]">
                   {localizeUi("ui.chat.peekpromptmodal.lastRequestInput", {
+                    count: gen.tokensLastRequestInput,
                     tokens: formatNumber(gen.tokensLastRequestInput),
                   })}
                 </p>
@@ -1172,6 +1227,7 @@ export function PeekPromptModal({ data: originalData, onClose }: PeekPromptModal
                   <span>
                     {planner.usage?.promptTokens != null && planner.usage.completionTokens != null
                       ? localizeUi("ui.chat.peekpromptmodal.plannerUsage", {
+                          count: planner.usage.completionTokens,
                           input: formatNumber(planner.usage.promptTokens),
                           output: formatNumber(planner.usage.completionTokens),
                         })

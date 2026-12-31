@@ -19,6 +19,7 @@ import { basename, extname, join } from "../../platform/host-path.js";
 import { DATA_DIR } from "../../utils/data-dir.js";
 import { dataPath } from "../../platform/data-layout.js";
 import { generateImage, type ImageGenRequest, type ImageGenResult } from "../image/image-generation.js";
+import { resolveConnectionImageDefaults, resolveConnectionImageQuality } from "../image/image-generation-defaults.js";
 import { formatGeneratedImageForStorage } from "../image/generated-image-format.js";
 import { buildAssetManifest, GAME_ASSETS_DIR } from "./asset-manifest.service.js";
 import {
@@ -151,6 +152,23 @@ export function supportsSceneIllustrationStructuredCharacterPrompts(
     resolveSceneIllustrationImageBackend(req) === "novelai" &&
     supportsNovelAiCharacterPrompts({ baseUrl: req.imgBaseUrl, model: req.imgModel })
   );
+}
+
+/** A saved image connection as the request fields every game picture takes; its fallback is looked up apart. */
+export function gameImageRequestFields(connection: any) {
+  const imgModel: string = connection.model || "";
+  const imgSource: string = connection.imageGenerationSource || imgModel;
+  return {
+    imgSource,
+    imgModel,
+    imgBaseUrl: (connection.baseUrl || "https://image.pollinations.ai") as string,
+    imgApiKey: (connection.apiKey || "") as string,
+    imgService: (connection.imageService || imgSource) as string,
+    imgEndpointId: (connection.imageEndpointId || undefined) as string | undefined,
+    imgComfyWorkflow: (connection.comfyuiWorkflow || undefined) as string | undefined,
+    imgDefaults: resolveConnectionImageDefaults(connection),
+    imgQuality: resolveConnectionImageQuality(connection),
+  };
 }
 
 export function resolveSceneIllustrationReferenceImageLimit(
@@ -555,7 +573,6 @@ export interface NpcPortraitRequest {
   appearance: string;
   gender?: string | null;
   pronouns?: string | null;
-  /** Unified art style prompt for visual consistency. */
   artStyle?: string;
   /** Connection credentials — already resolved & decrypted. */
   imgSource?: string | null;
@@ -596,7 +613,7 @@ export type GameDynamicImagePromptRequest = {
   title: string;
   sourcePrompt: string;
   assetContext: string[];
-  /** Legacy template variable and draft-context budget; does not truncate the returned image prompt. */
+  /** Legacy template variable; nothing is shortened to it. */
   maxCharacters: number;
 };
 
@@ -877,7 +894,6 @@ export interface BackgroundGenRequest {
   locationSlug: string;
   /** Scene description used as the image prompt. */
   sceneDescription: string;
-  /** The game's genre/setting/tone for style guidance. */
   genre?: string;
   setting?: string;
   /** The game's art family: a game with a setting kit files its backgrounds there. */
@@ -887,7 +903,6 @@ export interface BackgroundGenRequest {
   currentWeather?: string | null;
   currentTimeOfDay?: string | null;
   worldOverview?: string | null;
-  /** Unified art style prompt for visual consistency. */
   artStyle?: string;
   /** Chat-level image instructions appended after the Maps or background scene prompt. */
   imagePromptInstructions?: string | null;
@@ -995,7 +1010,6 @@ export interface SceneIllustrationGenRequest {
   negativePromptOverride?: string;
   /** Receives the exact compiled prompt passed to the image provider. */
   onCompiledPrompt?: (compiled: CompiledGameImagePrompt) => void;
-  /** Selected provider-facing storyboard image prompt template. */
   storyboardImagePromptTemplateId?: string | null;
   /** Chat-local provider-facing storyboard image prompt templates. */
   storyboardImagePromptTemplates?: unknown;
@@ -1288,7 +1302,6 @@ export async function generateBackground(req: BackgroundGenRequest): Promise<str
 
   const tag = `backgrounds:${subcategory}:${slug}`;
 
-  // Skip if already generated
   if (!req.force && (await existingGeneratedBackgroundPath(targetDir, slug))) {
     return tag;
   }
@@ -1584,18 +1597,6 @@ async function chatBackgroundPaintedTime(
 }
 
 /**
- * What the chat background should be for the story's weather now: keep it, switch to a picture
- * that already exists (the plain one or a weather version), or make the missing version.
- * Only pictures in the user's background library take part; anything else is kept as is.
- */
-export function planChatBackgroundWeather(
-  currentBackground: string | null | undefined,
-  weather: string | null | undefined,
-): Promise<ChatBackgroundWeatherPlan> {
-  return planChatBackgroundVersion(currentBackground, { weather });
-}
-
-/**
  * The saved version of a plain picture (library file or gallery address) in this weather and/or
  * at this time of day, or null when it hasn't been made yet. Both left blank is the plain picture.
  */
@@ -1708,10 +1709,6 @@ export function isChatBackgroundWeatherVersion(filename: string): boolean {
 }
 
 /**
- * Repaint a library background in other weather, with the original as the image model's canvas.
- * Returns the new file name, or null when it failed.
- */
-/**
  * A weather version keeps its picture's shape: the background size setting's width, with the
  * original's aspect ratio (so the repaint isn't cropped to 16:9).
  */
@@ -1748,6 +1745,10 @@ type ChatBackgroundVersionRequest = ChatBackgroundGenRequest & {
   pictureCheck?: { mode: PictureCheckMode; backend: DecisionBackend | null; lines: PictureCheckLine[] };
 };
 
+/**
+ * Repaint a library background in other weather, with the original as the image model's canvas.
+ * Returns the new file name, or null when it failed.
+ */
 export function generateChatBackgroundWeatherVersion(req: ChatBackgroundVersionRequest): Promise<string | null> {
   // Two chats needing the same version of the same picture share one request.
   return onceInFlight(`version:${req.baseFilename}:${req.version}:${req.time ?? ""}`, () =>

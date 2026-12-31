@@ -55,12 +55,6 @@ export type CapabilityLorebookContext = Pick<
   userExcludedLorebookIds?: string[];
   /** The per-package claims the scan resolved and excluded; providers answer for exactly these. */
   claims: ReadonlyArray<{ packageId: string; lorebookIds: string[] }>;
-  /**
-   * Every claim in `claims` was selected because its package had a provider, and nothing else delivers them (the
-   * preset preview runs no contributors). A claim whose provider is gone by collection hands its books back to the
-   * native scan; without this flag such a claim belongs to a contributor-only package, whose books stay excluded.
-   */
-  claimsAreProviders?: boolean;
 };
 
 const providersByPackage = new Map<string, CapabilityLorebookProviderRegistration>();
@@ -72,11 +66,6 @@ export function registerCapabilityLorebookProvider(owner: CapabilityLorebookProv
   return () => {
     if (providersByPackage.get(owner.packageId) === registration) providersByPackage.delete(owner.packageId);
   };
-}
-
-/** Whether this package places its claimed books itself (1.850): the scan already covered them, fallback included. */
-export function hasCapabilityLorebookProvider(packageId: string): boolean {
-  return providersByPackage.has(packageId);
 }
 
 export function hasCapabilityLorebookProviders(): boolean {
@@ -107,7 +96,6 @@ function providerRequestFor(request: CapabilityLorebookProviderRequest): Capabil
     chatId: request.chatId,
     chatMeta: request.chatMeta && structuredClone(request.chatMeta),
     mode: request.mode,
-    // A scan with no swipe to replace (the preset preview) leaves it out; providers always read null for "none".
     regenerateMessageId: request.regenerateMessageId ?? null,
     currentLocation: request.currentLocation && {
       ...request.currentLocation,
@@ -150,12 +138,11 @@ export async function collectCapabilityLorebookContributions(
   const providerSnapshot = new Map(providersByPackage);
   // Books a package without a provider also claims: its prompt-context contributor delivers them, and the claimed-book
   // fallback restores them if that fails. A provider that doesn't deliver them must not hand them to the native scan
-  // as well, or they would reach the prompt twice. When every claim is a provider claim (the preset preview), a claim
-  // with no provider left was released since selection, and its books go back to the native scan.
+  // as well, or they would reach the prompt twice.
   const contributorBookIds = new Set<string>();
   for (const { packageId, lorebookIds } of claims.byPackage) {
     if (providerSnapshot.has(packageId)) continue;
-    for (const id of lorebookIds) (request.claimsAreProviders ? unhandledLorebookIds : contributorBookIds).add(id);
+    for (const id of lorebookIds) contributorBookIds.add(id);
   }
   // Books handed to a contributor claimant instead: not delivered by a provider, so not "covered" either.
   const contributorBooks = new Set<string>();

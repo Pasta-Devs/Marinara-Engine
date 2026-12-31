@@ -1,6 +1,4 @@
-// {{reasoning}} in the routes that build a prompt without sending it: the dry run Peek Prompt
-// uses, the chat's live Peek Prompt fallback, and the preset preview. Each must read the
-// level its own request would use, and a chat variable named `reasoning` must keep the name.
+// Dry runs and Peek Prompt must use the request's reasoning level and respect a chat variable named `reasoning`.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -19,7 +17,6 @@ const { default: Fastify } = await import("../../packages/server/node_modules/fa
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
 const { generateRoutes } = await import("../../packages/server/src/routes/generate.routes.js");
 const { chatsRoutes } = await import("../../packages/server/src/routes/chats.routes.js");
-const { promptsRoutes } = await import("../../packages/server/src/routes/prompts.routes.js");
 const { createChatsStorage } = await import("../../packages/server/src/services/storage/chats.storage.js");
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
@@ -32,7 +29,6 @@ app.decorate("db", db);
 app.decorate("activeGenerations", new Map());
 await app.register(generateRoutes, { prefix: "/api/generate" });
 await app.register(chatsRoutes, { prefix: "/api/chats" });
-await app.register(promptsRoutes, { prefix: "/api/prompts" });
 
 try {
   const connection = await createConnectionsStorage(db).create({
@@ -116,11 +112,11 @@ try {
   await chats.patchMetadata(roleplay.id, { macroVariables: { reasoning: "no" } });
   const preview = await app.inject({
     method: "POST",
-    url: `/api/prompts/${preset.id}/preview`,
-    payload: { chatId: roleplay.id },
+    url: "/api/generate/dryRun",
+    payload: { chatId: roleplay.id, returnPrompt: true },
   });
   assert.equal(preview.statusCode, 200, preview.body);
-  assert.ok(text(preview.json().messages).includes("Level=no. NOT_THINKING"), preview.body);
+  assert.ok(text(preview.json().prompt.messages).includes("Level=no. NOT_THINKING"), preview.body);
 
   const peek = await app.inject({ method: "POST", url: `/api/chats/${roleplay.id}/peek-prompt`, payload: {} });
   assert.equal(peek.statusCode, 200, peek.body);

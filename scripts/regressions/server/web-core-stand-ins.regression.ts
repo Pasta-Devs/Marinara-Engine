@@ -10,7 +10,6 @@ import * as nodeAsyncHooks from "node:async_hooks";
 import * as nodeCrypto from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
 import { posix, resolve } from "node:path";
 import * as nodeUrl from "node:url";
@@ -49,12 +48,9 @@ const computer = {
 };
 
 /**
- * The same three files built for a phone: through the switch, with the stand-ins and the globals. The key file has no
- * web version yet, so it stays Node's: the bundle imports it from its file. So do the runtime settings, read from this
- * process, because the phone's version takes POSIX paths only and this test's data folder is a Windows path on
- * Windows, and with them the plain file modules (files, atomic writes), which run on the phone's files with a data
- * folder the phone names. web-core-host-facts.regression.ts covers the phone's settings, and
- * web-core-device-files.regression.ts the phone's files.
+ * Load runtime settings and file operations from this computer. The test data may have a Windows path, while the
+ * phone uses POSIX paths. web-core-host-facts.regression.ts covers phone settings and web-core-device-files.regression.ts
+ * covers phone storage.
  */
 async function buildForPhone(): Promise<typeof computer> {
   const root = nodeUrl.fileURLToPath(new URL("../../../", import.meta.url));
@@ -89,16 +85,14 @@ async function buildForPhone(): Promise<typeof computer> {
       logLevel: "silent",
       plugins: [computerSettings],
     },
-    { root, mode: "probe" },
+    { root },
   );
   // Every Node built-in the three files reach has its stand-in, with every name they use.
   assert.deepEqual(
     found.missing.filter((entry: { kind: string }) => entry.kind === "builtin"),
     [],
   );
-  const text = result.outputFiles[0]!.text.replace(/"platform:([^"]+)"/gu, (_whole, module: string) =>
-    JSON.stringify(nodeUrl.pathToFileURL(posix.join(root.split("\\").join("/"), module)).href),
-  );
+  const text = result.outputFiles[0]!.text;
   return import(`data:text/javascript;base64,${Buffer.from(text).toString("base64")}`);
 }
 
@@ -1364,7 +1358,7 @@ try {
             platform: "browser",
             logLevel: "silent",
           },
-          { root, mode: "build" },
+          { root },
         );
         (globalThis as { __symbolWithoutDispose?: unknown }).__symbolWithoutDispose = withoutDispose;
         const text = `const Symbol = globalThis.__symbolWithoutDispose;\n${result.outputFiles[0]!.text}`;

@@ -13,10 +13,9 @@ function parseIntegerEnv(name, fallback) {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-// Resolve PORT the way the server does: an exported value wins (dotenv never
-// overrides it), otherwise the server's .env file decides, parsed like getPort().
-// Reading the environment alone polled the 7860 default whenever PORT lived only
-// in .env, so another install on 7860 passed the health check as this server.
+// Resolve PORT the way the server does: an exported value wins (dotenv never overrides it), otherwise the server's .env
+// file decides, parsed like getPort(). With the environment alone, another install on the 7860 default could pass the
+// health check as this server.
 function resolveServerPort() {
   let raw = process.env.PORT;
   if (raw === undefined) {

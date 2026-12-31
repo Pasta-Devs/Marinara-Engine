@@ -21,15 +21,12 @@ export function getSkillCheckOutcomeKey(
 }
 
 /**
- * Whether the dice literally sum to the total, so a "a + b + c = total"
- * breakdown is a true statement.
+ * Whether the dice literally sum to the total, so a "a + b + c = total" breakdown is a true
+ * statement; a caller must not render an addition unless this holds.
  *
- * False for advantage/disadvantage (only one die counts) and for pool systems
- * that count successes rather than add pips. Callers must not render an
- * addition unless this holds — the alternative is a card that asserts
- * arithmetic nobody performed. Deliberately checks the numbers instead of
- * asking which rules system is in play, so systems the engine has never heard
- * of still display honestly.
+ * False for advantage/disadvantage (only one die counts) and for pool systems that count successes
+ * rather than add pips. It checks the numbers instead of asking which rules system is in play, so
+ * systems the engine has never heard of still display honestly.
  */
 export function skillCheckDiceSumToTotal(
   result: Pick<SkillCheckResult, "rolls" | "modifier" | "total" | "resolution" | "symbols">,
@@ -103,7 +100,7 @@ export function formatSkillCheckResultSummary(result: SkillCheckResult): string 
     ? ` ${result.dark} ${result.darkLabel ?? "dark"} ${result.dark === 1 ? "die" : "dice"} (the last ${result.dark === 1 ? "one" : result.dark})${result.darkHighest ? `; a ${result.darkLabel ?? "dark"} die rolled highest` : ""}.`
     : "";
   // A roll at most a target (1.139) says so, because "DC 45" would read as needing 45 or more.
-  const needed = result.against === "at-most" ? `at most ${result.dc}` : `DC ${result.dc}`;
+  const needed = result.against === "at-most" ? `at most ${result.dc}` : `${result.dcLabel ?? "DC"} ${result.dc}`;
   // Two named dice (1.821), said only where the record carries them.
   const duality = result.duality
     ? result.duality === "tie"
@@ -142,37 +139,33 @@ export function formatSkillCheckResultSummary(result: SkillCheckResult): string 
   const shift = result.shift
     ? ` Moved ${Math.abs(result.shift)} ${Math.abs(result.shift) === 1 ? "band" : "bands"} ${result.shift > 0 ? "better" : "worse"}.`
     : "";
-  return `${result.skill} check (${needed}): ${arithmetic}. ${getSkillCheckOutcomeLabel(result)}.${complication}${unmodified}${exact}${highest}${dark}${result.darkOutcome === "light" ? " Only light dice decide the outcome." : ""}${duality}${hunger}${groups}${pushed}${plot}${shift}`;
+  return `${result.skill} check (${needed}): ${arithmetic}. ${getSkillCheckOutcomeLabel(result)}.${complication}${unmodified}${exact}${highest}${dark}${result.darkOutcome === "light" ? " Only light dice decide the outcome." : ""}${duality}${hunger}${groups}${pushed}${plot}${shift}${result.damage ? ` Damage: ${result.damage}.` : ""}`;
 }
 
 function serializeSkillCheckAttribute(value: string): string {
   return value.replace(/["\r\n]/g, "'").trim();
 }
 
+/** The same without the brackets that would end the tag: a sheet's own words may hold them. */
+const serializeSheetWords = (value: string, most: number) =>
+  serializeSkillCheckAttribute(value.replace(/[[\]]/g, "")).slice(0, most);
+
 /**
  * The request half of a check tag, with no numbers claimed for it.
  *
- * This is what a resolution failure has to be able to write. When the roll
- * cannot happen — the chat's modifiers will not load, say — the turn still has
- * to be saved, and the one thing that must never be saved is the model's own
- * `rolls=`/`total=`/`result=` on a check nobody rolled: that invention is read
- * back as fact next turn, which is the entire dishonesty the engine took the die
- * away to end. So the numbers are dropped and the ask is kept.
+ * For a check whose roll cannot happen (the chat's modifiers will not load, say): the turn still
+ * has to be saved, but the model's own `rolls=`/`total=`/`result=` must never be, because an
+ * invented result is read back as fact next turn. So the numbers are dropped and the ask is kept.
  *
- * Nothing here is invented in their place. Only what the GM declared and this
- * reader vouched for is written back: the skill, the DC, the mode when one was
- * declared, the player's own die when they rolled it, the dice label when the GM
- * wrote one. Re-reading the result yields the same request and the same
- * `isEngineRollableSkillCheckTag` verdict, so the check is still owed a roll and
- * the client's fallback can still ask for one.
+ * Only what the GM declared and this reader vouched for is written back: the skill, the DC, the
+ * mode, the player's own die when they rolled it, the dice label. Reading it again yields the same
+ * request and the same `isEngineRollableSkillCheckTag` verdict, so the check is still owed a roll.
  */
 /**
  * Attributes appended after everything a check tag has always carried.
  *
- * Both are optional and both render nothing when absent, so every shipped call site
- * writes the same bytes it has always written and no already-saved transcript changes
- * how it reads. `threshold=` used to be spliced onto the end of a finished tag by the
- * one caller that needed it; it is written here now so the two spellings cannot drift.
+ * Both are optional and render nothing when absent, so already-saved transcripts keep the bytes
+ * they have. `threshold=` is written here too, so its two spellings cannot drift.
  */
 export interface SkillCheckTagExtras {
   /** Per-die threshold for a success pool, when the GM declared a usable one. */
@@ -239,6 +232,10 @@ export interface SkillCheckTagExtras {
   /** `against="at-most"` and `tens="+1"` — a roll read against the sheet's number (1.139). */
   against?: "at-most" | "at-least";
   tens?: number;
+  /** `dcLabel="Armor Class"`, on the record of an attack: what its number is. */
+  dcLabel?: string;
+  /** `damage="8 slashing (1d8+3)"`, on the record of an attack that hit. */
+  damage?: string;
   upgrade?: number;
   setback?: number;
   upgradeOwn?: number;
@@ -250,6 +247,11 @@ export interface SkillCheckTagExtras {
   criticalFailure?: boolean;
   /** `for="climb"` (1.752): what the check was made for, which a change narrowed to it read. */
   for?: string;
+  /** `buy="push"` and `stakes="1/1d6"` (1.880), only ever on an ask; `bought="…"` and `marked="…"`, the record. */
+  buy?: string;
+  stakes?: string;
+  bought?: string;
+  marked?: string;
   /** `duality="Hope"` (1.821): the named die that showed more, or "tie". */
   duality?: string;
   /** `plot="true"`, the ask; `plotFace="2" plotSymbol="complication" plotBonus="4" plotLabel="Plot die"`,
@@ -276,6 +278,11 @@ export interface SkillCheckTagExtras {
 /** A name in `from=`: no brackets, which would end the tag, and no semicolons, which part the names. */
 function fromName(name: string): string {
   return serializeSkillCheckAttribute(name.replace(/[[\];]/g, " ").replace(/\s+/g, " "));
+}
+
+/** Words of the ruleset on a tag: no brackets, which would end it. */
+function fromSaid(words: string): string {
+  return serializeSkillCheckAttribute(words.replace(/[[\]]/g, " ").replace(/\s+/g, " ")).slice(0, 300);
 }
 
 function serializeSkillCheckExtras(extras: SkillCheckTagExtras | undefined): string {
@@ -351,6 +358,8 @@ function serializeSkillCheckExtras(extras: SkillCheckTagExtras | undefined): str
       ).replace(/'/g, "%27")}"`,
     );
   }
+  if (extras.damage) parts.push(`damage="${serializeSheetWords(extras.damage, 80)}"`);
+  if (extras.dcLabel) parts.push(`dcLabel="${serializeSheetWords(extras.dcLabel, 40)}"`);
   if (extras.against) parts.push(`against="${extras.against}"`);
   if (extras.tens != null && Number.isInteger(extras.tens) && extras.tens !== 0) {
     parts.push(`tens="${extras.tens > 0 ? "+" : ""}${extras.tens}"`);
@@ -361,6 +370,10 @@ function serializeSkillCheckExtras(extras: SkillCheckTagExtras | undefined): str
     if (extras.darkHighest) parts.push(`darkHighest="true"`);
   }
   if (extras.for) parts.push(`for="${serializeSkillCheckAttribute(extras.for)}"`);
+  for (const key of ["buy", "stakes", "bought", "marked"] as const) {
+    const said = extras[key] && fromSaid(extras[key]);
+    if (said) parts.push(`${key}="${said}"`);
+  }
   if (extras.duality) parts.push(`duality="${serializeSkillCheckAttribute(extras.duality)}"`);
   if (extras.hunger != null && Number.isInteger(extras.hunger) && extras.hunger > 0) {
     parts.push(`hunger="${extras.hunger}"`);
@@ -431,6 +444,8 @@ export function serializeResolvedSkillCheckTag(result: SkillCheckResult, extras?
     ...(result.spent ? { spend: `${result.spent.pool}:${result.spent.amount}` } : {}),
     ...(result.autoSuccesses ? { auto: result.autoSuccesses } : {}),
     ...(result.used ? { use: result.used } : {}),
+    ...(result.bought ? { bought: result.bought } : {}),
+    ...(result.marked ? { marked: result.marked } : {}),
     ...(result.rerolled ? { rerolled: result.rerolled } : {}),
     ...(result.penalty != null ? { penalty: result.penalty } : {}),
     ...(result.explodeFrom != null ? { explode: result.explodeFrom } : {}),
@@ -460,6 +475,8 @@ export function serializeResolvedSkillCheckTag(result: SkillCheckResult, extras?
       : {}),
     ...(result.against ? { against: result.against } : {}),
     ...(result.tens ? { tens: result.tens } : {}),
+    ...(result.damage ? { damage: result.damage } : {}),
+    ...(result.dcLabel ? { dcLabel: result.dcLabel } : {}),
     ...(result.highest ? { highest: result.highest, ...(result.zeroDice ? { zeroDice: true } : {}) } : {}),
     ...(result.darkOutcome ? { darkOutcome: result.darkOutcome } : {}),
     ...(result.duality ? { duality: result.duality } : {}),

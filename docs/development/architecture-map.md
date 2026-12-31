@@ -27,7 +27,7 @@ Use these codes when planning moves, labeling issues, or adding a short file hea
 | `FEATURE-IMPORT` | SillyTavern and Marinara importers and migration helpers | import routes/services |
 | `TEST` | Tracked regression and browser smoke coverage, plus temporary proof tests when needed | `scripts/regressions`, `e2e`, and temporary `packages/server/src/**/__tests__/` files removed after use |
 
-Prefer making the path communicate the section. A comment like `// Section: MODE-GAME` is only useful while a file still sits in a mixed directory.
+Prefer a file path that shows which section the code belongs to. A comment like `// Section: MODE-GAME` is only useful while a file still sits in a mixed directory.
 
 ## Package boundaries
 
@@ -41,7 +41,7 @@ Current contents:
 - `schemas`: Zod schemas for persisted and shared entities.
 - `constants`: providers, defaults, chat modes, model lists, agent prompts.
 - `utils`: pure helpers such as macro expansion, XML wrapping, and music scoring.
-- `features`: agent manifests and registry, function-call definitions, folder packages, the turn-game engine contract and registry (the games themselves come from optional packages), Game Mode rulesets and their combat (`rulesets`, `ruleset-combat`, `tactical-combat` and the `combat-*` files), and the world generator with its share files (setting kits, worlds, tile, board and creature packs) in `world`. The `marinara-*.ts` files (`ai`, `bestiary`, `bestiary-threat`, `classes`, `combat`, `items`, `loot`, `party`) are the pure data and math of Classic Marinara, the Engine's own ruleset.
+- `features`: agent manifests and registry, function-call definitions, folder packages, the turn-game engine contract and registry (the games themselves come from optional packages), Game mode rulesets and their combat (`rulesets`, `ruleset-combat`, `tactical-combat` and the `combat-*` files), and the world generator with its share files (setting kits, worlds, tile, board and creature packs) in `world`. The `marinara-*.ts` files (`ai`, `bestiary`, `bestiary-threat`, `classes`, `combat`, `items`, `loot`, `party`) are the pure data and math of Classic Marinara, the Engine's own ruleset.
 
 Rules:
 
@@ -69,9 +69,9 @@ Current top-level shape:
 
 Important current crossovers:
 
-- `components/game` imports `components/chat` for shared visual pieces such as weather effects, the pinned image overlay, and chat toolbar and control windows. The gallery lives in Chat Settings (`features/chat-settings/ChatGalleryPanel.tsx`), and game mode feeds it through `hooks/use-chat-gallery-actions.ts`.
+- `components/game` imports `components/chat` for shared visual pieces such as weather effects, the pinned image overlay, and chat toolbar and control windows. The gallery lives in Chat settings (`features/chat-settings/ChatGalleryPanel.tsx`), and game mode passes its images to it through `hooks/use-chat-gallery-actions.ts`.
 - `components/chat` imports game-state and encounter state for roleplay features.
-- `hooks/use-generate.ts` touches chat state, agent state, game state, game mode state, translation state, and UI settings.
+- `hooks/use-generate.ts` touches chat state, agent state, game state, game mode state, sidecar state, tracker backfill state, and UI settings.
 - `lib/game-*` helpers are game-only but live beside global helpers.
 
 ### packages/server
@@ -80,8 +80,8 @@ Fastify API, file-native storage, and provider integrations. It currently holds 
 
 Current top-level shape:
 
-- `app.ts`, `index.ts`: app factory, bootstrap, static serving, file-storage hydration, and seeders.
-- `routes`: many route files. Most are thin CRUD APIs, but `game.routes.ts` is a large orchestration file. `generate.routes.ts` registers the generation routes, and `services/generation/run-generation.ts` runs each generation. A `routes/generate/` folder holds the pieces extracted from the generation path so far, including the token output chain (`generation-stream-output.ts`), the tool-call rounds (`tool-rounds.ts`), reply command parsing and text cleanup, and the reply save (`save-generated-reply.ts`).
+- `app.ts`, `index.ts`, `core-startup.ts`: app factory, bootstrap, static serving, file-storage hydration, and seeders.
+- `routes`: many route files. Most are thin CRUD APIs. `game.routes.ts` holds the Game mode orchestration routes, whose handlers live in `services/game`, with assets, board packs, creature packs, inventory, rulesets, tile packs and worlds split into sibling `game-*.routes.ts` files. `generate.routes.ts` registers the generation routes, and `services/generation/run-generation.ts` runs each generation. A `routes/generate/` folder holds the pieces extracted from the generation path so far, including the token output chain (`generation-stream-output.ts`), the tool-call rounds (`tool-rounds.ts`), reply command parsing and text cleanup, and the reply save (`save-generated-reply.ts`).
 - `services/storage`: storage facade layer for chats, characters, prompts, lorebooks, settings, assets, themes, game state.
 - `services/llm`: provider registry, base provider contract, OpenAI-compatible providers, local sidecar bridge.
 - `services/prompt`: shared prompt assembly for non-game generation.
@@ -90,7 +90,7 @@ Current top-level shape:
 - `services/sidecar`: model management, scene analysis, scene postprocessing.
 - `platform/local-models`: the local runtime, with model downloads, runtime installs, model processes and worker threads.
 - `services/agents`: agent execution and knowledge routing.
-- Feature foundations: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall`, `services/avatars` (avatar model storage, generation and the emotion classifier for the avatar agents), `speech-to-text.service.ts`, and `discord-webhook.ts`.
+- Feature foundations: `services/import`, `services/lorebook`, `services/image`, `services/haptic`, `services/tools`, `services/regex`, `services/professor-mari`, `services/mari-db`, `services/turn-games`, `services/spotify`, `services/video`, `services/generation`, `services/chat-summary`, `services/achievements`, `services/prompt-overrides`, `services/setup`, `services/noodle`, `services/memory-recall.ts`, `services/capability-packages` (optional agent packages), `services/multiplayer`, `services/extensions` (personal extensions), `services/decision`, `services/spatial-context` (hierarchical maps), `services/knowledge`, `services/backup`, `services/updates`, `services/roleplay`, `services/features` (feature switches), `services/avatars` (avatar model storage, generation and the emotion classifier for the avatar agents), `speech-to-text.service.ts`, and `discord-webhook.ts`.
 - `bin/mari.ts`: the `mari` command-line tool (the package's only `bin` entry), which talks to a running local server.
 - `assets/`: bundled data the server ships, such as default backgrounds, default game assets, board packs, overworld tiles, Mari skills, the Claude Code plugin, runtime requirement lockfiles, and the personal-extension runner script.
 - `db/schema`: file-table definitions for data stored under `DATA_DIR/storage`.
@@ -101,7 +101,7 @@ Important current crossovers:
 
 - Routes import storage, LLM, prompt, lorebook, game, sidecar, and feature services directly.
 - `services/generation/run-generation.ts` runs the main conversation and roleplay generation path plus the agent pipeline for `generate.routes.ts`.
-- `game.routes.ts` owns game orchestration and also reaches into LLM, sidecar, lorebook, image, storage, and Discord webhook behavior.
+- `services/game` owns game orchestration and also reaches into LLM, sidecar, lorebook, image, storage, and Discord webhook behavior.
 - Scene analysis lives in sidecar services, but game mode can run it through either the sidecar or a selected LLM connection.
 
 ## Mode ownership
@@ -114,10 +114,10 @@ These are global foundations:
 - Characters and personas: character routes, storage, schemas, and client character hooks and editors.
   - A chat's player is one card id from either library (#10015). Read it with `chatPlayerCardId(chat)`, never one of
     the two stored fields alone (`personaCharacterId` for a card played from Characters, `personaId` for a persona):
-    a card moved to the other library keeps its id in the field it was filed under, and its `library` says how it
-    reads. The server resolves it with `resolveChatUserIdentity`, clients find it in their card lists with
+    a card moved to the other library keeps its id in the field it was stored in, and its `library` says whether it is
+    treated as a character or a persona. The server resolves it with `resolveChatUserIdentity`, clients find it in their card lists with
     `findChatPlayerCard`, and lorebook links match with `lorebookLinkedToCards`. Writes send `playerCardId`, which
-    the server files by the card's library. Packages read `player` on chat records (Capability API 1.844).
+    the server stores in the field that matches the card's library. Packages read `player` on chat records (Capability API 1.844).
 - Connections and providers: connection routes, storage, shared provider constants, and `services/llm`.
 - Prompt presets, lorebooks, regex, custom tools: shared authoring and prompt-injection foundations.
 - Generation transport: `packages/client/src/hooks/use-generate.ts`, `packages/server/src/routes/generate.routes.ts`, `packages/server/src/services/generation/run-generation.ts`, and the provider registry.
@@ -127,7 +127,7 @@ These are global foundations:
 
 Primary code:
 
-- Client: `components/chat/ChatConversationSurface.tsx`, `ConversationView.tsx`, `ConversationMessage.tsx`, `ConversationInput.tsx`, and conversation quick-start wiring in `ChatArea.tsx`.
+- Client: `components/chat/ChatConversationSurface.tsx`, `ConversationView.tsx`, `ConversationMessage.tsx`, and `ConversationInput.tsx`.
 - Client hooks: `use-autonomous-messaging.ts`, `use-background-autonomous.ts`.
 - Server: `/api/conversation`, `services/conversation/*`.
 - Shared metadata: `conversationSchedulesEnabled`, `characterSchedules`, `scheduleWeekStart`, and day and week summaries.
@@ -169,13 +169,18 @@ These files are the most likely to slow future work because they mix many concer
 
 | File | Section | Concern |
 | --- | --- | --- |
+| `packages/shared/src/schemas/ruleset.schema.ts` | rulesets | One schema file holds the whole ruleset contract. |
+| `packages/shared/src/features/ruleset-combat/resolve.ts` | ruleset combat | Combat resolution for every ruleset feature lives in one module. |
 | `packages/server/src/services/generation/run-generation.ts` | shared generation and agents | Streaming, prompt, agents, storage, and side effects live in one function. |
-| `packages/server/src/routes/game.routes.ts` | `MODE-GAME` | API handlers, GM flow, scene analysis, assets, combat, and persistence are coupled. |
 | `packages/client/src/components/game/GameSurface.tsx` | `MODE-GAME` | Rendering, state orchestration, assets, logs, narration, combat, and effects are coupled. |
-| `packages/client/src/features/chat-settings/ChatSettingsDrawer.tsx` | mixed chat settings | Section extraction into `features/chat-settings/sections` is underway, but the drawer is still large. |
+| `packages/server/src/services/capability-packages/package-install-gate.ts` | optional agent packages | Install validation for the whole capability package contract sits in one gate. |
+| `packages/server/src/services/game/ruleset-combat-director.service.ts` | `MODE-GAME` | Ruleset-resolved fights: the step ledger, action menus, and sheet write-back. |
+| `packages/server/src/services/mari-db/mari-db.service.ts` | Professor Mari | Professor Mari's database reads and edits across many tables, with secret masking. |
+| `packages/client/src/components/panels/SettingsPanel.tsx` | settings | Many Settings tabs and controls share one large component. |
+| `packages/server/src/services/advanced-memory.ts` | memory | Chat summaries, memory settings, and recall share one service. |
 | `packages/client/src/components/game/GameNarration.tsx` | `MODE-GAME` | Display rendering and command formatting are tightly coupled. |
 | `packages/client/src/components/game/GameCombatUI.tsx` | `MODE-GAME` | Combat display, controls, and logs can become smaller panels and hooks. |
-| `packages/client/src/components/chat/RoleplayHUD.tsx` | `MODE-ROLEPLAY` | A split is partly done via `RoleplayHUDActionsMenu.tsx` and `RoleplayHUDPanels.tsx`. |
+| `packages/client/src/features/chat-settings/ChatSettingsDrawer.tsx` | mixed chat settings | Section extraction into `features/chat-settings/sections` is underway, but the drawer is still large. |
 
 ## Target structure
 
@@ -261,7 +266,7 @@ packages/shared/src/
   utils/
 ```
 
-The old flat `types`, `schemas`, and `constants` layout is no longer the whole story. `packages/shared/src/features/` now hosts agents, function calls, folder packages, turn games, rulesets and combat, and the world generator. The first shared cleanup should still be type-level and incremental, not a mass file move.
+The package is no longer only the old flat `types`, `schemas`, and `constants` folders. `packages/shared/src/features/` now hosts agents, function calls, folder packages, turn games, rulesets and combat, and the world generator. The first shared cleanup should still be type-level and incremental, not a mass file move.
 
 ## Migration rules
 
@@ -294,11 +299,9 @@ These are good first cleanup passes because they reduce coupling without changin
 3. Split `GameSurface.tsx` into runtime hooks and smaller containers.
    - Candidate hooks: narration runtime, asset runtime, scene-analysis runtime, combat runtime, log and history runtime, audio runtime.
 4. Split `GameNarration.tsx` into command parsing and formatting plus display components.
-5. Split `game.routes.ts` by handler group.
-   - Candidate groups: setup and session, turn generation, dice and skill and quick-time events, journal and inventory, map and travel and weather, combat, assets and scene analysis.
-6. Split `services/generation/run-generation.ts` into agent pipeline handling and command and postprocess helpers. Issue #7573 has started this: the token output chain, tool rounds, reply commands, reply text cleanup, the saved message's generation info, the hidden command anchor and the reply save now live in `routes/generate/`, each with its own regression.
-7. Split `ChatMetadata` into mode-specific metadata contracts.
-8. Move shared roleplay and game visuals out of `components/chat` before game imports more chat internals.
+5. Split `services/generation/run-generation.ts` into agent pipeline handling and command and postprocess helpers. Issue #7573 has started this: the token output chain, tool rounds, reply commands, reply text cleanup, the saved message's generation info, the hidden command anchor and the reply save now live in `routes/generate/`, each with its own regression.
+6. Split `ChatMetadata` into mode-specific metadata contracts.
+7. Move shared roleplay and game visuals out of `components/chat` before game imports more chat internals.
 
 ## Practical start
 

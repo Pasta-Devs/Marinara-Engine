@@ -53,6 +53,9 @@ export const ROOT_LAUNCHER_FILES = new Set([
   "compose.yaml",
 ]);
 
+/** The folders pnpm and npm install libraries into. Her shell and her file tools both keep them read-only. */
+export const PACKAGE_STORE_DIR_NAMES = new Set(["node_modules", ".pnpm", ".pnpm-store"]);
+
 export type FileReviewRecord = MariSensitiveFileApproval & {
   absolutePath: string;
   realTarget: string;
@@ -108,7 +111,7 @@ export const INSTALLED_APP_FILE_REFUSAL = `The installed app has no program file
 
 /** #11270: what she is told there when she runs a raw shell command or mari code, or asks for a library. */
 export const INSTALLED_APP_COMMAND_REFUSAL =
-  "The installed app has no program files to change, so raw shell commands, mari code and dependency are off: use app_data (Personal Extension drafts included) or a mari command sent alone instead.";
+  "The installed app has no program files to change, so raw shell commands, mari code and dependency are off: use app_data (personal extension drafts included) or a mari command sent alone instead.";
 
 /** #11270: what a mari db transform is told there, where she has nowhere to keep its script. */
 export const INSTALLED_APP_TRANSFORM_REFUSAL =
@@ -132,6 +135,10 @@ export const SOURCE_MODE_NO_GIT =
 /** #6984: what Professor Mari is told, to pass on, when a change would land in build output. */
 export const BUILD_OUTPUT_WRITE_REFUSAL =
   "Build files are generated and must not be edited; change the source and rebuild instead.";
+
+/** What Professor Mari is told when a change would land in an installed library. */
+export const PACKAGE_STORE_WRITE_REFUSAL =
+  "Installed libraries (node_modules, .pnpm, .pnpm-store) must not be changed by hand; use the dependency tool where it is on, and edit Marinara's own packages under packages/ instead.";
 
 // Windows ignores trailing dots and spaces in a name and reads "name:stream" as the name itself, so
 // "dist." and "dist::$INDEX_ALLOCATION" open dist there. Volumes that ignore case match more than toLowerCase

@@ -50,7 +50,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const language of ["en", "es"]) {
-  test(`Admin Access help stays by the title and opens the guide section (${language})`, async ({ page, isMobile }) => {
+  test(`Admin access help stays by the title and opens the guide section (${language})`, async ({ page, isMobile }) => {
     await page.route("**/api/access/status", (route) =>
       route.fulfill({
         json: {
@@ -109,14 +109,14 @@ for (const language of ["en", "es"]) {
     await page.goto("/");
     await waitForSidebar(page);
     const pane = page.locator(".mari-settings-panel-chrome");
-    await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
+    await pane.getByRole("button", { name: "Server & updates", exact: true }).click();
     await accessStatus;
     await expect(pane.getByPlaceholder("ADMIN_SECRET", { exact: true })).toBeVisible();
     await expect(pane.getByText("ADMIN_SECRET in .env sets the admin secret.", { exact: false })).toHaveCount(0);
     await expect(pane.getByRole("button", { name: "Make admin secret" })).toHaveCount(0);
 
-    const helpButton = pane.getByRole("button", { name: "Show help for Admin Access" });
-    const help = page.getByRole("dialog", { name: "Show help for Admin Access" });
+    const helpButton = pane.getByRole("button", { name: "Show help for Admin access" });
+    const help = page.getByRole("dialog", { name: "Show help for Admin access" });
     await expect(help).toHaveCount(0);
     if (isMobile) {
       await helpButton.tap();
@@ -136,7 +136,7 @@ for (const language of ["en", "es"]) {
     }
 
     const viewer = page.getByRole("dialog", { name: "Documentation", exact: true });
-    const heading = viewer.getByRole("heading", { name: "Admin Access and privileged actions", exact: true });
+    const heading = viewer.getByRole("heading", { name: /^Admin access and privileged actions$/iu });
     await expect(help).toHaveCount(0);
     await expect(heading).toBeInViewport();
     await expect
@@ -224,7 +224,7 @@ test("Access shows the address a phone opens and a QR code of it", async ({ page
   await expect(qr).toHaveCount(0);
 });
 
-test("Admin Access migrates the saved secret and keeps manual save and clear in Settings", async ({ page }) => {
+test("Admin access migrates the saved secret and keeps manual save and clear in Settings", async ({ page }) => {
   const saved: { method: string; value?: string }[] = [];
   let acceptsCookie = true;
   let browserSaved = false;
@@ -247,7 +247,7 @@ test("Admin Access migrates the saved secret and keeps manual save and clear in 
   await page.goto("/");
   await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
-  await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
+  await pane.getByRole("button", { name: "Server & updates", exact: true }).click();
   await expect.poll(() => saved[0]).toEqual({ method: "PUT", value: "legacy-admin-fixture" });
   const secret = pane.getByPlaceholder("ADMIN_SECRET", { exact: true });
   await expect(secret).toHaveValue("");
@@ -277,7 +277,7 @@ test("Admin Access migrates the saved secret and keeps manual save and clear in 
   await expect.poll(() => saved[3]?.method).toBe("DELETE");
 });
 
-test("Admin Access retries migration and keeps the legacy secret until the grant works", async ({ page }) => {
+test("Admin access retries migration and keeps the legacy secret until the grant works", async ({ page }) => {
   const now = Date.now();
   await page.clock.setFixedTime(now);
   await page.addInitScript(() => localStorage.setItem("marinara_admin_secret", "existing-admin-fixture"));
@@ -302,9 +302,9 @@ test("Admin Access retries migration and keeps the legacy secret until the grant
   await page.goto("/");
   await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
-  await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
+  await pane.getByRole("button", { name: "Server & updates", exact: true }).click();
   await expect.poll(() => attempts).toBe(1);
-  const checkForUpdates = pane.getByRole("button", { name: "Check for Updates", exact: true });
+  const checkForUpdates = pane.getByRole("button", { name: "Check for updates", exact: true });
   const localSecret = () => page.evaluate(() => localStorage.getItem("marinara_admin_secret"));
   expect(await localSecret()).toBe("existing-admin-fixture");
   // The app waits two seconds from the end of a failed try before the next one, and sends the update check only after a
@@ -328,7 +328,7 @@ test("Admin Access retries migration and keeps the legacy secret until the grant
   expect(attempts).toBe(3);
 });
 
-test("Admin Access clear stops migration even when verification fails", async ({ page }) => {
+test("Admin access clear stops migration even when verification fails", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("marinara_admin_secret", "existing-admin-fixture"));
   let attempts = 0;
   let clears = 0;
@@ -353,7 +353,7 @@ test("Admin Access clear stops migration even when verification fails", async ({
   await page.goto("/");
   await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
-  await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
+  await pane.getByRole("button", { name: "Server & updates", exact: true }).click();
   await expect.poll(() => attempts).toBeGreaterThan(0);
   const verification = page.waitForResponse(
     (response) => response.url().endsWith("/api/access/admin-browser") && response.request().method() === "GET",
@@ -368,7 +368,7 @@ test("Admin Access clear stops migration even when verification fails", async ({
   const attemptsAfterClear = attempts;
   await page.clock.setFixedTime(Date.now() + 3_000);
   const updateCheck = page.waitForResponse("**/api/updates/check*");
-  await pane.getByRole("button", { name: "Check for Updates", exact: true }).click();
+  await pane.getByRole("button", { name: "Check for updates", exact: true }).click();
   await updateCheck;
   expect(attempts).toBe(attemptsAfterClear);
 });
@@ -385,16 +385,16 @@ test("Focused sections keep one title and restore section headings in Show all",
   await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.locator("#settings-topic-application").click();
-  await expect(pane.getByText("App Behavior", { exact: true })).toHaveCount(1);
+  await expect(pane.getByText("App behavior", { exact: true })).toHaveCount(1);
   await expect(pane.locator("#settings-section-application button").first()).toBeVisible();
   await pane.getByRole("button", { name: "All settings", exact: true }).click();
-  await expect(pane.locator("#settings-section-application").getByText("App Behavior", { exact: true })).toBeVisible();
+  await expect(pane.locator("#settings-section-application").getByText("App behavior", { exact: true })).toBeVisible();
   await pane.getByRole("tab", { name: "Data", exact: true }).click();
   await pane.getByRole("button", { name: "Topics", exact: true }).click();
   await pane.locator("#settings-topic-backup-export").click();
-  await expect(pane.getByRole("heading", { name: "Backup & Restore", exact: true })).toBeVisible();
+  await expect(pane.getByRole("heading", { name: "Backup & restore", exact: true })).toBeVisible();
   const backup = pane.locator("#settings-section-backup-export");
-  for (const name of ["Download Backup", "Export Profile", "Import Profile (JSON/ZIP)"]) {
+  for (const name of ["Download backup", "Export profile", "Import profile (JSON/ZIP)"]) {
     await expect(backup.getByRole("button", { name, exact: true })).toBeVisible();
     await expect(pane.getByRole("button", { name, exact: true })).toHaveCount(1);
   }
@@ -404,7 +404,114 @@ test("Focused sections keep one title and restore section headings in Show all",
   await expect(pane.locator("#settings-topic-profile-marinara")).toHaveCount(0);
 });
 
-test("Empty Personal Extensions shows its guidance once and retains External Extensions", async ({ page }) => {
+test("Export profile and Download backup give the finished file to the browser and say when they can't", async ({
+  page,
+  request,
+}, testInfo) => {
+  const name = `Export Vale ${testInfo.project.name}`;
+  const created = await request.post("/api/characters", { data: { data: { name } } });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const { id } = await created.json();
+  try {
+    await seedUIState(page, {
+      hasCompletedOnboarding: true,
+      sidebarOpen: false,
+      rightPanelOpen: true,
+      rightPanel: "characters",
+      settingsTab: "import",
+    });
+    await page.goto("/");
+    await waitForSidebar(page);
+    // An editor with unsaved edits asks before the page goes. A prepared file's link opens with the page staying, so
+    // nothing asks. On a phone the editor covers the panel's buttons.
+    const questions: string[] = [];
+    page.on("dialog", (dialog) => {
+      questions.push(dialog.type());
+      void dialog.dismiss();
+    });
+    const editorTitle = page.locator(".mari-editor-header .mari-editor-title-input");
+    const beside = !testInfo.project.name.includes("mobile");
+    if (beside) {
+      await page.getByText(name, { exact: true }).first().click();
+      await editorTitle.fill(`${name} edited`);
+      await expect(page.locator(".mari-editor-header .mari-editor-status")).toHaveAttribute("data-state", "dirty");
+    }
+    await clickTopbarPanel(page, "settings");
+    const pane = page.locator(".mari-settings-panel-chrome");
+    await pane.locator("#settings-topic-backup-export").click();
+    const button = pane.getByRole("button", { name: "Export profile", exact: true });
+    const exportNative = async () => {
+      await button.click();
+      await page.getByRole("dialog").getByText("Marinara native").click();
+    };
+
+    // A profile ZIP has room for tens of thousands of files, so the server's answer for more is made up here.
+    await page.route("**/api/backup/export-profile/start?*", (route) =>
+      route.fulfill({ status: 202, json: { jobId: "many", status: "preparing" } }),
+    );
+    await page.route("**/api/backup/download/status/many", (route) =>
+      route.fulfill({ json: { status: "failed", filename: "", code: "PROFILE_EXPORT_TOO_LARGE", error: "" } }),
+    );
+    await exportNative();
+    await expect(page.getByText(catalog["settings.transfer.exportProfile.tooManyFiles"])).toBeVisible();
+
+    // Two pages can wait for one file. The other one fetched it, so this one says so and stops waiting.
+    await page.unroute("**/api/backup/download/status/many");
+    await page.route("**/api/backup/download/status/many", (route) =>
+      route.fulfill({ json: { status: "handed-over", filename: "marinara-profile.json" } }),
+    );
+    await page.route("**/api/backup/download/start", (route) =>
+      route.fulfill({ status: 202, json: { jobId: "many", status: "preparing" } }),
+    );
+    const elsewhere = page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: catalog["settings.transfer.downloadStartedElsewhere"] });
+    const backupButton = pane.getByRole("button", { name: "Download backup", exact: true });
+    for (const [waiting, start] of [
+      [button, exportNative],
+      [backupButton, () => backupButton.click()],
+    ] as const) {
+      await start();
+      await elsewhere.locator("[data-close-button]").click();
+      await expect(elsewhere).toHaveCount(0);
+      await expect(waiting).toBeEnabled();
+    }
+    await page.unroute("**/api/backup/export-profile/start?*");
+    await page.unroute("**/api/backup/download/start");
+
+    const url = page.url();
+    const download = page.waitForEvent("download");
+    await exportNative();
+    const file = await download;
+    expect(new URL(file.url()).pathname).toMatch(/^\/api\/backup\/download\/file\//u);
+    expect(file.suggestedFilename()).toBe("marinara-profile.json");
+    const profile = readFileSync(await file.path(), "utf8");
+    expect(JSON.parse(profile).type).toBe("marinara_profile");
+    expect(profile).toContain(name);
+    await expect(page.getByText(catalog["settings.transfer.exportProfile.downloadStarted"])).toBeVisible();
+    expect(questions).toEqual([]);
+    expect(page.url()).toBe(url);
+    if (beside) await expect(editorTitle).toHaveValue(`${name} edited`);
+    await expect(button).toBeEnabled();
+
+    // Download backup opens its link the same way.
+    const backupDownload = page.waitForEvent("download");
+    await backupButton.click();
+    const backup = await backupDownload;
+    expect(new URL(backup.url()).pathname).toMatch(/^\/api\/backup\/download\/file\//u);
+    expect(backup.suggestedFilename()).toMatch(/^marinara-backup-.*\.zip$/u);
+    expect(await backup.failure()).toBeNull();
+    await expect(page.getByText(catalog["ui.panels.advancedsettings.backupDownloadStarted"])).toBeVisible();
+    expect(questions).toEqual([]);
+    expect(page.url()).toBe(url);
+    if (beside) await expect(editorTitle).toHaveValue(`${name} edited`);
+    await expect(backupButton).toBeEnabled();
+  } finally {
+    await request.delete(`/api/characters/${id}`).catch(() => undefined);
+  }
+});
+
+test("Empty Personal extensions shows its guidance once and retains External extensions", async ({ page }) => {
   await seedUIState(page, {
     hasCompletedOnboarding: true,
     sidebarOpen: false,
@@ -455,7 +562,7 @@ test("A phone's own Engine says where third-party extensions work, at their swit
   const note = addons.getByText(/^Third-party extensions don't run/u);
   await expect(note).toBeVisible();
   const message = await note.innerText();
-  await expect(addons.getByRole("button", { name: /^Import Extension/u })).toHaveCount(0);
+  await expect(addons.getByRole("button", { name: /^Import extension/u })).toHaveCount(0);
 
   await pane.getByRole("tab", { name: "Advanced", exact: true }).click();
   await pane.getByRole("button", { name: "All settings", exact: true }).click();
@@ -474,6 +581,79 @@ test("A phone's own Engine says where third-party extensions work, at their swit
   expect(message).toContain(
     `Marinara Engine on a computer: go to Settings → Advanced → ${section} and tap ${control}.`,
   );
+});
+
+test("App icon shows only in an app that can change it, and marks the one the app has", async ({ page }) => {
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    sidebarOpen: false,
+    rightPanelOpen: true,
+    rightPanel: "settings",
+    settingsTab: "appearance",
+  });
+  const pane = page.locator(".mari-settings-panel-chrome");
+  const title = catalog["settings.appearance.appIcon.title"];
+  const search = pane.getByRole("searchbox", { name: "Search all settings", exact: true });
+  const openAppStyle = async () => {
+    await page.goto("/");
+    await waitForSidebar(page);
+    await pane.locator("#settings-topic-app-style").click();
+    await expect(pane.locator("#settings-section-app-style")).toBeVisible();
+  };
+  // A browser has no icon to change.
+  await openAppStyle();
+  await expect(pane.locator("#settings-control-disable-seasonal-themes")).toBeVisible();
+  await expect(pane.getByRole("radiogroup", { name: title, exact: true })).toHaveCount(0);
+  await search.fill(title);
+  await expect(pane.locator("#settings-search-results").getByText(title, { exact: true })).toHaveCount(0);
+
+  // What the phone and desktop apps give the page. This one has never heard of two of the icons.
+  await page.addInitScript(() => {
+    const app = { current: "", asked: [] as string[] };
+    const show = (icon: string) => {
+      app.current = icon;
+      window.dispatchEvent(new Event("marinara:app-icon"));
+    };
+    Object.assign(window, {
+      testApp: { asked: app.asked, show },
+      marinaraAppIcon: {
+        icons: () => ["Default", "MariMidnight", "MariMarinara", "MariPesto", "MariCarbonara"],
+        current: () => app.current,
+        choose: (icon: string) => void app.asked.push(icon),
+      },
+    });
+  });
+  type TestApp = { testApp: { asked: string[]; show: (icon: string) => void } };
+  const asked = () => page.evaluate(() => (window as unknown as TestApp).testApp.asked);
+  const show = (icon: string) => page.evaluate((name) => (window as unknown as TestApp).testApp.show(name), icon);
+  await openAppStyle();
+  const icons = pane.getByRole("radiogroup", { name: title, exact: true });
+  await expect(icons, "until the app has said which one it shows").toHaveCount(0);
+  await show("Default");
+  await expect(icons.getByRole("radio")).toHaveCount(5);
+  const radio = (name: string) => icons.getByRole("radio", { name, exact: true });
+  await expect(radio("Default")).toBeChecked();
+  await expect(pane.getByText(catalog["settings.appearance.appIcon.credit"], { exact: true })).toBeVisible();
+  for (const label of await icons.locator("label").all()) {
+    const box = (await label.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    await expect(label.locator("img")).toHaveJSProperty("naturalWidth", 128);
+  }
+  expect(await asked(), "looking at the setting asks for nothing").toEqual([]);
+
+  // The mark follows the app, which may refuse.
+  await icons.getByText("Pesto", { exact: true }).click();
+  expect(await asked()).toEqual(["MariPesto"]);
+  await expect(radio("Default")).toBeChecked();
+  await show("MariPesto");
+  await expect(radio("Pesto")).toBeChecked();
+  await radio("Pesto").focus();
+  await page.keyboard.press("ArrowLeft");
+  expect(await asked()).toEqual(["MariPesto", "MariMarinara"]);
+
+  await search.fill(title);
+  await pane.locator("#settings-search-results").getByText(title, { exact: true }).click();
+  await expect(icons).toBeVisible();
 });
 
 test("Chat Image and Video shortcuts open their specific generation topics", async ({ page, request }) => {
@@ -568,22 +748,22 @@ test("Advanced topics put debugging and maintenance in their own places", async 
   await waitForSidebar(page);
   const pane = page.locator(".mari-settings-panel-chrome");
   await expect(pane.getByRole("button", { name: "Multiplayer", exact: true })).toBeVisible();
-  await expect(pane.getByRole("button", { name: "Model Request Parameters", exact: true })).toBeVisible();
+  await expect(pane.getByRole("button", { name: "Model request parameters", exact: true })).toBeVisible();
   await expect(pane.locator("#settings-topic-admin-access")).toHaveCount(0);
-  await pane.getByRole("button", { name: "Server & Updates", exact: true }).click();
+  await pane.getByRole("button", { name: "Server & updates", exact: true }).click();
   const maintenance = pane.locator("#settings-section-updates");
-  await expect(maintenance.getByText("Admin Access", { exact: true })).toBeVisible();
-  await expect(maintenance.getByRole("button", { name: "Refresh App", exact: true })).toBeVisible();
-  await expect(maintenance.getByRole("button", { name: "Restart Server", exact: true })).toBeVisible();
+  await expect(maintenance.getByText("Admin access", { exact: true })).toBeVisible();
+  await expect(maintenance.getByRole("button", { name: "Refresh app", exact: true })).toBeVisible();
+  await expect(maintenance.getByRole("button", { name: "Restart server", exact: true })).toBeVisible();
   await pane.getByRole("button", { name: "Back to topics", exact: true }).click();
-  await pane.getByRole("button", { name: "Debug & Support", exact: true }).click();
+  await pane.getByRole("button", { name: "Debug & support", exact: true }).click();
   const support = pane.locator("#settings-section-support-diagnostics");
   for (const name of ["Debug mode", "Show tap timings"]) {
     await expect(support.getByRole("switch", { name, exact: true })).toBeVisible();
   }
-  await expect(support.getByRole("button", { name: "Open Console", exact: true })).toBeVisible();
+  await expect(support.getByRole("button", { name: "Open console", exact: true })).toBeVisible();
   const row = support.locator("#settings-control-copy-support-diagnostics");
-  const copy = row.getByRole("button", { name: "Copy Support Diagnostics", exact: true });
+  const copy = row.getByRole("button", { name: "Copy support diagnostics", exact: true });
   const help = row.getByRole("button", { name: "Show help", exact: true });
   await expect(copy).toBeVisible();
   await expect(help).toBeInViewport();

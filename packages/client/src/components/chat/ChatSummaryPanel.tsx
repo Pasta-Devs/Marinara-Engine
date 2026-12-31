@@ -115,10 +115,12 @@ import {
 } from "../../lib/chat-summary-batch";
 import { privateNoteNames } from "../../lib/chat-summary-private-notes";
 import { Spinner } from "../ui/Spinner";
+import { BackfillProgress } from "./BackfillProgress";
 import { SummaryVectorStatus } from "./SummaryVectorStatus";
 import { Checkbox } from "../ui/Checkbox";
 import { Select } from "../ui/Select";
 import { Tabs } from "../ui/Tabs";
+import { Input, Textarea } from "../ui/Input";
 import { IS_LITE_BUILD } from "../../lib/build-flags";
 
 /** Stable empty list, so the vector count's key doesn't change on every render. */
@@ -351,7 +353,7 @@ function getSummaryEntryMetaLine(entry: ChatSummaryEntry, t: TFunction): string 
   return [
     getSummaryEntrySourceLabel(entry, t),
     entry.timeframe?.trim(),
-    t("chat.summary.tokenEstimate", { tokens: formatTokenCount(entry.tokenEstimate) }),
+    t("ui.tokens.estimate", { count: entry.tokenEstimate, tokens: formatTokenCount(entry.tokenEstimate) }),
     entry.privateNotes?.length ? t("chat.summary.privateNoteCount", { count: entry.privateNotes.length }) : null,
   ]
     .filter(Boolean)
@@ -671,12 +673,12 @@ export function ChatSummaryPanel({
   const sourceDetail =
     sourceMode === "range"
       ? batchRanges.length > 1
-        ? localizeUi("chat.summary.source.batchMessages", { count: batchMessageTotal, ranges: batchRanges.length })
+        ? `${localizeUi("chat.summary.source.selectedMessages", { count: batchMessageTotal })} · ${localizeUi("ui.chat.summarypopover.batchRangeCount", { count: batchRanges.length })}`
         : localizeUi("chat.summary.source.selectedMessages", { count: batchMessageTotal })
       : totalMessageCount > 0
-        ? localizeUi("chat.summary.source.usingMessages", {
-            count: Math.min(normalizedLastSize, totalMessageCount),
-            total: totalMessageCount,
+        ? localizeUi("chat.summary.source.usedOfMessages", {
+            used: Math.min(normalizedLastSize, totalMessageCount),
+            count: totalMessageCount,
           })
         : localizeUi("chat.summary.source.noMessages");
   const globalTemplates = globalPromptSettings.data?.templates ?? [];
@@ -2134,10 +2136,13 @@ export function ChatSummaryPanel({
     <div data-chat-summary>
       <p className={cn(NEUTRAL_PANEL_SUBTITLE, "mb-2 truncate")}>
         {hasEntries
-          ? localizeUi("chat.summary.headerActive", {
-              count: enabledEntryCount,
-              tokens: formatTokenCount(enabledTokenEstimate),
-            })
+          ? [
+              localizeUi("chat.activeContext.activeCount", { count: enabledEntryCount }),
+              localizeUi("ui.tokens.estimate", {
+                count: enabledTokenEstimate,
+                tokens: formatTokenCount(enabledTokenEstimate),
+              }),
+            ].join(" · ")
           : localizeUi("ui.chat.summarypopover.noSummariesYet")}
       </p>
 
@@ -2313,7 +2318,7 @@ export function ChatSummaryPanel({
                           if (pendingTailSaveRef.current === entry) pendingTailSaveRef.current = null;
                         });
                     }}
-                    className="w-16 rounded-md bg-[var(--secondary)] px-2 py-1 text-right text-xs outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)]/40"
+                    className="mari-chrome-field mari-chrome-field--compact w-16 text-right"
                   />
                 </label>
                 <p className="text-[0.625rem] text-[var(--muted-foreground)]">
@@ -2367,7 +2372,8 @@ export function ChatSummaryPanel({
                 <label className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-[var(--background)]/25 px-2 py-1.5 text-[0.6875rem] text-[var(--muted-foreground)]">
                   <span>{localizeUi("ui.chat.summarypopover.every")}</span>
                   <span className="flex items-center gap-2">
-                    <input
+                    <Input
+                      compact
                       type="number"
                       min={MIN_AUTOMATIC_SUMMARY_INTERVAL}
                       max={MAX_AUTOMATIC_SUMMARY_INTERVAL}
@@ -2390,16 +2396,19 @@ export function ChatSummaryPanel({
                           event.currentTarget.blur();
                         }
                       }}
-                      className="w-16 rounded-md bg-[var(--card)] px-2 py-1 text-center text-xs tabular-nums text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="w-16 text-center tabular-nums"
                     />
-                    <span>{localizeUi("ui.chat.summarypopover.intervalMessages")}</span>
+                    <span>
+                      {localizeUi("ui.chat.summarypopover.intervalMessages", { count: Number(automaticIntervalDraft) })}
+                    </span>
                   </span>
                 </label>
                 <div className="rounded-md bg-[var(--background)]/25 px-2 py-1.5 text-[0.6875rem] text-[var(--muted-foreground)]">
                   <label className="flex flex-wrap items-center justify-between gap-2">
                     <span>{localizeUi("ui.chat.summarypopover.readBehind")}</span>
                     <span className="flex items-center gap-2">
-                      <input
+                      <Input
+                        compact
                         type="number"
                         min={SUMMARY_READ_BEHIND.MIN}
                         max={SUMMARY_READ_BEHIND.MAX}
@@ -2420,9 +2429,11 @@ export function ChatSummaryPanel({
                             event.currentTarget.blur();
                           }
                         }}
-                        className="w-16 rounded-md bg-[var(--card)] px-2 py-1 text-center text-xs tabular-nums text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
+                        className="w-16 text-center tabular-nums"
                       />
-                      <span>{localizeUi("ui.chat.summarypopover.readBehindReplies")}</span>
+                      <span>
+                        {localizeUi("ui.chat.summarypopover.readBehindReplies", { count: Number(readBehindDraft) })}
+                      </span>
                     </span>
                   </label>
                   <p className="mt-1 text-[0.625rem] leading-snug">
@@ -2472,25 +2483,11 @@ export function ChatSummaryPanel({
                 )}
 
                 {backfillState.status === "running" && backfillState.chatId === chatId && (
-                  <div className="space-y-1.5">
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--border)]">
-                      <div
-                        role="progressbar"
-                        aria-valuenow={backfillState.completedBatches}
-                        aria-valuemin={0}
-                        aria-valuemax={backfillState.totalBatches}
-                        aria-labelledby="backfill-progress-label"
-                        className="h-full rounded-full bg-[var(--primary)] transition-all duration-300"
-                        style={{
-                          width: `${backfillState.totalBatches > 0 ? (backfillState.completedBatches / backfillState.totalBatches) * 100 : 0}%`,
-                        }}
-                      />
-                    </div>
-                    <p
-                      id="backfill-progress-label"
-                      className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]"
-                    >
-                      {backfillState.currentRangeStart && backfillState.currentRangeEnd
+                  <BackfillProgress
+                    completed={backfillState.completedBatches}
+                    total={backfillState.totalBatches}
+                    label={
+                      backfillState.currentRangeStart && backfillState.currentRangeEnd
                         ? localizeUi("chat.summary.backfill.rangeProgress", {
                             start: backfillState.currentRangeStart,
                             end: backfillState.currentRangeEnd,
@@ -2498,11 +2495,12 @@ export function ChatSummaryPanel({
                             total: backfillState.totalBatches,
                           })
                         : localizeUi("chat.summary.backfill.batchProgress", {
+                            count: backfillState.totalBatches,
                             completed: backfillState.completedBatches,
                             total: backfillState.totalBatches,
-                          })}
-                    </p>
-                  </div>
+                          })
+                    }
+                  />
                 )}
 
                 <div className="flex items-center justify-center gap-1.5">
@@ -2581,7 +2579,7 @@ export function ChatSummaryPanel({
                     {/* The shared Select (#9468): its picker window, not a list drawn inside the panel. */}
                     <Select
                       label={localizeUi("ui.chat.summarypopover.summaryPromptTemplate")}
-                      // A template that no longer exists reads as the built-in default, as the old button's text did.
+                      // A template that no longer exists reads as the built-in default.
                       value={
                         isLongTermMemoryPromptSelected
                           ? LONG_TERM_MEMORY_CHAT_SUMMARY_PROMPT_ID
@@ -2603,12 +2601,12 @@ export function ChatSummaryPanel({
                         void handleSelectPromptTemplate(next === DEFAULT_SUMMARY_TEMPLATE ? null : next)
                       }
                       disabled={!globalPromptSettingsReady || promptSettingsSaveLocked}
-                      className="w-full rounded-md bg-[var(--card)] py-1 pl-2 pr-2 text-xs font-semibold ring-1 ring-[var(--border)]"
+                      className="mari-chrome-field mari-chrome-field--compact w-full"
                     />
                   </div>
 
                   {!templateEditorOpen && (
-                    <div className="h-36 overflow-y-auto whitespace-pre-wrap rounded-md bg-[var(--background)]/25 px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+                    <div className="h-36 overflow-y-auto whitespace-pre-wrap rounded-md bg-[var(--background)]/25 px-2 py-1.5 text-xs leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
                       {activeSummaryPrompt}
                     </div>
                   )}
@@ -2665,15 +2663,17 @@ export function ChatSummaryPanel({
 
                       {(templateNameDraft || templatePromptDraft) && (
                         <div className="space-y-1.5 rounded-lg bg-[var(--background)]/30 p-2 ring-1 ring-[var(--border)]">
-                          <input
+                          <Input
+                            compact
                             value={templateNameDraft}
                             onChange={(event) => setTemplateNameDraft(event.target.value)}
                             disabled={promptSettingsSaveLocked}
                             maxLength={80}
                             placeholder={localizeUi("ui.chat.summarypopover.templateName")}
-                            className="w-full rounded-md bg-[var(--card)] px-2 py-1 text-[0.6875rem] font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
+                            className="w-full font-semibold"
                           />
                           <MacroTextarea
+                            compact
                             value={templatePromptDraft}
                             onChange={setTemplatePromptDraft}
                             rows={8}
@@ -2682,7 +2682,7 @@ export function ChatSummaryPanel({
                             placeholder={localizeUi("ui.chat.summarypopover.promptInstructionsForSummaryGeneration")}
                             readOnly={promptSettingsSaveLocked}
                             wrapperClassName="min-w-0"
-                            className="mari-chrome-field max-h-48 !rounded-md bg-[var(--card)] px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed read-only:cursor-not-allowed read-only:opacity-50"
+                            className="max-h-48 pr-8"
                           />
                           <div className="flex justify-end gap-1">
                             <button
@@ -2737,6 +2737,7 @@ export function ChatSummaryPanel({
                   </div>
                   {privateNotesPromptEditorOpen ? (
                     <MacroTextarea
+                      compact
                       value={privateNotesPromptDraft}
                       onFocus={() => {
                         privateNotesPromptFocused.current = true;
@@ -2753,10 +2754,10 @@ export function ChatSummaryPanel({
                       ariaLabel={localizeUi("ui.chat.summarypopover.privateNotesPrompt")}
                       readOnly={!globalPromptSettingsReady || promptSettingsSaveLocked}
                       wrapperClassName="min-w-0"
-                      className="mari-chrome-field h-28 resize-none !rounded-md bg-[var(--card)] px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed read-only:cursor-not-allowed read-only:opacity-50"
+                      className="h-28 resize-none pr-8"
                     />
                   ) : (
-                    <div className="h-28 overflow-y-auto whitespace-pre-wrap rounded-md bg-[var(--background)]/25 px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+                    <div className="h-28 overflow-y-auto whitespace-pre-wrap rounded-md bg-[var(--background)]/25 px-2 py-1.5 text-xs leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
                       {privateNotesPromptDraft}
                     </div>
                   )}
@@ -2771,6 +2772,7 @@ export function ChatSummaryPanel({
                   </span>
                   {combinePromptEditorOpen ? (
                     <MacroTextarea
+                      compact
                       value={combinePromptDraft}
                       onFocus={() => {
                         combinePromptFocused.current = true;
@@ -2787,10 +2789,10 @@ export function ChatSummaryPanel({
                       ariaLabel={localizeUi("ui.chat.summarypopover.combinePrompt")}
                       readOnly={!globalPromptSettingsReady || promptSettingsSaveLocked}
                       wrapperClassName="min-w-0"
-                      className="mari-chrome-field h-28 resize-none !rounded-md bg-[var(--card)] px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed read-only:cursor-not-allowed read-only:opacity-50"
+                      className="h-28 resize-none pr-8"
                     />
                   ) : (
-                    <div className="h-28 overflow-y-auto whitespace-pre-wrap rounded-md bg-[var(--background)]/25 px-2 py-1.5 font-mono text-[0.625rem] leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
+                    <div className="h-28 overflow-y-auto whitespace-pre-wrap rounded-md bg-[var(--background)]/25 px-2 py-1.5 text-xs leading-relaxed text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
                       {combinePromptDraft}
                     </div>
                   )}
@@ -2813,6 +2815,7 @@ export function ChatSummaryPanel({
             </div>
             <fieldset disabled={updateMeta.isPending} className="min-w-0">
               <ConnectionSelect
+                compact
                 job={localizeUi("connections.picker.job.summary")}
                 value={selectedSummaryConnectionId || null}
                 onChange={handleSummaryConnectionChange}
@@ -2826,7 +2829,8 @@ export function ChatSummaryPanel({
                 <span className="text-[0.625rem] font-semibold text-[var(--muted-foreground)]">
                   {localizeUi("ui.chat.summarypopover.maximumOutputSize")}
                 </span>
-                <input
+                <Input
+                  compact
                   type="number"
                   min={CHAT_SUMMARY_OUTPUT_TOKENS.MIN}
                   max={CHAT_SUMMARY_OUTPUT_TOKENS.MAX}
@@ -2848,7 +2852,7 @@ export function ChatSummaryPanel({
                     }
                   }}
                   disabled={updateMeta.isPending}
-                  className="w-full rounded-md bg-[var(--card)] px-2 py-1.5 text-xs font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="w-full tabular-nums"
                   aria-label={localizeUi("ui.chat.summarypopover.summaryMaximumOutputSize")}
                 />
               </label>
@@ -2868,7 +2872,7 @@ export function ChatSummaryPanel({
                       updateMeta.mutate({ id: chatId, summaryPreviousCount: next });
                     }}
                     aria-label={localizeUi("ui.chat.summarypopover.previousSummaries")}
-                    className="w-full rounded-md bg-[var(--card)] px-2 py-1.5 text-xs font-semibold tabular-nums text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="mari-chrome-field mari-chrome-field--compact w-full tabular-nums"
                   />
                 </label>
                 <p className="text-[0.625rem] leading-snug text-[var(--muted-foreground)]">
@@ -3090,6 +3094,7 @@ export function ChatSummaryPanel({
             {tokenWarning && (
               <div className="rounded-lg border border-[var(--primary)]/30 bg-[var(--primary)]/10 px-2.5 py-2 text-[0.6875rem] leading-relaxed text-[var(--primary)]">
                 {localizeUi("chat.summary.enabledTokenWarning", {
+                  count: enabledTokenEstimate,
                   tokens: formatTokenCount(enabledTokenEstimate),
                 })}
               </div>
@@ -3242,7 +3247,8 @@ export function ChatSummaryPanel({
           {sourceMode === "last" ? (
             <label className="flex items-center justify-between gap-2 text-[0.6875rem] text-[var(--muted-foreground)]">
               <span>{localizeUi("ui.chat.summarypopover.messages")}</span>
-              <input
+              <Input
+                compact
                 type="number"
                 min={MIN_SUMMARY_MESSAGES}
                 max={MAX_SUMMARY_MESSAGES}
@@ -3263,7 +3269,7 @@ export function ChatSummaryPanel({
                   setLocalSize(String(clamped));
                   persistSummaryContextSize(clamped);
                 }}
-                className="w-16 rounded-md bg-[var(--card)] px-2 py-1 text-center text-xs tabular-nums text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                className="w-16 text-center tabular-nums"
               />
             </label>
           ) : (
@@ -3298,7 +3304,8 @@ export function ChatSummaryPanel({
                           </span>
                           <label className="min-w-0 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                             <span className="sr-only">{localizeUi("ui.chat.summarypopover.from")}</span>
-                            <input
+                            <Input
+                              compact
                               type="number"
                               min={1}
                               max={Math.max(1, totalMessageCount)}
@@ -3313,12 +3320,7 @@ export function ChatSummaryPanel({
                                 setRangeInputBlurs((count) => count + 1);
                               }}
                               aria-invalid={validationMessage ? true : undefined}
-                              className={cn(
-                                "h-7 w-[5.5rem] max-w-full rounded-md bg-[var(--card)] px-1 text-center text-xs tabular-nums text-[var(--foreground)] ring-1 focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60 max-sm:[appearance:textfield] max-sm:[&::-webkit-inner-spin-button]:appearance-none max-sm:[&::-webkit-outer-spin-button]:appearance-none",
-                                validationMessage || inspection?.overlaps
-                                  ? "ring-amber-500/70"
-                                  : "ring-[var(--border)]",
-                              )}
+                              className="w-[5.5rem] max-w-full px-1 text-center tabular-nums max-sm:[appearance:textfield] max-sm:[&::-webkit-inner-spin-button]:appearance-none max-sm:[&::-webkit-outer-spin-button]:appearance-none"
                               aria-label={localizeUi("ui.chat.summarypopover.batchRangeFrom", {
                                 number: rangeIndex + 1,
                               })}
@@ -3332,7 +3334,8 @@ export function ChatSummaryPanel({
                           </span>
                           <label className="mr-auto min-w-0 text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                             <span className="sr-only">{localizeUi("ui.chat.summarypopover.to")}</span>
-                            <input
+                            <Input
+                              compact
                               type="number"
                               min={1}
                               max={Math.max(1, totalMessageCount)}
@@ -3347,12 +3350,7 @@ export function ChatSummaryPanel({
                                 setRangeInputBlurs((count) => count + 1);
                               }}
                               aria-invalid={validationMessage ? true : undefined}
-                              className={cn(
-                                "h-7 w-[5.5rem] max-w-full rounded-md bg-[var(--card)] px-1 text-center text-xs tabular-nums text-[var(--foreground)] ring-1 focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60 max-sm:[appearance:textfield] max-sm:[&::-webkit-inner-spin-button]:appearance-none max-sm:[&::-webkit-outer-spin-button]:appearance-none",
-                                validationMessage || inspection?.overlaps
-                                  ? "ring-amber-500/70"
-                                  : "ring-[var(--border)]",
-                              )}
+                              className="w-[5.5rem] max-w-full px-1 text-center tabular-nums max-sm:[appearance:textfield] max-sm:[&::-webkit-inner-spin-button]:appearance-none max-sm:[&::-webkit-outer-spin-button]:appearance-none"
                               aria-label={localizeUi("ui.chat.summarypopover.batchRangeTo", {
                                 number: rangeIndex + 1,
                               })}
@@ -3484,6 +3482,7 @@ export function ChatSummaryPanel({
                           total: batchRun.total,
                         })
                       : localizeUi("ui.chat.summarypopover.batchProgress", {
+                          count: batchRun.total,
                           completed: batchRun.completed,
                           total: batchRun.total,
                         })}
@@ -3549,7 +3548,6 @@ export function ChatSummaryPanel({
                       onClick={() => void handleBatchGenerate("failed")}
                       disabled={!globalPromptSettingsReady || batchRangeHasInvalid}
                       className="flex items-center justify-center gap-1.5 rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] transition-all hover:bg-[var(--accent)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-                      title={localizeUi("ui.chat.summarypopover.batchRetryFailed")}
                     >
                       <RefreshCw size="0.8125rem" />
                       {localizeUi("ui.chat.summarypopover.batchRetryFailed", {
@@ -3961,20 +3959,22 @@ function SummaryEntryEditor({
             : localizeUi("ui.chat.summaryentryeditor.inactive")}
         </span>
       </div>
-      <input
+      <Input
+        compact
         value={draft.title}
         onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))}
         maxLength={120}
         placeholder={localizeUi("ui.chat.summaryentryeditor.summaryTitle")}
-        className="w-full rounded-md bg-[var(--card)] px-2.5 py-1.5 text-xs font-semibold text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+        className="w-full font-semibold"
       />
-      <input
+      <Input
+        compact
         value={draft.timeframe ?? ""}
         onChange={(event) => setDraft((current) => ({ ...current, timeframe: event.target.value }))}
         maxLength={CHAT_SUMMARY_TIMEFRAME_MAX_LENGTH}
         placeholder={localizeUi("ui.chat.summaryentryeditor.timeframePlaceholder")}
         aria-label={localizeUi("ui.chat.summaryentryeditor.timeframe")}
-        className="w-full rounded-md bg-[var(--card)] px-2.5 py-1.5 text-xs text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+        className="w-full"
       />
       <MacroTextarea
         textareaRef={textareaRef}
@@ -3984,7 +3984,8 @@ function SummaryEntryEditor({
         title={localizeUi("ui.chat.summaryentryeditor.summaryTitle")}
         ariaLabel={localizeUi("ui.chat.summaryentryeditor.writeOrPasteASummaryOfThisChat")}
         placeholder={localizeUi("ui.chat.summaryentryeditor.writeOrPasteASummaryOfThisChat")}
-        className="max-h-64 min-h-36 rounded-md bg-[var(--card)] text-xs leading-relaxed"
+        compact
+        className="max-h-64 min-h-36"
       />
       {notes.map((note, noteIndex) => (
         <SummaryPrivateNoteEditor
@@ -4012,7 +4013,10 @@ function SummaryEntryEditor({
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-          ~{formatTokenCount(estimateChatSummaryTokens(draft.content))} {localizeUi("ui.agents.agenteditor.tokens")}
+          {localizeUi("ui.tokens.estimate", {
+            count: estimateChatSummaryTokens(draft.content),
+            tokens: formatTokenCount(estimateChatSummaryTokens(draft.content)),
+          })}
         </span>
         <div className="flex justify-end gap-1.5">
           <button
@@ -4124,14 +4128,15 @@ function SummaryPrivateNoteEditor({
           );
         })}
       </div>
-      <textarea
+      <Textarea
+        compact
         value={note.text}
         onChange={(event) => onChange({ ...note, text: event.target.value })}
         maxLength={CHAT_SUMMARY_PRIVATE_NOTE_MAX_LENGTH}
         rows={2}
         placeholder={localizeUi("ui.chat.summaryentryeditor.privateNotePlaceholder")}
         aria-label={localizeUi("ui.chat.summaryentryeditor.privateNotePlaceholder")}
-        className="w-full resize-y rounded-md bg-[var(--card)] px-2.5 py-1.5 text-xs leading-relaxed text-[var(--foreground)] ring-1 ring-[var(--border)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+        className="w-full resize-y"
       />
       {note.source && <p className="text-[0.5625rem] text-[var(--muted-foreground)]">{note.source}</p>}
     </div>

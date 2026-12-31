@@ -2,13 +2,13 @@
 
 A settings profile is a named bundle of reusable chat settings: connection, prompt preset, agents, tools, translation, memory recall, advanced parameters and more. Apply it to another chat instead of setting those options again.
 
-Profiles live at the top of **Chat Settings**. They work in Conversation and Roleplay. Game chats do not show the profile controls.
+Profiles live at the top of **Chat settings**. They work in Conversation and Roleplay. Game chats do not show the profile controls.
 
 A **prompt preset** is different. It controls the system prompt structure and generation values, and you edit it in the Presets panel. See [Preset Editor and Prompt Manager](../prompts/presets.md). A settings profile is the wider bundle, and it can include a prompt preset as one item.
 
 ## Apply a profile
 
-1. Open the chat you want to change, then open **Chat Settings**. See [Chat Settings](chat-settings.md).
+1. Open the chat you want to change, then open **Chat settings**. See [Chat settings](chat-settings.md).
 2. Open the **Profile** dropdown (labeled **Apply a settings profile to this chat**).
 3. Choose a profile by name.
 
@@ -22,27 +22,29 @@ If it did not work: when the chat's values match no saved profile, the dropdown 
 
 1. Next to the dropdown, tap **New** ("New profile from this chat's settings"). The profile builder opens with this chat's settings in its slots. To change a saved profile, select it and click **Edit**. The Default profile cannot be edited.
 2. Type a **Profile name**.
-3. Fill the slots (see the list below).
+3. Fill the slots (see the table below).
 4. Tap **Save and choose chats…**.
 5. To use the profile for new chats, tick **Make this the default**. The list starts with **New conversation chats** or **New roleplay chats**.
 6. Tick the existing chats that should get the profile now.
 7. Tap **Apply to N chats**, or **Save** with none ticked.
 
-The builder groups the slots under **Chat**, **Story**, **Pictures** and **Behind the scenes**. The slots are:
+The builder groups the slots like this:
 
-- **Connection**, **Prompt preset** and **Parameters**
-- **Agents**, **Tools** and **Memory & summary**
-- **Persona**, **Lorebooks** and **Background**
-- **Image style** and **Translation**
+| Group | Slots |
+| --- | --- |
+| **Chat** | **Connection**, **Prompt preset**, **Agents**, **Tools** |
+| **Story** | **Persona**, **Background**, **Lorebooks** |
+| **Pictures** | **Image style** |
+| **Behind the scenes** | **Parameters**, **Memory & summary**, **Translation** |
 
 How to fill the slots:
 
 - Tap a slot's field to open a picker window with search and your library's folders, like the preset and lorebook pickers. For a single-item slot, choose **None** to clear it.
 - **Agents** and **Lorebooks** allow several picks: tick them in the window, or use **Add all** on a folder. Each pick shows under the field with a remove button, and **Clear selection** empties the slot. **Tools** is a checkbox list: tick each tool to turn it on.
 - On a computer you can open a library sidebar while the editor stays open and drag an item onto its field.
-- **Parameters**, **Memory & summary** and **Translation** only show whether the profile holds them. Change them in Chat Settings, then save into the profile.
+- **Parameters**, **Memory & summary** and **Translation** only show whether the profile holds them. Change them in Chat settings, then save into the profile.
 
-In the new chat wizard, the **Use a Profile** step has **New** beside the profile field, and **Edit** beside a saved profile. After you save, the wizard selects that profile.
+In the new chat wizard, the **Use a profile** step has **New** beside the profile field, and **Edit** beside a saved profile. After you save, the wizard selects that profile.
 
 ## The Profiles tab
 
@@ -54,7 +56,7 @@ To manage profiles outside a chat, open the **Presets** panel and choose the **P
 - **Select profiles** exports or deletes several at once. **Select all profiles** skips the Default profiles, which cannot be deleted. Each profile exports as its own file.
 - **Import settings profile (.json)** loads a `.marinara-settings-profile.json` file.
 
-**Edit** in Chat Settings still opens the builder as a window over the chat.
+**Edit** in Chat settings still opens the builder as a window over the chat.
 
 ## Save chat settings into a profile
 
@@ -73,7 +75,7 @@ To update a profile from a chat, apply it, change the chat, then use the icon ro
 Each chat keeps its own copy of a profile's settings, so saving a profile does not change other chats by itself. When other chats of the same mode use it, the **Other chats use this profile** dialog asks:
 
 - **Save to this profile only** saves the profile and leaves other chats alone.
-- **Save and update N other chats** also copies the profile's Chat Settings into those chats. It replaces their own changes to those settings, and a setting you left at its default in the chat you save from goes back to its default in them.
+- **Save and update N other chats** also copies the profile's Chat settings into those chats. It replaces their own changes to those settings, and a setting you left at its default in the chat you save from goes back to its default in them.
 
 When no other chat uses the profile, **Save** works without asking. Multiplayer rooms are never updated this way.
 
@@ -85,7 +87,7 @@ The star beside the dropdown marks the profile used automatically for new chats 
 
 **Export settings profile (.json)** downloads a `.marinara-settings-profile.json` file you can keep as a backup or share. **Import settings profile (.json)** makes a new profile from a compatible file and never overwrites an existing one. Older exports still import. A failed import shows **Import failed**.
 
-Profiles store settings, not provider secrets. An exported or imported profile also leaves out the Discord mirror webhook, the DeepLX address, the DeepL key and the Intiface address. Profiles you save on this install keep them. Exported files leave out the persona, lorebooks and preset variable choices, because they belong to this install.
+Profiles store settings, not provider secrets. An exported or imported profile also leaves out the Discord mirror webhook, the DeepLX address, the DeepL key, the Intiface address and the Music DJ folder. Profiles you save on this install keep them. Exported files leave out the persona, lorebooks and preset variable choices, because they belong to this install.
 
 ## The Default profile
 
@@ -93,31 +95,29 @@ Conversation and Roleplay each have a built-in **Default** profile. Applying it 
 
 ## Favorite window layouts
 
-The star beside **Reset View** in the Chat Settings title bar saves a favorite window layout for new chats. The star beside the **Profile** dropdown chooses the default profile instead. See [Choosing a layout for new chats](chat-settings.md#choosing-a-layout-for-new-chats) for the steps.
-
-When a new chat uses a default profile that has a saved layout, that layout takes priority over the favorite layout. A profile without a saved layout keeps the chat's arrangement, including one from a favorite. A profile still applies its own layout tips setting (older profiles without one show the tips) and its own Scoped Regex Scripts mode, or the prompt preset's default when it has none.
+A profile with a saved layout takes priority over the favorite layout (the star beside **Reset view**, not the star beside the **Profile** dropdown), and a profile without one keeps the chat's arrangement. See [Choose a layout for new chats](windows-and-layouts.md#choose-a-layout-for-new-chats).
 
 ## What a profile includes
 
 A profile stores how the chat talks to the model:
 
 - Connection.
-- Prompt preset (called the prompt source in Conversation), with the choices you made for its [preset variables](../prompts/preset-variables.md). Applying the profile gives the chat those choices. A profile saved before it held them leaves the chat's own choices.
+- Prompt preset (called the prompt source in Conversation), with the choices you made for its [preset variables](../prompts/preset-variables.md). Applying the profile gives the chat those choices. If a profile was saved before profiles stored these choices, the chat keeps its current choices.
 - Agents and tools.
-- Translation, Memory Recall and Advanced Parameters.
-- Window and button layout: positions, sizes, pins, locks, which tools are inside Chat Settings or popped out, open control windows, and button positions on computers and phones. Profiles without a saved layout, such as **Default**, leave the chat's layout as it is.
+- Translation, Memory recall and Advanced parameters.
+- Window and button layout: positions, sizes, pins, locks, which tools are inside Chat settings or popped out, open control windows, and button positions on computers and phones. Profiles without a saved layout, such as **Default**, leave the chat's layout as it is.
 - Whether the layout tips are hidden. Applying **Default**, or an older profile without this choice, shows the tips again.
 - Other reusable chat options.
 
 A profile can also hold **starting picks**: a persona, lorebooks to switch on, and a background.
 
-- Applying the profile copies the picks into the chat. If the profile leaves one empty, the chat keeps its own.
+- Applying the profile copies the picks into the chat. If the profile has no pick for one of them, the chat keeps what it already has.
 - Other settings in the profile still replace the chat's settings.
-- The picks are not linked. A later change in the chat stays in that chat.
-- **Save current chat settings into this profile** replaces the profile's lorebooks with the ones added to the chat, with **Add Lorebook** or by applying a profile. A lorebook that Lorebook Keeper made for the chat is not saved. If no lorebooks were added, the profile has none after the save. The profile keeps its own persona and background. A profile without a background takes the chat's background when you save into it.
+- The picks are not linked to the profile. Later changes in the chat do not change the profile.
+- **Save current chat settings into this profile** replaces the profile's lorebooks with the ones added to the chat, with **Add lorebook** or by applying a profile. A lorebook that Lorebook Keeper made for the chat is not saved. If no lorebooks were added, the profile has none after the save. The profile keeps its own persona and background. A profile without a background takes the chat's background when you save into it.
 - Updating other chats never changes their persona, lorebooks or background.
 
-A profile does not replace chat-owned content: characters, sprites, summary, tags, scene prompt and **Author's Notes**. It also holds no conversation history and no running state such as macro variables, the characters you turned off, or a multiplayer room. A profile saved in an earlier version may still hold **Author's Notes**, but applying it keeps the chat's own.
+A profile does not replace content that belongs to the chat: characters, sprites, summary, tags, scene prompt and **Author's notes**. It also stores no conversation history and no runtime state such as macro variables, the characters you turned off, or a multiplayer room. A profile saved in an earlier version may still contain **Author's notes**, but applying it keeps the chat's existing notes.
 
 ### What Save and update copies
 
@@ -132,13 +132,20 @@ A profile does not replace chat-owned content: characters, sprites, summary, tag
 - The window layout.
 - Preset variable choices, only in chats that use the same prompt preset as the profile.
 
-Everything else stays as each chat has it:
+Each chat keeps its own:
 
-- Its connection, prompt preset and custom prompt.
-- Its story and characters.
-- Its lorebooks and background.
-- Its **Author's Notes** and progress.
-- Which Roleplay commands only its narrator may use.
-- Whether Noodle may use its messages.
+- Connection, prompt preset and custom prompt.
+- Story and characters.
+- Lorebooks and background.
+- **Author's notes** and progress.
+- Choice of which Roleplay commands only its narrator may use.
+- Choice of whether Noodle may use its messages.
 
-Advanced Parameters and image captioning (on or off, and which connection describes images) change only in chats that use the profile's connection, because they are set for that connection. Character schedules change only if they were turned on or off in the chat you save from. Knowledge Retrieval, Knowledge Router, Lorebook Keeper and Expression Engine stay on or off, with their prompt templates, as each chat has them. Each chat picks their sources, lorebook or sprites itself.
+Advanced parameters and image captioning (on or off, and which connection describes images) change only in chats that use the profile's connection, because they are set for that connection. Character schedules change only if they were turned on or off in the chat you save from. Knowledge Retrieval, Knowledge Router, Lorebook Keeper and Expression Engine stay on or off in each chat as before, with the same prompt templates. Each chat keeps its own choice of sources, lorebook or sprites for them.
+
+## Related guides
+
+- [Chat Settings Overview](chat-settings.md): the settings a profile saves.
+- [Preset Editor and Prompt Manager](../prompts/presets.md): prompt presets, which a profile can include.
+- [Windows, Panels and Layouts](windows-and-layouts.md): the window layout a profile can save.
+- [Managing Your Chat List](managing-chats.md#applying-a-profile-to-several-chats): apply a profile to many chats.

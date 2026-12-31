@@ -1,16 +1,15 @@
 // Whose sheet is whose, when a battle starts and when it ends.
 //
-// The arithmetic belongs to the shared combat bridge: it seeds a combatant from a sheet, turns
-// catalog-marked rows into the Engine's own combat skills, and works out what a fight has to write
-// back. This file only decides which party combatant reads which card, folds the results into the
-// party the battle starts with, and merges every member's outcome into the one live object a game
-// stores. None of it needs React, so the client-lane regression drives it directly.
+// The arithmetic belongs to the shared combat bridge. This file only decides which party combatant
+// reads which card, folds the results into the party the battle starts with, and merges every
+// member's outcome into the one live object a game stores. None of it needs React, so the
+// client-lane regression drives it directly.
 //
 // A game with no ruleset, or one whose ruleset has no `battle` block, never reaches any of it: the
 // party handed in is the party handed back, combatant references included.
 //
-// It also holds the one decision that says whether a fight is the ruleset's own, and the recap such
-// a fight hands the Game Master. Both are pure, and both belong beside the bridge they switch off.
+// It also decides whether a fight is the ruleset's own, and builds the recap such a fight hands the
+// Game Master.
 import {
   applyCombatResultToLive,
   combatSkillsFromSheet,

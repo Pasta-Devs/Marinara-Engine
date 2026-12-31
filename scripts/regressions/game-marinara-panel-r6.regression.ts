@@ -139,7 +139,7 @@ const place = (s: CombatDirectorState, from: string, id: string, gap: number) =>
         type: "tactical",
         action: { type: "skill", unitId: "T", skillName: name, targetId: "B" },
       }),
-    /too strong to tame: only below 30% HP/,
+    /too strong to tame\. You can only tame it below 30% HP/,
   );
 }
 
@@ -156,7 +156,7 @@ const place = (s: CombatDirectorState, from: string, id: string, gap: number) =>
   s.stage = "action";
   assert.throws(
     () => commandCombatDirector(s, { type: "tactical", action: { type: "attack", unitId: "B", targetId: "O" } }),
-    /P draws B's blows: strike it instead/,
+    /P is provoking B\. Attack P instead/,
   );
 }
 
@@ -196,7 +196,7 @@ const place = (s: CombatDirectorState, from: string, id: string, gap: number) =>
   const foe = unit("F", "enemy", "guard");
   const s = board([keeper, foe], 3);
   assert.ok(
-    s.log.some((one) => one.text === "K's Ridge Hulk lends +15% HP (Bond: the rest of the party +8%)."),
+    s.log.some((one) => one.text === "K's Ridge Hulk gives +15% HP (Bond: the rest of the party +8%)."),
     s.log.map((one) => one.text).join("\n"),
   );
 }
@@ -365,7 +365,7 @@ const place = (s: CombatDirectorState, from: string, id: string, gap: number) =>
   const away = release(false);
   assert.equal(away.runner.hp, away.runner.maxHp, "out of reach: nothing lands");
   assert.ok(
-    away.lines.some((line) => line.includes("goes off at empty ground")),
+    away.lines.some((line) => line.includes("moved out of reach")),
     away.lines.join(" | "),
   );
   const near = release(true);
@@ -396,7 +396,7 @@ const place = (s: CombatDirectorState, from: string, id: string, gap: number) =>
   const empty = quake(() => []);
   assert.equal(empty.stayer.hp, empty.stayer.maxHp);
   assert.ok(
-    empty.lines.some((line) => line.includes("nobody is left where it was aimed")),
+    empty.lines.some((line) => line.includes("nobody is left in the targeted area")),
     empty.lines.join(" | "),
   );
 }

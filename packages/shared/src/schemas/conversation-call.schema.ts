@@ -44,7 +44,7 @@ export const conversationCallIdleSchema = z.object({
 export const conversationCallInterruptionSchema = z.object({
   characterId: z.string().nullable().optional().default(null),
   speakerName: z.string().max(200).nullable().optional().default(null),
-  spokenText: z.string().max(10_000).optional().default(""),
+  spokenText: z.string().optional().default(""),
 });
 
 export const conversationCallTurnSchema = z.object({

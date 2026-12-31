@@ -1,5 +1,6 @@
 import {
   cardHasInteractiveOnboarding,
+  cardScheduleFields,
   compareTokenEstimates,
   estimateCharacterCardTokens,
   folderAncestorIds,
@@ -22,6 +23,8 @@ import { characterGroups, characters } from "../../db/schema/index.js";
 type CachedCharacterCatalogEntry = CharacterCatalogEntry & {
   library: CardLibrary;
   searchText: string;
+  fromBotBrowser?: boolean;
+  scheduleFields?: Record<string, unknown>;
   cardSpec: string;
   cardSpecVersion: string;
 };
@@ -47,7 +50,10 @@ type CatalogOptions = {
   offset: number;
 };
 
-type CatalogCache = { generation: number; entries: CachedCharacterCatalogEntry[] };
+type CharacterRow = typeof characters.$inferSelect;
+/** `row` is the copy the entry was made from. Its texts are the store's own strings, so keeping it costs references. */
+type CachedCard = { row: CharacterRow; entry: CachedCharacterCatalogEntry };
+type CatalogCache = { generation: number; entries: CachedCharacterCatalogEntry[]; cards: Map<string, CachedCard> };
 const caches = new WeakMap<DB, CatalogCache>();
 
 function readData(value: string): CharacterData {
@@ -104,7 +110,7 @@ function strings(data: CharacterData, comment: string) {
   };
 }
 
-function entry(row: typeof characters.$inferSelect): CachedCharacterCatalogEntry {
+function entry(row: CharacterRow): CachedCharacterCatalogEntry {
   const data = readData(row.data);
   const { tags, nameAliases, searchText } = strings(data, row.comment ?? "");
   const extensions =
@@ -140,6 +146,8 @@ function entry(row: typeof characters.$inferSelect): CachedCharacterCatalogEntry
     creatorNotes: typeof data.creator_notes === "string" ? data.creator_notes : "",
     tokenEstimate: estimateCharacterCardTokens(data),
     hasOnboarding: cardHasInteractiveOnboarding(data),
+    fromBotBrowser: extensions.botBrowserSource ? true : undefined,
+    scheduleFields: cardScheduleFields(extensions),
     nameColor: typeof extensions.nameColor === "string" ? extensions.nameColor : null,
     avatarPath: row.avatarPath ?? null,
     avatarCrop: extensions.avatarCrop ?? null,
@@ -151,11 +159,17 @@ function entry(row: typeof characters.$inferSelect): CachedCharacterCatalogEntry
   };
 }
 
+/** Compares every field of the row, not only the ones entry() reads, so entry() can read another without a change here. */
+function sameRow(before: CharacterRow, after: CharacterRow) {
+  return (Object.keys(after) as Array<keyof CharacterRow>).every((key) => before[key] === after[key]);
+}
+
 /** Preserve list metadata while excluding the large prose fields from the all-rows response. */
 export function toCharacterCatalogSummary(item: CachedCharacterCatalogEntry): CharacterCatalogSummaryEntry {
   const {
     library: _library,
     searchText: _searchText,
+    scheduleFields: _scheduleFields,
     explicitSummary: _explicitSummary,
     description: _description,
     personality: _personality,
@@ -198,8 +212,16 @@ export function createCharacterCatalog(db: DB) {
       const rows = await db.select().from(characters);
       const after = db._fileStore.getTableWriteGeneration("characters");
       if (before === after) {
-        const entries = rows.map(entry);
-        caches.set(db, { generation: after, entries });
+        // One changed card costs one parse (#11776): the others keep the entry they have. Deleted cards are not copied.
+        const known = caches.get(db)?.cards;
+        const cards = new Map<string, CachedCard>();
+        const entries = rows.map((row) => {
+          const previous = known?.get(row.id);
+          const card = previous && sameRow(previous.row, row) ? previous : { row, entry: entry(row) };
+          cards.set(row.id, card);
+          return card.entry;
+        });
+        caches.set(db, { generation: after, entries, cards });
         return { entries, generation: after };
       }
     }
@@ -290,6 +312,8 @@ export function createCharacterCatalog(db: DB) {
                 ({
                   library: _library,
                   searchText: _searchText,
+                  scheduleFields: _scheduleFields,
+                  fromBotBrowser: _fromBotBrowser,
                   cardSpec: _cardSpec,
                   cardSpecVersion: _cardSpecVersion,
                   ...full
@@ -305,6 +329,19 @@ export function createCharacterCatalog(db: DB) {
         favoriteFolderIds: [...favoriteFolderIds],
         folderTokenTotals,
       };
+    },
+    /** Shared time needs the links on both sides, even those stored outside the current chat. */
+    async scheduleCards(library: CardLibrary) {
+      const { entries } = await getEntries();
+      return sortEntries(
+        entries.filter((card) => card.library === library && card.id !== PROFESSOR_MARI_ID),
+        "",
+      ).map(({ id, name, avatarPath, avatarCrop, scheduleFields }) => ({
+        id,
+        name,
+        avatarPath,
+        extensions: { avatarCrop, ...scheduleFields },
+      }));
     },
     /** Every tag in the library, for filter chips that must not depend on loaded pages. */
     async tags(includeBuiltIn: boolean, library: CardLibrary = "character"): Promise<string[]> {

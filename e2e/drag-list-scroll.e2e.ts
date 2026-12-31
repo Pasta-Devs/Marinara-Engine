@@ -166,9 +166,14 @@ for (const kind of ["chat", "character", "persona"] as const) {
         await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
         await expect.poll(scrollTop).toBeGreaterThan(beforeSwipe + 30);
         await expect(preview).toHaveCount(0);
-        await scroller.evaluate((element, value) => {
-          element.scrollTop = value;
-        }, beforeSwipe);
+        // As on a phone, the list glides on after the finger lifts, so it is put back until it stays there.
+        await expect(async () => {
+          await scroller.evaluate((element, value) => {
+            element.scrollTop = value;
+          }, beforeSwipe);
+          await settled(source);
+          expect(await scrollTop()).toBe(beforeSwipe);
+        }).toPass();
         const holdBox = await source.boundingBox();
         expect(holdBox).not.toBeNull();
         const heldPoint = { id: 0, x: holdBox!.x + holdBox!.width * 0.45, y: holdBox!.y + holdBox!.height / 2 };

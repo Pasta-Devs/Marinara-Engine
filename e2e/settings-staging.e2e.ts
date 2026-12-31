@@ -27,20 +27,20 @@ test("New staging settings remain reachable through topic navigation and search"
   for (const [query, id] of [
     ["Compact app header", "compact-app-header"],
     ["Full-width top bar", "full-width-top-bar"],
-    ["Chat Settings in the top bar", "chat-settings-in-top-bar"],
+    ["Chat settings in the top bar", "chat-settings-in-top-bar"],
     ["World State in the top bar", "world-state-in-top-bar"],
     ["Save generated images as WebP", "generated-image-webp"],
     ["Chat area width", "roleplay-chat-width"],
     ["Narrator's Avatar Borders", "narrator-avatar-borders"],
     ["Previous revisions to keep", "extension-revision-limit"],
-    ["UI Editor", "ui-element-styles"],
+    ["UI editor", "ui-element-styles"],
   ] as const) {
     await search.fill(query);
     await search.press("Enter");
     await expect(pane.locator(`#settings-control-${id}`)).toBeVisible();
     await expect(pane.locator(`#settings-control-${id}`)).toHaveAttribute("data-settings-search-target", "true");
   }
-  await pane.getByRole("tab", { name: "Images & Video", exact: true }).click();
+  await pane.getByRole("tab", { name: "Images & video", exact: true }).click();
   await pane.locator("#settings-topic-overall-generations").click();
   const webp = pane.locator("#settings-control-generated-image-webp").getByRole("switch");
   await pane.getByText("Save generated images as WebP", { exact: true }).click();
@@ -56,13 +56,13 @@ test("New staging settings remain reachable through topic navigation and search"
 });
 
 for (const theme of ONE_THEME) {
-  test(`UI Editor opens from Settings, saves and reverts, and retains screen picking (${theme})`, async ({
+  test(`UI editor opens from Settings, saves and reverts, and retains screen picking (${theme})`, async ({
     page,
   }, info) => {
     await seedUIState(page, { theme }, "merge");
     await page.reload();
     const pane = page.locator(".mari-settings-panel-chrome");
-    await pane.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("UI Editor");
+    await pane.getByRole("searchbox", { name: "Search all settings", exact: true }).fill("UI editor");
     await page.keyboard.press("Enter");
     const styles = pane.locator("#settings-control-ui-element-styles");
     await expect(styles).toBeVisible();
@@ -90,7 +90,7 @@ for (const theme of ONE_THEME) {
     // Mobile deliberately steps aside for the editor; reopen the existing Settings pane.
     await pressGlobalSearchShortcut(page);
     const global = page.locator('[data-component="GlobalOmnibar"]');
-    await global.getByRole("searchbox", { name: "Search Marinara" }).fill("UI Editor");
+    await global.getByRole("searchbox", { name: "Search Marinara" }).fill("UI editor");
     await global.locator('[data-result-id="settings-control:ui-element-styles"]').click();
     await expect(styles).toBeVisible();
     await waitForSidebar(page);
@@ -141,11 +141,9 @@ test("Escape closes a pinned help bubble before Settings when focus has moved of
   const pane = page.locator(".mari-settings-panel-chrome");
   await pane.waitFor();
   await waitForSidebar(page);
-  // A topic takes focus two animation frames after it opens. Hold the app's frames, so that, as on a slow phone, the
-  // focus moves after the help bubble has opened.
-  await page.clock.install();
-  await page.clock.pauseAt(Date.now() + 60_000);
   await pane.locator("#settings-topic-application").click();
+  const topic = pane.locator("#settings-section-application");
+  await expect(topic).toBeFocused();
   const help = pane.locator("#settings-control-language").getByRole("button", { name: "Show help", exact: true });
   const tip = page.getByText("Language that Marinara Engine uses. Does not affect chat messages or AI prompts.", {
     exact: true,
@@ -153,8 +151,9 @@ test("Escape closes a pinned help bubble before Settings when focus has moved of
   await help.click();
   await expect(help).toBeFocused();
   await expect(tip).toBeVisible();
-  await page.clock.resume();
-  await expect(pane.locator("#settings-section-application")).toBeFocused();
+  // Opening a topic no longer steals focus once a control has it (#11727).
+  await topic.focus();
+  await expect(topic).toBeFocused();
   await expect(tip).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(tip).toBeHidden();
@@ -175,7 +174,7 @@ test("Language and image settings use the requested wording and language groupin
   });
   const pane = page.locator(".mari-settings-panel-chrome");
   const search = pane.getByRole("searchbox", { name: "Search all settings", exact: true });
-  await search.fill("Documentation Language");
+  await search.fill("Documentation language");
   await search.press("Enter");
   await expect(pane.locator("#settings-control-docs-language")).toHaveAttribute("data-settings-search-target", "true");
   const help = pane
@@ -213,7 +212,7 @@ test("Language and image settings use the requested wording and language groupin
 });
 
 for (const theme of ONE_THEME) {
-  test(`UI Editor keeps or discards its draft in an app dialog (${theme})`, async ({ page }, info) => {
+  test(`UI editor keeps or discards its draft in an app dialog (${theme})`, async ({ page }, info) => {
     const nativeDialogs: string[] = [];
     page.on("dialog", async (dialog) => {
       nativeDialogs.push(dialog.message());
@@ -233,7 +232,7 @@ for (const theme of ONE_THEME) {
     await page.reload();
     const pane = page.locator(".mari-settings-panel-chrome");
     const search = pane.getByRole("searchbox", { name: "Search all settings", exact: true });
-    await search.fill("UI Editor");
+    await search.fill("UI editor");
     await search.press("Enter");
     await chooseOption(
       page,
@@ -243,7 +242,7 @@ for (const theme of ONE_THEME) {
     const editor = page.getByRole("dialog", { name: "Whole app", exact: true });
     const opacity = editor.getByRole("slider", { name: "Opacity", exact: true });
     const close = editor.getByRole("button", { name: "Close", exact: true });
-    const confirmation = page.getByRole("dialog", { name: "UI Editor", exact: true });
+    const confirmation = page.getByRole("dialog", { name: "UI editor", exact: true });
     await expect(opacity).toHaveValue("90");
     await opacity.fill("80");
     await close.press("Enter");
@@ -280,7 +279,7 @@ for (const theme of ONE_THEME) {
     ).toEqual({ app: { opacity: 90 } });
     await pressGlobalSearchShortcut(page);
     const global = page.locator('[data-component="GlobalOmnibar"]');
-    await global.getByRole("searchbox", { name: "Search Marinara" }).fill("UI Editor");
+    await global.getByRole("searchbox", { name: "Search Marinara" }).fill("UI editor");
     await global.locator('[data-result-id="settings-control:ui-element-styles"]').click();
     await waitForSidebar(page);
     await chooseOption(
@@ -314,10 +313,10 @@ test("UI style preset and reset confirmations preserve data when canceled", asyn
   await page.reload();
   const pane = page.locator(".mari-settings-panel-chrome");
   const search = pane.getByRole("searchbox", { name: "Search all settings", exact: true });
-  await search.fill("UI Editor");
+  await search.fill("UI editor");
   await search.press("Enter");
   const styles = pane.locator("#settings-control-ui-element-styles");
-  const confirmation = page.getByRole("dialog", { name: "UI Editor", exact: true });
+  const confirmation = page.getByRole("dialog", { name: "UI editor", exact: true });
   const saved = () =>
     page.evaluate((name) => JSON.parse(localStorage.getItem(name)!).state.uiStyleOverrides, UI_PERSISTENCE.name);
   await styles.getByRole("button", { name: "Reset all", exact: true }).click();
@@ -376,12 +375,12 @@ test("A help bubble closed with Escape under a closing question stays closed unt
   await page.reload();
   const pane = page.locator(".mari-settings-panel-chrome");
   const search = pane.getByRole("searchbox", { name: "Search all settings", exact: true });
-  await search.fill("UI Editor");
+  await search.fill("UI editor");
   await search.press("Enter");
   const styles = pane.locator("#settings-control-ui-element-styles");
   await expect(styles).toHaveAttribute("data-settings-search-target", "true");
   await page.emulateMedia({ reducedMotion: null });
-  const question = page.getByRole("dialog", { name: "UI Editor", exact: true });
+  const question = page.getByRole("dialog", { name: "UI editor", exact: true });
   const help = pane
     .locator("#settings-control-dice-rolls-as-text")
     .getByRole("button", { name: "Show help", exact: true });
@@ -438,7 +437,7 @@ for (const permission of ["granted", "denied"] as const) {
     const search = pane.getByRole("searchbox", { name: "Search all settings", exact: true });
     for (const [query, id, copy] of [
       [
-        "Text Outline / Stroke",
+        "Text outline / stroke",
         "text-outline-width",
         "Adds an outline around chat text. Set the width to 0 to turn it off.",
       ],
@@ -483,7 +482,7 @@ for (const permission of ["granted", "denied"] as const) {
     await positionHelp.press("Escape");
     await expect(page.getByText(positionCopy, { exact: true })).toBeHidden();
     await expect(position.getByRole("combobox", { name: "Notification position", exact: true })).toBeVisible();
-    const soundHeading = pane.getByText("Message Reply Sounds", { exact: true }).locator("..");
+    const soundHeading = pane.getByText("Message reply sounds", { exact: true }).locator("..");
     const headingHelp = soundHeading.getByRole("button", { name: "Show help", exact: true });
     await headingHelp.click();
     await expect(page.getByText("Plays a sound when you receive a new chat message.", { exact: true })).toBeVisible();
@@ -507,7 +506,7 @@ for (const permission of ["granted", "denied"] as const) {
       page.getByText("Allows notification sounds when Marinara is your active window.", { exact: true }),
     ).toBeVisible();
     await soundHelp.press("Escape");
-    const table = pane.getByRole("table", { name: "System Notifications", exact: true });
+    const table = pane.getByRole("table", { name: "System notifications", exact: true });
     const checkbox = table.locator("#settings-control-browser-background-notifications").getByRole("switch");
     const wasChecked = await checkbox.isChecked();
     const automaticHelp = table
@@ -622,10 +621,10 @@ test("System notifications share a positive focus setting and keep delivery swit
   const pane = page.locator(".mari-settings-panel-chrome");
   await waitForSidebar(page);
   await pane.locator("#settings-topic-notifications").click();
-  const sounds = pane.getByRole("group", { name: "Message Reply Sounds", exact: true });
+  const sounds = pane.getByRole("group", { name: "Message reply sounds", exact: true });
   await expect(sounds.locator("#settings-control-notification-unfocused-only")).toBeVisible();
-  const system = pane.getByRole("group", { name: "System Notifications", exact: true });
-  const table = system.getByRole("table", { name: "System Notifications", exact: true });
+  const system = pane.getByRole("group", { name: "System notifications", exact: true });
+  const table = system.getByRole("table", { name: "System notifications", exact: true });
   await expect(table.getByRole("columnheader")).toHaveText(["Notify me about", "Browser", "Android"]);
   await expect(table.getByRole("rowheader")).toHaveText(["Automatic Conversation replies", "Generation completions"]);
   await expect(system.locator("#settings-control-notifications-when-focused + table")).toHaveCount(1);
@@ -746,7 +745,7 @@ test("Quick replies use standard switches and keep the custom reply editor", asy
   await expect(actions).toBeVisible();
   const help = master.getByRole("button", { name: "Show help", exact: true });
   const helperCopy = page.getByText(
-    "Add buttons that send a fixed message, macro, or slash command from the quick replies menu beside Send.",
+    "Add buttons that send a fixed message, macro, or slash command from the Quick replies menu beside Send.",
     { exact: true },
   );
   await expect(helperCopy).toHaveCount(0);

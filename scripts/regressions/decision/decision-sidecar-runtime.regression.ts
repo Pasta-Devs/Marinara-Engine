@@ -257,6 +257,34 @@ try {
   }) as typeof fetch;
   assert.deepEqual(await inspectDecisionRepo("pasted/model", pastedRevision), { refusal: "listing_failed" });
 
+  // A GGUF is judged by its header before anything downloads. A decision model the pinned llama.cpp is too old for
+  // (Clef 2, Nemotron 3.5 Decision) is refused for that, a chat model for being none.
+  const u32 = (value: number) => Buffer.from(new Uint32Array([value]).buffer);
+  const u64 = (value: number) => Buffer.from(new BigUint64Array([BigInt(value)]).buffer);
+  const str = (value: string) => Buffer.concat([u64(Buffer.byteLength(value)), Buffer.from(value)]);
+  const gguf = (architecture: string, decisionType?: string) => {
+    const keys: Array<[string, Buffer]> = [
+      ["general.architecture", Buffer.concat([u32(8), str(architecture)])],
+      [`${architecture}.context_length`, Buffer.concat([u32(4), u32(4096)])],
+    ];
+    if (decisionType) keys.push([`${architecture}.decision.type`, Buffer.concat([u32(8), str(decisionType)])]);
+    return Buffer.concat([
+      Buffer.from("GGUF"),
+      ...[u32(3), u64(0), u64(keys.length)],
+      ...keys.flatMap(([key, value]) => [str(key), value]),
+    ]);
+  };
+  const ggufRepo = stubRepo(["model-Q4_K_M.gguf"]);
+  const inspectGguf = async (header: Buffer) => {
+    globalThis.fetch = (async (input: string | URL | Request) =>
+      String(input).endsWith(".gguf") ? new Response(new Uint8Array(header)) : ggufRepo(input)) as typeof fetch;
+    return inspectDecisionRepo("pasted/model", pastedRevision);
+  };
+  assert.ok("model" in (await inspectGguf(gguf("clef", "clef"))));
+  assert.deepEqual(await inspectGguf(gguf("clef2", "clef")), { refusal: "needs_newer_runtime" });
+  assert.deepEqual(await inspectGguf(gguf("mistral3", "nvidia-nemotron-decision")), { refusal: "needs_newer_runtime" });
+  assert.deepEqual(await inspectGguf(gguf("mistral3")), { refusal: "not_decision_gguf" });
+
   // ── what gets downloaded is exactly what was described ────────────────────────
 
   const requested: string[] = [];

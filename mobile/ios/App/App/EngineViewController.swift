@@ -3,14 +3,15 @@ import EngineCore
 import UIKit
 import WebKit
 
-/// The Engine's page, in a web view of its own. Capacitor is not in it, and the app adds no script, no script message
-/// handler and no other way for the page to reach native code: the page is remote content of any version, and a
-/// mistyped address can open someone else's site. What the page needs from the app goes through WebKit's own
-/// delegates, which the app answers by its rules: where pages may go, downloads, sign-in, the microphone and the
-/// status bar's colors. The interface of the Engine on this phone (`phone`, #11270) shows here too, by the same rules: its
-/// pages and its answers come from the app instead of an address, with a script of the app's before the page's own, and it
-/// reaches nothing else of the app either. A sign-in on another site, which a proxy in front of the Engine redirects to,
-/// shows here as well (startSigningIn), below a bar of the app's own, and gets less than the Engine's page does.
+/// The Engine's page, in a web view of its own. Capacitor is not in it, and the page finds no script message handler: it is
+/// remote content of any version, and a mistyped address can open someone else's site. What the page needs from the app
+/// goes through WebKit's own delegates, which the app answers by its rules: where pages may go, downloads, sign-in, the
+/// microphone and the status bar's colors. Its one way to reach the app itself is the script for the notification that a
+/// reply is ready and for the app's icon (ReplyNotifications). The interface of the Engine on this phone (`phone`,
+/// #11270) shows here too, by the same rules: its pages and its answers come from the app instead of an address, with a
+/// script of the app's before the page's own, and it reaches nothing else of the app but YouTube's player. A sign-in on
+/// another site, which a proxy in front of the Engine redirects to, shows here as well (startSigningIn), below a bar of
+/// the app's own, and gets less than the Engine's page.
 final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
     typealias Answer = (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
 
@@ -24,6 +25,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     private let phone: InterfaceHost?
     private weak var main: MainViewController?
     private lazy var files = SavedFiles(engine: self)
+    private let notifications: ReplyNotifications
     private var observations: [NSKeyValueObservation] = []
     private var lightPage = false
     private var crashes: [Date] = []
@@ -35,11 +37,17 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     /// commits or fails, redirects included. Only while one is pending does a navigation without a source frame count
     /// as the app's.
     private var ownLoad: WKNavigation?
+    private weak var engineRequest: WKNavigation?
+    private var engineRequestURL: String?
+    private weak var replacedRedirect: WKNavigation?
     /// The app's bar while the web view signs in to the Engine on another site (startSigningIn), or nil.
     private var signInBar: SignInBar?
     var signingIn: Bool { signInBar != nil }
     /// How many pages lie before that sign-in's first one in the web view's history, or nil until it is there.
     private var pagesBeforeSignIn: Int?
+    /// The web view's place on the screen, which it fills. While a page fills the screen, WebKit takes the web view out of
+    /// here, and afterwards it brings back the frame and the autoresizing mask but no constraints. So those are on this.
+    private let holder = UIView()
     /// Where the web view starts: at the top of the screen, or below the bar.
     private var top: NSLayoutConstraint?
     /// HTTP sign-in challenges waiting for the dialog, the one it shows first.
@@ -67,13 +75,20 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.preferences.isElementFullscreenEnabled = true
+        // With this on, WebKit asks a service of the system whether the address of each page load, and of each redirect on
+        // its way, is a fraudulent site. A page waits only a moment for the answers. A download waits for the last one
+        // without a limit, and WebKit does not tell the app: on a simulator just started, a file did not come within a
+        // minute. The user gave the Engine's address, so only a sign-in's pages on other sites turn it on (didCommit).
+        configuration.preferences.isFraudulentWebsiteWarningEnabled = false
         // By this name, without a version, the Engine's client knows that it is in the app, as on Android
         // (capacitor.config.json). What is there is WebKit's own "Mobile/15E148".
         configuration.applicationNameForUserAgent = [configuration.applicationNameForUserAgent, "MarinaraEngineApp"]
             .compactMap { $0 }.joined(separator: " ")
         phone?.attach(to: configuration)
+        notifications = ReplyNotifications(controller: configuration.userContentController)
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init(nibName: nil, bundle: nil)
+        notifications.engine = self
         NotificationCenter.default.addObserver(
             self, selector: #selector(windowShowed(_:)), name: UIWindow.didBecomeVisibleNotification, object: nil)
     }
@@ -102,13 +117,15 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         // toolbar at the very top without the safe area, where the clock and the window's controls would cover it.
         let screen = UIView()
         screen.backgroundColor = .appBackground
-        webView.translatesAutoresizingMaskIntoConstraints = false
-        screen.addSubview(webView)
+        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        holder.addSubview(webView)
+        holder.translatesAutoresizingMaskIntoConstraints = false
+        screen.addSubview(holder)
         startWebView(at: UIDevice.current.userInterfaceIdiom == .pad ? screen.safeAreaLayoutGuide.topAnchor : screen.topAnchor)
         NSLayoutConstraint.activate([
-            webView.leadingAnchor.constraint(equalTo: screen.leadingAnchor),
-            webView.trailingAnchor.constraint(equalTo: screen.trailingAnchor),
-            webView.bottomAnchor.constraint(equalTo: screen.bottomAnchor),
+            holder.leadingAnchor.constraint(equalTo: screen.leadingAnchor),
+            holder.trailingAnchor.constraint(equalTo: screen.trailingAnchor),
+            holder.bottomAnchor.constraint(equalTo: screen.bottomAnchor),
         ])
         view = screen
         observations = [
@@ -119,14 +136,21 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
     private func startWebView(at edge: NSLayoutYAxisAnchor) {
         top?.isActive = false
-        top = webView.topAnchor.constraint(equalTo: edge)
+        top = holder.topAnchor.constraint(equalTo: edge)
         top?.isActive = true
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         phone?.saves = files
+        phone?.youTube.opens = { UIApplication.shared.open($0) }
+        notifications.open()
         load()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        phone?.youTube.fit()
     }
 
     /// Loads the Engine's first page, or loads it anew.
@@ -161,6 +185,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     func close() {
         stop()
         webView.stopLoading()
+        notifications.close()
         phone?.detach()
     }
 
@@ -168,6 +193,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     private func stop() {
         closed = true
         observations = []
+        phone?.youTube.leave()
         files.close()
         let waiting = signIns
         signIns = []
@@ -237,7 +263,20 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
             // Frames load in place. The page stays on the Engine's origin, and any other site opens in Safari.
             if inFrame { return decisionHandler(.allow) }
             if Address.sameOrigin(url, origin) {
-                if action.targetFrame?.isMainFrame == true { mainFrameNavigationByEngine = startedByEngine(action) }
+                if action.targetFrame?.isMainFrame == true {
+                    mainFrameNavigationByEngine = startedByEngine(action)
+                    if #available(iOS 27, *), let redirect = returningRequest(action, to: url) {
+                        replacedRedirect = redirect
+                        decisionHandler(.cancel)
+                        #if DEBUG
+                        Trace.note("Started the returning Engine request in a fresh navigation")
+                        #endif
+                        ownLoad = webView.load(action.request)
+                        if ownLoad == nil { stopSigningIn() }
+                        return
+                    }
+                }
+                notifications.offer(true)
                 return decisionHandler(.allow)
             }
             if !signingIn, !closed, phone == nil, isRedirect(to: url) { startSigningIn() }
@@ -248,6 +287,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
                     return
                 }
                 if pagesBeforeSignIn == nil { nameSignIn(url) }
+                notifications.offer(false)
                 return decisionHandler(.allow)
             }
             // The pages of a sign-in that is over stay in the web view's history. Nothing leads back to them.
@@ -303,14 +343,39 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         return source.isMainFrame && Address.sameOrigin(source.securityOrigin, origin)
     }
 
+    /// On iOS 27, when a cross-site redirect becomes a download, WebKit can close its provisional process
+    /// before it hands the file to the app. If an automatic sign-in returns to the exact GET the Engine started,
+    /// move that last request to a fresh navigation before it goes out. Never repeat a response or a login callback.
+    @available(iOS 27, *)
+    private func returningRequest(_ action: WKNavigationAction, to url: URL) -> WKNavigation? {
+        let request = action.request
+        guard !closed, phone == nil, showsEngine, pagesBeforeSignIn == nil,
+              mainFrameNavigationByEngine, Self.source(of: action) != nil,
+              let navigation = action.mainFrameNavigation, navigation !== ownLoad,
+              action.navigationType == .other, request.httpMethod == "GET",
+              request.httpBody == nil, request.httpBodyStream == nil,
+              request.value(forHTTPHeaderField: "Authorization") == nil,
+              request.value(forHTTPHeaderField: "Proxy-Authorization") == nil,
+              url.user == nil, url.password == nil else { return nil }
+        if !signingIn, !isRedirect(to: url) {
+            engineRequest = navigation
+            engineRequestURL = url.absoluteString
+        }
+        guard signingIn, isRedirect(to: url), navigation === engineRequest,
+              engineRequestURL == url.absoluteString else { return nil }
+        engineRequest = nil
+        engineRequestURL = nil
+        return navigation
+    }
+
     // MARK: Signing in on another site
 
     /// The Engine's address answered a page load with a redirect to another site: a proxy in front of the Engine wants a
     /// sign-in there first. From here until a page on the Engine's origin has come (didCommit), the web view follows
     /// wherever the sign-in leads instead of handing it to Safari, whose cookies it does not share, and the app's own bar
     /// names the site on screen. Those pages get nothing of the app: what a page may do is bound to the Engine's origin,
-    /// and downloads, file fields and the full screen, which would cover the bar, are refused. Nothing but such a redirect
-    /// gets here.
+    /// no script of the app's runs in them, and downloads, file fields and the full screen, which would cover the bar, are
+    /// refused. Nothing but such a redirect gets here.
     private func startSigningIn() {
         Trace.note("The Engine's address leads to a sign-in on another site")
         let bar = SignInBar(
@@ -341,6 +406,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
     private func signInChanged() {
         webView.configuration.preferences.isElementFullscreenEnabled = !signingIn
+        webView.configuration.preferences.isFraudulentWebsiteWarningEnabled = false
         // WebKit asks a delegate what it answers to once, when it is set (responds(to:)).
         webView.uiDelegate = nil
         webView.uiDelegate = self
@@ -458,6 +524,9 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
             }
         }
         if response.isForMainFrame, mainFrameNavigationByEngine, Address.sameOrigin(response.response.url, origin) {
+            #if DEBUG
+            Trace.note("Accepted the response as a download")
+            #endif
             return decisionHandler(.download)
         }
         Trace.note("Refused a download that a frame offered")
@@ -469,6 +538,9 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     }
 
     func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        #if DEBUG
+        Trace.note("WebKit handed the download to the app")
+        #endif
         files.track(download)
     }
 
@@ -479,7 +551,14 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         ended(navigation)
         if closed { return left() }
         guard signingIn else { return }
-        if Address.sameOrigin(webView.url, origin) { return stopSigningIn() }
+        if Address.sameOrigin(webView.url, origin) {
+            #if DEBUG
+            Trace.note("WebKit committed the Engine page after sign-in")
+            #endif
+            return stopSigningIn()
+        }
+        // Not from startSigningIn: a sign-in that ends by itself has no page of its own, and may lead back to a file.
+        webView.configuration.preferences.isFraudulentWebsiteWarningEnabled = true
         if pagesBeforeSignIn == nil { pagesBeforeSignIn = webView.backForwardList.backList.count }
         nameSignIn(webView.url)
     }
@@ -494,6 +573,11 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     /// Also where a load ends that another navigation replaced, or that became a download.
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         ended(navigation)
+        // The cancellation of the old redirect can arrive after the new load has started.
+        if let navigation, navigation === replacedRedirect, interrupted(error as NSError) {
+            replacedRedirect = nil
+            return
+        }
         failed(error)
     }
 
@@ -502,7 +586,16 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         failed(error)
     }
 
+    private func interrupted(_ error: NSError) -> Bool {
+        error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled
+            || error.domain == "WebKitErrorDomain" && error.code == 102
+    }
+
     private func ended(_ navigation: WKNavigation?) {
+        if let navigation, navigation === engineRequest {
+            engineRequest = nil
+            engineRequestURL = nil
+        }
         if let navigation, navigation === ownLoad { ownLoad = nil }
     }
 
@@ -510,10 +603,14 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
     private func failed(_ error: Error) {
         let error = error as NSError
         // Not failures: a load the app stopped, a page load that became a download, a process that ended (below).
-        if error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled
-            || error.domain == "WebKitErrorDomain" && error.code == 102 {
+        if interrupted(error) {
             // The way to a sign-in was broken off, and the Engine's page stayed.
-            if signingIn, !closed, showsEngine { stopSigningIn() }
+            if signingIn, !closed, showsEngine {
+                #if DEBUG
+                Trace.note("The sign-in ended on a cancelled or interrupted navigation")
+                #endif
+                stopSigningIn()
+            }
             return
         }
         if error.domain == WKError.errorDomain, error.code == WKError.Code.webContentProcessTerminated.rawValue { return }
@@ -539,6 +636,7 @@ final class EngineViewController: UIViewController, WKNavigationDelegate, WKUIDe
         guard !closed else { return }
         let now = Date()
         crashes = crashes.filter { now.timeIntervalSince($0) < 120 } + [now]
+        phone?.youTube.leave()
         Trace.note("The Engine page's process ended (\(crashes.count) in two minutes)")
         webView.isOpaque = false
         if crashes.count >= 3 {

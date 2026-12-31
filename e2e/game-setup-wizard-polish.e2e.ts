@@ -9,8 +9,8 @@ import { chooseFiles } from "./file-chooser.js";
 /**
  * The new-game wizard and the start screen after it: Goals and preferences kept from the last game say so
  * and can be cleared, an empty lorebook list says there are none yet, a card imported from the Party step
- * joins the party picker without losing the setup, and the start screen's Start Game starts the game: the
- * starting widgets sheet opens only when asked for, as the one Start Game on screen.
+ * joins the party picker without losing the setup, and the start screen's Start game starts the game: the
+ * starting widgets sheet opens only when asked for, as the one Start game on screen.
  */
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -82,7 +82,7 @@ async function mountWizard(page: Page, testInfo: TestInfo, lorebooksAnswered: Pr
   const wizard = page.locator('[data-component="GameSetupWizard"]');
   await expect(wizard).toBeVisible();
   // The GM model <select> became a ConnectionSelect and its picker in #8456.
-  await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
+  await waitForPickerWindow(page.getByRole("dialog", { name: "New game", exact: true }));
   await chooseConnection(page, wizard.locator("[data-connection-value]").first(), "wizard-connection");
   return wizard;
 }
@@ -168,7 +168,7 @@ test("a card imported from the Party step joins the party, and the setup keeps w
     await page.goto("/");
     const wizard = page.locator('[data-component="GameSetupWizard"]');
     await expect(wizard).toBeVisible({ timeout: 40_000 });
-    await waitForPickerWindow(page.getByRole("dialog", { name: "New Game", exact: true }));
+    await waitForPickerWindow(page.getByRole("dialog", { name: "New game", exact: true }));
     const gameName = wizard.getByPlaceholder("Name your adventure...");
     await gameName.fill("The Ashen Choir");
     await stepTo(wizard, "Party");
@@ -196,17 +196,19 @@ test("a card imported from the Party step joins the party, and the setup keeps w
     });
     const { results } = (await (await imported).json()) as { results: Array<{ characterId?: string }> };
     importedIds.push(...results.flatMap((result) => (result.characterId ? [result.characterId] : [])));
-    await expect(importWindow.getByText(`Imported "${name}"`, { exact: true })).toBeVisible({ timeout: 20_000 });
+    // The import closes by itself and says what came in; the setup under it is still open.
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: `Imported "${name}"` })).toBeVisible({
+      timeout: 20_000,
+    });
     if (testInfo.project.name === "desktop-chromium") {
       await page.screenshot({ path: testInfo.outputPath("import-over-setup.png") });
     }
-    await importWindow.getByRole("button", { name: "Close", exact: true }).last().click();
     await expect(importWindow).toHaveCount(0);
 
     // The wizard stayed open on Party, the card is in the party picker, and the name typed earlier is kept.
     await expect(wizard.getByRole("heading", { level: 4 }).first()).toHaveText("Party");
     await chooseCharacter(page, wizard.getByRole("button", { name: "Choose a character" }), "Characters", name);
-    await expect(wizard.getByText("Party Members (1 selected)", { exact: true })).toBeVisible();
+    await expect(wizard.getByText("Party members (1 selected)", { exact: true })).toBeVisible();
     await wizard.getByRole("button", { name: "Back", exact: true }).click();
     // Back leaves the step on screen, so a second press waits for the step before it, as stepTo does for Next.
     await expect(wizard.getByRole("heading", { level: 4 }).first()).toHaveText("World");
@@ -218,7 +220,7 @@ test("a card imported from the Party step joins the party, and the setup keeps w
   }
 });
 
-test("Start Game starts the game, and the starting widgets sheet is optional", async ({ page, request }, testInfo) => {
+test("Start game starts the game, and the starting widgets sheet is optional", async ({ page, request }, testInfo) => {
   const chat = (await (
     await request.post("/api/chats", { data: { name: "Starting widgets", mode: "game", characterIds: [] } })
   ).json()) as { id: string };
@@ -270,17 +272,17 @@ test("Start Game starts the game, and the starting widgets sheet is optional", a
       await route.fulfill({ json: { alreadyStarted: true } });
     });
     await page.goto("/");
-    const start = page.getByRole("button", { name: "Start Game", exact: true });
+    const start = page.getByRole("button", { name: "Start game", exact: true });
     const review = page.getByRole("button", { name: "Review starting widgets", exact: true });
     await expect(start).toHaveCount(1);
     await expect(review).toBeVisible();
 
-    // Reviewing is asked for: the sheet is then the one Start Game on screen.
+    // Reviewing is asked for: the sheet is then the one Start game on screen.
     await review.click();
-    const sheet = page.getByRole("dialog", { name: "Review Starting Widgets" });
+    const sheet = page.getByRole("dialog", { name: "Review starting widgets" });
     await waitForPickerWindow(sheet);
     await expect(start).toHaveCount(1);
-    await expect(sheet.getByRole("button", { name: "Start Game", exact: true })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Start game", exact: true })).toBeVisible();
     if (testInfo.project.name === "desktop-chromium") {
       await page.screenshot({ path: testInfo.outputPath("starting-widgets-sheet.png") });
     }
@@ -288,7 +290,7 @@ test("Start Game starts the game, and the starting widgets sheet is optional", a
     await expect(sheet).toHaveCount(0);
     await expect(review).toBeVisible();
 
-    // Start Game itself starts the game, with no sheet in between.
+    // Start game itself starts the game, with no sheet in between.
     await start.click();
     await expect.poll(() => starts.length).toBe(1);
     expect(JSON.parse(starts[0]!)).toMatchObject({ chatId: chat.id });
@@ -296,4 +298,108 @@ test("Start Game starts the game, and the starting widgets sheet is optional", a
   } finally {
     await request.delete(`/api/chats/${chat.id}`);
   }
+});
+
+/** A field's text and box, next to those of a plain field with only the shared class. */
+async function expectSharedLook(field: Locator, size: "regular" | "compact") {
+  const [own, shared] = await field.evaluate((element, size) => {
+    // The wizard focuses its first field, which fades to the focus colour: compare fields at rest.
+    (document.activeElement as HTMLElement | null)?.blur();
+    for (const animation of element.getAnimations()) animation.finish();
+    const look = (each: Element) => {
+      const style = getComputedStyle(each);
+      return {
+        font: style.fontFamily,
+        fontSize: style.fontSize,
+        lineHeight: style.lineHeight,
+        radius: style.borderRadius,
+        border: `${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor}`,
+        background: style.backgroundColor,
+        // Rows of small fields line up with their buttons, and longer text sets its own height.
+        minHeight: each.tagName === "INPUT" && size === "regular" ? style.minHeight : null,
+      };
+    };
+    const plain = document.createElement(element.tagName);
+    plain.className = size === "compact" ? "mari-chrome-field mari-chrome-field--compact" : "mari-chrome-field";
+    element.after(plain);
+    const looks = [look(element), look(plain)];
+    plain.remove();
+    return looks;
+  }, size);
+  expect(own).toEqual(shared);
+}
+
+/** Replaces what `mountForm` mounted before with one game form on its own, over the page and its dialogs. */
+async function mountForm(page: Page, component: string, props: Record<string, unknown>): Promise<Locator> {
+  await page.evaluate(
+    async ({ component, props }) => {
+      const module = await import(`/src/components/game/${component}.tsx`);
+      const dependencyUrl = window.__viteFixtureDependencyUrl;
+      const { default: React } = await import(dependencyUrl("react"));
+      const { default: ReactDOM } = await import(dependencyUrl("react-dom_client"));
+      const { QueryClient, QueryClientProvider } = await import(dependencyUrl("@tanstack_react-query"));
+      document.getElementById("game-form")?.remove();
+      const container = document.createElement("div");
+      container.id = "game-form";
+      container.style.cssText = "position:fixed;inset:0;z-index:2147483647;overflow:auto;background:var(--background)";
+      document.body.append(container);
+      const noop = () => {};
+      ReactDOM.createRoot(container).render(
+        React.createElement(
+          QueryClientProvider,
+          { client: new QueryClient() },
+          React.createElement(module[component], { onChange: noop, onClose: noop, onSave: noop, ...props }),
+        ),
+      );
+    },
+    { component, props },
+  );
+  return page.locator("#game-form");
+}
+
+test("the fields of game forms share one look", async ({ page }, testInfo) => {
+  const wizard = await mountWizard(page, testInfo, Promise.resolve());
+  await expectSharedLook(wizard.getByPlaceholder("Name your adventure..."), "regular");
+  await expectSharedLook(wizard.locator("[data-connection-value]").first(), "regular");
+  await stepTo(wizard, "World");
+  await expectSharedLook(wizard.getByPlaceholder("Add custom genre…"), "regular");
+  await wizard.getByText("Edit rating guidelines", { exact: true }).click();
+  await expectSharedLook(wizard.getByRole("textbox", { name: "Edit rating guidelines", exact: true }), "regular");
+  await stepTo(wizard, "Goals");
+  await expectSharedLook(wizard.getByPlaceholder("What do you want to achieve?"), "regular");
+
+  const sheet = await mountForm(page, "GameCharacterSheet", {
+    card: {
+      title: "Ada",
+      gameCard: {
+        shortDescription: "Keeps the marsh road.",
+        class: "Warden",
+        abilities: [],
+        strengths: [],
+        weaknesses: [],
+        extra: {},
+        rpgStats: { attributes: [{ name: "STR", value: 12 }], hp: { value: 20, max: 24 } },
+      },
+    },
+  });
+  await sheet.getByRole("button", { name: "Edit card", exact: true }).click();
+  await expectSharedLook(sheet.getByPlaceholder("Class or role"), "regular");
+  await expectSharedLook(sheet.locator("textarea").first(), "regular");
+  await expectSharedLook(sheet.locator('input[type="number"], input[inputmode="numeric"]').first(), "regular");
+
+  const widgets = await mountForm(page, "GameWidgetSetupEditor", {
+    widgets: [
+      {
+        id: "health",
+        type: "gauge",
+        label: "Party health",
+        icon: "♥",
+        position: "hud_left",
+        config: { value: 20, max: 100 },
+      },
+    ],
+  });
+  await expectSharedLook(widgets.getByLabel("Label", { exact: true }), "compact");
+  await expectSharedLook(widgets.getByRole("combobox", { name: "Side", exact: true }), "compact");
+  await expectSharedLook(widgets.getByLabel("Max", { exact: true }), "compact");
 });

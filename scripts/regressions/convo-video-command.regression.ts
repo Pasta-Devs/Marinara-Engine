@@ -27,13 +27,8 @@ const { createConnectionsStorage } = await import("../../packages/server/src/ser
 const { createCharactersStorage } = await import("../../packages/server/src/services/storage/characters.storage.js");
 const { createGalleryStorage } = await import("../../packages/server/src/services/storage/gallery.storage.js");
 const { formatRecentVideoContext } = await import("../../packages/server/src/services/video/prompt-context.js");
-const {
-  appendSentMediaNotes,
-  appendSentSelfieNotes,
-  appendUserMediaNotes,
-  formatSentPictureNotes,
-  formatSentVideoNotes,
-} = await import("../../packages/server/src/routes/generate/conversation-prompt-formatting.js");
+const { appendSentMediaNotes, appendUserMediaNotes, formatSentPictureNotes, formatSentVideoNotes } =
+  await import("../../packages/server/src/routes/generate/conversation-prompt-formatting.js");
 const { characterDataSchema, LOCAL_SIDECAR_CONNECTION_ID } = await import("../../packages/shared/dist/index.js");
 const sharp = requireServer("sharp") as typeof import("sharp").default;
 
@@ -298,8 +293,8 @@ try {
   // Selfie mode without a selfie connection fails instead of silently using something else.
   await setFirstFrame("picture", null);
   const noSelfie = await send({});
-  assert.equal(noSelfie.statusCode, 400, "a missing Selfie Connection is a setting to fix");
-  assert.match(noSelfie.body, /choose a Selfie Connection/u);
+  assert.equal(noSelfie.statusCode, 400, "a missing Selfie connection is a setting to fix");
+  assert.match(noSelfie.body, /choose a Selfie connection/u);
   // The settings check runs before any paid call, in a preview too: no prompt was written.
   const writersBefore = writerRequests.length;
   assert.equal((await send({ previewOnly: true })).statusCode, 400);
@@ -494,6 +489,23 @@ try {
   assert.equal(longNote.split("[").length - 1, 1, "one opening bracket");
   assert.equal(longNote.split("]").length - 1, 1, "one closing bracket");
   assert.doesNotMatch(longNote, /unfinished cue/u, "an unclosed cue's words go with it");
+  // What a sent picture or video shows goes into the history whole.
+  const longScene = `${"A quiet street in the rain ".repeat(40)}END-OF-DESCRIPTION`;
+  const longPicture = {
+    type: "image/png",
+    characterName: "Ana",
+    galleryId: "g1",
+    prompt: longScene,
+    description: longScene,
+  };
+  for (const note of [
+    formatSentVideoNotes([{ type: "video", characterName: "Ana", prompt: longScene }]),
+    formatSentPictureNotes([{ ...longPicture, pictureUse: "sent" }], "Kai"),
+    appendSentMediaNotes("", [{ ...longPicture, type: "image", filename: "selfie_ana_1.png" }]),
+    appendSentMediaNotes("", [{ ...longPicture, type: "image", characterGalleryImageId: "c1" }]),
+  ]) {
+    assert.ok(note.includes(longScene), note.slice(0, 80));
+  }
   assert.equal(
     formatSentVideoNotes([{ type: "video", characterName: "Ana", prompt: "Ana waves. [cut to window" }]),
     "\n[Ana sent a video message: Ana waves.]",
@@ -675,7 +687,7 @@ try {
     "[Aster sent a selfie: Aster grins]",
   );
   assert.equal(
-    appendSentSelfieNotes("", [
+    appendUserMediaNotes("", [
       { type: "image/png", filename: "beach.png", data: "data:image/png;base64,AAAA" },
       { type: "image", filename: "selfie_fel_1.png", prompt: "Fel in the rain", characterName: "Fel" },
     ]),

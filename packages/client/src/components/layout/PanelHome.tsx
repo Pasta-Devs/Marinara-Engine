@@ -29,15 +29,22 @@ import { RIGHT_PANELS } from "./right-panel-panels";
 /**
  * Chats keeps one instance the same way (#10065): its list moves between the sidebar, the phone's sheet and its
  * floating window. Unlike the other panels it mounts at once and runs whenever it has a slot, so on a computer it stays
- * ready behind a panel that holds the sidebar, as it always did; with no slot (the phone's sheet closed, its window
+ * ready behind a panel that holds the sidebar; with no slot (the phone's sheet closed, its window
  * closed) it pauses.
  */
 type HomePanelId = FloatPanelId;
 
 type KeyHandler = (event: ReactKeyboardEvent<HTMLElement>) => void;
-type HomeSlot = { element: HTMLElement; layout: PanelLayout; inWindow: boolean; onKeyDown?: KeyHandler };
+type HomeSlot = {
+  element: HTMLElement;
+  layout: PanelLayout;
+  inWindow: boolean;
+  /** Holds the panel over any slot that mounts after it (the full screen library). */
+  front: boolean;
+  onKeyDown?: KeyHandler;
+};
 
-/** One panel's home: its node, the slots on screen (newest last; it sits in the newest) and its kept place. */
+/** One panel's home: its node, the slots on screen (newest last; it sits in the newest, or a front one) and its kept place. */
 interface Home {
   content: HTMLDivElement | null;
   /** A second slot only overlaps for one commit. */
@@ -137,7 +144,7 @@ function restorePlace(id: HomePanelId, node: HTMLElement) {
 function settle(id: HomePanelId) {
   const home = homeOf(id);
   const node = contentOf(id);
-  const next = home.slots.at(-1) ?? null;
+  const next = home.slots.findLast((slot) => slot.front) ?? home.slots.at(-1) ?? null;
   if (next && node.parentElement !== next.element) {
     if (node.parentElement) savePlace(id, node);
     next.element.appendChild(node);
@@ -155,12 +162,15 @@ export function PanelSlot({
   id,
   layout,
   inWindow = false,
+  front = false,
   onKeyDown,
 }: {
   id: HomePanelId;
   layout: PanelLayout;
   /** A floating window's body, not the sidebar or the phone's sheet. */
   inWindow?: boolean;
+  /** Keeps the panel while slots mount after it. */
+  front?: boolean;
   onKeyDown?: KeyHandler;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -175,7 +185,7 @@ export function PanelSlot({
     const element = ref.current;
     if (!element) return;
     const home = homeOf(id);
-    const slot: HomeSlot = { element, layout, inWindow, onKeyDown: (event) => keyHandlerRef.current?.(event) };
+    const slot: HomeSlot = { element, layout, inWindow, front, onKeyDown: (event) => keyHandlerRef.current?.(event) };
     slotRef.current = slot;
     home.slots = [...home.slots, slot];
     settle(id);

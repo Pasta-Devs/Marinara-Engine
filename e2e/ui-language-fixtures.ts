@@ -31,7 +31,8 @@ const titles: Record<string, string> = {
   "zh-Hans": "应用行为",
 };
 
-export async function mockUILanguagePacks(page: Page) {
+/** `messages` adds a spec's own translations to a language's pack. */
+export async function mockUILanguagePacks(page: Page, messages: Record<string, Record<string, string>> = {}) {
   const installed = new Set(["en"]);
   const downloads: string[] = [];
   let failDownload = false;
@@ -49,13 +50,14 @@ export async function mockUILanguagePacks(page: Page) {
       json: {
         _meta: { locale: language, direction: language === "ar" ? "rtl" : "ltr" },
         "settings.application.title": titles[language],
+        ...messages[language],
         ...(language === "pl"
           ? {
               "navigation.topbar.settings": "Ustawienia",
               "settings.application.androidStatusBar.label": "Pokaż pasek stanu Androida",
               // The Settings search box reads this key since #10553.
               "settings.navigation.searchAll": "Szukaj w ustawieniach",
-              "settings.controls.confirmBeforeDelete.label": "Potwierdzaj przed usunięciem",
+              "settings.controls.chatHelpButton.label": "Przycisk pomocy czatu",
               "settings.tabs.general.label": "Ogólne",
             }
           : {}),

@@ -102,7 +102,7 @@ try {
     });
     const message = String((compactMutationResult(preview) as { message?: string }).message);
     assert.match(message, /saves only with top-level "apply": true/);
-    assert.doesNotMatch(message, /Permissions Mode/);
+    assert.doesNotMatch(message, /permissions mode/iu);
   } finally {
     await db._fileStore.close();
   }

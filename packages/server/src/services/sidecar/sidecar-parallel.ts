@@ -63,7 +63,7 @@ export function pickAutoParallel(input: AutoParallelInput): { jobs: number; reas
     capacity = systemTotal;
     reserve = Math.max(SYSTEM_RESERVE_MIN_BYTES, systemTotal * SYSTEM_RESERVE_SHARE);
   }
-  // A card Marinara cannot read (AMD or Intel through Vulkan) keeps the old default.
+  // A card Marinara cannot read (AMD or Intel through Vulkan) gets two.
   if (capacity === null) return { jobs: 2, reason: "Two at a time: this graphics card's memory can't be read" };
   const needForTwo = input.modelBytes + 2 * kvCacheBytes(input.contextSize, input.kvCacheType) + reserve;
   return needForTwo <= capacity

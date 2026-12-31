@@ -69,7 +69,7 @@ export function toRelationshipKey(targetRef: string): string {
  *
  * Links to entries that were copied along point at their copies. Links to anything else keep pointing where
  * they did: an entry in another lorebook still exists, and a card, persona, lorebook or map location is not
- * part of the copy. Dropping those (the old behaviour) lost every card and cross-book link on duplicate.
+ * part of the copy. Dropping those would lose every card and cross-book link on duplicate.
  */
 export function remapEntryRelationships(
   relationships: Record<string, string> | null | undefined,

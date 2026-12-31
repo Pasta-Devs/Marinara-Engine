@@ -1,8 +1,7 @@
 // The features of the platform modules that file handles and streams brought into the phone build (#11270), through
 // the whole core as the phone app gets it (scripts/build-web-core.mjs), started as web-core-first-boot.regression.ts
 // starts it, over an in-memory store for the phone's files (fixtures/device-files-backend.ts):
-// - every platform module the core reaches has a web version, runs unchanged (platform-web/runs-unchanged.txt) or is
-//   left out with a reason (LEFT_OUT_OF_PHONE_BUILD), and none is on both lists;
+// - every platform module the core reaches has a web version or runs unchanged (platform-web/runs-unchanged.txt);
 // - an avatar upload and a gallery upload (platform/card-media-files.ts) read back;
 // - a backup is made, listed and downloaded (backup/backup-route-files.ts, profile-archive.ts, stored-zip.ts), an
 //   automatic backup written (backup/automatic-backup-write.ts) and a profile ZIP exported, and Node opens each
@@ -14,6 +13,7 @@
 // - the request time limits saved in Settings (platform-web/env.ts) apply at once and outlast a restart, no archive
 //   above holds them, and a profile import and a data clear leave them; a file of them that is damaged, that storage
 //   cannot read or that names anything else starts the core on the defaults, and the log says so;
+// - the permissions to send to an AI provider stay on their phone in the same way;
 // - the switches of this phone (Settings > Advanced > Background Requests, saved the same way) stop the notices file at
 //   once and the background model list refresh at the next start, stay off after a restart, start both again once turned
 //   on, and leave Refresh model list working; they outlast the same things, and a damaged file of them leaves both on;
@@ -30,7 +30,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { crc32, deflateSync } from "node:zlib";
-import { buildWebCore, LEFT_OUT_OF_PHONE_BUILD, SHIPPED_FOLDER, writeShippedFiles } from "../../build-web-core.mjs";
+import { buildWebCore, SHIPPED_FOLDER, writeShippedFiles } from "../../build-web-core.mjs";
 import { modulesRunningUnchanged, PLATFORM } from "../../web-core-switch.mjs";
 import { openZipArchive } from "../../../packages/server/src/lib/zip-reader.ts";
 import {
@@ -55,6 +55,7 @@ const SETTINGS = { LOG_LEVEL: "silent" };
 const TEMPORARY = ".phone-temporary";
 const LIMITS = ".env.timeouts.json";
 const SWITCHES = ".phone-switches.json";
+const PERMISSIONS = ".provider-permissions.json";
 const MiB = 1024 * 1024;
 /** The most bytes one storage call carries (device-files.ts's PART_BYTES). */
 const PART_BYTES = MiB;
@@ -210,9 +211,9 @@ const entryNames = (archive: Buffer) =>
   openZipArchive(archive)
     .getEntries()
     .map((entry: Any) => entry.entryName as string);
-/** What no archive may hold: the temporary folder, and the request time limits and switches, which stay on their phone. */
-const staysHere = (name: string) =>
-  name.split("/").some((part) => part === TEMPORARY || part === LIMITS || part === SWITCHES);
+/** What no archive may hold: the temporary folder, and what stays on its phone. */
+const STAYS_HERE = [TEMPORARY, LIMITS, SWITCHES, PERMISSIONS];
+const staysHere = (name: string) => name.split("/").some((part) => STAYS_HERE.includes(part));
 const storedUnder = (backend: MemoryBackend, prefix: string) =>
   [...backend.files.keys(), ...backend.folders].filter((path) => path === prefix || path.startsWith(`${prefix}/`));
 
@@ -244,6 +245,11 @@ const BOTH_OFF = { notices: false, modelListRefresh: false };
 const NEW_PHONE = { ...BOTH_ON, customToolScripts: false };
 const REQUESTS_OFF = { ...BOTH_OFF, customToolScripts: false };
 const switchesOf = async (core: Core) => (await ask(core, "GET", SWITCHES_ROUTE)).json;
+/** Lets the phone send what a person wrote to the stand-in model. */
+const allowModel = async (core: Core) => {
+  const allowed = await ask(core, "PUT", "/api/admin/provider-permissions", { host: MODEL.host, allowed: true });
+  assert.equal(allowed.status, 200, allowed.text);
+};
 /** The notices the interface shows as banners. */
 const noticesOf = async (core: Core) =>
   (await ask(core, "GET", "/api/notices")).json.notices.map((notice: Any) => notice.id);
@@ -266,22 +272,11 @@ async function aDayOf({ core, timers }: Awaited<ReturnType<typeof startPhone>>, 
 try {
   await runNamedCases([
     {
-      name: "every platform module the core reaches has a web version, runs unchanged or is left out, on one list only",
+      name: "every platform module the core reaches has a web version or runs unchanged",
       run: () => {
         assert.deepEqual(found.missing, []);
         const unchanged = new Set(modulesRunningUnchanged(root));
-        const leftOut = Object.keys(LEFT_OUT_OF_PHONE_BUILD);
-        assert.deepEqual(
-          leftOut.filter((module) => unchanged.has(module)),
-          [],
-          "a module listed as running unchanged is bundled as it is, so its place on the left-out list would be untrue",
-        );
-        const reached = new Set(found.leftOut.map((use: { module: string }) => use.module.slice(PLATFORM.length)));
-        assert.deepEqual(
-          leftOut.filter((module) => !reached.has(module)),
-          [],
-          "every module left out is one the core reaches",
-        );
+        const bundled = new Set(found.unchanged.map((use: { module: string }) => use.module));
         for (const module of [
           "backup/automatic-backup-write.ts",
           "backup/backup-route-files.ts",
@@ -291,6 +286,7 @@ try {
           "mari-journal-files.ts",
         ]) {
           assert.ok(unchanged.has(module), `${module} runs unchanged`);
+          assert.ok(bundled.has(`${PLATFORM}${module}`), `the core bundles ${module} unchanged`);
         }
       },
     },
@@ -325,6 +321,7 @@ try {
           model: "phone-model",
         });
         assert.equal(connection.status, 200, connection.text);
+        await allowModel(started!.core);
         /** The seconds a request to that model may take, as the app's HTTP is told them. */
         const modelWait = async () => {
           modelWaits.length = 0;
@@ -629,6 +626,32 @@ try {
       },
     },
     {
+      name: "a profile export is prepared on the phone as a ZIP or for other apps, and its link gives the file once",
+      run: async () => {
+        const { core, entry } = started!;
+        for (const format of ["zip", "compatible"]) {
+          const start = await ask(core, "POST", `/api/backup/export-profile/start?format=${format}`);
+          assert.equal(start.status, 202, start.text);
+          let status: Any = { status: "preparing" };
+          for (let tries = 0; tries < 400 && status.status === "preparing"; tries += 1) {
+            await new Promise((resolve) => setTimeout(resolve, 25));
+            status = (await ask(core, "GET", `/api/backup/download/status/${start.json.jobId}`)).json;
+          }
+          assert.equal(status.status, "ready", JSON.stringify(status));
+          const file = await ask(core, "GET", status.downloadUrl);
+          assert.equal(file.status, 200, file.text);
+          assert.equal(file.bytes.byteLength, status.size);
+          assert.equal(file.headers.get("content-disposition"), `attachment; filename="${status.filename}"`);
+          if (format === "zip") assert.deepEqual(entryNames(file.bytes), entryNames(made.profile!));
+          else assert.ok(entryNames(file.bytes).some((name) => name.startsWith("characters/")));
+          assert.equal((await ask(core, "GET", status.downloadUrl)).status, 404, "the link works once");
+        }
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        await entry.flushDeviceFiles();
+        assert.deepEqual(storedUnder(backend, TEMPORARY), [TEMPORARY], "no export stays in the temporary folder");
+      },
+    },
+    {
       name: "an automatic backup is written once switched on, built in the temporary folder, and Node opens it",
       run: async () => {
         const { core, entry } = started!;
@@ -868,7 +891,7 @@ try {
       },
     },
     {
-      name: "a profile import and a data clear leave a phone its own request time limits and switches",
+      name: "a profile import and a data clear leave a phone its own time limits, switches and permissions",
       run: async () => {
         const other = new MemoryBackend();
         let phone = await startPhone(other);
@@ -885,14 +908,17 @@ try {
           await importProfile();
           assert.deepEqual(await limitsOf(phone.core), DEFAULT_LIMITS);
           assert.equal(limitsStored(other), undefined);
+          assert.equal(stored(other, PERMISSIONS), undefined);
           assert.equal((await ask(phone.core, "PUT", LIMITS_ROUTE, own)).status, 200);
           assert.equal((await ask(phone.core, "PUT", SWITCHES_ROUTE, BOTH_OFF)).status, 200);
+          await allowModel(phone.core);
           await importProfile();
           assert.deepEqual(limitsStored(other), own);
           const cleared = await ask(phone.core, "POST", "/api/admin/clear-all", { confirm: true });
           assert.equal(cleared.status, 200, cleared.text);
           assert.equal((await ask(phone.core, "GET", `/api/characters/${made.characterId}`)).status, 404);
           assert.deepEqual(limitsStored(other), own);
+          assert.deepEqual(stored(other, PERMISSIONS), { [MODEL.host]: true });
           await phone.core.close();
           phone = await startPhone(other);
           assert.deepEqual(await limitsOf(phone.core), own);

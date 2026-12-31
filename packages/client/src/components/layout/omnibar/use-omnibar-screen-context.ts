@@ -79,8 +79,6 @@ export function useOmnibarScreenContext({
   const botBrowserOpen = useUIStore((state) => state.botBrowserOpen);
   const botBrowserKind = useUIStore((state) => state.botBrowserKind);
   const gameAssetsBrowserOpen = useUIStore((state) => state.gameAssetsBrowserOpen);
-  const characterLibraryOpen = useUIStore((state) => state.characterLibraryOpen);
-  const cardLibraryKind = useUIStore((state) => state.cardLibraryKind);
   const editorDirty = useUIStore((state) => state.editorDirty);
   // Query result objects change identity every render. Only their data/error
   // fields describe this screen; depending on the objects reranked the whole
@@ -130,7 +128,6 @@ export function useOmnibarScreenContext({
       panelInFront: panelInFront !== null,
       gameAssetsBrowserOpen,
       botBrowserOpen,
-      characterLibraryOpen,
       agentCatalogOpen,
       activeChatId,
     });
@@ -153,15 +150,11 @@ export function useOmnibarScreenContext({
             ? [botBrowserKind === "lorebooks" ? "lorebook-browser" : "card-browser"]
             : gameAssetsBrowserOpen
               ? ["game-assets"]
-              : characterLibraryOpen
-                ? [
-                    `${cardLibraryKind === "characters" ? "character" : cardLibraryKind === "personas" ? "persona" : "lorebook"}-library`,
-                  ]
-                : agentCatalogOpen
-                  ? ["agent-library", "packages"]
-                  : activeChatId
-                    ? ["chats", `chat:${activeChatId}`]
-                    : ["home"];
+              : agentCatalogOpen
+                ? ["agent-library", "packages"]
+                : activeChatId
+                  ? ["chats", `chat:${activeChatId}`]
+                  : ["home"];
     const setupResultIds = commands
       .filter(
         (command) =>
@@ -193,8 +186,6 @@ export function useOmnibarScreenContext({
     agents.data,
     botBrowserKind,
     botBrowserOpen,
-    cardLibraryKind,
-    characterLibraryOpen,
     commands,
     editorDirty,
     failedSources,

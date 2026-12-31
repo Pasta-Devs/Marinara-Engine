@@ -75,7 +75,6 @@ const fiveE = (onDeath: Record<string, unknown> = burst): Record<string, any> =>
   return doc;
 };
 const definition = parsed(fiveE());
-const mephitEntry = definition.catalogs.flatMap((catalog) => catalog.entries).find((entry) => entry.id === "mephit");
 const blockOf = (rules: RulesetDefinition) => {
   const entry = rules.catalogs.flatMap((catalog) => catalog.entries).find((one) => one.id === "mephit");
   const block = rulesetCreatureBlock(rules, entry);

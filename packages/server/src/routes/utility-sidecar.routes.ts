@@ -41,10 +41,9 @@ export async function utilitySidecarRoutes(app: FastifyInstance) {
   /**
    * Which connection will answer for this agent, and why.
    *
-   * The precedence rule lives in one place server-side; this exposes its verdict so the
-   * UI can name the model that will actually run instead of guessing from config. An
-   * extractor answered by the wrong model fails in ways that look like a bad model, so
-   * this is worth stating plainly to the operator.
+   * The precedence rule lives in one place server-side; this exposes its verdict so the UI can name
+   * the model that will actually run instead of guessing from config. An extractor answered by the
+   * wrong model fails in ways that look like a bad model.
    */
   app.get<{ Params: { agentType: string } }>(
     "/routing/:agentType",

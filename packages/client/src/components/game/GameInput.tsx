@@ -80,8 +80,8 @@ interface GameInputProps {
   sendToken?: number;
   /** Called when a `sendToken` finds nothing the input can send (it was cleared, or the input is disabled). */
   onSendTokenUnsent?: () => void;
-  /** Trigger the same scene illustration action exposed in the Game Gallery. */
-  onIllustrate?: () => void | Promise<void>;
+  /** Trigger the same scene illustration action exposed in the Game Gallery. Resolves false when it made none. */
+  onIllustrate?: () => Promise<boolean | void>;
   spatialCapabilityEnabled?: boolean;
   /**
    * When set, the input renders in interrupt-commit mode. `risky` paints the bar red,
@@ -150,6 +150,13 @@ function clearGameInputDraft(storageKey: string | null): void {
   removeStoredValue(storageKey);
   removeLegacyGameInputDraft(storageKey);
 }
+
+/**
+ * A failed /illustrate gives its text and files back to the input that is open by then: looking back at the log
+ * rebuilds it. They wait here until an input for that draft opens. `text` is empty when something newer was typed.
+ */
+const returnedDrafts = new Map<string, { text: string; files: Attachment[] }>();
+const openInputs = new Map<string, () => void>();
 
 function formatDiceResultTag(result: DiceRollResult): string {
   // A ruleset's symbol dice tell the GM their net symbols and the verdict, not a sum of face numbers.
@@ -289,7 +296,6 @@ export function GameInput({
     return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [addressMenuOpen]);
 
-  /** Update text state and persist draft */
   const updateText = useCallback(
     (value: string) => {
       draftRevision.current++;
@@ -300,7 +306,22 @@ export function GameInput({
     [quoteFormat, storageKey],
   );
 
-  /** Clear the persisted draft */
+  useEffect(() => {
+    if (!storageKey) return;
+    const takeBack = () => {
+      const returned = returnedDrafts.get(storageKey);
+      if (!returned) return;
+      returnedDrafts.delete(storageKey);
+      setAttachments((added) => [...returned.files, ...added]);
+      setText((current) => current || returned.text);
+    };
+    openInputs.set(storageKey, takeBack);
+    takeBack();
+    return () => {
+      if (openInputs.get(storageKey) === takeBack) openInputs.delete(storageKey);
+    };
+  }, [storageKey]);
+
   const clearDraft = useCallback(() => {
     clearGameInputDraft(storageKey);
   }, [storageKey]);
@@ -323,17 +344,23 @@ export function GameInput({
       trimmed.length > 0 || attachments.length > 0 || commitPendingMove || canSubmitSpatialMove || !!queuedDice;
     if (!hasTurnContent || disabled || rollingQueuedDice) return false;
 
+    const revision = draftRevision.current;
     if (isIllustrateSlashCommand(trimmed) && onIllustrate) {
       setText("");
       clearDraft();
       setAttachments([]);
       if (inputRef.current) inputRef.current.style.height = "auto";
       inputRef.current?.focus();
-      await onIllustrate();
+      if ((await onIllustrate()) === false && storageKey) {
+        // Refused or failed: the files come back, and the text too unless something was typed since.
+        const typedSince = revision !== draftRevision.current || !!readGameInputDraft(storageKey);
+        if (!typedSince) writeGameInputDraft(storageKey, text);
+        returnedDrafts.set(storageKey, { text: typedSince ? "" : text, files: attachments });
+        openInputs.get(storageKey)?.();
+      }
       return;
     }
 
-    const revision = draftRevision.current;
     let body = trimmed;
     if (commitPendingMove && pendingMoveLabel) {
       body = body ? `*moves to ${pendingMoveLabel}*\n${body}` : `*moves to ${pendingMoveLabel}*`;
@@ -561,7 +588,6 @@ export function GameInput({
         />
       ) : null}
 
-      {/* Dice picker */}
       {showDice && (
         <div
           data-chat-input-popup="dice"
@@ -616,7 +642,6 @@ export function GameInput({
         </div>
       )}
 
-      {/* Attachment previews */}
       {attachments.length > 0 && (
         <div className="flex flex-wrap gap-1.5 border-b border-foreground/10 px-4 py-2">
           {attachments.map((att, i) => (
@@ -704,7 +729,6 @@ export function GameInput({
         />
       )}
 
-      {/* Main input */}
       <div
         ref={inputBarRef}
         className={getChatInputShellClass({
@@ -719,6 +743,7 @@ export function GameInput({
             !!queuedDice ||
             !!pendingMoveLabel ||
             canSubmitSpatialMove,
+          crowded: speechToTextEnabled,
           inline,
           layout: "game",
         })}
@@ -951,7 +976,7 @@ export function GameInput({
               : "text-foreground/40 hover:bg-foreground/10 hover:text-foreground/70",
             riskyInterrupt &&
               !queuedDice &&
-              "animate-pulse text-red-300 ring-1 ring-red-400/60 shadow-[0_0_12px_-2px_rgba(248,113,113,0.85)] hover:text-red-200",
+              "animate-pulse at-rest:animate-none text-red-300 ring-1 ring-red-400/60 shadow-[0_0_12px_-2px_rgba(248,113,113,0.85)] hover:text-red-200",
           )}
           title={
             riskyInterrupt && !queuedDice

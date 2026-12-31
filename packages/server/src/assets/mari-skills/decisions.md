@@ -86,7 +86,7 @@ Recorded, never inferred — one object in `data`:
 
 1. Get the record before the first content write: `source:"user"` quoting this turn's message, or `memory`/`skill` with an exact quote. No usable model → warn, record `pending` and stop first; both allows then quote the user's reply.
 2. Write one timing control, `priority:` on a preset with many decisions, `until:` when the state must survive the yes.
-3. Read back. Stored is not proved: Peek Prompt or the decision debug output lists each statement as `ready`, `answered`, `unanswered`, `deferred`, `evaluated`, `cached`, `held`, `dropped` or `unavailable`, unanswered under `decisions.unanswered`; absent means unreachable.
+3. Read back. Stored is not proved: Peek prompt or the decision debug output lists each statement as `ready`, `unanswered`, `deferred`, `evaluated`, `cached`, `held`, `dropped` or `unavailable`, unanswered under `decisions.unanswered`; absent means unreachable.
 
 ## Errors and silent failures
 
@@ -120,7 +120,7 @@ Precondition: an active Mari chat with no Decision model selected; every `quote`
 {"action":"decision.get"}
 ```
 
-`preset.getSection` returns the three conditions verbatim, `preset.getChoiceBlock` both options, `lorebook.entries` both entries, and `decision.get` both records `answer: "allow"`, `active: true`. Open one entry with `lorebook.getEntry` for its `decisionStatement`, `decisionMode`, `sticky` and `cooldown` when you need them. Stored is not parsed: Peek Prompt or the decision debug output must list the fight statement with `sticky: 3`, the mood statement with both options, and the injury statement as high priority.
+`preset.getSection` returns the three conditions verbatim, `preset.getChoiceBlock` both options, `lorebook.entries` both entries, and `decision.get` both records `answer: "allow"`, `active: true`. Open one entry with `lorebook.getEntry` for its `decisionStatement`, `decisionMode`, `sticky` and `cooldown` when you need them. Stored is not parsed: Peek prompt or the decision debug output must list the fight statement with `sticky: 3`, the mood statement with both options, and the injury statement as high priority.
 
 ## Where the detail lives
 

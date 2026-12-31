@@ -1504,6 +1504,21 @@ assert.equal(
   "non-iOS browsers should retain the native animation cadence",
 );
 assert.equal(
+  getTypewriterPaintIntervalMs("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)", "MacIntel", 0, false),
+  0,
+  "a model on another machine should leave the cadence alone",
+);
+assert.equal(
+  getTypewriterPaintIntervalMs("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)", "MacIntel", 0, true),
+  50,
+  "a model on this device should batch stream paints as iPhone and iPad do",
+);
+assert.equal(
+  getTypewriterPaintIntervalMs("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)", "MacIntel", 5, true),
+  50,
+  "and an iPad keeps the cadence it has",
+);
+assert.equal(
   shouldUsePersistentTTSAudioCache(
     "Mozilla/5.0 (iPhone; CPU iPhone OS 26_6 like Mac OS X) AppleWebKit/605.1.15 CriOS/151 Mobile/15E148",
     "iPhone",

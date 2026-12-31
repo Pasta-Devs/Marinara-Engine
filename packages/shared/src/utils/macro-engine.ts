@@ -543,7 +543,7 @@ export const SUPPORTED_MACROS: readonly SupportedMacroDefinition[] = [
   {
     category: "Identity",
     syntax: "{{personaPublicFace}}",
-    description: "Active persona Public Face: what others may know about them. Not part of {{persona}}",
+    description: "Active persona public face: what others may know about them. Not part of {{persona}}",
   },
   { category: "Identity", syntax: "{{personaScenario}}", description: "Active persona scenario" },
   { category: "Identity", syntax: "{{char}}", description: "Current character name" },
@@ -624,7 +624,7 @@ export const SUPPORTED_MACROS: readonly SupportedMacroDefinition[] = [
   {
     category: "Character",
     syntax: "{{publicFace}}",
-    description: "Current character Public Face: what others may know about them",
+    description: "Current character public face: what others may know about them",
   },
   { category: "Character", syntax: "{{scenario}}", description: "Current character scenario" },
   { category: "Character", syntax: "{{example}}", description: "Current character example dialogue" },
@@ -696,7 +696,7 @@ export const SUPPORTED_MACROS: readonly SupportedMacroDefinition[] = [
     category: "Lorebooks",
     syntax: "{{lorebooksize::ID}}",
     description:
-      "Deprecated. Counts entries in the lorebook with this ID. For automatic ordering, choose Growing in Lorebook Writer.",
+      "Deprecated. Counts entries in the lorebook with this ID. For automatic ordering, choose Growing in Lorebook writer.",
     descriptionKey: "macros.lorebooks.lorebookSizeDeprecated",
   },
   {
@@ -713,7 +713,7 @@ export const SUPPORTED_MACROS: readonly SupportedMacroDefinition[] = [
   {
     category: "Game",
     syntax: "{{gameStoryboardKeyframeCount}}",
-    description: "Current Game Mode Keyframes per Turn target (1-200, default 3)",
+    description: "Current Game mode keyframes per turn target (1-200, default 3)",
   },
   { category: "Time", syntax: "{{date}}", description: "Current real date in the user's timezone" },
   { category: "Time", syntax: "{{time}}", description: "Current real time in the user's timezone" },
@@ -788,14 +788,14 @@ export const SUPPORTED_MACROS: readonly SupportedMacroDefinition[] = [
     category: "Formatting",
     syntax: '{{#if decision:"The latest message moves the scene to a new place"}}...{{/if}}',
     description:
-      "True when the Decision model says the statement is true of the recent messages; false with no Decision model or no answer",
+      "True when the decision model says the statement is true of the recent messages; false with no decision model or no answer",
   },
   {
     category: "Formatting",
     syntax:
       '{{#if decision_choice:"Kaelen\'s mood in the latest message" == "angry"}}...{{else if decision_choice:"Kaelen\'s mood in the latest message" == "sad"}}...{{/if}}',
     description:
-      "The Decision model picks one of the options this statement is compared with, or none; every comparison is false with no Decision model or no answer",
+      "The decision model picks one of the options this statement is compared with, or none; every comparison is false with no decision model or no answer",
   },
   {
     category: "Formatting",
@@ -1583,9 +1583,8 @@ function resolveConditionalOperand(raw: string, ctx: MacroContext, options: Reso
   const quoted = stripOuterQuotes(raw);
   if (quoted !== null) return quoted;
 
-  // A decision is true only when an answer says so. Before this branch existed the
-  // operand fell through to its own literal text, which is non-empty and so read as
-  // true on every turn.
+  // A decision is true only when an answer says so. Without this branch the operand would fall
+  // through to its own literal text, which is non-empty and so reads as true on every turn.
   const decisionQuestion = decisionQuestionFromOperand(raw);
   if (decisionQuestion !== null) {
     const key = resolveDecisionQuestionText(decisionQuestion, ctx, options);
@@ -3523,7 +3522,7 @@ export function expandLorebookIncludes(
  *  - {{outlet::name}} — activated lorebook entries assigned to a named Outlet
  *  - {{lorebooksize::ID}} — total number of entries in the lorebook with the given ID
  *  - {{include::ENTRY}} / {{include::BOOK::ENTRY}} — content of a lorebook entry (see expandLorebookIncludes)
- *  - {{gameStoryboardKeyframeCount}} — current Game Mode Keyframes per Turn target
+ *  - {{gameStoryboardKeyframeCount}} — current Game mode Keyframes per turn target
  *  - {{// comment}} — removed (author comments)
  *  - {{trim}} — remove surrounding whitespace
  *  - {{trimStart}} / {{trimEnd}} — directional trim markers
@@ -3829,7 +3828,7 @@ export function resolveMacros(template: string, ctx: MacroContext, options: Reso
 
   // Catch-all: resolve any remaining {{name}} from variables
   // Preset variables like {{POV}} resolve directly, then the chat's own
-  // variables, so a name defined in Chat Settings works anywhere macros do —
+  // variables, so a name defined in Chat settings works anywhere macros do —
   // including a message the user typed. Preset values win on a name clash,
   // matching the post-assembly merge in generate.routes.ts.
   result = result.replace(/\{\{(\w+)\}\}/g, (match, name) => {

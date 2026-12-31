@@ -10,7 +10,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import * as net from "node:net";
 import { tmpdir } from "node:os";
-import { join, posix, resolve, sep } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as nodeZlib from "node:zlib";
 import { bundleWithSwitch } from "../../web-core-switch.mjs";
@@ -61,8 +61,7 @@ function handOver(settings: Record<string, string>): Plugin {
 
 /**
  * `files` (paths under packages/server/src) built for a phone: through the switch, with the stand-ins and the globals,
- * and with `settings` handed over first, or nothing handed over when it is null. The platform modules without a web
- * version stay Node's: the bundle imports them from their files.
+ * and with `settings` handed over first, or nothing handed over when it is null.
  */
 async function buildForPhone(settings: Record<string, string> | null, files: Record<string, string>) {
   const entry = [
@@ -79,11 +78,9 @@ async function buildForPhone(settings: Record<string, string> | null, files: Rec
       logLevel: "silent",
       plugins: settings ? [handOver(settings)] : [],
     },
-    { root, mode: "probe" },
+    { root },
   );
-  const text = result.outputFiles[0]!.text.replace(/"platform:([^"]+)"/gu, (_whole, module: string) =>
-    JSON.stringify(pathToFileURL(posix.join(root.split("\\").join("/"), module)).href),
-  );
+  const text = result.outputFiles[0]!.text;
   return import(`data:text/javascript;base64,${Buffer.from(text).toString("base64")}`);
 }
 
@@ -574,6 +571,30 @@ try {
         assert.equal(phone.regexTimeout.vmRegexExecutor(regex, text), false);
         assert.equal(phone.regexTimeout.vmRegexReplaceGuard(regex, text), false);
         assert.equal(computer.regexTimeout.vmRegexExecutor(regex, text), false);
+      },
+    },
+    {
+      name: "regex: one call proves many texts for a replacement, and stops at the one that backtracks without end",
+      run() {
+        for (const { call, regex, text } of ORDINARY_REGEX) {
+          if (call !== "replace") continue;
+          for (const { regexVm, regexTimeout } of [computer, phone]) {
+            // A sticky pattern starts each text from its beginning, whatever it matched in the one before.
+            const texts = [text as string, "", text as string];
+            assert.equal(regexVm.countReplacedWithTimeout(regex, texts, 1000), 3, String(regex));
+            assert.deepEqual(regexTimeout.regexReplaceFinishes(regex, texts), [true, true, true], String(regex));
+          }
+        }
+        const { regex, text } = CATASTROPHIC;
+        for (const [name, { regexVm, regexTimeout }] of Object.entries({ computer, phone })) {
+          assert.equal(regexVm.countReplacedWithTimeout(regex, [], TIMEOUT_MS), 0, name);
+          assert.equal(regexVm.countReplacedWithTimeout(regex, ["a", 7 as never, "a"], TIMEOUT_MS), 1, name);
+          const started = performance.now();
+          assert.equal(regexVm.countReplacedWithTimeout(regex, ["a", text, "a"], TIMEOUT_MS), 1, name);
+          const took = performance.now() - started;
+          assert.ok(took >= TIMEOUT_MS - 1 && took < TIMEOUT_MS + LATE_MS, `${name} took ${took} ms`);
+          assert.deepEqual(regexTimeout.regexReplaceFinishes(regex, ["a", text, "aa"]), [true, false, true], name);
+        }
       },
     },
   ]);

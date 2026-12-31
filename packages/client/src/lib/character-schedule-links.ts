@@ -23,7 +23,7 @@ export type ScheduleLinkRosterEntry = {
   schedule?: WeekSchedule;
 };
 
-/** Reads the character list (`useCharacters`) into a roster by id. Rows that don't parse are skipped. */
+/** Reads schedule rows or full cards into a roster by id. Rows that don't parse are skipped. */
 export function readScheduleLinkRoster(rows: unknown): Map<string, ScheduleLinkRosterEntry> {
   const roster = new Map<string, ScheduleLinkRosterEntry>();
   if (!Array.isArray(rows)) return roster;

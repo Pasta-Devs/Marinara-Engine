@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
+import { realpathSync } from "node:fs";
 import { isIP } from "node:net";
-import { join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findChangedBuildFile } from "../packages/server/scripts/write-build-meta.mjs";
 import {
@@ -60,7 +61,19 @@ function openBrowser(url) {
   opener.unref();
 }
 // Only the launchers' own build is checked; a private build that a developer tool starts is left alone.
-const startsServerBuild = serverArgs.some((arg) => relative(join(SERVER_ROOT, "dist"), arg) === "index.js");
+const startsServerBuild = serverArgs.some((arg) => {
+  const dist = join(SERVER_ROOT, "dist");
+  if (relative(dist, arg) === "index.js") return true;
+  // Node gives SERVER_ROOT as a real path. On Windows the working folder, and so the argument, keeps the path of a
+  // junction that the install was opened through (#11771). The folders are compared, not the files: index.js can be
+  // deleted, and is then rebuilt too.
+  if (basename(arg) !== "index.js") return false;
+  try {
+    return relative(realpathSync(dist), realpathSync(dirname(arg))) === "";
+  } catch {
+    return false;
+  }
+});
 
 // #6984: a built file changed after its build (a damaged write, an edit) stops every start, and the
 // launchers rebuild only when the version or commit changes. Rebuild before starting instead.

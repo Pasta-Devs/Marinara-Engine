@@ -19,6 +19,7 @@ import { useTranslation, useTranslation as useUiTranslation } from "react-i18nex
 import { toast } from "sonner";
 import { toastError } from "../../lib/error-text";
 import { activateRowFromKey } from "../../lib/activate-row-from-key";
+import { browserUnavailable } from "../../lib/card-browser";
 import {
   fetchAllCharacterCatalog,
   useBulkEditCharacterTags,
@@ -48,7 +49,6 @@ import {
   Check,
   FolderInput,
   Copy,
-  Users,
   UserMinus,
   Tag,
   Hash,
@@ -82,15 +82,24 @@ import { SelectionActionBar } from "../ui/SelectionActionBar";
 import { SmoothFolderContent } from "../ui/SmoothFolderContent";
 import { buildFolderCollapseActions, LibraryToolbar, useFolderExpansion } from "../ui/LibraryToolbar";
 import { LibraryFolderHeader } from "../ui/LibraryFolderHeader";
+import {
+  GRID_ART_CLASS,
+  GRID_BADGE_CLASS,
+  GRID_CHECKBOX_CLASS,
+  GRID_ROW_CLASS,
+  GridCaption,
+  LibrarySectionHeader,
+  LibraryList,
+  pictureOnlyCard,
+} from "../ui/library-grid";
+import { CardPreviewModal } from "../characters/CardPreviewModal";
 import { Avatar } from "../ui/Avatar";
 import { PanelListSkeleton } from "../ui/PanelStates";
 import { EmptyState } from "../ui/EmptyState";
-import { PanelVirtualList } from "./PanelVirtualList";
-import { usePanelListColumns } from "../layout/panel-layout";
 import { clearActiveChatResourceDrag, writeChatResourceDragPayload } from "../../lib/chat-resource-drag";
 import { ChatResourceActionButton } from "../chat/ChatResourceActionButton";
 import { CharacterBulkTagsModal } from "../characters/CharacterBulkTagsModal";
-import { avatarPreviewSrc } from "../../lib/avatar-preview";
+import { avatarSrcFor } from "../../lib/avatar-preview";
 import { PHONE_LAYOUT_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { LibraryDeleteButton, LibraryRowActions } from "../ui/LibraryRowActions";
 import { Button, IconButton } from "../ui/Button";
@@ -180,7 +189,6 @@ function getCharacterPreviewMetadata(char: ParsedCharacterRow): string | null {
 
 export function CharactersPanel() {
   // #10024: a wide floating window lays the rows out in columns.
-  const listColumns = usePanelListColumns();
   const manualOrder = useLibraryOrder("character");
   const { active: manualOrderActive, orderItems: orderLibraryItems } = manualOrder;
   const { t: localizeUi } = useUiTranslation();
@@ -198,7 +206,8 @@ export function CharactersPanel() {
     "characters",
     useUIStore((s) => s.openCharacterDetail),
   );
-  const openCharacterLibrary = useUIStore((s) => s.openCharacterLibrary);
+  const grid = useUIStore((s) => !!s.libraryGridView.characters);
+  const [preview, setPreview] = useState<{ id: string; name: string } | null>(null);
   const openBotBrowser = useUIStore((s) => s.openBotBrowser);
   const sort = useUIStore((s) => s.characterLibrarySort);
   const setCharacterLibrarySort = useUIStore((s) => s.setCharacterLibrarySort);
@@ -332,7 +341,6 @@ export function CharactersPanel() {
   const [movingSelected, setMovingSelected] = useState(false);
   const [bulkTagsOpen, setBulkTagsOpen] = useState(false);
 
-  // Parse character data and filter by search
   const parsedCharacters = useMemo(() => {
     if (!characters) return [];
     return characters.map(parseCharacterRow);
@@ -366,7 +374,6 @@ export function CharactersPanel() {
     } else if (favFilter === "non-favorites") {
       list = list.filter((c) => !c.parsed.extensions?.fav);
     }
-    // Filter by included/excluded tags (All/Any)
     if (includedTagValues.length > 0 || excludedTagValues.length > 0) {
       list = list.filter((c) => matchesTagFilter(getCharacterTags(c), includedTagValues, excludedTagValues, tagMode));
     }
@@ -401,7 +408,7 @@ export function CharactersPanel() {
         const ids = (await fetchAllCharacterCatalog()).filter((row) => row.tags.includes(tag)).map((row) => row.id);
         // With no ids the hook sends nothing but still refreshes the lists, so a stale tag drops out of them.
         const { failedIds } = await bulkEditTags.mutateAsync({ ids, remove: [tag] });
-        if (failedIds.length > 0) throw new Error("Some characters kept the tag");
+        if (failedIds.length > 0) throw new Error(t("ui.panels.characterspanel.someCharactersKeptTheTag"));
         if (ids.length === 0)
           toast.warning(localizeUi("ui.panels.characterspanel.noCharacterHasTagValue1", { value1: tag }));
         if (includedTags.has(tag)) {
@@ -425,6 +432,7 @@ export function CharactersPanel() {
       setCharacterPanelIncludedTags,
       setCharacterPanelExcludedTags,
       localizeUi,
+      t,
     ],
   );
 
@@ -621,6 +629,9 @@ export function CharactersPanel() {
     },
     [openCharacterDetail, rememberPanelScroll],
   );
+
+  /** A tap on a card: the grid previews it, the list opens its editor. */
+  const openCard = (id: string, name: string) => (grid ? setPreview({ id, name }) : openCharacterDetailFromPanel(id));
 
   const characterContextMenu = useContextMenu<{ id: string; name: string }>({
     surface: "library",
@@ -833,12 +844,7 @@ export function CharactersPanel() {
           saveStatus = await api.downloadPost("/characters/export-bulk", { ids, format }, fallbackName);
         }
         if (saveStatus === "saved")
-          toast.success(
-            localizeUi("ui.panels.characterspanel.exportedValue1CharacterValue2", {
-              value1: ids.length,
-              value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-            }),
-          );
+          toast.success(localizeUi("ui.panels.characterspanel.exportedCharacters", { count: ids.length }));
       } catch (error) {
         toast.error(
           error instanceof Error ? error.message : localizeUi("ui.panels.characterspanel.failedToExportCharacters"),
@@ -859,10 +865,7 @@ export function CharactersPanel() {
     try {
       const targetFolderId = await promptMoveToFolder({
         folders: parsedGroups,
-        message: localizeUi("ui.panels.characterspanel.chooseFolderForValue1Character", {
-          value1: ids.length,
-          value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
+        message: localizeUi("ui.panels.characterspanel.chooseFolderForCharacters", { count: ids.length }),
         noFolderLabel: localizeUi("ui.panels.characterspanel.noFolder"),
       });
       if (targetFolderId === undefined) return;
@@ -894,10 +897,7 @@ export function CharactersPanel() {
             try {
               const targetFolderId = await promptMoveToFolder({
                 folders: parsedGroups,
-                message: localizeUi("ui.panels.characterspanel.chooseFolderForValue1Character", {
-                  value1: 1,
-                  value2: "",
-                }),
+                message: localizeUi("ui.panels.characterspanel.chooseFolderForCharacters", { count: 1 }),
                 noFolderLabel: localizeUi("ui.panels.characterspanel.noFolder"),
                 onCreateFolder: async () => {
                   const folderName = await promptNewFolderName(localizeUi);
@@ -993,10 +993,7 @@ export function CharactersPanel() {
     if (
       !(await showConfirmDialog({
         title: localizeUi("ui.panels.characterspanel.deleteCharacters"),
-        message: localizeUi("ui.panels.characterspanel.deleteValue1CharacterValue2", {
-          value1: ids.length,
-          value2: ids.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
+        message: localizeUi("ui.panels.characterspanel.deleteSelectedCharactersQuestion", { count: ids.length }),
         confirmLabel: localizeUi("lorebook.editor.batch.delete"),
         tone: "destructive",
       }))
@@ -1009,22 +1006,12 @@ export function CharactersPanel() {
     const deletedCount = ids.length - failedIds.length;
 
     if (deletedCount > 0) {
-      toast.success(
-        localizeUi("ui.panels.characterspanel.deletedValue1CharacterValue2", {
-          value1: deletedCount,
-          value2: deletedCount === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.success(localizeUi("ui.panels.characterspanel.deletedCharacters", { count: deletedCount }));
     }
 
     if (failedIds.length > 0) {
       setSelectedCharacterIds(new Set(failedIds));
-      toast.error(
-        localizeUi("ui.panels.characterspanel.failedToDeleteValue1CharacterValue2", {
-          value1: failedIds.length,
-          value2: failedIds.length === 1 ? "" : localizeUi("ui.noodle.stageprofileview.s"),
-        }),
-      );
+      toast.error(localizeUi("ui.panels.characterspanel.failedToDeleteCharacters", { count: failedIds.length }));
       return;
     }
 
@@ -1098,15 +1085,15 @@ export function CharactersPanel() {
                 {localizeUi("ui.panels.characterspanel.dropCharactersHere")}
               </div>
             )}
-          <PanelVirtualList
-            columns={listColumns}
+          <LibraryList
+            grid={grid}
             listKey={`characters:folder:${group.id}`}
             count={renderableMemberIds.length}
             getItemKey={(index) => renderableMemberIds[index]!}
             estimateSize={48}
             gap={2}
             pinnedIndex={draggedCharacterId ? renderableMemberIds.indexOf(draggedCharacterId) : -1}
-            renderRow={(index) => {
+            renderRow={(index, tiles) => {
               const memberId = renderableMemberIds[index]!;
               const member = charMap.get(memberId)!;
               const fullMember = parsedCharacterMap.get(memberId);
@@ -1120,6 +1107,12 @@ export function CharactersPanel() {
               const memberTokenEstimate = fullMember?.tokenEstimate ?? null;
               const memberNameColor = (fullMember?.parsed.extensions?.nameColor as string) || undefined;
               const memberAvatarCrop = normalizeAvatarCrop(fullMember?.parsed.extensions?.avatarCrop) ?? undefined;
+              const small = pictureOnlyCard(tiles, {
+                name: memberName,
+                note: fullMember?.hasOnboarding && localizeUi("ui.characters.onboarding.hasOnboarding"),
+                favorite: member.isFavorite,
+                selected: selectionMode ? isBulkSelected : undefined,
+              });
               return (
                 <div
                   key={memberId}
@@ -1171,7 +1164,7 @@ export function CharactersPanel() {
                       toggleSelection(memberId);
                       return;
                     }
-                    openCharacterDetailFromPanel(memberId);
+                    openCard(memberId, memberName);
                   }}
                   onContextMenu={(event) => {
                     characterContextMenu.open(event, { id: memberId, name: memberName });
@@ -1179,7 +1172,7 @@ export function CharactersPanel() {
                   onKeyDown={(event) =>
                     activateRowFromKey(event, () => {
                       if (selectionMode) toggleSelection(memberId);
-                      else openCharacterDetailFromPanel(memberId);
+                      else openCard(memberId, memberName);
                     })
                   }
                   draggable
@@ -1211,9 +1204,12 @@ export function CharactersPanel() {
                       isBulkSelected &&
                       "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
                     draggedCharacterId === memberId && "opacity-50",
+                    grid && GRID_ROW_CLASS,
+                    small?.className,
                   )}
+                  {...small?.props}
                 >
-                  {selectionMode && (
+                  {selectionMode && !small && (
                     <button
                       type="button"
                       aria-label={
@@ -1223,6 +1219,7 @@ export function CharactersPanel() {
                       }
                       className={cn(
                         "flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors",
+                        grid && GRID_CHECKBOX_CLASS,
                         isBulkSelected
                           ? "border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-button-text-active)]"
                           : "border-[var(--muted-foreground)]/40 bg-[var(--secondary)] text-transparent",
@@ -1236,9 +1233,14 @@ export function CharactersPanel() {
                     </button>
                   )}
 
-                  <div className="mari-avatar-placeholder mari-avatar-placeholder--character relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg">
+                  <div
+                    className={cn(
+                      "mari-avatar-placeholder mari-avatar-placeholder--character relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
+                      grid && GRID_ART_CLASS,
+                    )}
+                  >
                     <Avatar
-                      src={member.avatarPath ? avatarPreviewSrc(member.avatarPath) : null}
+                      src={avatarSrcFor(member.avatarPath, memberAvatarCrop ?? null, tiles?.sharpPx)}
                       alt={memberName}
                       crop={memberAvatarCrop}
                       loading="lazy"
@@ -1246,86 +1248,98 @@ export function CharactersPanel() {
                       className="h-full w-full"
                       fallback={<User size="0.75rem" />}
                     />
-                    {fullMember?.hasOnboarding && (
+                    {fullMember?.hasOnboarding && !small && (
                       <OnboardingMarker small label={localizeUi("ui.characters.onboarding.hasOnboarding")} />
                     )}
-                    {member.isFavorite && (
+                    {member.isFavorite && !small && (
                       <div
                         aria-hidden="true"
                         data-character-favorite-indicator="folder"
-                        className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-md bg-[var(--background)] text-[var(--marinara-chat-chrome-accent)] shadow-sm ring-1 ring-[var(--border)]"
+                        className={cn(
+                          "absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-md bg-[var(--background)] text-[var(--marinara-chat-chrome-accent)] shadow-sm ring-1 ring-[var(--border)]",
+                          grid && GRID_BADGE_CLASS,
+                        )}
                       >
                         <Star size="0.5625rem" className="fill-current" />
                       </div>
                     )}
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <span
-                      className="block truncate text-[0.75rem] font-medium"
-                      style={
-                        memberNameColor
-                          ? memberNameColor.startsWith("linear-gradient")
-                            ? {
-                                background: memberNameColor,
-                                backgroundRepeat: "no-repeat",
-                                backgroundSize: "100% 100%",
-                                WebkitBackgroundClip: "text",
-                                WebkitTextFillColor: "transparent",
-                                backgroundClip: "text",
-                                color: "transparent",
-                                display: "inline-block",
-                              }
-                            : { color: memberNameColor }
-                          : undefined
+                  {small ? null : grid ? (
+                    <GridCaption
+                      name={memberName}
+                      detail={
+                        memberTokenEstimate !== null ? formatEstimatedTokens(memberTokenEstimate, localizeUi) : null
                       }
-                    >
-                      {memberName}
-                    </span>
-                    {memberTitle && (
-                      <span className="block truncate text-[0.5625rem] italic text-[var(--muted-foreground)]">
-                        {memberTitle}
-                      </span>
-                    )}
-                    {memberPreviewMetadata && (
-                      <span className="block truncate text-[0.5625rem] text-[var(--muted-foreground)]">
-                        {memberPreviewMetadata}
-                      </span>
-                    )}
-                    {memberTokenEstimate !== null && (
+                    />
+                  ) : (
+                    <div className="min-w-0 flex-1">
                       <span
-                        className="mari-chrome-text-muted flex items-center gap-1 text-[0.5625rem]"
-                        title={localizeUi(
-                          "ui.panels.characterspanel.estimatedFromCharacterCardTextFieldsActualTokenizerCounts",
-                        )}
+                        className="block truncate text-[0.75rem] font-medium"
+                        style={
+                          memberNameColor
+                            ? memberNameColor.startsWith("linear-gradient")
+                              ? {
+                                  background: memberNameColor,
+                                  backgroundRepeat: "no-repeat",
+                                  backgroundSize: "100% 100%",
+                                  WebkitBackgroundClip: "text",
+                                  WebkitTextFillColor: "transparent",
+                                  backgroundClip: "text",
+                                  color: "transparent",
+                                  display: "inline-block",
+                                }
+                              : { color: memberNameColor }
+                            : undefined
+                        }
                       >
-                        <Hash size="0.5rem" />
-                        {formatEstimatedTokens(memberTokenEstimate, localizeUi)}
+                        {memberName}
                       </span>
-                    )}
-                    {memberTags.length > 0 && (
-                      <span className="mt-0.5 flex flex-wrap gap-0.5">
-                        {memberTags.slice(0, 3).map((tag) => (
-                          <button
-                            type="button"
-                            key={tag}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleIncludedTag(tag);
-                            }}
-                            className="mari-chrome-muted-badge cursor-pointer px-1.5 py-px text-[0.5rem] transition-all hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-button-text-hover)]"
-                          >
-                            {tag}
-                          </button>
-                        ))}
-                        {memberTags.length > 3 && (
-                          <span className="mari-chrome-tag bg-[var(--secondary)] px-1.5 py-px text-[0.5rem] text-[var(--muted-foreground)]">
-                            +{memberTags.length - 3}
-                          </span>
-                        )}
-                      </span>
-                    )}
-                  </div>
-                  {!selectionMode && (
+                      {memberTitle && (
+                        <span className="block truncate text-[0.5625rem] italic text-[var(--muted-foreground)]">
+                          {memberTitle}
+                        </span>
+                      )}
+                      {memberPreviewMetadata && (
+                        <span className="block truncate text-[0.5625rem] text-[var(--muted-foreground)]">
+                          {memberPreviewMetadata}
+                        </span>
+                      )}
+                      {memberTokenEstimate !== null && (
+                        <span
+                          className="mari-chrome-text-muted flex items-center gap-1 text-[0.5625rem]"
+                          title={localizeUi(
+                            "ui.panels.characterspanel.estimatedFromCharacterCardTextFieldsActualTokenizerCounts",
+                          )}
+                        >
+                          <Hash size="0.5rem" />
+                          {formatEstimatedTokens(memberTokenEstimate, localizeUi)}
+                        </span>
+                      )}
+                      {memberTags.length > 0 && (
+                        <span className="mt-0.5 flex flex-wrap gap-0.5">
+                          {memberTags.slice(0, 3).map((tag) => (
+                            <button
+                              type="button"
+                              key={tag}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleIncludedTag(tag);
+                              }}
+                              className="mari-chrome-muted-badge cursor-pointer px-1.5 py-px text-[0.5rem] transition-all hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-button-text-hover)]"
+                            >
+                              {tag}
+                            </button>
+                          ))}
+                          {memberTags.length > 3 && (
+                            <span className="mari-chrome-tag bg-[var(--secondary)] px-1.5 py-px text-[0.5rem] text-[var(--muted-foreground)]">
+                              +{memberTags.length - 3}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {!selectionMode && !grid && (
                     <div
                       data-character-row-actions
                       className="pointer-events-none absolute right-1 top-1/2 z-10 flex -translate-y-1/2 items-center gap-0.5 rounded-lg bg-[var(--sidebar)] p-0.5 opacity-0 shadow-sm ring-1 ring-[var(--border)] transition-opacity group-hover/member:opacity-100 [@media(pointer:fine)]:group-focus-within/member:opacity-100 max-md:static max-md:translate-y-0 max-md:opacity-100 [@media(pointer:coarse)]:static [@media(pointer:coarse)]:translate-y-0 [@media(pointer:coarse)]:opacity-100 group-hover/member:[&_button]:pointer-events-auto [@media(pointer:fine)]:group-focus-within/member:[&_button]:pointer-events-auto max-md:[&_button]:pointer-events-auto [@media(pointer:coarse)]:[&_button]:pointer-events-auto"
@@ -1427,12 +1441,7 @@ export function CharactersPanel() {
             title: localizeUi("ui.panels.resourceLibraryLauncher.downloadCards"),
             icon: Bot,
             onClick: openBotBrowser,
-          },
-          openLibrary: {
-            label: localizeUi("ui.panels.resourceLibraryLauncher.openLibrary"),
-            title: localizeUi("ui.panels.characterspanel.openCharactersLibrary"),
-            icon: Users,
-            onClick: () => openCharacterLibrary(),
+            disabledReason: browserUnavailable("cards"),
           },
           dataComponent: "CharacterLibraryActions",
         }}
@@ -1536,19 +1545,14 @@ export function CharactersPanel() {
         {groupTree.roots.map(renderFolder)}
       </div>
 
-      {/* Characters Section Header */}
-      <div className="flex items-center gap-1.5 px-1 pt-1 text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-        <User size="0.6875rem" />
-        {localizeUi("ui.panels.characterspanel.characters")}
-        {filteredCharacters.length})
-        {selectionMode && (
-          <span className="text-[0.625rem] font-normal normal-case">
-            · {selectedCharacterIds.size} {localizeUi("ui.panels.npcdefaultvoicepool.selected")}
-          </span>
-        )}
-      </div>
+      <LibrarySectionHeader
+        kind="characters"
+        icon={User}
+        label={localizeUi("navigation.topbar.characters")}
+        count={filteredCharacters.length}
+        selected={selectionMode ? selectedCharacterIds.size : undefined}
+      />
 
-      {/* Character list */}
       {isLoading && <PanelListSkeleton rowClassName="h-14 rounded-xl" />}
 
       {!isLoading && filteredCharacters.length === 0 && (
@@ -1581,8 +1585,8 @@ export function CharactersPanel() {
         </div>
       )}
 
-      <PanelVirtualList
-        columns={listColumns}
+      <LibraryList
+        grid={grid}
         listKey="characters:root"
         count={visibleRootCharacters.length}
         getItemKey={(index) => visibleRootCharacters[index]!.id}
@@ -1590,9 +1594,9 @@ export function CharactersPanel() {
         gap={4}
         pinnedIndex={draggedRootIndex}
         className="min-h-8 shrink-0 rounded-xl transition-colors"
-        renderRow={(index) => {
+        renderRow={(index, tiles) => {
           const char = visibleRootCharacters[index]!;
-          const charName = char.parsed.name ?? "Unnamed";
+          const charName = char.parsed.name ?? t("ui.cardUpdate.unnamed");
           const charTitle = getCharacterTitle({ name: charName, comment: char.comment });
           const charTags = getCharacterTags(char);
           const charNameColor = (char.parsed.extensions?.nameColor as string) || undefined;
@@ -1601,6 +1605,13 @@ export function CharactersPanel() {
           const avatarUrl = char.avatarPath;
           const previewMetadata = getCharacterPreviewMetadata(char);
           const tokenEstimate = char.tokenEstimate;
+          const avatarCrop = normalizeAvatarCrop(char.parsed.extensions?.avatarCrop);
+          const small = pictureOnlyCard(tiles, {
+            name: charName,
+            note: char.hasOnboarding && localizeUi("ui.characters.onboarding.hasOnboarding"),
+            favorite: isFavorite,
+            selected: selectionMode ? isBulkSelected : undefined,
+          });
 
           return (
             <div
@@ -1647,13 +1658,13 @@ export function CharactersPanel() {
                 if (selectionMode) {
                   toggleSelection(char.id);
                 } else {
-                  openCharacterDetailFromPanel(char.id);
+                  openCard(char.id, charName);
                 }
               }}
               onKeyDown={(event) =>
                 activateRowFromKey(event, () => {
                   if (selectionMode) toggleSelection(char.id);
-                  else openCharacterDetailFromPanel(char.id);
+                  else openCard(char.id, charName);
                 })
               }
               role="button"
@@ -1688,9 +1699,12 @@ export function CharactersPanel() {
                   isBulkSelected &&
                   "bg-[var(--marinara-chat-chrome-highlight-bg)] ring-1 ring-[var(--marinara-chat-chrome-button-border-active)]",
                 draggedCharacterId === char.id && "opacity-50",
+                grid && GRID_ROW_CLASS,
+                small?.className,
               )}
+              {...small?.props}
             >
-              {selectionMode && (
+              {selectionMode && !small && (
                 <button
                   type="button"
                   aria-label={
@@ -1700,6 +1714,7 @@ export function CharactersPanel() {
                   }
                   className={cn(
                     "flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-colors",
+                    grid && GRID_CHECKBOX_CLASS,
                     isBulkSelected
                       ? "border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--marinara-chat-chrome-highlight-bg)] text-[var(--marinara-chat-chrome-button-text-active)]"
                       : "border-[var(--muted-foreground)]/40 bg-[var(--secondary)] text-transparent",
@@ -1713,25 +1728,32 @@ export function CharactersPanel() {
                 </button>
               )}
 
-              {/* Avatar */}
-              <div className="mari-avatar-placeholder mari-avatar-placeholder--character relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm">
+              <div
+                className={cn(
+                  "mari-avatar-placeholder mari-avatar-placeholder--character relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm",
+                  grid && GRID_ART_CLASS,
+                )}
+              >
                 <Avatar
-                  src={avatarUrl ? avatarPreviewSrc(avatarUrl) : null}
+                  src={avatarSrcFor(avatarUrl, avatarCrop, tiles?.sharpPx)}
                   alt={charName}
-                  crop={normalizeAvatarCrop(char.parsed.extensions?.avatarCrop)}
+                  crop={avatarCrop}
                   size="2xl"
                   shape="rounded"
                   className="h-full w-full rounded-xl"
                   fallback={<User size="1rem" />}
                 />
-                {char.hasOnboarding && (
+                {char.hasOnboarding && !small && (
                   <OnboardingMarker label={localizeUi("ui.characters.onboarding.hasOnboarding")} />
                 )}
-                {isFavorite && (
+                {isFavorite && !small && (
                   <div
                     aria-hidden="true"
                     data-character-favorite-indicator="panel"
-                    className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-md bg-[var(--background)] text-[var(--marinara-chat-chrome-accent)] shadow-sm ring-1 ring-[var(--border)]"
+                    className={cn(
+                      "absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-md bg-[var(--background)] text-[var(--marinara-chat-chrome-accent)] shadow-sm ring-1 ring-[var(--border)]",
+                      grid && GRID_BADGE_CLASS,
+                    )}
                   >
                     <Star size="0.625rem" className="fill-current" />
                   </div>
@@ -1739,72 +1761,75 @@ export function CharactersPanel() {
               </div>
 
               {/* Info */}
-              <div
-                className={cn("min-w-0 flex-1", !selectionMode && "pr-0 max-md:pr-32 [@media(pointer:coarse)]:pr-32")}
-              >
+              {small ? null : grid ? (
+                <GridCaption name={charName} detail={formatEstimatedTokens(tokenEstimate, localizeUi)} />
+              ) : (
                 <div
-                  data-character-row-name
-                  className="w-fit max-w-full truncate text-sm font-medium"
-                  style={
-                    charNameColor
-                      ? charNameColor.startsWith("linear-gradient")
-                        ? {
-                            background: charNameColor,
-                            backgroundRepeat: "no-repeat",
-                            backgroundSize: "100% 100%",
-                            WebkitBackgroundClip: "text",
-                            WebkitTextFillColor: "transparent",
-                            backgroundClip: "text",
-                            color: "transparent",
-                            display: "inline-block",
-                          }
-                        : { color: charNameColor }
-                      : undefined
-                  }
+                  className={cn("min-w-0 flex-1", !selectionMode && "pr-0 max-md:pr-32 [@media(pointer:coarse)]:pr-32")}
                 >
-                  {charName}
-                </div>
-                {charTitle && (
-                  <div className="truncate text-[0.625rem] italic text-[var(--muted-foreground)]">{charTitle}</div>
-                )}
-                {previewMetadata && (
-                  <div className="truncate text-[0.625rem] text-[var(--muted-foreground)]">{previewMetadata}</div>
-                )}
-                <div
-                  className="mari-chrome-text-muted flex items-center gap-1 text-[0.625rem]"
-                  title={localizeUi(
-                    "ui.panels.characterspanel.estimatedFromCharacterCardTextFieldsActualTokenizerCounts",
-                  )}
-                >
-                  <Hash size="0.5625rem" />
-                  {formatEstimatedTokens(tokenEstimate, localizeUi)}
-                </div>
-                {charTags.length > 0 && (
-                  <div data-character-row-tags className="mt-0.5 flex flex-wrap gap-0.5">
-                    {charTags.slice(0, 3).map((tag) => (
-                      <button
-                        type="button"
-                        key={tag}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleIncludedTag(tag);
-                        }}
-                        className="mari-chrome-muted-badge cursor-pointer px-1.5 py-px text-[0.5rem] transition-all hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-button-text-hover)]"
-                      >
-                        {tag}
-                      </button>
-                    ))}
-                    {charTags.length > 3 && (
-                      <span className="mari-chrome-tag bg-[var(--secondary)] px-1.5 py-px text-[0.5rem] text-[var(--muted-foreground)]">
-                        +{charTags.length - 3}
-                      </span>
-                    )}
+                  <div
+                    data-character-row-name
+                    className="w-fit max-w-full truncate text-sm font-medium"
+                    style={
+                      charNameColor
+                        ? charNameColor.startsWith("linear-gradient")
+                          ? {
+                              background: charNameColor,
+                              backgroundRepeat: "no-repeat",
+                              backgroundSize: "100% 100%",
+                              WebkitBackgroundClip: "text",
+                              WebkitTextFillColor: "transparent",
+                              backgroundClip: "text",
+                              color: "transparent",
+                              display: "inline-block",
+                            }
+                          : { color: charNameColor }
+                        : undefined
+                    }
+                  >
+                    {charName}
                   </div>
-                )}
-              </div>
+                  {charTitle && (
+                    <div className="truncate text-[0.625rem] italic text-[var(--muted-foreground)]">{charTitle}</div>
+                  )}
+                  {previewMetadata && (
+                    <div className="truncate text-[0.625rem] text-[var(--muted-foreground)]">{previewMetadata}</div>
+                  )}
+                  <div
+                    className="mari-chrome-text-muted flex items-center gap-1 text-[0.625rem]"
+                    title={localizeUi(
+                      "ui.panels.characterspanel.estimatedFromCharacterCardTextFieldsActualTokenizerCounts",
+                    )}
+                  >
+                    <Hash size="0.5625rem" />
+                    {formatEstimatedTokens(tokenEstimate, localizeUi)}
+                  </div>
+                  {charTags.length > 0 && (
+                    <div data-character-row-tags className="mt-0.5 flex flex-wrap gap-0.5">
+                      {charTags.slice(0, 3).map((tag) => (
+                        <button
+                          type="button"
+                          key={tag}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleIncludedTag(tag);
+                          }}
+                          className="mari-chrome-muted-badge cursor-pointer px-1.5 py-px text-[0.5rem] transition-all hover:bg-[var(--marinara-chat-chrome-highlight-bg)] hover:text-[var(--marinara-chat-chrome-button-text-hover)]"
+                        >
+                          {tag}
+                        </button>
+                      ))}
+                      {charTags.length > 3 && (
+                        <span className="mari-chrome-tag bg-[var(--secondary)] px-1.5 py-px text-[0.5rem] text-[var(--muted-foreground)]">
+                          +{charTags.length - 3}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
 
-              {/* Actions */}
-              {!selectionMode && (
+              {!selectionMode && !grid && (
                 <LibraryRowActions data-character-row-actions>
                   <ChatResourceActionButton
                     payload={{ version: 1, kind: "character", ids: [char.id], label: charName }}
@@ -1869,6 +1894,19 @@ export function CharactersPanel() {
           );
         }}
       />
+
+      {preview && (
+        <CardPreviewModal
+          target={{ kind: "characters", id: preview.id }}
+          name={preview.name}
+          onClose={() => setPreview(null)}
+          onEdit={() => openCharacterDetailFromPanel(preview.id)}
+          onStartChat={() =>
+            openModal("start-character-chat", { characterId: preview.id, characterName: preview.name })
+          }
+          onMore={(x, y) => characterContextMenu.openAt(x, y, preview)}
+        />
+      )}
 
       {selectionMode && (
         <SelectionActionBar
@@ -1964,6 +2002,7 @@ export function CharactersPanel() {
       />
       {characterContextMenu.menu && (
         <ContextMenu
+          autoFocus={characterContextMenu.menu.explicit}
           x={characterContextMenu.menu.x}
           y={characterContextMenu.menu.y}
           targetDocument={characterContextMenu.menu.targetDocument}

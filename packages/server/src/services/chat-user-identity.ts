@@ -1,4 +1,5 @@
 import {
+  type CharacterTrackerCustomFieldDefault,
   activeWardrobeOutfitTags,
   activeWardrobeReferenceImages,
   type WardrobeReferenceImages,
@@ -9,12 +10,12 @@ import {
   currentWardrobeLines,
   wardrobeTriggerCandidates,
   wardrobeOutfitChoices,
-  TRACKER_WARDROBE_DESCRIPTION_MAX,
   type PersonaWardrobeChoices,
   type WardrobeTriggerCandidate,
   characterDataSchema,
   normalizeAvatarCrop,
   normalizeNameAliases,
+  normalizePersonaCardCustomFields,
   personaStatsFromCard,
   readCardFields,
   readImageAppearanceOverride,
@@ -73,6 +74,8 @@ export type ChatUserIdentity = {
   dialogueColor: string | null;
   boxColor: string | null;
   personaStats?: unknown;
+  /** The tracker custom fields of a persona card, for Persona Stats (#11940). */
+  customFields?: CharacterTrackerCustomFieldDefault[];
   tags: string[];
   aboutMe: string;
   convoDisplayName: string;
@@ -206,7 +209,7 @@ function wardrobeChoicesOf(
   kind: PersonaWardrobeChoices["kind"],
   data: unknown,
 ): PersonaWardrobeChoices | null {
-  const choices = wardrobeOutfitChoices(data, TRACKER_WARDROBE_DESCRIPTION_MAX);
+  const choices = wardrobeOutfitChoices(data);
   if (choices.outfits.length === 0 && choices.forms.length === 0) return null;
   return {
     id,
@@ -250,6 +253,7 @@ function personaIdentity(persona: PersonaCardRow): ChatUserIdentity {
     dialogueColor: fields.dialogueColor,
     boxColor: fields.boxColor,
     personaStats: personaStatsFromCard(persona.data),
+    customFields: normalizePersonaCardCustomFields(fields.extensions.trackerCustomFieldDefaults),
     tags: fields.tags,
     aboutMe: fields.aboutMe,
     convoDisplayName: fields.convoDisplayName,

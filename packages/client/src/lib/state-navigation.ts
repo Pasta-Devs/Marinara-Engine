@@ -2,6 +2,8 @@ import type { AchievementEvent } from "@marinara-engine/shared";
 import { trackAchievementEvent } from "../hooks/use-achievements";
 import { useChatStore } from "../stores/chat.store";
 import { isMobileShellViewport, useUIStore, type HomeRequest } from "../stores/ui.store";
+import { startIntroduction } from "./ai-introduction";
+import { RUNS_ON_PHONE } from "./build-flags";
 import { requestProfessorMariOpen } from "./professor-mari-open";
 import type { ProfessorMariNavigationTarget } from "./professor-mari-navigation";
 import { isOmnibarSettingsTarget, SETTINGS_SEARCHABLE_CONTROLS } from "./settings-registry";
@@ -68,9 +70,6 @@ export function executeStateNavigation(target: ProfessorMariNavigationTarget): b
   } else if (target.kind === "surface") {
     if (target.surface === "card-downloads") ui.openBotBrowser();
     else if (target.surface === "lorebook-downloads") ui.openLorebookBrowser();
-    else if (target.surface === "character-library") ui.openCharacterLibrary();
-    else if (target.surface === "persona-library") ui.openPersonaLibrary();
-    else if (target.surface === "lorebook-library") ui.openLorebookLibrary();
     else if (target.surface === "agent-catalog") ui.openAgentCatalog();
     else ui.openGameAssetsBrowser();
   } else if (target.kind === "resource") {
@@ -83,10 +82,11 @@ export function executeStateNavigation(target: ProfessorMariNavigationTarget): b
   } else if (target.kind === "window") {
     if (target.window === "documentation") ui.openModal("docs-viewer");
     else if (target.window === "tutorial") ui.setHasCompletedOnboarding(false);
+    else if (target.window === "introduction") startIntroduction();
     else if (target.window === "discord") {
       trackWindow("discord_clicked");
       window.open(DISCORD_INVITE_URL, "_blank", "noopener,noreferrer");
-    } else if (target.window === "support") {
+    } else if (target.window === "support" && !RUNS_ON_PHONE) {
       trackWindow("kofi_clicked");
       window.open(SUPPORT_URL, "_blank", "noopener,noreferrer");
     } else if (target.window === "credits") {

@@ -11,6 +11,7 @@ import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { createLLMProvider } from "../llm/provider-registry.js";
 import { withConnectionFallbackProvider } from "../llm/connection-fallback-provider.js";
 import type { GenerationFallbackNotifier } from "../generation/fallback-notification.js";
+import { fitSystemPrompt } from "../conversation/prompt-window.js";
 import { stripConversationPromptTimestamps } from "../conversation/transcript-sanitize.js";
 import type { ChatCompletionResult, ChatMessage } from "../llm/base-provider.js";
 import {
@@ -151,10 +152,7 @@ export function createSceneSessions(db: DB) {
         lorebookIds: Array.isArray(context.lorebookIds)
           ? context.lorebookIds.filter((id): id is string => typeof id === "string")
           : [],
-        notes:
-          typeof context.notes === "string" && context.notes.trim()
-            ? sliceTextToLength(context.notes.trim(), 8000)
-            : null,
+        notes: typeof context.notes === "string" && context.notes.trim() ? context.notes.trim() : null,
         history: async (limit) => transcript.slice(-limit),
       };
     }
@@ -272,7 +270,6 @@ export function createSceneSessions(db: DB) {
     const originMetadata = origin.chat ? parseMetadata(origin.chat) : null;
     const finalSystemPrompt = plan.systemPrompt + "\n" + sceneGuidelines(plan.rating, originMetadata);
 
-    // Create the roleplay chat
     const sceneChat = await chats.create({
       name: plan.name,
       mode: "roleplay",
@@ -310,11 +307,7 @@ export function createSceneSessions(db: DB) {
       origin.chat?.id,
     );
     const initiatorName = initiatorCharId ? await getCharacterName(chars, initiatorCharId) : "User";
-    const historyText = sliceTextToLength(
-      (await origin.history(30, { persona: personaName, character: initiatorName })).join("\n\n"),
-      3000,
-      true,
-    );
+    const historyText = (await origin.history(30, { persona: personaName, character: initiatorName })).join("\n\n");
 
     // Store scene metadata on the new chat (single write)
     // Inherit lorebooks from the origin
@@ -353,7 +346,7 @@ export function createSceneSessions(db: DB) {
         await chats.remove(sceneChat.id);
         return new SceneRefusal(
           originUpdate ? 409 : 404,
-          originUpdate ? "This Conversation already has an active Scene" : "Origin chat not found",
+          originUpdate ? "This Conversation already has an active scene" : "Origin chat not found",
         );
       }
 
@@ -528,7 +521,7 @@ export function createSceneSessions(db: DB) {
           ``,
           sceneText,
           ``,
-          // The Scene Summary prompt saved in the End Scene window, or the built-in default.
+          // The Scene Summary prompt saved in the End scene window, or the built-in default.
           resolveSceneSummaryPrompt(summarySettings),
         ].join("\n"),
       },
@@ -975,7 +968,7 @@ export function createSceneSessions(db: DB) {
           ``,
           ...(origin.notes ? [`<origin_context>`, origin.notes, `</origin_context>`, ``] : []),
           `Recent conversation:`,
-          sliceTextToLength(historyText, 2000, true),
+          historyText,
         ].join("\n"),
       },
       {
@@ -1086,17 +1079,29 @@ export function createSceneSessions(db: DB) {
       if (instructions)
         planPrompt[0].content += `\n\n<scene_writing_instructions>\n${instructions}\n</scene_writing_instructions>\nApply these writing preferences to the scene and its opening message. The final response must still follow the requested scene JSON schema.`;
     }
+    // The connection's saved parameters apply as on any other call through it; what it leaves unset keeps the
+    // planner's own. Its Max Tokens only raises the 16384: the 4096 a new connection saves would cut the JSON plan off.
+    const planOptions = {
+      model: conn.model,
+      ...resolveCapabilityChatOptions(conn, { temperature: 0.9, maxTokens: 16384 }),
+    };
+    planPrompt[0].content = fitSystemPrompt(
+      planPrompt[0].content,
+      [
+        { text: historyText, keepEnd: true },
+        { text: characterCtx },
+        { text: personaCtx },
+        { text: origin.notes ?? "" },
+      ],
+      [planPrompt[1]],
+      { maxContext: provider.maxContextValue ?? undefined, maxTokens: planOptions.maxTokens },
+    );
     logDebugOverride(
       body.debugMode === true || isDebugAgentsEnabled(),
       "[scene/plan] Final scene planning prompt:\n%s",
       debugJson(planPrompt),
     );
-    // The connection's saved parameters apply as on any other call through it; what it leaves unset keeps the
-    // planner's own. Its Max Tokens only raises the 16384: the 4096 a new connection saves would cut the JSON plan off.
-    const result = await provider.chatComplete(planPrompt, {
-      model: conn.model,
-      ...resolveCapabilityChatOptions(conn, { temperature: 0.9, maxTokens: 16384 }),
-    });
+    const result = await provider.chatComplete(planPrompt, planOptions);
 
     // Parse JSON from response
     const raw = (result.content ?? "").trim();

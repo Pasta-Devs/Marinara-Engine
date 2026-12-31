@@ -13,6 +13,7 @@ import { join, posix, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { FIRST_START_STORAGE } from "../first-start-terms.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SERVER_ROOT = join(ROOT, "packages", "server");
@@ -294,6 +295,19 @@ export async function startServer(dataDir, envFile, own, nodeArgs = []) {
   return { child, pid: child.pid, port, started, readyMs, timeline: () => timeline };
 }
 
+/** A new install opens the language screen and not the app. This answers it with English and keeps every other setting. */
+async function skipLanguageScreen(settings) {
+  const { value } = await (await fetch(settings)).json();
+  const current = value ? JSON.parse(value) : { firstStartLanguage: "ask" };
+  if (current.firstStartLanguage !== "ask") return;
+  const saved = await fetch(settings, {
+    method: "PUT",
+    headers: { "content-type": "application/json", "x-marinara-csrf": "1" },
+    body: JSON.stringify({ value: JSON.stringify({ ...current, firstStartLanguage: "done" }) }),
+  });
+  if (!saved.ok) throw new Error(`The settings could not be saved (${saved.status})`);
+}
+
 async function openBrowser(url, own) {
   if (!existsSync(CLIENT_INDEX)) throw new Error(`No client build at ${CLIENT_INDEX}. Run pnpm build first.`);
   const { chromium } = await import("@playwright/test");
@@ -315,7 +329,11 @@ async function openBrowser(url, own) {
   });
   browser = await chromium.connect(server.wsEndpoint());
   const page = await browser.newPage();
+  // In this browser alone, because the data folder may be somebody's own.
+  await page.addInitScript((answers) => void Object.assign(localStorage, answers), FIRST_START_STORAGE);
   await page.goto(url, { waitUntil: "load" });
+  // The app itself, and not a screen before it.
+  await page.locator('[data-component="AppShell"]').waitFor();
   // The first screen fetches its data after load; stop waiting after 15 s if the page keeps polling.
   await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
   return { pid: server.process().pid, loadMs: Math.round(performance.now() - started) };
@@ -502,6 +520,7 @@ async function main(argv) {
       report.startup = { serverReadyMs: server.readyMs };
       if (mode === "browser") {
         process.stderr.write("Opening the app in headless Chromium...\n");
+        await skipLanguageScreen(`http://127.0.0.1:${server.port}/api/app-settings/ui`);
         const browser = await openBrowser(`http://127.0.0.1:${server.port}/`, own);
         roots.browser = browser.pid;
         report.startup.pageLoadMs = browser.loadMs;

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AchievementEvent, AchievementStatusResponse, AchievementTrackResponse } from "@marinara-engine/shared";
 import { api } from "../lib/api-client";
+import { RUNS_ON_PHONE } from "../lib/build-flags";
 import { markAchievementUnlocksSeen, showAchievementUnlockToasts } from "../lib/achievement-toast";
 import { useUIStore } from "../stores/ui.store";
 
@@ -14,10 +15,20 @@ export const achievementKeys = {
 // an unlock that happened while it was away as the silent baseline and never announce it.
 let packageUnlocksSeeded = false;
 
+const KOFI_BADGE = "based_backer";
+
+/** The phone apps have no link to Ko-fi, which this badge is for: only somebody who has it already sees and counts it. */
+function withoutKofiBadge(status: AchievementStatusResponse): AchievementStatusResponse {
+  if (status.progress.some((item) => item.id === KOFI_BADGE && item.unlocked)) return status;
+  const definitions = status.definitions.filter((definition) => definition.id !== KOFI_BADGE);
+  return { ...status, definitions, totalCount: definitions.length };
+}
+
 export function useAchievements(enabled = true) {
   const query = useQuery({
     queryKey: achievementKeys.status(),
     queryFn: () => api.get<AchievementStatusResponse>("/achievements"),
+    select: RUNS_ON_PHONE ? withoutKofiBadge : undefined,
     enabled,
     staleTime: 30_000,
   });

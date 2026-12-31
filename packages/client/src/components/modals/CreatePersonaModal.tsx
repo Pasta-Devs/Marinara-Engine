@@ -7,6 +7,7 @@ import { useAsideOpener } from "../../hooks/use-panel-aside";
 import { User } from "lucide-react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Spinner } from "../ui/Spinner";
+import { Input } from "../ui/Input";
 
 interface Props {
   open: boolean;
@@ -61,6 +62,7 @@ export function CreatePersonaModal({ open, onClose, defaultName = "", stepAside 
           <button
             onClick={handleCreate}
             disabled={!name.trim() || createPersona.isPending}
+            data-tour="persona-create"
             className={SHEET_BUTTON_PRIMARY}
           >
             {createPersona.isPending ? <Spinner size="sm" /> : <User size="0.75rem" />}
@@ -94,15 +96,16 @@ export function CreatePersonaModal({ open, onClose, defaultName = "", stepAside 
           <span className="text-xs font-medium text-[var(--muted-foreground)]">
             {localizeUi("ui.modals.createcharactermodal.name")}
           </span>
-          <input
+          <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoFocus
+            data-tour="persona-name"
             placeholder={localizeUi("ui.modals.createpersonamodal.myPersona")}
             onKeyDown={(e) => {
               if (e.key === "Enter") handleCreate();
             }}
-            className="w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-sm outline-none ring-1 ring-transparent transition-shadow focus:ring-[var(--primary)] max-sm:text-base"
+            className="w-full"
           />
         </label>
       </div>

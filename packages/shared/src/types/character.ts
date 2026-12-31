@@ -70,7 +70,10 @@ export interface CharacterExtensions {
   /** Marinara Engine: starting builds for Game Mode rulesets, keyed by ruleset id. A game copies
    *  the one it needs; a sheet for a ruleset that is not installed is kept dormant. */
   rulesetSheets?: Record<string, unknown>;
-  /** Marinara Engine: per-character Tracker fields copied into each new Roleplay chat. */
+  /**
+   * Marinara Engine: Tracker fields the card starts with. A character's are copied into each new Roleplay chat; a
+   * persona's into a chat's Persona Stats custom fields (#11940).
+   */
   trackerCustomFieldDefaults?: CharacterTrackerCustomFieldDefault[];
   /** Marinara Engine: Conversation-mode availability status */
   conversationStatus?: import("./chat.js").ConversationPresenceStatus;
@@ -202,10 +205,12 @@ export interface RPGStatsConfig {
 export type CombatIconChoice =
   { source: "avatar" } | { source: "initials" } | { source: "image"; imageId: string; url: string };
 
-/** A character-profile default for a text-valued Character Tracker field. */
+/** A card's default for a text-valued tracker field: the Character Tracker's, or Persona Stats' on a persona card. */
 export interface CharacterTrackerCustomFieldDefault {
   name: string;
   value: string;
+  /** Persona cards: how the field changes. Read from the card and sent to Persona Stats only, never saved in a chat. */
+  trackingNote?: string;
 }
 
 /** Depth-injected prompt attached to a character. */
@@ -324,6 +329,8 @@ export interface PersonaCardSnapshot {
   boxColor: string;
   trackerCardColors: string;
   personaStats: string;
+  /** Tracker custom fields as a JSON string array; snapshots from before personas had them lack it. */
+  trackerCustomFieldDefaults?: string;
   tags: string;
   savedStatusOptions: string;
   /** Other names as a JSON string array; snapshots from before other names existed lack it. */

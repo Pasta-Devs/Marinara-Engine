@@ -14,6 +14,9 @@ interface AnimatedSkillCheckResultProps {
   className?: string;
 }
 
+/** "Perception check" and "Dexterity save" say themselves what they are. */
+const SAYS_CHECK = /\b(?:roll|check|save|throw|test|attack)$/iu;
+
 function resultLabel(result: SkillCheckResult, localizeUi: (key: string) => string): string {
   // The ruleset's own band, in its own words (1.135); the tone below still says success or failure.
   if (result.outcome) return result.outcome.toUpperCase();
@@ -24,9 +27,11 @@ function resultLabel(result: SkillCheckResult, localizeUi: (key: string) => stri
         : "ui.dice.animatedskillcheckresult.symbolFailure",
     );
   }
-  if (result.criticalSuccess) return "CRITICAL SUCCESS";
-  if (result.criticalFailure) return "CRITICAL FAILURE";
-  return result.success ? "SUCCESS" : "FAILURE";
+  if (result.criticalSuccess) return localizeUi("ui.dice.animatedskillcheckresult.criticalSuccess");
+  if (result.criticalFailure) return localizeUi("ui.dice.animatedskillcheckresult.criticalFailure");
+  return result.success
+    ? localizeUi("ui.dice.animatedskillcheckresult.symbolSuccess")
+    : localizeUi("ui.dice.animatedskillcheckresult.symbolFailure");
 }
 
 export function AnimatedSkillCheckResult({
@@ -52,12 +57,25 @@ export function AnimatedSkillCheckResult({
         <span>
           {/* Who rolled, when the check names a party member: a party of four cannot tell otherwise. */}
           {result.who ? localizeUi("ui.dice.rolledBy", { name: result.who }) : ""}
-          {result.skill} {localizeUi("ui.agents.customagentrepositoriesmodal.check")}
+          {result.skill}
+          {SAYS_CHECK.test(result.skill) ? null : (
+            <>
+              {" "}
+              {localizeUi(
+                result.dcLabel
+                  ? "ui.dice.animatedskillcheckresult.attack"
+                  : "ui.agents.customagentrepositoriesmodal.check",
+              )}
+            </>
+          )}
         </span>
         <span>
-          {localizeUi(
-            result.symbols ? "ui.dice.animatedskillcheckresult.difficultyDice" : "ui.dice.animatedskillcheckresult.dc",
-          )}{" "}
+          {result.dcLabel ??
+            localizeUi(
+              result.symbols
+                ? "ui.dice.animatedskillcheckresult.difficultyDice"
+                : "ui.dice.animatedskillcheckresult.dc",
+            )}{" "}
           {result.dc}
           {rollMode}
         </span>
@@ -82,7 +100,7 @@ export function AnimatedSkillCheckResult({
               result.resolution === "successes"
                 ? "ui.dice.animatedskillcheckresult.adjustDice"
                 : "ui.dice.animatedskillcheckresult.adjust",
-              { value: result.adjust > 0 ? `+${result.adjust}` : `${result.adjust}` },
+              { count: Math.abs(result.adjust), value: result.adjust > 0 ? `+${result.adjust}` : `${result.adjust}` },
             )}
           </span>
         </div>
@@ -96,7 +114,10 @@ export function AnimatedSkillCheckResult({
               result.resolution === "successes"
                 ? "ui.dice.animatedskillcheckresult.effectsDice"
                 : "ui.dice.animatedskillcheckresult.effects",
-              { value: result.effects > 0 ? `+${result.effects}` : `${result.effects}` },
+              {
+                count: Math.abs(result.effects),
+                value: result.effects > 0 ? `+${result.effects}` : `${result.effects}`,
+              },
             )}
           </span>
         </div>
@@ -112,6 +133,15 @@ export function AnimatedSkillCheckResult({
             )}
           </span>
         </div>
+      )}
+      {/* What the ruleset sold on this roll, and what the roll wrote on the sheet by itself (1.880). */}
+      {(["bought", "marked"] as const).map(
+        (key) =>
+          result[key] && (
+            <div key={key} className="skill-check-roll-meta">
+              <span>{localizeUi(`ui.dice.animatedskillcheckresult.${key}`, { what: result[key] })}</span>
+            </div>
+          ),
       )}
       {/* A face the check moved off the ruleset's own, so extra dice or doubled faces are explained. */}
       {result.explodeFrom !== undefined && (
@@ -298,6 +328,11 @@ export function AnimatedSkillCheckResult({
           </span>
         </div>
       ))}
+      {result.damage && (
+        <div className="skill-check-roll-meta">
+          <span>{localizeUi("ui.dice.animatedskillcheckresult.damage", { damage: result.damage })}</span>
+        </div>
+      )}
       {result.pushed !== undefined && (
         <div className="skill-check-roll-meta">
           <span>{localizeUi("ui.dice.animatedskillcheckresult.pushed", { count: result.pushed })}</span>

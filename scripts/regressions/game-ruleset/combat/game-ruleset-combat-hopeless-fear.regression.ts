@@ -8,20 +8,16 @@
  */
 import assert from "node:assert/strict";
 import {
-  advanceRulesetTurn,
   applyRulesetCombatChoice,
   createRulesetEncounter,
   parseRulesetDefinition,
   rowsFromCatalogEntry,
   rulesetCombatant,
-  rulesetCombatHealth,
   rulesetCombatOptions,
   rulesetReachableCells,
   rulesetSheetBuildSchema,
-  RULESET_MOVE_OPTION,
   type RulesetCatalogEntry,
   type RulesetCombatCell,
-  type RulesetCombatEvent,
   type RulesetCombatStep,
   type RulesetEncounterState,
   type RulesetStatBlock,
@@ -46,16 +42,6 @@ const spell = (id: string, mechanics: Record<string, unknown>, level = 1) =>
     rows: [{ list: "spells", values: { name: id[0]!.toUpperCase() + id.slice(1), level, prepared: true } }],
     mechanics,
   }) as unknown as RulesetCatalogEntry;
-// Glyph of Warding's explosive runes, small: 20 fire to everybody within 20 feet, a Dex save for half.
-const glyphMechanics = (detonates: Record<string, unknown> = {}, zone: Record<string, unknown> = {}) => ({
-  kind: "attack",
-  area: { shape: "burst", size: 5 },
-  range: 150,
-  amount: { flat: 20 },
-  damageType: "fire",
-  save: { save: "dex_save", onSuccess: "half" },
-  zone: { rounds: 1000, triggers: [], detonates: { entered: true, within: 20, ...detonates }, ...zone },
-});
 // Fear, small: a burst whose failed save makes its target flee where it was aimed.
 const spells = [
   spell("scare", {
@@ -132,8 +118,6 @@ const fight = (
   return state;
 };
 const who = (state: RulesetEncounterState, id: string) => rulesetCombatant(state, id)!;
-const hp = (state: RulesetEncounterState, id: string) =>
-  rulesetCombatHealth(definition, definition.combat!, who(state, id)).value;
 const refused = (step: RulesetCombatStep) => step.events.find((one) => one.type === "refused");
 const cast = (
   state: RulesetEncounterState,
@@ -151,27 +135,7 @@ const cast = (
   assert.equal(refused(step), undefined, JSON.stringify(refused(step)));
   return step;
 };
-const untilTurnOf = (state: RulesetEncounterState, id: string, events: RulesetCombatEvent[] = []) => {
-  let next = state;
-  do {
-    const step = advanceRulesetTurn(definition, next, roll);
-    events.push(...step.events);
-    next = step.state;
-  } while (next.order[next.turn] !== id);
-  return next;
-};
-const zoneEvents = (events: RulesetCombatEvent[], outcome: string) =>
-  events.filter((one) => one.type === "zone" && one.outcome === outcome);
 
-const walk = (state: RulesetEncounterState, id: string, to: RulesetCombatCell) => {
-  state.turn = state.order.indexOf(id);
-  return applyRulesetCombatChoice(
-    definition,
-    state,
-    { actorId: id, optionId: RULESET_MOVE_OPTION, targetIds: [], to },
-    roll,
-  );
-};
 const hopeless = (state: RulesetEncounterState, id: string) => {
   who(state, id).tracked.push({ condition: "hopeless", rounds: 10 } as never);
   return state;

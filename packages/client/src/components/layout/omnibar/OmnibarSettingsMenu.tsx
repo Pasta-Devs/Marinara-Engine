@@ -166,9 +166,9 @@ function SettingRow({
   );
 }
 
-// #5725: Professor Mari's server-authoritative Permissions Mode, moved here from the Settings
-// panel. Fetched on mount and written through the dedicated validated PUT; a change applies
-// to Mari's next run (an in-flight turn is never aborted by a mode switch).
+// #5725: Professor Mari's server-authoritative Permissions Mode. Fetched on mount and written
+// through the dedicated validated PUT; a change applies to Mari's next run (an in-flight turn is
+// never aborted by a mode switch).
 function PermissionsModeRow() {
   const { t } = useTranslation();
   const localize = useLocalizedUiText();
@@ -224,7 +224,7 @@ function PermissionsModeRow() {
         id={selectId}
         label={t("ui.chat.homeprofessormarichat.permissionsMode")}
         aria-describedby={`${selectId}-description`}
-        className="mari-chrome-field omnibar-settings-sheet__select"
+        className="mari-chrome-field mari-chrome-field--compact w-full"
         value={currentMode}
         options={MARI_PERMISSIONS_MODES.map((value) => ({
           value,
@@ -345,7 +345,7 @@ function ContextDepthRow() {
         id={selectId}
         label={t("omnibar.settings.mariContextDepth.label")}
         aria-describedby={helpId}
-        className="mari-chrome-field omnibar-settings-sheet__select"
+        className="mari-chrome-field mari-chrome-field--compact w-full"
         value={String(depth)}
         options={Array.from({ length: MAX_MARI_CONTEXT_DEPTH + 1 }, (_, value) => ({
           value: String(value),
@@ -415,7 +415,7 @@ function RuntimeRow() {
         id={selectId}
         label={t("omnibar.settings.mariRuntime.label")}
         aria-describedby={helpId}
-        className="mari-chrome-field omnibar-settings-sheet__select"
+        className="mari-chrome-field mari-chrome-field--compact w-full"
         value={selected}
         options={MARI_RUNTIMES.map((value) => ({ value, label: t(MARI_RUNTIME_LABEL_KEYS[value]) }))}
         onChange={(value) => void change(value)}
@@ -735,6 +735,7 @@ export function OmnibarSettingsSheet({
               </span>
             </label>
             <ConnectionSelect
+              compact
               job={t("connections.picker.job.search")}
               id={connectionSelectId}
               // A phone has no local model to fall back to, so nothing is chosen until the user picks one.

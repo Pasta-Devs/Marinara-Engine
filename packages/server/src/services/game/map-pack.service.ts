@@ -118,8 +118,8 @@ export function packageAssetUrl(packageId: string, version: string, path: string
 }
 
 /** Two values the same. Both sides always come out of the same parsers (the share file readers, the
- *  create route's schema and brief check), so their keys are in one order whatever order they were sent
- *  in (the regression sends them shuffled). */
+ *  create route's schema and brief check), so their keys are in one order whatever order they were
+ *  sent in. */
 export function sameJson(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
@@ -148,15 +148,15 @@ export async function checkMapPackFiles(
   { cache = true }: { cache?: boolean } = {},
 ): Promise<{ ok: true; pack: MapPack } | { ok: false; reason: string }> {
   const kit = readWorldKitFile(files.kit.toString("utf8"));
-  if (!kit.ok) return { ok: false, reason: `its kit does not read: ${kit.issues[0]}` };
+  if (!kit.ok) return { ok: false, reason: `its kit cannot be read: ${kit.issues[0]}` };
   const api = files.capabilityApi;
   const declaresIntro = !!api && (api.major > 1 || (api.major === 1 && api.minor >= 339));
   const worlds: MapPack["worlds"] = [];
   for (const { path, data } of files.worlds) {
     const world = readWorldFile(data.toString("utf8"));
-    if (!world.ok) return { ok: false, reason: `${path} does not read: ${world.issues[0]}` };
+    if (!world.ok) return { ok: false, reason: `${path} cannot be read: ${world.issues[0]}` };
     if (!sameJson(world.kit, kit.kit)) return { ok: false, reason: `${path} was made with another kit` };
-    if (world.notes.length) return { ok: false, reason: `${path} does not fit its kit: ${world.notes[0]}` };
+    if (world.notes.length) return { ok: false, reason: `${path} does not match its kit: ${world.notes[0]}` };
     // A story's intro message is Capability API 1.339.
     if (world.story?.intro && !declaresIntro) {
       return { ok: false, reason: `${path} sets an intro message, which needs Capability API 1.339` };
@@ -165,7 +165,8 @@ export async function checkMapPackFiles(
     const missing = world.story
       ? storyMusicCues(world.story).find((cue) => !files.music?.tracks.some((track) => track.id === cue))
       : undefined;
-    if (missing) return { ok: false, reason: `${path}'s story cues the track "${missing}", which its music lacks` };
+    if (missing)
+      return { ok: false, reason: `${path}'s story uses the track "${missing}", which its music does not include` };
     // A story using clocks (1.342) or story actions (1.343) needs an Experience that declares them.
     const needs = world.story ? storyCapabilityMinor(world.story) : 0;
     if (needs && (!files.capabilityApi || files.capabilityApi.major !== 1 || files.capabilityApi.minor < needs)) {
@@ -195,7 +196,7 @@ export async function checkMapPackFiles(
     if (cached) tiles = cached;
     else {
       const read = parseTilePack(files.tiles.toString("utf8"));
-      if (!read.ok) return { ok: false, reason: `its tiles do not read: ${read.issues[0]}` };
+      if (!read.ok) return { ok: false, reason: `its tiles cannot be read: ${read.issues[0]}` };
       tiles = read.pack;
       if (tiles.tilePackVersion === 2) {
         const api = files.capabilityApi;
@@ -205,7 +206,7 @@ export async function checkMapPackFiles(
             reason: `its tiles are an image pack, which needs capabilityApi 1.${IMAGE_TILES_MINOR} or newer`,
           };
         const cleaned = await cleanImageTilePack(tiles);
-        if (!cleaned.ok) return { ok: false, reason: `its tiles do not read: ${cleaned.issue}` };
+        if (!cleaned.ok) return { ok: false, reason: `its tiles cannot be read: ${cleaned.issue}` };
         tiles = cleaned.pack;
       }
       if (cache) checkedTiles.set(key, tiles);
@@ -223,11 +224,11 @@ export async function checkMapPackFiles(
     let pack = cache ? checkedTiles.get(key) : undefined;
     if (!pack) {
       const read = parseTilePack(data.toString("utf8"));
-      if (!read.ok) return { ok: false, reason: `${path} does not read: ${read.issues[0]}` };
+      if (!read.ok) return { ok: false, reason: `${path} cannot be read: ${read.issues[0]}` };
       pack = read.pack;
       if (pack.tilePackVersion === 2) {
         const cleaned = await cleanImageTilePack(pack);
-        if (!cleaned.ok) return { ok: false, reason: `${path} does not read: ${cleaned.issue}` };
+        if (!cleaned.ok) return { ok: false, reason: `${path} cannot be read: ${cleaned.issue}` };
         pack = cleaned.pack;
       }
       if (cache) checkedTiles.set(key, pack);
@@ -237,7 +238,7 @@ export async function checkMapPackFiles(
     if (missing.length)
       return { ok: false, reason: `${path} has no ${missing.join(", ")}, which a dungeon look needs` };
     if (dungeons.some((each) => each.id === pack!.id)) {
-      return { ok: false, reason: `${path} is called "${pack.id}", as another of its dungeon looks is` };
+      return { ok: false, reason: `${path} is called "${pack.id}", which another of its dungeon looks already uses` };
     }
     dungeons.push(pack);
   }
@@ -274,7 +275,7 @@ export async function checkMapPackFiles(
       continue;
     }
     const read = parseCreaturePack(data.toString("utf8"));
-    if (!read.ok) return { ok: false, reason: `${path} does not read: ${read.issues[0]}` };
+    if (!read.ok) return { ok: false, reason: `${path} cannot be read: ${read.issues[0]}` };
     // Flying art (creaturePackVersion 2) needs an Experience that declares 1.352.
     if (
       read.pack.creaturePackVersion >= 2 &&
@@ -292,7 +293,7 @@ export async function checkMapPackFiles(
   let people: MapPack["people"];
   if (files.people) {
     const read = readExperiencePeople(files.people.data.toString("utf8"));
-    if (!read.ok) return { ok: false, reason: `${files.people.path} does not read: ${read.issues[0]}` };
+    if (!read.ok) return { ok: false, reason: `${files.people.path} cannot be read: ${read.issues[0]}` };
     const needs = experiencePeopleMinor(read.people);
     if (!files.capabilityApi || files.capabilityApi.major !== 1 || files.capabilityApi.minor < needs) {
       return { ok: false, reason: `its people need capabilityApi 1.${needs} or newer` };
@@ -305,12 +306,15 @@ export async function checkMapPackFiles(
     );
     for (const person of read.people.people) {
       if (!games.some(({ game }) => storyPerson(game, person.person)?.named)) {
-        return { ok: false, reason: `its people name "${person.person}", whom none of its worlds has by name` };
+        return {
+          ok: false,
+          reason: `its people name "${person.person}", who is not a named person in any of its worlds`,
+        };
       }
       if (person.sprite && !sprites.has(person.sprite)) {
         return {
           ok: false,
-          reason: `${person.person} walks as "${person.sprite}", which its tiles have no character for`,
+          reason: `${person.person} walks as "${person.sprite}", but its tiles have no character with that name`,
         };
       }
     }
@@ -321,7 +325,7 @@ export async function checkMapPackFiles(
           )
         : undefined;
       if (stray)
-        return { ok: false, reason: `${entry.path}'s story takes in "${stray}", who is not one of its companions` };
+        return { ok: false, reason: `${entry.path}'s story includes "${stray}", who is not one of its companions` };
     }
     if (cache) rememberPeople(`${packageId}@${files.version}#${files.people.sha256}`, read.people);
     people = {
@@ -330,13 +334,13 @@ export async function checkMapPackFiles(
     };
   } else {
     const stray = worlds.find((entry) => entry.story && storyCompanionsNamed(entry.story).length);
-    if (stray) return { ok: false, reason: `${stray.path}'s story takes in companions, and the pack has no people` };
+    if (stray) return { ok: false, reason: `${stray.path}'s story includes companions, but the pack has no people` };
   }
   // Its ruleset overlays (1.355), read for their shape: each is checked against the game's ruleset when
   // it is merged in.
   for (const file of files.rulesets ?? []) {
     const read = readExperienceRulesetOverlay(file.data.toString("utf8"));
-    if (!read.ok) return { ok: false, reason: `${file.path} does not read: ${read.issues[0]}` };
+    if (!read.ok) return { ok: false, reason: `${file.path} cannot be read: ${read.issues[0]}` };
     if (!files.capabilityApi || files.capabilityApi.major !== 1 || files.capabilityApi.minor < 355) {
       return { ok: false, reason: `${file.path} is a ruleset overlay, which needs capabilityApi 1.355 or newer` };
     }
@@ -354,7 +358,7 @@ export async function checkMapPackFiles(
       if (stray) {
         return {
           ok: false,
-          reason: `${file.path}'s story cost for "${stray.item}" is of "${stray.flag}", which no story of its worlds has as a number`,
+          reason: `${file.path}'s story cost for "${stray.item}" is of "${stray.flag}", which is not a number flag in any of its worlds' stories`,
         };
       }
     }
@@ -385,7 +389,7 @@ export function mapPackLockIssue(
   },
 ): string | null {
   if (!setup.worldKit || !sameJson(setup.worldKit, pack.kit)) {
-    return `${pack.name} sets the game's setting kit to its own.`;
+    return `${pack.name} replaces the game's setting kit with its own.`;
   }
   if (pack.worlds.length === 0) return null;
   const world = setup.world;
@@ -401,7 +405,7 @@ export function mapPackLockIssue(
           sameJson(story ?? null, setup.story ?? null),
       )
     : false;
-  return one ? null : `${pack.name} sets the game's world to one of its own maps.`;
+  return one ? null : `${pack.name} sets the game's world to one of the pack's maps.`;
 }
 
 /** An author's map pack to check before export: the manifest's `gameSurface.mapPack` block, its

@@ -1,7 +1,9 @@
 // Live address and key status for the account forms: the icon inside the field and the line under it.
 import { AlertCircle, Check, XCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { imageServiceEnd } from "@marinara-engine/shared";
 import type { AccessCheck } from "../../hooks/use-connections";
+import { formatDate } from "../../lib/format";
 import { cn } from "../../lib/utils";
 import { Spinner } from "../ui/Spinner";
 
@@ -58,15 +60,6 @@ export function accessCheckFields(
   return { address, key };
 }
 
-export const checkBorderClass = (state: FieldCheckState) =>
-  state === "ok"
-    ? "border-emerald-500/50"
-    : state === "warn"
-      ? "border-[var(--warning)]/60"
-      : state === "bad"
-        ? "border-[var(--destructive)]/60"
-        : "";
-
 /** Sits at the right end inside the field (the field needs `relative` and right padding), or in a row when `inline`. */
 export function CheckIcon({ state, inline = false }: { state: FieldCheckState; inline?: boolean }) {
   return (
@@ -121,4 +114,17 @@ export function CheckLine({ id, check, onRecheck }: { id: string; check: FieldCh
       )}
     </p>
   );
+}
+
+/** Says that the image service at this address ended, or when it will. Shows nothing for one that goes on. */
+export function ImageServiceEndLine({ source, baseUrl }: { source: string; baseUrl: string }) {
+  const { t } = useTranslation();
+  const end = imageServiceEnd(source, baseUrl);
+  if (!end) return null;
+  const text = t(end.ended ? "connections.imageServiceEnd.ended" : "connections.imageServiceEnd.ending", {
+    service: end.name,
+    // Midday, so the day is the same in every time zone.
+    date: formatDate(`${end.date}T12:00`),
+  });
+  return <CheckLine id="image-service-end" check={{ state: "warn", text }} />;
 }

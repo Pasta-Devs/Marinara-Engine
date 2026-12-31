@@ -9,6 +9,7 @@ import {
   resolveCharacterTrackerFieldSettings,
   serializeCharacterTrackerFieldSettings,
   resolvePersonaStatsFieldSettings,
+  resolveShownTrackers,
   serializePersonaStatsFieldSettings,
   type AgentContext,
 } from "../../../packages/shared/src/index.js";
@@ -24,6 +25,7 @@ import {
   omitCharacterTrackerFieldsFromAgentContext,
   omitCharacterTrackerFieldsFromPreviousOutput,
   omitPersonaStatsFieldsFromPreviousOutput,
+  resolveLivePromptPools,
   snapshotHasPersonaPools,
   liveTrackedCharacterPoolKeys,
   characterHasLivePools,
@@ -325,6 +327,81 @@ const cases: RegressionCase[] = [
     },
   },
   {
+    // #11940: a persona card brings its own fields; its tracking notes reach only a request with Persona Stats in it.
+    name: "a persona card's custom fields start a chat and its tracking notes stay with Persona Stats",
+    async run() {
+      const settings = resolvePersonaStatsFieldSettings({
+        personaFieldsOn: ["customFields"],
+        personaCustomFields: ["Title", "Injuries"],
+      });
+      const cardFields = [
+        { name: " injuries ", value: "None", trackingNote: "CANARY_NOTE\n  INJURIES" },
+        { name: "Oath", value: "Unsworn" },
+        { name: "Curse", value: "", trackingNote: "CANARY_NOTE_CURSE" },
+      ];
+      const contextWith = (customFields: typeof cardFields | undefined, saved?: unknown) => {
+        const context = makeRegressionAgentContext({
+          persona: { name: "Player", description: "PERSONA", ...(customFields && { customFields }) },
+          gameState: { playerStats: { status: "", ...(saved ? { personaCustomFields: saved } : {}) } } as any,
+        });
+        omitPersonaStatsFieldsFromAgentContext(context, settings);
+        return context;
+      };
+      const personaStats = tracker("persona-stats", "persona_stats_update") as any;
+      const requestOf = async (context: any, config: any = personaStats) => {
+        const capture = makeCapturingProvider("{}");
+        await executeAgent(config, context, capture.provider);
+        return requestText(capture.calls);
+      };
+
+      // No list saved yet: the agent's names, then the card's own, with the card's starting value for a shared name.
+      const fresh = contextWith(cardFields);
+      const text = await requestOf(fresh);
+      assert.deepEqual(blockJson(text, "current_game_state").playerStats.personaCustomFields, [
+        { name: "Title", value: "" },
+        { name: "Injuries", value: "None" },
+        { name: "Oath", value: "Unsworn" },
+        { name: "Curse", value: "" },
+      ]);
+      assert.match(
+        text,
+        /<user_persona>\nName: Player\n[^<]*\nCustom field notes:\n- Injuries: CANARY_NOTE INJURIES\n- Curse: CANARY_NOTE_CURSE\n<\/user_persona>/u,
+      );
+
+      // A saved list stays as it is, and only its own fields bring their note.
+      const running = await requestOf(contextWith(cardFields, [{ name: "CURSE", value: "Slow" }]));
+      assert.deepEqual(blockJson(running, "current_game_state").playerStats.personaCustomFields, [
+        { name: "CURSE", value: "Slow" },
+      ]);
+      assert.match(running, /Custom field notes:\n- CURSE: CANARY_NOTE_CURSE\n/u);
+      assert.doesNotMatch(running, /CANARY_NOTE INJURIES/u);
+      assert.doesNotMatch(await requestOf(contextWith(cardFields, [])), /Custom field notes|CANARY_NOTE/u);
+
+      // Another agent's own request never reads a note; a batch that Persona Stats shares does.
+      const world = tracker("world-state", "game_state_update") as any;
+      assert.doesNotMatch(await requestOf(fresh, world), /Custom field notes|CANARY_NOTE/u);
+      const reader = customAgent("reader", { contextSources: { persona: true, trackerData: true } });
+      assert.doesNotMatch(await requestOf(fresh, reader), /Custom field notes|CANARY_NOTE/u);
+      const batch = makeCapturingProvider("{}");
+      await executeAgentBatch([world, personaStats], fresh, batch.provider as any, "m");
+      assert.match(requestText(batch.calls), /CANARY_NOTE INJURIES/u);
+      assert.doesNotMatch(buildLoreBlock(fresh), /CANARY_NOTE/u);
+
+      // Without notes, and without card fields, the request is the one from before.
+      const plain = await requestOf(contextWith(undefined));
+      assert.doesNotMatch(plain, /Custom field notes/u);
+      assert.equal(await requestOf(contextWith([{ name: "Injuries", value: "" }] as any)), plain);
+
+      // Custom fields switched off: neither the fields nor the notes are sent.
+      const off = makeRegressionAgentContext({
+        persona: { name: "Player", description: "", customFields: cardFields },
+        gameState: { playerStats: { personaCustomFields: [{ name: "Injuries", value: "x" }] } } as any,
+      });
+      omitPersonaStatsFieldsFromAgentContext(off, resolvePersonaStatsFieldSettings(undefined));
+      assert.doesNotMatch(await requestOf(off), /CANARY_NOTE|Custom field notes/u);
+    },
+  },
+  {
     name: "persona context preserves chat deletions and recovers malformed old rows",
     async run() {
       const energy = { name: "Energy", value: 100, max: 100, color: "#22c55e" };
@@ -350,6 +427,46 @@ const cases: RegressionCase[] = [
         const text = requestText(capture.calls);
         assert.deepEqual(blockJson(text, "current_game_state").personaStats ?? [], expected);
         if (!(expected as any[]).some((bar) => bar.name === "Mana")) assert.doesNotMatch(text, /Mana/u);
+      }
+    },
+  },
+  {
+    name: "a persona bar's note and bad end go only to requests with the Persona Stats agent (#11937)",
+    async run() {
+      const bar = { name: "Fatigue", value: 10, max: 100, color: "#22c55e" };
+      const parts = {
+        direction: "high_bad",
+        trackingNote: "Rises\n when {{user}} works.{{setvar::rested::no}}",
+        ranges: [{ min: 0, max: 100, label: "Tired", effect: "RANGE_EFFECT" }],
+      };
+      const request = async (agents: unknown[], bars: unknown[], personaStats: unknown = null) => {
+        const capture = makeCapturingProvider("{}");
+        const context = makeRegressionAgentContext({
+          persona: { name: "Player", personaStats: { enabled: true, bars } },
+          gameState: { personaStats, location: "Gate" } as any,
+        });
+        await executeAgentBatch(agents as any, context, capture.provider as any, "m");
+        return requestText(capture.calls);
+      };
+      const own = tracker("persona-stats", "persona_stats_update");
+      const other = tracker("quest", "quest_update");
+      for (const agents of [[own], [other], [own, other]]) {
+        const today = await request(agents, [bar]);
+        assert.match(today, /\n- Fatigue \(max 100, color #22c55e\)\n/u);
+        // The chat's rows, and what the agents read of them, never carry the card's parts.
+        const full = await request(agents, [{ ...bar, ...parts }]);
+        assert.equal(
+          full.replace(", high is bad, color #22c55e): Rises when Player works.", ", color #22c55e)"),
+          today,
+          "only the bar's own line differs",
+        );
+        assert.equal(full.includes("high is bad, color #22c55e): Rises when Player works."), agents.includes(own));
+        assert.equal(await request(agents, [{ ...bar, direction: "low_bad", trackingNote: " " }]), today);
+        assert.equal(
+          (await request(agents, [{ ...bar, direction: "neutral" }])).includes("(max 100, neutral, color #22c55e)"),
+          agents.includes(own),
+        );
+        assert.match(await request(agents, [{ ...bar, min: -50 }]), /- Fatigue \(min -50, max 100, color #22c55e\)\n/u);
       }
     },
   },
@@ -1091,6 +1208,100 @@ const cases: RegressionCase[] = [
       assert.equal(snapshotHasPersonaPools({ personaPools: "[]" }), true);
       assert.equal(snapshotHasPersonaPools({ personaPools: '[{"name":"MP","value":120,"max":350}]' }), true);
       assert.equal(snapshotHasPersonaPools({ personaPools: [{ name: "MP", value: 120, max: 350 }] }), true);
+    },
+  },
+  {
+    name: "a custom agent of a tracker result type stands in for that tracker, for display (#11762)",
+    run: async () => {
+      const builtInPersonaFields = resolvePersonaStatsFieldSettings({ personaFieldsOn: ["status"] });
+      const agent = (type: string, resultType: string, settings: Record<string, unknown> = {}) => ({
+        type,
+        settings: JSON.stringify({ resultType, customCapabilities: { edit_trackers: true }, ...settings }),
+      });
+      const shown = (
+        configuredAgents: Array<{ type: string; settings?: unknown }>,
+        overrides: Partial<Parameters<typeof resolveShownTrackers>[0]> = {},
+      ) =>
+        resolveShownTrackers({
+          chatMode: "roleplay",
+          activeAgentIds: configuredAgents.map((entry) => entry.type),
+          configuredAgents,
+          agentImportsEnabled: true,
+          personaFieldSettings: builtInPersonaFields,
+          ...overrides,
+        });
+
+      for (const [resultType, tracker] of [
+        ["game_state_update", "world-state"],
+        ["character_tracker_update", "character-tracker"],
+        ["persona_stats_update", "persona-stats"],
+        ["inventory_tracker_update", "inventory-tracker"],
+        ["custom_tracker_update", "custom-tracker"],
+      ] as const) {
+        const own = agent("own", resultType);
+        const result = shown([own]);
+        assert.deepEqual(result.activeAgentIds, ["own", tracker], resultType);
+        assert.deepEqual(result.customAgentTrackers, [tracker], resultType);
+        // The trackers themselves cannot be on in these modes, so nothing changes there.
+        for (const chatMode of ["conversation", "game"] as const)
+          assert.deepEqual(shown([own], { chatMode }).activeAgentIds, ["own"], `${resultType} in ${chatMode}`);
+      }
+
+      // Agents that do not count leave the chat's list and the Persona Stats settings as they are.
+      const unchanged = { customAgentTrackers: [], personaFieldSettings: builtInPersonaFields };
+      const deny = { customCapabilities: {}, customAgentPermissionsExplicit: true };
+      for (const [why, result, activeAgentIds] of [
+        ["another result type", shown([agent("own", "context_injection")]), ["own"]],
+        ["no Edit trackers", shown([agent("own", "persona_stats_update", deny)]), ["own"]],
+        ["not on in the chat", shown([agent("own", "persona_stats_update")], { activeAgentIds: ["other"] }), ["other"]],
+        ["removed", shown([agent("own", "persona_stats_update", { deletedFromLibrary: true })]), ["own"]],
+        // The Combat agent returns game_state_update as well; only custom agents count.
+        ["a downloadable agent", shown([agent("combat", "game_state_update")]), ["combat"]],
+        [
+          "an imported agent while imports are off",
+          shown([agent("own", "persona_stats_update", { customAgentImportSource: "file" })], {
+            agentImportsEnabled: false,
+          }),
+          ["own"],
+        ],
+      ] as const)
+        assert.deepEqual(result, { activeAgentIds, ...unchanged }, why);
+      assert.deepEqual(
+        shown([agent("own", "custom_tracker_update", { customAgentImportSource: "file" })]).customAgentTrackers,
+        ["custom-tracker"],
+        "an imported agent counts while imports are on",
+      );
+      assert.deepEqual(
+        shown([{ type: "own", settings: { resultType: "custom_tracker_update" } }]).customAgentTrackers,
+        ["custom-tracker"],
+        "an agent saved before permissions were explicit has the one its result type needs, as when it runs",
+      );
+
+      // Persona fields: the Persona Stats agent decides while it is on, else the custom agents' own switches do.
+      const outfits = agent("outfits", "persona_stats_update", { personaFieldsOn: ["outfit"] });
+      const pools = agent("pools", "persona_stats_update", {
+        personaFieldsOn: ["pools", "customFields"],
+        personaCustomFields: ["Title"],
+      });
+      assert.deepEqual(shown([outfits]).personaFieldSettings.fieldsOn, ["outfit"]);
+      assert.deepEqual(shown([agent("plain", "persona_stats_update")]).personaFieldSettings.fieldsOn, [
+        "status",
+        "stats",
+      ]);
+      const both = shown([outfits, pools]).personaFieldSettings;
+      assert.deepEqual([both.fieldsOn, both.customFields], [["pools", "outfit", "customFields"], ["Title"]]);
+      assert.equal(
+        shown([outfits], { activeAgentIds: ["persona-stats", "outfits"] }).personaFieldSettings,
+        builtInPersonaFields,
+      );
+      // The prompt leaves the card's pools out where the section shows the live ones, as with Persona Stats on.
+      const livePools = await resolveLivePromptPools({
+        agentsEnabled: true,
+        characterFieldsOff: [],
+        readSnapshot: () => ({ personaPools: [{ name: "MP", value: 1, max: 2 }] }),
+        ...shown([pools]),
+      });
+      assert.equal(livePools.personaPoolsLive, true);
     },
   },
 ];

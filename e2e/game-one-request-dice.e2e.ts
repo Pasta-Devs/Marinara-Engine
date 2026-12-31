@@ -151,7 +151,7 @@ test("Game finishes a rolled turn in one request, and leaves the shipped two-req
     const savedExtra = (row: { extra: unknown }) =>
       (typeof row.extra === "string" ? JSON.parse(row.extra) : (row.extra ?? {})) as Record<string, unknown>;
     const openTools = async () => {
-      await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+      await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
       const section = page.locator('[data-chat-settings-section="function-calling"]');
       const header = section.locator('[role="button"][aria-expanded]');
       await expect(header).toBeVisible();
@@ -162,7 +162,7 @@ test("Game finishes a rolled turn in one request, and leaves the shipped two-req
       return section;
     };
     const closeTools = async () => {
-      await page.locator(".mari-chat-settings-drawer").getByRole("button", { name: "Close Chat Settings" }).click();
+      await page.locator(".mari-chat-settings-drawer").getByRole("button", { name: "Close Chat settings" }).click();
       await expect(page.locator(".mari-chat-settings-drawer")).toHaveCount(0);
     };
     const dismissCards = async () => {
@@ -285,7 +285,7 @@ test("Game finishes a rolled turn in one request, and leaves the shipped two-req
 
     await dismissCards();
     await page.getByRole("button", { name: "Logs", exact: true }).click();
-    const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session Logs" }) });
+    const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session logs" }) });
     await expect(logs).toContainText("🎲 2d1+41:");
     await expect(logs).toContainText("= 43");
     await expect(logs).toContainText("🎲 6d1+11:");
@@ -456,7 +456,7 @@ test("Game spends the sighted pool in order and leaves an overflowed check for t
         extra: unknown;
       }>;
     const openTools = async () => {
-      await page.getByRole("button", { name: "Chat Settings", exact: true }).filter({ visible: true }).click();
+      await page.getByRole("button", { name: "Chat settings", exact: true }).filter({ visible: true }).click();
       const section = page.locator('[data-chat-settings-section="function-calling"]');
       const header = section.locator('[role="button"][aria-expanded]');
       await expect(header).toBeVisible();
@@ -465,7 +465,7 @@ test("Game spends the sighted pool in order and leaves an overflowed check for t
       return section;
     };
     const closeTools = async () => {
-      await page.locator(".mari-chat-settings-drawer").getByRole("button", { name: "Close Chat Settings" }).click();
+      await page.locator(".mari-chat-settings-drawer").getByRole("button", { name: "Close Chat settings" }).click();
       await expect(page.locator(".mari-chat-settings-drawer")).toHaveCount(0);
     };
 
@@ -536,7 +536,7 @@ test("Game spends the sighted pool in order and leaves an overflowed check for t
       await dismiss.first().click();
     }
     await page.getByRole("button", { name: "Logs", exact: true }).click();
-    const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session Logs" }) });
+    const logs = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Session logs" }) });
     await expect(logs).toContainText("Dice: this turn asked for more rolls than the pool held");
     await testInfo.attach(`dice-pool-overflow-${testInfo.project.name}.png`, {
       body: await logs.screenshot({ path: testInfo.outputPath("dice-pool-overflow.png") }),

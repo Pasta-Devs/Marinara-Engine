@@ -150,7 +150,7 @@ export interface STCharacterImportPreview {
   version?: string;
   hasEmbeddedLorebook: boolean;
   embeddedLorebookEntries: number;
-  /** The name the embedded lorebook will get (its own, else "<character>'s Lorebook"). */
+  /** The name the embedded lorebook will get (its own, else "<character>'s lorebook"). */
   embeddedLorebookName?: string;
   error?: string;
 }
@@ -599,7 +599,7 @@ export async function importSTCharacter(raw: Record<string, unknown>, db: DB, op
 function embeddedBookAsWorldInfo(characterName: string, rawEmbeddedLorebook: unknown): Record<string, unknown> {
   const bookRaw = rawEmbeddedLorebook as Record<string, unknown>;
   return {
-    name: `${characterName}'s Lorebook`,
+    name: `${characterName}'s lorebook`,
     entries: bookRaw.entries ?? {},
     description: bookRaw.description,
     scan_depth: bookRaw.scan_depth,
@@ -1130,7 +1130,6 @@ export function inspectSTCharacter(raw: Record<string, unknown>): STCharacterImp
 export async function importCharX(buf: Buffer, db: DB, options?: STCharacterImportOptions) {
   const zip = openZipArchive(buf);
 
-  // Extract card.json from root of the zip
   const cardJson = readCharXCardJson(zip);
   if (!cardJson) return { success: false, error: "Invalid .charx file: missing card.json at root." };
 
@@ -1210,7 +1209,6 @@ function readCharXCardJson(zip: ZipArchive): Record<string, unknown> | null {
 }
 
 function normalizeCharacterData(raw: Record<string, unknown>): CharacterData {
-  // Detect format
   if ((raw.spec === "chara_card_v2" || raw.spec === "chara_card_v3") && raw.data) {
     // V2 / V3 format — extract from data wrapper
     return normalizeV2(raw.data as Record<string, unknown>);

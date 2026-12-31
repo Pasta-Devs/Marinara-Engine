@@ -1,6 +1,7 @@
 // Game: the party's turn (#10605): what the party members say and do after the GM's narration.
 import { z } from "zod";
 import {
+  normalizeCharacterLookupName,
   gameRoutePartyTurnSchema,
   type GameSetupConfig,
   type GameNpc,
@@ -23,7 +24,6 @@ import { createConnectionsStorage } from "../storage/connections.storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { parseMeta, mirrorGameMessageToDiscord } from "./game-chat-records.js";
 import { getStoredPartyCharacterIds, buildPartyNpcId } from "./game-party-roster.js";
-import { normalizeCharacterLookupName } from "./name-normalization.js";
 import { isPartyNpcId } from "../generation/game-party-utils.js";
 import { buildPartySystemPrompt } from "./party-prompts.js";
 import { gameTtsEmotionIndicatorsEnabled } from "../tts-emotion-guidance.js";
@@ -32,7 +32,7 @@ import { listPartySprites } from "./sprite.service.js";
 import type { ChatMessage } from "../llm/base-provider.js";
 import { getChatGenerationTimeoutMs, isDebugAgentsEnabled } from "../../config/runtime-config.js";
 import { logger, logDebugOverride } from "../../lib/logger.js";
-import { processReputationActions } from "./reputation.service.js";
+import { describeSkippedReputation, gamePartyNames, processReputationActions } from "./reputation.service.js";
 import type { DB } from "../../db/connection.js";
 
 export function createPartyTurn(db: DB) {
@@ -68,7 +68,6 @@ export function createPartyTurn(db: DB) {
     );
     const gameGenerationParameters = resolveStoredGameGenerationParameters(meta, defaultGenerationParameters);
 
-    // Build party character cards
     const partyCards: Array<{ name: string; card: string }> = [];
     const partyIdNamePairs: Array<{ id: string; name: string }> = [];
     const gameNpcs = (meta.gameNpcs as GameNpc[]) ?? [];
@@ -171,7 +170,6 @@ export function createPartyTurn(db: DB) {
       return { raw: "" };
     }
 
-    // Resolve player name
     let playerName = "Player";
     if (setupConfig.personaId) {
       try {
@@ -247,12 +245,18 @@ export function createPartyTurn(db: DB) {
       debugLog("[party-turn/raw] chatId=%s model=%s chars=%d\n%s", input.chatId, conn.model ?? "", raw.length, raw);
     }
 
-    // Extract and apply reputation tags from party response
-    const repActions = readReputationTags(raw).map((tag) => ({ npcId: tag.id ?? tag.npcName, action: tag.action }));
+    const repActions = readReputationTags(raw).map((tag) => ({
+      npcId: tag.id ?? tag.npcName,
+      npcName: tag.npcName,
+      action: tag.action,
+    }));
     if (repActions.length > 0) {
       try {
         const currentNpcs = (meta.gameNpcs as GameNpc[]) ?? [];
-        const { npcs: updatedNpcs } = processReputationActions(currentNpcs, repActions);
+        const { npcs: updatedNpcs, skipped } = processReputationActions(currentNpcs, repActions, {
+          excludedNames: gamePartyNames(meta),
+        });
+        if (skipped.length) logger.info(`[party-turn] Tags that changed nobody: ${describeSkippedReputation(skipped)}`);
         // Re-read metadata to avoid clobbering concurrent scene asset updates
         const freshChat = await chats.getById(input.chatId);
         const freshMeta = freshChat ? parseMeta(freshChat.metadata) : meta;
@@ -263,10 +267,8 @@ export function createPartyTurn(db: DB) {
       }
     }
 
-    // Strip reputation tags from the displayed content
     const cleanRaw = stripReputationTags(raw).trim();
 
-    // Save party response as a message in the game chat
     const partyMsg = await chats.createMessage({
       chatId: input.chatId,
       role: "assistant",

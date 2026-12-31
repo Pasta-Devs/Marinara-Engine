@@ -6,6 +6,7 @@ import {
   MODEL_LISTS,
   PROVIDERS,
   isChatProvider,
+  isEndingOpenAiTtsModel,
   isLocalAuthProvider,
   withKeyTail,
   type APIProvider,
@@ -41,7 +42,6 @@ import { useSidecarStore } from "../../../stores/sidecar.store";
 import {} from "@marinara-engine/shared";
 import { flashConnectionCard, type AddFor, type ModelsFor } from "../../../lib/add-connection";
 import { JOB, jobAddKind, jobLabelKey } from "../../../lib/connection-jobs";
-import type { ModelKind } from "../../../lib/add-model-search";
 import { AccessStep } from "./AccessStep";
 import { ModelsStep } from "./ModelsStep";
 import { UseForStep } from "./UseForStep";
@@ -82,6 +82,7 @@ import {
 } from "./shared";
 import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
+import { Input } from "../../ui/Input";
 import { FINE_POINTER_QUERY, matchesMediaQuery } from "../../../hooks/use-match-media";
 
 export interface CreateConnectionModalProps {
@@ -89,7 +90,7 @@ export interface CreateConnectionModalProps {
   onClose: () => void;
   /** Preselect a service, for callers that open this to set up one kind of connection or device item. */
   initialService?: ServiceId;
-  /** Add model (decision 32): only the model screen, for this Connection (an account id). */
+  /** Add model: only the model screen, for this Connection (an account id). */
   modelsFor?: ModelsFor;
   /** Opened by the empty new-chat gate: the last screen offers "Start chatting" for this mode. */
   newChatMode?: ChatMode;
@@ -185,8 +186,6 @@ export function CreateConnectionModalContent({
       ? (jobAddKind(forJob.job) ?? null)
       : (forJob.kind ?? null)
     : null;
-  // A model chosen in step 1's search: step 3 starts on its kind and picks it once the list loads.
-  const [want, setWant] = useState<{ model: string; kind: ModelKind } | null>(null);
   // A local server picked from its own tile names the form.
   const [presetName, setPresetName] = useState<string | null>(initialName ?? null);
   // A service that is already connected: the user chose to connect a second account of it.
@@ -459,11 +458,9 @@ export function CreateConnectionModalContent({
     setJobTest(null);
   };
 
-  // Step 3 opens on the kind of the model chosen in the search, else the kind chosen in the list, else the first.
-  const startKind = (kinds: AddableKind[]) => {
-    const preferred = want?.kind ?? kindFilter;
-    return preferred && kinds.includes(preferred as AddableKind) ? (preferred as AddableKind) : (kinds[0] ?? null);
-  };
+  // Step 3 opens on the kind chosen in the list, else the first.
+  const startKind = (kinds: AddableKind[]) =>
+    kindFilter && kinds.includes(kindFilter as AddableKind) ? (kindFilter as AddableKind) : (kinds[0] ?? null);
 
   // The old Decision and Audio services have no model list to pick from: their editor opens over the panel
   // instead. A chat service's decision or voice Model goes through the job steps.
@@ -512,13 +509,12 @@ export function CreateConnectionModalContent({
   const backToList = async () => {
     await discard();
     resetFields();
-    setWant(null);
     setProvider(null);
     setService(null);
     setStep(1);
   };
 
-  // A retry with another key keeps an automatic name in step with that key (decision 28); a typed name wins.
+  // A retry with another key keeps an automatic name in step with that key; a typed name wins.
   const autoName =
     target?.autoName && KEY_TAIL.test(target.autoName)
       ? withKeyTail(target.autoName.replace(KEY_TAIL, ""), apiKey)
@@ -527,7 +523,7 @@ export function CreateConnectionModalContent({
     ...(name.trim() || autoName
       ? { name: name.trim() || autoName }
       : // The server would name a voice or decision Connection "Audio" / "Decision", and an image or
-        // video one before its source is saved (SD Web UI became "OpenAI (DALL-E)"); name it for its service.
+        // video one before its source is saved; name it for its service.
         selectedMedia && service
         ? { name: serviceName(service) }
         : {}),
@@ -635,7 +631,7 @@ export function CreateConnectionModalContent({
             accountId: current.accountId,
             ...firstRowSource,
           })) as { id?: string };
-          if (!recreated.id) throw new Error("Could not restore the account model");
+          if (!recreated.id) throw new Error(t("connections.add.couldNotRestoreTheAccountModel"));
           current = {
             ...current,
             connectionId: recreated.id,
@@ -688,7 +684,7 @@ export function CreateConnectionModalContent({
                 ? {
                     provider: JOB_PROVIDER.voice,
                     audioSource: source,
-                    ...(preset
+                    ...(preset && !isEndingOpenAiTtsModel(current.accountBaseUrl ?? "", preset.defaultModel)
                       ? {
                           model: preset.defaultModel,
                           ...(preset.defaultVoice ? { audioVoice: preset.defaultVoice } : {}),
@@ -732,7 +728,7 @@ export function CreateConnectionModalContent({
   };
 
   const showModelsOf = async (accountId: string, connectionId?: string, kind?: AddableKind) => {
-    // A key shared by chat and image Models (decision 20): the models list belongs to a chat Model.
+    // A key shared by chat and image Models: the models list belongs to a chat Model.
     const linked = allRows.filter((candidate) => candidate.accountId === accountId);
     let row: ConnectionRowLite | undefined =
       linked.find((candidate) => candidate.id === connectionId) ?? starAnchorOf(linked) ?? linked[0];
@@ -1084,19 +1080,23 @@ export function CreateConnectionModalContent({
               {heading}
             </h3>
             {nameInHeader && (
-              <input
+              <Input
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder={heading}
                 aria-label={t("connections.add.name")}
-                className="h-9 min-w-0 flex-1 rounded-lg border border-dashed border-[var(--border)] bg-transparent px-2 text-sm font-semibold outline-none focus:border-solid focus:border-[var(--primary)]"
+                className="min-w-0 flex-1 font-semibold"
               />
             )}
           </div>
         ) : undefined
       }
     >
-      <div data-add-connection-step={step} className="flex min-h-0 flex-1 flex-col">
+      <div
+        data-add-connection-step={step}
+        data-add-connection-for={service ?? undefined}
+        className="flex min-h-0 flex-1 flex-col"
+      >
         <div key={String(step)} className="animate-fade-in-up flex min-h-0 flex-1 flex-col">
           {step === 1 && (
             <ServiceListStep
@@ -1180,7 +1180,6 @@ export function CreateConnectionModalContent({
               setSetupKind={setSetupKind}
               mediaRow={mediaRow}
               targetName={targetName}
-              want={want}
               addedIds={addedIds}
               jobPicker={jobPicker}
               pickerRow={pickerRow}

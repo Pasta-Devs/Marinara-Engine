@@ -21,6 +21,7 @@ import {
 import { isRecord } from "../../utils/large-json.js";
 import { embeddingVectorProblem } from "./embedding-vector.js";
 import { sanitizeApiError } from "./sanitize-api-error.js";
+import { requireProviderPermission } from "../connections/provider-permission.js";
 
 export { sanitizeApiError };
 
@@ -190,17 +191,25 @@ export async function withLlmInactivityTimeout<T>(
 /**
  * Drop-in replacement for `fetch()` that uses a custom undici dispatcher
  * with provider-oriented timeout settings. Use this for all outgoing LLM requests.
+ * On a phone it throws for a provider the person has not allowed, except for a request that is only a sign-in.
  */
-export function llmFetch(
+export async function llmFetch(
   url: string | URL,
-  init?: RequestInit & Pick<SafeFetchOptions, "agentOptions" | "bufferResponse" | "decodeCompressedResponse">,
+  {
+    onlySignsIn,
+    ...init
+  }: RequestInit &
+    Pick<SafeFetchOptions, "agentOptions" | "bufferResponse" | "decodeCompressedResponse"> & {
+      onlySignsIn?: boolean;
+    } = {},
 ): Promise<Response> {
-  const bufferResponse = init?.bufferResponse ?? false;
+  if (!onlySignsIn) requireProviderPermission(String(url));
+  const bufferResponse = init.bufferResponse ?? false;
   const requestScope = llmRequestTimeout.getStore();
   const requestTimeoutMs = requestScope?.timeoutMs;
   return safeFetch(url, {
-    ...(init ?? {}),
-    headers: requestHeadersWithIdentityEncoding(requestHeadersWithDefaultUserAgent(init?.headers)),
+    ...init,
+    headers: requestHeadersWithIdentityEncoding(requestHeadersWithDefaultUserAgent(init.headers)),
     policy: {
       allowLocal: isProviderLocalUrlsEnabled(),
       allowLoopback: true,
@@ -210,10 +219,10 @@ export function llmFetch(
     },
     maxResponseBytes: 50 * 1024 * 1024,
     agentOptions:
-      init?.agentOptions ??
+      init.agentOptions ??
       (requestTimeoutMs ? { bodyTimeout: requestTimeoutMs, headersTimeout: requestTimeoutMs } : llmAgentOptions()),
     bufferResponse,
-    decodeCompressedResponse: init?.decodeCompressedResponse ?? bufferResponse,
+    decodeCompressedResponse: init.decodeCompressedResponse ?? bufferResponse,
     onResponseData: requestScope?.onActivity,
   });
 }
@@ -245,11 +254,14 @@ export class ContextFitError extends Error {
 export class LLMHttpError extends Error {
   readonly status: number;
   readonly retryAfterMs?: number;
-  constructor(message: string, options: { status: number; retryAfterMs?: number }) {
+  /** The provider said the quota or balance is used up, so waiting a minute and asking again cannot help. */
+  readonly quotaExhausted?: boolean;
+  constructor(message: string, options: { status: number; retryAfterMs?: number; quotaExhausted?: boolean }) {
     super(message);
     this.name = "LLMHttpError";
     this.status = options.status;
     this.retryAfterMs = options.retryAfterMs;
+    this.quotaExhausted = options.quotaExhausted;
   }
 }
 
@@ -271,11 +283,61 @@ export function parseRetryAfterMs(headerValue: string | null | undefined): numbe
   return deltaMs > 0 ? deltaMs : 0;
 }
 
-/** Read the status + Retry-After off a Response and build a typed rate-limit-aware error. */
-export function llmHttpErrorFromResponse(message: string, response: Response): LLMHttpError {
+/**
+ * What OpenAI puts in `error.code` (or, for the first, `error.type`) of a 429 whose balance or spend limit is used up.
+ * Its error guide says retrying these does not restore access.
+ */
+const EXHAUSTED_QUOTA_CODES = new Set<unknown>([
+  "insufficient_quota",
+  "credit_balance_exhausted",
+  "organization_spend_limit_exceeded",
+  "project_spend_limit_exceeded",
+  "api_key_spend_limit_exceeded",
+  "organization_usage_limit_exceeded",
+]);
+
+/**
+ * True only when a 429's body plainly says the quota is used up for today or the account is empty. Everything else,
+ * per-minute limits and bodies we cannot read included, stays an ordinary rate limit that is worth waiting out.
+ */
+function saysQuotaExhausted(body: string): boolean {
+  try {
+    const parsed = JSON.parse(body);
+    // Google's OpenAI-compatible endpoint wraps the error in an array.
+    const error = (Array.isArray(parsed) ? parsed[0] : parsed)?.error;
+    if (EXHAUSTED_QUOTA_CODES.has(error?.code) || EXHAUSTED_QUOTA_CODES.has(error?.type)) return true;
+    if (error?.status !== "RESOURCE_EXHAUSTED") return false;
+    // Google sends a RetryInfo of a few seconds even with a used-up daily quota, so that is not read here. Its JSON
+    // leaves out a `quotaValue` of 0, which then shows only in the message ("limit: 0, model: ...").
+    if (/\blimit: 0(?![\d.])/u.test(String(error.message))) return true;
+    const details: Array<{ violations?: Array<{ quotaId?: unknown; quotaValue?: unknown }> }> = error.details ?? [];
+    return details
+      .flatMap((detail) => detail.violations ?? [])
+      .some(({ quotaId, quotaValue }) => /per-?day/iu.test(String(quotaId)) || String(quotaValue) === "0");
+  } catch {
+    return false;
+  }
+}
+
+/** The seconds to wait that AI Horde writes into the error body too (`metadata.retry_after`), in milliseconds. */
+function bodyRetryAfterMs(body: string): number | undefined {
+  try {
+    const seconds = JSON.parse(body)?.error?.metadata?.retry_after;
+    return typeof seconds === "number" && seconds >= 0 ? seconds * 1000 : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Read the status + Retry-After off a Response and build a typed rate-limit-aware error. `body` is the whole error
+ * body, before it is shortened for the message.
+ */
+export function llmHttpErrorFromResponse(message: string, response: Response, body = ""): LLMHttpError {
   return new LLMHttpError(message, {
     status: response.status,
-    retryAfterMs: parseRetryAfterMs(response.headers.get("retry-after")),
+    retryAfterMs: parseRetryAfterMs(response.headers.get("retry-after")) ?? bodyRetryAfterMs(body),
+    quotaExhausted: response.status === 429 && saysQuotaExhausted(body),
   });
 }
 
@@ -503,6 +565,18 @@ export function measureContextBudget(messages: ChatMessage[], options: ContextFi
   return { maxContext, reservedTokens, maxTokens, inputBudget, estimatedTokens, fits: estimatedTokens <= inputBudget };
 }
 
+/** All that a request's prompt takes: its messages, its tools and its response format. */
+export function estimatePromptTokens(
+  messages: ChatMessage[],
+  options: Pick<ContextFitOptions, "tools" | "responseFormat">,
+): number {
+  return (
+    estimateMessagesTokens(messages) +
+    estimateToolDefinitionTokens(options.tools) +
+    (options.responseFormat ? estimateStructuredTokens(options.responseFormat) : 0)
+  );
+}
+
 function cloneMessages(messages: ChatMessage[]): ChatMessage[] {
   return messages.map((message) => ({
     ...message,
@@ -524,6 +598,68 @@ function truncateContent(content: string, targetTokens: number, preserveStartOnl
   const head = sliceTextToTokenBudget(content, Math.ceil(availableTokens * 0.65));
   const tail = sliceTextToTokenBudget(content, availableTokens - estimateTextTokens(head), true);
   return head + TRUNCATION_MARKER + tail;
+}
+
+/** The newest part of a text, such as a transcript. */
+function truncateToEnd(content: string, targetTokens: number): string {
+  if (estimateTextTokens(content) <= targetTokens) return content;
+  const availableTokens = Math.floor(targetTokens) - estimateTextTokens(TRUNCATION_MARKER);
+  return availableTokens > 0
+    ? TRUNCATION_MARKER + sliceTextToTokenBudget(content, availableTokens, true)
+    : sliceTextToTokenBudget(content, targetTokens, true);
+}
+
+/**
+ * Shortens the marked texts (`scopedParts`) of these messages until the messages fit `budget` tokens. The longest texts
+ * give way first, down to a common length, so one long text never leaves another long one whole at its cost.
+ */
+function shortenMarkedTexts(messages: ChatMessage[], budget: number, preserveStartOnly: boolean): void {
+  // Positions, not text search: a person's message may quote another reply word for word. Each part is checked where it
+  // was recorded, and the parts are rewritten so a later fit of these messages can shorten them again.
+  const originals = messages.map((message) => {
+    let end = 0;
+    const parts = [...(message.scopedParts ?? [])]
+      .sort((a, b) => a.start - b.start)
+      .filter((part) => {
+        if (part.start < end || !message.content.startsWith(part.text, part.start)) return false;
+        end = part.start + part.text.length;
+        return true;
+      });
+    return { message, content: message.content, parts };
+  });
+  const sizes = originals
+    .flatMap(({ parts }) => parts.map((part) => estimateTextTokens(part.text)))
+    .sort((a, b) => b - a);
+  let excess = estimateMessagesTokens(messages) - budget;
+  // Token counts of the pieces and of the whole differ a little, so a second round may take the rest.
+  for (let round = 0; round < 4 && sizes.length > 0; round++) {
+    let length = 0;
+    let total = 0;
+    for (let count = 1; count <= sizes.length; count++) {
+      total += sizes[count - 1]!;
+      length = Math.floor((total - excess) / count);
+      if (length >= (sizes[count] ?? 0)) break;
+    }
+    length = Math.max(8, length);
+    for (const { message, content, parts } of originals) {
+      let next = "";
+      let cursor = 0;
+      message.scopedParts = parts.map((part) => {
+        next += content.slice(cursor, part.start);
+        cursor = part.start + part.text.length;
+        const shortened = part.keepEnd
+          ? truncateToEnd(part.text, length)
+          : truncateContent(part.text, length, preserveStartOnly);
+        const kept = { ...part, start: next.length, text: shortened };
+        next += shortened;
+        return kept;
+      });
+      message.content = next + content.slice(cursor);
+    }
+    const over = estimateMessagesTokens(messages) - budget;
+    if (over <= 0 || length === 8) return;
+    excess += over;
+  }
 }
 
 function findOldestRemovableConversationBlock(
@@ -656,8 +792,8 @@ export function fitMessagesToContext(
   if (maxContext && options.preserveContext) {
     const budget = measureContextBudget(messages, { ...options, maxContext });
     if (!budget.fits) {
-      throw new Error(
-        "Advanced Memory: the complete request exceeds the context cap. Reduce fixed prompt content, attachments or the reply reserve, or increase the cap.",
+      throw new ContextFitError(
+        "The complete request exceeds the context cap. Reduce fixed prompt content, attachments or the reply reserve, or increase the cap.",
       );
     }
     return {
@@ -697,6 +833,8 @@ export function fitMessagesToContext(
   // below would delete the prompt body itself and leave only the trailing instruction. Give the
   // output budget back instead, and let the later passes handle a prompt that still cannot fit.
   const hasRemovableHistory = messages.some((message) => message.contextKind === "history");
+  // A prompt of its own whose texts are marked gives those up before its reply falls below a quarter of the window.
+  const hasMarkedTexts = !options.keepLatestUserTurn && messages.some((message) => message.scopedParts?.length);
 
   // If the requested output budget consumes nearly the whole context window,
   // make room for the prompt before trimming. Otherwise, prefer trimming old
@@ -705,9 +843,11 @@ export function fitMessagesToContext(
   if (
     estimatedTokensBefore > inputBudget &&
     maxTokens !== undefined &&
-    (inputBudget <= reservedInputFloor || !hasRemovableHistory)
+    (inputBudget <= reservedInputFloor || !(hasRemovableHistory || hasMarkedTexts))
   ) {
-    const minimumOutputBudget = Math.min(MIN_OUTPUT_BUDGET_TOKENS, Math.max(1, usableWindow - 1));
+    const minimumOutputBudget = hasMarkedTexts
+      ? Math.max(1, Math.floor(usableWindow / 4))
+      : Math.min(MIN_OUTPUT_BUDGET_TOKENS, Math.max(1, usableWindow - 1));
     const headroom = Math.min(OUTPUT_BUDGET_REDUCTION_HEADROOM_TOKENS, Math.max(0, usableWindow - 1));
     const maxTokensThatFitPrompt = Math.max(1, usableWindow - estimatedTokensBefore - headroom);
     const reducedMaxTokens = Math.max(minimumOutputBudget, Math.min(maxTokens, maxTokensThatFitPrompt));
@@ -733,10 +873,10 @@ export function fitMessagesToContext(
 
   const fittedMessages = cloneMessages(messages);
   let estimatedTokensAfter = estimateMessagesTokens(fittedMessages);
-  const hasAnnotatedHistory = hasRemovableHistory;
+  const hasAnnotatedHistory = hasRemovableHistory || hasMarkedTexts;
   // The turn being answered is never dropped to fit. A block after the history (a depth-0 preset section, post-history
-  // instructions) used to make the newest user message look like removable history, so it was dropped first.
-  // Individual group scoping sends other characters' replies with the user role; those are not the person's turn.
+  // instructions) can make the newest user message look like removable history, which would drop it first. Individual
+  // group scoping sends other characters' replies with the user role; those are not the person's turn.
   let newestUserIndex = -1;
   for (let index = fittedMessages.length - 1; index >= 0; index--) {
     const message = fittedMessages[index]!;
@@ -808,31 +948,20 @@ export function fitMessagesToContext(
     }
   }
 
+  // An agent's last turn also holds its request, and a one-off request may have story or card texts in its system prompt
+  // too. When these are too long, the reply gives way down to a quarter of the window. After that the marked texts lose
+  // their middle, so the instructions around them stay whole.
+  const marked = keepWhole && keep ? [keep] : fittedMessages.filter((message) => message.scopedParts?.length);
+  if (!keepWhole && marked.length > 0 && maxTokens !== undefined && estimatedTokensAfter > inputBudget) {
+    maxTokens = Math.min(maxTokens, Math.max(Math.floor(usableWindow / 4), usableWindow - estimatedTokensAfter));
+    inputBudget = Math.max(0, usableWindow - maxTokens);
+  }
+
   // Other characters' replies that strict formatting merged into the turn being answered give way next, as they would
   // as separate messages; the person's own words stay whole.
-  if (keepWhole && keep?.scopedParts?.length) {
-    // Positions, not text search: the person's message may quote another reply word for word. Each part is checked
-    // where it was recorded, and the parts are rewritten so a later fit of these messages can shorten them again.
-    let parts = keep.scopedParts.filter((part) => keep.content.startsWith(part.text, part.start));
-    const longestFirst = parts.map((_, index) => index).sort((a, b) => parts[b]!.text.length - parts[a]!.text.length);
-    for (const targetIndex of longestFirst) {
-      if (estimatedTokensAfter <= inputBudget) break;
-      const target = parts[targetIndex]!;
-      const targetTokens = Math.max(8, estimateTextTokens(target.text) - (estimatedTokensAfter - inputBudget));
-      const shortened = truncateContent(target.text, targetTokens, true);
-      const shift = shortened.length - target.text.length;
-      keep.content =
-        keep.content.slice(0, target.start) + shortened + keep.content.slice(target.start + target.text.length);
-      parts = parts.map((part, index) =>
-        index === targetIndex
-          ? { start: part.start, text: shortened }
-          : part.start > target.start
-            ? { ...part, start: part.start + shift }
-            : part,
-      );
-      estimatedTokensAfter = estimateMessagesTokens(fittedMessages);
-    }
-    keep.scopedParts = parts;
+  if (estimatedTokensAfter > inputBudget && marked.length > 0) {
+    shortenMarkedTexts(marked, inputBudget - (estimatedTokensAfter - estimateMessagesTokens(marked)), keepWhole);
+    estimatedTokensAfter = estimateMessagesTokens(fittedMessages);
   }
 
   if (estimatedTokensAfter > inputBudget && maxTokens !== undefined) {
@@ -1051,10 +1180,10 @@ export abstract class BaseLLMProvider {
         result.maxContext!,
       );
     }
-    // Dropping messages was reported; spending the reply budget on the prompt was not, so a user
-    // whose configured Max Tokens never reached the provider had nothing to go on (#6614).
-    // Single-shot prompts give that budget back by design, so only the floor — where the model can
-    // no longer write a reply — is worth a warning.
+    // Report spending the reply budget on the prompt as well: a user whose configured Max Tokens
+    // never reaches the provider has nothing else to go on (#6614). Single-shot prompts give that
+    // budget back by design, so only the floor — where the model can no longer write a reply — is
+    // worth a warning.
     const { requestedMaxTokens, maxTokens } = result;
     if (requestedMaxTokens === undefined || maxTokens === undefined || maxTokens >= requestedMaxTokens) return;
     const message =
@@ -1158,7 +1287,7 @@ export abstract class BaseLLMProvider {
     });
     if (!res.ok) {
       const body = await res.text();
-      throw llmHttpErrorFromResponse(`Embedding request failed (${res.status}): ${sanitizeApiError(body)}`, res);
+      throw llmHttpErrorFromResponse(`Embedding request failed (${res.status}): ${sanitizeApiError(body)}`, res, body);
     }
     const json = await res.json();
     return parseEmbeddingResponse(json);
@@ -1182,7 +1311,7 @@ export abstract class BaseLLMProvider {
     });
     if (!res.ok) {
       const body = await res.text();
-      throw llmHttpErrorFromResponse(`Embedding request failed (${res.status}): ${sanitizeApiError(body)}`, res);
+      throw llmHttpErrorFromResponse(`Embedding request failed (${res.status}): ${sanitizeApiError(body)}`, res, body);
     }
     return parseEmbeddingResponse(await res.json());
   }

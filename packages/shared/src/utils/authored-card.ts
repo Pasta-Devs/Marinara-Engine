@@ -55,6 +55,7 @@ function commonExtensions(source: AuthoredPersona | CharacterExtensions) {
     convoBehavior: source.convoBehavior,
     // A card from a character or an older persona reads as no aliases.
     nameAliases: normalizeNameAliases(source.nameAliases),
+    trackerCustomFieldDefaults: source.trackerCustomFieldDefaults,
   };
 }
 

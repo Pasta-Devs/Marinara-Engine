@@ -8,6 +8,7 @@ import {
   type MutableRefObject,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from "react";
 import { BookOpen, Eye, Maximize2, Pencil } from "lucide-react";
 import { estimateTextTokens, SUPPORTED_MACROS } from "@marinara-engine/shared";
@@ -63,13 +64,15 @@ interface ExpandedMacroEditorProps {
   maxLength?: number;
   showTokenCount?: boolean;
   formatOnChange?: (textarea: HTMLTextAreaElement, inputEvent: InputEvent) => string;
-  /** Font class for the expanded textarea, so it matches the inline field. */
-  fontClassName: string;
+  /** Set when the field holds code, so its text stays monospace here too. */
+  code?: boolean;
   /** Grey in macro names after `{{`, Tab to accept. */
   macroCompletion: boolean;
+  /** Focused on close when the field that opened the editor is gone by then. */
+  restoreFocusRef?: RefObject<HTMLElement | null>;
 }
 
-function ExpandedMacroEditor({
+export function ExpandedMacroEditor({
   open,
   title,
   value,
@@ -80,8 +83,9 @@ function ExpandedMacroEditor({
   maxLength,
   showTokenCount = false,
   formatOnChange,
-  fontClassName,
+  code = false,
   macroCompletion,
+  restoreFocusRef,
 }: ExpandedMacroEditorProps) {
   const { t: localizeUi } = useUiTranslation();
   const [localValue, setLocalValue] = useState(value);
@@ -175,6 +179,7 @@ function ExpandedMacroEditor({
       backdrop="dark"
       mobileFullscreen
       chatFloatingPanel
+      restoreFocusRef={restoreFocusRef}
       panelClassName={cn("sm:h-[min(90dvh,52rem)]", EDITOR_MODAL_SURFACE_VARIABLES)}
       contentClassName="flex flex-col !overflow-hidden !p-0"
     >
@@ -192,8 +197,8 @@ function ExpandedMacroEditor({
           readOnly={readOnly}
           maxLength={maxLength}
           className={cn(
-            "min-h-0 flex-1 resize-none bg-[var(--sidebar)] p-4 text-sm leading-6 text-[var(--foreground)] outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--primary)]/40 placeholder:text-[var(--muted-foreground)]",
-            fontClassName,
+            "min-h-0 flex-1 resize-none bg-[var(--sidebar)] p-4 text-sm leading-relaxed text-[var(--foreground)] outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--primary)]/40 placeholder:text-[var(--muted-foreground)]",
+            code && "font-mono",
           )}
           spellCheck={false}
         />
@@ -305,6 +310,10 @@ export interface MacroTextareaProps {
   ariaLabel?: string;
   ariaInvalid?: boolean;
   placeholder?: string;
+  /** The small size, for side panels, chat settings and popovers. */
+  compact?: boolean;
+  /** Only what is special here, such as a minimum height. The box, text size and padding are the shared field's
+      (`.mari-chrome-field`). `font-mono` marks a code field, also in the enlarged editor. */
   className?: string;
   wrapperClassName?: string;
   buttonClassName?: string;
@@ -338,10 +347,11 @@ export function MacroTextarea({
   onExpandedClose,
   onKeyDown,
   rows = 6,
-  title = "Edit text",
+  title: titleProp,
   ariaLabel,
   ariaInvalid,
   placeholder,
+  compact = false,
   className,
   wrapperClassName,
   buttonClassName,
@@ -362,6 +372,7 @@ export function MacroTextarea({
   textareaRef,
 }: MacroTextareaProps) {
   const { t: localizeUi } = useUiTranslation();
+  const title = titleProp ?? localizeUi("ui.ui.macrotextarea.editText");
   const [expanded, setExpanded] = useState(false);
   const [showMacroRef, setShowMacroRef] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
@@ -421,6 +432,12 @@ export function MacroTextarea({
     onBlur?.();
   }, [clearCompletion, onBlur]);
 
+  const fieldClassName = cn(
+    "mari-chrome-field w-full",
+    compact && "mari-chrome-field--compact",
+    className,
+    controlPaddingClassName ?? (toolbarExtra ? "pr-12" : "pr-8"),
+  );
   const affordanceButtonClassName = cn(
     "rounded p-1 text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]",
     buttonClassName,
@@ -433,12 +450,8 @@ export function MacroTextarea({
           <div
             role="region"
             aria-label={ariaLabel ?? localizeUi("ui.ui.macrotextarea.markdownPreview")}
-            style={{ minHeight: `${rows * 1.5 + 1.25}rem` }}
-            className={cn(
-              "mari-message-content w-full overflow-auto whitespace-pre-wrap rounded-lg bg-[var(--secondary)] p-2.5 text-sm leading-6 text-[var(--foreground)] ring-1 ring-[var(--border)]",
-              className,
-              controlPaddingClassName ?? (toolbarExtra ? "pr-12" : "pr-8"),
-            )}
+            style={{ minHeight: `calc(${rows}lh + ${compact ? 1 : 2}rem)` }}
+            className={cn("mari-message-content overflow-auto whitespace-pre-wrap", fieldClassName)}
           >
             {value.trim() ? (
               renderMarkdownBlocks(resolveSelfCardAssets(value, selfCharacterId), applyInlineMarkdown, "field-preview")
@@ -463,11 +476,7 @@ export function MacroTextarea({
             spellCheck={spellCheck}
             readOnly={readOnly}
             maxLength={maxLength}
-            className={cn(
-              "w-full resize-y rounded-lg bg-[var(--secondary)] p-2.5 text-sm leading-6 text-[var(--foreground)] ring-1 ring-[var(--border)] transition placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]",
-              className,
-              controlPaddingClassName ?? (toolbarExtra ? "pr-12" : "pr-8"),
-            )}
+            className={fieldClassName}
           />
         )}
         <MacroCompletionGhost completion={completion} onAccept={insertCompletion} />
@@ -545,7 +554,7 @@ export function MacroTextarea({
         maxLength={maxLength}
         showTokenCount={showTokenCount}
         formatOnChange={formatOnChange}
-        fontClassName={className?.split(/\s+/).includes("mari-prompt-font") ? "mari-prompt-font" : "font-mono"}
+        code={className?.split(/\s+/).includes("font-mono")}
         macroCompletion={macroCompletionEnabled}
       />
       <MacrosReferenceModal open={showMacroRef} onClose={() => setShowMacroRef(false)} />

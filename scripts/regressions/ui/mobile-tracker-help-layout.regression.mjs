@@ -11,7 +11,6 @@ const roleplayHud = readSource("packages/client/src/components/chat/RoleplayHUD.
 const roleplayPanels = readSource("packages/client/src/components/chat/RoleplayHUDPanels.tsx");
 const chatHelp = readSource("packages/client/src/components/chat/ChatHelpOverlay.tsx");
 const chatSidebar = readSource("packages/client/src/components/layout/ChatSidebar.tsx");
-const cardLibrary = readSource("packages/client/src/components/characters/CardLibraryPreview.tsx");
 const agentPage = readSource("packages/client/src/components/agents/organizer/AgentPage.tsx");
 const agentSettingsControls = readSource("packages/client/src/components/chat/AgentSettingsControls.tsx");
 const inventoryPanel = readSource(
@@ -129,11 +128,6 @@ assert.doesNotMatch(
   "chat branch badges must use the exact shared character-tag badge",
 );
 assert.match(
-  cardLibrary,
-  /card\.tags\.slice\(0, 2\)\.map[\s\S]*mari-chrome-tag/u,
-  "character and persona library tags must use the shared compact tag shape",
-);
-assert.match(
   agentPage,
   /modes\.map\(\(mode\) => \([\s\S]*?rounded-md border px-1\.5 py-0\.5[\s\S]*?MODE_BADGES\[mode\]\.className/u,
   "store page mode tags must use the shared mode badge colours",
@@ -176,7 +170,9 @@ assert.ok(centeredSizing, "centered tutorial sizing must be exercised too");
 const tooltipSource = `${tutorial.slice(constantsStart, constantsEnd)}\n${tutorial.slice(helpersStart, helpersEnd)}\n({ computeTooltipStyle, centeredHeight: () => { ${centeredSizing} return centeredCardMaxHeight; } });`;
 const viewport = { innerWidth: 800, innerHeight: 320 };
 const { computeTooltipStyle, centeredHeight } = runInNewContext(
-  ts.transpileModule(tooltipSource, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText,
+  // It runs as a script, where a helper that another file imports cannot be exported.
+  ts.transpileModule(tooltipSource.replace(/^export /gmu, ""), { compilerOptions: { target: ts.ScriptTarget.ES2022 } })
+    .outputText,
   {
     window: viewport,
     document: { querySelector: () => ({ getBoundingClientRect: () => ({ bottom: 48 }) }) },

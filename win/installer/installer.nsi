@@ -4,11 +4,9 @@
 ; ──────────────────────────────────────────────
 
 !include "MUI2.nsh"
-!include "nsDialogs.nsh"
 !include "LogicLib.nsh"
 !include "FileFunc.nsh"
 !include "StrFunc.nsh"
-!include "WinMessages.nsh"
 
 !insertmacro GetParent
 ${StrTrimNewLines}
@@ -56,12 +54,6 @@ ShowInstDetails show
 !define MUI_ABORTWARNING_TEXT "Are you sure you want to cancel ${APP_NAME} installation?"
 BrandingText "${APP_NAME} v${APP_VERSION} - AI Chat & Roleplay Engine"
 
-; ── Header image (150x57 banner shown on every page) ──
-; Uncomment if you create installer/header.bmp:
-; !define MUI_HEADERIMAGE
-; !define MUI_HEADERIMAGE_BITMAP "header.bmp"
-; !define MUI_HEADERIMAGE_RIGHT
-
 ; ── Welcome page ──
 !define MUI_WELCOMEPAGE_TITLE "Welcome to ${APP_NAME}"
 !define MUI_WELCOMEPAGE_TEXT "\
@@ -72,7 +64,7 @@ This installer will:$\r$\n\
   - Download the latest ${APP_NAME} files$\r$\n\
   - Install dependencies and build the app$\r$\n\
   - Create shortcuts so you can launch it anytime$\r$\n$\r$\n\
-After installation, ${APP_NAME} can check for updates in Settings. Applying updates from inside the app requires UPDATES_APPLY_ENABLED=true and Admin Access; the launcher still updates on start.$\r$\n$\r$\n\
+After installation, ${APP_NAME} can check for updates in Settings. Applying updates from inside the app requires UPDATES_APPLY_ENABLED=true and Admin access; the launcher still updates on start.$\r$\n$\r$\n\
 Click Next to continue."
 
 ; ── Directory page ──
@@ -82,12 +74,12 @@ Upgrading? Choose the Marinara Engine folder that already has your data. Before 
 The installer will download app files and install dependencies."
 
 ; ── Finish page ──
-!define MUI_FINISHPAGE_TITLE "Installation Complete!"
+!define MUI_FINISHPAGE_TITLE "Installation complete!"
 !define MUI_FINISHPAGE_TEXT "\
 ${APP_NAME} has been installed successfully.$\r$\n$\r$\n\
 To start the app, double-click the desktop shortcut or select the option below.$\r$\n\
 It will open automatically in your browser at http://127.0.0.1:7860$\r$\n$\r$\n\
-Future updates: Open Settings in the app and click $\"Check for Updates$\"."
+Future updates: Open Settings in the app and click $\"Check for updates$\"."
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION "LaunchApp"
 !define MUI_FINISHPAGE_RUN_TEXT "Launch ${APP_NAME} now"
@@ -99,9 +91,6 @@ Future updates: Open Settings in the app and click $\"Check for Updates$\"."
 !insertmacro MUI_PAGE_WELCOME
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE WarnSameDirectoryReinstall
 !insertmacro MUI_PAGE_DIRECTORY
-!ifdef MUI_PAGE_CUSTOMFUNCTION_LEAVE
-!undef MUI_PAGE_CUSTOMFUNCTION_LEAVE
-!endif
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 
@@ -541,9 +530,9 @@ Please restart your computer and run this installer again."
     ${EndIf}
 
     ; Never check out a release whose storage format predates the data on disk: an older
-    ; installer run over a newer install would hide the user's chats (#4708). Same contract as
-    ; install.bat: exit 2 blocks; exit 1 can come from a checkout whose script predates the
-    ; check-target subcommand, so it only warns.
+    ; installer run over a newer install would hide the user's chats (#4708). Exit 2 blocks;
+    ; exit 1 can come from a checkout whose script predates the check-target subcommand, so it
+    ; only warns.
     nsExec::ExecToLog 'node scripts\protect-launcher-data.mjs check-target $3'
     Pop $0
     ${If} $0 == 2
@@ -911,13 +900,13 @@ Would you like to retry?" IDYES retryInstall IDNO skipRetryInstall
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "EstimatedSize" $0
 
   DetailPrint ""
-  DetailPrint "═══ Installation Complete! ═══"
+  DetailPrint "═══ Installation complete! ═══"
   DetailPrint ""
   DetailPrint "${APP_NAME} v${APP_VERSION} is ready to use."
   DetailPrint 'Launch it from the desktop shortcut or Start Menu.'
   DetailPrint "It will open in your browser at http://127.0.0.1:7860"
   DetailPrint ""
-  DetailPrint "To update in the future: open Settings > Check for Updates"
+  DetailPrint "To update in the future: open Settings > Check for updates"
 SectionEnd
 
 ; ──────────────────────────────────────────────

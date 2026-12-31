@@ -3,7 +3,8 @@
 // shows nothing. RetiringHint is the quiet amber "Retiring <date>".
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import type { ConnectionModelCost, ModelCatalogPricing } from "@marinara-engine/shared";
+import { deepSeekPriceAt, type ConnectionModelCost, type ModelCatalogPricing } from "@marinara-engine/shared";
+import { useUIStoreAtMinute } from "../../hooks/use-seasonal-theme";
 import { useUIStore } from "../../stores/ui.store";
 import { formatRelativeContact } from "../../lib/relative-time";
 import { cn } from "../../lib/utils";
@@ -27,22 +28,28 @@ export function formatMoney(amount: number, currency = "USD", locale?: string) {
   }
 }
 
-/** The short price badge ("$1.50 · $7.50" per 1M input · output, or "$0.30 / call") and its full hover text. */
-export function priceBadge(pricing: ModelCatalogPricing | undefined, t: TFunction, locale?: string) {
+/**
+ * The short price badge ("$1.50 · $7.50" per 1M input · output, or "$0.30 / call") and its full hover text. A model
+ * on DeepSeek's own API costs twice the listed price in its peak hours; its hover text ends with when that changes.
+ */
+export function priceBadge(pricing: ModelCatalogPricing | undefined, t: TFunction, locale?: string, now = new Date()) {
   if (!pricing) return null;
-  const money = (value: number) => formatMoney(value, pricing.currency, locale);
+  const factor = pricing.doublesAtPeak && !deepSeekPriceAt(now).half ? 2 : 1;
+  const money = (value: number) => formatMoney(value * factor, pricing.currency, locale);
+  const input = money(pricing.prompt ?? 0);
+  const output = money(pricing.completion ?? 0);
   const short =
     pricing.perCall !== undefined
       ? t("connections.cost.price.perCall", { price: money(pricing.perCall) })
       : pricing.prompt !== undefined || pricing.completion !== undefined
-        ? `${money(pricing.prompt ?? 0)} · ${money(pricing.completion ?? 0)}`
+        ? `${input} · ${output}`
         : null;
   if (!short) return null;
   const age = pricing.fetchedAt ? formatRelativeContact(pricing.fetchedAt) : null;
   const lines = [
     pricing.perCall !== undefined && t("connections.cost.price.perCallLine", { price: money(pricing.perCall) }),
-    pricing.prompt !== undefined && t("connections.cost.price.input", { price: money(pricing.prompt) }),
-    pricing.completion !== undefined && t("connections.cost.price.output", { price: money(pricing.completion) }),
+    pricing.prompt !== undefined && t("connections.cost.price.input", { price: input }),
+    pricing.completion !== undefined && t("connections.cost.price.output", { price: output }),
     pricing.cacheRead !== undefined && t("connections.cost.price.cacheRead", { price: money(pricing.cacheRead) }),
     pricing.cacheWrite !== undefined && t("connections.cost.price.cacheWrite", { price: money(pricing.cacheWrite) }),
     pricing.beforeGroupDiscount && t("connections.cost.price.beforeGroupDiscount"),
@@ -52,8 +59,28 @@ export function priceBadge(pricing: ModelCatalogPricing | undefined, t: TFunctio
           age: age ?? "",
         })
       : t("connections.cost.price.ownList"),
+    pricing.doublesAtPeak && priceHoursLine(now, t, locale),
   ];
-  return { short, full: lines.filter(Boolean).join("\n") };
+  return { short, full: lines.filter(Boolean).join("\n"), input, output };
+}
+
+/** `priceBadge` as it is now. Only a price that follows DeepSeek's hours renders again when they change it. */
+export function usePriceBadge(pricing: ModelCatalogPricing | undefined) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage;
+  // The line changes whenever the price does, so selecting it is enough.
+  useUIStoreAtMinute((_, now) => (pricing?.doublesAtPeak ? priceHoursLine(now, t, locale) : null));
+  return priceBadge(pricing, t, locale);
+}
+
+/** "Half price until 2:00 AM": what DeepSeek charges at `now`, with the weekday when that does not change today. */
+export function priceHoursLine(now: Date, t: TFunction, locale?: string) {
+  const { half, until } = deepSeekPriceAt(now);
+  const today = until.toDateString() === now.toDateString();
+  return t(`connections.priceHours.${half ? "half" : "full"}${today ? "" : "Day"}`, {
+    day: until.toLocaleDateString(locale, { weekday: "long" }),
+    time: until.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" }),
+  });
 }
 
 /** CostBadge's rule, for rows that lay out around it: a price shows even where a bare "Paid" would not. */
@@ -76,10 +103,10 @@ export function CostBadge({
   /** A pay-per-use model with a known price shows it instead of "Paid". */
   pricing?: ModelCatalogPricing;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const shown = useUIStore((s) => s.showCostBadges);
+  const price = usePriceBadge(shown && cost === "paid" ? pricing : undefined);
   if (!shown || !cost || !costBadgeShows(cost, showPaid, pricing)) return null;
-  const price = cost === "paid" ? priceBadge(pricing, t, i18n.resolvedLanguage) : null;
   const multiplier = cost.startsWith("multiplier:") ? cost.slice("multiplier:".length) : null;
   const label =
     price?.short ??

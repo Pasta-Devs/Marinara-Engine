@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 import type { DeviceFileBackend } from "../../packages/server/src/platform-web/device-files.ts";
 import { MemoryBackend } from "../../scripts/regressions/fixtures/device-files-backend.ts";
 import { startFakeProvider } from "../../scripts/regressions/fixtures/fake-provider.ts";
-import { markPhoneClient } from "../../mobile/phone-client.mjs";
+import { isLeftOutPicture, markPhoneClient } from "../../mobile/phone-client.mjs";
 import { createRelay } from "./relay.ts";
 import { serveDeviceFiles, serveHostHttp } from "./stand-ins.ts";
 import { acceptWebSocket, type WebSocketLink } from "./web-socket.ts";
@@ -170,15 +170,24 @@ function sendFile(request: IncomingMessage, response: ServerResponse, file: stri
   response.end(request.method === "HEAD" ? undefined : bytes);
 }
 
-/** The client's build, as the Node server serves it beside its routes, with what `clientPage` gives as its index.html. */
-function serveClient(request: IncomingMessage, response: ServerResponse, dist: string, clientPage: () => string) {
+/**
+ * The client's build, as the Node server serves it beside its routes, with what `clientPage` gives as its index.html and
+ * without the files whose address `leavesOut` names.
+ */
+function serveClient(
+  request: IncomingMessage,
+  response: ServerResponse,
+  dist: string,
+  clientPage: () => string,
+  leavesOut: (path: string) => boolean,
+) {
   const url = new URL(request.url ?? "/", "http://relay");
   const pathname = decodeURIComponent(url.pathname);
   // A folder's address serves its index.html, as @fastify/static's "/" does.
   const file = resolve(dist, `.${pathname}${pathname.endsWith("/") ? "index.html" : ""}`);
   const isFile =
     (request.method === "GET" || request.method === "HEAD") &&
-    !LEFT_OUT.has(pathname) &&
+    !leavesOut(pathname) &&
     !/\.(?:br|gz)$/u.test(file) &&
     file.startsWith(`${dist}${sep}`) &&
     existsSync(file) &&
@@ -202,6 +211,7 @@ function serveClient(request: IncomingMessage, response: ServerResponse, dist: s
   }
   response.writeHead(200, {
     "content-type": "text/html; charset=utf-8",
+    "referrer-policy": "no-referrer",
     "cache-control": "no-cache, must-revalidate",
     pragma: "no-cache",
     expires: "0",
@@ -241,6 +251,8 @@ export const PACED_PAUSE_MS = 100;
 /** The text of a flood, sent as fast as the socket takes it. The core sends it on as 6-character token events. */
 export const FLOOD_TEXT_BYTES = 512 * 1024;
 
+/** The provider at a name that is not on this computer or the home network, which a phone asks about. */
+export const NAMED_PROVIDER = "https://words.example";
 /** The one site besides the provider the core can reach: a wiki, whose every page says WIKI_TEXT. */
 export const WIKI = "https://clockwork.fandom.com";
 export const WIKI_TEXT = "The tower chimes thirteen times at noon.";
@@ -394,6 +406,7 @@ export async function startBed({
     const page = readFileSync(join(clientDist, "index.html"), "utf8");
     return marked ? markPhoneClient(page) : page;
   };
+  const leavesOut = (path: string) => LEFT_OUT.has(path) || (marked && isLeftOutPicture(path.slice(1)));
   const bundle = readFileSync(coreBundle);
   // The build's folder: the bundle, the files the Engine ships with (shipped/) and their list (shipped.json).
   const built = dirname(coreBundle);
@@ -466,7 +479,7 @@ export async function startBed({
     link.onClose(() => links.delete(link));
     if (path === "/bed/relay") relay.attach(link);
     else if (path === "/bed/files") serveDeviceFiles(link, storage ?? files);
-    else if (path === "/bed/http") serveHostHttp(link, provider.origin, [WIKI]);
+    else if (path === "/bed/http") serveHostHttp(link, provider.origin, [WIKI, NAMED_PROVIDER]);
     else if (path === "/bed/measure") {
       measure = link;
       link.onMessage((data) => {
@@ -488,7 +501,7 @@ export async function startBed({
   const interfaceServer = createServer((request, response) => {
     const path = new URL(request.url ?? "/", "http://relay").pathname;
     if (path === "/api" || path.startsWith("/api/")) void relay.forward(request, response);
-    else serveClient(request, response, clientDist, clientPage);
+    else serveClient(request, response, clientDist, clientPage, leavesOut);
   });
 
   const listen = (server: Server) =>

@@ -17,7 +17,7 @@ export function applyPromptPatchOperations(messages: ChatMessage[], data: unknow
   for (const rawOperation of rawOperations.slice(0, 12)) {
     if (!rawOperation || typeof rawOperation !== "object") continue;
     const operation = rawOperation as Record<string, unknown>;
-    const content = typeof operation.content === "string" ? operation.content.slice(0, 12_000) : "";
+    const content = typeof operation.content === "string" ? operation.content : "";
     if (!content.trim()) continue;
     const target = typeof operation.target === "string" ? operation.target : "last_user";
     const mode =

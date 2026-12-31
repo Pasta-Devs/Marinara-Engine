@@ -1,4 +1,16 @@
+import { normalizeAdvancedMemorySettings } from "@marinara-engine/shared";
 import type { AgentInjection } from "../../services/agents/agent-pipeline.js";
+
+/**
+ * Whether a chat's own Memory Recall is on: its switch, else the default for its kind (on in Conversation and in an
+ * active scene). Advanced Memory replaces it in Roleplay and Game chats.
+ */
+export function isMemoryRecallOn(chatMode: string, chatMeta: Record<string, unknown>): boolean {
+  const canUseAdvancedMemory = chatMode === "roleplay" || chatMode === "game";
+  if (canUseAdvancedMemory && normalizeAdvancedMemorySettings(chatMeta.advancedMemory).enabled) return false;
+  if (chatMeta.enableMemoryRecall !== undefined) return chatMeta.enableMemoryRecall === true;
+  return chatMode === "conversation" || chatMeta.sceneStatus === "active";
+}
 
 /**
  * Decide where a turn's recalled memories go (#8359). An active Long-term memory package

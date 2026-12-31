@@ -38,12 +38,14 @@ const {
   UTILITY_SIDECAR_CONNECTION_ID,
   characterDataSchema,
   isCustomTrackerPortraitRewritePrompt,
+  parseChatImageGenerationRecord,
   replaceBuiltInAgentDefinitions,
   resolveTrackerPortraitRewriteSettings,
   serializeTrackerPortraitRewriteSettings,
   shouldShowTrackerPortraitRewriteEditor,
 } = await import("../../../packages/shared/dist/index.js");
 const { createAgentsStorage } = await import("../../../packages/server/src/services/storage/agents.storage.js");
+const { createGalleryStorage } = await import("../../../packages/server/src/services/storage/gallery.storage.js");
 const { createChatsStorage } = await import("../../../packages/server/src/services/storage/chats.storage.js");
 const { createGameStateStorage } = await import("../../../packages/server/src/services/storage/game-state.storage.js");
 const { createCharactersStorage } = await import("../../../packages/server/src/services/storage/characters.storage.js");
@@ -973,6 +975,65 @@ try {
   assert.equal(imageRequests.at(-1)!.url, "/v1/images/edits");
   assert.equal(imageRequests.at(-1)!.hasReference, true, "card avatar reaches provider when toggle is on");
   assert.ok(imagePrompts.at(-1)!.includes("reference image of Kitty Pryde"), "reference likeness line included");
+
+  // The game's image connection names xAI for its pictures with references (#12129): a scene or a storyboard frame with
+  // Kitty goes there with her avatar, one with nobody stays, and the Gallery names whichever drew.
+  await createConnectionsStorage(db).update(connection.id, { imageReferenceConnectionId: xaiConn.id });
+  const gallery = createGalleryStorage(db);
+  const sceneChat = await chats.create({ name: "Two connections", mode: "game", characterIds: [kittyCard.id] });
+  assert.ok(sceneChat);
+  await chats.patchMetadata(sceneChat.id, {
+    enableSpriteGeneration: true,
+    gameImageConnectionId: connection.id,
+    gameImageDynamicPromptEnabled: false,
+    activeAgentIds: ["storyboard"],
+    gameSceneConnectionId: plannerConnection.id,
+    gameStoryboardUsePromptTemplate: false,
+  });
+  const beat = await chats.createMessage({ chatId: sceneChat.id, role: "assistant", content: "Kitty Pryde waits." });
+  assert.ok(beat);
+  for (const [cast, url, drawnBy] of [
+    [["Kitty Pryde"], "/v1/images/edits", xaiConn],
+    [[], "/v1/images/generations", connection],
+  ] as const) {
+    const label = cast[0] ?? "nobody";
+    const prompt = `${cast[0] ?? "A heron"} waits beside a still lake at dawn.`;
+    chatCompletionContent = JSON.stringify({
+      title: "Lake",
+      keyframes: [{ title: "Lake", narrationBeat: prompt, imagePrompt: prompt, characters: cast }],
+    });
+    const payloads = {
+      "generate-assets": {
+        illustration: { prompt, characters: cast, slug: `two-connections-${cast.length}` },
+        forceIllustration: true,
+        useAvatarReferences: true,
+        queueImageGenerationRequests: false,
+      },
+      "storyboard/generate": { messageId: beat.id, keyframeCount: 1, generateVideos: false },
+    };
+    for (const [route, payload] of Object.entries(payloads)) {
+      const known = new Set((await gallery.listByChatId(sceneChat.id)).map((row) => row.id));
+      const findNew = async () => (await gallery.listByChatId(sceneChat.id)).find((row) => !known.has(row.id));
+      expectedImageUrl = url;
+      const drawn = await app.inject({
+        method: "POST",
+        url: `/api/game/${route}`,
+        payload: { chatId: sceneChat.id, ...payload },
+      });
+      assert.equal(drawn.statusCode, 200, drawn.body);
+      // A storyboard answers first and draws its frames afterwards.
+      const deadline = Date.now() + 10_000;
+      while (!(await findNew()) && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 25));
+      const row = await findNew();
+      assert.ok(row, `${route}, ${label}: the picture is saved`);
+      assert.deepEqual([imageRequests.at(-1)!.url, imageRequests.at(-1)!.hasReference], [url, cast.length > 0], route);
+      assert.equal(row.model, drawnBy.model, `${route}, ${label}`);
+      assert.equal(parseChatImageGenerationRecord(row.generation)?.connectionId, drawnBy.id, `${route}, ${label}`);
+    }
+  }
+  chatCompletionContent = null;
+  expectedImageUrl = "/v1/images/generations";
+  await createConnectionsStorage(db).update(connection.id, { imageReferenceConnectionId: null });
 
   // Upload with scenePortrait: true writes distinct immutable filenames.
   const upload1 = await app.inject({

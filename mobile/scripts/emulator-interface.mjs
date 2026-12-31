@@ -4,31 +4,13 @@
 //
 //   node mobile/scripts/emulator-interface.mjs <debug apk> [--out <dir>]
 //
-// It opens the interface in the app's debug build (adb shell am start ... --es core interface, src/debug/CoreEntry.java)
-// and drives the real client through Chrome DevTools, which debug builds open to adb; a stand-in provider on this
-// machine (reached at 10.0.2.2) answers the core's model calls. It checks, in this order:
-// - the first start on empty files, a cold start with data, and a warm one with the core running: the time to Home
-//   drawn, and how long the client's first API requests waited for a connection;
-// - leaving for the connect screen takes the secret out of the web view, and a new process makes a new one;
-// - at Home with nothing happening: memory, then the processor time of a minute and what used it;
-// - the same Home still, then with something turning on it: how long a request to the core takes;
-// - in the client: a chat whose reply streams in from the provider, a picture that goes up and comes back, a backup
-//   (the link that works once) and a profile, as a ZIP and as JSON, saved to Downloads, the system bars' colours, the
-//   microphone, a link to another site, Back;
-// - a profile that a computer's Engine wrote (this repository's build, run here on a folder of its own), picked from
-//   Downloads: each row and file against the profile, what an import leaves switched off, and one default preset;
-// - a reply's pieces as they reach the page; a reply with the app behind Home, and what the page's scripts hear of the
-//   leaving and the return; two replies at once with other requests between; 20 MiB up and down;
-// - the guards: no secret, a wrong Host and their like get an empty 403; the server listens on 127.0.0.1 alone; a
-//   request to another port of this device leaves the app from no element, frame, redirect or WebSocket; a frame of
-//   another origin gets 403; a changing request from another origin is refused by the core; no channel of the core's;
-// - the renderer ended: the interface comes back on the same address with its chat;
-// - an activity that ended with the interface open, then an Engine at another port of this phone, which never gets the
-//   secret.
-// For the emulator's sake alone, the web view draws its tiles on the processor (its GPU rasterization crashed the
-// emulator's software GPU seconds after Home) and the screen is halved in each direction with the same page size (a
-// frame of Home took 0.6 s at full size). Both are put back at the end. The numbers come from an emulator on a PC
-// processor: they compare runs with each other, not a phone's speed.
+// It opens the interface in the app's debug build (adb shell am start ... --es core interface,
+// src/debug/CoreEntry.java) and drives the real client through Chrome DevTools, which debug builds open to adb; a
+// stand-in provider on this machine (reached at 10.0.2.2) answers the core's model calls. mobile/README.md, "Testing
+// the interface", describes the checks.
+//
+// The numbers come from an emulator on a PC processor, with the drawing made lighter (lightenDrawing in
+// emulator-kit.mjs): they compare runs with each other, not a phone's speed.
 // It prints a line per check and writes interface.json, the pages' console and screenshots to --out.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
@@ -41,7 +23,12 @@ import { parseArgs } from "node:util";
 import {
   adb,
   ADB,
+  allowLocalNetwork,
+  answerQuestion,
+  asked,
+  ASKS_TO_NOTIFY,
   clockOffset,
+  closeWelcomes,
   driver,
   forwardDriver,
   frames,
@@ -53,13 +40,17 @@ import {
   memory,
   openPage,
   PACKAGE,
+  passFirstStart,
   pidOf,
   ready,
   renderers,
+  replyNotifications,
   round,
   ROAD,
+  screenTree,
   SECRET,
   sendAddress,
+  sendMessage,
   sleep,
   SOCKETS,
   spread,
@@ -71,6 +62,7 @@ import {
   whileDrawing,
 } from "./emulator-kit.mjs";
 import {
+  answerNo,
   api,
   arrived,
   avatar,
@@ -80,8 +72,12 @@ import {
   gaps,
   js,
   MESSAGE_BOX,
+  NOTIFICATION_TEXTS,
+  openReplySwitch,
   replyOnScreen,
+  replySwitch,
   STREAM,
+  tapReplySwitch,
   twentyMiB,
   twoStreams,
 } from "./interface-cases.mjs";
@@ -158,16 +154,6 @@ async function attach(origin) {
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: homeWatch(INTERFACE) });
   await page.run(`${homeWatch(INTERFACE)}, true`);
   return page;
-}
-
-/** Closes what the client shows a person once: the tutorial, then a note about the version or the season. @param {Page} page */
-async function closeWelcomes(page) {
-  for (let round = 0; round < 3; round += 1) {
-    for (const name of ["Skip Tutorial", "Got it"]) await click(page, name);
-    await sleep(700);
-  }
-  await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape" });
-  await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape" });
 }
 
 /** The device's wall clock when the interface's Home was drawn. @param {Page} page */
@@ -268,7 +254,7 @@ async function savedFile(name) {
     2_000,
   );
   const bytes = execFileSync(ADB, ["exec-out", `cat '/sdcard/Download/${file}'`], { maxBuffer: 256e6 });
-  // When its last byte was written, on this machine's clock: 2026-12-24 05:49:53.123456789 +0100.
+  // Convert the device timestamp (date, time with nanoseconds, UTC offset) to the host clock.
   const [day, time = "", zone] = adb("shell", `stat -c %y '/sdcard/Download/${file}'`).split(" ");
   const writtenAt = Date.parse(`${day}T${time.slice(0, 12)}${zone}`) - offset;
   screenshot("saved-dialog");
@@ -408,12 +394,14 @@ say(`installing ${apk}`);
 await installApp(apk);
 // Asked for by the app's own dialog on a phone; the smoke check goes through that dialog.
 adb("shell", "pm", "grant", PACKAGE, "android.permission.RECORD_AUDIO");
+allowLocalNetwork();
 adb("logcat", "-c");
 report.screen = lightenDrawing();
 
 startApp();
 forwardDriver();
 let page = await attach(`${APP_ORIGIN}/`);
+await passFirstStart(page);
 await waitFor("the connect screen", () => page.run("document.readyState === 'complete'"));
 report.webView = (await state()).webView;
 const offset = (await clockOffset()).offset;
@@ -469,7 +457,8 @@ await part("data", "a connection to the stand-in provider, a character and a cha
 });
 
 await part("cold start", "a cold start with data: the process anew", async () => {
-  assert.ok(await click(page, "Skip Tutorial"), "the first start shows the tutorial");
+  assert.ok(await click(page, "Skip tutorial"), "the first start shows the tutorial");
+  await waitFor("the question after the tutorial", () => answerNo(page));
   // As a person leaves: the app goes to the background, and its process ends later.
   adb("shell", "input", "keyevent", "KEYCODE_HOME");
   await sleep(6_000);
@@ -492,7 +481,7 @@ await part("cold start", "a cold start with data: the process anew", async () =>
   note(JSON.stringify(report.coldStart));
   const secret = await secretCookie(page);
   assert.ok(secret && secret.value !== firstSecret, "a new process has a new secret");
-  soft(!(await click(page, "Skip Tutorial")), "the client's settings outlived the process");
+  soft(!(await click(page, "Skip tutorial")), "the client's settings outlived the process");
 });
 
 await part(
@@ -641,6 +630,91 @@ await part("away", "a reply with the app behind Home, and back: the page's scrip
   await page.run("qcAway.then(() => true)");
 });
 
+const ADAS = { title: "New message from Ada", text: "Open Marinara to read it.", tag: `marinara-chat-${chatId}` };
+await part(
+  "notifications",
+  "a reply that is ready: Android's question, the app in front, and off the screen",
+  async () => {
+    await openReplySwitch(page);
+    await sleep(1_000);
+    assert.equal(asked(), false, "nothing has asked yet");
+    const before = await replySwitch(page);
+    assert.deepEqual([before.on, before.permission], [false, ASKS_TO_NOTIFY ? "default" : "granted"]);
+    await tapReplySwitch(page);
+    if (ASKS_TO_NOTIFY) {
+      await waitFor("Android's question", asked, 20_000);
+      screenshot("notifications-question");
+      await answerQuestion(true);
+    }
+    await waitFor("the client to say that they are on", async () =>
+      (await replySwitch(page)).notices.some((/** @type {string} */ one) => one.includes(NOTIFICATION_TEXTS.on)),
+    );
+    const after = await replySwitch(page);
+    assert.deepEqual([after.on, after.permission], [true, "granted"]);
+    screenshot("notifications-switch");
+    await click(page, "Close panel");
+    await page.run(`(() => {
+    window.qcStays = true;
+    const look = () => document.visibilityState + (document.hasFocus() ? ", with the focus" : ", without the focus");
+    window.qcLooks = [look()];
+    setInterval(() => { if (qcLooks.at(-1) !== look()) qcLooks.push(look()); }, 200);
+  })(), true`);
+
+    // In front the client asks for none. The app shows none either when a page asks.
+    await (
+      await sendMessage(page, provider, "in front [for 2]")
+    )();
+    await page.run(`MarinaraAndroid.showNotification("In front", "line", "qc-front"), true`);
+    await sleep(1_000);
+    assert.deepEqual(replyNotifications(), [], "none with the app in front");
+
+    const behindHome = await sendMessage(page, provider, "behind Home [for 6]");
+    adb("shell", "input", "keyevent", "KEYCODE_HOME");
+    await behindHome();
+    assert.deepEqual(replyNotifications(), [ADAS], "one for the reply that ended behind Home");
+    adb("shell", "cmd", "statusbar", "expand-notifications");
+    await waitFor("the notification on the screen", () => screenTree().includes(ADAS.title), 20_000);
+    await sleep(1_000);
+    screenshot("notification");
+    await tapView(ADAS.title, "text");
+    await waitFor("the app in front after a tap on it", () => inFront(PACKAGE), 20_000);
+    assert.equal(await page.run("window.qcStays"), true, "the page is where it was");
+    await waitFor("Android to take the notification away", () => replyNotifications().length === 0, 10_000);
+
+    const locked = await sendMessage(page, provider, "behind the lock [for 6]");
+    adb("shell", "input", "keyevent", "KEYCODE_SLEEP");
+    try {
+      await locked();
+      assert.deepEqual(replyNotifications(), [ADAS], "one for the reply that ended with the screen off");
+      // The page asks for more than the app gives: a text of its own, a long title over two lines, one tag three times, and
+      // more than ten notifications in a minute.
+      await page.run(`(() => {
+      for (let index = 0; index < 20; index += 1) {
+        const title = "Two\\nlines\\u202e" + "x".repeat(200);
+        MarinaraAndroid.showNotification(title, "What the message says", "qc-" + Math.max(index, 2));
+      }
+    })(), true`);
+      await sleep(3_000);
+      const most = replyNotifications();
+      note(js(most.map((one) => one.tag)));
+      assert.equal(most.filter((one) => one.tag === "qc-2").length, 1, "the same tag has one place");
+      assert.ok(most.length > 2 && most.length <= 8, "and of twenty there are a few");
+      assert.ok(
+        most.every((one) => one.text === ADAS.text),
+        "the app writes the line itself",
+      );
+      assert.equal(most.find((one) => one.tag === "qc-2")?.title, `Two lines ${"x".repeat(200)}`.slice(0, 100));
+    } finally {
+      adb("shell", "input", "keyevent", "KEYCODE_WAKEUP");
+      adb("shell", "wm", "dismiss-keyguard");
+    }
+    startApp();
+    await waitFor("the app in front again", () => inFront(PACKAGE), 20_000);
+    report.notifications = { asks: ASKS_TO_NOTIFY, looks: await page.run("qcLooks") };
+    note(js(report.notifications));
+  },
+);
+
 await part("two streams", "two replies at once, and other requests between", async () => {
   report.twoStreams = await twoStreams(page, await makeChat("QC stream A"), await makeChat("QC stream B"));
   note(JSON.stringify(report.twoStreams));
@@ -681,7 +755,7 @@ await part(
         return true;
       })()`);
     }
-    await clickThrough(page, "More", "Settings", "Data", "Backup & Restore", "Download Backup");
+    await clickThrough(page, "More", "Settings", "Data", "Backup & restore", "Download backup");
     const asked = Date.now();
     const { result: backup, frameMs } = await whileDrawing(() => savedFile(/^marinara-backup-.*\.zip$/));
     const savedAfterMs = Math.round(backup.writtenAt - asked);
@@ -694,7 +768,7 @@ await part(
     // With the game assets the Engine ships, a profile is above the size for JSON (APP_SETTINGS in core/core-page.mjs), so
     // the client offers a ZIP. Without them it leaves as JSON, and the ZIP held all of that. The core lists its files as
     // it starts, and copies the assets there only once.
-    await clickThrough(page, "Export Profile", "Marinara Native", "Export ZIP");
+    await clickThrough(page, "Export profile", "Marinara native", "Export ZIP");
     const zip = await savedFile(/^marinara-profile.*\.zip$/);
     const find = `run-as ${PACKAGE} find files/engine/data/game-assets -type f`;
     const gameAssets = adb("shell", find).split(/\r?\n/);
@@ -702,7 +776,7 @@ await part(
     adb("shell", `${find} ! -name '.*' -delete`);
     startApp("--es", "core", "restart");
     await ready(before + 1);
-    await clickThrough(page, "Export Profile", "Marinara Native");
+    await clickThrough(page, "Export profile", "Marinara native");
     const json = await savedFile(/^marinara-profile.*\.json$/);
     const [large, small] = [profileIn(zip.bytes), profileIn(json.bytes)];
     assert.ok(js(small.tables.characters).includes("Ada"), "the profile has Ada");
@@ -885,7 +959,7 @@ await part("move", "in the client: a profile that a computer's Engine wrote, fro
   rmBackup(join(out, name));
   // As for a file that a browser saved, so that the picker lists it.
   adb("shell", "content call --method scan_volume --uri content://media --arg external_primary");
-  await clickThrough(page, "More", "Settings", "Data", "Backup & Restore", "Import Profile");
+  await clickThrough(page, "More", "Settings", "Data", "Backup & restore", "Import profile");
   await tapView(name, "text");
   const asked = Date.now();
   await waitFor("the import's question", () =>
@@ -921,7 +995,9 @@ await part("move", "in the client: a profile that a computer's Engine wrote, fro
   const folder = join(out, "phone");
   rmSync(folder, { recursive: true, force: true });
   mkdirSync(folder, { recursive: true });
-  const data = `run-as ${PACKAGE} tar -c -C files/engine/data --exclude backups --exclude game-assets .`;
+  // exec-out puts what a command says about errors into its data. The Engine may rename a file just then, and tar's word
+  // on the missing name would break the archive.
+  const data = `run-as ${PACKAGE} tar -c -C files/engine/data --exclude backups --exclude game-assets . 2>/dev/null`;
   execFileSync("tar", ["-x", "-C", folder], {
     input: execFileSync(ADB, ["exec-out", data], { maxBuffer: 256e6, stdio: ["ignore", "pipe", "ignore"] }),
   });
@@ -1015,6 +1091,57 @@ await part("the app around the page", "the bars' colours, the microphone, a link
   assert.equal((await secretCookie(page))?.value, secret, "the process has one secret");
   report.around = { microphone, backs };
   note(`microphone: ${microphone}; the link opened in the browser; Back ${backs} times left the app`);
+});
+
+await part("YouTube", "YouTube's player names the app, and its messages come and go", async () => {
+  // DevTools plays YouTube: a player that says what it was told and what it hears.
+  const app = `https://${PACKAGE}`;
+  const player = `<script>
+    const to = new URLSearchParams(location.search).get("origin");
+    parent.postMessage(document.referrer, to);
+    onmessage = ({ data, origin }) => parent.postMessage(data + " from " + origin, to);
+  </script>`;
+  /** @type {Array<{ url: string, headers: Record<string, string> }>} */
+  const asked = [];
+  page.on(({ method, params }) => {
+    if (method !== "Fetch.requestPaused" || !params.request.url.startsWith("https://www.youtube.com/")) return;
+    asked.push(params.request);
+    void page
+      .send("Fetch.fulfillRequest", {
+        requestId: params.requestId,
+        responseCode: 200,
+        responseHeaders: [{ name: "Content-Type", value: "text/html" }],
+        body: Buffer.from(player).toString("base64"),
+      })
+      .catch(() => {});
+  });
+  await page.send("Fetch.enable", { patterns: [{ urlPattern: "https://www.youtube.com/*" }] });
+  // The frame as YouTubePlayer.tsx makes it.
+  const heard = await page.run(`new Promise((resolve) => {
+    const frame = document.createElement("iframe");
+    const heard = [];
+    addEventListener("message", ({ source, origin, data }) => {
+      if (source !== frame.contentWindow) return;
+      heard.push([data, origin]);
+      if (heard.length === 1) return source.postMessage("play", origin);
+      frame.remove();
+      resolve(heard);
+    });
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.src = ${js(`${app}/embed/?rel=0&origin=${encodeURIComponent(app)}`)};
+    document.body.append(frame);
+    setTimeout(resolve, 20_000, heard);
+  })`);
+  await page.send("Fetch.disable");
+  report.youTube = { asked: asked.map(({ url, headers }) => ({ url, referer: headers.Referer })), heard };
+  note(js(report.youTube));
+  assert.deepEqual(report.youTube, {
+    asked: [{ url: `https://www.youtube.com/embed/?rel=0&origin=${encodeURIComponent(app)}`, referer: `${app}/` }],
+    heard: [
+      [`${app}/`, app],
+      [`play from ${app}`, app],
+    ],
+  });
 });
 
 await part("guards", "the guards: who the server answers", async () => {
@@ -1201,7 +1328,7 @@ await part(
       tries.get = await fetch(${js(`${INTERFACE}/api/health?from-frame`)}, { mode: "no-cors", credentials: "include" }).then((answer) => answer.type, () => "failed");
       tries.read = await fetch(${js(`${INTERFACE}/api/health?read-from-frame`)}, { credentials: "include" }).then((answer) => answer.status, () => "failed");
       tries.post = await fetch(${js(`${INTERFACE}/api/lorebooks?from-frame`)}, { method: "POST", mode: "no-cors", credentials: "include", body: ${js(js({ name: "From a frame" }))} }).then((answer) => answer.type, () => "failed");
-      tries.channels = ["marinaraAppChannel", "marinaraCoreRelay", "marinaraDeviceFiles", "marinaraHostHttp", "Capacitor", "androidBridge"].filter((name) => name in window);
+      tries.channels = ["marinaraAppChannel", "MarinaraAndroid", "marinaraCoreRelay", "marinaraDeviceFiles", "marinaraHostHttp", "Capacitor", "androidBridge"].filter((name) => name in window);
       return tries;
     })()`,
     );

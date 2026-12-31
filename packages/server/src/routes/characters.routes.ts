@@ -36,16 +36,12 @@ import {
 } from "../services/conversation/call-character-videos.service.js";
 import { streamExportZip, toByteStream } from "../utils/export-stream.js";
 import { sendValidatedMediaFile } from "../utils/media-file-security.js";
-import { logger } from "../lib/logger.js";
 import { parseLibraryPageQuery } from "../utils/list-pagination.js";
-import {
-  CARD_FIELD_OUTPUT_LIMIT,
-  cardFieldGenerationSchema,
-  generateCardField,
-} from "../services/generation/card-field-generation.js";
+import { cardFieldGenerationSchema, generateCardField } from "../services/generation/card-field-generation.js";
 import { generateWardrobeItem, wardrobeItemGenerationSchema } from "../services/generation/wardrobe-item-generation.js";
 import { clearEmbeddedLorebookFromCharacter } from "../services/lorebook/character-book-sync.js";
 import { createReplyFallbackNotifier } from "./generate/fallback-notification.js";
+import { runEditorWand } from "./editor-wand.js";
 import { AvatarStorageError } from "../services/avatars/storage.js";
 import { entityImageEditRoutes } from "./entity-image-edit.routes.js";
 import { notFound } from "../utils/not-found.js";
@@ -97,14 +93,12 @@ import {
   type AvatarGenerationBody,
 } from "../services/characters/avatar-generation.js";
 import {
-  generateCharacterSummary,
   generateConvoProfileText,
   runEditorGeneration,
-  type CharacterSummaryRequest,
   type ConvoProfileRequest,
   type EditorGenerationConnection,
 } from "../services/characters/card-text-generation.js";
-import { bulkEditCardTags, findDuplicateCards } from "../services/characters/card-library-maintenance.js";
+import { bulkEditCardTags } from "../services/characters/card-library-maintenance.js";
 import { embedLorebookInCard, importEmbeddedLorebook } from "../services/characters/embedded-lorebook.js";
 import {
   buildCardPngBuffer,
@@ -131,7 +125,7 @@ const bakeGreetingImagesSchema = z.object({
 });
 type UploadedMultipartFile = NonNullable<Awaited<ReturnType<FastifyRequest["file"]>>>;
 
-/** The service's answer, or its refusal sent with the status and body the route answered with before (#10605). */
+/** The service's answer, or its refusal sent with its status and body (#10605). */
 function answer<T>(reply: FastifyReply, result: T | CardRefusal) {
   return result instanceof CardRefusal ? reply.status(result.status).send(result.body) : result;
 }
@@ -173,7 +167,7 @@ function isRouteTrimSecondValue(value: unknown): value is number | null | undefi
 /** One door onto the card media routes: the card door (`/:id/...`) or the persona door (`/personas/:id/...`). */
 type CardDoor = {
   prefix: "" | "/personas";
-  /** "persona" on the persona door: a card in another library is "not found" there (today's getPersona guard). */
+  /** "persona" on the persona door: a card in another library is "not found" there. */
   library?: "persona";
   /** What the door passed where the twins differ only by "character" vs "persona". */
   kind: "character" | "persona";
@@ -216,9 +210,8 @@ export async function charactersRoutes(app: FastifyInstance) {
   }>("/", async (req, reply) => {
     const library = readLibraryQuery(req.query.library, reply);
     if (!library) return reply;
-    // #9114: every response is one bounded page. The unpaged branch returned the whole library as a single
-    // JSON string, and a 21k-card library passed V8's string ceiling, so the request failed with an
-    // invalid-length error before any bytes were written. Callers that want the library drain the pages.
+    // #9114: every response is one bounded page. The whole of a large library as a single JSON string
+    // passes V8's string ceiling. Callers that want the library drain the pages.
     return storage.listPage({
       library,
       includeBuiltIn: req.query.includeBuiltIn === "true",
@@ -266,6 +259,12 @@ export async function charactersRoutes(app: FastifyInstance) {
     });
   });
 
+  app.get<{ Querystring: { library?: string } }>("/catalog/schedules", async (req, reply) => {
+    const library = readLibraryQuery(req.query.library, reply);
+    if (!library) return reply;
+    return catalog.scheduleCards(library);
+  });
+
   app.get<{ Querystring: { includeBuiltIn?: string; library?: string } }>("/catalog/tags", async (req, reply) => {
     const library = readLibraryQuery(req.query.library, reply);
     if (!library) return reply;
@@ -277,43 +276,17 @@ export async function charactersRoutes(app: FastifyInstance) {
     return storage.listSummariesByIds(ids);
   });
 
-  // Library maintenance: duplicate finder and bulk tag edits
-
-  app.get("/duplicates", async () => findDuplicateCards(app.db));
-
   app.post("/bulk-tags", async (req, reply) => answer(reply, await bulkEditCardTags(app.db, req.body, req.log)));
 
-  // The editor wands (card fields, wardrobe items #10461) use the summary connection policy, without saving the
-  // generated draft. A closed request aborts the model call; the client words the output-limit error itself.
-  const runEditorWand = async (
+  // The card wands (card fields, wardrobe items #10461) use the summary connection policy, without saving the
+  // generated draft.
+  const runCardWand = (
     kind: "character" | "persona",
     id: string,
     reply: FastifyReply,
     label: string,
     run: (connection: EditorGenerationConnection, signal: AbortSignal) => Promise<unknown>,
-  ) => {
-    const controller = new AbortController();
-    const onClose = () => {
-      if (!reply.raw.writableFinished) controller.abort(new Error(`${label} cancelled`));
-    };
-    reply.raw.once("close", onClose);
-    if (reply.raw.destroyed) onClose();
-    try {
-      const body = await runEditorGeneration(app.db, kind, id, controller.signal, run);
-      if (body instanceof CardRefusal) return answer(reply, body);
-      return reply.send(body);
-    } catch (error) {
-      if (controller.signal.aborted || reply.raw.destroyed) return;
-      logger.error(error, `${label} failed`);
-      const code = (error as { code?: unknown } | null)?.code;
-      return reply.status(502).send({
-        error: error instanceof Error ? error.message : `${label} failed`,
-        ...(code === CARD_FIELD_OUTPUT_LIMIT ? { code } : {}),
-      });
-    } finally {
-      reply.raw.off("close", onClose);
-    }
-  };
+  ) => runEditorWand(reply, label, (signal) => runEditorGeneration(app.db, kind, id, signal, run));
 
   for (const kind of ["character", "persona"] as const) {
     const prefix = kind === "persona" ? "/personas/:id" : "/:id";
@@ -322,7 +295,7 @@ export async function charactersRoutes(app: FastifyInstance) {
       if (!parsed.success) {
         return reply.status(400).send({ error: "Invalid card field generation request", issues: parsed.error.issues });
       }
-      return runEditorWand(kind, req.params.id, reply, "Card field generation", async (connection, signal) => ({
+      return runCardWand(kind, req.params.id, reply, "Card field generation", async (connection, signal) => ({
         text: await generateCardField({ kind, entityId: req.params.id, ...parsed.data, connection, signal }),
       }));
     });
@@ -333,15 +306,11 @@ export async function charactersRoutes(app: FastifyInstance) {
           .status(400)
           .send({ error: "Invalid wardrobe item generation request", issues: parsed.error.issues });
       }
-      return runEditorWand(kind, req.params.id, reply, "Wardrobe item generation", (connection, signal) =>
+      return runCardWand(kind, req.params.id, reply, "Wardrobe item generation", (connection, signal) =>
         generateWardrobeItem({ kind, entityId: req.params.id, request: parsed.data, connection, signal }),
       );
     });
   }
-
-  app.post<{ Params: { id: string }; Body: CharacterSummaryRequest }>("/:id/summary/generate", async (req, reply) =>
-    answer(reply, await generateCharacterSummary(app.db, req.params.id, req.body)),
-  );
 
   /** Generates an editable Conversation profile field from character-card data. */
   app.post<{ Params: { id: string }; Body: ConvoProfileRequest }>("/:id/convo-profile/generate", async (req, reply) =>

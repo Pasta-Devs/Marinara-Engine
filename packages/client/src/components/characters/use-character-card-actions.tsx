@@ -35,6 +35,7 @@ import { listEmbeddedCardChanges, readCharacterCardData } from "../../lib/charac
 import { parsePngCharacterCard } from "../../lib/png-parser";
 import { readBlobAsDataUrl } from "../../lib/read-file";
 import { AvatarGenerationModal, type GalleryCreateResult } from "../ui/AvatarGenerationModal";
+import { useCharacterSheetReference } from "../ui/character-sheet-reference";
 import { EditorAvatarTileActions } from "../ui/EditorAvatarTileActions";
 import {
   ArrowRightLeft,
@@ -106,6 +107,7 @@ import { AdvancedTab } from "./CharacterAdvancedTab";
 import { VoiceTab } from "./CharacterVoiceTab";
 import { LorebookTab } from "./CharacterLorebookTab";
 import { pickFiles } from "../../lib/pick-files";
+import { translate } from "../../localization/i18n";
 
 // Tabs
 const TABS = [
@@ -143,7 +145,7 @@ const TABS = [
   },
   {
     id: "onboarding",
-    label: "Player Setup",
+    label: "Player setup",
     icon: CircleHelp,
     group: "How they talk",
     keywordsKey: "editor.keywords.cardQuestions",
@@ -192,26 +194,18 @@ export const CHARACTER_TABS = TABS;
 export type CharacterTabId = (typeof TABS)[number]["id"];
 type TabId = CharacterTabId;
 
-// The Onboarding tab's own help. It lives in the catalog rather than beside the
-// other CHARACTER_*_HELP constants: those are grandfathered English, and this one
-// is new text, so the localization rule applies to it. Converting the whole set
-// is tracked as its own follow-up, together with the Colors-tab help texts.
-//
-// Its wording names the lists rather than saying "the questions above": Character
-// Questions render first, and their answers are the ones that never become a
-// persona, so a positional phrase here would say the opposite of the truth.
+// The Onboarding tab's own help, in the catalog as new text must be (the CHARACTER_*_HELP constants
+// beside it are English only). Its wording names the lists rather than saying "the questions
+// above": Character questions render first, and their answers never become a persona, so a
+// positional phrase here would say the opposite of the truth.
 
-const CHARACTER_DIALOGUE_HELP =
-  "First Message opens a new chat. Alternate Greetings provide other opening options. Example Dialogue teaches voice and formatting; use <START> to separate examples and {{user}} / {{char}} as placeholders.";
+const CHARACTER_DIALOGUE_HELP = "ui.characters.usecharactercardactions.dialogueHelp";
 
-const CHARACTER_ADVANCED_HELP =
-  "Character-specific prompt controls. System Prompt is injected through the preset's character block, Post-History Instructions appear near generation time, and Depth Prompt inserts a reminder at a selected point in chat history.";
+const CHARACTER_ADVANCED_HELP = "ui.characters.usecharactercardactions.advancedHelp";
 
-const CHARACTER_STATS_HELP =
-  "HP is injected into the prompt so the AI knows the character's current health. Attributes are custom stats, like STR or DEX, that define the character's capabilities. The Character Tracker agent can adjust values based on combat, healing, and narrative events. Values set here serve as the initial/default state for new conversations.";
+const CHARACTER_STATS_HELP = "ui.characters.usecharactercardactions.statsHelp";
 
-const CHARACTER_LOREBOOK_HELP =
-  "Attach lorebook/world-info entries to this character. Entries trigger from keywords during conversation; embedded card lorebooks can be imported into Marinara as linked lorebooks for deeper editing.";
+const CHARACTER_LOREBOOK_HELP = "ui.characters.usecharactercardactions.lorebookHelp";
 
 interface ParsedCharacter {
   id: string;
@@ -232,7 +226,7 @@ function getPersistedCharacterName(character: ParsedCharacter | undefined) {
 }
 
 /**
- * The character's part of the card editor screen (#10015 D4d-2b): its save, avatar, sheet, lorebook, delete and menu
+ * The character's part of the card editor screen (#10015): its save, avatar, sheet, lorebook, delete and menu
  * handlers, its modals and its sections. The screen owns the session, lock, dirty state and Prof. Mari's review, and
  * passes them in. Idle (`id` null) while a persona is open.
  */
@@ -328,6 +322,7 @@ export function useCharacterCardActions({
   const [characterSheetGeneratorOpen, setCharacterSheetGeneratorOpen] = useState(false);
   const [galleryCreateOpen, setGalleryCreateOpen] = useState(false);
   const tagGalleryCreation = useTagCharacterGalleryImage(characterId ?? "");
+  const characterSheet = useCharacterSheetReference("character", characterId, formData?.extensions);
   const { data: characterSheetSprites } = useCharacterSprites(
     characterSheetGeneratorOpen || galleryCreateOpen ? characterId : null,
   );
@@ -772,10 +767,10 @@ export function useCharacterCardActions({
     async (avatarDataUrl: string, metadata?: GalleryImageUploadMetadata & { sourceImageId?: string }) => {
       if (!characterId) return;
       if (saving) {
-        throw new Error("Wait for the current save to finish before uploading an avatar.");
+        throw new Error(localizeUi("ui.characters.charactereditor.waitForTheCurrentSaveToFinishBeforeUploading"));
       }
       if (!beginAvatarUpload()) {
-        throw new Error("Wait for the current avatar upload to finish.");
+        throw new Error(localizeUi("ui.characters.charactereditor.waitForTheCurrentAvatarUploadToFinish"));
       }
       const uploadCharacterId = characterId;
       const uploadToken = generateClientId();
@@ -911,16 +906,19 @@ export function useCharacterCardActions({
     }
   };
 
-  const getAvatarDataUrl = useCallback(async (src: string) => {
-    if (src.startsWith("data:")) return src;
+  const getAvatarDataUrl = useCallback(
+    async (src: string) => {
+      if (src.startsWith("data:")) return src;
 
-    const response = await fetch(src);
-    if (!response.ok) {
-      throw new Error("Failed to read character avatar");
-    }
+      const response = await fetch(src);
+      if (!response.ok) {
+        throw new Error(localizeUi("ui.characters.usecharactercardactions.failedToReadCharacterAvatar"));
+      }
 
-    return await readBlobAsDataUrl(await response.blob());
-  }, []);
+      return await readBlobAsDataUrl(await response.blob());
+    },
+    [localizeUi],
+  );
 
   const handleImportAsPersona = useCallback(async () => {
     if (!formData) return;
@@ -942,7 +940,7 @@ export function useCharacterCardActions({
 
       const personaId = created?.id;
       if (!personaId) {
-        throw new Error("Persona was created without an id");
+        throw new Error(localizeUi("ui.characters.usecharactercardactions.personaNotCreated"));
       }
 
       if (avatarPreview) {
@@ -988,13 +986,13 @@ export function useCharacterCardActions({
 
   const sectionHelp: Partial<Record<TabId, string>> = {
     metadata: localizeUi("editor.help.character.basics"),
-    card: localizeUi("editor.help.character.story"),
+    card: localizeUi("editor.help.character.storyFields"),
     images: localizeUi("ui.cards.imagesTab.subtitle"),
-    greetings: CHARACTER_DIALOGUE_HELP,
+    greetings: localizeUi(CHARACTER_DIALOGUE_HELP, { skipInterpolation: true }),
     onboarding: localizeUi("ui.characters.onboarding.tabHelp"),
-    lorebook: CHARACTER_LOREBOOK_HELP,
-    stats: CHARACTER_STATS_HELP,
-    advanced: CHARACTER_ADVANCED_HELP,
+    lorebook: localizeUi(CHARACTER_LOREBOOK_HELP),
+    stats: localizeUi(CHARACTER_STATS_HELP),
+    advanced: localizeUi(CHARACTER_ADVANCED_HELP),
   };
   const getSectionHead = (id: TabId) => {
     const chipField =
@@ -1041,14 +1039,8 @@ export function useCharacterCardActions({
           : { text: localizeUi("editor.status.needsName"), tone: "bad" as const };
       case "card":
         return localizeUi("editor.status.ofTotal", {
-          value: filled(
-            formData.summary,
-            formData.description,
-            formData.personality,
-            extensions.backstory,
-            formData.scenario,
-          ),
-          total: 5,
+          value: filled(formData.description, formData.personality, extensions.backstory, formData.scenario),
+          total: 4,
         });
       case "appearance":
         return filled(extensions.appearance)
@@ -1226,6 +1218,7 @@ export function useCharacterCardActions({
             )}
             negativeTags={imageNegativeTagsGeneratorSeed(formData.extensions)}
             defaultAvatarUrl={avatarPreview}
+            characterSheet={characterSheet}
             onClose={() => setAvatarGeneratorOpen(false)}
             onUseAvatar={handleGeneratedAvatar}
           />
@@ -1263,6 +1256,7 @@ export function useCharacterCardActions({
               onSave: handleGalleryCreation,
             }}
             defaultAvatarUrl={avatarPreview}
+            characterSheet={characterSheet}
             neutralFullBodyReferenceUrl={
               characterSheetSprites?.find((sprite) => sprite.expression === "full_neutral")?.url
             }
@@ -1376,6 +1370,7 @@ export function useCharacterCardActions({
                         (formData.extensions.appearance as string) ?? formData.description,
                       )}
                       defaultAvatarUrl={avatarPreview}
+                      characterSheet={characterSheet}
                       wardrobe={wardrobeJumps.sprites(normalizeWardrobeItems(formData.extensions.wardrobe))}
                     />
                   }
@@ -1481,27 +1476,32 @@ export function useCharacterCardActions({
   };
 }
 
-const VERSION_COMPARE_FIELDS: Array<{ key: string; label: string; labelKey?: string }> = [
-  { key: "name", label: "Name" },
-  { key: "summary", label: "Summary" },
-  { key: "description", label: "Description" },
-  { key: "personality", label: "Personality" },
-  { key: "scenario", label: "Scenario" },
-  { key: "first_mes", label: "First Message" },
-  { key: "mes_example", label: "Example Dialogue" },
-  { key: "extensions.backstory", label: "Backstory" },
-  { key: "extensions.appearance", label: "Appearance" },
-  { key: "extensions.publicFace", label: "Public Face", labelKey: "chat.settings.inlineEditor.fields.publicFace" },
-  { key: "extensions.imageAppearance", label: "Image Appearance Override" },
-  { key: "extensions.imageAppearanceEnabled", label: "Use Image Appearance Override" },
+const VERSION_COMPARE_FIELDS: Array<{ key: string; labelKey: string }> = [
+  { key: "name", labelKey: "editor.avatar.cardChoice.field.name" },
+  { key: "summary", labelKey: "ui.characters.summary.label" },
+  { key: "description", labelKey: "editor.avatar.cardChoice.field.description" },
+  { key: "personality", labelKey: "editor.avatar.cardChoice.field.personality" },
+  { key: "scenario", labelKey: "editor.avatar.cardChoice.field.scenario" },
+  { key: "first_mes", labelKey: "editor.avatar.cardChoice.field.first_mes" },
+  { key: "mes_example", labelKey: "editor.avatar.cardChoice.field.mes_example" },
+  { key: "extensions.backstory", labelKey: "editor.avatar.cardChoice.field.backstory" },
+  { key: "extensions.appearance", labelKey: "editor.avatar.cardChoice.field.appearance" },
+  { key: "extensions.publicFace", labelKey: "chat.settings.inlineEditor.fields.publicFace" },
+  {
+    key: "extensions.imageAppearance",
+    labelKey: "ui.characters.characterversionhistorypanel.field.imageAppearanceOverride",
+  },
+  {
+    key: "extensions.imageAppearanceEnabled",
+    labelKey: "ui.characters.characterversionhistorypanel.field.useImageAppearanceOverride",
+  },
   {
     key: "extensions.imageNegativeTags",
-    label: "Negative Image Tags",
     labelKey: "ui.cards.appearanceImageTags.negativeTags",
   },
-  { key: "creator_notes", label: "Creator Notes" },
-  { key: "system_prompt", label: "System Prompt" },
-  { key: "post_history_instructions", label: "Post-History Instructions" },
+  { key: "creator_notes", labelKey: "ui.characters.metadatatab.creatorNotes" },
+  { key: "system_prompt", labelKey: "editor.avatar.cardChoice.field.system_prompt" },
+  { key: "post_history_instructions", labelKey: "editor.avatar.cardChoice.field.post_history_instructions" },
 ];
 
 /**
@@ -1531,7 +1531,10 @@ function getVersionFieldValue(data: CharacterData, key: string): string {
     // #7053: the image-appearance switch is a boolean. Render it as On/Off so a
     // comparison shows the toggle change that decides which text image prompts
     // use, instead of collapsing to "" and hiding it.
-    if (typeof value === "boolean") return value ? "On" : "Off";
+    if (typeof value === "boolean")
+      return value
+        ? translate("connections.mediaSources.atlas.modelOptions.on")
+        : translate("chat.presence.schedule.offBadge");
     return typeof value === "string" ? value : "";
   }
   const value = data[key as keyof CharacterData];

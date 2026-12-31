@@ -33,7 +33,7 @@ import {
   readCanonicalDocumentation,
   searchCanonicalDocumentation,
 } from "./documentation-tools.js";
-import { type MariPermissionsMode } from "@marinara-engine/shared";
+import { mariWorkspaceSessionId, type MariPermissionsMode } from "@marinara-engine/shared";
 import type {
   MariDbCommandResult,
   MariDependencyTarget,
@@ -42,9 +42,8 @@ import type {
 } from "@marinara-engine/shared";
 import { getMariDbService, normalizeAppDataActionName, probeAppDataCall } from "../mari-db/mari-db.service.js";
 import { collectArgumentNotes } from "../mari-db/tool-error.js";
-import { parseDirectMariArgv } from "./mari-argv.js";
+import { isMariFlagWord, parseDirectMariArgv } from "./mari-argv.js";
 import { executeSourceCli, isSourceMode, isSourceRebuildArgv, refuseWhileAppBuilds } from "./source-mode-cli.js";
-import { mariWorkspaceSessionId } from "./mari-session.js";
 import {
   elideDataUrls,
   listCapabilityMariActions,
@@ -55,6 +54,7 @@ import {
   restoreReplacedStoreLinks,
   getWorkspaceShellSandboxStatus,
   killSandboxedProcessTree,
+  quarantineByRename,
   quarantineNewRootSecrets,
   snapshotSensitiveWorkspaceFiles,
   spawnWorkspaceSandboxedShell,
@@ -69,6 +69,7 @@ import {
   bashCommandWritesBuildOutput,
   INSTALLED_APP_COMMAND_REFUSAL,
   isPackageManagerMutationCommand,
+  isPackageStorePath,
   SOURCE_MODE_CHECK_REFUSAL,
   SOURCE_MODE_DEPENDENCY_REFUSAL,
   WorkspaceChangeReviewService,
@@ -81,6 +82,7 @@ import {
   COMMAND_OUTPUT_LIMIT,
   DEFAULT_BASH_TIMEOUT_SECONDS,
   APP_DATA_DRY_RUN_SENTINEL,
+  LIBRARY_LEFTOVER_HEADER,
   MARI_DRY_RUN_SENTINEL,
   MAX_BASH_TIMEOUT_SECONDS,
   MAX_PARALLEL_READONLY_COMMANDS,
@@ -147,10 +149,6 @@ export type WorkspaceRunScope = {
   decisionContext: { db: FastifyInstance["db"]; chatId: string; userMessageId: string } | null;
 };
 
-/**
- * Professor Mari's workspace tool commands. Long-lived state (workspace root, change reviews and
- * the single mutation queue) lives here; run-scoped state is read through `getRun` at call time.
- */
 /**
  * Action prefix -> shipped skill. A failed call is the one moment the model already knows which
  * surface it is on, so the error names the handbook instead of leaving it to inference (#7827).
@@ -238,6 +236,8 @@ const DRY_RUN_FOOTER =
 /** `mari` in a longer shell line, whether the text check or the stand-in in the sandbox found it. */
 const MARI_IN_SANDBOX_REFUSAL =
   "mari CLI commands cannot run inside the shell sandbox (its network access is denied, so the CLI cannot reach the server). Run the mari command by itself - no ; | && or redirection around it - so it uses the direct runtime, and pass --apply when you want the change saved.";
+/** Starts the line that says a shell command left a manifest in a library folder. */
+const LIBRARY_LEFTOVER_PREFIX = "Unreviewed sensitive file in a library folder:";
 // Guards read these on an output's first line only (see isDryRunResult, the read-back check and the
 // bash "Command: " header in isStagedSensitiveMutation).
 // Built per call: workspace-agent.service imports this module, so its constants are not set at load.
@@ -283,6 +283,10 @@ export function skillGateRefusal(
   return `Nothing was saved: read skill \`${skillId}\` first with app_data {"action":"skill.get","id":"${skillId}"}, then send this ${action} again. Its handbook names the fields and the silent traps on this surface; this check runs once per turn.`;
 }
 
+/**
+ * Professor Mari's workspace tool commands. Long-lived state (workspace root, change reviews and
+ * the single mutation queue) lives here; run-scoped state is read through `getRun` at call time.
+ */
 export class WorkspaceCommands {
   // #11270: the installed app has no program files (its folder holds the build and every update replaces it), so her
   // workspace there is its data folder, where workspaceMutationTargetForPath opens only the folders she adds files to.
@@ -1133,6 +1137,10 @@ export class WorkspaceCommands {
       throw new Error(`${MARI_IN_SANDBOX_REFUSAL}\n\nOther parts of the line may have run:\n${output}`);
     }
     if (run.timedOut || run.exitCode !== 0) throw new Error(output);
+    // A manifest in a library folder does not stay as the line wrote it, so the line does not count as applied.
+    if (stagedLines.some((line) => line.startsWith(LIBRARY_LEFTOVER_PREFIX))) {
+      throw new Error(`${LIBRARY_LEFTOVER_HEADER}${output}`);
+    }
     return output;
   }
 
@@ -1186,6 +1194,19 @@ export class WorkspaceCommands {
           // a pre-existing user file. Report, never delete.
           lines.push(
             `Sensitive file ${shownPath} appeared under a path the pre-run snapshot could not inspect; left in place unreviewed - ask the user to check it.`,
+          );
+          continue;
+        }
+        // A command can make a library folder where there was none. A manifest it left there gets no approval card,
+        // because an approval would write it there again. It is moved aside and not removed, so that what somebody
+        // else wrote there meanwhile is not lost.
+        if (hit.change === "created" && isPackageStorePath(this.workspaceRoot, hit.absolutePath)) {
+          const aside = await quarantineByRename(hit.absolutePath).catch((err: unknown) => {
+            logger.error(err, "[mari] Could not move a leftover manifest in a library folder aside");
+            return null;
+          });
+          lines.push(
+            `${LIBRARY_LEFTOVER_PREFIX} ${shownPath} ${aside ? `was moved to ${basename(aside)}` : "could not be moved aside"} - ask the user to inspect it.`,
           );
           continue;
         }
@@ -1278,12 +1299,12 @@ export class WorkspaceCommands {
   ): Promise<WorkspaceCommandExecution> {
     // This runs in the server process, outside the shell sandbox, and these flags read the file they name. Hold
     // them to the read tool's rule: inside the workspace, never .env, the encryption key or Git internals. The scan
-    // matches how the mari CLI reads its flags: `--flag=value`, or `--flag value` unless the value starts with --.
+    // matches how the mari CLI reads its flags: `--flag=value`, or `--flag value` unless the value is a flag itself.
     for (const [index, token] of argv.entries()) {
       const equals = token.indexOf("=");
       if (!DIRECT_MARI_TEXT_FILE_FLAGS.has(equals > 0 ? token.slice(0, equals) : token)) continue;
       const value = equals > 0 ? token.slice(equals + 1) : argv[index + 1];
-      if (!value || (equals < 0 && value.startsWith("--"))) continue;
+      if (!value || (equals < 0 && isMariFlagWord(value))) continue;
       const file = this.resolveMariCommandFile(value);
       // In source mode a name can lead to the data folder: the CLI reads the file that was checked.
       if (isSourceMode())
@@ -1375,10 +1396,9 @@ export class WorkspaceCommands {
       !this.getRun().acceptedHeldCalls && (await readStoredMariSkillGate(createAppSettingsStorage(this.app.db)));
     const gate = skillGateRefusal(action, args, skillsSeen, gateOn);
     if (gate) {
-      // #7949 run 3: refusing before the call ran hid its own error (a bogus `linked_characters`
-      // field), so a 12b fixed one problem per round. A dry run of the same call saves nothing and
-      // names that error in the same answer.
-      // The same holds for a missing "apply", which only showed on the resend.
+      // Refusing before the call runs would hide its own error, so a small model would fix one
+      // problem per round (#7949). A dry run of the same call saves nothing and names that error,
+      // or a missing "apply", in the same answer.
       const { result: probe, savesWithoutApply } = await probeAppDataCall(() =>
         service.executeAction({ ...envelope, apply: false }),
       );

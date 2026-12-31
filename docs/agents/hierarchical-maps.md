@@ -1,8 +1,6 @@
 # World Maps: Setup, Authoring, and Travel
 
-> **Current compatibility:** This guide matches World Maps **1.8.1**, which supports Marinara Engine **2.5.2 through 3.x** in Roleplay and Game chats.
-
-World Maps gives your story a map of places that can sit inside each other, such as a coast, a town, a district and an inn. Marinara always knows where the party is, and the AI uses that to stay consistent. To try it: install **World Maps** in **Agent Organizer**, restart, then follow [Quick start](#quick-start).
+World Maps gives your story a map of places that can sit inside each other, such as a coast, a town, a district and an inn. It works in Roleplay and Game chats. Marinara always knows where the party is, and the AI uses that to stay consistent. To try it: install **World Maps** in **Agent organizer**, restart, then follow [Quick start](#quick-start).
 
 Instead of one free-text location, the world is a set of nested places:
 
@@ -15,9 +13,9 @@ The Shattered Coast
     └── Old Sewers
 ```
 
-Marinara keeps an authoritative current location in this hierarchy. The current breadcrumb, exact location details, nearby destinations, and eligible linked lore can ground the next response. Maps can also follow explicit movement or discovery established by the latest user message. The visible AI narration can describe the result, but it cannot move the map or invent locations by itself.
+Marinara keeps an authoritative current location in this hierarchy. The current breadcrumb, exact location details, nearby destinations, and eligible linked lore can be used as context for the next response. Maps can also follow explicit movement or discovery established by the latest user message. The visible AI narration can describe the result, but it cannot move the map or invent locations by itself.
 
-Maps can be independent per chat or linked to one account-owned shared world. Templates create clean copies that can diverge. A shared world instead keeps one canonical hierarchy and artwork set while each linked chat retains its own current location, travel history, snapshots, and Game bindings.
+Maps can be independent per chat or linked to one account-owned shared world. Templates create independent copies that you can change separately. A shared world instead keeps one canonical hierarchy and artwork set while each linked chat retains its own current location, travel history, snapshots, and Game bindings.
 
 ## Feature overview
 
@@ -37,7 +35,7 @@ Available destinations are in the model's context. With CYOA choices on, the mod
 
 ## Choose the right map relationship
 
-The library contains two reusable account-owned resources, while every chat keeps its own runtime location and history. A resource's friendly name is not its identity; World Maps adds **(copy)** or a number when a newly saved resource would otherwise have the same name.
+The library contains two reusable account-owned resources, while every chat keeps its own runtime location and history. World Maps tells resources apart by an internal ID, not by name. When a newly saved resource would have the same name as another one, World Maps adds **(copy)** or a number.
 
 | Resource or state             | Owned by                        | Choose it when                                                                    | What later edits affect                       |
 | ----------------------------- | ------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------- |
@@ -51,9 +49,9 @@ Copying is not linking. **Use template**, **Add to chat**, and **Independent cop
 
 ## Quick start
 
-1. Open **Agents**, click **Agent Organizer** and install **World Maps**. Restart Marinara when prompted, because the package has server code.
+1. Open **Agents**, click **Agent organizer** and install **World Maps**. Restart Marinara when prompted, because the package has server code.
 2. Open a Roleplay or Game chat.
-3. Open **Agents → World Maps** (or the World Maps globe when your Engine has one) and enable it for the chat. You can also enable it in **Chat Settings → Agents**.
+3. Open **Agents → World Maps** and enable it for the chat. You can also enable it in **Chat settings → Agents**.
 4. Create the map with **Use template**, **Create with AI** or **Build manually**. Existing chats can also import a map file.
 5. Review the working hierarchy, choose a starting location, turn on **Enabled** and click **Save**.
 6. Open the **Story map** while chatting. Select a place, choose **Step by step** or **Travel now**, and send your next message. You can also state the party's movement in your message so Maps can validate and apply the arrival.
@@ -61,7 +59,7 @@ Copying is not linking. **Use template**, **Add to chat**, and **Independent cop
 
 Applying a template, AI draft or imported file changes only the editor's working copy. It does not affect replies until the hierarchy is enabled and saved.
 
-If it did not work, see [World Maps is missing from Chat Settings](#world-maps-is-missing-from-chat-settings).
+If it did not work, see [World Maps is missing from Chat settings](#world-maps-is-missing-from-chat-settings).
 
 ## Install and activate the package
 
@@ -69,10 +67,10 @@ The World Maps page shows the installed version and readiness, the account-wide 
 
 ### Roleplay
 
-1. Open the Roleplay chat and click **Chat Settings**.
-2. Turn on **Enable Agents**.
-3. Under **Tracker Agents**, enable **World Maps**.
-4. Open **Edit world map** or the **World map library**. On supported Engines, the globe in the desktop top bar opens the same library. On mobile, use the globe in the Chats drawer.
+1. Open the Roleplay chat and click **Chat settings**.
+2. Turn on **Enable agents**.
+3. Under **Tracker agents**, enable **World Maps**.
+4. Open **Edit world map** or the **World map library**.
 
 The library behaves the same wherever you open it. Use **Add to chat** for an independent template copy, or **Link to chat** for a durable shared world.
 
@@ -89,9 +87,9 @@ After choosing **Use template**, the picker shows **Shared worlds** first and **
 - **Use shared world** links the new Game to that canonical account-owned world. The Game still keeps its own current location, history, snapshots, bindings, and unpublished discoveries.
 - **Use template** creates a Game-owned working copy for review. It never edits the account template.
 
-The selected resource's locations become the hierarchical starting world. A fallback regular Game map is not promoted into its place.
+The selected resource's locations become the hierarchical starting world. A fallback regular Game map is not used instead.
 
-You can also add World Maps to an existing Game later from **Chat Settings → Agents**.
+You can also add World Maps to an existing Game later from **Chat settings → Agents**.
 
 ## Create and reuse map templates
 
@@ -101,15 +99,15 @@ From the library you can create a template manually or with **Create with AI**, 
 
 Each use creates an independent working copy. Later edits to the template do not change chats that already copied it, and chat edits do not change the template.
 
-Templates keep account-wide Global Gallery artwork references. When you use **Save as template** from a chat, Maps promotes referenced chat artwork to the Global Gallery and reuses an identical shared image when one exists. Only the artwork is shared. Each applied map is still an independent copy.
+Templates keep account-wide global gallery artwork references. When you use **Save as template** from a chat, Maps promotes referenced chat artwork to the global gallery and reuses an identical shared image when one exists. Only the artwork is shared. Each applied map is still an independent copy.
 
 ## Link chats to one shared world
 
-Use **Shared worlds** in the World map library when several Roleplay or Game chats should read the same hierarchy. Create a blank shared world, import one, promote a template with **Make shared**, or open a saved chat map and choose **Make shared**. The last option promotes its referenced chat artwork to the Global Gallery, creates the shared world and links the original chat to it.
+Use **Shared worlds** in the World map library when several Roleplay or Game chats should read the same hierarchy. Create a blank shared world, import one, promote a template with **Make shared**, or open a saved chat map and choose **Make shared**. The last option promotes its referenced chat artwork to the global gallery, creates the shared world and links the original chat to it.
 
 Choose **Link to chat** to attach the chat named by the library's target-chat status. The current location and any location IDs already used by campaign history must exist in the shared world. Otherwise, use **Independent copy** or first migrate the chat's current map into a new shared world.
 
-Linked chats share only the map definition and Global Gallery artwork. They do not share messages, current locations, travel snapshots, Game state, Game map bindings, provider connections, or credentials.
+Linked chats share only the map definition and global gallery artwork. They do not share messages, current locations, travel snapshots, Game state, Game map bindings, provider connections, or credentials.
 
 Edits and discoveries made inside a linked chat are saved as an unpublished draft for that chat. They do not change the canonical world or other chats until you choose **Publish**. You can instead **Discard** the draft or **Detach and keep copy** to stop sharing while keeping the chat's current version. If the canonical world changes while a draft is pending, Maps reports a conflict and requires a detach or discard instead of silently overwriting either version.
 
@@ -117,11 +115,11 @@ When you publish, clean linked-chat editors cached in this browser tab refresh t
 
 Editing a shared world from the library updates the canonical definition directly. The shared-world editor does not offer permanent location deletion; archive locations so their stable IDs remain available. A linked chat also cannot permanently delete any location until you choose **Detach and keep copy**. A shared world itself cannot be deleted until all linked chats are detached or relinked.
 
-Shared worlds and templates retain Global Gallery artwork references without copying the image file into every chat. Marinara blocks deletion of a Global Gallery image while a saved template, shared world, independent chat map, or linked-chat draft still references it. Remove the artwork links first when you intend to delete the asset itself.
+Shared worlds and templates retain global gallery artwork references without copying the image file into every chat. Marinara blocks deletion of a global gallery image while a saved template, shared world, independent chat map, or linked-chat draft still references it. Remove the artwork links first when you intend to delete the asset itself.
 
 ## Detach, replace, or start over
 
-These actions answer different questions:
+Choose the action that matches what you want to do:
 
 - To stop sharing but preserve the linked chat's current hierarchy, save or discard pending editor changes, then choose **Detach and keep copy**. The chat becomes independent and no longer receives canonical updates.
 - To keep sharing but use a different canonical world, open the world library for the named target chat and choose **Link to chat** on the replacement. The history-compatibility checks still apply.
@@ -185,7 +183,7 @@ Choose a size:
 
 Generation creates a draft, not a saved map. Search or expand the complete preview, select locations, and review their paths, descriptions, private model memory, and lore provenance. Use **Edit prompt**, **Regenerate**, or **Discard draft** before continuing.
 
-If the model returns malformed but complete JSON, World Maps makes one formatting-only repair attempt. The repair request instructs the model to preserve every generated location and value while correcting only JSON syntax. An incomplete response is not sent to repair. Instead, Maps asks you to raise the connection's **Max Output Tokens** or choose a smaller map size before trying again.
+If the model returns malformed but complete JSON, World Maps makes one formatting-only repair attempt. The repair request instructs the model to preserve every generated location and value while correcting only JSON syntax. An incomplete response is not sent to repair. Instead, Maps asks you to raise the connection's **Max output tokens** or choose a smaller map size before trying again.
 
 Click **Continue to editor** for a new map or **Add to working map** for an expansion. After campaign history refers to location IDs, Maps protects those references by allowing expansion instead of unrelated wholesale replacement.
 
@@ -213,7 +211,7 @@ Every generation with an enabled saved map receives one authoritative spatial-co
 
 The known-location index lets the response recognize an arrival elsewhere in the saved world. Nearby destinations can also inform ordinary prose or CYOA choices.
 
-Parent names provide orientation, but parent descriptions, parent private memory, parent artwork, and parent-linked lore are not inherited. If the current location is `Tower → Floor 7 → Alchemy Lab`, the lab's details are active while the tower and floor contribute only their names to the breadcrumb.
+Parent names provide orientation, but parent descriptions, parent private memory, parent artwork, and parent-linked lore are not inherited. If the current location is `Tower → Floor 7 → Alchemy Lab`, the model gets the lab's details, but only the names of the tower and floor.
 
 ### Which location text the model reads
 
@@ -231,7 +229,7 @@ If **Public description** is empty, the model is told that no description is set
 
 ## Move during a story
 
-Maps moves the party in two ways: travel you choose on the map, and arrival that your message describes. Movement is saved with the turn so the location follows the selected message history and swipe. Restarting Marinara does not intentionally reset the current location; switching to a message branch or swipe restores the spatial snapshot saved with that selected history.
+Maps moves the party in two ways: travel you choose on the map, and arrival that your message describes. Movement is saved with the turn, so the location matches the message history and swipe you select. Restarting Marinara should not reset the current location; switching to a message branch or swipe restores the spatial snapshot saved with that selected history.
 
 ### Choose a destination and how to travel
 
@@ -242,7 +240,7 @@ Select a place in the **Story map** or in the **Story location** bar, then choos
 | **Step by step** | The party moves one stop along the shortest route. Each later message moves it one more stop until it arrives. |
 | **Travel now**   | The party follows the whole route and arrives at the destination in that turn.                                 |
 
-Nothing moves until you send a message, which keeps the location and the turn in sync. The reply is told which route the party took and, for step-by-step travel, which stops remain.
+The party does not move until you send a message, which keeps the location and the turn in sync. The reply is told which route the party took and, for step-by-step travel, which stops remain.
 
 A route can use parents, children and available direct links. When the destination is more than one move away, the story map lists its stops under **Shortest route**. When no route connects the two places, it shows **No available route from here**.
 
@@ -254,11 +252,11 @@ For example, going from Floor 1 to its sibling Floor 25 with **Step by step** ta
 
 ### Follow user-led travel and discover new places
 
-The latest user message is the authority for automatic map changes:
+Automatic map changes are based on your latest message:
 
 - Direct present-tense or imperative movement by the focal party establishes arrival. “We go to the Kitchen” and “She moves into the outdoor section; we follow her” can move to matching known locations.
 - Explicit arrival at or discovery of a significant named, durable, revisitable place can add it to the world. “We discover a hidden room” can create and enter that location.
-- The visible response may narrate the consequence, but AI narration alone never authorizes a move or new location.
+- The visible response may narrate the consequence, but the AI's narration alone never moves the party or adds a location.
 - Future intentions, failed or unfinished travel, mentions, NPC-only movement, imagined places, temporary camps, hallways, vehicles, and other transient details do not create or move locations.
 
 The model still has to interpret the user's phrasing and emit a hidden Maps directive, which the application validates. Different language models may vary on ambiguous prose. Use **Travel now** for a move that does not depend on the model, or **Set current story location** to correct already-saved state.
@@ -286,13 +284,13 @@ The **Story location** bar appears above the message box and shows where the sto
 
 On a phone, the bar is a map button. Tap it to open the story map, then tap the pin at the top of the map for the list of nearby places.
 
-The bar keeps your current place in view in a deep map, and starts with "…" when places above it do not fit. Click the bar and choose what it shows under **Show in bar**: **As much as fits**, **Current place only**, **Current and two above** or **Full path**. The choice is kept on this device, and the full path is always shown under **Full path** in the same panel.
+In a deeply nested map, the bar always shows your current place. It starts with "…" when the places above do not fit. Click the bar and choose what it shows under **Show in bar**: **As much as fits**, **Current place only**, **Current and two above** or **Full path**. The choice is kept on this device, and the full path is always shown under **Full path** in the same panel.
 
 ### Game travel
 
-Game Mode adds a **Hierarchical world map**. **You are here** marks the current story location. Browsing, centering, and inspecting do not move the party. Select a place, choose **Step by step** or **Travel now**, and then send the next Game turn with **Talk to Party** and **Talk to GM** turned off.
+Game mode adds a **Hierarchical world map**. **You are here** marks the current story location. Browsing, centering, and inspecting do not move the party. Select a place, choose **Step by step** or **Travel now**, and then send the next Game turn with **Talk to party** and **Talk to GM** turned off.
 
-When the latest user message establishes the party's arrival, the generated Game response can emit the hidden command that updates the hierarchical location. Current location details then ground the GM, party, scene art, and eligible Storyboard reference.
+When the latest user message establishes the party's arrival, the generated Game response can emit the hidden command that updates the hierarchical location. The GM, party, scene art and eligible storyboard reference then use the current location's details.
 
 ## Hierarchical world map versus the regular Game map
 
@@ -301,7 +299,7 @@ Game can contain two map systems:
 - **World Maps** is the authoritative story or world location, such as `The Shattered Coast → Brinewatch → Tideglass Inn`.
 - A regular Game grid or node map is local or tactical detail inside that story location and also participates in Game time and weather.
 
-When World Maps owns Game startup, its selected template or reviewed draft supplies the starting world. The regular Game map is not reused as prompt input or promoted as a fallback hierarchy.
+When World Maps owns Game startup, its selected template or reviewed draft supplies the starting world. The regular Game map is not sent to the model or used as a fallback hierarchy.
 
 For advanced setups, a hierarchical location can bind to a whole Game map, one grid cell, or one node. Selecting a bound Game position stages the corresponding hierarchical move; unbound positions keep normal tactical behavior. Save the hierarchy before editing bindings. Clearing a binding does not delete either map.
 
@@ -311,10 +309,10 @@ Location references and child-map backgrounds are independent even when they reu
 
 | Artwork                      | Purpose                                                                                                                 | Sent to image generation?                                                                                 |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| **Location reference image** | Anchors the visual identity of the exact current place. Choose chat or shared Global Gallery art, or create with AI.    | Yes, when **Use for Roleplay illustrations and Game storyboards** is enabled and the request is eligible. |
+| **Location reference image** | Anchors the visual identity of the exact current place. Choose chat or shared global gallery art, or create with AI.    | Yes, when **Use for Roleplay illustrations and Game storyboards** is enabled and the request is eligible. |
 | **Child map background**     | Appears behind movable child locations for a parent using Map presentation. Each map layer can have its own background. | No. It is display-only.                                                                                   |
 
-Character or persona references preserve who is present; the location reference preserves where the scene occurs. When supported by the provider, combining them helps keep both characters and backgrounds consistent across images.
+Character or persona references keep the people in the scene consistent. The location reference keeps the place consistent. When supported by the provider, combining them helps keep both characters and backgrounds consistent across images.
 
 The image pipeline adds this instruction when an eligible location reference is attached:
 
@@ -326,7 +324,7 @@ Providers have their own reference-image limits. Explicit request references and
 
 Select a location in the editor and open **Location reference image**.
 
-- **Choose artwork** assigns a reviewed image from the current chat or the shared Global Gallery. The picker labels each source.
+- **Choose artwork** assigns a reviewed image from the current chat or the shared global gallery. The picker labels each source.
 - **Create with AI** opens an editable establishing-image prompt and saves the result to Gallery before you decide whether to use it.
 - **Use for Roleplay illustrations and Game storyboards** controls whether the selected image participates in eligible generation.
 
@@ -353,7 +351,7 @@ The exact edited positive and negative prompts shown in review are sent to the p
 
 ## Customize the automatic artwork prompt
 
-Open **Settings → Generations → Prompt Overrides** and select **Maps location artwork**. This is the global template used when Maps previews and generates automatic location artwork. Variables use `${variableName}` syntax and can be inserted from the editor.
+Open **Settings → Images & video → Prompt overrides** and select **Maps location artwork**. This is the global template used when Maps previews and generates automatic location artwork. Variables use `${variableName}` syntax and can be inserted from the editor.
 
 | Variable                                            | Meaning                                                    |
 | --------------------------------------------------- | ---------------------------------------------------------- |
@@ -366,7 +364,7 @@ Open **Settings → Generations → Prompt Overrides** and select **Maps locatio
 | `${locationPath}`                                   | Full root-to-location breadcrumb                           |
 | `${genre}` / `${genreLine}`                         | Raw or punctuated Game genre; empty outside Game           |
 | `${campaignArtStyle}` / `${campaignArtStyleLine}`   | Campaign style only when **Use campaign art style** is on  |
-| `${imageInstructions}` / `${imageInstructionsLine}` | Raw or formatted image instructions saved in Chat Settings |
+| `${imageInstructions}` / `${imageInstructionsLine}` | Raw or formatted image instructions saved in Chat settings |
 
 The built-in template uses the exact location prompt plus optional genre, campaign style, and saved image instructions. It intentionally does not include the parent description or full path by default, which avoids forcing a parent landmark such as a tower into every child or floor image.
 
@@ -399,9 +397,9 @@ Current-location lore does not need a keyword match, but it does not bypass lore
 The main **Agents → World Maps** page owns two global prompt systems:
 
 - **Generation prompt** is a named Roleplay/Game library for AI map drafts and expansions. Each chat can select an option independently. The resolved preview uses live setup, character, lore, and map context without making a model request.
-- **Turn prompt insert** controls the global Roleplay/Game system text that presents the current location during ordinary turns. Marinara keeps the application-owned `<spatial_context>` wrapper and required authority variables around it.
+- **Turn prompt insert** controls the global Roleplay/Game system text that presents the current location during ordinary turns. Marinara keeps its own `<spatial_context>` wrapper and the required variables around it.
 
-The **Connection Override** on the same page affects AI map drafts and expansions. Leave it empty to use the current chat connection. These settings do not replace the separate **Maps location artwork** override under global Generation settings.
+The **Connection override** on the same page affects AI map drafts and expansions. Leave it empty to use the current chat connection. These settings do not replace the separate **Maps location artwork** override under global Generation settings.
 
 These controls are intended for advanced customization. Preserve required variables and use the resolved previews before saving.
 
@@ -409,7 +407,7 @@ These controls are intended for advanced customization. Preserve required variab
 
 ### Export a portable map
 
-Use **Export** from a chat, template, or shared-world editor to download the working hierarchy as a `.world-map.json` file. Before downloading, choose how much linked lore should travel with it:
+Use **Export** from a chat, template, or shared-world editor to download the working hierarchy as a `.world-map.json` file. Before downloading, choose how much linked lore to include in the file:
 
 | Lore option                  | What the file contains                                                                                                |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -419,7 +417,7 @@ Use **Export** from a chat, template, or shared-world editor to download the wor
 
 Review the listed lorebooks, entry count, estimated size, and expandable location-to-lore mapping before sharing the file. Complete lorebooks may contain private or unrelated notes.
 
-Leave **Include map artwork** enabled to bundle referenced location images and child-map backgrounds in the same file. Disable it when you want a smaller backup. Older `.hierarchical-map.json` files remain importable.
+Leave **Include map artwork** enabled to bundle referenced location images and child-map backgrounds in the same file. Disable it when you want a smaller backup. `.hierarchical-map.json` files also import.
 
 ### Import a map and restore portable lore
 
@@ -434,7 +432,7 @@ Choose the overall import strategy after reviewing the expected outcome:
 
 After import, Maps lists the concrete lorebooks it reused and created. Created copies remain in the Lorebooks library if the map is later deleted. The main Lorebooks view refreshes immediately.
 
-Bundled artwork is also restored and its image links are remapped. Chat-owned artwork returns to the destination chat's Gallery. Shared artwork is reused from the Global Gallery when the same image already exists, or added there once when a template or shared reference needs it.
+Bundled artwork is also restored and its image links are remapped. Chat-owned artwork returns to the destination chat's Gallery. Shared artwork is reused from the global gallery when the same image already exists, or added there once when a template or shared reference needs it.
 
 Review the imported map and click **Save** to make it authoritative. Import does not save immediately. A **Map only** export can preserve readable lore provenance and existing exact-ID links, but it cannot recreate deleted lorebooks or entries because their content is not in the file.
 
@@ -454,9 +452,9 @@ Permanent deletion removes the location from the working draft and cleans up its
 
 ## Troubleshooting
 
-### World Maps is missing from Chat Settings
+### World Maps is missing from Chat settings
 
-Install the package and restart Marinara. The chat must be Roleplay or Game. Turn on **Enable Agents**, then enable **World Maps** under **Tracker Agents**.
+Install the package and restart Marinara. The chat must be Roleplay or Game. Turn on **Enable agents**, then enable **World Maps** under **Tracker agents**.
 
 ### Add to chat or Link to chat is missing from the world library
 
@@ -476,9 +474,9 @@ Create at least one active location and set an active starting location. Fix eve
 
 ### AI map generation is unavailable or fails
 
-- Make sure the chat or the **Connection Override** on the World Maps page has a working language-model connection.
+- Make sure the chat or the **Connection override** on the World Maps page has a working language-model connection.
 - Save or discard editor changes before reopening the AI builder. For an expansion, choose an active target. For lore-grounded generation, select at least one enabled, non-excluded lorebook.
-- If Maps says the response ended before complete JSON, raise the connection's **Max Output Tokens** or choose a smaller map size. Maps does not repair incomplete responses.
+- If Maps says the response ended before complete JSON, raise the connection's **Max output tokens** or choose a smaller map size. Maps does not repair incomplete responses.
 - If Maps reports malformed JSON, it already tried one syntax-only repair. Try again. If the model keeps failing, use another connection or model.
 
 ### The current location did not follow a message
@@ -495,7 +493,7 @@ The map or the current location changed after you queued the travel. Click the X
 
 ### Step-by-step travel does not advance
 
-Each message you send moves the party one stop, and the **Story location** bar then shows the **Next stop**. Regeneration, continuation and guided generation do not send a new message, so they do not move the party. In Game, a message sent with **Talk to Party** or **Talk to GM** turned on does not use queued travel. Turn it off and send again. If a sent message does not advance it, cancel the travel and choose the destination again from the current location. If the saved location is wrong, use **Set current story location** and **Save**, which clears the queued travel.
+Each message you send moves the party one stop, and the **Story location** bar then shows the **Next stop**. Regeneration, continuation and guided generation do not send a new message, so they do not move the party. In Game, a message sent with **Talk to party** or **Talk to GM** turned on does not use queued travel. Turn it off and send again. If a sent message does not advance it, cancel the travel and choose the destination again from the current location. If the saved location is wrong, use **Set current story location** and **Save**, which clears the queued travel.
 
 ### This chat should use a completely different map
 
@@ -503,16 +501,16 @@ Open the editor and choose **Replace / start over**. Save a template or export f
 
 ### A place shows No available route from here
 
-No path of active parents, children and available direct links connects the current location to that place. Add a direct link in the editor, or restore an archived place on the way. Browsing never moves the story.
+No path of active parents, children and available direct links connects the current location to that place. Add a direct link in the editor, or restore an archived place on the way. Browsing the map never moves the party.
 
 ### Automatic artwork prompts include unwanted material
 
-- Game genre always appears: open **Settings → Generations → Prompt Overrides → Maps location artwork**, remove `${genreLine}` and save.
-- Campaign style appears when it should be off: check **Chat Settings → Illustrator → Use campaign art style**. When off, `${campaignArtStyle}` and `${campaignArtStyleLine}` are empty.
+- Game genre always appears: open **Settings → Images & video → Prompt overrides → Maps location artwork**, remove `${genreLine}` and save.
+- Campaign style appears when it should be off: check **Chat settings → Illustrator → Use campaign art style**. When off, `${campaignArtStyle}` and `${campaignArtStyleLine}` are empty.
 - A parent landmark appears in every child image: avoid `${parentLocationDescription}` and `${locationPath}` in the template unless needed.
 - The negative prompt has unexpected text: edit the negative field before confirming, then check the global negative image setting. The Maps template builds only the positive prompt.
 
-### A location reference is not used in images or Storyboards
+### A location reference is not used in images or storyboards
 
 Check that the Gallery image still exists and **Use for Roleplay illustrations and Game storyboards** is on for the exact current location. A child-map background is display-only and cannot stand in for a reference unless the same image is also set as the location reference.
 
@@ -522,7 +520,7 @@ Check that World Maps is active for the chat, the hierarchy is **Enabled**, your
 
 ### Linked lore does not activate
 
-Check that the entry is attached to the exact current location and that the entry and lorebook are enabled and not excluded from the chat. Parent-linked lore is not inherited. For an imported map, check the import summary. **Map only** carries no lorebook content, so import a file exported with **Map + linked entries** or **Map + complete lorebooks**, then choose the exact match, ambiguous destination or separate copy.
+Check that the entry is attached to the exact current location and that the entry and lorebook are enabled and not excluded from the chat. Parent-linked lore is not inherited. For an imported map, check the import summary. **Map only** includes no lorebook content, so import a file exported with **Map + linked entries** or **Map + complete lorebooks**, then choose the exact match, ambiguous destination or separate copy.
 
 ## Related guides
 

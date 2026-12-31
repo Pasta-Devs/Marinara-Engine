@@ -39,6 +39,7 @@ import {
 } from "./marinara-combat.js";
 import {
   marinaraGearBonus,
+  type MarinaraGearEffects,
   marinaraWornEquipment,
   marinaraTierForLevel,
   type MarinaraEquipment,
@@ -491,14 +492,36 @@ export function readMarinaraCardProgression(value: unknown): MarinaraCardProgres
   )
     return undefined;
   const progression = value as MarinaraCardProgression;
-  // Saves from before 2026-11-02 grew stats with the character level; the body now follows the
-  // active class, so it is recomputed (deterministically) on read.
+  // Older saves grew stats with character level. Recompute them from the active class on read.
   if (!p.classLevels || !p.aptitudes || !MARINARA_STATS.every((stat) => typeof p.aptitudes![stat] === "number"))
     return progression;
   return { ...progression, ...marinaraClassBody(progression) };
 }
 
 /** What a fighter takes from its gear. */
+/** The gear effects a fighter carries into a fight besides power, hit, crit, damage, lifesteal and Steal. */
+const GEAR_FIGHT_EFFECTS = [
+  "pierce",
+  "reachPct",
+  "damageBelowHalfPct",
+  "elementDamagePct",
+  "healPct",
+  "mpCostPct",
+  "statusChance",
+  "dotTurns",
+  "regenPct",
+  "partyDamagePct",
+  "partyMagicTakenPct",
+  "hpPct",
+  "mpPct",
+  "staminaPct",
+  "stealOnHit",
+  "firstHitCrit",
+  "vanguard",
+  "cleanseOnHeal",
+  "onHit",
+] as const satisfies ReadonlyArray<keyof MarinaraGearEffects & keyof MarinaraFighterGear>;
+
 export function marinaraFighterGear(
   equipment: MarinaraEquipment | undefined,
   strength: number,
@@ -516,6 +539,13 @@ export function marinaraFighterGear(
       ...(bonus.effects.lifestealPct ? { lifestealPct: bonus.effects.lifestealPct } : {}),
       ...(bonus.effects.stealChance ? { stealChance: bonus.effects.stealChance } : {}),
       ...(bonus.immune.length ? { immune: [...bonus.immune] } : {}),
+      // Every other effect the gear has, which the fight reads from here (gold is counted after it).
+      ...Object.fromEntries(
+        GEAR_FIGHT_EFFECTS.flatMap((key) => {
+          const value = bonus.effects[key];
+          return value === undefined || value === 0 || value === false ? [] : [[key, value]];
+        }),
+      ),
     },
     stats: bonus.stats,
     ...(bonus.ranged !== undefined ? { ranged: bonus.ranged } : {}),
@@ -607,7 +637,7 @@ export function marinaraApplyCompanions(
     const bond = fighter.skills.some((skill) => skill.id === "bond");
     const pct = marinaraCompanionBonus(companion) * (bond ? MARINARA_COMPANION.bond : 1);
     raise(fighter, companion.stat, pct);
-    // Said at the fight's start (most testers never noticed the bonus).
+    // Said at the fight's start, so the bonus is noticed.
     fighter.companion.lends = pct;
     if (bond) fighter.companion.bond = pct * MARINARA_COMPANION.shared;
     if (bond)

@@ -1,6 +1,6 @@
 // Chat Settings search: what it can find inside the sections
 //
-// Section titles come from the sections on screen (they register themselves, see chat-settings-find.tsx), so a
+// Section titles come from the sections on screen (they register themselves, see ChatSettingsFind.tsx), so a
 // new section is found with no change here. A section's body is not rendered while it is closed, so the settings
 // inside it are listed below by their en.json keys, each as the setting shows it on screen (its visible label, or the
 // aria-label of an icon button or group that has none). Adding a setting people look for: add a row here, scoped to

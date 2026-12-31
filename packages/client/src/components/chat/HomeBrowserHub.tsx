@@ -13,7 +13,8 @@ import {
 } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Popover, handleMenuKeyDown } from "../ui/Popover";
-import { RUNS_ON_PHONE } from "../../lib/build-flags";
+import { PHONE_BRANCH, PHONE_CHANNEL, RUNS_ON_PHONE } from "../../lib/build-flags";
+import { canReportProblem } from "../../lib/problem-report";
 import { fitHomeTabs } from "../../lib/home-tab-overflow";
 import { useTouchFolderDrag } from "../../hooks/use-touch-folder-drag";
 import { getTouchReorderDropIndex } from "../../lib/touch-reorder";
@@ -41,6 +42,7 @@ import {
   PackagePlus,
   Plug,
   RefreshCw,
+  Search,
   Sparkles,
   Star,
   Trash2,
@@ -60,7 +62,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useCoveredSurfaceFlag } from "../../hooks/use-covered-surface-flag";
 import { useAgentConfigs } from "../../hooks/use-agents";
-import { useMatchMedia } from "../../hooks/use-match-media";
+import { TOUCH_ONLY_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { useDismiss } from "../../hooks/use-dismiss";
 import { useSeasonalTheme } from "../../hooks/use-seasonal-theme";
 import { useMariAppearancePack } from "../../hooks/use-mari-appearance-pack";
@@ -78,6 +80,7 @@ import {
 } from "../../hooks/use-capability-packages";
 import { useReducedAmbientEffects } from "../../hooks/use-reduced-ambient-effects";
 import { useUpdateChannel } from "../../hooks/use-update-channel";
+import { useDesktopChannel } from "../../hooks/use-desktop-channel";
 import { achievementKeys, trackAchievementEvent } from "../../hooks/use-achievements";
 import { api, ApiError } from "../../lib/api-client";
 import { showConfirmDialog } from "../../lib/app-dialogs";
@@ -100,6 +103,7 @@ import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { Modal } from "../ui/Modal";
 import { SHEET_BUTTON_PRIMARY } from "../ui/neutral-surface-styles";
 import { Select } from "../ui/Select";
+import { Input, Textarea } from "../ui/Input";
 import { ToggleSetting } from "../panels/settings/SettingControls";
 import { HomeAchievements } from "./HomeAchievements";
 import { ChatModeIcon } from "./ChatModeIcon";
@@ -108,6 +112,8 @@ import { HomeFaq } from "./HomeFaq";
 import { HomeNewChatLauncher } from "./HomeNewChatLauncher";
 import { RecentChats } from "./RecentChats";
 import { HomeCharacterLibrary } from "./HomeCharacterLibrary";
+import { HomeIntroductionReminder } from "./HomeIntroductionReminder";
+import { startIntroduction } from "../../lib/ai-introduction";
 import { capabilityPackageAssetUrl } from "../../lib/capability-package-assets";
 import { avatarPreviewSrc } from "../../lib/avatar-preview";
 import { homeBrowserKeys } from "../../lib/query-keys";
@@ -349,7 +355,7 @@ const ENGINE_RELEASE_URL = `https://github.com/Pasta-Devs/Marinara-Engine/releas
 const HOME_MODULE_ACCENTS = {
   cyan: "oklch(0.79 0.16 205)",
   orange: "oklch(0.76 0.19 52)",
-  // Explicit custom-widget palette choice; built-in interface accents follow the theme.
+  // For custom widgets that choose it, and the "Report a problem" bookmark.
   pink: "oklch(0.73 0.21 345)",
   accent: "var(--marinara-chat-chrome-accent)",
   violet: "oklch(0.72 0.17 303)",
@@ -917,10 +923,26 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
       (c) => isChatProvider(c.provider) && !!c.model,
     );
   const installedChannel = useUpdateChannel();
-  const versionLabel = t(
-    installedChannel.data?.channel === "staging" ? "home.browser.stagingVersion" : "home.browser.version",
-    { version: APP_VERSION },
-  );
+  // The desktop app's Engine can run a release channel's copy, which the install itself does not know of.
+  const desktopChannel = useDesktopChannel();
+  const desktopRunning = desktopChannel?.running ? desktopChannel.channel : null;
+  // A phone's page says which channel CI built it for (an Android bundle or a TestFlight build); its core is not asked.
+  const installedChannelId = desktopRunning?.id ?? (RUNS_ON_PHONE ? PHONE_CHANNEL : installedChannel.data?.channel);
+  // A channel other than the built-in two (release-channels.json) shows its own name: on a phone, its branch's.
+  const listedChannel =
+    installedChannelId && installedChannelId !== "stable" && installedChannelId !== "staging"
+      ? (desktopRunning ??
+        (RUNS_ON_PHONE
+          ? PHONE_BRANCH
+            ? { label: PHONE_BRANCH }
+            : undefined
+          : installedChannel.data?.channels?.find((channel) => channel.id === installedChannelId)))
+      : undefined;
+  const versionLabel = listedChannel
+    ? t("home.browser.channelVersion", { version: APP_VERSION, channel: listedChannel.label })
+    : t(installedChannelId === "staging" ? "home.browser.stagingVersion" : "home.browser.version", {
+        version: APP_VERSION,
+      });
   const queryClient = useQueryClient();
   const customWidgetsQuery = useQuery({
     queryKey: homeBrowserKeys.customWidgets,
@@ -946,7 +968,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
           if (!(error instanceof ApiError) || error.status !== 409 || attempt > 0) throw error;
         }
       }
-      throw new Error("Home widget catalog changed repeatedly; try again.");
+      throw new Error(t("ui.chat.homebrowserhub.widgetsChangedElsewhere"));
     },
     onSuccess: (catalog) => queryClient.setQueryData(homeBrowserKeys.customWidgets, catalog),
     onError: () => queryClient.invalidateQueries({ queryKey: homeBrowserKeys.customWidgets }),
@@ -955,7 +977,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
     mutationFn: async (updated: HomeCustomWidget) => {
       for (let attempt = 0; attempt < 2; attempt += 1) {
         const catalog = await api.get<HomeCustomWidgetCatalog>(`/app-settings/${HOME_CUSTOM_WIDGETS_SETTINGS_KEY}`);
-        if (!catalog.widgets.some((widget) => widget.id === updated.id)) throw new Error("Widget no longer exists");
+        if (!catalog.widgets.some((widget) => widget.id === updated.id))
+          throw new Error(t("ui.chat.homebrowserhub.widgetNoLongerExists"));
         try {
           return await api.put<HomeCustomWidgetCatalog>(`/app-settings/${HOME_CUSTOM_WIDGETS_SETTINGS_KEY}`, {
             ...catalog,
@@ -967,7 +990,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
           if (!(error instanceof ApiError) || error.status !== 409 || attempt > 0) throw error;
         }
       }
-      throw new Error("Home widget catalog changed repeatedly; try again.");
+      throw new Error(t("ui.chat.homebrowserhub.widgetsChangedElsewhere"));
     },
     onSuccess: (catalog) => queryClient.setQueryData(homeBrowserKeys.customWidgets, catalog),
     onError: () => queryClient.invalidateQueries({ queryKey: homeBrowserKeys.customWidgets }),
@@ -987,6 +1010,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
   // The phone shell's own signal, not a width breakpoint: a landscape phone is wider than `sm`
   // but still gets compact tabs, with the URL bar and bookmark strip kept desktop-only.
   const mobileShell = useMatchMedia(MOBILE_SHELL_MEDIA_QUERY);
+  // Where a finger pulls the top bar down, Professor Mari's card says so instead of naming keys.
+  const pullsTopBar = useMatchMedia(TOUCH_ONLY_QUERY) && mobileShell;
   const browserPackages = useMemo(() => selectHomeBrowserPackages(installed.data), [installed.data]);
   const agentWidgetGroups = useMemo(() => {
     const packageGroups = selectHomeWidgetPackages(installed.data).map((pkg) => {
@@ -2302,8 +2327,8 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
               <button
                 type="button"
                 onClick={() => useUIStore.getState().setOmnibarOpen(true)}
-                className="mari-home-browser-address flex h-7 min-w-0 flex-1 items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--marinara-app-accent-solid)_44%,var(--border))] px-2.5 text-left shadow-[inset_0_1px_0_color-mix(in_srgb,var(--foreground)_8%,transparent),0_0_18px_-14px_var(--marinara-app-accent-solid)] sm:h-9 sm:px-3"
-                aria-label={t("home.browser.searchLabel", { mod: formatShortcutKey("Mod") })}
+                className="mari-home-browser-address group/address flex h-7 min-w-0 flex-1 items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--marinara-app-accent-solid)_44%,var(--border))] px-2.5 text-left shadow-[inset_0_1px_0_color-mix(in_srgb,var(--foreground)_8%,transparent),0_0_18px_-14px_var(--marinara-app-accent-solid)] transition-colors hover:border-[var(--marinara-app-accent-solid)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[oklch(0.79_0.16_205)] sm:h-9 sm:px-3"
+                aria-label={t("home.browser.omnibarLabel", { mod: formatShortcutKey("Mod") })}
                 title={t("home.browser.addressLabel", { address })}
                 data-component="HomeBrowserHub.Address"
                 data-tour="home-address"
@@ -2316,8 +2341,13 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 <span className="truncate font-mono text-[0.67rem] text-[var(--foreground)] sm:text-[0.72rem]">
                   {address}
                 </span>
+                {/* It gets only the room the address and the shortcut leave, so in a narrow bar it is cut first. */}
+                <span className="flex min-w-0 flex-1 basis-0 items-center justify-end gap-1.5 overflow-hidden text-[0.67rem] text-[color-mix(in_srgb,var(--foreground)_72%,transparent)] transition-colors group-hover/address:text-[var(--foreground)] group-focus-visible/address:text-[var(--foreground)] sm:text-[0.72rem]">
+                  <Search size="0.8rem" className="shrink-0" aria-hidden="true" />
+                  <span className="truncate">{t("home.browser.omnibarHint")}</span>
+                </span>
                 <kbd
-                  className="ml-auto shrink-0 rounded border border-[var(--border)] bg-[var(--secondary)]/60 px-1 py-0.5 font-sans text-[0.6rem] text-[var(--muted-foreground)]"
+                  className="shrink-0 rounded border border-[var(--border)] bg-[var(--secondary)]/60 px-1 py-0.5 font-sans text-[0.6rem] text-[var(--muted-foreground)]"
                   aria-hidden="true"
                 >
                   {formatShortcutKey("Mod", isApplePlatform())}
@@ -2342,14 +2372,16 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 >
                   {t("home.browser.bookmarks.discord")}
                 </BrowserBookmark>
-                <BrowserBookmark
-                  href="https://ko-fi.com/marinara_spaghetti"
-                  onClick={() => trackHomeAction("kofi_clicked")}
-                  icon={<img src="/home/tab-icons/kofi.png" alt="" className="h-4 w-4 object-contain" />}
-                  tone="#ff6433"
-                >
-                  {t("home.actions.support")}
-                </BrowserBookmark>
+                {RUNS_ON_PHONE ? null : (
+                  <BrowserBookmark
+                    href="https://ko-fi.com/marinara_spaghetti"
+                    onClick={() => trackHomeAction("kofi_clicked")}
+                    icon={<img src="/home/tab-icons/kofi.png" alt="" className="h-4 w-4 object-contain" />}
+                    tone="#ff6433"
+                  >
+                    {t("home.actions.support")}
+                  </BrowserBookmark>
+                )}
                 <BrowserBookmark
                   onClick={() => {
                     trackHomeAction("credits_viewed");
@@ -2377,6 +2409,13 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                   {t("home.browser.bookmarks.tutorial")}
                 </BrowserBookmark>
                 <BrowserBookmark
+                  onClick={startIntroduction}
+                  icon={<img src="/home/tab-icons/introduction.svg" alt="" className="h-4 w-4 object-contain" />}
+                  tone={HOME_MODULE_ACCENTS.orange}
+                >
+                  {t("onboarding.introduction.entry")}
+                </BrowserBookmark>
+                <BrowserBookmark
                   onClick={() => setFaqOpen(true)}
                   icon={<img src="/home/tab-icons/faq.png" alt="" className="h-4 w-4 object-contain" />}
                   tone={HOME_MODULE_ACCENTS.accent}
@@ -2384,6 +2423,15 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 >
                   {t("home.browser.faqTab")}
                 </BrowserBookmark>
+                {canReportProblem() ? (
+                  <BrowserBookmark
+                    onClick={() => useUIStore.getState().openModal("report-problem")}
+                    icon={<img src="/home/tab-icons/report.svg" alt="" className="h-4 w-4 object-contain" />}
+                    tone={HOME_MODULE_ACCENTS.pink}
+                  >
+                    {t("reportProblem.title")}
+                  </BrowserBookmark>
+                ) : null}
                 {achievementsEnabled ? (
                   <BrowserBookmark
                     onClick={() => setAchievementsOpen(true)}
@@ -2429,17 +2477,19 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 >
                   {t("home.browser.bookmarks.discord")}
                 </MobileBrowserBookmark>
-                <MobileBrowserBookmark
-                  href="https://ko-fi.com/marinara_spaghetti"
-                  onClick={() => {
-                    setMobileBookmarksOpen(false);
-                    trackHomeAction("kofi_clicked");
-                  }}
-                  icon={<img src="/home/tab-icons/kofi.png" alt="" className="h-4 w-4 object-contain" />}
-                  tone="#ff6433"
-                >
-                  {t("home.actions.support")}
-                </MobileBrowserBookmark>
+                {RUNS_ON_PHONE ? null : (
+                  <MobileBrowserBookmark
+                    href="https://ko-fi.com/marinara_spaghetti"
+                    onClick={() => {
+                      setMobileBookmarksOpen(false);
+                      trackHomeAction("kofi_clicked");
+                    }}
+                    icon={<img src="/home/tab-icons/kofi.png" alt="" className="h-4 w-4 object-contain" />}
+                    tone="#ff6433"
+                  >
+                    {t("home.actions.support")}
+                  </MobileBrowserBookmark>
+                )}
                 <MobileBrowserBookmark
                   onClick={() => {
                     setMobileBookmarksOpen(false);
@@ -2474,6 +2524,16 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 <MobileBrowserBookmark
                   onClick={() => {
                     setMobileBookmarksOpen(false);
+                    startIntroduction();
+                  }}
+                  icon={<img src="/home/tab-icons/introduction.svg" alt="" className="h-4 w-4 object-contain" />}
+                  tone={HOME_MODULE_ACCENTS.orange}
+                >
+                  {t("onboarding.introduction.entry")}
+                </MobileBrowserBookmark>
+                <MobileBrowserBookmark
+                  onClick={() => {
+                    setMobileBookmarksOpen(false);
                     setFaqOpen(true);
                   }}
                   icon={<img src="/home/tab-icons/faq.png" alt="" className="h-4 w-4 object-contain" />}
@@ -2481,6 +2541,18 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 >
                   {t("home.browser.faqTab")}
                 </MobileBrowserBookmark>
+                {canReportProblem() ? (
+                  <MobileBrowserBookmark
+                    onClick={() => {
+                      setMobileBookmarksOpen(false);
+                      useUIStore.getState().openModal("report-problem");
+                    }}
+                    icon={<img src="/home/tab-icons/report.svg" alt="" className="h-4 w-4 object-contain" />}
+                    tone={HOME_MODULE_ACCENTS.pink}
+                  >
+                    {t("reportProblem.title")}
+                  </MobileBrowserBookmark>
+                ) : null}
                 {achievementsEnabled ? (
                   <MobileBrowserBookmark
                     onClick={() => {
@@ -2607,7 +2679,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
               data-component="HomeBrowserHub.HomePage"
             >
               <HomeStarfield />
-              <div className="relative z-[1] w-full p-[clamp(0.65rem,1vw,1.25rem)]">
+              <div className="relative z-[1] w-full p-[clamp(0.65rem,1vw,1.25rem)] pb-[calc(clamp(0.65rem,1vw,1.25rem)+var(--mari-bottom-clearance))]">
                 <section
                   ref={heroRef}
                   className="mari-home-hero relative flex min-w-0 flex-col items-center gap-2 px-[clamp(0.35rem,0.8vw,0.9rem)] pb-[clamp(0.7rem,1.1vw,1rem)] pt-[clamp(0.4rem,0.7vw,0.7rem)] text-center"
@@ -2688,6 +2760,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                       {t("home.connectModel.cta")}
                     </button>
                   )}
+                  <HomeIntroductionReminder />
                 </section>
                 <div ref={feedShellRef} className="mari-home-feed-shell">
                   <div
@@ -2724,7 +2797,9 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                           >
                             {t(
                               [
+                                ...(pullsTopBar ? [`home.professorMari.${mariPackId}.widgetTouchDescription`] : []),
                                 `home.professorMari.${mariPackId}.widgetDescription`,
+                                ...(pullsTopBar ? ["home.professorMari.widgetTouchDescription"] : []),
                                 RUNS_ON_PHONE
                                   ? "home.professorMari.widgetPhoneDescription"
                                   : "home.professorMari.widgetDescription",
@@ -2825,7 +2900,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                         title={t("home.characterLibrary.title")}
                         accent={HOME_MODULE_ACCENTS.cyan}
                         className="h-full"
-                        onOpen={() => useUIStore.getState().openCharacterLibrary()}
+                        onOpen={() => useUIStore.getState().openRightPanel("characters")}
                         openLabel={t("home.characterLibrary.open")}
                       >
                         <HomeCharacterLibrary
@@ -3038,7 +3113,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                             </p>
                             <button
                               type="button"
-                              onClick={() => useUIStore.getState().openCharacterLibrary()}
+                              onClick={() => useUIStore.getState().openRightPanel("characters")}
                               className="mt-1 self-start text-xs font-bold text-[var(--home-module-accent)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--home-module-accent)]"
                             >
                               {t("home.characterOfDay.emptyAction")}
@@ -3070,6 +3145,12 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               action: () => useUIStore.getState().setHasCompletedOnboarding(false),
                             },
                             {
+                              icon: "/home/tab-icons/introduction.svg",
+                              title: t("onboarding.introduction.entry"),
+                              description: t("onboarding.introduction.home.description"),
+                              action: startIntroduction,
+                            },
+                            {
                               icon: "/home/tab-icons/faq.png",
                               title: t("home.learn.faqTitle"),
                               description: t("home.learn.faqDescription"),
@@ -3095,7 +3176,12 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                         accent={HOME_MODULE_ACCENTS.accent}
                         className="h-full"
                       >
-                        <div className="mari-home-widget-shortcut-list grid h-full grid-rows-3 gap-1">
+                        <div
+                          className={cn(
+                            "mari-home-widget-shortcut-list grid h-full gap-1",
+                            RUNS_ON_PHONE ? "grid-rows-2" : "grid-rows-3",
+                          )}
+                        >
                           <HomeWidgetShortcut
                             href="https://discord.com/invite/KdAkTg94ME"
                             onClick={() => trackHomeAction("discord_clicked")}
@@ -3103,13 +3189,15 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                             title={t("home.community.discordTitle")}
                             description={t("home.community.discordDescription")}
                           />
-                          <HomeWidgetShortcut
-                            href="https://ko-fi.com/marinara_spaghetti"
-                            onClick={() => trackHomeAction("kofi_clicked")}
-                            icon="/home/tab-icons/kofi.png"
-                            title={t("home.community.supportTitle")}
-                            description={t("home.community.supportDescription")}
-                          />
+                          {RUNS_ON_PHONE ? null : (
+                            <HomeWidgetShortcut
+                              href="https://ko-fi.com/marinara_spaghetti"
+                              onClick={() => trackHomeAction("kofi_clicked")}
+                              icon="/home/tab-icons/kofi.png"
+                              title={t("home.community.supportTitle")}
+                              description={t("home.community.supportDescription")}
+                            />
+                          )}
                           <HomeWidgetShortcut
                             onClick={() => {
                               trackHomeAction("credits_viewed");
@@ -3239,7 +3327,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
         title={t("home.browser.faqWindowTitle")}
         width="max-w-5xl"
       >
-        <HomeFaq headerless faqOnly expanded className="max-w-none" onAskMari={() => setFaqOpen(false)} />
+        <HomeFaq onAskMari={() => setFaqOpen(false)} />
       </Modal>
       <Modal
         open={widgetManagerOpen}
@@ -3356,24 +3444,23 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
           >
             <label className="grid gap-1 text-sm">
               {t("home.widgets.editName")}
-              <input
+              <Input
                 required
                 maxLength={80}
                 value={editingCustomWidget.title}
                 onChange={(event) => setEditingCustomWidget({ ...editingCustomWidget, title: event.target.value })}
-                className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 max-sm:text-base"
               />
             </label>
             <label className="grid gap-1 text-sm">
               {t("home.widgets.editDescription")}
-              <textarea
+              <Textarea
                 required
                 maxLength={500}
                 value={editingCustomWidget.description}
                 onChange={(event) =>
                   setEditingCustomWidget({ ...editingCustomWidget, description: event.target.value })
                 }
-                className="min-h-24 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 max-sm:text-base"
+                className="min-h-24"
               />
             </label>
             <div className="grid gap-1 text-sm">
@@ -3386,7 +3473,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                   label: t(`home.widgets.accent.${accent}`),
                 }))}
                 onChange={(accent) => setEditingCustomWidget({ ...editingCustomWidget, accent })}
-                className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 max-sm:text-base"
+                className="mari-chrome-field"
               />
             </div>
             <div className="grid gap-1 text-sm">
@@ -3399,7 +3486,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                   label: t(`home.widgets.icon.${icon}`),
                 }))}
                 onChange={(icon) => setEditingCustomWidget({ ...editingCustomWidget, icon })}
-                className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 max-sm:text-base"
+                className="mari-chrome-field"
               />
             </div>
             {updateCustomWidgetMutation.isError && (

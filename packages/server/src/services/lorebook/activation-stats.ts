@@ -1,14 +1,12 @@
 // Lorebook: Activation Statistics
 // Counts how often each entry fires in real generations. The generation
 // route reports the entries it actually injected; counts accumulate in memory
-// and flush in one batched write a moment later. Recording is best-effort by
-// design: every failure is logged and swallowed so it can never affect a
-// generation.
+// and flush in one batched write a moment later (features/usage-stats-queue.ts).
 import type { DB } from "../../db/connection.js";
 import { eq, inArray } from "../../db/file-query.js";
 import { lorebookEntries, lorebookEntryActivationStats } from "../../db/schema/index.js";
-import { logger } from "../../lib/logger.js";
 import { isFeatureEnabled } from "../features/feature-settings.js";
+import { createUsageStatsQueue } from "../features/usage-stats-queue.js";
 
 export interface LorebookEntryActivationStat {
   entryId: string;
@@ -24,25 +22,18 @@ interface PendingActivation {
   lastChatId: string | null;
 }
 
-const FLUSH_DELAY_MS = 2_000;
+const queue = createUsageStatsQueue<PendingActivation>("lorebook-stats", writeBatch);
 
-let pending = new Map<string, PendingActivation>();
-let pendingDb: DB | null = null;
-let flushTimer: ReturnType<typeof setTimeout> | null = null;
-let flushChain: Promise<void> = Promise.resolve();
+/** Write every queued activation now. */
+export const flushLorebookActivationStats = queue.flush;
 
-/**
- * Note that these entries fired once in a generation. Synchronous, allocation
- * light, and never throws; the write happens later in a batch.
- */
+/** Note that these entries fired once in a generation. Never throws; the write happens later in a batch. */
 export function recordLorebookActivations(
   db: DB,
   input: { entryIds: readonly string[]; chatId?: string | null; at?: string },
 ): void {
-  if (!isFeatureEnabled("usageAndActivationStats")) return;
-  try {
+  queue.record(db, (pending) => {
     const ids = new Set(input.entryIds.filter((id) => typeof id === "string" && id.length > 0));
-    if (ids.size === 0) return;
     const at = input.at ?? new Date().toISOString();
     for (const id of ids) {
       const current = pending.get(id);
@@ -52,43 +43,7 @@ export function recordLorebookActivations(
         lastChatId: input.chatId ?? current?.lastChatId ?? null,
       });
     }
-    pendingDb = db;
-    if (!flushTimer) {
-      flushTimer = setTimeout(() => {
-        flushTimer = null;
-        void flushLorebookActivationStats();
-      }, FLUSH_DELAY_MS);
-      flushTimer.unref?.();
-    }
-  } catch (err) {
-    logger.debug(err, "[lorebook-stats] Failed to queue activation stats");
-  }
-}
-
-/**
- * Write every queued activation in one transaction. Safe to call at any time;
- * concurrent calls run one after another. Resolves even when the write fails.
- * ponytail: counts queued in the last FLUSH_DELAY_MS are lost on a hard exit;
- * flush from the shutdown hook if exact counts ever matter.
- */
-export function flushLorebookActivationStats(db?: DB): Promise<void> {
-  if (flushTimer) {
-    clearTimeout(flushTimer);
-    flushTimer = null;
-  }
-  flushChain = flushChain.then(async () => {
-    const target = db ?? pendingDb;
-    if (!target || pending.size === 0) return;
-    const batch = pending;
-    pending = new Map();
-    if (!isFeatureEnabled("usageAndActivationStats")) return;
-    try {
-      await writeBatch(target, batch);
-    } catch (err) {
-      logger.warn(err, "[lorebook-stats] Failed to write %d activation stat(s); counts dropped", batch.size);
-    }
   });
-  return flushChain;
 }
 
 async function writeBatch(db: DB, batch: Map<string, PendingActivation>) {

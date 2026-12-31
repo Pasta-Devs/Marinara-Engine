@@ -60,7 +60,6 @@ export const connectionModelPinSchema = z.object({
   pinned: z.boolean(),
 });
 
-/** Move a Model to another Connection (decision 28). */
 /**
  * "Move to connection…": the target Connection, and for a Connection of another service the model it runs there
  * (from its catalog; a custom endpoint takes any id). A move within the same service ignores `model`.
@@ -166,6 +165,7 @@ export const createConnectionSchema = z.object({
   imageService: z.string().nullable().default(null),
   imageEndpointId: z.string().nullable().default(null),
   imagePromptInstructions: z.string().trim().max(MAX_IMAGE_PROMPT_INSTRUCTIONS_LENGTH).nullable().default(null),
+  imageReferenceConnectionId: z.string().trim().nullable().default(null),
   imageGenerationQuality: imageGenerationQualitySchema.default("auto"),
   videoGenerationSource: z.string().nullable().default(null),
   videoService: z.string().nullable().default(null),

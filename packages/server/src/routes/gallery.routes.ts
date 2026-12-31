@@ -126,11 +126,11 @@ export async function answerImagePromptRevision(
   reply: FastifyReply,
   chat: Parameters<typeof reviseImagePromptDraft>[1],
   input: Parameters<typeof reviseImagePromptDraft>[2],
-  recordedConnectionId: string | null | undefined,
+  picture: Parameters<typeof reviseImagePromptDraft>[3],
 ) {
   const signal = createResponseAbortSignal(reply, IMAGE_PROMPT_REWRITE_TIMEOUT_MS, "Gallery prompt rewriting");
   try {
-    return await reviseImagePromptDraft(app.db, chat, input, recordedConnectionId, signal);
+    return await reviseImagePromptDraft(app.db, chat, input, picture, signal);
   } catch (err) {
     return answerGalleryRefusal(reply, err);
   }
@@ -373,13 +373,7 @@ export async function galleryRoutes(app: FastifyInstance) {
       if (!chat) return notFound(reply, "Chat not found");
       const original = await storage.getById(imageId, chatId);
       if (!original) return notFound(reply, "Image not found");
-      return answerImagePromptRevision(
-        app,
-        reply,
-        chat,
-        input,
-        parseChatImageGenerationRecord(original.generation)?.connectionId,
-      );
+      return answerImagePromptRevision(app, reply, chat, input, parseChatImageGenerationRecord(original.generation));
     },
   );
 
@@ -406,7 +400,7 @@ export async function galleryRoutes(app: FastifyInstance) {
     if (!chat) return notFound(reply, "Chat not found");
     const asset = await getMariPreviewAsset(req.params.assetId);
     if (!asset) return notFound(reply, "Image not found");
-    return answerImagePromptRevision(app, reply, chat, draft, asset.connectionId);
+    return answerImagePromptRevision(app, reply, chat, draft, { connectionId: asset.connectionId });
   });
 
   // The new asset replaces the old one in the reply it was opened from (#9387); the old file stays in the manifest.
@@ -492,7 +486,7 @@ export async function galleryRoutes(app: FastifyInstance) {
         chat.mode,
         parseChatMetadata(chat.metadata),
         undefined,
-        record?.connectionId,
+        record,
       );
       return { connectionId: connection?.id ?? null };
     },
@@ -524,7 +518,6 @@ export async function galleryRoutes(app: FastifyInstance) {
     return chatAssets.listChatGalleryImages(chatId);
   });
 
-  // Upload an image to a chat's gallery
   app.post<{ Params: { chatId: string } }>("/:chatId/upload", async (req, reply) => {
     const { chatId } = req.params;
     if (!isValidChatId(chatId)) {
@@ -605,7 +598,6 @@ export async function galleryRoutes(app: FastifyInstance) {
     };
   });
 
-  // Serve a gallery image
   app.get<{ Params: { chatId: string; filename: string } }>("/file/:chatId/:filename", async (req, reply) => {
     const { chatId, filename } = req.params;
     if (

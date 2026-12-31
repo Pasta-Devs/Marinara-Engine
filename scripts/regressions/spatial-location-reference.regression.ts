@@ -82,7 +82,7 @@ try {
   writeFileSync(globalPath, globalBytes);
   const globalImage = await createGlobalGalleryStorage(db).createImage({ filePath: "global/shared.png" });
   assert.ok(globalImage);
-  const globalReferenceId = spatialReference.globalGallerySpatialReferenceId(globalImage.id);
+  const globalReferenceId = `${spatialReference.GLOBAL_GALLERY_SPATIAL_REFERENCE_PREFIX}${globalImage.id}`;
   assert.equal(spatialReference.parseGlobalGallerySpatialReferenceId(globalReferenceId), globalImage.id);
   assert.equal(
     await spatialReference.resolveSpatialLocationReferenceImage({
@@ -151,7 +151,7 @@ try {
     filePath: "global/writer-first.png",
   });
   assert.ok(writerFirstImage);
-  const writerFirstReferenceId = spatialReference.globalGallerySpatialReferenceId(writerFirstImage.id);
+  const writerFirstReferenceId = `${spatialReference.GLOBAL_GALLERY_SPATIAL_REFERENCE_PREFIX}${writerFirstImage.id}`;
   let releaseWriter!: () => void;
   const writerMayFinish = new Promise<void>((resolve) => {
     releaseWriter = resolve;
@@ -204,7 +204,7 @@ try {
     filePath: "global/deletion-first.png",
   });
   assert.ok(deletionFirstImage);
-  const deletionFirstReferenceId = spatialReference.globalGallerySpatialReferenceId(deletionFirstImage.id);
+  const deletionFirstReferenceId = `${spatialReference.GLOBAL_GALLERY_SPATIAL_REFERENCE_PREFIX}${deletionFirstImage.id}`;
   let releaseDeletion!: () => void;
   const deletionMayFinish = new Promise<void>((resolve) => {
     releaseDeletion = resolve;

@@ -39,6 +39,8 @@ test.describe("Marinara accent defaults", () => {
       // A load, a reload, a screenshot and a dozen clicks: each click waits 2-4 s for a stable frame on CI
       // WebKit, so the steps alone took 50-66 s there (runs 42053259370, 42060999461, 42073643163; 13-15 s on a Mac).
       test.setTimeout(120_000);
+      // The reset turns the seasonal themes back on, so this needs a day without one.
+      await page.clock.install({ time: new Date(2027, 5, 15, 12) });
       await seedUIState(
         page,
         {
@@ -76,7 +78,7 @@ test.describe("Marinara accent defaults", () => {
         body: await page.screenshot(),
         contentType: "image/png",
       });
-      await picker.getByRole("button", { name: "Default Marinara Gradient", exact: true }).click();
+      await picker.getByRole("button", { name: "Default Marinara gradient", exact: true }).click();
       for (const [index, color] of ["#ec4b97", "#f29744", "#36cdde"].entries()) {
         await expect(picker.getByRole("textbox", { name: `Edit color stop ${index + 1}`, exact: true })).toHaveValue(
           color,
@@ -85,7 +87,7 @@ test.describe("Marinara accent defaults", () => {
       // The ready-made colours and gradients sit in the picker's Colors tab, beside Custom.
       const showPalette = () => picker.getByRole("button", { name: "Colors", exact: true }).click();
       await showPalette();
-      await expect(picker.getByRole("button", { name: "Marinara Gradient", exact: true })).toBeVisible();
+      await expect(picker.getByRole("button", { name: "Marinara gradient", exact: true })).toBeVisible();
 
       // Exercise the actual picker and switch, then preserve both explicit choices through reload.
       await picker.getByRole("button", { name: "Solid", exact: true }).click();
@@ -104,15 +106,15 @@ test.describe("Marinara accent defaults", () => {
       // Persisted panel state already reopens Appearance after reload.
       await expect(pulse).toBeChecked({ checked: true });
       await picker.getByRole("button", { name: "Reset to default", exact: true }).click();
-      await expect(picker.getByRole("button", { name: "Default Marinara Gradient", exact: true })).toBeVisible();
+      await expect(picker.getByRole("button", { name: "Default Marinara gradient", exact: true })).toBeVisible();
       await expect(pulse).toBeChecked({ checked: true });
-      await picker.getByRole("button", { name: "Default Marinara Gradient", exact: true }).click();
+      await picker.getByRole("button", { name: "Default Marinara gradient", exact: true }).click();
       await showPalette();
       await picker.getByRole("button", { name: "Gay RGB rainbow", exact: true }).click();
-      await picker.getByRole("button", { name: "Marinara Gradient", exact: true }).click();
+      await picker.getByRole("button", { name: "Marinara gradient", exact: true }).click();
       // Choosing the default preset restores the existing "follow default" sentinel.
       await expect.poll(async () => (await readAccentPreferences(page)).color).toBe("");
-      await page.getByRole("button", { name: "Reset Appearance", exact: true }).click();
+      await page.getByRole("button", { name: "Reset appearance", exact: true }).click();
       await expect
         .poll(() => readAccentPreferences(page))
         .toEqual({
@@ -350,6 +352,59 @@ for (const color of ["#a78bfa", "linear-gradient(90deg, #a78bfa, #ec4899, #22d3e
   }
 }
 
+test("Pulse holds its colour while nobody uses the app and goes on from it @desktop-only", async ({ page }) => {
+  await page.clock.install();
+  await seedUIState(page, {
+    hasCompletedOnboarding: true,
+    rightPanelOpen: false,
+    sidebarOpen: false,
+    appAccentColor: "linear-gradient(90deg, #ff0000, #00ff00, #0000ff)",
+    appAccentPulseMode: true,
+    appAccentRgbMode: false,
+  });
+  await page.addInitScript((appVersion) => {
+    localStorage.setItem("marinara:whats-new:seen-version", appVersion);
+  }, version);
+  await page.goto("/");
+  await expect(page.locator('[data-component="HomeBrowserHub"]')).toBeVisible({ timeout: 30_000 });
+  const root = page.locator("html");
+  // Every accent the ticks write, as red, green and blue from 0 to 255.
+  await page.evaluate(() => {
+    const written: number[][] = [];
+    const probe = document.body.appendChild(document.createElement("span"));
+    const read = () => {
+      probe.style.color = document.documentElement.style.getPropertyValue("--primary");
+      const color = getComputedStyle(probe).color;
+      const channels = (color.match(/-?[\d.]+(?:e-?\d+)?/g) ?? []).slice(0, 3).map(Number);
+      return color.startsWith("rgb") ? channels : channels.map((channel) => channel * 255);
+    };
+    new MutationObserver(() => {
+      const accent = read();
+      if (String(accent) !== String(written.at(-1))) written.push(accent);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
+    Object.assign(window, { writtenAccents: written });
+  });
+  const written = () => page.evaluate(() => (window as unknown as { writtenAccents: number[][] }).writtenAccents);
+
+  await page.mouse.move(2, 2);
+  await expect.poll(async () => (await written()).length).toBeGreaterThan(1);
+  await page.clock.runFor(31_000);
+  await expect(root).toHaveAttribute("data-marinara-idle-rest", "true");
+  const atRest = await written();
+  // Half a colour cycle (18 seconds) more than some whole ones, so an accent that ran on would come back far away.
+  await page.clock.runFor(62_000);
+  await expect(root).toHaveAttribute("data-marinara-accent-animation", "gradient");
+  expect(await written()).toEqual(atRest);
+
+  await page.mouse.move(240, 320);
+  await expect(root).not.toHaveAttribute("data-marinara-idle-rest");
+  await expect.poll(async () => (await written()).length).toBeGreaterThan(atRest.length);
+  const held = atRest.at(-1)!;
+  const next = (await written())[atRest.length]!;
+  // One tick changes a channel by 33 at most.
+  expect(Math.max(...next.map((channel, index) => Math.abs(channel - held[index]!)))).toBeLessThan(40);
+});
+
 for (const theme of ["dark", "light"] as const) {
   test(`shared shell borders and mobile bookmarks follow the selected accent (${theme})`, async ({ page }, info) => {
     await page.route("**/api/app-settings/ui", (route) => route.fulfill({ json: { value: null } }));
@@ -579,6 +634,13 @@ async function installAccentClock(page: Page) {
   return pauseAt;
 }
 
+async function pauseWhileActive(page: Page, pauseAt: number) {
+  await page.clock.pauseAt(pauseAt);
+  // Advancing the clock by 90 seconds puts the app to sleep. A user about to open a sidebar wakes it.
+  await page.mouse.move(2, 2);
+  await expect(page.locator("html")).not.toHaveAttribute("data-marinara-idle-rest");
+}
+
 async function waitForSidebarMotion(page: Page) {
   // The clock is fake, but the slide is a real 220 ms CSS transition and a tick skips while it runs. Advance the
   // clock only once the slide has ended, or every tick can still land inside it (run 46557669960).
@@ -626,7 +688,7 @@ for (const panel of ["chats", "resources", "tracker"] as const) {
       });
       await page.goto("/");
       await expect.poll(async () => (await readAccentPreferences(page)).ready).toBe(true);
-      await page.clock.pauseAt(pauseAt);
+      await pauseWhileActive(page, pauseAt);
       await page.evaluate(async () => {
         const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
         useUIStore.getState().setAppAccentRgbMode(true);
@@ -696,7 +758,7 @@ test("accent ticks wait throughout a sidebar resize drag and resume after releas
   const handle = page.getByRole("separator", { name: "Resize sidebar", exact: true });
   await expect(handle).toBeVisible();
   await expect.poll(async () => (await readAccentPreferences(page)).ready).toBe(true);
-  await page.clock.pauseAt(pauseAt);
+  await pauseWhileActive(page, pauseAt);
   await page.evaluate(async () => {
     const { useUIStore } = await import("/src/stores/ui.store.ts" as string);
     useUIStore.getState().setAppAccentRgbMode(true);

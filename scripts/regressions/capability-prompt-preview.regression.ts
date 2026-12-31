@@ -17,7 +17,6 @@ const { createCharactersStorage } = await import("../../packages/server/src/serv
 const { createConnectionsStorage } = await import("../../packages/server/src/services/storage/connections.storage.js");
 const { createPromptsStorage } = await import("../../packages/server/src/services/storage/prompts.storage.js");
 const { createAgentsStorage } = await import("../../packages/server/src/services/storage/agents.storage.js");
-const { promptsRoutes } = await import("../../packages/server/src/routes/prompts.routes.js");
 const { createLorebooksStorage } = await import("../../packages/server/src/services/storage/lorebooks.storage.js");
 const { registerCapabilityLorebookClaims } =
   await import("../../packages/server/src/services/capability-packages/capability-lorebook-claims.service.js");
@@ -55,7 +54,6 @@ const presets = createPromptsStorage(db);
 const app = Fastify();
 app.decorate("db", db);
 await app.register(generateRoutes, { prefix: "/api/generate" });
-await app.register(promptsRoutes, { prefix: "/api/prompts" });
 let release = () => {};
 try {
   const connection = await createConnectionsStorage(db).create({
@@ -204,8 +202,7 @@ try {
       );
     }
   }
-  // The preset preview runs no contributors and no claimed-book fallback, so a book claimed by a package without a
-  // lorebook provider stays in its native scan instead of vanishing from the preview.
+  // A package claiming a book without delivering its content must not hide it from the preview.
   {
     const lorebooks = createLorebooksStorage(db);
     const book = (await lorebooks.create({ name: "Claimed global", isGlobal: true } as Parameters<
@@ -234,7 +231,8 @@ try {
     const chat = await chats.create({
       name: "Claimed preview",
       mode: "roleplay",
-      characterIds: [],
+      connectionId: connection.id,
+      characterIds: [character.id],
       promptPresetId: preset.id,
     });
     assert.ok(chat);
@@ -246,13 +244,13 @@ try {
     try {
       const claimed = await app.inject({
         method: "POST",
-        url: `/api/prompts/${preset.id}/preview`,
-        payload: { chatId: chat.id },
+        url: "/api/generate/dryRun",
+        payload: { chatId: chat.id, returnPrompt: true, injectLorebook: true },
       });
       assert.equal(claimed.statusCode, 200, claimed.body);
       assert.ok(
-        JSON.stringify(claimed.json().messages).includes("CLAIMED_CONSTANT_LORE"),
-        "a book claimed without a provider stays in the preview's native scan",
+        JSON.stringify(claimed.json().prompt.messages).includes("CLAIMED_CONSTANT_LORE"),
+        "a book claimed without a provider still reaches the preview",
       );
     } finally {
       releaseClaim();

@@ -1,4 +1,4 @@
-// UI overhaul: the MRPG half of a card's Game Mode section (mockup "Card B")
+// The MRPG half of a card's Game Mode section
 //
 // MRPG stats are rolled fresh for every game, so the card holds no numbers: only the starting tree
 // (or Auto, read from the card's text) and up to two stats the character is strong in and one they

@@ -8,11 +8,13 @@ import { isLorebookScopeActiveForChat } from "../../../lib/lorebook-scope";
 import {
   getChatActiveLorebookIds,
   getChatExcludedLorebookIds,
+  LOREBOOK_REASON_LABEL_KEYS,
   type ActiveLorebookView,
 } from "../../../lib/chat-lorebooks";
 import { HelpTooltip } from "../../../components/ui/HelpTooltip";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 import { LibraryArt, LorebookPickerWindow } from "../../../components/ui/LibraryPickers";
+import { Input } from "../../../components/ui/Input";
 
 interface LorebooksSectionProps {
   /** Open on arrival (the reply checkup's "Lorebook token budget" link). */
@@ -134,7 +136,8 @@ export function LorebooksSection({
             })}
           />
         </label>
-        <input
+        <Input
+          compact
           type="text"
           inputMode="numeric"
           pattern="[0-9]*"
@@ -150,7 +153,7 @@ export function LorebooksSection({
               event.currentTarget.blur();
             }
           }}
-          className="w-full rounded-lg bg-[var(--background)] px-3 py-2 text-xs ring-1 ring-transparent focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+          className="w-full"
         />
       </div>
 
@@ -205,7 +208,7 @@ export function LorebooksSection({
                               key={reason}
                               className="rounded-full bg-[var(--background)]/70 px-1.5 py-0.5 text-[0.5625rem] font-medium text-[var(--muted-foreground)] ring-1 ring-[var(--border)]"
                             >
-                              {reason}
+                              {localizeUi(LOREBOOK_REASON_LABEL_KEYS[reason])}
                             </span>
                           ))}
                         </>

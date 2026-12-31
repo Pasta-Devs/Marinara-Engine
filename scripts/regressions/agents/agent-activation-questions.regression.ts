@@ -25,7 +25,7 @@ import {
 import { createConnectionsStorage } from "../../../packages/server/src/services/storage/connections.storage.js";
 import { createConnectionAccountsStorage } from "../../../packages/server/src/services/storage/connection-accounts.storage.js";
 import { connectionsRoutes } from "../../../packages/server/src/routes/connections.routes.js";
-import { quarantineProfileApiConnectionRow } from "../../../packages/server/src/routes/backup.routes.js";
+import { quarantineProfileApiConnectionRow } from "../../../packages/server/src/services/backup/profile-rows.js";
 import Fastify from "../../../packages/server/node_modules/fastify/fastify.js";
 import { startFakeProvider } from "../fixtures/fake-provider.js";
 

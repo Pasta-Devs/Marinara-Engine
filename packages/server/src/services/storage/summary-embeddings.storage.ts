@@ -1,16 +1,18 @@
 import type { DB } from "../../db/connection.js";
 import { and, eq, inArray } from "../../db/file-query.js";
 import { chatSummaryEmbeddings, chats } from "../../db/schema/index.js";
+import { isPackedVector, vectorNumbers } from "../../utils/packed-vector.js";
 import { newId } from "../../utils/id-generator.js";
+import { shortVector } from "../../utils/short-vector.js";
 
 /**
  * Saved Chat Summary vectors (#10957). Rows are keyed by chat, embedding space and a hash of the exact embedded
  * text, so summary saves, edits and reorders need no hooks: a changed text simply has no row yet.
  */
 
-/** A projected select surfaces the store's packed Float64Array, an unprojected one the JSON text (#5592). */
+/** A projected select surfaces the store's packed vector, an unprojected one the JSON text (#5592). */
 function readVector(value: unknown): number[] | null {
-  if (value instanceof Float64Array) return Array.from(value);
+  if (isPackedVector(value)) return vectorNumbers(value);
   if (typeof value !== "string" || !value) return null;
   try {
     const parsed: unknown = JSON.parse(value);
@@ -50,7 +52,7 @@ export async function saveSummaryEmbeddings(
   db: DB,
   chatId: string,
   spaceId: string,
-  vectors: ReadonlyMap<string, readonly number[]>,
+  vectors: ReadonlyMap<string, number[]>,
 ): Promise<void> {
   if (vectors.size === 0) return;
   const hashes = [...vectors.keys()];
@@ -73,7 +75,7 @@ export async function saveSummaryEmbeddings(
         chatId,
         textHash,
         spaceId,
-        embedding: JSON.stringify(vectors.get(textHash)),
+        embedding: JSON.stringify(shortVector(vectors.get(textHash)!)),
       })),
     );
   });

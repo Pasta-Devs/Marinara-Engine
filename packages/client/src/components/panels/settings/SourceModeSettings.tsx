@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Hammer } from "lucide-react";
 import { toast } from "sonner";
 import type { SourceModeState } from "@marinara-engine/shared";
@@ -56,12 +56,18 @@ export function SourceModeSettings() {
         </div>
         {folder && (
           <p>
-            {t("settings.sourceMode.folder")} <span className="select-text break-all">{folder}</span>
+            <Trans
+              i18nKey="settings.sourceMode.folderPath"
+              components={{ folder: <span className="select-text break-all">{folder}</span> }}
+            />
           </p>
         )}
         {leftOut && (
           <p>
-            {t("settings.sourceMode.leftOut")} <span className="select-text break-all">{leftOut}</span>
+            <Trans
+              i18nKey="settings.sourceMode.leftOutPath"
+              components={{ folder: <span className="select-text break-all">{leftOut}</span> }}
+            />
           </p>
         )}
       </div>

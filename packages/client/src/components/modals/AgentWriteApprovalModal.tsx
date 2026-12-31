@@ -13,6 +13,7 @@ import { useGenerate } from "../../hooks/use-generate";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { characterDataSchema } from "@marinara-engine/shared";
 import { Spinner } from "../ui/Spinner";
+import { Textarea } from "../ui/Input";
 
 interface Props {
   open: boolean;
@@ -56,10 +57,10 @@ export function AgentWriteApprovalModal({ open, onClose }: Props) {
   const placeholder = useMemo(
     () =>
       entry?.kind === "lorebook_update"
-        ? "### Entry name\nKeys: key, alias\nTag: optional\n\nLorebook content..."
+        ? localizeUi("ui.modals.agentwriteapprovalmodal.lorebookPlaceholder")
         : entry?.kind === "character_card_create"
           ? localizeUi("ui.modals.agentwriteapprovalmodal.characterCardJsonPlaceholder")
-          : "Summary text...",
+          : localizeUi("ui.modals.agentwriteapprovalmodal.summaryPlaceholder"),
     [entry?.kind, localizeUi],
   );
 
@@ -119,7 +120,11 @@ export function AgentWriteApprovalModal({ open, onClose }: Props) {
       toast.success(localizeUi("ui.modals.agentwriteapprovalmodal.value1UpdateCommitted", { value1: kindLabel }));
       closeAndAdvance();
     } catch (err) {
-      setError(err instanceof Error ? err.message : `Could not commit ${kindLabel.toLowerCase()} update`);
+      setError(
+        err instanceof Error
+          ? err.message
+          : localizeUi("ui.modals.agentwriteapprovalmodal.commitFailed", { kind: kindLabel }),
+      );
     } finally {
       setBusyAction(null);
     }
@@ -137,12 +142,14 @@ export function AgentWriteApprovalModal({ open, onClose }: Props) {
     try {
       const didRegenerate = await retryAgents(entry.chatId, [entry.agentType]);
       if (!didRegenerate) {
-        setError("Could not regenerate proposal");
+        setError(localizeUi("ui.modals.agentwriteapprovalmodal.couldNotRegenerateProposal"));
         return;
       }
       closeAndAdvance();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not regenerate proposal");
+      setError(
+        err instanceof Error ? err.message : localizeUi("ui.modals.agentwriteapprovalmodal.couldNotRegenerateProposal"),
+      );
     } finally {
       setBusyAction(null);
     }
@@ -223,11 +230,11 @@ export function AgentWriteApprovalModal({ open, onClose }: Props) {
           <span className="text-[0.625rem] font-semibold uppercase text-[var(--muted-foreground)]">
             {localizeUi("ui.modals.agentwriteapprovalmodal.proposedText")}
           </span>
-          <textarea
+          <Textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             placeholder={placeholder}
-            className="min-h-[18rem] w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs leading-relaxed text-[var(--foreground)] outline-none transition-colors placeholder:text-[var(--muted-foreground)]/55 focus:border-[var(--ring)] focus:ring-1 focus:ring-[var(--ring)]"
+            className="min-h-[18rem] w-full resize-y"
           />
         </label>
 

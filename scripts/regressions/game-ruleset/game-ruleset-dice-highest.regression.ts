@@ -333,17 +333,17 @@ try {
     const bladesReminder = buildGmFormatReminder({ ...base, ruleset: blades });
     assert.match(
       bladesReminder,
-      /throws as many d6 as the character's rating and reads the highest die; dc is what that must reach/,
+      /rolls a number of d6 equal to the character's rating and reads the highest die\. The result must reach dc/,
     );
-    assert.match(bladesReminder, /With no dice, the engine throws two and keeps the lower/);
+    assert.match(bladesReminder, /With no dice, the engine rolls two and keeps the lower/);
     assert.match(bladesReminder, /2 or more dice showing 6 is a critical success/);
     assert.match(bladesReminder, /Partial success \(4 or more on the kept dice, success\)/);
     const lightReminder = buildGmFormatReminder({ ...base, ruleset: lightOnly });
     assert.match(lightReminder, /Only light dice decide/);
-    assert.match(lightReminder, /even with dark dice/);
-    assert.match(lightReminder, /strictly beats every light die/);
+    assert.match(lightReminder, /even if there are dark dice/);
+    assert.match(lightReminder, /is higher than every light die/);
     const trophyReminder = buildGmFormatReminder({ ...base, ruleset: trophy });
-    assert.match(trophyReminder, /Add dark="N" to throw up to 3 dark dice/);
+    assert.match(trophyReminder, /Add dark="N" to roll up to 3 dark dice/);
 
     const manifest = (minor: number) => ({
       schemaVersion: 2,

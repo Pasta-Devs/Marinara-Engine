@@ -153,7 +153,7 @@ export function KnowledgeAgentSettingsCard({
             }
             onApplySet={(ids) => onChange({ sourceLorebookIds: ids })}
             ariaLabel={localizeUi("ui.chat.knowledgeagentsettingscard.fixedSourceLorebooks")}
-            triggerClassName="mari-chrome-field min-h-10 w-full min-w-0 rounded-md px-2.5 py-2 text-base md:text-xs"
+            triggerClassName="mari-chrome-field mari-chrome-field--compact w-full min-w-0 pointer-coarse:min-h-10"
           />
         ) : (
           <p className="rounded-lg bg-[var(--background)]/75 px-3 py-2 text-[0.625rem] text-[var(--muted-foreground)] ring-1 ring-[var(--border)]">
@@ -238,8 +238,11 @@ export function KnowledgeAgentSettingsCard({
                     onChange({ sourceFileIds: Array.from(new Set([...sourceFileIds, uploaded.id])) });
                   } catch (error) {
                     await showAlertDialog({
-                      title: "Couldn’t Upload File",
-                      message: error instanceof Error ? error.message : "The file could not be uploaded.",
+                      title: localizeUi("ui.chat.knowledgesourcefields.uploadFailed"),
+                      message:
+                        error instanceof Error
+                          ? error.message
+                          : localizeUi("ui.chat.knowledgesourcefields.uploadFailedMessage"),
                     });
                   }
                 },
@@ -284,9 +287,11 @@ export function KnowledgeAgentSettingsCard({
         <p className="text-[0.625rem] text-[var(--muted-foreground)]">
           {[
             sourceLorebookIds.length > 0
-              ? `${sourceLorebookIds.length} lorebook${sourceLorebookIds.length === 1 ? "" : "s"}`
+              ? localizeUi("ui.chat.knowledgeagentsettingscard.lorebookCount", { count: sourceLorebookIds.length })
               : null,
-            sourceFileIds.length > 0 ? `${sourceFileIds.length} file${sourceFileIds.length === 1 ? "" : "s"}` : null,
+            sourceFileIds.length > 0
+              ? localizeUi("ui.chat.knowledgeagentsettingscard.fileCount", { count: sourceFileIds.length })
+              : null,
           ]
             .filter(Boolean)
             .join(", ")}{" "}

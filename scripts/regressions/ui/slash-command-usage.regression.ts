@@ -250,13 +250,42 @@ try {
   assert.deepEqual(
     writes,
     [{ path: "/chats/slash-chat/messages/bulk-hidden", body: { messageIds: ["third"], hidden: false } }],
-    "/unhide retains its global-only behavior",
+    "/unhide without a name retains its global-only behavior",
   );
   assert.deepEqual((messages[0]!.extra as { hiddenFromAICharacterIds: string[] }).hiddenFromAICharacterIds, [
     "other",
     "maria",
     "maukie",
   ]);
+
+  // With a name, /unhide takes only that character's hide off (#11879). The third message is hidden from everyone.
+  writes.length = 0;
+  const unhide = matchSlashCommand("/unhide 1-3 Lady Maria", { mode: "roleplay" })!;
+  assert.equal((await unhide.command.execute(unhide.args, context)).feedback, undefined);
+  assert.deepEqual(writes, [
+    { path: "/chats/slash-chat/messages/first/extra", body: { hiddenFromAICharacterIds: ["other", "maukie"] } },
+    { path: "/chats/slash-chat/messages/second/extra", body: { hiddenFromAICharacterIds: ["maukie"] } },
+  ]);
+  writes.length = 0;
+  await unhide.command.execute('1-3 "Lady Maria"', context);
+  assert.deepEqual(writes, [], "messages the character can already see are left alone");
+  for (const [args, key, options] of [
+    ["1 Nobody", "hideTargetUnknown", { name: "Nobody" }],
+    ["1 Mau", "unhideTargetAmbiguous", { name: "Mau" }],
+    ["", "unhideUsage", {}],
+    ["4 Lady Maria", "messageOutOfRange", { count: 3, index: 4, total: 3 }],
+  ] as const) {
+    assert.equal(
+      (await unhide.command.execute(args, context)).feedback,
+      translate(`ui.chat.slash.${key}`, options),
+      args || "no arguments",
+    );
+  }
+  assert.equal(
+    (await unhide.command.execute("1 Maukie", { ...context, mode: "conversation" })).feedback,
+    english["ui.chat.slash.unhideTargetRoleplayOnly"],
+  );
+  assert.deepEqual(writes, [], "a refused /unhide never falls back to everyone");
 } finally {
   api.get = originalGet;
   api.patch = originalPatch;
@@ -309,7 +338,7 @@ const parameterized = [
   ).values(),
 ];
 // The commands before /dm keep their count; /dm (#10937) is checked on its own.
-assert.equal(parameterized.filter((command) => command.name !== "dm").length, 20);
+assert.equal(parameterized.filter((command) => command.name !== "dm").length, 21);
 assert.ok(parameterized.some((command) => command.name === "dm"));
 for (const command of parameterized) {
   assert.equal(english[`ui.chat.slash.usage.${command.name}`], command.usage);

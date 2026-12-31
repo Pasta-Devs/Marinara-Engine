@@ -24,6 +24,7 @@ export type LocalSidecarGenerationConnection = {
   embeddingModel: string;
   embeddingBaseUrl: string;
   embeddingConnectionId: null;
+  imageReferenceConnectionId: null;
   openrouterProvider: null;
   imageGenerationSource: null;
   comfyuiWorkflow: null;
@@ -65,6 +66,7 @@ export function createLocalSidecarGenerationConnection(): LocalSidecarGeneration
     embeddingModel: "",
     embeddingBaseUrl: "",
     embeddingConnectionId: null,
+    imageReferenceConnectionId: null,
     openrouterProvider: null,
     imageGenerationSource: null,
     comfyuiWorkflow: null,

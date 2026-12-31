@@ -2,7 +2,7 @@
 // The provider's own list wins: OpenRouter and Together send prices with their model list, which the catalog parse
 // already keeps. LinkAPI publishes its prices at `/api/pricing`; models.dev covers the rest. Both are public (no
 // key is sent), read at most once a day, and only after the user allowed it (`OUTSIDE_READS_SETTINGS_KEY`).
-import { connectionBalanceSource, type ModelCatalogPricing } from "@marinara-engine/shared";
+import { connectionBalanceSource, isDeepSeekApi, type ModelCatalogPricing } from "@marinara-engine/shared";
 import { logger } from "../../lib/logger.js";
 import { safeFetch } from "../../utils/security.js";
 import { isRecord } from "../../utils/large-json.js";
@@ -240,7 +240,7 @@ const hasOwnPrice = (model: Record<string, unknown>) => {
  * are left alone. `linkApiGroup` is the account's price group when a balance check reported it.
  */
 export async function withCatalogPrices<T extends Record<string, unknown>>(
-  conn: { provider: string; baseUrl?: string | null },
+  conn: { provider: string; baseUrl?: string | null; apiKey?: string },
   models: T[],
   linkApiGroup?: string,
 ): Promise<T[]> {
@@ -250,7 +250,8 @@ export async function withCatalogPrices<T extends Record<string, unknown>>(
   );
   if (!open.length) return models;
   let priceOf: (id: string) => ModelCatalogPricing | undefined;
-  if (connectionBalanceSource(conn) === "linkapi") {
+  const balanceSource = connectionBalanceSource(conn);
+  if (balanceSource === "linkapi") {
     const [pricing, status] = await Promise.all([
       readPublic(`${LINKAPI_API_ORIGIN}/api/pricing`, parseLinkApiPricing),
       readLinkApiStatus(),
@@ -262,9 +263,15 @@ export async function withCatalogPrices<T extends Record<string, unknown>>(
     const read = await readPublic(MODELS_DEV_URL, parseModelsDev, 64 * 1024 * 1024);
     if (!read.value) return models;
     const index = read.value;
+    // models.dev lists DeepSeek's half prices. Only DeepSeek itself charges twice as much in its peak hours.
+    const halfPrices = isDeepSeekApi({ balanceSource, baseUrl: conn.baseUrl ?? "" })
+      ? index.get("deepseek")
+      : undefined;
     priceOf = (id) => {
       const hit = modelsDevPrice(index, conn, id);
-      return hit && { ...hit, source: "models.dev" as const, fetchedAt: read.fetchedAt };
+      if (!hit) return undefined;
+      const pricing: ModelCatalogPricing = { ...hit, source: "models.dev", fetchedAt: read.fetchedAt };
+      return halfPrices?.has(id) ? { ...pricing, doublesAtPeak: true } : pricing;
     };
   }
   const filled = new Set(open);

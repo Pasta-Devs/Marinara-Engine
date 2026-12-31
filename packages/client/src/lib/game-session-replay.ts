@@ -4,8 +4,6 @@ import { parseGmTags } from "./game-tag-parser";
 import { normalizeChoiceText } from "./game-choice-utils";
 import { parsePartyDialogue } from "./party-dialogue-parser";
 
-export { findReplayStoryboardKeyframe } from "./game-storyboard-keyframes";
-
 export interface GameReplayChoice {
   label: string;
   value: string;

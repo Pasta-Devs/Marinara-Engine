@@ -184,19 +184,37 @@ async function start(folder) {
 
 /** Where the check's pages are: on a simulator in the app's own temporary folder, which the app can surely read. */
 let pages = scratch;
-/** Stands in for the core's bundle: it uses the files it is given, tries them without the key and says what it got. */
-const STAND_IN_CORE = `let files;
+/**
+ * Stands in for the core's bundle: it uses the files and the encryption it is given, tries both without a key and says
+ * what it got.
+ */
+const STAND_IN_CORE = `let files, secrets;
 export const provideHostSettings = () => {};
 export const provideHostHttp = () => {};
 export const provideShippedFiles = () => {};
 export const provideScriptWorker = () => {};
+export const provideHostSecrets = (given) => void (secrets = given);
 export const openDeviceFiles = (given) => void (files = given);
 export async function startCore() {
   await files.write("qc-worker.bin", new Uint8Array(100000).fill(7));
   const back = await files.read("qc-worker.bin");
   await files.remove("qc-worker.bin");
   const direct = await fetch("marinara-core://app/files/list", { method: "POST" });
-  throw new Error("the stand-in read " + back.length + " bytes, and without the key got " + direct.status);
+  const text = "sk-made-up \\u00fcn\\u00efcode ".repeat(500);
+  const sealed = secrets.seal(text);
+  const [nonce, , tag] = sealed.split(":").map((part) => part.length / 2);
+  const opened = [
+    secrets.open(sealed) === text,
+    secrets.open(sealed.replace(/.$/, (last) => (last === "0" ? "1" : "0"))) === null,
+    secrets.derive("a purpose").length === 32,
+  ];
+  const began = performance.now();
+  for (let count = 0; count < 200; count += 1) secrets.seal("sk-" + count);
+  const each = ((performance.now() - began) / 200).toFixed(2);
+  const secret = await fetch("marinara-core://app/secrets/seal?length=1", { method: "POST", body: "x" });
+  throw new Error("the stand-in read " + back.length + " bytes, and without the key got " + direct.status +
+    ". Its secret opened: " + opened + ", with " + [nonce, tag] + " bytes beside the text, " +
+    each + " ms each, and without the key got " + secret.status);
 }
 `;
 /** The page's files with the check's embedder, in the folders they have in the repository. */
@@ -222,8 +240,7 @@ async function open(folder = join(pages, "page")) {
 if (values.mac) {
   const core = join(mobile, "ios/App/EngineCore");
   const sources = readdirSync(join(core, "Sources/EngineCore")).map((file) => join(core, "Sources/EngineCore", file));
-  // Command Line Tools updated over an older install keep its module.modulemap beside the same module's new file, and
-  // then nothing that uses Foundation compiles. An empty file in its place, for this compiler run alone, cures it.
+  // See compileForMac() in ios-core-app.mjs.
   const tools = "/Library/Developer/CommandLineTools/usr/include/swift";
   const overlay = [];
   if (existsSync(join(tools, "module.modulemap")) && existsSync(join(tools, "bridging.modulemap"))) {
@@ -726,6 +743,7 @@ assert.equal(await qc("again"), "refused, key undefined");
 const worker = await qc("startCore");
 say(`  the core's worker, with a stand-in for the core: "${worker}"`);
 assert.match(worker, /the stand-in read 100000 bytes, and without the key got 403/);
+assert.match(worker, /Its secret opened: true,true,true, with 12,16 bytes beside .*, and without the key got 403/);
 const refusedNavigations = await logged("Refused a navigation");
 assert.equal(await qc("leave", `${siteOrigin}/left`), "marinara-core://app/index.html");
 const kept = (await logged("Refused a navigation")) - refusedNavigations;

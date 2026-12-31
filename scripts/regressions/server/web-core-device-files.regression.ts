@@ -126,7 +126,7 @@ async function main() {
       logLevel: "silent",
       plugins: [handOver],
     },
-    { root, mode: "build" },
+    { root },
   );
   const bundleText = result.outputFiles[0]!.text;
   /** A fresh phone: its own layer and store, as after the app starts again. */

@@ -6,6 +6,8 @@ import { api } from "../lib/api-client";
 import { parseMessageExtraRecord } from "../lib/chat-message-extra";
 import { useTranslationStore, type TranslationConfig } from "../stores/translation.store";
 import { chatKeys, replaceCachedMessage } from "./use-chats";
+import { translationHeldBack } from "./use-provider-permissions";
+import { translate as translateUi } from "../localization/i18n";
 
 const translationPersistenceQueues = new Map<string, Promise<void>>();
 const pendingTranslations = new Map<
@@ -128,7 +130,6 @@ export function translateMessage(
   return request;
 }
 
-// Hook
 export function useTranslate() {
   const queryClient = useQueryClient();
   const translations = useTranslationStore((s) => s.translations);
@@ -137,7 +138,13 @@ export function useTranslate() {
   const config = useTranslationStore((s) => s.config);
 
   const translate = useCallback(
-    async (messageId: string, text: string, chatId?: string, currentSourceAliases: readonly string[] = []) => {
+    async (
+      messageId: string,
+      text: string,
+      chatId?: string,
+      currentSourceAliases: readonly string[] = [],
+      { automatic = false } = {},
+    ) => {
       const store = useTranslationStore.getState();
       const requestChatId = chatId ?? store.config.chatId;
       const isCurrentChat = () => useTranslationStore.getState().config.chatId === requestChatId;
@@ -158,8 +165,9 @@ export function useTranslate() {
       try {
         await translateMessage(queryClient, messageId, text, store.config, chatId);
       } catch (err) {
+        if (await translationHeldBack(err, { automatic })) return;
         console.error("[translate] Translation failed:", err);
-        if (isCurrentChat()) toastError(err, "Translation failed");
+        if (isCurrentChat()) toastError(err, translateUi("chat.translation.failed"));
       }
     },
     [queryClient],

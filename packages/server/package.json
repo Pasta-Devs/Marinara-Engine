@@ -25,7 +25,7 @@
     "@fastify/multipart": "^10.1.4",
     "@fastify/static": "^10.1.6",
     "@huggingface/transformers": "^4.3.1",
-    "@img/sharp-wasm32": "0.35.5",
+    "@img/sharp-wasm32": "0.35.6",
     "@marinara-engine/shared": "workspace:*",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@valen-team/sdk": "0.4.0",
@@ -53,14 +53,14 @@
   "optionalDependencies": {
     "onnxruntime-node": "1.30.0",
     "onnxruntime-web": "1.31.0-dev.20260914-8d85527a0",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
-    "@eslint-community/regexpp": "^4.12.2",
+    "@eslint-community/regexpp": "^4.12.4",
     "@noble/ciphers": "^2.5.0",
     "@noble/hashes": "^2.5.1",
     "@types/kuromoji": "^0.1.3",
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "buffer": "^6.0.3",
     "fflate": "^0.8.3",
     "tsx": "^4.23.15",

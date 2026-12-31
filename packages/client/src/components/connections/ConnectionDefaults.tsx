@@ -63,6 +63,7 @@ import { cn } from "../../lib/utils";
 import { ToggleSetting } from "../panels/settings/SettingControls";
 import { SpeechToTextCard } from "../panels/settings/SpeechToTextCard";
 import { TTSConfigCard } from "../panels/settings/TTSConfigCard";
+import { ProviderPermissionLines } from "./ProviderPermission";
 import { Modal } from "../ui/Modal";
 import type { ConnectionEditorProps } from "./ConnectionEditor";
 import { ConnectionSelect } from "./ConnectionSelect";
@@ -445,7 +446,7 @@ export function useConnectionDefaults(connectionsList: ConnectionRowData[]) {
   };
 
   // Features name a Model, the sidecar, or a value of their own; unset ones follow their default. They stay out of
-  // the problem count, as before.
+  // the problem count.
   const features: DefaultsTile[] = JOBS.filter((job) => job.feature).map((job) => {
     const value = savedModel(featureModels.data, job);
     const extra = FEATURE_EXTRA_OPTIONS[job.key]?.find((option) => option.value === value);
@@ -737,11 +738,9 @@ function MainSettings() {
   );
 }
 
-/** The rest of the Agents job: the paid-model warning and a reset of every agent's own Model. */
+/** Reset every agent's own Model to the Agents job. */
 function AgentsSettings() {
   const { t } = useTranslation();
-  const showPaid = useUIStore((s) => s.showPaidAgentConnectionWarning);
-  const setShowPaid = useUIStore((s) => s.setShowPaidAgentConnectionWarning);
   const { data: agentConfigs } = useAgentConfigs();
   const updateAgent = useUpdateAgent();
   const [resetting, setResetting] = useState(false);
@@ -760,6 +759,8 @@ function AgentsSettings() {
     const confirmed = await showConfirmDialog({
       title: t("connections.defaults.resetAgents"),
       message: t("connections.defaults.resetAgentsConfirm", { count: toReset.length }),
+      confirmLabel: t("connections.defaults.resetAgents"),
+      tone: "destructive",
     });
     if (!confirmed) return;
     setResetting(true);
@@ -778,7 +779,6 @@ function AgentsSettings() {
   };
   return (
     <div className="flex flex-col gap-3 p-4">
-      <ToggleSetting label={t("connections.defaults.paidWarning")} checked={showPaid} onChange={setShowPaid} />
       <button
         type="button"
         onClick={() => void reset()}
@@ -846,6 +846,7 @@ export function DictationSettings() {
       />
       {/* ponytail: the speech-to-text server keeps its own address and key here; an account for it comes later. */}
       {callsInstalled && <SpeechToTextCard inDictation />}
+      {callsInstalled && <ProviderPermissionLines owner={{ use: "transcription" }} />}
       {/* The same Local Whisper card as the This device page, so Dictation can download its model here. */}
       {callsInstalled && <LocalWhisper />}
     </>
@@ -1102,6 +1103,7 @@ export function VoiceJobSettings({ onChooseModel }: { onChooseModel: () => void 
         </Button>
       )}
       <TTSConfigCard />
+      {tts?.enabled && <ProviderPermissionLines owner={{ use: "speech" }} />}
       {row?.provider === "audio" && (
         <Suspense fallback={<ConnectionEditorLoading />}>
           <ConnectionEditor connectionId={row.id} part="voice" />

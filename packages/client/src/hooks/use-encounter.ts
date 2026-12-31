@@ -12,12 +12,13 @@ import type {
   EncounterSettings,
 } from "@marinara-engine/shared";
 import { sanitizeEnemies, sanitizeParty } from "../lib/encounter-combatants";
+import { translate } from "../localization/i18n";
 
 /** #9117: the summary in flight, so closing the window can cancel it before it writes to the chat. */
 let summaryAbort: AbortController | null = null;
 /**
  * #9117: which fight is on screen. A reply to an action that lands after the window closed, or after another fight
- * started, belongs to a fight that is gone: it writes no log, no stats and no summary (Dottore MEDIUM).
+ * started, belongs to a fight that is gone: it writes no log, no stats and no summary.
  */
 let encounterRun = 0;
 
@@ -84,7 +85,7 @@ export function useEncounter() {
         });
         store.initCombat(res.combatState);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "Failed to initialize encounter";
+        const msg = err instanceof Error ? err.message : translate("chat.encounter.startFailed");
         store.setError(msg);
         store.setLoading(false);
       }
@@ -131,7 +132,6 @@ export function useEncounter() {
     [activeChatId, store, qc],
   );
 
-  /** Send a combat action. */
   const sendAction = useCallback(
     async (actionText: string) => {
       if (!activeChatId) return;
@@ -159,7 +159,7 @@ export function useEncounter() {
         if (run !== encounterRun) return;
 
         if (res.invalid) {
-          store.setError("AI returned an invalid response. Try again.");
+          store.setError(translate("chat.encounter.invalidResponse"));
           store.setProcessing(false);
           return;
         }
@@ -168,12 +168,11 @@ export function useEncounter() {
 
         // Validate critical fields — AI may return malformed data
         if (!r || typeof r !== "object") {
-          store.setError("AI returned an invalid response. Try again.");
+          store.setError(translate("chat.encounter.invalidResponse"));
           store.setProcessing(false);
           return;
         }
 
-        // Build sequential log entries
         const logs: Array<{ message: string; type: string }> = [];
         if (Array.isArray(r.enemyActions)) {
           for (const ea of r.enemyActions) {
@@ -230,7 +229,7 @@ export function useEncounter() {
         }
       } catch (err) {
         if (run !== encounterRun) return;
-        const msg = err instanceof Error ? err.message : "Failed to process action";
+        const msg = err instanceof Error ? err.message : translate("chat.encounter.actionFailed");
         store.setError(msg);
         store.setProcessing(false);
       }

@@ -7,6 +7,7 @@ import logging
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -30,7 +31,7 @@ async def async_setup_entry(
 
 
 class MarinaraAbortButton(CoordinatorEntity[MarinaraCoordinator], ButtonEntity):
-    """Cancel any in-flight AI generation."""
+    """Stop the replies that Marinara is writing."""
 
     _attr_icon = "mdi:stop-circle-outline"
 
@@ -38,7 +39,7 @@ class MarinaraAbortButton(CoordinatorEntity[MarinaraCoordinator], ButtonEntity):
         super().__init__(coordinator)
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_abort_generation"
-        self._attr_name = "Marinara Abort Generation"
+        self._attr_name = "Marinara abort generation"
 
     @property
     def device_info(self) -> dict:
@@ -46,7 +47,7 @@ class MarinaraAbortButton(CoordinatorEntity[MarinaraCoordinator], ButtonEntity):
             "identifiers": {(DOMAIN, self._entry.entry_id)},
             "name": "Marinara Engine",
             "manufacturer": "Marinara Engine",
-            "model": "Local AI Engine",
+            "model": "Local AI engine",
         }
 
     async def async_press(self) -> None:
@@ -56,7 +57,7 @@ class MarinaraAbortButton(CoordinatorEntity[MarinaraCoordinator], ButtonEntity):
 class MarinaraSyncToolsButton(CoordinatorEntity[MarinaraCoordinator], ButtonEntity):
     """Push the enabled HA tool definitions into Marinara's Custom Tools.
 
-    23 tool definitions exist in total; Locks and Generic Service Calls are
+    23 tool definitions exist in total; Locks and Generic service calls are
     excluded by default, so 20 sync unless the user opts them in via Options.
     """
 
@@ -66,7 +67,7 @@ class MarinaraSyncToolsButton(CoordinatorEntity[MarinaraCoordinator], ButtonEnti
         super().__init__(coordinator)
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_sync_tools"
-        self._attr_name = "Marinara Sync HA Tools"
+        self._attr_name = "Marinara sync HA tools"
 
     @property
     def device_info(self) -> dict:
@@ -74,7 +75,7 @@ class MarinaraSyncToolsButton(CoordinatorEntity[MarinaraCoordinator], ButtonEnti
             "identifiers": {(DOMAIN, self._entry.entry_id)},
             "name": "Marinara Engine",
             "manufacturer": "Marinara Engine",
-            "model": "Local AI Engine",
+            "model": "Local AI engine",
         }
 
     async def async_press(self) -> None:
@@ -101,5 +102,7 @@ class MarinaraSyncToolsButton(CoordinatorEntity[MarinaraCoordinator], ButtonEnti
             agent_status = await self.coordinator.sync_agent(enabled_categories)
             if agent_status != "unchanged":
                 _LOGGER.info("Marinara tool sync: Home Assistant agent %s", agent_status)
+        except HomeAssistantError:
+            raise  # Home Assistant shows its text to whoever pressed the button
         except Exception:
             _LOGGER.exception("Marinara tool sync failed")

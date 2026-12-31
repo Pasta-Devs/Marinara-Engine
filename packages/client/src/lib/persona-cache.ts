@@ -9,7 +9,7 @@ import type { QueryClient } from "@tanstack/react-query";
 export const personaCacheKeys = {
   list: ["personas"] as const,
   detail: (id: string) => ["personas", "detail", id] as const,
-  /** Persona-library cards as full rows (Shared time reads their schedule links). */
+  /** Persona-library schedules and links for Shared time. */
   cardRows: ["personas", "card-rows"] as const,
   /** A chat's own persona, which may be filed in the character library (moved, #10015). Under `detail` so its
    *  invalidations reach it. */

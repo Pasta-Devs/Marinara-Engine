@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { isStoredSecretMask } from "@marinara-engine/shared";
+import { Input } from "../../../components/ui/Input";
 
 interface DiscordMirrorControlsProps {
   webhookUrl: string;
@@ -28,7 +29,8 @@ export function DiscordMirrorControls({
       <label htmlFor={webhookInputId} className="block text-[0.6875rem] font-medium text-[var(--muted-foreground)]">
         {localizeUi("ui.chatSettings.discordmirrorcontrols.discordMirror")}
       </label>
-      <input
+      <Input
+        compact
         id={webhookInputId}
         type="url"
         placeholder={localizeUi(
@@ -40,7 +42,7 @@ export function DiscordMirrorControls({
         onChange={(e) => onWebhookUrlChange(e.target.value.trim())}
         aria-invalid={hasInvalidWebhook}
         aria-describedby={hasInvalidWebhook ? webhookErrorId : undefined}
-        className="mari-chrome-field w-full !rounded-md px-3 py-2.5 text-[0.6875rem]"
+        className="w-full"
       />
       {webhookSaved && (
         <button

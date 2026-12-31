@@ -15,7 +15,32 @@ final class ThisPhoneTests: QCTestCase {
 
     func testTheChoice() throws {
         let engine = try setting("ENGINE_LOCAL")
+        app.launchArguments = []
         app.launch()
+
+        let yes = app.webViews.buttons["Yes"]
+        let accept = app.webViews.buttons["Accept"]
+        try step("a fresh install asks for the age before anything else, and a No leaves a last word and no button") {
+            XCTAssertTrue(yes.waitForExistence(timeout: 120), "the question")
+            XCTAssertEqual(try connectView(), "", "nothing else is on the screen")
+            shot("this-phone-0-age")
+            let last = app.webViews.staticTexts["You can close the app now."]
+            try tap(app.webViews.buttons["No"], until: "the last word", timeout: 30) { last.exists }
+            XCTAssertEqual(app.webViews.buttons.count, 0, "there is nothing to tap")
+            XCTAssertEqual(app.state, .runningForeground, "the app does not close itself")
+            shot("this-phone-0-adults-only")
+        }
+
+        try step("opened again, it asks again, and after a Yes only the terms, until they are accepted") {
+            relaunch()
+            XCTAssertTrue(yes.waitForExistence(timeout: 120), "the question again")
+            try tap(yes, until: "the terms", timeout: 30) { accept.exists }
+            relaunch()
+            XCTAssertTrue(accept.waitForExistence(timeout: 120), "the terms after a relaunch")
+            XCTAssertFalse(yes.exists, "the question is answered")
+            shot("this-phone-0-terms")
+            accept.tap()
+        }
 
         try step("a fresh install shows one button, and nothing to type into") {
             try waitForStart("1-start")
@@ -95,6 +120,31 @@ final class ThisPhoneTests: QCTestCase {
         }
 
         let otherChat = try makeChat()
+        // FilesTests answers iOS's question with a yes.
+        try step("a no to notifications from the other Engine's page shows where to allow them, and iOS asks once") {
+            try openReplySwitch()
+            XCTAssertEqual(try replySwitch(), "off default")
+            XCTAssertFalse(springboard.alerts.firstMatch.exists, "nothing has asked yet")
+            try tapReplySwitch()
+            let question = springboard.alerts.firstMatch
+            do {
+                try waitFor("iOS's question") { question.exists }
+            } catch {
+                if let state = try? replySwitch() { print("[mobile-qc] no notification prompt, switch and permission: \(state)") }
+                throw error
+            }
+            let no = question.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch
+            try tap(no, until: "the question to close", timeout: 30) { !question.exists }
+            XCTAssertEqual(
+                try replySwitch(after: "Your phone blocks this app's notifications. In your phone's settings"), "off denied")
+            shot("this-phone-4-notifications-refused")
+            try tapReplySwitch()
+            pause(3)
+            XCTAssertFalse(springboard.alerts.firstMatch.exists, "iOS asks once")
+            XCTAssertEqual(try replySwitch(), "off denied")
+            try click("Close panel")
+        }
+
         try step("Settings, Advanced leads from the other Engine to the start button, and that to this phone's data") {
             try checkUserAgent()
             try openAdvanced("Switch Engine", engine)
@@ -109,6 +159,33 @@ final class ThisPhoneTests: QCTestCase {
             try waitForPhoneHome()
             XCTAssertEqual(try draft(of: phoneChat), drafts.phone, "the draft typed just before the switch")
             try waitForFolder()
+        }
+
+        try step("the icon chosen in Settings, Appearance is the app's after a relaunch, and the first one comes back") {
+            try js("marinaraAppIcon.choose('Gone'); marinaraAppIcon.choose('../AppIcon'); return true")
+            XCTAssertEqual(try openIcons(), "Default")
+            for name in ["Pesto", "Default"] {
+                // By its kind: the list has other settings with a "Default".
+                let icon = app.webViews.otherElements[name].firstMatch
+                // A list that just opened may still move.
+                try waitFor("\(name) on the screen", timeout: 30) {
+                    _ = try js("document.querySelector('#settings-control-app-icon').scrollIntoView({ block: 'center' }); return true")
+                    return icon.isHittable
+                }
+                let message = springboard.alerts.firstMatch
+                try tap(icon, until: "iOS's message about the new icon", timeout: 30) { message.exists }
+                shot("this-phone-4-icon-\(name)")
+                message.buttons.firstMatch.tap()
+                try waitFor("the mark on \(name)", timeout: 15) { try markedIcon() == name }
+                XCUIDevice.shared.press(.home)
+                pause(3)
+                let onHome = springboard.icons["Marinara Engine"]
+                for _ in 0..<3 where !onHome.isHittable { springboard.swipeLeft(); pause(1) }
+                shot("this-phone-4-home-screen-\(name)")
+                relaunch()
+                try waitForPhoneHome()
+                XCTAssertEqual(try openIcons(), name, "after a relaunch")
+            }
         }
 
         try step("when iOS ends the core's page three times in a row, the screen says so and waits for a tap") {
@@ -175,6 +252,7 @@ final class ThisPhoneTests: QCTestCase {
 
         try step("a tap on the start button leads to the Home of the phone's Engine") {
             startButton.tap()
+            passLanguageScreen()
             try waitFor("Home", timeout: 180) { named("Home").exists }
             skipTutorial()
             shot("this-phone-release-2-home")
@@ -209,7 +287,7 @@ final class ThisPhoneTests: QCTestCase {
 
     /// Makes a folder for characters, as something small that the phone's Engine keeps.
     private func makeFolder() throws {
-        let newFolder = app.webViews.buttons["New Folder"].firstMatch
+        let newFolder = app.webViews.buttons["New folder"].firstMatch
         try openCharacters(until: newFolder)
         let name = app.webViews.textFields
             .matching(NSPredicate(format: "placeholderValue == %@ OR label == %@", "Folder name", "Folder name")).firstMatch
@@ -255,11 +333,12 @@ final class ThisPhoneTests: QCTestCase {
 
     /// Makes a chat, which the page opens at its next load, and answers its id.
     private func makeChat() throws -> String {
-        // The tutorial of a first visit closes whatever chat is open.
-        try waitFor("the end of the tutorial", timeout: 60) {
+        // A first visit closes the chat and asks about the introduction.
+        try waitFor("the end of the tutorial") {
             try js(
-                "[...document.querySelectorAll('button')].find((one) => one.innerText.trim() === 'Skip Tutorial')?.click(); "
-                    + "return JSON.parse(localStorage.getItem('marinara-engine-ui'))?.state.hasCompletedOnboarding === true"
+                "[...document.querySelectorAll('button')].find((one) => ['Skip tutorial', 'No'].includes(one.innerText.trim()))"
+                    + "?.click(); const state = JSON.parse(localStorage.getItem('marinara-engine-ui'))?.state; "
+                    + "return state?.hasCompletedOnboarding === true && state.aiIntroduction?.status !== 'new'"
             ) as? Bool == true
         }
         let id = try js(
@@ -288,14 +367,42 @@ final class ThisPhoneTests: QCTestCase {
             }
         }
         try waitFor("the link, with no welcome over it", timeout: 30) {
-            try js(
+            try uncover()
+            return try js(
                 "const welcome = [...document.querySelectorAll('button')].find((one) => one.getClientRects().length && "
-                    + "['Skip Tutorial', 'Got it'].includes(one.innerText.trim())); if (welcome) return void welcome.click(); "
+                    + "['Skip tutorial', 'No'].includes(one.innerText.trim())); if (welcome) return void welcome.click(); "
                     + "const link = document.querySelector('a[href=\(quote(change))]'); link?.scrollIntoView({ block: 'center' }); "
                     + "return link?.innerText.trim()"
             ) as? String == link
         }
         pause(1)
+    }
+
+    /// Opens Settings, Appearance up to the icons, and answers the name of the marked one.
+    private func openIcons() throws -> String? {
+        try waitFor("the icons", timeout: 60) {
+            // The chat's help can open just before Settings does and then lies over it.
+            try uncover()
+            return try js(
+                "const name = (one) => (one.getAttribute('aria-label') || one.innerText).trim(); const click = (what, names) => "
+                    + "{ const one = [...document.querySelectorAll(what)].find((one) => one.getClientRects().length && "
+                    + "names.includes(name(one))); one?.click(); return !!one }; "
+                    + "if (click('button', ['Skip tutorial', 'No'])) return false; "
+                    + "const icons = document.querySelector('#settings-control-app-icon'); "
+                    + "if (icons?.getClientRects().length) { icons.scrollIntoView({ block: 'center' }); return true } "
+                    + "const topic = document.querySelector('#settings-topic-app-style'); topic?.click(); "
+                    + "topic || click('[role=tab]', ['Appearance']) || click('[role=menuitem]', ['Settings']) || click('button', ['More']); "
+                    + "return false"
+            ) as? Bool == true
+        }
+        pause(1)
+        return try markedIcon()
+    }
+
+    private func markedIcon() throws -> String? {
+        try js(
+            "return document.querySelector('#settings-control-app-icon input:checked')?.closest('label').innerText.trim()"
+        ) as? String
     }
 
     /// A script that goes to the address, a link to another address of the scheme and a tap on a link in a frame lead
@@ -315,8 +422,7 @@ final class ThisPhoneTests: QCTestCase {
                 + "frame.contentDocument.querySelector('a').style.cssText = 'display: block; height: 70px'; return true")
         let link = app.webViews.links["In a frame"]
         XCTAssertTrue(link.waitForExistence(timeout: 15), "the frame's link")
-        link.tap()
-        try waitFor("the app to refuse the frame", timeout: 15) { try logged(refused) == before + 3 }
+        try tap(link, until: "the app to refuse the frame", timeout: 45) { try logged(refused) >= before + 3 }
         try js("document.getElementById('qc-frame').remove(); return true")
         XCTAssertTrue(try enginePage(origin), "the Engine's page is still in front")
         XCTAssertEqual(app.state, .runningForeground, "no other app came to the front")
@@ -355,12 +461,5 @@ final class ThisPhoneTests: QCTestCase {
     private func phoneError() throws -> String {
         guard try connectScreenReady() else { return "" }
         return try js("return document.getElementById('phone-error').textContent", in: "connect") as? String ?? ""
-    }
-
-    /// What this machine sees of the app and the simulator does not (mobile/scripts/ios-sites.mjs).
-    private func host(_ path: String) throws -> [String: Any] {
-        let (status, data) = try http(Self.sitePort, "GET", path)
-        guard status == 200 else { throw QCError("\(path) answered \(status)") }
-        return try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
     }
 }

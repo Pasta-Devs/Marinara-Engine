@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Plus, Trash2, CalendarClock, ChevronRight, ChevronsDownUp, ChevronsUpDown, RefreshCw } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { Modal } from "../../components/ui/Modal";
+import { Textarea } from "../../components/ui/Input";
 import {
   estimateTextTokens,
   type Chat,
@@ -13,6 +14,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { chatKeys, useBackfillConversationSummaries, useUpdateChatSummaries } from "../../hooks/use-chats";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { formatNumber } from "../../lib/format";
+import { translate } from "../../localization/i18n";
 
 function entryTokenText(entry: DaySummaryEntry | WeekSummaryEntry): string {
   return [entry.summary, ...entry.keyDetails].join("\n");
@@ -33,7 +35,7 @@ function AutoSizingTextarea({ value, onChange, className }: AutoSizingTextareaPr
     el.style.height = `${el.scrollHeight}px`;
   }, [value]);
   return (
-    <textarea
+    <Textarea
       ref={ref}
       value={value}
       onChange={(e) => onChange(e.target.value)}
@@ -63,7 +65,7 @@ function fmtDateKey(d: Date): string {
 function weekRangeLabel(mondayKey: string): string {
   const monday = parseDateKey(mondayKey);
   const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
-  return `Week of ${mondayKey} – ${fmtDateKey(sunday)}`;
+  return translate("ui.chat.summarieseditormodal.weekOf", { start: mondayKey, end: fmtDateKey(sunday) });
 }
 
 // Entry discriminator
@@ -251,12 +253,14 @@ export function SummariesEditorModal({ chat, open, onClose }: SummariesEditorMod
           const failed = result.failedDays.length + result.failedWeeks.length;
           const remaining = result.remainingMissingDayCount;
           if (added === 0 && failed === 0 && remaining === 0) {
-            setBackfillNotice("No missing summaries found.");
+            setBackfillNotice(localizeUi("ui.chat.summarieseditormodal.noMissingSummaries"));
           } else {
             const parts = [
-              added > 0 ? `Added ${added} ${added === 1 ? "summary" : "summaries"}` : "No summaries added",
-              remaining > 0 ? `${remaining} older ${remaining === 1 ? "day remains" : "days remain"}` : null,
-              failed > 0 ? `${failed} failed` : null,
+              added > 0
+                ? localizeUi("ui.chat.summarieseditormodal.addedCount", { count: added })
+                : localizeUi("ui.chat.summarieseditormodal.noneAdded"),
+              remaining > 0 ? localizeUi("ui.chat.summarieseditormodal.olderDaysRemain", { count: remaining }) : null,
+              failed > 0 ? localizeUi("ui.chat.summarieseditormodal.failedCount", { count: failed }) : null,
             ].filter(Boolean);
             setBackfillNotice(parts.join(" · "));
           }
@@ -280,13 +284,8 @@ export function SummariesEditorModal({ chat, open, onClose }: SummariesEditorMod
             {localizeUi("ui.chat.chatsettingsdrawer.automaticSummarization")}
           </h3>
           <span className="text-[0.625rem] text-[var(--muted-foreground)]">
-            {entries.length}{" "}
-            {entries.length === 1
-              ? localizeUi("ui.lorebooks.lorebookeditor.entry")
-              : localizeUi("ui.lorebooks.lorebookeditor.entries_c2e311d")}{" "}
-            {localizeUi("ui.chat.peekpromptmodal.middot")}
-            {formatNumber(totalTokens)} {localizeUi("ui.chat.collapsibleblock.token")}
-            {totalTokens !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
+            {localizeUi("ui.chat.summarieseditormodal.entryCount", { count: entries.length })} ·{" "}
+            {localizeUi("ui.tokens.estimate", { count: totalTokens, tokens: formatNumber(totalTokens) })}
           </span>
         </div>
       }
@@ -422,14 +421,12 @@ export function SummariesEditorModal({ chat, open, onClose }: SummariesEditorMod
                 {entry.kind}
               </span>
               <span className="ml-auto shrink-0 text-[0.625rem] text-[var(--muted-foreground)]">
-                ~{formatNumber(entryTokens)} {localizeUi("ui.chat.collapsibleblock.token")}
-                {entryTokens !== 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}
+                {localizeUi("ui.tokens.estimate", { count: entryTokens, tokens: formatNumber(entryTokens) })}
               </span>
             </button>
 
             {isOpen && (
               <div className="space-y-2 border-t border-[var(--border)] px-3 py-2">
-                {/* Summary textarea */}
                 <div className="space-y-1">
                   <label className="text-[0.625rem] font-medium text-[var(--muted-foreground)]">
                     {localizeUi("ui.chat.summarieseditormodal.summary")}
@@ -437,7 +434,7 @@ export function SummariesEditorModal({ chat, open, onClose }: SummariesEditorMod
                   <AutoSizingTextarea
                     value={current.summary}
                     onChange={(next) => updateEntry(entry.kind, entry.key, { ...current, summary: next })}
-                    className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-[0.75rem] leading-relaxed text-[var(--foreground)] focus:border-[var(--primary)] focus:outline-none"
+                    className="w-full"
                   />
                 </div>
 
@@ -461,7 +458,7 @@ export function SummariesEditorModal({ chat, open, onClose }: SummariesEditorMod
                             nextDetails[i] = next;
                             updateEntry(entry.kind, entry.key, { ...current, keyDetails: nextDetails });
                           }}
-                          className="flex-1 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-[0.75rem] leading-relaxed text-[var(--foreground)] focus:border-[var(--primary)] focus:outline-none"
+                          className="min-w-0 flex-1"
                         />
                         <button
                           onClick={() => {

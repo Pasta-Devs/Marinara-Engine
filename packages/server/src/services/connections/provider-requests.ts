@@ -1,6 +1,6 @@
 // Provider requests: what the model list and the connection tests send a provider
 // The addresses and headers they use, the local-address policy, the error text they show, the SwarmUI calls, and the
-// default video addresses and models. Moved from routes/connections.routes.ts (#10605).
+// default video addresses and models (#10605).
 import {
   IMAGE_DEFAULTS_STORAGE_KEY,
   VIDEO_DEFAULTS_STORAGE_KEY,
@@ -22,9 +22,7 @@ const CONNECTION_TEST_ERROR_PREVIEW_CHARS = 2000;
 const SWARMUI_CONTROL_REQUEST_TIMEOUT_MS = 15_000;
 export const DEFAULT_COMFYUI_VIDEO_BASE_URL = "http://127.0.0.1:8188";
 export const DEFAULT_SWARMUI_VIDEO_BASE_URL = "http://127.0.0.1:7801";
-export const DEFAULT_GEMINI_OMNI_VIDEO_MODEL = "gemini-omni-flash-preview";
 export const DEFAULT_GEMINI_OMNI_VIDEO_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
-export const DEFAULT_GOOGLE_VEO_VIDEO_MODEL = "veo-3.1-generate-preview";
 export const DEFAULT_GOOGLE_VEO_VIDEO_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 export const DEFAULT_XAI_VIDEO_MODEL = "grok-imagine-video-1.5";
 export const DEFAULT_XAI_VIDEO_BASE_URL = "https://api.x.ai/v1";

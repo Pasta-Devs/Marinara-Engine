@@ -52,8 +52,7 @@ export interface CardUpdateRow {
 }
 
 const OTHER = "__other__";
-const FIELD_CLASS =
-  "w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus-visible:border-[var(--primary)]/40 focus-visible:ring-1 focus-visible:ring-[var(--primary)]/20";
+const FIELD_CLASS = "mari-chrome-field w-full";
 
 export function defaultCardUpdateDecision(matches: readonly CardUpdateMatch[]): CardUpdateDecision {
   return matches[0]?.id ?? "new";

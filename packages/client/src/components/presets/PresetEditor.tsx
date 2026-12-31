@@ -114,7 +114,6 @@ import { GameStoryBoundariesFields } from "../game/GameStoryBoundariesFields";
 import { pickFiles } from "../../lib/pick-files";
 import { formatNumber } from "../../lib/format";
 
-// Tab definitions
 const TABS = [
   {
     id: "overview",
@@ -160,26 +159,25 @@ const ROLE_ICONS: Record<string, FC<{ size: string | number; className?: string 
   assistant: Bot,
 };
 
-const MARKER_LABELS: Record<MarkerType, string> = {
-  character: "Character Info",
-  lorebook: "Lorebook Marker (All)",
-  persona: "Persona",
-  chat_history: "Chat History",
-  recent_history: "Recent History",
-  chat_summary: "Chat Summary",
+/** Locale keys: `markerLabel` shows the text. */
+const MARKER_LABEL_KEYS: Record<MarkerType, string> = {
+  character: "ui.presets.sectionstab.markerCharacter",
+  lorebook: "ui.presets.sectionstab.markerLorebook",
+  persona: "ui.presets.sectionstab.markerPersona",
+  chat_history: "ui.presets.sectionstab.markerChatHistory",
+  recent_history: "ui.presets.sectionstab.recentHistory",
+  chat_summary: "ui.presets.sectionstab.markerChatSummary",
   older_summaries: "ui.presets.sectionstab.olderSummaries",
-  current_scene_summary: "Current Scene Summary",
-  recalled_scenes: "Recalled Scenes",
-  recalled_messages: "Recalled Scenes",
-  memory_recall: "Memory Recall",
-  // A locale key: `markerLabel` shows it through `localizeUi`.
+  current_scene_summary: "ui.presets.sectionstab.currentSceneSummary",
+  recalled_scenes: "ui.presets.sectionstab.recalledScenes",
+  recalled_messages: "ui.presets.sectionstab.recalledScenes",
+  memory_recall: "ui.presets.sectionstab.memoryRecall",
   other_public_faces: "ui.presets.sectionstab.otherPublicFaces",
-  id_macro_cards: "ID Macro Cards",
-  world_info_before: "Lorebook Marker (Before)",
-  world_info_after: "Lorebook Marker (After)",
-  dialogue_examples: "Dialogue Examples",
-  agent_data: "Agent Data",
-  // A locale key: `markerLabel` shows it through `localizeUi`.
+  id_macro_cards: "ui.presets.sectionstab.idMacroCards",
+  world_info_before: "ui.presets.sectionstab.markerWorldInfoBefore",
+  world_info_after: "ui.presets.sectionstab.markerWorldInfoAfter",
+  dialogue_examples: "ui.presets.sectionstab.markerDialogueExamples",
+  agent_data: "ui.presets.sectionstab.markerAgentData",
   current_wardrobe: "ui.presets.sectionstab.currentWardrobe",
 };
 
@@ -579,7 +577,6 @@ export function PresetEditor() {
     if (review.fields.some(mine)) void restoreTakenOver();
   }, [mariReview.review, presetDetailId]);
 
-  // Parse sections in order
   const sectionOrder = useMemo(() => {
     if (!data?.preset) return [];
     const p = data.preset as any;
@@ -724,6 +721,7 @@ export function PresetEditor() {
             <EditorSaveButton
               label={localizeUi("ui.noodle.noodlehome.save")}
               onClick={() => void saveState.requestSave()}
+              justSaved={saveState.justSaved}
               disabled={!saveState.canSave || restoring}
             />
             <EditorMoreMenu
@@ -929,7 +927,7 @@ function PresetRegexTab({
           {t("presets.regex.defaultMode")}
           <Select
             label={t("presets.regex.defaultMode")}
-            className="mari-editor-input px-3 py-2 text-sm"
+            className="mari-editor-field"
             value={mode}
             onChange={(next) => onModeChange(next as ScopedRegexMode)}
             options={[
@@ -954,7 +952,7 @@ function PresetRegexTab({
             label={t("presets.regex.addExisting")}
             value={null}
             placeholder={t("presets.regex.chooseScript")}
-            className="mari-editor-input min-w-0 max-w-full px-3 py-2 text-sm"
+            className="mari-editor-field min-w-0 max-w-full"
             onChange={(next) => void openScript(next)}
             options={(scripts ?? [])
               .filter((script) => !linkedScripts.includes(script))
@@ -1114,7 +1112,7 @@ function OverviewTab({
             value={name}
             onChange={(e) => onNameChange(e.target.value)}
             placeholder={localizeUi("ui.presets.preseteditor.presetName")}
-            className="mari-editor-field w-full p-3 text-sm"
+            className="mari-editor-field w-full"
           />
         </FieldGroup>
 
@@ -1128,7 +1126,7 @@ function OverviewTab({
             onFocus={(e) => e.target.select()}
             onChange={(e) => onAuthorChange(e.target.value)}
             placeholder={localizeUi("ui.presets.overviewtab.yourNameOptional")}
-            className="mari-editor-field w-full p-2.5 text-sm"
+            className="mari-editor-field w-full"
           />
         </FieldGroup>
       </div>
@@ -1144,7 +1142,7 @@ function OverviewTab({
             onFocus={(e) => e.target.select()}
             onChange={(e) => onDescriptionChange(e.target.value)}
             placeholder={localizeUi("ui.presets.overviewtab.whatDoesThisPresetDo")}
-            className="mari-editor-field min-h-[5rem] w-full p-3 text-sm"
+            className="mari-editor-field min-h-[5rem] w-full"
           />
         </MariFieldReview>
       </FieldGroup>
@@ -1176,7 +1174,7 @@ function OverviewTab({
                 ) : (
                   <Type size="0.875rem" />
                 )}
-                {fmt.toUpperCase()}
+                {localizeUi(`ui.presets.overviewtab.wrapFormats.${fmt}`)}
               </button>
             ))}
           </div>
@@ -1297,7 +1295,7 @@ function PromptsTab({
             onChange={onConversationPromptChange}
             title={localizeUi("ui.presets.promptstab.editConversationModePrompt")}
             placeholder={localizeUi("ui.presets.promptstab.leaveEmptyToUseMarinaraSBuiltInConversation")}
-            className="mari-editor-field mari-prompt-font min-h-[12rem] w-full p-3 text-xs"
+            className="mari-editor-field min-h-[12rem]"
             formatOnChange={formatPrompt}
             showMarkdownPreview
             spellCheck={false}
@@ -1327,7 +1325,7 @@ function PromptsTab({
             onChange={onGamePromptChange}
             title={localizeUi("ui.presets.promptstab.editGameModePrompt")}
             placeholder={localizeUi("ui.presets.promptstab.leaveEmptyToUseMarinaraSBuiltInGame")}
-            className="mari-editor-field mari-prompt-font min-h-[12rem] w-full p-3 text-xs"
+            className="mari-editor-field min-h-[12rem]"
             formatOnChange={formatPrompt}
             showMarkdownPreview
             spellCheck={false}
@@ -1415,18 +1413,7 @@ function SectionsTab({
   const [lorebookWarningDismissed, setLorebookWarningDismissed] = useState(
     () => readStoredText(lorebookWarningDismissalKey(presetId)) === "true",
   );
-  const markerLabel = (type: MarkerType) => {
-    if (type === "id_macro_cards") return localizeUi("ui.presets.sectionstab.idMacroCards");
-    if (type === "current_scene_summary") return localizeUi("ui.presets.sectionstab.currentSceneSummary");
-    if (type === "recalled_scenes" || type === "recalled_messages")
-      return localizeUi("ui.presets.sectionstab.recalledScenes");
-    if (type === "memory_recall") return localizeUi("ui.presets.sectionstab.memoryRecall");
-    if (type === "other_public_faces") return localizeUi("ui.presets.sectionstab.otherPublicFaces");
-    if (type === "current_wardrobe") return localizeUi("ui.presets.sectionstab.currentWardrobe");
-    if (type === "recent_history") return localizeUi("ui.presets.sectionstab.recentHistory");
-    if (type === "older_summaries") return localizeUi("ui.presets.sectionstab.olderSummaries");
-    return MARKER_LABELS[type];
-  };
+  const markerLabel = (type: MarkerType) => localizeUi(MARKER_LABEL_KEYS[type]);
 
   const historyMarkerWarnings = useMemo(() => recentHistoryWarnings(sections, groupMap), [sections, groupMap]);
   // The latest order, for steps that finish after a request (a create's follow-up reorder must not undo moves made meanwhile).
@@ -1563,7 +1550,7 @@ function SectionsTab({
       onCreateSection.mutate({
         presetId,
         identifier: opts?.isMarker ? opts.markerType : `section_${Date.now()}`,
-        name: opts?.isMarker ? markerLabel(opts.markerType!) : "New Section",
+        name: opts?.isMarker ? markerLabel(opts.markerType!) : localizeUi("ui.presets.sectionstab.newSection"),
         content: "",
         role: "system",
         isMarker: opts?.isMarker ?? false,
@@ -1573,7 +1560,7 @@ function SectionsTab({
   };
 
   const handleAddGroup = () => {
-    onCreateGroup.mutate({ presetId, name: "New Group" });
+    onCreateGroup.mutate({ presetId, name: localizeUi("ui.presets.sectionstab.newGroup") });
   };
 
   // Drag & Drop
@@ -1694,7 +1681,9 @@ function SectionsTab({
       const created = await onCreateSection.mutateAsync({
         presetId,
         identifier: `${section.identifier ?? "section"}_copy_${Date.now()}`,
-        name: `${section.name ?? "Prompt Block"} Copy`,
+        name: localizeUi("ui.presets.sectionstab.copyName", {
+          name: section.name ?? localizeUi("ui.presets.sectionstab.promptBlock"),
+        }),
         content: section.content ?? "",
         role: section.role ?? "system",
         enabled: isTrueFlag(section.enabled),
@@ -1721,7 +1710,6 @@ function SectionsTab({
 
   return (
     <>
-      {/* Toolbar */}
       <div
         className={cn(
           "mari-editor-toolbar flex flex-wrap items-center",
@@ -1758,8 +1746,9 @@ function SectionsTab({
           )}
           title={localizeUi("ui.presets.sectionstab.enabledStaticPresetValue1TokensDescription")}
         >
-          {localizeUi("ui.presets.sectionstab.enabledStaticPresetValue1Tokens", {
-            value1: formatNumber(enabledStaticTokens),
+          {localizeUi("ui.presets.sectionstab.enabledStaticTokens", {
+            count: enabledStaticTokens,
+            tokens: formatNumber(enabledStaticTokens),
           })}
         </span>
         {!hasLorebookMarker && parentChatHasLorebook && !lorebookWarningDismissed && (
@@ -1821,7 +1810,7 @@ function SectionsTab({
                         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
                         if (e.key === "Escape") setEditingGroupId(null);
                       }}
-                      className="mari-editor-field flex-1 px-1.5 py-0.5 text-xs"
+                      className="mari-editor-field mari-chrome-field--compact flex-1"
                       autoFocus
                     />
                   ) : (
@@ -1838,8 +1827,9 @@ function SectionsTab({
                     </button>
                   )}
                   <span className="text-[0.5625rem] text-[var(--muted-foreground)]">
-                    {sections.filter((s: any) => s.groupId === g.id).length}{" "}
-                    {localizeUi("ui.presets.sectionstab.sections")}
+                    {localizeUi("ui.chat.peekpromptmodal.sectionCount", {
+                      count: sections.filter((s: any) => s.groupId === g.id).length,
+                    })}
                   </span>
                   <button
                     onClick={async () => {
@@ -1926,9 +1916,8 @@ function SectionsTab({
                     })
                   }
                   className={cn(
-                    "mari-editor-field px-2 py-1 text-xs",
-                    compact &&
-                      "max-sm:h-7 max-sm:min-w-0 max-sm:max-w-[12rem] max-sm:px-1.5 max-sm:py-1 max-sm:text-[0.6875rem]",
+                    "mari-editor-field",
+                    compact && "mari-chrome-field--compact max-sm:min-w-0 max-sm:max-w-[12rem]",
                   )}
                   options={[
                     { value: "ordered", label: localizeUi("ui.presets.sectionstab.orderedInSequence") },
@@ -1951,10 +1940,7 @@ function SectionsTab({
                           injectionDepth: nextValue,
                         })
                       }
-                      className={cn(
-                        "mari-editor-field w-16 px-2 py-1 text-xs",
-                        compact && "max-sm:h-7 max-sm:w-12 max-sm:px-1.5 max-sm:text-[0.6875rem]",
-                      )}
+                      className={cn("mari-editor-field w-16", compact && "mari-chrome-field--compact max-sm:w-12")}
                     />
                     <span
                       className={cn(
@@ -2198,6 +2184,7 @@ function SectionsTab({
                       {/* Name & Role */}
                       <div className={cn("flex gap-2", compact && "flex-col max-sm:gap-1.5")}>
                         <SectionNameInput
+                          compact={compact}
                           value={section.name}
                           onCommit={(name) =>
                             onUpdateSection.mutate({
@@ -2219,9 +2206,8 @@ function SectionsTab({
                             })
                           }
                           className={cn(
-                            "mari-editor-field px-2 py-1.5 text-xs",
-                            compact &&
-                              "max-sm:h-7 max-sm:w-fit max-sm:max-w-full max-sm:self-start max-sm:px-1.5 max-sm:py-1 max-sm:text-[0.6875rem]",
+                            "mari-editor-field",
+                            compact && "mari-chrome-field--compact max-sm:w-fit max-sm:max-w-full max-sm:self-start",
                           )}
                           options={[
                             { value: "system", label: localizeUi("ui.presets.sectionstab.system") },
@@ -2234,6 +2220,7 @@ function SectionsTab({
                       {/* Content (not for markers) */}
                       {!isMarker && (
                         <SectionContentTextarea
+                          compact={compact}
                           value={section.content}
                           tokenCountFooter={positionControls}
                           sectionName={section.name}
@@ -2247,7 +2234,6 @@ function SectionsTab({
                         />
                       )}
 
-                      {/* Marker config */}
                       {isMarker &&
                         markerConfig &&
                         (() => {
@@ -2271,6 +2257,7 @@ function SectionsTab({
                                 </p>
                               </div>
                               <SectionContentTextarea
+                                compact={compact}
                                 value={section.content || `{{agent::${mc.agentType ?? "agent"}}}`}
                                 tokenCountFooter={positionControls}
                                 sectionName={section.name}
@@ -2291,7 +2278,9 @@ function SectionsTab({
                               )}
                             >
                               {localizeUi("ui.presets.sectionstab.markerType")}{" "}
-                              <strong>{markerLabel(mc.type as MarkerType) || "Unknown"}</strong>
+                              <strong>
+                                {markerLabel(mc.type as MarkerType) || localizeUi("commandCenter.values.unknown")}
+                              </strong>
                               <p className="mt-1 text-[var(--muted-foreground)]">
                                 {mc.type === "id_macro_cards"
                                   ? localizeUi("ui.presets.sectionstab.idMacroCardsDescription")
@@ -2366,9 +2355,8 @@ function SectionsTab({
                             })
                           }
                           className={cn(
-                            "mari-editor-field px-2 py-1 text-xs",
-                            compact &&
-                              "max-sm:h-7 max-sm:min-w-0 max-sm:max-w-[12rem] max-sm:px-1.5 max-sm:py-1 max-sm:text-[0.6875rem]",
+                            "mari-editor-field",
+                            compact && "mari-chrome-field--compact max-sm:min-w-0 max-sm:max-w-[12rem]",
                           )}
                           options={[
                             { value: "", label: localizeUi("ui.presets.sectionstab.noGroup") },
@@ -2425,17 +2413,24 @@ function SectionsTab({
         </p>
       )}
 
-      {/* Preset Variables */}
       <PresetVariablesEditor
         variables={choiceBlocks}
         onCreate={() =>
           onCreateVariable.mutate({
             presetId,
             variableName: `VAR_${Date.now()}`,
-            question: "Choose an option",
+            question: localizeUi("ui.presets.sectionstab.chooseAnOption"),
             options: [
-              { id: `opt_${Date.now()}_a`, label: "Option A", value: "value_a" },
-              { id: `opt_${Date.now()}_b`, label: "Option B", value: "value_b" },
+              {
+                id: `opt_${Date.now()}_a`,
+                label: localizeUi("ui.presets.sectionstab.optionLetter", { letter: "A" }),
+                value: "value_a",
+              },
+              {
+                id: `opt_${Date.now()}_b`,
+                label: localizeUi("ui.presets.sectionstab.optionLetter", { letter: "B" }),
+                value: "value_b",
+              },
             ],
           })
         }
@@ -2453,11 +2448,13 @@ function SectionsTab({
 // Locally-controlled section content textarea (commits on blur)
 function SectionContentTextarea({
   value,
+  compact,
   sectionName,
   tokenCountFooter,
   onCommit,
 }: {
   value: string;
+  compact: boolean;
   sectionName?: string;
   tokenCountFooter?: ReactNode;
   onCommit: (v: string) => void;
@@ -2507,7 +2504,6 @@ function SectionContentTextarea({
     focusedRef.current = true;
   };
 
-  // Cleanup timer on unmount
   useEffect(
     () => () => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -2532,14 +2528,23 @@ function SectionContentTextarea({
           : localizeUi("ui.presets.sectioncontenttextarea.editPrompt")
       }
       showMarkdownPreview
-      className="mari-editor-field mari-prompt-font min-h-[7.5rem] w-full p-2.5 text-xs"
+      compact={compact}
+      className="mari-editor-field min-h-[7.5rem]"
       placeholder={localizeUi("ui.presets.sectioncontenttextarea.promptContentSupportsUserCharCommentTrimMacros")}
     />
   );
 }
 
 // Locally-controlled section name input (commits on blur / Enter)
-function SectionNameInput({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
+function SectionNameInput({
+  value,
+  compact,
+  onCommit,
+}: {
+  value: string;
+  compact: boolean;
+  onCommit: (v: string) => void;
+}) {
   const { t: localizeUi } = useUiTranslation();
   const [local, setLocal] = useState(value);
 
@@ -2566,7 +2571,7 @@ function SectionNameInput({ value, onCommit }: { value: string; onCommit: (v: st
           (e.target as HTMLInputElement).blur();
         }
       }}
-      className="mari-editor-field min-w-0 flex-1 px-2.5 py-1.5 text-xs"
+      className={cn("mari-editor-field min-w-0 flex-1", compact && "mari-chrome-field--compact")}
       placeholder={localizeUi("ui.presets.sectionnameinput.sectionName")}
     />
   );
@@ -2652,10 +2657,7 @@ function HistoryMarkerFields({
   const { t: localizeUi } = useUiTranslation();
   const recent = markerConfig.type === "recent_history";
   const fieldId = `preset-section-history-count-${sectionId}`;
-  const fieldClass = cn(
-    "mari-editor-field w-16 px-2 py-1 text-xs",
-    compact && "max-sm:h-7 max-sm:w-14 max-sm:px-1.5 max-sm:text-[0.6875rem]",
-  );
+  const fieldClass = cn("mari-editor-field w-16", compact && "mari-chrome-field--compact max-sm:w-14");
   return (
     <div className="mt-2 space-y-1">
       <div className="flex flex-wrap items-center gap-2" data-preset-history-count>

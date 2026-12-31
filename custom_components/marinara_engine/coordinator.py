@@ -8,21 +8,41 @@ from datetime import timedelta
 
 import aiohttp
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import DOMAIN, SCAN_INTERVAL
+from .const import CONF_ADMIN_SECRET, CONF_HOST, CONF_PORT, DOMAIN, SCAN_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
+
+# Marinara answers with this in place of a saved webhook address, which can carry a secret.
+MASKED_WEBHOOK_URL = "••••••••"
+
+
+def _is_own_tool(tool: dict, webhook_url: str, description: str) -> bool:
+    """Whether a tool with one of our names is the one that this integration made.
+
+    A masked address says only that there is one, so the description decides: a tool
+    that somebody made themselves has another one. Older servers show the address.
+    """
+    if tool.get("executionType") != "webhook":
+        return False
+    if tool.get("webhookUrl") != MASKED_WEBHOOK_URL:
+        return tool.get("webhookUrl") == webhook_url
+    return tool.get("description") == description
 
 
 class MarinaraCoordinator(DataUpdateCoordinator[dict]):
     """Polls Marinara Engine for chats and agents."""
 
-    def __init__(self, hass: HomeAssistant, host: str, port: int) -> None:
-        self.base_url = f"http://{host}:{port}"
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        self._entry = entry
+        self.base_url = f"http://{entry.data[CONF_HOST]}:{entry.data[CONF_PORT]}"
+        self.tools_issue_id = f"tools_refused_{entry.entry_id}"
         self._session = async_get_clientsession(hass)
         super().__init__(
             hass,
@@ -93,11 +113,18 @@ class MarinaraCoordinator(DataUpdateCoordinator[dict]):
             resp.raise_for_status()
 
     async def abort_generation(self) -> None:
-        """Cancel any in-flight generation."""
+        """Stop the replies that Marinara is writing, in every chat."""
         async with self._session.post(
             f"{self.base_url}/api/generate/abort",
-            timeout=aiohttp.ClientTimeout(total=5),
+            json={"all": True},
+            timeout=aiohttp.ClientTimeout(total=10),
         ) as resp:
+            if resp.status == 400:
+                # An older server knows no "all" and asks for a chat.
+                raise HomeAssistantError(
+                    "This Marinara Engine version cannot stop the replies of every chat. "
+                    "Update Marinara Engine."
+                )
             resp.raise_for_status()
 
     async def set_agent_enabled(self, agent_id: str, enabled: bool) -> None:
@@ -156,7 +183,8 @@ class MarinaraCoordinator(DataUpdateCoordinator[dict]):
                 return "unchanged"
             async with self._session.patch(
                 f"{self.base_url}/api/agents/{existing['id']}",
-                json={"settings": {"enabledTools": tool_names}},
+                # The server replaces the settings as a whole.
+                json={"settings": {**settings, "enabledTools": tool_names}},
                 timeout=timeout,
             ) as resp:
                 resp.raise_for_status()
@@ -182,6 +210,41 @@ class MarinaraCoordinator(DataUpdateCoordinator[dict]):
 
         return "created"
 
+    async def _write_tool(self, method: str, path: str, payload: dict) -> None:
+        """Create or change a custom tool.
+
+        Marinara allows that from its own computer, or with the admin secret. The error
+        names Marinara's reason and never the request, whose headers hold the secret.
+        """
+        secret = self._entry.data.get(CONF_ADMIN_SECRET)
+        async with self._session.request(
+            method,
+            f"{self.base_url}/api/custom-tools{path}",
+            json=payload,
+            headers={"X-Admin-Secret": secret} if secret else None,
+            allow_redirects=not secret,  # a redirect would hand the secret to another address
+            timeout=aiohttp.ClientTimeout(total=10),
+        ) as resp:
+            if resp.status < 300:
+                return
+            try:
+                reason = str((await resp.json())["error"])
+            except Exception:  # not Marinara's own answer, such as a proxy's error page
+                reason = f"HTTP {resp.status}"
+            if resp.status in (403, 429):
+                ir.async_create_issue(
+                    self.hass,
+                    DOMAIN,
+                    self.tools_issue_id,
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.ERROR,
+                    translation_key="tools_refused",
+                    translation_placeholders={"reason": reason},
+                )
+            raise HomeAssistantError(
+                f"Marinara Engine did not let Home Assistant change its tools: {reason}"
+            )
+
     async def sync_tools(
         self, webhook_url: str, enabled_categories: list[str]
     ) -> tuple[int, int]:
@@ -196,12 +259,13 @@ class MarinaraCoordinator(DataUpdateCoordinator[dict]):
 
         tools = tools_for_categories(enabled_categories)
         selected_names = {tool["name"] for tool in tools}
-        managed_names = {tool["name"] for tool in TOOL_DEFINITIONS}
-
-        timeout = aiohttp.ClientTimeout(total=10)
+        managed_descriptions = {
+            tool["name"]: tool["description"] for tool in TOOL_DEFINITIONS
+        }
 
         async with self._session.get(
-            f"{self.base_url}/api/custom-tools", timeout=timeout
+            f"{self.base_url}/api/custom-tools",
+            timeout=aiohttp.ClientTimeout(total=10),
         ) as resp:
             resp.raise_for_status()
             existing = await resp.json()
@@ -227,35 +291,30 @@ class MarinaraCoordinator(DataUpdateCoordinator[dict]):
             }
             if tool["name"] in existing_by_name:
                 tool_id = existing_by_name[tool["name"]]["id"]
-                async with self._session.patch(
-                    f"{self.base_url}/api/custom-tools/{tool_id}",
-                    json=payload,
-                    timeout=timeout,
-                ) as resp:
-                    resp.raise_for_status()
+                await self._write_tool("PATCH", f"/{tool_id}", payload)
                 updated += 1
             else:
-                async with self._session.post(
-                    f"{self.base_url}/api/custom-tools",
-                    json=payload,
-                    timeout=timeout,
-                ) as resp:
-                    resp.raise_for_status()
+                await self._write_tool("POST", "", payload)
                 created += 1
 
         for name, existing_tool in existing_by_name.items():
             if (
-                name in managed_names
-                and name not in selected_names
-                and existing_tool.get("webhookUrl") == webhook_url
-                and existing_tool.get("enabled") is not False
+                name not in managed_descriptions
+                or name in selected_names
+                or existing_tool.get("enabled") in (False, "false")
             ):
-                async with self._session.patch(
-                    f"{self.base_url}/api/custom-tools/{existing_tool['id']}",
-                    json={"enabled": False},
-                    timeout=timeout,
-                ) as resp:
-                    resp.raise_for_status()
-                updated += 1
+                continue
+            if not _is_own_tool(existing_tool, webhook_url, managed_descriptions[name]):
+                _LOGGER.warning(
+                    "Marinara Engine: left the tool '%s' on, because it does not look "
+                    "like the one that this integration made",
+                    name,
+                )
+                continue
+            await self._write_tool(
+                "PATCH", f"/{existing_tool['id']}", {"enabled": False}
+            )
+            updated += 1
 
+        ir.async_delete_issue(self.hass, DOMAIN, self.tools_issue_id)
         return created, updated

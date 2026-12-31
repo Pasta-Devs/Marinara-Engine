@@ -8,13 +8,15 @@
 // scripts. So they keep to iOS 16 and Android WebView 61 ("connectFloor" in scripts/web-core-features.json), which
 // `pnpm web-features:check` holds them to: no ?., ?? or top-level await.
 import { normalizeAddress } from "./address.mjs";
+import { askFirst, termsVersion } from "./first-start.mjs";
 import { scan } from "./scan.mjs";
-import { format, helpUrl, strings } from "./strings.mjs";
+import { format, helpUrl, privacyUrl, strings } from "./strings.mjs";
 
 /**
  * What state() answers. `change`: the person asked for another Engine while the one on this phone was theirs, so the
- * connect box opens.
- * @typedef {{ address: string, autoConnect: boolean, change?: boolean, error?: string, phone?: PhoneState }} HostState
+ * connect box opens. `adult`: the person said once that they are 18 or older. `terms`: the version of the terms of use
+ * that they accepted, 0 before that (first-start.mjs).
+ * @typedef {{ address: string, autoConnect: boolean, adult?: boolean, terms?: number, change?: boolean, error?: string, phone?: PhoneState }} HostState
  */
 /** @typedef {{ error?: string, status?: number }} ConnectResult */
 /**
@@ -40,12 +42,34 @@ const capacitor = /** @type {any} */ (window).Capacitor;
 
 /**
  * Calls HostPlugin.
- * @param {"state" | "connect" | "startOnPhone" | "openSettings"} method
- * @param {Record<string, string | boolean>} [options]
+ * @param {"state" | "ageRangeDue" | "ageRange" | "confirmAdult" | "acceptTerms" | "leave" | "connect" | "startOnPhone" | "openSettings"} method
+ * @param {Record<string, string | boolean | number>} [options]
  * @returns {Promise<any>}
  */
 async function callHost(method, options = {}) {
-  return capacitor.nativePromise("Host", method, options);
+  // An iPhone's answer with nothing in it is undefined here, and Android's an empty object.
+  return (await capacitor.nativePromise("Host", method, options)) || {};
+}
+
+const isIos = () => Boolean(capacitor && capacitor.getPlatform && capacitor.getPlatform() === "ios");
+
+/** How long iOS may take to say whether the law has the app ask for Apple's age range. The screen's own question shows then. */
+const AGE_RANGE_DUE_MS = 5000;
+
+/**
+ * Whether the person is an adult as Apple tells it, on an iPhone or iPad in a place whose law has apps ask Apple
+ * (HostPlugin.swift). Undefined everywhere else, and when the person does not share it.
+ * @returns {Promise<boolean | undefined>}
+ */
+async function declaredAdult() {
+  if (!isIos()) return undefined;
+  const { due } = await Promise.race([
+    callHost("ageRangeDue").catch(() => ({})),
+    new Promise((resolve) => setTimeout(() => resolve({}), AGE_RANGE_DUE_MS)),
+  ]);
+  if (!due) return undefined;
+  const { adult } = await callHost("ageRange").catch(() => ({}));
+  return adult;
 }
 
 /** @template {HTMLElement} [T=HTMLElement] @param {string} selector */
@@ -68,6 +92,8 @@ const connectButton = find("form [type=submit]");
 const settingsButton = find("#settings");
 /** @type {HTMLAnchorElement} */
 const help = find("#hint a");
+/** @type {HTMLAnchorElement} */
+const privacy = find("#privacy-link");
 
 document.title = strings.title;
 find("#title").textContent = strings.title;
@@ -84,6 +110,8 @@ settingsButton.textContent = strings.openSettings;
 find("#hint span").textContent = strings.hint;
 help.textContent = strings.hintLink;
 help.href = helpUrl;
+privacy.textContent = strings.privacy;
+privacy.href = privacyUrl;
 
 /** Whether the start button lies behind the connect box: the app and the phone can run the Engine. */
 let canStart = false;
@@ -154,6 +182,19 @@ function say(/** @type {string} */ message) {
 let drawn = false;
 /** @type {"start" | "box" | undefined} */
 let waiting;
+/** @type {Promise<void>} */
+const drawing = new Promise((resolve) => {
+  // The web view tells Android about the page in the first frame after the load, and the second frame starts after that.
+  addEventListener("load", () => {
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        drawn = true;
+        if (waiting) show(waiting);
+        resolve();
+      }),
+    );
+  });
+});
 
 // Change server over an open box loads the page anew in the box's own entry. It counts as the start button's from here,
 // or Back would lead from one box to another.
@@ -175,16 +216,6 @@ function show(/** @type {"start" | "box"} */ view) {
   if (view === "box" && box.hidden && canStart) history.pushState("box", "");
   reveal(view);
 }
-
-// The web view tells Android about the page in the first frame after the load, and the second frame starts after that.
-addEventListener("load", () => {
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      drawn = true;
-      if (waiting) show(waiting);
-    }),
-  );
-});
 
 function reveal(/** @type {"start" | "box"} */ view) {
   document.documentElement.dataset.view = view;
@@ -347,8 +378,7 @@ scanButton.addEventListener("click", async () => {
   // Not the field, which would bring the keyboard up.
   scanButton.focus();
   if (!error) return;
-  const isIos = capacitor && capacitor.getPlatform && capacitor.getPlatform() === "ios";
-  errorText.textContent = strings.scan.errors[error === "refused" && isIos ? "refused_ios" : error];
+  errorText.textContent = strings.scan.errors[error === "refused" && isIos() ? "refused_ios" : error];
   settingsButton.hidden = error !== "refused";
 });
 settingsButton.addEventListener("click", () => void callHost("openSettings"));
@@ -368,6 +398,22 @@ async function start() {
   if (phone && phone.unsupported) find("#needs").textContent = needs(phone.unsupported);
   showStartError(phone && phone.error, phone && phone.detail);
   showError(state.error);
+  // Without the app's bridge nothing opens, and the box says why.
+  if (capacitor && !(state.adult && (state.terms || 0) >= termsVersion)) {
+    await drawing;
+    const declared = state.adult ? undefined : await declaredAdult();
+    find("main").hidden = true;
+    // An answer that could not be saved keeps nobody out: the next start asks again.
+    await askFirst({
+      adult: Boolean(state.adult),
+      declared,
+      onYes: () => void callHost("confirmAdult").catch(() => {}),
+      // Android closes the app. An iPhone lets no app close itself, and the screen says that the person can.
+      onNo: () => void callHost("leave").catch(() => {}),
+    });
+    await callHost("acceptTerms", { version: termsVersion }).catch(() => {});
+    find("main").hidden = false;
+  }
   if (state.autoConnect) await connect(state.address, true);
   else if (canStart && phone && phone.autoStart) await startOnPhone();
   else show(canStart && !state.error && !state.change ? "start" : "box");

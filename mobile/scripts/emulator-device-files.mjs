@@ -8,24 +8,14 @@
 // (https://marinara-core.invalid/check.html, adb shell am start ... --es core check, src/debug/), where it loads
 // mobile/core/device-files.mjs and the contract's cases (device-files-cases.mjs) through Chrome DevTools, which debug
 // builds open to adb. The files go over a socket of the page's (CoreSockets.java), as the core's do, or over the web
-// view's object when the sockets are off (adb shell setprop debug.marinara.sockets off). Then:
-// 1. the cases against DeviceFilesPlugin, over the socket, over the web view's object with contents as ArrayBuffers, and
-//    over that object with base64 strings forced;
-// 2. timings: writes and reads of 100 KiB to 20 MiB, and a list of 10,000 files (printed, never pass or fail);
-// 3. parts and copies: 200 MiB written and read in parts of 64 KiB, 1 MiB and 4 MiB, a sync after every part write
-//    against one at the end, a copy by the app against one through the page, setting a size, what opening the file on
-//    every call costs, and the app's memory by process meanwhile (dumpsys meminfo; printed, never pass or fail, but the
-//    bytes are checked by SHA-256 on the device and part by part in the page, never 200 MiB at once in the page);
-// 4. who reaches the files: paths that try to leave the data folder, links planted with run-as, a frame of the core's
-//    origin, the connect screen, and the page of a site the app connects to (and of --remote, a real Engine, when
-//    given), in Capacitor's web view;
-// 5. sockets that end while calls are under way, 20 times: each call is made exactly once, and the files go on over the
-//    web view's object;
-// 6. crash safety: the app's process is ended while it writes, and the file must be the old one or a new one, whole, and
-//    while it copies, and the target must be the old one, none, or the whole copy, with no temporary file listed or left
-//    after the next start.
-// It prints a line per check and writes device-files.json to --out. Page.setBypassCSP lets the check page load the
-// two modules from blob: addresses; the page's own Content-Security-Policy allows only the app's own files.
+// view's object when the sockets are off (adb shell setprop debug.marinara.sockets off).
+//
+// mobile/README.md, "Testing the files", describes the checks: the cases, times, 200 MiB in parts and copies, who
+// reaches the files (--remote adds the page of a real Engine), sockets that end and an app that is stopped while it
+// writes or copies. The times and the memory are printed and never pass or fail.
+//
+// It prints a line per check and writes device-files.json to --out. Page.setBypassCSP lets the check page load the two
+// modules from blob: addresses; the page's own Content-Security-Policy allows only the app's own files.
 import assert from "node:assert/strict";
 import { execFile, execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -35,7 +25,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { pattern } from "./device-files-cases.mjs";
-import { driver, forwardDriver, installApp, pidOf, ROAD, SOCKETS } from "./emulator-kit.mjs";
+import { driver, forwardDriver, installApp, passFirstStart, pidOf, ROAD, SOCKETS } from "./emulator-kit.mjs";
 
 const PACKAGE = "net.marinaraengine.app";
 const ACTIVITY = `${PACKAGE}/.MainActivity`;
@@ -1320,6 +1310,7 @@ async function connect(address) {
       "document.querySelector('form').requestSubmit(); return true; })()",
   );
 }
+await passFirstStart(ui);
 await waitFor("the connect screen", () => ui.run("Boolean(document.documentElement.dataset.view)"));
 // The core's page keeps its call to this script (breakWrites) no longer.
 const { heard: heardBefore, ran: ranBefore } = page.host;

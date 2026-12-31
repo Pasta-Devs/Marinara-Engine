@@ -7,9 +7,9 @@
  * a per-candidate verdict cannot see the others: roleplay usually wants one speaker,
  * and the last speaker should not go again when someone else has a reason to.
  *
- * Everything here is pure, so the rules are pinned by a regression without a model.
+ * Everything here is pure.
  */
-import { estimateTextTokens } from "@marinara-engine/shared";
+import { estimateTextTokens, sliceTextToTokenBudget } from "@marinara-engine/shared";
 import { buildDecisionState, type DecisionMessage } from "./agent-activation-questions.js";
 import type { NoulQuestion } from "../decision/system-one.client.js";
 
@@ -20,15 +20,12 @@ export interface SmartOrderCandidate {
   activity?: string;
   /** 0 to 100. */
   talkativeness?: number;
-  /** Personality or description, already shortened. */
+  /** Personality or description. */
   about?: string;
 }
 
 /** The transcript the chat-model selector reads, so both paths judge the same turns. */
 export const SMART_ORDER_TRANSCRIPT_DEPTH = 5;
-
-/** Per candidate, so one long card cannot crowd the transcript out of the budget. */
-const CANDIDATE_ABOUT_CHARS = 300;
 
 /**
  * The state every question is asked against: the recent transcript and who could
@@ -39,16 +36,36 @@ export function smartOrderState(
   candidates: SmartOrderCandidate[],
   maxStateTokens: number,
 ): Record<string, unknown> {
-  const roster = candidates.map((candidate) => ({
-    name: candidate.name,
-    ...(candidate.status ? { status: candidate.status } : {}),
-    ...(candidate.activity ? { activity: candidate.activity } : {}),
-    ...(typeof candidate.talkativeness === "number" ? { talkativeness: candidate.talkativeness } : {}),
-    ...(candidate.about ? { about: candidate.about.slice(0, CANDIDATE_ABOUT_CHARS) } : {}),
-  }));
+  const rosterOf = (aboutTokens: number) =>
+    candidates.map((candidate) => ({
+      name: candidate.name,
+      ...(candidate.status ? { status: candidate.status } : {}),
+      ...(candidate.activity ? { activity: candidate.activity } : {}),
+      ...(typeof candidate.talkativeness === "number" ? { talkativeness: candidate.talkativeness } : {}),
+      ...(candidate.about && aboutTokens > 0 ? { about: sliceTextToTokenBudget(candidate.about, aboutTokens) } : {}),
+    }));
+  // Whole cards when the model's input holds them next to the scene. When it does not, they share evenly what the scene
+  // leaves, a quarter of the input at least, so one long card cannot crowd out the others or the scene.
+  const scene = estimateTextTokens(
+    JSON.stringify(buildDecisionState(messages, SMART_ORDER_TRANSCRIPT_DEPTH, Infinity)),
+  );
+  const room = maxStateTokens - scene;
+  // Measured as it is sent: JSON writes a quote or a line break as two characters.
+  const tokensOf = (part: ReturnType<typeof rosterOf>) => estimateTextTokens(JSON.stringify({ candidates: part }));
+  let roster = rosterOf(Infinity);
+  if (tokensOf(roster) > room) {
+    const bare = tokensOf(rosterOf(0));
+    const share = Math.max(maxStateTokens / 4, room - bare);
+    let each = Math.floor(share / candidates.length);
+    roster = rosterOf(each);
+    while (each > 0 && tokensOf(roster) - bare > share) {
+      each = Math.min(each - 1, Math.floor((each * share) / (tokensOf(roster) - bare)));
+      roster = rosterOf(each);
+    }
+  }
   // The roster's share comes off the transcript's budget, never the other way round:
   // a question about a candidate the model cannot see is meaningless.
-  const rosterTokens = estimateTextTokens(JSON.stringify(roster));
+  const rosterTokens = tokensOf(roster);
   const transcript = buildDecisionState(
     messages,
     SMART_ORDER_TRANSCRIPT_DEPTH,

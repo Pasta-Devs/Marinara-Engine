@@ -1,4 +1,4 @@
-// Import Profile for profiles from before profile snapshots (#10605): their counts, and adding their items next to what
+// Import profile for profiles from before profile snapshots (#10605): their counts, and adding their items next to what
 // is here.
 import { personaWriteFromEncoded } from "../personas/persona-card-storage.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
@@ -170,6 +170,8 @@ export async function importLegacyProfile(
                 ? p.trackerCardColors
                 : JSON.stringify(p.trackerCardColors ?? { mode: "chat" }),
             personaStats: p.personaStats,
+            trackerCustomFieldDefaults:
+              typeof p.trackerCustomFieldDefaults === "string" ? p.trackerCustomFieldDefaults : "",
             tags: typeof p.tags === "string" ? p.tags : JSON.stringify(p.tags ?? []),
             savedStatusOptions:
               typeof p.savedStatusOptions === "string"
@@ -196,7 +198,7 @@ export async function importLegacyProfile(
             avatarFile = resolveInside(avatarDir, avatarName);
             await writeAvatarFile(avatarFile, Buffer.from(p.avatarBase64, "base64"));
             const updated = await chars.updatePersona(created.id, { avatarPath }, { skipVersionSnapshot: true });
-            if (!updated) throw new Error("Imported Persona disappeared before its avatar could be attached");
+            if (!updated) throw new Error("Imported persona disappeared before its avatar could be attached");
           } catch (err) {
             if (avatarFile) {
               try {
@@ -485,7 +487,7 @@ export async function importLegacyProfile(
         const syncedTheme =
           duplicate ??
           (await themes.create({
-            name: theme.name ?? "Imported Theme",
+            name: theme.name ?? "Imported theme",
             css: theme.css ?? "",
             installedAt: theme.installedAt,
           }));

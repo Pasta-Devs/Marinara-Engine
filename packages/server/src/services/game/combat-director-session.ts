@@ -144,7 +144,6 @@ import { resolveVisibleGameStateAnchor } from "../../routes/generate/generate-ro
 import { readPersonaFields } from "@marinara-engine/shared";
 import { loadBestiary, loadFightCatalogs, proposedSheetLists } from "./combat-director-catalogs.js";
 
-/** A persona card row read as its fields (null when missing). */
 const personaFieldsOrNull = <T extends Parameters<typeof readPersonaFields>[0]>(row: T | null) =>
   row ? readPersonaFields(row) : null;
 
@@ -365,8 +364,7 @@ export function createCombatDirectorSessions(
       // Everybody on the board or nobody: a fight with one combatant standing nowhere could answer
       // nothing about distance, and the resolver builds one only when it can place them all. Those
       // the resolver itself took off the board stand nowhere: a called creature sent away, a corpse
-      // risen as something else (a save refused once a druid's eight horses
-      // were sent away).
+      // risen as something else.
       const gone = (combatant: { defeated?: boolean; dismissed?: true; corpseRaised?: true }) =>
         !!combatant.defeated && (!!combatant.dismissed || !!combatant.corpseRaised);
       const placed = state.rulesetFight!.encounter.combatants.filter(
@@ -459,12 +457,12 @@ export function createCombatDirectorSessions(
     const resolved = resolveGameRuleset(meta, await loadRulesetRegistry());
     const pinned = fight.encounter.ruleset;
     if (resolved.status !== "ok")
-      return { unavailable: "This game's ruleset is not available, so the fight could not go on." };
+      return { unavailable: "This game's ruleset is not available, so the fight cannot continue." };
     if (!resolved.definition.combat)
-      return { unavailable: "This game's ruleset no longer resolves its own fights, so the fight could not go on." };
+      return { unavailable: "This game's ruleset no longer resolves its own fights, so the fight cannot continue." };
     if (resolved.definition.id !== pinned.id || resolved.definition.version !== pinned.version) {
       return {
-        unavailable: `This fight was started on ${pinned.id} version ${pinned.version}, and the game is on version ${resolved.definition.version} now, so it could not go on.`,
+        unavailable: `This fight was started on ${pinned.id} version ${pinned.version}, and the game is on version ${resolved.definition.version} now, so the fight cannot continue.`,
       };
     }
     return { definition: resolved.definition, packageId: resolved.packageId };
@@ -518,8 +516,7 @@ export function createCombatDirectorSessions(
     if (players) fight.players = players;
     else delete fight.players;
     // A player not connected now (left, or gone quiet) has the Engine play their character, as one
-    // absent when the fight began does, until they take it back (a
-    // guest who pressed Leave held the fight on their turn).
+    // absent when the fight began does, until they take it back.
     const absent = options.room?.absent(chatId);
     for (const [unitId, player] of Object.entries(players ?? {})) {
       if (player.host || !absent?.has(player.participantId) || fight.controllers[unitId] === "ai") continue;
@@ -623,7 +620,7 @@ export function createCombatDirectorSessions(
       (await states.updateByMessage(anchor, 0, chatId, { rulesetLive: next }));
     const stored = parseStoredRulesetLive(written?.rulesetLive) ?? {};
     if (!written || JSON.stringify(stored) !== JSON.stringify(parseStoredRulesetLive(next) ?? {})) {
-      throw new Error("The party's sheets could not be written, so the fight did not take that step.");
+      throw new Error("The party's sheets could not be saved, so that step of the fight was not applied.");
     }
     return stored;
   };
@@ -676,7 +673,7 @@ export function createCombatDirectorSessions(
                 defeated: fallen.length,
                 difficulty: s.difficulty,
                 // What the beaten still had on them (1.795); one that ran took its along.
-                // Its coins too (a thief's stolen 9 gp never came back).
+                // Its coins too.
                 carried: (encounter?.combatants ?? []).flatMap((combatant) =>
                   combatant.side === "enemy" && combatant.defeated && !combatant.away?.left
                     ? [...rulesetCarriedLeft(combatant), ...(s.rulesetFight?.purses?.[combatant.id] ?? [])]
@@ -999,7 +996,7 @@ export function createCombatDirectorSessions(
         ) {
           const definition = resolved.definition;
           const scale = definition.combat!.threat!.budget!;
-          // Weighed for those who will fight it: the party sent, and never the dead (two survivors were given servants worth a party of four).
+          // Weighed for those who will fight it: the party sent, and never the dead.
           const sent = new Set(input.party.map((member) => normalizeCharacterLookupName(member.name)));
           const living = parseStoredRulesetLive((await visibleLiveRow(input.chatId)).row?.rulesetLive) ?? {};
           const fighting = [...rulesetSheetBuildsByName(definition, meta.gameCharacterCards, null).entries()].filter(
@@ -1109,7 +1106,6 @@ export function createCombatDirectorSessions(
           // Who the scene caught unaware: an opponent among them checks its morale first.
           surprised: input.enemies.flatMap((one) => (one.surprised ? [one.id] : [])),
           gm: setup.gmBossControl === true,
-          // The named and the brilliant opponents too, when the game asks for it.
           gmNamed: setup.gmBossControl === true && setup.gmNamedControl === true,
           // A cruel opponent may strike the fallen only where the game allows it.
           cruel: setup.cruelOpponents === true,
@@ -1183,13 +1179,12 @@ export function createCombatDirectorSessions(
           // Whether death is held where it is fought (1.366): the story's Held Ground (1.323).
           const heldGround = await latestStoryHeldGround(db, input.chatId, meta);
           // One that got away from an earlier fight comes back as it was made then, whatever this
-          // fight's tag says of it (a Cult Mage that fled at CR 3 with 32
-          // health came back at CR 4 with 65).
+          // fight's tag says of it.
           const returning = (
             meta.gameReturningFoes && typeof meta.gameReturningFoes === "object" ? meta.gameReturningFoes : {}
           ) as Record<string, RulesetReturningFoe>;
           // One of a name comes back once: the second Bandit of a fight where one Bandit got away is a
-          // fresh one (both came back at 1 of 13).
+          // fresh one.
           // Each kept one of a name goes to one of the fight's of that name: those the Game Master marked
           // ("Cult Thug (Wounded)") first, in order, then the one of its name, or any of a named one's.
           // A nameless one of several unmarked is a fresh one (of two Cult Guards, neither
@@ -1206,7 +1201,7 @@ export function createCombatDirectorSessions(
             const plain = same.filter((at) => !marked.includes(at));
             // Several marked of a name not of the story are the Game Master telling a group apart
             // ("Cult Thug (Crossbow)", "Cult Thug (Mace)"), not one coming back: each takes only the
-            // kept one written as it is (two of four Cult Thugs linked).
+            // kept one written as it is.
             if (marked.length > 1 && !stored[0]!.named) {
               const left = [...stored];
               for (const at of marked) {
@@ -1224,8 +1219,7 @@ export function createCombatDirectorSessions(
             });
           }
           // One kept from before and written again in other words, by the Game Master's own words for
-          // it, once each ("Cult Thug (Highwayman)" came back as "Highwayman
-          // Thug" with a fresh sheet). Only one of a name nothing in this fight is called.
+          // it, once each. Only one of a name nothing in this fight is called.
           const taken = new Set(backAs.filter((foe): foe is RulesetReturningFoe => !!foe));
           const asked = new Set(keys);
           const others = Object.entries(returning).filter(
@@ -1243,16 +1237,13 @@ export function createCombatDirectorSessions(
             reworded.push(found[0]);
             others.splice(others.indexOf(found), 1);
           });
-          // The game's whole party fights, not only those the setup named (combat:init listed one of three heroes, accepted without a word, and he fought
-          // alone): only where its party list can be read, so who left it is known. Seeded with the
-          // persona's own name, not the card a check finds (`gamePlayerCardName`); the lead is found apart
-          // from this seed, by `playerName`. With "Lethariel" in the Game Master's party for the card
-          // "Lethariel Moonwhisper", that sheetless "Lethariel" stays out ("has no ruleset sheet"), and
-          // this seed counts the card as having left, so the player's character does not fight. Seeded
-          // with the full card, the card would join (rulesetFightWholeParty), but the lead, still
-          // "lethariel", would fall to the first party member (partyIds[0]), and unless that is the card,
-          // companions on their own (the default) would hand it to the Engine. Reading the Game Master's
-          // names as cards before the fight would mend both.
+          // The game's whole party fights, not only those the setup named: only where its party list can be
+          // read, so who left it is known. Seeded with the persona's own name, not the card a check finds
+          // (`gamePlayerCardName`). Where the Game Master's party holds only the first name of that card,
+          // neither seed is right: with the persona's name the card counts as having left, so the player's
+          // character does not fight; with the full card the lead, found apart from this seed by
+          // `playerName`, falls to the first party member and the Engine may play the player's card.
+          // Reading the Game Master's names as cards before the fight would mend both.
           const roster = await gamePartyRoster(db, input.chatId, meta, persona?.name ?? null, persona?.id);
           const partyRoster = roster
             ? {
@@ -1328,7 +1319,6 @@ export function createCombatDirectorSessions(
             cards,
             playerName: persona?.name ?? null,
             ...(partyRoster ? { roster: partyRoster } : {}),
-            // Companions fight on their own unless the game says the player plays them.
             companionsOnTheirOwn: setup.playerRunsCompanions !== true,
             // In a shared room each player's own character is theirs to play.
             // One not connected as it starts fights on their own until they take them back.
@@ -1351,7 +1341,7 @@ export function createCombatDirectorSessions(
               definition,
               proposedSheetLists(
                 definition,
-                // A foe that comes back is read off the sheet it was made with (a returning Kallian's Dagger "in no catalog").
+                // A foe that comes back is read off the sheet it was made with.
                 input.enemies.map((enemy, index) =>
                   backAs[index]?.proposed !== undefined ? { ...enemy, proposed: backAs[index]!.proposed } : enemy,
                 ),
@@ -1389,14 +1379,16 @@ export function createCombatDirectorSessions(
             // Still missing what it got away without, never down for it, and its spent slots still
             // spent until it has rested.
             if (one) rulesetBringBackFoe(definition, one, back, clockNow);
-            // With the temperament it had, unless the story gives it another now.
+            // With the temperament it had, unless the story gives it another now, or a mind it does not go with:
+            // only a mindless creature is Mindless, and a fight kept with both would not load again (#12011).
             const unit = state.enemies.find((one) => one.id === input.enemies[index]!.id);
             const temperament = COMBAT_ADJECTIVES.find((word) => word === back.temperament);
-            if (unit && temperament && !unit.aiHints?.temperament) {
+            const suits = (temperament === "mindless") === (unit?.tactics?.mind === "mindless");
+            if (unit && temperament && suits && !unit.aiHints?.temperament) {
               unit.aiHints = { ...unit.aiHints, temperament };
               if (unit.tactics) unit.tactics.adjective = temperament;
             }
-            built.fight.adjustments.push(`${input.enemies[index]!.name} is the same one the party met before.`);
+            built.fight.adjustments.push(`${input.enemies[index]!.name} is the same creature the party met before.`);
             logger.info("[combat-director/start] %s comes back as %s", input.enemies[index]!.name, back.name);
           });
           // The Engine's own party array follows the fight's: a sheet the setup left out joins it, a

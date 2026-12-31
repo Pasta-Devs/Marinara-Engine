@@ -1,4 +1,6 @@
 import {
+  chatIdForMariSession,
+  messageSpeakerId,
   partialInput,
   type PackageDocumentationRead,
   type StampedCapabilityCatalogPackage,
@@ -84,7 +86,6 @@ import {
 } from "../../config/runtime-config.js";
 import { logger } from "../../lib/logger.js";
 import { NotAvailableOnDeviceError } from "../../lib/app-error.js";
-import { chatIdForMariSession } from "../professor-mari/mari-session.js";
 import { createCharactersStorage } from "../storage/characters.storage.js";
 import { createChatsStorage, withChatSwipeSelectionQueue } from "../storage/chats.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
@@ -123,6 +124,7 @@ import {
 } from "./card-field-alternative-ops.js";
 import { applyRulesetSheetPatch, describeRulesetSheet, withRulesetSheet } from "./ruleset-sheets.js";
 import { readRulesetRegistry } from "../game/ruleset-registry.service.js";
+import { isMariFlagWord } from "../professor-mari/mari-argv.js";
 import { executeWikiCli } from "../professor-mari/fandom-mediawiki/wiki-cli.js";
 import { isSourceMode, SOURCE_MODE_ELSEWHERE } from "../professor-mari/source-mode-cli.js";
 import { SOURCE_MODE_CHECK_REFUSAL, SOURCE_MODE_NO_GIT } from "../professor-mari/workspace-change-policy.js";
@@ -401,28 +403,29 @@ const LOREBOOK_TEST_SCAN_FIXES: Record<LorebookTestBlockReason, string> = {
   recursion_only: "`delayUntilRecursion` is on and nothing recursive matched.",
   folder_disabled: "Its folder is turned off.",
   budget:
-    "It matched, but the last reply's token budget left it out: raise the lorebook's Token Budget or move the entry earlier in `order`.",
+    "It matched, but the last reply's token budget left it out: raise the lorebook's Token budget or move the entry earlier in `order`.",
 };
 
 /** `chat.diagnose`: the one fix Mari offers for a finding, so her every-round prompt need not map them. */
 const REPLY_CHECKUP_FIXES: Partial<Record<ReplyCheckupCode, string>> = {
-  cut_off: "Offer to raise Max Output Tokens: a reviewed `preset.update` of `parameters.maxTokens`.",
+  cut_off:
+    "Point to Max output tokens in Chat settings -> Advanced parameters. A lower Max output tokens override on the connection still caps it.",
   card_large: "Offer to shorten the card: a reviewed `character.update`.",
   lore_budget_skipped: "Offer to move the entry earlier: a reviewed `lorebook.updateEntry` of its `order`.",
 };
-const DEFAULT_CHECKUP_FIX = "Point to Chat Settings -> Advanced Parameters.";
+const DEFAULT_CHECKUP_FIX = "Point to Chat settings -> Advanced parameters.";
 /**
  * `chat.diagnose`: each sampler's on-screen label (GenerationParametersEditor), so Mari names the setting the
  * user sees; she repeated raw keys such as `maxTokens` when the result carried them.
  */
 const GENERATION_PARAMETER_LABELS: Record<(typeof GENERATION_PARAMETER_SEND_KEYS)[number], string> = {
   temperature: "Temperature",
-  maxTokens: "Max Output Tokens",
+  maxTokens: "Max output tokens",
   topP: "Top P",
   topK: "Top K",
   frequencyPenalty: "Frequency",
   presencePenalty: "Presence",
-  reasoningEffort: "Reasoning Effort",
+  reasoningEffort: "Reasoning effort",
   verbosity: "Verbosity",
 };
 
@@ -498,6 +501,7 @@ const JSON_COLUMNS: Record<string, readonly string[]> = {
   agent_runs: ["resultData"],
   agent_memory: ["value"],
   custom_tools: ["parametersSchema"],
+  custom_tool_stats: ["recentFailures"],
   installed_extensions: ["capabilities", "revisions"],
   game_state_snapshots: [
     "presentCharacters",
@@ -623,6 +627,7 @@ const PERSONA_VIEW_JSON_COLUMNS = [
   "avatarCrop",
   "trackerCardColors",
   "personaStats",
+  "trackerCustomFieldDefaults",
   "tags",
   "savedStatusOptions",
   "nameAliases",
@@ -1018,11 +1023,6 @@ function validationFromIssues(issues: MariDbValidationIssue[]): MariDbValidation
 }
 
 /**
- * A persona preview shows the flat persona view, like every other persona surface, so the change
- * receipt and in-field review name persona fields (`backstory`, `creatorNotes`), not card keys
- * (`extensions`, `creator_notes`). Restore works from `beforeRaw` / `afterRaw`, not from this.
- */
-/**
  * A change to a persona card. Personas are `characters` rows with `library: "persona"` since storage
  * format 12 (#10015); reviews and previews still call them personas, so the persona editor opens.
  */
@@ -1030,6 +1030,11 @@ function isPersonaCardChange(table: string, beforeRaw: Row | null | undefined, a
   return table === "characters" && (afterRaw ?? beforeRaw)?.library === "persona";
 }
 
+/**
+ * A persona preview shows the flat persona view, like every other persona surface, so the change
+ * receipt and in-field review name persona fields (`backstory`, `creatorNotes`), not card keys
+ * (`extensions`, `creator_notes`). Restore works from `beforeRaw` / `afterRaw`, not from this.
+ */
 function personaPreviewRow(raw: Row | null | undefined, parsed: Row | null | undefined): Row | null {
   const source = raw ?? parsed;
   if (!source) return null;
@@ -1085,7 +1090,7 @@ function parseArgs(args: string[], knownValueFlags?: ReadonlySet<string>, boolea
       break;
     }
     const name = arg.slice(2).split("=", 1)[0]!;
-    if (!arg.startsWith("--") || (knownValueFlags && !knownValueFlags.has(name) && !booleanFlags.has(name))) {
+    if (!isMariFlagWord(arg) || (knownValueFlags && !knownValueFlags.has(name) && !booleanFlags.has(name))) {
       positionals.push(arg);
       continue;
     }
@@ -1095,7 +1100,7 @@ function parseArgs(args: string[], knownValueFlags?: ReadonlySet<string>, boolea
       continue;
     }
     const next = args[i + 1];
-    if (next !== undefined && !next.startsWith("--") && !booleanFlags.has(name)) {
+    if (next !== undefined && !isMariFlagWord(next) && !booleanFlags.has(name)) {
       flags.set(name, next);
       i += 1;
     } else {
@@ -1942,6 +1947,7 @@ const CARD_EXTENSION_KEYS = new Set([
   "boxColor",
   "nameAliases",
   "personaStats",
+  "trackerCustomFieldDefaults",
 ]);
 
 /**
@@ -2851,15 +2857,13 @@ function truncateStr(value: string, max: number): string {
 }
 
 // Field-aware bounding for full-object reads (#4767)
-// A `.get` returns the whole parsed row, which for a heavy card (many long
-// alternate greetings, a big lorebook body) used to overflow the workspace
-// output cap and get sliced mid-field — silently, and sometimes dropping
-// name/description entirely. Instead we elide whole oversized fields (strings
-// and arrays, as a unit) largest-first, keeping the object structurally valid
-// and reporting exactly what was cut so the model can re-read any elided field
-// with `app_data { field, offset }`. A hard cap guarantees the serialized
-// overview stays under the char command cap even for pathological rows, so the
-// downstream compactOutput never has to re-slice it mid-JSON.
+// A `.get` returns the whole parsed row, which for a heavy card (many long alternate greetings, a
+// big lorebook body) would overflow the workspace output cap and get sliced mid-field. Instead we
+// elide whole oversized fields (strings and arrays, as a unit) largest-first, keeping the object
+// structurally valid and reporting exactly what was cut so the model can re-read any elided field
+// with `app_data { field, offset }`. A hard cap guarantees the serialized overview stays under the
+// char command cap even for pathological rows, so the downstream compactOutput never has to
+// re-slice it mid-JSON.
 const MARI_READ_OUTPUT_BUDGET = 24_000; // structured-elision target (pretty chars)
 const MARI_READ_HARD_CAP = 28_000; // absolute pretty-char ceiling, guaranteed
 const MARI_READ_FIELD_ELIDE_MIN = 200; // don't bother eliding values smaller than this
@@ -3916,8 +3920,8 @@ export class MariDbService {
         );
       }
       command = formatAppDataActionCommand(action, envelope);
-      // #7999: a value the action cannot read is refused, never replaced. An unreadable
-      // "apply" (0, "dry-run") used to write on every create and preview on every update.
+      // #7999: a value the action cannot read is refused, never replaced. An unreadable "apply" (0,
+      // "dry-run") would otherwise write on a create and preview on an update.
       const sent = envelope as Row;
       if (sent.apply != null && firstBoolean(sent, ["apply"]) === undefined) {
         throw new Error(
@@ -6166,7 +6170,7 @@ export class MariDbService {
     const refuseFullPageAccess = (capabilities: readonly string[]) => {
       if (capabilities.includes(PERSONAL_EXTENSION_FULL_PAGE_CAPABILITY))
         throw new Error(
-          `Personal Extensions cannot request "${PERSONAL_EXTENSION_FULL_PAGE_CAPABILITY}"; only External Extensions can. Nothing was changed. Send "capabilities" without it and retry.`,
+          `Personal extensions cannot request "${PERSONAL_EXTENSION_FULL_PAGE_CAPABILITY}"; only external extensions can. Nothing was changed. Send "capabilities" without it and retry.`,
         );
     };
     // A phone's own Engine starts no program, so a Server Extension saved there could never be approved or run.
@@ -6184,12 +6188,12 @@ export class MariDbService {
         return { ok: true, mode: "read", command: context.command, output: rows.slice(0, limit).map(summarize) };
       }
       case "get": {
-        const id = requiredString(args, ["id", "extensionId"], "Personal Extension id");
+        const id = requiredString(args, ["id", "extensionId"], "Personal extension id");
         const row = await this.getRawById(getMeta(table), id);
         return { ok: Boolean(row), mode: "read", command: context.command, output: row ? parseRow(table, row) : null };
       }
       case "search": {
-        const query = requiredString(args, ["query", "search"], "Personal Extension search query").toLowerCase();
+        const query = requiredString(args, ["query", "search"], "Personal extension search query").toLowerCase();
         const limit = normalizeLimit(firstNumber(args, ["limit"]), 50, 1000);
         const rows = (await this.rawRows(table))
           .filter((row) => matchesSearchQuery(row, query))
@@ -6241,7 +6245,7 @@ export class MariDbService {
             apply: appDataCreateApply(args),
             personalExtensionDraftMutation: true,
             cascade: false,
-            reason: firstString(args, ["reason"]) ?? "Professor Mari created a Personal Extension draft",
+            reason: firstString(args, ["reason"]) ?? "Professor Mari created a personal extension draft",
             cwd: context.cwd,
           },
           context.command,
@@ -6249,7 +6253,7 @@ export class MariDbService {
         );
       }
       case "update": {
-        const id = requiredString(args, ["id", "extensionId"], "Personal Extension id");
+        const id = requiredString(args, ["id", "extensionId"], "Personal extension id");
         const existingRaw = await this.getRawById(getMeta(table), id);
         if (!existingRaw)
           throw missingRecord("personal extension", id, "personal_extension.list (or personal_extension.search)");
@@ -6258,7 +6262,7 @@ export class MariDbService {
         // would move it past the External gates while it keeps running.
         if (existing.source !== "professor_mari")
           throw new Error(
-            `personal_extension.update edits only extensions Professor Mari drafted; "${id}" is an External Extension. Nothing was changed. Point the user to Settings → Addons → External Extensions to change it there.`,
+            `personal_extension.update edits only extensions Professor Mari drafted; "${id}" is an external extension. Nothing was changed. Point the user to Settings → Addons → External extensions to change it there.`,
           );
         const data = actionDataWithTopLevel(
           args,
@@ -6344,7 +6348,7 @@ export class MariDbService {
             apply: firstBoolean(args, ["apply"]) === true,
             personalExtensionDraftMutation: true,
             cascade: false,
-            reason: firstString(args, ["reason"]) ?? "Professor Mari updated a Personal Extension draft",
+            reason: firstString(args, ["reason"]) ?? "Professor Mari updated a personal extension draft",
             cwd: context.cwd,
           },
           context.command,
@@ -7860,7 +7864,7 @@ export class MariDbService {
         table: "custom_tools",
         id,
         message: customToolScriptsOffMessage(
-          "Script custom tools require CUSTOM_TOOL_SCRIPT_ENABLED=true and a server restart",
+          "Script custom tools require CUSTOM_TOOL_SCRIPT_ENABLED=true in the server's .env, which needs no restart",
         ),
       });
     }
@@ -9157,7 +9161,7 @@ export class MariDbService {
           postNumber,
           id: message.id,
           role: message.role,
-          characterId: message.characterId ?? null,
+          characterId: messageSpeakerId(message),
           content: typeof message.content === "string" ? message.content : "",
           createdAt: message.createdAt,
         }));
@@ -9457,9 +9461,10 @@ export class MariDbService {
         parameters && typeof parameters === "object" && !Array.isArray(parameters)
           ? ((parameters as Row).enabledParameters as Record<string, boolean> | undefined)
           : undefined;
-      const sends = GENERATION_PARAMETER_SEND_KEYS.filter((key) => enabledParameters?.[key] !== false).map(
-        (key) => GENERATION_PARAMETER_LABELS[key],
-      );
+      // A preset's token limit is never sent, see withoutPresetTokenLimits.
+      const sends = GENERATION_PARAMETER_SEND_KEYS.filter(
+        (key) => key !== "maxTokens" && enabledParameters?.[key] !== false,
+      ).map((key) => GENERATION_PARAMETER_LABELS[key]);
       preset = { name: found.preset.name, sends };
     }
 
@@ -10113,7 +10118,7 @@ export class MariDbService {
           level: "error",
           table: "agent_configs",
           id: change.id,
-          message: "Professor Mari cannot change agent Home widgets. Edit them in Agent Editor.",
+          message: "Professor Mari cannot change agent Home widgets. Edit them in the Agent editor.",
         });
       }
     }
@@ -10130,7 +10135,7 @@ export class MariDbService {
         level: "error",
         table: "app_settings",
         id: MARI_PERMISSIONS_MODE_SETTINGS_KEY,
-        message: "The Permissions Mode can only be changed by the user, from the Mari panel or Settings.",
+        message: "The permissions mode can only be changed by the user, from the Mari panel or Settings.",
       });
     }
     // Same floor for the runtime she runs on: only the user's validated PUT route writes it.
@@ -10194,7 +10199,7 @@ export class MariDbService {
           table: "chats",
           id: change.id,
           message:
-            "The chat's Permissions Mode override can only be changed by the user, from the Mari panel or Settings.",
+            "The chat's permissions mode override can only be changed by the user, from the Mari panel or Settings.",
         });
       }
     }
@@ -10205,7 +10210,7 @@ export class MariDbService {
         level: "error",
         table: "installed_extensions",
         message:
-          "Professor Mari cannot mutate Personal Extensions through raw DB actions. Use personal_extension.create or personal_extension.update; only the user can approve execution in Settings > Addons.",
+          "Professor Mari cannot mutate personal extensions through raw DB actions. Use personal_extension.create or personal_extension.update; only the user can approve execution in Settings > Addons.",
       });
     }
     if (request.personalExtensionDraftMutation) {
@@ -10220,7 +10225,7 @@ export class MariDbService {
             level: "error",
             table: "installed_extensions",
             id: change.id,
-            message: "Professor Mari can save Personal Extension drafts but cannot approve or enable them.",
+            message: "Professor Mari can save personal extension drafts but cannot approve or enable them.",
           });
         }
       }
@@ -10389,7 +10394,7 @@ export class MariDbService {
           table: change.table,
           id: change.id,
           message:
-            "Professor Mari cannot set the Discord mirror, translator or haptics addresses and keys, or a music folder. The user enters them in Chat Settings.",
+            "Professor Mari cannot set the Discord mirror, translator or haptics addresses and keys, or a music folder. The user enters them in Chat settings.",
         });
       }
     }
@@ -11451,8 +11456,8 @@ export class MariDbService {
     await this.ensurePendingHydrated();
     const id = newId();
     const requestedAt = now();
-    // #4813: the undo card is persisted (writePendingSidecar) and no longer self-evicts on a
-    // timer, so it survives a restart. expiresAt is the retention deadline used when pruning.
+    // #4813: the undo card is persisted (writePendingSidecar), so it survives a restart. expiresAt
+    // is the retention deadline used when pruning.
     const expiresAt = new Date(Date.now() + PENDING_REVIEW_RETENTION_MS).toISOString();
     const record: PendingRecord = {
       kind: "applied_review",
@@ -11590,9 +11595,9 @@ export class MariDbService {
       loaded.sort((a, b) => Date.parse(a.requestedAt) - Date.parse(b.requestedAt));
       loaded.forEach((record) => this.pending.set(record.id, record));
       for (const path of stale) safeRm(path);
-      // #6842: a review that only edited Professor Mari's own built-in card can never be
-      // restored, because startup rewrites that card, and she can no longer make one. Ones
-      // saved before that fix named no chat, so they followed the user into every chat.
+      // #6842: a review that only edited Professor Mari's own built-in card can never be restored,
+      // because startup rewrites that card, and she can no longer make one. Old ones name no chat,
+      // so they would follow the user into every chat.
       let retiredBuiltIn = 0;
       for (const record of loaded) {
         if (!onlyEditsBuiltInMariCard(record)) continue;

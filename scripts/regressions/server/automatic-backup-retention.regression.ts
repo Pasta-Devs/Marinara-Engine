@@ -4,16 +4,17 @@ import { closeSync, existsSync, mkdtempSync, openSync, readSync, writeSync } fro
 import { chmod, copyFile, mkdtemp, mkdir, open, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { backupRoutes } from "../../../packages/server/src/routes/backup.routes.js";
+import { buildBackupRestoreNotes } from "../../../packages/server/src/services/backup/profile-archive-rules.js";
 import {
-  backupRoutes,
-  buildBackupRestoreNotes,
-  collectBackupDirectorySourcesForRegression,
-  inspectStoredBackupArchiveForRegression,
-  isPermittedLargeStoredBackupEntry,
-  readStoredBackupImportForRegression,
-  readStoredBackupAssetForRegression,
-  writeStoredBackupArchiveForRegression,
-} from "../../../packages/server/src/routes/backup.routes.js";
+  collectDirectoryZipSources,
+  isLargeStoredMediaEntry,
+  readProfileImportArchive,
+} from "../../../packages/server/src/platform/backup/profile-archive.js";
+import {
+  readProfileZipArchive,
+  writeStoredZipArchive,
+} from "../../../packages/server/src/platform/backup/stored-zip.js";
 import {
   limitAutomaticBackupOmissionHistory,
   withAutomaticBackupLifecycleLock,
@@ -134,36 +135,9 @@ try {
   else process.env.DATA_DIR = previousDataDir;
   await rm(interruptedRoot, { recursive: true, force: true });
 }
-assert.equal(
-  isPermittedLargeStoredBackupEntry(
-    "marinara-automatic-backup/backgrounds/violet night.gif",
-    0,
-    376_363_985,
-    376_363_985,
-  ),
-  true,
-  "a large stored background from Marinara's own streaming backup must remain importable",
-);
-assert.equal(
-  isPermittedLargeStoredBackupEntry(
-    "marinara-automatic-backup/profile-tables/messages.jsonl",
-    0,
-    376_363_985,
-    376_363_985,
-  ),
-  false,
-  "large non-media backup entries must keep the untrusted per-entry ceiling",
-);
-assert.equal(
-  isPermittedLargeStoredBackupEntry("marinara-automatic-backup/backgrounds/meta.json", 0, 376_363_985, 376_363_985),
-  false,
-  "a recognized directory must not make oversized metadata eligible for streaming import",
-);
-assert.equal(
-  isPermittedLargeStoredBackupEntry("marinara-automatic-backup/backgrounds/violet night.gif", 8, 1_024, 376_363_985),
-  false,
-  "compressed large assets must not bypass ZIP-bomb defenses",
-);
+assert.equal(isLargeStoredMediaEntry("marinara-automatic-backup/backgrounds/violet night.gif"), true);
+assert.equal(isLargeStoredMediaEntry("marinara-automatic-backup/profile-tables/messages.jsonl"), false);
+assert.equal(isLargeStoredMediaEntry("marinara-automatic-backup/backgrounds/meta.json"), false);
 const omissionNotes = buildBackupRestoreNotes(["marinara-automatic-backup/backgrounds/missing.gif"]);
 assert.match(omissionNotes, /Warning: this backup completed without the following files/u);
 assert.match(omissionNotes, /marinara-automatic-backup\/backgrounds\/missing\.gif/u);
@@ -175,22 +149,34 @@ try {
   const useReportedBackgroundSize = process.env.MARINARA_REAL_LARGE_BACKUP_REGRESSION === "1";
   const entryLimitBytes = useReportedBackgroundSize ? 256 * 1024 * 1024 : 1024 * 1024;
   const logicalSize = useReportedBackgroundSize ? 376_363_985 : entryLimitBytes + 1;
+  const mediaEntry = "marinara-automatic-backup/backgrounds/large.gif";
+  const mediaSource = {
+    entryName: mediaEntry,
+    filePath: sourcePath,
+    size: logicalSize,
+    allowLargeStoredEntry: isLargeStoredMediaEntry(mediaEntry),
+  };
+  function manifest(path: string, size: number) {
+    return {
+      entryName: "marinara-automatic-backup/marinara-profile.json",
+      data: Buffer.from(
+        JSON.stringify({
+          type: "marinara_profile",
+          version: 1,
+          exportedAt: "2026-08-13T00:00:00.000Z",
+          data: { fileStorage: { version: 2, tables: {}, files: [{ path, size }] } },
+        }),
+      ),
+    };
+  }
+  const largeManifest = manifest("backgrounds/large.gif", logicalSize);
   const descriptor = openSync(sourcePath, "w");
   writeSync(descriptor, Buffer.from("GIF89a", "ascii"), 0, 6, 0);
   writeSync(descriptor, Buffer.from([0]), 0, 1, logicalSize - 1);
   closeSync(descriptor);
-  await writeStoredBackupArchiveForRegression(
-    archivePath,
-    [
-      {
-        entryName: "marinara-automatic-backup/backgrounds/large.gif",
-        filePath: sourcePath,
-        size: logicalSize,
-        tolerateSourceChanges: true,
-      },
-    ],
-    { entryLimitBytes },
-  );
+  await writeStoredZipArchive(archivePath, [largeManifest, { ...mediaSource, tolerateSourceChanges: true }], {
+    entryLimitBytes,
+  });
   const archiveSize = (await stat(archivePath)).size;
   assert.ok(archiveSize > logicalSize, "the streamed media entry above the ordinary limit should produce a valid ZIP");
   const archiveHandle = openSync(archivePath, "r");
@@ -198,20 +184,17 @@ try {
   readSync(archiveHandle, end, 0, end.length, archiveSize - end.length);
   closeSync(archiveHandle);
   assert.equal(end.readUInt32LE(0), 0x06054b50);
-  assert.equal(end.readUInt16LE(8), 1);
-  const restoredAsset = await readStoredBackupAssetForRegression(
-    archivePath,
-    "marinara-automatic-backup/backgrounds/large.gif",
-    entryLimitBytes,
-  );
+  assert.equal(end.readUInt16LE(8), 2);
+  const restoredAsset = await (await readProfileImportArchive(archivePath)).readAsset!("backgrounds/large.gif");
+  assert.ok(restoredAsset && !Buffer.isBuffer(restoredAsset));
   const restoreRoot = join(zipFixtureRoot, "restored");
   const largeStage = await stageProfileImportAssets(
     restoreRoot,
     [
       {
         path: "backgrounds/large.gif",
-        expectedSize: restoredAsset.expectedSize,
-        read: restoredAsset.read,
+        expectedSize: logicalSize,
+        read: () => restoredAsset,
       },
     ],
     logicalSize * 2,
@@ -224,41 +207,15 @@ try {
   );
   await cleanupStagedProfileAssets(largeStage);
 
-  const zip64ManifestPath = join(zipFixtureRoot, "marinara-profile.json");
   const zip64RestorePath = join(zipFixtureRoot, "RESTORE.txt");
   const zip64Archive = join(zipFixtureRoot, "full-backup-zip64.zip");
-  await writeFile(
-    zip64ManifestPath,
-    JSON.stringify({
-      type: "marinara_profile",
-      version: 1,
-      exportedAt: "2026-08-13T00:00:00.000Z",
-      data: {
-        fileStorage: {
-          version: 2,
-          tables: {},
-          files: [{ path: "backgrounds/large.gif", size: logicalSize }],
-        },
-      },
-    }),
-  );
   await writeFile(zip64RestorePath, buildBackupRestoreNotes());
-  const zip64ManifestSize = (await stat(zip64ManifestPath)).size;
   const zip64RestoreSize = (await stat(zip64RestorePath)).size;
-  await writeStoredBackupArchiveForRegression(
+  await writeStoredZipArchive(
     zip64Archive,
     [
-      {
-        entryName: "marinara-automatic-backup/marinara-profile.json",
-        filePath: zip64ManifestPath,
-        size: zip64ManifestSize,
-      },
-      {
-        entryName: "marinara-automatic-backup/backgrounds/large.gif",
-        filePath: sourcePath,
-        size: logicalSize,
-        tolerateSourceChanges: true,
-      },
+      largeManifest,
+      { ...mediaSource, tolerateSourceChanges: true },
       {
         entryName: "marinara-automatic-backup/RESTORE.txt",
         filePath: zip64RestorePath,
@@ -266,12 +223,12 @@ try {
       },
     ],
     {
-      entryLimitBytes: Math.max(zip64ManifestSize, zip64RestoreSize),
+      entryLimitBytes: Math.max(largeManifest.data.length, zip64RestoreSize),
       unlimitedArchiveSize: true,
       forceZip64: true,
     },
   );
-  const zip64Inspection = await inspectStoredBackupArchiveForRegression(zip64Archive);
+  const zip64Inspection = await readProfileZipArchive(zip64Archive);
   assert.equal(zip64Inspection.isFullBackup, true, "a stored ZIP64 full backup must receive the restore policy");
   assert.equal(zip64Inspection.entries.length, 3);
   assert.equal(
@@ -279,11 +236,12 @@ try {
     true,
     "the streamed ZIP64 backup must be readable by standard ZIP tools",
   );
-  const zip64Import = await readStoredBackupImportForRegression(zip64Archive, "backgrounds/large.gif");
-  assert.equal(zip64Import.isFullBackup, true);
-  assert.ok(zip64Import.asset && !Buffer.isBuffer(zip64Import.asset));
+  const zip64Import = await readProfileImportArchive(zip64Archive);
+  assert.deepEqual(zip64Import.warnings, []);
+  const zip64Asset = await zip64Import.readAsset!("backgrounds/large.gif");
+  assert.ok(zip64Asset && !Buffer.isBuffer(zip64Asset));
   const zip64Restore = await stageProfileImportAssets(join(zipFixtureRoot, "zip64-restored"), [
-    { path: "backgrounds/large.gif", expectedSize: logicalSize, read: () => zip64Import.asset },
+    { path: "backgrounds/large.gif", expectedSize: logicalSize, read: () => zip64Asset },
   ]);
   try {
     await promoteStagedProfileAssets(zip64Restore);
@@ -295,7 +253,7 @@ try {
   const manyEntriesSource = join(zipFixtureRoot, "empty-entry.json");
   const manyEntriesArchive = join(zipFixtureRoot, "many-entries.zip");
   await writeFile(manyEntriesSource, "");
-  await writeStoredBackupArchiveForRegression(
+  await writeStoredZipArchive(
     manyEntriesArchive,
     Array.from({ length: 8_193 }, (_, index) => ({
       entryName: `storage/entries/${String(index).padStart(4, "0")}.json`,
@@ -304,7 +262,7 @@ try {
     })),
   );
   assert.equal(
-    (await inspectStoredBackupArchiveForRegression(manyEntriesArchive)).entries.length,
+    (await readProfileZipArchive(manyEntriesArchive)).entries.length,
     8_193,
     "profile archives must not fail at the former artificial 8,192-entry ceiling",
   );
@@ -313,7 +271,7 @@ try {
     const reusedArchive = join(zipFixtureRoot, "reused.zip");
     await writeFile(reusedArchive, "an older archive");
     await chmod(reusedArchive, 0o644);
-    await writeStoredBackupArchiveForRegression(reusedArchive, [
+    await writeStoredZipArchive(reusedArchive, [
       { entryName: "storage/entries/reused.json", filePath: manyEntriesSource, size: 0 },
     ]);
     assert.equal(
@@ -332,14 +290,14 @@ try {
     };
     const refusedModeArchive = join(zipFixtureRoot, "refused-mode.zip");
     try {
-      await writeStoredBackupArchiveForRegression(refusedModeArchive, [
+      await writeStoredZipArchive(refusedModeArchive, [
         { entryName: "storage/entries/refused-mode.json", filePath: manyEntriesSource, size: 0 },
       ]);
     } finally {
       fileHandlePrototype.chmod = realChmod;
     }
     assert.equal(
-      (await inspectStoredBackupArchiveForRegression(refusedModeArchive)).entries.length,
+      (await readProfileZipArchive(refusedModeArchive)).entries.length,
       1,
       "an archive is still written when the drive refuses to change its file mode",
     );
@@ -347,16 +305,8 @@ try {
 
   const wideDirectoryArchive = join(zipFixtureRoot, "wide-directory.zip");
   const wideDirectorySources = [
-    {
-      entryName: "marinara-automatic-backup/marinara-profile.json",
-      filePath: zip64ManifestPath,
-      size: zip64ManifestSize,
-    },
-    {
-      entryName: "marinara-automatic-backup/backgrounds/large.gif",
-      filePath: sourcePath,
-      size: logicalSize,
-    },
+    largeManifest,
+    mediaSource,
     ...Array.from({ length: 8_193 }, (_, index) => ({
       entryName: `marinara-automatic-backup/storage/${String(index).padStart(4, "0")}/${"x".repeat(980)}.json`,
       filePath: manyEntriesSource,
@@ -370,16 +320,16 @@ try {
     },
   ];
   await assert.rejects(
-    writeStoredBackupArchiveForRegression(wideDirectoryArchive, wideDirectorySources),
+    writeStoredZipArchive(wideDirectoryArchive, wideDirectorySources),
     /central directory is too large/u,
     "ordinary profile exports must retain their central-directory resource limit",
   );
   await assert.rejects(
-    writeStoredBackupArchiveForRegression(wideDirectoryArchive, wideDirectorySources, { unlimitedArchiveSize: true }),
+    writeStoredZipArchive(wideDirectoryArchive, wideDirectorySources, { unlimitedArchiveSize: true }),
     /central directory is too large/u,
     "unlimited payload size alone must not make native profile exports exceed their reader's metadata limit",
   );
-  await writeStoredBackupArchiveForRegression(wideDirectoryArchive, wideDirectorySources, {
+  await writeStoredZipArchive(wideDirectoryArchive, wideDirectorySources, {
     unlimitedArchiveSize: true,
     fullBackup: true,
   });
@@ -408,10 +358,7 @@ try {
   } finally {
     closeSync(ordinaryDirectoryFd);
   }
-  await assert.rejects(
-    inspectStoredBackupArchiveForRegression(ordinaryWideDirectory),
-    /central directory is too large/u,
-  );
+  await assert.rejects(readProfileZipArchive(ordinaryWideDirectory), /central directory is too large/u);
   const wideCentralDirectory = Buffer.alloc(wideDirectoryEnd.readUInt32LE(12));
   const wideCentralOffset = wideDirectoryEnd.readUInt32LE(16);
   const wideCentralFd = openSync(wideDirectoryArchive, "r");
@@ -435,10 +382,13 @@ try {
   const restoreOffset = recordOffsets.at(-1)!;
   const lateStorageOffset = recordOffsets.at(-2)!;
   assert.ok(lateStorageOffset > 8 * 1024 * 1024);
-  for (const failure of ["missing-restore", "overlap"] as const) {
+  for (const failure of ["missing-restore", "compressed", "overlap"] as const) {
     const corruptDirectory = Buffer.from(wideCentralDirectory);
     if (failure === "missing-restore") {
       corruptDirectory.write("X", restoreOffset + 46 + Buffer.byteLength("marinara-automatic-backup/"));
+    } else if (failure === "compressed") {
+      // The larger directory budget is for stored members only. Mark the background as deflated.
+      corruptDirectory.writeUInt16LE(8, recordOffsets[1]! + 10);
     } else {
       // The overlap must fail before even reading the late damaged record.
       corruptDirectory.writeUInt32LE(corruptDirectory.readUInt32LE(42), recordOffsets[1]! + 42);
@@ -454,27 +404,28 @@ try {
     }
     let materializedEntries = 0;
     await assert.rejects(
-      inspectStoredBackupArchiveForRegression(corruptArchive, () => {
+      readProfileZipArchive(corruptArchive, () => {
         materializedEntries++;
       }),
-      failure === "missing-restore" ? /central directory is too large/u : /overlap|archive order/u,
+      failure === "overlap" ? /overlap|archive order/u : /central directory is too large/u,
       "an inconsistent backup must be refused before materializing the larger directory",
     );
     assert.equal(materializedEntries, 0);
     await rm(corruptArchive);
   }
   let materializedEntries = 0;
-  const wideDirectoryInspection = await inspectStoredBackupArchiveForRegression(wideDirectoryArchive, () => {
+  const wideDirectoryInspection = await readProfileZipArchive(wideDirectoryArchive, () => {
     materializedEntries++;
   });
   assert.equal(wideDirectoryInspection.isFullBackup, true);
   assert.equal(wideDirectoryInspection.entries.length, wideDirectorySources.length);
   assert.equal(materializedEntries, wideDirectorySources.length, "the validation pass retains no entry objects");
-  const wideDirectoryImport = await readStoredBackupImportForRegression(wideDirectoryArchive, "backgrounds/large.gif");
-  assert.equal(wideDirectoryImport.isFullBackup, true);
-  assert.ok(wideDirectoryImport.asset && !Buffer.isBuffer(wideDirectoryImport.asset));
+  const wideDirectoryImport = await readProfileImportArchive(wideDirectoryArchive);
+  assert.deepEqual(wideDirectoryImport.warnings, []);
+  const wideDirectoryAsset = await wideDirectoryImport.readAsset!("backgrounds/large.gif");
+  assert.ok(wideDirectoryAsset && !Buffer.isBuffer(wideDirectoryAsset));
   const wideDirectoryRestore = await stageProfileImportAssets(join(zipFixtureRoot, "wide-directory-restored"), [
-    { path: "backgrounds/large.gif", expectedSize: logicalSize, read: () => wideDirectoryImport.asset },
+    { path: "backgrounds/large.gif", expectedSize: logicalSize, read: () => wideDirectoryAsset },
   ]);
   try {
     await promoteStagedProfileAssets(wideDirectoryRestore);
@@ -486,13 +437,13 @@ try {
     await cleanupStagedProfileAssets(wideDirectoryRestore);
   }
 
-  await writeStoredBackupArchiveForRegression(
+  await writeStoredZipArchive(
     wideDirectoryArchive,
     wideDirectorySources.filter((source) => !source.entryName.endsWith("/RESTORE.txt")),
     { unlimitedArchiveSize: true, fullBackup: true },
   );
   await assert.rejects(
-    inspectStoredBackupArchiveForRegression(wideDirectoryArchive),
+    readProfileZipArchive(wideDirectoryArchive),
     /central directory is too large/u,
     "large directories must not bypass ordinary profile-import limits without a valid full-backup shape",
   );
@@ -502,7 +453,7 @@ try {
   const partialArchive = join(zipFixtureRoot, "partial.zip");
   const retainedGif = Buffer.concat([Buffer.from("GIF89a", "ascii"), Buffer.alloc(32, 0x2a)]);
   await writeFile(retainedSource, retainedGif);
-  const partialResult = await writeStoredBackupArchiveForRegression(
+  const partialResult = await writeStoredZipArchive(
     partialArchive,
     [
       {
@@ -510,6 +461,7 @@ try {
         filePath: retainedSource,
         size: retainedGif.length,
       },
+      manifest("backgrounds/retained.gif", retainedGif.length),
       {
         entryName: "marinara-automatic-backup/backgrounds/missing.gif",
         filePath: missingSource,
@@ -542,18 +494,12 @@ try {
   readSync(partialHandle, partialEnd, 0, partialEnd.length, partialSize - partialEnd.length);
   closeSync(partialHandle);
   assert.equal(partialEnd.readUInt32LE(0), 0x06054b50);
-  assert.equal(
-    partialEnd.readUInt16LE(8),
-    1,
-    "unreadable assets and oversized non-media must be omitted without losing valid entries",
-  );
-  const retainedAsset = await readStoredBackupAssetForRegression(
-    partialArchive,
-    "marinara-automatic-backup/backgrounds/retained.gif",
-  );
+  assert.equal(partialEnd.readUInt16LE(8), 2, "only the retained asset and its manifest should remain");
+  const retainedAsset = await (await readProfileImportArchive(partialArchive)).readAsset!("backgrounds/retained.gif");
+  assert.ok(retainedAsset && !Buffer.isBuffer(retainedAsset));
   const partialRestore = await stageProfileImportAssets(
     join(zipFixtureRoot, "partial-restored"),
-    [{ path: "backgrounds/retained.gif", expectedSize: retainedAsset.expectedSize, read: retainedAsset.read }],
+    [{ path: "backgrounds/retained.gif", expectedSize: retainedGif.length, read: () => retainedAsset }],
     1024 * 1024,
   );
   await promoteStagedProfileAssets(partialRestore);
@@ -571,12 +517,12 @@ try {
   mismatchedStoredBytes.writeUInt32LE(storedSize - 1, centralDirectoryOffset + 20);
   await writeFile(mismatchedStoredArchive, mismatchedStoredBytes);
   await assert.rejects(
-    readStoredBackupAssetForRegression(mismatchedStoredArchive, "marinara-automatic-backup/backgrounds/retained.gif"),
-    /stored entry size does not match/u,
+    async () => (await readProfileImportArchive(mismatchedStoredArchive)).readAsset!("backgrounds/retained.gif"),
+    /does not match its stored entry size/u,
     "a stored asset must not stream beyond the compressed range declared by its ZIP entry",
   );
   await assert.rejects(
-    writeStoredBackupArchiveForRegression(
+    writeStoredZipArchive(
       join(zipFixtureRoot, "invalid-name.zip"),
       [
         {
@@ -591,7 +537,7 @@ try {
     "strict exports must continue rejecting invalid entry names",
   );
   await assert.rejects(
-    writeStoredBackupArchiveForRegression(
+    writeStoredZipArchive(
       join(zipFixtureRoot, "invalid-direct.zip"),
       [
         {
@@ -609,18 +555,13 @@ try {
   // declared size before it reads a byte, so a 2 GiB entry needs no 2 GiB file. The largest entry that fits is 2 GiB
   // less its local header (30 bytes), central directory record (46), the end record (22) and its name twice.
   const twoGiB = 2 * 1024 ** 3;
-  const mediaEntry = "marinara-automatic-backup/backgrounds/large.gif";
   const largestEntry = twoGiB - (30 + 46 + 22 + 2 * Buffer.byteLength(mediaEntry));
   await assert.rejects(
-    writeStoredBackupArchiveForRegression(join(zipFixtureRoot, "over-two-gib.zip"), [
-      { entryName: mediaEntry, filePath: sourcePath, size: largestEntry + 1 },
-    ]),
+    writeStoredZipArchive(join(zipFixtureRoot, "over-two-gib.zip"), [{ ...mediaSource, size: largestEntry + 1 }]),
     new RegExp(`\\(${largestEntry + 1} bytes, limit ${largestEntry} bytes\\)`, "u"),
     "the profile ZIP writer refuses an archive over 2 GiB",
   );
-  await writeStoredBackupArchiveForRegression(join(zipFixtureRoot, "under-two-gib.zip"), [
-    { entryName: mediaEntry, filePath: sourcePath, size: logicalSize },
-  ]);
+  await writeStoredZipArchive(join(zipFixtureRoot, "under-two-gib.zip"), [mediaSource]);
 } finally {
   await rm(zipFixtureRoot, { recursive: true, force: true });
 }
@@ -633,7 +574,9 @@ try {
   await writeFile(join(storageFixtureRoot, "tables", ".writer-lease", "keep.json"), "{}", "utf8");
   await writeFile(join(storageFixtureRoot, "tables", "settings.json"), "{}", "utf8");
   assert.deepEqual(
-    (await collectBackupDirectorySourcesForRegression(storageFixtureRoot, "marinara-automatic-backup/storage")).sort(),
+    (await collectDirectoryZipSources(storageFixtureRoot, "marinara-automatic-backup/storage"))
+      .map((source) => source.entryName)
+      .sort(),
     [
       "marinara-automatic-backup/storage/tables/.writer-lease/keep.json",
       "marinara-automatic-backup/storage/tables/settings.json",

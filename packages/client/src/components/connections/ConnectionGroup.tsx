@@ -22,7 +22,7 @@ import {
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
-import { toastError } from "../../lib/error-text";
+import { askAfterPermissionRefusal, toastError } from "../../lib/error-text";
 import {
   isChatProvider,
   isLocalAuthProvider,
@@ -48,6 +48,9 @@ import {
   useUpdateConnectionAccount,
 } from "../../hooks/use-connection-accounts";
 import { starAnchorOf } from "../../hooks/use-model-star";
+import { useProvidersOf } from "../../hooks/use-provider-permissions";
+import { aiProviderDetails } from "../../lib/ai-provider-details";
+import { askProviderPermission } from "../../stores/provider-permission.store";
 import { sortByModelId } from "../../lib/connection-groups";
 import { useUIStore } from "../../stores/ui.store";
 import { openAddModels } from "../../lib/add-connection";
@@ -260,7 +263,10 @@ export function ConnectionGroup({
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
   const chooseFolder = useFolderChooser();
   const test = useTestConnection(account.id);
-  const testFailure = useUIStore((state) => state.connectionTestFailures[account.id]);
+  // On a phone: a provider that nothing is sent to yet. A test could not say more, so its result is left out.
+  const waitsFor = useProvidersOf({ accountId: account.id }).find((provider) => !provider.allowed);
+  const lastTestFailure = useUIStore((state) => state.connectionTestFailures[account.id]);
+  const testFailure = waitsFor ? undefined : lastTestFailure;
   const testErrorCode = useUIStore((state) => state.connectionTestErrorCodes[account.id]);
   const [menu, setMenu] = useState<MenuAt | null>(null);
   const accountContextMenu = useContextMenu<void>({ surface: "library" });
@@ -283,7 +289,9 @@ export function ConnectionGroup({
         result.success
           ? toast.success(t("connections.accounts.testOk", { latency: result.latencyMs }))
           : toast.error(result.message || t("connections.accounts.testFailed")),
-      onError: () => toast.error(t("connections.accounts.testFailed")),
+      onError: (error) => {
+        if (!askAfterPermissionRefusal(error)) toast.error(t("connections.accounts.testFailed"));
+      },
     });
   const deleteAccount = async () => {
     try {
@@ -394,13 +402,19 @@ export function ConnectionGroup({
               aria: t("connections.list.addKeyFor", { name: account.name }),
               run: editAccount,
             }
-          : testFailure
+          : waitsFor
             ? {
-                label: t("connections.accounts.testAgain"),
-                aria: t("connections.accounts.testAgainFor", { name: account.name }),
-                run: runTest,
+                label: t("connections.permission.allow"),
+                aria: t("connections.permission.allowProvider", { provider: aiProviderDetails(waitsFor.host).name }),
+                run: () => askProviderPermission(waitsFor.host),
               }
-            : null;
+            : testFailure
+              ? {
+                  label: t("connections.accounts.testAgain"),
+                  aria: t("connections.accounts.testAgainFor", { name: account.name }),
+                  run: runTest,
+                }
+              : null;
   // A key or test problem outranks the balance: only a Connection that works says its credit is running out.
   // A subscriber's pay-as-you-go credit can be 0 while the plan covers their models, so an active plan means no
   // warning. Asked by what the service offers, not by whether its meter shows; the meter reads the same query.
@@ -410,9 +424,13 @@ export function ConnectionGroup({
   );
   const planActive = !!plan && "active" in plan && plan.active;
   const warning =
-    lowBalance && !planActive && account.state === "ok" && !testFailure
-      ? t(`connections.balance.warning.${lowBalance}`)
-      : null;
+    account.state !== "ok"
+      ? null
+      : waitsFor
+        ? t("connections.permission.needed")
+        : lowBalance && !planActive && !testFailure
+          ? t(`connections.balance.warning.${lowBalance}`)
+          : null;
   const headingName = [heading, accountLabel, endpoint, count].filter(Boolean).join(", ");
   const statusWord = testFailure ? testLabel : account.state !== "ok" ? state : warning;
   return (

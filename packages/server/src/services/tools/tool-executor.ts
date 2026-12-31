@@ -8,6 +8,7 @@ import {
   isCustomToolScriptEnabled,
   isWebhookLocalUrlsEnabled,
 } from "../../config/runtime-config.js";
+import { withoutWebhookAddress } from "../../utils/custom-tool-webhook.js";
 import { safeFetch } from "../../utils/security.js";
 import { decodeHtmlEntities, extractReadableText } from "./web-page-text.js";
 import { executeCustomToolScript } from "../../platform/custom-tool-script.js";
@@ -21,7 +22,9 @@ import {
   isCapabilityTool,
   validateCapabilityToolArguments,
 } from "../capability-packages/capability-tool-registry.service.js";
+import { scrubSecretText } from "../../lib/log-redaction.js";
 import { logger } from "../../lib/logger.js";
+import { clipText } from "../game/game-setup-blueprint.js";
 import { normalizeSpotifySearchQuery } from "../spotify/spotify.service.js";
 import { buildSpotifyCandidateTokens, normalizeSpotifyText } from "../spotify/spotify-query-tokens.js";
 import {
@@ -50,9 +53,15 @@ import {
   utf8ByteLength,
 } from "@marinara-engine/shared";
 import { symbolDiceResolution } from "../game/dice.service.js";
+import type { ScriptConsole, ScriptConsoleLevel } from "./custom-tool-script-console.js";
+import type { CustomToolCall } from "./custom-tool-stats.js";
 
-type ToolExecutionOutcome =
-  { result: unknown; success: true; httpStatus?: never } | { result: unknown; success: false; httpStatus?: number };
+type ToolExecutionOutcome = (
+  { result: unknown; success: true; httpStatus?: never } | { result: unknown; success: false; httpStatus?: number }
+) & {
+  /** What a script wrote to its console: for the log and the tool's statistics, never for the model. */
+  console?: ScriptConsole;
+};
 
 export interface ToolExecutionResult {
   toolCallId: string;
@@ -61,9 +70,6 @@ export interface ToolExecutionResult {
   success: boolean;
   httpStatus?: number;
 }
-
-/** The most of a call's arguments `toolRoundsAsText` repeats. */
-const TOLD_ARGUMENTS_MAX = 300;
 
 /**
  * The tool loop's last request goes without tools, so the model has to answer, and a provider's plain
@@ -79,13 +85,13 @@ export function toolRoundsAsText(
 ): ChatMessage[] {
   const told: ChatMessage[] = [];
   // Each call as it was asked for, so a result that is only a receipt ({"ok":true}) still says what it
-  // was for. Long arguments (a whole lorebook entry) are cut: the call needs naming, not repeating.
+  // was for.
   const calls = new Map<string, string>();
   const asked = (name: string, args: unknown) => {
     // A provider may hand a call no arguments at all.
     const trimmed = typeof args === "string" ? args.trim() : "";
     if (!trimmed || trimmed === "{}") return name;
-    return `${name}(${trimmed.length > TOLD_ARGUMENTS_MAX ? `${trimmed.slice(0, TOLD_ARGUMENTS_MAX)}…` : trimmed})`;
+    return `${name}(${trimmed})`;
   };
   let results: string[] = [];
   const tell = () => {
@@ -150,6 +156,7 @@ export function formatToolExecutionResultForModel(
 
 /** A custom tool loaded from DB at execution time. */
 export interface CustomToolDef {
+  id: string;
   name: string;
   executionType: string;
   webhookUrl: string | null;
@@ -276,6 +283,8 @@ export interface ToolExecutionContext {
   callingCharacterId?: string | null;
   onUpdateMetadata?: (patch: MetadataPatchInput) => Promise<MetadataPatch>;
   customTools?: CustomToolDef[];
+  /** Told of every custom tool call, for the tool's statistics. Never throws. */
+  recordCustomToolCall?: (call: CustomToolCall) => void;
   searchLorebook?: LorebookSearchFn;
   saveLorebookEntry?: SaveLorebookEntryFn;
   replaceChatMessageContent?: ReplaceChatMessageContentFn;
@@ -294,6 +303,8 @@ export async function executeToolCalls(
   const results: ToolExecutionResult[] = [];
 
   for (const call of toolCalls) {
+    const customTool = context?.customTools?.find((tool) => tool.name === call.function.name);
+    let outcome: ToolExecutionOutcome;
     try {
       const room = currentRoomGeneration();
       if (!roomToolAllowed(call.function.name) || (room && context?.chatId !== room.chatId)) {
@@ -311,7 +322,6 @@ export async function executeToolCalls(
       }
 
       const builtInValidator = BUILT_IN_TOOL_VALIDATORS.get(call.function.name);
-      let outcome: ToolExecutionOutcome;
       if (builtInValidator) {
         const validationError = builtInValidator(parsedArguments);
         if (validationError) {
@@ -323,7 +333,6 @@ export async function executeToolCalls(
         // which definition the model is shown. A package must lose a name a custom tool already
         // owns, or the model would be offered the custom tool's schema while the package's handler
         // quietly ran the call.
-        const customTool = context?.customTools?.find((tool) => tool.name === call.function.name);
         if (customTool) {
           const validationError = customTool.validateArguments(parsedArguments);
           if (validationError) {
@@ -358,14 +367,15 @@ export async function executeToolCalls(
         ...(outcome.httpStatus !== undefined ? { httpStatus: outcome.httpStatus } : {}),
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Tool execution failed";
+      outcome = { result: { error: err instanceof Error ? err.message : "Tool execution failed" }, success: false };
       results.push({
         toolCallId: call.id,
         name: call.function.name,
-        result: JSON.stringify({ error: message }),
+        result: JSON.stringify(outcome.result),
         success: false,
       });
     }
+    if (customTool) reportCustomToolCall(customTool, call, outcome, context);
   }
 
   return results;
@@ -438,6 +448,58 @@ async function executeBuiltInTool(
 
 // Custom Tool Execution
 
+const MAX_CUSTOM_TOOL_ERROR_LENGTH = 500;
+
+/**
+ * Logs a failed call and what a script wrote to its console, and hands every call to the tool's statistics. The model's
+ * own answer stays as it is.
+ */
+function reportCustomToolCall(
+  tool: CustomToolDef,
+  call: LLMToolCall,
+  outcome: ToolExecutionOutcome,
+  context?: ToolExecutionContext,
+): void {
+  // It can hold text from the chat too, but its author chose to write it, and what is a warning.
+  for (const level of ["debug", "warn"] as const) {
+    const lines = consoleLines(outcome.console, [level]);
+    if (lines.length > 0) logger[level]("[custom-tools] Console of %s: %s", tool.name, lines.map(oneLine).join(" | "));
+  }
+  if (outcome.success) {
+    context?.recordCustomToolCall?.({ toolId: tool.id });
+    return;
+  }
+  const error = customToolErrorText(tool, outcome);
+  logger.warn("[custom-tools] %s custom tool %s failed: %s", tool.executionType, tool.name, error);
+  // They can hold text from the chat, so they are for debugging alone.
+  logger.debug("[custom-tools] Arguments of the failed call to %s: %s", tool.name, call.function.arguments);
+  const written = consoleLines(outcome.console, ["debug", "warn"]).join("\n");
+  context?.recordCustomToolCall?.({
+    toolId: tool.id,
+    failure: { error, arguments: call.function.arguments, ...(written && { console: written }) },
+  });
+}
+
+/** What a script wrote to its console at these levels, one entry each, and how many more there were. */
+function consoleLines(written: ScriptConsole | undefined, levels: readonly ScriptConsoleLevel[]): string[] {
+  if (!written) return [];
+  const lines = written.entries.filter(({ level }) => levels.includes(level)).map(({ text }) => scrubSecretText(text));
+  const more = levels.reduce((sum, level) => sum + written.leftOut[level], 0);
+  return more === 0 ? lines : [...lines, `… ${more} more ${more === 1 ? "entry" : "entries"} left out`];
+}
+
+/** Why a call failed, in one line without the webhook's address. A refusing service's reply counts only by its error. */
+function customToolErrorText(tool: CustomToolDef, outcome: ToolExecutionOutcome): string {
+  const reply = isJsonRecord(outcome.result) ? outcome.result : {};
+  const said = [reply.error, reply.message].find((text) => typeof text === "string" && text.trim() !== "");
+  const status = outcome.httpStatus === undefined ? "" : `HTTP ${outcome.httpStatus}`;
+  const text = [status, said].filter(Boolean).join(": ") || "The tool gave no reason";
+  const shown = tool.webhookUrl ? withoutWebhookAddress(text, tool.webhookUrl) : text;
+  return clipText(oneLine(scrubSecretText(shown)), MAX_CUSTOM_TOOL_ERROR_LENGTH);
+}
+
+const oneLine = (text: string) => text.replace(/[\s\p{Cc}]+/gu, " ").trim();
+
 function getCustomToolHiddenContext(
   tool: CustomToolDef,
   context?: ToolExecutionContext,
@@ -507,13 +569,21 @@ async function executeCustomTool(
         };
       }
       if (!tool.scriptBody) return { result: { error: "No script body configured" }, success: false };
+      let written: ScriptConsole | undefined;
       try {
-        const result = await executeCustomToolScript(tool.scriptBody, args, hiddenContext, customToolTimeoutMs);
-        return classifyToolExecution(result ?? { result: "OK" });
+        const result = await executeCustomToolScript(
+          tool.scriptBody,
+          args,
+          hiddenContext,
+          customToolTimeoutMs,
+          (output) => (written = output),
+        );
+        return { ...classifyToolExecution(result ?? { result: "OK" }), console: written };
       } catch (err) {
         return {
           result: { error: `Script error: ${err instanceof Error ? err.message : "unknown"}` },
           success: false,
+          console: written,
         };
       }
     }
@@ -609,11 +679,10 @@ function rollDice(args: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
-// The only two update types the generation route writes back to the game state.
-// Everything else this tool used to accept was answered with `applied: true` and
-// then silently dropped. The manifest enum is what the model is actually held to —
-// argument validation rejects a dead type before the executor runs — so the guard
-// below is defence in depth for any caller that reaches it without that schema.
+// The only two update types the generation route writes back to the game state. Any other type
+// would be answered with `applied: true` and then silently dropped. The manifest enum is what the
+// model is actually held to — argument validation rejects a dead type before the executor runs — so
+// the guard below is defence in depth for any caller that reaches it without that schema.
 export const PERSISTED_GAME_STATE_UPDATE_TYPES = ["location_change", "time_advance"] as const;
 
 async function updateGameState(
@@ -1280,7 +1349,7 @@ async function spotifyGetPlaylists(
       name: p.name,
       uri: p.uri,
       trackCount: p.tracks.total,
-      description: (p.description || "").slice(0, 100),
+      description: p.description || "",
     }));
     return {
       playlists,
@@ -1857,7 +1926,7 @@ async function spotifyGetPlaylistTracks(
       };
     }
 
-    // Explicit offset keeps the old raw page mode for manual browsing.
+    // An explicit offset keeps the raw page mode for manual browsing.
     const limit = clampNumber(args.limit ?? 30, 30, 1, 50);
     const offset = clampNumber(args.offset ?? 0, 0, 0, Number.MAX_SAFE_INTEGER);
     const url =

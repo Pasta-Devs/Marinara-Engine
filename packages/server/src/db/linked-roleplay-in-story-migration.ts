@@ -11,9 +11,9 @@ import { createChatsStorage } from "../services/storage/chats.storage.js";
 import { parseJsonRecord } from "../utils/large-json.js";
 
 /**
- * Give every Roleplay ↔ Conversation link from before the link had its own choice (#11192) the one it behaved as:
- * part of the story when "Follow roleplay time" or "Allow character DMs" was on. Saved rather than worked out on each
- * read, so turning one of those switches on later no longer changes the link.
+ * Give every Roleplay ↔ Conversation link from before the link had its own choice (#11192) the one it behaved as: part
+ * of the story when "Follow roleplay time" or "Allow character DMs" was on. Saved rather than worked out on each read,
+ * so turning one of those switches on later doesn't change the link.
  *
  * Runs at every startup and after a profile import, which can bring older links. One that has the choice is left alone.
  */

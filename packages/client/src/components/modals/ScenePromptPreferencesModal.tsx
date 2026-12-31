@@ -11,6 +11,7 @@ import { PresetPickerField } from "../ui/LibraryPickers";
 import { ChoiceSelectionModal } from "../presets/ChoiceSelectionModal";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { Checkbox } from "../ui/Checkbox";
+import { Textarea } from "../ui/Input";
 
 interface ScenePromptPreferencesModalProps {
   open: boolean;
@@ -23,15 +24,15 @@ interface ScenePromptPreferencesModalProps {
 }
 
 const POV_OPTIONS: Array<{ id: ScenePromptPov; label: string }> = [
-  { id: "first_person", label: "First Person" },
-  { id: "second_person", label: "Second Person" },
-  { id: "third_person", label: "Third Person" },
+  { id: "first_person", label: "ui.chat.narrativeselect.firstPerson" },
+  { id: "second_person", label: "ui.chat.narrativeselect.secondPerson" },
+  { id: "third_person", label: "ui.chat.narrativeselect.thirdPerson" },
 ];
 
 const TENSE_OPTIONS: Array<{ id: ScenePromptTense; label: string }> = [
-  { id: "past", label: "Past" },
-  { id: "present", label: "Present" },
-  { id: "future", label: "Future" },
+  { id: "past", label: "ui.modals.scenepromptpreferencesmodal.past" },
+  { id: "present", label: "ui.modals.scenepromptpreferencesmodal.present" },
+  { id: "future", label: "ui.modals.scenepromptpreferencesmodal.future" },
 ];
 
 export function ScenePromptPreferencesModal({
@@ -181,7 +182,7 @@ export function ScenePromptPreferencesModal({
                 }}
                 onChange={(choice) => setPersonaSelection(choice && "persona" in choice ? choice.persona : "")}
                 aria-label={localizeUi("scene.setup.persona")}
-                className="min-h-11 text-sm max-sm:text-base"
+                className="min-h-11"
               />
             </div>
             <fieldset className="space-y-1.5">
@@ -253,7 +254,7 @@ export function ScenePromptPreferencesModal({
               setSubmitAfterChoices(false);
               setConfiguringPresetId(id || null);
             }}
-            triggerClassName="mari-preset-native-select min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 text-sm max-sm:text-base text-[var(--foreground)] outline-none focus-visible:border-[var(--primary)] disabled:opacity-50"
+            triggerClassName="mari-chrome-field min-h-11 w-full"
           />
           <span className="block text-xs text-[var(--muted-foreground)]">
             {localizeUi("scene.setup.rememberPreset")}
@@ -283,7 +284,7 @@ export function ScenePromptPreferencesModal({
             <OptionButton
               key={option.id}
               active={pov === option.id}
-              label={option.label}
+              label={localizeUi(option.label)}
               onClick={() => setPov(option.id)}
             />
           ))}
@@ -294,7 +295,7 @@ export function ScenePromptPreferencesModal({
             <OptionButton
               key={option.id}
               active={tense === option.id}
-              label={option.label}
+              label={localizeUi(option.label)}
               onClick={() => setTense(option.id)}
             />
           ))}
@@ -304,13 +305,13 @@ export function ScenePromptPreferencesModal({
           <span className="text-xs font-semibold text-[var(--foreground)]">
             {localizeUi("ui.modals.scenepromptpreferencesmodal.extraInstructions")}
           </span>
-          <textarea
+          <Textarea
             value={extraInstructions}
             onChange={(event) => setExtraInstructions(event.target.value)}
             maxLength={2000}
             rows={4}
             placeholder={localizeUi("ui.modals.scenepromptpreferencesmodal.optionalNotesForTheGeneratedScenePrompt")}
-            className="min-h-24 w-full resize-y rounded-lg border border-[var(--border)] bg-[var(--secondary)] p-3 text-sm leading-relaxed text-[var(--foreground)] outline-none max-sm:text-base placeholder:text-[var(--muted-foreground)]/50 focus:border-[var(--primary)]/45 focus:ring-1 focus:ring-[var(--primary)]/25"
+            className="min-h-24 w-full resize-y"
           />
         </label>
       </div>

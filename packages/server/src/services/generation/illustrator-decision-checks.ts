@@ -27,7 +27,6 @@ export const ILLUSTRATOR_DECISION_WEATHER_OPTIONS = ["clear", ...BACKGROUND_WEAT
 export const ILLUSTRATOR_DECISION_TIME_STATEMENT = "The time of day changes in the latest message.";
 /** Asked only when the World State tracker has no time to read. */
 export const ILLUSTRATOR_DECISION_TIME_CHOICE = "The time of day in the latest message";
-export const ILLUSTRATOR_DECISION_TIME_OPTIONS = BACKGROUND_TIME_VERSIONS;
 
 export type IllustratorDecisionChecks = { location: boolean; weather: boolean; time: boolean };
 
@@ -50,7 +49,7 @@ export type IllustratorDecisionAnswers = {
   /** The model's pick from ILLUSTRATOR_DECISION_WEATHER_OPTIONS, when it was asked for one. */
   weather: string | null;
   timeChanged: boolean | null;
-  /** The model's pick from ILLUSTRATOR_DECISION_TIME_OPTIONS, when it was asked for one. */
+  /** The model's pick from BACKGROUND_TIME_VERSIONS, when it was asked for one. */
   time: string | null;
 };
 
@@ -94,7 +93,7 @@ export async function askIllustratorDecisionChecks(args: {
       questions.push({
         id: "timeNow",
         instructions: ILLUSTRATOR_DECISION_TIME_CHOICE,
-        options: [...ILLUSTRATOR_DECISION_TIME_OPTIONS],
+        options: [...BACKGROUND_TIME_VERSIONS],
       });
   }
   if (questions.length === 0 || args.signal?.aborted) return NO_ANSWERS;
@@ -121,7 +120,7 @@ export async function askIllustratorDecisionChecks(args: {
       time:
         pickedTime &&
         pickedTime !== DECISION_CHOICE_NONE &&
-        (ILLUSTRATOR_DECISION_TIME_OPTIONS as readonly string[]).includes(pickedTime)
+        (BACKGROUND_TIME_VERSIONS as readonly string[]).includes(pickedTime)
           ? pickedTime
           : null,
     };

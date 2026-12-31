@@ -6,6 +6,14 @@ const AGENT_CATEGORY_ORDER: Record<string, number> = {
   misc: 2,
 };
 
+/** What the screen calls an agent's category; the category itself is an English word from the code. */
+export const AGENT_CATEGORY_LABEL_KEYS: Record<string, string> = {
+  writer: "ui.chat.datablock.categoryWriter",
+  tracker: "ui.chat.datablock.categoryTracker",
+  misc: "ui.chat.datablock.categoryMisc",
+  custom: "ui.chat.datablock.categoryCustom",
+};
+
 const STANDALONE_ROLEPLAY_AGENT_SETTINGS = new Set([
   "memory-nag",
   "hierarchical-maps",

@@ -7,15 +7,11 @@ const CHOICE_SEPARATOR = "::choice:";
 export const CHOICE_SCORE_PENALTY = 60;
 
 /**
- * A choice row's options, as rows.
+ * A choice row's options, as rows: a toggle row flips on Enter, and a choice row is the same thing
+ * with more than two values, so its options belong in the list, not in the preview pane.
  *
- * `OmnibarDetailPane` was doing two unrelated jobs: previewing a resource, and
- * editing a `control`. Only the first is a preview. A toggle row already flips
- * on Enter, and a choice row is the same thing with more than two values - so
- * its options belong in the list, not behind a pane.
- *
- * Rows are cloned from the parent so they carry a valid `command`, and the id
- * encodes the value, so choosing one needs no extra bookkeeping.
+ * Rows are cloned from the parent so they carry a valid `command`, and the id encodes the value, so
+ * choosing one needs no extra bookkeeping.
  */
 export function buildChoiceOptionResults<T extends OmnibarResult>(parent: T): T[] {
   const control = parent.control;

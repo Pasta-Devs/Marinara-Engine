@@ -65,8 +65,32 @@
         <p id="hint"><span></span> <a target="_blank" rel="noopener noreferrer"></a></p>
         <p id="needs"></p>
       </form>
-      <p id="foot" hidden><a id="notices-link" href="#third-party-notices"></a></p>
+      <p id="foot" hidden>
+        <a id="privacy-link" target="_blank" rel="noopener noreferrer"></a>
+        <a id="notices-link" href="#third-party-notices"></a>
+      </p>
     </main>
+    <!--
+      The app's very first screen, in the screen's place until it is answered (first-start.mjs): whether the person is 18
+      or older, then the terms of use in short.
+    -->
+    <section id="first" aria-labelledby="first-title" hidden>
+      <div class="text">
+        <img src="logo.png" alt="" width="600" height="479" decoding="sync" />
+        <h1 id="first-title" tabindex="-1"></h1>
+        <div id="age" hidden>
+          <button type="button" data-answer="yes"></button>
+          <button type="button" data-answer="no"></button>
+        </div>
+        <div id="terms" hidden>
+          <ul></ul>
+          <p id="agree"></p>
+          <p class="links"></p>
+          <button type="button" data-answer="accept"></button>
+        </div>
+        <p id="adults-only" hidden></p>
+      </div>
+    </section>
     <!-- The camera's picture with the box's Scan button (scan.mjs), in the screen's place. -->
     <section id="scanner" aria-labelledby="scan-hint" hidden>
       <video playsinline muted aria-hidden="true"></video>

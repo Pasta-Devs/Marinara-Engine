@@ -209,7 +209,7 @@ export function GameAgentsSection({
                     ? `${sceneConn.name}${sceneConn.model ? ` — ${sceneConn.model}` : ""}`
                     : RUNS_ON_PHONE
                       ? t("connections.select.default")
-                      : "Local sidecar (Gemma)";
+                      : t("ui.chat.chatsettingsdrawer.localSidecarGemma");
                   return <span className="mt-0.5 block text-[var(--primary)]/70">{connectionLabel}</span>;
                 })()}
             </>
@@ -221,6 +221,7 @@ export function GameAgentsSection({
         {metadata.enableAgents && (
           <div className="mt-1.5 px-3">
             <ConnectionSelect
+              compact
               job={t("connections.picker.job.sceneEffects")}
               value={(metadata.gameSceneConnectionId as string) || null}
               onChange={(connectionId) => updateMeta.mutate({ id: chat.id, gameSceneConnectionId: connectionId })}
@@ -299,10 +300,8 @@ export function GameAgentsSection({
 
         {avatarLayoutCard}
 
-        {/* Haptic Feedback */}
         {renderHapticSettingsCard()}
 
-        {/* Illustrator */}
         <AgentSettingsCard
           id={getAgentSettingsMenuId(chat.id, "illustrator")}
           icon={<Image size="0.75rem" className="mt-0.5 text-[var(--primary)]" />}
@@ -362,6 +361,7 @@ export function GameAgentsSection({
                   {localizeUi("ui.chat.chatsettingsdrawer.imageConnection")}
                 </span>
                 <ConnectionSelect
+                  compact
                   job={t("connections.picker.job.images")}
                   value={(metadata.gameImageConnectionId as string) || null}
                   onChange={(connectionId) => updateMeta.mutate({ id: chat.id, gameImageConnectionId: connectionId })}
@@ -371,7 +371,7 @@ export function GameAgentsSection({
                 />
               </label>
               {renderIllustratorImageStyleSelect({
-                emptyOptionLabel: "Use global or connection default",
+                emptyOptionLabel: t("ui.chat.chatsettingsdrawer.useGlobalOrConnectionStyle"),
               })}
               {renderIllustratorImagesPerGeneration()}
               <AgentSettingsToggle
@@ -412,6 +412,7 @@ export function GameAgentsSection({
                     )}
                   </span>
                   <MacroTextarea
+                    compact
                     value={campaignArtStyleDraft}
                     onChange={setCampaignArtStyleDraft}
                     onBlur={commitCampaignArtStyle}
@@ -421,7 +422,7 @@ export function GameAgentsSection({
                     placeholder={localizeUi("ui.chat.chatsettingsdrawer.leaveBlankToUseOnlyTheSelectedImageStyle")}
                     rows={3}
                     maxLength={500}
-                    className="mari-chrome-field min-h-[4.75rem] w-full !rounded-md px-2.5 py-2 pr-8 text-xs leading-relaxed"
+                    className="min-h-[4.75rem] pr-8"
                   />
                   <span className="text-[0.5625rem] leading-snug text-[var(--muted-foreground)]">
                     {localizeUi("ui.chat.chatsettingsdrawer.generatedDuringGameSetupEditOrClearItHere")}
@@ -433,6 +434,7 @@ export function GameAgentsSection({
                   {localizeUi("ui.chat.chatsettingsdrawer.sceneImageInstructions")}
                 </span>
                 <MacroTextarea
+                  compact
                   value={gameImagePromptInstructionsDraft}
                   onChange={setGameImagePromptInstructionsDraft}
                   onBlur={commitGameImagePromptInstructions}
@@ -442,7 +444,7 @@ export function GameAgentsSection({
                   placeholder={localizeUi("ui.chat.chatsettingsdrawer.eGDottoreSMaskCompletelyCoversHisEyes")}
                   rows={3}
                   maxLength={1200}
-                  className="mari-chrome-field min-h-[4.75rem] w-full !rounded-md px-2.5 py-2 pr-8 text-xs leading-relaxed"
+                  className="min-h-[4.75rem] pr-8"
                 />
               </label>
               <AgentSettingsToggle
@@ -510,11 +512,12 @@ export function GameAgentsSection({
                   {localizeUi("ui.chat.chatsettingsdrawer.videoConnection")}
                 </span>
                 <ConnectionSelect
+                  compact
                   job={t("connections.picker.job.video")}
                   value={(metadata.gameVideoConnectionId as string) || null}
                   onChange={(connectionId) => updateMeta.mutate({ id: chat.id, gameVideoConnectionId: connectionId })}
                   kind="video"
-                  defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.selectVideoConnection")}
+                  defaultLabel={localizeUi("ui.chat.chatsettingsdrawer.defaultVideoConnection")}
                   inherits="main"
                 />
               </label>

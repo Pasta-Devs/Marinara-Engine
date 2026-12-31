@@ -207,7 +207,7 @@ assert.equal(
 );
 
 // Every changed first-party create/PATCH scope keeps structured values decoded.
-// The card editor screen (the spine both libraries share) plus each library's handlers, read as one (#10015 D4d-2b).
+// The card editor screen (the spine both libraries share) plus each library's handlers, read as one (#10015).
 const editor = [
   source("components/cards/CardEditorScreen.tsx"),
   source("components/personas/use-persona-card-actions.tsx"),
@@ -290,11 +290,11 @@ await assertAuthoritativePersonaCacheOrdering();
 await assertUnknownPersonaQueriesSettle();
 await assertInChatPersonaStaysFresh();
 
-// Sparse saves, value equality and save-answer precedence are the card session's now (#10015 D4d-2a):
+// Sparse saves, value equality and save-answer precedence are the card session's now (#10015):
 // card-editor-fields covers them for both libraries.
 
 // The immediate mutex and Delete paths remain source-level browser-proof gaps.
-// The lock is shared with the character editor (#10015 D4d-2a): use-card-write-lock.
+// The lock is shared with the character editor (#10015): use-card-write-lock.
 const writeLock = source("hooks/use-card-write-lock.ts");
 const mutationScope = balanced(writeLock, "const begin = useCallback(", "immediate mutex", "=> {");
 const finishMutationScope = balanced(writeLock, "const finish = useCallback(", "mutex release", "=> {");

@@ -1,4 +1,4 @@
-// Every persona field saved through the card route ends up as through the persona route (#10015 D4d-2a). The persona
+// Every persona field saved through the card route ends up as through the persona route (#10015). The persona
 // editor moves its save to `PATCH /api/characters/:id` (card `data`), so each flat persona field is edited once
 // through each route on twin personas, and the persona view, the stored card and the version labels must match, but
 // for the differences listed in ACCEPTED. The card route also keeps the stored tracker portrait, answers 404 for a

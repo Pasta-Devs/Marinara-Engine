@@ -234,7 +234,6 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
     return Object.values(meta).sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
   });
 
-  // Upload a new source file
   app.post("/upload", async (req, reply) => {
     await makeFolder(sources.root);
     const data = await req.file();
@@ -274,7 +273,6 @@ export async function knowledgeSourcesRoutes(app: FastifyInstance) {
     return entry;
   });
 
-  // Delete a source file
   app.delete<{ Params: { id: string } }>("/:id", async (req, reply) => {
     const { id } = req.params;
     const meta = await readMeta();

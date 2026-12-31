@@ -14,6 +14,8 @@ import {
   ttsSourceOfConnectionId,
   ttsSourceProfileOf,
   ttsSourceSpeaksOnItsOwn,
+  isMistralBaseUrl,
+  isOpenRouterBaseUrl,
 } from "@marinara-engine/shared";
 import { createAppSettingsStorage } from "../storage/app-settings.storage.js";
 import { localModels } from "../sidecar/local-models.js";
@@ -138,22 +140,12 @@ export async function loadConfig(storage: ReturnType<typeof createAppSettingsSto
 }
 
 /**
- * Resolve the effective audio configuration (#5146): an audio CONNECTION —
- * the explicitly requested one, else the one chosen as the TTS card's Source
- * (#7848), else the category default — provides the identity half (source,
- * key, base URL, voice, and the sound-effect/music capability flags),
- * overlaid on the legacy TTS settings blob, which remains the knob store
- * (speed, stability, extractor settings, source profiles).
- * With no audio connection at all, behavior is exactly the legacy blob —
- * pre-migration installs keep working untouched.
- */
-/**
  * Callers pass this sentinel for the TTS card's own choice: its Audio connection when one is
  * chosen, else its source settings even when audio connections exist.
  */
 export const LEGACY_TTS_CONFIG_SENTINEL = "";
 
-export const TTS_CONNECTION_UNAVAILABLE = "The Audio connection chosen for Text to Speech is missing or unavailable.";
+export const TTS_CONNECTION_UNAVAILABLE = "The audio connection chosen for Text to speech is missing or unavailable.";
 
 type ResolvedAudioConfig = TTSConfig & {
   connectionName?: string;
@@ -165,6 +157,16 @@ type ResolvedAudioConfig = TTSConfig & {
   audioGenerationFormat?: string;
 };
 
+/**
+ * Resolve the effective audio configuration (#5146): an audio CONNECTION —
+ * the explicitly requested one, else the one chosen as the TTS card's Source
+ * (#7848), else the category default — provides the identity half (source,
+ * key, base URL, voice, and the sound-effect/music capability flags),
+ * overlaid on the legacy TTS settings blob, which remains the knob store
+ * (speed, stability, extractor settings, source profiles).
+ * With no audio connection at all, behavior is exactly the legacy blob —
+ * pre-migration installs keep working untouched.
+ */
 export async function resolveAudioConfig(
   storage: ReturnType<typeof createAppSettingsStorage>,
   connections: ReturnType<typeof createConnectionsStorage>,
@@ -257,10 +259,12 @@ export async function resolveAudioConfig(
   // ElevenLabs row, defeating the missing-voice guard downstream).
   const profile =
     source === cfg.source && !chosenConnectionId ? cfg : withActiveSourceProfile(cfg).sourceProfiles[source];
+  const namesOwnVoices = isOpenRouterBaseUrl(row.baseUrl ?? "") || isMistralBaseUrl(row.baseUrl ?? "");
   return {
     ...resolved,
     baseUrl: row.baseUrl || profile?.baseUrl || TTS_SOURCE_DEFAULTS[source].baseUrl,
-    voice: row.audioVoice || profile?.voice || "",
+    // The settings' voice belongs to the server they name; OpenRouter and Mistral know none of its voices.
+    voice: row.audioVoice || (namesOwnVoices ? "" : profile?.voice) || "",
     model: row.model || profile?.model || TTS_SOURCE_DEFAULTS[source].model,
   };
 }

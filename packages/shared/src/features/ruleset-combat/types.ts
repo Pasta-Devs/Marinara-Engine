@@ -2,7 +2,7 @@
 // and what every resolved step reports.
 //
 // The state is a plain serialisable object on purpose: no Maps, no class instances and no
-// functions, so a later slice can persist a fight as JSON and read it back exactly.
+// functions, so a fight can be saved as JSON and read back exactly.
 
 import type { RulesetRecoveryBand } from "./dying-value.js";
 import type {
@@ -366,7 +366,7 @@ export interface RulesetCombatSaveRider {
   save: string;
   difficulty: number;
   onSuccess: "none" | "half" | "negates" | "basic";
-  /** Cover does not help the target with this save (combat C6a-2). */
+  /** Cover does not help the target with this save. */
   ignoresCover?: true;
   /** What else it counts as being against, for a save modifier's `against` (1.181). */
   against?: { conditions?: string[]; damage?: string[]; qualities?: string[] };
@@ -975,9 +975,8 @@ export type RulesetCombatantInput =
         legendaryResistance?: number;
         health?: number;
         calls?: Array<{ action: string; creature: string }>;
-        /** Points a bestiary creature with no legendary actions of its own was made a boss with, and
-         *  what it buys with them (a bestiary ogre and young red dragon marked
-         *  boss had none). */
+        /** Points a bestiary creature with no legendary actions of its own was made a boss with,
+         *  and what it buys with them. */
         legendary?: { points: number; actions: RulesetStatBlockAction[] };
         /** What its writer said it is, a type of `combat.creatureTypes`, where the creature only stands in
          *  for it (skeletal husks built on a humanoid fought as humanoids). */
@@ -1814,9 +1813,9 @@ export interface RulesetShaped {
   was: Partial<Pick<RulesetCombatant, (typeof RULESET_SHAPE_KEYS)[number]>>;
   /** Of `was`, what they did not have at all. */
   lacked: Array<(typeof RULESET_SHAPE_KEYS)[number]>;
-  /** What the form keeps on through the fight (1.263), put on with the shape and taken off with it:
-   *  a swarm's sharing of spaces (a druid as a Swarm of Spiders could never get
-   *  into a foe's space to bite, and did nothing). */
+  /** What the form keeps on through the fight (1.263), put on with the shape and taken off with
+   *  it: a swarm's sharing of spaces (without it a swarm could never get into a foe's space to
+   *  bite). */
   keptOn?: string[];
 }
 
@@ -1910,8 +1909,9 @@ export interface RulesetCombatModeLine {
 
 /** What a contest's result does, with the actor as the source: winning, or a critical success (1.862). */
 export interface RulesetCombatContestResult {
-  /** `value` (1.862) is the number a condition that holds one goes on at. */
-  applies?: Array<{ condition: string; rounds?: number; value?: number }>;
+  /** `value` (1.862) is the number a condition that holds one goes on at; `endsAway` (1.879) ends it once its
+   *  holder is farther than that from the winner. */
+  applies?: Array<{ condition: string; rounds?: number; value?: number; endsAway?: { beyond: number } }>;
   ends?: Array<{ condition: string; on: "actor" | "target" }>;
   /** How far the loser is pushed straight away, IN CELLS. Read only by a positioned fight. */
   push?: number;
@@ -1939,6 +1939,8 @@ export interface RulesetCombatContest extends RulesetCombatContestResult {
   attacker: string[];
   defender: string[];
   ties: "defender" | "attacker";
+  /** An item slot its user needs one free of (1.879). */
+  freeSlot?: { slot: string };
   /** Aimed only at whoever put this condition on the actor, and offered only while it holds. */
   from?: string;
   /** Offered only while that hold names an escape DC (1.175). */
@@ -2206,9 +2208,9 @@ export interface RulesetCombatant {
   leader?: true;
   /** Not shaken by its own side's losses (a boss): only morale triggers about itself are checked. */
   steadfast?: true;
-  /** The bestiary entry an opponent was made from, when it was made from one: what its art is found by
-   *  (design-game-creature-art.md). Never read by the fight's rules. Out of a borrowed catalog (1.220),
-   *  `from` names the lender's ruleset and catalog. */
+  /** The bestiary entry an opponent was made from, when it was made from one: what its art is found by.
+   *  Never read by the fight's rules. Out of a borrowed catalog (1.220), `from` names the lender's ruleset
+   *  and catalog. */
   creature?: { catalogId: string; entryId: string; from?: { ruleset: string; catalog: string } };
   /** A party member who is a bestiary creature, its live state kept on its card: the conditions it
    *  came in holding, and the health pool its health is kept in. */
@@ -3091,7 +3093,7 @@ export interface RulesetActionResume {
   actorId: string;
   optionId: string;
   targetIds: string[];
-  /** The cell an area was aimed at, which a save against it takes cover from (combat C6a-2). */
+  /** The cell an area was aimed at, which a save against it takes cover from. */
   at?: RulesetCombatCell;
   /** Which way a wall runs, and which of its sides it faces (1.177). */
   toward?: RulesetCombatCell;
@@ -4522,7 +4524,7 @@ export type RulesetCombatEvent =
       successes: number;
       failures: number;
       result: "success" | "failure" | "stable" | "dead" | "revived";
-      /** The failures a blow while down cost, with no roll: said whether or not it kills (a death at 2 passed and 1 failed with no blow shown). */
+      /** The failures a blow while down cost, with no roll: said whether or not it kills. */
       harmed?: number;
     }
   /** Dying moved, where the ruleset keeps it as a value (1.875): by dropping to 0, harm while dying, a
@@ -4944,8 +4946,8 @@ export type RulesetUnansweredBecause = "cannot-react" | "used" | "cost" | "reach
 export interface RulesetCombatStep {
   state: RulesetEncounterState;
   events: RulesetCombatEvent[];
-  /** Answers to an opponent using something that were held but could not be given in this step
-   *  (a Counterspell that silently never came), for the Debug log. */
+  /** Answers to an opponent using something that were held but could not be given in this step,
+   *  for the Debug log. */
   unanswered?: Array<{ actorId: string; label: string; because: RulesetUnansweredBecause }>;
 }
 
@@ -4965,8 +4967,7 @@ export interface RulesetEncounterSummary {
     /** Down and no longer being rolled for. A recap that only knew `down` and `dying` could not
      *  tell a member who has stopped slipping from one who is still on the clock. */
     stable: boolean;
-    /** Dead: the ruleset's dying rule ran out for them (laptop 0706 Party B: a hero who failed his
-     *  last death save was told to the Game Master as "down", and it stood him up). */
+    /** Dead, not only down: the ruleset's dying rule ran out for them. */
     dead?: true;
     conditions: string[];
     /** The number each of them that holds one is at (1.860). */

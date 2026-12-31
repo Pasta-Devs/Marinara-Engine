@@ -1,8 +1,8 @@
-import type { CharacterData } from "@marinara-engine/shared";
-import { isJsonRecord } from "@marinara-engine/shared";
+import type { CardFieldDraft, CharacterData } from "@marinara-engine/shared";
+import { isJsonRecord, stringOrEmpty } from "@marinara-engine/shared";
 
 /**
- * The card editor's fields, for both libraries (#10015 D4d-2a). The editor keeps one card-shaped draft; a field is
+ * The card editor's fields, for both libraries (#10015). The editor keeps one card-shaped draft; a field is
  * one top-level `data` key, one top-level `data.extensions` key, or the row's `comment`, which is how the card route
  * merges a save. The set is read from the cards themselves, so no section can edit a path the save would miss.
  * Tracker colours are two fields, the paint and the stat icons, so a stat-icon edit in the editor never writes back
@@ -41,6 +41,22 @@ const NULL_CLEARED_EXTENSIONS = new Set([
 /** A card's extensions, or none: an older card may carry no `extensions` object. */
 export function extensionsOf(data: CharacterData | null | undefined): Record<string, unknown> {
   return isJsonRecord(data?.extensions) ? (data.extensions as Record<string, unknown>) : {};
+}
+
+/** The card's prose with its unsaved edits, as the editor shows it and as every wand sends it. */
+export function cardFieldDraft(data: CharacterData): CardFieldDraft {
+  const ext = extensionsOf(data);
+  return {
+    name: data.name,
+    summary: stringOrEmpty(data.summary),
+    description: stringOrEmpty(data.description),
+    personality: stringOrEmpty(data.personality),
+    backstory: stringOrEmpty(ext.backstory),
+    appearance: stringOrEmpty(ext.appearance),
+    scenario: stringOrEmpty(data.scenario),
+    publicFace: stringOrEmpty(ext.publicFace),
+    mes_example: stringOrEmpty(data.mes_example),
+  };
 }
 
 /** Tracker colours are JSON text on characters and an object on personas; the editor compares them decoded. */
@@ -114,6 +130,53 @@ function comparableKey(value: unknown): string {
 
 export function cardFieldValuesEqual(left: unknown, right: unknown): boolean {
   return left === right || comparableKey(left) === comparableKey(right);
+}
+
+/**
+ * Undo of one wand: what its write changed (`before` to `after`) goes back in the card as it is `now`, and every other
+ * edit stays. Alternatives and wardrobe items are found by id and greetings by their text, so they may have moved. Null
+ * when the author has changed or removed one of the written texts since: then nothing goes back.
+ */
+export function takeBackCardWrite(
+  now: CharacterData,
+  before: CharacterData,
+  after: CharacterData,
+): CharacterData | null {
+  let textChanged = false;
+  const takeBack = (current: unknown, old: unknown, written: unknown): unknown => {
+    if (cardFieldValuesEqual(old, written)) return current;
+    if (cardFieldValuesEqual(current, written)) return old;
+    if (Array.isArray(current) && Array.isArray(old) && Array.isArray(written)) {
+      const result = [...current];
+      written.forEach((entry: unknown, index) => {
+        const sameEntry = (other: unknown) =>
+          isJsonRecord(entry) ? isJsonRecord(other) && other.id === entry.id : other === entry;
+        const oldEntry: unknown = isJsonRecord(entry) ? old.find(sameEntry) : old[index];
+        if (cardFieldValuesEqual(oldEntry, entry)) return;
+        const at = sameEntry(current[index]) ? index : current.findIndex(sameEntry);
+        // Of two greetings with the same text, one has changed since: nothing says which one the wand wrote.
+        const unclear = !isJsonRecord(entry) && current.filter(sameEntry).length < written.filter(sameEntry).length;
+        if (at < 0 || unclear) textChanged = true;
+        else result[at] = takeBack(current[at], oldEntry, entry);
+      });
+      return result;
+    }
+    if (isJsonRecord(current) && isJsonRecord(written)) {
+      const oldRecord = isJsonRecord(old) ? old : {};
+      const result = { ...current };
+      for (const key of new Set([...Object.keys(oldRecord), ...Object.keys(written)])) {
+        const value = takeBack(current[key], oldRecord[key], written[key]);
+        if (value === undefined) delete result[key];
+        else result[key] = value;
+      }
+      return result;
+    }
+    // A switch the write turned on ("Use for image prompts") keeps what the author has set since; a text stops Undo.
+    if (typeof old === "string" || typeof written === "string") textChanged = true;
+    return current;
+  };
+  const card = takeBack(now, before, after) as CharacterData;
+  return textChanged ? null : card;
 }
 
 /**

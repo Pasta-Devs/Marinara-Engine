@@ -1,7 +1,7 @@
 // #9758: the Connections panel's quick wins. The panel shows search from 8 Models, the Jobs box is a summary with a
 // Jobs page, an account's long model list folds behind Browse and narrows by model family, and the chat's model
 // chooser lists this device's recent picks after Starred.
-import { expect, test, type APIRequestContext, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { waitForPickerWindow } from "./character-picker.js";
@@ -237,9 +237,9 @@ test("the chat's model chooser lists this device's recent picks after Starred", 
 
     const phone = testInfo.project.name.includes("mobile");
     const openChooser = async () => {
-      await page.getByRole("button", { name: phone ? "Quick Switcher" : /^Model:/, exact: phone }).click();
+      await page.getByRole("button", { name: phone ? "Quick switcher" : /^Model:/, exact: phone }).click();
       const menu = page.locator(phone ? "[data-quick-switcher-mobile-menu]" : "[data-quick-connection-menu]");
-      await waitForPickerWindow(page.getByRole("dialog", { name: "Quick Switcher", exact: true }).or(menu).first());
+      await waitForPickerWindow(page.getByRole("dialog", { name: "Quick switcher", exact: true }).or(menu).first());
       await expect(menu).toBeVisible();
       return menu;
     };

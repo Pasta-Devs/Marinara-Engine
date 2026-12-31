@@ -1,4 +1,4 @@
-// The persona editor's flat form over a card draft (#10015 D4d-2a). The editor holds the card; each persona field
+// The persona editor's flat form over a card draft (#10015). The editor holds the card; each persona field
 // writes back to its own card path and nothing else, so an edit can't move a field the user didn't touch, and the
 // form derived from the edited card reads the edit back.
 import assert from "node:assert/strict";
@@ -107,6 +107,11 @@ const CASES: Case[] = [
     },
     fields: ["ext.personaStats", "ext.rpgStats"],
     readBack: false,
+  },
+  {
+    key: "trackerCustomFieldDefaults",
+    value: [{ name: "Injuries", value: "None", trackingNote: "Only what still hurts." }],
+    fields: ["ext.trackerCustomFieldDefaults"],
   },
 ];
 for (const { key, value, fields, readBack = true } of CASES) {
@@ -278,5 +283,32 @@ assert.deepEqual(
   assert.equal(refusal('[{"name": "Mood", "value": 0, "max": 0, "color": "#eab308"}]'), "bar 1", "max below 1");
   assert.equal(refusal('[{"name": 7, "value": 1, "max": 1, "color": "#eab308"}]'), "bar 1", "a number for a name");
   assert.equal(refusal("[null]"), "bar 1", "a row that isn't a bar");
+
+  // #11937: the optional parts are taken as pasted. One the card would drop or cut is named instead of lost.
+  const full = [
+    {
+      name: "Thermal Comfort",
+      min: -100,
+      value: -80,
+      max: 100,
+      color: "#22c55e",
+      direction: "neutral",
+      trackingNote: "-100 = freezing, +100 = overheating.",
+      ranges: [
+        { min: -100, max: -60, label: "Freezing", color: "#3b82f6", effect: "{{random::Shivers@9::Stumbles@1}}" },
+        { min: -59, max: 100, label: "Fine" },
+      ],
+    },
+  ];
+  assert.deepEqual(parsePersonaBarsJson(JSON.stringify(full)), { ok: true, bars: full });
+  const refusedPart = (part: Record<string, unknown>) => {
+    const parsed = parsePersonaBarsJson(JSON.stringify([{ ...full[0], ...part }]));
+    return parsed.ok ? "taken" : parsed.error === "part" ? parsed.part : parsed.error;
+  };
+  assert.equal(refusedPart({ min: 100 }), "min", "a minimum that isn't below max");
+  assert.equal(refusedPart({ direction: "up" }), "direction");
+  assert.equal(refusedPart({ trackingNote: "n".repeat(2001) }), "trackingNote");
+  assert.equal(refusedPart({ ranges: [{ min: 0, max: 10 }] }), "ranges", "a range without a label");
+  assert.equal(refusedPart({ ranges: Array(21).fill({ min: 0, max: 10, label: "Fine" }) }), "ranges");
 }
 console.log("persona-card-view: ok");

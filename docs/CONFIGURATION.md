@@ -13,9 +13,9 @@ Marinara creates an empty `.env` the first time it starts. Each line is `KEY=val
 | Desktop app | The app's [data folder](installation/desktop-app.md#find-your-data-and-settings) |
 | Installed from source, with the Windows installer or in Termux | The project root folder |
 | Official Docker or Podman image | `/app/data/.env`, in the same volume as your data |
-| Android app | None. A phone has no such file to edit. |
+| Android app, iPhone and iPad app | None. A phone has no such file to edit. |
 
-1. Open `.env.example` in the project root folder. It lists every setting with its default. With the desktop app or a container, read [`.env.example` on GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
+1. Open `.env.example` in the project root folder. It lists most settings with their defaults. With the desktop app or a container, read [`.env.example` on GitHub](https://github.com/Pasta-Devs/Marinara-Engine/blob/main/.env.example).
 2. Copy the line you want into `.env`.
 3. Change the value after `=` and save the file.
 
@@ -25,7 +25,7 @@ BASIC_AUTH_USER=alice
 BASIC_AUTH_PASS=correct-horse-battery-staple
 ```
 
-`.env` is data, not a shell script. Marinara does not run `$`, `$(...)` or other shell syntax in a value. When the server starts, a value already set in the environment of the launcher or the desktop app wins over the same `.env` entry. When you save `.env` while the server runs, every entry in the file applies, also over such a value. The settings that are [read only at startup](#restart-or-hot-reload) keep the value from the environment.
+`.env` is data, not a shell script. Marinara does not run `$`, `$(...)` or other shell syntax in a value. When the server starts, a value already set in the environment of the launcher or the desktop app takes priority over the same `.env` entry. When you save `.env` while the server runs, every entry in the file applies, also over such a value. The settings that are [read only at startup](#restart-or-hot-reload) keep the value from the environment.
 
 The server reads `.env` however you start it. The launchers (`start.bat`, `start.sh`, `start-termux.sh`) also set `HOST=0.0.0.0` so other devices can connect, and open your browser once the server is ready. `AUTO_OPEN_BROWSER=false` stops that. With bare `pnpm start` and in the desktop app, the server listens only on this computer unless you set `HOST`.
 
@@ -33,7 +33,7 @@ The desktop app sets its data folder and its `.env` file itself. It ignores `DAT
 
 ## Restart or hot reload
 
-Marinara watches `.env` while it runs. Most settings apply almost at once, with no restart. The log shows an `[env-watcher]` line for each change. If the watch cannot start, the server checks the file every 30 seconds and says so in the log.
+Marinara watches `.env` while it runs. Most settings apply almost at once, with no restart. With `LOG_LEVEL=info` or `debug`, the log shows an `[env-watcher]` line for each change. If the watch cannot start, the server checks the file every 30 seconds and says so in the log.
 
 If your edits are not picked up, for example when you edit from another machine or into a container bind mount, set `MARINARA_ENV_WATCH=poll`. To turn the watcher off, set `MARINARA_ENV_WATCH=0`. Both are advanced options.
 
@@ -45,7 +45,7 @@ These settings are read only at startup. Changing one needs a restart, and the l
 - `AUTO_OPEN_BROWSER`, `AUTO_CREATE_DEFAULT_CONNECTION`
 - `LOG_DISABLE_REQUEST_LOGGING`, `LOG_FORMAT`
 - `STORAGE_CACHE_WINDOWS_BOOT_ID`, `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`, `SHUTDOWN_FORCE_EXIT_ON_REPEAT`
-- Image, video, sprite and ComfyUI timeouts and poll settings: `IMAGE_GEN_TIMEOUT_MS`, `IMAGE_GEN_MAX_RESPONSE_BYTES`, `VIDEO_GEN_TIMEOUT_MS`, `VIDEO_GEN_MAX_RESPONSE_BYTES`, `SPRITE_GENERATION_TIMEOUT_MS`, `SPRITE_ANIMATED_FFMPEG_TIMEOUT_MS`, `COMFYUI_GEN_TIMEOUT` and the four `*_VIDEO_POLL_INTERVAL_MS` settings
+- Image, video, sprite and ComfyUI timeouts and poll settings: `IMAGE_GEN_TIMEOUT_MS`, `IMAGE_GEN_MAX_RESPONSE_BYTES`, `VIDEO_GEN_TIMEOUT_MS`, `VIDEO_GEN_MAX_RESPONSE_BYTES`, `SPRITE_GENERATION_TIMEOUT_MS`, `SPRITE_ANIMATED_FFMPEG_TIMEOUT_MS`, `COMFYUI_GEN_TIMEOUT` and the five `*_VIDEO_POLL_INTERVAL_MS` settings
 
 The launchers read `AUTO_UPDATE_ENABLED` before the server starts, so a change applies from the next launch and the log does not warn about it.
 
@@ -55,7 +55,7 @@ Access-control settings and secrets (`BASIC_AUTH_USER`, `BASIC_AUTH_PASS`, `IP_A
 
 Access control decides who can reach a running server. For steps and examples, see [Remote Access: Login and IP Allowlist](REMOTE_ACCESS.md).
 
-You can also set the login without `.env`: use **Settings → Advanced → Access** in a browser that is already signed in, or the one-time setup code from the server log. The server prints that code only while no login is set and it listens beyond loopback. The login is saved in `DATA_DIR/.remote-login.json`. `node scripts/reset-login.mjs` (run in the Marinara folder) removes it and signs out every browser. A login in `.env` wins. Changing or removing the login needs the current password. For login proxies, see [Login proxies (forward auth)](REMOTE_ACCESS.md#login-proxies-forward-auth).
+You can also set the login without `.env`: use **Settings → Advanced → Access** in a browser that is already signed in, or the one-time setup code from the server log. The server prints that code only while no login is set and it listens beyond loopback. The login is saved in `DATA_DIR/.remote-login.json`. `node scripts/reset-login.mjs` (run in the Marinara folder) removes it and signs out every browser. A login in `.env` takes priority. Changing or removing the login needs the current password. For login proxies, see [Login proxies (forward auth)](REMOTE_ACCESS.md#login-proxies-forward-auth).
 
 Terms used below:
 
@@ -94,9 +94,9 @@ With no login set, the server accepts only trusted sources: loopback, addresses 
 | `DATA_DIR` | `packages/server/data` | Root folder for all user data. Docker images set `/app/data`. The desktop app has [its own folder](data/where-data-is-stored.md#find-the-data-folder) and ignores this line in its `.env`. |
 | `FILE_STORAGE_DIR` | `storage` inside `DATA_DIR` | Overrides the file-storage folder. |
 | `ENCRYPTION_KEY` | empty | Key that encrypts saved API keys. |
-| `MARINARA_MAX_RESIDENT_CHATS` | `32`; `8` on SteamOS and Termux | Most chats kept in memory at once. Past the cap, the least recently used chat with no unsaved changes leaves memory (never disk) a moment later. A backup or a search across every chat gives the whole library back after five idle minutes. Invalid text falls back to the platform default. Positive values below `2` become `2`. `0` turns eviction off and keeps everything loaded until restart. |
-| `MARINARA_NODE_HEAP_MB` | half of RAM, at most `4096`, where Node allows less | Memory limit for the server in MiB, read by the launchers from the environment or `.env`. An explicit `--max-old-space-size` in `NODE_OPTIONS` wins. If the server still runs out of memory, the launcher says so in plain words and starts it again, except when it ran out within a minute of starting or already restarted three times that hour; then start it again yourself. |
-| `MARINARA_EAGER_STORAGE` | off | `1` loads every chat at startup, as before 2.4.5. Uses much more memory on large profiles. Needs a restart. |
+| `MARINARA_MAX_RESIDENT_CHATS` | `32`; `8` on SteamOS and Termux | Most chats kept in memory at once. When there are more, Marinara removes the least recently used chat with no unsaved changes from memory (never from disk) a moment later. A backup or a search across every chat loads the whole library, which leaves memory again after five idle minutes. Invalid text falls back to the platform default. Positive values below `2` become `2`. `0` turns eviction off and keeps everything loaded until restart. |
+| `MARINARA_NODE_HEAP_MB` | half of RAM, at most `4096`, where Node allows less | Memory limit for the server in MiB, read by the launchers from the environment or `.env`. An explicit `--max-old-space-size` in `NODE_OPTIONS` takes priority. If the server still runs out of memory, the launcher shows a clear message and starts it again, except when it ran out within a minute of starting or already restarted three times that hour; then start it again yourself. |
+| `MARINARA_EAGER_STORAGE` | off | `1` loads every chat at startup. Uses much more memory on large profiles. Needs a restart. |
 
 Generate an encryption key and paste it into `ENCRYPTION_KEY`:
 
@@ -140,8 +140,8 @@ Values are in milliseconds unless the name says otherwise. Invalid, zero, negati
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `CHAT_GENERATION_TIMEOUT_MS` | `300000` (5 min) | Time to first token and gap between chunks for Conversation, Roleplay and Game replies. Also the budget for background jobs with no timeout of their own (Professor Mari, Noodle refresh, Slurp replies). Range `10000`-`3600000`. Does not change agent, media, embedding or tool timeouts. |
-| `FALLBACK_FIRST_OUTPUT_TIMEOUT_MS` | `90000` (90 s) | For a model with an **If it fails** model only: how long it may stay silent before its first words. After that the **If it fails** model answers instead. Reasoning a model streams counts as words. Only streamed replies get this deadline; a reply that is not streamed keeps the ordinary timeouts. Range `10000`-`3600000`. Models with no **If it fails** model keep `CHAT_GENERATION_TIMEOUT_MS`. |
-| `AGENT_CALL_TIMEOUT_MS` | `300000` (5 min) | Longest silence before or during one agent model call, including downloadable agents. Incoming data renews it. Range `10000`-`3600000`. The Illustrator keeps at least its built-in 30-minute idle budget. |
+| `FALLBACK_FIRST_OUTPUT_TIMEOUT_MS` | `90000` (90 s) | For a model with an **If it fails** model only: how long it may stay silent before its first words. After that the **If it fails** model answers instead. Streamed reasoning counts as words. Only streamed replies get this deadline; a reply that is not streamed keeps the ordinary timeouts. Range `10000`-`3600000`. Models with no **If it fails** model keep `CHAT_GENERATION_TIMEOUT_MS`. |
+| `AGENT_CALL_TIMEOUT_MS` | `300000` (5 min) | Longest silence before or during one agent model call, including downloadable agents. Incoming data restarts the timer. Range `10000`-`3600000`. The Illustrator always gets at least its built-in 30-minute idle timeout. |
 | `GAME_DYNAMIC_IMAGE_PROMPT_TIMEOUT_MS` | `45000` (45 s) | Total time cap for the model call that turns a Game scene into an image prompt. Range `10000`-`3600000`. |
 | `EMBEDDING_TIMEOUT_MS` | `300000` (5 min) | Time for one embedding request. |
 | `IMAGE_GEN_TIMEOUT_MS` | `1800000` (30 min) | Time for one image generation request. |
@@ -157,26 +157,26 @@ When you save a 4K image from the native Gemini API to the gallery, Marinara wri
 
 ## Privileged APIs (ADMIN_SECRET)
 
-Destructive or risky actions, such as backups, clearing data, applying updates and installing themes, need an extra secret on top of the normal access checks. You can make one in **Settings → Advanced → Server & Updates → Admin Access** on the server's own computer (see [Admin Access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)), or set a long random value on the server:
+Destructive or risky actions, such as backups, clearing data, applying updates and installing themes, need an extra secret on top of the normal access checks. You can make one in **Settings → Advanced → Server & updates → Admin access** on the server's own computer (see [Admin access](REMOTE_ACCESS.md#admin-access-and-privileged-actions)), or set a long random value on the server:
 
 ```text
 ADMIN_SECRET=replace-this-with-a-long-random-secret
 ```
 
-On the server's own computer, these actions usually work without the secret. A request forwarded by a proxy or tunnel on that computer counts as remote unless `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`. Direct requests from another device need the secret. Save that value in **Settings → Advanced → Server & Updates → Admin Access** to remember admin access in your browser. `ADMIN_SECRET` in `.env` wins over a secret made in the app. With no admin secret, privileged actions fail from every device except the server's own computer, and the error tells you to set one. Installed agents work from any device that signed in with the login; installing, updating and removing them need the secret.
+On the server's own computer, these actions usually work without the secret. A request forwarded by a proxy or tunnel on that computer counts as remote unless `REQUIRE_AUTH_FOR_LOOPBACK_PROXY=false`. Direct requests from another device need the secret. Save that value in **Settings → Advanced → Server & updates → Admin access** to remember admin access in your browser. `ADMIN_SECRET` in `.env` takes priority over a secret made in the app. With no admin secret, privileged actions fail from every device except the server's own computer, and the error tells you to set one. Installed agents work from any device that signed in with the login; installing, updating and removing them need the secret.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `ADMIN_SECRET` | empty | Secret for privileged actions from remote devices. |
 | `MARINARA_REQUIRE_ADMIN_SECRET_ON_LOOPBACK` | `false` | `true` requires the secret on the server's own computer too. Set it when a reverse proxy or tunnel on that computer publishes Marinara. |
-| `UPDATES_APPLY_ENABLED` | `false` | Lets the browser apply same-channel updates (**Apply Update**). A release-channel switch from a browser on the server's computer works without it. Git installs only. |
-| `UPDATES_APPLY_DISABLED` | unset | Refuses all server-side update apply, including the channel switch. Wins over `UPDATES_APPLY_ENABLED`. The dev and e2e launchers set it. |
+| `UPDATES_APPLY_ENABLED` | `false` | Lets the browser apply same-channel updates (**Apply update**). A release-channel switch from a browser on the server's computer works without it. Git installs only. |
+| `UPDATES_APPLY_DISABLED` | unset | Refuses all server-side update apply, including the channel switch. Takes priority over `UPDATES_APPLY_ENABLED`. The dev and e2e launchers set it. |
 | `UPDATES_ALLOW_REMOTE_APPLY` | `false` | Lets a remote device apply updates, with a valid secret. |
 | `HAPTICS_ALLOW_REMOTE` | `false` | Lets a remote device run haptic actions, with a valid secret. |
-| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | Turns on custom script tools. Keep off for untrusted or imported tools. When the phone app runs Marinara on the phone itself, use **Run custom script tools** in **Settings → Advanced → Custom Script Tools** instead. |
+| `CUSTOM_TOOL_SCRIPT_ENABLED` | `false` | Turns on custom script tools. Keep off for untrusted or imported tools. When the phone app runs Marinara on the phone itself, use **Run custom script tools** in **Settings → Advanced → Custom script tools** instead. |
 | `MARI_DB_ALLOW_UNSAFE_TRANSFORMS` | `false` | Lets Professor Mari's database transform scripts run on hosts with no OS sandbox (macOS Seatbelt or Linux Bubblewrap, used when present). Keep off unless you reviewed the script. |
-| `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Turns on manual GitHub agent-repository preview and sync in Agent Organizer. See [Custom agent repositories](#custom-agent-repositories). |
-| `ENABLE_EXTERNAL_EXTENSIONS` | `false` | First of two gates for third-party extension imports. See [External Extensions](#external-extensions). |
+| `ENABLE_CUSTOM_AGENT_REPOS` | `false` | Turns on manual GitHub agent-repository preview and sync in Agent organizer. See [Add a custom agent repository](agents/agent-repositories.md#add-a-custom-agent-repository). |
+| `ENABLE_EXTERNAL_EXTENSIONS` | `false` | The first of two settings needed for third-party extension imports. See [Allow third-party imports](extending/personal-extensions.md#allow-third-party-imports). |
 | `IMPORT_ALLOWED_ROOTS` | empty | Folders bulk import may read without a picker token. |
 | `PROFILE_EXPORT_JSON_LIMIT_BYTES` | `268435456` (256 MiB) | Largest single JSON profile export the server builds. |
 
@@ -187,7 +187,7 @@ By default, outbound requests to AI services, image services and webhooks refuse
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `PROVIDER_LOCAL_URLS_ENABLED` | `false` | AI service URLs may reach private or LAN addresses. On by default on Android. |
-| `IMAGE_LOCAL_URLS_ENABLED` | `false` | Image service URLs may reach private or LAN addresses. Private result URLs must still match the service's exact origin. |
+| `IMAGE_LOCAL_URLS_ENABLED` | `false` | Image service URLs may reach private or LAN addresses. ComfyUI, SwarmUI, SD Web UI and Draw Things work without it. Private result URLs must still match the service's exact origin. |
 | `TTS_LOCAL_URLS_ENABLED` | `false` | Text-to-speech URLs may reach private or LAN addresses. PocketTTS and OpenAI-compatible voice addresses work without it. |
 | `STT_LOCAL_URLS_ENABLED` | `false` | The Speech to text server URL may reach private or LAN addresses. A server on the same machine works without it. |
 | `DEEPLX_LOCAL_URLS_ENABLED` | `false` | DeepLX translation URLs may reach private or LAN addresses. |
@@ -197,7 +197,7 @@ To connect a local or self-hosted model, see [Connecting a Local or Self-Hosted 
 
 ## Feature switches
 
-Optional server behaviors, such as retrying failed provider calls or keeping lorebook group picks stable, are in **Settings → Advanced → Features**. All are off by default. A few have a variable that wins over the switch when set. See [Feature Switches](configuration/features.md).
+Optional server behaviors, such as **Retry provider connection errors** or **Reuse lorebook group picks**, are in **Settings → Advanced → Features**. All are off by default. A few have a variable that wins over the switch when set. See [Feature Switches](settings/features.md).
 
 ## Marinara notices
 
@@ -209,7 +209,7 @@ Notices are short warnings from the maintainers, such as a security problem or a
 - A notice is plain text with a size limit. Links stay only when they point to `https://github.com/Pasta-Devs/`. A notice cannot install, run or change anything.
 - Only you see notices: on the server's own computer, from an address in `IP_ALLOWLIST`, or after you sign in. Other visitors get an empty list.
 
-To turn notices off, set `MARINARA_NOTICES_ENABLED=false`. When the phone app runs Marinara on the phone itself, turn off **Marinara notices** in **Settings → Advanced → Background Requests** instead.
+To turn notices off, set `MARINARA_NOTICES_ENABLED=false`. When the phone app runs Marinara on the phone itself, turn off **Marinara notices** in **Settings → Advanced → Background requests** instead.
 
 > **Warning:** With notices off, Marinara cannot tell you about security fixes or required steps. Watch the [GitHub releases](https://github.com/Pasta-Devs/Marinara-Engine/releases) yourself.
 
@@ -223,162 +223,37 @@ About a minute after startup and then once a day, the server refreshes the model
 
 The server skips lists it fetched in the last 12 hours. If several models share a list, it refreshes that list once. After a failed refresh, the server waits a day before trying that list again. Each further failure doubles the wait, up to a week.
 
-To turn off background refresh, set `MODEL_CATALOG_REFRESH=false` and restart the server. The value must be exactly `false`. When the phone app runs Marinara on the phone itself, turn off **Background model list refresh** in **Settings → Advanced → Background Requests** instead, then close the app and open it again. You can still use **Refresh model list** in **Connections**.
+To turn off background refresh, set `MODEL_CATALOG_REFRESH=false` and restart the server. The value must be exactly `false`. When the phone app runs Marinara on the phone itself, turn off **Background model list refresh** in **Settings → Advanced → Background requests** instead, then close the app and open it again. You can still use **Refresh model list** in **Connections**.
 
 ## Optional multiplayer
 
-Share a new Conversation, Roleplay or Game Mode session with friends. Everyone runs their own Marinara. Only the host needs an AI account for replies. An existing chat can supply the setup, but its messages, notes and memories stay private.
+<a id="turn-on-multiplayer"></a>
+<a id="host-a-room"></a>
+<a id="join-a-room"></a>
+<a id="play-game-mode-as-a-party"></a>
+<a id="manage-your-character"></a>
+<a id="move-and-fight-together"></a>
+<a id="share-a-scene"></a>
 
-> **Warning:** Play only with people you trust. The host can see your network address, keep what you share and send it to their AI services. Never share login details, API keys or personal information, or install a file, extension or client from a host.
+Multiplayer lets friends share a Conversation, Roleplay or Game mode session, each from their own Marinara. It is off by default. For the steps, warnings and limits, see [Multiplayer](settings/multiplayer.md).
 
-### Turn on multiplayer
+<a id="prepare-the-hosts-https-address"></a>
 
-1. Set `MULTIPLAYER_ENABLED=true` in each player's Marinara `.env` file. Only the exact value `true` works.
-2. Restart each Marinara.
-3. Open **Settings → Advanced → Multiplayer**. Read the warning and select **Enable multiplayer**.
+These variables turn multiplayer on and set the room's certificate:
 
-Multiplayer is off by default. These steps make the controls available. No one connects until you host or join.
-
-### Prepare the host's HTTPS address
-
-Choose a name your guests' Engines can reach and a separate room port, such as `7861`. Allow your players to reach that port through your firewall. Keep the normal Marinara port private. Marinara does not forward ports for you.
-
-The host needs a certificate for that name from an authority the guests' Engines trust. If your existing `SSL_CERT` and `SSL_KEY` already meet both requirements, skip to [Host a room](#host-a-room).
-
-For example, if you use Tailscale, connect all the computers running Marinara to the same private Tailscale network. Enable MagicDNS and HTTPS in [Tailscale's DNS settings](https://tailscale.com/docs/how-to/set-up-https-certificates). Issuing a certificate puts the host's full device name in a public log.
-
-1. Open a terminal in a private folder on the host. Replace `host.example.ts.net` with the host's full Tailscale name and run the [certificate command](https://tailscale.com/docs/reference/tailscale-cli#cert).
-
-   ```bash
-   tailscale cert --cert-file=room.crt --key-file=room.key host.example.ts.net
-   ```
-
-2. Set both paths in the host's `.env` file. Replace the examples with the full paths to your files. Keep the private key on the host.
-
-   ```text
-   MULTIPLAYER_SSL_CERT=/path/to/room.crt
-   MULTIPLAYER_SSL_KEY=/path/to/room.key
-   ```
-
-3. Restart the host's Marinara. Use the same full name in the room address, for example `https://host.example.ts.net:7861`.
-
-These two settings apply only to the room. Renew the certificate before it expires. Restart Marinara and send a new invitation when the certificate changes.
-
-### Host a room
-
-1. Select **Create shared session** or **Play together**. Review the setup, your display name and the persona text you share.
-2. Enter **Your multiplayer HTTPS address** and a separate room password. Use at least 12 characters. Spaces at the start and end do not count.
-3. Select **Start hosting**. This opens the room port.
-4. Open **Players** and select **Copy invite code**. Send the code to your guests. Send the password separately.
-5. Check each request in **Players**. Review the player's character and select **Approve** to share the room history.
-
-Invitations expire after 30 minutes. **Replace invitation** and **Revoke invitation** stop new guests from using the old code. To disconnect an admitted guest, select **Remove player**. A guest session lasts up to 12 hours.
-
-### Join a room
-
-1. Open **Join session** in your own Marinara. Paste the code into **Invite code** and select **Review invitation**.
-2. Check the room name. Compare **Host fingerprint** with the host over a trusted channel. Marinara checks the certificate chain, hostname and fingerprint before sending your password.
-3. Enter the room password and review the display name and persona text you share.
-4. Select **Request to join**. The room opens when the host approves you.
-
-If the invitation fails, check the [room address and certificate](TROUBLESHOOTING.md#multiplayer-connection-or-turn-problems). The native Android app cannot join as a guest.
-
-### Play Game Mode as a party
-
-1. As host, review the party in **Players** and select **Start game**. AI companions are optional.
-2. As a guest, open **Game status** to check your character, bag, party quests and discovered places. Select an item, ability, destination or suggested action to add it to your draft. **Roll dice** starts an editable roll in an empty draft.
-3. Before you submit, open **Character** to edit your **Character sheet** or manage **Your bag**. See [Manage your character](#manage-your-character).
-4. Choose **Submit action** or **Pass**. The host can also play from **Game screen**. Use **Edit action** to change your move while the party is still deciding.
-
-The Game Master resolves the round when everyone is ready. New players and persona changes take effect next round. If someone disconnects, the host can wait, choose **Record pass** for that player or choose **Remove player**.
-
-The host controls automatic replies, **Pause session** and **Resume session**. The default limit is 100 generation turns per hosting session. A group turn or game setup can make several calls to the model.
-
-Choose **Leave** to disconnect as a guest or **Stop hosting** to end the room for everyone. Turning off multiplayer or restarting your Engine ends its live connection. Marinara never reconnects automatically after a restart.
-
-The host runs Conversation schedules. Some commands and tools stay local. See [multiplayer compatibility](development/multiplayer.md#command-and-feature-compatibility) for the full list.
-
-#### Manage your character
-
-As a guest, you can make changes between turns while the party decides what to do. After you submit or pass, wait for the next round. During a fight, use the combat controls.
-
-- In **Character sheet**, change your description, class, abilities, strengths or weaknesses. Select **Save sheet**. This changes the character in this game.
-- In **Character progression**, select a field and a value, then select **Apply change**. Your options depend on the ruleset and your character’s level.
-- In **Your bag**, choose an item. You can rename it or split a stack. To share a plain item, set **Quantity**, choose a player and select **Give**. To give equipment, take it off and unbind it first. Choose a player and select **Offer**.
-- When someone offers you gear, select **Accept gear** or **Decline**. An item can look harmless and still deal damage when you take it. The offer expires when either of you submits or passes.
-- The game's rules decide which items you can equip, bind or switch on. These changes leave your turn open.
-- **Use and submit turn** spends the item or a charge immediately and tells the Game Master what happened. You cannot edit this move afterward. To describe a move first, choose the item in **Game status** instead.
-
-#### Move and fight together
-
-- In **Game status**, open the **Party map** and pick a discovered place. This adds a travel proposal to your draft. The Game Master decides where the party goes when the round ends.
-- In a fight, wait for your character’s turn. Select an action and follow the prompts to pick a target or a square. If you lose your connection, the host can take over. When you rejoin, check whose turn it is before acting.
-- Open **Party minigames** to play **Match the runes** or **Pick the lock**. Everyone gets the same challenge for that round. For a **Quick-time event**, start the timer when you’re ready. Select **Submit result as my action** to send your result to the Game Master. This uses your turn.
-
-### Share a scene
-
-1. Open **Shared scene** in the room. To let players share previews, the host selects **Allow guests to replace the shared scene**.
-2. Choose an image or audio file up to 24 MB. The host can also choose a video. Check the preview before sharing. Audio lasts up to 5 seconds and a silent video loop covers the first 3 seconds.
-3. Select **Share with everyone**. Anyone in the room, including players who join later, can open the preview. Select **Play** to hear audio or start a loop.
-4. To remove the preview, the sender or host selects **Clear for everyone**.
-
-The original file stays on your device. The host’s Engine keeps one preview until someone replaces it, clears it or stops hosting. Marinara leaves previews out of the chat history and AI requests.
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `MULTIPLAYER_ENABLED` | `false` | Only the exact value `true` makes the controls available in **Settings → Advanced → Multiplayer**. Needs a restart. |
+| `MULTIPLAYER_SSL_CERT` | empty | Certificate for the room listener. Set with `MULTIPLAYER_SSL_KEY`. When both are empty, the room uses `SSL_CERT` and `SSL_KEY`. See [Prepare the host's HTTPS address](settings/multiplayer.md#prepare-the-hosts-https-address). |
+| `MULTIPLAYER_SSL_KEY` | empty | Private key for the room listener. Setting only one of the two blocks hosting. |
 
 ## Agents and extensions
 
-Install optional first-party agents in the app: **Agents → Agent Organizer**. Marinara picks the [Pasta-Devs/Marinara-Agents](https://github.com/Pasta-Devs/Marinara-Agents) catalog that matches its major version.
+<a id="custom-agent-imports"></a>
+<a id="custom-agent-repositories"></a>
+<a id="external-extensions"></a>
 
-- **Updates:** Marinara asks before it downloads a new version of an installed package. **Not now** keeps the current version and leaves **Update** in Agent Organizer. A fresh install has no packages.
-- **Where packages live:** `DATA_DIR/capability-packages`. Docker volumes, custom data folders, backups and normal upgrades keep them. This applies to desktop, Docker and Termux. iOS and other browsers use the packages on their host server.
-- **Disk use:** Marinara keeps each package's current and previous version, and deletes older versions and the temporary copies in `DATA_DIR/capability-runtime-snapshots`. Package data is never deleted.
-- **Offline:** Installed packages keep working at their version when GitHub is unreachable, an update is declined or verification fails.
-
-### Custom Agent imports
-
-External agent files, folders and repositories are locked. To allow them, turn on **Allow custom Agent imports** in **Settings → Advanced → Danger Zone**. This needs no environment variable. The import controls stay grey until you do.
-
-Each import shows the agent's requested capabilities first. Permissions need explicit approval. Bundled functions and tool selections are not imported, generated CSS is cleaned, and result actions are checked against the approved capabilities. Turning the gate off stops imported agents. Agents made in Marinara and official packages are not affected.
-
-### Custom agent repositories
-
-Repositories are off by default because their prompts and tools are unvetted. Set `ENABLE_CUSTOM_AGENT_REPOS=true`, turn on **Allow custom Agent imports**, then open **Agents → Agent Organizer → Custom Sources** to preview a public GitHub repository. Adding a source and applying later changes both need confirmation. Sync is manual, and Marinara never clones or polls repositories in the background. Only repository-root GitHub URLs are accepted.
-
-A repository publishes agents, Game Mode rulesets or both. At the root:
-
-- `agents.json` is an array in the downloadable agent format:
-
-  ```json
-  [
-    {
-      "id": "continuity-helper",
-      "name": "Continuity Helper",
-      "description": "Checks recent turns for contradictions.",
-      "phase": "post_processing",
-      "enabledByDefault": false,
-      "category": "writer",
-      "defaultPromptTemplate": "Check {{messages}} for continuity errors."
-    }
-  ]
-  ```
-
-- `rulesets` holds one ruleset per `.json` file, up to 32 files of 512 KB. Only files directly inside it are read. The preview lists each ruleset's name, version and coverage. A ruleset's Game Master text goes to the model in every game that uses it, so install only from people you trust.
-
-Imported rulesets are named after the repository owner, such as `alice/my-5e`, so they never take an official name. Every version is kept, and a game plays on the exact version it started with. If the same version arrives with different contents, Marinara keeps the installed one and tells you to ask the author to raise the version number. A file Marinara cannot read is listed with the reason and skipped.
-
-On sync, remote prompt, settings and tool values replace the repository-managed values shown in the preview. Your account and artwork choices stay local. If an agent disappears upstream, it stays as a normal local agent and loses only its repository link. Removing a source works the same way, and its rulesets stay installed.
-
-Custom agents can also turn on **Previous output** under Context Sources to read their own last successful output. With **JSON context output**, return `{"text":"main prompt content","agent-context":"private continuation context"}`. Only `text` goes into the main prompt. **Hide output as spoilers** keeps saved outputs collapsed. Regenerations leave out the replaced turn, and deleted messages or inactive swipes cannot supply context.
-
-### External Extensions
-
-Third-party extension imports need two opt-ins. The environment variable is the host operator's permission. The Danger Zone switch is the user's acceptance.
-
-1. Set `ENABLE_EXTERNAL_EXTENSIONS=true` in `.env`.
-2. Open **Settings → Advanced → Danger Zone**, scroll below the data-deletion controls, read the warning and turn on **Allow third-party extension imports**.
-
-Then the **External Extensions** section appears under **Settings → Addons**. Closing either gate disables external records and stops their code. Manually stored, legacy, profile-imported and unknown-source records count as external, so dropping files into a folder cannot bypass the gates. Professor Mari drafts need neither gate. They start disabled and need approval of their exact code hash.
-
-Sandboxed Browser Extensions are the default. Some older packages show **Full page access** because they need Marinara's page. That mode runs the approved code in Marinara's page, with access to page content, browser storage, network APIs and your session. It is only for External Extensions with both gates open, and it needs a separate warning acknowledgement. Reload the page after disabling it.
+Official agents install from **Agents → Agent organizer** into `DATA_DIR/capability-packages`. [Agent files](agents/agent-repositories.md#allow-custom-agent-imports), [GitHub agent repositories](agents/agent-repositories.md#add-a-custom-agent-repository) and [third-party extensions](agents/agent-repositories.md#allow-external-extensions) from other people are locked by default. `ENABLE_CUSTOM_AGENT_REPOS` and `ENABLE_EXTERNAL_EXTENSIONS` in [Privileged APIs](#privileged-apis-admin_secret) are the server's part of unlocking them. For the steps and what each source can do, see [Agent Repositories and External Extensions](agents/agent-repositories.md).
 
 ## Full environment variable reference
 
@@ -398,15 +273,15 @@ The tables above cover access control, storage, logging, timeouts, privileged ac
 | `MARINARA_NOTICES_URL` | `notices.json` on the `notices` branch | Notices file override for forks and mirrors. It is validated the same way, and links outside `https://github.com/Pasta-Devs/` are dropped. Its host must be in the hosts file or DNS. See [Marinara notices](#marinara-notices). |
 | `MODEL_CATALOG_REFRESH` | `true` | Whether the server refreshes saved model lists in the background. See [Background model list refresh](#background-model-list-refresh). |
 | `MARINARA_ENV_FILE` | project-root `.env` | Path override for the `.env` file. Set before startup. |
-| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Most image or video requests at once, across the whole server. Lower it to 1-2 if a local ComfyUI or SwarmUI runs out of VRAM. `0` removes the ceiling. Invalid values are ignored with a warning. Batch work never takes the last slot. Works on top of **Queue media generation requests** (**Settings → Generations → Overall Generations**, on by default), which queues image and video jobs per account. |
+| `MARINARA_MEDIA_GENERATION_CONCURRENCY` | `4` | Most image or video requests at once, across the whole server. Lower it to 1-2 if a local ComfyUI or SwarmUI runs out of VRAM. `0` removes the limit. Invalid values are ignored with a warning. Batch work never takes the last slot. Works on top of **Queue image and video requests** (**Settings → Images & video → Overall generations**, on by default), which queues image and video jobs per account. |
 | `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS` | `600000` (10 min) | How long a request waits for a free slot before it fails. `0` waits forever. |
-| `MARINARA_SHARED_GPU_HOSTS` | empty | Comma-separated `host:port` list for one GPU shared by a local model and a local image or video backend, such as llama-swap. Text and media requests to a listed host take turns, so a picture cannot wait forever behind chat replies. A picture or clip waits at most `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`. Embeddings are not held. Applies to new requests without a restart. |
+| `MARINARA_SHARED_GPU_HOSTS` | empty | Comma-separated `host:port` list for one GPU shared by a local model and a local image or video backend, such as llama-swap. Text and media requests to a listed host take turns, so a picture cannot wait forever behind chat replies. A picture or clip waits at most `MARINARA_MEDIA_GENERATION_WAIT_TIMEOUT_MS`. Embeddings do not wait. Applies to new requests without a restart. |
 | `MARINARA_ENV_WATCH` | `1` | How `.env` is watched. Default: change events (about 250 ms debounce) with a 30-second check as fallback. `poll`: always the 30-second check. `0`: off. See [Restart or hot reload](#restart-or-hot-reload). |
 | `TZ` | system default | Host fallback timezone for server jobs, such as `Europe/Warsaw`. Leave it unset or empty to use the host timezone. A saved Conversation **Schedule timezone** takes priority for schedules. |
 | `CORS_ORIGINS` | empty | Browser origins on another address allowed to make cross-origin requests. Marinara's own pages and the Vite dev server need no entry. On an APK-managed Android install, pages served on the phone itself are never allowed. |
 | `AUTO_CREATE_DEFAULT_CONNECTION` | `true` | Legacy flag. Current builds bundle no starter key, so it creates nothing. Add your own account in the app. |
 
-**Schedule timezone** defaults to your device's timezone. You can change it during Conversation setup, in Conversation Chat Settings or in the character schedule editor. It is one global setting shared by every Conversation chat and synced to other clients on the same server.
+**Schedule timezone** defaults to your device's timezone. You can change it during Conversation setup, in Conversation chat settings or in the character schedule editor. It is one global setting shared by every Conversation chat and synced to other clients on the same server.
 
 ### Media and sprite tools
 
@@ -426,38 +301,39 @@ Video accounts are set up in the app. These settings only tune the jobs. Values 
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | How often the server checks a Google Veo job. |
+| `GOOGLE_VEO_VIDEO_POLL_INTERVAL_MS` | `10000` | How often the server checks a Google video job. |
 | `XAI_VIDEO_POLL_INTERVAL_MS` | `5000` | How often it checks an xAI Imagine job. |
 | `OPENROUTER_VIDEO_POLL_INTERVAL_MS` | `10000` | How often it checks an OpenRouter video job. |
 | `SEEDANCE_VIDEO_POLL_INTERVAL_MS` | `10000` | How often it checks a Seedance job. |
+| `KLING_VIDEO_POLL_INTERVAL_MS` | `10000` | How often it checks a Kling job. |
 | `VIDEO_REFERENCE_PUBLIC_BASE_URL` | empty | Public HTTPS address of this server, for services that must fetch a reference image by URL. |
 
 ### Lorebooks
 
-All are off by default. `LOREBOOK_STABLE_GROUP_WINNERS` and `LOREBOOK_COMPACT_STORED_SCANS` apply on the next generation after a `.env` change, and `LOREBOOK_NEW_BOOK_VECTORS` on the next lorebook created. When `LOREBOOK_STABLE_GROUP_WINNERS` or `LOREBOOK_NEW_BOOK_VECTORS` is set, it wins over its switch (**Stable lorebook picks** or **Vectors on for new lorebooks**) in **Settings → Advanced → Features**. Otherwise the switch decides. See [Feature Switches](configuration/features.md).
+All are off by default. `LOREBOOK_STABLE_GROUP_WINNERS` and `LOREBOOK_COMPACT_STORED_SCANS` apply on the next generation after a `.env` change, and `LOREBOOK_NEW_BOOK_VECTORS` on the next lorebook created. When set, `LOREBOOK_STABLE_GROUP_WINNERS` and `LOREBOOK_NEW_BOOK_VECTORS` take priority over their switches in **Settings → Advanced → Features**. See [Feature Switches](settings/features.md).
 
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `LOREBOOK_STABLE_GROUP_WINNERS` | `false` | Keeps the same inclusion-group winner per chat while the candidates stay the same, instead of re-rolling each generation. Keeps the prompt start stable for provider prompt caching. |
-| `LOREBOOK_NEW_BOOK_VECTORS` | `false` | Starts new lorebooks with **Vectors** on, so their entries can be vectorized and found by meaning straight away. Applies to lorebooks created in the app, imported without their own setting, or made by Game Mode and the Lorebook Keeper. Lorebooks Professor Mari creates already start with **Vectors** on. Existing lorebooks keep their own setting. |
-| `LOREBOOK_COMPACT_STORED_SCANS` | `false` | Stores the full text of activated entries only on the newest assistant or narrator message. Older messages keep entry ids, keys and scores. Makes chats with large lorebooks much smaller. If newer messages are deleted, Active Context and agent retries show the entry's current text for the message that is newest again. |
+| `LOREBOOK_NEW_BOOK_VECTORS` | `false` | Starts new lorebooks with **Vectors** on, so their entries can be vectorized and found by meaning straight away. Applies to lorebooks created in the app, imported without their own setting, or made by Game mode and the Lorebook Keeper. Lorebooks Professor Mari creates already start with **Vectors** on. Existing lorebooks keep their own setting. |
+| `LOREBOOK_COMPACT_STORED_SCANS` | `false` | Stores the full text of activated entries only on the newest assistant or narrator message. Older messages keep entry ids, keys and scores. Makes chats with large lorebooks much smaller. If newer messages are deleted, Active context and agent retries show the entry's current text for the message that is newest again. |
 
 `scripts/compact-lorebook-scans.mjs` applies the same rule to older chats. Stop the server first. It is a dry run unless you pass `--apply`, and it backs up both message tables before it writes.
 
 ### Robustness
 
-All are off by default, which keeps the old behavior, except `STORAGE_YIELDING_SERIALIZE`, which is on. `STORAGE_CACHE_WINDOWS_BOOT_ID`, `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` and `SHUTDOWN_FORCE_EXIT_ON_REPEAT` need a restart. The rest apply after a `.env` change. When `PROVIDER_RETRY_TRANSIENT_ERRORS` is set, it wins over the **Retry failed provider calls** switch in **Settings → Advanced → Features**. Otherwise the switch decides.
+All are off by default, except `STORAGE_YIELDING_SERIALIZE`, which is on. `STORAGE_CACHE_WINDOWS_BOOT_ID`, `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` and `SHUTDOWN_FORCE_EXIT_ON_REPEAT` need a restart. The rest apply after a `.env` change. When `PROVIDER_RETRY_TRANSIENT_ERRORS` is set, it takes priority over its switch in **Settings → Advanced → Features**. See [Feature Switches](settings/features.md).
 
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `PROVIDER_RETRY_TRANSIENT_ERRORS` | `false` | Retries a refused or unreachable connection, or a 502 or 503, up to twice with a wait of at most 5 s, and only before any text reached you. A 504 or dropped connection is never retried. Not used when the account has a fallback, which is tried at once. A slow-failing host can delay the error by about 20 s. |
 | `STORAGE_SKIP_UNCHANGED_WRITES` | `false` | A save skips rewriting a chat file or `manifest.json` when its content matches what this server last wrote and the file on disk is unchanged. A file just restored from its `.bak` is always rewritten. |
-| `STORAGE_YIELDING_SERIALIZE` | `true` | Prepares and writes large chat files in short slices, so saving a very long chat does not pause other requests. The bytes written are the same. `false` saves each file in one step, as before 2026-12. |
+| `STORAGE_YIELDING_SERIALIZE` | `true` | Prepares and writes large chat files in short slices, so saving a very long chat does not pause other requests. The bytes written are the same. `false` saves each file in one step. |
 | `STORAGE_CACHE_WINDOWS_BOOT_ID` | `false` | Windows only. Remembers the boot-time check the storage lock runs at every start (about 1.5 to 2 s of PowerShell) in `.writer-boot-id.json` in `DATA_DIR`, until the next reboot. |
 | `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` | `false` | Windows only. <kbd>Ctrl</kbd>+<kbd>Break</kbd> and closing the console also stop the server cleanly and write pending saves. A console close gets shorter deadlines to fit the roughly 5 s Windows allows. |
 | `SHUTDOWN_FORCE_EXIT_ON_REPEAT` | `false` | Pressing <kbd>Ctrl</kbd>+<kbd>C</kbd> or <kbd>Ctrl</kbd>+<kbd>Break</kbd> again more than 1.5 s after the first ends the server at once. Unwritten saves may be lost. Without it, repeats are ignored and the 8 s shutdown limit applies. |
-| `SHUTDOWN_EARLY_FLUSH` | `false` | Starts writing pending saves when a stop signal arrives, while connections are still closing. The restart in Advanced Settings does not use it. |
-| `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | How long a stop signal waits for background runtimes (packages, extensions, built-in model) before it closes storage. `0` waits for all of them. At most `2500`, so storage closes inside the 8 s limit. The Advanced Settings restart still waits for all. |
+| `SHUTDOWN_EARLY_FLUSH` | `false` | Starts writing pending saves when a stop signal arrives, while connections are still closing. The restart in Advanced settings does not use it. |
+| `SHUTDOWN_RUNTIME_STOP_BUDGET_MS` | `0` | How long a stop signal waits for background runtimes (packages, extensions, built-in model) before it closes storage. `0` waits for all of them. At most `2500`, so storage closes inside the 8 s limit. The Advanced settings restart still waits for all. |
 
 ### Integrations and extras
 
@@ -466,7 +342,7 @@ All are off by default, which keeps the old behavior, except `STORAGE_YIELDING_S
 | `CLAUDE_SUBSCRIPTION_DOWNLOAD_CLI` | `true` | Whether Marinara may download its own Claude Code for **Claude (Subscription)** accounts. It does so only where Marinara has no bundled copy, as in the desktop app, and the computer has no Claude Code as new as Marinara needs. The download starts the first time you test the account or send a message with it. `false` never downloads; install Claude Code yourself. |
 | `CLAUDE_SUBSCRIPTION_USE_INSTALLED_CLI` | `true` | Whether **Claude (Subscription)** accounts use the Claude Code on this computer when it is at least as new as the bundled copy. Android has no bundled copy and needs this on. `false` always uses the bundled copy, or in the desktop app the copy Marinara downloads. Applies within five minutes. |
 | `DOCS_I18N_BASE_URL` | official `docs-i18n` branch | Where documentation and UI language packs download from. UI packs use its `ui/` subtree. Must be a public `https://` host. |
-| `GIPHY_API_KEY` | empty | Giphy key for GIF search in Conversation mode. Search stays off until you set it and restart. |
+| `GIPHY_API_KEY` | empty | Giphy key for GIF search in Conversation mode. Search stays off until you set it. No restart needed. |
 | `INTIFACE_URL` | `ws://127.0.0.1:12345` | Default address of the Intiface haptic app. |
 | `SPOTIFY_REDIRECT_URI` | derived from the request | Override for the Spotify login callback. Set it when TLS ends upstream. |
 | `MARI_WIKI_CONTENT_MAX_BYTES` | `50000` | Largest wiki page content Professor Mari reads before trimming. |
@@ -489,8 +365,10 @@ Some networks reach the internet only through an HTTP proxy, for example v2rayN 
 
 ## Related guides
 
-- [Feature Switches](configuration/features.md)
+- [Feature Switches](settings/features.md)
 - [Remote Access: Login and IP Allowlist](REMOTE_ACCESS.md)
+- [Multiplayer](settings/multiplayer.md)
+- [Agent Repositories and External Extensions](agents/agent-repositories.md)
 - [Where Your Data Is Stored](data/where-data-is-stored.md)
 - [Connecting to an AI Provider](connections/connecting-to-a-provider.md)
 - [Scene Video](media/scene-video.md)

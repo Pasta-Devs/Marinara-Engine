@@ -1,6 +1,6 @@
 import { getChatCharacterIds } from "../../lib/chat-macros";
 import { withChatPersona, mergeCardsById } from "../../lib/chat-cards";
-import { useCardsByIds } from "../../hooks/use-chat-cards";
+import { useCardDetails } from "../../hooks/use-chat-cards";
 import { useState, useMemo, useCallback, useEffect, useId, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -11,7 +11,6 @@ import {
   Plug,
   Check,
   Plus,
-  Search,
   MessageCircle,
   X,
   Users,
@@ -31,7 +30,7 @@ import { advanceChatSetupDraft } from "../../lib/chat-setup-draft";
 import { useDiscardNewChatSetup } from "../../hooks/use-discard-new-chat-setup";
 import { useConnections, useModelParameterCapabilities } from "../../hooks/use-connections";
 import { usePresets, usePresetFull, useDefaultPreset } from "../../hooks/use-presets";
-import { useCharacters, usePersona, usePersonas } from "../../hooks/use-characters";
+import { useCharacterListRows, usePersona, usePersonas } from "../../hooks/use-characters";
 import { useLorebooks } from "../../hooks/use-lorebooks";
 import {
   useUpdateChat,
@@ -47,7 +46,6 @@ import { useCapabilityAgentRegistry, usePackageTurnGameCommands } from "../../ho
 import {
   buildConversationCommandToggleOptions,
   readConversationCommandToggles,
-  type ConversationCommandToggleOption,
 } from "../../features/chat-settings/lib/conversation-command-toggles";
 import { useUIStore } from "../../stores/ui.store";
 import { openAddConnection } from "../../lib/add-connection";
@@ -65,6 +63,7 @@ import {
   type ChatWizardDefaults,
 } from "../../lib/chat-wizard-defaults";
 import { getAgentRunIntervalMeta } from "../../lib/agent-cadence";
+import { AGENT_CATEGORY_LABEL_KEYS } from "../../lib/agent-settings-order";
 import { getCharacterTitle, parseCharacterDisplayData } from "../../lib/character-display";
 import { addSilentGreetingSwipes } from "../../lib/message-swipes";
 import { ChoiceSelectionModal } from "../presets/ChoiceSelectionModal";
@@ -88,7 +87,6 @@ import {
   type Chat,
   type ChatMode,
   type ChatPreset,
-  type ConversationCommandKey,
   type ConversationCommandToggles,
   type Lorebook,
   type Message,
@@ -126,15 +124,20 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { useLocalizedUiText } from "../../localization/use-localized-ui-text";
 import { MultiplayerPrepareButton } from "../../features/multiplayer/MultiplayerPrepareButton";
 import { ChatProfileBuilder } from "./ChatProfileBuilder";
+import { CardDetailsError } from "../characters/CardDetailsError";
 import { CharacterSelect, changedId } from "../characters/CharacterSelect";
 import { Spinner } from "../ui/Spinner";
 import { Switch } from "../ui/Switch";
+import { Input, Textarea } from "../ui/Input";
+import { SearchInput } from "../ui/SearchInput";
 import { IS_LITE_BUILD } from "../../lib/build-flags";
+import { introductionMakesChat } from "../../lib/ai-introduction-state";
 
 // Step definitions
 
 interface WizardStep {
   key: string;
+  /** Catalog keys, translated by the shell. */
   title: string;
   body: string;
 }
@@ -142,97 +145,51 @@ interface WizardStep {
 const ROLEPLAY_STEPS: WizardStep[] = [
   {
     key: "connection",
-    title: "Name & Connection",
-    body: "Name the roleplay and choose which AI connection should answer.",
+    title: "ui.chat.chatsetupwizard.stepNameConnection",
+    body: "ui.chat.chatsetupwizard.stepRoleplayConnectionBody",
   },
   {
     key: "preset",
-    title: "Pick a Preset",
-    body: "Presets control the system prompt structure and generation parameters. The default preset works great for most chats!",
+    title: "ui.chat.chatsetupwizard.stepPreset",
+    body: "ui.chat.chatsetupwizard.stepPresetBody",
   },
   {
     key: "participants",
-    title: "Persona & Characters",
-    body: "Choose who you are and who joins the scene.",
+    title: "ui.chat.chatsetupwizard.stepParticipants",
+    body: "ui.chat.chatsetupwizard.stepRoleplayParticipantsBody",
   },
   {
     key: "lorebooks",
-    title: "Attach Lorebooks",
-    body: "Lorebooks inject world info and lore into the AI's context when relevant keywords appear. Optional but great for rich worlds!",
+    title: "ui.chat.chatsetupwizard.stepLorebooks",
+    body: "ui.chat.chatsetupwizard.stepLorebooksBody",
   },
   {
     key: "agents",
-    title: "Enable Agents",
-    body: "Optional agents can track details, polish prose, retrieve knowledge, or add special systems to this roleplay. You can add or remove them later as well!",
+    title: "ui.chat.chatsettingsdrawer.enableAgents",
+    body: "ui.chat.chatsetupwizard.stepAgentsBody",
   },
 ];
 
 const CONVERSATION_STEPS: WizardStep[] = [
   {
     key: "connection",
-    title: "Name & Connection",
-    body: "Name the conversation and choose the connection characters should use.",
+    title: "ui.chat.chatsetupwizard.stepNameConnection",
+    body: "ui.chat.chatsetupwizard.stepConversationConnectionBody",
   },
   {
     key: "prompt",
-    title: "Prompt Preset",
-    body: "Choose which preset supplies the Conversation mode prompt.",
+    title: "ui.chatSettings.conversationpromptsection.promptPreset",
+    body: "ui.chat.chatsetupwizard.stepPromptBody",
   },
   {
     key: "participants",
-    title: "Persona & Characters",
-    body: "Choose your persona and the characters in this private DM or group chat.",
+    title: "ui.chat.chatsetupwizard.stepParticipants",
+    body: "ui.chat.chatsetupwizard.stepConversationParticipantsBody",
   },
   {
     key: "automation",
-    title: "Automation",
-    body: "Decide whether characters can message first, use schedules, and send hidden commands.",
-  },
-];
-
-const CONVERSATION_COMMAND_TOGGLE_OPTIONS: Array<ConversationCommandToggleOption & { id: ConversationCommandKey }> = [
-  { id: "schedule_update", label: "Schedule Updates", description: "Let characters change their current status." },
-  { id: "cross_post", label: "Cross-Post", description: "Let characters redirect a message into another chat." },
-  { id: "selfie", label: "Selfies", description: "Let characters request generated selfies." },
-  {
-    id: "video",
-    label: "Videos",
-    description: "Let characters send short video messages.",
-    labelKey: "ui.chat.conversationcommands.videos",
-    descriptionKey: "ui.chat.conversationcommands.videosDescription",
-  },
-  {
-    id: "gallery",
-    label: "Gallery Pictures",
-    description: "Let characters send a picture from their own Gallery. Only pictures with a description are offered.",
-    labelKey: "ui.chat.conversationcommands.gallery",
-    descriptionKey: "ui.chat.conversationcommands.galleryDescription",
-  },
-  { id: "memory", label: "Memories", description: "Let characters create memories for other characters." },
-  { id: "scene", label: "Scenes", description: "Let characters start an immersive scene." },
-  { id: "music", label: "Music", description: "Let characters play songs through the active Music Player." },
-  { id: "haptic", label: "Haptics", description: "Let characters control connected haptic devices." },
-  { id: "influence", label: "Influence", description: "Let characters influence a connected chat." },
-  { id: "note", label: "Notes", description: "Let characters save durable notes for a connected chat." },
-  { id: "call", label: "Calls", description: "Let characters ring you for a Conversation call." },
-  { id: "react", label: "Reactions", description: "Let characters react to messages with emoji badges." },
-  { id: "uno", label: "UNO", description: "Let characters start a game of UNO at the table when you agree to play." },
-  { id: "chess", label: "Chess", description: "Let characters accept a one-on-one chess challenge at the table." },
-  {
-    id: "poker",
-    label: "Poker",
-    description: "Let characters sit down for a game of Texas Hold'em poker at the table.",
-  },
-  { id: "eightball", label: "8-Ball Pool", description: "Let characters rack up a game of 8-ball pool at the table." },
-  {
-    id: "tic_tac_toe",
-    label: "Tic-Tac-Toe",
-    description: "Let characters accept a one-on-one tic-tac-toe challenge at the table.",
-  },
-  {
-    id: "rock_paper_scissors",
-    label: "Rock-Paper-Scissors",
-    description: "Let characters accept a one-on-one rock-paper-scissors match at the table.",
+    title: "ui.noodle.stageprofileview.automation",
+    body: "ui.chat.chatsetupwizard.stepAutomationBody",
   },
 ];
 
@@ -277,10 +234,6 @@ const WIZARD_PANEL_CLASS = cn(
 );
 
 const WIZARD_FIELD_LABEL = "text-[0.6875rem] font-medium uppercase tracking-wider text-[var(--muted-foreground)]";
-const WIZARD_INPUT_CLASS =
-  "w-full min-w-0 truncate rounded-lg bg-[var(--secondary)] px-3 py-2 pr-8 text-xs text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-shadow placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40";
-const WIZARD_NUMBER_INPUT_CLASS =
-  "w-full rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs text-[var(--foreground)] outline-none ring-1 ring-transparent transition-shadow placeholder:text-[var(--muted-foreground)] focus:ring-[var(--primary)]/40";
 const WIZARD_GHOST_BUTTON_CLASS =
   "rounded-lg px-3 py-1.5 text-xs text-[var(--muted-foreground)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--foreground)]";
 const WIZARD_PRIMARY_BUTTON_CLASS =
@@ -341,7 +294,7 @@ function SetupWizardShell({
 }) {
   const { t: localizeUi } = useUiTranslation();
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center p-3 pointer-events-none max-md:pt-[max(0.75rem,env(safe-area-inset-top))] max-md:pb-[max(0.75rem,var(--mari-safe-area-inset-bottom,env(safe-area-inset-bottom)))] sm:p-4">
+    <div className="absolute inset-0 z-50 flex items-center justify-center p-3 pointer-events-none max-md:pt-[max(0.75rem,env(safe-area-inset-top))] max-md:pb-[max(0.75rem,var(--mari-bottom-clearance))] sm:p-4">
       <AnimatePresence mode="wait">
         <motion.div
           key={animationKey}
@@ -364,8 +317,8 @@ function SetupWizardShell({
           </div>
 
           <div className={cn(NEUTRAL_PANEL_SCROLL_AREA, "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4")}>
-            <h4 className="text-sm font-semibold text-[var(--foreground)]">{currentStep.title}</h4>
-            <p className={cn(NEUTRAL_PANEL_SUBTITLE, "mb-4")}>{currentStep.body}</p>
+            <h4 className="text-sm font-semibold text-[var(--foreground)]">{localizeUi(currentStep.title)}</h4>
+            <p className={cn(NEUTRAL_PANEL_SUBTITLE, "mb-4")}>{localizeUi(currentStep.body)}</p>
             {children}
           </div>
 
@@ -375,7 +328,9 @@ function SetupWizardShell({
                 <button
                   key={item.key}
                   type="button"
-                  aria-label={localizeUi("ui.chat.setupwizardshell.goToValue1", { value1: item.title })}
+                  aria-label={localizeUi("ui.chat.setupwizardshell.goToValue1", {
+                    value1: localizeUi(item.title),
+                  })}
                   disabled={i >= step}
                   onClick={() => {
                     if (i < step) {
@@ -418,6 +373,7 @@ function SetupWizardShell({
                       type="button"
                       onClick={onPrimary}
                       disabled={primaryDisabled}
+                      data-tour={step === steps.length - 1 ? "chat-setup-start" : "chat-setup-next"}
                       className={WIZARD_PRIMARY_BUTTON_CLASS}
                     >
                       {primaryLabel}
@@ -555,6 +511,7 @@ function SetupGenerationParametersPanel({
       {enabled && (
         <div className="mt-3 border-t border-[var(--border)] pt-3">
           <GenerationParametersFields
+            compact
             value={value}
             provider={connection?.provider ?? null}
             model={connection?.model ?? null}
@@ -786,6 +743,46 @@ function SavedChatSetupWizard({
   );
 }
 
+// Keep selected cards ahead of the catalog rows so their greetings and questions take precedence.
+function useWizardCharacters(chat: Chat) {
+  const persistedChatCharIds = useMemo(
+    () => getChatCharacterIds({ characterIds: chat.characterIds }),
+    [chat.characterIds],
+  );
+  const [chatCharIds, setChatCharIds] = useState(persistedChatCharIds);
+  useEffect(() => {
+    setChatCharIds(persistedChatCharIds);
+  }, [persistedChatCharIds]);
+  const { data: library } = useCharacterListRows();
+  const {
+    data: selected,
+    isLoading,
+    failed,
+    retryFailed,
+  } = useCardDetails([...chatCharIds, ...(chat.personaCharacterId ? [chat.personaCharacterId] : [])]);
+  // Keep the saved selection. Only a card still missing after an explicit retry can be skipped.
+  const [retriedMissing, setRetriedMissing] = useState<string[]>([]);
+  function retryCards() {
+    setRetriedMissing(failed.filter((card) => card.missing).map((card) => card.id));
+    retryFailed();
+  }
+  const allCharacters = useMemo(
+    () =>
+      mergeCardsById<{ id: string; data: unknown; comment?: string | null; avatarPath: string | null }>(
+        selected,
+        library ?? [],
+      ),
+    [selected, library],
+  );
+  return {
+    allCharacters,
+    chatCharIds,
+    setChatCharIds,
+    cardsUnavailable: isLoading || failed.some((card) => !card.missing || !retriedMissing.includes(card.id)),
+    cardError: failed.length > 0 ? <CardDetailsError onRetry={retryCards} /> : null,
+  };
+}
+
 // Conversation Quick Setup — Discord-style "New DM" picker
 
 function ConversationQuickSetup({
@@ -820,20 +817,7 @@ function ConversationQuickSetup({
   const { data: presets } = usePresets();
   const { data: defaultPreset } = useDefaultPreset();
   const [selectedPromptPresetId, setSelectedPromptPresetId] = useState<string | null>(chat.promptPresetId ?? null);
-  const { data: libraryCharacters } = useCharacters();
-  const chatCards = useCardsByIds([
-    ...getChatCharacterIds(chat),
-    ...(chat.personaCharacterId ? [chat.personaCharacterId] : []),
-  ]);
-  const allCharacters = useMemo(
-    () =>
-      mergeCardsById(
-        libraryCharacters as
-          Array<{ id: string; data: unknown; comment?: string | null; avatarPath: string | null }> | undefined,
-        chatCards,
-      ),
-    [libraryCharacters, chatCards],
-  );
+  const { allCharacters, chatCharIds, setChatCharIds, cardsUnavailable, cardError } = useWizardCharacters(chat);
   const { data: installedAgentManifests = [], isLoading: installedAgentsLoading } = useCapabilityAgentRegistry();
   const updateChat = useUpdateChat();
   const updateMeta = useUpdateChatMetadata();
@@ -864,12 +848,7 @@ function ConversationQuickSetup({
   );
   const packageTurnGameCommands = usePackageTurnGameCommands(chat.mode === "conversation").data;
   const availableConversationCommandOptions = useMemo(
-    () =>
-      buildConversationCommandToggleOptions(
-        installedAgentIds,
-        packageTurnGameCommands ?? [],
-        CONVERSATION_COMMAND_TOGGLE_OPTIONS,
-      ),
+    () => buildConversationCommandToggleOptions(installedAgentIds, packageTurnGameCommands ?? []),
     [installedAgentIds, packageTurnGameCommands],
   );
   const availableConversationCommandIds = useMemo(
@@ -1001,15 +980,6 @@ function ConversationQuickSetup({
     setCustomizeParameters(!!parseEditableGenerationParameters(metadata.chatParameters));
   }, [metadata.chatParameters]);
 
-  const persistedChatCharIds: string[] = useMemo(() => {
-    return typeof chat.characterIds === "string" ? JSON.parse(chat.characterIds) : (chat.characterIds ?? []);
-  }, [chat.characterIds]);
-  const [chatCharIds, setChatCharIds] = useState<string[]>(persistedChatCharIds);
-
-  useEffect(() => {
-    setChatCharIds(persistedChatCharIds);
-  }, [persistedChatCharIds]);
-
   // Card questions, asked when leaving the Persona & Characters step, as in Roleplay.
   // There is no greeting to fill: a DM starts empty.
   const { data: allPersonas } = usePersonas();
@@ -1031,7 +1001,6 @@ function ConversationQuickSetup({
     windowShown: onboardingWindowShown,
     askOnNext: askOnboardingOnNext,
     forgetCharacter: forgetOnboardingCharacter,
-    onboardingMarker,
     modal: onboardingModal,
   } = useWizardOnboarding({
     chat,
@@ -1096,7 +1065,7 @@ function ConversationQuickSetup({
         updateChat.mutate({ id: chat.id, characterIds: current });
       }
     },
-    [buildAutoName, chat.id, chatCharIds, forgetOnboardingCharacter, updateChat, userEditedName],
+    [buildAutoName, chat.id, chatCharIds, forgetOnboardingCharacter, setChatCharIds, updateChat, userEditedName],
   );
 
   // Adds a folder's characters (from the picker's "Add all"), skipping ones already in the chat.
@@ -1112,7 +1081,7 @@ function ConversationQuickSetup({
         updateChat.mutate({ id: chat.id, characterIds: nextCharacterIds });
       }
     },
-    [buildAutoName, chat.id, chatCharIds, updateChat, userEditedName],
+    [buildAutoName, chat.id, chatCharIds, setChatCharIds, updateChat, userEditedName],
   );
 
   const addRandomCharacter = useCallback(() => {
@@ -1197,10 +1166,12 @@ function ConversationQuickSetup({
   );
 
   // A chat without its own Model follows Main, so it can start whenever a Main exists.
+  const introductionChat = useUIStore((s) => introductionMakesChat(s.aiIntroduction));
   const hasConnection =
     !!chat.connectionId ||
     sidecarUseAsMainDefault ||
-    connectionOptions.some((option) => isConnectionFlagTrue((option as { isDefault?: unknown }).isDefault));
+    connectionOptions.some((option) => isConnectionFlagTrue((option as { isDefault?: unknown }).isDefault)) ||
+    introductionChat;
   const hasCharacters = chatCharIds.length > 0;
   const missingSetup = useMemo(
     () => ({ connection: !hasConnection, characters: !hasCharacters }),
@@ -1325,7 +1296,7 @@ function ConversationQuickSetup({
       <MultiplayerPrepareButton chatId={chat.id} prepared={metadata.multiplayerSetup === true} />
       <div className="space-y-1.5">
         <label className={WIZARD_FIELD_LABEL}>{localizeUi("ui.characters.metadatatab.name")}</label>
-        <input
+        <Input
           type="text"
           key={userEditedName ? "user" : chat.name}
           defaultValue={chat.name}
@@ -1337,7 +1308,7 @@ function ConversationQuickSetup({
             }
           }}
           placeholder={localizeUi("ui.chat.conversationquicksetup.conversationName")}
-          className={WIZARD_INPUT_CLASS}
+          className="w-full"
         />
       </div>
 
@@ -1379,7 +1350,7 @@ function ConversationQuickSetup({
       <div className="space-y-2">
         <label className={WIZARD_FIELD_LABEL}>{localizeUi("ui.chat.conversationquicksetup.conversationPrompt")}</label>
         <PresetPickerField
-          triggerClassName={WIZARD_INPUT_CLASS}
+          triggerClassName="mari-chrome-field w-full min-w-0"
           value={selectedPromptPresetId ?? ""}
           ariaLabel={localizeUi("ui.chatSettings.conversationpromptsection.promptPreset")}
           presets={promptPresetOptions}
@@ -1440,12 +1411,12 @@ function ConversationQuickSetup({
 
         {customConversationPromptEnabled && (
           <div className="mt-3 space-y-2 border-t border-[var(--border)] pt-3">
-            <textarea
+            <Textarea
               value={conversationSystemPromptDraft}
               onChange={(event) => setConversationSystemPromptDraft(event.target.value)}
               rows={10}
               maxLength={16000}
-              className="max-h-72 min-h-48 w-full resize-y rounded-lg bg-[var(--secondary)] px-3 py-2 text-xs leading-relaxed text-[var(--foreground)] outline-none ring-1 ring-[var(--border)] transition-all placeholder:text-[var(--muted-foreground)]/50 focus:ring-[var(--primary)]/40"
+              className="max-h-72 min-h-48 w-full resize-y"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[0.5625rem] text-[var(--muted-foreground)]">
@@ -1468,7 +1439,7 @@ function ConversationQuickSetup({
 
   const renderParticipantsStep = () => (
     <div className="space-y-4">
-      <div className="space-y-1.5">
+      <div className="space-y-1.5" data-tour="chat-setup-persona">
         <label className={WIZARD_FIELD_LABEL}>{localizeUi("ui.chat.conversationquicksetup.yourPersona")}</label>
         <PersonaPicker
           value={onboardingCharacter ? null : playerPersonaValue}
@@ -1492,13 +1463,12 @@ function ConversationQuickSetup({
         />
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-1.5" data-tour="chat-setup-characters">
         <label className={WIZARD_FIELD_LABEL}>
           {chatCharIds.length > 1 ? (
             <span className="flex items-center gap-1.5">
               <Users size="0.6875rem" />
-              {localizeUi("ui.chat.conversationquicksetup.groupChat")} {chatCharIds.length}{" "}
-              {localizeUi("ui.chat.conversationquicksetup.members")}
+              {localizeUi("ui.chat.conversationquicksetup.groupMembers", { count: chatCharIds.length })}
             </span>
           ) : (
             localizeUi("ui.chat.conversationquicksetup.whoDoYouWantToMessage")
@@ -1513,7 +1483,7 @@ function ConversationQuickSetup({
             const id = changedId(chatCharIds, ids);
             if (id) toggleCharacter(id);
           }}
-          badge={onboardingMarker}
+          badge="onboarding"
           onPickGroup={addCharacterIds}
         />
         {available.length > 0 && (
@@ -1593,7 +1563,7 @@ function ConversationQuickSetup({
 
       {autonomousEnabled && generateSchedule && (
         <div className="rounded-lg bg-[var(--secondary)]/55 px-3 py-2.5 ring-1 ring-[var(--border)]/80">
-          <ConversationTimeZoneSelect compact />
+          <ConversationTimeZoneSelect />
         </div>
       )}
 
@@ -1703,8 +1673,7 @@ function ConversationQuickSetup({
       <div className="flex items-center justify-center gap-2 py-1">
         <Spinner size="sm" className="text-[var(--primary)]" />
         <span className="text-xs text-[var(--muted-foreground)]">
-          {localizeUi("ui.chat.conversationquicksetup.generatingSchedule")}
-          {chatCharIds.length > 1 ? localizeUi("ui.noodle.stageprofileview.s") : ""}...
+          {localizeUi("ui.chat.conversationquicksetup.generatingSchedules", { count: chatCharIds.length })}
         </span>
       </div>
     ) : scheduleState === "done" ? (
@@ -1733,9 +1702,12 @@ function ConversationQuickSetup({
           onBack={step > 0 ? goBack : undefined}
           onSkip={onDismiss}
           onPrimary={isLast ? handleStartChatting : goNext}
-          primaryLabel={isLast ? "Start Chatting" : "Next"}
+          primaryLabel={localizeUi(isLast ? "ui.chat.conversationquicksetup.startChatting" : "onboarding.actions.next")}
           primaryIcon={isLast ? <MessageCircle size="0.75rem" /> : <ChevronRight size="0.75rem" />}
-          primaryDisabled={metadata.multiplayerSetup !== true && isLast && (!hasConnection || !hasCharacters)}
+          primaryDisabled={
+            ((currentStep.key === "participants" || isLast) && cardsUnavailable) ||
+            (metadata.multiplayerSetup !== true && isLast && (!hasConnection || !hasCharacters))
+          }
           secondaryAction={
             isLast
               ? defaultsAction({
@@ -1748,7 +1720,12 @@ function ConversationQuickSetup({
                 })
               : undefined
           }
-          validationContent={validationContent}
+          validationContent={
+            <>
+              {cardError}
+              {validationContent}
+            </>
+          }
           busyContent={busyContent}
         >
           {content}
@@ -1812,20 +1789,7 @@ function RoleplaySetupWizard({
   const sidecarUseAsMainDefault = useSidecarStore((state) => state.config.useAsMainDefault && state.modelDownloaded);
   const { data: defaultPreset } = useDefaultPreset();
   const { data: allPersonas } = usePersonas();
-  const { data: libraryCharacters } = useCharacters();
-  const chatCards = useCardsByIds([
-    ...getChatCharacterIds(chat),
-    ...(chat.personaCharacterId ? [chat.personaCharacterId] : []),
-  ]);
-  const allCharacters = useMemo(
-    () =>
-      mergeCardsById(
-        libraryCharacters as
-          Array<{ id: string; data: unknown; comment?: string | null; avatarPath: string | null }> | undefined,
-        chatCards,
-      ),
-    [libraryCharacters, chatCards],
-  );
+  const { allCharacters, chatCharIds, setChatCharIds, cardsUnavailable, cardError } = useWizardCharacters(chat);
   const { data: lorebooks } = useLorebooks();
   const { data: agentConfigs, isLoading: agentConfigsLoading } = useAgentConfigs();
   const { data: installedAgentManifests = [], isLoading: installedAgentsLoading } = useCapabilityAgentRegistry();
@@ -1919,15 +1883,6 @@ function RoleplaySetupWizard({
     setCustomizeParameters(!!parseEditableGenerationParameters(metadata.chatParameters));
   }, [metadata.chatParameters]);
 
-  const persistedChatCharIds: string[] = useMemo(() => {
-    return typeof chat.characterIds === "string" ? JSON.parse(chat.characterIds) : (chat.characterIds ?? []);
-  }, [chat.characterIds]);
-  const [chatCharIds, setChatCharIds] = useState<string[]>(persistedChatCharIds);
-
-  useEffect(() => {
-    setChatCharIds(persistedChatCharIds);
-  }, [persistedChatCharIds]);
-
   // Search state for the agent picker
   const [agentSearch, setAgentSearch] = useState("");
   const [agentAddPreview, setAgentAddPreview] = useState<AgentAddPreview | null>(null);
@@ -1943,7 +1898,6 @@ function RoleplaySetupWizard({
     windowShown: onboardingWindowShown,
     askOnNext: askOnboardingOnNext,
     forgetCharacter: forgetOnboardingCharacter,
-    onboardingMarker,
     modal: onboardingModal,
   } = useWizardOnboarding({
     chat,
@@ -2052,7 +2006,6 @@ function RoleplaySetupWizard({
     [agentConfigsByType],
   );
 
-  // Character name helper
   const charInfoMap = useMemo(() => {
     const map = new Map<string, ReturnType<typeof parseCharacterDisplayData>>();
     for (const c of characters) {
@@ -2112,13 +2065,13 @@ function RoleplaySetupWizard({
             {
               id: selectedPersona.id,
               name: selectedPersona.name,
-              subtitle: selectedPersona.comment || "Persona",
+              subtitle: selectedPersona.comment || localizeUi("chat.settingsProfile.builder.slot.persona"),
               avatarPath: selectedPersona.avatarPath ?? null,
             },
           ]
         : []),
     ];
-  }, [chat, chatCharIds, charName, charTitle, characters, personas]);
+  }, [chat, chatCharIds, charName, charTitle, characters, localizeUi, personas]);
 
   // Track whether the user has manually edited the chat name.
   // The Connection step's Name input flips this to true onBlur when the
@@ -2247,7 +2200,7 @@ function RoleplaySetupWizard({
         updateChat.mutate(updateData);
       }
     },
-    [buildAutoName, chat.id, chatCharIds, forgetOnboardingCharacter, updateChat, userEditedName],
+    [buildAutoName, chat.id, chatCharIds, forgetOnboardingCharacter, setChatCharIds, updateChat, userEditedName],
   );
 
   // Adds a folder's characters (from the picker's "Add all"), skipping ones already in the chat.
@@ -2264,7 +2217,7 @@ function RoleplaySetupWizard({
       if (!userEditedName) updateData.name = buildAutoName(nextCharacterIds);
       updateChat.mutate(updateData);
     },
-    [buildAutoName, chat.id, chatCharIds, updateChat, userEditedName],
+    [buildAutoName, chat.id, chatCharIds, setChatCharIds, updateChat, userEditedName],
   );
 
   const toggleLorebook = useCallback(
@@ -2369,7 +2322,9 @@ function RoleplaySetupWizard({
 
   // Wait for the selected preset to save and load before deciding whether it has choices.
   const isPresetStep = currentStep.key === "preset";
-  const nextDisabled = isPresetStep && (updateChat.isPending || (!!chat.promptPresetId && presetFullLoading));
+  const nextDisabled =
+    ((currentStep.key === "participants" || isLast) && cardsUnavailable) ||
+    (isPresetStep && (updateChat.isPending || (!!chat.promptPresetId && presetFullLoading)));
 
   const next = useCallback(() => {
     if (isLast) {
@@ -2547,7 +2502,7 @@ function RoleplaySetupWizard({
         </fieldset>
         <div className="space-y-1.5">
           <label className={WIZARD_FIELD_LABEL}>{localizeUi("ui.characters.metadatatab.name")}</label>
-          <input
+          <Input
             type="text"
             key={userEditedName ? "user" : chat.name}
             defaultValue={chat.name}
@@ -2559,7 +2514,7 @@ function RoleplaySetupWizard({
               }
             }}
             placeholder={localizeUi("ui.chat.roleplaysetupwizard.roleplayName")}
-            className={WIZARD_INPUT_CLASS}
+            className="w-full"
           />
         </div>
         <div className="space-y-1.5">
@@ -2603,7 +2558,7 @@ function RoleplaySetupWizard({
     return (
       <div className="space-y-4">
         <PresetPickerField
-          triggerClassName={WIZARD_INPUT_CLASS}
+          triggerClassName="mari-chrome-field w-full min-w-0"
           value={chat.promptPresetId ?? ""}
           ariaLabel={localizeUi("chat.toolbar.preset")}
           presets={(presets ?? []) as LibraryPreset[]}
@@ -2666,7 +2621,7 @@ function RoleplaySetupWizard({
             const id = changedId(chatCharIds, ids);
             if (id) toggleCharacter(id);
           }}
-          badge={onboardingMarker}
+          badge="onboarding"
           onPickGroup={addCharacterIds}
         />
         {available.length > 0 && (
@@ -2729,17 +2684,17 @@ function RoleplaySetupWizard({
         onAdd={addLorebooks}
         // A saved set fills this chat's lorebooks; changing them here afterwards leaves the set alone.
         onApplySet={(ids) => updateMeta.mutate({ id: chat.id, activeLorebookIds: ids })}
-        triggerClassName={WIZARD_INPUT_CLASS}
+        triggerClassName="mari-chrome-field w-full min-w-0"
       />
     );
   }
 
   function renderAgents() {
     const agentCategorySections = [
-      { category: "writer", title: "Writer Agents" },
-      { category: "tracker", title: "Tracker Agents" },
-      { category: "misc", title: "Misc Agents" },
-      { category: "custom", title: "Custom Agents" },
+      { category: "writer", title: localizeUi("ui.agents.agentcatalogview.writerAgents") },
+      { category: "tracker", title: localizeUi("ui.agents.agentcatalogview.trackerAgents") },
+      { category: "misc", title: localizeUi("ui.agents.agentcatalogview.miscAgents") },
+      { category: "custom", title: localizeUi("ui.panels.agentspanel.customAgents") },
     ] as const;
     const filteredAgents = availableAgents.filter((agent) => {
       const query = agentSearch.toLowerCase();
@@ -2750,21 +2705,16 @@ function RoleplaySetupWizard({
       );
     });
     const knownAgentCategories = new Set<string>(agentCategorySections.map((section) => section.category));
-    const unknownAgentCategories = Array.from(
-      new Set(filteredAgents.map((agent) => agent.category).filter((category) => !knownAgentCategories.has(category))),
-    );
     const filteredAgentSections = [
       ...agentCategorySections.map((section) => ({
         ...section,
         agents: filteredAgents.filter((agent) => agent.category === section.category),
       })),
-      ...unknownAgentCategories.map((category) => ({
-        category,
-        title: category.trim()
-          ? `${category.replace(/[-_]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())} Agents`
-          : "Other Agents",
-        agents: filteredAgents.filter((agent) => agent.category === category),
-      })),
+      {
+        category: "other",
+        title: localizeUi("ui.chat.chatsetupwizard.otherAgents"),
+        agents: filteredAgents.filter((agent) => !knownAgentCategories.has(agent.category)),
+      },
     ].filter((section) => section.agents.length > 0);
     const agentAddIntervalMeta = agentAddPreview
       ? getAgentRunIntervalMeta(agentAddPreview.agent.id, agentAddPreview.agent.builtIn)
@@ -2845,13 +2795,17 @@ function RoleplaySetupWizard({
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-semibold text-[var(--foreground)]">{agentAddPreview.agent.name}</p>
                       <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[0.5625rem] uppercase tracking-wide text-[var(--muted-foreground)]">
-                        {agentAddPreview.agent.builtIn
-                          ? agentAddPreview.agent.category
-                          : localizeUi("ui.agents.toolcard.custom")}
+                        {localizeUi(
+                          agentAddPreview.agent.builtIn
+                            ? (AGENT_CATEGORY_LABEL_KEYS[agentAddPreview.agent.category] ??
+                                agentAddPreview.agent.category)
+                            : "ui.agents.toolcard.custom",
+                        )}
                       </span>
                     </div>
                     <p className="mt-1 text-xs leading-5 text-[var(--muted-foreground)]">
-                      {agentAddPreview.agent.description || "No description available."}
+                      {agentAddPreview.agent.description ||
+                        localizeUi("ui.chat.chatsetupwizard.noDescriptionAvailable")}
                     </p>
                   </div>
                 </div>
@@ -2881,7 +2835,7 @@ function RoleplaySetupWizard({
                         }}
                         disabled={addingAgentToChat}
                         selectOnFocus
-                        className={WIZARD_NUMBER_INPUT_CLASS}
+                        className="mari-chrome-field w-full"
                       />
                     </label>
                     <label className="space-y-1">
@@ -2903,7 +2857,7 @@ function RoleplaySetupWizard({
                         }}
                         disabled={addingAgentToChat}
                         selectOnFocus
-                        className={WIZARD_NUMBER_INPUT_CLASS}
+                        className="mari-chrome-field w-full"
                       />
                     </label>
                   </div>
@@ -2933,7 +2887,7 @@ function RoleplaySetupWizard({
                       }}
                       disabled={addingAgentToChat}
                       selectOnFocus
-                      className={WIZARD_NUMBER_INPUT_CLASS}
+                      className="mari-chrome-field w-full"
                     />
                     <span className="block text-[0.5625rem] text-[var(--muted-foreground)]">
                       {agentAddPreview.agent.id === "illustrator"
@@ -2986,15 +2940,13 @@ function RoleplaySetupWizard({
             )}
 
             <div className="overflow-hidden rounded-lg bg-[var(--secondary)]/50 ring-1 ring-[var(--border)]">
-              <div className="flex items-center gap-2 px-3 py-2 focus-within:ring-1 focus-within:ring-inset focus-within:ring-[var(--primary)]/40">
-                <Search size="0.75rem" className="text-[var(--muted-foreground)]" />
-                <input
-                  value={agentSearch}
-                  onChange={(event) => setAgentSearch(event.target.value)}
-                  placeholder={localizeUi("ui.agents.agentcatalogview.searchAgents")}
-                  className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-[var(--muted-foreground)]"
-                />
-              </div>
+              <SearchInput
+                value={agentSearch}
+                onChange={setAgentSearch}
+                label={localizeUi("ui.agents.agentcatalogview.searchAgents")}
+                placeholder={localizeUi("ui.agents.agentcatalogview.searchAgents")}
+                className="m-2"
+              />
               <div className="max-h-56 overflow-y-auto border-t border-[var(--border)]">
                 {filteredAgentSections.map((section) => {
                   const activeCount = section.agents.filter((agent) => activeAgentIds.includes(agent.id)).length;
@@ -3068,8 +3020,8 @@ function RoleplaySetupWizard({
 
   const shortcutStep: WizardStep = {
     key: "shortcut",
-    title: localizeUi("chat.settingsProfile.wizard.title"),
-    body: localizeUi("chat.settingsProfile.wizard.description"),
+    title: "chat.settingsProfile.wizard.title",
+    body: "chat.settingsProfile.wizard.description",
   };
   const shortcutContent = (
     <div className="space-y-4">
@@ -3085,7 +3037,7 @@ function RoleplaySetupWizard({
                 ? "ui.characters.characterlibraryview.loading"
                 : "chat.settingsProfile.option.missing",
             )}
-            triggerClassName={WIZARD_INPUT_CLASS}
+            triggerClassName="mari-chrome-field w-full min-w-0"
           />
           {shortcutPreset && !shortcutPreset.isDefault && (
             <button
@@ -3203,9 +3155,14 @@ function RoleplaySetupWizard({
             onBack={() => setShortcutMode(false)}
             onSkip={onDismiss}
             onPrimary={handleShortcutApply}
-            primaryLabel={shortcutApplying ? "Applying..." : "Apply & Start"}
+            primaryLabel={
+              shortcutApplying
+                ? localizeUi("ui.chat.sensitivefileworkspaceapprovalcard.applying")
+                : localizeUi("ui.chat.chatsetupwizard.applyAndStart")
+            }
             primaryIcon={shortcutApplying ? <Spinner size="sm" /> : undefined}
-            primaryDisabled={shortcutApplying || !shortcutPresetId}
+            primaryDisabled={shortcutApplying || !shortcutPresetId || cardsUnavailable}
+            validationContent={cardError}
           >
             {shortcutContent}
           </SetupWizardShell>
@@ -3220,9 +3177,10 @@ function RoleplaySetupWizard({
             onBack={step > 0 ? previous : undefined}
             onSkip={onDismiss}
             onPrimary={next}
-            primaryLabel={isLast ? "Start" : "Next"}
+            primaryLabel={isLast ? localizeUi("commandCenter.enter.start") : localizeUi("onboarding.actions.next")}
             primaryIcon={isLast ? <Check size="0.75rem" /> : <ChevronRight size="0.75rem" />}
             primaryDisabled={nextDisabled}
+            validationContent={cardError}
             secondaryAction={
               <>
                 {isLast && defaultsAction({ chatParameters: customizeParameters ? generationParameters : null })}

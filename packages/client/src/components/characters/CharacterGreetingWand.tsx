@@ -1,4 +1,4 @@
-import type { CardFieldDraft } from "@marinara-engine/shared";
+import type { CardFieldGenerationDraft } from "@marinara-engine/shared";
 import { useCardFieldGeneration } from "../../hooks/use-card-field-generation";
 import { CardFieldWand } from "./CardFieldWand";
 
@@ -7,12 +7,15 @@ export function CharacterGreetingWand({
   entityId,
   card,
   value,
+  otherGreetings,
   onApply,
   label,
 }: {
   entityId: string | null;
-  card: CardFieldDraft;
+  card: CardFieldGenerationDraft;
   value: string;
+  /** An alternate's first message and other greetings: an empty one opens differently from all of them. */
+  otherGreetings?: string[];
   onApply: (text: string) => void;
   label: string;
 }) {
@@ -25,7 +28,10 @@ export function CharacterGreetingWand({
   return (
     <CardFieldWand
       label={label}
-      onGenerate={() => void generation.generate("first_mes")}
+      onGenerate={() => {
+        const others = value.trim() ? [] : (otherGreetings ?? []).filter((greeting) => greeting.trim());
+        void generation.generate("first_mes", others.length ? { otherGreetings: others } : {}, label);
+      }}
       disabled={!entityId || generation.isPending}
       loading={generation.isPending}
     />

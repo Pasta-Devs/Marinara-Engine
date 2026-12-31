@@ -29,7 +29,7 @@ try {
   const shared = await import("../../../packages/shared/src/index.js");
   const { FEATURE_SETTINGS_KEY, FEATURE_SWITCH_NAMES, FEATURE_SWITCH_DEFAULTS, normalizeFeatureSettings } = shared;
   const features = await import("../../../packages/server/src/services/features/feature-settings.js");
-  const { isFeatureEnabled, resetFeatureSettingsForTests, onFeatureSettingsChange } = features;
+  const { isFeatureEnabled, resetFeatureSettingsForTests } = features;
 
   // ── the registry: exactly these switches, every one off by default ──
   assert.deepEqual([...FEATURE_SWITCH_NAMES].sort(), [
@@ -69,21 +69,6 @@ try {
   delete process.env.LOREBOOK_STABLE_GROUP_WINNERS;
   delete process.env.PROVIDER_RETRY_TRANSIENT_ERRORS;
   resetFeatureSettingsForTests();
-
-  // ── change listeners: run on every change, a throwing one does not break the writer ──
-  let notified = 0;
-  const stopThrowing = onFeatureSettingsChange(() => {
-    throw new Error("listener failure fixture");
-  });
-  const stop = onFeatureSettingsChange(() => {
-    notified += 1;
-  });
-  resetFeatureSettingsForTests({ providerRetry: true });
-  assert.equal(notified, 1);
-  stop();
-  stopThrowing();
-  resetFeatureSettingsForTests();
-  assert.equal(notified, 1, "an unsubscribed listener is not called");
 
   // ── routes + storage invalidation ──
   const requireServer = createRequire(new URL("../../../packages/server/package.json", import.meta.url));

@@ -1,19 +1,16 @@
 // How a battlefield LOOKS: the terrain palettes, the painted tile textures, the flavour icons and
 // the token's own shapes.
 //
-// Moved here out of `TacticalCombatUI.tsx` unchanged, so the ruleset board and the tactical board
-// draw the same product rather than two boards that drifted apart the first time a terrain theme
-// was added. Nothing in this file decides anything: it holds colours, image paths and two tiny
-// string helpers, and it knows nothing about either fight's rules.
+// Shared by the ruleset board and the tactical board, so that the two look the same. Nothing in this
+// file decides anything: it holds colours, image paths and two tiny string helpers, and it knows
+// nothing about either fight's rules.
 import type { TacticalTerrain } from "@marinara-engine/shared";
 
 // Environment terrain palettes
 //
-// Keyed by plain string so the file compiles regardless of whether the shared
-// `TacticalEnvironment` union has landed yet. Every entry is a full terrain map;
-// unknown environments fall back to "default" (the original colours). The
-// resolved palette comes from the AUTHORITATIVE `state.environment` first, then
-// the `environment` prop, then "default".
+// Every entry is a full terrain map; unknown environments fall back to "default". The resolved
+// palette comes from the AUTHORITATIVE `state.environment` first, then the `environment` prop,
+// then "default".
 
 export const TERRAIN_PALETTES: Record<string, Record<TacticalTerrain, string>> = {
   default: {
@@ -215,6 +212,14 @@ export const TACTICAL_BOARD_KEYFRAMES = `
         @keyframes tc-move-range { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.55; } }
         @keyframes tc-ready-glow { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 9px 2px color-mix(in srgb, var(--primary) 55%, transparent); } }
       `;
+
+// The boards' endless loops as classes. At rest the water stops where it is. A range and a ready token hold their
+// brightest moment, because the pulse and the glow are what tell the player where to go and who can act.
+export const WATER_SHIMMER_CLASS = "animate-[tc-shimmer_3.5s_linear_infinite] at-rest:[animation-play-state:paused]";
+export const RANGE_PULSE_CLASS =
+  "animate-[tc-move-range_1.5s_ease-in-out_infinite] at-rest:animate-none at-rest:opacity-55";
+export const READY_GLOW_CLASS =
+  "animate-[tc-ready-glow_1.8s_ease-in-out_infinite] at-rest:animate-none at-rest:[box-shadow:0_0_9px_2px_color-mix(in_srgb,var(--primary)_55%,transparent)]";
 
 // The token's own look
 

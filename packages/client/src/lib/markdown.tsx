@@ -1,9 +1,10 @@
-import { isValidElement, type ReactNode } from "react";
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { normalizeCardAssetImageSyntax, resolveCardAssetUrl } from "./card-asset-links";
 import { convertBasicLatexSymbols, convertBasicLatexSymbolsInHtml } from "./latex-symbols";
 import { useUIStore } from "../stores/ui.store";
 import { DISCORD_SUBTEXT_RE, INLINE_MD_RE, MD_LINK_TARGET_SOURCE } from "./inline-markdown-regex";
 import { MessageImage } from "./remote-image-placeholder";
+import { cn } from "./utils";
 
 // Inline Markdown
 
@@ -271,7 +272,6 @@ function renderList(
   renderInline: (text: string, kp: string) => ReactNode[],
   blockKey: string,
 ): ReactNode {
-  // Determine if this list contains any task items
   const hasTaskItems = items.some((item) => item.task !== undefined);
 
   const elements: ReactNode[] = [];
@@ -340,7 +340,6 @@ function renderTable(
     return null;
   }
 
-  // Check if second row is a separator
   const sepRow = rows[1]!;
   const isSep = sepRow.every((cell) => /^\s*:?-+:?\s*$/.test(cell));
 
@@ -392,20 +391,42 @@ export function renderCompactInline(text: string, keyPrefix: string): ReactNode[
 }
 
 /**
- * Render a markdown text string into React nodes, handling both block-level
- * and inline syntax.
- *
- * Block-level features: fenced code blocks, blockquotes, unordered lists,
- * ordered lists, task lists, tables, headings, horizontal rules,
- * and standalone images.
- *
- * Inline rendering is delegated to the provided `renderInline` callback,
- * which defaults to `applyInlineMarkdown`.
+ * What this file rendered, with `change` applied to each text in it, however deep it sits: an element's children can be
+ * lists inside lists. `index` is the text's place among its siblings. An element that `skip` names stays as it is.
+ */
+export function mapRenderedText(
+  node: ReactNode,
+  change: (text: string, index: number) => ReactNode,
+  skip?: (element: ReactElement) => boolean,
+  index = 0,
+): ReactNode {
+  if (typeof node === "string") return change(node, index);
+  if (Array.isArray(node)) return node.map((child, at) => mapRenderedText(child, change, skip, at));
+  if (!isValidElement<{ children?: ReactNode }>(node) || node.props.children === undefined || skip?.(node)) return node;
+  return cloneElement(node, {}, mapRenderedText(node.props.children, change, skip));
+}
+
+/**
+ * How a chat message shows its blank lines. "written" (Roleplay): each one is an empty line. "compact" (Conversation):
+ * the first is only the small gap below the paragraph, and each further one is an empty line.
+ */
+export type MessageBlankLines = "written" | "compact";
+
+/** The empty lines that stand for `count` blank lines in the text. */
+export function renderBlankLines(count: number, style: MessageBlankLines, key?: string): ReactNode {
+  const emptyLines = style === "compact" ? count - 1 : count;
+  return emptyLines < 1 ? null : <span key={key}>{"\n".repeat(emptyLines)}</span>;
+}
+
+/**
+ * Render a markdown text string into React nodes, block-level and inline syntax. Inline rendering
+ * goes to the `renderInline` callback. With `blankLines`, for chat messages, each paragraph is a `<p>`.
  */
 export function renderMarkdownBlocks(
   text: string,
   renderInline: (text: string, keyPrefix: string) => ReactNode[] = applyInlineMarkdown,
   keyBase = "md",
+  blankLines?: MessageBlankLines,
 ): ReactNode {
   // Split on CRLF or LF — CRLF input (e.g. .md files written on Windows) must
   // not leave a trailing \r on lines, or line-anchored patterns like
@@ -427,24 +448,70 @@ export function renderMarkdownBlocks(
 
   // Flush helpers
 
-  const flushText = () => {
-    if (textBuffer.length === 0) return;
+  const pushText = (textLines: string[], blankLinesAbove = 0) => {
+    const TextBlock = blankLines ? "p" : "span";
+    const afterEmptyLine = blankLines === "written" && blankLinesAbove > 0;
+    segments.push(
+      <TextBlock
+        key={`${keyBase}t${key++}`}
+        className={blankLines ? cn("mari-md-paragraph", afterEmptyLine && "mari-md-after-empty-line") : undefined}
+      >
+        {blankLinesAbove > 1 && "\n".repeat(blankLinesAbove - 1)}
+        {renderInline(textLines.join("\n"), `${keyBase}t${key}`)}
+      </TextBlock>,
+    );
+  };
+
+  /** Whether the segment before this text has a margin that already stands for one blank line. */
+  const followsQuoteOrRule = () => {
     const previous = segments.at(-1);
-    if (
-      isValidElement(previous) &&
-      (previous.type === "blockquote" || previous.type === "hr") &&
-      textBuffer[0]?.trim() === ""
-    ) {
+    return isValidElement(previous) && (previous.type === "blockquote" || previous.type === "hr");
+  };
+
+  const flushParagraphs = (style: MessageBlankLines, atEnd: boolean) => {
+    let blankLinesAbove = 0;
+    while (textBuffer.length > 0) {
+      const blank = !textBuffer[0]!.trim();
+      const end = textBuffer.findIndex((line) => !line.trim() !== blank);
+      const run = textBuffer.splice(0, end < 0 ? textBuffer.length : end);
+      if (!blank) {
+        pushText(run, blankLinesAbove);
+        blankLinesAbove = 0;
+        continue;
+      }
+      // The next block starts its own line, so the last line break before it is no empty line.
+      const beforeBlock = textBuffer.length === 0;
+      // Between two paragraphs the first blank line is only the upper one's margin, since a browser puts a blank line
+      // there in copied text by itself. Each further one is a line break that opens the lower paragraph.
+      const previous = segments.at(-1);
+      if (!beforeBlock && isValidElement(previous) && previous.type === "p") {
+        blankLinesAbove = run.length;
+        continue;
+      }
+      const edge = segments.length === 0 || (beforeBlock && atEnd);
+      if (style === "compact" && edge) continue;
+      const count = style === "written" && (beforeBlock || followsQuoteOrRule()) ? run.length - 1 : run.length;
+      const emptyLines = renderBlankLines(count, style, `${keyBase}t${key++}`);
+      if (emptyLines) segments.push(emptyLines);
+    }
+  };
+
+  const flushText = (atEnd = false) => {
+    if (textBuffer.length === 0) return;
+    if (blankLines) {
+      flushParagraphs(blankLines, atEnd);
+      return;
+    }
+    if (followsQuoteOrRule() && textBuffer[0]?.trim() === "") {
       // The block already starts a new line. Keep extra blank lines, but do
       // not render its boundary newline as an additional lower line box.
       textBuffer.shift();
     }
-    const joined = textBuffer.join("\n");
-    if (joined.trim()) {
-      segments.push(<span key={`${keyBase}t${key++}`}>{renderInline(joined, `${keyBase}t${key}`)}</span>);
+    if (textBuffer.some((line) => line.trim())) {
+      pushText(textBuffer);
     } else {
       // Preserve blank-line spacing
-      segments.push(<span key={`${keyBase}t${key++}`}>{joined}</span>);
+      segments.push(<span key={`${keyBase}t${key++}`}>{textBuffer.join("\n")}</span>);
     }
     textBuffer = [];
   };
@@ -476,8 +543,8 @@ export function renderMarkdownBlocks(
     tableRows = [];
   };
 
-  const flushAll = () => {
-    flushText();
+  const flushAll = (atEnd = false) => {
+    flushText(atEnd);
     flushQuote();
     flushList();
     flushTable();
@@ -488,7 +555,6 @@ export function renderMarkdownBlocks(
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
 
-    // Inside fenced code block
     if (inCodeBlock) {
       // The close fence may be indented like its opener (fence inside a list
       // item), so trim both ends before matching.
@@ -508,7 +574,6 @@ export function renderMarkdownBlocks(
       continue;
     }
 
-    // Opening of fenced code block
     const codeFenceMatch = CODE_FENCE_OPEN_RE.exec(line.trimStart());
     if (codeFenceMatch && !line.trimStart().slice(3).includes("`")) {
       flushAll();
@@ -542,14 +607,12 @@ export function renderMarkdownBlocks(
       continue;
     }
 
-    // Horizontal rule
     if (HR_LINE_RE.test(line.trim())) {
       flushAll();
       segments.push(<hr key={`${keyBase}hr${key++}`} className="mari-md-rule" />);
       continue;
     }
 
-    // Standalone image line
     const imgMatch = MD_IMAGE_LINE_RE.exec(line.trim());
     if (imgMatch) {
       flushAll();
@@ -580,7 +643,6 @@ export function renderMarkdownBlocks(
       flushQuote();
     }
 
-    // Table row
     const trimmed = line.trim();
     if (TABLE_ROW_RE.test(trimmed)) {
       // Check if this could be a table continuation
@@ -629,7 +691,6 @@ export function renderMarkdownBlocks(
       continue;
     }
 
-    // Unordered list item
     const ulMatch = UL_ITEM_RE.exec(line);
     if (ulMatch) {
       if (listItems.length === 0) {
@@ -644,7 +705,6 @@ export function renderMarkdownBlocks(
       continue;
     }
 
-    // Ordered list item
     const olMatch = OL_ITEM_RE.exec(line);
     if (olMatch) {
       if (listItems.length === 0) {
@@ -671,12 +731,10 @@ export function renderMarkdownBlocks(
   // Handle unclosed code block
   if (inCodeBlock) {
     // Render the unclosed fence as regular text
-    textBuffer.push("```" + codeLang);
-    textBuffer.push(...codeBuffer);
+    pushText(["```" + codeLang, ...codeBuffer]);
   }
 
-  // Flush remaining buffers
-  flushAll();
+  flushAll(true);
 
   return segments.length === 1 ? segments[0] : <>{segments}</>;
 }

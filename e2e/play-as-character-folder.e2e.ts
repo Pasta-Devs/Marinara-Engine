@@ -1,6 +1,6 @@
-// #7093: with "Show characters in Persona pickers" on, opening a folder under "Play as a character" let a
+// #7093: with "Show characters in persona pickers" on, opening a folder under "Play as a character" let a
 // cropped portrait escape its avatar slot and cover the whole picker. Both persona pickers are covered: the
-// new-chat setup and Chat Settings.
+// new-chat setup and Chat settings.
 // #7151: titles distinguish duplicate character names; blank titles retain the localized source fallback.
 // Both now open the shared "Personas" picker window (#8763), where Play as a character starts open while that
 // setting is on.
@@ -103,7 +103,7 @@ async function openFolder(page: Page, folderName: string) {
   // The toggle sits in the picker's scrolling list.
   const list = playAs.locator("xpath=..");
   await playAs.scrollIntoViewIfNeeded();
-  // "Show characters in Persona pickers" is on, so the section is already open.
+  // "Show characters in persona pickers" is on, so the section is already open.
   await expect(playAs).toHaveAttribute("aria-expanded", "true");
   const folder = picker.getByRole("button", { name: new RegExp(folderName) });
   await folder.scrollIntoViewIfNeeded();
@@ -181,11 +181,11 @@ test("new chat setup keeps Play as a character folders usable", async ({ page, r
     const wizard = page.locator('[data-component="ChatSetupWizard"]');
     const next = wizard.getByRole("button", { name: "Next", exact: true });
     await next.click();
-    await expect(wizard.getByRole("heading", { name: "Pick a Preset", exact: true })).toBeVisible();
+    await expect(wizard.getByRole("heading", { name: "Pick a preset", exact: true })).toBeVisible();
     // The default preset asks for its variables first; no preset keeps the walk to the persona step short.
     await chooseCharacter(page, wizard.getByRole("button", { name: "Preset", exact: true }), "Preset", "None");
     await next.click();
-    await expect(wizard.getByRole("heading", { name: "Persona & Characters", exact: true })).toBeVisible();
+    await expect(wizard.getByRole("heading", { name: "Persona & characters", exact: true })).toBeVisible();
     await wizard.getByRole("button", { name: "None", exact: true }).click();
 
     // The picker window sits over the wizard, so the wizard's Next button is not part of this check.
@@ -222,7 +222,7 @@ test("new chat setup keeps Play as a character folders usable", async ({ page, r
   }
 });
 
-test("Chat Settings keeps Play as a character folders usable", async ({ page, request }, info) => {
+test("Chat settings keeps Play as a character folders usable", async ({ page, request }, info) => {
   let seeded: Seeded | undefined;
   try {
     seeded = await seed(page, request);

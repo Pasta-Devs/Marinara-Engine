@@ -223,7 +223,7 @@ test("Cancel stops the picture being made, and avatars made from a sprite keep i
       route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
     );
     await seedUIState(page, { hasCompletedOnboarding: true, reviewImagePromptsBeforeSend: false });
-    // What's New would cover the model picker.
+    // What's new would cover the model picker.
     await page.addInitScript(
       (version) => localStorage.setItem("marinara:whats-new:seen-version", version),
       APP_VERSION,
@@ -386,7 +386,7 @@ test("An image connection that can't edit draws a new face with its blink and ta
       route.fulfill({ json: route.request().method() === "GET" ? { value: null } : { success: true } }),
     );
     await seedUIState(page, { hasCompletedOnboarding: true, reviewImagePromptsBeforeSend: false });
-    // What's New would cover the model picker.
+    // What's new would cover the model picker.
     await page.addInitScript(
       (version) => localStorage.setItem("marinara:whats-new:seen-version", version),
       APP_VERSION,
@@ -402,7 +402,7 @@ test("An image connection that can't edit draws a new face with its blink and ta
     await expect(blink).toBeVisible({ timeout: 60_000 });
     await expect(talk).toBeVisible();
     await expect(panel.getByRole("img", { name: "New picture: neutral: New face" })).toBeVisible();
-    await expect(panel.getByText("can't edit pictures, so it drew a new face")).toBeVisible();
+    await expect(panel.getByText("can't edit pictures, so it generated a new face")).toBeVisible();
     await expect(panel.getByRole("status")).toHaveCount(0);
     expect(
       urls.filter((url) => url.endsWith("/images/generations")),
@@ -493,7 +493,7 @@ test("After a run that stopped early, the missing faces are named and Missing fa
 
     // The shortcut beside the waiting faces opens the face maker with only the missing ones chosen.
     await panel.getByRole("listitem").getByRole("button", { name: "Make missing faces" }).click();
-    const maker = page.getByRole("dialog", { name: "Generate Sprites" });
+    const maker = page.getByRole("dialog", { name: "Generate sprites" });
     await expect(
       maker.getByText("Faces saved: 24 of 29. Missing: Love, Relief, Confusion, Fear, Realization."),
     ).toBeVisible();

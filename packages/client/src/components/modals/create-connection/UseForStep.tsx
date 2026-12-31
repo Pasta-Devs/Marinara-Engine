@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -23,10 +23,15 @@ import { useDecisionOptions, useSelectDecisionModel } from "../../../hooks/use-d
 import { useJobModels } from "../../connections/ConnectionDefaults";
 import type { ConnectionRowData } from "../../connections/ConnectionRow";
 import { catalogMatchesKind, JOB, jobLabelKey, matchesKind, type JobKey } from "../../../lib/connection-jobs";
-import { isDecisionCatalogModel, type RemoteConnectionModel } from "../../../lib/connection-model-selection";
+import {
+  busiestVolunteerModel,
+  isDecisionCatalogModel,
+  type RemoteConnectionModel,
+} from "../../../lib/connection-model-selection";
 import { mediaRowFor } from "../../../lib/media-source";
 import {
   errorText,
+  isSelfHosted,
   kindsOf,
   NATIVE_DECISION_SOURCE,
   mediaBackendOf,
@@ -37,6 +42,7 @@ import {
 } from "./shared";
 import { Spinner } from "../../ui/Spinner";
 import { Checkbox } from "../../ui/Checkbox";
+import { Input } from "../../ui/Input";
 
 type UseKind = Exclude<ConnectionPickerKind, "all">;
 /** The job each model type serves, in row order. */
@@ -47,7 +53,16 @@ const JOB_OF: Partial<Record<UseKind, JobKey>> = {
   audio: "voice",
   decision: "decision",
 };
-type Use = { kind: UseKind; job: JobKey; model: string; name?: string; rowId?: string; typed?: true };
+type Use = {
+  kind: UseKind;
+  job: JobKey;
+  model: string;
+  name?: string;
+  rowId?: string;
+  typed?: true;
+  /** Works without a model ID: a media server's workflow, or the model a chat server has loaded, decides. */
+  nameless?: boolean;
+};
 /**
  * The image model of a sign-in service whose model list names only text models: ChatGPT's Codex login draws with
  * GPT Image 2 (the docs say Marinara fills in gpt-image-2), so its Images row starts on it.
@@ -58,8 +73,9 @@ const SIGN_IN_IMAGE_MODEL: Partial<Record<string, { id: string; name: string }>>
 
 /**
  * What a new account can do, one row per model type it offers: a saved row of that type, else the
- * catalog's first fit (for text, the provider's recommended pick when the catalog has it). Asked for
- * Decision with no model that reports logprobs, it offers a text model and lets the test decide.
+ * catalog's first fit (for text, the provider's recommended pick when the catalog has it, or the model most AI Horde
+ * volunteers run). Asked for Decision with no model that reports logprobs, it offers a text model and lets the test
+ * decide.
  */
 export function usesOf(
   kinds: readonly UseKind[],
@@ -95,7 +111,8 @@ export function usesOf(
       : kind === "decision"
         ? logprobs
         : models.filter((model) => catalogMatchesKind(model.id, model, kind));
-    const best = (asText && fits.find((model) => recommended.includes(model.id))) || fits[0];
+    const best =
+      (asText && (fits.find((model) => recommended.includes(model.id)) ?? busiestVolunteerModel(fits))) || fits[0];
     if (!best && kind === "image" && SIGN_IN_IMAGE_MODEL[provider]) {
       const model = SIGN_IN_IMAGE_MODEL[provider]!;
       return [{ kind, job, model: model.id, name: model.name }];
@@ -130,11 +147,15 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
   const updateRow = useUpdateConnection();
   const deleteRow = useDeleteConnection();
   const testRow = useTestConnection();
-  const [ticked, setTicked] = useState<Set<JobKey> | null>(null);
+  /** Only the boxes the user changed; the others follow `isTicked`. */
+  const [ticked, setTicked] = useState<Partial<Record<JobKey, boolean>>>({});
   const [busy, setBusy] = useState(false);
   const [typed, setTyped] = useState<Partial<Record<JobKey, string>>>({});
   const [errors, setErrors] = useState<Partial<Record<JobKey, string>>>({});
+  /** The empty row this Add flow made got a job, so it is no longer only a placeholder. */
+  const placeholderUsed = useRef(false);
   const account = accounts?.find((item) => item.id === target.accountId);
+  const backend = mediaBackendOf(service);
 
   const kinds = kindsOf(service).map((kind) => (kind === "voice" ? "audio" : kind)) as UseKind[];
   const uses = account
@@ -150,7 +171,13 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
   if (account && !catalog.isLoading)
     for (const kind of ["chat", "image", "video"] as const)
       if (kinds.includes(kind) && !uses.some((use) => use.kind === kind))
-        uses.push({ kind, job: JOB_OF[kind]!, model: (typed[JOB_OF[kind]!] ?? "").trim(), typed: true });
+        uses.push({
+          kind,
+          job: JOB_OF[kind]!,
+          model: (typed[JOB_OF[kind]!] ?? "").trim(),
+          typed: true,
+          nameless: kind === "chat" ? account.loadedModel : !!backend && isSelfHosted(backend),
+        });
   const currentOf = (use: Use) =>
     use.kind === "decision" ? (decisionOptions.data?.selected ?? null) : (modelFor(JOB[use.job])?.value ?? null);
   const labelOf = (id: string, use: Use) => {
@@ -162,15 +189,11 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
     const row = rows.find((candidate) => candidate.id === id);
     return row?.model?.trim() || row?.name || id;
   };
-  // Empty jobs and the asked-for job start ticked; a job that already has a model waits for the user.
-  const isTicked = (use: Use) => (ticked ? ticked.has(use.job) : use.job === job || !currentOf(use));
-  const toggle = (use: Use) =>
-    setTicked(() => {
-      const next = new Set(uses.filter(isTicked).map((item) => item.job));
-      if (next.has(use.job)) next.delete(use.job);
-      else next.add(use.job);
-      return next;
-    });
+  // Empty jobs and the asked-for job start ticked; a job that already has a model waits for the user, and so does a
+  // row with an empty model field (until an ID is typed), except on a media server that needs none.
+  const isTicked = (use: Use) =>
+    ticked[use.job] ??
+    (use.job === job || (!currentOf(use) && (!!use.model || (use.kind !== "chat" && !!use.nameless))));
 
   const rowFor = async (use: Use): Promise<string | undefined> => {
     if (use.rowId || !account) return use.rowId;
@@ -212,7 +235,6 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
           : decisionConnectionTestMessage(t, result).message,
       );
     }
-    const backend = mediaBackendOf(service);
     return mediaRowFor(
       use.kind,
       account,
@@ -252,7 +274,7 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
   /** The empty row this Add flow made only held the place; a media row replaces it. Older empty rows stay. */
   const dropPlaceholderFor = async (madeMedia: boolean) => {
     const placeholder = target.placeholderId ? rows.find((row) => row.id === target.placeholderId) : undefined;
-    if (madeMedia && placeholder && !placeholder.model?.trim())
+    if (madeMedia && placeholder && !placeholder.model?.trim() && !placeholderUsed.current)
       await deleteRow.mutateAsync(placeholder.id).catch(() => undefined);
   };
 
@@ -268,6 +290,9 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
   };
 
   const done = async () => {
+    const missing = uses.filter((use) => isTicked(use) && !use.model && !use.nameless);
+    if (missing.length)
+      return setErrors(Object.fromEntries(missing.map((use) => [use.job, t("connections.add.modelMissing")])));
     setBusy(true);
     const undo: Array<() => void> = [];
     const jobs: string[] = [];
@@ -282,9 +307,9 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
     };
     let madeMedia = false;
     for (const use of uses.filter(isTicked)) {
-      if (!use.model) continue;
       try {
         const id = await rowFor(use);
+        if (id && id === target.placeholderId) placeholderUsed.current = true;
         if (id && !use.rowId && (use.kind === "image" || use.kind === "video")) madeMedia = true;
         const previous = currentOf(use);
         if (!id || id === previous) continue;
@@ -350,7 +375,10 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
               >
                 <Checkbox
                   checked={isTicked(use)}
-                  onChange={() => toggle(use)}
+                  onChange={() => {
+                    setTicked({ ...ticked, [use.job]: !isTicked(use) });
+                    setErrors({ ...errors, [use.job]: undefined });
+                  }}
                   disabled={busy}
                   // The label also holds the model field and its notes: name the box for its job alone.
                   aria-label={t(jobLabelKey(JOB[use.job]))}
@@ -359,13 +387,17 @@ export function UseForStep({ target, service, accounts, accountName, job, servic
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="text-sm font-medium">{t(jobLabelKey(JOB[use.job]))}</span>
                   {use.typed && (
-                    <input
+                    <Input
                       value={typed[use.job] ?? ""}
-                      onChange={(event) => setTyped({ ...typed, [use.job]: event.target.value })}
+                      onChange={(event) => {
+                        setTyped({ ...typed, [use.job]: event.target.value });
+                        setErrors({ ...errors, [use.job]: undefined });
+                      }}
                       disabled={busy}
+                      aria-invalid={!!errors[use.job] || undefined}
                       aria-label={t("connections.move.manualLabel")}
                       placeholder={t("connections.move.manualLabel")}
-                      className="h-9 w-full rounded-lg border border-[var(--border)] bg-transparent px-2.5 text-base sm:text-sm"
+                      className="w-full"
                     />
                   )}
                   <span className="text-xs text-[var(--muted-foreground)] [overflow-wrap:anywhere]">

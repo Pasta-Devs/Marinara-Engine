@@ -1,8 +1,9 @@
-// #7034: Chat Branches, Chat Summary, Active Context, Author's Notes, Agent activity and Gallery moved from
-// the chat's top buttons into Chat Settings drawers, and Search messages sits under Profile setup.
+// #7034: Chat branches, Chat summary, Active context, Author's notes, Agent activity and Gallery moved from
+// the chat's top buttons into Chat settings drawers, and Search messages sits under Profile setup.
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedUIState } from "./ui-state-fixture.js";
+import { createServer } from "node:http";
+import { prepareApp, seedUIState } from "./ui-state-fixture.js";
 import {
   chatSettingsDrawer,
   drawerToggle,
@@ -20,7 +21,7 @@ const APP_VERSION = (
 
 async function createChat(request: APIRequestContext, mode: ChatMode) {
   const chat = await createApiChat(request, {
-    name: `${mode} Chat Settings tools`,
+    name: `${mode} Chat settings tools`,
     mode,
     metadata:
       mode === "game" ? activeGame("chat-settings-tools-game") : mode === "roleplay" ? { enableAgents: true } : {},
@@ -50,15 +51,15 @@ const TOOLS: Record<ChatMode, ChatSettingsTool[]> = {
 // The removed top buttons, by their old accessible names.
 const REMOVED_BUTTONS = [
   /^Switch branch/u,
-  /^Chat Summary/u,
-  /^Active Context$/u,
-  /^Author.s Notes$/u,
+  /^Chat summary/u,
+  /^Active context$/u,
+  /^Author.s notes$/u,
   /^Agents & Actions/u,
   /^Gallery$/u,
   /^Search messages$/u,
 ];
 
-test("chat tools live in Chat Settings in every mode and their top buttons are gone", async ({
+test("chat tools live in Chat settings in every mode and their top buttons are gone", async ({
   page,
   request,
 }, testInfo) => {
@@ -90,7 +91,7 @@ test("chat tools live in Chat Settings in every mode and their top buttons are g
       const root = page.locator(`[data-chat-mode="${chat.mode}"]`);
       await expect(root).toBeVisible();
 
-      // Phones have no chat menu any more: Chat Settings is in the topbar, the rest are bubbles.
+      // Phones have no chat menu any more: Chat settings is in the topbar, the rest are bubbles.
       if (mobile) {
         await expect(
           page.getByRole("button", { name: /^(More options|Game actions)$/u }).filter({ visible: true }),
@@ -127,12 +128,12 @@ test("chat tools live in Chat Settings in every mode and their top buttons are g
         await openChatSettingsTool(page, "message-search");
         await expect(search.getByRole("searchbox", { name: "Search messages in this chat" })).toBeVisible();
         const [searchTop, nameTop] = await tops([search, chatName]);
-        expect(searchTop, `${chat.mode}: Search sits above Chat Name`).toBeLessThan(nameTop!);
+        expect(searchTop, `${chat.mode}: Search sits above Chat name`).toBeLessThan(nameTop!);
       }
 
-      // Chat Branches directly under Chat Name.
+      // Chat branches directly under Chat name.
       const [nameTop, branchesTop] = await tops([chatName, branches]);
-      expect(branchesTop, `${chat.mode}: Chat Branches under Chat Name`).toBeGreaterThan(nameTop!);
+      expect(branchesTop, `${chat.mode}: Chat branches under Chat name`).toBeGreaterThan(nameTop!);
       const nextAfterName = await chatName.evaluate((element) => {
         const siblings = Array.from(element.parentElement!.children).filter((child) => child.getClientRects().length);
         const sorted = siblings.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
@@ -141,8 +142,8 @@ test("chat tools live in Chat Settings in every mode and their top buttons are g
       });
       expect(nextAfterName).toBe(`${chat.mode}-chat-branches`);
 
-      // Chat Summary under Lorebooks, Active Context under Chat Summary, then Agents, Agent activity (its own
-      // section) and Author's Notes.
+      // Chat summary under Lorebooks, Active context under Chat summary, then Agents, Agent activity (its own
+      // section) and Author's notes.
       const lorebooks = settings.locator('[data-chat-settings-section="lorebooks"]');
       const activeContext = chatSettingsDrawer(page, "active-context");
       const gallery = chatSettingsDrawer(page, "gallery");
@@ -168,9 +169,9 @@ test("chat tools live in Chat Settings in every mode and their top buttons are g
         const body = drawer.locator(":scope > .mari-drawer__body");
         await expect(body).toBeVisible();
         if (tool === "chat-branches") await expect(body.getByRole("button", { name: "Stats" })).toBeVisible();
-        if (tool === "chat-summary") await expect(body).toContainText("Automatic Summaries");
+        if (tool === "chat-summary") await expect(body).toContainText("Automatic summaries");
         if (tool === "author-notes") {
-          await expect(body.getByRole("textbox", { name: "Author's Notes", exact: true })).toBeVisible();
+          await expect(body.getByRole("textbox", { name: "Author's notes", exact: true })).toBeVisible();
         }
         if (tool === "agent-activity") {
           // Not nested in Agents any more.
@@ -184,12 +185,12 @@ test("chat tools live in Chat Settings in every mode and their top buttons are g
       }
       await page.screenshot({ path: testInfo.outputPath(`chat-tools-${chat.mode}.png`), animations: "disabled" });
 
-      // The window reflows to its width: no sideways scroll in the narrowest Chat Settings.
+      // The window reflows to its width: no sideways scroll in the narrowest Chat settings.
       const overflow = await settings.evaluate((element) => {
         const area = element.querySelector<HTMLElement>(".\\@container");
         return area ? area.scrollWidth - area.clientWidth : 0;
       });
-      expect(overflow, `${chat.mode}: Chat Settings scrolls sideways`).toBeLessThanOrEqual(1);
+      expect(overflow, `${chat.mode}: Chat settings scrolls sideways`).toBeLessThanOrEqual(1);
       await settings.locator('[data-window-control="close"]').click();
       await expect(settings).toHaveCount(0);
     }
@@ -267,7 +268,7 @@ test("the Agent activity icon shows running and failed agents until it is opened
     await expect(dot).toHaveCount(0);
     await expect(icon).not.toHaveAttribute("data-failed");
     const body = chatSettingsDrawer(page, "agent-activity").locator(":scope > .mari-drawer__body");
-    await expect(body.getByRole("button", { name: /Retry Failed Agents/u })).toBeVisible();
+    await expect(body.getByRole("button", { name: /Retry failed agents/u })).toBeVisible();
 
     // A later failure shows the dot again while Agent activity is closed.
     await toggle.click();
@@ -275,5 +276,158 @@ test("the Agent activity icon shows running and failed agents until it is opened
     await expect(dot).toBeVisible();
   } finally {
     await request.delete(`/api/chats/${chat.id}?force=true`);
+  }
+});
+
+// #11942: Backfill trackers, next to Re-run trackers.
+test("Backfill trackers shows its cost and progress, saves nothing when stopped, and shows the end state", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  /** Held steps, oldest first; each answers once it is called. */
+  const held: Array<() => void> = [];
+  const asked: string[] = [];
+  const provider = createServer(async (request, response) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(Buffer.from(chunk));
+    if (request.method !== "POST") {
+      response.writeHead(404).end();
+      return;
+    }
+    const body = JSON.parse(Buffer.concat(chunks).toString()) as { stream?: boolean; messages: unknown };
+    asked.push(JSON.stringify(body.messages));
+    await new Promise<void>((resolve) => held.push(resolve));
+    const content = JSON.stringify({ location: `Harbor ${asked.length}`, weather: "Fog" });
+    response.writeHead(200, { "content-type": body.stream ? "text/event-stream" : "application/json" });
+    response.end(
+      body.stream
+        ? `data: ${JSON.stringify({ choices: [{ delta: { content }, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`
+        : JSON.stringify({ choices: [{ message: { content }, finish_reason: "stop" }] }),
+    );
+  });
+  await new Promise<void>((resolve) => provider.listen(0, "127.0.0.1", resolve));
+  const { port } = provider.address() as { port: number };
+  const post = async (path: string, data: unknown) => {
+    const response = await request.post(`/api/${path}`, { data });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return (await response.json()) as { id: string };
+  };
+  const connection = await post("connections", {
+    name: "Backfill stand-in",
+    provider: "custom",
+    baseUrl: `http://127.0.0.1:${port}/v1`,
+    model: "fixture",
+    apiKey: "",
+  });
+  const trackers: Array<{ id: string }> = [];
+  for (const [type, name] of [
+    ["world-state", "World State"],
+    ["quest", "Quest Tracker"],
+  ]) {
+    trackers.push(
+      await post("agents", {
+        type,
+        name,
+        phase: "post_processing",
+        connectionId: connection.id,
+        promptTemplate: "Return JSON.",
+        settings: { customCapabilities: { edit_trackers: true } },
+      }),
+    );
+  }
+  const chat = await createApiChat(request, {
+    name: "Backfill trackers",
+    mode: "roleplay",
+    connectionId: connection.id,
+    metadata: { enableAgents: true, activeAgentIds: ["world-state", "quest"] },
+    messages: Array.from({ length: 12 }, (_, index) => ({
+      role: index % 2 === 0 ? ("user" as const) : ("assistant" as const),
+      content: `Message ${index + 1}.`,
+    })),
+  });
+  const location = async () =>
+    ((await (await request.get(`/api/chats/${chat.id}/game-state`)).json()) as { location?: string } | null)
+      ?.location ?? null;
+  try {
+    await prepareApp(page, { chatId: chat.id });
+    await page.goto("/");
+    const open = async (name: string) => {
+      const activity = await openChatSettingsTool(page, "agent-activity");
+      await activity.getByRole("button", { name, exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Backfill trackers" });
+      await expect(dialog).toBeVisible();
+      return dialog;
+    };
+
+    let dialog = await open("Backfill trackers");
+    await expect(dialog.getByText("1 step, about 1 request.")).toBeVisible();
+    await dialog.getByRole("checkbox", { name: "Quest Tracker" }).uncheck();
+    await dialog.getByLabel("Messages per step").fill("5");
+    await dialog.getByLabel("Messages per step").blur();
+    await expect(dialog.getByText("3 steps, about 3 requests.")).toBeVisible();
+    await expect(dialog.getByRole("checkbox", { name: "Keep values that are already filled in" })).toBeChecked();
+
+    // Every control is a 44 px target on a phone.
+    if (await page.evaluate(() => matchMedia("(max-width: 639px)").matches)) {
+      const controls = dialog.locator("label:has(input), input[inputmode], .mari-modal-panel button:not([aria-label])");
+      for (const box of await controls.evaluateAll((all) =>
+        all.map((element) => element.getBoundingClientRect().height),
+      ))
+        expect(box).toBeGreaterThanOrEqual(44);
+    }
+
+    // It runs on with the dialog closed, holds the chat's agents busy, and Stop leaves the chat as it was.
+    await dialog.getByRole("button", { name: "Start backfill" }).click();
+    await expect(dialog.getByText("Reading messages 1–5 (step 1 of 3)")).toBeVisible();
+    await expect.poll(() => held.length).toBe(1);
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    const activity = await openChatSettingsTool(page, "agent-activity");
+    await expect(activity.getByRole("button", { name: "Running..." })).toBeDisabled();
+    held.shift()!();
+    dialog = await open("Show backfill progress");
+    await expect(dialog.getByText("Reading messages 6–10 (step 2 of 3)")).toBeVisible();
+    await expect(dialog.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+    await dialog.getByRole("button", { name: "Stop", exact: true }).click();
+    await expect(page.getByText("Backfill stopped. Nothing was saved.")).toBeVisible();
+    expect(await location()).toBeNull();
+
+    // Left to finish, it closes the dialog, also one that was opened again, and the trackers show the end of it.
+    asked.length = 0;
+    held.splice(0).forEach((answer) => answer());
+    await dialog.getByRole("checkbox", { name: "Quest Tracker" }).uncheck();
+    await dialog.getByRole("radio", { name: "Last messages" }).check();
+    await dialog.getByRole("textbox", { name: "Last messages" }).fill("4");
+    await expect(dialog.getByText("1 step, about 1 request.")).toBeVisible();
+    await dialog.getByRole("button", { name: "Start backfill" }).click();
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    // Leaving the chat and coming back shows it as busy until the end, and no longer.
+    for (const id of [null, chat.id]) {
+      await page.evaluate(async (chatId) => {
+        const path = "/src/stores/chat.store.ts";
+        const { useChatStore } = await import(path);
+        useChatStore.getState().setActiveChatId(chatId);
+      }, id);
+    }
+    await expect(page.getByRole("button", { name: "Stop generating" })).toBeVisible();
+    dialog = await open("Show backfill progress");
+    await expect.poll(() => held.length).toBeGreaterThan(0);
+    held.splice(0).forEach((answer) => answer());
+    await expect(page.getByText("The trackers caught up with the chat.")).toBeVisible();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("button", { name: "Stop generating" })).toHaveCount(0);
+    expect(asked[0]).toContain("Message 9.");
+    expect(asked[0]).not.toContain("Message 8.");
+    expect(await location()).toMatch(/^Harbor/u);
+  } finally {
+    held.splice(0).forEach((answer) => answer());
+    await request.delete(`/api/chats/${chat.id}?force=true`);
+    for (const tracker of trackers) await request.delete(`/api/agents/${tracker.id}`);
+    await request.delete(`/api/connections/${connection.id}`);
+    await new Promise<void>((resolve) => {
+      provider.closeAllConnections();
+      provider.close(() => resolve());
+    });
   }
 });

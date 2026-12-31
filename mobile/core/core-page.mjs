@@ -34,7 +34,6 @@ import { FLOOR, format, strings, tooOld } from "./strings.mjs";
  *   (platform-web/host-http.ts); `files`, the app's storage for the data folder (platform-web/device-files.ts)
  */
 
-/** The core's worker, beside this page. */
 const CORE_WORKER = "./core-worker.mjs";
 
 /**

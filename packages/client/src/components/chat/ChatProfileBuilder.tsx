@@ -20,6 +20,7 @@ import {
   Wrench,
 } from "lucide-react";
 import {
+  BACKGROUND_THUMBNAIL_WIDTH,
   BUILT_IN_TOOLS,
   TRANSLATOR_SETTINGS_KEYS,
   isAgentConfigDeleted,
@@ -344,7 +345,7 @@ function ChatProfileBuilderBody({
       bg: (backgrounds ?? []).map((bg) => ({
         id: chatBackgroundUrlToMetadata(bg.url) ?? bg.filename,
         name: bg.filename.replace(/\.[^.]+$/, ""),
-        image: chatBackgroundMetadataToUrl(chatBackgroundUrlToMetadata(bg.url), 64),
+        image: chatBackgroundMetadataToUrl(chatBackgroundUrlToMetadata(bg.url), BACKGROUND_THUMBNAIL_WIDTH),
       })),
       lore: (lorebooks ?? []).map(({ id, name }) => ({ id, name })),
       img: (imageStyleProfiles ?? []).map(({ id, name }) => ({ id, name })),
@@ -613,8 +614,7 @@ function ChatProfileBuilderBody({
     const meta = SLOT_META[key];
     const ariaLabel = label(key);
     const pickOne = (id: string) => setSlot(key, id ? [id] : []);
-    const fieldClass =
-      "min-h-11 w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm font-normal text-[var(--foreground)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]";
+    const fieldClass = "mari-chrome-field w-full min-w-0 pointer-coarse:min-h-11";
     if (key === "preset")
       return (
         <PresetPickerField
@@ -649,7 +649,6 @@ function ChatProfileBuilderBody({
           onChange={(next) => pickOne(next && "persona" in next ? next.persona : "")}
           aria-label={ariaLabel}
           title={ariaLabel}
-          className={fieldClass}
         />
       );
     if (key === "conn")
@@ -661,7 +660,6 @@ function ChatProfileBuilderBody({
           defaultLabel={t("chat.settingsProfile.builder.none")}
           aria-label={ariaLabel}
           title={ariaLabel}
-          className={fieldClass}
         />
       );
     const items = library[key].map((item) => ({
@@ -1001,6 +999,7 @@ function ChatProfileBuilderBody({
               <EditorSaveButton
                 label={t("chat.settingsProfile.builder.save")}
                 onClick={() => void saveState.requestSave()}
+                justSaved={saveState.justSaved}
                 disabled={!saveState.canSave || !trimmedName}
               />
             </>
@@ -1054,9 +1053,7 @@ function ChatProfileBuilderBody({
     >
       <div className={cn(bodyClass, "gap-4")}>
         <div className="flex items-center gap-2">
-          {nameInput(
-            "min-h-9 min-w-0 flex-1 rounded-lg bg-[var(--secondary)] px-3 text-sm font-semibold text-[var(--foreground)] ring-1 ring-transparent outline-none focus:ring-[var(--ring)]",
-          )}
+          {nameInput("mari-chrome-field min-w-0 flex-1 font-semibold")}
           {modeBadge}
         </div>
         {fields}

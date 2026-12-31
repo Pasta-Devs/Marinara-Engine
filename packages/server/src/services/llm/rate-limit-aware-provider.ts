@@ -7,7 +7,8 @@
 //     default (no cap configured → no pacing).
 //   • Reactive pause/resume — always on. A provider 429 / 529 is caught, the request pauses
 //     (honouring `Retry-After` when present, else capped exponential backoff), then the SAME
-//     request is retried so the task completes instead of aborting. Bounded and abort-aware.
+//     request is retried so the task completes instead of aborting. Bounded and abort-aware. A 429
+//     that says the daily quota or the balance is used up is not retried (LLMHttpError.quotaExhausted).
 //   • Transient retry: opt-in (PROVIDER_RETRY_TRANSIENT_ERRORS). A refused / unreachable
 //     connection or a gateway 502 / 503 is retried at most MAX_TRANSIENT_RETRIES times with short
 //     jittered backoff, only before any text or reasoning reached the consumer, and never on the
@@ -82,7 +83,7 @@ type RetryCounts = Record<RetryKind, number>;
 
 /** Classify a failed attempt, or null when it must propagate. Rate limits take precedence. */
 function classifyRetry(error: unknown): RetryKind | null {
-  if (isRateLimitError(error)) return "rate_limit";
+  if (isRateLimitError(error)) return error.quotaExhausted ? null : "rate_limit";
   if (isTransientProviderError(error)) return "transient";
   return null;
 }
@@ -109,10 +110,10 @@ function backoffMs(attempt: number, retryAfterMs: number | undefined): number {
 }
 
 /**
- * Delay before retry number `attempt + 1`. Rate limits keep the existing schedule exactly
- * (Retry-After, else 2 s doubling up to 60 s). A transient retry honours Retry-After up to
- * TRANSIENT_BACKOFF_CAP_MS, else waits 1 s doubling (same cap) with equal jitter (half fixed,
- * half random) so many requests failing on one outage do not retry in lockstep.
+ * Delay before retry number `attempt + 1`. Rate limits follow Retry-After, else 2 s doubling up to
+ * 60 s. A transient retry honours Retry-After up to TRANSIENT_BACKOFF_CAP_MS, else waits 1 s
+ * doubling (same cap) with equal jitter (half fixed, half random) so many requests failing on one
+ * outage do not retry in lockstep.
  */
 export function computeRetryDelayMs(
   attempt: number,
@@ -241,8 +242,8 @@ export class RateLimitAwareProvider extends BaseLLMProvider {
    * Decide whether a failed attempt may be retried. Returns the retry kind, or null when the error
    * must propagate: not retryable, aborted, or the budget for that kind is spent. Budgets are
    * counted per kind so a transient blip cannot consume the rate-limit budget and vice versa.
-   * `transientAllowed` is false when transient retry is off or output already reached the user;
-   * rate limits keep exactly the conditions they had before.
+   * `transientAllowed` is false when transient retry is off or output already reached the user; it
+   * does not affect rate limits.
    */
   private nextRetry(
     error: unknown,

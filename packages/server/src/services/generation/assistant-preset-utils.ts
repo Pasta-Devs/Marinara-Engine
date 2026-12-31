@@ -1,5 +1,3 @@
-export const MAX_MARI_FETCHED_PRESET_CONTEXT_CHARS = 8000;
-
 type AssistantPresetWrapFormat = "xml" | "markdown" | "none";
 type AssistantPresetRole = "system" | "user" | "assistant";
 type AssistantPresetInjectionPosition = "ordered" | "depth";
@@ -87,10 +85,4 @@ export function normalizeAssistantPresetOptionId(
   }
   used.add(candidate);
   return candidate;
-}
-
-export function truncateMariFetchedText(value: unknown, maxLength = 4000): string {
-  const text = String(value ?? "");
-  if (text.length <= maxLength) return text;
-  return `${text.slice(0, maxLength)}\n...[truncated ${text.length - maxLength} chars]`;
 }

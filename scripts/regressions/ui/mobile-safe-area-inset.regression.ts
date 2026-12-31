@@ -41,16 +41,29 @@ assert.equal(
   "globals.css must keep a single Gecko-scoped @supports block (roleplay-streaming.regression.ts extracts the first one)",
 );
 
+// One rule for what a bottom surface keeps free: the inset read through the hook, then room above it. The room is
+// never more than the inset, so without a system bar nothing moves, and the iPhone app keeps its own spacing.
 assert.match(
   globalsCss,
-  /\.chat-input-container \{[^}]*var\(--mari-safe-area-inset-bottom, env\(safe-area-inset-bottom\)\)/u,
-  "The chat composer must prefer the safe-area override hook over env()",
+  /:root \{\s*--mari-bottom-room: 0\.75rem;\s*--mari-bottom-clearance: calc\(\s*var\(--mari-safe-area-inset-bottom, env\(safe-area-inset-bottom\)\) \+\s*min\(var\(--mari-safe-area-inset-bottom, env\(safe-area-inset-bottom\)\), var\(--mari-bottom-room\)\)\s*\);\s*\}/u,
+  "globals.css must publish the bottom clearance once, built on the safe-area override hook",
+);
+assert.match(
+  globalsCss,
+  /html\[data-mari-ios-webkit\] \{\s*--mari-bottom-room: 0px;\s*\}/u,
+  "The iPhone's home indicator inset must stay as it is, without room added on top",
+);
+
+assert.match(
+  globalsCss,
+  /\.chat-input-container \{[^}]*padding:[^;}]*var\(--mari-bottom-clearance\)/u,
+  "The chat composer must stay clear of the system bar through the shared clearance, never a raw env()",
 );
 
 assert.match(
   appShellSource,
-  /MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS\s*=\s*\n?\s*"pb-\[min\(max\(var\(--mari-safe-area-inset-bottom,env\(safe-area-inset-bottom\)\),0\.5rem\),3rem\)\]"/u,
-  "Mobile shell panels must prefer the safe-area override hook over env()",
+  /MOBILE_SHELL_PANEL_BOTTOM_PADDING_CLASS\s*=\s*\n?\s*"pb-\[min\(max\(var\(--mari-bottom-clearance\),0\.5rem\),3\.75rem\)\]"/u,
+  "Mobile shell panels must stay clear of the system bar through the shared clearance, and cap broken browser insets",
 );
 
 // Issue #5667: every client consumer of the bottom safe-area inset must route

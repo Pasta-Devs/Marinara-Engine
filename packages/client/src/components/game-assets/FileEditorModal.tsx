@@ -13,9 +13,6 @@ import { formatNumber } from "../../lib/format";
 
 const MAX_TEXT_LENGTH = 10_000_000; // ~10 MB char limit
 
-/**
- * Props for the FileEditorModal component.
- */
 export interface FileEditorModalProps {
   /** Text file node to edit */
   node: TreeNode;
@@ -31,8 +28,6 @@ export interface FileEditorModalProps {
  * Keyboard shortcuts:
  * - Ctrl/Cmd+S → save
  * - Escape → close (with dirty-check confirm)
- *
- * @param props - See {@link FileEditorModalProps}
  */
 export function FileEditorModal({ node, onClose, initialMode = "edit" }: FileEditorModalProps) {
   const { t: localizeUi } = useUiTranslation();
@@ -44,7 +39,6 @@ export function FileEditorModal({ node, onClose, initialMode = "edit" }: FileEdi
   const lineNumbersRef = useRef<HTMLPreElement>(null);
   const didInitRef = useRef(false);
 
-  // Track dirty state against last loaded / saved content
   const originalContent = data?.content ?? "";
   const isDirty = content !== originalContent;
 
@@ -81,7 +75,11 @@ export function FileEditorModal({ node, onClose, initialMode = "edit" }: FileEdi
   const handleRequestClose = useCallback(async () => {
     if (isDirty) {
       const discard = await showConfirmDialog({
+        title: localizeUi("ui.stateEditor.discard.title"),
         message: localizeUi("ui.gameAssets.fileeditormodal.youHaveUnsavedChangesDiscardThem"),
+        confirmLabel: localizeUi("editor.saveState.revertConfirm.confirm"),
+        cancelLabel: localizeUi("ui.stateEditor.discard.cancel"),
+        tone: "destructive",
       });
       if (!discard) return;
     }
@@ -162,7 +160,10 @@ export function FileEditorModal({ node, onClose, initialMode = "edit" }: FileEdi
       footer={
         <div className="flex w-full items-center justify-between gap-2">
           <span className="text-xs text-[var(--muted-foreground)]">
-            {formatNumber(content.length)} {localizeUi("ui.panels.promptoverrideseditorbody.chars")}
+            {localizeUi("ui.ui.imagepromptreviewmodal.length", {
+              count: content.length,
+              length: formatNumber(content.length),
+            })}
           </span>
           <div className="flex items-center gap-2">
             <button

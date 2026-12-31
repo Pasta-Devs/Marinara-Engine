@@ -52,6 +52,18 @@ export function ownFolders(scratch) {
   return { env, downloads, used };
 }
 
+/**
+ * Runs in the window's page. After the age and the terms (scripts/first-start-terms.mjs) a new install asks for its
+ * language: goes on in English, and answers whether it did. Called until then.
+ */
+export function clickPastLanguageScreen() {
+  const screen = document.querySelector('[data-component="FirstStartLanguage"]');
+  const english = /** @type {HTMLInputElement | null | undefined} */ (screen?.querySelector('input[value="en"]'));
+  const goOn = /** @type {HTMLElement | null | undefined} */ (english?.checked && screen?.querySelector("button"));
+  (goOn || english)?.click();
+  return Boolean(goOn);
+}
+
 /** @returns {Promise<number>} */
 export const freePort = () =>
   new Promise((done, fail) => {

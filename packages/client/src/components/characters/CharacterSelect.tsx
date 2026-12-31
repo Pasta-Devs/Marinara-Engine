@@ -6,7 +6,7 @@ import { useId, useMemo, useRef, useState, type ReactNode, type RefObject } from
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useEngineTranslation as useUiTranslation } from "../../localization/use-engine-translation";
 import type { Persona } from "@marinara-engine/shared";
-import { useCharacters, usePersonas } from "../../hooks/use-characters";
+import { useCharacterListRows, usePersonas } from "../../hooks/use-characters";
 import { cn, getAvatarCropStyle } from "../../lib/utils";
 import { parseCharacterDisplayData } from "../../lib/character-display";
 import type { CharacterIdentityChoice } from "../../lib/character-identity-groups";
@@ -31,6 +31,8 @@ type CommonProps = Pick<
   /** Field text when nothing is picked. */
   placeholder?: string;
   disabled?: boolean;
+  /** The field in the small size, for side panels, chat settings and popovers. */
+  compact?: boolean;
   className?: string;
   /** Extra classes for the desktop window, such as the chat surface it opens over. */
   windowClassName?: string;
@@ -151,7 +153,7 @@ export function CharacterSelect(props: CharacterSelectProps) {
         : [];
 
   const { data: rawPersonas } = usePersonas(isPersona && variant !== "controlled");
-  const { data: rawCharacters } = useCharacters(variant !== "controlled");
+  const { data: rawCharacters } = useCharacterListRows({ enabled: variant !== "controlled" });
   const items = useMemo(() => {
     const personas = (rawPersonas ?? []) as Persona[];
     const characters = (rawCharacters ?? []) as CharacterIdentityChoice[];
@@ -283,7 +285,8 @@ export function CharacterSelect(props: CharacterSelectProps) {
         <button
           {...trigger}
           className={cn(
-            "mari-chrome-field flex min-h-9 w-full min-w-0 items-center gap-2 px-2 py-1 text-left text-xs max-md:min-h-11",
+            "mari-chrome-field flex w-full min-w-0 items-center gap-2 text-left max-md:min-h-11",
+            props.compact && "mari-chrome-field--compact min-h-9",
             className,
           )}
         >

@@ -10,9 +10,8 @@ import type { TFunction } from "i18next";
  * One check number, spelled the way its resolution kind means it: a modifier added to the dice
  * ("+5"), or how many dice are thrown ("5 dice").
  *
- * The summed kind goes through the shared formatter, so a `dice-sum` ruleset shows exactly the
- * bytes it always has. A pool is worded here instead, because the shared helper also writes the
- * Game Master's prompt and therefore has to stay in English.
+ * The summed kind goes through the shared formatter. A pool is worded here instead, because the
+ * shared helper also writes the Game Master's prompt and therefore has to stay in English.
  */
 export function rulesetCheckValueText(definition: RulesetDefinition, value: number, t: TFunction): string {
   const kind = definition.resolution.kind;
@@ -37,7 +36,7 @@ export function rulesetRulesSummary(definition: RulesetDefinition, t: TFunction)
         needed: resolution.success.needed,
         symbol: resolution.symbols.find((symbol) => symbol.id === resolution.success.symbol)?.label,
       }),
-      t("game.ruleset.rules.symbolDifficulty", { max: resolution.difficulty.max }),
+      t("game.ruleset.rules.symbolDifficulty", { count: resolution.difficulty.max, max: resolution.difficulty.max }),
     ];
   }
   if (resolution.kind === "roll-against") {
@@ -52,7 +51,8 @@ export function rulesetRulesSummary(definition: RulesetDefinition, t: TFunction)
       lines.push(t("game.ruleset.rules.againstDivide"));
     }
     if (resolution.criticalSuccess || resolution.criticalFailure) lines.push(t("game.ruleset.rules.againstCriticals"));
-    if (resolution.tens) lines.push(t("game.ruleset.rules.againstTens", { max: resolution.tens.max }));
+    if (resolution.tens)
+      lines.push(t("game.ruleset.rules.againstTens", { count: resolution.tens.max, max: resolution.tens.max }));
     return lines;
   }
   if (resolution.kind === "dice-highest") {
@@ -73,11 +73,18 @@ export function rulesetRulesSummary(definition: RulesetDefinition, t: TFunction)
       );
     }
     if (resolution.dark) {
-      lines.push(t("game.ruleset.rules.dark", { max: resolution.dark.max, label: resolution.dark.label }));
+      lines.push(
+        t("game.ruleset.rules.dark", {
+          count: resolution.dark.max,
+          max: resolution.dark.max,
+          label: resolution.dark.label,
+        }),
+      );
     }
     if (resolution.situationalDice) {
       lines.push(
         t("game.ruleset.rules.situational", {
+          count: resolution.situationalDice.max,
           min: resolution.situationalDice.min,
           max: resolution.situationalDice.max,
         }),
@@ -115,6 +122,7 @@ export function rulesetRulesSummary(definition: RulesetDefinition, t: TFunction)
   if (resolution.situationalDice) {
     lines.push(
       t("game.ruleset.rules.situational", {
+        count: resolution.situationalDice.max,
         min: resolution.situationalDice.min,
         max: resolution.situationalDice.max,
       }),

@@ -1,36 +1,38 @@
 # Linking Lorebooks to Characters and Personas
 
-Link a lorebook to a character or persona and it turns on by itself in the right chats. You can also embed a lorebook inside a character card, and control lorebooks for one chat. New to lorebooks? Start with [Lorebooks Overview](overview.md).
+When you link a lorebook to a character or persona, it turns on automatically in chats that use them. You can also embed a lorebook inside a character card, and control lorebooks for one chat. New to lorebooks? Start with [Lorebooks Overview](overview.md).
 
 ## Link or embed
 
 | Feature | Link (assign) | Embed |
 | --- | --- | --- |
 | What happens | The character or persona points to a lorebook in your library. | The lorebook is written into the character card. |
-| Turns on | In chats with that character or persona. | Same, and it travels with the card. |
+| Turns on | In chats with that character or persona. | Same, and it is part of the card. |
 | Exports with the card | No | Yes |
 | Available for | Characters and personas | Characters only |
 
 Most of the time, link. Embed only when you plan to share the card with its lorebook.
 
-## The Lorebook tab in the editor
+<a id="the-lorebook-tab-in-the-editor"></a>
 
-The character editor and the persona editor both have a **Lorebook** tab.
+## The Lorebook section in the editor
+
+The character editor and the persona editor both have a **Lorebook** section, in the **Their world** group.
 
 1. Open a character or persona for editing.
-2. Click the **Lorebook** tab. The **Lorebooks** section has two buttons, **New** and **Assign Lorebook**.
+2. Open the **Lorebook** section. The **Lorebooks** part has two buttons, **New** and **Assign lorebook**.
 
-**New** creates a lorebook already linked to this character or persona, with its category set to **Character**. **Assign Lorebook** links a lorebook you already have.
+**New** creates a lorebook already linked to this character or persona, with its category set to **Character**. **Assign lorebook** links a lorebook you already have.
 
 ## Assign an existing lorebook
 
 Before you start: the picker lists only lorebooks whose **Category** is **Character**, for personas too. If a lorebook is missing, open it, set **Category** to **Character** on the **Overview** tab, and try again.
 
-1. In the **Lorebook** tab, click **Assign Lorebook**.
+1. In the **Lorebook** section, click **Assign lorebook**.
 2. Type part of the name in the search box.
 3. Click the lorebook. A check mark appears.
 4. Leave **Scope** on **All chats with** the name, or change it (see below).
-5. Click **Assign**.
+5. Click **Assign lorebook**.
 
 The lorebook now shows in the assigned list. Use the **Scope** button on its row to change the scope, and the trash icon to remove the link. Click the name to open the lorebook.
 
@@ -38,7 +40,7 @@ A global lorebook cannot also be linked. See [Lorebooks Overview](overview.md).
 
 ### Scope
 
-**Scope** decides which chats may use the linked lorebook. Only chats with this character, or using this persona, are ever considered.
+**Scope** decides which chats may use the linked lorebook. The lorebook can turn on only in chats that include this character or use this persona.
 
 | Scope | Result |
 | --- | --- |
@@ -46,18 +48,18 @@ A global lorebook cannot also be linked. See [Lorebooks Overview](overview.md).
 | **Disabled for all chats** | The link stays, but the lorebook never turns on. Use it to pause. |
 | **Specific chats** | Only the chats you check in the list. Check at least one before you can save. |
 
-To change scope later, click **Scope** on the row, adjust it, and click **Assign** again.
+To change scope later, click **Scope** on the row, adjust it, and click **Assign lorebook** again.
 
 ## Embed a lorebook into a character card
 
 Before you start: assign the lorebook to the character first (see above).
 
-1. Open the character and click the **Lorebook** tab.
+1. Open the character and its **Lorebook** section.
 2. On the lorebook's row, click **Embed into card**.
 
 An **Embedded** badge appears on the row, and the entries now export with the card.
 
-A card holds one embedded lorebook. If it already has one, **Embed into card** is disabled, and its tooltip says to remove the current embedded lorebook first.
+A card can have only one embedded lorebook. If it already has one, **Embed into card** is disabled, and its tooltip says to remove the current embedded lorebook first.
 
 After you edit the linked lorebook, click **Refresh** on its row to rewrite the embedded copy from the current entries.
 
@@ -65,18 +67,18 @@ After you edit the linked lorebook, click **Refresh** on its row to rewrite the 
 
 When a card has an embedded lorebook, these controls appear under the assigned list, with a read-only list of its entries.
 
-- **Import Embedded Lorebook** turns the card's entries into a normal lorebook in your library, linked back to the character. Once a linked copy exists, the button reads **Reimport Embedded Lorebook**.
-- **Edit Embedded Lorebook** opens that linked lorebook. Your edits sync back into the card's copy.
+- **Import embedded lorebook** turns the card's entries into a normal lorebook in your library, linked back to the character. Once a linked copy exists, the button reads **Reimport embedded lorebook**.
+- **Edit embedded lorebook** opens that linked lorebook. Your edits sync back into the card's copy.
 - **Remove from card** deletes the embedded copy. A separately linked lorebook is left alone.
 
-Many cards imported from other tools arrive with an embedded lorebook. Click **Import Embedded Lorebook** to get an editable version.
+Many cards imported from other tools arrive with an embedded lorebook. You can create the linked lorebook when you import the card (see [Cards with a built-in lorebook](../characters/import-export.md#cards-with-a-built-in-lorebook)), or later with **Import embedded lorebook**.
 
-## The Chat Settings Lorebooks section
+## The Chat settings Lorebooks section
 
 Each chat has its own lorebook controls.
 
 1. Open a chat.
-2. Open **Chat Settings**.
+2. Open **Chat settings**.
 3. Find the **Lorebooks** section. A badge shows how many lorebooks are active.
 
 Each active lorebook has a badge that says why it is on.
@@ -90,14 +92,16 @@ Each active lorebook has a badge that says why it is on.
 
 You can change what is active for this chat only.
 
-- **Add Lorebook** adds a lorebook to this chat. It shows the **Chat** badge.
+- **Add lorebook** adds a lorebook to this chat. It shows the **Chat** badge.
 - The trash icon (**Remove from chat**) removes a lorebook you added.
 - The eye-off icon (**Disable in this chat**) hides an automatic lorebook here without unlinking it. It then shows a struck-through name and a **Disabled** badge.
 - The eye icon (**Enable in this chat**) turns it back on.
 
-### Lorebook Token Budget
+To turn single entries on or off in one chat, click the pencil icon (**Edit lorebook entries**) next to a lorebook. Each entry's switch there changes only that chat. Other edits there change the lorebook itself.
 
-**Lorebook Token Budget** caps how many tokens of lorebook text this chat can add. The default is 8192, and 0 means no cap. It applies on top of each lorebook's own **Token Budget**. See [Lorebook Token Budgets and Recursion](token-budgets.md).
+### Lorebook token budget
+
+The section also holds the chat's **Lorebook token budget**, the most lorebook text this chat can add. See [Set the chat's lorebook token budget](token-budgets.md#set-the-chats-lorebook-token-budget).
 
 ## Related guides
 

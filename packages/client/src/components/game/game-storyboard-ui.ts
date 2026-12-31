@@ -10,6 +10,7 @@ import {
 import type { GenerateGameTurnStoryboardInput } from "../../hooks/use-game-storyboards";
 import type { GameSegmentEdit } from "../../lib/game-segment-edits";
 import { parseNarrationSegments, type NarrationSegment } from "./GameNarration";
+import { translate } from "../../localization/i18n";
 
 export type StoryboardViewerSize = "small" | "medium" | "large";
 export type StoryboardViewerPosition = { x: number; y: number };
@@ -80,7 +81,7 @@ export function buildStoryboardSectionsFromMessage(
         index: sourceIndex,
         kind: segment.type,
         speaker: segment.speaker?.trim() || null,
-        content: content.slice(0, 6000),
+        content,
       };
     })
     .filter((section): section is GameStoryboardSourceSection => Boolean(section));
@@ -174,7 +175,7 @@ export function shouldIgnoreStoryboardViewerDragTarget(target: EventTarget | nul
 export function formatStoryboardSectionLabel(frame: GameTurnStoryboardKeyframe): string {
   const start = frame.sectionStartIndex ?? frame.sectionEndIndex;
   const end = frame.sectionEndIndex ?? frame.sectionStartIndex;
-  if (start == null || end == null) return `Keyframe ${frame.index + 1}`;
-  if (start === end) return `Section ${start + 1}`;
-  return `Sections ${Math.min(start, end) + 1}-${Math.max(start, end) + 1}`;
+  if (start == null || end == null) return translate("ui.game.storyboard.keyframe", { number: frame.index + 1 });
+  if (start === end) return translate("ui.game.storyboard.section", { number: start + 1 });
+  return translate("ui.game.storyboard.sections", { from: Math.min(start, end) + 1, to: Math.max(start, end) + 1 });
 }

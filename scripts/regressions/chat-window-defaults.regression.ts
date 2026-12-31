@@ -19,7 +19,8 @@ process.env.LOG_LEVEL = "silent";
 
 const { default: Fastify } = await import("../../packages/server/node_modules/fastify/fastify.js");
 const { getDB, closeDB } = await import("../../packages/server/src/db/connection.js");
-const { chatsRoutes, withoutPromptOnlyExtra } = await import("../../packages/server/src/routes/chats.routes.js");
+const { chatsRoutes } = await import("../../packages/server/src/routes/chats.routes.js");
+const { withoutPromptOnlyExtra } = await import("../../packages/server/src/services/chats/chat-records.js");
 
 // The message list leaves out Mari's prompt-only continuity, string or object extra; nothing else changes.
 {

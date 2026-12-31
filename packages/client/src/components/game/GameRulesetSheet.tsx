@@ -1,15 +1,13 @@
 // The in-game half of a ruleset character sheet: what changes during play.
 //
 // The BUILD (abilities, training, lists) lives on the game's copy of the card and is edited with
-// the shared `RulesetSheetEditor`. Everything else here is LIVE state — pool values, tracks, short
-// notes, conditions — and every change goes through `applyRulesetSheetOp`, the same function the
-// Game Master's `[sheet: ...]` commands go through. A player and the Game Master therefore obey
-// one set of rules: a pool that is empty cannot be spent from by either of them.
+// the shared `RulesetSheetEditor`. Everything else here is LIVE state (pool values, tracks, short
+// notes, conditions), and every change goes through `applyRulesetSheetOp`, as the Game Master's
+// `[sheet: ...]` commands do, so both obey one set of rules.
 //
-// Nothing here knows a system by name. Every pool, track, note, condition and rest is read out of
-// the definition, so a ruleset whose only resource is an empty-start "stress" track renders as
-// completely as one with spell slots.
-import { useCallback, useEffect, useMemo, useState } from "react";
+// Nothing here knows a system by name: every pool, track, note, condition and rest is read out of
+// the definition.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { Check, Minus, Pencil, Plus, X } from "lucide-react";
 import type { TFunction } from "i18next";
@@ -130,8 +128,9 @@ function SheetFill({
     </div>
   );
 }
+/** As low as the step buttons beside it; the sides keep the field's own padding. */
 const numberInputClass =
-  "w-10 shrink-0 rounded-lg border border-[var(--border)] bg-[var(--card)] px-1 py-0.5 text-center text-xs tabular-nums text-[var(--foreground)]";
+  "mari-chrome-field mari-chrome-field--compact h-6 min-h-0 w-14 shrink-0 py-0 text-center tabular-nums";
 const chipClass =
   "rounded-full border px-2 py-0.5 text-[0.6875rem] transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -159,6 +158,7 @@ const SHEET_REFUSAL_KEYS: Readonly<Record<string, string>> = Object.freeze({
   "bad-pool": "game.ruleset.sheet.refusal.badPool",
   "cannot-heal": "game.ruleset.sheet.refusal.cannotHeal",
   "dying-saves-rolled": "game.ruleset.sheet.refusal.dyingSavesRolled",
+  "just-filled": "game.ruleset.sheet.refusal.justFilled",
   "rested-already": "game.ruleset.sheet.refusal.restedAlready",
   "not-prepared": "game.ruleset.sheet.refusal.notPrepared",
   "too-many-prepared": "game.ruleset.sheet.refusal.tooManyPrepared",
@@ -192,6 +192,35 @@ export function describeRefusedSheetCommands(content: string, t: TFunction): str
     )
     .join(" ");
   return t("game.ruleset.sheet.refusal.summary", { list });
+}
+
+/** The wounds and healing the Engine put on the sheets in a turn told in the story, a line each, or null for none.
+ *  The numbers otherwise show only on the party's bars, so a fight told in words reads as if nobody was hurt. */
+export function describeSheetWounds(content: string, t: TFunction): string[] {
+  return readResolvedSheetCommandTags(content).flatMap(({ who, now, change, save }) => {
+    if (save && who)
+      return [t("game.ruleset.sheet.wound.dyingSave", { who, roll: save.roll, of: save.of, now: now ?? "" })];
+    if (!change || !who || change.amount === 0) return [];
+    const healed = change.op === "restore" || change.amount < 0;
+    // At the full, the command may have asked for more than was missing: no number is claimed.
+    const [value, full] = (now ?? "").match(/\d+/gu) ?? [];
+    const key = healed
+      ? change.op === "restore" && value !== undefined && value === full
+        ? "healedFull"
+        : "healed"
+      : change.from
+        ? "hurtBy"
+        : "hurt";
+    return [
+      t(`game.ruleset.sheet.wound.${key}`, {
+        who,
+        amount: `${Math.abs(change.amount)}${change.kind ? ` ${change.kind}` : ""}`,
+        from: change.from,
+        of: change.of,
+        now: now ?? "",
+      }),
+    ];
+  });
 }
 
 /** One summary field as text. Number fields read their evaluated value, so a default applies. */
@@ -816,13 +845,22 @@ export function GameRulesetSheet({
   }, [definition.rests, resolved.pools]);
 
   // Read again whenever the sheet changes, since a spent slot or a used counter changes the offer.
+  // The asker is made anew with every render of the game, so what was changed is judged by the sheet itself.
   const settledForOffers = readOnly || inFight;
+  const askRestOffers = useRef(onRestOffers);
+  askRestOffers.current = onRestOffers;
+  const offersRests = onRestOffers !== undefined && !settledForOffers && definition.rests.length > 0;
+  const offersSheet = useMemo(
+    () => (offersRests ? JSON.stringify([cardName, envelope ?? null, live ?? null]) : ""),
+    [cardName, envelope, live, offersRests],
+  );
   useEffect(() => {
-    if (!onRestOffers || settledForOffers || definition.rests.length === 0) return;
+    const ask = askRestOffers.current;
+    if (!ask || !offersRests) return;
     let cancelled = false;
     void Promise.all(
       definition.rests.map((rest) =>
-        onRestOffers(rest.id)
+        ask(rest.id)
           .then((offers) => [rest.id, offers] as const)
           .catch(() => [rest.id, [] as RulesetRestRecovery[]] as const),
       ),
@@ -866,7 +904,7 @@ export function GameRulesetSheet({
     return () => {
       cancelled = true;
     };
-  }, [onRestOffers, settledForOffers, definition.rests, live]);
+  }, [offersRests, offersSheet, definition.rests]);
 
   const poolGroups = useMemo(() => {
     const groups: Array<{ id: string; pools: ResolvedRulesetLive["pools"] }> = [];
@@ -1170,7 +1208,7 @@ export function GameRulesetSheet({
                         title={text(pool.label)}
                       >
                         {text(pool.label)}
-                        {/* What its slots are cast at, where the pool says (a warlock's pact slots read no level). */}
+                        {/* What its slots are cast at, where the pool says. */}
                         {poolLevels[pool.key] !== undefined && (
                           <span className="ml-1 text-[0.6875rem] text-[var(--muted-foreground)]">
                             {localizeUi("game.ruleset.sheet.poolLevel", { level: poolLevels[pool.key]! })}
@@ -1472,7 +1510,8 @@ export function GameRulesetSheet({
                           name: text(entry.label),
                           who: cardName,
                         })}
-                        className="w-full min-w-0 resize-y rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs text-[var(--foreground)]"
+                        compact
+                        className="w-full min-w-0"
                       />
                     </label>
                   ))}
@@ -1492,7 +1531,7 @@ export function GameRulesetSheet({
                           name: text(state.label),
                           who: cardName,
                         })}
-                        className="w-full min-w-0 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs text-[var(--foreground)]"
+                        className="mari-chrome-field mari-chrome-field--compact w-full min-w-0"
                         options={state.values.map((value) => ({
                           value,
                           label: text(state.valueLabels?.[value] ?? value),
@@ -1557,7 +1596,7 @@ export function GameRulesetSheet({
                               name: text(pool.label),
                               who: cardName,
                             })}
-                            className="w-12 rounded border border-[var(--border)] bg-transparent px-1 py-0.5 text-center"
+                            className={numberInputClass}
                           />
                           <span className="text-[var(--muted-foreground)]">/ {pool.value}</span>
                         </label>
@@ -1577,6 +1616,7 @@ export function GameRulesetSheet({
                               <Checkbox checked={chosen.on} onChange={(event) => set({ on: event.target.checked })} />
                               <span>
                                 {localizeUi("game.ruleset.sheet.restRecover", {
+                                  count: offer.upTo,
                                   name: text(offer.name),
                                   rest: text(rest.label),
                                   levels: offer.upTo,
@@ -1602,7 +1642,7 @@ export function GameRulesetSheet({
                                         feature: text(offer.name),
                                         who: cardName,
                                       })}
-                                      className="w-12 rounded border border-[var(--border)] bg-transparent px-1 py-0.5 text-center"
+                                      className={numberInputClass}
                                     />
                                     <span className="text-[var(--muted-foreground)]">/ {pool.spent}</span>
                                   </label>

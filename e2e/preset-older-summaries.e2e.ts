@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { openEditorSection } from "./editor-sections.js";
 import { prepareApp } from "./ui-state-fixture.js";
 
-// Adding Older Summaries places it where it works at once: right before Recent History, else after Chat Summary (#11149).
+// Adding Older summaries places it where it works at once: right before Recent history, else after Chat summary (#11149).
 
 async function openPreset(page: Page, presetId: string) {
   await page.goto("/");
@@ -17,19 +17,19 @@ async function openPreset(page: Page, presetId: string) {
 
 const cases = [
   {
-    name: "before Recent History",
+    name: "before Recent history",
     sections: ["chat_summary", "chat_history", "lorebook", "recent_history"],
     expected: ["chat_summary", "chat_history", "lorebook", "older_summaries", "recent_history"],
   },
   {
-    name: "after Chat Summary without Recent History",
+    name: "after Chat summary without Recent history",
     sections: ["chat_summary", "lorebook", "chat_history"],
     expected: ["chat_summary", "older_summaries", "lorebook", "chat_history"],
   },
 ];
 
 for (const { name, sections, expected } of cases) {
-  test(`Older Summaries is added ${name}`, async ({ page, request }, info) => {
+  test(`Older summaries is added ${name}`, async ({ page, request }, info) => {
     await prepareApp(page, { ui: { theme: info.project.name.includes("mobile") ? "light" : "dark" } });
     // The last one is stored but left out of the order, so it is never sent. Adding a section must not bring it back.
     // It comes from a preset file, because a reorder keeps the sections its list leaves out (#11385).
@@ -77,9 +77,9 @@ for (const { name, sections, expected } of cases) {
       expect(before.order).toEqual(sections);
       expect(before.stored).toContain("persona");
       await openPreset(page, preset.id);
-      await page.locator(".mari-editor-toolbar").getByRole("button", { name: "Add Section", exact: true }).click();
-      const row = page.locator('[data-pick-row][title="Older Summaries"]');
-      await expect(row).toContainText("Older summaries that Semantic retrieval finds for each reply");
+      await page.locator(".mari-editor-toolbar").getByRole("button", { name: "Add section", exact: true }).click();
+      const row = page.locator('[data-pick-row][title="Older summaries"]');
+      await expect(row).toContainText("Older summaries that semantic retrieval finds for each reply");
       await row.scrollIntoViewIfNeeded();
       await page.screenshot({ path: info.outputPath("add-section.png") });
       await row.click();
@@ -87,9 +87,9 @@ for (const { name, sections, expected } of cases) {
       await expect.poll(async () => (await readTypes()).order).toEqual(expected);
       expect((await readTypes()).stored).toContain("persona");
 
-      const added = page.locator(".mari-editor-shell").getByText("Older Summaries", { exact: true }).first();
+      const added = page.locator(".mari-editor-shell").getByText("Older summaries", { exact: true }).first();
       await added.click();
-      await expect(page.getByText("Places the older summaries that Semantic retrieval finds")).toBeVisible();
+      await expect(page.getByText("Places the older summaries that semantic retrieval finds")).toBeVisible();
       await page.screenshot({ path: info.outputPath("older-summaries.png") });
     } finally {
       await request.delete(`/api/prompts/${preset.id}`);

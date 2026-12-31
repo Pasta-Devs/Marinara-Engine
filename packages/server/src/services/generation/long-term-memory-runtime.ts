@@ -10,10 +10,6 @@ import { createAgentsStorage } from "../storage/agents.storage.js";
 import { createConnectionsStorage } from "../storage/connections.storage.js";
 
 const SERVICE_KEY = "long-term-memory:runtime";
-const MAX_RECALL_CHARACTERS = 100_000;
-// ponytail: a fixed cap keeps a long package instruction from crowding out the scene; size it from the summary
-// request's input budget if packages need more.
-const MAX_SUMMARY_INSTRUCTION_CHARACTERS = 4_000;
 // ponytail: a fixed few-second cap keeps a slow package from holding the branch response; make it a setting if a
 // package legitimately needs longer.
 const CHAT_BRANCHED_TIMEOUT_MS = 3_000;
@@ -62,9 +58,9 @@ export function longTermMemoryRuntimeAvailable(): boolean {
 export function longTermMemorySummaryInstruction(): string | null {
   try {
     const text = runtimeService()?.summaryMemoryInstruction?.();
-    return typeof text === "string" && text.trim() ? text.trim().slice(0, MAX_SUMMARY_INSTRUCTION_CHARACTERS) : null;
+    return typeof text === "string" && text.trim() ? text.trim() : null;
   } catch (error) {
-    logger.warn(error, "Long-term memory summary instruction failed; Advanced Memory summarizes without it");
+    logger.warn(error, "Long-term memory summary instruction failed; advanced memory summarizes without it");
     return null;
   }
 }
@@ -159,7 +155,7 @@ export async function recallLongTermMemory(
       (signal) => service.recall({ ...input, signal }),
       input.signal,
     );
-    const text = recall?.text.trim().slice(0, MAX_RECALL_CHARACTERS) ?? "";
+    const text = recall?.text.trim() ?? "";
     return text ? { text, receipt: recall?.receipt ?? null } : null;
   } catch (error) {
     if (input.signal?.aborted) return null;

@@ -88,7 +88,7 @@ for (const theme of ONE_THEME) {
           return useChatStore.getState().activeChatId;
         });
       const setup = page.getByRole("dialog", { name: "Scene prompt setup", exact: true });
-      const choices = page.getByRole("dialog", { name: "Configure Preset Variables", exact: true });
+      const choices = page.getByRole("dialog", { name: "Configure preset variables", exact: true });
       const nextCreated = () =>
         page.waitForResponse(
           (value) => value.url().endsWith("/api/scene/create") && value.request().method() === "POST",
@@ -120,7 +120,7 @@ for (const theme of ONE_THEME) {
       await expect(choices).toHaveCSS("opacity", "1");
       await page.screenshot({ path: testInfo.outputPath(`scene-preset-variables-${theme}.png`) });
       expect(planningRequests).toHaveLength(0);
-      await choices.getByRole("button", { name: "Confirm Choices", exact: true }).click();
+      await choices.getByRole("button", { name: "Confirm choices", exact: true }).click();
       await waitForPickerWindow(setup);
       expect(planningRequests).toHaveLength(0);
       const firstCreated = nextCreated();
@@ -393,7 +393,7 @@ test("TTS playback filters keep compatible defaults and save independent choices
     if (route.request().method() === "PUT") config = route.request().postDataJSON();
     await route.fulfill({ json: config });
   });
-  // Text to Speech is off here; its settings open in the Add window.
+  // Text to speech is off here; its settings open in the Add window.
   const open = async () => {
     await openJobSettings(page, "voice");
     return ttsConfigCard(page);
@@ -507,7 +507,7 @@ test("Game dice narration failures offer regeneration and Peek keeps planner usa
     await expect(failure.getByRole("button", { name: "Regenerate turn", exact: true })).toBeEnabled();
     await page.screenshot({ path: testInfo.outputPath("game-dice-outcome-failure-dark.png") });
     await page.locator('[data-component="GameNarration.PeekPrompt"]').first().click();
-    await expect(page.getByRole("heading", { name: "Assembled Prompt", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Assembled prompt", exact: true })).toBeVisible();
     await expect(page.getByText("Tool planner: openai / cheap-planner", { exact: true })).toBeVisible();
     await expect(page.getByText("7 input / 3 output tokens", { exact: true })).toBeVisible();
     await expect(page.getByText(/11 reported prompt tokens/)).toBeVisible();

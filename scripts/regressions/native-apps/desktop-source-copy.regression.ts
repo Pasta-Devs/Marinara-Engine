@@ -690,7 +690,7 @@ await installAndBuild(${JSON.stringify(places)}, { program: process.execPath, co
           assert.match(said, part);
         // With a copy that is there already it does not announce the download again.
         writeRecord(places, { version, commit, state: "ready" });
-        assert.match(mode.question("on").detail, /The copy from before is still in/u);
+        assert.match(mode.question("on").detail, /The earlier copy is still in/u);
         assert.doesNotMatch(mode.question("on").detail, /650/u);
       },
     },
@@ -739,6 +739,7 @@ await installAndBuild(${JSON.stringify(places)}, { program: process.execPath, co
         const requests = createServerRequests(
           {
             sourceMode: async () => mode as never,
+            channelMode: async () => ({ sourceModeRefused: () => null }) as never,
             ask: ({ detail, byItself }) =>
               new Promise((press) => void questions.push({ detail, byItself, press: (accept) => press(accept) })),
             busy: () => shell.busy,

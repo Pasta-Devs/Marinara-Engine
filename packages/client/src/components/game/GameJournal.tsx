@@ -53,6 +53,7 @@ import type { GameNpc, GameNpcVoice, WorldFile, WorldJournal } from "@marinara-e
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { MarinaraLegacyUpgrade } from "./MarinaraLegacyUpgrade";
 import { Spinner } from "../ui/Spinner";
+import { Input, Textarea } from "../ui/Input";
 import { isPhoneWindowLayout } from "../../stores/floating-window.store";
 
 interface JournalEntry {
@@ -117,14 +118,14 @@ interface GameJournalProps {
 
 type TabId = "all" | "npcs" | "locations" | "inventory" | "library" | "notes" | "world";
 
-const TABS: Array<{ id: TabId; label: string; labelKey?: string; icon: typeof ScrollText }> = [
-  { id: "all", label: "Timeline", icon: ScrollText },
-  { id: "npcs", label: "NPCs", icon: Users },
-  { id: "locations", label: "Map", icon: MapPin },
-  { id: "inventory", label: "Items", icon: Package },
-  { id: "library", label: "Library", icon: BookOpen },
-  { id: "notes", label: "Notes", icon: PenLine },
-  { id: "world", label: "World", labelKey: "ui.game.gamejournal.world", icon: Globe2 },
+const TABS: Array<{ id: TabId; labelKey: string; icon: typeof ScrollText }> = [
+  { id: "all", labelKey: "ui.game.gamejournal.tabTimeline", icon: ScrollText },
+  { id: "npcs", labelKey: "ui.game.gamejournal.tabNpcs", icon: Users },
+  { id: "locations", labelKey: "ui.game.gamejournal.tabMap", icon: MapPin },
+  { id: "inventory", labelKey: "ui.game.gamejournal.tabItems", icon: Package },
+  { id: "library", labelKey: "ui.game.gamejournal.tabLibrary", icon: BookOpen },
+  { id: "notes", labelKey: "ui.game.gamejournal.tabNotes", icon: PenLine },
+  { id: "world", labelKey: "ui.game.gamejournal.world", icon: Globe2 },
 ];
 
 const TYPE_ICONS: Record<string, typeof ScrollText> = {
@@ -471,7 +472,7 @@ export function GameJournal({
                 )}
               >
                 <Icon size={12} />
-                {tab.labelKey ? localizeUi(tab.labelKey) : tab.label}
+                {localizeUi(tab.labelKey)}
               </button>
             );
           })}
@@ -585,24 +586,23 @@ export function GameJournal({
             </div>
             <label className="flex flex-col gap-1 text-xs text-[var(--muted-foreground)]">
               {localizeUi("ui.game.gamejournal.entryTitle")}
-              <input
+              <Input
                 value={editingEntry.title}
                 onChange={(event) =>
                   setEditingEntry((current) => (current ? { ...current, title: event.target.value } : current))
                 }
                 maxLength={500}
-                className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:border-[var(--primary)]"
               />
             </label>
             <label className="flex min-h-0 flex-1 flex-col gap-1 text-xs text-[var(--muted-foreground)]">
               {localizeUi("ui.game.gamejournal.entryContent")}
-              <textarea
+              <Textarea
                 value={editingEntry.content}
                 onChange={(event) =>
                   setEditingEntry((current) => (current ? { ...current, content: event.target.value } : current))
                 }
                 maxLength={20_000}
-                className="min-h-48 resize-y rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm leading-relaxed text-[var(--foreground)] outline-none focus:border-[var(--primary)]"
+                className="min-h-48"
               />
             </label>
             {entrySaveFailed && (
@@ -699,13 +699,13 @@ function TimelineView({
 
 // Thresholds must match getReputationTier in packages/server/src/services/game/reputation.service.ts
 function reputationLabel(rep: number): { text: string; color: string } {
-  if (rep >= 80) return { text: "Devoted", color: "text-emerald-300" };
-  if (rep >= 50) return { text: "Allied", color: "text-emerald-400" };
-  if (rep >= 20) return { text: "Friendly", color: "text-green-400" };
-  if (rep >= -20) return { text: "Neutral", color: "text-gray-400" };
-  if (rep >= -50) return { text: "Unfriendly", color: "text-amber-400" };
-  if (rep >= -80) return { text: "Hostile", color: "text-orange-400" };
-  return { text: "Enemy", color: "text-red-400" };
+  if (rep >= 80) return { text: translate("ui.game.gamejournal.reputationDevoted"), color: "text-emerald-300" };
+  if (rep >= 50) return { text: translate("ui.game.gamejournal.reputationAllied"), color: "text-emerald-400" };
+  if (rep >= 20) return { text: translate("ui.game.gamejournal.reputationFriendly"), color: "text-green-400" };
+  if (rep >= -20) return { text: translate("ui.game.gamejournal.reputationNeutral"), color: "text-gray-400" };
+  if (rep >= -50) return { text: translate("ui.game.gamejournal.reputationUnfriendly"), color: "text-amber-400" };
+  if (rep >= -80) return { text: translate("ui.game.gamejournal.reputationHostile"), color: "text-orange-400" };
+  return { text: translate("ui.game.gamejournal.reputationEnemy"), color: "text-red-400" };
 }
 
 function NpcsView({
@@ -894,7 +894,7 @@ function NpcsView({
               <div className="mt-2 flex flex-col gap-1.5">
                 <label className="flex flex-col gap-1 text-[0.625rem] text-white/50">
                   {localizeUi("ui.game.npcsview.imageAppearance")}
-                  <textarea
+                  <Textarea
                     value={lookDraft.value}
                     onChange={(event) =>
                       setEditingLook((current) => (current ? { ...current, value: event.target.value } : current))
@@ -902,7 +902,7 @@ function NpcsView({
                     disabled={savingLook}
                     rows={3}
                     placeholder={localizeUi("ui.game.npcsview.imageAppearancePlaceholder")}
-                    className="resize-y rounded-lg border border-white/10 bg-black/40 px-2.5 py-2 text-xs leading-relaxed text-white/80 outline-none placeholder:text-white/25 focus:border-white/20 disabled:opacity-50 max-md:text-base"
+                    compact
                   />
                 </label>
                 <p className="text-[0.6rem] text-white/35">{localizeUi("ui.game.npcsview.imageAppearanceHint")}</p>
@@ -1046,7 +1046,9 @@ function WorldView({ chatId, turnKey }: { chatId: string; turnKey: string | null
                   <span>
                     {each.ago <= 0
                       ? localizeUi("ui.game.worldview.newsToday")
-                      : localizeUi("ui.game.worldview.newsAgo", { count: each.ago, day: each.day, days: each.days })}
+                      : each.day === "day"
+                        ? localizeUi("ui.game.worldview.newsDaysAgo", { count: each.ago })
+                        : localizeUi("ui.game.worldview.newsAgo", { count: each.ago, day: each.day, days: each.days })}
                   </span>
                   {each.rumour ? <span className="italic">{localizeUi("ui.game.worldview.rumour")}</span> : null}
                 </div>
@@ -1259,14 +1261,15 @@ function NotesView({ notes, onChange, saved }: { notes: string; onChange: (text:
         </span>
       </div>
       <div className="grid min-h-0 flex-1 gap-2 md:grid-cols-2">
-        <textarea
+        <Textarea
           value={notes}
           onChange={(e) => onChange(e.target.value)}
           placeholder={localizeUi("ui.game.notesview.writeYourNotesHereTrackCluesPlansNpcNames")}
-          className="min-h-44 resize-none rounded-lg border border-white/10 bg-black/40 px-3 py-2.5 text-xs leading-relaxed text-white/80 outline-none placeholder:text-white/25 focus:border-white/20 md:min-h-0"
+          compact
+          className="min-h-44 resize-none md:min-h-0"
           spellCheck={false}
         />
-        <div className="min-h-44 overflow-auto rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 md:min-h-0">
+        <div className="min-h-44 overflow-auto rounded-lg border border-white/10 bg-white/5 px-2.5 py-2 md:min-h-0">
           {notes.trim() ? (
             <JournalMarkdown text={notes} className="text-xs leading-relaxed text-white/75" />
           ) : (

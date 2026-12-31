@@ -49,11 +49,16 @@ import {
 } from "../services/lorebook/lorebook-bulk-actions.js";
 import { scanChatLorebooks, testLorebook } from "../services/lorebook/lorebook-chat-scan.js";
 import { readLorebookVectorStatus, vectorizeLorebook } from "../services/lorebook/lorebook-vectors.js";
+import {
+  generateLorebookEntry,
+  lorebookEntryGenerationSchema,
+} from "../services/generation/lorebook-entry-generation.js";
+import { runEditorWand } from "./editor-wand.js";
 
 const lorebookImages = openMediaStore("lorebookImages");
 /** Pasted test text is capped; the scanner only looks at recent context anyway. */
 const LOREBOOK_TEST_MAX_TEXT = 200_000;
-/** Request cap for the test route: room for the capped text in any encoding, far below the upload limit. */
+/** Request cap for the test and wand routes: room for the capped text in any encoding, far below the upload limit. */
 const LOREBOOK_TEST_BODY_LIMIT = 1024 * 1024;
 
 function parseCsvQuery(value: unknown) {
@@ -608,12 +613,6 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     }));
   });
 
-  // Active entries (for prompt injection)
-
-  app.get("/active/entries", async () => {
-    return storage.listActiveEntries();
-  });
-
   // Fill in {{include::...}} in a message the user is sending (#7607)
   // Only the includes: the client then fills in every other macro, the included entry's too, so a
   // {{random}} in the entry is rolled once and stored. Comments go first, as in resolveMacros.
@@ -625,8 +624,6 @@ export async function lorebooksRoutes(app: FastifyInstance) {
     const includes = await loadLorebookIncludesFor(app.db, chatId, [text]);
     return { text: includes ? expandLorebookIncludes(stripMacroComments(text), includes) : text };
   });
-
-  // Scan chat for activated entries
 
   app.get<{ Params: { chatId: string } }>("/scan/:chatId", async (req) => scanChatLorebooks(app.db, req.params.chatId));
 
@@ -641,6 +638,23 @@ export async function lorebooksRoutes(app: FastifyInstance) {
       const outcome = await testLorebook(app.db, req.params.id, chatId, text);
       if (!outcome.ok) return reply.status(outcome.status).send({ error: outcome.error });
       return outcome.result;
+    },
+  );
+
+  // The entry wand: writes the content of the editor's draft, and primary keys when it has none. Saves nothing.
+  app.post<{ Params: { id: string; entryId: string }; Body: unknown }>(
+    "/:id/entries/:entryId/generate",
+    { bodyLimit: LOREBOOK_TEST_BODY_LIMIT },
+    async (req, reply) => {
+      const parsed = lorebookEntryGenerationSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return reply
+          .status(400)
+          .send({ error: "Invalid lorebook entry generation request", issues: parsed.error.issues });
+      }
+      return runEditorWand(reply, "Lorebook entry generation", (signal) =>
+        generateLorebookEntry(app.db, req.params.id, req.params.entryId, parsed.data, signal),
+      );
     },
   );
 

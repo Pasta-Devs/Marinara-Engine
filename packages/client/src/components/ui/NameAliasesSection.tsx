@@ -76,7 +76,7 @@ export function NameAliasesSection({ kind, aliases, onChange, nameColor }: NameA
         />
       </span>
 
-      <div className="mari-editor-chipbox">
+      <div className="mari-editor-chipbox mari-chrome-field">
         {aliases.map((alias, idx) => (
           <span key={`${alias}-${idx}`} className="mari-chrome-control mari-chrome-control--compact">
             <span

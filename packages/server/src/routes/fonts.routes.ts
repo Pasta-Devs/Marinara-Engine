@@ -78,7 +78,7 @@ function removeQuietly(name: string) {
   try {
     fontFiles.removeSync(name);
   } catch {
-    // Left behind, as before.
+    // Left behind.
   }
 }
 
@@ -345,7 +345,6 @@ export async function fontsRoutes(app: FastifyInstance) {
     return fonts.sort((a, b) => a.family.localeCompare(b.family) || a.filename.localeCompare(b.filename));
   });
 
-  /** Serve a font file */
   app.get("/file/:filename", async (req, reply) => {
     ensureDir();
     const { filename } = req.params as { filename: string };

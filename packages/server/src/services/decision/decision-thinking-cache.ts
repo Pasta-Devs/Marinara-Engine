@@ -1,9 +1,8 @@
 /**
  * What each locally loaded model turned out to do when asked for a one-token answer.
  *
- * Marinara gets bug reports whenever something forces thinking on or off, so the
- * backend never trusts `enable_thinking: false` to have worked. It sends the request,
- * looks at what came back, and remembers the answer here.
+ * The backend never trusts `enable_thinking: false` to have worked. It sends the request, looks at
+ * what came back, and remembers the answer here.
  *
  * Keyed by the loaded model rather than by the slot: a slot that swaps to a
  * well-behaved model should go straight back to the fast path instead of inheriting

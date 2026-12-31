@@ -9,6 +9,7 @@ import { logRateLimited } from "../../lib/log-rate-limit.js";
 import { debugJson, logDebugOverride } from "../../lib/logger.js";
 import { safeFetch } from "../../utils/security.js";
 import type { DecisionConnection } from "./decision-connection.js";
+import { requireProviderPermission } from "../connections/provider-permission.js";
 
 export interface NoulQuestion {
   id: string;
@@ -35,10 +36,7 @@ export interface DecisionRequest {
   signal?: AbortSignal;
   debugMode?: boolean;
   inspection?: DecisionDebugReport;
-  /**
-   * How this backend wants the question worded. Defaults to plain text, which is what
-   * every backend shipped before a model was measured wanting otherwise.
-   */
+  /** How this backend wants the question worded. Defaults to plain text. */
   questionShape?: DecisionQuestionShape;
   /**
    * Fields a runtime reads beside the state, such as the pictures llama.cpp's decision
@@ -59,16 +57,16 @@ function withoutMediaData(value: unknown): unknown {
   return value;
 }
 
+/** The private-host guard's refusal gets its own code; its full text (it names the flag) goes to the log. */
+export const isRefusedFetch = (err: unknown): err is Error =>
+  err instanceof Error && err.message.startsWith("Refused to fetch");
+
 /**
  * POST to a Decision connection's own URL under the provider URL policy.
  *
  * DNS validation precedes the fetch and cannot itself be aborted, so the whole
  * operation is raced against `signal`.
  */
-/** The private-host guard's refusal gets its own code; its full text (it names the flag) goes to the log. */
-export const isRefusedFetch = (err: unknown): err is Error =>
-  err instanceof Error && err.message.startsWith("Refused to fetch");
-
 export async function postDecisionRequest(
   endpoint: string,
   apiKey: string,
@@ -78,6 +76,7 @@ export async function postDecisionRequest(
   dialect?: DecisionConnection["dialect"],
 ): Promise<Response> {
   signal.throwIfAborted();
+  requireProviderPermission(endpoint);
   let onAbort: (() => void) | undefined;
   const aborted = new Promise<never>((_, reject) => {
     onAbort = () => reject(signal.reason);
@@ -136,9 +135,12 @@ export async function askNoulQuestions(req: DecisionRequest): Promise<{
   let trace: DecisionDebugRequest | undefined;
   try {
     signal.throwIfAborted();
-    // Gemini's ids are `[A-Za-z0-9_-]{1,64}` (ours carry a NUL), and its context field is a string `input`.
+    // Gemini takes only `[A-Za-z0-9_-]{1,64}` as a question's id, also through OpenRouter, and some of ours carry a NUL
+    // or a colon. Such a request numbers its questions, whichever service it goes to.
+    const plainIds = req.questions.every((question) => /^[\w-]{1,64}$/.test(question.id));
+    const wireId = (index: number) => (plainIds ? req.questions[index]!.id : `q${index}`);
+    // Gemini's own API also wants the context as a string `input`.
     const gemini = req.connection.dialect === "gemini";
-    const wireId = (index: number) => (gemini ? `q${index}` : req.questions[index]!.id);
     const context = gemini
       ? { input: typeof req.state === "string" ? req.state : JSON.stringify(req.state) }
       : { state: req.state };

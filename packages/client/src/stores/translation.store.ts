@@ -89,6 +89,10 @@ export const useTranslationStore = create<TranslationStore>((set) => ({
           // Skip messages with malformed extra JSON
         }
       }
+      // Every mounted message reads these records, so keep them when nothing new was found.
+      const isNew = (known: Record<string, string>, found: Record<string, string>) =>
+        Object.entries(found).some(([id, text]) => known[id] !== text);
+      if (!isNew(s.translations, seeded) && !isNew(s.translationSources, seededSources)) return s;
       // Server translations can arrive after an older result was seeded on chat
       // navigation. Persisted extras win unless a manual translation is in flight.
       return {

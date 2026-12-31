@@ -1,9 +1,7 @@
 // A character's Voice section: text-to-speech voice and phonetic name.
-// Character Editor — Full-page detail view
-// Replaces the chat area when editing a character.
-// Sections: Metadata, Card, Convo, Lorebook, Sprites, Gallery, Colors, Voice, Stats, Advanced
 import { CharacterVoicePicker } from "./CharacterVoicePicker";
 import { HelpTooltip } from "../ui/HelpTooltip";
+import { Input } from "../ui/Input";
 import { type CharacterData } from "@marinara-engine/shared";
 import { useTranslation as useUiTranslation } from "react-i18next";
 
@@ -42,10 +40,10 @@ export function VoiceTab({
             text={localizeUi("ui.characters.metadatatab.optionalPronunciationOverrideUsedOnlyWhenThisCharacterS")}
           />
         </span>
-        <input
+        <Input
           value={phoneticName}
           onChange={(e) => updateExtension("phoneticName", e.target.value)}
-          className="w-full rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-sm outline-none focus:border-[var(--primary)]/40 focus:ring-1 focus:ring-[var(--primary)]/20"
+          className="w-full"
           placeholder={formData.name}
         />
       </label>

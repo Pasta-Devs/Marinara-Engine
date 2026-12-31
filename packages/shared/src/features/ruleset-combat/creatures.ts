@@ -173,8 +173,7 @@ export const RULESET_BESTIARY_NAMED_MOST = 3;
  * The bestiary creatures some words name, by label as whole words with case aside (a plural's s or es
  * on the last word too), longest names first and each once, up to `most`: the player's "the Giant
  * Crocodile from the river" names the Giant Crocodile, and not the Crocodile inside it. What lets the
- * Game Master use the entry rather than invent one (an "Enraged River Queen" was
- * made up for the SRD's own Giant Crocodile).
+ * Game Master use the entry rather than invent one.
  */
 export function rulesetBestiaryNamedIn(
   catalogs: RulesetCatalogEntriesById,
@@ -528,7 +527,7 @@ export function rulesetStatBlockFromCreature(
 export function rulesetTierStatBlock(
   definition: RulesetDefinition,
   tierId: string | undefined,
-  /** What the Game Master called its attacks, each one the tier's numbers under that name (an invented duelist's Rapier and Dagger both read "Attack"). */
+  /** What the Game Master called its attacks, each one the tier's numbers under that name. */
   names: readonly string[] = [],
 ): { block: RulesetStatBlock; tier: RulesetCombatThreatTier } | null {
   const combat = definition.combat;
@@ -573,10 +572,9 @@ export interface RulesetWrittenAttack {
 const RULESET_AREA_RECHARGE_USUAL = { dice: { count: 1, sides: 6 }, from: 5 } as const;
 
 /**
- * Whether an invented action lands in an area, by its writer's words (an
- * invented young red dragon's Rot Breath rolled to hit one hero every round): a breath by its name, a
- * cone or a line by its name or what was written of it, or one marked as an area. The shape it was
- * said to take; null for a blow at one.
+ * Whether an invented action lands in an area, by its writer's words: a breath by its name, a cone or
+ * a line by its name or what was written of it, or one marked as an area. The shape it was said to
+ * take; null for a blow at one.
  */
 export function rulesetWrittenArea(written: RulesetWrittenAttack): { breath: boolean; shape?: "cone" | "line" } | null {
   const words = `${written.name} ${written.description ?? ""}`.toLowerCase().split(/[^\p{L}\p{N}]+/u);
@@ -742,9 +740,8 @@ function halvedForArea<D>(damage: D, sides: number): D {
 }
 
 /**
- * A reaction a creature of this ruleset's bestiaries has, found by its name, as a stat block takes it
- * (the Game Master gave an invented duelist a "Parry", which nothing in the
- * fight could read). The first creature holding one of that name lends it; null when none does.
+ * A reaction a creature of this ruleset's bestiaries has, found by its name, as a stat block takes
+ * it. The first creature holding one of that name lends it; null when none does.
  */
 export function rulesetBestiaryReaction(
   definition: RulesetDefinition,
@@ -848,11 +845,10 @@ export function rulesetTierPointCaps(
 }
 
 /**
- * What a boss given points with nothing priced out of them buys with those points (a "Lich Morrigast" asked for as the SRD lich, a Pale Master and a Big Grakka each fought
- * with none): the legendary actions of the bestiary creature its name names ("Lich" in "Lich
- * Morrigast", the longest name that fits), or else its own, a cantrip where it casts, a move, its
- * weakest attack at 1 and its best at 2. None costs more than it has, none is a lair's, and the boss's
- * tier holds them with the rest of it afterwards, so a lich's numbers on a lesser boss are that boss's.
+ * What a boss given points with nothing priced out of them buys with those points: the legendary actions of the
+ * bestiary creature its name names ("Lich" in "Lich Morrigast", the longest name that fits), or else its own, a cantrip
+ * where it casts, a move, its weakest attack at 1 and its best at 2. None costs more than it has, none is a lair's, and
+ * the boss's tier holds them with the rest of it afterwards, so a lich's numbers on a lesser boss are that boss's.
  */
 export function rulesetUnpricedLegendary(
   definition: RulesetDefinition,
@@ -880,7 +876,7 @@ export function rulesetUnpricedLegendary(
         .toLowerCase()
         .replace(/[^\p{L}\p{N}]+/gu, " ")
         .trim();
-      // A one-word name also fits a word that ends in it, its label 4 letters or more (an "Archlich" found no lich).
+      // A one-word name also fits a word that ends in it, its label 4 letters or more ("Archlich" finds the lich).
       const fitsName =
         words.includes(` ${label} `) ||
         (label.length >= 4 && !label.includes(" ") && spoken.some((word) => word.endsWith(label)));
@@ -930,7 +926,7 @@ export function rulesetUnpricedLegendary(
         !action.sequence &&
         !action.charge &&
         // One that waits on a recharge or a count of uses is that one action, never a second copy with
-        // its own (a dragon's bought Fire Breath ignored its breath's recharge).
+        // its own.
         !action.recharge &&
         !(action as { uses?: unknown }).uses &&
         budgets.has(action.budget) &&
@@ -1227,7 +1223,7 @@ export function clampRulesetStatBlock(
   const adjusted: string[] = [];
   if (block.spellcasting) {
     delete block.spellcasting;
-    adjusted.push("Spellcasting carried a spell list the threat scale cannot bound, so it was dropped.");
+    adjusted.push("Spellcasting had a spell list the threat scale can't account for, so it was dropped.");
   }
   // A threat tier bounds harm, not healing or what an action does to its own side.
   for (const action of block.actions) {
@@ -1236,11 +1232,13 @@ export function clampRulesetStatBlock(
       delete action.targets;
       delete action.ends;
       // A cure (1.261) is healing too.
-      adjusted.push(`"${action.name}" carried healing or targets the threat scale cannot bound, so they were dropped.`);
+      adjusted.push(
+        `"${action.name}" had healing or targets the threat scale can't account for, so they were dropped.`,
+      );
     }
   }
   if (!combat || tiers.length === 0) {
-    adjusted.push("This ruleset declares no threat scale, so the opponent was used as it was proposed.");
+    adjusted.push("This ruleset declares no threat scale, so the opponent was used as proposed.");
     return { block, adjusted };
   }
   // The first tier declared is the bottom of the scale, which is where an opponent nobody can place
@@ -1290,7 +1288,9 @@ export function clampRulesetStatBlock(
   // What it keeps on is a written creature's (1.263): an aura spreads harm the scale cannot bound.
   if (block.keepsOn) {
     delete block.keepsOn;
-    adjusted.push("Conditions kept on through the fight were dropped: the threat scale cannot bound an aura.");
+    adjusted.push(
+      "Conditions that last the whole fight were dropped because the threat scale can't account for an aura.",
+    );
   }
   // A held thing lets fall only by tags the ruleset has (1.267); a shield's worth is bounded like any defense.
   if (block.held) {
@@ -1305,7 +1305,7 @@ export function clampRulesetStatBlock(
           ? { defense: Math.max(-20, Math.min(20, Math.round(thing.defense!))) }
           : {}),
       }));
-    if (kept.length < block.held.length) adjusted.push("A held thing with no item tag this ruleset has was dropped.");
+    if (kept.length < block.held.length) adjusted.push("A held item without a tag this ruleset knows was dropped.");
     if (kept.length) block.held = kept;
     else delete block.held;
   }
@@ -1369,12 +1369,12 @@ export function clampRulesetStatBlock(
   // toughness no band bounds. It goes, and the fight is told so.
   if (block.soak) {
     delete block.soak;
-    adjusted.push("An opponent made up for one fight soaks nothing, so its soak was dropped.");
+    adjusted.push("An opponent created for a single fight can't have soak, so its soak was dropped.");
   }
   // Hardness is the same: toughness no band bounds, and enough of it turns every spending blow.
   if (block.hardness !== undefined) {
     delete block.hardness;
-    adjusted.push("An opponent made up for one fight has no hardness, so its hardness was dropped.");
+    adjusted.push("An opponent created for a single fight can't have hardness, so its hardness was dropped.");
   }
   // A rider carries a damage type of its own, and a fight reads resistance off the NAME, so a type
   // this ruleset never declared is a word nothing could act on: held to the same names an action's
@@ -1402,7 +1402,7 @@ export function clampRulesetStatBlock(
     // The band is about the number, so once the number is set the dice have nothing left to decide.
     delete block.healthDice;
     adjusted.push(
-      `Health ${health} was pulled into the ${tier.health[0]} to ${tier.health[1]} of ${tier.label}, and is now ${block.health}.`,
+      `Health ${health} was adjusted to fit ${tier.label}'s range of ${tier.health[0]} to ${tier.health[1]}, and is now ${block.health}.`,
     );
   }
   const defenseCap = tier.defense + RULESET_CLAMP_HEADROOM;
@@ -1426,8 +1426,8 @@ export function clampRulesetStatBlock(
       const declared = combat.economy.budgets.some((budget) => budget.id === action.budget);
       adjusted.push(
         declared
-          ? `"${action.name}" spent a budget only a condition fills, so it spends ${mainBudget}.`
-          : `"${action.name}" spent a budget this ruleset does not have, so it spends ${mainBudget}.`,
+          ? `"${action.name}" used a resource that only a condition provides, so it uses ${mainBudget} instead.`
+          : `"${action.name}" used a resource this ruleset doesn't have, so it uses ${mainBudget} instead.`,
       );
       action.budget = mainBudget;
     }
@@ -1463,7 +1463,7 @@ export function clampRulesetStatBlock(
         }
         if (clause.save && !saves.has(clause.save.save)) {
           adjusted.push(
-            `A clause of "${action.name}" asked for a save this ruleset does not have, so it simply lands.`,
+            `A part of "${action.name}" asked for a save this ruleset doesn't have, so it always takes effect.`,
           );
           delete clause.save;
         }
@@ -1476,7 +1476,7 @@ export function clampRulesetStatBlock(
       }
     }
     if (action.save && !saves.has(action.save.save)) {
-      adjusted.push(`"${action.name}" asked for a save this ruleset does not have, so it simply lands.`);
+      adjusted.push(`"${action.name}" asked for a save this ruleset doesn't have, so it always takes effect.`);
       delete action.save;
     }
     if (action.save && action.save.difficulty > difficultyCap) {
@@ -1499,11 +1499,11 @@ export function clampRulesetStatBlock(
         if (applies.saveEnds && (!saves.has(applies.saveEnds.save) || difficulty === undefined)) {
           if (applies.duration === "until-save") {
             adjusted.push(
-              `"${action.name}" applied ${applies.condition} until a save nothing could roll, so it was dropped.`,
+              `"${action.name}" applied ${applies.condition} until a save that nobody could roll, so it was dropped.`,
             );
             return [];
           }
-          adjusted.push(`The save that ends ${applies.condition} was dropped, so it runs on its own clock.`);
+          adjusted.push(`The save that ends ${applies.condition} was dropped, so it lasts for a set time instead.`);
           const { saveEnds: _dropped, ...rest } = applies;
           return [rest];
         }
@@ -1515,11 +1515,11 @@ export function clampRulesetStatBlock(
     if (action.sequence) {
       const steps = rulesetKeptSteps(action.sequence, (step) => ids.has(step.action) && !sequences.has(step.action));
       if (steps.length === 0) {
-        adjusted.push(`"${action.name}" named nothing this block still has, so it was dropped.`);
+        adjusted.push(`"${action.name}" refers to nothing left in this stat block, so it was dropped.`);
         return [];
       }
       if (steps.length < action.sequence.length) {
-        adjusted.push(`"${action.name}" lost a part that is not on this block.`);
+        adjusted.push(`"${action.name}" lost a part that isn't in this stat block.`);
       }
       action.sequence = steps;
     }
@@ -1556,13 +1556,14 @@ export function clampRulesetStatBlock(
     else break;
     scaled = true;
   }
-  if (fewer) adjusted.push("A creature of this tier does not strike that often, so the sequence lost a strike.");
+  if (fewer)
+    adjusted.push("Creatures of this tier don't attack that often, so one attack was removed from the sequence.");
   if (scaled) {
     const left = Math.round(bestRound(block.actions, block.riders).average * 100) / 100;
     adjusted.push(
       left <= cap
-        ? `The damage was scaled down until the best round averages ${left}, inside the ${tier.damagePerRound[0]} to ${cap} of ${tier.label}.`
-        : `The damage was scaled down as far as this block goes, and the best round still averages ${left} against the ${cap} of ${tier.label}.`,
+        ? `The damage was scaled down until its best round averages ${left}, within ${tier.label}'s range of ${tier.damagePerRound[0]} to ${cap}.`
+        : `The damage was scaled down as far as this stat block allows, but its best round still averages ${left}, above ${tier.label}'s maximum of ${cap}.`,
     );
   }
   return { block, adjusted };

@@ -280,6 +280,7 @@ export function RulesetCombatStatus({
                   {combatant.legendary && (
                     <span className="mt-0.5 block text-[0.65rem] tabular-nums text-[var(--muted-foreground)]">
                       {t("game.combat.ruleset.status.legendary", {
+                        count: combatant.legendary.max,
                         points: combatant.legendary.points,
                         max: combatant.legendary.max,
                       })}

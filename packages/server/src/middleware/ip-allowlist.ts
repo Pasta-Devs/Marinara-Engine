@@ -85,7 +85,6 @@ function ipToBytes(ip: PeerAddress): number[] | null {
 
   // Parse IPv6
   try {
-    // Expand :: shorthand
     const expanded = expandIPv6(addr);
     if (!expanded) return null;
     return expanded;
@@ -373,8 +372,6 @@ function getPrivateNetworkCidrs(): CIDREntry[] {
   return cachedPrivateNetworks.entries;
 }
 
-// Build allowlist on startup
-
 function buildAllowlist(raw: string | null): CIDREntry[] | null {
   if (!raw) return null; // no restriction
 
@@ -472,7 +469,6 @@ export function isTrustedAuthProxyIp(ip: PeerAddress): boolean {
 
 // Reusable predicates (shared with basic-auth)
 
-/** True if the given IP string is a loopback address. */
 /**
  * True when a base URL points at an inference server running on this machine
  * or this LAN (llama.cpp, Ollama, vLLM, LM Studio). Such servers expose
@@ -492,6 +488,7 @@ export function isLocalInferenceBaseUrl(baseUrl: string): boolean {
   }
 }
 
+/** True if the given IP string is a loopback address. */
 export function isLoopbackIp(ip: PeerAddress): boolean {
   const bytes = ipToBytes(ip);
   if (!bytes) return false;

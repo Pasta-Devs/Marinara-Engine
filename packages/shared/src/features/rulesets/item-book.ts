@@ -126,13 +126,13 @@ const FIGHT_EFFECT_TEXT: Record<string, string> = {
   "attacks-against-advantage": "attacks against them have advantage",
   "attacks-against-disadvantage": "attacks against them have disadvantage",
   "attacks-against-adjacent-advantage": "attacks against them from next to them have advantage",
-  "attacks-against-far-disadvantage": "attacks against them from afar have disadvantage",
+  "attacks-against-far-disadvantage": "attacks against them from farther away have disadvantage",
   "attacks-against-no-advantage": "no attack against them has advantage",
   "attacks-from-adjacent-critical": "a hit on them from next to them is critical",
   "cannot-act": "cannot act",
   "cannot-react": "cannot react",
   "speed-zero": "cannot move",
-  "resist-all": "takes half of every harm",
+  "resist-all": "takes half of all damage",
 };
 
 /** What an item asks of whoever wears it, in the ruleset's words: the value's label, the least it may
@@ -1377,11 +1377,10 @@ export function rulesetItemBook(
       : undefined;
   };
   /** The ruleset's item a name's last words are, after a word or more in front of them that only say
-   *  what it is like: "Wooden Shield" is 5e's Shield (the Game Master gave a
-   *  "Wooden Shield", which was no item, so it stayed a plain one nobody could equip). The longest
-   *  such run that is exactly one item's own or other name finds it; a name two items have finds
-   *  neither. Only a name of plain words: one with a comma is a list, and a bracket or a "+1" says more
-   *  than a word in front does; and a number in front is a count ("2 Javelin"), not a word. */
+   *  what it is like: "Wooden Shield" is 5e's Shield. The longest such run that is exactly one item's
+   *  own or other name finds it; a name two items have finds neither. Only a name of plain words: one
+   *  with a comma is a list, and a bracket or a "+1" says more than a word in front does; and a number
+   *  in front is a count ("2 Javelin"), not a word. */
   const byLastWords = (name: string): RulesetItemBookEntry | undefined => {
     const words = name.trim().split(/\s+/u);
     if (words.length < 2 || !/^[\p{L}\p{N}' -]+$/u.test(name.trim())) return undefined;
@@ -1401,8 +1400,8 @@ export function rulesetItemBook(
     const key = gameInventoryNameKey(name);
     const made = inventedByName.get(key)?.at(-1);
     const coin = coinNamed(name);
-    // Or by its ref, catalog and id, which no name looks like (#8271: a buy of
-    // "equipment/rope-hempen-50-feet" refused as an unknown item). A bare id is still no name.
+    // Or by its ref, catalog and id, which no name looks like (#8271:
+    // "equipment/rope-hempen-50-feet"). A bare id is still no name.
     const ref = name.trim();
     return (
       byName.get(key) ??
@@ -1457,11 +1456,10 @@ export function rulesetItemBook(
     const text = rulesetInventedItemText(proposal);
     if (!text.name) return { refused: "unreadable" };
     const key = gameInventoryNameKey(text.name);
-    // Or by its words in another order or written another way (an
-    // invented "Arrow +1" with "+1 attacks" carried added 1 to every attack, the Rapier's too, where
-    // the ruleset's own Arrow (+1) rides only its own shots).
+    // Or by its words in another order or written another way.
     const own = byName.get(key) ?? byLoose.get(gameInventoryLooseNameKey(text.name)) ?? undefined;
-    if (own) return { item: own.item, notes: [`${own.name} is one of this ruleset's own items, so it is that item.`] };
+    if (own)
+      return { item: own.item, notes: [`${own.name} is already one of this ruleset's items, so that item is used.`] };
     if (definition.items?.propose === false) return { refused: "no-invention" };
     // One of that name the game holds is that item: a proposal never changes it. So is one this
     // book made. Otherwise the proposal is an item of its own, even when an older one has the name
@@ -1476,7 +1474,7 @@ export function rulesetItemBook(
     const like = likeText ? (offered.has(likeText) ? all.get(likeText) : itemNamed(likeText)) : undefined;
     const plain = inventRulesetItem(definition, proposal, like?.entry.item);
     if (!plain || rulesetItemIssues(definition, plain.item).length > 0) return { refused: "unreadable" };
-    const missed = likeText && !like ? [`No item "${likeText.slice(0, 60)}" to start from.`] : [];
+    const missed = likeText && !like ? [`There is no item "${likeText.slice(0, 60)}" to start from.`] : [];
     // A weapon proposed with nothing to start from fights as the ruleset's own weapon of its category
     // it is most like by name, or else the first: a small model describes the weapon and leaves
     // `like` out, and a weapon with no attack is never offered in a fight. The stats its attack reads
@@ -1485,7 +1483,7 @@ export function rulesetItemBook(
     const weapon = like || plain.item.attack ? undefined : weaponLike(plain.item.category, text.name);
     const armed = weapon ? armedLike(proposal, plain, weapon) : undefined;
     const made = armed ?? plain;
-    const fights = armed ? [`It fights as ${weapon!.name} does.`] : [];
+    const fights = armed ? [`In fights it works like ${weapon!.name}.`] : [];
     const notes = [...missed, ...made.notes, ...fights];
     const id = rulesetInventedItemId(text.name, (taken) => invented.has(taken));
     keep({ id, ...text, item: made.item, ...(notes.length ? { notes } : {}) });
@@ -1695,23 +1693,10 @@ export function rulesetItemCatalogIds(definition: RulesetDefinition): string[] {
   return (definition.catalogs ?? []).filter((catalog) => catalog.holds === "items").map((catalog) => catalog.id);
 }
 
-/** Most of an item's description the Game Master reads, cut at a sentence where one ends in time. */
-const PROMPT_SUMMARY_LIMIT = 320;
-
-/** An item's description for the Game Master, short: whole sentences up to the limit. */
-function promptSummary(summary: string): string {
-  const text = summary.replace(/\s+/g, " ").trim();
-  if (text.length <= PROMPT_SUMMARY_LIMIT) return text;
-  const cut = text.slice(0, PROMPT_SUMMARY_LIMIT);
-  const end = cut.lastIndexOf(". ");
-  return end > PROMPT_SUMMARY_LIMIT / 4 ? cut.slice(0, end + 1) : `${cut.trimEnd()}…`;
-}
-
 /** An item's facts as one line for the Game Master: category, rarity and tags, then the stats the
- *  ruleset shows it, such as "Weapon, Common, Thrown; Damage 1d6, Reach close". An item with no rules
- *  of its own (no attack, use, toggle or effects) also carries its description, so the Game Master
- *  reads what it is instead of making it up (a family-named Arrow of Slaying
- *  became one for "wyverns"). */
+ *  ruleset shows it, such as "Weapon, Common, Thrown; Damage 1d6, Reach close". An item with no
+ *  rules of its own (no attack, use, toggle or effects) also carries its description, so the Game
+ *  Master reads what it is instead of making it up. */
 export function rulesetItemPromptFacts(facts: RulesetItemFacts, summary?: string): string {
   const kind = [facts.category, facts.rarity, ...facts.tags].filter(Boolean).join(", ");
   const stats = facts.stats
@@ -1735,7 +1720,7 @@ export function rulesetItemPromptFacts(facts: RulesetItemFacts, summary?: string
     facts.use ? rulesetItemUseText(facts.use) : "",
     facts.toggle ? `${facts.toggle.label} turned on or off (${facts.toggle.budget})` : "",
     summary?.trim() && !facts.attack && !facts.use && !facts.toggle && !effects.length && !needs.length
-      ? promptSummary(summary)
+      ? summary.replace(/\s+/g, " ").trim()
       : "",
   ]
     .filter(Boolean)
@@ -1773,7 +1758,7 @@ export function rulesetItemUseText(use: RulesetItemUseFact): string {
       ? `${use.backfires.chance}% each use to backfire for ${use.backfires.amount}${use.backfires.damageType ? ` ${use.backfires.damageType}` : ""} to its user${use.backfires.destroys ? " and be destroyed" : ""}`
       : "",
     use.revives
-      ? `revives one dead no longer than ${use.revives.withinRounds} round${use.revives.withinRounds === 1 ? "" : "s"} at ${use.revives.health}`
+      ? `revives someone who died within the last ${use.revives.withinRounds} round${use.revives.withinRounds === 1 ? "" : "s"}, at ${use.revives.health}`
       : "",
     use.charges ? `spends ${use.charges.cost} of ${use.charges.max} charges` : "",
     use.charges?.recharge
@@ -1783,7 +1768,7 @@ export function rulesetItemUseText(use: RulesetItemUseFact): string {
       ? `${use.charges.breaksOn.becomes ? `becomes ${use.charges.breaksOn.becomes}` : "breaks"} on ${rulesetBreakFaces({ atMost: use.charges.breaksOn.atMost })} on a d${use.charges.breaksOn.die} when emptied`
       : "",
     use.charges?.overuse
-      ? `may be used with none left, ${use.charges.overuse.chance}% ${use.charges.overuse.cumulative ? "more each time " : ""}to tear apart for nothing`
+      ? `may be used with none left, ${use.charges.overuse.chance}% ${use.charges.overuse.cumulative ? "more each time " : ""}of tearing apart with no effect`
       : "",
     use.charges?.breaksOn?.regains
       ? `regains ${use.charges.breaksOn.regains.amount} on ${rulesetRegainFaces(use.charges.breaksOn.die, use.charges.breaksOn.regains.atLeast)} on a d${use.charges.breaksOn.die} when emptied`
@@ -1801,7 +1786,7 @@ export function rulesetItemGateText(gate: NonNullable<RulesetItemUseFact["gate"]
   const unless = gate.unless
     ? `, unless ${gate.unless.what}${gate.unless.of === "modifier" ? " modifier" : ""} is ${gate.unless.atLeast} or more`
     : "";
-  return `needs a ${gate.check} check${against} first${unless}; failed, it is used up for nothing`;
+  return `needs a ${gate.check} check${against} first${unless}; if the check fails, it is used up with no effect`;
 }
 
 /** What using an item does, as the Game Master's parts of it, leaving out what it spends. */

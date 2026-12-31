@@ -28,6 +28,11 @@ import {
   messages,
   messageSwipes,
 } from "../../../packages/server/src/db/schema/index.js";
+import {
+  loadSummaryEmbeddings,
+  pruneSummaryEmbeddings,
+  saveSummaryEmbeddings,
+} from "../../../packages/server/src/services/storage/summary-embeddings.storage.js";
 
 if (process.env.MARINARA_EAGER_STORAGE === "1" || process.env.MARINARA_EAGER_STORAGE === "true") {
   // The kill switch restores eager boot loading; these regressions assert
@@ -208,6 +213,44 @@ const shardExists = (dir: string, table: string, key: string) =>
     for (const table of ["messages", "message_swipes", "memory_chunks"]) {
       assert.equal(shardExists(dir, table, "chat-d"), false, `${table} shard files of a deleted chat are removed`);
     }
+  } finally {
+    await db._fileStore.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// ── Chat Summary vectors load with their chat, and saving or pruning one chat's reads no other chat ──
+
+{
+  const dir = tempStorageDir();
+  const vectorRow = (chatId: string) => ({
+    id: `v-${chatId}`,
+    chatId,
+    textHash: "old",
+    spaceId: "space",
+    embedding: "[0.1,0.2]",
+  });
+  for (const id of ["chat-a", "chat-b"]) {
+    writeShard(dir, "chats", id, [chatRow(id)]);
+    writeShard(dir, "chat_summary_embeddings", id, [vectorRow(id)]);
+  }
+  const db = await createFileNativeDB();
+  const residentChats = () =>
+    db._fileStore.getResidentLazyRows("chat_summary_embeddings").map((row) => row.chatId as string);
+  try {
+    assert.deepEqual(residentChats(), [], "a start reads no summary vectors");
+    const saved = await loadSummaryEmbeddings(db, "chat-a", "space");
+    assert.deepEqual([...saved], [["old", [0.1, 0.2]]], "the first use reads the chat's vectors");
+    await saveSummaryEmbeddings(db, "chat-a", "space", new Map([["new", [0.3, 0.4]]]));
+    assert.equal(await pruneSummaryEmbeddings(db, "chat-a", "space", ["new"]), 1);
+    assert.deepEqual(residentChats(), ["chat-a"], "the other chat's vectors stay on disk");
+    await db.delete(chats).where(eq(chats.id, "chat-b"));
+    await db._fileStore.flush();
+    assert.deepEqual(
+      readShard(dir, "chat_summary_embeddings", "chat-a").map((row) => [row.textHash, row.embedding]),
+      [["new", "[0.3,0.4]"]],
+    );
+    assert.equal(shardExists(dir, "chat_summary_embeddings", "chat-b"), false, "a deleted chat's vectors go with it");
   } finally {
     await db._fileStore.close();
     rmSync(dir, { recursive: true, force: true });
@@ -689,6 +732,50 @@ for (const strayHost of ["chat-a", "chat-z"]) {
 
 const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db._fileStore.getResidentChatUnits();
 
+// Under the default cap, a chat left alone for five minutes gives back its rows.
+{
+  const dir = tempStorageDir();
+  const ids = ["idle-a", "idle-b", "idle-c", "idle-d", "idle-e"];
+  for (const id of ids) {
+    writeShard(dir, "chats", id, [chatRow(id)]);
+    writeShard(dir, "messages", id, [messageRow(`m-${id}`, id, id)]);
+  }
+  const savedLimit = process.env.MARINARA_MAX_RESIDENT_CHATS;
+  delete process.env.MARINARA_MAX_RESIDENT_CHATS;
+  const db = await createFileNativeDB();
+  const realNow = Date.now;
+  const read = (id: string) => db.select().from(messages).where(eq(messages.chatId, id));
+  const resident = () =>
+    db._fileStore
+      .getResidentLazyRows("messages")
+      .map((row) => row.chatId)
+      .sort();
+  try {
+    for (const id of ids) await read(id);
+    Date.now = () => realNow() + 4 * 60_000;
+    for (const id of ids.slice(0, 3)) await read(id);
+    await db._fileStore.flush();
+    assert.deepEqual(resident(), ids, "a recent chat stays resident below the cap");
+    Date.now = () => realNow() + 6 * 60_000;
+    await db._fileStore.flush();
+    assert.deepEqual(resident(), ids.slice(0, 3), "each chat's last read sets its own idle time");
+    Date.now = () => realNow() + 11 * 60_000;
+    await db._fileStore.flush();
+    assert.deepEqual(resident(), ["idle-b", "idle-c"], "the two most recent chats stay resident");
+    assert.equal((await read("idle-d"))[0]?.content, "idle-d", "an idle chat reloads its messages on demand");
+    process.env.MARINARA_MAX_RESIDENT_CHATS = "8";
+    Date.now = () => realNow() + 17 * 60_000;
+    await db._fileStore.flush();
+    assert.deepEqual(resident(), ["idle-b", "idle-c", "idle-d"], "an explicit limit keeps cap-only eviction");
+  } finally {
+    Date.now = realNow;
+    if (savedLimit === undefined) delete process.env.MARINARA_MAX_RESIDENT_CHATS;
+    else process.env.MARINARA_MAX_RESIDENT_CHATS = savedLimit;
+    await db._fileStore.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 // ── Cap enforcement, LRU order, and reload correctness ──
 
 {
@@ -1044,10 +1131,9 @@ const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db
 // ── #5838: SteamOS platform default ──────────────────────────────────────────
 // A Steam Deck shares 16 GiB with the GPU and the running game, so unbounded
 // load-and-keep gets the server OOM-killed mid session. On SteamOS the cap
-// defaults to 8 engine-side (matching the Termux launcher's export); an
-// explicit value - including 0 to disable - always wins.
+// defaults to 8, as on Termux. An explicit setting wins, including 0.
 {
-  const { detectSteamOs, getMaxResidentChatUnits, platformDefaultMaxResidentChatUnits } =
+  const { detectSteamOs, getChatResidencyPolicy, getMaxResidentChatUnits, platformDefaultMaxResidentChatUnits } =
     await import("../../../packages/server/src/config/runtime-config.js");
   const dir = mkdtempSync(join(tmpdir(), "steamos-detect-"));
   try {
@@ -1084,52 +1170,46 @@ const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db
   // constrained default through the full production path. The floor of 2 and
   // the explicit-0 opt-out are platform-independent.
   const platformDefault = platformDefaultMaxResidentChatUnits();
+  const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
   const savedCap = process.env.MARINARA_MAX_RESIDENT_CHATS;
   try {
     delete process.env.MARINARA_MAX_RESIDENT_CHATS;
-    assert.equal(getMaxResidentChatUnits(), platformDefault, "unset means the platform default");
+    assert.deepEqual(getChatResidencyPolicy(), { limit: platformDefault, releaseIdle: true });
     process.env.MARINARA_MAX_RESIDENT_CHATS = "banana";
-    assert.equal(getMaxResidentChatUnits(), platformDefault, "an invalid value falls back to the platform default");
+    assert.deepEqual(
+      getChatResidencyPolicy(),
+      { limit: platformDefault, releaseIdle: true },
+      "an invalid limit falls back to the platform default",
+    );
+    process.env.MARINARA_MAX_RESIDENT_CHATS = String(platformDefault);
+    assert.deepEqual(
+      getChatResidencyPolicy(),
+      { limit: platformDefault, releaseIdle: false },
+      "an explicit limit wins even when it matches the default",
+    );
     process.env.MARINARA_MAX_RESIDENT_CHATS = "1";
     assert.equal(getMaxResidentChatUnits(), 2);
     process.env.MARINARA_MAX_RESIDENT_CHATS = "0";
-    assert.equal(getMaxResidentChatUnits(), 0, "an explicit 0 disables eviction on every platform");
+    assert.deepEqual(getChatResidencyPolicy(), { limit: 0, releaseIdle: false }, "an explicit 0 disables all eviction");
+
+    Object.defineProperty(process, "platform", { ...platform, value: "android" });
+    delete process.env.MARINARA_MAX_RESIDENT_CHATS;
+    assert.deepEqual(getChatResidencyPolicy(), { limit: 8, releaseIdle: true });
+    process.env.MARINARA_MAX_RESIDENT_CHATS = "8";
+    assert.deepEqual(getChatResidencyPolicy(), { limit: 8, releaseIdle: false });
   } finally {
+    Object.defineProperty(process, "platform", platform);
     if (savedCap === undefined) delete process.env.MARINARA_MAX_RESIDENT_CHATS;
     else process.env.MARINARA_MAX_RESIDENT_CHATS = savedCap;
   }
 
-  // Source pins: unset AND invalid values both route through the platform
-  // default (an invalid value must not strip the memory bound from exactly
-  // the constrained devices), the SteamOS default is 8, and detection is
-  // cached so the per-sweep read never re-reads /etc/os-release.
   const runtimeConfig = readFileSync(
     join(import.meta.dirname, "../../../packages/server/src/config/runtime-config.ts"),
     "utf8",
   );
   assert.match(runtimeConfig, /const CONSTRAINED_PLATFORM_DEFAULT_MAX_RESIDENT_CHATS = 8;/u);
-  assert.match(runtimeConfig, /if \(process\.platform === "android"\) return true;/u);
-  assert.match(
-    runtimeConfig,
-    /if \(!raw\) \{\s*lastInvalidMaxResidentChats = null;\s*return platformDefaultMaxResidentChatUnits\(\);\s*\}/u,
-    "the unset branch clears the warn-once latch so a re-added typo warns again",
-  );
   assert.match(runtimeConfig, /using the platform default \(%d\)/u);
   assert.match(runtimeConfig, /if \(cachedSteamOsDetection === null\) cachedSteamOsDetection = detectSteamOs\(\);/u);
-  assert.match(runtimeConfig, /if \(parsed === 0\) return 0;/u);
-  // The unset branch clears the same latch earlier in the file, so the end
-  // marker must be searched from the start marker onward.
-  const invalidStart = runtimeConfig.indexOf("lastInvalidMaxResidentChats = raw;");
-  assert.ok(invalidStart >= 0);
-  const invalidBranch = runtimeConfig.slice(
-    invalidStart,
-    runtimeConfig.indexOf("lastInvalidMaxResidentChats = null;", invalidStart),
-  );
-  assert.match(
-    invalidBranch,
-    /return platformDefaultMaxResidentChatUnits\(\);/u,
-    "an invalid value falls back to the platform default, never to a bare 0",
-  );
 }
 
 // ── Memory: whole-table leases are given back, reads trim, backups scan chat by chat ──
@@ -1413,6 +1493,39 @@ const loadedUnitsOf = (db: Awaited<ReturnType<typeof createFileNativeDB>>) => db
     assert.equal(db._fileStore.getResidentChatUnits().has("chat-b"), false, "reading the .bak does not load the chat");
     await db._fileStore.close();
     assert.equal(existsSync(bPath), false, "the closing flush writes nothing back from the .bak");
+  } finally {
+    await db._fileStore.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// ── A whole-table read brings back no row deleted after its chat's first save ──
+// The first file a flush wrote for a loaded chat did not count as read. A search or backup right after a deletion then
+// read that file, put the deleted row back into memory, and the next flush saved it again.
+
+{
+  const dir = tempStorageDir();
+  writeShard(dir, "chats", "chat-old", [chatRow("chat-old")]);
+  writeShard(dir, "messages", "chat-old", [messageRow("m-old", "chat-old", "old")]);
+  const db = await createFileNativeDB();
+  try {
+    await db.insert(chats).values(chatRow("chat-new"));
+    await db
+      .insert(messages)
+      .values([messageRow("m-kept", "chat-new", "kept"), messageRow("m-deleted", "chat-new", "deleted")]);
+    // A chat that is not new gets its first memory file the same way.
+    await db
+      .insert(memoryChunks)
+      .values([chunkRow("c-kept", "chat-old", "kept"), chunkRow("c-deleted", "chat-old", "deleted")]);
+    await db._fileStore.flush();
+    await db.delete(messages).where(eq(messages.id, "m-deleted"));
+    await db.delete(memoryChunks).where(eq(memoryChunks.id, "c-deleted"));
+    const ids = (rows: Array<{ id: unknown }>) => rows.map((row) => row.id).sort();
+    assert.deepEqual(ids(await db.select().from(messages)), ["m-kept", "m-old"], "a deleted message stays deleted");
+    assert.deepEqual(ids(await db.select().from(memoryChunks)), ["c-kept"], "a deleted memory stays deleted");
+    await db._fileStore.flush();
+    assert.deepEqual(ids(readShard(dir, "messages", "chat-new")), ["m-kept"], "and is not saved again");
+    assert.deepEqual(ids(readShard(dir, "memory_chunks", "chat-old")), ["c-kept"], "nor is the memory");
   } finally {
     await db._fileStore.close();
     rmSync(dir, { recursive: true, force: true });

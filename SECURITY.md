@@ -16,8 +16,8 @@ Marinara Engine is a local-first, single-user application. Importing and exporti
 
 Some features intentionally execute code only after explicit opt-in:
 
-- External Extensions require the host environment gate, the in-app Danger Zone gate, and approval of the exact code hash. Full-page extensions are explicitly disclosed as unsandboxed.
-- Server Extensions and Professor Mari shell commands run only when a supported operating-system sandbox is available.
+- External extensions require the host environment gate, the in-app Danger zone gate, and approval of the exact code hash. Full-page extensions are explicitly disclosed as unsandboxed.
+- Server extensions and Professor Mari shell commands run only when a supported operating-system sandbox is available.
 - Custom script tools are disabled unless the host enables them and run inside the isolated QuickJS runtime.
 - Official capability-package and local-model runtimes are integrity checked before execution.
 

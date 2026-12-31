@@ -115,8 +115,8 @@ const LINE_PARTIES: Record<string, string[][]> = {
   ],
 };
 
-/** The playtest harness's five parties (/mnt/project-files/playtest/classic-overhaul/PARTIES.md): by
- *  primary tree, everyone "disciplined" (Herald secondary), promoted at random among the open classes. */
+/** The playtest harness's five parties: by primary tree, everyone "disciplined" (Herald secondary),
+ *  promoted at random among the open classes. */
 const HARNESS_PARTIES: Record<string, string[]> = {
   classic: ["blade", "guard", "channeler", "mender"],
   skirmish: ["scout", "marksman", "hexer", "herald"],
@@ -265,9 +265,8 @@ export interface PlayedFight {
 }
 
 /**
- * Where every lab fight keeps the AI's reasons (the owner's rule: every playtest, sim and balance
- * run has the Debug reasons log on, and the logs are kept). One gzip member per fight, appended, so
- * the file reads with zcat. REASON_LOG sets the path; REASON_LOG=off is refused on purpose.
+ * Where every lab fight keeps the AI's reasons: one gzip member per fight, appended, so the file reads with zcat.
+ * REASON_LOG sets the path. Nothing turns the log off, on purpose (see reasons-log.ts).
  */
 export const REASON_LOG =
   process.env.REASON_LOG || join(tmpdir(), "marinara-reasons", `bestiary-${process.pid}.log.gz`);

@@ -6,10 +6,10 @@ import { useTranslation as useUiTranslation } from "react-i18next";
 import { MAX_CHAT_VARIABLE_VALUE_LENGTH, type ChatVariableNameIssue } from "@marinara-engine/shared";
 import { ChatSettingsSection } from "../ChatSettingsSection";
 import { useDrawerContentVisible } from "../../../components/ui/Drawer";
+import { Input } from "../../../components/ui/Input";
 import { chatKeys, useUpdateChatMetadata } from "../../../hooks/use-chats";
 import { useUIStore } from "../../../stores/ui.store";
 import { useChatStore } from "../../../stores/chat.store";
-import { cn } from "../../../lib/utils";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { trackChatMetadataSave } from "../../../lib/chat-metadata-save-barrier";
 import {
@@ -201,7 +201,8 @@ export function ChatVariablesSection({ sectionId, chatId, variables }: ChatVaria
               return (
                 <div key={row.key} data-chat-variable-row={row.savedName ?? ""} className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <input
+                    <Input
+                      compact
                       value={row.name}
                       onChange={(e) => updateRow(row.key, { name: e.target.value })}
                       onBlur={() => commitRow(row.key)}
@@ -209,12 +210,10 @@ export function ChatVariablesSection({ sectionId, chatId, variables }: ChatVaria
                       aria-label={localizeUi("ui.chatSettings.chatvariablessection.variableName")}
                       aria-invalid={issue !== null}
                       placeholder={localizeUi("ui.chatSettings.chatvariablessection.name")}
-                      className={cn(
-                        "mari-chrome-field min-w-0 basis-1/3 !rounded-md px-3 py-2 text-xs",
-                        issue && "ring-1 ring-[var(--destructive)]",
-                      )}
+                      className="min-w-0 basis-1/3"
                     />
-                    <input
+                    <Input
+                      compact
                       value={row.value}
                       maxLength={MAX_CHAT_VARIABLE_VALUE_LENGTH}
                       onChange={(e) => updateRow(row.key, { value: e.target.value })}
@@ -222,7 +221,7 @@ export function ChatVariablesSection({ sectionId, chatId, variables }: ChatVaria
                       onKeyDown={(e) => e.key === "Enter" && commitRow(row.key)}
                       aria-label={localizeUi("ui.chatSettings.chatvariablessection.variableValue")}
                       placeholder={localizeUi("ui.chatSettings.chatvariablessection.value")}
-                      className="mari-chrome-field min-w-0 flex-1 !rounded-md px-3 py-2 text-xs"
+                      className="min-w-0 flex-1"
                     />
                     <button
                       type="button"

@@ -6,7 +6,7 @@ function canonicalLinkedIds(ids: string[], legacyId: string | null) {
 
 export function buildLorebookDuplicateInput(lorebook: Lorebook): CreateLorebookInput {
   return {
-    name: `${lorebook.name} (Copy)`,
+    name: `${lorebook.name} (copy)`,
     description: lorebook.description,
     category: lorebook.category,
     imagePath: lorebook.imagePath,

@@ -1,4 +1,4 @@
-// Revise Gallery: the Prompt Model rewrites an image's prompt draft, and its NovelAI character captions, from the
+// Revise Gallery: the Prompt model rewrites an image's prompt draft, and its NovelAI character captions, from the
 // user's guidance. Only regeneration saves and swaps images.
 import type { z } from "zod";
 import type { DB } from "../../db/connection.js";
@@ -9,7 +9,7 @@ import { resolveIllustratorPromptRuntime } from "../generation/illustrator-promp
 import { normalizeAgentMaxTokens } from "../generation/generation-parameters.js";
 import { resolveIllustratorPromptDefaultConnectionId } from "../generation/agent-resolution.js";
 import { appendImagePromptInstructions } from "../generation/image-prompt-instructions.js";
-import type { ChatMessage } from "../llm/base-provider.js";
+import { ContextFitError, type ChatMessage } from "../llm/base-provider.js";
 import { parseChatMetadata } from "../chats/chat-records.js";
 import { resolveBaseUrl } from "../generation/connection-base-url.js";
 import { isDebugAgentsEnabled } from "../../config/runtime-config.js";
@@ -28,13 +28,14 @@ import {
   resolveGalleryCaptionLimit,
   resolveGalleryImageTarget,
   resolveRegenerationImageConnection,
+  type RegeneratedPicture,
 } from "./gallery-image-connection.js";
 
 export async function reviseImagePromptDraft(
   db: DB,
   chat: { id: string; mode: string; metadata: unknown; connectionId: string | null },
   input: z.infer<typeof rewriteGalleryImagePromptSchema>,
-  recordedConnectionId: string | null | undefined,
+  picture: RegeneratedPicture | null | undefined,
   signal: AbortSignal,
 ) {
   const chatId = chat.id;
@@ -46,7 +47,7 @@ export async function reviseImagePromptDraft(
     chat.mode,
     metadata,
     input.connectionId,
-    recordedConnectionId,
+    picture,
   );
   if (input.connectionId && !imageConnection) {
     throw new GalleryImageRequestError(400, "That image connection no longer exists.");
@@ -66,12 +67,6 @@ export async function reviseImagePromptDraft(
       : {}),
     guidance: input.guidance ?? "",
   });
-  if (userPrompt.length > 24_000) {
-    throw new GalleryImageRequestError(
-      400,
-      "This prompt draft is too long for AI rewriting. Shorten the draft and try again.",
-    );
-  }
 
   let runtime;
   let visibleMaxTokens;
@@ -90,10 +85,10 @@ export async function reviseImagePromptDraft(
       resolveBaseUrl,
     });
   } catch {
-    logger.warn("[gallery/regenerate/prompt] Prompt Model unavailable for chat %s", chatId);
+    logger.warn("[gallery/regenerate/prompt] Prompt model unavailable for chat %s", chatId);
     throw new GalleryImageRequestError(
       400,
-      "The Prompt Model is unavailable. Check the Illustrator and Agents model settings.",
+      "The prompt model is unavailable. Check the Illustrator and Agents model settings.",
     );
   }
 
@@ -155,17 +150,24 @@ export async function reviseImagePromptDraft(
       model: runtime.model,
       ...(runtime.suppressModelParameters ? {} : runtime.resolveAgentPromptOptions(visibleMaxTokens, messages, 0.55)),
       suppressModelParameters: runtime.suppressModelParameters,
+      // The whole draft is what gets rewritten, so none of it may be left out to fit the prompt model.
       preserveContext: true,
       enableCaching: runtime.enableCaching,
       anthropicExtendedCacheTtl: runtime.anthropicExtendedCacheTtl,
       signal,
     });
-  } catch {
-    throw rejectRewrite("The Prompt Model request failed. Try again or check its connection.");
+  } catch (error) {
+    if (error instanceof ContextFitError) {
+      throw new GalleryImageRequestError(
+        400,
+        "This prompt draft is too long for AI rewriting. Shorten the draft and try again.",
+      );
+    }
+    throw rejectRewrite("The prompt model request failed. Try again or check its connection.");
   }
   if (result.finishReason === "length") {
     throw rejectRewrite(
-      "The Prompt Model reached its output limit. Increase the limit or shorten the draft and try again.",
+      "The prompt model reached its output limit. Increase the limit or shorten the draft and try again.",
     );
   }
   const raw = (result.content ?? "").replace(/^\s*<think>[\s\S]*?<\/think>/i, "").trim();
@@ -173,9 +175,9 @@ export async function reviseImagePromptDraft(
   // Repair syntax only when the model supplied an object with a closing brace.
   const json = fenced.match(/\{[\s\S]*\}/)?.[0];
   const parsed = json ? tryParseJsonRecord(json) : null;
-  if (!parsed) throw rejectRewrite("The Prompt Model did not return a valid JSON object. Try revising again.");
+  if (!parsed) throw rejectRewrite("The prompt model did not return a valid JSON object. Try revising again.");
 
-  const invalidFields = "The Prompt Model returned missing or invalid prompt fields. Try revising again.";
+  const invalidFields = "The prompt model returned missing or invalid prompt fields. Try revising again.";
   if (captionLimit === 0 && !hasDraftCaptions) {
     const base = rewrittenGalleryBasePromptSchema.safeParse(parsed);
     if (!base.success) throw rejectRewrite(invalidFields);
@@ -191,7 +193,7 @@ export async function reviseImagePromptDraft(
       revision.data.characterPrompts.length !== byId.size ||
       input.characterPrompts.some((_, id) => !byId.has(id))
     ) {
-      throw rejectRewrite("The Prompt Model returned missing, duplicate, or extra character IDs. Try revising again.");
+      throw rejectRewrite("The prompt model returned missing, duplicate, or extra character IDs. Try revising again.");
     }
     return {
       prompt: revision.data.prompt,
@@ -204,7 +206,7 @@ export async function reviseImagePromptDraft(
   }
   if (Array.isArray(parsed.characterPrompts) && parsed.characterPrompts.length > captionLimit) {
     throw rejectRewrite(
-      `The Prompt Model returned ${parsed.characterPrompts.length} character prompts, but this NovelAI model accepts up to ${captionLimit}. Ask for fewer characters or select another image model.`,
+      `The prompt model returned ${parsed.characterPrompts.length} character prompts, but this NovelAI model accepts up to ${captionLimit}. Ask for fewer characters or select another image model.`,
     );
   }
   if (!hasDraftCaptions) {
@@ -222,7 +224,7 @@ export async function reviseImagePromptDraft(
     revised.characterPrompts.some((_, id) => !byId.has(id))
   ) {
     throw rejectRewrite(
-      "The Prompt Model returned missing, duplicate, or out-of-sequence character IDs. Try revising again.",
+      "The prompt model returned missing, duplicate, or out-of-sequence character IDs. Try revising again.",
     );
   }
   return {

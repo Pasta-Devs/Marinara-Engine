@@ -175,7 +175,7 @@ function useForCarrier(
           user: name,
           item: revealed,
           parts: [],
-          aimed: `it was really ${revealed}, not what it seemed; what it does is for the Game Master to tell`,
+          aimed: `it was really ${revealed}, not what it seemed; the Game Master decides and describes what it does`,
           left: { count: stack!.quantity },
         },
       },
@@ -270,7 +270,7 @@ export async function rollGameFightItemGate(
   return {
     success: gate.success,
     line: `${who} rolls ${gate.check} to use ${read.name}: ${gate.total} against ${gate.difficulty}, ${
-      gate.success ? "passed" : "failed, and it is used up for nothing"
+      gate.success ? "passed" : "failed, and the item is used up with no effect"
     }.`,
   };
 }
@@ -306,15 +306,16 @@ export async function useGameRulesetItem(
     );
   } catch (error) {
     if (!(error instanceof ItemUseRefused)) throw error;
-    if (error.reason === "no-stack") return { ok: false, status: 404, error: "No such stack", reason: "no-stack" };
+    if (error.reason === "no-stack")
+      return { ok: false, status: 404, error: "Item stack not found", reason: "no-stack" };
     // Drawn as it is used (1.808), with its slots held by what is not put away for it.
     if (error.reason === "slots-full")
       return {
         ok: false,
         status: 409,
         error: error.heldBy?.length
-          ? `The item could not be drawn: its slots are held by ${error.heldBy.join(", ")}`
-          : "The item could not be drawn: its user has too few of the slots it takes",
+          ? `The item could not be drawn because these are using its slots: ${error.heldBy.join(", ")}`
+          : "The item could not be drawn because its user does not have enough of the slots it needs",
         reason: error.reason,
         heldBy: error.heldBy ?? [],
       };
@@ -505,7 +506,7 @@ export async function restGameRulesetCharacter(
  * Writes the game's live sheets onto the row the player sees. A game with no state yet (its sheets
  * used before the first turn) gets one, made from the visible message or, with none, as a first row.
  */
-async function writeGameRulesetLive(
+export async function writeGameRulesetLive(
   db: DB,
   chatId: string,
   visibleAnchor: ReturnType<typeof resolveVisibleGameStateAnchor>,

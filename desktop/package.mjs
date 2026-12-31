@@ -1,15 +1,12 @@
 // @ts-check
-// Packages the desktop app for this system as a folder (electron-builder's dir target), and with --installers also
-// as this system's installers. The shell's own code goes into app.asar, with its English text alone from the client's
-// catalog (language.mjs). Beside it, in the resources folder, the Engine
-// keeps the checkout's layout as plain files, because the server reads its files by path and starts helper processes:
-// the built server and client, the server's production dependencies (with the built shared package among them), the
-// two scripts main.mjs imports, and the guides the in-app documentation serves. Needs the root build (pnpm build). On
-// Windows and Linux the spelling dictionaries for the Engine's languages lie there too (fetchDictionaries).
-// What the app cannot use on this system stays out (dependenciesLeftOut, electronLanguages and afterPack below): the
-// Claude Code build, which the server downloads when someone first needs it, other systems' ONNX Runtime, source maps,
-// type declarations, test folders, builds of a package that the server never loads, Electron's default app and
-// Chromium's language files for languages the Engine does not show.
+// Packages the desktop app for this system as a folder (electron-builder's dir target), and with --installers also as
+// this system's installers. The shell's own code goes into app.asar, with its English text alone from the client's
+// catalog (language.mjs). Beside it, in the resources folder, the Engine keeps the checkout's layout as plain files,
+// because the server reads its files by path and starts helper processes: the built server and client, the server's
+// production dependencies (with the built shared package among them), the two scripts main.mjs imports, and the guides
+// the in-app documentation serves. Needs the root build (pnpm build). On Windows and Linux the spelling dictionaries
+// for the Engine's languages lie there too (fetchDictionaries). What the app cannot use on this system stays out
+// (dependenciesLeftOut, electronLanguages and afterPack below).
 //
 // The app also carries the list of the source files it was made from, for source mode (writeSourceList below).
 //
@@ -299,8 +296,12 @@ try {
       // The Electron binary that `pnpm --dir desktop install` downloaded and checked, not a second download.
       electronDist: join(desktop, "node_modules/electron/dist"),
       electronLanguages,
-      // main.mjs shows one of the two icons: the menu bar's on macOS, the app's in the tray and on Linux's window.
+      // main.mjs shows one of the two icons: the menu bar's on macOS, the app's in the tray and on Linux's window. The
+      // icons to choose from are there in this system's shape.
       files: [
+        "channel-list.mjs",
+        "channel-mode.mjs",
+        "channel-names.mjs",
         "language.mjs",
         "main.mjs",
         "move-data.mjs",
@@ -313,7 +314,9 @@ try {
         "take-over.mjs",
         "updates.mjs",
         "window-secret.mjs",
-        process.platform === "darwin" ? "icons/menu-bar.png" : "icons/icon.png",
+        ...(process.platform === "darwin"
+          ? ["icons/menu-bar.png", "icons/choices-mac/*"]
+          : ["icons/icon.png", "icons/choices/*"]),
         // Of electron-updater and its packages, which electron-builder adds, only what runs.
         "!**/*.{map,ts}",
         // The shell's English text and the list of the source files. Last: electron-builder adds package.json to the

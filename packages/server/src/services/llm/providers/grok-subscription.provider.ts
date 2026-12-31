@@ -74,13 +74,11 @@ export class GrokSubscriptionProvider extends BaseLLMProvider {
     const cliModel = normalizeGrokCliModelForFlag(options.model);
 
     const debugOverrideEnabled = options.debugMode === true || isDebugAgentsEnabled();
-    // The prompt goes via --prompt-file rather than an inline `-p` argv string:
-    // OS argv limits (128 KiB per exec argument on Linux, ~32 KiB command lines
-    // on Windows) kill the spawn once transcripts grow — reachable even under
-    // the old 32k-token clamp, since it estimated chars while the OS counts
-    // bytes (multibyte-heavy chats). Unique filename because parallel agent and
-    // chat requests share the prompt dir; removed after the CLI exits. Keep
-    // prompt files outside --cwd so the model's file tools cannot discover the
+    // The prompt goes via --prompt-file rather than an inline `-p` argv string: OS argv limits (128
+    // KiB per exec argument on Linux, ~32 KiB command lines on Windows) kill the spawn once
+    // transcripts grow (the OS counts bytes, so multibyte-heavy chats get there sooner). Unique
+    // filename because parallel agent and chat requests share the prompt dir; removed after the CLI
+    // exits. Keep prompt files outside --cwd so the model's file tools cannot discover the
     // transcript by listing the CLI workspace.
     const grokScratchDir = await getGrokScratchDir();
     const promptFile = await writeGrokPromptFile(prompt);
@@ -115,7 +113,7 @@ export class GrokSubscriptionProvider extends BaseLLMProvider {
         );
         if (cliModel && /unknown model id|couldn'?t set model|run `?grok models`?/i.test(detail)) {
           throw new Error(
-            `Selected Grok CLI model "${cliModel}" is not available to this local CLI login. Click "Fetch Models from Grok CLI" and pick ${GROK_CLI_SAFE_HEADLESS_MODEL_ID} when it appears, or clear the model field to use the CLI default. Details: ${detail}`,
+            `Selected Grok CLI model "${cliModel}" is not available to this local CLI login. Click "Fetch models from Grok CLI" and pick ${GROK_CLI_SAFE_HEADLESS_MODEL_ID} when it appears, or clear the model field to use the CLI default. Details: ${detail}`,
           );
         }
         if (/max turns reached/i.test(detail)) {

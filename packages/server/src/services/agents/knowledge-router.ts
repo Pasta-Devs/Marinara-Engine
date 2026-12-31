@@ -11,6 +11,7 @@
 // the box for casual users while letting power users tune precision
 // by writing tight descriptions.
 import {
+  escapeXmlAttribute,
   sliceTextToTokenBudget,
   type AgentContext,
   type AgentResult,
@@ -26,7 +27,6 @@ import {
   type SemanticLorebookMatch,
 } from "../lorebook/embeddings.js";
 import { buildCurrentGameStateJson, EVERY_TRACKER_CONTEXT_SECTION } from "./agent-tracker-context.js";
-import { escapeXmlAttribute } from "../prompt/xml-escaping.js";
 
 /** Approx ~4 chars per token for English text. Used for the content fallback budget. */
 const FALLBACK_TOKEN_BUDGET = 60;
@@ -38,10 +38,8 @@ const KEYS_PER_ENTRY = 3;
  * 5,000-entry world bible would otherwise build a ~150k-token catalog and
  * either overflow smaller models or burn an enormous amount of input tokens).
  *
- * 400 is conservative — at the default ~30 tokens per catalog row plus
- * ~400 tokens of agent overhead, it stays comfortably under 13k input tokens
- * even before the conversation context. Real-world lorebooks rarely approach
- * this scale; when they do, the router truncates and logs a warning.
+ * At ~30 tokens per catalog row plus ~400 tokens of agent overhead, 400 stays under 13k input
+ * tokens before the conversation context. Beyond it the router truncates and logs a warning.
  */
 const MAX_ROUTER_CANDIDATES = 400;
 const DEFAULT_SEMANTIC_TOP_K = 40;
@@ -83,6 +81,8 @@ export interface KnowledgeRouterCandidateOptions extends LorebookEmbeddingOption
   >;
   activatedEntries?: LorebookEntry[];
   keywordScanEntries?: LorebookEntry[];
+  /** Keep matches in the catalog and activity log, but don't add their text to the prompt twice. */
+  alreadyInPrompt?: (entry: LorebookEntry) => boolean;
 }
 
 /** Take the first ~N tokens using the shared estimate. */
@@ -335,10 +335,9 @@ export async function executeKnowledgeRouter(
     semanticTopK: options.semanticTopK ?? config.settings.semanticTopK,
   });
 
-  // Cap candidates to protect against context-window blowups on huge lorebooks.
-  // The router still works on truncated input — it just sees the first N entries.
-  // A future enhancement could rank or paginate before truncating; for now the
-  // truncation is order-preserving (matches `listEntriesByLorebooks` order).
+  // Cap candidates to protect against context-window blowups on huge lorebooks. The router still
+  // works on truncated input — it just sees the first N entries. The truncation is order-preserving
+  // (matches `listEntriesByLorebooks` order).
   const candidates =
     routerEntries.length > MAX_ROUTER_CANDIDATES ? routerEntries.slice(0, MAX_ROUTER_CANDIDATES) : routerEntries;
   const catalogTruncated = routerEntries.length > MAX_ROUTER_CANDIDATES;
@@ -407,7 +406,10 @@ export async function executeKnowledgeRouter(
     };
   }
 
-  const injectionText = selectedEntries.map((entry) => `### ${entry.name}\n${entry.content}`).join("\n\n");
+  const injectionText = selectedEntries
+    .filter((entry) => !options.alreadyInPrompt?.(entry))
+    .map((entry) => `### ${entry.name}\n${entry.content}`)
+    .join("\n\n");
 
   logger.debug(
     "[knowledge-router] selected %d/%d entries (%d ids returned, %d unique, %d unknown)",

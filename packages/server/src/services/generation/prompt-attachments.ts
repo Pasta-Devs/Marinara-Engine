@@ -47,7 +47,6 @@ const TEXT_ATTACHMENT_EXTENSIONS = new Set([
   "yml",
 ]);
 
-/** Parse a JSON extra field safely. */
 export { parseJsonRecord as parseExtra } from "../../utils/large-json.js";
 
 /**

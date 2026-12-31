@@ -101,7 +101,7 @@ const roll = (sides: number) => (sides === 10 ? 7 : sides === 6 ? 4 : 5);
   assert.ok(rested.ok, JSON.stringify(rested));
   assert.equal(rested.live.pools?.hp?.value, 10);
   assert.equal(rested.live.pools?.hit_dice?.value, 3);
-  assert.match(rested.now, /Mummy Rot keeps it from healing/);
+  assert.match(rested.now, /Mummy Rot prevents it from healing/);
 }
 
 // ── The party, with Pell's song ──
@@ -267,3 +267,39 @@ assert.notEqual(getCapabilityPackageInstallIssue(manifest(334) as never, documen
 }
 
 console.log("Rest dice: hit dice spent on a short rest heal, with the party's Song of Rest and the Teapot's +1.");
+
+// The whole party's rest and each one's dice, written as two commands, are one rest, whichever comes first.
+for (const [first, second] of [
+  ['[sheet: who="party" op="rest" rest="short"]', '[sheet: who="Ada" op="rest" rest="short" dice="2"]'],
+  ['[sheet: who="Ada" op="rest" rest="short" dice="2"]', '[sheet: who="party" op="rest" rest="short"]'],
+]) {
+  const turn = applySheetCommandTags(`${first}${second}`, {
+    definition,
+    cards: [
+      { name: "Ada", build: ada },
+      { name: "Pell", build: pell },
+    ],
+    live: { ada: hurt, pell: hurt },
+    roll,
+  } as never);
+  assert.deepEqual(
+    turn.outcomes.map((one) => one.reason ?? "ok"),
+    turn.outcomes.map(() => "ok"),
+  );
+  assert.equal(turn.live.ada?.pools?.hit_dice?.value, 2, "two dice spent, once");
+  assert.ok((turn.live.ada?.pools?.hp?.value ?? 0) >= 28);
+  assert.equal(turn.live.pell?.pools?.hit_dice, undefined, "nobody spent for Pell");
+  assert.equal(turn.rests.length, 2, "one rest each");
+}
+// Dice nobody has cost nobody the rest itself.
+{
+  const turn = applySheetCommandTags(
+    '[sheet: who="party" op="rest" rest="short"][sheet: who="Ada" op="rest" rest="short" dice="99"]',
+    { definition, cards: [{ name: "Ada", build: ada }], live: { ada: hurt }, roll } as never,
+  );
+  assert.deepEqual(
+    turn.outcomes.map(({ ok }) => ok),
+    [true, false],
+  );
+  assert.equal(turn.rests.length, 1);
+}

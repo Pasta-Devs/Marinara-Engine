@@ -4,7 +4,11 @@ import {
   PULL_CIRCLE_MAX,
   PULL_CIRCLE_MIN,
   PULL_FINGER_GAP,
+  PULL_HELD_BASE_MAX,
+  PULL_HELD_HEIGHT,
+  PULL_HELD_SHARE,
   PULL_RETRACT_FOLD_MS,
+  PULL_SHEET_OVERLAP,
   PULL_SIDE_FROM,
   PULL_TAG_GAP,
   createPullRecognizer,
@@ -20,6 +24,7 @@ import {
   pullSheetPath,
   pullTarget,
   setPullHandoff,
+  setPullHold,
   setPullLanding,
   setPullRetract,
   type PullGazeFrame,
@@ -30,8 +35,7 @@ import {
 import { isMobileShellViewport, useUIStore } from "../stores/ui.store";
 import { clamp } from "@marinara-engine/shared";
 
-// Springs as [stiffness, damping], mass 1, ported from the approved prototype.
-// Viscous and calm: the sheet never overshoots.
+// Springs as [stiffness, damping], mass 1. Viscous and calm: the sheet never overshoots.
 type SpringSpec = readonly [number, number];
 const FOLLOW: SpringSpec = [130, 24]; // the circle trails the finger
 const BASE: SpringSpec = [90, 20]; // the sheet widens and narrows
@@ -95,6 +99,10 @@ function foldReached(fold: Animation, share: number, live: () => boolean, deadli
     requestAnimationFrame(check);
   });
 }
+/** How long a held pull takes to come down: a finger that pulls slowly. */
+const HELD_PULL_S = 1.4;
+/** How far below the bar the finger of a held pull would be. */
+const HELD_FINGER_Y = PULL_HELD_HEIGHT + PULL_FINGER_GAP;
 /** Soft light from within; a very faint accent around the circle once armed. */
 const GLOW_REST = 0.02;
 const GLOW_PULL = 0.07;
@@ -123,9 +131,9 @@ const BAR_CONTROL_SELECTOR = 'button, a, input, select, textarea, [role="button"
 /** The magnifier's size in px at the circle's full radius (see `OmnibarPullDrop`). */
 export const PULL_ICON_SIZE = 26;
 
-// The old "no pull under a modal" guard was deliberately dropped:
-// the omnibar now opens ON TOP of any dialog, and Escape hands focus back to it.
-// Which pointer may pull where (touch on a phone, a mouse on desktop) is decided at pointerdown.
+// Pulling works under a modal too: the omnibar opens ON TOP of any dialog, and Escape hands focus
+// back to it. Which pointer may pull where (touch on a phone, a mouse on desktop) is decided at
+// pointerdown.
 function pullBlocked() {
   const ui = useUIStore.getState();
   return ui.omnibarOpen || document.documentElement.hasAttribute("data-mari-software-keyboard-open");
@@ -229,6 +237,8 @@ export interface PullDropVisuals {
   labelOnly: boolean;
   target: PullTarget;
   armed: boolean;
+  /** A held pull (`holdPull`): it hangs under open windows, where a real pull is above them. */
+  held: boolean;
   /** #10240: the close in reverse. The overlay waits hidden (`hold`), then fades in as her window folds into the circle. */
   retract: PullRetractPhase | null;
   els: PullDropElements;
@@ -257,6 +267,7 @@ export function usePullToOpenOmnibar({
   const [labelOnly, setLabelOnly] = useState(false);
   const [target, setTarget] = useState<PullTarget>("search");
   const [armed, setArmed] = useState(false);
+  const [held, setHeld] = useState(false);
   const [retractPhase, setRetractPhase] = useState<PullRetractPhase | null>(null);
   const els = useRef<PullDropElements>({}).current;
 
@@ -290,7 +301,11 @@ export function usePullToOpenOmnibar({
     width: 0,
     height: 0,
     side: null as PullTarget | null,
-    mode: "idle" as "idle" | "pull" | "snap" | "land",
+    mode: "idle" as "idle" | "held" | "pull" | "snap" | "land",
+    /** Where a held pull hangs (`holdPull`), also while a real one has taken its place. */
+    heldX: null as number | null,
+    /** This pull took over a held one, and the finger is not as far down yet as that one hung. */
+    takenOver: false,
     detached: false,
     remX: 0,
     remB: 40,
@@ -340,7 +355,7 @@ export function usePullToOpenOmnibar({
     // The element's box: the outline plus a little margin.
     const minX = Math.min(cx - rx, attached ? cx - base : Infinity, rem > 0.5 ? g.remX - g.remB : Infinity) - 3;
     const maxX = Math.max(cx + rx, attached ? cx + base : -Infinity, rem > 0.5 ? g.remX + g.remB : -Infinity) + 3;
-    const minY = Math.min(attached || rem > 0.5 ? -3 : Infinity, cy - ry - tail) - 3;
+    const minY = Math.min(attached || rem > 0.5 ? -PULL_SHEET_OVERLAP : Infinity, cy - ry - tail) - 3;
     const maxY = cy + ry + 3;
     const origin: [number, number] = [minX, minY];
     let d: string;
@@ -388,10 +403,11 @@ export function usePullToOpenOmnibar({
 
     // Rim: soft, brightest along the upper left of the circle, travelling with it. Its light wavers
     // slowly and runs down the sheet to the circle as the pull grows.
-    const waver = g.mode !== "idle" && !g.calm;
+    const lively = g.mode !== "idle" && !g.calm;
+    const waver = lively && g.mode !== "held";
     const now = performance.now();
     const drift = waver ? Math.sin(now / 900) * 0.35 + Math.sin(now / 2300) * 0.2 : 0;
-    const run = waver ? (1 - clamp01(g.follow?.pull ?? 0)) * 1.2 : 0;
+    const run = lively ? (1 - clamp01(g.follow?.pull ?? 0)) * 1.2 : 0;
     rimGrad?.setAttribute("x1", String(px(ex - rx * (1.4 + drift))));
     rimGrad?.setAttribute("y1", String(px(ey - ry * (2.2 + run))));
     rimGrad?.setAttribute("x2", String(px(ex + rx)));
@@ -486,7 +502,7 @@ export function usePullToOpenOmnibar({
 
     // The sheet lets go once the pinch has closed its waist.
     if (!g.detached && mv.pinch.get() > 0.97 && (g.mode === "pull" || landing)) detach();
-    // The wavering rim needs frames while the finger holds still.
+    // The wavering rim needs frames while the finger holds still. A held pull can hang for minutes, so it rests.
     if (waver) frame.render(paint);
   }, [els, g, mv]); // eslint-disable-line react-hooks/exhaustive-deps -- detach is hoisted and stable
 
@@ -497,7 +513,7 @@ export function usePullToOpenOmnibar({
   // The overlay mounts a frame after the pull locks: paint it as soon as it is there.
   useEffect(() => {
     if (shown) schedulePaint();
-  }, [shown, schedulePaint]);
+  }, [shown, labelOnly, schedulePaint]);
 
   useEffect(() => () => setPullLanding(false), []);
 
@@ -534,6 +550,7 @@ export function usePullToOpenOmnibar({
     setShown(false);
     setLabelOnly(false);
     setArmed(false);
+    setHeld(false);
   }, [g, mv]);
 
   const snapBack = useCallback(() => {
@@ -619,6 +636,7 @@ export function usePullToOpenOmnibar({
       if (els.head) els.head.dataset.gaze = "neutral";
       setTarget("mari");
       setArmed(false);
+      setHeld(false);
       setLabelOnly(false);
       setRetractPhase("hold");
       setShown(true);
@@ -710,7 +728,7 @@ export function usePullToOpenOmnibar({
         target: side,
       };
       // The panel carries `data-mari-pull-landing` (set in the hand-off below) for the CSS that holds what the circle
-      // lands on. It used to sit on <html>, where each toggle restyled the whole app behind her mid-reveal (#10090).
+      // lands on. Not on <html>: each toggle there restyles the whole app behind her mid-reveal (#10090).
       setPullLanding(true);
 
       let mounted = false;
@@ -839,9 +857,13 @@ export function usePullToOpenOmnibar({
   );
 
   const lock = useCallback(
-    (x: number) => {
+    (x: number, hold = false) => {
       g.gesture += 1;
-      g.mode = "pull";
+      // A real pull takes over the one that hangs there, from where it is.
+      const takesOver = g.mode === "held";
+      g.takenOver = takesOver;
+      g.mode = hold ? "held" : "pull";
+      setHeld(hold);
       // A landing this gesture replaces can no longer finish, so clear what it held for it.
       const replaced = g.landing?.panel;
       if (replaced) {
@@ -857,7 +879,7 @@ export function usePullToOpenOmnibar({
       g.fingerX = x;
       g.calm = useUIStore.getState().reduceAmbientEffects;
       g.follow = null;
-      if (reduceMotion) {
+      if (reduceMotion && !hold) {
         setLabelOnly(true);
         setShown(true);
         return;
@@ -868,17 +890,31 @@ export function usePullToOpenOmnibar({
         g.retracting = false;
         setRetractPhase(null);
       }
-      // jump stops whatever a gesture before left running (a snap-back, the retract) and carries no velocity.
-      for (const key of ["show", "tag", "pop", "pinch", "rem", "tail", "open", "tint", "morph", "tilt", "dip"] as const)
-        mv[key].jump(0);
-      // jump, not set: a set reads as a velocity to the first follow spring and flings the circle away.
-      mv.radius.jump(PULL_CIRCLE_MIN * 0.6);
-      mv.base.jump(PULL_CIRCLE_MIN + 14);
-      mv.x.jump(x);
-      mv.y.jump(0);
-      mv.side.jump(pullTarget(null, x, g.width) === "mari" ? 1 : 0);
-      mv.glow.jump(0);
-      go(mv.glow, GLOW_REST, GLOW);
+      if (!takesOver) {
+        // jump stops whatever a gesture before left running (a snap-back, the retract) and carries no velocity.
+        for (const key of [
+          "show",
+          "tag",
+          "pop",
+          "pinch",
+          "rem",
+          "tail",
+          "open",
+          "tint",
+          "morph",
+          "tilt",
+          "dip",
+        ] as const)
+          mv[key].jump(0);
+        // jump, not set: a set reads as a velocity to the first follow spring and flings the circle away.
+        mv.radius.jump(PULL_CIRCLE_MIN * 0.6);
+        mv.base.jump(PULL_CIRCLE_MIN + 14);
+        mv.x.jump(x);
+        mv.y.jump(0);
+        mv.side.jump(pullTarget(null, x, g.width) === "mari" ? 1 : 0);
+        mv.glow.jump(0);
+        go(mv.glow, GLOW_REST, GLOW);
+      }
       for (const el of [els.glass, els.rim, els.shadow, els.tag, els.morph]) el?.classList.remove("mari-pull-fadeout");
       // A landing this pull replaced placed its morph by hand; uncovered again, it would show where it stopped.
       if (els.morph) els.morph.style.opacity = "0";
@@ -889,6 +925,76 @@ export function usePullToOpenOmnibar({
     },
     [els, g, mv, reduceMotion, schedulePaint],
   );
+
+  /** The sheet goes to where a pull this far wants it: by springs behind a finger, at once in a held pull, which eases. */
+  const follow = useCallback(() => {
+    const f = g.follow;
+    if (!f || (g.mode !== "pull" && g.mode !== "held")) return;
+    const to = (value: MotionValue<number>, goal: number, spring: SpringSpec) =>
+      g.mode === "held" ? value.jump(goal) : void go(value, goal, spring);
+    const over = g.calm ? 0 : Math.max(0, f.pull - 1) * g.threshold * RUBBER;
+    const circle = pullCircleTarget(f.fingerY - over, f.pull);
+    const base = pullSheetBase(circle.radius, f.pull, g.width);
+    to(mv.radius, circle.radius, GROW);
+    to(mv.tag, circle.tag, SHOW);
+    // The circle grows out of the bar edge and never rises above it.
+    to(mv.y, circle.centerY, FOLLOW);
+    to(mv.x, f.x, FOLLOW);
+    to(mv.show, clamp01((circle.radius - 16) / 10) * clamp01((f.pull - PULL_SIDE_FROM) / 0.2), SHOW);
+    to(mv.base, g.mode === "held" ? Math.min(base, PULL_HELD_BASE_MAX) : base, BASE);
+    if (g.side) to(mv.side, g.side === "mari" ? 1 : 0, SIDE);
+    else mv.side.set(pullTarget(null, f.x, g.width) === "mari" ? 1 : 0);
+    if (!f.armed) to(mv.glow, GLOW_REST + GLOW_PULL * clamp01(f.pull), GLOW);
+  }, [g, mv]);
+
+  /** The screen and the bar as they are now. False without a bar to pull. */
+  const measure = useCallback(() => {
+    const bar = document.querySelector('[data-component="TopBar"]')?.getBoundingClientRect();
+    g.width = window.innerWidth;
+    g.height = window.innerHeight;
+    g.threshold = pullOpenThreshold(g.height);
+    g.originY = bar?.bottom ?? 0;
+    return !!bar && bar.height > 0;
+  }, [g]);
+
+  // The held pull (the tutorial's search card)
+  /** Search comes down at `g.heldX` like a slow pull and hangs there, once nothing else has the bar. */
+  const hang = useCallback(() => {
+    if (g.heldX === null || (g.mode !== "idle" && g.mode !== "held") || useUIStore.getState().omnibarOpen) return;
+    if (!measure()) return;
+    if (g.mode === "held") {
+      // The screen turned, or the window changed.
+      if (g.follow) g.follow.x = g.heldX;
+      return follow();
+    }
+    lock(g.heldX, true);
+    g.side = "search";
+    const gesture = g.gesture;
+    const comeDown = (pull: number) => {
+      if (g.gesture !== gesture || g.mode !== "held" || g.heldX === null) return;
+      g.follow = { x: g.heldX, fingerY: (HELD_FINGER_Y * pull) / PULL_HELD_SHARE, pull, armed: false };
+      follow();
+    };
+    if (reduceMotion) comeDown(PULL_HELD_SHARE);
+    else animate(0, PULL_HELD_SHARE, { duration: HELD_PULL_S, ease: "easeInOut", onUpdate: comeDown });
+  }, [follow, g, lock, measure, reduceMotion]);
+
+  const hold = useCallback(
+    (x: number | null) => {
+      g.heldX = x;
+      if (x !== null) return hang();
+      if (g.mode !== "held") return;
+      // Let go of like a pull that did not get far enough.
+      g.mode = "pull";
+      snapBack();
+    },
+    [g, hang, snapBack],
+  );
+  useEffect(() => setPullHold(hold), [hold]);
+  // Whatever took its place (a real pull, Mari's window closing into the bar) is over: it hangs there again.
+  useEffect(() => {
+    if (!shown) hang();
+  }, [shown, hang]);
 
   const onPointerDown = useCallback(
     (event: PullPointerEvent) => {
@@ -907,15 +1013,11 @@ export function usePullToOpenOmnibar({
         if ((isMobileShellViewport() && !nativeHeaderRef) || event.button !== 0 || (onControl && !compactControl))
           return;
       } else if (event.pointerType !== "touch" || !isMobileShellViewport()) return;
-      g.width = window.innerWidth;
-      g.height = window.innerHeight;
-      g.threshold = pullOpenThreshold(g.height);
+      measure();
       g.pointerId = event.pointerId;
       g.recognizer = createPullRecognizer(event.clientX, event.clientY, event.timeStamp, g.threshold);
-      const bar = document.querySelector('[data-component="TopBar"]');
-      g.originY = bar?.getBoundingClientRect().bottom ?? 0;
     },
-    [g, snapBack, nativeHeaderRef],
+    [g, measure, snapBack, nativeHeaderRef],
   );
 
   const onPointerMove = useCallback(
@@ -986,25 +1088,19 @@ export function usePullToOpenOmnibar({
 
       // The springs follow once per frame with the newest pointer: re-aiming them on every event (a
       // 1000 Hz mouse, or Playwright's) restarts them from a velocity measured over ~0 ms and flings them.
-      g.follow = { x, fingerY: event.clientY - g.originY, pull, armed: step === "armed" };
+      const goal = { x, fingerY: event.clientY - g.originY, pull, armed: step === "armed" };
+      if (g.takenOver) {
+        // What hung there stays as far down until the finger has come that far, and then follows it.
+        g.takenOver = goal.pull < PULL_HELD_SHARE || goal.fingerY < HELD_FINGER_Y;
+        goal.pull = Math.max(goal.pull, PULL_HELD_SHARE);
+        goal.fingerY = Math.max(goal.fingerY, HELD_FINGER_Y);
+      }
+      g.follow = goal;
       if (!g.followQueued) {
         g.followQueued = true;
         frame.update(() => {
           g.followQueued = false;
-          const f = g.follow;
-          if (g.mode !== "pull" || !f) return;
-          const over = g.calm ? 0 : Math.max(0, f.pull - 1) * g.threshold * RUBBER;
-          const circle = pullCircleTarget(f.fingerY - over, f.pull);
-          go(mv.radius, circle.radius, GROW);
-          go(mv.tag, circle.tag, SHOW);
-          // The circle grows out of the bar edge and never rises above it.
-          go(mv.y, circle.centerY, FOLLOW);
-          go(mv.x, f.x, FOLLOW);
-          go(mv.show, clamp01((circle.radius - 16) / 10) * clamp01((f.pull - PULL_SIDE_FROM) / 0.2), SHOW);
-          go(mv.base, pullSheetBase(circle.radius, f.pull, g.width), BASE);
-          if (g.side) go(mv.side, g.side === "mari" ? 1 : 0, SIDE);
-          else mv.side.set(pullTarget(null, f.x, g.width) === "mari" ? 1 : 0);
-          if (!f.armed) go(mv.glow, GLOW_REST + GLOW_PULL * clamp01(f.pull), GLOW);
+          follow();
         });
       }
       if (armedNow) {
@@ -1015,7 +1111,7 @@ export function usePullToOpenOmnibar({
         if (!g.calm) go(mv.dip, 0, DIP, ARM_DIP);
       }
     },
-    [els, g, hide, lock, mv, onOpen, onPullStart, reduceMotion, snapBack],
+    [els, follow, g, hide, lock, mv, onOpen, onPullStart, reduceMotion, snapBack],
   );
 
   const onPointerUp = useCallback(
@@ -1110,7 +1206,7 @@ export function usePullToOpenOmnibar({
     };
   }, [nativeHeaderRef, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClickCapture]);
 
-  const visuals: PullDropVisuals = { shown, labelOnly, target, armed, retract: retractPhase, els };
+  const visuals: PullDropVisuals = { shown, labelOnly, target, armed, held, retract: retractPhase, els };
   return {
     zoneAttribute: PULL_ZONE_ATTRIBUTE,
     handlers: {

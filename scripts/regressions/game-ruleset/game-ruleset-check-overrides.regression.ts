@@ -191,11 +191,11 @@ try {
     const base = { turnNumber: 2, gameActiveState: "exploration" as const, partyNames: ["Kit"], playerName: "Kit" };
     assert.match(
       buildGmFormatReminder({ ...base, ruleset: under }),
-      /These checks roll their own way, and the engine rolls them so: Thief skills \(Sneak\): a percentage on the sheet\./,
+      /These checks have their own rolling rules, and the engine applies them: Thief skills \(Sneak\): a percentage on the sheet\./,
     );
     assert.match(
       buildGmFormatReminder({ ...base, ruleset: pool }),
-      /Favored \(Ward for a character whose .* is not 0\)/,
+      /Favored \(Ward when .* is not 0 for the character\)/,
     );
 
     const manifest = (minor: number) => ({

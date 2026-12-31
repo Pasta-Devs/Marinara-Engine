@@ -67,6 +67,7 @@
 // into the data folder is a write whose bytes are read from the app's files when its turn in the queue comes.
 import { ShardFilesNotReadyError } from "../db/shard-file-wait.js";
 import { dataPath } from "../platform/data-layout.js";
+import { hostSecrets } from "./host-secrets.js";
 import { hostSetting } from "./host-settings.js";
 import { basename, resolve } from "./node/path.js";
 import { openShippedTree, type ShippedTree } from "./shipped-files.js";
@@ -92,9 +93,9 @@ export type DeviceFileEntry = { path: string; folder: boolean; size: number; mti
  * Five calls work on part of a file, sync it or copy it, as pread, pwrite, ftruncate, fsync and copyFile do. Their
  * positions, lengths and sizes are whole numbers from 0 to Number.MAX_SAFE_INTEGER. Any other value, or a part write
  * that would end past that number, is refused with EINVAL before the path is looked at. Nothing else limits a part's
- * length, but both sides hold a part in memory at once, so the layer asks for a few MiB at a time (the Android app's
- * channel has carried 20 MiB in one message). A size or a part's end past the largest file storage can hold fails as
- * storage answers it (EIO on Android; EFBIG from a backend that names it). A part write is not durable on its own
+ * length, but both sides hold a part in memory at once, so the layer asks for 1 MiB at a time (PART_BYTES; the Android
+ * app's channel has carried 20 MiB in one message). A size or a part's end past the largest file storage can hold fails
+ * as storage answers it (EIO on Android; EFBIG from a backend that names it). A part write is not durable on its own
  * because a sync per part cost too much: on the Android emulator, 200 MiB written in 1 MiB parts took 40% to 51% longer
  * with a sync after every part than with one at the end (mobile/README.md).
  */
@@ -343,9 +344,9 @@ const parentOf = (relative: string) => (relative.includes("/") ? relative.slice(
  * marker of an unfinished data clear (clear-data-files.ts), the background library's folders
  * (background-library-organization-file.ts) and its tags (background-library-meta.ts, which the start-up's background
  * seed updates), the game assets' folder descriptions (asset-manifest.service.ts), the app login, its browser sessions and the admin secret (config/login-credential.ts, through
- * files.ts), and the saved encryption key (utils/crypto.ts, through encryption-key-file.ts), without which no saved API
- * key opens. That one is left out when the host's settings hand over an ENCRYPTION_KEY, which utils/crypto.ts uses
- * instead: the saved key is never read then. Two more lose nothing to a refused read but would redo work on every use:
+ * files.ts), and the saved encryption key (secret-cipher.ts, through encryption-key-file.ts), without which no saved API
+ * key opens. That one is left out when the host's settings hand over an ENCRYPTION_KEY, which is used instead, and where
+ * the app encrypts itself (host-secrets.ts): the saved key is never read then. Two more lose nothing to a refused read but would redo work on every use:
  * the game assets' list (asset-manifest.service.ts, a few hundred bytes per asset), which the background library, the
  * game assets and the music agent read on requests and would scan and write again each time, and the default game
  * assets' hash (seed-game-assets.ts), which tells each start the bundle is already copied. The built-in model's
@@ -366,21 +367,23 @@ const KEPT_READABLE = (root: string) => [
   `${root}/.remote-login.json`,
   `${root}/.remote-sessions.json`,
   `${root}/.admin-secret.json`,
-  ...(hostSetting("ENCRYPTION_KEY")?.trim() ? [] : [`${root}/.encryption-key`]),
+  ...(hostSetting("ENCRYPTION_KEY")?.trim() || hostSecrets() ? [] : [`${root}/.encryption-key`]),
   // Shipped: the build's facts, which config/build-info.ts reads synchronously for the health answer and the logs.
   "/packages/server/src/config/build-meta.json",
 ];
 
 /**
  * What the core keeps of its own settings (platform-web/env.ts), relative to the data folder: the request time limits
- * saved in Settings, where the packaged desktop app keeps them too, whose .env is in its data folder, and the switches
- * that take the place of a computer's .env lines. A profile, a backup and a data clear each name what they take, and
+ * saved in Settings, where the packaged desktop app keeps them too, whose .env is in its data folder, the switches
+ * that take the place of a computer's .env lines, and which AI providers may get what the person writes
+ * (platform-web/provider-permissions.ts). A profile, a backup and a data clear each name what they take, and
  * none names these files, so they outlast them and are in no archive. Only the phone's own backup or transfer to a new
  * phone takes them along, with the whole data folder. Read at open with the files above, but one storage cannot read
  * does not stop the start: the core then runs on the defaults.
  */
 export const REQUEST_TIMEOUTS_FILE = ".env.timeouts.json";
 export const PHONE_SWITCHES_FILE = ".phone-switches.json";
+export const PROVIDER_PERMISSIONS_FILE = ".provider-permissions.json";
 
 /**
  * Reads the backend's file list and makes the layer answer for the folder `root`, the core's data folder (DATA_DIR,
@@ -435,7 +438,9 @@ export async function openDeviceFiles(backend: DeviceFileBackend, root: string):
   state = next;
   await emptyTemporaryFolder(next);
   try {
-    const settings = [REQUEST_TIMEOUTS_FILE, PHONE_SWITCHES_FILE].map((file) => absoluteOf(next, file));
+    const settings = [REQUEST_TIMEOUTS_FILE, PHONE_SWITCHES_FILE, PROVIDER_PERMISSIONS_FILE].map((file) =>
+      absoluteOf(next, file),
+    );
     await makeReadable([...KEPT_READABLE(next.root), ...settings]);
     // Their readers would take its error as "no file": one the storage cannot read stops the start instead.
     for (const path of KEPT_READABLE(next.root)) {

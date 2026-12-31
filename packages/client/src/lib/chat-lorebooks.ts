@@ -4,6 +4,13 @@ import { isLorebookScopeActiveForChat } from "./lorebook-scope";
 
 export type LorebookActiveReason = "Global" | "Character" | "Persona" | "Chat";
 
+export const LOREBOOK_REASON_LABEL_KEYS: Record<LorebookActiveReason, string> = {
+  Global: "commandCenter.values.global",
+  Character: "omnibar.categories.character",
+  Persona: "omnibar.categories.persona",
+  Chat: "omnibar.categories.chat",
+};
+
 export type ActiveLorebookView = Lorebook & {
   activeReasons: LorebookActiveReason[];
   isPinned: boolean;

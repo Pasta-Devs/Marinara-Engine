@@ -5,7 +5,9 @@ import {
   normalizeVideoGenerationProfile,
   VIDEO_DEFAULTS_STORAGE_KEY,
 } from "@marinara-engine/shared";
-import type { ImageGenRequest } from "../image/image-generation.js";
+import { logger } from "../../lib/logger.js";
+import { avatarImageService } from "../avatars/generation/generation-context.js";
+import { imageConnectionTakesReferencePicture, type ImageGenRequest } from "../image/image-generation.js";
 import { resolveConnectionImageDefaults, resolveConnectionImageQuality } from "../image/image-generation-defaults.js";
 import type { VideoGenerationRequest } from "../video/video-generation.js";
 import { resolveBaseUrl } from "./connection-base-url.js";
@@ -62,6 +64,52 @@ export async function resolveImageConnectionFallback(
     ...(imageGenerationSource ? { imageGenerationSource } : {}),
     ...(imageService ? { imageService } : {}),
   };
+}
+
+/** Whether a saved connection makes pictures and sends reference pictures to its model. */
+export function drawsWithReferencePictures(connection: any): boolean {
+  return (
+    connection?.provider === "image_generation" && imageConnectionTakesReferencePicture(avatarImageService(connection))
+  );
+}
+
+type NamesReferenceConnection = {
+  id?: string | null;
+  name?: string | null;
+  imageReferenceConnectionId?: string | null;
+};
+type KeyedConnections = { getWithKey(id: string): Promise<any | null> };
+
+/** The other connection `connection` names for reference pictures, while that one may be used and takes them. */
+export async function usableReferenceConnection(
+  connections: KeyedConnections,
+  connection: NamesReferenceConnection,
+): Promise<any | null> {
+  const targetId = connection.imageReferenceConnectionId;
+  if (!targetId || targetId === connection.id) return null;
+  const target = await connections.getWithKey(targetId);
+  return drawsWithReferencePictures(target) ? target : null;
+}
+
+/**
+ * The connection that draws a request with reference pictures: the one `connection` names for them, or `connection`
+ * itself when it names none or one that can't. One step only, the other connection's own choice is never followed.
+ * Ask before the prompt is compiled: the drawing connection's model, defaults, style, fallback and name all apply.
+ */
+export async function resolveReferenceImageConnection<T extends NamesReferenceConnection>(
+  connections: KeyedConnections,
+  connection: T,
+): Promise<T> {
+  const target = await usableReferenceConnection(connections, connection);
+  if (target) return target;
+  const targetId = connection.imageReferenceConnectionId;
+  if (targetId && targetId !== connection.id) {
+    logger.warn(
+      "[image] Connection %s keeps its pictures with references: the connection set for them can't be used or takes none",
+      connection.name || connection.id,
+    );
+  }
+  return connection;
 }
 
 export async function resolveVideoConnectionFallback(

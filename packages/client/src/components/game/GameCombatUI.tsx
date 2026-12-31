@@ -84,6 +84,7 @@ import {
   RotateCcw,
   VolumeX,
 } from "lucide-react";
+import { CombatSpoils } from "./CombatSpoils";
 import { useTranslation as useUiTranslation } from "react-i18next";
 import { TokenPicture } from "./TokenPicture";
 import { useCombatNarration } from "../../lib/combat-narration";
@@ -92,6 +93,7 @@ import type { TFunction } from "i18next";
 import { Spinner } from "../ui/Spinner";
 import { NARROW_PHONE_QUERY, useMatchMedia } from "../../hooks/use-match-media";
 import { useDismiss } from "../../hooks/use-dismiss";
+import { translate } from "../../localization/i18n";
 
 // `combatant.sprite` is populated either from a real avatar URL (player party,
 // from the character sheet's `avatarUrl`) or from the encounter LLM, which is
@@ -504,6 +506,8 @@ interface GameCombatUIProps {
     paused?: boolean;
     round: number;
     outcome?: "victory" | "defeat" | "flee";
+    /** What the won fight gave, once it is over. */
+    spoils?: import("@marinara-engine/shared").DirectedCombatView["spoils"];
     onAction: (action: CombatPlayerAction) => void;
     onControl: (id: string, controller: "manual" | "ai") => void;
     /** The director's log, its lines already in the player's language: what the combat log shows. */
@@ -513,7 +517,7 @@ interface GameCombatUIProps {
     /** Present only for a fight the game's own ruleset resolves. The stage above is unchanged (the
      *  server keeps `party` and `enemies` in step with the fight), and this replaces the hardcoded
      *  attack/skill/defend menu with the ruleset's own legal menu. Absent, every path below is the
-     *  Classic one it has always been. */
+     *  Classic one. */
     ruleset?: {
       view: DirectedRulesetView;
       /** The ruleset's own name for a budget id. */
@@ -573,12 +577,12 @@ interface GameCombatUIProps {
 // Constants
 
 const ACTION_MENU = [
-  { id: "attack", label: "Attack", icon: Sword, color: "text-red-400" },
-  { id: "skill", label: "Skills", icon: Sparkles, color: "text-blue-400" },
-  { id: "custom", label: "Special", icon: Zap, color: "text-violet-300" },
-  { id: "defend", label: "Defend", icon: Shield, color: "text-amber-400" },
-  { id: "item", label: "Items", icon: Backpack, color: "text-green-400" },
-  { id: "flee", label: "Flee", icon: Wind, color: "text-gray-400" },
+  { id: "attack", label: "ui.game.tacticalcombatui.attack", icon: Sword, color: "text-red-400" },
+  { id: "skill", label: "ui.game.gamecombatui.actionSkills", icon: Sparkles, color: "text-blue-400" },
+  { id: "custom", label: "ui.game.gamecombatui.actionSpecial", icon: Zap, color: "text-violet-300" },
+  { id: "defend", label: "ui.game.tacticalcombatui.defend", icon: Shield, color: "text-amber-400" },
+  { id: "item", label: "ui.game.gamecombatui.actionItems", icon: Backpack, color: "text-green-400" },
+  { id: "flee", label: "ui.game.tacticalcombatui.flee", icon: Wind, color: "text-gray-400" },
 ] as const;
 
 const COMBAT_SFX = {
@@ -847,7 +851,7 @@ export function GameCombatUI({
   const combatVoiceSequenceRef = useRef(0);
   const lastAutoPlayedCombatVoiceGroupRef = useRef<string | null>(null);
   // Mobile is treated as a separate render path below — `isMobile` toggles
-  // between the existing desktop tree and a sticky-bottom-action-sheet layout. Drawers
+  // between the desktop tree and a sticky-bottom-action-sheet layout. Drawers
   // (Mechanics / Cues / Log / Party) replace inline panels that don't fit on small screens.
   // Tailwind's `sm` boundary, so the desktop classes (`sm:`, `md:`, `lg:`, `xl:`) still apply on the desktop branch.
   const isMobile = useMatchMedia(NARROW_PHONE_QUERY);
@@ -1465,7 +1469,6 @@ export function GameCombatUI({
     );
   }, [directedRound, directedActorId, directedOutcome, directedCanAct, initialParty, initialEnemies]);
 
-  // Intro phase
   useEffect(() => {
     if (phase !== "intro" || directed) return;
     introTimer.current = setTimeout(() => {
@@ -1483,7 +1486,6 @@ export function GameCombatUI({
     [party, enemies],
   );
 
-  // Build a post-combat summary for the GM
   const buildSummary = useCallback(
     (outcome: "victory" | "defeat" | "flee"): CombatSummary => {
       return {
@@ -1594,7 +1596,6 @@ export function GameCombatUI({
     };
   }, [combatSpriteSuggestion, onSpriteSuggestionChange]);
 
-  // Play SFX helper
   const playSfx = useCallback(
     (tag: string) => {
       audioManager.playSfx(tag, assets);
@@ -1607,7 +1608,6 @@ export function GameCombatUI({
     playSfx(COMBAT_SFX.start);
   }, [phase, playSfx, directed]);
 
-  // Spawn damage popup
   const spawnDamage = useCallback(
     (
       targetId: string,
@@ -1627,7 +1627,6 @@ export function GameCombatUI({
     [],
   );
 
-  // Update a combatant's HP during animation
   const updateCombatantHp = useCallback((id: string, newHp: number) => {
     setParty((prev) => prev.map((c) => (c.id === id ? { ...c, hp: Math.max(0, newHp) } : c)));
     setEnemies((prev) => prev.map((c) => (c.id === id ? { ...c, hp: Math.max(0, newHp) } : c)));
@@ -1711,7 +1710,6 @@ export function GameCombatUI({
     [party, enemies, onCombatantsChange, playSfx],
   );
 
-  // Animate round results one action at a time
   const animateRoundResults = useCallback(
     (result: CombatRoundResult, updatedCombatants: Combatant[]) => {
       setPhase("animating");
@@ -1724,12 +1722,18 @@ export function GameCombatUI({
             const combatant = combatantsForLog.find((c) => c.id === tick.id);
             appendCombatLog(
               tick.expired
-                ? `${tick.effect} fades from ${combatant?.name ?? "a combatant"}.`
-                : `${combatant?.name ?? "A combatant"} is affected by ${tick.effect}.`,
+                ? localizeUi("ui.game.gamecombatui.log.effectFades", {
+                    effect: tick.effect,
+                    name: combatant?.name ?? localizeUi("ui.game.gamecombatui.log.aCombatant"),
+                  })
+                : localizeUi("ui.game.gamecombatui.log.affectedBy", {
+                    name: combatant?.name ?? localizeUi("ui.game.gamecombatui.log.aCombatant"),
+                    effect: tick.effect,
+                  }),
               "status",
             );
           }
-          appendCombatLog(`Round ${result.round} ends.`, "system");
+          appendCombatLog(localizeUi("ui.game.gamecombatui.log.roundEnds", { round: result.round }), "system");
           applyRoundEnd(updatedCombatants);
           return;
         }
@@ -1749,7 +1753,6 @@ export function GameCombatUI({
         else if (action.isCritical) playSfx(COMBAT_SFX.criticalHit);
         else playSfx(COMBAT_SFX.hit);
 
-        // Show reaction text if an elemental reaction triggered
         if (action.reaction) {
           spawnDamage(
             action.defenderId,
@@ -1905,7 +1908,6 @@ export function GameCombatUI({
       : ACTION_MENU.filter((a) => a.id === "attack" || a.id === "skill" || a.id === "defend")
   ).filter((a) => !directed || a.id !== "custom");
 
-  // Handle action selection
   const handleActionSelect = useCallback(
     (actionId: string) => {
       if (directed && actionId === "custom") return;
@@ -1922,7 +1924,12 @@ export function GameCombatUI({
       if (actionId === "defend") {
         setSelectedAction("defend");
         playSfx(COMBAT_SFX.defend);
-        appendCombatLog(`${activePlayer?.name ?? "The party"} takes a defensive stance.`, "system");
+        appendCombatLog(
+          localizeUi("ui.game.gamecombatui.log.defends", {
+            name: activePlayer?.name ?? localizeUi("ui.game.gamecombatui.log.theParty"),
+          }),
+          "system",
+        );
         resolveRound({ type: "defend" });
         return;
       }
@@ -1955,7 +1962,7 @@ export function GameCombatUI({
         return;
       }
     },
-    [directed, activePlayer?.name, appendCombatLog, playSfx, onCombatEnd, resolveRound, buildSummary],
+    [directed, activePlayer?.name, appendCombatLog, playSfx, onCombatEnd, resolveRound, buildSummary, localizeUi],
   );
 
   const submitCustomInstruction = useCallback(() => {
@@ -2003,7 +2010,6 @@ export function GameCombatUI({
     [activePlayer, combatItemEffects, party, playSfx, resolveRound],
   );
 
-  // Handle target selection
   const handleTargetSelect = useCallback(
     (targetId: string) => {
       playSfx(
@@ -2091,7 +2097,6 @@ export function GameCombatUI({
     return () => window.removeEventListener("keydown", handleKey);
   }, [phase, actionMenuIndex, handleActionSelect, playSfx, actionMenu, rulesetFight]);
 
-  // Mobile layout state
   // Keyboard parity for tablets / external keyboards: Escape dismisses the drawer, like its close button and a tap on
   // its backdrop. The backdrop is the press outside, and the drawer never closed on Back.
   const drawerRef = useRef<HTMLDivElement | null>(null);
@@ -2116,7 +2121,6 @@ export function GameCombatUI({
           />
         )}
 
-        {/* Intro overlay */}
         {phase === "intro" && (
           <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/85 animate-in fade-in duration-300">
             <div className="flex flex-col items-center gap-3 px-6 text-center animate-in zoom-in-50 duration-500">
@@ -2282,18 +2286,22 @@ export function GameCombatUI({
           </div>
           {/* Victory / defeat overlays — full-screen on mobile, not buried in the bottom sheet */}
           {phase === "victory" && (
-            <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black/85 px-6 text-center animate-in fade-in duration-500">
-              <Trophy className="h-12 w-12 text-amber-400" />
-              <AnimatedText
-                html={`{bounce:${localizeUi("game.combat.banner.victory")}}`}
-                className="text-2xl font-bold text-amber-200"
-              />
-              <button
-                onClick={() => onCombatEnd("victory", buildSummary("victory"))}
-                className="rounded-lg bg-amber-500/20 px-6 py-2.5 text-sm font-semibold text-amber-200 ring-1 ring-amber-400/30 transition-colors hover:bg-amber-500/30"
-              >
-                {localizeUi("ui.noodle.wizardfooter.continue")}
-              </button>
+            <div className="absolute inset-0 z-50 flex flex-col items-center overflow-y-auto bg-black/85 px-6 py-6 text-center animate-in fade-in duration-500">
+              {/* my-auto centers a short screen; a long list of spoils starts at the top, where it can be scrolled. */}
+              <div className="my-auto flex w-full flex-col items-center gap-4">
+                <Trophy className="h-12 w-12 text-amber-400" />
+                <AnimatedText
+                  html={`{bounce:${localizeUi("game.combat.banner.victory")}}`}
+                  className="text-2xl font-bold text-amber-200"
+                />
+                <CombatSpoils spoils={directed?.spoils} />
+                <button
+                  onClick={() => onCombatEnd("victory", buildSummary("victory"))}
+                  className="rounded-lg bg-amber-500/20 px-6 py-2.5 text-sm font-semibold text-amber-200 ring-1 ring-amber-400/30 transition-colors hover:bg-amber-500/30"
+                >
+                  {localizeUi("ui.noodle.wizardfooter.continue")}
+                </button>
+              </div>
             </div>
           )}
           {phase === "defeat" && (
@@ -2363,7 +2371,7 @@ export function GameCombatUI({
           data-game-section="combat-sheet"
           className={cn(
             GAME_SECTION_CLASS,
-            "relative z-30 shrink-0 border-t border-white/10 bg-gradient-to-t from-black/95 to-black/85 backdrop-blur-md",
+            "relative z-30 shrink-0 border-t border-white/10 bg-gradient-to-t from-black/95 to-black/85 pb-(--mari-bottom-clearance) backdrop-blur-md",
           )}
         >
           {/* Drawer toggle bar */}
@@ -2497,7 +2505,7 @@ export function GameCombatUI({
                     )}
                   >
                     <action.icon size={16} className={action.color} />
-                    {action.label}
+                    {localizeUi(action.label)}
                   </button>
                 ))}
               </div>
@@ -2530,7 +2538,7 @@ export function GameCombatUI({
                             disabled={insufficientMp}
                             onClick={() => {
                               // A Classic skill on the user, the whole party or every foe has no one to
-                              // pick (Fortress asked for a target): it goes at once.
+                              // pick, so it goes at once.
                               if (skill.aims === "self" || skill.aims === "party" || skill.aims === "all-enemies") {
                                 playSfx(COMBAT_SFX.magic);
                                 resolveRound({ type: "skill", skillId: skill.id, targetId: activePlayer.id });
@@ -2639,7 +2647,7 @@ export function GameCombatUI({
                             )}
                           </div>
                           <div className="mt-0.5 line-clamp-2 text-[0.6rem] text-white/45">
-                            {itemEffect?.description || "Use on the active party member."}
+                            {itemEffect?.description || localizeUi("ui.game.gamecombatui.useOnActiveMember")}
                           </div>
                         </button>
                       );
@@ -2723,10 +2731,20 @@ export function GameCombatUI({
                   <AnimatedText
                     html={
                       selectedAction === "skill" && selectedSkill
-                        ? `Tap a ${selectingAllyTarget ? "party member" : "target"} for ${selectedSkill.name}...`
+                        ? localizeUi(
+                            selectingAllyTarget
+                              ? "ui.game.gamecombatui.tapMemberFor"
+                              : "ui.game.gamecombatui.tapTargetFor",
+                            { name: selectedSkill.name },
+                          )
                         : selectedAction === "item" && selectedItemName
-                          ? `Tap a ${selectingAllyTarget ? "party member" : "target"} for ${selectedItemName}...`
-                          : "Tap a target..."
+                          ? localizeUi(
+                              selectingAllyTarget
+                                ? "ui.game.gamecombatui.tapMemberFor"
+                                : "ui.game.gamecombatui.tapTargetFor",
+                              { name: selectedItemName },
+                            )
+                          : localizeUi("ui.game.gamecombatui.tapTarget")
                     }
                     className="min-w-0 break-words text-xs text-amber-200 [overflow-wrap:anywhere]"
                   />
@@ -2813,16 +2831,16 @@ export function GameCombatUI({
               data-game-section="combat-drawer"
               className={cn(
                 GAME_SECTION_CLASS,
-                "relative max-h-[60svh] min-h-[20svh] overflow-y-auto rounded-t-xl border-t border-white/10 bg-gradient-to-t from-black/95 to-black/90 px-3 py-3 animate-in slide-in-from-bottom-4 duration-200",
+                "relative max-h-[60svh] min-h-[20svh] overflow-y-auto rounded-t-xl border-t border-white/10 bg-gradient-to-t from-black/95 to-black/90 px-3 pt-3 pb-[calc(0.75rem+var(--mari-bottom-clearance))] animate-in slide-in-from-bottom-4 duration-200",
               )}
               onClick={(event) => event.stopPropagation()}
             >
               <div className="mb-2 flex items-center justify-between">
                 <div className="text-[0.65rem] font-semibold uppercase tracking-wide text-white/65">
-                  {openDrawer === "party" && "Party"}
-                  {openDrawer === "mechanics" && "Boss Mechanics"}
-                  {openDrawer === "cues" && "Dialogue"}
-                  {openDrawer === "log" && "Combat Log"}
+                  {openDrawer === "party" && localizeUi("ui.game.gamecombatui.party")}
+                  {openDrawer === "mechanics" && localizeUi("ui.game.gamecombatui.bossMechanics")}
+                  {openDrawer === "cues" && localizeUi("ui.game.gamecombatui.drawerDialogue")}
+                  {openDrawer === "log" && localizeUi("ui.game.gamecombatui.combatLog")}
                 </div>
                 <button
                   type="button"
@@ -2925,7 +2943,6 @@ export function GameCombatUI({
           />
         )}
 
-        {/* Intro overlay */}
         {phase === "intro" && (
           <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 animate-in fade-in duration-300">
             <div className="flex flex-col items-center gap-3 animate-in zoom-in-50 duration-500">
@@ -3163,7 +3180,6 @@ export function GameCombatUI({
         )}
 
         {aiControls}
-        {/* Player turn: action menu */}
         {phase === "player-turn" && rulesetMenu}
         {phase === "player-turn" && activePlayer && !rulesetFight && (
           <div className="flex flex-col gap-2 p-3 sm:flex-row sm:items-end sm:gap-4">
@@ -3183,7 +3199,6 @@ export function GameCombatUI({
               </div>
             </div>
 
-            {/* Action buttons */}
             <div className="flex flex-wrap gap-1.5">
               {actionMenu.map((action, i) => (
                 <button
@@ -3204,7 +3219,7 @@ export function GameCombatUI({
                   )}
                 >
                   <action.icon size={14} className={action.color} />
-                  {action.label}
+                  {localizeUi(action.label)}
                 </button>
               ))}
             </div>
@@ -3357,7 +3372,7 @@ export function GameCombatUI({
                         )}
                       </div>
                       <div className="mt-0.5 line-clamp-2 text-[0.65rem] text-white/45">
-                        {itemEffect?.description || "Use on the active party member."}
+                        {itemEffect?.description || localizeUi("ui.game.gamecombatui.useOnActiveMember")}
                       </div>
                     </button>
                   );
@@ -3453,10 +3468,20 @@ export function GameCombatUI({
               <AnimatedText
                 html={
                   selectedAction === "skill" && selectedSkill
-                    ? `Select a ${selectingAllyTarget ? "party member" : "target"} for ${selectedSkill.name}...`
+                    ? localizeUi(
+                        selectingAllyTarget
+                          ? "ui.game.gamecombatui.selectMemberFor"
+                          : "ui.game.gamecombatui.selectTargetFor",
+                        { name: selectedSkill.name },
+                      )
                     : selectedAction === "item" && selectedItemName
-                      ? `Select a ${selectingAllyTarget ? "party member" : "target"} for ${selectedItemName}...`
-                      : "Select a target..."
+                      ? localizeUi(
+                          selectingAllyTarget
+                            ? "ui.game.gamecombatui.selectMemberFor"
+                            : "ui.game.gamecombatui.selectTargetFor",
+                          { name: selectedItemName },
+                        )
+                      : localizeUi("ui.game.gamecombatui.selectTarget")
                 }
                 className="min-w-0 break-words text-sm text-amber-200 [overflow-wrap:anywhere]"
               />
@@ -3529,7 +3554,6 @@ export function GameCombatUI({
           </div>
         )}
 
-        {/* Victory overlay */}
         {phase === "victory" && (
           <div className="flex flex-col items-center gap-3 px-3 py-4 animate-in fade-in slide-in-from-bottom-4 duration-500 sm:px-4 sm:py-6">
             <Trophy className="h-8 w-8 text-amber-400" />
@@ -3537,6 +3561,7 @@ export function GameCombatUI({
               html={`{bounce:${localizeUi("game.combat.banner.victory")}}`}
               className="text-lg font-bold text-amber-200"
             />
+            <CombatSpoils spoils={directed?.spoils} />
             <button
               onClick={() => onCombatEnd("victory", buildSummary("victory"))}
               className="mt-2 rounded-lg bg-amber-500/20 px-6 py-2 text-sm font-semibold text-amber-200 ring-1 ring-amber-400/30 transition-colors hover:bg-amber-500/30"
@@ -3546,7 +3571,6 @@ export function GameCombatUI({
           </div>
         )}
 
-        {/* Defeat overlay */}
         {phase === "defeat" && (
           <div className="flex flex-col items-center gap-3 px-3 py-4 animate-in fade-in slide-in-from-bottom-4 duration-500 sm:px-4 sm:py-6">
             <SkullIcon className="h-8 w-8 text-red-400" />
@@ -3567,7 +3591,6 @@ export function GameCombatUI({
           </div>
         )}
 
-        {/* Live combat log */}
         {combatLogEntries.length > 0 && phase !== "victory" && phase !== "defeat" && (
           <div className="border-t border-white/5 px-3 py-2 sm:px-4">
             <div className="mb-1 flex items-center gap-1.5 text-[0.6rem] font-semibold uppercase tracking-wide text-white/40">
@@ -3747,8 +3770,8 @@ function CombatantCard({
   // A crowded phone stage (three or more lines of cards) shows name and HP only; stamina and MP are
   // in the Fighters list.
   const slim = compact && lines > 2;
-  // An aura's colour is its element's own in a setting kit's set, else the older colours by its word, as a
-  // game without a kit (Classic Game Mode) always drew them.
+  // An aura's colour is its element's own in a setting kit's set, else the fixed colour for its word, the
+  // only one a game without a kit (Classic Game Mode) has.
   const auraColor = combatant.elementAura
     ? ((elements
         ? elements.elements.find((element) => element.id === worldElementId(elements, combatant.elementAura!.element))
@@ -3881,7 +3904,6 @@ function CombatantCard({
         </div>
       )}
 
-      {/* Damage popups */}
       {damagePopups.map((popup) => (
         <DamageNumber key={popup.id} popup={popup} />
       ))}
@@ -3923,9 +3945,9 @@ function CombatantCard({
             {combatant.statusEffects.slice(0, 4).map((effect, i) => (
               <div
                 key={`${effect.name}-${effect.turnsLeft}-${i}`}
-                title={localizeUi("ui.game.combatantcard.value1Value2Turns", {
-                  value1: effect.name,
-                  value2: effect.turnsLeft,
+                title={localizeUi("ui.chat.statusbadges.statusTurns", {
+                  name: effect.name,
+                  count: effect.turnsLeft,
                 })}
                 className={cn(
                   "relative flex h-5 min-w-5 items-center justify-center rounded-full border px-0.5 text-[0.65rem] shadow-[0_4px_12px_rgba(0,0,0,0.35)] backdrop-blur-sm",
@@ -3950,16 +3972,14 @@ function CombatantCard({
           </div>
         )}
 
-        {/* KO overlay */}
         {isKo && (
           <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/50">
             <Skull className="h-6 w-6 text-red-400/80" />
           </div>
         )}
 
-        {/* Targeting ring */}
         {isTargetable && !isKo && (
-          <div className="absolute -inset-1 animate-pulse rounded-xl border-2 border-amber-400/40" />
+          <div className="absolute -inset-1 animate-pulse rounded-xl border-2 border-amber-400/40 at-rest:animate-none" />
         )}
 
         {/* Active turn indicator */}
@@ -4215,28 +4235,72 @@ function formatCombatActionNarration(action: CombatAttackResult, allCombatants: 
     text = action.note;
   } else if (action.isMiss) {
     text = action.skillName
-      ? `${attackerName} uses ${action.skillName} on ${defenderName} — but it misses!`
-      : `${attackerName} attacks ${defenderName} — but misses!`;
+      ? translate("ui.game.gamecombatui.log.skillMisses", {
+          attacker: attackerName,
+          skill: action.skillName,
+          defender: defenderName,
+        })
+      : translate("ui.game.gamecombatui.log.attackMisses", { attacker: attackerName, defender: defenderName });
   } else if (action.isHeal) {
     text = action.skillName
-      ? `${attackerName} uses ${action.skillName} on ${defenderName}, restoring ${action.finalDamage} HP.`
-      : `${attackerName} restores ${action.finalDamage} HP to ${defenderName}.`;
+      ? translate("ui.game.gamecombatui.log.skillHeals", {
+          attacker: attackerName,
+          skill: action.skillName,
+          defender: defenderName,
+          amount: action.finalDamage,
+        })
+      : translate("ui.game.gamecombatui.log.heals", {
+          attacker: attackerName,
+          amount: action.finalDamage,
+          defender: defenderName,
+        });
   } else if (action.reaction) {
     text = action.skillName
-      ? `${attackerName} uses ${action.skillName} and triggers ${action.reaction.reaction} on ${defenderName} for ${action.finalDamage} damage (${action.reaction.damageMultiplier}x)!`
-      : `${attackerName} triggers ${action.reaction.reaction} on ${defenderName} for ${action.finalDamage} damage (${action.reaction.damageMultiplier}x)!`;
+      ? translate("ui.game.gamecombatui.log.skillReacts", {
+          attacker: attackerName,
+          skill: action.skillName,
+          reaction: action.reaction.reaction,
+          defender: defenderName,
+          damage: action.finalDamage,
+          multiplier: action.reaction.damageMultiplier,
+        })
+      : translate("ui.game.gamecombatui.log.reacts", {
+          attacker: attackerName,
+          reaction: action.reaction.reaction,
+          defender: defenderName,
+          damage: action.finalDamage,
+          multiplier: action.reaction.damageMultiplier,
+        });
   } else if (action.isCritical) {
     text = action.skillName
-      ? `${attackerName} lands a CRITICAL ${action.skillName} on ${defenderName} for ${action.finalDamage} damage!`
-      : `${attackerName} lands a CRITICAL HIT on ${defenderName} for ${action.finalDamage} damage!`;
+      ? translate("ui.game.gamecombatui.log.skillCrits", {
+          attacker: attackerName,
+          skill: action.skillName,
+          defender: defenderName,
+          damage: action.finalDamage,
+        })
+      : translate("ui.game.gamecombatui.log.crits", {
+          attacker: attackerName,
+          defender: defenderName,
+          damage: action.finalDamage,
+        });
   } else if (action.skillName) {
-    text = `${attackerName} uses ${action.skillName} on ${defenderName} for ${action.finalDamage} damage.`;
+    text = translate("ui.game.gamecombatui.log.skillHits", {
+      attacker: attackerName,
+      skill: action.skillName,
+      defender: defenderName,
+      damage: action.finalDamage,
+    });
   } else {
-    text = `${attackerName} strikes ${defenderName} for ${action.finalDamage} damage.`;
+    text = translate("ui.game.gamecombatui.log.hits", {
+      attacker: attackerName,
+      defender: defenderName,
+      damage: action.finalDamage,
+    });
   }
 
   if (action.isKo) {
-    text += ` ${defenderName} is defeated!`;
+    text += ` ${translate("ui.game.gamecombatui.log.defeated", { defender: defenderName })}`;
   }
 
   return text;

@@ -9,7 +9,7 @@ import { isHostDeviceBrowser } from "../../../lib/host-device";
 import { copyToClipboard } from "../../../lib/utils";
 import type { AccessStatus } from "../../diagnostics/use-access-warning-banner";
 import { Select } from "../../ui/Select";
-import { SETTINGS_CHROME_FIELD_CLASS, SETTINGS_HINT_CLASS, SettingsButton } from "./SettingControls";
+import { SETTINGS_HINT_CLASS, SettingsButton } from "./SettingControls";
 
 /** Empty modules the QR standard asks for on every side; without them a scanner may not find the code. */
 const QUIET_ZONE = 4;
@@ -96,7 +96,7 @@ export function PhoneAddress({
           options={origins.map((value) => ({ value, label: value }))}
           onChange={setPicked}
           label={t("settings.accessStatus.phone.address")}
-          className={SETTINGS_CHROME_FIELD_CLASS}
+          className="mari-chrome-field mari-chrome-field--compact w-full"
         />
       )}
       <QrCode text={origin} label={t("settings.accessStatus.phone.qr", { address: origin })} />

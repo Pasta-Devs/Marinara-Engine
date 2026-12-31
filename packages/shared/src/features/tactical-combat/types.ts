@@ -51,8 +51,7 @@ export interface TacticalBattlefieldBrief {
   /** The outline it is cut to; its place's when none is named. */
   outline?: TacticalBoardOutline;
   features?: TacticalBattlefieldFeature[];
-  /** A share of the open ground (0.05 to 0.6) turned into one terrain, scattered over the board
-   *  (a brief of "every other cell deep water" came out mostly plains). */
+  /** A share of the open ground (0.05 to 0.6) turned into one terrain, scattered over the board. */
   scatter?: { terrain: Exclude<TacticalTerrain, "plains">; share: number };
 }
 
@@ -234,6 +233,9 @@ export interface TacticalAttackRange {
  * fields verbatim (so summaries + hydration stay lossless) plus grid state.
  */
 export interface TacticalUnit extends CombatAttackTraits {
+  /** Classic Marinara: the basic attack's numbers against each foe by id, as the director rolls them (the
+   *  target forecast reads these, not the board's own sums). */
+  marinaraAttackOdds?: Record<string, { damage: number; hitChance: number; critChance: number }>;
   boss?: import("../combat-director.js").CombatBoss;
   spellSlots?: Record<string, number>;
   tactics?: CombatTactics;
@@ -370,9 +372,9 @@ export interface TacticalCombatState {
   formation?: TacticalFormation;
   /** Provenance for a generated grid. Optional so legacy snapshots remain valid. */
   battlefield?: TacticalBattlefieldProvenance;
-  /** Individual initiative: the order units take their turns in every round, rolled once
-   *  at the start. The unit whose turn it is is the first standing one in it that has not acted. Absent
-   *  on fights by side, which every fight before this was. */
+  /** Individual initiative: the order units take their turns in every round, rolled once at the start.
+   *  The unit whose turn it is is the first standing one in it that has not acted. Absent on fights by
+   *  side. */
   initiative?: { order: string[] };
 }
 

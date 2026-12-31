@@ -71,7 +71,7 @@ function OmnibarErrorPanel({ error, onClose }: { error: unknown; onClose: () => 
     <div
       role="alertdialog"
       aria-label={t("commandCenter.error.title", "Search could not open")}
-      className="fixed inset-0 z-(--mari-layer-omnibar) flex items-start justify-center bg-black/55 p-4 backdrop-blur-sm sm:pt-[10vh]"
+      className="fixed inset-0 z-(--mari-layer-omnibar) flex items-start justify-center bg-black/55 p-4 backdrop-blur-sm max-sm:pt-[max(1rem,env(safe-area-inset-top))] sm:pt-[10vh]"
     >
       <div className="w-full max-w-lg rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 text-[var(--foreground)] shadow-2xl">
         <h2 className="text-base font-semibold">{t("commandCenter.error.title", "Search could not open")}</h2>
@@ -135,8 +135,8 @@ export function GlobalOmnibar() {
   useEffect(() => {
     let idleId: number | undefined;
     let timer: number | undefined;
-    // Decoded, not just fetched: the first frame she draws is already a bitmap, not a late pop-in.
-    // Decoded, not just fetched: a sheet counts as drawn only once it is decoded (mari-sprite-ready).
+    // Decoded, not just fetched: a sheet counts as drawn only once it is decoded (mari-sprite-ready),
+    // so the first frame she draws is already a bitmap, not a late pop-in.
     const prefetch = () => {
       for (const url of mariAssetUrls(pack, 2)) void warmMariSprite(url);
     };
