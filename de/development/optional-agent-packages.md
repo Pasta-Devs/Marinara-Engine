@@ -704,6 +704,16 @@ await api.registerRoutes(
 - Ein Pfad, den das Paket im selben Lauf der Engine zuerst mit `registerPrivilegedRoutes` registriert hat, behält die Admin-Prüfung, bis die Engine neu startet, weil Fastify die Hooks der ersten Registrierung einer Route behält.
 - Ein Paket muss 1.869 nicht deklarieren. Eine Engine vor 1.869 ignoriert `media` und behält die Admin-Prüfung, sodass die Datei nur dort lädt, wo auch die anderen Routen des Pakets funktionieren.
 
+### Capability API 1.880: Proben, die den Bogen verändern
+
+Drei optionale Teile eines Regelsatzes für Systeme, in denen das Würfeln etwas kostet:
+
+- `resolution.marks`: was ein Wurf von selbst auf dem Bogen des Würfelnden einträgt. Jeder Eintrag hat ein `on` (`always`, `success`, `failure`, `critical-success`, `critical-failure`, `complication`, `dark-highest`, `exact`), lässt sich auf bestimmte Ergebnisbereiche (`bands`) oder auf einige `skills`, `saves` oder `abilities` beschränken und erhöht (`up`) oder senkt (`down`) eine Leiste (`track`) oder einen Pool (`pool`) um einen Betrag (`amount`): eine Zahl, Würfel, eine Zahl abzüglich des höchsten Würfels (`{ "lessHighest": 6 }`) oder `"stakes"`, das der Game Master als `stakes="1/1d6"` an die Probe schreibt (erst der Wert bei einem Erfolg, dann der bei einem Fehlschlag).
+- `resolution.buys`: wofür ein Spieler aus einer Leiste oder einem Pool bezahlen darf. `dice` werden vor dem Wurf gekauft, bei Auflösungsarten, die einen Würfelpool werfen. `bonus` wird so oft zu einem misslungenen Wurf addiert, wie es zum Gelingen nötig ist, höchstens `most`-mal, und kostet nichts, wenn der Wurf auch damit nicht gelingen könnte. `reroll` würfelt eine misslungene Probe neu. Der Game Master schreibt `buy="id"` an die Probe.
+- `atMax` und `atMin` an einer einfachen Leiste: andere Leisten, die sie verändert, ein Live-Zustand, den sie setzt, der Wert, auf den sie zurückspringt (`resets`), und ein Text für den Game Master.
+
+Der Datensatz enthält dann `bought="…"` und `marked="…"`, und der Game Master schreibt für keines von beiden einen Bogenbefehl. Die Installation lehnt eine Definition, die einen dieser Teile enthält, unter einer Deklaration älter als 1.880 ab.
+
 ### Capability API 1.879: freie Hände, Griffe, die bei Abstand enden, und eine Budgetuntergrenze
 
 - Eine vergleichende Probe in `combat.contests` kann einen freien Gegenstandsplatz voraussetzen (`freeSlot`). Ist keiner frei, wird die Probe nicht angeboten.

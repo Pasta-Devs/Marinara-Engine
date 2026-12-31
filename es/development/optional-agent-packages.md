@@ -703,6 +703,16 @@ await api.registerRoutes(
 - Una ruta que el paquete registró primero con `registerPrivilegedRoutes` en la misma ejecución del Engine mantiene la comprobación de administrador hasta que el Engine se reinicia, porque Fastify conserva los hooks del primer registro de una ruta.
 - Un paquete no necesita declarar 1.869. Un Engine anterior a 1.869 ignora `media` y mantiene la comprobación de administrador, así que el archivo solo carga donde funcionan las demás rutas del paquete.
 
+### Capability API 1.880: pruebas que cambian la ficha
+
+Tres partes opcionales de un conjunto de reglas, para sistemas en los que tirar los dados cuesta algo:
+
+- `resolution.marks`: lo que una tirada anota por sí sola en la ficha de quien tira. Cada entrada tiene `on` (`always`, `success`, `failure`, `critical-success`, `critical-failure`, `complication`, `dark-highest`, `exact`), puede limitarse a ciertas franjas de resultado (`bands`) o a algunas habilidades (`skills`), salvaciones (`saves`) o atributos (`abilities`), y sube (`up`) o baja (`down`) un contador (`track`) o una reserva (`pool`) según `amount`: un número, dados, un número menos el dado más alto (`{ "lessHighest": 6 }`) o `"stakes"`, que el Game Master escribe en la prueba como `stakes="1/1d6"` (primero para un éxito, después para un fracaso).
+- `resolution.buys`: lo que un jugador puede comprar, pagando con un contador o una reserva. Los dados (`dice`) se compran antes de la tirada, en los tipos de resolución que tiran una reserva de dados. La bonificación (`bonus`) se suma a una tirada fallida tantas veces como haga falta para que tenga éxito, hasta `most`, y no cuesta nada si no bastaría para lograrlo. `reroll` vuelve a tirar una prueba fallida. El Game Master escribe `buy="id"` en la prueba.
+- `atMax` y `atMin` en un contador simple: otros contadores que mueve, un estado que fija, el valor al que vuelve (`resets`) y un texto para el Game Master.
+
+El registro lleva entonces `bought="…"` y `marked="…"`, y el Game Master no escribe ningún comando de ficha para ellos. La instalación rechaza una definición que tenga cualquiera de estas partes con una declaración anterior a 1.880.
+
 ### Capability API 1.879: manos libres, agarres que terminan con la distancia y un presupuesto mínimo
 
 - Un enfrentamiento en `combat.contests` puede necesitar un espacio de objeto libre (`freeSlot`). Si no hay ninguno libre, el enfrentamiento no se ofrece.

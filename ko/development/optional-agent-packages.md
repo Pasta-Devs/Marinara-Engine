@@ -699,6 +699,16 @@ await api.registerRoutes(
 - 같은 Engine 실행 중에 패키지가 처음 `registerPrivilegedRoutes`로 등록한 경로는 Fastify가 라우트의 첫 등록에 있던 훅을 유지하므로, Engine이 다시 시작될 때까지 관리자 확인이 유지됩니다.
 - 패키지가 1.869를 선언할 필요는 없습니다. 1.869 이전의 Engine은 `media`를 무시하고 관리자 확인을 유지하므로, 파일은 패키지의 다른 라우트가 동작하는 곳에서만 로드됩니다.
 
+### Capability API 1.880: 시트의 값을 바꾸는 판정
+
+주사위를 굴리는 데 대가가 따르는 시스템을 위해 규칙 집합에 넣을 수 있는 선택적 항목 세 가지입니다.
+
+- `resolution.marks`: 굴림의 결과로, 굴린 캐릭터의 시트에 자동으로 기록되는 내용입니다. 각각 `on`(`always`, `success`, `failure`, `critical-success`, `critical-failure`, `complication`, `dark-highest`, `exact`)을 가지며, 특정 결과 구간(`bands`)이나 일부 `skills`, `saves`, `abilities`로 한정할 수 있습니다. `track`이나 `pool` 하나를 `amount`만큼 `up` 또는 `down` 방향으로 움직입니다. `amount`는 숫자, 주사위, 지정한 숫자에서 가장 높은 눈을 뺀 값(`{ "lessHighest": 6 }`) 또는 `"stakes"`입니다. `"stakes"`의 값은 Game Master가 판정에 `stakes="1/1d6"`(성공 시, 실패 시 순서) 형식으로 씁니다.
+- `resolution.buys`: 플레이어가 트랙이나 풀에서 비용을 내고 살 수 있는 것입니다. `dice`는 풀을 던지는 판정 종류에서 굴리기 전에 삽니다. `bonus`는 실패한 굴림이 성공하는 데 필요한 횟수만큼, `most`를 한도로 더합니다. 그래도 성공할 수 없으면 비용이 들지 않습니다. `reroll`은 실패한 판정을 다시 굴립니다. Game Master는 판정에 `buy="id"`를 씁니다.
+- 일반 트랙의 `atMax`와 `atMin`: 함께 움직일 다른 트랙, 설정할 실시간 상태, 트랙이 되돌아갈 값(`resets`), Game Master에게 전할 문구입니다.
+
+이때 기록에는 `bought="…"`와 `marked="…"`가 남으며, Game Master는 둘 중 어느 것에 대해서도 시트 명령을 쓰지 않습니다. 이 중 하나라도 있는 정의는 1.880보다 오래된 선언에서는 설치 시 거부됩니다.
+
 ### Capability API 1.879: 빈손, 거리가 멀어지면 풀리는 붙잡기, 예산 하한
 
 - `combat.contests`의 겨루기는 빈 아이템 슬롯(`freeSlot`)을 요구할 수 있습니다. 빈 슬롯이 없으면 그 겨루기는 제공되지 않습니다.

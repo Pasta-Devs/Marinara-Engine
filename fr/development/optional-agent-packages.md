@@ -699,6 +699,16 @@ await api.registerRoutes(
 - Un chemin que le package a d'abord enregistré avec `registerPrivilegedRoutes` pendant la même exécution d'Engine garde la vérification d'administration jusqu'au redémarrage d'Engine, car Fastify garde les hooks du premier enregistrement d'une route.
 - Un package n'a pas besoin de déclarer 1.869. Un Engine antérieur à 1.869 ignore `media` et garde la vérification d'administration, si bien que le fichier ne se charge que là où les autres routes du package fonctionnent.
 
+### Capability API 1.880 : des tests qui modifient la fiche
+
+Trois parties facultatives d'un ensemble de règles, pour les systèmes où les dés ont un coût :
+
+- `resolution.marks` : ce qu'un jet inscrit de lui-même sur la fiche du lanceur. Chaque entrée a un `on` (`always`, `success`, `failure`, `critical-success`, `critical-failure`, `complication`, `dark-highest`, `exact`), peut se limiter à certaines bandes de résultat (`bands`) ou à certains `skills`, `saves` ou `abilities`, et fait monter (`up`) ou descendre (`down`) une piste (`track`) ou une réserve (`pool`) d'une quantité `amount` : un nombre, des dés, un nombre diminué du dé le plus haut (`{ "lessHighest": 6 }`) ou `"stakes"`, que le Game Master écrit sur le test sous la forme `stakes="1/1d6"` (pour une réussite, puis pour un échec).
+- `resolution.buys` : ce qu'un joueur peut acheter en payant sur une piste ou une réserve. Les `dice` s'achètent avant le jet, avec les types de résolution qui lancent une réserve de dés. Un `bonus` s'ajoute à un jet raté autant de fois qu'il le faut pour en faire une réussite, jusqu'à `most` fois, et ne coûte rien s'il ne peut pas y suffire. `reroll` relance un test raté. Le Game Master écrit `buy="id"` sur le test.
+- `atMax` et `atMin` sur une piste ordinaire : les autres pistes qu'elle fait bouger, l'état vivant qu'elle définit, la valeur à laquelle elle revient (`resets`) et un texte pour le Game Master.
+
+Le registre porte alors `bought="…"` et `marked="…"`, et le Game Master n'écrit aucune commande de fiche, ni pour l'un ni pour l'autre. L'installation refuse une définition qui contient l'une de ces parties sous une déclaration antérieure à 1.880.
+
 ### Capability API 1.879 : mains libres, prises qui cessent avec la distance et plancher du budget
 
 - Une confrontation dans `combat.contests` peut exiger un emplacement d'objet libre (`freeSlot`). Sans emplacement libre, la confrontation n'est pas proposée.

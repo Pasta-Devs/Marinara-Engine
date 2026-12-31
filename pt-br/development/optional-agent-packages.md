@@ -695,6 +695,16 @@ await api.registerRoutes(
 - Um caminho que o pacote registrou primeiro com `registerPrivilegedRoutes` na mesma execução do Engine mantém a verificação de administrador até o Engine reiniciar, porque o Fastify mantém os hooks do primeiro registro de uma rota.
 - Um pacote não precisa declarar a versão 1.869. Um Engine anterior à 1.869 ignora `media` e mantém a verificação de administrador, então o arquivo só carrega onde as outras rotas do pacote funcionam.
 
+### Capability API 1.880: testes que mudam a ficha
+
+Três partes opcionais de um conjunto de regras, para sistemas em que rolar os dados custa algo:
+
+- `resolution.marks`: o que uma rolagem anota por conta própria na ficha de quem rola. Cada entrada tem `on` (`always`, `success`, `failure`, `critical-success`, `critical-failure`, `complication`, `dark-highest`, `exact`), pode se limitar a certas faixas de resultado (`bands`) ou a algumas perícias (`skills`), salvaguardas (`saves`) ou atributos (`abilities`), e aumenta (`up`) ou diminui (`down`) uma trilha (`track`) ou uma reserva (`pool`) conforme `amount`: um número, dados, um número menos o dado mais alto (`{ "lessHighest": 6 }`) ou `"stakes"`, que o Game Master escreve no teste como `stakes="1/1d6"` (primeiro para um sucesso, depois para uma falha).
+- `resolution.buys`: o que um jogador pode comprar, pagando com uma trilha ou uma reserva. Os dados (`dice`) são comprados antes da rolagem, nos tipos de resolução que rolam uma reserva de dados. O bônus (`bonus`) é somado a uma rolagem que falhou tantas vezes quantas forem necessárias para ela ter sucesso, até `most`, e não custa nada quando não bastaria para isso. `reroll` rola de novo um teste que falhou. O Game Master escreve `buy="id"` no teste.
+- `atMax` e `atMin` em uma trilha comum: outras trilhas que ela move, um estado que ela define, o valor ao qual ela volta (`resets`) e um texto para o Game Master.
+
+O registro leva então `bought="…"` e `marked="…"`, e o Game Master não escreve nenhum comando de ficha para eles. A instalação recusa uma definição que tenha qualquer uma dessas partes sob uma declaração anterior à 1.880.
+
 ### Capability API 1.879: mãos livres, agarrões que terminam com a distância e um orçamento mínimo
 
 - Uma disputa em `combat.contests` pode precisar de um espaço de item livre (`freeSlot`). Sem um espaço livre, a disputa não é oferecida.

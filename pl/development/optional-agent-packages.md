@@ -697,6 +697,16 @@ await api.registerRoutes(
 - Ścieżka, którą pakiet w tym samym uruchomieniu Engine zarejestrował najpierw przez `registerPrivilegedRoutes`, zachowuje sprawdzenie administratora do ponownego uruchomienia Engine, bo Fastify zachowuje hooki pierwszej rejestracji trasy.
 - Pakiet nie musi deklarować wersji 1.869. Wersje Engine starsze niż 1.869 ignorują `media` i zostawiają sprawdzenie administratora, więc plik wczytuje się tylko tam, gdzie działają pozostałe trasy pakietu.
 
+### Capability API 1.880: testy, które zmieniają arkusz
+
+Trzy opcjonalne części zestawu zasad dla systemów, w których rzut kośćmi coś kosztuje:
+
+- `resolution.marks`: co rzut sam zapisuje w arkuszu rzucającej postaci. Każdy wpis ma `on` (`always`, `success`, `failure`, `critical-success`, `critical-failure`, `complication`, `dark-highest`, `exact`), może ograniczać się do wybranych przedziałów wyników (`bands`) albo do niektórych `skills`, `saves` lub `abilities` i podnosi (`up`) lub obniża (`down`) wartość jednego toru (`track`) albo jednej puli (`pool`) o `amount`: liczbę, wynik rzutu kośćmi, liczbę pomniejszoną o najwyższą kość (`{ "lessHighest": 6 }`) albo `"stakes"`, czyli to, co Game Master zapisuje w teście jako `stakes="1/1d6"` (najpierw wartość przy sukcesie, potem przy porażce).
+- `resolution.buys`: za co gracz może zapłacić z toru lub puli. `dice` kupuje się przed rzutem, przy rodzajach rozstrzygania, które rzucają pulą kości. `bonus` dodaje się do nieudanego rzutu tyle razy, ile potrzeba do sukcesu, najwyżej `most` razy, i nic nie kosztuje, jeśli nawet z nim rzut nie mógłby się udać. `reroll` powtarza rzut w nieudanym teście. Game Master zapisuje w teście `buy="id"`.
+- `atMax` i `atMin` zwykłego toru: inne tory, które przesuwa, stan bieżący, który ustawia, wartość, do której wraca (`resets`), i tekst dla Game Master.
+
+Zapis zawiera wtedy `bought="…"` i `marked="…"`, a Game Master nie pisze komendy arkusza dla żadnego z nich. Instalacja odrzuca definicję z którąkolwiek z tych części przy deklaracji starszej niż 1.880.
+
 ### Capability API 1.879: wolne ręce, chwyty kończące się wraz z oddaleniem i dolna granica budżetu
 
 - Test przeciwstawny w `combat.contests` może wymagać wolnego miejsca na przedmiot (`freeSlot`). Bez wolnego miejsca test nie jest dostępny.

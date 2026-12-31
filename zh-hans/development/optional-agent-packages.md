@@ -669,6 +669,16 @@ await api.registerRoutes(
 - 包在同一次 Engine 运行中最先用 `registerPrivilegedRoutes` 注册的路径，会一直保留管理员检查，直到 Engine 重启，因为 Fastify 会保留路由第一次注册时的钩子。
 - 包无需声明 1.869。1.869 之前的 Engine 会忽略 `media` 并保留管理员检查，所以文件只在包的其他路由能用的地方加载。
 
+### Capability API 1.880：会改动人物卡的检定
+
+规则集的三个可选部分，适用于掷骰需要付出代价的系统：
+
+- `resolution.marks`：掷骰会在掷骰者的人物卡上自动记下什么。每项都有 `on`（`always`、`success`、`failure`、`critical-success`、`critical-failure`、`complication`、`dark-highest`、`exact`），可以限定于某些结果档（`bands`）或某些 `skills`、`saves` 或 `abilities`，并让一条 `track` 或一个 `pool` 按 `amount` 上升（`up`）或下降（`down`）。这个量可以是一个数字、骰子、某个数字减去最高的一颗骰子（`{ "lessHighest": 6 }`），或 `"stakes"`，由 Game Master 在检定中写成 `stakes="1/1d6"`（前一个用于成功，后一个用于失败）。
+- `resolution.buys`：玩家可以用轨道或资源池支付来购买什么。`dice` 在掷骰前购买，只用于以骰池掷骰的类型。`bonus` 加到失败的掷骰上，加到刚好成功为止，最多 `most` 次；如果怎么加都无法成功，就不收取任何费用。`reroll` 把失败的检定重掷一次。Game Master 在检定中写 `buy="id"`。
+- 普通轨道上的 `atMax` 和 `atMin`：这条轨道会改动哪些其他轨道、设置哪个状态、重置到哪个数值（`resets`），以及给 Game Master 的文字。
+
+这样，记录中就会有 `bought="…"` 和 `marked="…"`，Game Master 不为其中任何一项另写人物卡命令。定义只要含有上述任一部分，而声明的版本低于 1.880，安装时就会被拒绝。
+
 ### Capability API 1.879：空闲的手、超出距离就结束的擒抱，以及额度下限
 
 - `combat.contests` 中的对抗可以要求有一个空闲的物品栏位（`freeSlot`）。没有空闲栏位时，就不会提供该对抗。

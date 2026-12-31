@@ -696,6 +696,16 @@ await api.registerRoutes(
 - 同じEngineの実行中にパッケージが最初に`registerPrivilegedRoutes`で登録したパスは、Fastifyがルートの最初の登録のフックを保持するため、Engineが再起動するまで管理者の確認が続きます。
 - パッケージは1.869を宣言する必要はありません。1.869より前のEngineは`media`を無視して管理者の確認を続けるので、ファイルはパッケージのほかのルートが動く場所でだけ読み込まれます。
 
+### Capability API 1.880: シートの値を動かす判定
+
+ダイスを振ることに代償が伴うシステムのために、ルールセットに指定できる3つの任意の項目です。
+
+- `resolution.marks`: ロールの結果として、振ったキャラクターのシートに自動で書き込まれる内容です。それぞれ`on`(`always`、`success`、`failure`、`critical-success`、`critical-failure`、`complication`、`dark-highest`、`exact`)を持ち、特定の結果帯(`bands`)や一部の`skills`、`saves`、`abilities`に限定できます。1つの`track`または`pool`を、`amount`の分だけ`up`または`down`の方向に動かします。`amount`は、数値、ダイス、指定した数値から最大の出目を引いた値(`{ "lessHighest": 6 }`)、または`"stakes"`です。`"stakes"`の値は、Game Masterが判定に`stakes="1/1d6"`(成功時、失敗時の順)の形で書きます。
+- `resolution.buys`: プレイヤーがトラックまたはプールから支払って購入できるものです。`dice`は、プールを振る判定方式で、ロールの前に購入します。`bonus`は、失敗したロールが成功になるのに必要な回数だけ、`most`を上限として加えます。それでも成功にできない場合は、何も支払いません。`reroll`は、失敗した判定を振り直します。Game Masterは判定に`buy="id"`と書きます。
+- 普通のトラックの`atMax`と`atMin`: 連動して動かすほかのトラック、設定するライブステート、トラックが戻る先の値(`resets`)、Game Masterに伝える文章です。
+
+このとき記録には`bought="…"`と`marked="…"`が付き、Game Masterはどちらについてもシートコマンドを書きません。これらのいずれかを含む定義は、1.880より古い宣言ではインストール時に拒否されます。
+
 ### Capability API 1.879: 空いている手、距離で解ける拘束、行動枠の下限
 
 - `combat.contests`の対抗判定に、アイテムスロットの空きを必要とする条件(`freeSlot`)を指定できます。空きがなければ、その対抗判定は選べません。
