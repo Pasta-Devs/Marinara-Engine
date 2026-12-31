@@ -41,7 +41,7 @@ export interface CyaRulesetFoe {
 }
 
 /** What a name says they hold, else the name itself. */
-const carried = (name: string) => /\s(?:with|carrying|holding|swinging|wielding)\s+(.+)$/iu.exec(name)?.[1] ?? name;
+const carried = (name: string) => /\s(?:with|carrying|holding|swinging|wielding)\s+(\S.*)/iu.exec(name)?.[1] ?? name;
 
 /** How many things somebody with the story's weapon knows to do, at least where the ruleset has as many. */
 const ARMED_MOVES = 5;

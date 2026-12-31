@@ -574,7 +574,7 @@ export interface CyaCheckOf {
 
 function amountTerms(amount: string): Array<{ term: string; sign: 1 | -1 }> {
   const words = amount.toLowerCase().replace(/\s+/gu, "");
-  return [...words.matchAll(/([+-]?)((?:half\([^)]*\))|[^+-]+)/gu)].map((found) => ({
+  return [...words.matchAll(/([+-]?)(half\([^()]*\)|[^+-]+)/gu)].map((found) => ({
     term: found[2]!,
     sign: found[1] === "-" ? -1 : 1,
   }));
