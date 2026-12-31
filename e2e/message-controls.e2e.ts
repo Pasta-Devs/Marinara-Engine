@@ -614,7 +614,7 @@ test("a checkbox in a masked phrase leaves the mask closed, and new CSS reaches 
   }
 });
 
-test("a control in the preview of a greeting does not choose that greeting @desktop-only", async ({
+test("the preview of a greeting in a chooser shows no controls, and its CSS still works @desktop-only", async ({
   page,
   request,
 }) => {
@@ -623,7 +623,9 @@ test("a control in the preview of a greeting does not choose that greeting @desk
       data: {
         name: "Keeper of the Log",
         first_mes: "The lamp is lit.",
-        alternate_greetings: ["<p>The lamp is out.</p><label><input type='checkbox'> Light it</label>"],
+        alternate_greetings: [
+          `<style>#lamp { color: ${LAMP} } #lamp::after { content: "x" }</style><p id="lamp">The lamp is out.</p><label><input type="checkbox"> Light it</label>`,
+        ],
       },
     },
   });
@@ -648,9 +650,9 @@ test("a control in the preview of a greeting does not choose that greeting @desk
     const first = greetings.getByRole("button", { name: /First message/u });
     const other = greetings.getByRole("button", { name: /Alternate greeting #1/u });
     await expect(first).toHaveAttribute("aria-pressed", "true");
-    await other.locator("input").click();
-    await nextFrames(page);
-    await expect(first).toHaveAttribute("aria-pressed", "true");
+    await expect(other).toContainText("Light it");
+    await expect(other.locator("input, label")).toHaveCount(0);
+    await expect(other.locator("#lamp")).toHaveCSS("color", LAMP);
     await other.getByText("The lamp is out.").click();
     await expect(other).toHaveAttribute("aria-pressed", "true");
   } finally {

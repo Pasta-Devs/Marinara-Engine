@@ -15,7 +15,6 @@ import { readChatVariables } from "../../lib/state-editor/chat-variables-editor-
 import { addSilentGreetingSwipes } from "../../lib/message-swipes";
 import { useCreateMessage, useUpdateChatMetadata } from "../../hooks/use-chats";
 import { useCardDetails } from "../../hooks/use-chat-cards";
-import { isMessageControl } from "../../lib/message-controls";
 import { CardDetailsError } from "../characters/CardDetailsError";
 import { useChatStore } from "../../stores/chat.store";
 import { cn } from "../../lib/utils";
@@ -250,9 +249,7 @@ export function ChatCharacterDropOptions({
                       <button
                         key={`${greeting.alternateIndex ?? "first"}:${greeting.text.slice(0, 32)}`}
                         type="button"
-                        onClick={(event) => {
-                          if (!isMessageControl(event.target)) setSelectedIndex(index);
-                        }}
+                        onClick={() => setSelectedIndex(index)}
                         aria-pressed={selected}
                         className={cn(
                           "mari-chat-option-field w-full rounded-lg px-3 py-2.5 text-left transition-colors",
@@ -283,6 +280,7 @@ export function ChatCharacterDropOptions({
                           selfCharacterId={characterId}
                           answerValues={answerValues}
                           answerTemplate={greeting.text}
+                          controls={false}
                         />
                       </button>
                     );

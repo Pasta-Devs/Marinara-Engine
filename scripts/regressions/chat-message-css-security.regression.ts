@@ -681,16 +681,18 @@ assert.equal(formatTextQuotes(`"hi" <STYLE>.a{--x:"b"}`, "typographic"), 'â€œhiâ
 
 // Messages with the same sheet share it: it is cleaned once and has one class.
 const sheetText = ".a { color: red }";
-const sharedSheet = messageStyleSheet(sheetText, { remoteUrls: false })!;
-assert.equal(messageStyleSheet(sheetText, { remoteUrls: false }), sharedSheet, "the same text gives the same sheet");
-assert.notEqual(messageStyleSheet(sheetText, { remoteUrls: true })!.scopeClass, sharedSheet.scopeClass);
-assert.notEqual(messageStyleSheet(`${sheetText} `, { remoteUrls: false })!.scopeClass, sharedSheet.scopeClass);
+const chatSheet = { remoteUrls: false, controls: true };
+const sharedSheet = messageStyleSheet(sheetText, chatSheet)!;
+assert.equal(messageStyleSheet(sheetText, chatSheet), sharedSheet, "the same text gives the same sheet");
+assert.notEqual(messageStyleSheet(sheetText, { ...chatSheet, remoteUrls: true })!.scopeClass, sharedSheet.scopeClass);
+assert.notEqual(messageStyleSheet(`${sheetText} `, chatSheet)!.scopeClass, sharedSheet.scopeClass);
+assert.notEqual(messageStyleSheet(sheetText, { ...chatSheet, controls: false })!.scopeClass, sharedSheet.scopeClass);
 assert.match(sharedSheet.css, new RegExp(`^\\.${sharedSheet.scopeClass} \\.a`, "u"));
 // A sheet that streams in is a longer text each time, and only the last ones are kept.
 for (let size = 0; size < 60; size += 1) {
-  messageStyleSheet(`.a { --x: "${"y".repeat(100_000 + size)}" }`, { remoteUrls: false });
+  messageStyleSheet(`.a { --x: "${"y".repeat(100_000 + size)}" }`, chatSheet);
 }
-assert.notEqual(messageStyleSheet(sheetText, { remoteUrls: false }), sharedSheet, "an old sheet is dropped");
+assert.notEqual(messageStyleSheet(sheetText, chatSheet), sharedSheet, "an old sheet is dropped");
 
 const messageBoxSource = readFileSync(
   new URL("../../packages/client/src/components/chat/MessageHtml.tsx", import.meta.url),

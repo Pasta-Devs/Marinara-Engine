@@ -1628,6 +1628,7 @@ function renderContent(
   textShadow?: string,
   ownDialogueColor = false,
   remoteImages: RemoteImagePolicy = currentRemoteImagePolicy(),
+  controls = true,
 ): ReactNode {
   // Portable card://self/gallery refs resolve to the speaking character before
   // any rendering, covering both the markdown branch and the embedded-HTML
@@ -1693,7 +1694,7 @@ function renderContent(
   const sizable = markChatPictures(withImages);
 
   // Images from other sites are held in the final pass below, after the dialogue and Markdown steps.
-  const controlIdPrefix = `${htmlId}-`;
+  const controlIdPrefix = controls ? `${htmlId}-` : undefined;
   const clean = sanitizeChatHtml(sizable, { allowStyle: true, remoteImages: "keep", controlIdPrefix });
 
   // Apply dialogue bolding inside sanitised HTML with per-speaker color support.
@@ -1738,9 +1739,9 @@ function renderContent(
 
   const withMarkdown = applyInlineMarkdownHTML(withDialogue);
   const html = sanitizeChatHtml(code.restoreHtml(withMarkdown), { allowStyle: true, remoteImages, controlIdPrefix });
-  const sheet = messageStyleSheet(rawStyleBlocks, { remoteUrls: remoteImages.loadAll });
+  const sheet = messageStyleSheet(rawStyleBlocks, { remoteUrls: remoteImages.loadAll, controls });
 
-  return <MessageHtml html={html} sheet={sheet} id={controlIdPrefix} text={text} />;
+  return <MessageHtml html={html} sheet={sheet} id={htmlId} text={text} />;
 }
 
 /**
@@ -1773,6 +1774,7 @@ export function RoleplayMessagePreview({
   selfCharacterId,
   answerValues,
   answerTemplate = "",
+  controls = true,
 }: {
   content: string;
   dialogueColor?: string;
@@ -1783,6 +1785,8 @@ export function RoleplayMessagePreview({
   answerValues?: readonly string[];
   /** The raw text `content` was resolved from, so the card author's own words are never marked. */
   answerTemplate?: string;
+  /** Off where the preview is part of a button, which leaves nothing to tick or open in it. */
+  controls?: boolean;
 }) {
   const previewId = useId();
   const { chatFontColor, defaultDialogueColor, theme, textStrokeWidth, textStrokeColor, boldDialogue, quoteFormat } =
@@ -1824,6 +1828,7 @@ export function RoleplayMessagePreview({
       undefined, // textShadowStr
       !!dialogueColor,
       remoteImages,
+      controls,
     );
     // An HTML-path greeting is one sanitized HTML string with no React text nodes, so it shows the resolved
     // text without highlights.
@@ -1835,6 +1840,7 @@ export function RoleplayMessagePreview({
     answerValues,
     boldDialogue,
     content,
+    controls,
     dialogueColor,
     htmlId,
     quoteFormat,

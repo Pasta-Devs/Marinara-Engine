@@ -10,15 +10,20 @@ export type MessageStyleSheet = {
 
 /** Cleaned sheets to keep, in characters of author CSS. A sheet that streams in is a new one with every piece. */
 const MAX_KEPT_TEXT = 2_000_000;
-/** For CSS that may load from other sites, and for CSS that may not. The oldest entry comes first. */
-const kept = { all: new Map<string, MessageStyleSheet>(), local: new Map<string, MessageStyleSheet>() };
+/** One map for each kind of cleaning. The oldest entry comes first. */
+const kept = new Map<string, Map<string, MessageStyleSheet>>();
 let keptText = 0;
 let sheetCount = 0;
 
 /** Clean the text of a message's `<style>` blocks. The same text gives the same sheet. */
-export function messageStyleSheet(css: string, { remoteUrls }: { remoteUrls: boolean }): MessageStyleSheet | null {
+export function messageStyleSheet(
+  css: string,
+  options: { remoteUrls: boolean; controls: boolean },
+): MessageStyleSheet | null {
   if (!css) return null;
-  const sheets = remoteUrls ? kept.all : kept.local;
+  const kind = `${options.remoteUrls} ${options.controls}`;
+  let sheets = kept.get(kind);
+  if (!sheets) kept.set(kind, (sheets = new Map()));
   let sheet = sheets.get(css);
   if (sheet) {
     sheets.delete(css);
@@ -26,11 +31,11 @@ export function messageStyleSheet(css: string, { remoteUrls }: { remoteUrls: boo
     // A number and not a hash of the text: a message could be written to have the hash of another one's sheet.
     sheetCount += 1;
     const scopeClass = `mari-message-css-${sheetCount}`;
-    sheet = { scopeClass, css: scopeChatMessageCss(css, `.${scopeClass}`, { remoteUrls, controls: true }) };
+    sheet = { scopeClass, css: scopeChatMessageCss(css, `.${scopeClass}`, options) };
     keptText += css.length;
   }
   sheets.set(css, sheet);
-  for (const map of [kept.all, kept.local]) {
+  for (const map of kept.values()) {
     for (const oldest of map.keys()) {
       if (keptText <= MAX_KEPT_TEXT || oldest === css) break;
       map.delete(oldest);

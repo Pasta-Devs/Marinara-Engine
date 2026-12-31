@@ -9,7 +9,7 @@ import { cn } from "../../lib/utils";
 export type MessageHtmlProps = {
   html: string;
   sheet: MessageStyleSheet | null;
-  /** The prefix of the names in this HTML, which no other message has. */
+  /** Tells this HTML from that of all other messages. */
   id: string;
   /** The text the HTML was made of. What the reader has ticked stays while it is the same. */
   text: string;

@@ -151,7 +151,6 @@ import { cardAnswerValues } from "../../lib/onboarding-preview-highlight";
 import { getCharacterTitle, parseCharacterDisplayData } from "../../lib/character-display";
 import { extractCreatorNotesCss } from "../../lib/creator-notes-css";
 import { isLorebookScopeActiveForChat } from "../../lib/lorebook-scope";
-import { isMessageControl } from "../../lib/message-controls";
 import { addSilentGreetingSwipes } from "../../lib/message-swipes";
 import { useUIStore } from "../../stores/ui.store";
 import { blurActiveChatFloatingUiControl } from "../../lib/chat-floating-ui-events";
@@ -2533,10 +2532,9 @@ export function ChatSettingsDrawer({
                     <button
                       key={`${greeting.alternateIndex ?? "first"}:${greeting.text.slice(0, 32)}`}
                       type="button"
-                      onClick={(event) => {
-                        if (isMessageControl(event.target)) return;
-                        setFirstMesConfirm((current) => (current ? { ...current, selectedIndex: index } : current));
-                      }}
+                      onClick={() =>
+                        setFirstMesConfirm((current) => (current ? { ...current, selectedIndex: index } : current))
+                      }
                       aria-pressed={selected}
                       className={cn(
                         "mari-chat-option-field w-full rounded-lg px-3 py-2.5 text-left transition-colors",
@@ -2573,6 +2571,7 @@ export function ChatSettingsDrawer({
                         selfCharacterId={firstMesConfirm.charId}
                         answerValues={greetingAnswerValues}
                         answerTemplate={greeting.text}
+                        controls={false}
                       />
                     </button>
                   );
