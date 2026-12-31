@@ -26,6 +26,7 @@ game-asset-folder.ts
 game-illustration-files.ts
 game-scene-video-files.ts
 generated-image-staging.ts
+grouped-table-files.ts
 import-files.ts
 launcher.ts
 lorebook-image-files.ts
