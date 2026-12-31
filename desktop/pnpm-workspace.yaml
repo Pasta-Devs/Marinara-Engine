@@ -18,3 +18,17 @@ allowBuilds: {}
 autoInstallPeers: false
 # Share the root checkout's store, so a package both use is stored once.
 storeDir: ../.pnpm-store
+
+# Fixed versions of packages that electron-builder and electron-updater still ask for in a version with known advisories.
+# Remove an entry once their own ranges allow the fixed version.
+overrides:
+  # The advisories on minimatch 7 to 10 are fixed only in 11 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 and what the
+  # root pnpm-workspace.yaml names). electron-builder decides with it which files the app carries.
+  "minimatch@>=9 <11.0.31": "11.0.31"
+  # @electron/rebuild asks for node-gyp 12, which reads tar 7's streams. 13.2.0 is the first one made for tar 8.
+  "node-gyp@<13.2.0": "13.2.0"
+  # GHSA-rfgr-cjwv-66j6, as in the root workspace. The app carries this one: electron-updater compares versions with it.
+  "semver@>=7 <7.8.6": "7.8.6"
+  # The advisories on tar 7 are fixed only in 8, the last one in 8.2.1 (GHSA-q375-c72j-q2hj). electron-builder unpacks
+  # the tools it downloads with it.
+  "tar@>=7 <8.2.3": "8.2.3"
