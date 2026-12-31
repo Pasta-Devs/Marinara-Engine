@@ -2,16 +2,17 @@ import { eq, asc, inArray } from "../../db/file-query.js";
 import type { DB } from "../../db/connection.js";
 import { regexScripts } from "../../db/schema/index.js";
 import { newId, now } from "../../utils/id-generator.js";
+import { parseJsonArray } from "../../utils/large-json.js";
 import { isBuiltInRegexScript, type CreateRegexScriptInput, type RegexApplyMode } from "@marinara-engine/shared";
 
 import { createAppSettingsStorage } from "./app-settings.storage.js";
 import { createLibraryFoldersStorage, pausedFolderItemIds } from "./library-folders.storage.js";
 
-/** The built-in scripts the user deleted, as a JSON list of IDs. Startup leaves these out. */
+/** The built-in scripts the user deleted, as a JSON list of IDs. Startup leaves these out; a broken list counts as empty. */
 export const DELETED_BUILT_IN_REGEXES_KEY = "deleted_built_in_regexes";
 
 export async function listDeletedBuiltInRegexes(db: DB): Promise<string[]> {
-  return JSON.parse((await createAppSettingsStorage(db).get(DELETED_BUILT_IN_REGEXES_KEY)) ?? "[]") as string[];
+  return parseJsonArray(await createAppSettingsStorage(db).get(DELETED_BUILT_IN_REGEXES_KEY)) as string[];
 }
 
 function deriveApplyMode(input: { applyMode?: RegexApplyMode; promptOnly?: boolean }): RegexApplyMode {
