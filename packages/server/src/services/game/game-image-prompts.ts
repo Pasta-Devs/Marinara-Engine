@@ -595,6 +595,7 @@ export async function readNpcStoryProfiles(args: {
       applyGameSegmentEditsForPrompt(await args.chats.listMessages(args.chat.id), args.meta)
         .filter((message) => message.role !== "system")
         .filter((message) => !isSessionConclusionMessage(message.content)),
+      { dmNotes: "drop" },
     );
     if (!transcript.trim()) return new Map();
     const { conn, baseUrl, defaultGenerationParameters, requestedConnectionId } =
