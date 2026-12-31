@@ -1,6 +1,6 @@
 {
   "language": "zh-hans",
-  "sourceCommit": "fdc21fa4a54ff17e4027abd895d1a7acb5bb5851",
+  "sourceCommit": "3f5f4e3ee625efadd5de19eeded7b85a5ef96a96",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -9,8 +9,8 @@
     },
     {
       "path": "FAQ.md",
-      "sha256": "57c2b20f284800ebea47c0a3c194d10830652f49b1cbd0febae84416e4a0a008",
-      "bytes": 13360
+      "sha256": "53684d8d39625b7193793b1d81224f5ab24459df04ad42fcdcc6c18bf0a9ed84",
+      "bytes": 13316
     },
     {
       "path": "INSTALLATION.md",
@@ -24,8 +24,8 @@
     },
     {
       "path": "TROUBLESHOOTING.md",
-      "sha256": "e6fb41b6ac67fd6d21b9a27bd02562ebb48e391ed4e221ac8ffada66265ed47f",
-      "bytes": 58272
+      "sha256": "534247143acab98507868e15e926d1c60ee58a5b3a6e7857ebd6b5adf9aa2655",
+      "bytes": 59276
     },
     {
       "path": "UPGRADING.md",
@@ -554,8 +554,8 @@
     },
     {
       "path": "home/welcome.md",
-      "sha256": "09734f8d655f8aff34e512e5d30501847c76435797417d6ee8e434d2b7d5bc75",
-      "bytes": 9778
+      "sha256": "202bc4cd78262f526d33a02468156b444ddbfe84c7d88e678f34576965fb169b",
+      "bytes": 9759
     },
     {
       "path": "installation/android-app.md",
