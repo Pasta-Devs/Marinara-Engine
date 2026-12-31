@@ -277,8 +277,11 @@ export function splitGameDmAsides(text: string): { text: string; asides: string[
   }
   rest += text.slice(at);
   return {
+    // Trailing spaces go line by line: a regex over the whole text runs slow on long runs of spaces.
     text: rest
-      .replace(/[ \t]+\n/gu, "\n")
+      .split("\n")
+      .map((line) => line.trimEnd())
+      .join("\n")
       .replace(/\n{3,}/gu, "\n\n")
       .trim(),
     asides,
