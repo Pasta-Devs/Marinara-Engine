@@ -18,9 +18,11 @@ import {
   Zap,
 } from "lucide-react";
 import {
+  findGameDmAsides,
   gameDmFoesFromText,
   gameDmStorySteps,
   splitGameDmAsides,
+  writeGameDmMove,
   type GameDmFightTracker,
   type GameDmFoe,
   type GameDmMove,
@@ -152,7 +154,16 @@ export function GameDmScreen({
   const [tab, setTab] = useState<"scene" | "party" | "people" | "notes">("scene");
   const [move, setMove] = useState<GameDmMove | null>(null);
   const [notesDraft, setNotesDraft] = useState(notes);
-  useEffect(() => setNotesDraft(notes), [notes]);
+  // Notes the DM is still typing (or that failed to save) are never replaced: only a clean copy follows the game.
+  const lastNotes = useRef(notes);
+  const savingNotes = useRef(false);
+  useEffect(() => {
+    const before = lastNotes.current;
+    lastNotes.current = notes;
+    if (!savingNotes.current) setNotesDraft((current) => (current === before ? notes : current));
+  }, [notes]);
+  const notesDraftRef = useRef(notesDraft);
+  notesDraftRef.current = notesDraft;
   const [query, setQuery] = useState("");
   const [placeQuery, setPlaceQuery] = useState("");
   const [fightQuery, setFightQuery] = useState("");
@@ -234,6 +245,22 @@ export function GameDmScreen({
         return false;
       },
     );
+  const saveNotes = async (text: string) => {
+    savingNotes.current = true;
+    await save({ gameDmNotes: text });
+    requestAnimationFrame(() => {
+      savingNotes.current = false;
+    });
+  };
+  // Closing the screen (Esc, the close button) saves notes typed since the last save.
+  const saveNotesRef = useRef(saveNotes);
+  saveNotesRef.current = saveNotes;
+  useEffect(
+    () => () => {
+      if (notesDraftRef.current !== lastNotes.current) void saveNotesRef.current(notesDraftRef.current);
+    },
+    [],
+  );
   const queue = (next: GameDmMove) => {
     if (!addGameDmMove(next, chatId)) return;
     setMove(null);
@@ -264,8 +291,8 @@ export function GameDmScreen({
       reputation: 0,
       notes: [],
     };
-    const others = current.filter((npc) => String(npc.name ?? "").toLowerCase() !== name.toLowerCase());
-    if (!(await save({ gameNpcs: [...others, entry] }))) return;
+    // Added beside anyone of the same name: the GM tells people apart by id, and nobody saved is lost.
+    if (!(await save({ gameNpcs: [...current, entry] }))) return;
     if (person.bring) {
       const detail = [
         about.replace(/[.!?]?$/u, "."),
@@ -288,13 +315,10 @@ export function GameDmScreen({
   };
   const unqueue = (aside: string) => {
     if (!draft) return;
-    // The same notes the queue lists (an unclosed "((" runs to the end); only the first that matches goes.
-    let gone = false;
-    const text = draft.text.replace(/\(\(([\s\S]*?)(?:\)\)|$)/gu, (match, inner: string) => {
-      if (gone || inner.trim() !== aside) return match;
-      gone = true;
-      return "";
-    });
+    // The same notes the queue lists (nested and unclosed ones too); only the first that matches goes.
+    const note = findGameDmAsides(draft.text).find((found) => found.inner.trim() === aside);
+    if (!note) return;
+    const text = draft.text.slice(0, note.start) + draft.text.slice(note.end);
     draft.setText(text.replace(/\n{3,}/gu, "\n\n").trim());
   };
   const fights = screen.fights ?? [];
@@ -313,7 +337,8 @@ export function GameDmScreen({
   }, [placeQuery, screen.places]);
   /** Whether a fight is already in the moves sent with the next message. */
   const isQueued = (what: string) => {
-    const key = what.replace(/\s+/gu, " ").trim().slice(0, 60);
+    // The direction exactly as the fight move writes it (brackets and line breaks taken out).
+    const key = writeGameDmMove({ kind: "fight", who: "", what, amount: "", detail: "" }).replace(/\s+/gu, " ");
     return queued.some((aside) => aside.replace(/\s+/gu, " ").includes(key));
   };
   // The fight tracker of a told fight: the DM's own numbers, which the AI GM narrates from every turn.
@@ -332,19 +357,21 @@ export function GameDmScreen({
     void saveTracker({ ...tracker, foes });
   };
   const [newFoe, setNewFoe] = useState("");
-  const addFoe = () => {
-    const foes = gameDmFoesFromText(newFoe);
+  const addFoe = async () => {
+    const typed = newFoe;
+    const foes = gameDmFoesFromText(typed);
     if (!foes.length) return;
     const base = tracker ?? { round: 1, foes: [] };
     const taken = new Set(base.foes.map((foe) => foe.id));
-    void saveTracker({
+    const saved = await saveTracker({
       ...base,
       foes: [
         ...base.foes,
         ...foes.map((foe, i) => (taken.has(foe.id) ? { ...foe, id: `${foe.id}-${Date.now()}-${i}` } : foe)),
       ],
     });
-    setNewFoe("");
+    // Clear only what was saved: newer words typed while the save was out stay.
+    if (saved) setNewFoe((current) => (current === typed ? "" : current));
   };
   // The tracker is cleared first: the fight is only told as over once the game has saved that.
   const endFight = async (how: "won" | "fled" | "yielded" | "lost") => {
@@ -1055,7 +1082,7 @@ export function GameDmScreen({
         className="flex gap-1.5"
         onSubmit={(event) => {
           event.preventDefault();
-          addFoe();
+          void addFoe();
         }}
       >
         <input
@@ -1133,7 +1160,7 @@ export function GameDmScreen({
         value={notesDraft}
         onChange={(event) => setNotesDraft(event.target.value)}
         onBlur={() => {
-          if (notesDraft !== notes) void save({ gameDmNotes: notesDraft });
+          if (notesDraft !== notes) void saveNotes(notesDraft);
         }}
         maxLength={12000}
         placeholder={t("game.dm.screen.notesPlaceholder")}

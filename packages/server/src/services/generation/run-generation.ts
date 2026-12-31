@@ -50,6 +50,9 @@ import {
   utf8ByteLength,
   bytesToBase64,
   collectGameDmTurn,
+  gameDmPublicText,
+  gameDmSettingsFromMetadata,
+  hasGameDmTag,
 } from "@marinara-engine/shared";
 import { GAME_STARTING_GEAR_TAKEN_KEY, readGameStartingGearTaken } from "../game/game-starting-gear.service.js";
 import {
@@ -1907,7 +1910,16 @@ export function createGenerationRunner(
       currentTurnUserMessage = userMsg;
 
       // Mirror user message to Discord (deferred — personaName resolved later)
-      pendingUserDiscordMsg = discordWebhookUrl && input.userMessage ? input.userMessage : "";
+      // A DM's turn shows only its public action there: the scene comes as the Game Master's reply, and the DM's
+      // notes are secret.
+      pendingUserDiscordMsg =
+        discordWebhookUrl && input.userMessage
+          ? requestChatMode === "game" &&
+            gameDmSettingsFromMetadata(earlyMeta).mode !== "ai" &&
+            hasGameDmTag(input.userMessage)
+            ? gameDmPublicText(input.userMessage)
+            : input.userMessage
+          : "";
     }
 
     const impersonateConnectionOverride = input.impersonate

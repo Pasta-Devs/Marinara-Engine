@@ -6,11 +6,11 @@ You can run a game yourself instead of leaving the story to the AI. You write th
 
 In the setup wizard, the **Party** step has **Who runs the game**:
 
-| Choice | What you do | What the AI does |
-| --- | --- | --- |
-| **AI Game Master** | Play your character. | Runs the story, the rules and the fights. This is the default. |
-| **Co-DM** | Play, and also steer the story: tell the GM what happens next and when fights start. | Handles the rules, dice and sheets, and follows your directions. |
-| **You are the DM** | Write the scenes. You have no character in the story. | Sets your scenes on screen and handles rules, dice, sheets, fights and the party's reactions. |
+| Choice             | What you do                                                                          | What the AI does                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| **AI Game Master** | Play your character.                                                                 | Runs the story, the rules and the fights. This is the default.                                |
+| **Co-DM**          | Play, and also steer the story: tell the GM what happens next and when fights start. | Handles the rules, dice and sheets, and follows your directions.                              |
+| **You are the DM** | Write the scenes. You have no character in the story.                                | Sets your scenes on screen and handles rules, dice, sheets, fights and the party's reactions. |
 
 With **Co-DM** or **You are the DM**, two more settings appear:
 
@@ -36,7 +36,7 @@ Put anything only the GM should know in double brackets, like `((the innkeeper i
 - **Write draft** writes the next scene from your notes, for you to edit.
 - **Polish** improves the wording of your scene and keeps everything that happens.
 - **Ideas**, **Person**, **Fight** and **Recap** suggest what could happen next, make a new person, design a fight for the party, or sum up the story so far.
-- **Make something happen** adds a move to your turn: call for a check, start a fight, give or take an item, heal or hurt someone, give a reward, change the scene, bring someone in, or end the session. A check can be a hidden roll that the players don't see.
+- **Make something happen** adds a move to your turn: call for a check, start a fight, give or take an item, heal or hurt someone, give a reward, change the scene, bring someone in, or end the session. A check can be hidden: the GM weighs the character's skill against the difficulty without rolling, and the players never see it.
 
 ## The DM screen
 

@@ -143,8 +143,13 @@ export function prefixRoomSpeakers(messages: GenerationPromptMessage[], game: bo
     latest = message.content;
     if (!message.personaSnapshotName) continue;
     const address = game ? (latest.match(/^\s*\[To the (?:GM|party)\]\s*/u)?.[0] ?? "") : "";
+    const rest = latest.slice(address.length);
+    // A DM tag must keep starting its own line, or the turn reminder no longer finds the DM's scene: the
+    // speaker's name then goes on a line of its own above it.
     message.content =
-      address + formatConversationPromptTurn(latest.slice(address.length), "user", message.personaSnapshotName);
+      game && /^\s*\[DM (?:narration|direction)\]/iu.test(rest)
+        ? `${address}${formatConversationPromptTurn("", "user", message.personaSnapshotName)}\n${rest.trim()}`
+        : address + formatConversationPromptTurn(rest, "user", message.personaSnapshotName);
   }
   return latest;
 }

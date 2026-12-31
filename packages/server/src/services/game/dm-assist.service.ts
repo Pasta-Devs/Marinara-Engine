@@ -9,6 +9,7 @@ import {
   resolveGameRatingGuidelines,
   parseGmTags,
   readGameDmTurn,
+  type GameCharacterCard,
   type GameRouteDmAssistInput,
 } from "@marinara-engine/shared";
 import type { DB } from "../../db/connection.js";
@@ -117,9 +118,21 @@ export function createDmAssist(db: DB) {
     const setup = (meta.gameSetupConfig ?? {}) as Record<string, unknown>;
     const dm = gameDmSettingsFromMetadata(meta);
     const rows = (await chats.listMessagesPaginated(input.chatId, DM_ASSIST_HISTORY)) as HistoryRow[];
+    // Each member with what makes them strong (class, level, health), so a designed fight fits this party.
     const partyNames = Array.isArray(meta.gameCharacterCards)
-      ? (meta.gameCharacterCards as Array<{ name?: unknown }>)
-          .map((card) => (typeof card.name === "string" ? card.name : ""))
+      ? (meta.gameCharacterCards as Array<Partial<GameCharacterCard>>)
+          .slice(0, 12)
+          .map((card) => {
+            if (typeof card.name !== "string" || !card.name.trim()) return "";
+            const level = typeof card.marinara?.level === "number" ? card.marinara.level : undefined;
+            const hp = card.rpgStats?.hp;
+            const facts = [
+              typeof card.class === "string" ? card.class.trim().slice(0, 40) : "",
+              level !== undefined ? `level ${level}` : "",
+              hp && typeof hp.max === "number" ? `HP ${hp.value}/${hp.max}` : "",
+            ].filter(Boolean);
+            return facts.length ? `${card.name.trim()} (${facts.join(", ")})` : card.name.trim();
+          })
           .filter(Boolean)
       : [];
     const prompt = buildDmAssistPrompt({

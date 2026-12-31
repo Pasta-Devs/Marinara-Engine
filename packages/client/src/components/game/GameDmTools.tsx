@@ -89,11 +89,11 @@ interface GameDmToolsProps {
   /** Put text into the composer, where the DM changes it before sending. */
   onText: (text: string) => void;
   /** Add text to the DM's private notes (never sent to the GM). */
-  onNote?: (text: string) => void;
+  onNote?: (text: string) => void | Promise<boolean>;
   /** Open the DM screen. */
   onOpenScreen?: () => void;
   /** Keep a fight the Fight tool designed for the DM screen's "Fights ready". */
-  onKeepFight?: (text: string) => void;
+  onKeepFight?: (text: string) => void | Promise<boolean>;
 }
 
 const TOOL_BUTTON =
@@ -293,7 +293,15 @@ export function GameDmTools({
   useEffect(() => {
     publishDmDraft({ chatId, text, setText: (next) => onTextRef.current(next) });
   }, [chatId, text]);
-  useEffect(() => () => publishDmDraft(null), []);
+  // A result that comes back after these tools closed (the game left DM mode, or another game opened) is dropped.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      publishDmDraft(null);
+    };
+  }, []);
 
   useEffect(() => {
     // A move left for another chat waits for that chat; it is never opened here.
@@ -309,6 +317,7 @@ export function GameDmTools({
         what: detail.what ?? "",
         amount: detail.amount ?? "",
         detail: detail.detail ?? "",
+        ...(detail.hidden ? { hidden: true } : {}),
       });
     };
     const open = (event: Event) => show((event as CustomEvent<{ chatId: string; move: Partial<GameDmMove> }>).detail);
@@ -324,7 +333,7 @@ export function GameDmTools({
       // Polish rewrites the scene only: the DM's ((secret notes)) stay as they were.
       const { text: scene, asides } = kind === "polish" ? splitGameDmAsides(text) : { text, asides: [] };
       const result = await onAssist(kind, kind === "polish" ? scene.trim() : text);
-      if (!result) return;
+      if (!result || !mounted.current) return;
       const next = kind === "polish" ? [result.trim(), ...asides.map((aside) => `((${aside}))`)].join("\n") : result;
       // Text typed while the AI wrote is never thrown away: the result is shown to use by choice instead.
       if ((kind === "polish" || kind === "draft") && textRef.current === text) onText(next);
@@ -382,9 +391,11 @@ export function GameDmTools({
               <button
                 type="button"
                 className={TOOL_BUTTON}
-                onClick={() => {
-                  onNote(answer.text);
-                  setAnswer(null);
+                onClick={async () => {
+                  // The answer stays until it is saved, so a failed save can be tried again.
+                  if ((await onNote(answer.text)) !== false) {
+                    setAnswer((current) => (current === answer ? null : current));
+                  }
                 }}
               >
                 {t("game.dm.tools.useIdeas")}
@@ -404,7 +415,8 @@ export function GameDmTools({
                     .filter(Boolean)
                     .join(". ");
                   addMove({ kind: "npc", what: name, detail });
-                  if (secret && onNote) onNote(`${name}: ${secret}`);
+                  // The move already carries the secret; the note copy only says so if it fails to save.
+                  if (secret && onNote) void onNote(`${name}: ${secret}`);
                   setAnswer(null);
                 }}
               >
@@ -429,9 +441,10 @@ export function GameDmTools({
               <button
                 type="button"
                 className={TOOL_BUTTON}
-                onClick={() => {
-                  onKeepFight(answer.text);
-                  setAnswer(null);
+                onClick={async () => {
+                  if ((await onKeepFight(answer.text)) !== false) {
+                    setAnswer((current) => (current === answer ? null : current));
+                  }
                 }}
               >
                 {t("game.dm.tools.keepFight")}

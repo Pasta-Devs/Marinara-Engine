@@ -199,6 +199,8 @@ type NarrationMessage = Pick<
   "id" | "chatId" | "role" | "content" | "characterId" | "extra" | "activeSwipeIndex"
 > & {
   characterName?: string;
+  /** What the editor starts from when it isn't the shown text (a DM turn: only the action, never the DM's notes). */
+  editContent?: string;
 };
 
 type LogEntry = { messageId: string; segments: NarrationSegment[] };
@@ -4201,7 +4203,9 @@ export function GameNarration({
       if (!editingLogSeg || !options.sourceMessageId) return;
 
       const content = logEditDraftRef.current.content.trim();
-      if (!content) {
+      // A DM turn's action may be emptied: its scene and notes stay.
+      const keepsOtherParts = sourceMessagesById.get(options.sourceMessageId)?.editContent !== undefined;
+      if (!content && !(options.canEditMessage && keepsOtherParts)) {
         setEditingLogSeg(null);
         return;
       }
@@ -4228,7 +4232,7 @@ export function GameNarration({
 
       setEditingLogSeg(null);
     },
-    [editingLogSeg, onEditMessage, onEditSegment],
+    [editingLogSeg, onEditMessage, onEditSegment, sourceMessagesById],
   );
 
   const nextSegment = useCallback(() => {
@@ -5075,7 +5079,12 @@ export function GameNarration({
     const sourceRole = seg.sourceRole ?? sourceMessageRole;
     const isUserAuthoredSource = sourceRole === "user" || sourceMessageRole === "user";
     const liveSegmentIndex = segmentIndexById.get(seg.id) ?? -1;
-    const canEditMessage = !!onEditMessage && !!sourceMessageId && isUserAuthoredSource;
+    // A DM turn with no action holds only the DM's scene and notes: nothing public to edit.
+    const canEditMessage =
+      !!onEditMessage &&
+      !!sourceMessageId &&
+      isUserAuthoredSource &&
+      sourceMessagesById.get(sourceMessageId)?.editContent !== "";
     const canEditSegment =
       !!onEditSegment &&
       !!sourceMessageId &&
@@ -5234,7 +5243,9 @@ export function GameNarration({
               event.preventDefault();
               event.stopPropagation();
               if (!sourceMessageId) return;
-              const initialContent = seg.type === "readable" ? (seg.readableContent ?? seg.content) : seg.content;
+              const initialContent =
+                (canEditMessage ? sourceMessagesById.get(sourceMessageId)?.editContent : undefined) ??
+                (seg.type === "readable" ? (seg.readableContent ?? seg.content) : seg.content);
               const initialSpeaker = canEditSegment && seg.type === "dialogue" ? (seg.speaker ?? "") : undefined;
               logEditDraftRef.current = {
                 content: initialContent,
@@ -6536,7 +6547,12 @@ export function GameNarration({
                         const jumpRowClasses = canJumpToSeg
                           ? "cursor-pointer hover:ring-1 hover:ring-white/15 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/30"
                           : "";
-                        const canEditMessage = !!onEditMessage && !!sourceMessageId && isUserAuthoredSource;
+                        // A DM turn with no action holds only the DM's scene and notes: nothing public to edit.
+                        const canEditMessage =
+                          !!onEditMessage &&
+                          !!sourceMessageId &&
+                          isUserAuthoredSource &&
+                          sourceMessagesById.get(sourceMessageId)?.editContent !== "";
                         const canEditSegment =
                           !!onEditSegment &&
                           !!sourceMessageId &&
@@ -6766,7 +6782,10 @@ export function GameNarration({
                                   if (!sourceMessageId) return;
                                   const scrollTop = logScrollContainerRef.current?.scrollTop ?? null;
                                   const initialContent =
-                                    seg.type === "readable" ? (seg.readableContent ?? seg.content) : seg.content;
+                                    (canEditMessage
+                                      ? sourceMessagesById.get(sourceMessageId)?.editContent
+                                      : undefined) ??
+                                    (seg.type === "readable" ? (seg.readableContent ?? seg.content) : seg.content);
                                   const initialSpeaker =
                                     canEditSegment && seg.type === "dialogue" ? (seg.speaker ?? "") : undefined;
                                   logEditDraftRef.current = {

@@ -5,7 +5,12 @@ import { readChatMetadataSecret } from "../../utils/stored-secrets.js";
 import { postToDiscordWebhook } from "../discord-webhook.js";
 import { createChatsStorage } from "../storage/chats.storage.js";
 import { createGameStateStorage } from "../storage/game-state.storage.js";
-import { applyTrackerFieldLocksToGameStatePatch, hasGameDmTag, readGameDmTurn } from "@marinara-engine/shared";
+import {
+  applyTrackerFieldLocksToGameStatePatch,
+  hasGameDmTag,
+  readGameDmTurn,
+  splitGameDmAsides,
+} from "@marinara-engine/shared";
 import { parseGameStateRow } from "../../routes/generate/generate-route-utils.js";
 import { parseGameJsonish } from "./jsonish.js";
 import { applyAllSegmentEdits } from "./segment-edits.js";
@@ -106,7 +111,11 @@ export function formatGameTranscript(
       if (options.dmNotes !== "drop" || message.role !== "user" || !hasGameDmTag(message.content))
         return [`[${message.role}] ${message.content}`];
       const { action, narration } = readGameDmTurn(message.content);
-      const told = [action, narration].filter(Boolean).join("\n\n");
+      // A ((note)) left inside them (an edited message) is the DM's too.
+      const told = [action, narration]
+        .map((part) => (part ? splitGameDmAsides(part).text : ""))
+        .filter(Boolean)
+        .join("\n\n");
       return told ? [`[${message.role}] ${told}`] : [];
     })
     .join("\n\n");

@@ -17,10 +17,10 @@ export interface GameDmFieldsValue {
 export function gameDmConfigFields(value: GameDmFieldsValue) {
   return {
     ...(value.dmMode !== "ai" ? { dmMode: value.dmMode } : {}),
-    ...(value.dmMode !== "ai" && value.dmAiStartsFights ? { dmAiStartsFights: true } : {}),
-    // Kept in every mode (the game reads them only when the player is the DM), so a switch to another mode and back
-    // loses nothing the DM wrote or chose.
-    ...(value.dmMode !== "ai" && !value.dmAiPlaysParty ? { dmAiPlaysParty: false } : {}),
+    // Kept in every mode (the game reads each only in the modes it applies to), so a switch to another mode and back
+    // loses nothing the DM wrote or chose. Defaults write nothing.
+    ...(value.dmAiStartsFights ? { dmAiStartsFights: true } : {}),
+    ...(!value.dmAiPlaysParty ? { dmAiPlaysParty: false } : {}),
     ...(value.dmStory.trim() ? { dmStory: value.dmStory.trim() } : {}),
     ...(value.dmOpening.trim() ? { dmOpening: value.dmOpening.trim() } : {}),
   };

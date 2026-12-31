@@ -84,7 +84,8 @@ export function readGameDmFight(value: unknown): GameDmFightTracker | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const raw = value as { round?: unknown; foes?: unknown };
   const number = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? Math.round(n) : undefined);
-  const foes = (Array.isArray(raw.foes) ? raw.foes : []).slice(0, 24).flatMap((foe): GameDmFoe[] => {
+  const seen = new Set<string>();
+  const foes = (Array.isArray(raw.foes) ? raw.foes : []).slice(0, 24).flatMap((foe, index): GameDmFoe[] => {
     if (!foe || typeof foe !== "object") return [];
     const f = foe as Record<string, unknown>;
     const name = typeof f.name === "string" ? f.name.replace(/\s+/gu, " ").trim().slice(0, 80) : "";
@@ -92,9 +93,13 @@ export function readGameDmFight(value: unknown): GameDmFightTracker | null {
     const hp = number(f.hp);
     const max = number(f.max);
     const status = typeof f.status === "string" ? f.status.replace(/\s+/gu, " ").trim().slice(0, 60) : "";
+    // Every row keeps an id of its own, or one change would hit two foes.
+    let id = typeof f.id === "string" && f.id ? f.id.slice(0, 60) : name.slice(0, 60);
+    if (seen.has(id)) id = `${id.slice(0, 54)}-${index + 1}`;
+    seen.add(id);
     return [
       {
-        id: typeof f.id === "string" && f.id ? f.id.slice(0, 40) : name,
+        id,
         name,
         ...(hp !== undefined ? { hp: Math.max(0, hp) } : {}),
         ...(max !== undefined && max > 0 ? { max } : {}),
@@ -132,7 +137,7 @@ export function gameDmFoesFromText(text: string): GameDmFoe[] {
     const count = Math.min(8, Math.max(1, Number(digits ?? 1)));
     const single = count > 1 ? name.replace(/(?<=[a-z])s$/iu, "") : name;
     for (let i = 1; i <= count; i++)
-      foes.push({ id: `${single}-${foes.length + 1}`, name: count > 1 ? `${single} ${i}` : single });
+      foes.push({ id: `${single.slice(0, 40)}-${foes.length + 1}`, name: count > 1 ? `${single} ${i}` : single });
     if (foes.length >= 16) break;
   }
   return foes;
@@ -227,7 +232,8 @@ export function writeGameDmTurn(parts: Partial<GameDmTurnParts>): string {
   if (parts.action?.trim()) out.push(parts.action.trim());
   if (parts.narration?.trim()) out.push(`${GAME_DM_NARRATION_TAG} ${parts.narration.trim()}`);
   for (const direction of parts.directions ?? [])
-    if (direction.trim()) out.push(`${GAME_DM_DIRECTION_TAG} ${direction.trim()}`);
+    // A tag inside a direction would split it on reading, and the words after it would turn into public narration.
+    if (direction.trim()) out.push(`${GAME_DM_DIRECTION_TAG} ${neutralizeGameDmTags(direction.trim())}`);
   return out.join("\n\n");
 }
 
@@ -235,16 +241,47 @@ export function writeGameDmTurn(parts: Partial<GameDmTurnParts>): string {
  * Asides in double parentheses, `((like this))`, are notes to the Game Master inside a DM's text. Read
  * out of `text`, they come back as directions and the text without them.
  */
+/**
+ * The ((notes)) in a text, in order, each with where it starts and ends. Counted with depth: a "((" inside a note
+ * opens a deeper one, so "((outer ((inner)) tail))" is one note. A "((" never closed runs to the end of the
+ * message: a forgotten "))" must not put a secret into the story.
+ */
+export function findGameDmAsides(text: string): Array<{ start: number; end: number; inner: string }> {
+  const found: Array<{ start: number; end: number; inner: string }> = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < text.length - 1; i++) {
+    const pair = text.slice(i, i + 2);
+    if (pair === "((") {
+      if (depth === 0) start = i;
+      depth++;
+      i++;
+    } else if (pair === "))" && depth > 0) {
+      depth--;
+      i++;
+      if (depth === 0) found.push({ start, end: i + 1, inner: text.slice(start + 2, i - 1) });
+    }
+  }
+  if (depth > 0) found.push({ start, end: text.length, inner: text.slice(start + 2) });
+  return found;
+}
+
 export function splitGameDmAsides(text: string): { text: string; asides: string[] } {
   const asides: string[] = [];
-  // A "((" never closed runs to the end of the message: a forgotten "))" must not put a secret into the story.
-  const rest = text.replace(/\(\(([\s\S]*?)(?:\)\)|$)/gu, (_match, inner: string) => {
-    if (inner.trim()) asides.push(inner.trim());
-    return "";
-  });
+  let rest = "";
+  let at = 0;
+  for (const note of findGameDmAsides(text)) {
+    rest += text.slice(at, note.start);
+    at = note.end;
+    if (note.inner.trim()) asides.push(note.inner.trim());
+  }
+  rest += text.slice(at);
   return {
+    // Trailing spaces go line by line: a regex over the whole text runs slow on long runs of spaces.
     text: rest
-      .replace(/[ \t]+\n/gu, "\n")
+      .split("\n")
+      .map((line) => line.trimEnd())
+      .join("\n")
       .replace(/\n{3,}/gu, "\n\n")
       .trim(),
     asides,

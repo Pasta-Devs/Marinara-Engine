@@ -32,6 +32,7 @@ import { readStoredText, removeStoredValue, writeStoredText } from "../../lib/st
 import {
   formatTextQuotes,
   skillCheckSymbolText,
+  findGameDmAsides,
   splitGameDmAsides,
   writeGameDmTurn,
   type DiceRollResult,
@@ -116,9 +117,9 @@ interface GameInputProps {
   /** The party members a DM move can name. */
   dmPartyNames?: string[];
   /** Add text to the DM's private notes. */
-  onDmNote?: (text: string) => void;
+  onDmNote?: (text: string) => void | Promise<boolean>;
   /** Keep a fight the Fight tool designed for later, on the DM screen. */
-  onKeepDmFight?: (text: string) => void;
+  onKeepDmFight?: (text: string) => void | Promise<boolean>;
   /** Open the DM screen. */
   onOpenDmScreen?: () => void;
 }
@@ -268,11 +269,26 @@ export function GameInput({
   // When who runs the game changes, the box goes back to that mode's home: a Co-DM's action must never go out as
   // the DM's scene left over from "You are the DM".
   const lastDmMode = useRef(dmMode);
+  const lastDmStorageKey = useRef(storageKey);
   useEffect(() => {
+    const sameGame = lastDmStorageKey.current === storageKey;
+    lastDmStorageKey.current = storageKey;
     if (lastDmMode.current === dmMode) return;
+    const wasDm = !!lastDmMode.current;
     lastDmMode.current = dmMode;
     setAddressMode(dmMode === "player" ? "dmNarrate" : "scene");
-  }, [dmMode]);
+    // With the AI back in charge, ((notes)) are no longer secret: the DM's leftover notes leave the draft
+    // instead of going out as plain words everyone reads.
+    // Only within one game: on a switch to another game the box still holds the old game's words for a moment.
+    if (wasDm && !dmMode && sameGame) {
+      setText((current) => {
+        if (!findGameDmAsides(current).length) return current;
+        const kept = splitGameDmAsides(current).text;
+        writeGameInputDraft(storageKey, kept);
+        return kept;
+      });
+    }
+  }, [dmMode, storageKey]);
   const [addressMenuOpen, setAddressMenuOpen] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const emojiButtonRef = useRef<HTMLButtonElement>(null);
@@ -285,6 +301,10 @@ export function GameInput({
   const addressButtonRef = useRef<HTMLButtonElement>(null);
   const addressMenuRef = useRef<HTMLDivElement>(null);
   const activeChat = useChatStore((s) => s.activeChat);
+  // The game on screen now, for results that come back after a switch.
+  const activeChatIdRef = useRef(activeChat?.id ?? null);
+  activeChatIdRef.current = activeChat?.id ?? null;
+  const toolsChatId = activeChat?.id ?? null;
   const pendingSpatialTransition = useChatStore((s) =>
     !hostedRoom && draftKey ? (s.pendingSpatialTransitions.get(draftKey) ?? null) : null,
   );
@@ -802,6 +822,8 @@ export function GameInput({
       {/* Kept mounted while the DM talks to the party or the GM, so the DM screen still reaches the composer. */}
       {dmMode && onDmAssist && (
         <GameDmTools
+          // One set of tools per game: an answer or a half-made move never carries over to another game.
+          key={activeChat?.id ?? "none"}
           dmMode={dmMode}
           chatId={activeChat?.id ?? null}
           hidden={dmMode === "player" && addressMode !== "dmNarrate" && addressMode !== "dmDirect"}
@@ -814,6 +836,8 @@ export function GameInput({
           disabled={draftDisabled}
           onAssist={onDmAssist}
           onText={(next) => {
+            // A Draft or Polish that finishes after the DM moved to another game is dropped, never written there.
+            if (activeChatIdRef.current !== toolsChatId) return;
             updateText(next);
             requestAnimationFrame(() => {
               if (inputRef.current) resizeChatInputTextarea(inputRef.current, DESKTOP_INPUT_MAX_HEIGHT);
