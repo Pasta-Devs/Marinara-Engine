@@ -41,6 +41,7 @@ import {
   type MarinaraEvent,
   type MarinaraFightContext,
   type MarinaraFighter,
+  type MarinaraStatusId,
   type MarinaraOption,
 } from "../marinara-combat.js";
 import { createCyaState, cyaExtraTurn, cyaIn, cyaTakeOut, cyaUseOpening } from "../cya-combat/engine.js";
@@ -423,6 +424,29 @@ function syncAll(ctx: CyaContext): void {
 
 // The log
 
+/** What somebody a status took hold of is; the ids name the status itself. */
+const STATUS_TOLD: Record<MarinaraStatusId, string> = {
+  sleep: "asleep",
+  stun: "stunned",
+  poison: "poisoned",
+  wither: "withering",
+  bleed: "bleeding",
+  burn: "burning",
+  freeze: "frozen",
+  shock: "shocked",
+  entangle: "entangled",
+  crumble: "crumbling",
+  soak: "soaked",
+  rend: "torn open",
+  windswept: "windswept",
+  sear: "seared",
+  wound: "wounded",
+  confuse: "confused",
+  doom: "doomed",
+  slow: "slowed",
+  regen: "regenerating",
+};
+
 /** Changes that say something as a percentage; the others are a skill's own business. */
 const TOLD_MODS = new Set(["strength", "skill", "magic", "defense", "resistance", "speed", "luck", "damage"]);
 
@@ -504,13 +528,19 @@ function logEvents(ctx: CyaContext, events: MarinaraEvent[]): void {
         );
         break;
       case "status":
-        line("status", `${t} is ${event.status}.`);
+        line("status", `${t} is ${STATUS_TOLD[event.status as MarinaraStatusId] ?? event.status}.`);
         break;
       case "resist":
         line("resist", `${t} shrugs off ${event.status ?? what}.`);
         break;
       case "tick":
-        line("tick", `${t} takes ${event.amount ?? 0} from ${event.status}.`);
+        // The one it eats at (or mends) is the actor here.
+        line(
+          "tick",
+          (event.amount ?? 0) < 0
+            ? `${a} recovers ${-event.amount!} HP.`
+            : `${a} takes ${event.amount ?? 0} from ${event.status}.`,
+        );
         break;
       case "down":
         // (said as they are taken out of the fight)
