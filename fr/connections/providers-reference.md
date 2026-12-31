@@ -155,7 +155,7 @@ Certains paramètres ne s'appliquent pas : le panneau les omet donc. **Verbosit�
 
 Connecte DeepSeek avec sa propre tuile, plutôt que de diriger **OpenAI** vers l'adresse de DeepSeek. Le service OpenAI attend les modèles d'OpenAI : avec un modèle DeepSeek, il masque donc les commandes de génération et n'envoie presque aucun de tes réglages.
 
-DeepSeek applique un demi-tarif en dehors de ses heures de pointe. Pour voir quel tarif s'applique en ce moment et quand il change, clique sur **⋯** sur la ligne du compte, choisis **Edit account** et regarde sous **Usage and balance**.
+DeepSeek applique un demi-tarif en dehors de ses heures de pointe. Pour voir quel tarif s'applique en ce moment et quand il change, clique sur **⋯** sur la ligne du compte, choisis **Edit account** et regarde sous **Usage and balance**. Quand Marinara affiche un prix à côté d'un modèle DeepSeek, c'est celui qui s'applique en ce moment.
 
 ### AI Horde
 

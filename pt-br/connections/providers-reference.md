@@ -156,7 +156,7 @@ Alguns parâmetros não se aplicam, por isso o painel os deixa de fora: **Verbos
 
 Conecte a DeepSeek pelo botão próprio dela, e não apontando **OpenAI** para o endereço da DeepSeek. O serviço OpenAI espera os modelos da OpenAI; por isso, com um modelo da DeepSeek, ele esconde os controles de geração e não envia quase nenhum dos seus ajustes.
 
-A DeepSeek cobra metade do preço fora dos horários de pico. Para ver qual preço vale agora e quando ele muda, clique em **⋯** na linha da conta, escolha **Edit account** e veja em **Usage and balance**.
+A DeepSeek cobra metade do preço fora dos horários de pico. Para ver qual preço vale agora e quando ele muda, clique em **⋯** na linha da conta, escolha **Edit account** e veja em **Usage and balance**. Quando o Marinara mostra um preço ao lado de um modelo da DeepSeek, é o que vale agora.
 
 ### AI Horde
 
