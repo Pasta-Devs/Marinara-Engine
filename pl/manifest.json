@@ -1,6 +1,6 @@
 {
   "language": "pl",
-  "sourceCommit": "20606b2154e534f9a2b3ef40f14b1802e804bdfa",
+  "sourceCommit": "428c04b76d5294263f4d4a43a0993ac097c58552",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -264,8 +264,8 @@
     },
     {
       "path": "connections/providers-reference.md",
-      "sha256": "d70c92faa5bdff32ad4388991289668ee97de5daacafba2d3d67d953afb42311",
-      "bytes": 25712
+      "sha256": "c29f503373584a85f1644e050df9ed7b9347642cb0ba2526c4d8fdaebe070469",
+      "bytes": 25802
     },
     {
       "path": "connections/subscription-clis.md",
