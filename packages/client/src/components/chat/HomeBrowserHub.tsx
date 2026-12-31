@@ -2410,7 +2410,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                 </BrowserBookmark>
                 <BrowserBookmark
                   onClick={startIntroduction}
-                  icon={<img src="/home/tab-icons/tutorial.png" alt="" className="h-4 w-4 object-contain" />}
+                  icon={<img src="/home/tab-icons/introduction.svg" alt="" className="h-4 w-4 object-contain" />}
                   tone={HOME_MODULE_ACCENTS.orange}
                 >
                   {t("onboarding.introduction.entry")}
@@ -2526,7 +2526,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                     setMobileBookmarksOpen(false);
                     startIntroduction();
                   }}
-                  icon={<img src="/home/tab-icons/tutorial.png" alt="" className="h-4 w-4 object-contain" />}
+                  icon={<img src="/home/tab-icons/introduction.svg" alt="" className="h-4 w-4 object-contain" />}
                   tone={HOME_MODULE_ACCENTS.orange}
                 >
                   {t("onboarding.introduction.entry")}
@@ -3145,7 +3145,7 @@ export function HomeBrowserHub({ pageActive, onOpenCredits }: HomeBrowserHubProp
                               action: () => useUIStore.getState().setHasCompletedOnboarding(false),
                             },
                             {
-                              icon: "/home/tab-icons/tutorial.png",
+                              icon: "/home/tab-icons/introduction.svg",
                               title: t("onboarding.introduction.entry"),
                               description: t("onboarding.introduction.home.description"),
                               action: startIntroduction,
