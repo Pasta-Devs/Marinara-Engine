@@ -728,6 +728,13 @@ const withoutMarket = (doc: Record<string, any>) => {
     { item: "coin:unit", name: "units", value: 1 },
   ];
   assert.equal(gameInventoryCoinsSaid(100_040_004, near, ["coin:a", "coin:b"]), "10002 bs");
+  const wide = [
+    { item: "coin:m", name: "ms", value: 1_000_000 },
+    { item: "coin:h", name: "hs", value: 100_000 },
+    { item: "coin:n", name: "ns", value: 99_998 },
+    { item: "coin:unit", name: "units", value: 1 },
+  ];
+  assert.ok(gameInventoryCoinsSaid(999_999_000_001, wide, ["coin:m", "coin:h", "coin:n"]).length > 0);
   assert.ok(performance.now() - started < 500, "the split is bounded");
   // Where a layer took out the coin prices are written in, they count in the coin they are now said in.
   const inCrowns = parsedOrThrow(
