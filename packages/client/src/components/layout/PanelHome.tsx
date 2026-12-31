@@ -144,7 +144,7 @@ function restorePlace(id: HomePanelId, node: HTMLElement) {
 function settle(id: HomePanelId) {
   const home = homeOf(id);
   const node = contentOf(id);
-  const next = home.slots.findLast((slot) => slot.front) ?? home.slots.at(-1) ?? null;
+  const next = home.slots.filter((slot) => slot.front).at(-1) ?? home.slots.at(-1) ?? null;
   if (next && node.parentElement !== next.element) {
     if (node.parentElement) savePlace(id, node);
     next.element.appendChild(node);
