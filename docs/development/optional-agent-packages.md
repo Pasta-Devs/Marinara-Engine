@@ -1073,7 +1073,7 @@ await api.registerRoutes(
 
 ### Capability API 1.883: package tables in a fixed number of files
 
-`context.app.db._fileStore.registerTables(tables, { groupRows: true })` keeps each listed table's rows in 32 files instead of one file per row, which opens much faster for a large table. An older Engine ignores the second argument and keeps one file per row, so the package needs no version declaration.
+`context.app.db._fileStore.registerTables(tables, { groupRows: true })` keeps each listed table's rows in 32 files instead of one file per row, which opens much faster for a large table. An older Engine ignores the second argument and keeps one file per row, so the package needs no version declaration. A package that uses `groupRows` must always `await` `registerTables`, because it may answer a promise on a computer too.
 
 The first registration with the option converts an existing table in the background and keeps an archive of the old rows. A converted table stays converted when a later package version leaves the option out. An Engine older than storage format 14 refuses to start on the converted data. See `docs/development/file-storage.md`.
 
@@ -1168,7 +1168,7 @@ It does not check a function read from what `require()` returns, or a name only 
 - `fetch` reaches the Engine's own API as on a computer, at `http://127.0.0.1` or `http://localhost` with the port in `process.env.PORT`, or 7860 when that is not set. The app answers the request itself and checks it as a computer does, so send the same headers. Do not take the port from a request your routes receive: on a phone that is not the port the Engine answers on.
 - The Engine answers its own address only once it has started. A request made in `activate` while the Engine starts fails there, as on a computer.
 - `fetch` reaches every other address through the app.
-- Await `context.app.db._fileStore.registerTables(tables)`. On a phone it returns a promise and reads the tables' files first, so a query on one of the tables fails until the promise resolves. On a computer it registers them before it returns.
+- Await `context.app.db._fileStore.registerTables(tables)`. On a phone it returns a promise and reads the tables' files first, so a query on one of the tables fails until the promise resolves. On a computer it registers them before it returns today; a package that passes `groupRows` must not rely on that (see Capability API 1.883).
 - `api.files.adoptLegacyFolder` copies an old folder that came with a profile or a backup from a computer. Each copy has the time it was made, not the date of the original, because a phone's storage sets file times itself.
 
 ## Compatibility migration

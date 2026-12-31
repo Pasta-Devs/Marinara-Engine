@@ -134,7 +134,10 @@ export type PeekedShardFile = {
 };
 
 export type RegisterTablesOptions = {
-  /** Keep these tables' rows in a fixed number of files (#12231). A folder that already is stays so without it. */
+  /**
+   * Keep these tables' rows in a fixed number of files (#12231). A folder that already is stays so without it.
+   * A package that passes this must await registerTables: it may answer a promise on a computer too.
+   */
   groupRows?: boolean;
 };
 
