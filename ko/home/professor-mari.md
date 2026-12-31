@@ -9,7 +9,7 @@ Professor Mari는 홈 화면에 있는 내장 어시스턴트입니다. 앱을 �
 1. 홈 화면으로 이동하세요. 홈 화면은 채팅을 하나도 열지 않았을 때 보입니다.
 2. **Professor Mari** 위젯에서 **Ask Professor Mari**(Professor Mari에게 묻기)를 클릭하거나 **Professor**(교수님) 탭을 클릭하세요.
 
-Professor Mari의 창이 열립니다. 어느 화면에서든 부를 수도 있습니다. Search(검색)에 입력하고 **Ask Prof. Mari**를 고르거나, <kbd>Ctrl</kbd>+<kbd>J</kbd>(Mac에서는 <kbd>⌘</kbd>+<kbd>J</kbd>)를 누르거나, 상단 바에서 아래로 당기세요(컴퓨터에서는 바의 빈 곳에서 아래로 끄세요). 창 머리글에는 대기 중일 때 **Ready to help**(도움말 준비됨), 작업 중일 때 **Working on it...**(처리 중...)이라고 표시됩니다.
+Professor Mari의 창이 열립니다. 어느 화면에서든 부를 수도 있습니다. Search(검색)에 입력하고 **Ask Prof. Mari**를 고르거나, Search 위쪽에 있는 Professor Mari의 그림을 탭하거나, <kbd>Ctrl</kbd>+<kbd>J</kbd>(Mac에서는 <kbd>⌘</kbd>+<kbd>J</kbd>)를 누르세요. 컴퓨터에서는 상단 바 오른쪽 절반의 빈 곳에서 아래로 끌어도 됩니다. 창 머리글에는 대기 중일 때 **Ready to help**(도움말 준비됨), 작업 중일 때 **Working on it...**(처리 중...)이라고 표시됩니다.
 
 평소 쓰는 말로 메시지를 입력하고 <kbd>Enter</kbd>를 누르세요. <kbd>Shift</kbd>+<kbd>Enter</kbd>는 줄바꿈을 넣습니다. Professor Mari 설정에서 **Enter sends to Professor Mari**(Enter로 Professor Mari에게 전송)를 끄면 <kbd>Enter</kbd>는 줄바꿈을 넣고 <kbd>Ctrl</kbd>+<kbd>Enter</kbd>나 보내기 버튼으로 보냅니다. 토글은 기기별로 저장되므로 휴대폰에서는 끄고 컴퓨터에서는 켜 둘 수 있습니다. 첫 메시지를 보내면 **Hello World** 업적이 열립니다.
 

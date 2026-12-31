@@ -9,7 +9,7 @@ Professor Mariは、ホーム画面に組み込まれたアシスタントです
 1. ホーム画面に移動します。ホーム画面は、チャットを開いていないときに表示されます。
 2. **Professor Mari**ウィジェットの**Ask Professor Mari**(Professor Mariに質問)をクリックするか、**Professor**(プロフェッサー)タブをクリックします。
 
-Professor Mariのウィンドウが開きます。どの画面からでも呼び出せます。Search(検索)に入力して**Ask Prof. Mari**を選ぶか、<kbd>Ctrl</kbd>+<kbd>J</kbd>(Macでは<kbd>⌘</kbd>+<kbd>J</kbd>)を押すか、上部バーから下へ引き下ろしてください(コンピューターでは、バーの何もないところから下へドラッグします)。ヘッダーの表示は、待機中は**Ready to help**、作業中は**Working on it...**になります。
+Professor Mariのウィンドウが開きます。どの画面からでも呼び出せます。Search(検索)に入力して**Ask Prof. Mari**を選ぶか、Searchの上部にあるProfessor Mariの絵をタップするか、<kbd>Ctrl</kbd>+<kbd>J</kbd>(Macでは<kbd>⌘</kbd>+<kbd>J</kbd>)を押してください。コンピューターでは、上部バーの右半分の何もないところから下へドラッグしても開きます。ヘッダーの表示は、待機中は**Ready to help**、作業中は**Working on it...**になります。
 
 メッセージはふだんの言葉で入力し、<kbd>Enter</kbd>を押します。<kbd>Shift</kbd>+<kbd>Enter</kbd>で改行します。Professor Mariの設定で**Enter sends to Professor Mari**(EnterでProfessor Mariに送信)をオフにすると、<kbd>Enter</kbd>で改行し、<kbd>Ctrl</kbd>+<kbd>Enter</kbd>か送信ボタンで送信します。トグルは端末ごとに保存されるので、スマートフォンではオフ、パソコンではオンにできます。最初のメッセージを送ると、**Hello World**の実績が解除されます。
 
