@@ -16,7 +16,7 @@ import { useLorebooks } from "../../../hooks/use-lorebooks";
 import { showConfirmDialog } from "../../../lib/app-dialogs";
 import { cn } from "../../../lib/utils";
 import { LorebookListField } from "../../ui/LibraryPickers";
-import { SmoothFolderContent } from "../../ui/SmoothFolderContent";
+import { TreeFolderContent } from "../../ui/TreeFolderContent";
 import { Button } from "../../ui/Button";
 import { Input } from "../../ui/Input";
 
@@ -85,11 +85,7 @@ export function LorebookSetsSection() {
           {t("lorebook.sets.create")}
         </Button>
       </div>
-      <SmoothFolderContent
-        open={open}
-        className="ml-4 border-l border-[var(--border)]/20 pb-1 pl-1"
-        innerClassName="flex flex-col gap-0.5"
-      >
+      <TreeFolderContent open={open} className="pb-1">
         {sets.length === 0 ? (
           <p className="mari-chrome-text-muted py-2 text-[0.625rem] italic">{t("lorebook.sets.empty")}</p>
         ) : (
@@ -133,7 +129,7 @@ export function LorebookSetsSection() {
             );
           })
         )}
-      </SmoothFolderContent>
+      </TreeFolderContent>
     </div>
   );
 }

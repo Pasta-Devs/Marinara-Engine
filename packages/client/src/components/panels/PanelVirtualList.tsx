@@ -347,6 +347,7 @@ export function PanelVirtualList({
                 key={virtualRow.key}
                 ref={virtualizer.measureElement}
                 data-index={virtualRow.index}
+                data-last={virtualRow.index === rowCount - 1 || undefined}
                 role={asList && perRow === 1 ? "listitem" : undefined}
                 aria-posinset={asList && perRow === 1 ? first + 1 : undefined}
                 aria-setsize={asList && perRow === 1 ? count : undefined}
