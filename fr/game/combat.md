@@ -18,7 +18,7 @@ Un ensemble de règles qui utilise sa fiche de personnage dans les batailles pro
 
 ## Choisir un système de combat
 
-Tu choisis entre Turn-based, Tactical, Choose Your Action et Narrated avec **Préférence de combat**, à l'étape **Monde** de l'assistant de configuration. Pour changer plus tard, ouvre **Réglages du chat**, développe **Style de combat** et choisis un **Système de combat**. Un ensemble de règles qui gère ses propres combats peut limiter les choix. Choose Your Action n'est proposé que dans une partie utilisant les classes MRPG sans ensemble de règles. Dans une bataille Narrated, tu écris ce que fait ton personnage et le GM raconte le combat. Voir [Batailles Choose Your Action](#choose-your-action-battles) et [Batailles Narrated](#narrated-battles).
+Tu choisis entre Turn-based, Tactical, Choose Your Action et Narrated avec **Préférence de combat**, à l'étape **Monde** de l'assistant de configuration. Pour changer plus tard, ouvre **Réglages du chat**, développe **Style de combat** et choisis un **Système de combat**. Un ensemble de règles qui gère ses propres combats peut limiter les choix. Choose Your Action est proposé dans une partie utilisant les classes MRPG sans ensemble de règles, ainsi que dans une partie dont l'ensemble de règles prévoit ce type de combat. Dans une bataille Narrated, tu écris ce que fait ton personnage et le GM raconte le combat. Voir [Batailles Choose Your Action](#choose-your-action-battles) et [Batailles Narrated](#narrated-battles).
 
 ## Le début d'une rencontre
 
@@ -95,7 +95,7 @@ Une bataille Choose Your Action a un écran de combat, mais pas de plateau. Au t
 - **Dans une nouvelle partie**, choisis **Choose Your Action** sous **Préférence de combat**, à l'étape **Monde** de l'assistant.
 - **Dans une partie déjà en cours**, ouvre **Réglages du chat**, développe **Style de combat** et règle **Système de combat** sur **Choose Your Action: pick each action, and the rules roll the dice** (choisis chaque action, et les règles lancent les dés). Le changement s'applique à partir du prochain combat.
 
-Ton équipe combat avec les mêmes classes, compétences, caractéristiques et équipements que dans toute autre [bataille MRPG](#battles-in-an-mrpg-game). Voici ce qui change :
+Dans une partie sans ensemble de règles, ton équipe combat avec les mêmes classes, compétences, caractéristiques et équipements que dans toute autre [bataille MRPG](#battles-in-an-mrpg-game). Voici ce qui change :
 
 - **Esquiver et encaisser.** Chacun peut adopter une posture en plus d'attaquer. L'esquive te rend plus difficile à toucher et coûte de l'endurance. Encaisser laisse passer toutes les attaques, mais réduit leurs dégâts. La Vitesse et la Chance améliorent l'esquive, et la Défense et la Résistance améliorent la capacité à encaisser.
 - **Occasions à saisir.** Le lieu peut offrir quelque chose à utiliser, comme une lampe à renverser ou un couvert où s'abriter. Un ennemi peut avoir un point faible, que **Read the foe** (étudier l'adversaire) permet de découvrir. Une fois que tu connais le point faible d'un type d'ennemi, tu le vois dès le début lors des rencontres suivantes.
@@ -104,6 +104,21 @@ Ton équipe combat avec les mêmes classes, compétences, caractéristiques et �
 - **Objets.** Les potions, remèdes, bombes et autres objets de tes sacs utilisables en combat figurent aussi dans la liste. Utiliser un objet consomme ton action et le retire aussitôt de tes sacs.
 
 Le combat est sauvegardé après chaque étape : tu peux donc recharger la page ou revenir plus tard. Quand tu gagnes, l'expérience et le butin vont sur les fiches et dans les sacs de ton équipe. Quelle que soit l'issue du combat, le GM poursuit l'histoire à partir du résultat. Comme dans toute bataille MRPG, tous les membres de ton équipe encore en vie commencent la suivante avec toute leur santé.
+
+<a id="choose-your-action-with-a-ruleset"></a>
+### Choose Your Action avec un ensemble de règles
+
+Avec un ensemble de règles, celui-ci décide des actions disponibles, des réponses possibles pour une cible et des dés à lancer. Ton équipe combat avec les nombres, les armes et les pouvoirs de ses fiches de personnage. Ces éléments dépendent de l'ensemble de règles :
+
+- **Réponses.** Quand un ennemi t'attaque, tu peux avoir à choisir ta réponse, comme une esquive ou une contre-attaque.
+- **Payer pour un résultat.** Après un jet, un moyen de le modifier peut t'être proposé, comme dépenser de la chance ou accepter un coût.
+- **Blessures.** Être blessé peut signifier perdre de la santé, cocher des cases, subir des conséquences durables ou un état. Un ennemi peut aussi être un danger que tu surmontes par étapes, sans aucune santé.
+- **Céder.** Certains ensembles de règles permettent à ton équipe de concéder un combat à ses propres conditions.
+
+Tout ce qu'un personnage perd, dépense ou gagne est immédiatement inscrit sur sa fiche. Les munitions font exception : le combat les compte au fur et à mesure des tirs, et elles quittent tes sacs à la fin du combat. Ce qui est récupéré, et quand, dépend des règles de repos et de guérison de l'ensemble de règles.
+
+<a id="choose-your-action-in-a-multiplayer-room"></a>
+### Choose Your Action dans un salon multijoueur
 
 Dans un salon multijoueur, une partie réglée sur Choose Your Action joue ses combats sous forme de batailles Narrated.
 

@@ -10,7 +10,7 @@ Un número entre paréntesis después de una clave, como (1.135), indica la vers
 
 Es fácil confundir dos términos:
 
-- **Turn-based** y **Tactical** son _estilos de combate_: una batalla con menús y filas delanteras y traseras, o una batalla sobre un tablero. Cualquier partida, con o sin conjunto de reglas, usa uno de ellos. En un archivo de conjunto de reglas, el id del estilo Turn-based es `classic`. El tercer estilo, **Narrated**, no tiene pantalla de batalla: el Game Master narra la pelea. Con un conjunto de reglas que tiene reglas para las peleas (`combat`), Marinara sigue tirando los ataques del grupo a partir de sus fichas, elige lo que hace cada enemigo y anota el daño en las fichas.
+- **Turn-based**, **Tactical**, **Choose Your Action** y **Narrated** son _tipos de combate_ (`combat.styles` en un archivo de conjunto de reglas, donde Turn-based tiene el id `classic`). Un tipo de combate decide cómo se juega una pelea: desde un menú, en un tablero, como unas pocas decisiones importantes o en la historia. Choose Your Action necesita un conjunto de reglas con un bloque `cya` o las clases MRPG propias de Marinara. [Elegir los tipos de combate para tu conjunto de reglas](#choose-the-combat-types-for-your-ruleset) explica los cuatro.
 - **Las reglas propias de Marinara** son las que usa una partida cuando no tiene conjunto de reglas. Un conjunto de reglas las sustituye.
 
 ## Anatomía de un conjunto de reglas
@@ -64,13 +64,72 @@ El Game Master cambia la ficha mediante comandos de ficha que el Engine le ense�
 
 ## Combate
 
-Un conjunto de reglas participa en las peleas con uno de tres grados de profundidad. Puedes empezar con poca profundidad y aumentarla después. Elige según cuánto de la identidad de tu sistema reside en sus peleas.
+Primero hay que tomar dos decisiones: qué tipos de combate ofrece tu conjunto de reglas y hasta dónde se aplican sus reglas en una pelea.
+
+<a id="choose-the-combat-types-for-your-ruleset"></a>
+### Elegir los tipos de combate para tu conjunto de reglas
+
+Una partida con tu conjunto de reglas se juega con uno de cuatro tipos de combate. El jugador elige uno al crear la partida, y tú decides cuáles puede elegir. Lee esta sección antes de escribir `combat.styles`, o dásela al agente que escribe el conjunto de reglas por ti.
+
+| Tipo de combate | Qué hace el jugador | Quién aplica tus reglas | Bloque que necesita | Id |
+| --- | --- | --- | --- | --- |
+| **Turn-based** | Elige acciones de un menú, en orden de turnos, sin tablero | El Engine, a partir de tu bloque `combat` | `combat` | `classic` |
+| **Tactical** | Mueve combatientes en un tablero de casillas cuadradas o hexagonales y elige acciones | El Engine, a partir de tu bloque `combat` | `combat` con `distance`, y movimiento en la ficha o en las criaturas | `tactical` |
+| **Choose Your Action** | Elige una acción con consecuencias reales, y el objetivo puede responder | El Engine, a partir de tu bloque `cya` | `cya` | `cya` |
+| **Narrated** | Escribe lo que hace su personaje en el chat normal | El Game Master, con ayuda de la ficha, tus pruebas y los dados del Engine | Ninguno | `narrated` |
+
+**Turn-based** resuelve cada ataque, salvación, coste y estado con tus cifras, pero no lleva la cuenta de dónde está cada personaje.
+
+- **Elígelo cuando** las peleas tengan turnos o rondas, se tiren ataques y defensas, los personajes gasten recursos para hacer más cosas y la distancia sea una idea aproximada como "cerca" o "lejos". También sirve para reglas donde todos declaran una acción antes de que alguien actúe y reglas con alcances que tienen nombre en lugar de medidas.
+- **Déjalo fuera cuando** las capacidades importantes dependan de posiciones exactas. Las áreas, el alcance, el flanqueo y el movimiento no tienen efecto sin un tablero.
+
+**Tactical** añade un tablero a las mismas reglas. El Engine mide el movimiento, el alcance, la cobertura, las áreas y quién está junto a quién.
+
+- **Elígelo cuando** tus reglas midan distancias en pies, metros, casillas cuadradas o hexagonales, y muchas capacidades sirvan para empujar, rodear, bloquear, ponerse a cubierto o golpear un área.
+- **Déjalo fuera cuando** tus reglas nunca digan cuánto puede moverse alguien o una pelea deba terminar en unas pocas tiradas. Un tablero alarga una pelea corta, y una capacidad que no depende de la posición no le da al jugador nada que hacer en él.
+
+**Choose Your Action** trata una pelea como una breve serie de decisiones importantes. El jugador elige una acción y un objetivo, ve las probabilidades y el coste, y el objetivo puede esquivar, contraatacar o ponerse a cubierto. Una tirada puede resolver mucho y también puede costarle algo a quien gana.
+
+- **Elígelo cuando** una tirada cubra todo un intercambio, recibir una herida se traduzca en marcas, consecuencias o estados más que en una larga barra de salud, los jugadores puedan conceder la victoria, tentar a la suerte o pagar para cambiar un resultado, o los enemigos sean peligros que superar y puedan no tener salud alguna. Va bien para el terror, la investigación y el drama.
+- **Déjalo fuera cuando** tus peleas se basen en largas listas de ataques, conjuros y recursos por turno. Turn-based los muestra mejor.
+
+**Narrated** no tiene pantalla de batalla. El jugador escribe y el Game Master cuenta la pelea en la historia. Si tu conjunto de reglas tiene un bloque `combat` y un bestiario, el Engine sigue tirando los ataques del grupo a partir de sus fichas, elige lo que hace cada enemigo, anota las heridas y los costes en las fichas y lleva la cuenta de la salud de los enemigos.
+
+- **Elígelo cuando** las peleas sean poco frecuentes, rápidas o parte de la escena, y un personaje haga una o dos cosas claras en una ronda. También sirve para un conjunto de reglas que no tenga reglas de combate propias. Ofrécelo también junto a otro tipo, porque algunos jugadores quieren la historia sin una pantalla de batalla.
+- **Déjalo fuera cuando** un turno conste de varias acciones pequeñas, los personajes reaccionen a menudo fuera de su turno, una tirada compre a menudo una pequeña bonificación o penalización para la siguiente tirada de otra persona, o la distancia decida lo que es posible. El Game Master cuenta una escena en cada respuesta, así que los pasos pequeños, las reacciones y las bonificaciones breves se pierden, y no hay tablero donde medir.
+
+**Prueba rápida.** Recorre estas preguntas en orden. El primer "sí" indica tu tipo de combate principal:
+
+1. ¿La mayoría de las capacidades dejan de tener sentido sin un mapa? Usa Tactical.
+2. ¿Un turno tiene varias partes que gastar, como acciones, puntos o conjuros? Usa Turn-based y añade Tactical si tus reglas también miden distancias.
+3. ¿Una tirada decide todo un intercambio, con un coste o consecuencia? Usa Choose Your Action.
+4. ¿Tu conjunto de reglas no tiene reglas de combate? Usa Narrated.
+
+Después añade todos los demás tipos con los que tus reglas puedan jugarse fielmente. Limita tu conjunto de reglas a un solo tipo únicamente cuando los demás rompan u oculten sus reglas, porque cada tipo que dejas fuera es una forma menos de que los jugadores usen tu conjunto.
+
+**Escribe el límite.** Añade los id como `styles` al bloque `combat` que ya tienes. El bloque sigue necesitando sus otras claves, como `kind`, `health` y `defense`. Por ejemplo, un conjunto de reglas para peleas sin tablero añade:
+
+```json
+"styles": ["classic", "narrated"]
+```
+
+- Sin `styles`, un conjunto de reglas con un bloque `combat` ofrece Turn-based, Tactical y Narrated, y Choose Your Action si también tiene un bloque `cya`. Una partida Tactical no tiene tablero si `combat` no tiene `distance`.
+- Un conjunto de reglas con un bloque `cya` y sin bloque `combat` ofrece Choose Your Action y Narrated. No necesita ninguna lista.
+- Un conjunto de reglas con ambos bloques siempre ofrece Choose Your Action, aunque `styles` lo deje fuera. Para dejarlo fuera, elimina el bloque `cya`.
+
+[Qué estilos puede usar una partida](ruleset-combat.md#positions-a-fight-on-a-board) tiene las reglas exactas, como lo que ocurre con las partidas guardadas con un tipo que dejas fuera. Las claves de un bloque `cya` se enumeran en [Capability API 1.882](../development/optional-agent-packages.md#capability-api-1882-a-rulesets-choose-your-action-fights). Para comprobar tu elección, juega la misma pelea en cada tipo que incluyas. Si a menudo el jugador no tiene nada útil que elegir o el Game Master tiene que corregir el resultado, deja ese tipo fuera.
+
+<a id="choose-how-deep-your-rules-go"></a>
+### Elegir hasta dónde se aplican tus reglas
+
+Un conjunto de reglas participa en las peleas con uno de cuatro grados de profundidad. Puedes empezar con poca profundidad y aumentarla después. Elige según cuánto de la identidad de tu sistema reside en sus peleas.
 
 | Profundidad          | Qué escribes                                                                        | Qué ocurre en una pelea                                                                                                                                   | Adecuado para                                                          |
 | -------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Ninguna           | Sin bloque `battle` ni `combat`                                                         | El combate Turn-based o Tactical propio de Marinara crea a los combatientes por su cuenta. La ficha no cambia                                                              | Sistemas narrativos donde las peleas son ficción (Fate, Blades, Trophy) |
+| Ninguna           | Sin bloque `battle`, `combat` ni `cya`                                                         | El combate Turn-based o Tactical propio de Marinara crea a los combatientes por su cuenta. La ficha no cambia                                                              | Sistemas narrativos donde las peleas son ficción |
 | Prestar la ficha | Un bloque `battle`: reserva de salud, reserva de energía opcional, espacios de conjuro, hasta 8 listas de habilidades | Los cálculos y dados de Marinara, pero cada barra de salud empieza con la misma proporción de salud que tiene la ficha, y el resultado se vuelve a escribir en ella                                  | Sistemas ligeros que quieren consecuencias duraderas                     |
 | Tus propias reglas | Un bloque `combat`                                                                      | Tus dados resuelven cada ataque, salvación y enfrentamiento. Los oponentes vienen de tu bestiario o escala de amenaza, y cada coste se escribe en la ficha al producirse | Sistemas tácticos con muchas reglas (5e, Pathfinder, Storyteller, Genesys)   |
+| Pocas tiradas decisivas | Un bloque `cya` | Una acción a la vez, una respuesta de su objetivo y tus dados deciden. El daño puede ser salud, casillas, consecuencias o etapas de un peligro | Terror, investigación y drama |
 
 **El bloque `combat`** configura uno de los tres tipos integrados en el Engine: `attack-vs-defense` (dados contra un número de defensa), `dice-pool` (tus reservas, contando éxitos) o `symbol-pool` (dados narrativos con gastos, 1.382). Lo esencial es `health` (una reserva que disminuye, un contador de heridas que se marca o un contador simple que se llena, 1.383), `defense`, `initiative`, `attackRoll` (solo para `attack-vs-defense`; los otros dos lo rechazan), una `economy` de acciones y las listas que se convierten en `attacks` y `abilities`. Un bloque pequeño puede ocupar unas 25 líneas; el bloque recortado de Ember Roads en [Combate de conjuntos de reglas](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) es una buena plantilla.
 

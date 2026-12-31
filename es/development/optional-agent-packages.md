@@ -1,6 +1,6 @@
 # Paquetes opcionales de agentes y capacidades
 
-Estado: implementado para el ciclo de desarrollo v2.3.0 en el issue #3612. La versión actual de Capability API es la constante `supportedCapabilityApi` de `packages/shared/src/schemas/capability-package.schema.ts` (1.881 cuando se comprobó esta línea). Las secciones de versiones que siguen no están en orden numérico.
+Estado: implementado para el ciclo de desarrollo v2.3.0 en el issue #3612. La versión actual de Capability API es la constante `supportedCapabilityApi` de `packages/shared/src/schemas/capability-package.schema.ts` (1.882 cuando se comprobó esta línea). Las secciones de versiones que siguen no están en orden numérico.
 
 ## Objetivo
 
@@ -702,6 +702,29 @@ await api.registerRoutes(
 - `media: true` en una ruta de cualquier otro método hace que `registerRoutes` lance un error.
 - Una ruta que el paquete registró primero con `registerPrivilegedRoutes` en la misma ejecución del Engine mantiene la comprobación de administrador hasta que el Engine se reinicia, porque Fastify conserva los hooks del primer registro de una ruta.
 - Un paquete no necesita declarar 1.869. Un Engine anterior a 1.869 ignora `media` y mantiene la comprobación de administrador, así que el archivo solo carga donde funcionan las demás rutas del paquete.
+
+<a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
+### Capability API 1.882: las peleas Choose Your Action de un conjunto de reglas
+
+Una definición de conjunto de reglas puede tener `cya`: cómo se pelea en Choose Your Action, un estilo por turnos sin tablero. Alguien elige una acción, quien la recibe puede responder, se tiran los dados propios del conjunto de reglas y el archivo dice qué ocurre. Un conjunto de reglas con `cya` y sin `combat` se juega con este estilo; junto a `combat`, es un estilo más que elegir. Solo `actions`, `health` y `foes` son obligatorios, y ninguna parte es exclusiva de un sistema.
+
+- `order`, `turn`: quién actúa y cuándo (el grupo primero o según una cifra de la ficha), y cuántas acciones principales y adicionales tiene un turno.
+- `actions`: qué se puede hacer, cada acción con una `check`, las `answers` que permite, `cost`, `extras` y lo que ocurre cuando gana, empata o pierde. Las `answers` son lo que puede hacer el objetivo al respecto (esquivar, contraatacar, lanzarse a cubierto).
+- `compare`: cómo se comparan dos tiradas: por sus franjas de resultado (`bands`) o por sus totales (`totals`).
+- `health`: daño que se resta de una `pool` (con armadura, heridas graves y agonía), que se marca en `boxes` con consecuencias o un peligro que requiere una cantidad de `steps`.
+- `weapons`, `range`, `crowded`, `best`: qué significa la lista de armas de la ficha, cómo dificulta la distancia un disparo y qué franjas causan más daño.
+- `spends`, `invoke`, `pool`, `concede`: lo que se paga una vez que se han tirado los dados, para el grupo y para sus enemigos.
+- `dread`: lo que cuesta ver a una criatura y cuándo alguien se quiebra. `breaks` es la pérdida de cierta cantidad de una sola vez, y `limits` es lo que le ocurre a un contador cuando sube hasta una fracción de otro o baja hasta un número. Ambos se aplican también a una prueba de esa salvación fuera de una pelea, donde se informa del episodio al Game Master.
+- `zones`, `chase`, `places`, `conditions`, `ends`: dónde está cada personaje, cómo corre, qué ofrece un lugar, qué le hace un estado a una tirada y qué significa un contador lleno o vacío.
+- `foes`: `grades` para personajes y cosas que inventa la historia, y `creatures` con una `threat` en comparación con un miembro del grupo.
+
+Una cifra de una ficha se escribe `{ "skill": "dodge" }` (también `save`, `ability`, `derived`, `field`, `track`, `pool`); un enemigo lee el mismo id de sus propios `numbers`, donde `any` representa todas las habilidades y salvaciones que no nombra. El daño se escribe como una suma de dados, números y palabras, como `1d10+db` o `margin`, con las palabras explicadas en `amounts`.
+
+Un personaje puede pelear con las armas de su ficha y con cualquiera de sus bolsas que tenga un nombre en `weapons.known`.
+
+Un arma puede nombrar la `ammo` con la que se carga, que sale de las bolsas. Empieza la pelea con tanta munición como lleve el grupo para ella, hasta sus `shots`, así que una pistola para la que nadie tiene balas está vacía. `weapons.take` es la acción que recoge el arma de un compañero caído, y `weapons.crossfire` dificulta disparar a alguien con quien un compañero pelea cuerpo a cuerpo.
+
+La instalación rechaza una definición con `cya` si declara una versión anterior a 1.882.
 
 ### Capability API 1.880: pruebas que cambian la ficha
 

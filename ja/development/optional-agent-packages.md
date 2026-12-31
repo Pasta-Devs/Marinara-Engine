@@ -1,6 +1,6 @@
 # 任意のエージェントパッケージと機能パッケージ
 
-ステータス: issue #3612として、v2.3.0の開発サイクルで実装済みです。現在のCapability APIは、`packages/shared/src/schemas/capability-package.schema.ts`の`supportedCapabilityApi`定数です(この行を確認した時点では1.881)。以下のバージョン別セクションは番号順ではありません。
+ステータス: issue #3612として、v2.3.0の開発サイクルで実装済みです。現在のCapability APIは、`packages/shared/src/schemas/capability-package.schema.ts`の`supportedCapabilityApi`定数です(この行を確認した時点では1.882)。以下のバージョン別セクションは番号順ではありません。
 
 ## 目的
 
@@ -695,6 +695,29 @@ await api.registerRoutes(
 - ほかのメソッドのルートに`media: true`を付けると、`registerRoutes`がエラーを投げます。
 - 同じEngineの実行中にパッケージが最初に`registerPrivilegedRoutes`で登録したパスは、Fastifyがルートの最初の登録のフックを保持するため、Engineが再起動するまで管理者の確認が続きます。
 - パッケージは1.869を宣言する必要はありません。1.869より前のEngineは`media`を無視して管理者の確認を続けるので、ファイルはパッケージのほかのルートが動く場所でだけ読み込まれます。
+
+<a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
+### Capability API 1.882: ルールセットのChoose Your Action戦闘
+
+ルールセット定義には`cya`を指定できます。これは、盤面のないターン制の方式、Choose Your Actionでの戦闘方法です。誰かが行動を選び、対象となった者が応じることができ、ルールセット独自のダイスを振って、ファイルの指定に従って結果を決めます。`cya`があり`combat`がないルールセットは、この方式で遊びます。`combat`もある場合は、選べる方式が1つ増えます。必須なのは`actions`、`health`、`foes`だけで、どの部分も特定のシステムには依存しません。
+
+- `order`、`turn`: 誰がいつ行動するか(パーティーが先か、シートの数値順か)と、1ターンのメインアクションとボーナスアクションの数です。
+- `actions`: 実行できる行動です。それぞれに`check`、許可する`answers`、`cost`、`extras`、勝ち・引き分け・負けの場合の結果があります。`answers`は、回避、反撃、遮蔽物への飛び込みなど、対象がその行動に応じてできることです。
+- `compare`: 2つのロールを、結果の`bands`または`totals`で比較する方法です。
+- `health`: `pool`を減らす被害(防具、重傷、瀕死を含む)、影響を伴う`boxes`への被害、または一定数の`steps`を要する危険です。
+- `weapons`、`range`、`crowded`、`best`: シートの武器リストの意味、距離による射撃の難しさ、最も大きな被害を与える段階です。
+- `spends`、`invoke`、`pool`、`concede`: ダイスを振ったあとにパーティーと敵が支払うものです。
+- `dread`: クリーチャーを目にすることで払う代償と、精神が崩れるタイミングです。`breaks`は一度に一定量を失うことを表し、`limits`はカウンターが別のカウンターの一定割合まで上がるか、指定値まで下がったときの結果を表します。どちらも戦闘外でそのセーヴを判定するときに適用され、その発作はGame Masterに伝えられます。
+- `zones`、`chase`、`places`、`conditions`、`ends`: 立ち位置、走り方、場所がもたらすもの、状態がロールに与える効果、カウンターが満杯または空になったときの意味です。
+- `foes`: 物語が作る人物や物の`grades`と、パーティーの1人と比べた`threat`を持つ`creatures`です。
+
+シート上の数値は`{ "skill": "dodge" }`のように記述します(`save`、`ability`、`derived`、`field`、`track`、`pool`も使えます)。敵は同じIDを自身の`numbers`から読み取り、そこでの`any`は個別に指定していないすべてのスキルとセーヴを表します。被害は、`1d10+db`や`margin`のように、ダイス、数値、語を足し合わせて記述し、語の意味は`amounts`で定義します。
+
+キャラクターは、シート上の武器と、バッグ内にあり`weapons.known`に名前が登録されている武器で戦えます。
+
+武器には装填する`ammo`を指定でき、弾薬はバッグから取り出します。戦闘開始時は、パーティーがその武器用に持つ弾薬を`shots`を上限として装填するため、誰も弾を持っていない銃は空です。`weapons.take`は倒れた仲間の武器を拾う行動で、`weapons.crossfire`は仲間と近接戦闘中の相手への射撃を難しくします。
+
+`cya`を含む定義は、1.882より古い宣言ではインストール時に拒否されます。
 
 ### Capability API 1.880: シートの値を動かす判定
 

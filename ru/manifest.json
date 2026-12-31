@@ -1,6 +1,6 @@
 {
   "language": "ru",
-  "sourceCommit": "f6577c7114b18c921da0bf4bf79a92a465f421a8",
+  "sourceCommit": "fef1644ce730bd4692a1bf6f0d6a1982e42117b4",
   "files": [
     {
       "path": "CONFIGURATION.md",
@@ -349,8 +349,8 @@
     },
     {
       "path": "development/game-mode-architecture.md",
-      "sha256": "fdb20d570c0997b7e2de0f19f5ab600ed5b80676234d3b14e8ad1028e197d588",
-      "bytes": 18488
+      "sha256": "fe8ad331257e3ad699841e021de3c4bc916bc6d4e5b7dfbbbd1469a8019209cf",
+      "bytes": 19030
     },
     {
       "path": "development/ios-pwa-safe-area.md",
@@ -379,8 +379,8 @@
     },
     {
       "path": "development/optional-agent-packages.md",
-      "sha256": "ffbcbb52270e62bc9e14ff9a7f173ef4cb6a3fe061231fd032f3c4ab5df8280b",
-      "bytes": 405395
+      "sha256": "9f2fdb8db2c7549065f1ce5253ab0df1e82f11dd18d5946f878a4072d005d460",
+      "bytes": 410485
     },
     {
       "path": "development/overworld-games.md",
@@ -429,13 +429,13 @@
     },
     {
       "path": "extending/ruleset-combat.md",
-      "sha256": "70d70e66e8468c93e2e1528bb837018b3fb2ea01160afb278910c36377d7d512",
-      "bytes": 327351
+      "sha256": "474f85e4e29b6b3d549c7b4f1b71c77d1113c30bf6a5610221a6365d3a967695",
+      "bytes": 328261
     },
     {
       "path": "extending/ruleset-design-guide.md",
-      "sha256": "0b8543a0f20e8638e69bbd4f3045c9878843045d98066aa60b2e0892ab1f2aac",
-      "bytes": 49277
+      "sha256": "1bf86f5f85fb14f988da372a5d83f09635bafb62d8b7c14c3761a4751a2741d4",
+      "bytes": 60439
     },
     {
       "path": "extending/ruleset-items.md",
@@ -469,13 +469,13 @@
     },
     {
       "path": "extending/writing-rulesets.md",
-      "sha256": "f698ad3a80ab1e76fd63d7dc6f9e27c331bcfcc9969c7a97bb9dd2e5387452ef",
-      "bytes": 31660
+      "sha256": "446fc54c9bb388ba7c80eea6bb741cddba5fa7f71642cb0cbc02b041708da073",
+      "bytes": 32326
     },
     {
       "path": "game/combat.md",
-      "sha256": "ee71e4b345571dbabdead87043ee01bf7a919e781c17fd7279411b211a8386e8",
-      "bytes": 49076
+      "sha256": "2adbdde8454e6fe16a34454892a4069d1b6b2924efc4c6707bd358a369c7a9be",
+      "bytes": 51367
     },
     {
       "path": "game/dice-and-skill-checks.md",

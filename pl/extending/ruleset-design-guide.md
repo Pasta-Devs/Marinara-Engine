@@ -10,7 +10,7 @@ Liczba w nawiasach po kluczu, taka jak (1.135), wskazuje wersję podrzędną Cap
 
 Łatwo pomylić dwa pojęcia:
 
-- **Turn-based** i **Tactical** to _style walki_: bitwa w menu z przednim i tylnym szeregiem albo bitwa na planszy. Każda gra, z zestawem zasad lub bez niego, korzysta z jednego z nich. W pliku zestawu zasad identyfikator stylu Turn-based to `classic`. Trzeci styl, **Narrated** (walka opowiadana), nie ma ekranu bitwy: mistrz gry opisuje przebieg walki. Jeśli zestaw zasad ma reguły walki (`combat`), Marinara nadal wykonuje rzuty ataków drużyny na podstawie jej arkuszy, wybiera działania każdego wroga i zapisuje obrażenia w arkuszach.
+- **Turn-based**, **Tactical**, **Choose Your Action** i **Narrated** to _rodzaje walki_ (`combat.styles` w pliku zestawu zasad, gdzie Turn-based ma identyfikator `classic`). Rodzaj walki określa, jak rozgrywa się starcie: z menu, na planszy, jako kilka ważnych decyzji albo w fabule. Choose Your Action wymaga zestawu zasad z blokiem `cya` albo własnych klas MRPG aplikacji Marinara. Sekcja [Wybierz rodzaje walki dla swojego zestawu zasad](#choose-the-combat-types-for-your-ruleset) wyjaśnia wszystkie cztery.
 - **Własne zasady aplikacji Marinara** są używane przez grę, która nie ma zestawu zasad. Zestaw zasad je zastępuje.
 
 ## Budowa zestawu zasad
@@ -64,13 +64,72 @@ Mistrz gry zmienia arkusz przez komendy arkusza, których Engine uczy go automat
 
 ## Walka
 
-Zestaw zasad uczestniczy w walkach na jednym z trzech poziomów. Możesz zacząć od najprostszego i później go pogłębiać. Wybierz go zależnie od tego, w jakim stopniu walka określa tożsamość twojego systemu.
+Najpierw podejmij dwie decyzje: jakie rodzaje walki oferuje twój zestaw zasad i jak szczegółowo jego reguły określają przebieg walki.
+
+<a id="choose-the-combat-types-for-your-ruleset"></a>
+### Wybierz rodzaje walki dla swojego zestawu zasad
+
+Gra z twoim zestawem zasad korzysta z jednego z czterech rodzajów walki. Gracz wybiera go przy tworzeniu gry, a ty decydujesz, spośród których może wybierać. Przeczytaj tę sekcję, zanim napiszesz `combat.styles`, albo przekaż ją agentowi, który pisze dla ciebie zestaw zasad.
+
+| Rodzaj walki | Co robi gracz | Kto stosuje twoje zasady | Wymagany blok | Identyfikator |
+| --- | --- | --- | --- | --- |
+| **Turn-based** | Wybiera akcje z menu w kolejności tur, bez planszy | Aplikacja, na podstawie bloku `combat` | `combat` | `classic` |
+| **Tactical** | Przesuwa walczących na planszy z kwadratów lub heksów i wybiera akcje | Aplikacja, na podstawie bloku `combat` | `combat` z `distance` oraz ruch w arkuszu lub u stworzeń | `tactical` |
+| **Choose Your Action** | Wybiera jedną akcję z rzeczywistymi konsekwencjami, na którą cel może odpowiedzieć | Aplikacja, na podstawie bloku `cya` | `cya` | `cya` |
+| **Narrated** | Pisze, co robi jego postać, w zwykłym czacie | Mistrz gry z pomocą arkusza, twoich testów i kości aplikacji | Brak | `narrated` |
+
+**Turn-based** rozstrzyga każdy atak, rzut obronny, koszt i stan na podstawie twoich wartości, ale nie śledzi pozycji postaci.
+
+- **Wybierz ten rodzaj, gdy** walki mają tury lub rundy, ataki i obronę rozstrzygają rzuty, postacie wydają zasoby, żeby zrobić więcej, a odległość to przybliżone pojęcie, takie jak "blisko" lub "daleko". Pasuje też do zasad, w których wszyscy deklarują akcję, zanim ktokolwiek zacznie działać, oraz do zasad z nazwanymi zasięgami zamiast mierzonych odległości.
+- **Pomiń go, gdy** ważne zdolności zależą od dokładnych pozycji. Obszary, zasięg, flankowanie i ruch nie mają wpływu bez planszy.
+
+**Tactical** dodaje planszę do tych samych zasad. Aplikacja mierzy ruch, zasięg, osłonę, obszary i to, kto stoi obok kogo.
+
+- **Wybierz ten rodzaj, gdy** twoje zasady mierzą odległości w stopach, metrach, kwadratach lub heksach, a wiele zdolności pozwala odpychać, otaczać, blokować, kryć się za osłoną lub atakować obszar.
+- **Pomiń go, gdy** twoje zasady nigdy nie określają, jak daleko ktoś może się poruszyć, albo walka powinna skończyć się po kilku rzutach. Plansza wydłuża krótką walkę, a zdolność niezależna od pozycji nie daje graczowi nic do zrobienia na planszy.
+
+**Choose Your Action** traktuje walkę jako krótką serię ważnych decyzji. Gracz wybiera akcję i cel, widzi szanse oraz koszt, a cel może wykonać unik, kontratak lub schować się za osłoną. Jeden rzut może rozstrzygnąć wiele i może też coś kosztować zwycięzcę.
+
+- **Wybierz ten rodzaj, gdy** jeden rzut obejmuje całą wymianę ciosów, zranienie oznacza raczej zaznaczone pola, konsekwencje lub stany niż długi pasek zdrowia, gracze mogą ustąpić, ryzykować lub zapłacić za zmianę wyniku, albo wrogowie są zagrożeniami do pokonania i mogą w ogóle nie mieć zdrowia. Pasuje do horroru, śledztw i dramatów.
+- **Pomiń go, gdy** twoje walki opierają się na długich listach ataków, zaklęć i zasobów na turę. Turn-based lepiej je przedstawia.
+
+**Narrated** nie ma ekranu bitwy. Gracz pisze, a mistrz gry opowiada przebieg walki w fabule. Jeśli twój zestaw zasad ma blok `combat` i bestiariusz, aplikacja nadal wykonuje rzuty ataków drużyny na podstawie jej arkuszy, wybiera działania każdego wroga, zapisuje rany i koszty w arkuszach oraz zlicza zdrowie wrogów.
+
+- **Wybierz ten rodzaj, gdy** walki są rzadkie, szybkie lub stanowią część sceny, a postać robi jedną lub dwie jasno określone rzeczy w rundzie. Pasuje też do zestawu zasad bez własnych reguł walki. Oferuj go również obok innego rodzaju, ponieważ niektórzy gracze chcą fabuły bez ekranu bitwy.
+- **Pomiń go, gdy** tura składa się z kilku małych akcji, postacie często reagują poza swoją turą, rzut często zapewnia niewielką premię lub karę do następnego rzutu kogoś innego albo odległość decyduje o dostępnych możliwościach. Mistrz gry opowiada jedną scenę w każdej odpowiedzi, więc drobne kroki, reakcje i krótkotrwałe premie giną, a do mierzenia odległości nie ma planszy.
+
+**Szybki test.** Przejdź po kolei przez te pytania. Pierwsze "tak" wskazuje główny rodzaj walki:
+
+1. Czy większość zdolności traci sens bez mapy? Użyj Tactical.
+2. Czy w turze jest kilka rzeczy do wykorzystania, takich jak akcje, punkty lub zaklęcia? Użyj Turn-based i dodaj Tactical, jeśli twoje zasady mierzą też odległości.
+3. Czy jeden rzut rozstrzyga całą wymianę ciosów, z kosztem lub konsekwencją? Użyj Choose Your Action.
+4. Czy twój zestaw zasad nie ma reguł walki? Użyj Narrated.
+
+Następnie dodaj każdy inny rodzaj walki, w którym da się rzetelnie stosować twoje zasady. Ogranicz zestaw do jednego rodzaju tylko wtedy, gdy pozostałe łamałyby lub ukrywały jego reguły, ponieważ każdy pominięty rodzaj to jeden sposób mniej, w jaki gracze mogą korzystać z twojego zestawu zasad.
+
+**Zapisz ograniczenie.** Dodaj identyfikatory jako `styles` do istniejącego bloku `combat`. Blok nadal wymaga pozostałych kluczy, takich jak `kind`, `health` i `defense`. Na przykład zestaw zasad do walk bez planszy dodaje:
+
+```json
+"styles": ["classic", "narrated"]
+```
+
+- Bez `styles` zestaw zasad z blokiem `combat` oferuje Turn-based, Tactical i Narrated, a także Choose Your Action, jeśli ma również blok `cya`. Gra Tactical nie ma planszy, jeśli `combat` nie zawiera `distance`.
+- Zestaw zasad z blokiem `cya` bez bloku `combat` oferuje Choose Your Action i Narrated. Nie potrzebuje listy.
+- Zestaw zasad z oboma blokami zawsze oferuje Choose Your Action, nawet jeśli `styles` go pomija. Aby go pominąć, usuń blok `cya`.
+
+Sekcja [Które style może wykorzystywać gra](ruleset-combat.md#positions-a-fight-on-a-board) opisuje dokładne zasady, w tym los gier zapisanych z rodzajem walki, który pomijasz. Klucze bloku `cya` wymienia sekcja [Capability API 1.882](../development/optional-agent-packages.md#capability-api-1882-a-rulesets-choose-your-action-fights). Aby sprawdzić wybór, rozegraj tę samą walkę w każdym wymienionym rodzaju. Jeśli gracz często nie ma nic pożytecznego do wyboru albo mistrz gry musi poprawiać wynik, pomiń ten rodzaj.
+
+<a id="choose-how-deep-your-rules-go"></a>
+### Wybierz poziom szczegółowości swoich zasad
+
+Zestaw zasad uczestniczy w walkach na jednym z czterech poziomów. Możesz zacząć od najprostszego i później go pogłębiać. Wybierz go zależnie od tego, w jakim stopniu walka określa tożsamość twojego systemu.
 
 | Poziom | Co piszesz | Co dzieje się podczas walki | Do czego pasuje |
 | -------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Brak | Bez bloku `battle` ani `combat` | Własna walka Turn-based lub Tactical aplikacji Marinara samodzielnie tworzy walczących. Arkusz pozostaje nietknięty | Systemy narracyjne, w których walki są fikcją (Fate, Blades, Trophy) |
+| Brak | Bez bloku `battle`, `combat` ani `cya` | Własna walka Turn-based lub Tactical aplikacji Marinara samodzielnie tworzy walczących. Arkusz pozostaje nietknięty | Systemy narracyjne, w których walki są fikcją |
 | Udostępnienie arkusza | Blok `battle`: pula zdrowia, opcjonalna pula energii, komórki zaklęć, do 8 list umiejętności | Obliczenia i kości aplikacji Marinara, ale każdy pasek zdrowia jest początkowo wypełniony w takim samym stopniu jak zdrowie w arkuszu, a wynik jest zapisywany z powrotem | Proste systemy, w których konsekwencje mają pozostać |
 | Własne zasady | Blok `combat` | Twoje kości rozstrzygają każdy atak, rzut obronny i test przeciwstawny. Przeciwnicy pochodzą z twojego bestiariusza lub skali zagrożenia, a każdy koszt jest od razu zapisywany w arkuszu | Rozbudowane systemy taktyczne (5e, Pathfinder, Storyteller, Genesys) |
+| Kilka ważnych rzutów | Blok `cya` | Jedna akcja naraz, odpowiedź celu i rozstrzygnięcie przez twoje kości. Obrażenia mogą oznaczać zdrowie, pola, konsekwencje lub etapy zagrożenia | Horror, śledztwa i dramaty |
 
 **Blok `combat`** konfiguruje jeden z trzech rodzajów wbudowanych w Engine: `attack-vs-defense` (kości przeciw wartości obrony), `dice-pool` (twoje pule, zliczanie sukcesów) lub `symbol-pool` (kości narracyjne z wydawaniem zasobów, 1.382). Podstawy to `health` (zmniejszana pula, zaznaczany tor ran lub zwykły zapełniający się tor, 1.383), `defense`, `initiative`, `attackRoll` (tylko dla `attack-vs-defense`; pozostałe dwa go odrzucają), ekonomia akcji `economy` oraz listy, które stają się `attacks` i `abilities`. Mały blok może mieć około 25 linii; skrócony blok Ember Roads w przewodniku [Walka według zestawu zasad](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) to dobry szablon.
 

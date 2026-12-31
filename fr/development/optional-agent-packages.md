@@ -1,6 +1,6 @@
 # Packages d'agents et de capacités optionnels
 
-Statut : implémenté pendant le cycle de développement de la v2.3.0, dans le ticket #3612. La version actuelle de Capability API est la constante `supportedCapabilityApi` dans `packages/shared/src/schemas/capability-package.schema.ts` (1.881 lors de la vérification de cette ligne). Les sections de version ci-dessous ne sont pas classées par ordre numérique.
+Statut : implémenté pendant le cycle de développement de la v2.3.0, dans le ticket #3612. La version actuelle de Capability API est la constante `supportedCapabilityApi` dans `packages/shared/src/schemas/capability-package.schema.ts` (1.882 lors de la vérification de cette ligne). Les sections de version ci-dessous ne sont pas classées par ordre numérique.
 
 ## Objectif
 
@@ -698,6 +698,29 @@ await api.registerRoutes(
 - `media: true` sur une route d'une autre méthode fait lever une erreur à `registerRoutes`.
 - Un chemin que le package a d'abord enregistré avec `registerPrivilegedRoutes` pendant la même exécution d'Engine garde la vérification d'administration jusqu'au redémarrage d'Engine, car Fastify garde les hooks du premier enregistrement d'une route.
 - Un package n'a pas besoin de déclarer 1.869. Un Engine antérieur à 1.869 ignore `media` et garde la vérification d'administration, si bien que le fichier ne se charge que là où les autres routes du package fonctionnent.
+
+<a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
+### Capability API 1.882 : les combats Choose Your Action d'un ensemble de règles
+
+Une définition d'ensemble de règles peut contenir `cya` : sa façon de combattre en Choose Your Action, un style au tour par tour sans plateau. Quelqu'un choisit une action, sa cible peut répondre, les dés propres à l'ensemble de règles sont lancés et le fichier indique ce qui en découle. Un ensemble de règles avec `cya` sans `combat` se joue dans ce style ; à côté de `combat`, c'est un style de plus à choisir. Seuls `actions`, `health` et `foes` sont obligatoires, et aucune partie n'est propre à un système particulier.
+
+- `order`, `turn` : qui agit quand (l'équipe d'abord, ou selon un nombre de la fiche), et combien d'actions principales et bonus compte un tour.
+- `actions` : ce qui peut être fait, avec pour chaque action un `check`, les `answers` autorisées, `cost`, `extras` et ce qui se passe en cas de victoire, d'égalité ou de défaite. Les `answers` sont les réponses possibles de la cible (esquiver, riposter, plonger à couvert).
+- `compare` : comment deux jets sont comparés : selon leurs paliers de résultat `bands`, ou leurs `totals`.
+- `health` : des blessures déduites d'une réserve `pool` (avec armure, blessures graves et agonie), inscrites dans des `boxes` avec des conséquences, ou un danger qui demande un certain nombre de `steps`.
+- `weapons`, `range`, `crowded`, `best` : ce que signifie la liste d'armes de la fiche, comment la distance rend un tir plus difficile et quels paliers infligent le plus de blessures.
+- `spends`, `invoke`, `pool`, `concede` : ce qui se paie une fois les dés lancés, pour l'équipe et ses adversaires.
+- `dread` : ce que coûte la vue d'une créature et quand quelqu'un craque. `breaks` correspond à une perte d'une certaine ampleur en une seule fois, et `limits` à ce qui se produit quand un compteur atteint une proportion d'un autre en montant ou un nombre en descendant. Les deux s'appliquent aussi à un test de cette sauvegarde hors combat, où la crise est signalée au Game Master.
+- `zones`, `chase`, `places`, `conditions`, `ends` : où chacun se tient, comment il court, ce qu'un lieu apporte, l'effet d'un état sur un jet et ce que signifie un compteur plein ou vide.
+- `foes` : des `grades` pour les personnes et les choses inventées par l'histoire, et des `creatures` avec une `threat` par rapport à un membre de l'équipe.
+
+Un nombre sur une fiche s'écrit `{ "skill": "dodge" }` (aussi `save`, `ability`, `derived`, `field`, `track`, `pool`) ; un adversaire lit le même identifiant dans ses propres `numbers`, où `any` représente chaque compétence et sauvegarde qu'il ne nomme pas. Les blessures s'écrivent sous forme de dés, de nombres et de mots additionnés, comme `1d10+db` ou `margin`, les mots étant expliqués dans `amounts`.
+
+Un personnage peut combattre avec les armes de sa fiche et celles de ses sacs dont `weapons.known` connaît le nom.
+
+Une arme peut nommer les munitions `ammo` dont elle est chargée, qui proviennent des sacs. Elle commence un combat avec autant de munitions que l'équipe en porte pour elle, dans la limite de ses `shots` : une arme pour laquelle personne n'a de cartouches est donc vide. `weapons.take` est l'action qui ramasse l'arme d'un allié tombé, et `weapons.crossfire` rend plus difficile un tir sur quelqu'un qu'un allié combat au corps à corps.
+
+L'installation refuse une définition avec `cya` qui déclare une version antérieure à 1.882.
 
 ### Capability API 1.880 : des tests qui modifient la fiche
 

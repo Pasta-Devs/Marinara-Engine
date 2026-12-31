@@ -49,16 +49,17 @@ Game Masterは`[sheet: who="Name" op="…"]`でシートを変更します。タ
 
 ## 戦闘の全体の流れ
 
-**Combat preference**(戦闘の好み)が**Narrated**(語りによる戦闘)のときは、Game Masterが物語の中で戦闘を語り、以下のコードは動きません。それ以外の戦闘は、ルールセットとゲームの**Combat preference**に応じて選ばれる、四種類の形式のいずれかで行います。
+**Combat preference**(戦闘の好み)が**Narrated**(語りによる戦闘)のときは、Game Masterが物語の中で戦闘を語り、以下のコードは動きません。それ以外の戦闘は、ルールセットとゲームの**Combat preference**に応じて選ばれる、以下の形式のいずれかで行います。
 
 | ルールセット | 形式 | サーバー |
 | --- | --- | --- |
 | なし、MRPGクラスを使い、**Combat preference**が**Choose Your Action**(行動を選択) | MRPGの数値を使う、盤面のないターン制戦闘 | `cya-session.service.ts`と`cya-marinara.service.ts` |
+| `cya`ブロックがあり、**戦闘の好み**が**Choose Your Action** | 盤面を使わず、行動、応答、ルールセットのダイスで進める独自の戦闘 | `cya-session.service.ts`と`cya-ruleset.service.ts` |
 | なし、または`battle`/`combat`ブロックなし | MarinaraのClassicまたはTacticalの戦闘 | `combat-director.service.ts` |
 | `battle`ブロック | シートのプール、スロット、カタログのスキルを使うMarinaraの戦闘。体力は最大値に対する割合に変換し、書き戻す | `combat-director.service.ts`と`combat-bridge.ts` |
 | `combat`ブロック | ルールセット独自の戦闘。`combat`がマスの距離を指定し、ゲームがTacticalの場合は盤面上で行う | `ruleset-combat-director.service.ts` |
 
-Choose Your Actionの戦闘は、ディレクターが管理する戦闘ではありません。`/api/game/cya`は、戦闘を開始したメッセージの下に、独自のリビジョンを持つ1つのJSON状態として保存します。`features/cya-combat`の共有ループはプロバイダー(`features/cya-marinara`)を通じて動くため、ループ自体はルールを知りません。
+Choose Your Actionの戦闘は、ディレクターが管理する戦闘ではありません。`/api/game/cya`は、戦闘を開始したメッセージの下に、独自のリビジョンを持つ1つのJSON状態として保存します。`features/cya-combat`の共有ループはプロバイダー(`features/cya-marinara`または`features/cya-ruleset`)を通じて動くため、ループ自体はルールを知りません。ルールセットを使う場合、戦闘によるシートの変更は、手順が進むたびにゲームの状態へ書き込まれます。
 
 ほかの三種類は、ディレクターの台帳を共有します。チャットごとに一つの保存行、一つのリビジョン、リクエストIDによるガード、チャット単位のキューです。台帳の対象は、ディレクターが管理する戦闘だけです。`game.routes.ts`にある旧来のルート、`POST /game/combat/round`(受け取った戦闘参加者に対して`resolveCombatRound`を呼び出す)、`/game/combat/tactical/start`、`/game/combat/tactical/action`は台帳を保持しません。クライアントが戦闘の状態を保持し、呼び出しのたびに送り返します。ルールセットの戦闘では、メニューが実行できる選択肢を決め(`options.ts`)、リゾルバーが選択を適用し(`resolve.ts`)、ダイスは戦闘のシードとカーソルから生成します。パーティーメンバーが消費したものや失ったものはすべてシート自体のルールを通じて書き込むため、戦闘中にタブを閉じても何も失われません。ステータスが設定されていない相手は、ルールセットのクリーチャー図鑑と遭遇の行動枠から構築します。Game Masterは、Engineが順位付けした提案から選び、名前付きの相手やボスを操作できます。
 

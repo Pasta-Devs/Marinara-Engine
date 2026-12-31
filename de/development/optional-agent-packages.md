@@ -1,6 +1,6 @@
 # Optionale Agent- und Capability-Pakete
 
-Status: umgesetzt im Entwicklungszyklus für v2.3.0, Issue #3612. Die aktuelle Capability API steht in der Konstante `supportedCapabilityApi` in `packages/shared/src/schemas/capability-package.schema.ts` (1.881, als diese Zeile geprüft wurde). Die Versionsabschnitte unten sind nicht numerisch sortiert.
+Status: umgesetzt im Entwicklungszyklus für v2.3.0, Issue #3612. Die aktuelle Capability API steht in der Konstante `supportedCapabilityApi` in `packages/shared/src/schemas/capability-package.schema.ts` (1.882, als diese Zeile geprüft wurde). Die Versionsabschnitte unten sind nicht numerisch sortiert.
 
 ## Ziel
 
@@ -703,6 +703,29 @@ await api.registerRoutes(
 - `media: true` auf einer Route mit einer anderen Methode lässt `registerRoutes` einen Fehler werfen.
 - Ein Pfad, den das Paket im selben Lauf der Engine zuerst mit `registerPrivilegedRoutes` registriert hat, behält die Admin-Prüfung, bis die Engine neu startet, weil Fastify die Hooks der ersten Registrierung einer Route behält.
 - Ein Paket muss 1.869 nicht deklarieren. Eine Engine vor 1.869 ignoriert `media` und behält die Admin-Prüfung, sodass die Datei nur dort lädt, wo auch die anderen Routen des Pakets funktionieren.
+
+<a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
+### Capability API 1.882: Choose-Your-Action-Kämpfe eines Regelsatzes
+
+Eine Regelsatzdefinition darf `cya` enthalten: die Regeln für ihre Kämpfe in Choose Your Action, einem rundenbasierten Stil ohne Spielfeld. Jemand wählt eine Aktion, ihr Ziel darf gegebenenfalls antworten, die eigenen Würfel des Regelsatzes werden geworfen, und die Datei legt fest, was daraus folgt. Ein Regelsatz mit `cya` und ohne `combat` wird in diesem Stil gespielt; neben `combat` ist es ein weiterer Stil zur Auswahl. Nur `actions`, `health` und `foes` sind Pflicht, und kein Teil ist an ein bestimmtes System gebunden.
+
+- `order`, `turn`: wer wann handelt (die Party zuerst oder nach einem Wert auf dem Bogen) und wie viele Haupt- und Bonusaktionen ein Zug hat.
+- `actions`: was getan werden darf, jeweils mit einer Probe unter `check`, den erlaubten Antworten unter `answers`, `cost`, `extras` und den Folgen bei Sieg, Gleichstand oder Niederlage. `answers` legt fest, wie ein Ziel reagieren darf (ausweichen, zurückschlagen, in Deckung springen).
+- `compare`: wie zwei Würfe verglichen werden: anhand ihrer Erfolgsgrade unter `bands` oder ihrer Summen unter `totals`.
+- `health`: Schaden, der von einem `pool` abgezogen wird (mit Rüstung, schweren Wunden und Sterben), auf `boxes` mit Folgen markiert wird oder eine Gefahr darstellt, die eine bestimmte Anzahl von `steps` braucht.
+- `weapons`, `range`, `crowded`, `best`: was die Waffenliste auf dem Bogen bedeutet, wie Entfernung einen Schuss erschwert und welche Erfolgsgrade den meisten Schaden verursachen.
+- `spends`, `invoke`, `pool`, `concede`: was nach dem Würfeln bezahlt wird, für die Party und ihre Gegner.
+- `dread`: was der Anblick einer Kreatur kostet und wann jemand zusammenbricht. `breaks` ist ein Verlust einer bestimmten Menge auf einmal; `limits` legt fest, was mit einem Zähler geschieht, wenn er auf einen Anteil eines anderen steigt oder auf eine bestimmte Zahl fällt. Beides gilt auch bei einer Probe auf diesen Rettungswurf außerhalb eines Kampfes; der Vorfall wird dann dem Game Master mitgeteilt.
+- `zones`, `chase`, `places`, `conditions`, `ends`: wo die Beteiligten stehen, wie sie laufen, was ein Ort bietet, wie ein Zustand einen Wurf beeinflusst und was ein voller oder leerer Zähler bedeutet.
+- `foes`: `grades` für Personen und Dinge, die die Geschichte erfindet, und `creatures` mit einer `threat` im Verhältnis zu einem einzelnen Partymitglied.
+
+Ein Wert auf einem Bogen wird als `{ "skill": "dodge" }` geschrieben (auch `save`, `ability`, `derived`, `field`, `track`, `pool`); ein Gegner liest dieselbe ID aus seinen eigenen `numbers`, wobei `any` für jede nicht ausdrücklich genannte Fertigkeit und jeden nicht genannten Rettungswurf steht. Schaden wird als Summe aus Würfeln, Zahlen und Wörtern geschrieben, etwa `1d10+db` oder `margin`; die Wörter werden in `amounts` erklärt.
+
+Ein Charakter kann mit den Waffen auf seinem Bogen kämpfen sowie mit allen Waffen in seinen Taschen, die in `weapons.known` einen Namen haben.
+
+Eine Waffe darf unter `ammo` die Munition nennen, mit der sie geladen ist und die aus den Taschen kommt. Zu Kampfbeginn enthält sie so viel Munition, wie die Party dafür mitführt, höchstens aber `shots`. Eine Schusswaffe, für die niemand Munition hat, ist also leer. `weapons.take` ist die Aktion, mit der ein Charakter die Waffe eines gefallenen Freundes aufhebt. `weapons.crossfire` erschwert einen Schuss auf jemanden, mit dem ein Freund im Nahkampf kämpft.
+
+Die Installation lehnt eine Definition mit `cya` ab, wenn sie eine Version vor 1.882 deklariert.
 
 ### Capability API 1.880: Proben, die den Bogen verändern
 

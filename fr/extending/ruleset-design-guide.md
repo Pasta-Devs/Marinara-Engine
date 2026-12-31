@@ -10,7 +10,7 @@ Un nombre entre parenthèses après une clé, comme (1.135), indique la version 
 
 Deux termes se confondent facilement :
 
-- **Turn-based** et **Tactical** sont des _styles de combat_ : une bataille à menus avec des rangées avant et arrière, ou une bataille sur un plateau. Toute partie, avec ou sans ensemble de règles, utilise l'un des deux. Dans un fichier d'ensemble de règles, l'identifiant du style Turn-based est `classic`. Le troisième style, **Narrated**, n'a pas d'écran de combat : le Game Master raconte le combat. Avec un ensemble de règles qui prévoit des règles de combat (`combat`), Marinara effectue tout de même les jets d'attaque de l'équipe à partir des fiches, choisit ce que fait chaque ennemi et inscrit les dégâts sur les fiches.
+- **Turn-based**, **Tactical**, **Choose Your Action** et **Narrated** sont des _types de combat_ (`combat.styles` dans un fichier d'ensemble de règles, où Turn-based porte l'identifiant `classic`). Un type de combat décide comment se joue un combat : depuis un menu, sur un plateau, par quelques choix importants ou dans l'histoire. Choose Your Action nécessite un ensemble de règles avec un bloc `cya`, ou les classes MRPG propres à Marinara. [Choisir les types de combat de ton ensemble de règles](#choose-the-combat-types-for-your-ruleset) explique les quatre.
 - **Les règles propres à Marinara** sont celles qu'une partie utilise quand elle n'a pas d'ensemble de règles. Un ensemble de règles les remplace.
 
 ## Anatomie d'un ensemble de règles
@@ -62,13 +62,72 @@ Le GM modifie la fiche au moyen de commandes de fiche que le moteur lui enseigne
 
 ## Combat
 
-Un ensemble de règles intervient dans les combats à l'un de trois degrés. Tu peux commencer par une intégration légère et l'approfondir ensuite. Choisis selon la place des combats dans l'identité de ton système.
+Deux décisions viennent d'abord : quels types de combat ton ensemble de règles propose, et jusqu'où ses règles interviennent dans un combat.
+
+<a id="choose-the-combat-types-for-your-ruleset"></a>
+### Choisir les types de combat de ton ensemble de règles
+
+Une partie utilisant ton ensemble de règles se joue avec l'un des quatre types de combat. Le joueur en choisit un à la création de la partie, et tu décides des choix qui lui sont proposés. Lis cette section avant d'écrire `combat.styles`, ou donne-la à l'agent qui écrit l'ensemble de règles pour toi.
+
+| Type de combat | Ce que fait le joueur | Qui applique tes règles | Bloc nécessaire | Identifiant |
+| --- | --- | --- | --- | --- |
+| **Turn-based** | Choisit des actions dans un menu, dans l'ordre des tours, sans plateau | Le moteur, à partir de ton bloc `combat` | `combat` | `classic` |
+| **Tactical** | Déplace les combattants sur un plateau de cases carrées ou hexagonales et choisit des actions | Le moteur, à partir de ton bloc `combat` | `combat` avec `distance`, et un déplacement sur la fiche ou les créatures | `tactical` |
+| **Choose Your Action** | Choisit une action aux conséquences réelles, à laquelle la cible peut répondre | Le moteur, à partir de ton bloc `cya` | `cya` | `cya` |
+| **Narrated** | Écrit ce que fait son personnage dans le chat habituel | Le Game Master, aidé par la fiche, tes tests et les dés du moteur | Aucun | `narrated` |
+
+**Turn-based** résout chaque attaque, sauvegarde, coût et état avec tes nombres, mais ne suit la position de personne.
+
+- **Choisis-le quand** les combats ont des tours ou des rounds, les attaques et les défenses se jouent aux dés, les personnages dépensent des ressources pour en faire plus et la distance reste une idée approximative comme "près" ou "loin". Il convient aussi aux règles où chacun déclare une action avant que quiconque agisse, et aux règles dont les portées sont nommées plutôt que mesurées.
+- **Écarte-le quand** des capacités importantes dépendent de positions exactes. Les zones, l'allonge, la prise en tenaille et le déplacement n'ont aucun effet sans plateau.
+
+**Tactical** ajoute un plateau aux mêmes règles. Le moteur mesure le déplacement, la portée, la couverture, les zones et qui se trouve à côté de qui.
+
+- **Choisis-le quand** tes règles mesurent les distances en pieds, en mètres, en cases carrées ou hexagonales, et que de nombreuses capacités permettent de pousser, d'encercler, de bloquer, de se mettre à couvert ou de frapper une zone.
+- **Écarte-le quand** tes règles ne précisent jamais jusqu'où quelqu'un peut se déplacer, ou qu'un combat doit se terminer en quelques jets. Un plateau allonge un combat court, et une capacité qui ne tient pas compte des positions ne donne rien à y faire au joueur.
+
+**Choose Your Action** traite un combat comme une courte série de décisions importantes. Le joueur choisit une action et une cible, voit les chances de réussite et le coût, et la cible peut esquiver, riposter ou se mettre à couvert. Un seul jet peut régler beaucoup de choses, et il peut aussi coûter quelque chose au vainqueur.
+
+- **Choisis-le quand** un jet couvre tout un échange, les blessures se traduisent davantage par des marques, des conséquences ou des états que par une longue barre de santé, les joueurs peuvent concéder, tenter leur chance ou payer pour changer un résultat, ou les ennemis sont des dangers à surmonter qui peuvent n'avoir aucune santé. Il convient à l'horreur, à l'enquête et au drame.
+- **Écarte-le quand** tes combats reposent sur de longues listes d'attaques, de sorts et de ressources par tour. Turn-based les présente mieux.
+
+**Narrated** n'a pas d'écran de combat. Le joueur écrit, et le Game Master raconte le combat dans l'histoire. Si ton ensemble de règles possède un bloc `combat` et un bestiaire, le moteur effectue tout de même les jets d'attaque de l'équipe à partir des fiches, choisit ce que fait chaque ennemi, inscrit les blessures et les coûts sur les fiches et compte la santé des ennemis.
+
+- **Choisis-le quand** les combats sont rares, rapides ou intégrés à la scène, et qu'un personnage fait une ou deux choses claires par round. Il convient aussi à un ensemble de règles qui n'a pas de règles de combat propres. Propose-le aussi à côté d'un autre type, car certains joueurs veulent l'histoire sans écran de combat.
+- **Écarte-le quand** un tour se compose de plusieurs petites actions, les personnages réagissent souvent hors de leur tour, un jet permet souvent d'obtenir un petit bonus ou malus pour le prochain jet de quelqu'un d'autre, ou la distance décide de ce qui est possible. Le Game Master raconte une scène par réponse : les petites étapes, les réactions et les bonus de courte durée se perdent donc, et il n'y a aucun plateau sur lequel mesurer les distances.
+
+**Test rapide.** Parcours ces questions dans l'ordre. Le premier "oui" donne ton type de combat principal :
+
+1. La plupart des capacités perdent-elles leur sens sans carte ? Utilise Tactical.
+2. Un tour comprend-il plusieurs éléments à dépenser, comme des actions, des points ou des sorts ? Utilise Turn-based, et ajoute Tactical si tes règles mesurent aussi la distance.
+3. Un seul jet décide-t-il de tout un échange, avec un coût ou une conséquence ? Utilise Choose Your Action.
+4. Ton ensemble de règles n'a-t-il aucune règle de combat ? Utilise Narrated.
+
+Ajoute ensuite tous les autres types que tes règles permettent de jouer fidèlement. Ne limite ton ensemble de règles à un seul type que si les autres faussent ou masquent ses règles, car chaque type écarté est une façon de moins pour les joueurs d'utiliser ton ensemble de règles.
+
+**Écris la limite.** Ajoute les identifiants dans `styles` au bloc `combat` que tu as déjà. Le bloc a toujours besoin de ses autres clés, comme `kind`, `health` et `defense`. Par exemple, un ensemble de règles pour des combats sans plateau ajoute :
+
+```json
+"styles": ["classic", "narrated"]
+```
+
+- Sans `styles`, un ensemble de règles avec un bloc `combat` propose Turn-based, Tactical et Narrated, ainsi que Choose Your Action s'il a aussi un bloc `cya`. Une partie Tactical n'a pas de plateau si `combat` n'a pas de `distance`.
+- Un ensemble de règles avec un bloc `cya` sans bloc `combat` propose Choose Your Action et Narrated. Il n'a pas besoin de liste.
+- Un ensemble de règles avec les deux blocs propose toujours Choose Your Action, même si `styles` l'omet. Pour l'écarter, supprime le bloc `cya`.
+
+[Les styles qu'une partie peut utiliser](ruleset-combat.md#positions-a-fight-on-a-board) donne les règles exactes, notamment ce qui arrive aux parties sauvegardées avec un type que tu écartes. Les clés d'un bloc `cya` sont listées sous [Capability API 1.882](../development/optional-agent-packages.md#capability-api-1882-a-rulesets-choose-your-action-fights). Pour vérifier ton choix, joue le même combat dans chaque type que tu listes. Si le joueur n'a souvent aucun choix utile, ou que le Game Master doit corriger le résultat, écarte ce type.
+
+<a id="choose-how-deep-your-rules-go"></a>
+### Choisir jusqu'où tes règles interviennent
+
+Un ensemble de règles intervient dans les combats à l'un de quatre degrés. Tu peux commencer par une intégration légère et l'approfondir ensuite. Choisis selon la place des combats dans l'identité de ton système.
 
 | Degré          | Ce que tu écris                                                                        | Ce qui se passe pendant un combat                                                                                                                                   | Adapté à                                                          |
 | -------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Aucun           | Aucun bloc `battle` ou `combat`                                                         | Le combat Turn-based ou Tactical propre à Marinara crée lui-même les combattants. La fiche reste intacte                                                              | Systèmes narratifs où les combats relèvent de la fiction (Fate, Blades, Trophy) |
+| Aucun           | Aucun bloc `battle`, `combat` ou `cya`                                                         | Le combat Turn-based ou Tactical propre à Marinara crée lui-même les combattants. La fiche reste intacte                                                              | Systèmes narratifs où les combats relèvent de la fiction |
 | Prêter la fiche | Un bloc `battle` : réserve de santé, réserve d'énergie facultative, emplacements de sort, jusqu'à 8 listes de compétences | Les calculs et les dés de Marinara, mais chaque barre de santé commence avec la même proportion de santé que sur la fiche, et le résultat y est réécrit                                  | Systèmes légers qui veulent conserver les conséquences                     |
 | Tes propres règles | Un bloc `combat`                                                                      | Tes dés résolvent chaque attaque, sauvegarde et confrontation. Les adversaires viennent de ton bestiaire ou de ton échelle de menace, et chaque coût est inscrit sur la fiche au moment où il survient | Systèmes tactiques détaillés (5e, Pathfinder, Storyteller, Genesys)   |
+| Quelques jets décisifs | Un bloc `cya` | Une action à la fois, une réponse de sa cible, et tes dés décident. Les blessures peuvent prendre la forme de santé perdue, de cases, de conséquences ou d'étapes d'un danger | Horreur, enquête et drame |
 
 **Le bloc `combat`** configure l'un des trois types intégrés au moteur : `attack-vs-defense` (dés contre un nombre de défense), `dice-pool` (tes réserves, dont on compte les réussites) ou `symbol-pool` (dés narratifs avec dépenses, 1.382). Les éléments essentiels sont `health` (une réserve qui diminue, une piste de blessures que l'on marque ou une piste ordinaire qui se remplit, 1.383), `defense`, `initiative`, `attackRoll` (uniquement pour `attack-vs-defense` ; les deux autres le refusent), une économie d'actions `economy` et les listes qui deviennent `attacks` et `abilities`. Un petit bloc peut faire environ 25 lignes ; le bloc abrégé d'Ember Roads dans [Combat des ensembles de règles](ruleset-combat.md#combat-a-fight-your-own-rules-resolve) est un bon modèle.
 

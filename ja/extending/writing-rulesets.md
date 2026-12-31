@@ -47,7 +47,7 @@
 
 判定、シート、アイテム、戦闘など、ルールセットを動かすために必要な機能がEngineに足りない場合も同じです。ルールを曲げて合わせるのではなく、Engineリポジトリーに[Issueを開き](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md)、ルールに何が必要かを伝えてください。
 
-Game modeは、Marinara独自の戦闘か、ルールセットの規則のどちらかで戦闘を解決します。任意の`battle`ブロックは、キャラクターシートの数値をMarinaraの戦闘で使えるようにします。[戦闘への橋渡し](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)を参照してください。任意の`combat`ブロックは、ルールセットが戦闘そのものを解決する方法を定義します。[独自ルールの戦闘](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)を参照してください。ゲームの**Combat preference**(戦闘の好み)は、**Turn-based**表示、ルールセットが距離を定義する場合は**Tactical**の戦場、または**Narrated**(語りによる戦闘)を選びます。Narratedでは、Game Masterが物語の中で戦闘を語り、規則による解決は行いません。ルールセットは`combat.styles`で、そのルールセットを使うゲームがこれらのどれを使えるかを制限できます。ここで`classic`は**Turn-based**のIDです([位置: 盤面上の戦闘](ruleset-combat.md#positions-a-fight-on-a-board)を参照してください)。ルールセットが戦闘をどこまで詳しく扱うべきかは、ルールセット設計ガイドの[戦闘](ruleset-design-guide.md#combat)を参照してください。
+Game modeは、Marinara独自の戦闘か、ルールセットの規則のどちらかで戦闘を解決します。任意の`battle`ブロックは、キャラクターシートの数値をMarinaraの戦闘で使えるようにします。[戦闘への橋渡し](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)を参照してください。任意の`combat`ブロックは、ルールセットが戦闘そのものを解決する方法を定義します。[独自ルールの戦闘](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)を参照してください。任意の`cya`ブロックは、少数の重要な選択で進む戦闘を定義します。[Capability API 1.882](../development/optional-agent-packages.md#capability-api-1882-a-rulesets-choose-your-action-fights)を参照してください。ゲームの**Combat preference**(戦闘の好み)は、**Turn-based**表示、ルールセットが距離を定義する場合は**Tactical**の戦場、`cya`ブロックがある場合は**Choose Your Action**、または**Narrated**(語りによる戦闘)を選びます。Narratedでは、Game Masterが物語の中で戦闘を語り、規則による解決は行いません。ルールセットは`combat.styles`で、そのルールセットを使うゲームがこれらのどれを使えるかを制限できます。ここで`classic`は**Turn-based**のIDです([位置: 盤面上の戦闘](ruleset-combat.md#positions-a-fight-on-a-board)を参照してください)。どの方式がルールに合うかを知るには、[ルールセットの戦闘方式を選ぶ](ruleset-design-guide.md#choose-the-combat-types-for-your-ruleset)を参照してください。ルールセットが戦闘をどこまで詳しく扱うべきかは、ルールセット設計ガイドの[戦闘](ruleset-design-guide.md#combat)を参照してください。
 
 <a id="parts-of-the-file"></a>
 
@@ -72,6 +72,7 @@ Game modeは、Marinara独自の戦闘か、ルールセットの規則のどち
 | `items` | 任意です。アイテムを記述する語彙です。カテゴリー、レアリティー、ステータス、スロット、お金です。 |
 | `battle` | 任意です。戦闘がシートから読むものと、終了後に書き戻すものです。 |
 | `combat` | 任意です。独自の規則で戦闘を解決する方法と、そのうえで戦闘画面に表示する内容です。 |
+| `cya` | 任意です。Choose Your Actionでの戦闘の進み方です。 |
 | `layers` | 任意です。ゲーム作成時にプレイヤーがオンにする、ルールセットのバリエーションです。 |
 
 [ルールセットのシート](ruleset-sheets.md)で、`sheet`、`party`、`clocks`、`rests`、`gm`、`gmReference`を説明します。ほかのキーには、それぞれ専用のページがあります([リファレンスのページ](#reference-pages)を参照してください)。

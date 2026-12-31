@@ -18,7 +18,7 @@ Zestaw zasad, który używa swojego arkusza postaci we własnych bitwach aplikac
 
 ## Wybór systemu walki
 
-Między Turn-based, Tactical, Choose Your Action i Narrated wybierasz w polu **Combat preference** (preferowany rodzaj walki) w kroku **World** (świat) kreatora konfiguracji. Aby zmienić wybór później, otwórz **Chat settings** (ustawienia czatu), rozwiń sekcję **Combat style** (styl walki) i wybierz **Battle system** (system walki). Zestaw zasad, który prowadzi własne walki, może ograniczyć dostępne opcje. Opcja Choose Your Action jest dostępna tylko w grze na klasach MRPG bez zestawu zasad. W walce Narrated piszesz, co robi twoja postać, a GM opowiada przebieg walki. Zobacz [Walki Wybierz akcję](#choose-your-action-battles) i [Walki Narrated](#narrated-battles).
+Między Turn-based, Tactical, Choose Your Action i Narrated wybierasz w polu **Combat preference** (preferowany rodzaj walki) w kroku **World** (świat) kreatora konfiguracji. Aby zmienić wybór później, otwórz **Chat settings** (ustawienia czatu), rozwiń sekcję **Combat style** (styl walki) i wybierz **Battle system** (system walki). Zestaw zasad, który prowadzi własne walki, może ograniczyć dostępne opcje. Opcja Choose Your Action jest dostępna w grze na klasach MRPG bez zestawu zasad oraz w grze, której zestaw zasad zawiera reguły dla tego rodzaju walki. W walce Narrated piszesz, co robi twoja postać, a GM opowiada przebieg walki. Zobacz [Walki Wybierz akcję](#choose-your-action-battles) i [Walki Narrated](#narrated-battles).
 
 ## Początek starcia
 
@@ -97,7 +97,7 @@ Walka Choose Your Action ma ekran bitwy, ale nie ma planszy. W turze postaci wyb
 - **W nowej grze** wybierz **Choose Your Action** w polu **Preferencja walki** w kroku **Świat** kreatora.
 - **W grze, w którą już grasz**, otwórz **Ustawienia czatu**, rozwiń sekcję **Styl walki** i ustaw **System walki** na **Choose Your Action: pick each action, and the rules roll the dice** (wybierasz każdą akcję, a zasady rozstrzygają rzuty kośćmi). Zmiana obowiązuje od następnej bitwy.
 
-Twoja drużyna walczy z tymi samymi klasami, umiejętnościami, statystykami i wyposażeniem co w każdej innej [walce MRPG](#battles-in-an-mrpg-game). Te elementy są inne:
+W grze bez zestawu zasad twoja drużyna walczy z tymi samymi klasami, umiejętnościami, statystykami i wyposażeniem co w każdej innej [walce MRPG](#battles-in-an-mrpg-game). Te elementy są inne:
 
 - **Unik i osłona.** Każdy może przyjąć postawę wraz z atakiem. Unik utrudnia trafienie cię i kosztuje staminę. Osłona pozwala trafić każdemu atakowi, ale zmniejsza zadane obrażenia. Szybkość i Szczęście poprawiają unik, a Obrona i Odporność poprawiają osłonę.
 - **Okazje.** Miejsce może oferować coś do wykorzystania, na przykład lampę do przewrócenia albo schronienie. Wróg może mieć słaby punkt, który ujawnia **Read the foe** (rozpoznanie wroga). Gdy poznasz słaby punkt danego rodzaju wroga, przy następnym spotkaniu widzisz go od początku.
@@ -106,6 +106,21 @@ Twoja drużyna walczy z tymi samymi klasami, umiejętnościami, statystykami i w
 - **Przedmioty.** Na liście są też mikstury, lekarstwa, bomby i inne rzeczy z twoich toreb, które mają zastosowanie w walce. Użycie przedmiotu zużywa akcję i od razu usuwa go z toreb.
 
 Walka zapisuje się po każdym kroku, więc możesz odświeżyć stronę lub wrócić później. Po zwycięstwie doświadczenie i łupy trafiają do arkuszy i toreb drużyny. Niezależnie od zakończenia GM kontynuuje historię na podstawie wyniku. Jak w każdej walce MRPG, wszyscy żyjący członkowie drużyny zaczynają następną walkę z pełnym zdrowiem.
+
+<a id="choose-your-action-with-a-ruleset"></a>
+### Choose Your Action z zestawem zasad
+
+W grze z zestawem zasad to on określa dostępne akcje, możliwe odpowiedzi celu i kości używane do rzutów. Drużyna walczy z użyciem wartości, broni i mocy zapisanych w arkuszach postaci. Te elementy zależą od zestawu zasad:
+
+- **Odpowiedzi.** Gdy wróg cię atakuje, możesz wybrać, jak zareagować, na przykład unikiem lub kontratakiem.
+- **Płacenie za wynik.** Po rzucie możesz otrzymać możliwość zmiany wyniku, na przykład przez wydanie punktów szczęścia lub przyjęcie kosztu.
+- **Obrażenia.** Zranienie może oznaczać utratę zdrowia, zaznaczenie pól, trwałe konsekwencje lub stan. Wróg może też być zagrożeniem, które pokonujesz etapami i które w ogóle nie ma zdrowia.
+- **Ustąpienie.** Niektóre zestawy zasad pozwalają drużynie ustąpić w walce na własnych warunkach.
+
+Wszystko, co postać traci, wydaje lub zyskuje, od razu zapisuje się w jej arkuszu. Wyjątkiem jest amunicja: walka liczy ją przy każdym wystrzale, a z toreb znika po zakończeniu walki. To, co się odnawia i kiedy, określają własne zasady odpoczynku i leczenia danego zestawu.
+
+<a id="choose-your-action-in-a-multiplayer-room"></a>
+### Choose Your Action w pokoju wieloosobowym
 
 W pokoju wieloosobowym gra ustawiona na Choose Your Action rozgrywa walki jako walki Narrated.
 

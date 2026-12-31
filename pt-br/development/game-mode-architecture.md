@@ -49,16 +49,17 @@ O Game Master altera uma ficha com `[sheet: who="Name" op="…"]`. As operaçõe
 
 ## Uma luta, do início ao fim
 
-Com **Combat preference** (Preferência de combate) em **Narrated** (narradas), o Game Master narra a luta na história e nada do código abaixo é executado. Qualquer outra luta é disputada em um de quatro estilos, escolhidos pelo conjunto de regras e pela **Combat preference** do jogo:
+Com **Combat preference** (Preferência de combate) em **Narrated** (narradas), o Game Master narra a luta na história e nada do código abaixo é executado. Qualquer outra luta é disputada em um dos estilos abaixo, escolhidos pelo conjunto de regras e pela **Combat preference** do jogo:
 
 | Conjunto de regras | Estilo | Servidor |
 | --- | --- | --- |
 | Nenhum, com classes MRPG e **Preferência de combate** em **Choose Your Action** | Uma luta por turnos sem tabuleiro, com os números de MRPG | `cya-session.service.ts` com `cya-marinara.service.ts` |
+| Bloco `cya`, com **Preferência de combate** em **Choose Your Action** | A luta do próprio conjunto de regras sem tabuleiro: uma ação, uma resposta e os dados do conjunto de regras | `cya-session.service.ts` com `cya-ruleset.service.ts` |
 | Nenhum, ou sem bloco `battle`/`combat` | Combate Classic ou Tactical do Marinara | `combat-director.service.ts` |
 | Bloco `battle` | Combate do Marinara, que usa as reservas, espaços e perícias de catálogo da ficha; a saúde é convertida em uma proporção do máximo e escrita de volta | `combat-director.service.ts` com `combat-bridge.ts` |
 | Bloco `combat` | A luta do próprio conjunto de regras, em um tabuleiro quando `combat` fornece a distância de um quadrado e o jogo é Tactical | `ruleset-combat-director.service.ts` |
 
-Uma luta Choose Your Action não é uma luta gerenciada pelo diretor. `/api/game/cya` a mantém como um único estado JSON sob a mensagem que a iniciou, com sua própria revisão, e o ciclo compartilhado em `features/cya-combat` é executado por meio de um provedor (`features/cya-marinara`), de modo que o ciclo em si não conhece regras.
+Uma luta Choose Your Action não é uma luta gerenciada pelo diretor. `/api/game/cya` a mantém como um único estado JSON sob a mensagem que a iniciou, com sua própria revisão, e o ciclo compartilhado em `features/cya-combat` é executado por meio de um provedor (`features/cya-marinara` ou `features/cya-ruleset`), de modo que o ciclo em si não conhece regras. Com um conjunto de regras, as mudanças que a luta faz em uma ficha são registradas no estado do jogo após cada passo.
 
 Os outros três compartilham o registro do diretor: uma linha de armazenamento por chat, uma revisão, uma proteção por ID de requisição e uma fila por chat. O registro cobre apenas lutas gerenciadas pelo diretor. As rotas mais antigas em `game.routes.ts`, `POST /game/combat/round` (que chama `resolveCombatRound` com os combatentes que recebe), `/game/combat/tactical/start` e `/game/combat/tactical/action`, não mantêm registro: o cliente guarda o estado da luta e o envia de volta a cada chamada. Em uma luta de conjunto de regras, o menu (`options.ts`) decide quais escolhas são permitidas, o resolutor aplica uma escolha (`resolve.ts`), os dados vêm da semente e do cursor da luta, e tudo que um membro da equipe gasta ou perde é escrito pelas próprias regras da ficha, de modo que fechar a aba no meio da luta não cause perda alguma. Oponentes sem atributos definidos por um autor são construídos a partir do bestiário e do orçamento de encontro do conjunto de regras; o Game Master pode jogar com oponentes nomeados e chefes, escolhendo entre as sugestões ordenadas do Engine.
 
