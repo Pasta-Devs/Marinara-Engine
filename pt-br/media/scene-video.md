@@ -26,6 +26,7 @@ Cada serviço preenche um endereço padrão e, quando faz sentido, um modelo pad
 | **NanoGPT** | nenhum, escolha um | Modelos de vídeo pelo NanoGPT. |
 | **Atlas Cloud** | `google/veo3.1/text-to-video` | Modelos hospedados de texto para vídeo e de imagem para vídeo. |
 | **Seedance 2.0** | `seedance-2-0` | Modos por texto, por primeiro quadro e por primeiro e último quadro. |
+| **Kling** | `kling-4.5-preview` | Os modelos do próprio Kling, com uma chave de API do Kling. |
 | **ComfyUI** | definido pelo fluxo de trabalho | Fluxos de trabalho de vídeo locais do WAN e outros, em formato de API. |
 | **SwarmUI** | definido pelo fluxo de trabalho | Fluxos de trabalho de vídeo do ComfyUI pelo seu servidor SwarmUI. |
 
@@ -56,6 +57,7 @@ Duração padrão, faixa de duração, proporção e resolução de cada serviç
 - OpenRouter: 10s, 16:9, 720p. O painel oferece as durações e as resoluções que o OpenRouter lista para o modelo. Para um modelo que o OpenRouter não lista, ele oferece de 1 a 60s.
 - Atlas Cloud: 8s, 1 a 60s, 16:9, 720p.
 - Seedance 2.0: 5s, 4 a 15s, 16:9, 720p.
+- Kling: 10s, 16:9, 1080p. O painel oferece as durações e as resoluções do modelo escolhido. Veja [Modelos do Kling](#kling-models).
 - ComfyUI e SwarmUI: 5s, 1 a 60s, 16:9, 720p.
 
 <a id="seedance-reference-frames"></a>
@@ -112,14 +114,15 @@ Cada clipe em **Videos** toca ali mesmo, com a duração e o nome do modelo. Use
 
 ## Como escolher um serviço
 
-Os oito serviços criam clipes curtos a partir da sua imagem.
+Os nove serviços criam clipes curtos a partir da sua imagem.
 
 - **Google Gemini**: Gemini Omni, de 3 a 15 segundos em 720p ou 1080p.
-- **xAI / Grok**: de 1 a 15 segundos, com um limite de tamanho do prompt menor que o dos outros.
+- **xAI / Grok**: de 1 a 15 segundos, com um limite de tamanho do prompt menor que o da maioria dos outros.
 - **OpenRouter**: muitos modelos de vídeo em uma só conta. Marinara lê na lista do próprio OpenRouter o que cada modelo aceita e muda a sua duração para a mais próxima dessa lista. Se o modelo não oferecer a sua resolução, Marinara usa a próxima acima dela. A sua imagem é enviada como primeiro quadro ou como imagem de referência, conforme o que o modelo aceitar.
 - **NanoGPT**: de 1 a 60 segundos, sem modelo padrão.
 - **Atlas Cloud**: carrega o catálogo atual de vídeo do Atlas Cloud, com os modelos de imagem para vídeo primeiro, cada um com o preço inicial por segundo de vídeo gerado. Se não conseguir, Marinara mostra os modelos iniciais Veo 3.1 e Seedance 2.0. Você pode digitar o ID exato de um modelo. Os limites do modelo continuam valendo.
 - **Seedance 2.0**: de 4 a 15 segundos, com os modos de primeiro quadro e de primeiro e último quadro. Precisa de um link público para a sua imagem de referência.
+- **Kling**: de 3 a 45 segundos, conforme o modelo. Veja [Modelos do Kling](#kling-models).
 - **ComfyUI**: local, pelo seu fluxo de trabalho em formato de API. Marinara envia a imagem de referência direto quando o fluxo de trabalho usa `%reference_image_name%`.
 - **SwarmUI**: local, pelo seu fluxo de trabalho e pelo seu servidor SwarmUI. A imagem de referência entra por meio de `%reference_image%`.
 
@@ -147,6 +150,26 @@ Muitos modelos do Atlas Cloud têm entradas próprias, como `negative_prompt`, `
 A parte superior de **Model options** lista as durações, as resoluções, os tamanhos de quadro e as proporções que o modelo aceita. Um modelo de texto para vídeo também mostra um aviso. Cada opção usa o nome e a descrição do próprio Atlas Cloud e começa em **Model default** (padrão do modelo), com o valor padrão entre parênteses. Uma opção deixada em **Model default** não é enviada. Altere uma opção para enviar o seu valor em todos os vídeos deste modelo, inclusive em **Test video**. Entradas de listas e objetos, como LoRAs, recebem JSON.
 
 As escolhas são salvas por modelo. **Reset model options** (redefinir as opções do modelo) limpa as escolhas do modelo atual. Clique em **Save** (salvar) para manter as suas alterações. Se uma opção salva não servir mais para o modelo, Marinara a deixa de fora e informa o nome dela na linha do log.
+
+<a id="kling-models"></a>
+
+### Modelos do Kling
+
+O **Kling** cria clipes pela API do próprio Kling, com a sua própria chave de API. Crie a chave em [kling.ai/dev/api-key](https://kling.ai/dev/api-key). Um par antigo de chave de acesso e chave secreta não funciona.
+
+A API do Kling é paga com unidades que você compra antecipadamente na [página de preços do Kling](https://kling.ai/dev/pricing). Uma assinatura do aplicativo Kling não inclui essas unidades.
+
+| Modelo | Duração | Resolução | Imagens |
+| --- | --- | --- | --- |
+| `kling-4.5-preview` | 3 a 45s | 480p, 1080p | Primeiro e último quadro |
+| `kling-4.0` | 3 a 30s | 720p, 1080p | Primeiro e último quadro |
+| `kling-4.0-flash` | 3 a 20s | 720p | Primeiro quadro |
+| `kling-3.0-turbo` | 3 a 15s | 720p, 1080p | Primeiro quadro |
+
+- Se o modelo não oferecer a sua duração ou a sua resolução, Marinara usa a mais próxima que ele oferece.
+- Um clipe que parte de uma imagem mantém as proporções dessa imagem. A configuração de proporção vale para clipes sem imagem.
+- O `kling-3.0-turbo` lê prompts de até 2.500 caracteres. Marinara encurta os que são mais longos.
+- **Connect**, assim como **Test** (testar) no menu **⋯** da conta, verifica a sua chave de API e não custa nada. **Test video** cria um clipe e gasta unidades.
 
 ## Gere um vídeo em Game assets
 
@@ -194,11 +217,15 @@ No Game mode, o botão **Video** precisa de uma ilustração de cena. Use **Illu
 
 ### O vídeo demora muito
 
-Isso é normal. Google, xAI, OpenRouter, NanoGPT, Atlas Cloud e Seedance iniciam um trabalho, e Marinara espera por ele. Um clipe pode levar vários minutos.
+Isso é normal. Google, xAI, OpenRouter, NanoGPT, Atlas Cloud, Seedance e Kling iniciam um trabalho, e Marinara espera por ele. Um clipe pode levar vários minutos.
 
 ### O Seedance não consegue ler a imagem de referência
 
 O Seedance precisa de um link público para a sua imagem. Em um servidor local, ative **Upload Seedance reference frames temporarily** no modelo do Seedance. Veja [Quadros de referência do Seedance](#seedance-reference-frames).
+
+### O Kling recusa um clipe
+
+A mensagem geralmente começa com o motivo em palavras simples, seguido da mensagem do próprio Kling. Se as suas unidades acabaram ou expiraram, compre mais na [página de preços do Kling](https://kling.ai/dev/pricing). Se o Kling recusar a imagem, use uma com pelo menos 300 pixels de cada lado.
 
 ### Uma requisição de vídeo falha sempre
 

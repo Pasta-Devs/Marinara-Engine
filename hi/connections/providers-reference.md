@@ -177,9 +177,11 @@ DeepSeek अपने व्यस्त घंटों के बाहर आ
 
 ## इमेज और वीडियो
 
-इन टाइल को देखने के लिए **Add account** में **Image** या **Video** पर क्लिक करें। हर एक का अपना पता है और कुंजी की ज़रूरत को लेकर अपना नियम है। टाइल हैं NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy और आपके चलाए सर्वर: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI) और Draw Things। Draw Things, ComfyUI, SwarmUI, SD Web UI और RunPod पर **Self-hosted** का टैग लगा होता है।
+इन टाइल को देखने के लिए **Add account** में **Image** या **Video** पर क्लिक करें। हर एक का अपना पता है और कुंजी की ज़रूरत को लेकर अपना नियम है। टाइल हैं NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Kling, Block Entropy और आपके चलाए सर्वर: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI) और Draw Things। Draw Things, ComfyUI, SwarmUI, SD Web UI और RunPod पर **Self-hosted** का टैग लगा होता है।
 
 OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI और Google के इमेज और वीडियो मॉडल उस सेवा के आपके चैट अकाउंट से आते हैं। चैट अकाउंट जोड़ें, फिर उस पर **Image** या **Video** (वीडियो) मॉडल चुनें।
+
+**Kling** के लिए [kling.ai/dev/api-key](https://kling.ai/dev/api-key) से ली गई API कुंजी और पहले से खरीदी गई यूनिट चाहिए। Kling ऐप के सब्सक्रिप्शन में ये यूनिट शामिल नहीं होतीं। [Kling के मॉडल](../media/scene-video.md#kling-models) देखें।
 
 [इमेज जेनरेशन प्रोवाइडर और सेटअप](../media/image-providers.md) और [सीन वीडियो जेनरेशन](../media/scene-video.md) देखें।
 

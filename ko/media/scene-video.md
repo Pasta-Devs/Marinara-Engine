@@ -26,6 +26,7 @@ Game mode와 **Animate illustration**(삽화 애니메이션 만들기)은 항�
 | **NanoGPT** | 없음, 직접 선택 | NanoGPT를 통한 동영상 모델입니다. |
 | **Atlas Cloud** | `google/veo3.1/text-to-video` | 호스팅되는 텍스트-동영상 및 이미지-동영상 모델입니다. |
 | **Seedance 2.0** | `seedance-2-0` | 텍스트, 첫 프레임, 첫 프레임과 마지막 프레임 모드를 지원합니다. |
+| **Kling** | `kling-4.5-preview` | Kling에서 만든 API 키로 쓰는 Kling 자체 모델입니다. |
 | **ComfyUI** | 워크플로에서 지정 | API 형식의 로컬 WAN 및 기타 동영상 워크플로입니다. |
 | **SwarmUI** | 워크플로에서 지정 | SwarmUI 서버를 통한 ComfyUI 동영상 워크플로입니다. |
 
@@ -56,6 +57,7 @@ Google은 2026년 10월 22일에 Veo 모델과 `gemini-omni-flash-preview`의 �
 - OpenRouter: 10초, 16:9, 720p. 패널에서는 OpenRouter가 그 모델에 대해 제시하는 길이와 해상도를 고를 수 있습니다. OpenRouter 목록에 없는 모델에서는 1초에서 60초까지 고를 수 있습니다.
 - Atlas Cloud: 8초, 1초에서 60초, 16:9, 720p.
 - Seedance 2.0: 5초, 4초에서 15초, 16:9, 720p.
+- Kling: 10초, 16:9, 1080p. 패널에서는 선택한 모델이 제공하는 길이와 해상도를 고를 수 있습니다. [Kling 모델](#kling-models)을 참고하세요.
 - ComfyUI와 SwarmUI: 5초, 1초에서 60초, 16:9, 720p.
 
 <a id="seedance-reference-frames"></a>
@@ -112,14 +114,15 @@ Gallery 위쪽 동작 줄의 **Video**는 `/video`와 마찬가지로 가장 최
 
 ## 서비스 고르기
 
-여덟 가지 서비스 모두 이미지로 짧은 클립을 만듭니다.
+아홉 가지 서비스 모두 이미지로 짧은 클립을 만듭니다.
 
 - **Google Gemini**: Gemini Omni를 쓰며, 3초에서 15초까지 720p 또는 1080p로 만듭니다.
-- **xAI / Grok**: 1초에서 15초까지이며, 프롬프트 길이 제한이 다른 서비스보다 짧습니다.
+- **xAI / Grok**: 1초에서 15초까지이며, 프롬프트 길이 제한이 대부분의 다른 서비스보다 짧습니다.
 - **OpenRouter**: 계정 하나로 많은 동영상 모델을 쓸 수 있습니다. Marinara는 각 모델이 무엇을 받는지 OpenRouter가 직접 제공하는 목록에서 읽고, 설정한 길이를 목록에서 가장 가까운 길이로 바꿉니다. 설정한 해상도를 모델이 제공하지 않으면 Marinara가 한 단계 높은 해상도를 씁니다. 그림은 모델이 받는 방식에 따라 첫 프레임이나 참조 이미지로 보냅니다.
 - **NanoGPT**: 1초에서 60초까지이며, 기본 모델이 없습니다.
 - **Atlas Cloud**: Atlas Cloud의 최신 동영상 카탈로그를 불러옵니다. 이미지-동영상 모델이 먼저 표시되고, 모델마다 출력 1초당 시작 가격이 붙습니다. 카탈로그를 불러오지 못하면 Marinara가 Veo 3.1과 Seedance 2.0 기본 모델을 보여 줍니다. 정확한 모델 ID를 직접 입력할 수도 있습니다. 모델별 제한은 그대로 적용됩니다.
 - **Seedance 2.0**: 4초에서 15초까지이며, 첫 프레임 방식과 첫 프레임과 마지막 프레임 방식을 지원합니다. 참조 이미지에 접근할 공개 링크가 필요합니다.
+- **Kling**: 3초에서 45초까지이며, 모델에 따라 다릅니다. [Kling 모델](#kling-models)을 참고하세요.
 - **ComfyUI**: API 형식 워크플로로 로컬에서 생성합니다. 워크플로가 `%reference_image_name%`을 쓰면 Marinara가 참조 이미지를 바로 업로드합니다.
 - **SwarmUI**: 워크플로와 SwarmUI 서버를 통해 로컬에서 생성합니다. 참조 이미지는 `%reference_image%`를 통해 들어갑니다.
 
@@ -147,6 +150,26 @@ Atlas Cloud 모델이 모두 같은 설정을 받는 것은 아닙니다. Marina
 **Model options** 위쪽에는 모델이 받는 길이, 해상도, 프레임 크기, 화면 비율이 나열됩니다. 텍스트-동영상 모델이라면 경고도 표시됩니다. 각 옵션은 Atlas Cloud의 이름과 설명을 그대로 쓰며, **Model default**(모델 기본값)로 시작하고 기본값이 괄호 안에 표시됩니다. **Model default**로 둔 옵션은 보내지 않습니다. 옵션을 바꾸면 **Test video**를 포함해 이 모델로 만드는 모든 동영상에 그 값이 함께 전송됩니다. LoRA 같은 목록 및 객체 입력에는 JSON을 씁니다.
 
 선택한 값은 모델별로 저장됩니다. **Reset model options**(모델 옵션 초기화)는 현재 모델의 선택값을 지웁니다. 변경 내용을 유지하려면 **Save**(저장)를 클릭하세요. 저장된 옵션이 더 이상 모델에 맞지 않으면 Marinara는 그 옵션을 빼고 로그 줄에 이름을 적습니다.
+
+<a id="kling-models"></a>
+
+### Kling 모델
+
+**Kling**은 Kling의 자체 API를 통해 내 API 키로 클립을 만듭니다. 키는 [kling.ai/dev/api-key](https://kling.ai/dev/api-key)에서 만드세요. 액세스 키와 시크릿 키로 이루어진 예전 방식의 키 쌍은 쓸 수 없습니다.
+
+Kling의 API 요금은 [Kling 요금 페이지](https://kling.ai/dev/pricing)에서 미리 구매한 유닛으로 냅니다. Kling 앱 구독에는 유닛이 포함되지 않습니다.
+
+| 모델 | 길이 | 해상도 | 그림 |
+| --- | --- | --- | --- |
+| `kling-4.5-preview` | 3초에서 45초 | 480p, 1080p | 첫 프레임과 마지막 프레임 |
+| `kling-4.0` | 3초에서 30초 | 720p, 1080p | 첫 프레임과 마지막 프레임 |
+| `kling-4.0-flash` | 3초에서 20초 | 720p | 첫 프레임 |
+| `kling-3.0-turbo` | 3초에서 15초 | 720p, 1080p | 첫 프레임 |
+
+- 설정한 길이나 해상도를 모델이 제공하지 않으면 Marinara가 모델이 제공하는 것 중 가장 가까운 값을 씁니다.
+- 그림에서 시작하는 클립은 그 그림의 비율을 그대로 유지합니다. 화면 비율 설정은 그림 없이 만드는 클립에 쓰입니다.
+- `kling-3.0-turbo`는 프롬프트를 2,500자까지 읽습니다. 더 긴 프롬프트는 Marinara가 줄입니다.
+- **Connect**와 계정의 **⋯** 메뉴에 있는 **Test**(테스트)는 API 키를 확인하며 비용이 들지 않습니다. **Test video**는 클립을 만들고 유닛을 씁니다.
 
 ## Game assets에서 동영상 만들기
 
@@ -194,11 +217,15 @@ Game mode의 **Video** 버튼에는 장면 일러스트가 필요합니다. **Il
 
 ### 동영상 생성이 오래 걸립니다
 
-정상입니다. Google, xAI, OpenRouter, NanoGPT, Atlas Cloud, Seedance는 모두 작업을 시작하고 Marinara가 그 작업을 기다리는 방식입니다. 클립 하나에 몇 분이 걸릴 수 있습니다.
+정상입니다. Google, xAI, OpenRouter, NanoGPT, Atlas Cloud, Seedance, Kling은 모두 작업을 시작하고 Marinara가 그 작업을 기다리는 방식입니다. 클립 하나에 몇 분이 걸릴 수 있습니다.
 
 ### Seedance가 참조 이미지를 읽지 못합니다
 
 Seedance에는 그림에 접근할 공개 링크가 필요합니다. 로컬 서버라면 Seedance 모델에서 **Upload Seedance reference frames temporarily**를 켜세요. [Seedance 참조 프레임](#seedance-reference-frames)을 참고하세요.
+
+### Kling이 클립을 거부합니다
+
+메시지는 보통 알기 쉬운 말로 쓴 이유로 시작하고, 그 뒤에 Kling이 보낸 메시지가 이어집니다. 유닛을 다 썼거나 유닛이 만료되었다면 [Kling 요금 페이지](https://kling.ai/dev/pricing)에서 더 구매하세요. Kling이 그림을 거부하면 가로와 세로가 각각 300픽셀 이상인 그림을 쓰세요.
 
 ### 동영상 요청이 계속 실패합니다
 

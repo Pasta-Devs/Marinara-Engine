@@ -177,9 +177,11 @@ Le service **OpenAI-compatible** connecte un serveur ou un proxy qui accepte le 
 
 ## Images et vidéo
 
-Dans **Ajouter un compte**, clique sur **Image** ou **Vidéo** pour afficher ces tuiles. Chacune a sa propre adresse et sa propre règle sur la nécessité d'une clé. Les tuiles sont NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy et des serveurs que tu fais tourner : ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI) et Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI et RunPod portent l'étiquette **Auto-hébergé**.
+Dans **Ajouter un compte**, clique sur **Image** ou **Vidéo** pour afficher ces tuiles. Chacune a sa propre adresse et sa propre règle sur la nécessité d'une clé. Les tuiles sont NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Kling, Block Entropy et des serveurs que tu fais tourner : ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI) et Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI et RunPod portent l'étiquette **Auto-hébergé**.
 
 Les modèles d'images et de vidéo d'OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI et Google proviennent de ton compte de chat pour ce service. Ajoute le compte de chat, puis choisis des modèles **Image** ou **Video** (vidéo) sur ce compte.
+
+**Kling** demande une clé API obtenue sur [kling.ai/dev/api-key](https://kling.ai/dev/api-key) et des unités prépayées. Un abonnement à l'application Kling ne les comprend pas. Consulte [Modèles Kling](../media/scene-video.md#kling-models).
 
 Consulte [Fournisseurs de génération d'images et configuration](../media/image-providers.md) et [Génération de vidéos de scène](../media/scene-video.md).
 

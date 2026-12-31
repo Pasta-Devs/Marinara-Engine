@@ -178,9 +178,11 @@ A lista de modelos mostra os modelos que os voluntários estão rodando no momen
 
 ## Imagens e vídeo
 
-Em **Add account**, clique em **Image** ou **Video** para listar esses botões. Cada um tem seu próprio endereço e sua própria regra sobre a necessidade de chave. Os botões são NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy e servidores que você executa: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI) e Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI e RunPod têm a etiqueta **Self-hosted** (hospedado por você).
+Em **Add account**, clique em **Image** ou **Video** para listar esses botões. Cada um tem seu próprio endereço e sua própria regra sobre a necessidade de chave. Os botões são NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Kling, Block Entropy e servidores que você executa: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI) e Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI e RunPod têm a etiqueta **Self-hosted** (hospedado por você).
 
 Os modelos de imagem e vídeo da OpenAI, do OpenRouter, da xAI, do NanoGPT, da Arli AI, da Z.AI e do Google vêm da sua conta de chat desse serviço. Adicione a conta de chat e escolha nela modelos **Image** ou **Video** (vídeo).
+
+O **Kling** precisa de uma chave de API de [kling.ai/dev/api-key](https://kling.ai/dev/api-key) e de unidades pré-pagas. Uma assinatura do aplicativo Kling não inclui essas unidades. Veja [Modelos do Kling](../media/scene-video.md#kling-models).
 
 Veja [Provedores de geração de imagens e configuração](../media/image-providers.md) e [Geração de vídeo de cena](../media/scene-video.md).
 

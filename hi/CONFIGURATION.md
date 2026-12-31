@@ -49,7 +49,7 @@ BASIC_AUTH_PASS=correct-horse-battery-staple
 - `AUTO_OPEN_BROWSER` और `AUTO_CREATE_DEFAULT_CONNECTION`
 - `LOG_DISABLE_REQUEST_LOGGING` और `LOG_FORMAT`
 - `STORAGE_CACHE_WINDOWS_BOOT_ID`, `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS` और `SHUTDOWN_FORCE_EXIT_ON_REPEAT`
-- इमेज, वीडियो, स्प्राइट और ComfyUI के टाइमआउट और पोल वाली सेटिंग्स: `IMAGE_GEN_TIMEOUT_MS`, `IMAGE_GEN_MAX_RESPONSE_BYTES`, `VIDEO_GEN_TIMEOUT_MS`, `VIDEO_GEN_MAX_RESPONSE_BYTES`, `SPRITE_GENERATION_TIMEOUT_MS`, `SPRITE_ANIMATED_FFMPEG_TIMEOUT_MS`, `COMFYUI_GEN_TIMEOUT` और चारों `*_VIDEO_POLL_INTERVAL_MS` सेटिंग्स
+- इमेज, वीडियो, स्प्राइट और ComfyUI के टाइमआउट और पोल वाली सेटिंग्स: `IMAGE_GEN_TIMEOUT_MS`, `IMAGE_GEN_MAX_RESPONSE_BYTES`, `VIDEO_GEN_TIMEOUT_MS`, `VIDEO_GEN_MAX_RESPONSE_BYTES`, `SPRITE_GENERATION_TIMEOUT_MS`, `SPRITE_ANIMATED_FFMPEG_TIMEOUT_MS`, `COMFYUI_GEN_TIMEOUT` और पाँचों `*_VIDEO_POLL_INTERVAL_MS` सेटिंग्स
 
 लॉन्चर सर्वर शुरू होने से पहले `AUTO_UPDATE_ENABLED` पढ़ते हैं, इसलिए बदलाव अगली बार शुरू करने पर लागू होता है और लॉग में इसकी चेतावनी नहीं आती।
 
@@ -327,6 +327,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | `XAI_VIDEO_POLL_INTERVAL_MS` | `5000` | सर्वर xAI Imagine के काम की जाँच कितनी-कितनी देर में करता है। |
 | `OPENROUTER_VIDEO_POLL_INTERVAL_MS` | `10000` | सर्वर OpenRouter के वीडियो काम की जाँच कितनी-कितनी देर में करता है। |
 | `SEEDANCE_VIDEO_POLL_INTERVAL_MS` | `10000` | सर्वर Seedance के काम की जाँच कितनी-कितनी देर में करता है। |
+| `KLING_VIDEO_POLL_INTERVAL_MS` | `10000` | सर्वर Kling के काम की जाँच कितनी-कितनी देर में करता है। |
 | `VIDEO_REFERENCE_PUBLIC_BASE_URL` | खाली | इस सर्वर का सार्वजनिक HTTPS पता, उन सेवाओं के लिए जिन्हें रेफ़रेंस इमेज URL से लेनी होती है। |
 
 <a id="lorebooks"></a>

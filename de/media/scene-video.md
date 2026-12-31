@@ -26,6 +26,7 @@ Jeder Dienst trägt eine Standardadresse und, wo sinnvoll, ein Standardmodell ei
 | **NanoGPT** | keines, wähl eines | Videomodelle über NanoGPT. |
 | **Atlas Cloud** | `google/veo3.1/text-to-video` | Gehostete Text-zu-Video- und Bild-zu-Video-Modelle. |
 | **Seedance 2.0** | `seedance-2-0` | Modi für Text, Startbild sowie Start- und Endbild. |
+| **Kling** | `kling-4.5-preview` | Klings eigene Modelle, mit einem API-Key von Kling. |
 | **ComfyUI** | vom Workflow vorgegeben | Lokale WAN- und andere Video-Workflows im API-Format. |
 | **SwarmUI** | vom Workflow vorgegeben | ComfyUI-Video-Workflows über deinen SwarmUI-Server. |
 
@@ -56,6 +57,7 @@ Standardlänge, Bereich, Seitenverhältnis und Auflösung je Dienst:
 - OpenRouter: 10 s, 16:9, 720p. Das Panel bietet die Längen und Auflösungen an, die OpenRouter für das Modell auflistet. Bei einem Modell, das OpenRouter nicht auflistet, bietet es 1 bis 60 s an.
 - Atlas Cloud: 8 s, 1 bis 60 s, 16:9, 720p.
 - Seedance 2.0: 5 s, 4 bis 15 s, 16:9, 720p.
+- Kling: 10 s, 16:9, 1080p. Das Panel bietet die Längen und Auflösungen des gewählten Modells an. Siehe [Kling-Modelle](#kling-models).
 - ComfyUI und SwarmUI: 5 s, 1 bis 60 s, 16:9, 720p.
 
 <a id="seedance-reference-frames"></a>
@@ -112,14 +114,15 @@ Jeder Clip unter **Videos** läuft eingebettet und zeigt Länge und Modellnamen.
 
 ## Einen Dienst wählen
 
-Alle acht Dienste erstellen kurze Clips aus deinem Bild.
+Alle neun Dienste erstellen kurze Clips aus deinem Bild.
 
 - **Google Gemini**: Gemini Omni, 3 bis 15 Sekunden in 720p oder 1080p.
-- **xAI / Grok**: 1 bis 15 Sekunden, mit einem kürzeren Prompt-Limit als die anderen.
+- **xAI / Grok**: 1 bis 15 Sekunden, mit einem kürzeren Prompt-Limit als die meisten anderen.
 - **OpenRouter**: viele Videomodelle mit einem einzigen Konto. Marinara liest in OpenRouters eigener Liste nach, was jedes Modell annimmt, und setzt deine Cliplänge auf die nächstgelegene aufgeführte. Bietet das Modell deine Auflösung nicht an, nimmt Marinara die nächsthöhere. Dein Bild sendet Marinara als Startbild oder als Referenzbild, je nachdem, was das Modell annimmt.
 - **NanoGPT**: 1 bis 60 Sekunden, kein Standardmodell.
 - **Atlas Cloud**: lädt den aktuellen Videokatalog von Atlas Cloud, Bild-zu-Video-Modelle zuerst, jeweils mit dem Einstiegspreis pro Sekunde Ausgabe. Klappt das nicht, zeigt Marinara die Startmodelle Veo 3.1 und Seedance 2.0. Du kannst eine genaue Modell-ID eintippen. Die Grenzen des Modells gelten weiterhin.
 - **Seedance 2.0**: 4 bis 15 Sekunden, mit Modi für Startbild sowie Start- und Endbild. Braucht einen öffentlichen Link zu deinem Referenzbild.
+- **Kling**: 3 bis 45 Sekunden, je nach Modell. Siehe [Kling-Modelle](#kling-models).
 - **ComfyUI**: lokal, über deinen Workflow im API-Format. Marinara lädt das Referenzbild direkt hoch, wenn der Workflow `%reference_image_name%` verwendet.
 - **SwarmUI**: lokal, über deinen Workflow und deinen SwarmUI-Server. Das Referenzbild gelangt über `%reference_image%` hinein.
 
@@ -147,6 +150,26 @@ Viele Atlas-Cloud-Modelle haben eigene Eingaben wie `negative_prompt`, `seed`, `
 Oben in **Model options** stehen die Längen, Auflösungen, Bildgrößen und Seitenverhältnisse, die das Modell akzeptiert. Bei einem Text-zu-Video-Modell erscheint zusätzlich eine Warnung. Jede Option trägt den Namen und die Beschreibung von Atlas Cloud und beginnt auf **Model default** (Modellstandard), mit dem Standardwert in Klammern. Eine Option auf **Model default** wird nicht gesendet. Änderst du eine, wird dein Wert bei jedem Video dieses Modells gesendet, auch bei **Test video**. Listen- und Objekteingaben, etwa LoRAs, werden als JSON eingegeben.
 
 Die Auswahl wird pro Modell gespeichert. **Reset model options** (Modelloptionen zurücksetzen) löscht sie für das aktuelle Modell. Klick auf **Save** (Speichern), um deine Änderungen zu behalten. Passt eine gespeicherte Option nicht mehr zum Modell, lässt Marinara sie weg und nennt sie in der Logzeile.
+
+<a id="kling-models"></a>
+
+### Kling-Modelle
+
+**Kling** erstellt Clips über Klings eigene API, mit deinem eigenen API-Key. Erstell den Key unter [kling.ai/dev/api-key](https://kling.ai/dev/api-key). Ein älteres Paar aus Access Key und Secret Key funktioniert nicht.
+
+Die Kling-API bezahlst du mit Einheiten, die du im Voraus auf der [Preisseite von Kling](https://kling.ai/dev/pricing) kaufst. In einem Abonnement der Kling-App sind sie nicht enthalten.
+
+| Modell | Länge | Auflösung | Bilder |
+| --- | --- | --- | --- |
+| `kling-4.5-preview` | 3 bis 45 s | 480p, 1080p | Start- und Endbild |
+| `kling-4.0` | 3 bis 30 s | 720p, 1080p | Start- und Endbild |
+| `kling-4.0-flash` | 3 bis 20 s | 720p | Startbild |
+| `kling-3.0-turbo` | 3 bis 15 s | 720p, 1080p | Startbild |
+
+- Bietet das Modell deine Länge oder Auflösung nicht an, nimmt Marinara die nächstgelegene, die es anbietet.
+- Ein Clip, der mit einem Bild beginnt, behält das Seitenverhältnis dieses Bildes. Die Einstellung für das Seitenverhältnis gilt für Clips ohne Bild.
+- `kling-3.0-turbo` liest Prompts mit bis zu 2.500 Zeichen. Einen längeren kürzt Marinara.
+- **Connect** und **Test** (Testen) im Menü **⋯** des Kontos prüfen deinen API-Key und kosten nichts. **Test video** erstellt einen Clip und verbraucht Einheiten.
 
 ## Ein Video in Game assets erstellen
 
@@ -194,11 +217,15 @@ Im Game mode braucht die Schaltfläche **Video** eine Szenenillustration. Erstel
 
 ### Das Video dauert lange
 
-Das ist normal. Google, xAI, OpenRouter, NanoGPT, Atlas Cloud und Seedance starten alle einen Auftrag, und Marinara wartet darauf. Ein Clip kann mehrere Minuten brauchen.
+Das ist normal. Google, xAI, OpenRouter, NanoGPT, Atlas Cloud, Seedance und Kling starten alle einen Auftrag, und Marinara wartet darauf. Ein Clip kann mehrere Minuten brauchen.
 
 ### Seedance kann das Referenzbild nicht lesen
 
 Seedance braucht einen öffentlichen Link zu deinem Bild. Schalte auf einem lokalen Server beim Seedance-Modell **Upload Seedance reference frames temporarily** ein. Siehe [Referenzbilder bei Seedance](#seedance-reference-frames).
+
+### Kling lehnt einen Clip ab
+
+Die Meldung nennt meist zuerst in einfachen Worten den Grund, danach folgt Klings eigene Meldung. Sind deine Einheiten aufgebraucht oder abgelaufen, kauf auf der [Preisseite von Kling](https://kling.ai/dev/pricing) neue. Lehnt Kling das Bild ab, nimm eines mit mindestens 300 Pixeln auf jeder Seite.
 
 ### Eine Videoanfrage scheitert immer wieder
 

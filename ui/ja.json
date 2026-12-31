@@ -3345,6 +3345,8 @@
   "connections.mediaSources.fal.apiKeyLink": "fal.aiのAPIキーを取得",
   "connections.mediaSources.fal.configured": "fal.aiのアカウントが設定されました。キーを確認するには「画像をテスト」を使ってください。クレジットを使って画像が生成されます。",
   "connections.mediaSources.fal.imageDescription": "FLUXなど、fal.aiのテキストから画像を生成するモデルで画像を生成します。",
+  "connections.mediaSources.kling.videoDefaultsNote": "長さとサイズは、選択したKlingのモデルに従います。開始画像がある場合、クリップはその画像のアスペクト比のままになります。",
+  "connections.mediaSources.kling.videoDescription": "Kling独自の動画モデルです。料金はKling APIのユニットで支払います。",
   "connections.mediaSources.spicyapi.apiKeyLink": "SpicyAPIのキーを取得",
   "connections.mediaSources.spicyapi.imageDescription": "SpicyAPIの検閲なしの画像モデルで画像を生成します。",
   "connections.mediaSources.swarmui.imageDescription": "SwarmUIを通じて画像を生成します。バックエンドのキューに分散されたComfyUIワークフローも含みます。",

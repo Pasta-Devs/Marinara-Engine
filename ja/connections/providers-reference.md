@@ -177,9 +177,11 @@ kudosがない場合、AI Hordeは返信とプロンプト(メッセージと一
 
 ## 画像と動画
 
-**Add account**で**Image**または**Video**をクリックすると、これらのタイルが表示されます。それぞれに独自のアドレスと、キーが必要かどうかの決まりがあります。タイルはNovelAI、Venice.ai、Atlas Cloud、fal.ai、SpicyAPI、Pollinations、Stable Horde、Seedance 2.0、Block Entropyと、自分で動かすサーバーのComfyUI、SD Web UI (AUTOMATIC1111 / Forge)、SwarmUI、RunPod Serverless (ComfyUI)、Draw Thingsです。Draw Things、ComfyUI、SwarmUI、SD Web UI、RunPodには**Self-hosted**(セルフホスト)のタグが付いています。
+**Add account**で**Image**または**Video**をクリックすると、これらのタイルが表示されます。それぞれに独自のアドレスと、キーが必要かどうかの決まりがあります。タイルはNovelAI、Venice.ai、Atlas Cloud、fal.ai、SpicyAPI、Pollinations、Stable Horde、Seedance 2.0、Kling、Block Entropyと、自分で動かすサーバーのComfyUI、SD Web UI (AUTOMATIC1111 / Forge)、SwarmUI、RunPod Serverless (ComfyUI)、Draw Thingsです。Draw Things、ComfyUI、SwarmUI、SD Web UI、RunPodには**Self-hosted**(セルフホスト)のタグが付いています。
 
 OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI、Googleの画像と動画のモデルは、そのサービスのチャット用アカウントから使います。チャット用のアカウントを追加し、そのアカウントで**Image**(画像)または**Video**(動画)のモデルを選んでください。
+
+**Kling**には、[kling.ai/dev/api-key](https://kling.ai/dev/api-key)で作成したAPIキーと、前払いのユニットが必要です。Klingアプリのサブスクリプションに、ユニットは含まれません。[Klingのモデル](../media/scene-video.md#kling-models)を参照してください。
 
 [画像生成プロバイダーと設定](../media/image-providers.md)と[シーン動画の生成](../media/scene-video.md)を参照してください。
 

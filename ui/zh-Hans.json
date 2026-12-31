@@ -3345,6 +3345,8 @@
   "connections.mediaSources.fal.apiKeyLink": "获取你的 fal.ai API 密钥",
   "connections.mediaSources.fal.configured": "fal.ai 账号已配置。使用“测试图像”可验证你的密钥，并消耗额度生成一张图片。",
   "connections.mediaSources.fal.imageDescription": "使用 FLUX 及其他 fal.ai 文生图模型生成图片。",
+  "connections.mediaSources.kling.videoDefaultsNote": "时长和画面尺寸取决于所选的 Kling 模型。使用起始图片时，片段会保持该图片的宽高比。",
+  "connections.mediaSources.kling.videoDescription": "Kling 自家的视频模型，使用 Kling API 点数付费。",
   "connections.mediaSources.spicyapi.apiKeyLink": "获取你的 SpicyAPI 密钥",
   "connections.mediaSources.spicyapi.imageDescription": "使用 SpicyAPI 的无审查图片模型生成图片。",
   "connections.mediaSources.swarmui.imageDescription": "通过 SwarmUI 生成图像，包括由其后端队列分发的 ComfyUI 工作流。",

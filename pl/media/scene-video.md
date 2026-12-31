@@ -26,6 +26,7 @@ Każda usługa wpisuje domyślny adres, a tam, gdzie ma to zastosowanie, także 
 | **NanoGPT** | brak, wybierz model | Modele wideo przez NanoGPT. |
 | **Atlas Cloud** | `google/veo3.1/text-to-video` | Hostowane modele text-to-video i image-to-video. |
 | **Seedance 2.0** | `seedance-2-0` | Tryby: z tekstu, z pierwszej klatki oraz z pierwszej i ostatniej klatki. |
+| **Kling** | `kling-4.5-preview` | Własne modele Kling, z kluczem API z serwisu Kling. |
 | **ComfyUI** | zależny od workflow | Lokalne WAN i inne workflow wideo w formacie API. |
 | **SwarmUI** | zależny od workflow | Workflow wideo ComfyUI uruchamiane przez twój serwer SwarmUI. |
 
@@ -43,7 +44,7 @@ Przy **SwarmUI** Marinara wpisuje adres `http://127.0.0.1:7801`. Wklej workflow 
 
 ### Instrukcje do promptów wideo
 
-Każdy model wideo ma pole **Video prompting instructions** (instrukcje do promptów wideo). Napisz w nim AI, które tworzy twoje prompty wideo, czego oczekuje twój model wideo, na przykład ruchów kamery, długości promptu albo dźwięku. Te instrukcje kierują animacjami z galerii w trybie Roleplay, wiadomościami wideo w trybie Conversation oraz opcją **Image-aware shot planning** (planowanie ujęć z uwzględnieniem obrazu) agenta Storyboard. Jeśli AI skopiuje z nich do promptu całe zdanie, Marinara je usuwa. Wideo scen w trybie Game mode, klipy z rozmów i animowane wyrazy twarzy tworzą prompty osobno i pomijają to pole.
+Każdy model wideo ma pole **Video prompting instructions** (instrukcje promptów wideo). Napisz w nim AI, które tworzy twoje prompty wideo, czego oczekuje twój model wideo, na przykład ruchów kamery, długości promptu albo dźwięku. Te instrukcje kierują animacjami z galerii w trybie Roleplay, wiadomościami wideo w trybie Conversation oraz opcją **Image-aware shot planning** (planowanie ujęć z uwzględnieniem obrazu) agenta Storyboard. Jeśli AI skopiuje z nich do promptu całe zdanie, Marinara je usuwa. Wideo scen w trybie Game mode, klipy z rozmów i animowane wyrazy twarzy tworzą prompty osobno i pomijają to pole.
 
 ### Ustawienia domyślne wideo dla modelu
 
@@ -56,6 +57,7 @@ Domyślna długość, zakres, proporcje obrazu i rozdzielczość dla każdej us�
 - OpenRouter: 10s, 16:9, 720p. Panel oferuje długości i rozdzielczości, które OpenRouter podaje dla modelu. Dla modelu, którego nie ma na liście OpenRouter, oferuje od 1 do 60s.
 - Atlas Cloud: 8s, od 1 do 60s, 16:9, 720p.
 - Seedance 2.0: 5s, od 4 do 15s, 16:9, 720p.
+- Kling: 10s, 16:9, 1080p. Panel oferuje długości i rozdzielczości wybranego modelu. Zobacz [Modele Kling](#kling-models).
 - ComfyUI i SwarmUI: 5s, od 1 do 60s, 16:9, 720p.
 
 <a id="seedance-reference-frames"></a>
@@ -112,14 +114,15 @@ Każdy klip w zakładce **Videos** odtwarza się na miejscu i pokazuje swoją d�
 
 ## Wybór usługi
 
-Wszystkie osiem usług tworzy krótkie klipy z obrazu.
+Wszystkie dziewięć usług tworzy krótkie klipy z obrazu.
 
 - **Google Gemini**: Gemini Omni, od 3 do 15 sekund w 720p lub 1080p.
-- **xAI / Grok**: od 1 do 15 sekund, z krótszym limitem promptu niż pozostałe usługi.
+- **xAI / Grok**: od 1 do 15 sekund, z krótszym limitem promptu niż większość innych usług.
 - **OpenRouter**: wiele modeli wideo na jednym koncie. Marinara odczytuje z listy prowadzonej przez OpenRouter, co przyjmuje każdy model, i zmienia wybraną długość na najbliższą z podanych. Jeśli model nie oferuje twojej rozdzielczości, Marinara wybiera najbliższą wyższą. Twój obraz wysyła jako pierwszą klatkę albo jako obraz referencyjny, zależnie od tego, co przyjmuje model.
 - **NanoGPT**: od 1 do 60 sekund, bez modelu domyślnego.
 - **Atlas Cloud**: wczytuje aktualny katalog modeli wideo Atlas Cloud, najpierw modele image-to-video, każdy z ceną początkową za sekundę filmu. Jeśli to się nie uda, Marinara pokazuje modele startowe Veo 3.1 i Seedance 2.0. Możesz wpisać dokładny identyfikator modelu. Ograniczenia modelu nadal obowiązują.
 - **Seedance 2.0**: od 4 do 15 sekund, z trybem pierwszej klatki oraz pierwszej i ostatniej klatki. Wymaga publicznego linku do obrazu referencyjnego.
+- **Kling**: od 3 do 45 sekund, zależnie od modelu. Zobacz [Modele Kling](#kling-models).
 - **ComfyUI**: generowanie lokalne przez twój workflow w formacie API. Marinara wgrywa obraz referencyjny bezpośrednio, gdy workflow używa `%reference_image_name%`.
 - **SwarmUI**: generowanie lokalne przez twój workflow i serwer SwarmUI. Obraz referencyjny trafia do workflow przez `%reference_image%`.
 
@@ -147,6 +150,26 @@ Wiele modeli Atlas Cloud ma własne pola wejściowe, takie jak `negative_prompt`
 Na górze **Model options** znajduje się lista długości, rozdzielczości, rozmiarów klatek i proporcji obsługiwanych przez model. Przy modelu text-to-video pojawia się też ostrzeżenie. Każda opcja ma nazwę i opis z Atlas Cloud i zaczyna od **Model default** (wartość domyślna modelu), z wartością domyślną w nawiasach. Opcja pozostawiona na **Model default** nie jest wysyłana. Zmień opcję, żeby wysyłać własną wartość przy każdym filmie z tego modelu, także przy **Test video**. Pola list i obiektów, na przykład LoRA, przyjmują JSON.
 
 Wybory są zapisywane osobno dla każdego modelu. **Reset model options** (zresetowanie opcji modelu) usuwa je dla bieżącego modelu. Kliknij **Save** (Zapisz), żeby zachować zmiany. Jeśli zapisana opcja przestanie pasować do modelu, Marinara pominie ją i wymieni w wierszu logu.
+
+<a id="kling-models"></a>
+
+### Modele Kling
+
+**Kling** tworzy klipy przez własne API Kling, z twoim kluczem API. Utwórz klucz na stronie [kling.ai/dev/api-key](https://kling.ai/dev/api-key). Para kluczy starszego typu, klucz dostępu i klucz tajny, nie działa.
+
+Za API Kling płaci się jednostkami, które kupujesz z góry na [stronie z cennikiem Kling](https://kling.ai/dev/pricing). Subskrypcja aplikacji Kling ich nie obejmuje.
+
+| Model | Długość | Rozdzielczość | Obrazy |
+| --- | --- | --- | --- |
+| `kling-4.5-preview` | od 3 do 45s | 480p, 1080p | Pierwsza i ostatnia klatka |
+| `kling-4.0` | od 3 do 30s | 720p, 1080p | Pierwsza i ostatnia klatka |
+| `kling-4.0-flash` | od 3 do 20s | 720p | Pierwsza klatka |
+| `kling-3.0-turbo` | od 3 do 15s | 720p, 1080p | Pierwsza klatka |
+
+- Jeśli model nie oferuje twojej długości lub rozdzielczości, Marinara wybiera najbliższą z oferowanych.
+- Klip, który zaczyna się od obrazu, zachowuje proporcje tego obrazu. Ustawienie proporcji dotyczy klipów bez obrazu.
+- `kling-3.0-turbo` czyta prompty o długości do 2 500 znaków. Dłuższy prompt Marinara skraca.
+- **Connect** oraz **Test** (testuj) w menu **⋯** konta sprawdzają klucz API i nic nie kosztują. **Test video** tworzy klip i zużywa jednostki.
 
 ## Tworzenie wideo w Game assets
 
@@ -194,11 +217,15 @@ W trybie Game mode przycisk **Video** wymaga ilustracji sceny. Utwórz ją przyc
 
 ### Wideo powstaje bardzo długo
 
-To normalne. Google, xAI, OpenRouter, NanoGPT, Atlas Cloud i Seedance uruchamiają zadanie, a Marinara czeka na jego zakończenie. Jeden klip może zająć kilka minut.
+To normalne. Google, xAI, OpenRouter, NanoGPT, Atlas Cloud, Seedance i Kling uruchamiają zadanie, a Marinara czeka na jego zakończenie. Jeden klip może zająć kilka minut.
 
 ### Seedance nie potrafi odczytać obrazu referencyjnego
 
 Seedance potrzebuje publicznego linku do obrazu. Na serwerze lokalnym włącz **Upload Seedance reference frames temporarily** w modelu Seedance. Zobacz [Klatki referencyjne w Seedance](#seedance-reference-frames).
+
+### Kling odmawia utworzenia klipu
+
+Komunikat zwykle zaczyna się od powodu podanego prostymi słowami, a po nim następuje komunikat samego serwisu Kling. Jeśli twoje jednostki się skończyły lub straciły ważność, kup nowe na [stronie z cennikiem Kling](https://kling.ai/dev/pricing). Jeśli Kling odrzuca obraz, użyj takiego, którego każdy bok ma co najmniej 300 pikseli.
 
 ### Żądania wideo ciągle kończą się błędem
 

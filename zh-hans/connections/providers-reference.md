@@ -177,9 +177,11 @@ DeepSeek 在高峰时段以外按半价收费。想查看现在适用哪种价�
 
 ## 图像与视频
 
-在 **Add account** 中点击 **Image** 或 **Video**，即可列出这些按钮。每个按钮都有自己的地址，以及自己那套是否需要密钥的规则。这些按钮包括 NovelAI、Venice.ai、Atlas Cloud、fal.ai、SpicyAPI、Pollinations、Stable Horde、Seedance 2.0、Block Entropy，以及自己运行的服务器：ComfyUI、SD Web UI (AUTOMATIC1111 / Forge)、SwarmUI、RunPod Serverless (ComfyUI) 和 Draw Things。Draw Things、ComfyUI、SwarmUI、SD Web UI 和 RunPod 带有 **Self-hosted**(自托管) 标签。
+在 **Add account** 中点击 **Image** 或 **Video**，即可列出这些按钮。每个按钮都有自己的地址，以及自己那套是否需要密钥的规则。这些按钮包括 NovelAI、Venice.ai、Atlas Cloud、fal.ai、SpicyAPI、Pollinations、Stable Horde、Seedance 2.0、Kling、Block Entropy，以及自己运行的服务器：ComfyUI、SD Web UI (AUTOMATIC1111 / Forge)、SwarmUI、RunPod Serverless (ComfyUI) 和 Draw Things。Draw Things、ComfyUI、SwarmUI、SD Web UI 和 RunPod 带有 **Self-hosted**(自托管) 标签。
 
 OpenAI、OpenRouter、xAI、NanoGPT、Arli AI、Z.AI 和 Google 的图像和视频模型，来自你在该服务上的聊天账号。先添加聊天账号，再在上面选择 **Image** 或 **Video**(视频) 模型。
+
+**Kling** 需要来自 [kling.ai/dev/api-key](https://kling.ai/dev/api-key) 的 API 密钥，以及预付点数。Kling 应用的订阅不包含这些点数。见 [Kling 模型](../media/scene-video.md#kling-models)。
 
 见[图像生成服务商与设置](../media/image-providers.md)和[场景视频生成](../media/scene-video.md)。
 

@@ -49,7 +49,7 @@ Marinara는 실행 중에 `.env`를 지켜봅니다. 대부분의 설정은 재�
 - `AUTO_OPEN_BROWSER`, `AUTO_CREATE_DEFAULT_CONNECTION`
 - `LOG_DISABLE_REQUEST_LOGGING`, `LOG_FORMAT`
 - `STORAGE_CACHE_WINDOWS_BOOT_ID`, `SHUTDOWN_WINDOWS_CONSOLE_SIGNALS`와 `SHUTDOWN_FORCE_EXIT_ON_REPEAT`
-- 이미지, 동영상, 스프라이트, ComfyUI의 타임아웃과 폴링 설정: `IMAGE_GEN_TIMEOUT_MS`, `IMAGE_GEN_MAX_RESPONSE_BYTES`, `VIDEO_GEN_TIMEOUT_MS`, `VIDEO_GEN_MAX_RESPONSE_BYTES`, `SPRITE_GENERATION_TIMEOUT_MS`, `SPRITE_ANIMATED_FFMPEG_TIMEOUT_MS`, `COMFYUI_GEN_TIMEOUT`, 그리고 네 가지 `*_VIDEO_POLL_INTERVAL_MS` 설정
+- 이미지, 동영상, 스프라이트, ComfyUI의 타임아웃과 폴링 설정: `IMAGE_GEN_TIMEOUT_MS`, `IMAGE_GEN_MAX_RESPONSE_BYTES`, `VIDEO_GEN_TIMEOUT_MS`, `VIDEO_GEN_MAX_RESPONSE_BYTES`, `SPRITE_GENERATION_TIMEOUT_MS`, `SPRITE_ANIMATED_FFMPEG_TIMEOUT_MS`, `COMFYUI_GEN_TIMEOUT`, 그리고 다섯 가지 `*_VIDEO_POLL_INTERVAL_MS` 설정
 
 `AUTO_UPDATE_ENABLED`는 서버가 시작되기 전에 런처가 읽으므로, 바꾸면 다음 실행부터 적용되고 로그에 경고가 남지 않습니다.
 
@@ -327,6 +327,7 @@ ADMIN_SECRET=replace-this-with-a-long-random-secret
 | `XAI_VIDEO_POLL_INTERVAL_MS` | `5000` | xAI Imagine 작업을 확인하는 주기입니다. |
 | `OPENROUTER_VIDEO_POLL_INTERVAL_MS` | `10000` | OpenRouter 동영상 작업을 확인하는 주기입니다. |
 | `SEEDANCE_VIDEO_POLL_INTERVAL_MS` | `10000` | Seedance 작업을 확인하는 주기입니다. |
+| `KLING_VIDEO_POLL_INTERVAL_MS` | `10000` | Kling 작업을 확인하는 주기입니다. |
 | `VIDEO_REFERENCE_PUBLIC_BASE_URL` | 비어 있음 | 이 서버의 공개 HTTPS 주소입니다. 참조 이미지를 URL로 가져와야 하는 서비스에 씁니다. |
 
 <a id="lorebooks"></a>

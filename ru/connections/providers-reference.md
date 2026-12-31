@@ -178,9 +178,11 @@ GLM 5.3 и GLM 5.4 рассуждают всегда, поэтому Marinara о
 
 ## Изображения и видео
 
-В окне **Добавить аккаунт** нажмите **Изображения** или **Видео**, чтобы увидеть эти плитки. У каждой плитки свой адрес и свое правило насчет того, нужен ли ключ. Плитки: NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Block Entropy, а также серверы, которые вы запускаете сами: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI и RunPod помечены **Self-hosted** (на своем сервере).
+В окне **Добавить аккаунт** нажмите **Изображения** или **Видео**, чтобы увидеть эти плитки. У каждой плитки свой адрес и свое правило насчет того, нужен ли ключ. Плитки: NovelAI, Venice.ai, Atlas Cloud, fal.ai, SpicyAPI, Pollinations, Stable Horde, Seedance 2.0, Kling, Block Entropy, а также серверы, которые вы запускаете сами: ComfyUI, SD Web UI (AUTOMATIC1111 / Forge), SwarmUI, RunPod Serverless (ComfyUI), Draw Things. Draw Things, ComfyUI, SwarmUI, SD Web UI и RunPod помечены **Self-hosted** (на своем сервере).
 
 Модели изображений и видео от OpenAI, OpenRouter, xAI, NanoGPT, Arli AI, Z.AI и Google берутся из вашего аккаунта чата для этого сервиса. Добавьте аккаунт чата, затем выберите в нем модели **Image** или **Video** (видео).
+
+Для **Kling** нужны ключ API со страницы [kling.ai/dev/api-key](https://kling.ai/dev/api-key) и предоплаченные юниты. Подписка на приложение Kling их не включает. См. [Модели Kling](../media/scene-video.md#kling-models).
 
 См. [Провайдеры генерации изображений и их настройка](../media/image-providers.md) и [Генерация видео сцены](../media/scene-video.md).
 
