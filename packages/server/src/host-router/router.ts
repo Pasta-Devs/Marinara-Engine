@@ -496,7 +496,7 @@ export class HostRouter {
   async ready(): Promise<this> {
     const root = this[ROOT];
     await (root.starting ??= settle(root.app[SCOPE].pending).then(async () => {
-      // shortcut: onReady hooks must be async, add Fastify's done callback when a hook needs it
+      // ponytail: onReady hooks must be async, add Fastify's done callback when a hook needs it
       for (const { fn, instance } of root.onReady) await fn.call(instance);
       root.started = true;
     }));
