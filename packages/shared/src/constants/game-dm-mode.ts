@@ -330,7 +330,7 @@ export function writeGameDmMove(move: GameDmMove): string {
     case "check":
       if (!what) return "";
       if (move.hidden)
-        return `Roll a hidden ${what} check${amount ? ` (DC ${amount})` : ""} for ${who} now. Don't ask for it, show the roll or mention it: only let the result shape what happens or what they notice.`;
+        return `Make a hidden ${what} check${amount ? ` (DC ${amount})` : ""} for ${who} now, as a passive check: weigh their ${what} against it without rolling, and write no check tag. Never mention it; only let the result shape what happens or what they notice.`;
       return `Call for a ${what} check${amount ? ` (DC ${amount})` : ""} from ${who} now, and let the Engine roll it. Tell what follows from the result.`;
     case "fight":
       return `Start a fight now${what ? ` against: ${what}` : ""}. Set it up from this scene.`;
