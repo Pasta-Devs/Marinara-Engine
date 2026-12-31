@@ -11,6 +11,7 @@ import { useCyaCommand, useCyaStart, type CyaFightView as Fight } from "../../ho
 import { ApiError } from "../../lib/api-client";
 import { useCyaText } from "../../lib/cya-text";
 import { formatNumber } from "../../lib/format";
+import { prefersReducedMotion } from "../../lib/reduced-motion";
 import { RulesetTextContext, rulesetTextLookup } from "../../lib/ruleset-text";
 import { cn } from "../../lib/utils";
 import { useGameStateStore } from "../../stores/game-state.store";
@@ -52,8 +53,6 @@ const fighterOf = (unit: Unit, pictures: Readonly<Record<string, string>>): CyaF
   foe: unit.side === "foe",
   ...(unit.side === "party" && pictures[unit.name] ? { picture: pictures[unit.name] } : {}),
 });
-
-const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The fight, with the ruleset's own words in the player's language where it ships a translation. */
 export function CyaCombatUI({ ctx }: { ctx: CombatSurfaceContext }) {

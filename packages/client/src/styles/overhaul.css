@@ -23135,3 +23135,71 @@ button.ov-conn-card__name:hover b {
   align-items: center;
   gap: 0.5rem;
 }
+
+/* Choose Your Action fights: the game's own buttons are in the top bar here, so the fight starts at the top and its top
+   row has the whole width. Its boxes have the new layout's corners. */
+:root[data-overhaul] .gm-cya {
+  padding-top: 0.5rem;
+}
+:root[data-overhaul] .gm-cya > .gm-fighttools {
+  top: 0.5rem;
+}
+:root[data-overhaul] .gm-cya-top {
+  padding-right: 0;
+}
+:root[data-overhaul] :is(.gm-cya-card, .gm-cya-story, .gm-cya-side > .gm-cya-place, .gm-cya-told, .gm-cya-round) {
+  border-radius: 0.625rem;
+}
+:root[data-overhaul] .gm-cya-say input {
+  border-radius: 0.5rem;
+}
+:root[data-overhaul] .gm-cya-opening {
+  border-radius: 0.375rem;
+}
+:root[data-overhaul] .gm-cya-do .is-main > button {
+  justify-content: center;
+  font-weight: 600;
+  text-align: center;
+}
+:root[data-overhaul] .gm-cya-do .is-main > button:not(:disabled) {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+:root[data-overhaul] .gm-cya-do .is-main > button.is-on:not(:disabled) {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+/* A lorebook entry's Content label carries its wand. On touch the Preview / Expand / Macro buttons share the label's
+   line too, so the line leaves them room (three 44px pads) and they sit level with the wand instead of on top of it. */
+:root:is([data-overhaul="mobile"], [data-overhaul][data-marinara-touch-device="true"]) .ov-lf > span.ov-lf__wandline {
+  padding-right: 8.5rem;
+}
+:root:is([data-overhaul="mobile"], [data-overhaul][data-marinara-touch-device="true"])
+  .ov-lf
+  > span.ov-lf__wandline
+  + [data-macro-field]
+  > [data-macro-tools]:not(#ov-hit):not(#ov-hit2):not(#ov-hit3) {
+  bottom: calc(100% + 0.5rem);
+}
+
+/* A choice with an icon and an explanation: icon, name with its odds under it, then the number key. */
+:root[data-overhaul] .gm-cya-do .gm-fightmenu li > button:has(> svg):has(> span > small):has(> em) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+:root[data-overhaul] .gm-cya-do .gm-fightmenu li > button:has(> span > small):has(> em) > svg {
+  grid-area: 1 / 1 / span 2;
+}
+:root[data-overhaul] .gm-cya-do .gm-fightmenu li > button:has(> span > small):has(> em) > svg ~ span {
+  grid-area: 1 / 2;
+}
+:root[data-overhaul] .gm-cya-do .gm-fightmenu li > button:has(> svg):has(> span > small):has(> em) > em:nth-child(n) {
+  grid-area: 2 / 2;
+}
+:root[data-overhaul]
+  .gm-cya-do
+  .gm-fightmenu
+  li
+  > button:has(> svg):has(> span > small):has(> em)
+  > :last-child:not(em) {
+  grid-area: 1 / 3 / span 2;
+}

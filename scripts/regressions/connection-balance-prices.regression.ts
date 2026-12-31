@@ -205,6 +205,11 @@ assert.equal(
   3,
 );
 
+// The outbound guard resolves the host before fetching. Answer with a public address so the faked fetches below
+// is reached even where the machine has no DNS (CI sandboxes, offline containers); no real request is made.
+const realLookup = dns.lookup;
+(dns as { lookup: unknown }).lookup = async () => [{ address: "93.184.216.34", family: 4 }];
+
 // ── DeepSeek's own prices follow its hours; models.dev lists the half price ──
 const originalFetch = globalThis.fetch;
 globalThis.fetch = (async () =>
@@ -433,10 +438,6 @@ const request = async (method: "GET" | "PUT" | "POST" | "DELETE", url: string, p
   return { status: response.statusCode, body: response.body, data: response.body ? JSON.parse(response.body) : null };
 };
 const realFetch = globalThis.fetch;
-// The routes' outbound guard resolves the host before fetching. Answer with a public address so the faked fetch below
-// is reached even where the machine has no DNS (CI sandboxes, offline containers); no real request is made.
-const realLookup = dns.lookup;
-(dns as { lookup: unknown }).lookup = async () => [{ address: "93.184.216.34", family: 4 }];
 const sent: Array<{ url: string; headers: Headers }> = [];
 globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
   sent.push({ url: String(url), headers: new Headers(init?.headers) });

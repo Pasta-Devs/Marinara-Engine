@@ -2811,7 +2811,7 @@ function ExpandedDrawer({
                 and SillyTavern lists keys first. On a computer the match options follow the keys. */}
             {overhaulMobile ? null : matchOptions}
             <div className="ov-lf ov-lf--content">
-              <span className="flex items-center justify-between gap-2">
+              <span className="ov-lf__wandline flex items-center justify-between gap-2">
                 <span className="min-w-0">
                   {localizeUi("ui.lorebooks.expandeddrawer.content")}{" "}
                   <small>

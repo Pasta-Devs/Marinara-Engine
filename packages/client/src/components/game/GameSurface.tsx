@@ -15070,6 +15070,7 @@ function GameSurfaceComponent({
     !introCinematicActive &&
     !overworldShown &&
     !dungeonShown &&
+    !combatUiActive &&
     !boardFightOnScreen &&
     !replayActive;
 

@@ -1909,22 +1909,22 @@ function faqEntry(id: string, question: string, answer: string, bullets: string[
   );
 }
 
-// The tour's search card and its last card name the ways to search that each device has, and no others.
+// The tour's search step tells a phone user about the pull-down, and the last step uses the keyed copy
+// that already names both doors ({{mod}}+K and the phone pull), with a phone text that names only the pull.
 {
+  const tourSource = readFileSync(
+    new URL("../../packages/client/src/components/onboarding/OnboardingTutorial.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(tourSource, /phoneBodyKey: "onboarding\.homeNavigation\.phoneBody"/u);
+  assert.match(tourSource, /titleKey: "onboarding\.finish\.title",\s*bodyKey: "onboarding\.finish\.body"/u);
   const en = JSON.parse(
     readFileSync(new URL("../../packages/client/src/localization/locales/en.json", import.meta.url), "utf8"),
-  ) as Record<string, string>;
-  for (const key of ["onboarding.omnibar.touchBody", "onboarding.finish.phoneBody"]) {
-    assert.match(en[key]!, /pull down from the top bar/iu, key);
-    assert.doesNotMatch(en[key]!, /\{\{mod\}\}/u, key);
-  }
-  for (const key of ["body", "noBarBody", "shortcutBody"].map((name) => `onboarding.omnibar.${name}`)) {
-    assert.match(en[key]!, /press \*\*\{\{mod\}\}\+K\*\* anywhere/iu, key);
-    // A mouse cannot pull the bar down in a narrow window.
-    assert.equal(/drag down/u.test(en[key]!), key !== "onboarding.omnibar.shortcutBody", key);
-  }
-  assert.match(en["onboarding.finish.computerBody"]!, /\{\{mod\}\}\+K/u);
-  assert.doesNotMatch(en["onboarding.finish.computerBody"]!, /phone|pull/iu);
+  );
+  assert.match(en["onboarding.homeNavigation.phoneBody"], /pull down from the top bar/iu);
+  assert.match(en["onboarding.finish.body"], /On a phone, pull down from the top bar\./u);
+  assert.match(en["onboarding.finish.phoneBody"], /Pull down from the top bar anywhere/u);
+  assert.doesNotMatch(en["onboarding.finish.phoneBody"], /\{\{mod\}\}/u);
 }
 
 // Search lists none of Professor Mari's changes (applied, held, delete, install or file write) in any mode;
