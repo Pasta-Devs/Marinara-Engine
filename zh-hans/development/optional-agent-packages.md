@@ -1,6 +1,6 @@
 # 可选智能体包与能力包
 
-状态：已在 v2.3.0 开发周期内实现，对应 issue #3612。当前 Capability API 是 `packages/shared/src/schemas/capability-package.schema.ts` 中的 `supportedCapabilityApi` 常量（核对此行时为 1.879）。以下版本章节不按数字顺序排列。
+状态：已在 v2.3.0 开发周期内实现，对应 issue #3612。当前 Capability API 是 `packages/shared/src/schemas/capability-package.schema.ts` 中的 `supportedCapabilityApi` 常量（核对此行时为 1.881）。以下版本章节不按数字顺序排列。
 
 ## 目标
 
@@ -668,6 +668,16 @@ await api.registerRoutes(
 - 在其他方法的路由上设置 `media: true` 会让 `registerRoutes` 抛出错误。
 - 包在同一次 Engine 运行中最先用 `registerPrivilegedRoutes` 注册的路径，会一直保留管理员检查，直到 Engine 重启，因为 Fastify 会保留路由第一次注册时的钩子。
 - 包无需声明 1.869。1.869 之前的 Engine 会忽略 `media` 并保留管理员检查，所以文件只在包的其他路由能用的地方加载。
+
+### Capability API 1.880：会改动人物卡的检定
+
+规则集的三个可选部分，适用于掷骰需要付出代价的系统：
+
+- `resolution.marks`：掷骰会在掷骰者的人物卡上自动记下什么。每项都有 `on`（`always`、`success`、`failure`、`critical-success`、`critical-failure`、`complication`、`dark-highest`、`exact`），可以限定于某些结果档（`bands`）或某些 `skills`、`saves` 或 `abilities`，并让一条 `track` 或一个 `pool` 按 `amount` 上升（`up`）或下降（`down`）。这个量可以是一个数字、骰子、某个数字减去最高的一颗骰子（`{ "lessHighest": 6 }`），或 `"stakes"`，由 Game Master 在检定中写成 `stakes="1/1d6"`（前一个用于成功，后一个用于失败）。
+- `resolution.buys`：玩家可以用轨道或资源池支付来购买什么。`dice` 在掷骰前购买，只用于以骰池掷骰的类型。`bonus` 加到失败的掷骰上，加到刚好成功为止，最多 `most` 次；如果怎么加都无法成功，就不收取任何费用。`reroll` 把失败的检定重掷一次。Game Master 在检定中写 `buy="id"`。
+- 普通轨道上的 `atMax` 和 `atMin`：这条轨道会改动哪些其他轨道、设置哪个状态、重置到哪个数值（`resets`），以及给 Game Master 的文字。
+
+这样，记录中就会有 `bought="…"` 和 `marked="…"`，Game Master 不为其中任何一项另写人物卡命令。定义只要含有上述任一部分，而声明的版本低于 1.880，安装时就会被拒绝。
 
 ### Capability API 1.879：空闲的手、超出距离就结束的擒抱，以及额度下限
 
@@ -2031,6 +2041,23 @@ Engine 用 `view="widget"` 挂载包的客户端元素。除常见的 `packageId
 - `speech.transcribe(audio, { filename, mimeType, signal })` 把录制的音频发送到用户在 **Connections** 的 **Dictation** 工作设置中指定的语音识别服务器，并返回转写文本；该服务器关闭时返回 `null`，包据此继续使用自己的转写。它应用宿主的 URL 策略（`STT_LOCAL_URLS_ENABLED`）以及大小和时间限制，且从不暴露已保存的密钥。`speech` 是可选的，不需要更高版本的能力 API：检查 `typeof api.runtime.integrations?.speech?.transcribe === "function"`，在旧 Engine 上回退。
 
 共享请求和结果类型由 `@marinara-engine/shared` 导出。包专属的提示词构建和流程编排应保留在包内；服务商 I/O 请调用这些宿主入口，而不要复制 Engine 服务实现。纯辅助函数和类型仍可打包。
+
+<a id="capability-api-1881-what-a-video-connection-makes"></a>
+
+### Capability API 1.881：视频连接能生成什么
+
+用 `api.runtime.integrations.videos.animateGalleryImage` 把 Global gallery 中已保存的图片做成动画的包，要自己编写提示词。`api.runtime.integrations.videos.describe(connectionId)` 会告诉它提示词要适配什么。这个方法接受一个已保存的视频连接的 ID，返回一个 Promise，解析后得到：
+
+- `minSeconds` 和 `maxSeconds`：短片的最短和最长时长，以整秒为单位。它们就是 `animateGalleryImage` 请求 1 秒和 60 秒时实际得到的时长。介于两者之间的时长仍可能变为模型支持的最接近的时长。如果服务用图片只能生成一种时长的短片，这两个值就相同。
+- `promptMaxLength`：提示词最多有多少个字符会送到服务。更长的提示词会由 Engine 缩短，而超过 20,000 个字符的提示词会被 `animateGalleryImage` 拒绝。
+- `startsFromPicture`：短片不以这张图片开头时为 `false`。可能是模型不接受图片，或只把图片当作参考，也可能是 ComfyUI 或 SwarmUI 工作流里没有放图片的位置。这时要在提示词里描述整个场景。
+- `instructions`：用户在该连接上填写的 **Video prompting instructions**(视频提示词说明)，没有填写时为 `""`。这些说明是给编写提示词的模型看的，所以要把它们交给那个模型，不要照抄进提示词。
+
+它只需要 `network` 权限：它不打开任何图片，但可能要向 OpenRouter 或 Atlas Cloud 查询该模型支持什么。和 `animateGalleryImage` 一样，连接不存在或不是视频连接时，它会抛出错误。密钥、地址和模型都留在 Engine 内。
+
+有些服务（例如 NanoGPT）不会告诉 Engine 它们的短片最长可以是多久。此时 `maxSeconds` 为 60，也就是 Engine 会请求的最长时长，实际的短片可能更短。
+
+每次编写提示词之前都要调用它，因为用户随时可能更改连接。旧版 Engine 没有这个方法，因此请检查 `typeof api.runtime.integrations?.videos.describe === "function"`，在没有它的 Engine 上自行选择时长。包无需声明 1.881。
 
 <a id="package-audio"></a>
 

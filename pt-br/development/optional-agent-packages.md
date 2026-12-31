@@ -1,6 +1,6 @@
 # Pacotes opcionais de agentes e capacidades
 
-Status: implementado no ciclo de desenvolvimento da v2.3.0, na issue #3612. A Capability API atual é a constante `supportedCapabilityApi` em `packages/shared/src/schemas/capability-package.schema.ts` (1.879 quando esta linha foi conferida). As seções de versões abaixo não estão em ordem numérica.
+Status: implementado no ciclo de desenvolvimento da v2.3.0, na issue #3612. A Capability API atual é a constante `supportedCapabilityApi` em `packages/shared/src/schemas/capability-package.schema.ts` (1.881 quando esta linha foi conferida). As seções de versões abaixo não estão em ordem numérica.
 
 ## Objetivo
 
@@ -694,6 +694,16 @@ await api.registerRoutes(
 - `media: true` em uma rota de qualquer outro método faz `registerRoutes` lançar um erro.
 - Um caminho que o pacote registrou primeiro com `registerPrivilegedRoutes` na mesma execução do Engine mantém a verificação de administrador até o Engine reiniciar, porque o Fastify mantém os hooks do primeiro registro de uma rota.
 - Um pacote não precisa declarar a versão 1.869. Um Engine anterior à 1.869 ignora `media` e mantém a verificação de administrador, então o arquivo só carrega onde as outras rotas do pacote funcionam.
+
+### Capability API 1.880: testes que mudam a ficha
+
+Três partes opcionais de um conjunto de regras, para sistemas em que rolar os dados custa algo:
+
+- `resolution.marks`: o que uma rolagem anota por conta própria na ficha de quem rola. Cada entrada tem `on` (`always`, `success`, `failure`, `critical-success`, `critical-failure`, `complication`, `dark-highest`, `exact`), pode se limitar a certas faixas de resultado (`bands`) ou a algumas perícias (`skills`), salvaguardas (`saves`) ou atributos (`abilities`), e aumenta (`up`) ou diminui (`down`) uma trilha (`track`) ou uma reserva (`pool`) conforme `amount`: um número, dados, um número menos o dado mais alto (`{ "lessHighest": 6 }`) ou `"stakes"`, que o Game Master escreve no teste como `stakes="1/1d6"` (primeiro para um sucesso, depois para uma falha).
+- `resolution.buys`: o que um jogador pode comprar, pagando com uma trilha ou uma reserva. Os dados (`dice`) são comprados antes da rolagem, nos tipos de resolução que rolam uma reserva de dados. O bônus (`bonus`) é somado a uma rolagem que falhou tantas vezes quantas forem necessárias para ela ter sucesso, até `most`, e não custa nada quando não bastaria para isso. `reroll` rola de novo um teste que falhou. O Game Master escreve `buy="id"` no teste.
+- `atMax` e `atMin` em uma trilha comum: outras trilhas que ela move, um estado que ela define, o valor ao qual ela volta (`resets`) e um texto para o Game Master.
+
+O registro leva então `bought="…"` e `marked="…"`, e o Game Master não escreve nenhum comando de ficha para eles. A instalação recusa uma definição que tenha qualquer uma dessas partes sob uma declaração anterior à 1.880.
 
 ### Capability API 1.879: mãos livres, agarrões que terminam com a distância e um orçamento mínimo
 
@@ -2067,6 +2077,23 @@ Pacotes do servidor podem usar `api.runtime.integrations` para acessar os servi�
 - `speech.transcribe(audio, { filename, mimeType, signal })` envia o áudio gravado para o servidor de conversão de fala em texto que o usuário definiu nas configurações da tarefa **Dictation** em **Connections** e resolve com a transcrição, ou com `null` enquanto esse servidor estiver desligado, para que o pacote mantenha a própria transcrição. Aplica a política de URLs do host (`STT_LOCAL_URLS_ENABLED`) e os limites de tamanho e de tempo, e nunca expõe a chave salva. `speech` é opcional e não exige uma API de capacidades mais nova: verifique `typeof api.runtime.integrations?.speech?.transcribe === "function"` e, em motores antigos, recorra à transcrição do próprio pacote.
 
 `@marinara-engine/shared` exporta os tipos compartilhados de solicitação e resultado. Mantenha a construção de prompts e a orquestração específicas no pacote; use esses pontos do host para E/S de provedores em vez de copiar os serviços do motor. Tipos e auxiliares puros ainda podem ser incluídos no pacote.
+
+<a id="capability-api-1881-what-a-video-connection-makes"></a>
+
+### Capability API 1.881: o que uma conexão de vídeo cria
+
+Um pacote que anima uma imagem salva da Global gallery com `api.runtime.integrations.videos.animateGalleryImage` escreve o prompt por conta própria. `api.runtime.integrations.videos.describe(connectionId)` diz ao pacote a que o prompt deve se adequar. O método recebe o id de uma conexão de vídeo salva e resolve com:
+
+- `minSeconds` e `maxSeconds`: o clipe mais curto e o mais longo, em segundos inteiros. São as durações que `animateGalleryImage` obtém quando pede 1 segundo e quando pede 60. Uma duração entre elas ainda pode mudar para a mais próxima que o modelo tem. Os dois valores são iguais quando o serviço só oferece uma duração para clipes criados a partir de uma imagem.
+- `promptMaxLength`: o máximo de caracteres de um prompt que chegam ao serviço. O Engine encurta um prompt mais longo, e `animateGalleryImage` recusa um com mais de 20.000 caracteres.
+- `startsFromPicture`: `false` quando o clipe não começa com a imagem. Pode ser que o modelo não aceite nenhuma imagem ou a use só como referência, ou que o workflow do ComfyUI ou do SwarmUI não tenha espaço para ela. Nesse caso, descreva a cena inteira no prompt.
+- `instructions`: as **Video prompting instructions** (instruções de prompt de vídeo) do usuário nessa conexão, ou `""`. Elas são para o modelo que escreve o prompt, então passe-as para esse modelo e não as copie para o prompt.
+
+Só precisa da permissão `network`: não abre nenhuma imagem e pode perguntar ao OpenRouter ou ao Atlas Cloud o que o modelo aceita. Recusa uma conexão que não existe ou que não é de vídeo, como `animateGalleryImage` faz. A chave, o endereço e o modelo ficam no Engine.
+
+Alguns serviços, como o NanoGPT, não informam ao Engine quanto tempo os clipes deles podem ter. Nesse caso, `maxSeconds` é 60, a maior duração que o Engine pede, e o clipe pode ser mais curto.
+
+Chame o método antes de escrever cada prompt, porque o usuário pode mudar a conexão a qualquer momento. Engines mais antigos não têm o método, então verifique `typeof api.runtime.integrations?.videos.describe === "function"` e, se ele não existir, escolha a duração por conta própria. Um pacote não precisa declarar a versão 1.881.
 
 <a id="package-audio"></a>
 
