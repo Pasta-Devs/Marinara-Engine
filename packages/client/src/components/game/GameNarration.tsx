@@ -4784,7 +4784,12 @@ export function GameNarration({
     const sourceRole = seg.sourceRole ?? sourceMessageRole;
     const isUserAuthoredSource = sourceRole === "user" || sourceMessageRole === "user";
     const liveSegmentIndex = segmentIndexById.get(seg.id) ?? -1;
-    const canEditMessage = !!onEditMessage && !!sourceMessageId && isUserAuthoredSource;
+    // A DM turn with no action holds only the DM's scene and notes: nothing public to edit.
+    const canEditMessage =
+      !!onEditMessage &&
+      !!sourceMessageId &&
+      isUserAuthoredSource &&
+      sourceMessagesById.get(sourceMessageId)?.editContent !== "";
     const canEditSegment =
       !!onEditSegment &&
       !!sourceMessageId &&
@@ -6248,7 +6253,12 @@ export function GameNarration({
                       const jumpRowClasses = canJumpToSeg
                         ? "cursor-pointer hover:ring-1 hover:ring-white/15 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/30"
                         : "";
-                      const canEditMessage = !!onEditMessage && !!sourceMessageId && isUserAuthoredSource;
+                      // A DM turn with no action holds only the DM's scene and notes: nothing public to edit.
+                      const canEditMessage =
+                        !!onEditMessage &&
+                        !!sourceMessageId &&
+                        isUserAuthoredSource &&
+                        sourceMessagesById.get(sourceMessageId)?.editContent !== "";
                       const canEditSegment =
                         !!onEditSegment &&
                         !!sourceMessageId &&

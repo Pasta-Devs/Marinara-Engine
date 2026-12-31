@@ -9259,14 +9259,13 @@ function GameSurfaceComponent({
         const parts = readGameDmTurn(original);
         // The editor starts from the action alone (editContent), so the edited text is the whole new action. A
         // ((note)) typed into it joins the DM's notes.
-        const { text: typed, asides } = splitGameDmAsides(content);
-        // A turn with no action (only the DM's scene or notes) gets no public words from an edit: what the DM types
-        // there is one more note.
-        const keepsPrivate = !parts.action.trim();
+        // A turn with no action (only the DM's scene or notes) can't be edited, so nothing typed here is ever
+        // mistaken for public words over a private note.
+        const { text: action, asides } = splitGameDmAsides(content);
         content = writeGameDmTurn({
-          action: keepsPrivate ? "" : typed,
+          action,
           narration: parts.narration,
-          directions: [...parts.directions, ...(keepsPrivate && typed ? [typed] : []), ...asides],
+          directions: [...parts.directions, ...asides],
         });
       } else if (dmInputMode && edited?.role === "user" && findGameDmAsides(content).length) {
         // A ((note)) the DM adds while editing a plain message is a secret note too, the same as in the composer:

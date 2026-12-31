@@ -52,6 +52,7 @@ import {
   bytesToBase64,
   collectGameDmTurn,
   gameDmPublicText,
+  gameDmSettingsFromMetadata,
   hasGameDmTag,
 } from "@marinara-engine/shared";
 import { GAME_STARTING_GEAR_TAKEN_KEY, readGameStartingGearTaken } from "../game/game-starting-gear.service.js";
@@ -1874,7 +1875,9 @@ export function createGenerationRunner(
       // notes are secret.
       pendingUserDiscordMsg =
         discordWebhookUrl && input.userMessage
-          ? requestChatMode === "game" && hasGameDmTag(input.userMessage)
+          ? requestChatMode === "game" &&
+            gameDmSettingsFromMetadata(earlyMeta).mode !== "ai" &&
+            hasGameDmTag(input.userMessage)
             ? gameDmPublicText(input.userMessage)
             : input.userMessage
           : "";
