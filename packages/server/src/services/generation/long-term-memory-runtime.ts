@@ -1,5 +1,4 @@
 import type { ChatMode } from "@marinara-engine/shared";
-import { capabilityModuleRuntime } from "../capability-packages/capability-module-runtime.service.js";
 import type { FastifyReply } from "fastify";
 import type { DB } from "../../db/connection.js";
 import { getAgentCallTimeoutMs } from "../../config/runtime-config.js";
@@ -89,8 +88,6 @@ export async function withLongTermMemoryEmbeddingChange<T>(
   reply: Pick<FastifyReply, "header">,
   save: () => Promise<T>,
 ): Promise<T> {
-  // The package compares embedding spaces at its next recall, not at activation, so hold the save until it can refresh.
-  await capabilityModuleRuntime.waitForPackages(["long-term-memory"]);
   let before: string | null | undefined;
   try {
     before = await embeddingConfiguration(db);

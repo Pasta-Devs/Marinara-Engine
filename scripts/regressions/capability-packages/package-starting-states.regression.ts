@@ -30,7 +30,6 @@ const shapes: Record<string, { permissions: string[]; kind?: string[] }> = {
   uno: { permissions: ["agent-runtime"], kind: ["agent", "turn-game"] },
   "conversation-calls": { permissions: ["agent-runtime"] },
   "my-experience": { permissions: ["ui"] },
-  "long-term-memory": { permissions: ["agent-runtime"] },
   illustrator: { permissions: ["agent-runtime"] },
 };
 // World Maps releases before file-native storage are refused at start.
@@ -118,7 +117,6 @@ for (const [file, name, prefix] of [
   ["backup", "backupRoutes", "/api/backup"],
   ["capability-packages", "capabilityPackagesRoutes", "/api/capability-packages"],
   ["chats", "chatsRoutes", "/api/chats"],
-  ["connections", "connectionsRoutes", "/api/connections"],
   ["game", "gameRoutes", "/api/game"],
   ["generate", "generateRoutes", "/api/generate"],
   ["import", "importRoutes", "/api/import"],
@@ -247,7 +245,6 @@ const rows: Row[] = [
     "tracker sync from cards",
     async () => ["POST", `/api/chats/${await mapsChat()}/game-state/sync-from-cards`, {}],
   ],
-  ["long-term-memory", "connection change", () => ["PATCH", `/api/connections/${connection!.id}`, { name: "renamed" }]],
   [null, "profile export start", () => ["POST", "/api/backup/export-profile/start", {}]],
   [maps, "chat branch", () => ["POST", `/api/chats/${plainChat}/branch`, {}]],
   [maps, "chat export", () => ["GET", `/api/chats/${plainChat}/export`]],
@@ -284,7 +281,7 @@ const sendRow = async (row: Row) => call(...(await row[2]()));
 
 async function checkRouteGates() {
   const failures: string[] = [];
-  for (const holder of [maps, "slurp-like", other, "long-term-memory", null]) {
+  for (const holder of [maps, "slurp-like", other, null]) {
     const group = rows.filter((row) => row[0] === holder);
     if (holder !== null) {
       const finish = await startHeld("my-agent");
