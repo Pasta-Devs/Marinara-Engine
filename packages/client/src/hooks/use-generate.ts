@@ -71,7 +71,7 @@ import {
   type RecoveredSpatialOwnerTurnResponse,
 } from "./spatial-owner-turn-recovery";
 import type { PendingAgentWriteApproval, PendingCardUpdate } from "../stores/agent.store";
-import type { DelayedCharacterInfo, GenerationPause } from "../stores/chat.store";
+import type { DelayedCharacterInfo, RatePause } from "../stores/chat.store";
 import {
   appendContinuationMessageContent,
   applyQuestUpdatesToPlayerStats,
@@ -2496,9 +2496,20 @@ export function useGenerate() {
               break;
             }
 
+            case "packages_starting": {
+              if (!isActiveChat()) break;
+              const { packages } = event.data as { packages: { id: string; name: string }[] };
+              useChatStore
+                .getState()
+                .setGenerationPhase(
+                  packages.length ? { reason: "packages", names: packages.map(({ name }) => name) } : null,
+                );
+              break;
+            }
+
             case "progress": {
               if (!isActiveChat()) break;
-              const progress = event.data as Partial<GenerationPause> & { phase?: string; delayMs?: number };
+              const progress = event.data as Partial<RatePause> & { phase?: string; delayMs?: number };
               const phase = progress?.phase;
               if (phase === "rate_limited" || phase === "throttled") {
                 useChatStore.getState().setGenerationPhase({

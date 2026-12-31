@@ -3,7 +3,7 @@ import { BookOpen, Box, MessageSquare, Settings2 } from "lucide-react";
 import type { BuiltInAgentManifest, InstalledCapabilityPackage } from "@marinara-engine/shared";
 import { CapabilityElement } from "../capabilities/CapabilityElement";
 import { CommandCenterToggle } from "../command-center/CommandCenterToggle";
-import { useCapabilityCatalog } from "../../hooks/use-capability-packages";
+import { isInstalledCapabilityStarting, useCapabilityCatalog } from "../../hooks/use-capability-packages";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { useUIStore } from "../../stores/ui.store";
 import { AgentDetailHeader } from "./AgentDetailHeader";
@@ -127,7 +127,9 @@ export function FeatureAgentDetailHost({
     />
   );
 
-  if (installedPackage && hasDetailContribution) {
+  // A package that failed to start has no screen to load, so the plain page says why.
+  const failed = installedPackage?.status === "active" && installedPackage.readiness === "error";
+  if (installedPackage && hasDetailContribution && !failed) {
     const detail = (
       <CapabilityElement
         packageId={installedPackage.id}
@@ -187,9 +189,11 @@ export function FeatureAgentDetailHost({
             ? "ui.agents.featureagentdetailhost.packageStatus.reopenApp"
             : "ui.agents.featureagentdetailhost.packageStatus.restartRequired",
         )
-      : installedPackage.status === "error" || installedPackage.readiness === "error"
-        ? localizeUi("ui.agents.featureagentdetailhost.packageStatus.needsAttention")
-        : localizeUi("ui.agents.featureagentdetailhost.packageStatus.ready")
+      : isInstalledCapabilityStarting(installedPackage)
+        ? localizeUi("capabilities.packageState.starting")
+        : installedPackage.status === "error" || installedPackage.readiness === "error"
+          ? localizeUi("ui.agents.featureagentdetailhost.packageStatus.needsAttention")
+          : localizeUi("ui.agents.featureagentdetailhost.packageStatus.ready")
     : localizeUi("ui.agents.featureagentdetailhost.packageStatus.notInstalled");
 
   return (
@@ -224,7 +228,7 @@ export function FeatureAgentDetailHost({
                 <Box size="1rem" className="mt-0.5 shrink-0 text-[var(--marinara-editor-accent)]" />
                 <div className="min-w-0">
                   <h2 className="text-xs font-semibold">{localizeUi("ui.agents.featureagentdetailhost.package")}</h2>
-                  <p className="mt-1 text-[0.6875rem] text-[var(--marinara-editor-muted)]">
+                  <p role="status" className="mt-1 text-[0.6875rem] text-[var(--marinara-editor-muted)]">
                     {installedPackage
                       ? localizeUi("ui.agents.featureagentdetailhost.versionValue1Value2", {
                           value1: installedPackage.version,
@@ -232,6 +236,11 @@ export function FeatureAgentDetailHost({
                         })
                       : packageState}
                   </p>
+                  {failed && installedPackage.readinessError ? (
+                    <p className="mt-1 break-words text-[0.6875rem] text-[var(--marinara-editor-muted)]">
+                      {installedPackage.readinessError}
+                    </p>
+                  ) : null}
                 </div>
               </div>
             </article>

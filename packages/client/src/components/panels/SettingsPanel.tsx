@@ -202,7 +202,7 @@ import { useChatStore } from "../../stores/chat.store";
 import { parseChatMetadata } from "../../lib/chat-display";
 import { useAssetMeaningMatch, useOpenGameAssetsFolder, useRescanGameAssets } from "../../hooks/use-game-assets";
 import { chatKeys } from "../../hooks/use-chats";
-import { useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
+import { isInstalledCapabilityStarting, useInstalledCapabilityPackages } from "../../hooks/use-capability-packages";
 import { useDocsLanguage, useFixDocsLanguage, useSetDocsLanguage } from "../../hooks/use-docs-language";
 import { HelpTooltip } from "../ui/HelpTooltip";
 import { ColorField, ColorPicker } from "../ui/ColorPicker";
@@ -2093,7 +2093,10 @@ function GeneralSettings() {
             checked={musicPlayerShows}
             onChange={(on) => {
               // A saved player that no installed agent has gives way to one that can show.
-              if (on && !musicSources.includes(musicPlayerSource)) setMusicPlayerSource(musicSources[0]!);
+              const stillStarting =
+                musicPlayerSource.startsWith("package:") && installedCapabilities.some(isInstalledCapabilityStarting);
+              if (on && !stillStarting && !musicSources.includes(musicPlayerSource))
+                setMusicPlayerSource(musicSources[0]!);
               else setMusicPlayerEnabled(on);
             }}
             help={localizeUi(
