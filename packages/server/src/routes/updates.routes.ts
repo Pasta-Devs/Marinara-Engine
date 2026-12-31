@@ -97,6 +97,7 @@ export async function updatesRoutes(app: FastifyInstance) {
       channel: channel.id,
       currentBranch,
       channels: serializeUpdateChannels(installType),
+      ...(installType === "docker" && { installType }),
       ...(launcher && { launcher: { name: launcher, ...launcherReplacement(launcher) } }),
     };
   });

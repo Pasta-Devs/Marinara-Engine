@@ -1,15 +1,17 @@
-// "Report a problem" in the phone apps. The person writes, then sees each field of the report as it will go, and only
-// Send on that view sends it (lib/problem-report.ts). Nothing is kept: closing the form forgets what was written.
+// "Report a problem". The person writes, then sees each field of the report as it will go, and only Send on that view
+// sends it (lib/problem-report.ts). Nothing is kept: closing the form forgets what was written.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Send } from "lucide-react";
 import { toast } from "sonner";
 import { Trans, useTranslation } from "react-i18next";
+import { useUpdateChannel } from "../../hooks/use-update-channel";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { RUNS_ON_PHONE } from "../../lib/build-flags";
 import { formatNumber } from "../../lib/format";
 import {
   characterCount,
+  IN_PHONE_APP,
   REPORT_KEPT_DAYS,
   REPORT_LIMITS,
   reportedDevice,
@@ -42,7 +44,7 @@ const FIELD_LABELS: Record<keyof ProblemReport, string> = {
   service: "reportProblem.field.service",
   model: "reportProblem.field.model",
   app: "reportProblem.field.app",
-  system: "reportProblem.field.system",
+  system: IN_PHONE_APP ? "reportProblem.field.system" : "reportProblem.field.systemElsewhere",
 };
 const FAILURES: Record<ReportFailure, string> = {
   offline: "reportProblem.failure.offline",
@@ -62,7 +64,9 @@ const bringIntoView = (element: HTMLElement | null) => element?.scrollIntoView({
 export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const chatModel = useEffectiveChatModel(useChatStore((s) => s.activeChatId));
-  const [device] = useState(reportedDevice);
+  // Without an answer from the server, the report leaves out how Marinara is installed. One that comes while the form is
+  // open fills it in, unless the person has written in that field (`typed`).
+  const device = reportedDevice(useUpdateChannel().data?.installType);
   const [kind, setKind] = useState<ReportKind>("bug");
   const [typed, setTyped] = useState<Partial<Record<Field, string>>>({});
   const [asked, setAsked] = useState(false);
@@ -260,7 +264,7 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
             ))}
           </dl>
           <p className={HINT_CLASS}>
-            {t(RUNS_ON_PHONE ? "reportProblem.requestDetails" : "reportProblem.requestDetailsElsewhere")}
+            {t(RUNS_ON_PHONE ? "reportProblem.requestDetails" : "reportProblem.requestDetailsAddress")}
           </p>
           {failure && (
             <p
@@ -331,7 +335,8 @@ export function ReportProblemModal({ open, onClose }: { open: boolean; onClose: 
             {kind === "ai-reply" && field("model")}
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] items-end gap-3">
               {field("app")}
-              {field("system", /\d/u.test(device.system) ? undefined : t("reportProblem.hint.system"))}
+              {/* The system comes first, in front of the browser and its version. */}
+              {field("system", /^[^,]*\d/u.test(device.system) ? undefined : t("reportProblem.hint.system"))}
             </div>
           </div>
         </div>

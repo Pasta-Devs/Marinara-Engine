@@ -93,6 +93,11 @@ try {
     assert.equal(check.currentBranch, "staging", JSON.stringify(check));
     assert.equal(check.channel, "staging");
     assert.equal(check.channelSwitch, false, "the build's own channel is not a switch");
+    // /channel names Docker too, for Report a problem. From another address, because the limit above is used up.
+    const named = (await app.inject({ method: "GET", url: "/api/updates/channel", remoteAddress: "192.0.2.8" })).json();
+    assert.equal(named.installType, "docker", JSON.stringify(named));
+    assert.equal(named.channel, "staging");
+    assert.deepEqual(named.channels, check.channels, "with the channels that have an image, as before");
   } finally {
     process.env.PATH = searchPath;
     fs.existsSync = existsSync;

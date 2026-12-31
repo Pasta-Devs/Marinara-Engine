@@ -1,11 +1,11 @@
-// What the phone apps' "Report a problem" form sends, and how (components/modals/ReportProblemModal.tsx). A report goes
-// straight from the page to the receiver, which posts it to the team's channel. It holds the fields below and nothing
-// else: no chat, name, key, address or anything that tells one person or phone from another.
+// What the "Report a problem" form sends, and how (components/modals/ReportProblemModal.tsx). A report goes straight from
+// the page to the receiver, which posts it to the team's channel. It holds the fields below and nothing else: no chat,
+// name, key, address or anything that tells one person or device from another.
 //
-// Both apps let their pages do that: connect-src allows https: with the Engine on the phone and elsewhere (the server's
-// security-headers.ts), the iPhone's own fetch (mobile/core/ios-interface.js) leaves other origins alone, and Android's
-// web view refuses loopback addresses only. The browser names the page's origin to the receiver, which is the address of
-// an Engine that is not on the phone, and the form says so.
+// The page may do that wherever Marinara runs: connect-src allows https: (the server's security-headers.ts), the iPhone
+// app's own fetch (mobile/core/ios-interface.js) leaves other origins alone, and the Android app's web view refuses
+// loopback addresses only. The browser names the page's origin to the receiver, which is the address Marinara is opened
+// at unless it runs on this phone, and the form says so.
 import { APP_VERSION, PROVIDERS, type APIProvider } from "@marinara-engine/shared";
 import { requestTimeoutSignal } from "./api-client";
 import { RUNS_ON_PHONE } from "./build-flags";
@@ -34,9 +34,9 @@ export interface ProblemReport {
 /** The most characters of each field, counted as Unicode code points. */
 export const REPORT_LIMITS = { text: 1500, reply: 3000, service: 60, model: 120, app: 40, system: 60 } as const;
 
-/** In the phone apps alone, whether the Engine is on this phone or elsewhere, once the receiver has an address. */
+/** Wherever Marinara runs, once the receiver has an address. */
 export function canReportProblem(): boolean {
-  return REPORT_RECEIVER !== "" && (RUNS_ON_PHONE || isInPhoneApp());
+  return REPORT_RECEIVER !== "";
 }
 
 export function characterCount(text: string): number {
@@ -47,15 +47,58 @@ function cut(text: string, most: number): string {
   return [...text].slice(0, most).join("");
 }
 
+/** The page shows in one of the phone apps, with the Engine on this phone or elsewhere. */
+export const IN_PHONE_APP = RUNS_ON_PHONE || isInPhoneApp();
+
+/** Android, with its version when the User-Agent tells it, or null. */
+function androidName(agent: string): string | null {
+  // "Android 10; K" is what a browser says that keeps its real version to itself.
+  const version = /Android 10; K\b/u.test(agent) ? null : /Android (\d+(?:\.\d+)*)/u.exec(agent);
+  return version ? `Android ${version[1]}` : /Android/u.test(agent) ? "Android" : null;
+}
+
+/** The other systems, and their marks in a User-Agent. */
+const SYSTEMS: [name: string, mark: RegExp][] = [
+  ["iOS", /\b(?:iPhone|iPad|iPod)\b/u],
+  ["Windows", /\bWindows\b/u],
+  ["macOS", /\bMacintosh\b/u],
+  ["ChromeOS", /\bCrOS\b/u],
+  ["Linux", /\bLinux\b/u],
+];
+/** Each browser's name and its mark in a User-Agent. Most also name Chrome or Safari there, so those two come last. */
+const BROWSERS: [name: string, mark: RegExp][] = [
+  ["Edge", /\bEdg(?:A|iOS)?\/(\d+)/u],
+  ["Opera", /\bOP[RT]\/(\d+)/u],
+  ["Samsung Internet", /\bSamsungBrowser\/(\d+)/u],
+  ["Firefox", /\b(?:Firefox|FxiOS)\/(\d+)/u],
+  ["Chrome", /\b(?:Chrome|CriOS)\/(\d+)/u],
+  ["Safari", /\bVersion\/(\d+)\b.* Safari\//u],
+];
+/** The ways of installing Marinara that its server names (GET /api/updates/channel), as a report says them. */
+const INSTALLS = { docker: "Docker", "desktop-app": "desktop app" };
+export type ReportedInstall = keyof typeof INSTALLS;
+
 /**
- * The app's version and the phone's system. An iPhone's web view names an old iOS in its User-Agent, whatever the phone
- * has, and an iPad's says it is a Mac, so there it is "iOS" alone and the person can add the version.
+ * The system, the browser and the way Marinara is installed, such as "Windows, Chrome 143, Docker", without what isn't
+ * known. Browsers name an old or made-up version of Windows, macOS and iOS, so those come without one. An iPad's Safari
+ * says it is a Mac, and only its touch screen tells them apart. The desktop app's own window (Electron) names no browser.
  */
-export function reportedDevice(): Pick<ProblemReport, "app" | "system"> {
-  const agent = navigator.userAgent;
-  // "Android 10; K" is what a web view says that keeps its real version to itself.
-  const android = /Android 10; K\b/u.test(agent) ? null : /Android (\d+(?:\.\d+)*)/u.exec(agent);
-  const system = android ? `Android ${android[1]}` : /Android/u.test(agent) ? "Android" : "iOS";
+export function reportedSystem(agent: string, touchPoints: number, install?: ReportedInstall): string {
+  const isIPad = /\bMacintosh\b/u.test(agent) && touchPoints > 1;
+  const system = androidName(agent) ?? (isIPad ? "iOS" : SYSTEMS.find(([, mark]) => mark.test(agent))?.[0]);
+  const browser = /\bElectron\//u.test(agent) ? undefined : BROWSERS.find(([, mark]) => mark.test(agent));
+  return [system, browser && `${browser[0]} ${browser[1].exec(agent)![1]}`, install && INSTALLS[install]]
+    .filter(Boolean)
+    .join(", ");
+}
+
+/**
+ * The app's version and what it runs on. An iPhone's web view names an old iOS in its User-Agent, whatever the phone
+ * has, and an iPad's says it is a Mac, so in the phone app it is "iOS" alone and the person can add the version.
+ */
+export function reportedDevice(install?: ReportedInstall): Pick<ProblemReport, "app" | "system"> {
+  const { userAgent, maxTouchPoints } = navigator;
+  const system = IN_PHONE_APP ? (androidName(userAgent) ?? "iOS") : reportedSystem(userAgent, maxTouchPoints, install);
   return { app: cut(APP_VERSION, REPORT_LIMITS.app), system: cut(system, REPORT_LIMITS.system) };
 }
 
