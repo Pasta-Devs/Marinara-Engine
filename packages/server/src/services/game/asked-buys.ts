@@ -2,17 +2,30 @@
 // invoked and left it out of the check, so nothing was paid and nothing was gained.
 import { createSkillCheckTagRegex, parseSkillCheckTagBody, type RulesetDefinition } from "@marinara-engine/shared";
 
-const PAYS = "(?:spend|use|burn|pay|invoke|call on|push)";
+const PAYS =
+  "(?:spend(?:ing)?|us(?:e|ing)|burn(?:ing)?|pay(?:ing)?|invok(?:e|ing)|call(?:ing)? (?:up)?on|push(?:ing)?)(?!\\p{L})";
+/** Words before it that make a payment none: "I won't spend", "I keep my Hero Point", "should I use". */
+const HOLDS =
+  /(?<!\p{L})(?:not|never|without|no|cannot|keep(?:ing)?|sav(?:e|ing)|instead of|rather than|should)(?!\p{L})|n['’]t(?!\p{L})/iu;
 const named = (text: string, word: string) => new RegExp(`(?<!\\p{L})${word}`, "iu").test(text);
+
+/** Whether they say they pay it: a word for paying shortly before its name, in a sentence that does not take it back. */
+function pays(said: string, words: readonly string[], whole: string): boolean {
+  if (!words.length) return false;
+  const paying = new RegExp(`(?<!\\p{L})${PAYS}(?:\\s+\\S+){0,4}\\s+${whole}(?!\\p{L})`, "iu");
+  // "Push yourself" begins with its own.
+  const itself = words.length > 1 && new RegExp(`^${PAYS}$`, "iu").test(words[0]!) ? words[0]! : null;
+  return said.split(/[.!?;,\n]+|(?<!\p{L})but(?!\p{L})/iu).some((clause) => {
+    const at = paying.exec(clause)?.index ?? (itself ? clause.search(new RegExp(`(?<!\\p{L})${itself}`, "iu")) : -1);
+    return at >= 0 && words.every((word) => named(clause, word)) && !HOLDS.test(clause.slice(0, at));
+  });
+}
 
 /** The purchase the player's words ask for, by its id: every longer word of its name, and that it is being paid. */
 export function askedBuy({ resolution }: RulesetDefinition, said: string): string | null {
   const buy = resolution.buys?.find(({ label }) => {
     const words = label.match(/\p{L}{4,}/gu) ?? [];
-    if (!words.length || !words.every((word) => named(said, word))) return false;
-    return (
-      words.length > 1 || new RegExp(`(?<!\\p{L})${PAYS}(?:\\s+\\S+){0,4}\\s+${words[0]}(?!\\p{L})`, "iu").test(said)
-    );
+    return pays(said, words, words[0] ?? "");
   });
   return buy?.id ?? null;
 }
@@ -25,11 +38,7 @@ export function askedSpend({ resolution, sheet }: RulesetDefinition, said: strin
     if (!("successes" in offer) || !offer.successes) continue;
     const label = sheet.live.pools.find(({ id }) => id === offer.pool)?.label ?? offer.pool;
     const words = label.match(/\p{L}{4,}/gu) ?? [];
-    if (
-      words.length &&
-      new RegExp(`(?<!\\p{L})${PAYS}(?:\\s+\\S+){0,4}\\s+${words.join("\\s+")}(?!\\p{L})`, "iu").test(said)
-    )
-      return `${offer.pool}:${offer.amount}`;
+    if (pays(said, words, words.join("\\s+"))) return `${offer.pool}:${offer.amount}`;
   }
   return null;
 }
@@ -47,10 +56,18 @@ export function withAskedBuy(content: string, definition: RulesetDefinition, sai
   if (!buy && (!spend || taken)) return content;
   const own = player.trim().toLowerCase();
   let done = false;
-  return content.replace(createSkillCheckTagRegex(), (tag: string) => {
-    if (done || /\s(?:buy|spend|total|result|rolls)\s*=/iu.test(tag)) return tag;
-    const who = /\swho\s*=\s*"([^"]*)"/iu.exec(tag)?.[1]?.trim().toLowerCase();
+  return content.replace(createSkillCheckTagRegex(), (tag: string, body: string | undefined) => {
+    if (done) return tag;
+    const who = parseSkillCheckTagBody(body ?? "", { bare: true })
+      ?.who?.trim()
+      .toLowerCase();
     if (who && who !== own && who !== "player" && !own.startsWith(`${who} `)) return tag;
+    // Where the reply did not forget it, nothing is added to another check.
+    if (/\s(?:buy|spend)\s*=/iu.test(tag)) {
+      done = true;
+      return tag;
+    }
+    if (/\s(?:total|result|rolls)\s*=/iu.test(tag)) return tag;
     done = true;
     return tag.replace(/\s*\]$/u, buy ? ` buy="${buy}"]` : ` spend="${spend}"]`);
   });
@@ -66,17 +83,21 @@ export function withPaidCheckOnce(content: string, player: string): string {
     const tag = parseSkillCheckTagBody(match[1] ?? "", { bare: true });
     if (!tag) return [];
     const who = tag.who?.trim().toLowerCase() ?? "";
-    const pays = /\s(?:spend|buy)\s*=\s*"[^"]+"/iu.exec(match[0])?.[0];
+    const pays = /\s(?:spend|buy)\s*=\s*(?:"[^"]+"|'[^']+')/iu.exec(match[0])?.[0];
+    const branch = /\sbranch\s*=\s*["']?([^"'\s\]]+)/iu.exec(match[0])?.[1]?.toLowerCase() ?? "";
     const key = [tag.skill, tag.withAbility, tag.dc, tag.difficulty, who === "player" || who === own ? "" : who]
       .map((part) => String(part ?? "").toLowerCase())
       .join("|");
-    return [{ key, pays, at: match.index, tag: match[0], branch: /\sbranch\s*=/iu.test(match[0]) }];
+    return [{ key, pays, at: match.index, tag: match[0], branch }];
   });
+  // Two branches are two rolls; a check without one is the first branch's, written again.
+  for (const check of checks)
+    check.branch ||= checks.find(({ key, branch }) => key === check.key && branch)?.branch ?? "";
   const edits = checks.flatMap((one, index) => {
-    const same = checks.filter(({ key }) => key === one.key);
+    const same = checks.filter(({ key, branch }) => key === one.key && branch === one.branch);
     const pays = same.find((other) => other.pays)?.pays;
     if (same.length < 2 || !pays) return [];
-    const kept = same.find(({ branch }) => branch) ?? same[0]!;
+    const kept = same.find(({ tag }) => /\sbranch\s*=/iu.test(tag)) ?? same[0]!;
     if (kept !== checks[index]) return [{ ...one, text: "" }];
     return one.pays ? [] : [{ ...one, text: one.tag.replace(/\s*\]$/u, `${pays}]`) }];
   });

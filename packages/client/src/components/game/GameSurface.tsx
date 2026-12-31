@@ -322,6 +322,7 @@ import {
   type MusicEnemyTier,
   scoreAmbient,
   normalizeCharacterLookupName,
+  uniqueCharacterKeyFor,
   partyHealthWidgetUpdates,
   readRulesetSheetEnvelope,
   readRulesetLive,
@@ -12266,9 +12267,10 @@ function GameSurfaceComponent({
     const build = card && readRulesetSheetEnvelope(definition, card.rulesetSheet)?.build;
     if (!card || !build) return [];
     const { tracks, pools } = readRulesetLive(definition, build, gameSnapshot?.rulesetLive?.[keyOf(card.name)]);
+    const names = cards.map((one) => keyOf(one.name));
     const last = new Map(
-      parseGmTags(latestAssistantMsg.content).skillChecks.flatMap(({ skill, resolvedResult }) =>
-        resolvedResult && (!resolvedResult.who || keyOf(resolvedResult.who) === keyOf(card.name))
+      parseGmTags(latestAssistantMsg.content).skillChecks.flatMap(({ skill, who, resolvedResult }) =>
+        resolvedResult && (!who || uniqueCharacterKeyFor(names, who) === keyOf(card.name))
           ? [[skill.toLowerCase(), resolvedResult] as const]
           : [],
       ),
@@ -12299,15 +12301,15 @@ function GameSurfaceComponent({
   const lateChoices =
     lateBuyChoices.length > 0 &&
     !isStreaming &&
-    lateChoicesPutAway !== latestAssistantMsg?.id &&
+    lateChoicesPutAway !== latestAssistantTurnKey &&
     messages.findLast(isVisibleGameMessage)?.id === latestAssistantMsg?.id
       ? lateBuyChoices
       : null;
 
   const handleDismissChoices = useCallback(() => {
     setActiveChoices(null);
-    setLateChoicesPutAway(latestAssistantMsg?.id ?? null);
-  }, [latestAssistantMsg?.id]);
+    setLateChoicesPutAway(latestAssistantTurnKey);
+  }, [latestAssistantTurnKey]);
 
   const handleGenerateMap = useCallback(() => {
     if (isStreaming || !sessionInteractive) return;

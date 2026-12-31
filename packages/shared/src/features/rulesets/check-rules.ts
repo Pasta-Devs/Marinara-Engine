@@ -24,12 +24,14 @@ export function readCheckStakes(stakes: string | undefined, failed: boolean, rol
   if (!stakes) return null;
   const [kept, lost] = stakes.split("/");
   const words = (failed ? (lost ?? kept) : lost === undefined ? "0" : kept)!.trim();
-  const dice = /^(?:(\d{0,2})d(\d{1,3}))?\s*([+-]?\s*\d{1,3})?$/iu.exec(words);
-  if (!dice || !words) return null;
+  // Two numbers side by side are no amount; any other space is only for the eye.
+  if (!words || /\d\s+\d/u.test(words)) return null;
+  const dice = /^(?:(\d{0,2})d(\d{1,3}))?([+-]?\d{1,3})?$/iu.exec(words.replace(/\s/gu, ""));
+  if (!dice) return null;
   const count = dice[2] ? Math.min(20, Number(dice[1] || 1)) : 0;
   const sides = Math.max(2, Number(dice[2] ?? 2));
   const thrown = Array.from({ length: count }, () => roll(sides)).reduce((sum, face) => sum + face, 0);
-  return Math.max(0, thrown + Number((dice[3] ?? "0").replace(/\s+/gu, "")));
+  return Math.max(0, thrown + Number(dice[3] ?? "0"));
 }
 
 /** What a finished roll marks on the roller's sheet, each with how much. */
@@ -116,7 +118,8 @@ export function rulesetLateBuys(
         : counters.pools.find((one) => one.key === buy.pool);
     if (!times || !counter) return [];
     const cost = times * buy.cost;
-    const room = buy.goes === "up" ? counter.max - counter.value : counter.value - (counter.min ?? 0);
+    const room =
+      buy.goes === "up" ? counter.max - (counter.sealed ?? 0) - counter.value : counter.value - (counter.min ?? 0);
     return cost <= room ? [{ buy, cost }] : [];
   });
 }
@@ -124,6 +127,8 @@ interface RulesetCounter {
   value: number;
   max: number;
   min?: number;
+  /** What of a pool nothing gives back for now. */
+  sealed?: number;
 }
 
 /** The buys a tag asks for, by id or label, that this check can have. */
@@ -146,9 +151,9 @@ export function rulesetCheckBuys(
     .slice(0, 4);
 }
 
-/** A failed roll with a bonus added as often as makes it a success (or a success that one bonus lifts into a better band:
- *: a tie an invoked aspect turns into a success), or null where `most` times does not. Only on rolls
- *  read as a sum; a fumble stays one. */
+/** A failed roll with a bonus added as often as makes it a success (or a success that one bonus lifts into a better band,
+ *  as a tie an invoked aspect turns into a success), or null where `most` times does not. Only on rolls read as a sum; a
+ *  fumble stays one. What the dice themselves and the Game Master moved the band by still counts. */
 export function rulesetRollBoughtUp(
   definition: RulesetDefinition,
   result: SkillCheckResult,
@@ -157,16 +162,24 @@ export function rulesetRollBoughtUp(
 ): { result: SkillCheckResult; times: number } | null {
   const { resolution } = definition;
   if (result.criticalFailure || result.automatic) return null;
-  if (result.success && (resolution.kind !== "dice-sum" || !result.outcome)) return null;
-  const under = resolution.kind === "roll-against" && resolution.against === "at-most";
   if (resolution.kind !== "dice-sum" && resolution.kind !== "roll-against") return null;
+  const bands = resolution.outcomes?.tiers ?? [];
+  if (result.success && (resolution.kind !== "dice-sum" || !result.outcome || result.criticalSuccess)) return null;
+  const under = resolution.kind === "roll-against" && resolution.against === "at-most";
+  const standing = (label: string | undefined) => bands.findIndex((tier) => tier.label === label);
+  // One die's own face, where the bands shift on its highest and its 1.
+  const { count, sides } = resolution.dice;
+  const chained = resolution.kind === "dice-sum" && (resolution.dice.faces || resolution.openEnded);
+  const face = chained ? result.rolls[0] : result.usedRoll;
+  const natural = resolution.kind !== "dice-sum" || count !== 1 ? 0 : face === sides ? 1 : face === 1 ? -1 : 0;
+  const { shift, ...unshifted } = result;
   for (let times = 1; times <= (result.success ? 1 : most); times++) {
     // Under a number, the bonus is room on the number itself, so the record keeps the faces that were thrown.
     const total = result.total + (under ? 0 : bonus * times);
     const dc = result.dc + (under ? bonus * times : 0);
     const margin = under ? dc - total : total - dc;
     const plain = {
-      ...result,
+      ...unshifted,
       total,
       dc,
       success: margin >= 0,
@@ -178,8 +191,11 @@ export function rulesetRollBoughtUp(
       margin,
       total,
       fraction: total > 0 ? dc / total : Infinity,
+      natural,
+      ...(shift ? { shift } : {}),
     }) as SkillCheckResult;
-    if (read.success && (!result.success || read.outcome !== result.outcome)) return { result: read, times };
+    if (read.success && (!result.success || standing(read.outcome) < standing(result.outcome)))
+      return { result: read, times };
   }
   return null;
 }

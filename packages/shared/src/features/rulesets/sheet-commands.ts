@@ -96,6 +96,8 @@ export interface SheetCommandContext {
   /** Commands the Engine itself wrote into the reply, for what its own dice gave: a pool that only a rest gives back to
    *  the Game Master's word comes back by these. */
   engineTags?: readonly string[];
+  /** The counters a roll of this very reply brought to an end they stay at (1.880), by id and by the character's lookup name. */
+  ended?: Readonly<Record<string, readonly string[]>>;
   /** The game's clock as the reply's turn began, in minutes from its start: a rest of a kind taken
    *  with none of it passed since the last is refused. Absent where the game keeps none. */
   clock?: number;
@@ -421,17 +423,16 @@ export function applySheetCommandTags(
   const restJoined = new Set<string>();
   // A counter that a roll of this very reply brought to its end (their Ruin) says what comes of it. A command that puts it
   // back in the same breath was written before the dice were known, and would lose that.
-  const rollsMarked = [...content.matchAll(/\bmarked="([^"]*)"/gu)].map((match) => match[1]!);
   const justFilled = (card: SheetCommandCard, key: string, op: RulesetSheetOp): boolean => {
-    if (op.op !== "track" || rollsMarked.length === 0) return false;
+    const ended = ctx.ended && Object.hasOwn(ctx.ended, key) ? ctx.ended[key]! : [];
+    if (op.op !== "track" || ended.length === 0) return false;
     const track = rulesetTrackNamed(
       readRulesetLive(ctx.definition, card.build, ctx.live[key], card.items).tracks,
       op.track,
     );
-    const end = ctx.definition.sheet.live.tracks.find((one) => one.id === track?.id)?.atMax?.text;
-    if (!track || !end || track.value < track.max) return false;
-    if (op.to !== undefined ? op.to >= track.value : (op.by ?? 0) >= 0) return false;
-    return rollsMarked.some((words) => words.includes(end));
+    if (!track || !ended.includes(track.id)) return false;
+    const moves = op.to !== undefined ? op.to - track.value : (op.by ?? 0);
+    return (track.value >= track.max && moves < 0) || (track.value <= track.min && moves > 0);
   };
   const applyTo = (card: SheetCommandCard, said: RulesetSheetOp): RulesetSheetOpResult => {
     const key = normalizeCharacterLookupName(card.name);

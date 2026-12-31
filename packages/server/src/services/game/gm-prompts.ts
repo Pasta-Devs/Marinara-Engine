@@ -1009,7 +1009,7 @@ function rulesetCheckRulesClause(ruleset: import("@marinara-engine/shared").Rule
     );
   if (buys.some((buy) => buy.dice === undefined))
     clauses.push(
-      `When they pay once you have told a failed roll, write that same check again with buy="id" and push="true", with no difficulty and no rolls: the engine finds the failed roll in your previous reply and pays for that one. Then tell how it succeeds after all.`,
+      `When they pay once you have told a failed roll, write that same check again with buy="id" and push="true", with no difficulty and no rolls: the engine finds the failed roll in your previous reply and pays for that one. Then tell what it comes to: a bonus makes it succeed, a new roll may fail again.`,
     );
   return clauses;
 }

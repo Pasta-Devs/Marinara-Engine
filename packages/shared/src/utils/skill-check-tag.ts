@@ -529,8 +529,14 @@ export function parseSkillCheckTagBody(
   if (withAbility) tag.withAbility = withAbility.slice(0, 100);
   const purpose = values.get("for")?.trim();
   if (purpose) tag.purpose = purpose.slice(0, 40);
-  const buy = values.get("buy")?.trim();
-  if (buy) tag.buy = buy.slice(0, 120);
+  // Up to four purchases, each cut where a label is, so a long one costs no other its name.
+  const buy = (values.get("buy") ?? "")
+    .split(/[,|]/u)
+    .map((name) => name.trim().slice(0, 80))
+    .filter(Boolean)
+    .slice(0, 4)
+    .join(",");
+  if (buy) tag.buy = buy;
   const stakes = values.get("stakes")?.trim();
   if (stakes) tag.stakes = stakes.slice(0, 30);
   if (values.has("pool")) {

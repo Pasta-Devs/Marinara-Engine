@@ -1615,6 +1615,7 @@ export type RulesetSheetRefusal =
 export type RulesetSheetOpResult =
   /** `harmed`: how many times it dealt their health damage by itself, as a day passing may, that left
    *  them at none. */
+  /** `ended`: the counters, by id, that reached an end which does something and stay there (1.880). */
   /** `setsWounded`: it was a rest whose own steps set wounded, where dying is a value. */
   /** `sparesWounded`: it healed them in a way that adds nothing to wounded, where dying is a value. */
   | {
@@ -1625,6 +1626,7 @@ export type RulesetSheetOpResult =
       harmed?: number;
       setsWounded?: true;
       sparesWounded?: true;
+      ended?: string[];
     }
   | { ok: false; reason: RulesetSheetRefusal };
 
@@ -1963,7 +1965,10 @@ export function applyRulesetSheetOp(
       };
     next.pools = pools;
   };
+  /** What each counter this op moved stands at; at its default nothing of it is stored. */
+  const trackNow = new Map<string, number>();
   const setTrack = (track: ResolvedRulesetLive["tracks"][number], value: number): void => {
+    trackNow.set(track.id, value);
     const tracks = next.tracks ?? {};
     if (
       value === (track.start ?? clamp(definitionTrackDefault(definition, track.id) ?? track.min, track.min, track.max))
@@ -2101,14 +2106,12 @@ export function applyRulesetSheetOp(
   };
   /** What a counter that just reached its last number, or its first, does (1.880), and how that is said. A counter
    *  it moves may reach its own end, once each. */
-  const trackEnded = (
-    track: ResolvedRulesetLive["tracks"][number],
-    value: number,
-    through: readonly string[] = [],
-  ): string => {
+  const fired = new Set<string>();
+  const ended = new Set<string>();
+  const trackEnded = (track: ResolvedRulesetLive["tracks"][number], value: number): string => {
     const declared = definition.sheet.live.tracks.find((entry) => entry.id === track.id);
     const end =
-      value === track.value || track.min === track.max || through.includes(track.id)
+      value === track.value || track.min === track.max || fired.has(track.id)
         ? undefined
         : value >= track.max
           ? declared?.atMax
@@ -2116,14 +2119,16 @@ export function applyRulesetSheetOp(
             ? declared?.atMin
             : undefined;
     if (!end) return "";
+    fired.add(track.id);
+    if (end.resets === undefined) ended.add(track.id);
     const said: string[] = [];
     for (const mark of end.marks ?? []) {
       const other = resolved.tracks.find((entry) => entry.id === mark.track && !entry.wound);
       if (!other) continue;
-      const now = { ...other, value: next.tracks?.[other.id] ?? other.value };
+      const now = { ...other, value: trackNow.get(other.id) ?? other.value };
       const to = clamp(now.value + mark.by, now.min, now.max);
       setTrack(now, to);
-      said.push(`${other.label} ${to}${trackEnded(now, to, [...through, track.id])}`);
+      said.push(`${other.label} ${to}${trackEnded(now, to)}`);
     }
     const state = end.state && resolved.states.find((entry) => entry.id === end.state!.state);
     if (state) {
@@ -2146,6 +2151,7 @@ export function applyRulesetSheetOp(
       now: now.slice(0, MAX_NOW_LENGTH),
       ...(harmed > 0 ? { harmed } : {}),
       ...(setsWounded ? { setsWounded } : {}),
+      ...(ended.size > 0 ? { ended: [...ended] } : {}),
     };
   };
 

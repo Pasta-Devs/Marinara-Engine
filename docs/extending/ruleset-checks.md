@@ -419,11 +419,11 @@ Each mark:
 
 Each buy:
 
-- `id` and `label`: what the Game Master writes (`buy="luck"`) and what the player reads. `text` is an optional line about when it may be used.
+- `id` and `label`: what the Game Master writes (`buy="luck"`, lowercase letters, digits and underscores) and what the player reads. `text` is an optional line about when it may be used.
 - `track` or `pool`, `goes` and `cost`: what each one costs. A buy that cannot be paid is not made.
 - Exactly one of `dice` (more dice before the roll, on `dice-pool`, `dice-highest` and `symbol-pool`), `bonus` (added to a failed roll, only as often as makes it succeed, on `dice-sum` and `roll-against`; nothing is paid where it could not) and `reroll` (`true`: a failed roll is thrown again and the new one stands). `most` is how often it may be bought on one check.
 - `skills`, `saves`, `abilities`: the checks it may be bought on.
-- `asked`: a state of the sheet, `{ "state": "luck_next", "is": "ready" }`, that asks for the buy as well. The player sets it on the sheet, it waits for a failed roll, and it goes back to its default once the buy is made.
+- `asked`: a state of the sheet, `{ "state": "luck_next", "is": "ready" }`, that asks for the buy as well. The player sets it on the sheet, and it goes back to its default once the buy is made. More `dice` are bought on the next check they fit; a `bonus` or a `reroll` waits for a failed one.
 
 A `bonus` or a `reroll` may also be paid for after the failure has been told. Game mode offers it as one more choice under that reply, and the Engine pays for the roll that was already made instead of throwing a new one.
 

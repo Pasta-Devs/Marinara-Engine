@@ -1097,6 +1097,8 @@ import {
   checkIssuedD20s,
   checkRecordsAsHistoryNotes,
   loadSkillCheckModifierContext,
+  noteEndedTracks,
+  type EndedTracks,
   type SkillCheckModifierContext,
   playerSubmittedD20Faces,
   submittedRoomTurn,
@@ -11040,6 +11042,8 @@ export function createGenerationRunner(
           /** Live sheet state after any check in this turn bought something with a pool. Set by the
            *  check pass and read by the sheet-command pass, which is the order they happened in. */
           let checkSpendLive: RulesetLiveStates | null = null;
+          // The counters its checks brought to an end they stay at.
+          const checkEnded: EndedTracks = {};
           /**
            * The live sheet state THIS TURN starts from, read once and shared by both passes.
            *
@@ -11541,7 +11545,15 @@ export function createGenerationRunner(
                   lastReply: replyBefore,
                   playerD20s,
                   roomD20s: roomTurn?.byName,
-                  loadModifierContext: () => withToldFight(loadSkillCheckModifierContext(db, input.chatId)),
+                  loadModifierContext: async () =>
+                    withToldFight(
+                      loadSkillCheckModifierContext(
+                        db,
+                        input.chatId,
+                        await turnStartRulesetLive(),
+                        input.regenerateMessageId,
+                      ),
+                    ),
                 })
               : null;
           if (gameChanceSession) {
@@ -11663,6 +11675,7 @@ export function createGenerationRunner(
                     engineRecords: gameChanceSession.engineRecords,
                     engineDice: gameChanceSession.engineDice,
                     branchResults: gameChanceSession.branchResults,
+                    pushesUsed: gameChanceSession.pushesUsed,
                   }
                 : {}),
               // Keyed on the pin being PRESENT, not on it resolving. A pin the install cannot
@@ -11699,6 +11712,11 @@ export function createGenerationRunner(
             // sheet-command pass below has to start from, or its own writes would put them back.
             if (rolled.live || gameChanceSession?.spentLive)
               checkSpendLive = { ...gameChanceSession?.spentLive, ...rolled.live };
+            for (const [who, tracks] of [
+              ...Object.entries(gameChanceSession?.endedTracks ?? {}),
+              ...Object.entries(rolled.ended ?? {}),
+            ])
+              noteEndedTracks(checkEnded, who, tracks);
             const generalRolls = resolveGameDiceRequests(
               rolled.content,
               toolDiceRollResults,
@@ -11942,6 +11960,7 @@ export function createGenerationRunner(
                   party: inventoryParty,
                 },
               );
+              if (sheetContext) sheetContext.ended = checkEnded;
               turnSheetContext = sheetContext;
               if (sheetContext) {
                 // What the places the party has been in did to it (1.362), applied with the reply's own.

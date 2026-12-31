@@ -18513,6 +18513,8 @@ function refineRulesetDefinition(def: RulesetDefinitionBase, ctx: z.RefinementCt
       issue([...path, "dice"], `A ${resolution.kind} check throws no pool of dice`);
     if (buy.bonus !== undefined && throwsPool)
       issue([...path, "bonus"], `A ${resolution.kind} check is not read as a sum, so nothing can be added to it`);
+    if (buy.reroll && resolution.kind === "dice-sum" && resolution.dice.count === 0)
+      issue([...path, "reroll"], "A check with no dice has nothing to throw again");
     if (buy.asked && !sheet.live.states.some((s) => s.id === buy.asked!.state && s.values.includes(buy.asked!.is)))
       issue([...path, "asked"], "It names no state of the sheet with such a value");
   });

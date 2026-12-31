@@ -11,6 +11,11 @@ import { z } from "zod";
 import { promptSafeText } from "./prompt-safe-text.js";
 
 const id = z.string().max(40);
+/** The Game Master writes it on a check, so it is held to the rule of every id a tag names. */
+const ownId = id.regex(
+  /^[a-z][a-z0-9_]*$/,
+  "An id is lowercase letters, digits and underscores, beginning with a letter",
+);
 const label = promptSafeText(80);
 const ids = z.array(id).min(1).max(100);
 
@@ -71,7 +76,7 @@ export const rulesetCheckMarkSchema = z
 export const rulesetCheckBuySchema = z
   .object({
     /** What the Game Master writes: buy="push". */
-    id,
+    id: ownId,
     label,
     ...forChecks,
     /** What it costs, each time. A pool is spent; a track goes `up` (Stress) or `down` (Fate points). */
@@ -88,8 +93,7 @@ export const rulesetCheckBuySchema = z
     /** The most times on one check. */
     most: z.number().int().min(1).max(100).default(1),
     text: promptSafeText(200).optional(),
-    /** Asked for by the player on the sheet as well: a state that stands at this value until the buy is made
-     * . */
+    /** Asked for by the player on the sheet as well: a state that stands at this value until the buy is made. */
     asked: z
       .object({ state: id, is: z.string().min(1).max(80) })
       .strict()
@@ -112,7 +116,10 @@ export const rulesetTrackEndSchema = z
       .max(4)
       .optional(),
     /** A state the sheet is put in. */
-    state: z.object({ state: id, value: id }).strict().optional(),
+    state: z
+      .object({ state: id, value: z.string().min(1).max(80) })
+      .strict()
+      .optional(),
     /** Where the track goes back to. */
     resets: z.number().int().min(-1000).max(1000).optional(),
     /** What it means at the table: told to the Game Master as it happens. */
