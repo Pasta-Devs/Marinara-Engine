@@ -623,13 +623,10 @@ function isPersonalMobileSpotifyDeviceType(type: string | null | undefined): boo
   return normalized === "smartphone" || normalized === "tablet";
 }
 
-/** A chat's saved metadata as the server has it now, for appending to it; what this screen last saw if that fails. */
-async function readFreshDmMeta(chatId: string, fallback: Record<string, unknown>): Promise<Record<string, unknown>> {
-  try {
-    return parseChatMetadata((await api.get<Chat>(`/chats/${encodeURIComponent(chatId)}`)).metadata);
-  } catch {
-    return fallback;
-  }
+/** A chat's saved metadata as the server has it now, for appending to it. A failed read fails the save: writing from
+ *  an old copy would drop what another tab added. */
+async function readFreshDmMeta(chatId: string): Promise<Record<string, unknown>> {
+  return parseChatMetadata((await api.get<Chat>(`/chats/${encodeURIComponent(chatId)}`)).metadata);
 }
 
 /** A player message that carries a DM part, as the game shows it: the player's action, and the DM's directions as a
@@ -9565,7 +9562,7 @@ function GameSurfaceComponent({
       if (!activeChatId || !text.trim()) return false;
       try {
         // Added to what is saved now, not to what this screen last saw: another open tab may have added notes.
-        const meta = await readFreshDmMeta(activeChatId, chatMeta);
+        const meta = await readFreshDmMeta(activeChatId);
         const current = typeof meta.gameDmNotes === "string" ? meta.gameDmNotes.trim() : "";
         await updateChatMetadata.mutateAsync({
           id: activeChatId,
@@ -9578,7 +9575,7 @@ function GameSurfaceComponent({
         return false;
       }
     },
-    [activeChatId, chatMeta, t, updateChatMetadata],
+    [activeChatId, t, updateChatMetadata],
   );
   // The DM screen opens over the whole game; Shift+D opens it and Esc closes it.
   const [dmScreenOpen, setDmScreenOpen] = useState(false);
@@ -9608,7 +9605,7 @@ function GameSurfaceComponent({
       if (!activeChatId || !text.trim()) return false;
       const fight = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, text: text.trim() };
       try {
-        const meta = await readFreshDmMeta(activeChatId, chatMeta);
+        const meta = await readFreshDmMeta(activeChatId);
         const current = Array.isArray(meta.gameDmFights) ? (meta.gameDmFights as GameDmFight[]) : [];
         await updateChatMetadata.mutateAsync({ id: activeChatId, gameDmFights: [...current, fight].slice(-12) });
         toast.success(t("game.dm.tools.fightKept"));
@@ -9618,7 +9615,7 @@ function GameSurfaceComponent({
         return false;
       }
     },
-    [activeChatId, chatMeta, t, updateChatMetadata],
+    [activeChatId, t, updateChatMetadata],
   );
   useEffect(() => {
     if (gameDm.mode === "ai") return;
