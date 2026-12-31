@@ -55,6 +55,8 @@ import { createCapabilityPersistenceHost } from "./capability-persistence.servic
 import { createCapabilityResourceHost } from "./capability-resources.service.js";
 import { resolvePackageAgentLorebookEntries } from "./capability-agent-lorebook.service.js";
 import {
+  closeCapabilityRoutes,
+  openCapabilityRoutes,
   registerCapabilityPrivilegedRoutes,
   registerCapabilityWebRoutes,
   runCapabilityInternalRoute,
@@ -77,7 +79,10 @@ import { registerCapabilityTool, type CapabilityToolRegistration } from "./capab
 import { registerCapabilitySceneOrigin } from "./capability-scene-origin.service.js";
 import { createCapabilitySpriteHost } from "./capability-sprites.service.js";
 import { createCapabilityWardrobeHost } from "./capability-wardrobe.service.js";
-import { failInjectFastDuring } from "../../lib/fastify-inject-gate.js";
+import { failInjectFastDuring, InjectDuringRegistrationError, isInsideActivation } from "../../lib/fastify-inject-gate.js";
+
+/** Builds the never-listening Fastify instance one package gets while the Engine already listens. */
+export type CreatePackageApp = () => Promise<FastifyInstance>;
 
 /**
  * Errors raised by the host's own Fastify lifecycle (the app was booted or started listening before registration
@@ -89,6 +94,8 @@ export function isHostLifecycleActivationError(error: unknown): boolean {
   const code = (error as { code?: unknown } | null)?.code;
   if (code === "FST_ERR_INSTANCE_ALREADY_LISTENING" || code === "AVV_ERR_ROOT_PLG_BOOTED") return true;
   const message = error instanceof Error ? error.message : String(error);
+  // "must be restarted": the route table is closed, which is not a fault in the package either.
+  if (/must be restarted/u.test(message)) return true;
   return /Root plugin has already booted|Fastify instance is already listening/u.test(message);
 }
 
@@ -244,6 +251,45 @@ async function runCleanups(cleanups: Cleanup[]): Promise<void> {
   if (firstError) throw firstError;
 }
 
+/** How long one package may take to start. A package that blocks the event loop cannot be timed out. */
+export const CAPABILITY_START_TIMEOUT_MS = 2 * 60_000;
+/** How long the package that is starting may still take once the server is shutting down. */
+const CAPABILITY_STOP_GRACE_MS = 2_000;
+
+class CapabilityStartTimeoutError extends Error {
+  constructor() {
+    super("Didn't start within 2 minutes. Restart Marinara Engine to try again, or remove the package.");
+  }
+}
+class CapabilityStartStoppedError extends Error {
+  constructor() {
+    super("Marinara Engine shut down before the package started");
+  }
+}
+export class CapabilityServerStoppingError extends Error {
+  readonly statusCode = 503;
+  constructor() {
+    super("Marinara Engine is shutting down. Try again after it restarts.");
+  }
+}
+
+function withStartLimit(work: Promise<void>, stopping: AbortSignal): Promise<void> {
+  let timer: ReturnType<typeof setTimeout>;
+  let grace: ReturnType<typeof setTimeout> | undefined;
+  let onStop = () => {};
+  const limit = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new CapabilityStartTimeoutError()), CAPABILITY_START_TIMEOUT_MS);
+    onStop = () => (grace = setTimeout(() => reject(new CapabilityStartStoppedError()), CAPABILITY_STOP_GRACE_MS));
+    if (stopping.aborted) onStop();
+    else stopping.addEventListener("abort", onStop, { once: true });
+  });
+  return Promise.race([work, limit]).finally(() => {
+    clearTimeout(timer);
+    clearTimeout(grace);
+    stopping.removeEventListener("abort", onStop);
+  });
+}
+
 // The runtime copies' disk work moved to platform/capability-runtime-snapshots.ts; importers keep this path.
 export { sweepCapabilityRuntimeSnapshots };
 
@@ -260,6 +306,11 @@ class CapabilityModuleRuntime {
     string,
     { installed: InstalledCapabilityPackage; settled: Promise<void>; settle: () => void }
   >();
+  private queue: Awaited<ReturnType<typeof capabilityPackageManager.runtimePackages>> = [];
+  private serverPackageIds = new Set<string>();
+  private createPackageApp: CreatePackageApp | undefined;
+  private stopping = new AbortController();
+  private loading: Promise<void> = Promise.resolve();
   // Last activation failure per package in this process, cleared by the next
   // successful activation. Read-only diagnostics state.
   private activationErrors = new Map<string, CapabilityActivationErrorRecord>();
@@ -273,22 +324,57 @@ class CapabilityModuleRuntime {
     return [...this.starting.values()].map((entry) => entry.installed);
   }
 
+  /** Whether the path segment after /api is the id of an installed server package. */
+  isServerPackage(id: string): boolean {
+    return this.serverPackageIds.has(id);
+  }
+
+  get isStopping(): boolean {
+    return this.stopping.signal.aborted;
+  }
+
+  /** The server is closing: nothing further starts, and whatever waits for a package is refused. */
+  beginStop(): void {
+    this.stopping.abort();
+  }
+
   /** Resolves when none of these packages (all of them for null) is still starting. Rejects when `signal` aborts. */
   async waitForPackages(packageIds: readonly string[] | null, signal?: AbortSignal): Promise<void> {
     const waiting = [...this.starting].filter(([id]) => !packageIds || packageIds.includes(id));
     if (waiting.length === 0) return;
+    // The loop waits for the package that is starting, so that package must never wait for the loop.
+    if (isInsideActivation()) {
+      throw new InjectDuringRegistrationError("A package cannot wait for packages while it is starting");
+    }
     const names = waiting.map(([id]) => id).join(", ");
     logger.info("Waiting for capability packages to start: %s", names);
-    await untilAborted(Promise.all(waiting.map(([, entry]) => entry.settled)), signal);
+    const stopping = this.stopping.signal;
+    try {
+      await untilAborted(
+        Promise.all(waiting.map(([, entry]) => entry.settled)),
+        signal ? AbortSignal.any([signal, stopping]) : stopping,
+      );
+    } catch (error) {
+      if (stopping.aborted && !signal?.aborted) throw new CapabilityServerStoppingError();
+      throw error;
+    }
     logger.info("Continuing, capability packages have finished starting: %s", names);
   }
 
   private settleStarting(packageId: string): void {
+    capabilityPackageManager.startingIds.delete(packageId);
     this.starting.get(packageId)?.settle();
     this.starting.delete(packageId);
   }
 
-  async start(app: FastifyInstance): Promise<void> {
+  /**
+   * Marks every server package as starting, so nothing reads the last run's "ready". `createPackageApp` means
+   * the server listens before the packages load: each gets its own Fastify instance, and those a chat can
+   * wait for go first.
+   */
+  async prepare(createPackageApp?: CreatePackageApp): Promise<void> {
+    this.createPackageApp = createPackageApp;
+    this.stopping = new AbortController();
     await sweepCapabilityRuntimeSnapshots(dataPath(DATA_DIR, "capabilityRuntimeSnapshots"));
     // Bundled package modules execute before activate(context), so give their
     // shared Engine utilities the host's already-resolved data root up front.
@@ -296,26 +382,59 @@ class CapabilityModuleRuntime {
     // location and fail to see host-owned models and storage.
     prepareCapabilityRuntimeEnvironment();
     await linkCapabilityRuntimeDependencies();
+    const runtimePackages = await capabilityPackageManager.runtimePackages();
+    const late = ({ installed }: (typeof runtimePackages)[number]) =>
+      Number(!installed.manifest.permissions?.includes("agent-runtime"));
+    this.queue = createPackageApp ? runtimePackages.sort((a, b) => late(a) - late(b)) : runtimePackages;
+    this.serverPackageIds = new Set(this.queue.map(({ installed }) => installed.id));
+    for (const { installed } of this.queue) {
+      capabilityPackageManager.markRuntimeReadiness(installed.id, "pending");
+      capabilityPackageManager.startingIds.add(installed.id);
+      let settle = () => {};
+      const settled = new Promise<void>((resolve) => (settle = resolve));
+      this.starting.set(installed.id, { installed, settled, settle });
+    }
+  }
+
+  /** Starts the prepared packages one after another. `settled` runs after each one, before its waiters go on. */
+  load(app: FastifyInstance, settled?: () => Promise<void>): Promise<void> {
+    this.loading = this.loadPrepared(app, settled);
+    return this.loading;
+  }
+
+  private async loadPrepared(app: FastifyInstance, settled?: () => Promise<void>): Promise<void> {
+    const began = performance.now();
     try {
-      const runtimePackages = await capabilityPackageManager.runtimePackages();
-      // All before the first activation, so the last run's "ready" is never read for a package that has not started.
-      for (const { installed } of runtimePackages) {
-        capabilityPackageManager.markRuntimeReadiness(installed.id, "pending");
-        let settle = () => {};
-        const settled = new Promise<void>((resolve) => (settle = resolve));
-        this.starting.set(installed.id, { installed, settled, settle });
-      }
-      for (const runtimePackage of runtimePackages) {
+      for (const runtimePackage of this.queue) {
+        if (this.isStopping) return;
+        const { id } = runtimePackage.installed;
         await this.activateOne(app, runtimePackage, true, false, false);
-        this.settleStarting(runtimePackage.installed.id);
+        // Requests are answered between two packages.
+        await new Promise((resolve) => setImmediate(resolve));
+        if (this.isStopping) return;
+        capabilityPackageManager.startingIds.delete(id);
+        try {
+          await settled?.();
+        } catch (error) {
+          logger.warn(error, "Could not refresh the Engine after capability package %s started", id);
+        }
+        this.settleStarting(id);
       }
     } finally {
-      // A start that threw leaves nothing to wait for.
-      for (const packageId of [...this.starting.keys()]) this.settleStarting(packageId);
+      // A start that threw leaves nothing to wait for. One that is shutting down refuses its waiters instead.
+      if (!this.isStopping) for (const packageId of [...this.starting.keys()]) this.settleStarting(packageId);
       // One write for all that started, and none when every package ended as installed.json already says.
       await capabilityPackageManager.saveRuntimeStates();
     }
     await capabilityPackageManager.pruneVersions();
+    if (this.queue.length > 0) {
+      logger.info("Capability packages loaded in %d ms", Math.round(performance.now() - began));
+    }
+  }
+
+  async start(app: FastifyInstance): Promise<void> {
+    await this.prepare();
+    await this.load(app);
   }
 
   private async activateOne(
@@ -339,178 +458,197 @@ class CapabilityModuleRuntime {
     // cleanup belongs to a package that is no longer running, and a re-activated package would have
     // its live tool replaced by the dead runtime's.
     let activationLive = true;
+    let packageApp: FastifyInstance | undefined;
     try {
       capabilityPackageManager.markRuntimeReadiness(installed.id, "pending");
       const blockReason = capabilityPackageManager.runtimeBlockReason(installed);
       if (blockReason) throw new Error(blockReason);
-      const verified = await capabilityPackageManager.verifiedRuntimeFiles(installed);
-      const runtimeSnapshot = await createVerifiedRuntimeSnapshot(installed, verified);
-      registeredCleanups.push(runtimeSnapshot.cleanup);
-      const module = (await importRuntimeEntrypoint(runtimeSnapshot.entrypoint)) as CapabilityModule;
-      if (typeof module.activate !== "function") throw new Error("Server entrypoint must export activate(context)");
-      const trackCleanup = (cleanup: Cleanup) => {
-        let called = false;
-        const guardedCleanup = () => {
-          if (called) return;
-          called = true;
-          return cleanup();
+      const startPackage = async () => {
+        const verified = await capabilityPackageManager.verifiedRuntimeFiles(installed);
+        const runtimeSnapshot = await createVerifiedRuntimeSnapshot(installed, verified);
+        registeredCleanups.push(runtimeSnapshot.cleanup);
+        const module = (await importRuntimeEntrypoint(runtimeSnapshot.entrypoint)) as CapabilityModule;
+        if (typeof module.activate !== "function") throw new Error("Server entrypoint must export activate(context)");
+        const trackCleanup = (cleanup: Cleanup) => {
+          // A package that was given up on, or torn down, keeps nothing it registers afterwards.
+          if (!activationLive) {
+            void cleanup();
+            throw new Error(`Capability package ${installed.id} cannot register after its activation ended`);
+          }
+          let called = false;
+          const guardedCleanup = () => {
+            if (called) return;
+            called = true;
+            return cleanup();
+          };
+          registeredCleanups.push(guardedCleanup);
+          return guardedCleanup;
         };
-        registeredCleanups.push(guardedCleanup);
-        return guardedCleanup;
-      };
-      // A route registered after teardown would turn its slot back on with nothing left to turn it off.
-      const trackRoutes = async (register: () => Promise<() => void>) => {
-        const ended = () =>
-          new Error(`Capability package ${installed.id} cannot register routes after its activation ended`);
-        if (!activationLive) throw ended();
-        const release = await register();
-        if (!activationLive) {
-          release();
-          throw ended();
+        // A route registered after teardown would turn its slot back on with nothing left to turn it off.
+        const trackRoutes = async (register: () => Promise<() => void>) => {
+          const ended = () =>
+            new Error(`Capability package ${installed.id} cannot register routes after its activation ended`);
+          if (!activationLive) throw ended();
+          const release = await register();
+          if (!activationLive) {
+            release();
+            throw ended();
+          }
+          return trackCleanup(release);
+        };
+        packageApp = await this.createPackageApp?.();
+        const host = packageApp ?? app;
+        const context: CapabilityActivationContext = {
+          app: host,
+          dataDir: DATA_DIR,
+          package: installed,
+          api: {
+            runtime: await createCapabilityRuntimeHost(host, installed.id, installed.manifest.permissions ?? []),
+            files: createCapabilityPackageFiles(installed, DATA_DIR, () => capabilityPackageManager.installed()),
+            media: createCapabilityMedia(installed.id, installed.manifest.permissions ?? []),
+            registerRoutes: (routes, options) =>
+              trackRoutes(() => registerCapabilityWebRoutes(host, installed, routes, options)),
+            registerTurnGameEngine: (engine) => trackCleanup(registerTurnGameEngine(engine)),
+            registerConversationCommand: (registration) => {
+              if (registration.handler && !installed.manifest.permissions?.includes("conversation-actions")) {
+                throw new Error(
+                  `Capability package ${installed.id} must declare the "conversation-actions" permission to handle model actions`,
+                );
+              }
+              return trackCleanup(registerCapabilityConversationCommand(registration));
+            },
+            registerService: (key, service, options) => {
+              assertCapabilityAgentRuntimeServiceRegistration(installed.id, installed.manifest.permissions ?? [], key);
+              assertCapabilityMariActionsServiceRegistration(installed.id, installed.manifest.permissions ?? [], key);
+              return trackCleanup(registerCapabilityService(key, service, options));
+            },
+            // Gated on the permission the manifest already declares, so a package can't reach the prompt
+            // without asking for it up front. Contract in capability-prompt-context.service.ts.
+            registerPromptContext: (contributor, options) => {
+              if (!installed.manifest.permissions?.includes("prompt-context")) {
+                throw new Error(
+                  `Capability package ${installed.id} must declare the "prompt-context" permission to contribute prompt context`,
+                );
+              }
+              // Registered after teardown released the claims, it would inject lore the native scan also restores.
+              if (!activationLive) {
+                throw new Error(
+                  `Capability package ${installed.id} cannot contribute prompt context after its activation ended`,
+                );
+              }
+              const release = trackCleanup(registerCapabilityPromptContext(installed.id, contributor, options));
+              promptCleanups.push(() => void release());
+              return release;
+            },
+            // Claims change what the Engine injects, so they ride on the same permission as prompt context.
+            // Contract in capability-lorebook-claims.service.ts.
+            registerLorebookProvider: (handler, options) => {
+              if (!installed.manifest.permissions?.includes("prompt-context")) {
+                throw new Error(
+                  `Capability package ${installed.id} must declare the "prompt-context" permission to provide lorebooks`,
+                );
+              }
+              // The handler receives the chat's message text (`scanMessages`), so it needs the chat-read permission too.
+              if (!installed.manifest.permissions?.includes("chat-read")) {
+                throw new Error(
+                  `Capability package ${installed.id} must declare the "chat-read" permission to provide lorebooks`,
+                );
+              }
+              if (!activationLive) {
+                throw new Error(`Capability package ${installed.id} cannot provide lorebooks after its activation ended`);
+              }
+              const release = trackCleanup(
+                registerCapabilityLorebookProvider({
+                  packageId: installed.id,
+                  version: installed.manifest.version,
+                  handler,
+                  timeoutMs: options?.timeoutMs,
+                }),
+              );
+              // Teardown releases it with the claims, before the module cleanup wait.
+              promptCleanups.push(() => void release());
+              return release;
+            },
+            registerLorebookClaims: (resolver) => {
+              if (!installed.manifest.permissions?.includes("prompt-context")) {
+                throw new Error(
+                  `Capability package ${installed.id} must declare the "prompt-context" permission to claim lorebooks`,
+                );
+              }
+              // A stale claim would keep hiding books from the scan with no package left to inject them.
+              if (!activationLive) {
+                throw new Error(`Capability package ${installed.id} cannot claim lorebooks after its activation ended`);
+              }
+              const release = trackCleanup(
+                registerCapabilityLorebookClaims(installed.id, resolver, installed.manifest.name),
+              );
+              promptCleanups.push(() => void release());
+              return release;
+            },
+            registerTool: (registration) => {
+              if (!installed.manifest.permissions?.includes("tools")) {
+                throw new Error(
+                  `Capability package ${installed.id} must declare the "tools" permission to register a tool`,
+                );
+              }
+              if (!activationLive) {
+                throw new Error(`Capability package ${installed.id} cannot register a tool after its activation ended`);
+              }
+              const release = registerCapabilityTool(installed.id, registration);
+              toolCleanups.push(release);
+              return trackCleanup(release);
+            },
+            registerSceneOrigin: (provider) => {
+              if (!installed.manifest.permissions?.includes("scenes")) {
+                throw new Error(
+                  `Capability package ${installed.id} must declare the "scenes" permission to be a scene origin`,
+                );
+              }
+              return trackCleanup(registerCapabilitySceneOrigin(installed.id, provider));
+            },
+            registerAchievements: (achievements) => {
+              if (!installed.manifest.permissions?.includes("achievements")) {
+                throw new Error(
+                  `Capability package ${installed.id} must declare the "achievements" permission to register achievements`,
+                );
+              }
+              if (!activationLive) {
+                throw new Error(
+                  `Capability package ${installed.id} cannot register achievements after its activation ended`,
+                );
+              }
+              const release = registerCapabilityAchievements(
+                {
+                  packageId: installed.id,
+                  packageName: installed.manifest.name,
+                  packageVersion: installed.version,
+                },
+                achievements,
+              );
+              achievementCleanups.push(release);
+              return trackCleanup(release);
+            },
+            registerPrivilegedRoutes: (routes, options) =>
+              trackRoutes(() => registerCapabilityPrivilegedRoutes(host, installed, routes, options)),
+            runInternalRoute: (options) => runCapabilityInternalRoute(host, installed.id, options),
+          },
+        };
+        // A package that awaits runInternalRoute here during startup gets an error at once instead of hanging startup.
+        const activate = module.activate;
+        const cleanup = await activate.call(module, context);
+        if (typeof cleanup === "function") {
+          if (activationLive) moduleCleanup = cleanup;
+          else return void (await cleanup());
         }
-        return trackCleanup(release);
+        if (!activationLive) return;
+        capabilityPackageManager.markRuntimeReadiness(installed.id, "registered");
+        await module.selfCheck?.(context);
+        if (!activationLive || !packageApp) return;
+        await packageApp.ready();
+        openCapabilityRoutes(app, installed.id, packageApp);
       };
-      const context: CapabilityActivationContext = {
-        app,
-        dataDir: DATA_DIR,
-        package: installed,
-        api: {
-          runtime: await createCapabilityRuntimeHost(app, installed.id, installed.manifest.permissions ?? []),
-          files: createCapabilityPackageFiles(installed, DATA_DIR, () => capabilityPackageManager.installed()),
-          media: createCapabilityMedia(installed.id, installed.manifest.permissions ?? []),
-          registerRoutes: (routes, options) =>
-            trackRoutes(() => registerCapabilityWebRoutes(app, installed, routes, options)),
-          registerTurnGameEngine: (engine) => trackCleanup(registerTurnGameEngine(engine)),
-          registerConversationCommand: (registration) => {
-            if (registration.handler && !installed.manifest.permissions?.includes("conversation-actions")) {
-              throw new Error(
-                `Capability package ${installed.id} must declare the "conversation-actions" permission to handle model actions`,
-              );
-            }
-            return trackCleanup(registerCapabilityConversationCommand(registration));
-          },
-          registerService: (key, service, options) => {
-            assertCapabilityAgentRuntimeServiceRegistration(installed.id, installed.manifest.permissions ?? [], key);
-            assertCapabilityMariActionsServiceRegistration(installed.id, installed.manifest.permissions ?? [], key);
-            return trackCleanup(registerCapabilityService(key, service, options));
-          },
-          // Gated on the permission the manifest already declares, so a package can't reach the prompt
-          // without asking for it up front. Contract in capability-prompt-context.service.ts.
-          registerPromptContext: (contributor, options) => {
-            if (!installed.manifest.permissions?.includes("prompt-context")) {
-              throw new Error(
-                `Capability package ${installed.id} must declare the "prompt-context" permission to contribute prompt context`,
-              );
-            }
-            // Registered after teardown released the claims, it would inject lore the native scan also restores.
-            if (!activationLive) {
-              throw new Error(
-                `Capability package ${installed.id} cannot contribute prompt context after its activation ended`,
-              );
-            }
-            const release = trackCleanup(registerCapabilityPromptContext(installed.id, contributor, options));
-            promptCleanups.push(() => void release());
-            return release;
-          },
-          // Claims change what the Engine injects, so they ride on the same permission as prompt context.
-          // Contract in capability-lorebook-claims.service.ts.
-          registerLorebookProvider: (handler, options) => {
-            if (!installed.manifest.permissions?.includes("prompt-context")) {
-              throw new Error(
-                `Capability package ${installed.id} must declare the "prompt-context" permission to provide lorebooks`,
-              );
-            }
-            // The handler receives the chat's message text (`scanMessages`), so it needs the chat-read permission too.
-            if (!installed.manifest.permissions?.includes("chat-read")) {
-              throw new Error(
-                `Capability package ${installed.id} must declare the "chat-read" permission to provide lorebooks`,
-              );
-            }
-            if (!activationLive) {
-              throw new Error(`Capability package ${installed.id} cannot provide lorebooks after its activation ended`);
-            }
-            const release = trackCleanup(
-              registerCapabilityLorebookProvider({
-                packageId: installed.id,
-                version: installed.manifest.version,
-                handler,
-                timeoutMs: options?.timeoutMs,
-              }),
-            );
-            // Teardown releases it with the claims, before the module cleanup wait.
-            promptCleanups.push(() => void release());
-            return release;
-          },
-          registerLorebookClaims: (resolver) => {
-            if (!installed.manifest.permissions?.includes("prompt-context")) {
-              throw new Error(
-                `Capability package ${installed.id} must declare the "prompt-context" permission to claim lorebooks`,
-              );
-            }
-            // A stale claim would keep hiding books from the scan with no package left to inject them.
-            if (!activationLive) {
-              throw new Error(`Capability package ${installed.id} cannot claim lorebooks after its activation ended`);
-            }
-            const release = trackCleanup(
-              registerCapabilityLorebookClaims(installed.id, resolver, installed.manifest.name),
-            );
-            promptCleanups.push(() => void release());
-            return release;
-          },
-          registerTool: (registration) => {
-            if (!installed.manifest.permissions?.includes("tools")) {
-              throw new Error(
-                `Capability package ${installed.id} must declare the "tools" permission to register a tool`,
-              );
-            }
-            if (!activationLive) {
-              throw new Error(`Capability package ${installed.id} cannot register a tool after its activation ended`);
-            }
-            const release = registerCapabilityTool(installed.id, registration);
-            toolCleanups.push(release);
-            return trackCleanup(release);
-          },
-          registerSceneOrigin: (provider) => {
-            if (!installed.manifest.permissions?.includes("scenes")) {
-              throw new Error(
-                `Capability package ${installed.id} must declare the "scenes" permission to be a scene origin`,
-              );
-            }
-            return trackCleanup(registerCapabilitySceneOrigin(installed.id, provider));
-          },
-          registerAchievements: (achievements) => {
-            if (!installed.manifest.permissions?.includes("achievements")) {
-              throw new Error(
-                `Capability package ${installed.id} must declare the "achievements" permission to register achievements`,
-              );
-            }
-            if (!activationLive) {
-              throw new Error(
-                `Capability package ${installed.id} cannot register achievements after its activation ended`,
-              );
-            }
-            const release = registerCapabilityAchievements(
-              {
-                packageId: installed.id,
-                packageName: installed.manifest.name,
-                packageVersion: installed.version,
-              },
-              achievements,
-            );
-            achievementCleanups.push(release);
-            return trackCleanup(release);
-          },
-          registerPrivilegedRoutes: (routes, options) =>
-            trackRoutes(() => registerCapabilityPrivilegedRoutes(app, installed, routes, options)),
-          runInternalRoute: (options) => runCapabilityInternalRoute(app, installed.id, options),
-        },
-      };
-      // A package that awaits runInternalRoute here during startup gets an error at once instead of hanging startup.
-      const activate = module.activate;
-      const cleanup = await failInjectFastDuring(() => activate.call(module, context));
-      if (typeof cleanup === "function") moduleCleanup = cleanup;
-      capabilityPackageManager.markRuntimeReadiness(installed.id, "registered");
-      await failInjectFastDuring(() => module.selfCheck?.(context));
+      // From the import on: an inject() or a package wait made while starting fails at once, never waits for itself.
+      await withStartLimit(failInjectFastDuring(startPackage), this.stopping.signal);
       capabilityPackageManager.markRuntimeStatus(installed.id, "active");
       capabilityPackageManager.markRuntimeReadiness(installed.id, "ready");
       if (saveWhenReady) await capabilityPackageManager.saveRuntimeStates();
@@ -519,6 +657,7 @@ class CapabilityModuleRuntime {
         // the registry would be offered to a model whose package is no longer there to answer it,
         // so tracked cleanups and the tool release run either way and the first error is rethrown.
         activationLive = false;
+        closeCapabilityRoutes(app, installed.id, packageApp);
         // Release only this activation's tools before awaiting package cleanup. An old
         // teardown cannot delete replacements registered by a concurrent activation.
         for (const release of toolCleanups.splice(0)) release();
@@ -528,6 +667,7 @@ class CapabilityModuleRuntime {
           if (moduleCleanup) await withDeadline(moduleCleanup(), "Capability module cleanup", 8000);
         } finally {
           await runCleanups(registeredCleanups);
+          await packageApp?.close();
         }
       });
       this.activationErrors.delete(installed.id);
@@ -538,7 +678,11 @@ class CapabilityModuleRuntime {
       // host lacks it, as it can lack a dependency, and the package keeps its version.
       const refusedOnDevice = error instanceof NotAvailableOnDeviceError;
       const hostDependencyError = refusedOnDevice || error instanceof CapabilityHostDependencyError;
-      if (refusedOnDevice) {
+      if (error instanceof CapabilityStartStoppedError) {
+        logger.info("Capability package %s was still starting at shutdown", installed.id);
+      } else if (error instanceof CapabilityStartTimeoutError) {
+        logger.warn("Capability package %s@%s %s", installed.id, installed.version, error.message);
+      } else if (refusedOnDevice) {
         logger.info(
           "Capability package %s@%s keeps its version; its server code does not run here: %s",
           installed.id,
@@ -568,6 +712,7 @@ class CapabilityModuleRuntime {
         at: new Date().toISOString(),
       });
       activationLive = false;
+      closeCapabilityRoutes(app, installed.id, packageApp);
       for (const release of toolCleanups.splice(0)) release();
       for (const release of achievementCleanups.splice(0)) release();
       for (const release of promptCleanups.splice(0)) release();
@@ -576,9 +721,17 @@ class CapabilityModuleRuntime {
           if (moduleCleanup) await withDeadline(moduleCleanup(), "Capability module cleanup", 8000);
         } finally {
           await runCleanups(registeredCleanups);
+          await packageApp?.close();
         }
       } catch (cleanupError) {
         logger.warn(cleanupError, "Capability package %s cleanup failed after activation error", installed.id);
+      }
+      if (error instanceof CapabilityStartStoppedError) return;
+      if (error instanceof CapabilityStartTimeoutError) {
+        // Shown to the user for this run. The status stays, so the next start tries again.
+        capabilityPackageManager.markRuntimeReadiness(installed.id, "error", error.message);
+        if (throwOnFailure) throw error;
+        return;
       }
       if (hostLifecycleError || hostDependencyError) {
         // A host failure cannot be repaired by changing package versions. Retry the requested version next start.
@@ -639,6 +792,8 @@ class CapabilityModuleRuntime {
   }
 
   async stop(): Promise<void> {
+    this.beginStop();
+    await this.loading.catch(() => undefined);
     for (const [packageId, cleanup] of [...this.cleanups.entries()].reverse()) {
       this.cleanups.delete(packageId);
       try {

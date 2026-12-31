@@ -1858,6 +1858,9 @@ export const capabilityPackageManager = {
 
   runtimeBlockReason,
 
+  /** Server packages this start has not reached yet. Their agents are listed already, from their verified files. */
+  startingIds: new Set<string>(),
+
   async agentDefinitions() {
     const registry = await readRegistry();
     const definitions = [];
@@ -1874,7 +1877,10 @@ export const capabilityPackageManager = {
       try {
         // A restart-required update still has its previous package runtime active. Keep
         // its agent definitions visible until restart, just like the active client module.
-        servable = await resolveServableInstalledPackage(installed);
+        servable =
+          this.startingIds.has(installed.id) && !(await isCodeFromElsewhere(installed.manifest))
+            ? installed
+            : await resolveServableInstalledPackage(installed);
         if (!servable) continue;
         parsed = await readInstalledAgentDefinitions(servable);
       } catch (error) {
@@ -2699,6 +2705,8 @@ export const capabilityPackageManager = {
   },
 
   async install(packageId: string, expectedVersion: string, expectedArtifactSha256: string, language?: string) {
+    // Marks a start has not written yet belong to the records being replaced here, not to the new ones.
+    await this.saveRuntimeStates();
     // The page's language, so a ruleset's pack comes in it (1.811).
     if (language && isRulesetLocaleCode(language) && language !== (await readRulesetLanguage())) {
       await writeRulesetLanguage(language);
@@ -2760,6 +2768,7 @@ export const capabilityPackageManager = {
   },
 
   async uninstall(packageId: string): Promise<(InstalledCapabilityPackage & { agentIds: string[] }) | false> {
+    await this.saveRuntimeStates();
     const existing = (await readRegistry()).packages.find((item) => item.id === packageId);
     if (!existing) return false;
     const agentIds = await readInstalledAgentIds(existing);

@@ -12,6 +12,7 @@ import { TURN_GAME_SCOPE } from "../turn-games/turn-game-runner.service.js";
 import { capabilityModuleRuntime } from "./capability-module-runtime.service.js";
 import { capabilityPackageManager } from "./package-manager.service.js";
 import { parseScenePackageOrigin } from "./capability-scene-origin.service.js";
+import { apiSegment, capabilityRouteOwner } from "./capability-route-registration.service.js";
 
 type ChatRecord = { id: string; mode: string; metadata: unknown };
 /** What one request uses beyond what the chat has saved. */
@@ -56,6 +57,65 @@ async function providesAny(packageId: string, agentTypes: readonly unknown[]): P
   return provided.some((agentId) => agentTypes.includes(agentId));
 }
 
+const packageLabel = ({ id, manifest }: InstalledCapabilityPackage) => ({ id, name: manifest.name });
+
+/** Messages and retries waiting for packages, so Stop and the chat's status see them. */
+const heldByChat = new Map<string, Set<{ controller: AbortController; stopId?: string }>>();
+
+export function holdGeneration(chatId: string, stopId?: string): { signal: AbortSignal; release(): void } {
+  const entry = { controller: new AbortController(), stopId };
+  const entries = heldByChat.get(chatId) ?? new Set();
+  heldByChat.set(chatId, entries.add(entry));
+  return {
+    signal: entry.controller.signal,
+    release() {
+      entries.delete(entry);
+      if (entries.size === 0 && heldByChat.get(chatId) === entries) heldByChat.delete(chatId);
+    },
+  };
+}
+
+export const heldChatIds = () => [...heldByChat.keys()];
+export const isGenerationHeld = (chatId: string) => heldByChat.has(chatId);
+
+/** Ends the chat's waiting requests, or only the one `stopId` names. */
+export function stopHeldGenerations(chatId: string, stopId?: unknown): number {
+  const stopped = [...(heldByChat.get(chatId) ?? [])].filter(
+    (entry) => typeof stopId !== "string" || entry.stopId === stopId,
+  );
+  for (const entry of stopped) entry.controller.abort();
+  return stopped.length;
+}
+
+/**
+ * A request under /api that no Engine route matched: hand it to the package that has the route, or say that
+ * the package is still starting. Runs after every access check, so only admitted requests get here.
+ */
+export async function capabilityRouteHandover(request: FastifyRequest, reply: FastifyReply) {
+  if (!request.is404 || !request.url.startsWith("/api/")) return;
+  const segment = apiSegment(request.url);
+  const isPackageId = capabilityModuleRuntime.isServerPackage(segment);
+  const owner = capabilityRouteOwner(request, isPackageId);
+  if (owner) {
+    // Headers the Engine's hooks set (security, CORS, rate limit) are not on the raw response yet.
+    for (const [name, value] of Object.entries(reply.getHeaders())) {
+      if (value !== undefined) reply.raw.setHeader(name, value);
+    }
+    request.raw.headers["x-request-id"] = request.id;
+    reply.hijack();
+    owner.routing(request.raw, reply.raw);
+    return reply;
+  }
+  const couldOwn = capabilityModuleRuntime
+    .startingPackages()
+    .some(({ id, manifest }) => (!isPackageId || id === segment) && manifest.permissions?.includes("routes") === true);
+  if (!couldOwn) return;
+  return reply
+    .header("Retry-After", "2")
+    .status(503)
+    .send({ error: "This package is still starting. Try again in a moment.", code: "CAPABILITY_PACKAGE_STARTING" });
+}
+
 /** Aborts when the client goes away before it has its answer. */
 export function clientGoneSignal(reply: FastifyReply): AbortSignal {
   const controller = new AbortController();
@@ -87,6 +147,7 @@ export async function waitForChatPackages<T extends ChatRecord>(
   chat: T,
   signal?: AbortSignal,
   use: ChatRequestUse = {},
+  onWait?: (packages: { id: string; name: string }[]) => void,
 ): Promise<T | null | false> {
   let current = chat;
   for (;;) {
@@ -99,6 +160,7 @@ export async function waitForChatPackages<T extends ChatRecord>(
       logger.info("Not waiting for starting capability packages this chat does not use: %s", skipped);
       return current;
     }
+    onWait?.(used.flatMap((uses, index) => (uses ? [starting[index]!] : [])).map(packageLabel));
     if (!(await waited(ids, signal))) return false;
     const fresh = (await createChatsStorage(db).getById(current.id)) as T | null;
     if (!fresh) return null;
