@@ -40,6 +40,9 @@ export function gameInventoryCoinsSaid(
     const from = (index: number, left: number): number[] | undefined => {
       if (left === 0) return sorted.slice(index).map(() => 0);
       if (index >= sorted.length || ++tries > 10_000) return undefined;
+      // The last coin makes the rest or it doesn't: no count to try.
+      if (index === sorted.length - 1)
+        return left % sorted[index]!.value === 0 ? [left / sorted[index]!.value] : undefined;
       for (let count = Math.floor(left / sorted[index]!.value); count >= 0; count -= 1) {
         const rest = from(index + 1, left - count * sorted[index]!.value);
         if (rest) return [count, ...rest];
