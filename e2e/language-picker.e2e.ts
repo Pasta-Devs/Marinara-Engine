@@ -70,6 +70,10 @@ test("soup/language picker searches native names and picks with the search and t
   await search.fill("japanese");
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText("日本語");
+  // The first Escape clears the search and keeps the picker open, the next one closes it (#12194).
+  await page.keyboard.press("Escape");
+  await expect(search).toHaveValue("");
+  await expect(rows).toHaveCount(12);
   await page.keyboard.press("Escape");
   await expect(popup).toHaveCount(0);
   await expect(trigger).toBeFocused();

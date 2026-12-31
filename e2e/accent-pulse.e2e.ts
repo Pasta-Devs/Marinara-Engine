@@ -470,9 +470,15 @@ for (const theme of ["dark", "light"] as const) {
         "background-color",
         await renderedColor("var(--sidebar)"),
       );
-      await expect(page.locator('#settings-control-theme-mode [role="combobox"]')).toHaveCSS(
+      // A select has the look every text field shares (#12183): its surface is the field's own, its border the accent's.
+      const themeMode = page.locator('#settings-control-theme-mode [role="combobox"]');
+      await expect(themeMode).toHaveCSS(
         "background-color",
-        await renderedColor("var(--sidebar)"),
+        await renderedColor("var(--marinara-chat-chrome-input-bg)"),
+      );
+      await expect(themeMode).toHaveCSS(
+        "border-top-color",
+        await renderedColor(`color-mix(in srgb, ${color} 14%, transparent)`),
       );
       const settingsHeader = page.locator(".mari-right-panel-header:visible > div.absolute");
       await expect(settingsHeader).toHaveCSS(

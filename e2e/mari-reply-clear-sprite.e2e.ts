@@ -22,6 +22,8 @@ const LIST_FIRST = ["1. Save the first card.", "2. Open the second card.", "3. C
 
 test.beforeEach(async ({ request }) => {
   await acquireMariThreadLock();
+  // Her pane opens her newest thread, which can hold replies an earlier spec left on this server.
+  await clearMariThreads(request);
   // The fixture provider answers in the Classic JSON-frame protocol.
   expect((await request.put("/api/professor-mari/workspace/runtime", { data: { runtime: "classic" } })).ok()).toBe(
     true,
@@ -103,12 +105,16 @@ async function openMariWithProvider(
   return connectionId;
 }
 
-async function cleanUp(request: APIRequestContext, connectionId: string) {
+async function clearMariThreads(request: APIRequestContext) {
   const threads = (await (await request.get("/api/chats/internal/professor-mari/chats")).json()) as Array<{
     id: string;
   }>;
   for (const thread of threads)
     await request.delete(`/api/chats/internal/professor-mari/chats/${thread.id}`).catch(() => undefined);
+}
+
+async function cleanUp(request: APIRequestContext, connectionId: string) {
+  await clearMariThreads(request);
   await request.delete(`/api/connections/${connectionId}`).catch(() => undefined);
 }
 
