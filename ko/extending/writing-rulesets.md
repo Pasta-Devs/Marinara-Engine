@@ -47,7 +47,7 @@
 
 판정, 시트, 아이템, 전투 등 규칙 집합이 작동하는 데 필요한 다른 기능이 Engine에 없는 경우도 마찬가지입니다. Engine에 맞춰 규칙을 바꾸기보다는 Engine 저장소에 [이슈를 열어](https://github.com/Pasta-Devs/Marinara-Engine/issues/new?template=feature_request.md) 규칙에 무엇이 필요한지 설명하세요.
 
-Game mode는 Marinara 자체 전투나 규칙 집합의 규칙 중 하나로 싸움을 해결합니다. 선택적 `battle` 블록을 쓰면 Marinara 전투에서 캐릭터 시트의 숫자를 사용할 수 있습니다. [전투 연결](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)을 참고하세요. 선택적 `combat` 블록은 규칙 집합이 싸움 자체를 해결하는 방식을 정합니다. [자체 규칙 전투](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)를 참고하세요. 게임의 **Combat preference**(전투 방식 설정)는 **Turn-based** 표시, 규칙 집합이 거리를 정의할 때의 **Tactical**(전술) 전장, 또는 **Narrated**(서술) 중에서 고릅니다. Narrated에서는 Game Master가 이야기 속에서 싸움을 들려주며 어떤 규칙도 싸움을 해결하지 않습니다. 규칙 집합은 `combat.styles`로 게임에서 사용할 수 있는 방식을 제한할 수 있으며, 여기서 `classic`은 **Turn-based**의 id입니다([위치: 보드 위 전투](ruleset-combat.md#positions-a-fight-on-a-board) 참고). 규칙 집합에서 전투를 얼마나 깊게 다룰지는 규칙 집합 설계 가이드의 [전투](ruleset-design-guide.md#combat)를 참고하세요.
+Game mode는 Marinara 자체 전투나 규칙 집합의 규칙 중 하나로 싸움을 해결합니다. 선택적 `battle` 블록을 쓰면 Marinara 전투에서 캐릭터 시트의 숫자를 사용할 수 있습니다. [전투 연결](ruleset-combat.md#battles-lending-the-sheet-to-marinaras-combat)을 참고하세요. 선택적 `combat` 블록은 규칙 집합이 싸움 자체를 해결하는 방식을 정합니다. [자체 규칙 전투](ruleset-combat.md#combat-a-fight-your-own-rules-resolve)를 참고하세요. 선택적 `cya` 블록은 몇 가지 중요한 선택으로 진행하는 전투를 정의합니다. [Capability API 1.882](../development/optional-agent-packages.md#capability-api-1882-a-rulesets-choose-your-action-fights)를 참고하세요. 게임의 **Combat preference**(전투 방식 설정)는 **Turn-based** 표시, 규칙 집합이 거리를 정의할 때의 **Tactical**(전술) 전장, `cya` 블록이 있을 때의 **Choose Your Action**, 또는 **Narrated**(서술) 중에서 고릅니다. Narrated에서는 Game Master가 이야기 속에서 싸움을 들려주며 어떤 규칙도 싸움을 해결하지 않습니다. 규칙 집합은 `combat.styles`로 게임에서 사용할 수 있는 방식을 제한할 수 있으며, 여기서 `classic`은 **Turn-based**의 id입니다([위치: 보드 위 전투](ruleset-combat.md#positions-a-fight-on-a-board) 참고). 규칙에 맞는 유형을 알아보려면 [규칙 집합의 전투 유형 고르기](ruleset-design-guide.md#choose-the-combat-types-for-your-ruleset)를 참고하세요. 규칙 집합에서 전투를 얼마나 깊게 다룰지는 규칙 집합 설계 가이드의 [전투](ruleset-design-guide.md#combat)를 참고하세요.
 
 <a id="parts-of-the-file"></a>
 
@@ -72,6 +72,7 @@ Game mode는 Marinara 자체 전투나 규칙 집합의 규칙 중 하나로 싸
 | `items` | 선택 사항. 아이템에서 사용하는 용어인 분류, 희귀도, 스탯, 슬롯, 화폐입니다. |
 | `battle` | 선택 사항. 전투가 시트에서 읽는 내용과, 전투 후 시트에 다시 쓰는 내용입니다. |
 | `combat` | 선택 사항. 자체 규칙으로 싸움을 해결하는 방법과, 그때 전투 화면에 표시할 내용입니다. |
+| `cya` | 선택 사항. Choose Your Action에서 전투가 진행되는 방식입니다. |
 | `layers` | 선택 사항. 게임을 만들 때 플레이어가 켜는 규칙 집합 변형입니다. |
 
 [규칙 집합 시트](ruleset-sheets.md)는 `sheet`, `party`, `clocks`, `rests`, `gm`, `gmReference`를 설명합니다. 나머지 키는 각각 별도 페이지가 있습니다([참고 페이지](#reference-pages) 참고).

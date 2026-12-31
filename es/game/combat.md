@@ -18,7 +18,7 @@ Un conjunto de reglas que usa su ficha de personaje en las batallas propias de M
 
 ## Elegir un sistema de batalla
 
-Eliges entre Turn-based, Tactical, Choose Your Action y Narrated con **Combat preference** (Preferencia de combate) en el paso **World** (Mundo) del asistente de configuración. Para cambiarlo más tarde, abre **Chat settings** (Ajustes del chat), expande **Combat style** (Estilo de combate) y elige un **Battle system** (Sistema de batalla). Un conjunto de reglas que resuelve sus propias peleas puede limitar las opciones. Choose Your Action solo se ofrece en una partida con clases MRPG sin conjunto de reglas. En una batalla Narrated, escribes lo que hace tu personaje y el GM narra la pelea. Consulta [Batallas Choose Your Action](#choose-your-action-battles) y [Batallas Narrated](#narrated-battles).
+Eliges entre Turn-based, Tactical, Choose Your Action y Narrated con **Combat preference** (Preferencia de combate) en el paso **World** (Mundo) del asistente de configuración. Para cambiarlo más tarde, abre **Chat settings** (Ajustes del chat), expande **Combat style** (Estilo de combate) y elige un **Battle system** (Sistema de batalla). Un conjunto de reglas que resuelve sus propias peleas puede limitar las opciones. Choose Your Action se ofrece en una partida con clases MRPG sin conjunto de reglas y en una partida cuyo conjunto de reglas tenga reglas para este tipo de combate. En una batalla Narrated, escribes lo que hace tu personaje y el GM narra la pelea. Consulta [Batallas Choose Your Action](#choose-your-action-battles) y [Batallas Narrated](#narrated-battles).
 
 ## Iniciar un encuentro
 
@@ -95,7 +95,7 @@ Una batalla Choose Your Action tiene una pantalla de batalla, pero no un tablero
 - **En una partida nueva**, elige **Choose Your Action** en **Combat preference**, en el paso **World** del asistente.
 - **En una partida que ya juegas**, abre **Chat settings**, expande **Combat style** y pon **Battle system** en **Choose Your Action: pick each action, and the rules roll the dice** (Elige tu acción: elige cada acción y las reglas tiran los dados). El cambio se aplica a partir de la siguiente batalla.
 
-Tu grupo pelea con las mismas clases, habilidades, estadísticas y equipo que en cualquier otra [batalla MRPG](#battles-in-an-mrpg-game). Estas partes son diferentes:
+En una partida sin conjunto de reglas, tu grupo pelea con las mismas clases, habilidades, estadísticas y equipo que en cualquier otra [batalla MRPG](#battles-in-an-mrpg-game). Estas partes son diferentes:
 
 - **Esquivar y prepararse para el golpe.** Todos pueden adoptar una postura junto con un ataque. Esquivar hace que sea más difícil acertarte y cuesta estamina. Prepararse para el golpe permite que todos los ataques acierten, pero reduce su daño. La Velocidad y la Suerte mejoran la esquiva, y la Defensa y la Resistencia mejoran la preparación para el golpe.
 - **Oportunidades.** El lugar puede ofrecer algo que aprovechar, como una lámpara que derribar o una cobertura que usar. Un enemigo puede tener un punto débil, que **Read the foe** (Estudiar al enemigo) descubre. Después de conocer el punto débil de un tipo de enemigo, lo ves desde el principio la próxima vez.
@@ -104,6 +104,21 @@ Tu grupo pelea con las mismas clases, habilidades, estadísticas y equipo que en
 - **Objetos.** Las pociones, curas, bombas y otras cosas de tus bolsas que sirven en una pelea también están en la lista. Usar una consume tu acción y la quita de tus bolsas de inmediato.
 
 La pelea se guarda después de cada paso, así que puedes recargar la página o volver más tarde. Cuando ganas, la experiencia y el botín van a las fichas y bolsas de tu grupo. Termine como termine, el GM continúa la historia a partir del resultado. Como en cualquier batalla MRPG, todos los miembros de tu grupo que siguen vivos empiezan la siguiente con la salud completa.
+
+<a id="choose-your-action-with-a-ruleset"></a>
+### Choose Your Action con un conjunto de reglas
+
+Con un conjunto de reglas, el conjunto decide qué acciones hay, con qué puede responder un objetivo y qué dados se tiran. Tu grupo pelea con las cifras, armas y poderes de sus fichas de personaje. Estas partes dependen del conjunto de reglas:
+
+- **Respuestas.** Cuando un enemigo te ataca, se te puede preguntar cómo respondes, por ejemplo con una esquiva o un contraataque.
+- **Pagar por un resultado.** Después de una tirada, se te puede ofrecer una forma de cambiarla, como gastar suerte o aceptar un coste.
+- **Daño.** Recibir una herida puede significar perder salud, marcar casillas, sufrir consecuencias duraderas o adquirir un estado. Un enemigo también puede ser un peligro que superas por etapas, sin salud alguna.
+- **Ceder.** Algunos conjuntos de reglas permiten que tu grupo conceda la victoria bajo sus propias condiciones.
+
+Todo lo que un personaje pierde, gasta o gana se anota en su ficha de inmediato. La munición es la excepción: la pelea lleva la cuenta de lo que se dispara y se quita de tus bolsas cuando termina. Los descansos y la curación propios del conjunto de reglas deciden qué se recupera y cuándo.
+
+<a id="choose-your-action-in-a-multiplayer-room"></a>
+### Choose Your Action en una sala multijugador
 
 En una sala multijugador, una partida configurada con Choose Your Action juega sus peleas como batallas Narrated.
 

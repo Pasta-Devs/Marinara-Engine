@@ -49,16 +49,17 @@ Le GM modifie une fiche avec `[sheet: who="Name" op="…"]`. Les opérations qu'
 
 ## Un combat, de bout en bout
 
-Quand **Combat preference** (préférence de combat) est sur **Narrated** (racontées), le GM raconte le combat dans l'histoire et rien du code ci-dessous ne s'exécute. Tout autre combat se joue selon l'un des quatre styles, choisi par l'ensemble de règles et le réglage **Combat preference** de la partie :
+Quand **Combat preference** (préférence de combat) est sur **Narrated** (racontées), le GM raconte le combat dans l'histoire et rien du code ci-dessous ne s'exécute. Tout autre combat se joue selon l'un des styles ci-dessous, choisi par l'ensemble de règles et le réglage **Combat preference** de la partie :
 
 | Ensemble de règles | Style | Serveur |
 | --- | --- | --- |
 | Aucun, avec les classes MRPG et **Préférence de combat** sur **Choose Your Action** | Un combat au tour par tour sans plateau, avec les valeurs MRPG | `cya-session.service.ts` avec `cya-marinara.service.ts` |
+| Bloc `cya`, avec **Préférence de combat** sur **Choose Your Action** | Le combat propre à l'ensemble de règles sans plateau : une action, une réponse et les dés de l'ensemble de règles | `cya-session.service.ts` avec `cya-ruleset.service.ts` |
 | Aucun, ou aucun bloc `battle`/`combat` | Combat Classic ou Tactical de Marinara | `combat-director.service.ts` |
 | Bloc `battle` | Combat de Marinara, qui utilise les réserves, emplacements et compétences de catalogue de la fiche ; santé convertie en proportion du maximum, puis réécrite sur la fiche | `combat-director.service.ts` avec `combat-bridge.ts` |
 | Bloc `combat` | Combat propre à l'ensemble de règles, sur un plateau lorsque `combat` donne la distance d'une case et que la partie est en Tactical | `ruleset-combat-director.service.ts` |
 
-Un combat Choose Your Action n'est pas un combat géré par le directeur. `/api/game/cya` le conserve sous forme d'un état JSON unique rattaché au message qui l'a déclenché, avec sa propre révision. La boucle partagée dans `features/cya-combat` passe par un fournisseur (`features/cya-marinara`) : la boucle elle-même ne connaît donc aucune règle.
+Un combat Choose Your Action n'est pas un combat géré par le directeur. `/api/game/cya` le conserve sous forme d'un état JSON unique rattaché au message qui l'a déclenché, avec sa propre révision. La boucle partagée dans `features/cya-combat` passe par un fournisseur (`features/cya-marinara` ou `features/cya-ruleset`) : la boucle elle-même ne connaît donc aucune règle. Avec un ensemble de règles, les modifications que le combat apporte à une fiche sont inscrites dans l'état de la partie après chaque étape.
 
 Les trois autres partagent le registre du directeur : une ligne de stockage par chat, une révision, une protection par identifiant de requête et une file d'attente par chat. Le registre ne couvre que les combats gérés par le directeur. Les anciennes routes de `game.routes.ts`, `POST /game/combat/round` (qui appelle `resolveCombatRound` sur les combattants qui lui sont envoyés), `/game/combat/tactical/start` et `/game/combat/tactical/action`, ne tiennent aucun registre : le client conserve l'état du combat et le renvoie à chaque appel. Dans un combat d'ensemble de règles, le menu (`options.ts`) décide quels choix sont autorisés, le résolveur applique un choix (`resolve.ts`), les dés proviennent de la graine et du curseur du combat, et tout ce qu'un membre de l'équipe dépense ou perd est écrit selon les règles propres à la fiche ; fermer l'onglet en plein combat ne fait donc rien perdre. Les adversaires dont les statistiques n'ont pas été définies sont construits à partir du bestiaire et du budget de rencontre de l'ensemble de règles ; le GM peut jouer les adversaires nommés et les boss, en choisissant parmi les suggestions classées du moteur.
 

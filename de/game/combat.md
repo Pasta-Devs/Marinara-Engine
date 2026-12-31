@@ -18,7 +18,7 @@ Ein Regelsatz, der seinen Charakterbogen in Marinaras eigenen Kämpfen verwendet
 
 ## Ein Kampfsystem wählen
 
-Du wählst zwischen Turn-based, Tactical, Choose Your Action und Narrated unter **Kampfpräferenz** im Schritt **Welt** des Einrichtungsassistenten. Um das später zu ändern, öffne **Chat-Einstellungen**, klappe **Kampfstil** auf und wähle ein **Kampfsystem**. Ein Regelsatz, der seine Kämpfe selbst auswertet, kann die Auswahl einschränken. Choose Your Action steht nur in einem Spiel mit MRPG-Klassen ohne Regelsatz zur Auswahl. Bei einem Narrated-Kampf schreibst du, was dein Charakter tut, und der GM erzählt den Kampf. Siehe [Choose-Your-Action-Kämpfe](#choose-your-action-battles) und [Narrated-Kämpfe](#narrated-battles).
+Du wählst zwischen Turn-based, Tactical, Choose Your Action und Narrated unter **Kampfpräferenz** im Schritt **Welt** des Einrichtungsassistenten. Um das später zu ändern, öffne **Chat-Einstellungen**, klappe **Kampfstil** auf und wähle ein **Kampfsystem**. Ein Regelsatz, der seine Kämpfe selbst auswertet, kann die Auswahl einschränken. Choose Your Action steht in einem Spiel mit MRPG-Klassen ohne Regelsatz zur Auswahl und in einem Spiel, dessen Regelsatz Regeln dafür enthält. Bei einem Narrated-Kampf schreibst du, was dein Charakter tut, und der GM erzählt den Kampf. Siehe [Choose-Your-Action-Kämpfe](#choose-your-action-battles) und [Narrated-Kämpfe](#narrated-battles).
 
 ## Eine Kampfbegegnung beginnt
 
@@ -95,7 +95,7 @@ Ein Choose-Your-Action-Kampf hat einen Kampfbildschirm, aber kein Spielfeld. Ist
 - **In einem neuen Spiel** wählst du **Choose Your Action** unter **Kampfpräferenz** im Schritt **Welt** des Einrichtungsassistenten.
 - **In einem laufenden Spiel** öffnest du **Chat-Einstellungen**, klappst **Kampfstil** auf und stellst **Kampfsystem** auf **Choose Your Action: pick each action, and the rules roll the dice**. Die Änderung gilt ab dem nächsten Kampf.
 
-Deine Party kämpft mit denselben Klassen, Fertigkeiten, Attributen und derselben Ausrüstung wie in jedem anderen [MRPG-Kampf](#battles-in-an-mrpg-game). Diese Dinge sind anders:
+In einem Spiel ohne Regelsatz kämpft deine Party mit denselben Klassen, Fertigkeiten, Attributen und derselben Ausrüstung wie in jedem anderen [MRPG-Kampf](#battles-in-an-mrpg-game). Diese Dinge sind anders:
 
 - **Ausweichen und Abfangen.** Jeder kann zusätzlich zu einem Angriff eine Haltung einnehmen. Ausweichen macht dich schwerer zu treffen und kostet Ausdauer. Beim Abfangen trifft jeder Angriff, richtet aber weniger Schaden an. Tempo und Glück verbessern das Ausweichen, Verteidigung und Resistenz das Abfangen.
 - **Gelegenheiten.** Der Ort kann etwas bieten, das du nutzen kannst, etwa eine Lampe zum Umstoßen oder eine Deckung. Ein Gegner kann eine Schwachstelle haben, die du mit **Read the foe** findest. Sobald du die Schwachstelle einer Gegnerart kennst, siehst du sie beim nächsten Mal von Anfang an.
@@ -104,6 +104,21 @@ Deine Party kämpft mit denselben Klassen, Fertigkeiten, Attributen und derselbe
 - **Gegenstände.** Tränke, Heilmittel, Bomben und andere Dinge aus deinen Taschen, die du im Kampf verwenden kannst, stehen ebenfalls in der Liste. Einen Gegenstand zu benutzen verbraucht deine Aktion und entfernt ihn sofort aus deinen Taschen.
 
 Der Kampf wird nach jedem Schritt gespeichert. Du kannst die Seite also neu laden oder später zurückkommen. Wenn du gewinnst, werden Erfahrung und Beute in die Bögen und Taschen deiner Party eingetragen. Egal, wie der Kampf endet: Der GM setzt die Geschichte anhand des Ergebnisses fort. Wie in jedem MRPG-Kampf beginnen alle noch lebenden Partymitglieder den nächsten Kampf mit voller Gesundheit.
+
+<a id="choose-your-action-with-a-ruleset"></a>
+### Choose Your Action mit einem Regelsatz
+
+Mit einem Regelsatz legt dieser fest, welche Aktionen es gibt, wie ein Ziel darauf antworten kann und welche Würfel geworfen werden. Deine Party kämpft mit den Werten, Waffen und Kräften auf ihren Charakterbögen. Diese Dinge hängen vom Regelsatz ab:
+
+- **Antworten.** Wenn dich ein Gegner angreift, wirst du möglicherweise gefragt, wie du reagierst, etwa mit Ausweichen oder einem Gegenangriff.
+- **Für ein Ergebnis bezahlen.** Nach einem Wurf bekommst du möglicherweise die Gelegenheit, das Ergebnis zu ändern, etwa indem du Glück ausgibst oder Kosten in Kauf nimmst.
+- **Schaden.** Eine Verletzung kann verlorene Gesundheit, markierte Kästchen, bleibende Folgen oder einen Zustand bedeuten. Ein Gegner kann auch eine Gefahr sein, die du schrittweise überwindest und die gar keine Gesundheit hat.
+- **Nachgeben.** Manche Regelsätze lassen deine Party einen Kampf zu ihren eigenen Bedingungen aufgeben.
+
+Alles, was ein Charakter verliert, ausgibt oder gewinnt, wird sofort auf seinem Bogen eingetragen. Munition ist die Ausnahme: Im Kampf wird ihr Verbrauch beim Schießen mitgezählt, und am Kampfende wird sie aus deinen Taschen entfernt. Was sich wann wieder auffüllt oder erholt, bestimmen die eigenen Regeln des Regelsatzes für Rasten und Heilung.
+
+<a id="choose-your-action-in-a-multiplayer-room"></a>
+### Choose Your Action in einem Mehrspielerraum
 
 In einem Mehrspielerraum werden die Kämpfe eines Spiels mit Choose Your Action als Narrated-Kämpfe ausgetragen.
 

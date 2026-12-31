@@ -1,6 +1,6 @@
 # 선택 설치 에이전트 및 기능 패키지
 
-상태: v2.3.0 개발 주기에 이슈 #3612로 구현되었습니다. 현재 Capability API는 `packages/shared/src/schemas/capability-package.schema.ts`의 `supportedCapabilityApi` 상수입니다(이 문장을 확인했을 때는 1.881). 아래 버전별 섹션은 번호순으로 정렬되어 있지 않습니다.
+상태: v2.3.0 개발 주기에 이슈 #3612로 구현되었습니다. 현재 Capability API는 `packages/shared/src/schemas/capability-package.schema.ts`의 `supportedCapabilityApi` 상수입니다(이 문장을 확인했을 때는 1.882). 아래 버전별 섹션은 번호순으로 정렬되어 있지 않습니다.
 
 ## 목표
 
@@ -698,6 +698,29 @@ await api.registerRoutes(
 - 다른 메서드의 라우트에 `media: true`를 설정하면 `registerRoutes`가 오류를 던집니다.
 - 같은 Engine 실행 중에 패키지가 처음 `registerPrivilegedRoutes`로 등록한 경로는 Fastify가 라우트의 첫 등록에 있던 훅을 유지하므로, Engine이 다시 시작될 때까지 관리자 확인이 유지됩니다.
 - 패키지가 1.869를 선언할 필요는 없습니다. 1.869 이전의 Engine은 `media`를 무시하고 관리자 확인을 유지하므로, 파일은 패키지의 다른 라우트가 동작하는 곳에서만 로드됩니다.
+
+<a id="capability-api-1882-a-rulesets-choose-your-action-fights"></a>
+### Capability API 1.882: 규칙 집합의 Choose Your Action 전투
+
+규칙 집합 정의에는 보드 없는 턴제 스타일인 Choose Your Action의 전투 방식을 정하는 `cya`를 넣을 수 있습니다. 누군가 행동을 고르면 그 대상이 대응할 수 있고, 규칙 집합 자체의 주사위를 굴린 뒤 파일에 정해진 결과를 적용합니다. `cya`가 있고 `combat`이 없는 규칙 집합은 이 스타일로 플레이하며, `combat`도 있으면 선택할 수 있는 스타일이 하나 늘어납니다. 필수 항목은 `actions`, `health`, `foes`뿐이며 어느 부분도 특정 시스템에 종속되지 않습니다.
+
+- `order`, `turn`: 행동 순서(파티 먼저 또는 시트 수치 순)와 턴당 주 행동 및 보너스 행동 횟수입니다.
+- `actions`: 할 수 있는 행동입니다. 각각 `check`, 허용하는 `answers`, `cost`, `extras`와 승리, 무승부, 패배 시의 결과를 담습니다. `answers`는 대상이 할 수 있는 대응(회피, 반격, 엄폐물로 뛰어들기)입니다.
+- `compare`: 두 굴림을 결과 `bands`로 비교할지, `totals`로 비교할지 정합니다.
+- `health`: `pool`에서 차감하는 피해(방어구, 중상과 죽어 가는 상태 포함), 후유증이 있는 `boxes`에 표시하는 피해, 또는 일정 수의 `steps`가 필요한 위험입니다.
+- `weapons`, `range`, `crowded`, `best`: 시트의 무기 목록이 뜻하는 것, 거리가 사격을 어렵게 만드는 방식, 가장 큰 피해를 주는 구간입니다.
+- `spends`, `invoke`, `pool`, `concede`: 주사위를 굴린 뒤 파티와 적이 지불하는 대가입니다.
+- `dread`: 생물을 목격했을 때 치르는 대가와 무너지는 시점입니다. `breaks`는 한 번에 일정량을 잃는 경우이며, `limits`는 수치가 올라 다른 수치의 일정 비율에 도달하거나 내려서 특정 값에 도달하는 경우입니다. 둘 다 전투 밖에서 해당 내성 판정을 할 때도 적용되며, 그때의 발작은 Game Master에게 전달됩니다.
+- `zones`, `chase`, `places`, `conditions`, `ends`: 서 있는 위치, 달리는 방식, 장소가 주는 이점, 상태가 굴림에 미치는 영향, 수치가 가득 차거나 비었을 때의 의미입니다.
+- `foes`: 이야기에서 만들어 낸 사람과 사물에 적용할 `grades`, 그리고 파티원 한 명과 비교한 `threat`가 있는 `creatures`입니다.
+
+시트의 수치는 `{ "skill": "dodge" }`로 씁니다(`save`, `ability`, `derived`, `field`, `track`, `pool`도 사용 가능). 적은 자체 `numbers`에서 같은 id를 읽으며, 여기서 `any`는 따로 이름을 적지 않은 모든 기술과 내성을 뜻합니다. 피해는 `1d10+db`나 `margin`처럼 주사위, 숫자와 단어의 합으로 쓰며, 단어의 뜻은 `amounts`에 정의합니다.
+
+캐릭터는 시트에 있는 무기와, 가방에 든 무기 중 `weapons.known`에 이름이 있는 무기로 싸울 수 있습니다.
+
+무기는 장전할 `ammo`를 지정할 수 있으며 탄약은 가방에서 가져옵니다. 전투를 시작할 때 파티가 해당 무기용으로 소지한 탄약 수만큼, 최대 `shots`까지 장전하므로 아무도 탄약을 가지고 있지 않은 총은 비어 있습니다. `weapons.take`는 쓰러진 동료의 무기를 줍는 행동이며, `weapons.crossfire`는 동료와 근접전을 벌이는 상대를 향한 사격을 더 어렵게 만듭니다.
+
+1.882보다 오래된 버전을 선언한 정의에 `cya`가 있으면 설치 시 거부됩니다.
 
 ### Capability API 1.880: 시트의 값을 바꾸는 판정
 

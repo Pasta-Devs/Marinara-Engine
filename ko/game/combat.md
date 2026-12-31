@@ -18,7 +18,7 @@ Marinara 자체 전투에서 캐릭터 시트를 사용하는 규칙 집합은 �
 
 ## 전투 시스템 고르기
 
-설정 마법사의 **World** 단계에서 **Combat preference**(전투 방식 설정)로 Turn-based, Tactical, Choose Your Action, Narrated 중 하나를 고릅니다. 나중에 바꾸려면 **Chat settings**(채팅 설정)를 열고 **Combat style**(전투 스타일)을 펼친 다음 **Battle system**(전투 시스템)을 고르세요. 자체 전투를 진행하는 규칙 집합은 선택지를 제한할 수 있습니다. Choose Your Action은 규칙 집합 없이 MRPG 클래스로 플레이하는 게임에서만 제공됩니다. Narrated 전투에서는 캐릭터가 무엇을 하는지 쓰면 GM이 전투를 서술합니다. [Choose Your Action 전투](#choose-your-action-battles)와 [Narrated 전투](#narrated-battles)를 참고하세요.
+설정 마법사의 **World** 단계에서 **Combat preference**(전투 방식 설정)로 Turn-based, Tactical, Choose Your Action, Narrated 중 하나를 고릅니다. 나중에 바꾸려면 **Chat settings**(채팅 설정)를 열고 **Combat style**(전투 스타일)을 펼친 다음 **Battle system**(전투 시스템)을 고르세요. 자체 전투를 진행하는 규칙 집합은 선택지를 제한할 수 있습니다. Choose Your Action은 규칙 집합 없이 MRPG 클래스로 플레이하는 게임과, 해당 전투 규칙이 있는 규칙 집합으로 플레이하는 게임에서 제공됩니다. Narrated 전투에서는 캐릭터가 무엇을 하는지 쓰면 GM이 전투를 서술합니다. [Choose Your Action 전투](#choose-your-action-battles)와 [Narrated 전투](#narrated-battles)를 참고하세요.
 
 ## 인카운터 시작하기
 
@@ -97,7 +97,7 @@ Choose Your Action 전투에는 전투 화면이 있지만 보드는 없습니�
 - **새 게임에서는** 마법사의 **World** 단계에 있는 **Combat preference**에서 **Choose Your Action**을 고르세요.
 - **이미 플레이 중인 게임에서는** **Chat settings**를 열고 **Combat style**을 펼친 다음 **Battle system**을 **Choose Your Action: pick each action, and the rules roll the dice**로 바꾸세요. 변경은 다음 전투부터 적용됩니다.
 
-파티는 다른 [MRPG 전투](#battles-in-an-mrpg-game)와 같은 클래스, 스킬, 스탯, 장비로 싸웁니다. 다음 부분이 다릅니다.
+규칙 집합이 없는 게임에서는 파티가 다른 [MRPG 전투](#battles-in-an-mrpg-game)와 같은 클래스, 스킬, 스탯, 장비로 싸웁니다. 다음 부분이 다릅니다.
 
 - **회피와 버티기.** 누구나 공격과 함께 자세를 취할 수 있습니다. 회피하면 공격에 맞을 확률이 낮아지지만 스태미나를 소모합니다. 버티면 모든 공격에 맞지만 받는 피해가 줄어듭니다. 속도와 행운은 회피를, 방어와 저항은 버티기를 강화합니다.
 - **틈.** 주변에 넘어뜨릴 등불이나 몸을 숨길 엄폐물처럼 활용할 것이 있을 수 있습니다. 적에게는 약점이 있을 수 있으며, **Read the foe**로 찾아냅니다. 한 종류의 적에 대해 약점을 알아냈다면 다음에는 처음부터 그 약점이 보입니다.
@@ -106,6 +106,21 @@ Choose Your Action 전투에는 전투 화면이 있지만 보드는 없습니�
 - **아이템.** 가방 속 물약, 치료제, 폭탄 등 전투에서 쓸 수 있는 물건도 목록에 나옵니다. 하나를 쓰면 그 턴의 행동을 소모하며 가방에서 즉시 없어집니다.
 
 전투는 단계마다 저장되므로 페이지를 새로 고치거나 나중에 돌아와도 됩니다. 승리하면 경험치와 전리품이 파티의 시트와 가방에 들어갑니다. 어떻게 끝나든 GM이 결과를 바탕으로 이야기를 이어 갑니다. 모든 MRPG 전투와 마찬가지로, 살아 있는 파티원은 다음 전투를 체력이 가득 찬 상태로 시작합니다.
+
+<a id="choose-your-action-with-a-ruleset"></a>
+### 규칙 집합을 사용하는 Choose Your Action
+
+규칙 집합을 사용하면 가능한 행동, 대상의 대응 방법, 굴릴 주사위를 규칙 집합이 정합니다. 파티는 캐릭터 시트의 수치, 무기와 능력으로 싸웁니다. 다음 부분은 규칙 집합에 따라 달라집니다.
+
+- **대응.** 적이 공격하면 회피나 반격 등 어떻게 대응할지 선택을 요구할 수 있습니다.
+- **결과를 바꾸기 위한 대가.** 굴린 뒤 행운을 소비하거나 대가를 받아들이는 등 결과를 바꿀 방법이 제시될 수 있습니다.
+- **피해.** 부상은 체력 감소, 칸 표시, 지속되는 후유증이나 상태를 뜻할 수 있습니다. 적이 체력 없이 여러 단계에 걸쳐 극복하는 위험일 수도 있습니다.
+- **양보.** 일부 규칙 집합에서는 파티가 자기 조건을 내걸고 전투를 포기할 수 있습니다.
+
+캐릭터가 잃거나 소비하거나 얻는 것은 모두 즉시 시트에 기록됩니다. 탄약은 예외입니다. 전투 중에는 발사할 때마다 수량을 세고, 전투가 끝나면 가방에서 차감합니다. 무엇이 언제 회복되는지는 규칙 집합 자체의 휴식과 치유 규칙이 정합니다.
+
+<a id="choose-your-action-in-a-multiplayer-room"></a>
+### 멀티플레이어 방의 Choose Your Action
 
 멀티플레이어 방에서는 Choose Your Action으로 설정한 게임도 Narrated 전투로 진행됩니다.
 
