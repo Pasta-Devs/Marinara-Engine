@@ -270,7 +270,7 @@ export async function backupRoutes(app: FastifyInstance) {
   // The same for Export Profile, whose page reads the status and the file from the two routes below as well.
   app.post<{ Querystring: { format?: string } }>(
     "/export-profile/start",
-    { config: { rateLimit: BACKUP_RATE_LIMIT } },
+    { preHandler: waitForAllPackages, config: { rateLimit: BACKUP_RATE_LIMIT } },
     async (req, reply) => {
       if (!requirePrivilegedAccess(req, reply, { feature: "Profile export" })) return;
       const started = await downloads.start(profileExportDownload(app.db, profileExportFormat(req.query.format)));

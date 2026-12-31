@@ -72,9 +72,11 @@ export async function registerDryRunRoute(app: FastifyInstance) {
     const chatId = typeof body.chatId === "string" ? body.chatId : "";
     if (!chatId) return reply.status(400).send({ error: "chatId is required" });
 
-    const chat = await chats.getById(chatId);
+    const saved = await chats.getById(chatId);
+    if (!saved) return notFound(reply, "Chat not found");
+    const chat = await waitForChatPackages(app.db, saved, clientGoneSignal(reply));
+    if (chat === false) return reply.hijack();
     if (!chat) return notFound(reply, "Chat not found");
-    if (!(await waitForChatPackages(app.db, chat, clientGoneSignal(reply)))) return reply.hijack();
 
     const streaming = body.streaming === true;
     const returnPrompt = body.returnPrompt === true;

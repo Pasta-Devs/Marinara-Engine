@@ -141,7 +141,11 @@ export async function registerRetryAgentsRoute(
       return reply.status(400).send({ error: "chatId and agentTypes are required" });
     }
     const gatedChat = await createChatsStorage(app.db).getById(chatId);
-    if (gatedChat && !(await waitForChatPackages(app.db, gatedChat, clientGoneSignal(reply), { agentTypes }))) {
+    // As while it runs: a disconnect cancels a retry, except one of the Illustrator alone.
+    const gateSignal = agentTypes.every((agentType) => agentType === "illustrator")
+      ? undefined
+      : clientGoneSignal(reply);
+    if (gatedChat && (await waitForChatPackages(app.db, gatedChat, gateSignal, { agentTypes })) === false) {
       return reply.hijack();
     }
     if (rawIllustratorPromptReviewOverride && !illustratorPromptReviewOverride) {

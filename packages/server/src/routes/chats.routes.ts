@@ -252,6 +252,7 @@ import {
   clientGoneSignal,
   waitForChatBranchPackages,
   waitForChatPackages,
+  waitForChatWorldMaps,
   waitForScenePackage,
   waitForWorldMaps,
 } from "../services/capability-packages/capability-package-gates.js";
@@ -2578,33 +2579,37 @@ export async function chatsRoutes(app: FastifyInstance) {
     };
   });
 
-  app.patch<{ Params: { id: string } }>("/:id/game-state", async (req, reply) => {
+  app.patch<{ Params: { id: string } }>("/:id/game-state", { preHandler: waitForChatWorldMaps }, async (req, reply) => {
     return withChatMetadataPatchQueue(req.params.id, () => updateGameState(req, reply));
   });
 
   // Bring the bars and custom fields of the chat's cards into the trackers it shows (#11941). Saved as a hand edit,
   // like the State editor's, so a regenerated reply keeps it.
-  app.post<{ Params: { id: string } }>("/:id/game-state/sync-from-cards", async (req, reply) => {
-    return withChatMetadataPatchQueue(req.params.id, async () => {
-      const chat = await storage.getById(req.params.id);
-      if (!chat) return notFound(reply, "Chat not found");
-      const { createGameStateStorage } = await import("../services/storage/game-state.storage.js");
-      const row = await createGameStateStorage(app.db).getForGeneration(req.params.id, {
-        preferLatestVisible: true,
-        visibleAnchor: resolveVisibleGameStateAnchor(await storage.listMessages(req.params.id)),
+  app.post<{ Params: { id: string } }>(
+    "/:id/game-state/sync-from-cards",
+    { preHandler: waitForChatWorldMaps },
+    async (req, reply) => {
+      return withChatMetadataPatchQueue(req.params.id, async () => {
+        const chat = await storage.getById(req.params.id);
+        if (!chat) return notFound(reply, "Chat not found");
+        const { createGameStateStorage } = await import("../services/storage/game-state.storage.js");
+        const row = await createGameStateStorage(app.db).getForGeneration(req.params.id, {
+          preferLatestVisible: true,
+          visibleAnchor: resolveVisibleGameStateAnchor(await storage.listMessages(req.params.id)),
+        });
+        // Without a saved state the chat still starts from the cards by itself.
+        if (!row) return { added: [], updated: [] };
+        const { fields, added, updated } = await resolveTrackerCardSync(app.db, chat, row);
+        if (Object.keys(fields).length > 0) {
+          const target = row.messageId ? { messageId: row.messageId, swipeIndex: row.swipeIndex } : {};
+          const body = { ...fields, ...target, manual: true };
+          await updateGameState({ params: req.params, body }, reply, { keepBarValues: true });
+          if (reply.sent) return reply;
+        }
+        return { added, updated };
       });
-      // Without a saved state the chat still starts from the cards by itself.
-      if (!row) return { added: [], updated: [] };
-      const { fields, added, updated } = await resolveTrackerCardSync(app.db, chat, row);
-      if (Object.keys(fields).length > 0) {
-        const target = row.messageId ? { messageId: row.messageId, swipeIndex: row.swipeIndex } : {};
-        const body = { ...fields, ...target, manual: true };
-        await updateGameState({ params: req.params, body }, reply, { keepBarValues: true });
-        if (reply.sent) return reply;
-      }
-      return { added, updated };
-    });
-  });
+    },
+  );
 
   async function updateGameState(
     req: { params: { id: string }; body: unknown },
@@ -2848,7 +2853,7 @@ export async function chatsRoutes(app: FastifyInstance) {
   // skips the saved prompt: it was sent before that turn's summary ran (#8831).
   app.post<{ Params: { id: string }; Body: PeekPromptBody }>("/:id/peek-prompt", async (req, reply) => {
     const chat = await storage.getById(req.params.id);
-    if (chat && !(await waitForChatPackages(app.db, chat, clientGoneSignal(reply)))) return reply.hijack();
+    if (chat && (await waitForChatPackages(app.db, chat, clientGoneSignal(reply))) === false) return reply.hijack();
     return answerChatRequest(reply, () =>
       peekChatPrompt(app.db, storage, req.params.id, req.body, (chatId) => forwardPromptPreview(app, req, { chatId })),
     );

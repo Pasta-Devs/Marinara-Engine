@@ -30,6 +30,7 @@ const shapes: Record<string, { permissions: string[]; kind?: string[] }> = {
   uno: { permissions: ["agent-runtime"], kind: ["agent", "turn-game"] },
   "conversation-calls": { permissions: ["agent-runtime"] },
   "my-experience": { permissions: ["ui"] },
+  "long-term-memory": { permissions: ["agent-runtime"] },
 };
 // World Maps releases before file-native storage are refused at start.
 const VERSION = "9.0.0";
@@ -103,6 +104,7 @@ const { createConnectionsStorage } = await import(`${server}/services/storage/co
 const { waitForChatPackages } = await import(`${server}/services/capability-packages/capability-package-gates.js`);
 const { createAgentsStorage } = await import(`${server}/services/storage/agents.storage.js`);
 const { createGameEngineStateStorage } = await import(`${server}/services/storage/game-engine-state.storage.js`);
+const { createAutomaticBackupService } = await import(`${server}/services/backup/automatic-backups.js`);
 const { createGameStateStorage } = await import(`${server}/services/storage/game-state.storage.js`);
 const db = await getDB();
 const app = Fastify();
@@ -113,6 +115,7 @@ for (const [file, name, prefix] of [
   ["backup", "backupRoutes", "/api/backup"],
   ["capability-packages", "capabilityPackagesRoutes", "/api/capability-packages"],
   ["chats", "chatsRoutes", "/api/chats"],
+  ["connections", "connectionsRoutes", "/api/connections"],
   ["game", "gameRoutes", "/api/game"],
   ["generate", "generateRoutes", "/api/generate"],
   ["import", "importRoutes", "/api/import"],
@@ -170,9 +173,10 @@ const call = (...args: Parameters<typeof send>) => {
   return request;
 };
 const pause = () => new Promise((resolve) => setTimeout(resolve, 400));
-const until = async (done: () => boolean) => {
-  for (let i = 0; i < 500 && !done(); i++) await new Promise((resolve) => setTimeout(resolve, 10));
-  assert.ok(done(), "timed out");
+const until = async (done: () => boolean | Promise<boolean>) => {
+  let ok = await done();
+  for (let i = 0; i < 500 && !ok; i++) ok = await new Promise((resolve) => setTimeout(resolve, 10)).then(done);
+  assert.ok(ok, "timed out");
 };
 const held = async (request: Promise<unknown>, label: string) => {
   let done = false;
@@ -232,7 +236,16 @@ const threadOrigin = { packageId: "slurp-like", originId: "thread" };
 const scene = () => newChat("roleplay", { scenePackageOrigin: threadOrigin, sceneStatus: "active" });
 const maps = "hierarchical-maps";
 const other = "other-agent";
+const mapsChat = () => newChat("roleplay", { enableAgents: true, activeAgentIds: ["hierarchical-maps"] });
 const rows: Row[] = [
+  [maps, "manual tracker edit", async () => ["PATCH", `/api/chats/${await mapsChat()}/game-state`, { manual: true }]],
+  [
+    maps,
+    "tracker sync from cards",
+    async () => ["POST", `/api/chats/${await mapsChat()}/game-state/sync-from-cards`, {}],
+  ],
+  ["long-term-memory", "connection change", () => ["PATCH", `/api/connections/${connection!.id}`, { name: "renamed" }]],
+  [null, "profile export start", () => ["POST", "/api/backup/export-profile/start", {}]],
   [maps, "chat branch", () => ["POST", `/api/chats/${plainChat}/branch`, {}]],
   [maps, "chat export", () => ["GET", `/api/chats/${plainChat}/export`]],
   [maps, "bulk export", () => ["POST", "/api/chats/export/bulk", { chatIds: [plainChat] }]],
@@ -268,7 +281,7 @@ const sendRow = async (row: Row) => call(...(await row[2]()));
 
 async function checkRouteGates() {
   const failures: string[] = [];
-  for (const holder of [maps, "slurp-like", other, null]) {
+  for (const holder of [maps, "slurp-like", other, "long-term-memory", null]) {
     const group = rows.filter((row) => row[0] === holder);
     if (holder !== null) {
       const finish = await startHeld("my-agent");
@@ -332,8 +345,46 @@ async function checkChatRules() {
     },
   });
   await held(move, "a map move");
+  const manualEdit = call("PATCH", `/api/chats/${plainChat}/game-state`, { manual: true });
+  assert.equal(await settlesWithin(manualEdit, 5000), true, "a chat without maps is edited at once");
   await finish();
   await move;
+
+  // The chat is judged again after a wait: an agent switched on meanwhile is waited for too.
+  install("my-agent", other);
+  let started = runtime.start(app);
+  await until(() => hooks.entered.has("my-agent"));
+  const switching = await newChat("roleplay", { enableAgents: true, activeAgentIds: ["my-agent"] });
+  const reply = call("POST", "/api/generate", { chatId: switching, userMessage: "hi" });
+  await held(reply, "the first agent");
+  await chats.patchMetadata(switching, { activeAgentIds: ["my-agent", other] });
+  release["my-agent"]!();
+  await held(reply, "an agent switched on during the wait");
+  release[other]!();
+  assert.equal((await reply).status, 200);
+  await started;
+
+  // Dry run works with the chat as it is after the wait, here: deleted.
+  const releaseAgent = await startHeld("my-agent");
+  const doomed = await newChat("roleplay", { enableAgents: true, activeAgentIds: ["my-agent"] });
+  const preview = dryRun(doomed);
+  await held(preview, "a dry run");
+  await chats.remove(doomed);
+  await releaseAgent();
+  assert.equal((await preview).status, 404);
+
+  // An automatic backup that is due waits for every package.
+  install(other);
+  started = runtime.start(app);
+  await until(() => hooks.entered.has(other));
+  const backups = createAutomaticBackupService(db);
+  await backups.saveSettings({ ...(await backups.loadSettings()), enabled: true });
+  const due = backups.runIfDue(true);
+  await held(due, "an automatic backup");
+  release[other]!();
+  await started;
+  await due;
+  assert.ok((await backups.loadSettings()).lastBackupAt, "the backup ran after the wait");
 }
 
 // A start that throws leaves nothing waiting for the packages it never reached.
@@ -411,7 +462,12 @@ try {
   assert.equal((await retry).status, 200);
   assert.equal(myAgentSettled, true);
   assert.equal(brokenSettled, false);
-  assert.equal((await chats.listMessages(abortedChat)).length, 0, "an aborted wait saves nothing");
+  await until(async () => (await chats.listMessages(abortedChat)).at(-1)?.content === "Fine reply.");
+  assert.deepEqual(
+    (await chats.listMessages(abortedChat)).map((message: { content: string }) => message.content),
+    ["never", "Fine reply."],
+    "a held message outlives its connection",
+  );
 
   release.broken!();
   await until(() => brokenSettled);

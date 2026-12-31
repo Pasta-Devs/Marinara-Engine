@@ -78,21 +78,32 @@ async function waited(packageIds: string[] | null, signal?: AbortSignal): Promis
   return true;
 }
 
-export async function waitForChatPackages(
+/**
+ * Waits for the packages the chat uses, judging the chat again after each wait, since its settings can change meanwhile.
+ * Returns the chat as it is then, null when it was deleted, or false when `signal` aborted first.
+ */
+export async function waitForChatPackages<T extends ChatRecord>(
   db: DB,
-  chat: ChatRecord,
+  chat: T,
   signal?: AbortSignal,
   use: ChatRequestUse = {},
-): Promise<boolean> {
-  const starting = capabilityModuleRuntime.startingPackages();
-  if (starting.length === 0) return true;
-  const used = await Promise.all(starting.map((installed) => chatUsesPackage(db, chat, installed, use)));
-  const ids = starting.filter((_, index) => used[index]).map((installed) => installed.id);
-  const skipped = starting.filter((_, index) => !used[index]).map((installed) => installed.id);
-  if (skipped.length > 0) {
-    logger.info("Not waiting for starting capability packages this chat does not use: %s", skipped.join(", "));
+): Promise<T | null | false> {
+  let current = chat;
+  for (;;) {
+    const starting = capabilityModuleRuntime.startingPackages();
+    if (starting.length === 0) return current;
+    const used = await Promise.all(starting.map((installed) => chatUsesPackage(db, current, installed, use)));
+    const ids = starting.filter((_, index) => used[index]).map((installed) => installed.id);
+    if (ids.length === 0) {
+      const skipped = starting.map((installed) => installed.id).join(", ");
+      logger.info("Not waiting for starting capability packages this chat does not use: %s", skipped);
+      return current;
+    }
+    if (!(await waited(ids, signal))) return false;
+    const fresh = (await createChatsStorage(db).getById(current.id)) as T | null;
+    if (!fresh) return null;
+    current = fresh;
   }
-  return waited(ids, signal);
 }
 
 /**
@@ -115,6 +126,11 @@ export const waitForAllPackages = waitFor(() => null);
 export const waitForWorldMaps = waitFor(() => ["hierarchical-maps"]);
 /** A branch also tells Long-Term Memory about the new chat. */
 export const waitForChatBranchPackages = waitFor(() => ["hierarchical-maps", "long-term-memory"]);
+/** For a manual edit of a chat's trackers: World Maps owns the location while the chat has it on. */
+export const waitForChatWorldMaps = waitFor(async (request) => {
+  const chat = await createChatsStorage(request.server.db).getById((request.params as GateRequest).id!);
+  return isHierarchicalMapsEnabledForChat(chat?.metadata) ? ["hierarchical-maps"] : [];
+});
 /** For routes whose `:id` is a package id. */
 export const waitForThatPackage = waitFor((request) => [(request.params as GateRequest).id!]);
 
