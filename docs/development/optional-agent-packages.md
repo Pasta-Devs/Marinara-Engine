@@ -1,6 +1,6 @@
 # Optional Agent and Capability Packages
 
-Status: implemented; first shipped in the v2.3.0 development cycle (issue #3612). The current Capability API is the `supportedCapabilityApi` constant in `packages/shared/src/schemas/capability-package.schema.ts` (1.882 when this line was checked). The version sections below are not in numeric order.
+Status: implemented; first shipped in the v2.3.0 development cycle (issue #3612). The current Capability API is the `supportedCapabilityApi` constant in `packages/shared/src/schemas/capability-package.schema.ts` (1.883 when this line was checked). The version sections below are not in numeric order.
 
 ## Objective
 
@@ -1070,6 +1070,12 @@ await api.registerRoutes(
 - `media: true` on a route of any other method makes `registerRoutes` throw.
 - A path the package first registered with `registerPrivilegedRoutes` in the same Engine run keeps the admin check until the Engine restarts, because Fastify keeps the hooks of a route's first registration.
 - A package does not need to declare 1.869. An Engine before 1.869 ignores `media` and keeps the admin check, so the file loads only where the package's other routes work.
+
+### Capability API 1.883: package tables in a fixed number of files
+
+`context.app.db._fileStore.registerTables(tables, { groupRows: true })` keeps each listed table's rows in 32 files instead of one file per row, which opens much faster for a large table. An older Engine ignores the second argument and keeps one file per row, so the package needs no version declaration.
+
+The first registration with the option converts an existing table in the background and keeps an archive of the old rows. A converted table stays converted when a later package version leaves the option out. An Engine older than storage format 14 refuses to start on the converted data. See `docs/development/file-storage.md`.
 
 ### Capability API 1.882: a ruleset's Choose Your Action fights
 

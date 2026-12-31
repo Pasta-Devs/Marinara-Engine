@@ -49,7 +49,27 @@ Format 11 and older kept personas in `personas`, `persona_card_versions`, `perso
 
 ### Chat summary entries (format 13)
 
-`STORAGE_VERSION` is 13. Chat summary entries live in the `chat_summary_entries` table, one row per entry, sharded by `chatId`, instead of in the chat row's `metadata.summaryEntries`. `moveSummaryEntriesOutOfChatRows()` in `db/summary-entries-migration.ts` moves any entries still in chat metadata into rows, merged by entry id. It runs at every startup, not once, because a format-12 build writes entries back into the metadata after a downgrade. A failed chat is logged and retried on the next start. A format-12 build would show the compiled summary as one made-up entry, which is why the format was raised.
+Format 13 moved chat summary entries: they live in the `chat_summary_entries` table, one row per entry, sharded by `chatId`, instead of in the chat row's `metadata.summaryEntries`. `moveSummaryEntriesOutOfChatRows()` in `db/summary-entries-migration.ts` moves any entries still in chat metadata into rows, merged by entry id. It runs at every startup, not once, because a format-12 build writes entries back into the metadata after a downgrade. A failed chat is logged and retried on the next start. A format-12 build would show the compiled summary as one made-up entry, which is why the format was raised.
+
+### Grouped package tables (format 14)
+
+`STORAGE_VERSION` is 14. A capability package may register its tables with `registerTables(tables, { groupRows: true })`. Such a table keeps its rows in 32 files per table instead of one file per row, because a large package table is slow to open one file at a time. Without the option a table is stored as before. A format-13 build would not read the new files and would show the table as empty, which is why the format was raised.
+
+`tables/<table>/` then holds `group_0000.jsonl` to `group_0031.jsonl`, each with a `.bak` of the same content, and `layout.marker` with its copy `layout.marker.bak`. A row's file is the FNV-1a hash of its primary key modulo 32 (`platform/grouped-table-files.ts`). Rows whose key is missing, empty or not text stay in `orphaned-rows.json`.
+
+Each line is one record: a CRC-32, a tab, and JSON with a rising number `n`, the key `k` and the row `r`. A record without a row is a delete. A rewritten file starts with a line naming the `n` it is complete up to. A save appends to the file, syncs it, then does the same to the `.bak`. A file is rewritten from memory, both copies atomically, when it would pass twice its live size (or 64 KB), after a failed write or sync, and after a load found damage. The load takes the highest `n` per key, skips a damaged line, reads the `.bak` when the primary is damaged, cut or a different size, and keeps a `.corrupt` copy of a file with a damaged line no other copy replaces. Group files are never deleted.
+
+The folder decides the layout: a grouped folder is read and written as grouped even when the package registers it without the option. The option only starts a conversion, which runs in the background, one table at a time:
+
+1. Check the free space. With too little, the table stays on row files and the next start tries again.
+2. Raise `manifest.json` and `manifest.json.bak` to 14, and write `layout.converting`.
+3. Write the archive `tables/<table>.json.pre-v14` from the row files as they are on disk, then all 32 group files from the committed rows. Saves still write row files meanwhile.
+4. In a save with no transaction open, append what changed since to the group files, then write the marker. From then on the group files are the truth.
+5. Delete the row files. A row file newer than the marker is kept, is not read, and is reported in the log.
+
+A table with no files is grouped from its first save. The conversion and the deletion of row files wait while a ZIP or folder backup copies the storage folder, and a ZIP backup takes a growing group file as it is when opened.
+
+To restore an archive, stop the server, empty `tables/<table>/`, put a copy of the archive in it under a name ending in `.json`, and start. The archive is never deleted automatically.
 
 ## Runtime model
 
