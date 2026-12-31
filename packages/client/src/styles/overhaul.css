@@ -6720,6 +6720,11 @@ input.ov-edhead__title:focus {
   color: var(--ov-text);
   font-size: 0.8125rem;
 }
+/* The DM tab's wide view: the DM screen in two columns, the scene keeps at least its narrowest width. */
+.ov-gpane.is-wide {
+  width: min(48rem, calc(100% - 520px));
+  min-width: 23.5rem;
+}
 /* No room beside the scene: the pane floats over its right edge instead of squeezing the narration.
    On a phone it is the whole width of the scene. */
 .ov-gpane.is-overlay {
@@ -6823,6 +6828,13 @@ input.ov-edhead__title:focus {
   border-bottom: 1px solid var(--ov-line);
   overflow-x: auto;
   scrollbar-width: none;
+  container-type: inline-size;
+}
+/* A narrow pane shows the other tabs as icons, so every tab (the DM's too) stays in reach without scrolling. */
+@container (max-width: 28rem) {
+  .ov-gpane__tabs button:not(.is-on) .ov-gpane__tab-label {
+    display: none;
+  }
 }
 .ov-gpane__tabs button {
   display: inline-flex;

@@ -3,6 +3,7 @@ import {
   normalizeCharacterLookupName,
   readMarinaraCardProgression,
   type DirectedRulesetPlayer,
+  gameDmSettingsFromMetadata,
 } from "@marinara-engine/shared";
 import { record } from "./room-projection.js";
 
@@ -81,9 +82,11 @@ export function roomCharacterNames(
     const raw = typeof bound?.name === "string" ? bound.name : persona.name;
     const name = typeof raw === "string" ? raw.trim() : "";
     if (!name) continue;
-    if (participant.isHost === true)
-      host = { name, description: typeof persona.description === "string" ? persona.description : "" };
-    else others.push(name);
+    if (participant.isHost === true) {
+      // A host who is the Dungeon Master has no character to fight with.
+      if (gameDmSettingsFromMetadata(metadata).mode !== "player")
+        host = { name, description: typeof persona.description === "string" ? persona.description : "" };
+    } else others.push(name);
   }
   return { host, others };
 }

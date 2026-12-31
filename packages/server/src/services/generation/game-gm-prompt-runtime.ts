@@ -25,6 +25,7 @@ import {
   resolveGameStoryStyle,
   resolveGameViolenceLevel,
   readCardFields,
+  gameDmSettingsFromMetadata,
 } from "@marinara-engine/shared";
 import { buildGmSystemPrompt, type GmPromptContext } from "../game/gm-prompts.js";
 import { listPartySprites } from "../game/sprite.service.js";
@@ -335,7 +336,9 @@ export async function injectGameGmPromptRuntime(args: {
   let playerCard: string | null = null;
   const playerPersonaId = (args.chat.personaId || setupConfig?.personaId) as string | null | undefined;
   const roomPersona = roomHostIdentity();
-  if (playerPersonaId || roomPersona) {
+  // A human Dungeon Master is no character in the story, so their persona is no player card.
+  const dm = gameDmSettingsFromMetadata(args.chatMetadata);
+  if ((playerPersonaId || roomPersona) && dm.mode !== "player") {
     try {
       const stored = roomPersona ? null : await args.chars.getPersona(playerPersonaId!, args.chatId);
       const persona = roomPersona ?? (stored ? readCardFields(stored.data) : null);
@@ -452,6 +455,7 @@ export async function injectGameGmPromptRuntime(args: {
     worldOverview,
     storyArc,
     plotTwists,
+    ...(dm.mode !== "ai" || dm.story ? { dm } : {}),
     map: gameMap,
     npcs: gameNpcs,
     sessionSummaries,
@@ -460,7 +464,8 @@ export async function injectGameGmPromptRuntime(args: {
     partyCards,
     playerName: args.personaName,
     playerCard,
-    playerIsParty: !playerCard && args.hasPlayerIdentity === false && partyNames.length > 0,
+    // With a human DM there is no player character, whatever persona is set: checks name the party member.
+    playerIsParty: !playerCard && (args.hasPlayerIdentity === false || dm.mode === "player") && partyNames.length > 0,
     gmCharacterCard,
     difficulty: (setupConfig?.difficulty as string) || "normal",
     combatStyle: resolvedCombatStyle,

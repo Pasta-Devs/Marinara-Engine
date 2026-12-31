@@ -13,6 +13,7 @@ import {
   type MultiplayerSnapshot,
   type MultiplayerStoredRoom,
   utf8ByteLength,
+  gameDmPublicText,
 } from "@marinara-engine/shared";
 import { RoleplayCommandStreamFilter } from "../generation/roleplay-commands.js";
 
@@ -68,7 +69,8 @@ export class MultiplayerSnapshotTooLargeError extends Error {
 export function roomUserText(content: string): string {
   // Engine results end the move. A player or item name can contain a closing tag, so
   // removing just the first matched pair could reveal the private stats after that name.
-  return content
+  // The DM's scene and directions are the host's secret: the room sees the Game Master's staged scene instead.
+  return gameDmPublicText(content)
     .replace(/\[(?:combat_result|item_used)\][\s\S]*$/iu, "")
     .replace(/\n{3,}/gu, "\n\n")
     .trim();

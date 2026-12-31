@@ -50,6 +50,10 @@ import {
   resolveShownTrackers,
   utf8ByteLength,
   bytesToBase64,
+  collectGameDmTurn,
+  gameDmPublicText,
+  gameDmSettingsFromMetadata,
+  hasGameDmTag,
 } from "@marinara-engine/shared";
 import { GAME_STARTING_GEAR_TAKEN_KEY, readGameStartingGearTaken } from "../game/game-starting-gear.service.js";
 import {
@@ -1918,7 +1922,16 @@ export function createGenerationRunner(
       currentTurnUserMessage = userMsg;
 
       // Mirror user message to Discord (deferred — personaName resolved later)
-      pendingUserDiscordMsg = discordWebhookUrl && input.userMessage ? input.userMessage : "";
+      // A DM's turn shows only its public action there: the scene comes as the Game Master's reply, and the DM's
+      // notes are secret.
+      pendingUserDiscordMsg =
+        discordWebhookUrl && input.userMessage
+          ? requestChatMode === "game" &&
+            gameDmSettingsFromMetadata(earlyMeta).mode !== "ai" &&
+            hasGameDmTag(input.userMessage)
+            ? gameDmPublicText(input.userMessage)
+            : input.userMessage
+          : "";
     }
 
     const impersonateConnectionOverride = input.impersonate
@@ -6695,6 +6708,20 @@ export function createGenerationRunner(
             canGenerateBackgrounds: gmCtx.canGenerateBackgrounds,
             artStylePrompt: gmCtx.artStylePrompt,
             addressMode,
+            ...(gmCtx.dm
+              ? {
+                  dm: gmCtx.dm,
+                  dmTurn: input.impersonate
+                    ? null
+                    : // Only the chat's own messages: an injected lorebook entry can be an assistant row and end
+                      // the look back before the DM's message.
+                      collectGameDmTurn(
+                        finalMessages.filter(
+                          (message) => message.contextKind !== "injection" && message.contextKind !== "prompt",
+                        ),
+                      ),
+                }
+              : {}),
             playerDiceRollSubmitted,
             // One-request dice (#6215). Off, the three fields below are inert.
             oneRequestDice: oneRequestDiceTurn,

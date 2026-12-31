@@ -345,7 +345,11 @@ export async function applyRoomGameTurn(
       startMessageId: message.id,
       combatStyle: "narrated",
     } satisfies GameCombatStateSnapshot;
-  } else if (nextState !== "combat" && narratedFightOn(metadata)) patch.gameCombatState = null;
+  } else if (nextState !== "combat" && narratedFightOn(metadata)) {
+    patch.gameCombatState = null;
+    // The DM's tracker of that fight is done with it.
+    if (metadata.gameDmFight) patch.gameDmFight = null;
+  }
   // The host may never mount GameSurface for this turn. Apply a welcome once, under
   // the round claim, only to the card of a seated guest who played this round.
   for (const join of tags.mrpgJoins) {

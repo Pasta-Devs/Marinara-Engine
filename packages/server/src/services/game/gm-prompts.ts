@@ -36,6 +36,16 @@ import {
 } from "@marinara-engine/shared";
 import type { CharacterSpriteInfo } from "./sprite.service.js";
 import { TTS_EMOTION_CUE_GUIDANCE } from "../tts-emotion-guidance.js";
+import {
+  GM_DM_PLAYER_LINE,
+  gmDmConclusionLines,
+  gmDmFightLines,
+  gmDmPlayerInputLines,
+  gmDmRoleBlock,
+  gmDmStoryBlock,
+  gmDmTurnLines,
+  type GmDmContext,
+} from "./gm-dm-prompts.js";
 
 /**
  * The sheet names a one-request dice placeholder can actually resolve this turn (#6215).
@@ -64,6 +74,9 @@ export interface GmPromptContext {
   storyArc: string | null;
   plotTwists: string[] | null;
   campaignPlan?: GameCampaignPlan | null;
+  /** A human runs the game with the Game Master (gm-dm-prompts.ts): a Co-DM or the Dungeon Master, and the
+   *  story they wrote. Absent, or mode "ai" with no story, is the AI Game Master alone. */
+  dm?: GmDmContext | null;
   map: GameMap | null;
   npcs: GameNpc[];
   sessionSummaries: SessionSummary[];
@@ -279,6 +292,7 @@ function normalizePromptNpcs(value: unknown): GameNpc[] {
         avatarUrl: typeof source.avatarUrl === "string" ? source.avatarUrl : null,
         ...(typeof source.worldId === "string" ? { worldId: source.worldId } : {}),
         ...(typeof source.role === "string" ? { role: source.role } : {}),
+        ...(source.dmAdded === true ? { dmAdded: true, secret: normalizePromptText(source.secret) } : {}),
       },
     ];
   });
@@ -432,12 +446,16 @@ function buildMapStateLines(map: GameMap, playerMoved?: boolean, turnNumber?: nu
 }
 
 function buildTrackedNpcLines(npcs: GameNpc[]): string[] {
-  const sorted = [...npcs].sort((left, right) => Math.abs(right.reputation) - Math.abs(left.reputation));
+  // People the DM made up are listed apart from the capped list: the GM has nothing else on them.
+  const dmPeople = npcs.filter((npc) => npc.dmAdded).slice(0, MAX_PROMPT_NPCS);
+  const sorted = npcs
+    .filter((npc) => !npc.dmAdded)
+    .sort((left, right) => Math.abs(right.reputation) - Math.abs(left.reputation));
 
   // People who share a name are told apart by what they are, and by id for the tags that name them.
   const nameCounts = new Map<string, number>();
   for (const npc of npcs) nameCounts.set(npc.name.toLowerCase(), (nameCounts.get(npc.name.toLowerCase()) ?? 0) + 1);
-  const lines = sorted.slice(0, MAX_PROMPT_NPCS).map((npc) => {
+  const lines = [...dmPeople, ...sorted.slice(0, MAX_PROMPT_NPCS)].map((npc) => {
     const shared = (nameCounts.get(npc.name.toLowerCase()) ?? 0) > 1;
     const who = [npc.role, shared ? npc.description : "", shared ? `id ${npc.worldId ?? npc.id}` : ""].filter(Boolean);
     const parts = [
@@ -446,6 +464,11 @@ function buildTrackedNpcLines(npcs: GameNpc[]): string[] {
     ];
     if (npc.notes.length > 0) {
       parts.push(npc.notes.slice(0, 2).join("; "));
+    }
+    // A person the DM made up: the Game Master has only what the DM wrote, so it hears it every turn.
+    if (npc.dmAdded) {
+      if (npc.description && !shared) parts.push(npc.description);
+      if (npc.secret) parts.push(`secret (hidden until the story reveals it): ${npc.secret}`);
     }
     return parts.join(" | ");
   });
@@ -707,7 +730,11 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
     );
   } else if (ctx.combatStyle === "narrated") {
     gameBlockLines.push(
-      `- Combat style: narrated. There is no battle screen, so narrate every fight yourself: base it on the actions the player writes, and decide the outcomes yourself${ctx.ruleset?.combat ? ", unless the notes on this turn already give them" : ""}.`,
+      ctx.dm?.mode === "player"
+        ? `- Combat style: narrated. There is no battle screen: a fight plays out in the DM's scenes. Each round, stage what the DM wrote, then play every foes' turn the DM left open yourself, by the rules: their attacks, the rolls and the damage. Never decide how the fight ends (who wins, flees, yields or dies): that is the DM's call. A DM direction about the foes overrides your choice.`
+        : ctx.dm?.mode === "co"
+          ? `- Combat style: narrated. There is no battle screen: tell every fight in your narration, from what the player writes they do, and decide the outcomes yourself, unless a Co-DM direction says otherwise.`
+          : `- Combat style: narrated. There is no battle screen, so narrate every fight yourself: base it on the actions the player writes, and decide the outcomes yourself${ctx.ruleset?.combat ? ", unless the notes on this turn already give them" : ""}.`,
     );
   }
   gameBlockLines.push(`</game>`);
@@ -722,6 +749,8 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
   sections.push(
     wrapGameInstructions(ctx.storyStyle === "gentle" ? gentleGameInstructions(instructions) : instructions),
   );
+  const dmRole = gmDmRoleBlock(ctx.dm);
+  if (dmRole) sections.push(dmRole);
 
   if (ctx.ruleset?.gmReference) {
     sections.push(
@@ -765,6 +794,10 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
   if (worldOverview) {
     sections.push(`<world_overview>`, worldOverview, `</world_overview>`);
   }
+
+  // The story the human wrote outranks the arc the AI keeps.
+  const dmStory = gmDmStoryBlock(ctx.dm);
+  if (dmStory) sections.push(dmStory);
 
   // Story Arc (GM SECRET — never shared with party agent)
   if (ctx.storyArc) {
@@ -811,7 +844,9 @@ export function buildGmSystemPrompt(ctx: GmPromptContext): string {
   }
 
   const partyLines: string[] = [];
-  if (ctx.playerCard) {
+  if (ctx.dm?.mode === "player") {
+    partyLines.push(GM_DM_PLAYER_LINE);
+  } else if (ctx.playerCard) {
     partyLines.push(`Player:\n${ctx.playerCard}`);
   } else if (ctx.playerIsParty) {
     partyLines.push(
@@ -1989,7 +2024,10 @@ export function buildGmFormatReminder(
     | "contentBoundaries"
     | "enableQuickTimeEvents"
     | "gameSpecialInstructions"
+    | "dm"
   > & {
+    /** What the human DM said since the Game Master last replied (`collectGameDmTurn`). Read only with `dm`. */
+    dmTurn?: { narration: string | null; directions: string[] } | null;
     /** buildGmSceneState(): the scene's changing state, placed between the history and the instructions. */
     sceneState?: string;
     ttsEmotionIndicatorsEnabled?: boolean;
@@ -2092,6 +2130,8 @@ export function buildGmFormatReminder(
   const hasParty = partyNames.length > 0;
   // No character of the player's own: the party is who the player plays.
   const partyDirected = ctx.playerIsParty === true && hasParty;
+  // A human Dungeon Master writes the scene: their input is the story, never one character's move.
+  const dmWrites = ctx.dm?.mode === "player";
   // Those dead on their sheet are nobody the player directs (laptop 0706 Party B: a dead Ulfgar was
   // still named among them).
   const deadNames = partyNames.filter((name) =>
@@ -2300,31 +2340,37 @@ export function buildGmFormatReminder(
       hasParty
         ? `[${partyNames[0]}] [main] [worried]: "We should move. Now."`
         : `[Guide] [main] [worried]: "We should move. Now."`,
-      ...(partyDirected
-        ? [`[${partyNames[1] ?? partyNames[0]}] [main] [amused]: "You say that every time the wind changes."`]
+      ...(partyDirected || dmWrites
+        ? [
+            `[${partyNames[1] ?? partyNames[0] ?? "Guide"}] [main] [amused]: "You say that every time the wind changes."`,
+          ]
         : [
             `[${ctx.playerName ?? "Player"}] [main] [amused]: You remind him that he says that every time the wind changes.`,
           ]),
       ``,
       ``,
       `PLAYER INPUT:`,
-      `- Continue with new content directly from the player's input, treating that input as a beat that has already happened. Do not reiterate anything.`,
-      ...(partyDirected
-        ? [
-            `- The player has no character of their own: they direct the whole party (${directedList}). Their input says what one or more party members do or say. "You" means the party together, never one member: call each member by name when they act, speak, or are hurt or healed. Treat only quoted text as spoken aloud, by the member the input names. Never decide a member's strategic choices beyond what the player wrote.`,
-          ]
+      ...(dmWrites
+        ? gmDmPlayerInputLines(ctx.dm)
         : [
-            `- Treat only quoted player text as spoken aloud; unquoted text is action, narration, or internal thoughts that cannot be accessed by NPCs unless made observable. NEVER quote or speak for the player character (${ctx.playerName ?? "Player"}). You may indirectly narrate obvious, low-stakes participation and their thoughts (nodding during conversation, laying out details, looking around, etc.) in the second person, but never determine their strategic decisions or exact dialogue. Example:`,
-            `[${ctx.playerName ?? "Player"}] [thought] [smirk]: You think to yourself that you're the best.`,
+            `- Continue with new content directly from the player's input, treating that input as a beat that has already happened. Do not reiterate anything.`,
+            ...(partyDirected
+              ? [
+                  `- The player has no character of their own: they direct the whole party (${directedList}). Their input says what one or more party members do or say. "You" means the party together, never one member: call each member by name when they act, speak, or are hurt or healed. Treat only quoted text as spoken aloud, by the member the input names. Never decide a member's strategic choices beyond what the player wrote.`,
+                ]
+              : [
+                  `- Treat only quoted player text as spoken aloud; unquoted text is action, narration, or internal thoughts that cannot be accessed by NPCs unless made observable. NEVER quote or speak for the player character (${ctx.playerName ?? "Player"}). You may indirectly narrate obvious, low-stakes participation and their thoughts (nodding during conversation, laying out details, looking around, etc.) in the second person, but never determine their strategic decisions or exact dialogue. Example:`,
+                  `[${ctx.playerName ?? "Player"}] [thought] [smirk]: You think to yourself that you're the best.`,
+                ]),
+            `- CRITICAL: NEVER echo dialogue, especially not after the player. NO PARROTING!`,
+            ...(gentle
+              ? GENTLE_GM_TURN_RULES.slice(0, 1)
+              : [
+                  `- Player agency does not make the player immune: the player controls what they intend, not how the world responds. Let successes earned through effort, luck, or cleverness and failures caused by mistakes, bad luck, or poor decisions have consequences; the player can earn both good and bad endings.`,
+                ]),
+            `- Keep turn length flexible. If player agency is low (exploration, travel/rest), go longer; if high (combat, dialogue, intense danger), stay concise. Sometimes one line of dialogue or narrative beat is enough.`,
+            `- End naturally when it's the player's turn to act or speak.`,
           ]),
-      `- CRITICAL: NEVER echo dialogue, especially not after the player. NO PARROTING!`,
-      ...(gentle
-        ? GENTLE_GM_TURN_RULES.slice(0, 1)
-        : [
-            `- Player agency does not make the player immune: the player controls what they intend, not how the world responds. Let successes earned through effort, luck, or cleverness and failures caused by mistakes, bad luck, or poor decisions have consequences; the player can earn both good and bad endings.`,
-          ]),
-      `- Keep turn length flexible. If player agency is low (exploration, travel/rest), go longer; if high (combat, dialogue, intense danger), stay concise. Sometimes one line of dialogue or narrative beat is enough.`,
-      `- End naturally when it's the player's turn to act or speak.`,
       ``,
     );
 
@@ -2344,6 +2390,8 @@ export function buildGmFormatReminder(
       );
     }
   }
+
+  if (T) lines.push(...gmDmTurnLines(ctx.dm, ctx.dmTurn), ...gmDmFightLines(ctx.dm));
 
   if (T && ctx.addressMode === "gm") {
     lines.push(
@@ -3188,11 +3236,15 @@ export function buildSessionConclusionPrompt(args: {
   includeCharacterCards: boolean;
   /** The player's hard limits: no new twist, arc or plan may be built on them. */
   contentBoundaries?: string[];
+  /** A human DM or Co-DM ran the game. */
+  dm?: GmDmContext | null;
 }): string {
   const normalizedLanguage = normalizePromptLanguage(args.language);
   const boundaries = gameContentBoundariesBlock(args.contentBoundaries ?? [], true);
+  const dmLines = gmDmConclusionLines(args.dm);
   return [
     ...(boundaries ? [boundaries, ``] : []),
+    ...(dmLines.length ? [...dmLines, ``] : []),
     `Review this completed game session and return all end-of-session continuity updates in one JSON object.`,
     `Return JSON with exactly these top-level keys and no others: summary, campaignProgression, nextSessionPlan, characterCards.`,
     ``,

@@ -82,7 +82,7 @@ export type OverhaulChatSettingsLayout = { order: string[]; hidden: string[]; qu
 /** How big the Characters / Personas gallery cards are. */
 export type GalleryCardSize = "small" | "medium" | "large";
 
-export type OverhaulGamePaneTab = "party" | "inventory" | "journal" | "map" | "sessions";
+export type OverhaulGamePaneTab = "party" | "inventory" | "journal" | "map" | "sessions" | "dm";
 
 /** Split view: the page on the second side, the side it's on, and its share of the room (0.5 = half). */
 export type OverhaulSplit = { page: SplitPage; side: "left" | "right"; size: number };
@@ -205,6 +205,9 @@ interface OverhaulState {
   setGamePaneForced: (forced: boolean) => void;
   gamePaneTab: OverhaulGamePaneTab;
   setGamePaneTab: (tab: OverhaulGamePaneTab) => void;
+  /** The DM tab shows the DM screen in a wide pane. */
+  gamePaneWide: boolean;
+  setGamePaneWide: (wide: boolean) => void;
   /** Where Chat settings shows the game's own tools (the game portals them in). */
   gameSettingsSlot: HTMLElement | null;
   setGameSettingsSlot: (element: HTMLElement | null) => void;
@@ -528,6 +531,8 @@ export const useOverhaulStore = create<OverhaulState>()(
       setGamePaneForced: (gamePaneForced) => set({ gamePaneForced }),
       gamePaneTab: "party",
       setGamePaneTab: (gamePaneTab) => set({ gamePaneTab }),
+      gamePaneWide: true,
+      setGamePaneWide: (gamePaneWide) => set({ gamePaneWide }),
       gameSettingsSlot: null,
       setGameSettingsSlot: (gameSettingsSlot) => set({ gameSettingsSlot }),
       allTabsOpen: false,
@@ -606,6 +611,7 @@ export const useOverhaulStore = create<OverhaulState>()(
         chatSettingsView: state.chatSettingsView,
         gamePaneOpen: state.gamePaneOpen,
         gamePaneTab: state.gamePaneTab,
+        gamePaneWide: state.gamePaneWide,
         galleryCardSize: state.galleryCardSize,
         galleryListView: state.galleryListView,
         libraryFlatPages: state.libraryFlatPages,
