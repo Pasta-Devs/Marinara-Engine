@@ -74,7 +74,7 @@ async function mountWizard(page: Page, testInfo: TestInfo, lorebooksAnswered: Pr
           isDraftingMap: false,
           isLinkingSharedWorld: false,
           characters: [],
-          onComplete: () => {},
+          onComplete: (config: unknown) => void Object.assign(window, { gameSetup: config }),
         }),
       ),
     );
@@ -403,4 +403,52 @@ test("the fields of game forms share one look", async ({ page }, testInfo) => {
   await expectSharedLook(widgets.getByLabel("Label", { exact: true }), "compact");
   await expectSharedLook(widgets.getByRole("combobox", { name: "Side", exact: true }), "compact");
   await expectSharedLook(widgets.getByLabel("Max", { exact: true }), "compact");
+});
+
+test("the texts of a game widget stay as typed, and are cleaned with the setup (#12254)", async ({
+  page,
+}, testInfo) => {
+  const wizard = await mountWizard(page, testInfo, Promise.resolve());
+  await stepTo(wizard, "Features");
+  const customWidgets = wizard.getByRole("button", { name: /^Custom HUD widgets/ });
+  if ((await customWidgets.getAttribute("aria-pressed")) !== "true") await customWidgets.click();
+  await wizard.getByRole("button", { name: /^Build widget setup/ }).click();
+
+  /** Types over what a field holds, key by key, and expects every key in it. */
+  const type = async (field: Locator, text: string) => {
+    await field.fill("");
+    await expect(field).toHaveValue("");
+    await field.pressSequentially(text);
+    await expect(field).toHaveValue(text);
+  };
+  const label = wizard.getByLabel("Label", { exact: true });
+  const chooseType = async (name: string) => {
+    await wizard.getByRole("combobox", { name: "Type", exact: true }).last().click();
+    await page.getByRole("button", { name, exact: true }).click();
+  };
+  await type(label, "Ori's health ");
+  await chooseType("Stat block");
+  await type(wizard.getByPlaceholder("Stat", { exact: true }), "Iron will ");
+  await type(wizard.getByPlaceholder("Value", { exact: true }), "very high ");
+  await chooseType("List");
+  await type(wizard.getByRole("textbox", { name: "Items", exact: true }), "find the key\n open the old gate ");
+  await chooseType("Inventory grid");
+  await type(wizard.getByRole("textbox", { name: "Contents", exact: true }), "iron sword\n old lantern \n");
+
+  // What the game gets has no spaces around a text, and an empty label is the type's name.
+  await wizard.getByRole("button", { name: "Add", exact: true }).click();
+  await label.last().fill("");
+  await expect(label.last()).toHaveValue("");
+  await stepTo(wizard, "GM");
+  await wizard.getByRole("button", { name: "Create world", exact: true }).click();
+  const widgets = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          gameSetup: { customHudWidgets: { label: string; config: { contents?: { name: string }[] } }[] };
+        }
+      ).gameSetup.customHudWidgets,
+  );
+  expect(widgets.map((widget) => widget.label)).toEqual(["Ori's health", "Progress bar"]);
+  expect(widgets[0]!.config.contents?.map((item) => item.name)).toEqual(["iron sword", "old lantern"]);
 });
