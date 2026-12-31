@@ -1,7 +1,7 @@
-// "Report a problem" in the phone apps: where its entry shows, what goes to the receiver and what a failure leaves. The
-// tests put an address that can never exist in place of the real one and answer it here: whatever reaches the real one is
-// posted to the team's channel.
-import { expect, test, type Locator, type Page } from "@playwright/test";
+// "Report a problem": where its entry shows, what goes to the receiver and what a failure leaves. The tests put an address
+// that can never exist in place of the real one and answer it here: whatever reaches the real one is posted to the team's
+// channel.
+import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 import { APP_VERSION, prepareApp } from "./ui-state-fixture.ts";
 
 const RECEIVER = "https://reports.invalid";
@@ -16,14 +16,17 @@ const press = (within: Locator, name: string) => within.getByRole("button", { na
 
 /** Opens the app as `where` shows it. Returns what the receiver got, answered with `answers` in turn. */
 async function openApp(page: Page, where: Where, { receiver = RECEIVER, answers = [] as Answer[], chatId = "" } = {}) {
-  const words: Partial<Record<Where, string>> = {
-    "phone app": "MarinaraEngineApp",
-    "old Android app": "MarinaraEngine/Android",
+  const android = "Mozilla/5.0 (Linux; Android 17; Phone; wv)";
+  const agents: Record<Where, string> = {
+    "phone app": `${android} MarinaraEngineApp`,
+    "Engine on this phone": android,
+    "old Android app": `${android} MarinaraEngine/Android`,
+    browser:
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
   };
-  await page.addInitScript((added) => {
-    const userAgent = `Mozilla/5.0 (Linux; Android 17; Phone; wv) ${added}`;
+  await page.addInitScript((userAgent) => {
     Object.defineProperty(navigator, "userAgent", { get: () => userAgent });
-  }, words[where] ?? "");
+  }, agents[where]);
   if (where === "Engine on this phone") {
     // The mark that the app puts in its own copy of the client (mobile/phone-client.mjs).
     await page.route(/:\d+\/$/u, async (route) => {
@@ -92,9 +95,10 @@ const rows = async (dialog: Locator) => {
 for (const { where, receiver, shows } of [
   { where: "phone app", receiver: RECEIVER, shows: true },
   { where: "Engine on this phone", receiver: RECEIVER, shows: true },
+  { where: "old Android app", receiver: RECEIVER, shows: true },
+  { where: "browser", receiver: RECEIVER, shows: true },
   { where: "phone app", receiver: "", shows: false },
-  { where: "old Android app", receiver: RECEIVER, shows: false },
-  { where: "browser", receiver: RECEIVER, shows: false },
+  { where: "browser", receiver: "", shows: false },
 ] as { where: Where; receiver: string; shows: boolean }[]) {
   test(`${where}, ${receiver ? "with" : "without"} a receiver: ${shows ? "the entry is on Home and in Settings" : "no entry"}`, async ({
     page,
@@ -252,4 +256,50 @@ test("a report that does not arrive stays, with what went wrong, until it does",
   await expect(page.getByText("Thank you. Your report was sent.")).toBeVisible();
   const report = { v: 1, kind: "bug", text: "The app closed.", app: APP_VERSION, system: "Android 17" };
   expect(received.map(({ body }) => body)).toEqual(Array.from({ length: 7 }, () => report));
+});
+
+test("a report from a computer's browser names the system, the browser and how Marinara is installed", async ({
+  page,
+}) => {
+  const asked: Route[] = [];
+  await page.route("**/api/updates/channel", (route) => void asked.push(route));
+  const answerChannel = async () => {
+    for (const route of asked.splice(0)) {
+      await route.fulfill({ json: { channel: "stable", channels: [], installType: "docker" } });
+    }
+  };
+  const received = await openApp(page, "browser", { answers: [{ status: 200, json: { ok: true } }] });
+  const dialog = form(page);
+  const system = dialog.getByLabel("System and browser");
+
+  // The form doesn't wait for the server, whose answer fills in the field when it comes.
+  await openSettings(page);
+  await entry(settings(page)).click();
+  await expect(system).toHaveValue("Windows, Chrome 143");
+  await expect(system).toHaveAccessibleDescription("Add the version if you know it.");
+  await answerChannel();
+  await expect(system).toHaveValue("Windows, Chrome 143, Docker");
+
+  // But not over what the person has written there.
+  await page.reload();
+  await openSettings(page);
+  await entry(settings(page)).click();
+  await system.fill("Windows 11, Chrome 143");
+  expect(asked).toHaveLength(1);
+  await answerChannel();
+  await dialog.getByLabel("What happened").fill("The page stays empty.");
+  await press(dialog, "Check before sending");
+  expect(await rows(dialog)).toEqual({
+    "Kind of problem": "Something doesn't work",
+    "What happened": "The page stays empty.",
+    "Marinara version": APP_VERSION,
+    "System and browser": "Windows 11, Chrome 143",
+    "Report format": "1",
+  });
+  await expect(dialog.getByText("your internet address and the address you open Marinara at")).toBeVisible();
+  await press(dialog, "Send");
+  await expect(page.getByText("Thank you. Your report was sent.")).toBeVisible();
+  expect(received.map(({ body }) => body)).toEqual([
+    { v: 1, kind: "bug", text: "The page stays empty.", app: APP_VERSION, system: "Windows 11, Chrome 143" },
+  ]);
 });

@@ -65,6 +65,7 @@ try {
         assert.equal(banners(undefined), "", "nothing is known yet");
         assert.equal(banners(channel), "", "pnpm start, or a guest on a server a start script runs");
         assert.equal(banners({ ...channel, installType: "desktop-app" }), "");
+        assert.equal(banners({ ...channel, installType: "docker" }), "", "Docker stays supported");
       },
     },
     {
