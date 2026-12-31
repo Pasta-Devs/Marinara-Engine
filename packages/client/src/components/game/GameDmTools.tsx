@@ -385,7 +385,9 @@ export function GameDmTools({
                 className={TOOL_BUTTON}
                 onClick={async () => {
                   // The answer stays until it is saved, so a failed save can be tried again.
-                  if ((await onNote(answer.text)) !== false) setAnswer(null);
+                  if ((await onNote(answer.text)) !== false) {
+                    setAnswer((current) => (current === answer ? null : current));
+                  }
                 }}
               >
                 {t("game.dm.tools.useIdeas")}
@@ -432,7 +434,9 @@ export function GameDmTools({
                 type="button"
                 className={TOOL_BUTTON}
                 onClick={async () => {
-                  if ((await onKeepFight(answer.text)) !== false) setAnswer(null);
+                  if ((await onKeepFight(answer.text)) !== false) {
+                    setAnswer((current) => (current === answer ? null : current));
+                  }
                 }}
               >
                 {t("game.dm.tools.keepFight")}

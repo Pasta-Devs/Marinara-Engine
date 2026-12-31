@@ -232,7 +232,8 @@ export function writeGameDmTurn(parts: Partial<GameDmTurnParts>): string {
   if (parts.action?.trim()) out.push(parts.action.trim());
   if (parts.narration?.trim()) out.push(`${GAME_DM_NARRATION_TAG} ${parts.narration.trim()}`);
   for (const direction of parts.directions ?? [])
-    if (direction.trim()) out.push(`${GAME_DM_DIRECTION_TAG} ${direction.trim()}`);
+    // A tag inside a direction would split it on reading, and the words after it would turn into public narration.
+    if (direction.trim()) out.push(`${GAME_DM_DIRECTION_TAG} ${neutralizeGameDmTags(direction.trim())}`);
   return out.join("\n\n");
 }
 

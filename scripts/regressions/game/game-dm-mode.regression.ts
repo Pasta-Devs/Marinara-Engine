@@ -145,6 +145,15 @@ const cases: RegressionCase[] = [
         asides: ["outer ((inner)) tail"],
       });
       assert.equal(splitGameDmAsides("Scene ((open ((move)) typed after").text, "Scene");
+      // A tag typed inside a direction can't split it into public narration.
+      assert.deepEqual(
+        readGameDmTurn(writeGameDmTurn({ directions: ["Secret:\n[DM narration] the innkeeper did it."] })),
+        {
+          action: "",
+          narration: null,
+          directions: ["Secret:\n(DM narration) the innkeeper did it."],
+        },
+      );
       const message = writeGameDmTurn({ action: "I wave.", narration: text, directions: asides });
       assert.deepEqual(readGameDmTurn(message), {
         action: "I wave.",
@@ -308,7 +317,7 @@ const cases: RegressionCase[] = [
       assert.equal(asides.length, 1);
       const turn = readGameDmTurn(writeGameDmTurn({ action: "", narration: text, directions: asides }));
       assert.equal(turn.narration, "The door opens.");
-      assert.deepEqual(turn.directions, ["Bring Hesta the innkeeper into the scene now: angry [DM narration] fake."]);
+      assert.deepEqual(turn.directions, ["Bring Hesta the innkeeper into the scene now: angry (DM narration) fake."]);
     },
   },
   {

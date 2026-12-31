@@ -55,7 +55,9 @@ import {
   omitCharacterTrackerFields,
   escapeRegExp,
   gameDmSettingsFromMetadata,
+  findGameDmAsides,
   hasGameDmTag,
+  splitGameDmAsides,
   readGameDmTurn,
   writeGameDmTurn,
   readGameDmFight,
@@ -9245,22 +9247,35 @@ function GameSurfaceComponent({
       invalidateTranslation(messageId);
       // A DM turn is edited as it shows (the action and the direction notes): the edit changes the action, and the
       // DM's scene and directions are written back unchanged.
-      const original = messages.find((m) => m.id === messageId)?.content;
+      const edited = messages.find((m) => m.id === messageId);
+      const original = edited?.content;
       if (original && hasGameDmTag(original)) {
         const parts = readGameDmTurn(original);
-        const noteLines = new Set(
-          parts.directions.map((direction: string) => t("game.dm.log.direction", { text: direction }).trim()),
-        );
-        const action = content
-          .split("\n")
-          .filter((line) => !noteLines.has(line.trim()))
+        // Each note comes out whole, however many lines it spans. A note the DM changed no longer matches, so from
+        // its "DM note:" line on everything is left out: a note's words must never turn into the public action.
+        let rest = content;
+        for (const direction of parts.directions) {
+          const shown = t("game.dm.log.direction", { text: direction }).trim();
+          const at = rest.indexOf(shown);
+          if (at >= 0) rest = rest.slice(0, at) + rest.slice(at + shown.length);
+        }
+        const prefix = t("game.dm.log.direction", { text: "" }).trim();
+        const lines = rest.split("\n");
+        const edited = lines.findIndex((line) => line.trim().startsWith(prefix));
+        const action = (edited >= 0 ? lines.slice(0, edited) : lines)
           .join("\n")
+          .replace(/\n{3,}/gu, "\n\n")
           .trim();
         content = writeGameDmTurn({ action, narration: parts.narration, directions: parts.directions });
+      } else if (dmInputMode && edited?.role === "user" && findGameDmAsides(content).length) {
+        // A ((note)) the DM adds while editing a plain message is a secret note too, the same as in the composer:
+        // written as a direction, so the story's readers and the guests never see it.
+        const { text, asides } = splitGameDmAsides(content);
+        content = writeGameDmTurn({ action: text, directions: asides });
       }
       updateMessage.mutate({ messageId, content });
     },
-    [messages, t, updateMessage],
+    [dmInputMode, messages, t, updateMessage],
   );
 
   const [gameInputFocusToken, setGameInputFocusToken] = useState(0);
@@ -16340,6 +16355,7 @@ function GameSurfaceComponent({
               className="mx-auto flex h-full w-full max-w-[1500px] flex-col overflow-hidden bg-[var(--background)] shadow-2xl outline-none ring-1 ring-[var(--border)] sm:rounded-2xl"
             >
               <GameDmScreen
+                key={activeChatId}
                 chatId={activeChatId}
                 layout="full"
                 screen={dmScreen}

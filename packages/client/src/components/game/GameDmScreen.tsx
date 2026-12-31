@@ -358,7 +358,8 @@ export function GameDmScreen({
   };
   const [newFoe, setNewFoe] = useState("");
   const addFoe = async () => {
-    const foes = gameDmFoesFromText(newFoe);
+    const typed = newFoe;
+    const foes = gameDmFoesFromText(typed);
     if (!foes.length) return;
     const base = tracker ?? { round: 1, foes: [] };
     const taken = new Set(base.foes.map((foe) => foe.id));
@@ -369,7 +370,8 @@ export function GameDmScreen({
         ...foes.map((foe, i) => (taken.has(foe.id) ? { ...foe, id: `${foe.id}-${Date.now()}-${i}` } : foe)),
       ],
     });
-    if (saved) setNewFoe("");
+    // Clear only what was saved: newer words typed while the save was out stay.
+    if (saved) setNewFoe((current) => (current === typed ? "" : current));
   };
   // The tracker is cleared first: the fight is only told as over once the game has saved that.
   const endFight = async (how: "won" | "fled" | "yielded" | "lost") => {
