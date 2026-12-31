@@ -17,7 +17,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 process.env.LOG_LEVEL = "silent";
@@ -33,7 +33,11 @@ const { GroupedTableFiles, rowGroup, groupFileName } =
 const { whileCopyingStorage } = await import("../../../packages/server/src/db/storage-copy-hold.js");
 const { setMigrationFreeSpaceProbeForTests } = await import("../../../packages/server/src/db/migration-free-space.js");
 const { writeStoredZipArchive } = await import("../../../packages/server/src/platform/backup/stored-zip.js");
-const { collectDirectoryZipSources } = await import("../../../packages/server/src/platform/backup/profile-archive.js");
+const { collectDirectoryZipSources, writeFullBackupArchive } =
+  await import("../../../packages/server/src/platform/backup/profile-archive.js");
+const { createBackupFolder } = await import("../../../packages/server/src/platform/backup/backup-route-files.js");
+const { getBackupsRoot } = await import("../../../packages/server/src/platform/backup/backups-folder.js");
+const { openZipArchive } = await import("../../../packages/server/src/lib/zip-reader.js");
 
 type Hooks = NonNullable<Parameters<typeof createFileNativeDB>[0]>;
 type DB = Awaited<ReturnType<typeof createFileNativeDB>>;
@@ -534,6 +538,71 @@ async function keepsRowsWithoutTextKeys() {
   const again = await open(dir);
   assert.equal((await again.select().from(table)).length, 29);
   await again._fileStore.close();
+
+  const emptyDir = join(sandbox, "empty-key");
+  const notes = define("package_grouping_empty_key");
+  const first = await open(emptyDir);
+  await first._fileStore.registerTables([notes], { groupRows: true });
+  await first.insert(notes).values({ id: "", body: "no key" });
+  await first.insert(notes).values({ id: "a", body: "keyed" });
+  await first._fileStore.close();
+  const second = await open(emptyDir);
+  assert.deepEqual(await contents(second, notes), { "": "no key", a: "keyed" });
+  await second._fileStore.close();
+}
+
+/** ZIP and folder backups taken while rows change, during the conversion and after it, each restored and read. */
+async function backupsRestore() {
+  const dir = join(sandbox, "restore", "storage");
+  const name = "package_grouping_restore";
+  const table = await perRowTable(dir, name);
+  process.env.DATA_DIR = join(sandbox, "restore");
+  const db = await open(dir);
+  await db._fileStore.registerTables([table], { groupRows: true });
+  let running = true;
+  const load = (async () => {
+    for (let n = 0; running; n += 1) {
+      // Until the switch the rows are files of their own, and a ZIP leaves out any whose size changes meanwhile,
+      // grouped or not. So the value keeps its length until the table is grouped.
+      const body = isConverted(dir, name)
+        ? `#${n}-grown-${"x".repeat(n % 50)}`
+        : "#".padEnd(`body ${n % 40}`.length, "-");
+      await set(db, table, `row-${n % 40}`, body);
+      await db._fileStore.flush();
+    }
+  })();
+
+  const restored: string[] = [];
+  const backUp = async (label: string) => {
+    const backup = await createBackupFolder(db as never, label);
+    const fromFolder = join(sandbox, `${label}-folder`);
+    cpSync(join(getBackupsRoot(), backup, "storage"), fromFolder, { recursive: true });
+    const zip = join(sandbox, `${label}.zip`);
+    mkdirSync(join(sandbox, `${label}-work`));
+    await writeFullBackupArchive(db as never, zip, label, join(sandbox, `${label}-work`));
+    const fromZip = join(sandbox, `${label}-zip`);
+    for (const entry of openZipArchive(readFileSync(zip)).getEntries()) {
+      const path = /\/storage\/(.+)$/.exec(entry.entryName)?.[1];
+      if (!path || entry.isDirectory) continue;
+      mkdirSync(dirname(join(fromZip, path)), { recursive: true });
+      writeFileSync(join(fromZip, path), entry.read(64 * 1024 * 1024));
+    }
+    restored.push(fromFolder, fromZip);
+  };
+  await backUp("during");
+  await until(() => isConverted(dir, name), "the conversion");
+  await backUp("after");
+  running = false;
+  await load;
+  await db._fileStore.close();
+
+  for (const copy of restored) {
+    const rows = spawn({ mode: "read", dir: copy, name }) as Record<string, string>;
+    assert.equal(Object.keys(rows).length, 40, `every row is in ${basename(copy)}`);
+    for (const [id, body] of Object.entries(rows)) {
+      assert.ok(body === `body ${id.slice(4)}` || body.startsWith("#"), `${id} holds a value it had: ${body}`);
+    }
+  }
 }
 
 async function waitsForPhoneFiles() {
@@ -580,6 +649,7 @@ try {
   await failedWritesAreRetried();
   await survivesCutAndDamagedFiles();
   await keepsRowsWithoutTextKeys();
+  await backupsRestore();
   await waitsForPhoneFiles();
   console.info("Package table grouping regressions passed.");
 } finally {
