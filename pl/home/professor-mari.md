@@ -8,7 +8,7 @@ Professor Mari to wbudowana asystentka na ekranie głównym. Wyjaśnia działani
 1. Przejdź na ekran główny. Pojawia się on wtedy, gdy żaden czat nie jest otwarty.
 2. Kliknij **Ask Professor Mari** (zapytaj Professor Mari) w widgecie **Professor Mari** albo kliknij zakładkę **Professor**.
 
-Otworzy się jej okno. Możesz do niej dotrzeć też z każdego ekranu: wpisz coś w wyszukiwarce Search i wybierz **Ask Prof. Mari** (zapytaj Professor Mari), naciśnij <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> na Macu) albo pociągnij w dół od górnego paska (na komputerze przeciągnij w dół z pustego miejsca na pasku). Jej nagłówek pokazuje **Ready to help**, kiedy czeka, i **Working on it...**, kiedy pracuje.
+Otworzy się jej okno. Możesz do niej dotrzeć też z każdego ekranu: wpisz coś w wyszukiwarce Search i wybierz **Ask Prof. Mari** (zapytaj Professor Mari), stuknij jej obrazek u góry okna Search, naciśnij <kbd>Ctrl</kbd>+<kbd>J</kbd> (<kbd>⌘</kbd>+<kbd>J</kbd> na Macu) albo, na komputerze, przeciągnij w dół z pustego miejsca w prawej połowie górnego paska. Jej nagłówek pokazuje **Ready to help**, kiedy czeka, i **Working on it...**, kiedy pracuje.
 
 Wpisz wiadomość zwykłym językiem i naciśnij <kbd>Enter</kbd>. <kbd>Shift</kbd>+<kbd>Enter</kbd> dodaje nową linię. Jeśli w jej ustawieniach wyłączysz **Enter sends to Professor Mari** (wysyłanie do Professor Mari klawiszem Enter), <kbd>Enter</kbd> doda nową linię, a wiadomość wyśle <kbd>Ctrl</kbd>+<kbd>Enter</kbd>. Wiadomość wyślesz też przyciskiem wysyłania. Stan przełącznika zapisuje się osobno na każdym urządzeniu, więc możesz go wyłączyć na telefonie i pozostawić włączony na komputerze. Pierwsza wiadomość odblokowuje osiągnięcie **Hello World**.
 
